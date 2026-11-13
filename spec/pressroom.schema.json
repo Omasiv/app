@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pressroom.dev/schema/v1/pressroom.schema.json",
+  "title": "pressroom.yml",
+  "description": "Site configuration for pressroom (codename). Draft v1: expect changes until desktop v0.",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "version": { "const": 1 },
+    "site": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "url": { "type": "string", "format": "uri" },
+        "branch": { "type": "string", "default": "main" }
+      }
+    },
+    "drafts": {
+      "type": "object",
+      "properties": { "branch_prefix": { "type": "string", "default": "pressroom/drafts/" } }
+    },
+    "media": {
+      "type": "object",
+      "properties": {
+        "storage": { "enum": ["repo", "s3"], "default": "repo" },
+        "input": { "type": "string" },
+        "output": { "type": "string" },
+        "max_width": { "type": "integer", "minimum": 1 },
+        "strip_exif": { "type": "boolean", "default": true },
+        "s3": {
+          "type": "object",
+          "properties": {
+            "endpoint": { "type": "string" },
+            "bucket": { "type": "string" },
+            "region": { "type": "string" },
+            "public_url": { "type": "string" },
+            "prefix": { "type": "string" }
+          },
+          "required": ["endpoint", "bucket", "public_url"]
+        }
+      }
+    },
+    "collections": { "type": "array", "items": { "$ref": "#/$defs/collection" } },
+    "files": { "type": "array", "items": { "$ref": "#/$defs/file" } }
+  },
+  "$defs": {
+    "field": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "type": "string" },
+        "label": { "type": "string" },
+        "type": { "enum": ["string", "text", "markdown", "date", "boolean", "select", "list", "image", "object"] },
+        "required": { "type": "boolean" },
+        "options": { "type": "array", "items": { "type": "string" } },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+      }
+    },
+    "collection": {
+      "type": "object",
+      "required": ["name", "path", "fields"],
+      "properties": {
+        "name": { "type": "string" },
+        "label": { "type": "string" },
+        "path": { "type": "string" },
+        "filename": { "type": "string" },
+        "format": { "enum": ["yaml-frontmatter", "toml-frontmatter"] },
+        "sort": { "type": "string" },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+      }
+    },
+    "file": {
+      "type": "object",
+      "required": ["name", "path", "fields"],
+      "properties": {
+        "name": { "type": "string" },
+        "label": { "type": "string" },
+        "path": { "type": "string" },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+      }
+    }
+  }
+}

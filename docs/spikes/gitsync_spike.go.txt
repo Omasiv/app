@@ -1,0 +1,173 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	git "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/config"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/storage/memory"
+)
+
+const url = "http://127.0.0.1:8765/origin.git"
+const draftRef = "refs/heads/drafts/posts/hello"
+
+var sig = func(n string) *object.Signature { return &object.Signature{Name: n, Email: n + "@x", When: time.Now()} }
+
+func must(err error, what string) {
+	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
+		fmt.Printf("FAIL %s: %v\n", what, err)
+		os.Exit(1)
+	}
+	fmt.Printf("ok   %s\n", what)
+}
+
+func clone(dir string) *git.Repository {
+	os.RemoveAll(dir)
+	r, err := git.PlainClone(dir, false, &git.CloneOptions{URL: url, Depth: 1, SingleBranch: true, ReferenceName: "refs/heads/main"})
+	must(err, "shallow clone (depth 1) into "+filepath.Base(dir))
+	return r
+}
+
+func fetchDrafts(r *git.Repository, who string) {
+	err := r.Fetch(&git.FetchOptions{RemoteName: "origin", RefSpecs: []config.RefSpec{
+		"+refs/heads/main:refs/remotes/origin/main",
+		"+refs/heads/drafts/*:refs/remotes/origin/drafts/*"}, Depth: 1})
+	must(err, who+" fetch main + drafts/*")
+}
+
+func write(dir, p, s string) { os.MkdirAll(filepath.Dir(filepath.Join(dir, p)), 0o755); os.WriteFile(filepath.Join(dir, p), []byte(s), 0o644) }
+
+func commit(r *git.Repository, who, msg string, paths ...string) plumbing.Hash {
+	w, _ := r.Worktree()
+	for _, p := range paths {
+		_, err := w.Add(p)
+		must(err, who+" add "+p)
+	}
+	h, err := w.Commit(msg, &git.CommitOptions{Author: sig(who)})
+	must(err, who+" commit: "+msg)
+	return h
+}
+
+func push(r *git.Repository, who string, specs ...config.RefSpec) error {
+	return r.Push(&git.PushOptions{RemoteName: "origin", RefSpecs: specs})
+}
+
+// squash publish: new commit on top of origin/main whose tree = main tree + draft's versions of paths the draft touched.
+func publish(r *git.Repository, who string) {
+	mainRef, _ := r.Reference("refs/remotes/origin/main", true)
+	draft, _ := r.Reference("refs/remotes/origin/drafts/posts/hello", true)
+	mainC, _ := r.CommitObject(mainRef.Hash())
+	draftC, _ := r.CommitObject(draft.Hash())
+	// collect touched paths by walking draft commits until we hit one whose parent is missing (shallow) or is on main
+	touched := map[string]bool{}
+	c := draftC
+	for {
+		if c.Message == "seed-base" || c.NumParents() == 0 {
+			break
+		}
+		p, err := c.Parent(0)
+		if err != nil { // shallow boundary
+			fmt.Println("info parent missing at shallow boundary; stopping walk")
+			break
+		}
+		ch, _ := object.DiffTree(mustTree(p), mustTree(c))
+		for _, x := range ch {
+			touched[x.To.Name+x.From.Name] = true
+			if x.To.Name != "" {
+				touched[x.To.Name] = true
+			}
+		}
+		if !strings.HasPrefix(p.Message, "draft:") {
+			break
+		}
+		c = p
+	}
+	for k := range touched {
+		if strings.Contains(k, ".md") && !strings.HasSuffix(k, ".md") {
+			delete(touched, k)
+		}
+	}
+	fmt.Println("info draft touched:", keys(touched))
+	// build new tree: start from main tree, replace/insert touched files with draft blobs
+	w, _ := r.Worktree()
+	must(w.Checkout(&git.CheckoutOptions{Hash: mainC.Hash, Force: true}), who+" checkout origin/main (detached)")
+	dt := mustTree(draftC)
+	for p := range touched {
+		f, err := dt.File(p)
+		if err != nil {
+			os.Remove(filepath.Join(wdir(r), p))
+			w.Remove(p)
+			continue
+		}
+		s, _ := f.Contents()
+		write(wdir(r), p, s)
+		w.Add(p)
+	}
+	h, err := w.Commit("Publish: Hello", &git.CommitOptions{Author: sig(who), Parents: []plumbing.Hash{mainC.Hash}})
+	must(err, who+" squash commit on main")
+	err = push(r, who, config.RefSpec(h.String()+":refs/heads/main"), config.RefSpec(":"+draftRef))
+	must(err, who+" push publish + delete draft branch (one push)")
+}
+
+func keys(m map[string]bool) []string { var o []string; for k := range m { o = append(o, k) }; return o }
+func mustTree(c *object.Commit) *object.Tree { t, err := c.Tree(); if err != nil { panic(err) }; return t }
+func wdir(r *git.Repository) string { w, _ := r.Worktree(); return w.Filesystem.Root() }
+
+var _ = memory.NewStorage
+var _ = filemode.Regular
+
+func main() {
+	base := "/tmp/claude-0/spike/dev"
+	A := clone(base + "/desktop")
+	B := clone(base + "/phone")
+	da, db := base+"/desktop", base+"/phone"
+
+	// 1. desktop starts a draft on its own branch
+	wa, _ := A.Worktree()
+	must(wa.Checkout(&git.CheckoutOptions{Branch: draftRef, Create: true}), "desktop create draft branch")
+	write(da, "content/posts/hello.md", "---\ntitle: Hello\ndate: 2026-11-11\n---\n\nFirst words from desktop.\n")
+	commit(A, "desktop", "draft: hello (1)", "content/posts/hello.md")
+	must(push(A, "desktop", config.RefSpec(draftRef+":"+draftRef)), "desktop push draft branch")
+
+	// 2. phone fetches the draft, continues it, adds an image
+	fetchDrafts(B, "phone")
+	rb, err := B.Reference("refs/remotes/origin/drafts/posts/hello", true)
+	must(err, "phone sees desktop's draft")
+	wb, _ := B.Worktree()
+	must(wb.Checkout(&git.CheckoutOptions{Branch: draftRef, Hash: rb.Hash(), Create: true}), "phone checkout draft")
+	b, _ := os.ReadFile(db + "/content/posts/hello.md")
+	write(db, "content/posts/hello.md", string(b)+"\nAnd more from the phone.\n![pic](/images/hello.jpg)\n")
+	write(db, "static/images/hello.jpg", "fakejpegbytes")
+	commit(B, "phone", "draft: hello (2)", "content/posts/hello.md", "static/images/hello.jpg")
+	must(push(B, "phone", config.RefSpec(draftRef+":"+draftRef)), "phone push draft branch")
+
+	// 3. desktop meanwhile edits a published post directly on main (on a fresh checkout of main)
+	must(wa.Checkout(&git.CheckoutOptions{Branch: "refs/heads/main"}), "desktop back to main")
+	p1, _ := os.ReadFile(da + "/content/posts/post-1.md")
+	write(da, "content/posts/post-1.md", strings.Replace(string(p1), "Body 1", "Body 1 (fixed typo)", 1))
+	commit(A, "desktop", "Edit: Post 1", "content/posts/post-1.md")
+	must(push(A, "desktop", "refs/heads/main:refs/heads/main"), "desktop push main edit")
+
+	// 4. stale push detection: phone tries to push to main without fetching
+	wb.Checkout(&git.CheckoutOptions{Branch: "refs/heads/main"})
+	write(db, "content/posts/post-2.md", "---\ntitle: Post 2 phone\n---\n")
+	commit(B, "phone", "Edit: Post 2", "content/posts/post-2.md")
+	err = push(B, "phone", "refs/heads/main:refs/heads/main")
+	if err != nil {
+		fmt.Println("ok   stale push rejected as expected:", err)
+	} else {
+		fmt.Println("FAIL stale push was accepted")
+	}
+
+	// 5. phone publishes draft: fetch, squash onto latest main, push, delete branch
+	fetchDrafts(B, "phone")
+	publish(B, "phone")
+}

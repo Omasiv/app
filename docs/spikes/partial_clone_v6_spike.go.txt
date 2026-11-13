@@ -1,0 +1,34 @@
+package main
+import ("fmt";"os";"strings";"time";"sort"
+ git "github.com/go-git/go-git/v6"
+ "github.com/go-git/go-git/v6/config"
+ "github.com/go-git/go-git/v6/plumbing"
+ "github.com/go-git/go-git/v6/plumbing/filemode"
+ "github.com/go-git/go-git/v6/plumbing/object"
+ "github.com/go-git/go-git/v6/plumbing/protocol/packp")
+var r *git.Repository
+func storeBlob(b []byte) plumbing.Hash { o:=r.Storer.NewEncodedObject(); o.SetType(plumbing.BlobObject); w,_:=o.Writer(); w.Write(b); w.Close(); h,_:=r.Storer.SetEncodedObject(o); return h }
+// replace file at path inside tree, returning new tree hash (no blob reads needed)
+func put(t *object.Tree, path []string, blob plumbing.Hash) plumbing.Hash {
+ entries:=append([]object.TreeEntry{}, t.Entries...)
+ found:=false
+ for i,e:=range entries { if e.Name==path[0] { found=true
+   if len(path)==1 { entries[i].Hash=blob } else { sub,_:=r.TreeObject(e.Hash); entries[i].Hash=put(sub,path[1:],blob) } } }
+ if !found { if len(path)==1 { entries=append(entries, object.TreeEntry{Name:path[0],Mode:filemode.Regular,Hash:blob}) } else { entries=append(entries, object.TreeEntry{Name:path[0],Mode:filemode.Dir,Hash:put(&object.Tree{},path[1:],blob)}) } }
+ sort.Slice(entries,func(i,j int)bool{ a,b:=entries[i].Name,entries[j].Name; if entries[i].Mode==filemode.Dir {a+="/"}; if entries[j].Mode==filemode.Dir {b+="/"}; return a<b })
+ nt:=&object.Tree{Entries:entries}; o:=r.Storer.NewEncodedObject(); nt.Encode(o); h,_:=r.Storer.SetEncodedObject(o); return h }
+func main(){
+ dir:="/tmp/claude-0/spike/dev/partial"; os.RemoveAll(dir)
+ var err error
+ r,err=git.PlainClone(dir,&git.CloneOptions{URL:"http://127.0.0.1:8765/origin.git",Depth:1,SingleBranch:true,NoCheckout:true,Filter:packp.FilterBlobLimit(100,packp.BlobLimitPrefixKibi)})
+ fmt.Println("partial clone (blobs >100KiB omitted, no checkout):",err)
+ h,_:=r.Head(); c,_:=r.CommitObject(h.Hash()); t,_:=c.Tree()
+ f,_:=t.File("content/posts/post-3.md"); s,_:=f.Contents(); fmt.Println("read small post from object db: ok,", len(s),"bytes")
+ _,e:=t.File("static/images/big.jpg"); fmt.Println("big image blob locally:",e)
+ nb:=storeBlob([]byte(strings.Replace(s,"Body 3","Body 3 edited on a partial clone",1)))
+ nt:=put(t,strings.Split("content/posts/post-3.md","/"),nb)
+ nc:=&object.Commit{Author:object.Signature{Name:"phone",Email:"p@x",When:time.Now()},Committer:object.Signature{Name:"phone",Email:"p@x",When:time.Now()},Message:"Edit: Post 3",TreeHash:nt,ParentHashes:[]plumbing.Hash{c.Hash}}
+ o:=r.Storer.NewEncodedObject(); nc.Encode(o); ch,_:=r.Storer.SetEncodedObject(o)
+ err=r.Push(&git.PushOptions{RemoteName:"origin",RefSpecs:[]config.RefSpec{config.RefSpec(ch.String()+":refs/heads/main")}})
+ fmt.Println("push commit built without checkout:",err)
+}

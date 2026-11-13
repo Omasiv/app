@@ -1,0 +1,20 @@
+# Agent handoffs: local working notes between agent sessions, never committed
+.handoff/
+
+# Dependencies and build output
+node_modules/
+dist/
+desktop/bin/
+desktop/.task/
+desktop/.wails/
+*.test
+coverage.out
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.env
+.env.*

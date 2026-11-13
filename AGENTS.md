@@ -1,0 +1,76 @@
+# AGENTS.md
+
+Instructions for any coding agent (Claude Code, Codex, Copilot, Gemini, etc.) working in this repo. Humans: this is a good orientation too.
+
+## 1. Before you start: read the handoff
+
+1. Read `.handoff/README.md` (the protocol) and the **newest** file in `.handoff/` (highest number). It says where the last session stopped, what's in flight and what to do next.
+2. If the handoff and the code disagree, trust the code, and say so in your own handoff.
+3. `.handoff/` is gitignored on purpose. Never commit it, never move its contents into tracked files unless asked.
+
+## 2. What this project is
+
+`pressroom` (temporary codename) is a git-backed Markdown CMS for static sites: a Wails desktop app now, an Expo mobile app later, both on one Go core. No backend server; the app talks git directly to GitHub, GitLab, Bitbucket or any git host.
+
+Read in this order when you need depth: `docs/plan.md` (repo plan, API, milestones) → `docs/adr/` (decisions) → `docs/design/technical-feasibility.md` (why, and spike results) → `docs/spikes/*.go.txt` (working spike code to port).
+
+## 3. Layout
+
+| Path | Rule |
+|---|---|
+| `core/` | All logic. Go module `github.com/webxsid/pressroom/core`. **No cgo, no OS-specific code, no UI.** |
+| `core/api/` | The only public surface. JSON-serialisable types. Shells bind this; nothing else from core is imported by shells except interfaces they implement (e.g. `core/secrets`) |
+| `desktop/` | Wails v3 shell. Thin: registers `api.Service`, implements OS pieces (keychain, dialogs, file watching, menus) |
+| `desktop/frontend/` | Vite + React app. Adapts generated bindings to `@pressroom/bridge` in `src/bridge/` |
+| `desktop/frontend/bindings/` | **Generated** by `pnpm bindings`. Committed. Never hand-edit |
+| `ui/*` | Shared React/TS packages. **Never import Wails or `@wailsio/runtime` here**; talk to the core only through `@pressroom/bridge` |
+| `spec/` | `pressroom.schema.json` and test fixture sites |
+| `mobile/` | Placeholder. Don't add code until asked |
+| `tools/gomobile-smoke/` | Must keep building; proves core is mobile-safe |
+| `docs/` | Plan, ADRs, design docs, spikes |
+
+## 4. Commands
+
+Run from the repo root unless noted.
+
+```sh
+pnpm install                      # JS deps for ui/* and desktop/frontend
+pnpm dev                          # run the desktop app with hot reload (wails3 dev)
+pnpm bindings                     # regenerate TS bindings after any core/api change
+pnpm test                         # go test ./core/... ./desktop/... + tsc type-check
+go test ./core/...                # Go tests only
+CGO_ENABLED=0 go build ./core/... ./tools/gomobile-smoke/   # mobile-safety check
+go vet ./core/... ./desktop/...
+cd desktop/frontend && pnpm exec tsc --noEmit && pnpm exec vite build
+```
+
+Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`).
+
+## 5. Hard rules
+
+1. **Keep `core/` cgo-free and OS-free.** Anything needing the OS becomes an interface in core, implemented in `desktop/` (later `mobile/`).
+2. **Git is the sync layer** (ADR 0002). Drafts live on `<prefix>/drafts/<collection>/<slug>` branches; publish = squash by tree construction + one push that also deletes the draft branch. No merge or rebase engines.
+3. **Worktree-less git** (ADR 0003): read from the object DB, write commits by building trees. Don't add code paths that require a checked-out worktree in core.
+4. **Always fetch and compare before pushing.** Don't rely on push errors (go-git reports stale pushes in shallow clones as `object not found`).
+5. **Never mangle user files.** Frontmatter edits patch only changed lines; unchanged files must stay byte-identical. Add a golden test for every frontmatter change.
+6. **Credentials** only go through `core/secrets` → OS keychain. Never write tokens to `.git/config`, logs, fixtures or test output.
+7. **No network in unit tests.** Use `core/internal/testgit` (in-process smart-HTTP git server). Real-host tests are opt-in and nightly.
+8. **API changes:** edit `core/api`, run `pnpm bindings`, update `ui/bridge` and `desktop/frontend/src/bridge/wails.ts` in the same change.
+9. **Dependencies:** pin versions. Licence must be compatible with AGPL-3.0-or-later (MIT, BSD, Apache-2.0, MPL-2.0, LGPL, GPL-3.0 are fine; no proprietary, SSPL or "non-commercial" licences). Ask before adding anything large.
+10. **Codename:** `pressroom` will be renamed. Don't scatter it in prose or user-facing strings beyond what's needed; keep identifiers consistent so one find-and-replace works.
+
+## 6. Conventions
+
+- Go: standard `gofmt`, `go vet` clean, errors wrapped with `%w`, table-driven tests, no global state in core (pass dependencies in).
+- TypeScript: strict mode, function components, no default exports in `ui/*` packages.
+- Commits: small and focused, imperative subject ("Add squash publish to gitsync"). Reference the milestone (M0-M6) in the body.
+- Branches: `m<N>/<short-topic>` for milestone work.
+- Docs: a decision that changes architecture gets an ADR in `docs/adr/` (next number, same format).
+
+## 7. Current focus
+
+Milestone **M0** (repo skeleton + CI), then **M1** (port `docs/spikes/gitsync_spike.go.txt` and `partial_clone_v6_spike.go.txt` into `core/gitsync` with tests on `core/internal/testgit`). Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
+
+## 8. Ending a session
+
+Write a new handoff before you stop (see `.handoff/README.md`): what you did, what's verified (commands + results), what's broken or half-done, decisions made, and the next 1-3 concrete steps. If you made a lasting decision, also record it in `docs/` (ADR or plan), because `.handoff/` isn't committed.

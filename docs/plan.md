@@ -1,0 +1,169 @@
+# Desktop v0: Repo Plan
+
+_2026-11-13. Builds on [static-site-cms-apps-feasibility.md](design/product-and-market.md) and [static-site-cms-apps-technical.md](design/technical-feasibility.md)._
+
+**Codename: `pressroom` (temporary).** It appears only in the repo name, Go module path, config filename, branch prefix and app ID. Once the real name is picked, it's one find-and-replace plus renaming `pressroom.yml`. Nothing user-facing ships before then.
+
+**Decided:** Go core, Wails v3 desktop (macOS + Linux first, Windows later), Expo mobile later, git as the sync layer with draft branches, multi-host (GitHub, GitLab, Bitbucket, generic git), own config plus `.pages.yml` / Decap, S3-compatible media option, audience = anyone with a Markdown site.
+
+---
+
+## 1. Repository layout (one monorepo)
+
+```
+pressroom/
+├── core/                    # Go module: all logic, no UI, no OS-specific code
+│   ├── api/                 # the one public API (JSON-friendly types + Service interface)
+│   ├── site/                # open/add/remove sites, site registry, settings
+│   ├── schema/              # pressroom.yml, .pages.yml, Decap config.yml → one Schema; inference
+│   ├── content/             # entries: list, read, create, update, delete; slugs, filenames
+│   ├── frontmatter/         # YAML/TOML parse + line-patch writer (byte-stable round trip)
+│   ├── gitsync/             # go-git v6: partial+shallow clone, worktree-less read/write,
+│   │                        #   draft branches, squash publish, fetch-before-push loop
+│   ├── hosts/               # per-host: device flow / tokens, list repos, raw-file URLs
+│   ├── media/               # storage adapters: repo, s3 (R2/S3/MinIO/B2); resize, naming
+│   ├── lfs/                 # .gitattributes matching now; LFS batch client in v0.x
+│   ├── secrets/             # interface only (implemented by the shell: keychain/keyring)
+│   └── internal/testgit/    # in-process smart-HTTP git server (from the spike) for tests
+├── desktop/                 # Wails v3 app
+│   ├── main.go              # app setup, windows, menus, bindings to core/api
+│   ├── platform/            # keychain (go-keyring), file watching, dialogs, OS integration
+│   └── frontend/            # Vite app that imports ui/ packages
+├── ui/                      # shared TypeScript (pnpm workspace), reused by Expo later
+│   ├── editor/              # CodeMirror 6 Markdown editor, toolbar, preview
+│   ├── forms/               # schema-driven entry forms (field components per type)
+│   ├── app/                 # screens: site picker, collections, entry, drafts, settings
+│   └── bridge/              # typed client for core/api (Wails bindings now, Expo module later)
+├── spec/
+│   ├── pressroom.schema.json  # JSON Schema for pressroom.yml (editor autocomplete)
+│   └── fixtures/            # real-world sample sites: Hugo, Jekyll, Astro, 11ty, Zola
+├── mobile/                  # empty placeholder until desktop v0 ships
+├── tools/
+│   └── gomobile-smoke/      # tiny gomobile bind target, built in CI to keep core mobile-safe
+├── docs/                    # user docs + ADRs (docs/adr/0001-go-core-wails.md, ...)
+└── .github/workflows/       # CI (see 5)
+```
+
+**Why a monorepo:** the core API, the UI bridge and the shells change together; one PR updates all three. The core is still its own Go module, so it can be open-sourced or reused (pdg/dg later) on its own.
+
+**Frontend stack:** React + TypeScript + Vite. React because the mobile app is Expo; `ui/` should drop into Expo DOM components without a rewrite. CodeMirror 6 for the editor.
+
+## 1a. Verified: Wails fits this layout (tested 2026-11-13)
+
+Scaffolded with the Wails CLI (**v3.1.0**, current release) inside the monorepo and built on Linux (GTK4 + WebKitGTK 6.0). Code kept at [this repository](this repository).
+
+| Check | Result |
+|---|---|
+| `wails3 init -t react -d desktop` inside a monorepo subfolder | ok (note: it nests one level, `desktop/desktop/`; move it up) |
+| `go.work` with `./core` and `./desktop`, core as a separate Go module | ok, no `replace` or `require` needed |
+| Bind the core's `api.Service` (from the other module) directly: `application.NewService(api.New())` | ok, no wrapper struct needed |
+| `wails3 generate bindings -ts` | ok: typed TS for `Service` methods, models and the `FieldType` enum, under `desktop/frontend/bindings/example.com/pressroom/core/api/`. `context.Context` params are hidden from JS automatically |
+| Frontend imports shared `@pressroom/editor` / `@pressroom/bridge` from `ui/*` via a pnpm workspace | ok: `tsc` clean, `vite build` ok |
+| `go build ./desktop` with the frontend embedded | ok (~17 MB unstripped, Linux) |
+| `CGO_ENABLED=0 go build ./core/...` | ok (core stays mobile-safe) |
+| Generated Taskfile | already has a `pnpm install` path; point it at the workspace root |
+
+Not tested: actually opening the window (no display here) and macOS signing. Both are standard Wails, not layout-specific.
+
+**Conventions this implies:**
+- Wails project root is `desktop/` (its `Taskfile.yml`, `build/` with per-OS packaging config, `frontend/`). Run `wails3 dev` / `wails3 build` from there.
+- Generated bindings are build output: gitignore `desktop/frontend/bindings/` and generate in CI, or commit them for review; pick one (recommend: commit, so API changes show up in PRs).
+- `ui/bridge` defines a shell-agnostic `Bridge` interface; `desktop/frontend/src/bridge/wails.ts` implements it with the generated bindings; the Expo app will implement the same interface with its native module. Shared `ui/*` packages only ever import `@pressroom/bridge`, never Wails.
+- Wails v3.1 also generated `build/ios` and `build/android` folders (its experimental mobile). Ignore or delete them; mobile is Expo.
+
+## 2. Core rules (keep mobile cheap)
+
+1. **One coarse API** (`core/api`), JSON-serialisable in and out. Wails binds it directly; the Expo module will expose the same calls.
+2. **Worktree-less git everywhere.** Read files from the object DB, write commits by tree construction. Desktop gets an extra "open existing checkout" mode later (system git), but the default path is the mobile path.
+3. **No OS code in `core/`.** Secrets, file watching, notifications and dialogs are interfaces the shell implements.
+4. **No cgo in `core/`.** Keeps gomobile builds simple; CI enforces it with `CGO_ENABLED=0 go build ./core/...` plus the gomobile smoke job.
+5. **Long operations are async with progress events** (clone, sync, publish), cancellable.
+
+## 3. Core API (first cut)
+
+```go
+type Service interface {
+    // Sites
+    ListSites() ([]SiteSummary, error)
+    AddSite(req AddSiteRequest) (SiteSummary, error)   // host, repo URL, branch, auth ref
+    RemoveSite(siteID string) error
+    Sync(siteID string) (SyncResult, error)            // fetch main + drafts/*, push queued commits
+
+    // Schema
+    GetSchema(siteID string) (Schema, error)           // from pressroom.yml / .pages.yml / Decap / inferred
+    ProposeSchema(siteID string) (Schema, error)       // inference for unconfigured sites
+    SaveSchema(siteID string, s Schema) error          // writes pressroom.yml (commit)
+
+    // Content
+    ListEntries(siteID, collection string, q ListQuery) ([]EntrySummary, error)
+    GetEntry(siteID, ref EntryRef) (Entry, error)       // fields + body + source (main or draft)
+    SaveDraft(siteID string, e EntryEdit) (DraftRef, error)  // commit to pressroom/drafts/<collection>/<slug>
+    ListDrafts(siteID string) ([]DraftSummary, error)
+    Publish(siteID string, d DraftRef) (PublishResult, error) // squash onto main, delete branch
+    DiscardDraft(siteID string, d DraftRef) error
+    SaveDirect(siteID string, e EntryEdit) (CommitRef, error) // edit published entry on main
+    DeleteEntry(siteID string, ref EntryRef) (CommitRef, error)
+
+    // Media
+    AddMedia(siteID string, req MediaUpload) (MediaRef, error) // returns path/URL to insert
+    MediaURL(siteID string, path string) (string, error)       // for previews of existing images
+
+    // Conflicts
+    ListConflicts(siteID string) ([]Conflict, error)
+    ResolveConflict(siteID string, c ConflictResolution) error // keep mine / keep theirs
+}
+```
+
+Events (pushed to the UI): `sync.progress`, `sync.done`, `remote.changed`, `conflict.detected`, `auth.expired`.
+
+## 4. Milestones (desktop v0)
+
+Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
+
+| # | Milestone | Done when | Est. |
+|---|---|---|---|
+| M0 | **Repo skeleton + CI** | Monorepo, Go workspace, pnpm workspace, Wails v3 hello window calling one core function; CI green on macOS + Linux; gomobile smoke job builds | 1 wknd |
+| M1 | **gitsync** | Port the spike into `core/gitsync` with tests against `internal/testgit`: partial clone, read file, worktree-less commit, draft branch, squash publish, fetch-before-push retry, stale-push detection | 2 wknds |
+| M2 | **schema + frontmatter** | Parse `pressroom.yml`, `.pages.yml`, Decap `config.yml`; inference; byte-stable YAML/TOML line patching; golden tests over `spec/fixtures` | 2 wknds |
+| M3 | **hosts + auth** | GitHub device flow, GitLab device flow, token entry for Bitbucket/Gitea/generic; tokens in keychain; list repos; add-site flow end to end against a real GitHub repo | 1-2 wknds |
+| M4 | **UI: browse + edit** | Site picker, collections, entry list, schema-driven form, CodeMirror editor + preview, save draft, drafts list | 2-3 wknds |
+| M5 | **publish + sync + media** | Publish, discard, direct edits, background sync, conflict prompt; images into repo (resize, EXIF strip); S3-compatible adapter | 2 wknds |
+| M6 | **polish + ship** | Native menus/context menus, spellcheck, onboarding, signed + notarised macOS build, Linux AppImage/.deb, licence-key Pro unlock, docs site | 1-2 wknds |
+
+**Post-v0:** LFS upload, existing-checkout mode (system git), Windows build, deploy-preview links, then mobile (Expo + gomobile).
+
+## 5. Testing and CI
+
+- **Go unit + integration tests** run against `core/internal/testgit` (the spike's in-process smart-HTTP server using `git http-backend`), so every git scenario (two devices, stale push, publish over a moved main, partial clone) is a normal `go test`.
+- **Golden-file round trips** for frontmatter: every fixture file must be byte-identical after open + save with no changes, and differ only on edited lines after an edit.
+- **Host smoke tests** (nightly, opt-in secrets): clone/commit/push against throwaway repos on GitHub, GitLab, Bitbucket, Codeberg.
+- **UI:** component tests (Vitest) plus Playwright against the Vite frontend with a mocked bridge.
+- **CI (GitHub Actions):** matrix macOS + Ubuntu: `go test ./...`, `CGO_ENABLED=0` core build, `gomobile bind -target=android` smoke (Ubuntu with NDK), `pnpm test`, Wails build. Release workflow on tags: notarised macOS `.dmg`, Linux AppImage + `.deb`.
+
+## 6. Dependencies (pinned)
+
+| Purpose | Choice |
+|---|---|
+| Git | `github.com/go-git/go-git/v6` (beta, pinned; behind our `gitsync` interface) |
+| YAML / TOML | `gopkg.in/yaml.v3` (nodes + line patching), `github.com/pelletier/go-toml/v2` |
+| Images | `golang.org/x/image/draw` (resize), re-encode to drop EXIF |
+| S3 | `github.com/minio/minio-go/v7` (lighter than aws-sdk-go-v2, works with R2/MinIO/B2) |
+| Keychain (desktop) | `github.com/zalando/go-keyring` |
+| Desktop shell | Wails v3.1.0 (pinned) |
+| Frontend | React, TypeScript, Vite, CodeMirror 6, pnpm |
+
+## 7. First week's tasks (M0 + start of M1)
+
+1. Sid creates the GitHub repo (any name; e.g. `pressroom` until renamed) and tells this thread, so it can be attached.
+2. Scaffold monorepo: `go.work` with `core` and `desktop`, `pnpm-workspace.yaml` with `ui/*` and `desktop/frontend`.
+3. Wails v3 app with one bound call `core/api.Version()`, rendered by a React screen.
+4. CI workflow (macOS + Ubuntu) and the gomobile smoke job.
+5. Move the spike into `core/gitsync` + `core/internal/testgit`, turn the spike steps into tests.
+6. ADRs: 0001 Go core + Wails, 0002 git as sync with draft branches, 0003 worktree-less git, 0004 config precedence.
+
+## 8. Still open (non-blocking)
+
+- **Name** (codename until then).
+- **Licence:** open-source the core (MIT/Apache-2.0) and sell the app, or keep it all closed for now? Doesn't block M0; pick before the repo goes public.
+- **Draft branch prefix:** `pressroom/drafts/` vs something neutral like `cms/drafts/` that survives a rename. Recommendation: make it configurable, default to the product name once chosen.
+- **Edits to published entries:** straight to `main` by default (proposed), draft optional.

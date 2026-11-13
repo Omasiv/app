@@ -1,0 +1,6 @@
+package main
+import ("net/http";"net/http/cgi";"log")
+func main(){
+ h:=&cgi.Handler{Path:"/usr/lib/git-core/git-http-backend",Env:[]string{"GIT_PROJECT_ROOT=/tmp/claude-0/spike","GIT_HTTP_EXPORT_ALL=1"}}
+ log.Fatal(http.ListenAndServe("127.0.0.1:8765",h))
+}

@@ -1,0 +1,30 @@
+package main
+import ("fmt";"strings";"bytes"
+ yaml3 "gopkg.in/yaml.v3"
+ gy "github.com/goccy/go-yaml"
+ "github.com/goccy/go-yaml/parser"
+)
+const src = `title: "Post 1"   # keep me
+date: 2026-01-01
+tags: [a, b]
+# a comment line
+custom_key: untouched
+nested:
+  author: sid
+  draft: false
+`
+func main(){
+ // yaml.v3 node API
+ var n yaml3.Node; yaml3.Unmarshal([]byte(src), &n)
+ m := n.Content[0]
+ for i:=0;i<len(m.Content);i+=2 { if m.Content[i].Value=="title" { m.Content[i+1].Value="Post 1 edited" } }
+ var buf bytes.Buffer; e:=yaml3.NewEncoder(&buf); e.SetIndent(2); e.Encode(&n)
+ fmt.Println("== yaml.v3 node round-trip (title edited)"); fmt.Print(buf.String()); fmt.Println("identical-except-title:", strings.Replace(src,"Post 1\"","Post 1 edited\"",1)==buf.String())
+ // goccy AST
+ f,_ := parser.ParseBytes([]byte(src), parser.ParseComments)
+ p,_ := gy.PathString("$.title")
+ nn,_ := gy.ValueToNode("Post 1 edited")
+ p.ReplaceWithNode(f, nn)
+ out := f.String()
+ fmt.Println("== goccy/go-yaml AST round-trip (title edited)"); fmt.Println(out); fmt.Println("identical-except-title:", strings.TrimSpace(strings.Replace(src,"\"Post 1\"","Post 1 edited",1))==strings.TrimSpace(out))
+}
