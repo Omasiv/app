@@ -1,0 +1,86 @@
+package testgit
+
+import (
+	"net/http/cgi"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Server is a smart-HTTP git server over loopback, rooted in a test temp dir.
+// It requires the git CLI (for git-http-backend); tests skip if it is missing.
+type Server struct {
+	t    testing.TB
+	root string
+	srv  *httptest.Server
+}
+
+// New starts a Server that is shut down when the test ends.
+func New(t testing.TB) *Server {
+	t.Helper()
+	execPath, err := exec.Command("git", "--exec-path").Output()
+	if err != nil {
+		t.Skipf("testgit: git CLI not available: %v", err)
+	}
+	backend := filepath.Join(strings.TrimSpace(string(execPath)), "git-http-backend")
+	if _, err := os.Stat(backend); err != nil {
+		t.Skipf("testgit: git-http-backend not found: %v", err)
+	}
+
+	root := t.TempDir()
+	h := &cgi.Handler{
+		Path: backend,
+		Env: []string{
+			"GIT_PROJECT_ROOT=" + root,
+			"GIT_HTTP_EXPORT_ALL=1",
+			"GIT_CONFIG_GLOBAL=/dev/null",
+			"GIT_CONFIG_NOSYSTEM=1",
+		},
+		Stderr: logWriter{t},
+	}
+	s := &Server{t: t, root: root, srv: httptest.NewServer(h)}
+	t.Cleanup(s.srv.Close)
+	return s
+}
+
+// InitBare creates an empty bare repo named name (default branch main) that
+// accepts pushes and partial-clone filters, and returns its clone URL.
+func (s *Server) InitBare(name string) string {
+	s.t.Helper()
+	dir := s.Dir(name)
+	s.git("init", "--bare", "--initial-branch=main", dir)
+	for _, kv := range [][2]string{
+		{"http.receivepack", "true"},
+		{"uploadpack.allowFilter", "true"},
+		{"uploadpack.allowAnySHA1InWant", "true"},
+	} {
+		s.git("-C", dir, "config", kv[0], kv[1])
+	}
+	return s.URL(name)
+}
+
+// URL is the clone URL for repo name (which may not exist).
+func (s *Server) URL(name string) string { return s.srv.URL + "/" + name + ".git" }
+
+// Dir is the on-disk path of bare repo name, for inspecting server state.
+func (s *Server) Dir(name string) string { return filepath.Join(s.root, name+".git") }
+
+func (s *Server) git(args ...string) {
+	s.t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		s.t.Fatalf("testgit: git %s: %v\n%s", strings.Join(args, " "), err, out)
+	}
+}
+
+// logWriter routes git-http-backend's stderr into the test log.
+type logWriter struct{ t testing.TB }
+
+func (w logWriter) Write(p []byte) (int, error) {
+	w.t.Log("git-http-backend: " + strings.TrimSpace(string(p)))
+	return len(p), nil
+}
