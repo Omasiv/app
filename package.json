@@ -6,8 +6,9 @@
     "dev": "cd desktop && wails3 dev",
     "build": "cd desktop && wails3 build",
     "bindings": "cd desktop && wails3 generate bindings -clean=true -ts",
-    "typecheck": "pnpm -r --if-present exec tsc --noEmit",
-    "test:go": "go test ./core/... ./desktop/...",
+    "build:frontend": "pnpm --filter ./desktop/frontend exec vite build",
+    "typecheck": "pnpm --filter ./desktop/frontend exec tsc --noEmit",
+    "test:go": "pnpm build:frontend && go test ./core/... ./desktop/...",
     "test": "pnpm test:go && pnpm typecheck"
   }
 }

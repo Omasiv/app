@@ -32,6 +32,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # desktop/main.go embeds frontend/dist, so it must exist before any Go step touches ./desktop
+      - name: frontend type-check and build
+        run: cd desktop/frontend && pnpm exec tsc --noEmit && pnpm exec vite build
       - name: core is cgo-free
         run: CGO_ENABLED=0 go build ./core/... ./tools/gomobile-smoke/
       - run: go vet ./core/... ./desktop/...
@@ -41,8 +44,6 @@ jobs:
           go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
           cd desktop && wails3 generate bindings -clean=true -ts
           git diff --exit-code -- frontend/bindings
-      - name: frontend type-check and build
-        run: cd desktop/frontend && pnpm exec tsc --noEmit && pnpm exec vite build
       - name: desktop builds
         run: go build -o /tmp/pressroom ./desktop
 
