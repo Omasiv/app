@@ -25,6 +25,7 @@ type keySpan struct {
 	key        string
 	start, end int  // line indexes into the block, end exclusive
 	editable   bool // false: written in a way Set cannot rewrite line by line
+	table      bool // TOML: a [table] header, not a key/value pair
 }
 
 // codec is one frontmatter syntax. It never rewrites a block: it decodes
@@ -36,7 +37,7 @@ type codec interface {
 	// key's current lines (nil for a new key) so its style can be kept.
 	encode(key string, v any, old []byte, eol string) ([]byte, error)
 	// insertLine is the line index where a new key's lines go.
-	insertLine(spans []keySpan, lines int) int
+	insertLine(block []byte) int
 }
 
 // codecFor returns the codec for a format, or nil if it has none (yet).
@@ -44,6 +45,8 @@ func codecFor(f Format) codec {
 	switch f {
 	case YAML:
 		return yamlCodec{}
+	case TOML:
+		return tomlCodec{}
 	}
 	return nil
 }
@@ -87,7 +90,7 @@ func (d *Doc) Set(key string, value any) error {
 		break
 	}
 	if start < 0 {
-		start = c.insertLine(spans, len(lines))
+		start = c.insertLine(d.p.block)
 		end = start
 	}
 	enc, err := c.encode(key, v, old, d.p.eol)

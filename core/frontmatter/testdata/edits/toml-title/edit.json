@@ -1,0 +1,22 @@
+[
+  {
+    "op": "set",
+    "key": "title",
+    "value": "Deploying \"for real\""
+  },
+  {
+    "op": "set",
+    "key": "draft",
+    "value": false
+  },
+  {
+    "op": "set",
+    "key": "publishDate",
+    "value": "2026-03-01"
+  },
+  {
+    "op": "set",
+    "key": "description",
+    "value": "Ship on push."
+  }
+]

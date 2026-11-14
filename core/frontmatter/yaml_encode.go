@@ -67,7 +67,8 @@ func (yamlCodec) encode(key string, v any, old []byte, eol string) ([]byte, erro
 	return yamlEncodeKey(key, v, o.indent, eol)
 }
 
-func (yamlCodec) insertLine(_ []keySpan, lines int) int { return lines }
+// insertLine puts a new key at the end of the block.
+func (yamlCodec) insertLine(block []byte) int { return len(splitLines(block)) }
 
 func allScalars(list []any) bool {
 	for _, e := range list {

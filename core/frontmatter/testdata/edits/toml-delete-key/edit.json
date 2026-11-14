@@ -1,0 +1,10 @@
+[
+  {
+    "op": "delete",
+    "key": "aliases"
+  },
+  {
+    "op": "delete",
+    "key": "weight"
+  }
+]
