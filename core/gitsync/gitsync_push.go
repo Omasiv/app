@@ -23,7 +23,10 @@ type pushRef struct {
 	old, new plumbing.Hash
 }
 
-// pushLoop is fetch → build → push, retried when the remote moved under us.
+// pushLoop is fetch → build → push, retried when the remote moved under us:
+// the server refused a ref because its lease no longer held. Anything else
+// (auth, network, no atomic support) would fail the same way again, so it is
+// returned at once.
 func (r *Repo) pushLoop(ctx context.Context, build func() (plumbing.Hash, []pushRef, error)) (string, error) {
 	var lastErr error
 	for range maxAttempts {
@@ -39,6 +42,10 @@ func (r *Repo) pushLoop(ctx context.Context, build func() (plumbing.Hash, []push
 		}
 		if ctx.Err() != nil {
 			return "", ctx.Err()
+		}
+		var rejected packp.CommandStatusErr
+		if !errors.As(lastErr, &rejected) {
+			return "", lastErr
 		}
 	}
 	return "", fmt.Errorf("gitsync: push failed after %d attempts: %w", maxAttempts, lastErr)

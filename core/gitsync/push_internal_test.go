@@ -2,6 +2,7 @@ package gitsync
 
 import (
 	"context"
+	"errors"
 	"os/exec"
 	"strings"
 	"testing"
@@ -126,5 +127,40 @@ func TestPublishPushIsAtomic(t *testing.T) {
 	}
 	if got := run(t, s.Dir("site"), "rev-parse", draft); got != d.String() {
 		t.Fatal("draft deleted although the publish was rejected")
+	}
+}
+
+func TestPushLoopRetriesOnlyLeaseRejections(t *testing.T) {
+	_, a, b := leaseSetup(t)
+	ctx := context.Background()
+	base, _ := a.tracking("main")
+	ca := commitFile(t, a, base, "a.md", "a")
+	if err := a.push(ctx, []pushRef{{"main", base, ca}}); err != nil {
+		t.Fatal(err)
+	}
+
+	// A stale lease is rejected by the server every time: worth retrying.
+	cb := commitFile(t, b, base, "b.md", "b")
+	builds := 0
+	_, err := b.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
+		builds++
+		return cb, []pushRef{{"main", base, cb}}, nil
+	})
+	if err == nil || builds != maxAttempts {
+		t.Fatalf("rejected lease: err = %v after %d builds, want an error after %d", err, builds, maxAttempts)
+	}
+
+	// A push that fails before the server judges it would fail again the same way.
+	missing := plumbing.NewHash("1111111111111111111111111111111111111111")
+	builds = 0
+	_, err = b.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
+		builds++
+		return missing, []pushRef{{"main", ca, missing}}, nil
+	})
+	if err == nil || builds != 1 {
+		t.Fatalf("unpushable commit: err = %v after %d builds, want an error after 1", err, builds)
+	}
+	if errors.Is(err, ErrConflict) {
+		t.Fatalf("err = %v, must not look like a conflict", err)
 	}
 }
