@@ -23,6 +23,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
       - name: Linux deps (GTK4 + WebKitGTK 6)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev
@@ -54,18 +55,22 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+      # The action's default packages include "tools", which Google removed from
+      # the SDK repository, so name exactly what we need (and the NDK) here.
       - uses: android-actions/setup-android@v3
-      - name: install NDK
-        run: sdkmanager "ndk;27.2.12479018"
+        with:
+          packages: "platform-tools ndk;27.2.12479018"
       - name: gomobile bind (android)
+        working-directory: tools/gomobile-smoke
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        # gomobile and gobind are pinned by the tool directive in this module's go.mod.
         run: |
-          go install golang.org/x/mobile/cmd/gomobile@latest
-          go install golang.org/x/mobile/cmd/gobind@latest
+          go install golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
           gomobile init
-          cd tools/gomobile-smoke && gomobile bind -target=android -androidapi 24 -o /tmp/smoke.aar .
+          gomobile bind -target=android -androidapi 24 -o /tmp/smoke.aar .
