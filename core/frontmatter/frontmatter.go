@@ -33,7 +33,9 @@ var ErrSyntax = errors.New("frontmatter: syntax error")
 
 // Doc is one content file: a frontmatter block and a body.
 type Doc struct {
-	p parts
+	p      parts
+	fields map[string]any
+	keys   []string
 }
 
 // Parse reads a content file. A file without frontmatter is not an error:
@@ -44,7 +46,46 @@ func Parse(src []byte) (*Doc, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Doc{p: p}, nil
+	d := &Doc{p: p, fields: map[string]any{}}
+	if err := d.decode(); err != nil {
+		return nil, err
+	}
+	return d, nil
+}
+
+// decode fills fields and keys from the block.
+func (d *Doc) decode() error {
+	c := codecFor(d.p.format)
+	if c == nil {
+		return nil
+	}
+	fields, err := c.decode(d.p.block)
+	if err != nil {
+		return err
+	}
+	spans, err := c.spans(d.p.block)
+	if err != nil {
+		return err
+	}
+	d.fields, d.keys = fields, nil
+	for _, s := range spans {
+		if _, ok := fields[s.key]; ok {
+			d.keys = append(d.keys, s.key)
+		}
+	}
+	return nil
+}
+
+// Fields returns the frontmatter values by key, as JSON-shaped data: string,
+// bool, int64, float64, nil, []any and map[string]any. Dates and times are
+// returned as written ("2026-01-01"), not parsed. The result is a copy.
+func (d *Doc) Fields() map[string]any {
+	return cloneValue(d.fields).(map[string]any)
+}
+
+// Keys returns the top-level keys written in the file, in file order.
+func (d *Doc) Keys() []string {
+	return append([]string{}, d.keys...)
 }
 
 // Format reports which frontmatter syntax the file uses.
