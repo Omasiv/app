@@ -18,6 +18,11 @@ func applyGoldenOp(d *Doc, op goldenOp) error {
 			return d.Set(op.Key, int64(f))
 		}
 		return d.Set(op.Key, op.Value)
+	case "delete":
+		return d.Delete(op.Key)
+	case "body":
+		d.SetBody([]byte(op.Value.(string)))
+		return nil
 	}
 	return fmt.Errorf("unknown op %q", op.Op)
 }

@@ -57,6 +57,10 @@ func TestSetScalarQuoting(t *testing.T) {
 		{`t: old`, "a\tb", `t: "a\tb"`},
 		{`t: 'old'`, "a\tb", `t: "a\tb"`},
 		{`t: old`, "2026-02-01", `t: "2026-02-01"`}, // was a string, stays a string
+		{`t: old`, "yes", `t: "yes"`},               // a bool to YAML 1.1 parsers (Hugo, Jekyll)
+		{`t: old`, "Off", `t: "Off"`},
+		{`t: old`, "1:30", `t: "1:30"`}, // a number to YAML 1.1 parsers
+		{`t: old`, "yesterday", `t: yesterday`},
 		{`t: old`, "naïve café", `t: naïve café`},
 		{`título: "old"  # c`, "new", `título: "new"  # c`},
 		{`"quoted key": old # c`, "new", `"quoted key": new # c`},

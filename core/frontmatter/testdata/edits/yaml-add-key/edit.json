@@ -1,0 +1,12 @@
+[
+  {
+    "op": "set",
+    "key": "draft",
+    "value": true
+  },
+  {
+    "op": "set",
+    "key": "updated",
+    "plain": "2026-04-02"
+  }
+]

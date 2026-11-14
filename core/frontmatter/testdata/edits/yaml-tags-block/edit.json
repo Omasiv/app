@@ -1,0 +1,10 @@
+[
+  {
+    "op": "set",
+    "key": "categories",
+    "value": [
+      "Tutorials",
+      "Go"
+    ]
+  }
+]

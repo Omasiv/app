@@ -1,0 +1,15 @@
+[
+  {
+    "op": "set",
+    "key": "tags",
+    "value": [
+      "two",
+      "three"
+    ]
+  },
+  {
+    "op": "set",
+    "key": "draft",
+    "value": false
+  }
+]
