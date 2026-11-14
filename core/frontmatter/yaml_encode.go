@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,7 +24,7 @@ type yamlOld struct {
 }
 
 func parseYAMLOld(old []byte) yamlOld {
-	o := yamlOld{lines: splitLines(old)}
+	o := yamlOld{lines: yamlLines(old)}
 	if len(o.lines) > 0 {
 		first := o.lines[0]
 		o.indent = first[:len(first)-len(bytes.TrimLeft(first, " "))]
@@ -69,7 +71,7 @@ func (yamlCodec) encode(key string, v any, old []byte, eol string) ([]byte, erro
 
 // insertLine puts a new key at the end of the block, or before a closing "..." line.
 func (yamlCodec) insertLine(block []byte) int {
-	lines := splitLines(block)
+	lines := yamlLines(block)
 	for i := len(lines) - 1; i >= 0 && isBlankOrTopComment(lines[i]); i-- {
 		if isYAMLDocEnd(lines[i]) {
 			return i
@@ -234,7 +236,7 @@ func yamlEncodeKey(key string, v any, indent []byte, eol string) ([]byte, error)
 		return nil, err
 	}
 	doc := &yaml.Node{Kind: yaml.MappingNode, Content: []*yaml.Node{
-		{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, val,
+		yamlKeyNode(key), val,
 	}}
 	var buf bytes.Buffer
 	enc := yaml.NewEncoder(&buf)
@@ -252,6 +254,15 @@ func yamlEncodeKey(key string, v any, indent []byte, eol string) ([]byte, error)
 		out.WriteString(eol)
 	}
 	return out.Bytes(), nil
+}
+
+// yamlKeyNode is a mapping key, quoted if some parser would misread it bare.
+func yamlKeyNode(key string) *yaml.Node {
+	n := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}
+	if yamlMisread(key) {
+		n.Style = yaml.DoubleQuotedStyle
+	}
+	return n
 }
 
 // yamlNode builds the node tree for a normalized value. Map keys are sorted.
@@ -286,9 +297,20 @@ func yamlNode(v any) (*yaml.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			n.Content = append(n.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: k}, c)
+			n.Content = append(n.Content, yamlKeyNode(k), c)
 		}
 		return n, nil
+	}
+	if f, ok := v.(float64); ok {
+		s, whole := formatFloat(f)
+		tag := "!!float"
+		if whole {
+			tag = "!!int"
+		}
+		return &yaml.Node{Kind: yaml.ScalarNode, Tag: tag, Value: s}, nil
+	}
+	if s, ok := v.(string); ok && yamlMisread(s) {
+		return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: s, Style: yaml.DoubleQuotedStyle}, nil
 	}
 	n := &yaml.Node{}
 	if err := n.Encode(v); err != nil {
@@ -352,7 +374,11 @@ func yamlScalarToken(v any, style yaml.Style, tag string) (string, error) {
 	case int64:
 		return strconv.FormatInt(v, 10), nil
 	case float64:
-		return strconv.FormatFloat(v, 'g', -1, 64), nil
+		s, whole := formatFloat(v)
+		if whole && tag == "!!float" {
+			s += ".0" // the key held a float: keep it one
+		}
+		return s, nil
 	case Plain:
 		if strings.ContainsAny(string(v), "\r\n") {
 			return "", fmt.Errorf("%w: plain text must fit on one line", ErrUnsafeEdit)
@@ -423,13 +449,47 @@ func yamlPlainSafe(s string, dateOK bool) bool {
 	// parsers, where yes, no, on, off and 1:30 are not strings. The encoder
 	// knows that list and quotes them, so ask it.
 	out, err := yaml.Marshal(s)
-	return err == nil && string(out) == s+"\n"
+	return err == nil && string(out) == s+"\n" && !yamlMisread(s)
+}
+
+var yamlGroupedNumber = regexp.MustCompile(`^[-+]?[0-9][0-9_,.]*$`)
+
+// yamlMisread reports whether some YAML parser in use reads the unquoted
+// text s as something other than a string, beyond what yaml.v3 itself
+// guards against. Ruby's parser (Jekyll) matches booleans and null in any
+// letter case, reads "1,000" and "1_000" as numbers, and ":name" as a symbol.
+func yamlMisread(s string) bool {
+	switch strings.ToLower(s) {
+	case "y", "yes", "n", "no", "on", "off", "true", "false", "null", "~":
+		return true
+	}
+	return strings.HasPrefix(s, ":") || (strings.ContainsAny(s, ",_") && yamlGroupedNumber.MatchString(s))
+}
+
+// formatFloat writes f without an exponent where it reasonably can, because
+// "1e+06" is a string to some YAML parsers. whole reports that the text is
+// an integer ("1000000"): numbers from a JavaScript caller are all float64.
+func formatFloat(f float64) (s string, whole bool) {
+	abs := math.Abs(f)
+	switch {
+	case f == math.Trunc(f) && abs < 1<<53:
+		return strconv.FormatInt(int64(f), 10), true
+	case abs >= 1e-6 && abs < 1e21:
+		return strconv.FormatFloat(f, 'f', -1, 64), false
+	}
+	s = strconv.FormatFloat(f, 'g', -1, 64)
+	if mant, exp, ok := strings.Cut(s, "e"); ok && !strings.Contains(mant, ".") {
+		s = mant + ".0e" + exp
+	}
+	return s, false
 }
 
 // yamlKeyToken writes a key, quoted only if it has to be.
 func yamlKeyToken(key string) string {
 	var doc yaml.Node
-	if !needsEscapes(key) && strings.TrimSpace(key) == key && yaml.Unmarshal([]byte(key+": 1\n"), &doc) == nil && len(doc.Content) == 1 {
+	out, err := yaml.Marshal(key)
+	safe := err == nil && string(out) == key+"\n" && !yamlMisread(key)
+	if safe && !needsEscapes(key) && strings.TrimSpace(key) == key && yaml.Unmarshal([]byte(key+": 1\n"), &doc) == nil && len(doc.Content) == 1 {
 		if m := doc.Content[0]; m.Kind == yaml.MappingNode && len(m.Content) == 2 && m.Content[0].Value == key &&
 			m.Content[0].ShortTag() == "!!str" && m.Content[1].Value == "1" {
 			return key

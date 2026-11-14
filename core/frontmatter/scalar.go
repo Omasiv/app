@@ -63,7 +63,7 @@ func quotedEnd(line []byte, start int) int {
 // plainEnd returns where unquoted text starting at line[start] ends: before a
 // comment (a "#" that follows a blank) or the line ending, minus trailing blanks.
 func plainEnd(line []byte, start int) int {
-	end := len(bytes.TrimRight(line, "\r\n"))
+	end := max(len(trimBreak(line)), start)
 	for i := start + 1; i < end; i++ {
 		if line[i] == '#' && (line[i-1] == ' ' || line[i-1] == '\t') {
 			end = i
@@ -80,7 +80,7 @@ func plainEnd(line []byte, start int) int {
 // nothing but blanks and an optional comment.
 func onlyComment(rest []byte) bool {
 	trimmed := bytes.TrimLeft(rest, " \t")
-	if len(bytes.TrimRight(trimmed, "\r\n")) == 0 {
+	if len(trimBreak(trimmed)) == 0 {
 		return true
 	}
 	return trimmed[0] == '#' && len(trimmed) < len(rest)

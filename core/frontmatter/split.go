@@ -109,5 +109,22 @@ func cutLine(b []byte) (line, rest []byte) {
 
 // trimLine drops a line's ending and trailing blanks.
 func trimLine(line []byte) []byte {
-	return bytes.TrimRight(line, " \t\r\n")
+	return bytes.TrimRight(trimBreak(line), " \t")
+}
+
+// trimBreak drops a line's ending: \n, \r, or one of the Unicode breaks YAML
+// also honours (U+0085, U+2028, U+2029).
+func trimBreak(line []byte) []byte {
+	for {
+		switch {
+		case bytes.HasSuffix(line, []byte("\n")), bytes.HasSuffix(line, []byte("\r")):
+			line = line[:len(line)-1]
+		case bytes.HasSuffix(line, []byte("\xc2\x85")):
+			line = line[:len(line)-2]
+		case bytes.HasSuffix(line, []byte("\xe2\x80\xa8")), bytes.HasSuffix(line, []byte("\xe2\x80\xa9")):
+			line = line[:len(line)-3]
+		default:
+			return line
+		}
+	}
 }

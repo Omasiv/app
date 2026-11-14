@@ -18,12 +18,45 @@ import (
 // first [table]. Tables and dotted keys are read but not editable.
 type tomlCodec struct{}
 
+func (tomlCodec) lines(block []byte) [][]byte { return splitLines(block) }
+
 func (tomlCodec) decode(block []byte) (map[string]any, error) {
 	raw := map[string]any{}
 	if err := toml.Unmarshal(block, &raw); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrSyntax, err)
 	}
-	return tomlJSONValue(raw).(map[string]any), nil
+	fields := tomlJSONValue(raw).(map[string]any)
+	exprs, err := tomlExprs(block)
+	if err != nil {
+		return nil, err
+	}
+	// The decoder parses dates, and formatting them again would not give
+	// back what the file says ("2026-01-01 10:00:00Z", ".50"). Put the
+	// source text back wherever a date sits at a plain key path.
+	var table []string
+	for _, x := range exprs {
+		if x.table {
+			table = x.path
+			continue
+		}
+		if x.date == "" {
+			continue
+		}
+		path := append(append([]string{}, table...), x.path...)
+		m := fields
+		for _, p := range path[:len(path)-1] {
+			next, ok := m[p].(map[string]any)
+			if !ok {
+				m = nil // through an array table: left as decoded
+				break
+			}
+			m = next
+		}
+		if _, isString := m[path[len(path)-1]].(string); m != nil && isString {
+			m[path[len(path)-1]] = x.date
+		}
+	}
+	return fields, nil
 }
 
 // tomlJSONValue converts what go-toml decodes into JSON-shaped values.
@@ -69,10 +102,13 @@ func tomlJSONValue(v any) any {
 
 // tomlExpr is one top-level expression of a block.
 type tomlExpr struct {
-	name   string // first part of the key or table name
-	line   int    // line index where it starts
-	table  bool   // [table] or [[array table]] header
-	dotted bool   // key has more than one part: a.b = 1
+	name    string   // first part of the key or table name
+	path    []string // every part of the key or table name
+	line    int      // line index where it starts
+	endLine int      // line index of its last byte
+	table   bool     // [table] or [[array table]] header
+	dotted  bool     // key has more than one part: a.b = 1
+	date    string   // source text of the value, if it is a date or time
 }
 
 func tomlExprs(block []byte) (exprs []tomlExpr, err error) {
@@ -85,22 +121,45 @@ func tomlExprs(block []byte) (exprs []tomlExpr, err error) {
 	}()
 	var p unstable.Parser
 	p.Reset(block)
+	// Line of a byte offset, counted forward from the last one asked for.
+	lastOff, lastLine := 0, 0
+	lineAt := func(off int) int {
+		off = min(max(off, lastOff), len(block))
+		lastLine += bytes.Count(block[lastOff:off], []byte("\n"))
+		lastOff = off
+		return lastLine
+	}
 	for p.NextExpression() {
 		e := p.Expression()
 		if e.Kind != unstable.KeyValue && e.Kind != unstable.Table && e.Kind != unstable.ArrayTable {
 			continue
 		}
-		keys := e.Key()
-		if !keys.Next() {
+		x := tomlExpr{table: e.Kind != unstable.KeyValue}
+		first := -1
+		for keys := e.Key(); keys.Next(); {
+			k := keys.Node()
+			if first < 0 {
+				first = int(k.Raw.Offset)
+			}
+			x.path = append(x.path, string(k.Data))
+		}
+		if len(x.path) == 0 {
 			continue
 		}
-		first := keys.Node()
-		x := tomlExpr{
-			name:  string(first.Data),
-			line:  bytes.Count(block[:first.Raw.Offset], []byte("\n")),
-			table: e.Kind != unstable.KeyValue,
+		x.name, x.dotted = x.path[0], len(x.path) > 1
+		x.line = lineAt(first)
+		x.endLine = x.line
+		if !x.table {
+			// The expression's range runs to the end of its value, which
+			// for a multi-line string or array is some lines further down.
+			if end := int(e.Raw.Offset + e.Raw.Length); e.Raw.Length > 0 && end > first {
+				x.endLine = lineAt(end - 1)
+			}
+			switch v := e.Value(); v.Kind {
+			case unstable.DateTime, unstable.LocalDateTime, unstable.LocalDate, unstable.LocalTime:
+				x.date = string(v.Data)
+			}
 		}
-		x.dotted = keys.Next()
 		exprs = append(exprs, x)
 	}
 	if err := p.Error(); err != nil {
@@ -133,15 +192,16 @@ func (tomlCodec) spans(block []byte) ([]keySpan, error) {
 }
 
 // tomlExprEnd is the line after expression i's last line. Blank and comment
-// lines before the next expression are not part of it. Trimming them cannot
-// cut into a value: a multi-line string or array ends on a line that holds
-// its closing quotes or bracket.
+// lines before the next expression are not part of it, but only below the
+// value's own last line: a multi-line string may end on a line that looks
+// like a comment.
 func tomlExprEnd(exprs []tomlExpr, i int, lines [][]byte) int {
 	end := len(lines)
 	if i+1 < len(exprs) {
 		end = exprs[i+1].line
 	}
-	for end > exprs[i].line+1 {
+	floor := min(max(exprs[i].line, exprs[i].endLine)+1, end)
+	for end > floor {
 		l := bytes.TrimLeft(trimLine(lines[end-1]), " \t")
 		if len(l) != 0 && l[0] != '#' {
 			break
@@ -158,19 +218,22 @@ func (tomlCodec) insertLine(block []byte) int {
 	if err != nil {
 		return 0
 	}
-	at := 0
+	last := -1
 	for i, x := range exprs {
 		if x.table {
 			break
 		}
-		at = tomlExprEnd(exprs, i, splitLines(block))
+		last = i
 	}
-	return at
+	if last < 0 {
+		return 0
+	}
+	return tomlExprEnd(exprs, last, splitLines(block))
 }
 
 func (tomlCodec) encode(key string, v any, old []byte, eol string) ([]byte, error) {
 	prefix, suffix := []byte(tomlKey(key)+" = "), []byte(eol)
-	literal, wasDate := false, false
+	literal, wasDate, wasFloat := false, false, false
 	if lines := splitLines(old); len(lines) > 0 {
 		first := lines[0]
 		if start := tomlValueStart(first); start >= 0 {
@@ -181,13 +244,17 @@ func (tomlCodec) encode(key string, v any, old []byte, eol string) ([]byte, erro
 					tok := first[start:end]
 					literal = len(tok) >= 2 && tok[0] == '\'' && !bytes.HasPrefix(tok, []byte("'''"))
 					wasDate = tomlIsDate(string(tok))
+					wasFloat = tomlIsFloat(string(tok))
 				}
 			}
 		}
 	}
 	var tok string
 	var err error
+	f, isFloat := v.(float64)
 	switch s, isString := v.(string); {
+	case isFloat && wasFloat && f == math.Trunc(f) && math.Abs(f) < 1<<53:
+		tok = strconv.FormatInt(int64(f), 10) + ".0" // the key held a float: keep it one
 	case isString && wasDate && tomlIsDate(s):
 		tok = s // a date stays a date
 	case isString && literal && !strings.Contains(s, "'") && !needsEscapes(s):
@@ -217,6 +284,19 @@ func tomlIsDate(s string) bool {
 	return false
 }
 
+// tomlIsFloat reports whether s is a bare TOML float.
+func tomlIsFloat(s string) bool {
+	if s == "" || strings.ContainsAny(s, "\r\n#\"'") {
+		return false
+	}
+	raw := map[string]any{}
+	if toml.Unmarshal([]byte("k = "+s+"\n"), &raw) != nil {
+		return false
+	}
+	_, ok := raw["k"].(float64)
+	return ok
+}
+
 // tomlValue writes a normalized value on one line.
 func tomlValue(v any) (string, error) {
 	switch v := v.(type) {
@@ -234,10 +314,10 @@ func tomlValue(v any) (string, error) {
 	case int64:
 		return strconv.FormatInt(v, 10), nil
 	case float64:
-		s := strconv.FormatFloat(v, 'g', -1, 64)
-		if !strings.ContainsAny(s, ".e") {
-			s += ".0" // without it TOML reads an integer
-		}
+		// A whole number is written as an integer: numbers from a
+		// JavaScript caller are all float64. encode adds ".0" back when
+		// the key held a float.
+		s, _ := formatFloat(v)
 		return s, nil
 	case []any:
 		toks := make([]string, len(v))

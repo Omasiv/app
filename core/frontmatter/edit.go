@@ -40,6 +40,8 @@ type codec interface {
 	encode(key string, v any, old []byte, eol string) ([]byte, error)
 	// insertLine is the line index where a new key's lines go.
 	insertLine(block []byte) int
+	// lines cuts the block into the lines that span indexes refer to.
+	lines(block []byte) [][]byte
 }
 
 // codecFor returns the codec for a format, or nil if it has none (yet).
@@ -81,7 +83,7 @@ func (d *Doc) Set(key string, value any) error {
 	if err != nil {
 		return err
 	}
-	lines := splitLines(d.p.block)
+	lines := c.lines(d.p.block)
 	start, end := -1, -1
 	var old []byte
 	for _, s := range spans {
@@ -138,7 +140,7 @@ func (d *Doc) Delete(key string) error {
 		}
 		want := d.Fields()
 		delete(want, key)
-		return d.commit(d.p, splice(splitLines(d.p.block), s.start, s.end, nil), want)
+		return d.commit(d.p, splice(c.lines(d.p.block), s.start, s.end, nil), want)
 	}
 	return fmt.Errorf("%w: %q is not written as a key on its own lines", ErrUnsupported, key)
 }
@@ -159,6 +161,11 @@ func (d *Doc) hasSpan(key string) bool {
 
 // SetBody replaces everything after the frontmatter block.
 func (d *Doc) SetBody(body []byte) {
+	// A file that ended right after the closing delimiter has no line ending
+	// there. Without one the body would run into the delimiter.
+	if len(body) > 0 && d.p.format != None && !bytes.HasSuffix(d.p.close, []byte("\n")) {
+		d.p.close = append(bytes.Clone(d.p.close), d.p.eol...)
+	}
 	d.p.body = bytes.Clone(body)
 }
 
