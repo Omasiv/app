@@ -20,6 +20,8 @@ var (
 	ErrBlobNotLocal = errors.New("gitsync: blob not in local partial clone")
 	// ErrConflict: the remote moved and touched the same paths, or a new draft's branch already exists.
 	ErrConflict = errors.New("gitsync: conflict")
+	// ErrRemoteMismatch: the clone's origin URL differs from Options.URL.
+	ErrRemoteMismatch = errors.New("gitsync: remote mismatch")
 )
 
 const (
@@ -33,6 +35,16 @@ type Options struct {
 	Branch      string // publish branch, e.g. "main"
 	DraftPrefix string // drafts live on <DraftPrefix>/drafts/<name>
 	BlobLimit   uint64 // blobs larger than this many bytes stay on the server; 0 = all blobs omitted
+}
+
+func (o Options) validate() error {
+	if o.Branch == "" || o.DraftPrefix == "" {
+		return errors.New(
+			"gitsync: Options.Branch and Options.DraftPrefix are required",
+		)
+	}
+
+	return nil
 }
 
 // Author identifies who made a commit.
@@ -57,11 +69,19 @@ type Repo struct {
 	opts Options
 }
 
+func newRepo(r *git.Repository, opts Options) *Repo {
+	return &Repo{
+		r:    r,
+		opts: opts,
+	}
+}
+
 // Clone makes a bare depth-1 partial clone of opts.Branch plus all drafts.
 func Clone(ctx context.Context, dir string, opts Options) (*Repo, error) {
-	if opts.Branch == "" || opts.DraftPrefix == "" {
-		return nil, errors.New("gitsync: Options.Branch and Options.DraftPrefix are required")
+	if err := opts.validate(); err != nil {
+		return nil, err
 	}
+
 	r, err := git.PlainCloneContext(ctx, dir, &git.CloneOptions{
 		URL:           opts.URL,
 		RemoteName:    remoteName,
@@ -76,7 +96,7 @@ func Clone(ctx context.Context, dir string, opts Options) (*Repo, error) {
 	if err != nil {
 		return nil, fmt.Errorf("gitsync: clone %s: %w", opts.URL, err)
 	}
-	repo := &Repo{r: r, opts: opts}
+	repo := newRepo(r, opts)
 	if err := repo.Fetch(ctx); err != nil {
 		return nil, err
 	}
