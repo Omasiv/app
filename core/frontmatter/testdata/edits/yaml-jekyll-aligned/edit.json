@@ -1,0 +1,12 @@
+[
+  {
+    "op": "set",
+    "key": "title",
+    "value": "Hello again"
+  },
+  {
+    "op": "set",
+    "key": "published",
+    "value": false
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "op": "set",
+    "key": "lastmod",
+    "plain": "2026-03-01"
+  },
+  {
+    "op": "set",
+    "key": "draft",
+    "value": true
+  },
+  {
+    "op": "set",
+    "key": "weight",
+    "value": 20
+  }
+]
