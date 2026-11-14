@@ -4,9 +4,11 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net"
 	"net/url"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -38,25 +40,61 @@ func newSiteID() (string, error) {
 	return hex.EncodeToString(b[:]), nil
 }
 
-// siteName guesses a display name from the repo URL: ".../example/blog.git" -> "blog".
-func siteName(repoURL string) string {
-	p := repoURL
-	if u, err := url.Parse(repoURL); err == nil && u.Path != "" {
-		p = u.Path
+// repoURL is a repo address split into the parts core cares about.
+type repoURL struct {
+	host   string // host with port, lower-cased; "" for local paths
+	path   string // repo path without leading or trailing "/" or a ".git" suffix
+	secret bool   // carries a password or token
+}
+
+// scpURL matches git's scp-like form: [user@]host:path.
+var scpURL = regexp.MustCompile(`^(?:[^@/:]+@)?([^@/:]+):([^/].*)$`)
+
+// parseRepoURL understands URLs (https://, ssh://, ...), git's scp-like form
+// (git@github.com:me/blog.git) and local paths.
+func parseRepoURL(raw string) repoURL {
+	raw = strings.TrimSpace(raw)
+	trim := func(p string) string {
+		return strings.TrimPrefix(strings.TrimSuffix(strings.TrimRight(p, "/"), ".git"), "/")
 	}
-	name := strings.TrimSuffix(path.Base(strings.TrimRight(p, "/")), ".git")
+	if !strings.Contains(raw, "://") {
+		if m := scpURL.FindStringSubmatch(raw); m != nil {
+			return repoURL{host: strings.ToLower(m[1]), path: trim(m[2])}
+		}
+		return repoURL{path: strings.TrimSuffix(strings.TrimRight(raw, "/"), ".git")}
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		// Unparseable: if it has userinfo at all, assume the worst.
+		return repoURL{path: strings.TrimSuffix(strings.TrimRight(raw, "/"), ".git"), secret: strings.Contains(raw, "@")}
+	}
+	r := repoURL{host: strings.ToLower(u.Host), path: trim(u.Path)}
+	if u.User != nil {
+		// A user name is normal for SSH (git@host); a password never is, and
+		// over HTTP a bare "user" is usually a token.
+		_, hasPassword := u.User.Password()
+		scheme := strings.ToLower(u.Scheme)
+		r.secret = hasPassword || scheme == "http" || scheme == "https"
+	}
+	return r
+}
+
+// siteName guesses a display name from the repo URL: ".../example/blog.git" -> "blog".
+func siteName(raw string) string {
+	name := path.Base(filepath.ToSlash(parseRepoURL(raw).path))
 	if name == "" || name == "." || name == "/" {
-		return repoURL
+		return raw
 	}
 	return name
 }
 
-// siteHost is the URL's host name (e.g. "github.com"), or "" if it has none.
-func siteHost(repoURL string) string {
-	if u, err := url.Parse(repoURL); err == nil {
-		return u.Hostname()
+// siteHost is the URL's host name without port (e.g. "github.com"), or "" if it has none.
+func siteHost(raw string) string {
+	host := parseRepoURL(raw).host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		return h
 	}
-	return ""
+	return strings.Trim(host, "[]")
 }
 
 // checkNewRepo returns ErrSiteExists if repoURL is already a site, whatever its branch.
@@ -78,14 +116,15 @@ func (s *Service) checkNewRepoLocked(repoURL string) error {
 }
 
 // repoKey normalises a repo URL so spellings of the same repo compare equal:
-// scheme and host are case-insensitive, and a trailing "/" or ".git" is ignored.
-func repoKey(repoURL string) string {
-	u, err := url.Parse(strings.TrimSpace(repoURL))
-	if err != nil || u.Host == "" {
-		return strings.TrimSuffix(strings.TrimRight(repoURL, "/"), ".git")
+// the host is case-insensitive, a trailing "/" or ".git" is ignored, and the
+// transport does not matter (https://github.com/me/blog, ssh://git@github.com/me/blog
+// and git@github.com:me/blog are one repo).
+func repoKey(raw string) string {
+	r := parseRepoURL(raw)
+	if r.host == "" {
+		return r.path
 	}
-	p := strings.TrimSuffix(strings.TrimRight(u.Path, "/"), ".git")
-	return strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host) + p
+	return r.host + "/" + r.path
 }
 
 // siteRepo is one site's open clone. Its lock serialises git operations on

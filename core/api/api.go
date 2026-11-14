@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,10 +17,16 @@ var (
 	ErrNotFound = errors.New("not found")
 	// ErrSiteExists: a site for this repository is already added (on any branch).
 	ErrSiteExists = errors.New("site already exists")
+	// ErrCredentialsInURL: the repo URL carries a password or token. Credentials
+	// only go through core/secrets, never into the site list or the clone's config.
+	ErrCredentialsInURL = errors.New("repo URL must not contain credentials")
+	// ErrNotImplemented: the method's milestone has not landed yet (docs/plan.md).
+	ErrNotImplemented = errors.New("not implemented")
 )
 
 // Service is implemented once in core and exposed by each shell.
-// This is a stub with in-memory data; real implementations land milestone by milestone (docs/plan.md).
+// Sites and sync are real; methods whose milestone has not landed return
+// ErrNotImplemented (docs/plan.md).
 type Service struct {
 	dataDir string
 
@@ -52,6 +59,11 @@ func (s *Service) ListSites() ([]SiteSummary, error) {
 func (s *Service) AddSite(ctx context.Context, repoURL, branch string) (SiteSummary, error) {
 	if repoURL == "" || branch == "" {
 		return SiteSummary{}, errors.New("api: repo URL and branch are required")
+	}
+	repoURL = strings.TrimSpace(repoURL)
+	if parseRepoURL(repoURL).secret {
+		// Not wrapped with the URL: the error may be logged or shown.
+		return SiteSummary{}, ErrCredentialsInURL
 	}
 	if err := s.checkNewRepo(repoURL); err != nil {
 		return SiteSummary{}, err
@@ -95,6 +107,7 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch string) (SiteSumm
 	return site, nil
 }
 
+// GetSchema will return the site's collections and fields (M2).
 func (s *Service) GetSchema(siteID string) (Schema, error) {
 	s.mu.Lock()
 	_, ok := s.sites[siteID]
@@ -102,12 +115,18 @@ func (s *Service) GetSchema(siteID string) (Schema, error) {
 	if !ok {
 		return Schema{}, ErrNotFound
 	}
-	return Schema{Source: "inferred", Collections: []Collection{{Name: "posts", Label: "Posts", Path: "content/posts",
-		Fields: []Field{{Name: "title", Type: FieldString, Required: true}, {Name: "body", Type: FieldMarkdown}}}}}, nil
+	return Schema{}, fmt.Errorf("api: get schema: %w", ErrNotImplemented)
 }
 
+// SaveDraft will commit the entry to its draft branch (M4).
 func (s *Service) SaveDraft(ctx context.Context, siteID string, e Entry) (DraftRef, error) {
-	return DraftRef{Branch: draftPrefix + "/drafts/" + e.Ref.Collection + "/" + e.Ref.Slug, Entry: e.Ref}, nil
+	s.mu.Lock()
+	_, ok := s.sites[siteID]
+	s.mu.Unlock()
+	if !ok {
+		return DraftRef{}, ErrNotFound
+	}
+	return DraftRef{}, fmt.Errorf("api: save draft: %w", ErrNotImplemented)
 }
 
 // SyncResult is what Sync found on the remote.

@@ -3,7 +3,8 @@
 
 /**
  * Service is implemented once in core and exposed by each shell.
- * This is a stub with in-memory data; real implementations land milestone by milestone (docs/plan.md).
+ * Sites and sync are real; methods whose milestone has not landed return
+ * ErrNotImplemented (docs/plan.md).
  * @module
  */
 
@@ -24,6 +25,9 @@ export function AddSite(repoURL: string, branch: string): $CancellablePromise<$m
     });
 }
 
+/**
+ * GetSchema will return the site's collections and fields (M2).
+ */
 export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
     return $Call.ByID(3428776328, siteID).then(($result: any) => {
         return $$createType1($result);
@@ -39,6 +43,9 @@ export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
     });
 }
 
+/**
+ * SaveDraft will commit the entry to its draft branch (M4).
+ */
 export function SaveDraft(siteID: string, e: $models.Entry): $CancellablePromise<$models.DraftRef> {
     return $Call.ByID(1098179531, siteID, e).then(($result: any) => {
         return $$createType3($result);
