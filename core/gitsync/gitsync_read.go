@@ -1,10 +1,13 @@
 package gitsync
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 
+	"github.com/go-git/go-git/v6"
+	"github.com/go-git/go-git/v6/config"
 	"github.com/go-git/go-git/v6/plumbing"
 	"github.com/go-git/go-git/v6/plumbing/object"
 )
@@ -51,4 +54,38 @@ func (r *Repo) entry(c plumbing.Hash, path string) (plumbing.Hash, error) {
 		return plumbing.ZeroHash, err
 	}
 	return e.Hash, nil
+}
+
+// FetchFile is ReadFile, but if the blob was left out of the partial clone it
+// downloads it from origin, stores it in the object database and returns it.
+// Files already local are read without touching the network.
+func (r *Repo) FetchFile(ctx context.Context, rev, path string) ([]byte, error) {
+	file, err := r.ReadFile(rev, path)
+	if !errors.Is(err, ErrBlobNotLocal) {
+		return file, err
+	}
+
+	hash, err := r.entry(plumbing.NewHash(rev), path)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.fetchObject(ctx, hash); err != nil {
+		return nil, err
+	}
+
+	return r.ReadFile(rev, path)
+}
+
+// fetchObject downloads object from origin without moving any refs
+func (r *Repo) fetchObject(ctx context.Context, h plumbing.Hash) error {
+	err := r.r.FetchContext(ctx, &git.FetchOptions{
+		RemoteName: remoteName,
+		RefSpecs:   []config.RefSpec{config.RefSpec(h.String() + ":refs/gitsync/blob")},
+		Tags:       plumbing.NoTags,
+	})
+	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
+		return fmt.Errorf("gitsync: fetch object %s: %w", h, err)
+	}
+	_ = r.r.Storer.RemoveReference("refs/gitsync/blob")
+	return nil
 }
