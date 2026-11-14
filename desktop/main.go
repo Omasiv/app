@@ -5,6 +5,8 @@ package main
 import (
 	"embed"
 	"log"
+	"os"
+	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -15,11 +17,22 @@ import (
 var assets embed.FS
 
 func main() {
+	// Clones and the site list live in the OS app-data folder
+	// (~/Library/Application Support on macOS, ~/.config on Linux).
+	base, err := os.UserConfigDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+	svc, err := api.New(filepath.Join(base, "pressroom"))
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	app := application.New(application.Options{
 		Name:        "pressroom",
 		Description: "Git-backed Markdown CMS for static sites",
 		Services: []application.Service{
-			application.NewService(api.New()),
+			application.NewService(svc),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

@@ -5,4 +5,10 @@ package smoke
 import "github.com/webxsid/pressroom/core/api"
 
 // Version returns the core version string.
-func Version() string { return api.New().Version() }
+func Version() string {
+	s, err := api.New("")
+	if err != nil {
+		return ""
+	}
+	return s.Version()
+}

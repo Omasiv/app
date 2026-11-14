@@ -15,6 +15,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+/**
+ * AddSite clones repoURL into dataDir and saves the site.
+ */
 export function AddSite(repoURL: string, branch: string): $CancellablePromise<$models.SiteSummary> {
     return $Call.ByID(1641972447, repoURL, branch).then(($result: any) => {
         return $$createType0($result);
@@ -27,6 +30,9 @@ export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
     });
 }
 
+/**
+ * ListSites returns the saved sites, ordered by ID.
+ */
 export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
     return $Call.ByID(304704251).then(($result: any) => {
         return $$createType2($result);
@@ -39,6 +45,15 @@ export function SaveDraft(siteID: string, e: $models.Entry): $CancellablePromise
     });
 }
 
+/**
+ * Sync fetches the site's publish branch and drafts.
+ */
+export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
+    return $Call.ByID(990865354, siteID).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
 export function Version(): $CancellablePromise<string> {
     return $Call.ByID(2620350919);
 }
@@ -48,3 +63,4 @@ const $$createType0 = $models.SiteSummary.createFrom;
 const $$createType1 = $models.Schema.createFrom;
 const $$createType2 = $Create.Array($$createType0);
 const $$createType3 = $models.DraftRef.createFrom;
+const $$createType4 = $models.SyncResult.createFrom;

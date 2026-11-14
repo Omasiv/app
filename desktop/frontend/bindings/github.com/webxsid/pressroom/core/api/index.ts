@@ -14,5 +14,6 @@ export {
     Field,
     FieldType,
     Schema,
-    SiteSummary
+    SiteSummary,
+    SyncResult
 } from "./models.js";

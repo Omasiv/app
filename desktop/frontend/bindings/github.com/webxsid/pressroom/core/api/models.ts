@@ -253,6 +253,42 @@ export class SiteSummary {
     }
 }
 
+/**
+ * SyncResult is what Sync found on the remote.
+ */
+export class SyncResult {
+    "site": SiteSummary;
+
+    /**
+     * publish-branch revision after the fetch
+     */
+    "mainRev": string;
+
+    /** Creates a new SyncResult instance. */
+    constructor($$source: Partial<SyncResult> = {}) {
+        if (!("site" in $$source)) {
+            this["site"] = (new SiteSummary());
+        }
+        if (!("mainRev" in $$source)) {
+            this["mainRev"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SyncResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SyncResult {
+        const $$createField0_0 = $$createType7;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("site" in $$parsedSource) {
+            $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
+        }
+        return new SyncResult($$parsedSource as Partial<SyncResult>);
+    }
+}
+
 // Private type creation functions
 const $$createType0 = Field.createFrom;
 const $$createType1 = $Create.Array($$createType0);
@@ -261,3 +297,4 @@ const $$createType3 = $Create.Map($Create.Any, $Create.Any);
 const $$createType4 = $Create.Array($Create.Any);
 const $$createType5 = Collection.createFrom;
 const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = SiteSummary.createFrom;

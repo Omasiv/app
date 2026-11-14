@@ -4,37 +4,102 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
+	"sync"
 	"time"
+
+	"github.com/webxsid/pressroom/core/gitsync"
 )
 
-var ErrNotFound = errors.New("not found")
+var (
+	ErrNotFound = errors.New("not found")
+	// ErrSiteExists: a site for this repository is already added (on any branch).
+	ErrSiteExists = errors.New("site already exists")
+)
 
 // Service is implemented once in core and exposed by each shell.
 // This is a stub with in-memory data; real implementations land milestone by milestone (docs/plan.md).
 type Service struct {
+	dataDir string
+
+	mu    sync.Mutex // guards sites and repos; shells may call methods concurrently
 	sites map[string]SiteSummary
+	repos map[string]*siteRepo // open clones, by site ID; filled lazily
 }
 
-func New() *Service { return &Service{sites: map[string]SiteSummary{}} }
+// New returns a Service that keeps its clones and site list under dataDir,
+// loading any sites saved there before. The shell picks dataDir (e.g. the OS
+// app-data folder); core never guesses it.
+func New(dataDir string) (*Service, error) {
+	sites, err := loadSites(dataDir)
+	if err != nil {
+		return nil, err
+	}
+	return &Service{dataDir: dataDir, sites: sites, repos: map[string]*siteRepo{}}, nil
+}
 
 func (s *Service) Version() string { return "0.0.0-dev" }
 
+// ListSites returns the saved sites, ordered by ID.
 func (s *Service) ListSites() ([]SiteSummary, error) {
-	out := []SiteSummary{}
-	for _, v := range s.sites {
-		out = append(out, v)
-	}
-	return out, nil
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return sortedSites(s.sites), nil
 }
 
+// AddSite clones repoURL into dataDir and saves the site.
 func (s *Service) AddSite(ctx context.Context, repoURL, branch string) (SiteSummary, error) {
-	site := SiteSummary{ID: "s1", Name: "demo", Host: "github", RepoURL: repoURL, Branch: branch, LastSync: time.Now()}
-	s.sites[site.ID] = site
+	if repoURL == "" || branch == "" {
+		return SiteSummary{}, errors.New("api: repo URL and branch are required")
+	}
+	if err := s.checkNewRepo(repoURL); err != nil {
+		return SiteSummary{}, err
+	}
+	id, err := newSiteID()
+	if err != nil {
+		return SiteSummary{}, err
+	}
+	site := SiteSummary{
+		ID:      id,
+		Name:    siteName(repoURL),
+		Host:    siteHost(repoURL),
+		RepoURL: repoURL,
+		Branch:  branch,
+	}
+
+	// Clone outside the lock: it is slow and touches only its own new folder.
+	dir := s.siteDir(id)
+	repo, err := gitsync.Clone(ctx, dir, gitOptions(site))
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		return SiteSummary{}, fmt.Errorf("api: add site: %w", err)
+	}
+	site.LastSync = time.Now()
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	// Check again: another AddSite for the same repo may have finished while we cloned.
+	if err := s.checkNewRepoLocked(repoURL); err != nil {
+		_ = os.RemoveAll(dir)
+		return SiteSummary{}, err
+	}
+	s.sites[id] = site
+	s.repos[id] = &siteRepo{repo: repo}
+	if err := saveSites(s.dataDir, s.sites); err != nil {
+		delete(s.sites, id)
+		delete(s.repos, id)
+		_ = os.RemoveAll(dir)
+		return SiteSummary{}, err
+	}
 	return site, nil
 }
 
 func (s *Service) GetSchema(siteID string) (Schema, error) {
-	if _, ok := s.sites[siteID]; !ok {
+	s.mu.Lock()
+	_, ok := s.sites[siteID]
+	s.mu.Unlock()
+	if !ok {
 		return Schema{}, ErrNotFound
 	}
 	return Schema{Source: "inferred", Collections: []Collection{{Name: "posts", Label: "Posts", Path: "content/posts",
@@ -42,5 +107,44 @@ func (s *Service) GetSchema(siteID string) (Schema, error) {
 }
 
 func (s *Service) SaveDraft(ctx context.Context, siteID string, e Entry) (DraftRef, error) {
-	return DraftRef{Branch: "pressroom/drafts/" + e.Ref.Collection + "/" + e.Ref.Slug, Entry: e.Ref}, nil
+	return DraftRef{Branch: draftPrefix + "/drafts/" + e.Ref.Collection + "/" + e.Ref.Slug, Entry: e.Ref}, nil
+}
+
+// SyncResult is what Sync found on the remote.
+type SyncResult struct {
+	Site    SiteSummary `json:"site"`
+	MainRev string      `json:"mainRev"` // publish-branch revision after the fetch
+}
+
+// Sync fetches the site's publish branch and drafts.
+func (s *Service) Sync(ctx context.Context, siteID string) (SyncResult, error) {
+	sr, err := s.openRepo(siteID)
+	if err != nil {
+		return SyncResult{}, err
+	}
+
+	// Fetch under the site's own lock only, so other sites and ListSites stay responsive.
+	sr.mu.Lock()
+	err = sr.repo.Fetch(ctx)
+	var rev string
+	if err == nil {
+		rev, err = sr.repo.MainRev()
+	}
+	sr.mu.Unlock()
+	if err != nil {
+		return SyncResult{}, fmt.Errorf("api: sync %s: %w", siteID, err)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	site, ok := s.sites[siteID]
+	if !ok { // removed while we fetched
+		return SyncResult{}, ErrNotFound
+	}
+	site.LastSync = time.Now()
+	s.sites[siteID] = site
+	if err := saveSites(s.dataDir, s.sites); err != nil {
+		return SyncResult{}, err
+	}
+	return SyncResult{Site: site, MainRev: rev}, nil
 }
