@@ -69,7 +69,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 
 ## 7. Current focus
 
-Milestone **M0** (repo skeleton + CI), then **M1** (port `docs/spikes/gitsync_spike.go.txt` and `partial_clone_v6_spike.go.txt` into `core/gitsync` with tests on `core/internal/testgit`). Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
+**M0** (repo skeleton + CI) and **M1** (`core/gitsync` on `core/internal/testgit`) are done. Next is **M2**: schema and frontmatter (parse `pressroom.yml`, `.pages.yml` and Decap `config.yml`, inference, byte-stable line patching, golden tests over `spec/fixtures`). Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
 
 ## 8. Ending a session
 
