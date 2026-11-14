@@ -3,6 +3,7 @@ package gitsync_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -368,5 +369,46 @@ func TestPublishFromDeviceThatNeverSawTheDraftBase(t *testing.T) {
 	if serverFile(t, s, "main", "content/posts/hello.md") != "hi" ||
 		serverFile(t, s, "main", "content/posts/post-2.md") != "phone" {
 		t.Fatal("published tree wrong")
+	}
+}
+
+func TestConcurrentNewDraftOneWins(t *testing.T) {
+	s, url := seed(t)
+	devices := []*gitsync.Repo{device(t, url), device(t, url)}
+	type result struct {
+		rev string
+		err error
+	}
+	results := make(chan result, len(devices))
+	for i, d := range devices {
+		go func() {
+			rev, err := d.SaveDraft(context.Background(), "posts/race", gitsync.Change{
+				Files:   map[string][]byte{"content/posts/race.md": []byte(fmt.Sprintf("device %d\n", i))},
+				Message: "start race draft",
+				Author:  who(fmt.Sprintf("device%d", i)),
+			})
+			results <- result{rev, err}
+		}()
+	}
+	var winner string
+	var conflicts int
+	for range devices {
+		switch r := <-results; {
+		case r.err == nil:
+			if winner != "" {
+				t.Fatal("both devices created the same new draft")
+			}
+			winner = r.rev
+		case errors.Is(r.err, gitsync.ErrConflict):
+			conflicts++
+		default:
+			t.Fatalf("SaveDraft: %v", r.err)
+		}
+	}
+	if winner == "" || conflicts != 1 {
+		t.Fatalf("winner %q, %d conflicts; want one of each", winner, conflicts)
+	}
+	if got := cli(t, s.Dir("site"), "rev-parse", prefix+"/drafts/posts/race"); got != winner {
+		t.Fatalf("draft on server = %s, want the winner %s", got, winner)
 	}
 }

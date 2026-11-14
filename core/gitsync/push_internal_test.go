@@ -82,15 +82,8 @@ func TestPushLeaseRejectsMovedRef(t *testing.T) {
 }
 
 func TestPushNewRefRejectedWhenItAppeared(t *testing.T) {
-	// Known gap (go-git v6.0.0-beta.1): a push takes each command's old hash
-	// from the server advertisement and no PushOptions field can require a ref
-	// to be absent; its fast-forward walk also passes at a shallow boundary,
-	// and bare repos accept non-fast-forward updates. So a draft branch created
-	// by another device between our fetch and push gets overwritten. The
-	// overwritten device's next SaveDraft fails its lease (ErrConflict). Fix:
-	// send the update with old=zero via the transport layer. Remove this skip
-	// then.
-	t.Skip("known gap: new-ref push cannot require absence in go-git v6 beta.1")
+	// Device b never fetched a's new draft, so it pushes with old = zero.
+	// The server must refuse: the branch has to be absent for a create.
 	s, a, b := leaseSetup(t)
 	ctx := context.Background()
 	base, _ := a.tracking("main")

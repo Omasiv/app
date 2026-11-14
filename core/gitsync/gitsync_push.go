@@ -4,10 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 
 	git "github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/config"
 	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v6/plumbing/client"
+	"github.com/go-git/go-git/v6/plumbing/format/packfile"
+	"github.com/go-git/go-git/v6/plumbing/protocol/capability"
+	"github.com/go-git/go-git/v6/plumbing/protocol/packp"
+	"github.com/go-git/go-git/v6/plumbing/revlist"
+	"github.com/go-git/go-git/v6/plumbing/transport"
 )
 
 // pushRef moves remote branch from old (ZeroHash = must not exist) to new (ZeroHash = delete).
@@ -37,40 +44,99 @@ func (r *Repo) pushLoop(ctx context.Context, build func() (plumbing.Hash, []push
 	return "", fmt.Errorf("gitsync: push failed after %d attempts: %w", maxAttempts, lastErr)
 }
 
-// push sends refs in one atomic push. Updates to existing refs are forced:
-// go-git's client-side fast-forward walk treats parents of shallow commits as
-// boundaries, so a depth-1 draft whose parent is the main tip makes every main
-// push look non-fast-forward (v6.0.0-beta.1, remote.go isFastForward). That
-// is safe because each command carries the advertised old hash, which
-// RequireRemoteRefs pins to the value we built on, and receive-pack rejects
-// the update if the ref has moved since: in effect --force-with-lease.
-func (r *Repo) push(ctx context.Context, refs []pushRef) error {
-	var specs, require []config.RefSpec
-	for _, p := range refs {
-		dst := "refs/heads/" + p.branch
-		switch {
-		case p.new.IsZero():
-			specs = append(specs, config.RefSpec(":"+dst))
-		case p.old.IsZero():
-			// New ref: no lease to pin, so keep go-git's check that it is absent.
-			specs = append(specs, config.RefSpec(p.new.String()+":"+dst))
-		default:
-			// "+" skips go-git's local fast-forward walk; see the doc comment on push.
-			specs = append(specs, config.RefSpec("+"+p.new.String()+":"+dst))
+// push sends refs in one atomic push, talking receive-pack directly instead of
+// going through go-git's Remote.Push. Each command carries the old hash we
+// built on (ZeroHash = the branch must not exist yet), and receive-pack applies
+// all of them in one transaction only if every ref still has that value: a
+// lease per ref, like --force-with-lease, including "must be absent", which
+// go-git's PushOptions cannot express (v6.0.0-beta.1 always takes the old hash
+// from the server's advertisement). It also skips go-git's client-side
+// fast-forward walk, which is wrong in shallow clones; the lease makes it
+// unnecessary.
+func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
+	remote, err := r.r.Remote(remoteName)
+	if err != nil {
+		return fmt.Errorf("gitsync: %w", err)
+	}
+	urls := remote.Config().URLs
+	if len(urls) == 0 {
+		return fmt.Errorf("gitsync: remote %s has no URL", remoteName)
+	}
+	u, err := transport.ParseURL(urls[0])
+	if err != nil {
+		return fmt.Errorf("gitsync: remote URL: %w", err)
+	}
+	sess, err := client.New().Handshake(ctx, &transport.Request{URL: u, Command: transport.ReceivePackService})
+	if err != nil {
+		return fmt.Errorf("gitsync: connect: %w", err)
+	}
+	defer func() {
+		if cerr := sess.Close(); err == nil && cerr != nil {
+			err = fmt.Errorf("gitsync: close push session: %w", cerr)
 		}
-		if !p.old.IsZero() {
-			require = append(require, config.RefSpec(p.old.String()+":"+dst))
+	}()
+	caps := sess.Capabilities()
+	if len(refs) > 1 && !caps.Supports(capability.Atomic) {
+		return fmt.Errorf("gitsync: server does not support atomic pushes")
+	}
+
+	cmds := make([]*packp.Command, 0, len(refs))
+	var wants []plumbing.Hash
+	for _, p := range refs {
+		cmds = append(cmds, &packp.Command{Name: plumbing.NewBranchReferenceName(p.branch), Old: p.old, New: p.new})
+		if !p.new.IsZero() {
+			wants = append(wants, p.new)
 		}
 	}
-	err := r.r.PushContext(ctx, &git.PushOptions{
-		RemoteName:        remoteName,
-		RefSpecs:          specs,
-		RequireRemoteRefs: require,
-		Atomic:            true,
-	})
+
+	// Send only objects the server lacks: everything reachable from the new
+	// tips, minus what its advertised refs and our shallow boundary cover.
+	// This is the same have-set go-git's own push uses.
+	adv, err := sess.GetRemoteRefs(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("gitsync: list remote refs: %w", err)
+	}
+	haves, err := r.r.Storer.Shallow()
 	if err != nil {
 		return err
 	}
+	for _, ref := range adv.References {
+		if ref.Type() == plumbing.HashReference {
+			haves = append(haves, ref.Hash())
+		}
+	}
+	var objs []plumbing.Hash
+	if len(wants) > 0 {
+		if objs, err = revlist.Objects(r.r.Storer, wants, haves); err != nil {
+			return fmt.Errorf("gitsync: list objects to push: %w", err)
+		}
+	}
+
+	req := &transport.PushRequest{Commands: cmds, Atomic: true}
+	encoded := make(chan error, 1)
+	if len(objs) == 0 {
+		close(encoded)
+	} else {
+		cfg, err := r.r.Storer.Config()
+		if err != nil {
+			return err
+		}
+		rd, wr := io.Pipe()
+		req.Packfile = rd
+		go func() {
+			enc := packfile.NewEncoder(wr, r.r.Storer, !caps.Supports(capability.OFSDelta))
+			_, err := enc.Encode(objs, cfg.Pack.Window)
+			encoded <- wr.CloseWithError(err) // nil err closes normally
+		}()
+		defer rd.Close() // unblocks the encoder if Push returns early
+	}
+	if err := sess.Push(ctx, r.r.Storer, req); err != nil {
+		return fmt.Errorf("gitsync: push: %w", err)
+	}
+	if err := <-encoded; err != nil {
+		return fmt.Errorf("gitsync: encode pack: %w", err)
+	}
+
 	// Mirror the push into the remote-tracking refs so reads see it without a fetch.
 	for _, p := range refs {
 		name := plumbing.NewRemoteReferenceName(remoteName, p.branch)
