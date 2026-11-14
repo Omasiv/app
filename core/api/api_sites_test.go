@@ -253,3 +253,24 @@ func TestSyncMissingClone(t *testing.T) {
 		t.Fatalf("Sync with clone gone err = %v, want a non-ErrNotFound error", err)
 	}
 }
+
+func TestAddSiteSaveFailureRemovesClone(t *testing.T) {
+	_, url := seed(t)
+	dir := t.TempDir()
+	svc := newService(t, dir)
+	// A directory where sites.json should be makes the final rename fail,
+	// after the clone has already succeeded.
+	if err := os.Mkdir(filepath.Join(dir, sitesFile), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := svc.AddSite(context.Background(), url, "main"); err == nil {
+		t.Fatal("AddSite with unwritable site list: want error, got nil")
+	}
+	if sites, _ := svc.ListSites(); len(sites) != 0 {
+		t.Fatalf("ListSites after failed save = %+v, want none", sites)
+	}
+	if left, _ := os.ReadDir(filepath.Join(dir, "sites")); len(left) != 0 {
+		t.Fatalf("clone folders left after failed save: %v", left)
+	}
+}
