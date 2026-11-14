@@ -83,7 +83,12 @@ func (yamlCodec) spans(block []byte) ([]keySpan, error) {
 }
 
 func isBlankOrTopComment(line []byte) bool {
-	return len(trimLine(line)) == 0 || line[0] == '#'
+	return len(trimLine(line)) == 0 || line[0] == '#' || isYAMLDocEnd(line)
+}
+
+// isYAMLDocEnd reports whether line is "...", which ends a YAML document.
+func isYAMLDocEnd(line []byte) bool {
+	return string(trimLine(line)) == "..."
 }
 
 // splitLines cuts b into lines, each keeping its line ending.

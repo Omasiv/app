@@ -73,7 +73,8 @@ func TestSetScalarQuoting(t *testing.T) {
 		{`b: false`, true, `b: true`},
 		{`e:`, "x", `e: x`},
 		{`e:   # c`, "x", `e: x   # c`},
-		{`e: ~`, nil, `e: null`},
+		{`e: x`, nil, `e: null`},
+		{`e: ~`, nil, `e: ~`}, // already null: left as written
 		{`t: old   `, "new", `t: new   `},
 	}
 	for _, tt := range tests {

@@ -54,7 +54,8 @@ func codecFor(f Format) codec {
 }
 
 // Set writes one top-level key, changing only that key's lines, or adds the
-// key if the file does not have it. value may be a string, Plain, bool, int,
+// key if the file does not have it. Setting a key to the value it already
+// has changes nothing, so a caller may set every field of a form on save. value may be a string, Plain, bool, int,
 // int64, float64, nil, []any, []string or map[string]any (of the same). A
 // file without frontmatter gets a YAML block. On any error the document is
 // unchanged.
@@ -89,6 +90,10 @@ func (d *Doc) Set(key string, value any) error {
 		}
 		if !s.editable {
 			return fmt.Errorf("%w: %q is not written as a key on its own lines", ErrUnsupported, key)
+		}
+		if sameJSON(d.fields[key], unplain(v)) {
+			// Already there. Rewriting it could only lose comments and style.
+			return nil
 		}
 		start, end = s.start, s.end
 		old = bytes.Join(lines[start:end], nil)
