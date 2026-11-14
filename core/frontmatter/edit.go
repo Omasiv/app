@@ -16,6 +16,8 @@ var (
 	// ErrUnsafeEdit: the edit was not applied because the result would not
 	// read back as the old fields plus the change.
 	ErrUnsafeEdit = errors.New("frontmatter: edit would change other content")
+	// ErrReadOnly: JSON frontmatter can be read but not edited.
+	ErrReadOnly = errors.New("frontmatter: format is read-only")
 	// ErrUnsupported: this key or value cannot be edited (see ADR 0006).
 	ErrUnsupported = errors.New("frontmatter: unsupported edit")
 )
@@ -57,6 +59,9 @@ func codecFor(f Format) codec {
 // file without frontmatter gets a YAML block. On any error the document is
 // unchanged.
 func (d *Doc) Set(key string, value any) error {
+	if d.p.format == JSON {
+		return ErrReadOnly
+	}
 	if key == "" {
 		return fmt.Errorf("%w: empty key", ErrUnsupported)
 	}
@@ -107,6 +112,9 @@ func (d *Doc) Set(key string, value any) error {
 func (d *Doc) Delete(key string) error {
 	if _, ok := d.fields[key]; !ok && !d.hasSpan(key) {
 		return nil
+	}
+	if d.p.format == JSON {
+		return ErrReadOnly
 	}
 	c := codecFor(d.p.format)
 	if c == nil {

@@ -77,3 +77,54 @@ func TestEdgeFixturesKeepTheirBytes(t *testing.T) {
 		}
 	}
 }
+
+// Every editable key of every fixture: an edit or a delete may only touch
+// that key's own lines. This is hard rule 5 ("never mangle user files")
+// checked across all the real-world-shaped files at once.
+func TestFixtureEditsTouchOnlyTheKeySpan(t *testing.T) {
+	edits := 0
+	for name, src := range fixtures(t) {
+		d, err := Parse(src)
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		c := codecFor(d.Format())
+		if c == nil {
+			continue
+		}
+		spans, err := c.spans(d.p.block)
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		lines := splitLines(src)
+		offset := len(splitLines(d.p.open)) // lines before the block
+		for _, s := range spans {
+			if !s.editable {
+				continue
+			}
+			head := bytes.Join(lines[:offset+s.start], nil)
+			tail := bytes.Join(lines[offset+s.end:], nil)
+			check := func(op string, edit func(*Doc) error) {
+				e, _ := Parse(src)
+				if err := edit(e); err != nil {
+					if name == "edge/anchors.md" && s.key == "base" {
+						return // refused: another key aliases it
+					}
+					t.Errorf("%s: %s %q: %v", name, op, s.key, err)
+					return
+				}
+				edits++
+				out := e.Bytes()
+				if !bytes.HasPrefix(out, head) || !bytes.HasSuffix(out, tail) || len(out) < len(head)+len(tail) {
+					t.Errorf("%s: %s %q changed lines outside the key:\n%s", name, op, s.key, out)
+				}
+			}
+			check("Set", func(e *Doc) error { return e.Set(s.key, "changed") })
+			check("Set list", func(e *Doc) error { return e.Set(s.key, []any{"a", "b"}) })
+			check("Delete", func(e *Doc) error { return e.Delete(s.key) })
+		}
+	}
+	if edits < 150 {
+		t.Errorf("only %d edits ran: the fixtures or spans are not what this test expects", edits)
+	}
+}

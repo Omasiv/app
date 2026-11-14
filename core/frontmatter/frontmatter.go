@@ -55,6 +55,11 @@ func Parse(src []byte) (*Doc, error) {
 
 // decode fills fields and keys from the block.
 func (d *Doc) decode() error {
+	if d.p.format == JSON {
+		fields, keys, err := decodeJSON(d.p.block)
+		d.fields, d.keys = fields, keys
+		return err
+	}
 	c := codecFor(d.p.format)
 	if c == nil {
 		return nil

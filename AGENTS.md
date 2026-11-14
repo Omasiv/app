@@ -69,7 +69,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 
 ## 7. Current focus
 
-**M0** (repo skeleton + CI) and **M1** (`core/gitsync` on `core/internal/testgit`) are done. Next is **M2**: schema and frontmatter (parse `pressroom.yml`, `.pages.yml` and Decap `config.yml`, inference, byte-stable line patching, golden tests over `spec/fixtures`). Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
+**M0** (repo skeleton + CI) and **M1** (`core/gitsync`) are done. **M2** is in progress: `core/frontmatter` is done (ADR 0006); next is `core/schema` (parse `pressroom.yml`, `.pages.yml` and Decap `config.yml`, plus inference), tested over `spec/fixtures`. Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
 
 ## 8. Ending a session
 
