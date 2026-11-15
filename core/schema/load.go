@@ -36,7 +36,7 @@ func Load(site fs.FS) (Schema, error) {
 		}
 		data, err := readLimited(site, c.path, MaxConfigBytes)
 		if err != nil {
-			return Schema{}, fmt.Errorf("%s: %w: %v", c.path, ErrConfig, err)
+			return Schema{}, fmt.Errorf("%s: %w: %w", c.path, ErrConfig, err) // both: callers ask why it could not be read
 		}
 		s, err := c.parse(data)
 		if err == nil {

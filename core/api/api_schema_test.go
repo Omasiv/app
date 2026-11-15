@@ -171,6 +171,10 @@ func TestGetSchemaConfigNotInClone(t *testing.T) {
 		if !errors.Is(err, schema.ErrConfig) || !strings.Contains(err.Error(), "pressroom.yml") {
 			t.Errorf("%d bytes: GetSchema = %s, %v", len(huge), describeSchema(got), err)
 		}
+		// The message says why in plain words, not only in git's.
+		if err == nil || !strings.Contains(err.Error(), "too large") || !strings.Contains(err.Error(), "1024 KiB") {
+			t.Errorf("%d bytes: error does not say the file is too large: %v", len(huge), err)
+		}
 	}
 	// One byte under the limit is local and loads.
 	ok := "version: 1\ncollections:\n  - {name: blog, path: content/posts, fields: []}\n# "
@@ -248,7 +252,10 @@ func TestGetSchemaMissingClone(t *testing.T) {
 	}
 }
 
-// Review Focus 4: reads and fetches on one site do not race.
+// Review Focus 4: reads and fetches on one site do not race, and every read
+// sees one whole revision. Each push rewrites both posts to carry the same
+// new key, so a schema mixing two revisions would show two such keys, or one
+// that is not in every file.
 func TestGetSchemaDuringSync(t *testing.T) {
 	_, url := seed(t)
 	s := newService(t, t.TempDir())
@@ -257,34 +264,89 @@ func TestGetSchemaDuringSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	check := func(got Schema) error {
+		if len(got.Collections) != 1 {
+			return fmt.Errorf("collections: %s", describeSchema(got))
+		}
+		var gens []Field
+		for _, f := range got.Collections[0].Fields {
+			if strings.HasPrefix(f.Name, "gen") {
+				gens = append(gens, f)
+			}
+		}
+		if len(gens) > 1 || (len(gens) == 1 && !gens[0].Required) {
+			return fmt.Errorf("a schema read across two revisions: %s", describeSchema(got))
+		}
+		return nil
+	}
+
 	var wg sync.WaitGroup
-	errs := make(chan error, 100)
+	stop := make(chan struct{})
+	errs := make(chan error, 1000)
 	for i := range 12 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for range 5 {
+			for round := 0; ; round++ {
+				select {
+				case <-stop:
+					if round >= 5 {
+						return
+					}
+				default:
+				}
 				if i%3 == 0 {
 					if _, err := s.Sync(ctx, site.ID); err != nil {
 						errs <- fmt.Errorf("Sync: %w", err)
+						return
 					}
 					continue
 				}
 				got, err := s.GetSchema(site.ID)
+				if err == nil {
+					err = check(got)
+				}
 				if err != nil {
 					errs <- fmt.Errorf("GetSchema: %w", err)
-				} else if len(got.Collections) != 1 {
-					errs <- fmt.Errorf("GetSchema: %s", describeSchema(got))
+					return
 				}
 			}
 		}()
 	}
-	for i := range 3 {
-		pushPost(t, url, fmt.Sprintf("p%d.md", i))
+	for i := range 4 {
+		post := fmt.Sprintf("---\ngen%d: true\n---\n", i)
+		pushFiles(t, url, map[string]string{"content/posts/hello.md": post, "content/posts/second.md": post})
 	}
+	close(stop)
 	wg.Wait()
 	close(errs)
 	for err := range errs {
 		t.Error(err)
+	}
+	// The last revision is what a final sync shows.
+	if _, err := s.Sync(ctx, site.ID); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.GetSchema(site.ID)
+	if want := `inferred "" "generic" posts@content/posts[gen3:boolean body:markdown]`; err != nil || describeSchema(got) != want {
+		t.Errorf("after the last push: %s, %v", describeSchema(got), err)
+	}
+}
+
+// A clone whose publish branch was never fetched says so.
+func TestGetSchemaBranchNotFetched(t *testing.T) {
+	_, url := seed(t)
+	dir := t.TempDir()
+	s := newService(t, dir)
+	site, err := s.AddSite(context.Background(), url, "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cli(t, filepath.Join(dir, "sites", site.ID), "update-ref", "-d", "refs/remotes/origin/main")
+	for name, call := range map[string]func(string) (Schema, error){"GetSchema": s.GetSchema, "ProposeSchema": s.ProposeSchema} {
+		_, err := call(site.ID)
+		if err == nil || errors.Is(err, ErrNotFound) || !strings.Contains(err.Error(), `"main"`) || !strings.Contains(err.Error(), "not been fetched") {
+			t.Errorf("%s err = %v; want one that names the branch and is not ErrNotFound", name, err)
+		}
 	}
 }

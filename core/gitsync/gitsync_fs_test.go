@@ -250,3 +250,92 @@ func TestFSIsASnapshot(t *testing.T) {
 		t.Errorf("new view = %q, %v", got, err)
 	}
 }
+
+// The whole tree passes fstest once the large blob has been fetched.
+func TestFSPassesFstestOnTheWholeTree(t *testing.T) {
+	_, url := seed(t)
+	r, fsys := viewOfMain(t, url)
+	if _, err := r.FetchFile(context.Background(), mustRev(t)(r.MainRev()), "static/images/big.jpg"); err != nil {
+		t.Fatal(err)
+	}
+	err := fstest.TestFS(fsys, "content/posts/post-1.md", "content/posts/post-2.md", "content/posts/post-3.md", "static/images/big.jpg")
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFSOddNames(t *testing.T) {
+	_, url := seed(t)
+	odd := []string{"a b.md", ".hidden/x.md", "ünï/çé.md", "deep/1/2/3/4/5/6/x.md", "-dash.md", "run.sh"}
+	pushWith(t, url, func(dir string) {
+		for _, f := range odd {
+			p := filepath.Join(dir, f)
+			os.MkdirAll(filepath.Dir(p), 0o755)
+			os.WriteFile(p, []byte(f), 0o644)
+		}
+		os.Chmod(filepath.Join(dir, "run.sh"), 0o755)
+	})
+	r, fsys := viewOfMain(t, url)
+	if _, err := r.FetchFile(context.Background(), mustRev(t)(r.MainRev()), "static/images/big.jpg"); err != nil {
+		t.Fatal(err)
+	}
+	if err := fstest.TestFS(fsys, odd...); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range odd {
+		if got, err := fs.ReadFile(fsys, f); err != nil || string(got) != f {
+			t.Errorf("%s: %q, %v", f, got, err)
+		}
+	}
+	if info, err := fs.Stat(fsys, "run.sh"); err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+		t.Errorf("run.sh: %v, %v; want an executable regular file", info, err)
+	}
+}
+
+func TestFSClosedFiles(t *testing.T) {
+	_, url := seed(t)
+	_, fsys := viewOfMain(t, url)
+
+	f, err := fsys.Open("content/posts/post-1.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.Read(make([]byte, 10)); n != 0 || !errors.Is(err, fs.ErrClosed) {
+		t.Errorf("Read after Close = %d, %v; want fs.ErrClosed", n, err)
+	}
+	if err := f.Close(); !errors.Is(err, fs.ErrClosed) {
+		t.Errorf("second Close = %v; want fs.ErrClosed", err)
+	}
+
+	d, err := fsys.Open("content/posts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if entries, err := d.(fs.ReadDirFile).ReadDir(-1); len(entries) != 0 || !errors.Is(err, fs.ErrClosed) {
+		t.Errorf("ReadDir after Close = %d entries, %v; want fs.ErrClosed", len(entries), err)
+	}
+	if err := d.Close(); !errors.Is(err, fs.ErrClosed) {
+		t.Errorf("second Close of a folder = %v; want fs.ErrClosed", err)
+	}
+}
+
+// Only a full, lower-case hash names a revision.
+func TestFSMalformedRevision(t *testing.T) {
+	_, url := seed(t)
+	r := device(t, url)
+	main := mustRev(t)(r.MainRev())
+	if _, err := r.FS(main); err != nil {
+		t.Fatal(err)
+	}
+	for _, rev := range []string{main + "00", strings.ToUpper(main), main[:39], main[:7], " " + main, main + "\n", "HEAD", "main"} {
+		if fsys, err := r.FS(rev); !errors.Is(err, gitsync.ErrNotFound) || fsys != nil {
+			t.Errorf("FS(%q) = %v, %v; want ErrNotFound", rev, fsys, err)
+		}
+	}
+}

@@ -9,6 +9,8 @@
 - It implements `fs.ReadDirFS` and `fs.StatFS`. Listings are sorted by name (git orders folders differently). Paths must be valid `fs.FS` paths.
 - A file whose blob was left out of the partial clone is listed and can be stat'ed, with size 0, but opening it fails with `gitsync.ErrBlobNotLocal`. The view never fetches.
 - Symlinks and submodules are reported as such and are never followed or opened. A repository cannot point a reader outside itself.
+- Tree entries whose name is not one path part (empty, `.`, `..`, or holding `/` or a NUL byte) are left out, and of several entries with one name only the first is kept. Only a hand-written tree has these.
+- A revision is a full lower-case hash; anything else is `ErrNotFound`.
 - Files stream from the blob, so a reader that stops at a limit does not load a large file.
 - Each folder's tree is read from the object database once per view and kept, so walking a large site is linear in its size.
 - The view is a snapshot of its revision. It must not be used while another goroutine writes to the repository; `core/api` holds the site's lock for the whole read.

@@ -26,6 +26,11 @@ import (
 // and submodules are reported as such and never followed or opened, so a
 // repository cannot point a reader outside itself.
 func (r *Repo) FS(rev string) (fs.FS, error) {
+	// plumbing.NewHash is lenient (case, extra characters); a revision is a
+	// full lower-case hash and nothing else.
+	if !isHash(rev) {
+		return nil, fmt.Errorf("gitsync: revision %q: %w", rev, ErrNotFound)
+	}
 	commit, err := r.r.CommitObject(plumbing.NewHash(rev))
 	if errors.Is(err, plumbing.ErrObjectNotFound) {
 		return nil, fmt.Errorf("gitsync: revision %q: %w", rev, ErrNotFound)
@@ -41,6 +46,19 @@ func (r *Repo) FS(rev string) (fs.FS, error) {
 	f.root = f.newDir(root)
 	f.rootHash = root.Hash
 	return f, nil
+}
+
+// isHash reports whether s is a full SHA-1 or SHA-256 object name.
+func isHash(s string) bool {
+	if len(s) != 40 && len(s) != 64 {
+		return false
+	}
+	for _, c := range s {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 var (
@@ -69,13 +87,22 @@ type dirNode struct {
 
 // newDir indexes a tree. Git orders a folder as if its name ended in "/",
 // which is not the order fs.ReadDir promises, so the listing is re-sorted.
+//
+// A tree written by hand can hold names no checkout could create. Entries
+// whose name is not one path part are left out, and of several entries with
+// one name only the first is kept, so nothing that reads the view (or later
+// writes paths back) meets a name that means something else as a path.
 func (f *revFS) newDir(t *object.Tree) *dirNode {
-	d := &dirNode{byName: make(map[string]object.TreeEntry, len(t.Entries)), list: make([]fs.DirEntry, len(t.Entries))}
-	for i, e := range t.Entries {
-		if _, dup := d.byName[e.Name]; !dup {
-			d.byName[e.Name] = e
+	d := &dirNode{byName: make(map[string]object.TreeEntry, len(t.Entries)), list: make([]fs.DirEntry, 0, len(t.Entries))}
+	for _, e := range t.Entries {
+		if e.Name == "" || e.Name == "." || e.Name == ".." || strings.ContainsAny(e.Name, "/\x00") {
+			continue
 		}
-		d.list[i] = f.info(e)
+		if _, dup := d.byName[e.Name]; dup {
+			continue
+		}
+		d.byName[e.Name] = e
+		d.list = append(d.list, f.info(e))
 	}
 	sort.Slice(d.list, func(i, j int) bool { return d.list[i].Name() < d.list[j].Name() })
 	return d
@@ -164,7 +191,7 @@ func (f *revFS) Open(name string) (fs.File, error) {
 	if err != nil {
 		return nil, &fs.PathError{Op: "open", Path: name, Err: err}
 	}
-	return &revFile{info: f.info(n.entry), rd: rd}, nil
+	return &revFile{info: f.info(n.entry), rd: rd, path: name}, nil
 }
 
 // Stat implements fs.StatFS without opening the blob.
@@ -230,13 +257,28 @@ func (i revInfo) Size() int64 {
 // revFile is an open blob. It streams, so a reader that stops early does not
 // pull a large file into memory.
 type revFile struct {
-	info revInfo
-	rd   io.ReadCloser
+	info   revInfo
+	rd     io.ReadCloser
+	path   string
+	closed bool
 }
 
 func (f *revFile) Stat() (fs.FileInfo, error) { return f.info, nil }
-func (f *revFile) Read(p []byte) (int, error) { return f.rd.Read(p) }
-func (f *revFile) Close() error               { return f.rd.Close() }
+
+func (f *revFile) Read(p []byte) (int, error) {
+	if f.closed {
+		return 0, &fs.PathError{Op: "read", Path: f.path, Err: fs.ErrClosed}
+	}
+	return f.rd.Read(p)
+}
+
+func (f *revFile) Close() error {
+	if f.closed {
+		return &fs.PathError{Op: "close", Path: f.path, Err: fs.ErrClosed}
+	}
+	f.closed = true
+	return f.rd.Close()
+}
 
 // revDir is an open folder.
 type revDir struct {
@@ -244,10 +286,18 @@ type revDir struct {
 	entries []fs.DirEntry
 	path    string
 	next    int
+	closed  bool
 }
 
 func (d *revDir) Stat() (fs.FileInfo, error) { return d.info, nil }
-func (d *revDir) Close() error               { return nil }
+
+func (d *revDir) Close() error {
+	if d.closed {
+		return &fs.PathError{Op: "close", Path: d.path, Err: fs.ErrClosed}
+	}
+	d.closed = true
+	return nil
+}
 
 func (d *revDir) Read([]byte) (int, error) {
 	return 0, &fs.PathError{Op: "read", Path: d.path, Err: errIsDir}
@@ -255,6 +305,9 @@ func (d *revDir) Read([]byte) (int, error) {
 
 // ReadDir implements fs.ReadDirFile.
 func (d *revDir) ReadDir(n int) ([]fs.DirEntry, error) {
+	if d.closed {
+		return nil, &fs.PathError{Op: "readdir", Path: d.path, Err: fs.ErrClosed}
+	}
 	rest := d.entries[d.next:]
 	if n <= 0 {
 		d.next = len(d.entries)

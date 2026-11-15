@@ -3,8 +3,13 @@ package gitsync
 import (
 	"fmt"
 	"io/fs"
+	"reflect"
 	"testing"
 	"time"
+
+	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v6/plumbing/filemode"
+	"github.com/go-git/go-git/v6/plumbing/object"
 )
 
 // Walking a big site must read each folder's tree once, not once per path
@@ -59,5 +64,43 @@ func TestFSReadsEachTreeOnce(t *testing.T) {
 	trees := 2 + bundles // content, content/posts and each bundle; the root comes with the commit
 	if got := fsys.(*revFS).decodes; got > trees {
 		t.Errorf("%d tree reads for %d trees: lookups are not cached", got, trees)
+	}
+}
+
+// A tree written by hand can hold names no checkout could create. The view
+// leaves them out, so nothing downstream sees a name that is not one path part.
+func TestFSLeavesOutBadEntryNames(t *testing.T) {
+	file := func(name string, h byte) object.TreeEntry {
+		return object.TreeEntry{Name: name, Mode: filemode.Regular, Hash: plumbing.NewHash(fmt.Sprintf("%040x", h))}
+	}
+	folder := func(name string, h byte) object.TreeEntry {
+		return object.TreeEntry{Name: name, Mode: filemode.Dir, Hash: plumbing.NewHash(fmt.Sprintf("%040x", h))}
+	}
+	tree := &object.Tree{Entries: []object.TreeEntry{
+		file("ok.md", 1), folder("x/y", 2), folder("a/../../secret", 3), file("..", 4), file(".", 5),
+		file("", 6), file("nul\x00byte", 7), file("dup.md", 8), folder("dup.md", 9), file("dup.md", 10),
+		file("back\\slash.md", 11), file(".git", 12), folder("posts", 13),
+	}}
+	d := (&revFS{}).newDir(tree)
+
+	var got []string
+	for _, e := range d.list {
+		got = append(got, e.Name())
+	}
+	want := []string{".git", "back\\slash.md", "dup.md", "ok.md", "posts"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("listing = %q, want %q", got, want)
+	}
+	if len(d.byName) != len(want) {
+		t.Errorf("%d names indexed, want %d", len(d.byName), len(want))
+	}
+	// The first of several entries with one name wins, in the listing and in lookups.
+	if e := d.byName["dup.md"]; e.Hash != plumbing.NewHash(fmt.Sprintf("%040x", 8)) || e.Mode != filemode.Regular {
+		t.Errorf("dup.md resolves to %+v", e)
+	}
+	for _, e := range d.list {
+		if e.Name() == "dup.md" && e.IsDir() {
+			t.Error("dup.md is listed as the later folder")
+		}
 	}
 }

@@ -1,9 +1,11 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 
+	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/schema"
 )
 
@@ -14,12 +16,12 @@ import (
 // ProposeSchema to get an inferred schema instead.
 func (s *Service) GetSchema(siteID string) (Schema, error) {
 	var out Schema
-	err := s.withSiteFS(siteID, func(site fs.FS) (err error) {
+	err := s.withSiteFS(siteID, "get schema", func(site fs.FS) (err error) {
 		out, err = schema.Load(site)
 		return err
 	})
 	if err != nil {
-		return Schema{}, wrapSite("get schema", siteID, err)
+		return Schema{}, err
 	}
 	return out, nil
 }
@@ -28,42 +30,48 @@ func (s *Service) GetSchema(siteID string) (Schema, error) {
 // file, so a proposal can be shown next to a broken or foreign config.
 func (s *Service) ProposeSchema(siteID string) (Schema, error) {
 	var out Schema
-	err := s.withSiteFS(siteID, func(site fs.FS) (err error) {
+	err := s.withSiteFS(siteID, "propose schema", func(site fs.FS) (err error) {
 		out, err = schema.Infer(site)
 		return err
 	})
 	if err != nil {
-		return Schema{}, wrapSite("propose schema", siteID, err)
+		return Schema{}, err
 	}
 	return out, nil
 }
 
 // withSiteFS runs fn with a read-only view of the site's publish branch at
 // its last synced revision, holding the site's lock so no git write runs
-// under the reader.
-func (s *Service) withSiteFS(siteID string, fn func(site fs.FS) error) error {
+// under the reader. An unknown site is ErrNotFound, returned as it is; every
+// later failure is wrapped with what was being done.
+func (s *Service) withSiteFS(siteID, doing string, fn func(site fs.FS) error) error {
 	sr, err := s.openRepo(siteID)
 	if err != nil {
 		return err
 	}
+	s.mu.Lock()
+	branch := s.sites[siteID].Branch
+	s.mu.Unlock()
+
 	sr.mu.Lock()
 	defer sr.mu.Unlock()
 	rev, err := sr.repo.MainRev()
+	if errors.Is(err, gitsync.ErrNotFound) {
+		err = fmt.Errorf("publish branch %q has not been fetched; sync the site first: %w", branch, err)
+	}
+	var site fs.FS
+	if err == nil {
+		site, err = sr.repo.FS(rev)
+	}
+	if err == nil {
+		err = fn(site)
+	}
+	if errors.Is(err, gitsync.ErrBlobNotLocal) {
+		// The clone leaves out files of blobLimit bytes or more.
+		err = fmt.Errorf("%w (the file is too large: %d KiB or more, so it is not kept on this device)", err, blobLimit>>10)
+	}
 	if err != nil {
-		return err
+		return fmt.Errorf("api: %s %s: %w", doing, siteID, err)
 	}
-	site, err := sr.repo.FS(rev)
-	if err != nil {
-		return err
-	}
-	return fn(site)
-}
-
-// wrapSite adds what was being done, except to ErrNotFound for an unknown
-// site, which callers compare against directly.
-func wrapSite(doing, siteID string, err error) error {
-	if err == ErrNotFound {
-		return err
-	}
-	return fmt.Errorf("api: %s %s: %w", doing, siteID, err)
+	return nil
 }
