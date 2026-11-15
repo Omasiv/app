@@ -78,13 +78,18 @@ func (r *Repo) FetchFile(ctx context.Context, rev, path string) ([]byte, error) 
 
 // fetchObject downloads object from origin without moving any refs
 func (r *Repo) fetchObject(ctx context.Context, h plumbing.Hash) error {
-	err := r.r.FetchContext(ctx, &git.FetchOptions{
-		RemoteName: remoteName,
-		RefSpecs:   []config.RefSpec{config.RefSpec(h.String() + ":refs/gitsync/blob")},
-		Tags:       plumbing.NoTags,
+	auth, err := r.opts.clientOptions(ctx)
+	if err != nil {
+		return err
+	}
+	err = r.r.FetchContext(ctx, &git.FetchOptions{
+		ClientOptions: auth,
+		RemoteName:    remoteName,
+		RefSpecs:      []config.RefSpec{config.RefSpec(h.String() + ":refs/gitsync/blob")},
+		Tags:          plumbing.NoTags,
 	})
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
-		return fmt.Errorf("gitsync: fetch object %s: %w", h, err)
+		return fmt.Errorf("gitsync: fetch object %s: %w", h, authErr(err))
 	}
 	_ = r.r.Storer.RemoveReference("refs/gitsync/blob")
 	return nil

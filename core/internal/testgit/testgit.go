@@ -1,12 +1,15 @@
 package testgit
 
 import (
+	"crypto/subtle"
+	"net/http"
 	"net/http/cgi"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -16,6 +19,11 @@ type Server struct {
 	t    testing.TB
 	root string
 	srv  *httptest.Server
+
+	mu           sync.Mutex
+	user, pass   string // both empty = no sign-in needed
+	requests     int
+	authAttempts int
 }
 
 // New starts a Server that is shut down when the test ends.
@@ -41,9 +49,61 @@ func New(t testing.TB) *Server {
 		},
 		Stderr: logWriter{t},
 	}
-	s := &Server{t: t, root: root, srv: httptest.NewServer(h)}
+	s := &Server{t: t, root: root}
+	s.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.allow(r) {
+			w.Header().Set("WWW-Authenticate", `Basic realm="testgit"`)
+			http.Error(w, "authentication required", http.StatusUnauthorized)
+			return
+		}
+		// git-http-backend would treat a signed-in request as a named user;
+		// keep its view of every request the same.
+		r.Header.Del("Authorization")
+		h.ServeHTTP(w, r)
+	}))
 	t.Cleanup(s.srv.Close)
 	return s
+}
+
+// RequireAuth makes the server refuse every request that does not carry this
+// basic-auth user and password (401 with a WWW-Authenticate header). Calling
+// it again replaces the pair.
+func (s *Server) RequireAuth(user, password string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.user, s.pass = user, password
+}
+
+// Requests returns how many requests the server has received.
+func (s *Server) Requests() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.requests
+}
+
+// AuthAttempts returns how many requests carried an Authorization header.
+func (s *Server) AuthAttempts() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.authAttempts
+}
+
+// allow counts the request and reports whether it may be served. It never
+// logs the Authorization header.
+func (s *Server) allow(r *http.Request) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.requests++
+	if r.Header.Get("Authorization") != "" {
+		s.authAttempts++
+	}
+	if s.user == "" && s.pass == "" {
+		return true
+	}
+	user, pass, ok := r.BasicAuth()
+	return ok &&
+		subtle.ConstantTimeCompare([]byte(user), []byte(s.user)) == 1 &&
+		subtle.ConstantTimeCompare([]byte(pass), []byte(s.pass)) == 1
 }
 
 // InitBare creates an empty bare repo named name (default branch main) that

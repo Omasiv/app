@@ -35,6 +35,8 @@ type Options struct {
 	Branch      string // publish branch, e.g. "main"
 	DraftPrefix string // drafts live on <DraftPrefix>/drafts/<name>
 	BlobLimit   uint64 // blobs larger than this many bytes stay on the server; 0 = all blobs omitted
+	// Credentials is asked at every network operation; nil = anonymous.
+	Credentials CredentialsFunc
 }
 
 func (o Options) validate() error {
@@ -82,7 +84,12 @@ func Clone(ctx context.Context, dir string, opts Options) (*Repo, error) {
 		return nil, err
 	}
 
+	auth, err := opts.clientOptions(ctx)
+	if err != nil {
+		return nil, err
+	}
 	r, err := git.PlainCloneContext(ctx, dir, &git.CloneOptions{
+		ClientOptions: auth,
 		URL:           opts.URL,
 		RemoteName:    remoteName,
 		ReferenceName: plumbing.NewBranchReferenceName(opts.Branch),
@@ -94,7 +101,7 @@ func Clone(ctx context.Context, dir string, opts Options) (*Repo, error) {
 		Filter:        filter(opts.BlobLimit),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("gitsync: clone %s: %w", opts.URL, err)
+		return nil, fmt.Errorf("gitsync: clone %s: %w", opts.URL, authErr(err))
 	}
 	repo := newRepo(r, opts)
 	if err := repo.Fetch(ctx); err != nil {
@@ -113,8 +120,13 @@ func filter(limit uint64) packp.Filter {
 // Fetch updates the publish branch and all drafts (pruning drafts deleted remotely).
 func (r *Repo) Fetch(ctx context.Context) error {
 	drafts := r.opts.DraftPrefix + "/drafts/*"
-	err := r.r.FetchContext(ctx, &git.FetchOptions{
-		RemoteName: remoteName,
+	auth, err := r.opts.clientOptions(ctx)
+	if err != nil {
+		return err
+	}
+	err = r.r.FetchContext(ctx, &git.FetchOptions{
+		ClientOptions: auth,
+		RemoteName:    remoteName,
 		RefSpecs: []config.RefSpec{
 			config.RefSpec("+refs/heads/" + r.opts.Branch + ":refs/remotes/" + remoteName + "/" + r.opts.Branch),
 			config.RefSpec("+refs/heads/" + drafts + ":refs/remotes/" + remoteName + "/" + drafts),
@@ -126,7 +138,7 @@ func (r *Repo) Fetch(ctx context.Context) error {
 		Force:  true,
 	})
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
-		return fmt.Errorf("gitsync: fetch: %w", err)
+		return fmt.Errorf("gitsync: fetch: %w", authErr(err))
 	}
 	return nil
 }

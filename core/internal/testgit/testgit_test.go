@@ -101,3 +101,30 @@ func TestServersAreIsolated(t *testing.T) {
 	}
 	gitFails(t, t.TempDir(), "clone", s2.URL("site"), ".")
 }
+
+func TestRequireAuth(t *testing.T) {
+	s := testgit.New(t)
+	url := s.InitBare("site")
+	a := t.TempDir()
+	git(t, a, "clone", url, ".")
+	if err := os.WriteFile(filepath.Join(a, "hello.md"), []byte("# hi\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(t, a, "add", ".")
+	git(t, a, "commit", "-m", "first")
+	git(t, a, "push", "origin", "HEAD:main")
+
+	s.RequireAuth("user", "test-token-1")
+	gitFails(t, t.TempDir(), "clone", url, ".")
+	if n := s.AuthAttempts(); n != 0 {
+		t.Fatalf("AuthAttempts = %d after an anonymous clone, want 0", n)
+	}
+	gitFails(t, t.TempDir(), "clone", strings.Replace(url, "http://", "http://user:wrong@", 1), ".")
+	git(t, t.TempDir(), "clone", strings.Replace(url, "http://", "http://user:test-token-1@", 1), ".")
+	if s.AuthAttempts() == 0 {
+		t.Fatal("AuthAttempts = 0 after clones that sent credentials")
+	}
+
+	s.RequireAuth("user", "test-token-2")
+	gitFails(t, t.TempDir(), "clone", strings.Replace(url, "http://", "http://user:test-token-1@", 1), ".")
+}
