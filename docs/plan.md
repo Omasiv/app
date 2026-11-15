@@ -90,9 +90,9 @@ type Service interface {
     Sync(siteID string) (SyncResult, error)            // fetch main + drafts/*, push queued commits
 
     // Schema
-    GetSchema(siteID string) (Schema, error)           // from pressroom.yml / .pages.yml / Decap / inferred
-    ProposeSchema(siteID string) (Schema, error)       // inference for unconfigured sites
-    SaveSchema(siteID string, s Schema) error          // writes pressroom.yml (commit)
+    GetSchema(siteID string) (Schema, error)           // built: config or inferred, at the last synced revision; no network (ADR 0008)
+    ProposeSchema(siteID string) (Schema, error)       // built: inference only, ignores config files
+    SaveSchema(siteID string, s Schema) error          // to come: writes pressroom.yml (commit)
 
     // Content
     ListEntries(siteID, collection string, q ListQuery) ([]EntrySummary, error)

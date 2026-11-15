@@ -69,7 +69,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 
 ## 7. Current focus
 
-**M0** (repo skeleton + CI) and **M1** (`core/gitsync`) are done. **M2** packages are done: `core/frontmatter` (ADR 0006) and `core/schema` (config parsers, inference adapters and `Load`; ADR 0007). Next is wiring the schema into `core/api` (`GetSchema`, `ProposeSchema`), which needs an `fs.FS` view of a git revision from `core/gitsync`. Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
+**M0** (repo skeleton + CI), **M1** (`core/gitsync`) and **M2** are done. M2 is `core/frontmatter` (ADR 0006), `core/schema` (config parsers, inference adapters and `Load`; ADR 0007) and the schema API: `GetSchema` and `ProposeSchema` read a clone through `gitsync.Repo.FS` (ADR 0008). Next is **M3** (`hosts + auth`). Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
 
 ## 8. Ending a session
 

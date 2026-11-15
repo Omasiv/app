@@ -60,4 +60,4 @@ Every adapter still takes its fields from sampled files. The generator's own sou
 - Single-file entries (`files:` in Decap, `type: file` in Pages CMS) are skipped with a warning.
 - `Collection` does not say whether entries may live in sub-folders. Jekyll collections are proposed as one collection per root, but whoever lists entries (`core/content`) has to decide how sub-folders are read; a Markdown file inside a Hugo page bundle still shows up as its own collection.
 - Not checked against the tools' current docs: Pages CMS's default filename, its `options.multiple`, and that it picks a data format from the file extension.
-- Not done here: wiring into `core/api` (`GetSchema`, `ProposeSchema`), which needs an `fs.FS` view of a git revision from `core/gitsync`; writing `pressroom.yml` (`SaveSchema`).
+- The wiring into `core/api` (`GetSchema`, `ProposeSchema`) over a git revision is ADR 0008. Not done: writing `pressroom.yml` (`SaveSchema`).
