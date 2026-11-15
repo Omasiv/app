@@ -50,9 +50,10 @@
       "properties": {
         "name": { "type": "string" },
         "label": { "type": "string" },
-        "type": { "enum": ["string", "text", "markdown", "date", "boolean", "select", "list", "image", "object"] },
+        "type": { "enum": ["string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "list", "image", "object", "raw"] },
         "required": { "type": "boolean" },
         "options": { "type": "array", "items": { "type": "string" } },
+        "of": { "enum": ["string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "image", "object", "raw"], "description": "Item type of a list. Defaults to string, or object when fields are given." },
         "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
       }
     },
@@ -64,7 +65,7 @@
         "label": { "type": "string" },
         "path": { "type": "string" },
         "filename": { "type": "string" },
-        "format": { "enum": ["yaml-frontmatter", "toml-frontmatter"] },
+        "format": { "enum": ["yaml-frontmatter", "toml-frontmatter", "json-frontmatter"] },
         "sort": { "type": "string" },
         "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
       }

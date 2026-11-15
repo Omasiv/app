@@ -1,0 +1,124 @@
+package schema
+
+import "gopkg.in/yaml.v3"
+
+// ParsePressroom reads our own config format (spec/pressroom.schema.json).
+// Keys it does not know are ignored, so newer files still load.
+func ParsePressroom(data []byte) (Schema, error) {
+	s := Schema{Source: SourcePressroom, Collections: []Collection{}}
+	root, err := parseYAMLMap(data)
+	if err != nil {
+		return Schema{}, err
+	}
+	if v := get(root, "version"); v == nil || v.Kind != yaml.ScalarNode || v.Value != "1" {
+		line := 1
+		if v != nil {
+			line = v.Line
+		}
+		return Schema{}, at(&yaml.Node{Line: line}, "\"version: 1\" is required; this app reads version 1 only")
+	}
+	items, err := seq(root, "collections")
+	if err != nil {
+		return Schema{}, err
+	}
+	for _, n := range items {
+		if !isMap(n) {
+			return Schema{}, at(n, "a collection must be a mapping with name, path and fields")
+		}
+		c := Collection{}
+		if c.Name, err = str(n, "name"); err != nil {
+			return Schema{}, err
+		}
+		if c.Name == "" {
+			return Schema{}, at(n, "a collection needs a name")
+		}
+		if c.Label, err = str(n, "label"); err != nil {
+			return Schema{}, err
+		}
+		if c.Path, err = str(n, "path"); err != nil {
+			return Schema{}, err
+		}
+		if c.Filename, err = str(n, "filename"); err != nil {
+			return Schema{}, err
+		}
+		format, err := str(n, "format")
+		if err != nil {
+			return Schema{}, err
+		}
+		switch c.Format = Format(format); c.Format {
+		case "", YAMLFrontmatter, TOMLFrontmatter, JSONFrontmatter:
+		default:
+			return Schema{}, at(get(n, "format"), "unknown format %q", format)
+		}
+		if get(n, "fields") == nil {
+			return Schema{}, at(n, "collection %q needs fields", c.Name)
+		}
+		if c.Fields, err = pressroomFields(n); err != nil {
+			return Schema{}, err
+		}
+		finishCollection(&c)
+		s.Collections = append(s.Collections, c)
+	}
+	if err := s.Validate(); err != nil {
+		return Schema{}, err
+	}
+	return s, nil
+}
+
+func pressroomFields(parent *yaml.Node) ([]Field, error) {
+	items, err := seq(parent, "fields")
+	if err != nil {
+		return nil, err
+	}
+	fields := make([]Field, 0, len(items))
+	for _, n := range items {
+		if !isMap(n) {
+			return nil, at(n, "a field must be a mapping with name and type")
+		}
+		f := Field{}
+		if f.Name, err = str(n, "name"); err != nil {
+			return nil, err
+		}
+		if f.Name == "" {
+			return nil, at(n, "a field needs a name")
+		}
+		if f.Label, err = str(n, "label"); err != nil {
+			return nil, err
+		}
+		typ, err := str(n, "type")
+		if err != nil {
+			return nil, err
+		}
+		if typ == "" {
+			return nil, at(n, "field %q needs a type", f.Name)
+		}
+		if f.Type = FieldType(typ); !fieldTypes[f.Type] {
+			return nil, at(get(n, "type"), "field %q: unknown type %q", f.Name, typ)
+		}
+		if f.Required, err = boolean(n, "required", false); err != nil {
+			return nil, err
+		}
+		options, err := seq(n, "options")
+		if err != nil {
+			return nil, err
+		}
+		for _, o := range options {
+			if o.Kind != yaml.ScalarNode {
+				return nil, at(o, "field %q: options must be plain values", f.Name)
+			}
+			f.Options = append(f.Options, o.Value)
+		}
+		of, err := str(n, "of")
+		if err != nil {
+			return nil, err
+		}
+		f.Of = FieldType(of)
+		if get(n, "fields") != nil {
+			if f.Fields, err = pressroomFields(n); err != nil {
+				return nil, err
+			}
+		}
+		fields = append(fields, f)
+	}
+	return fields, nil
+}

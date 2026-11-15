@@ -1,0 +1,209 @@
+// Package schema loads pressroom.yml, .pages.yml and Decap/Sveltia config.yml into one Schema, and infers a schema for unconfigured sites.
+package schema
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"unicode"
+)
+
+// FieldType says how a field is edited and stored.
+type FieldType string
+
+const (
+	String   FieldType = "string"
+	Text     FieldType = "text"     // multi-line plain text
+	Markdown FieldType = "markdown" // a field named "body" of this type is the file body
+	Number   FieldType = "number"
+	Boolean  FieldType = "boolean"
+	Date     FieldType = "date"
+	DateTime FieldType = "datetime"
+	Select   FieldType = "select" // one of Options
+	List     FieldType = "list"   // items of type Of
+	Image    FieldType = "image"
+	Object   FieldType = "object" // nested Fields
+	Raw      FieldType = "raw"    // not understood: edited as raw YAML
+)
+
+var fieldTypes = map[FieldType]bool{
+	String: true, Text: true, Markdown: true, Number: true, Boolean: true, Date: true,
+	DateTime: true, Select: true, List: true, Image: true, Object: true, Raw: true,
+}
+
+// Field is one editable value of an entry.
+type Field struct {
+	Name     string    `json:"name"`
+	Label    string    `json:"label,omitempty"`
+	Type     FieldType `json:"type"`
+	Required bool      `json:"required,omitempty"`
+	Options  []string  `json:"options,omitempty"` // select
+	Of       FieldType `json:"of,omitempty"`      // list: the item type
+	Fields   []Field   `json:"fields,omitempty"`  // object, or a list of objects
+}
+
+// Format is how a collection's files store their fields.
+type Format string
+
+const (
+	YAMLFrontmatter Format = "yaml-frontmatter"
+	TOMLFrontmatter Format = "toml-frontmatter"
+	JSONFrontmatter Format = "json-frontmatter"
+)
+
+// Collection is a folder of entries that share fields.
+type Collection struct {
+	Name     string  `json:"name"`
+	Label    string  `json:"label,omitempty"`
+	Path     string  `json:"path"`     // folder, slash-separated, no leading or trailing slash
+	Filename string  `json:"filename"` // pattern for new files; tokens {slug} {year} {month} {day}
+	Format   Format  `json:"format"`
+	Fields   []Field `json:"fields"`
+}
+
+// Source says where a schema came from.
+type Source string
+
+const (
+	SourcePressroom Source = "pressroom.yml"
+	SourcePagesCMS  Source = ".pages.yml"
+	SourceDecap     Source = "decap"
+	SourceInferred  Source = "inferred"
+)
+
+// Schema describes a site's content.
+type Schema struct {
+	Source      Source       `json:"source"`
+	SourcePath  string       `json:"sourcePath,omitempty"` // the config file read
+	Generator   string       `json:"generator,omitempty"`  // adapter name, when inferred
+	Collections []Collection `json:"collections"`
+	Warnings    []string     `json:"warnings,omitempty"` // things skipped or not understood
+}
+
+// ErrConfig: a config file is not valid.
+var ErrConfig = errors.New("schema: invalid config")
+
+const maxFieldDepth = 5
+
+// Validate checks that the schema is usable: names present and unique, paths
+// inside the site, field types known.
+func (s Schema) Validate() error {
+	names := map[string]bool{}
+	for _, c := range s.Collections {
+		if c.Name == "" {
+			return fmt.Errorf("%w: a collection has no name", ErrConfig)
+		}
+		if names[c.Name] {
+			return fmt.Errorf("%w: two collections are named %q", ErrConfig, c.Name)
+		}
+		names[c.Name] = true
+		if c.Path == "" || strings.HasPrefix(c.Path, "/") {
+			return fmt.Errorf("%w: collection %q: path must be a folder inside the site, got %q", ErrConfig, c.Name, c.Path)
+		}
+		for _, part := range strings.Split(c.Path, "/") {
+			if part == ".." {
+				return fmt.Errorf("%w: collection %q: path %q leaves the site", ErrConfig, c.Name, c.Path)
+			}
+		}
+		switch c.Format {
+		case "", YAMLFrontmatter, TOMLFrontmatter, JSONFrontmatter:
+		default:
+			return fmt.Errorf("%w: collection %q: unknown format %q", ErrConfig, c.Name, c.Format)
+		}
+		if err := validateFields(c.Fields, 1); err != nil {
+			return fmt.Errorf("%w: collection %q: %v", ErrConfig, c.Name, err)
+		}
+	}
+	return nil
+}
+
+func validateFields(fields []Field, depth int) error {
+	if depth > maxFieldDepth {
+		return fmt.Errorf("fields are nested too deep (more than %d levels)", maxFieldDepth)
+	}
+	names := map[string]bool{}
+	for _, f := range fields {
+		if f.Name == "" {
+			return errors.New("a field has no name")
+		}
+		if names[f.Name] {
+			return fmt.Errorf("two fields are named %q", f.Name)
+		}
+		names[f.Name] = true
+		if !fieldTypes[f.Type] {
+			return fmt.Errorf("field %q: unknown type %q", f.Name, f.Type)
+		}
+		if f.Type == Select && len(f.Options) == 0 {
+			return fmt.Errorf("field %q: a select needs options", f.Name)
+		}
+		if f.Of != "" && (f.Type != List || !fieldTypes[f.Of]) {
+			return fmt.Errorf("field %q: \"of\" must be a known type and only on a list, got %q", f.Name, f.Of)
+		}
+		if err := validateFields(f.Fields, depth+1); err != nil {
+			return fmt.Errorf("field %q: %v", f.Name, err)
+		}
+	}
+	return nil
+}
+
+// finishCollection fills in what a config may leave out.
+func finishCollection(c *Collection) {
+	c.Path = strings.Trim(c.Path, "/")
+	if c.Filename == "" {
+		c.Filename = "{slug}.md"
+	}
+	if c.Format == "" {
+		c.Format = YAMLFrontmatter
+	}
+	if c.Label == "" {
+		c.Label = labelFor(c.Name)
+	}
+	if c.Fields == nil {
+		c.Fields = []Field{}
+	}
+	finishFields(c.Fields)
+}
+
+func finishFields(fields []Field) {
+	for i := range fields {
+		f := &fields[i]
+		if f.Label == "" {
+			f.Label = labelFor(f.Name)
+		}
+		if f.Type == List && f.Of == "" {
+			f.Of = String
+			if len(f.Fields) > 0 {
+				f.Of = Object
+			}
+		}
+		finishFields(f.Fields)
+	}
+}
+
+// labelFor turns a key into words: "pubDate" -> "Pub Date", "x_legacy_id" -> "X Legacy Id".
+func labelFor(name string) string {
+	var words []string
+	var word []rune
+	flush := func() {
+		if len(word) > 0 {
+			word[0] = unicode.ToUpper(word[0])
+			words = append(words, string(word))
+			word = nil
+		}
+	}
+	var prev rune
+	for _, r := range name {
+		switch {
+		case r == '_' || r == '-' || r == ' ' || r == '.':
+			flush()
+		case unicode.IsUpper(r) && unicode.IsLower(prev):
+			flush()
+			word = append(word, r)
+		default:
+			word = append(word, r)
+		}
+		prev = r
+	}
+	flush()
+	return strings.Join(words, " ")
+}
