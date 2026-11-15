@@ -25,6 +25,7 @@ type ScanOptions struct {
 	SkipDirs   []string // folder names never entered, on top of the built-in list
 	SkipFiles  []string // file names that are not entries, e.g. "_index.md"
 	Filename   string   // Filename for found collections; "" means "{slug}.md" (or the bundle form)
+	Flat       bool     // each root is one collection and its sub-folders hold its entries (Jekyll)
 }
 
 var defaultExtensions = []string{".md", ".mdx", ".markdown"}
@@ -97,30 +98,44 @@ func ScanCollections(site fs.FS, o ScanOptions) (collections []Collection, warni
 	var all []found
 	visited := map[string]bool{}
 	cache := map[string]scanDir{}
-	dirsRead, full := 0, false
-	load := func(dir string) (scanDir, error) {
+	dirsRead, exhausted, full := 0, false, false
+	// load reads a folder once. ok is false when the folder budget is spent.
+	load := func(dir string) (d scanDir, ok bool, err error) {
 		if d, ok := cache[dir]; ok {
-			return d, nil
+			return d, true, nil
+		}
+		if dirsRead >= maxScanDirs {
+			exhausted = true
+			return scanDir{}, false, nil
 		}
 		dirsRead++
-		d, err := read(dir)
-		if err == nil {
-			cache[dir] = d
+		if d, err = read(dir); err != nil {
+			return scanDir{}, false, err
 		}
-		return d, err
+		cache[dir] = d
+		return d, true, nil
+	}
+	keep := func(f found) bool {
+		if len(all) == MaxCollections {
+			full = true
+			return false
+		}
+		all = append(all, f)
+		return true
 	}
 
 walk:
 	for _, root := range o.Roots {
 		root = path.Clean(strings.Trim(root, "/"))
 		if info, err := fs.Stat(site, root); err != nil {
-			if errors.Is(err, fs.ErrNotExist) {
+			if errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrInvalid) {
 				continue
 			}
 			return nil, nil, fmt.Errorf("schema: reading %s: %w", root, err)
 		} else if !info.IsDir() {
 			continue
 		}
+		whole := found{path: root, root: root} // the root's one collection when o.Flat
 		queue := []item{{path: root, root: root}}
 		for len(queue) > 0 {
 			it := queue[0]
@@ -129,13 +144,12 @@ walk:
 				continue
 			}
 			visited[it.path] = true
-			if dirsRead >= maxScanDirs {
-				warnings = append(warnings, fmt.Sprintf("more than %d folders: the rest were not scanned", maxScanDirs))
-				break walk
-			}
-			dir, err := load(it.path)
+			dir, ok, err := load(it.path)
 			if err != nil {
 				return nil, nil, err
+			}
+			if !ok {
+				continue // out of budget: folders already read are still considered
 			}
 			delete(cache, it.path)
 
@@ -149,27 +163,50 @@ walk:
 					if visited[sub] {
 						continue
 					}
-					child, err := load(sub)
+					next := item{path: sub, root: it.root, rel: path.Join(it.rel, name), depth: it.depth + 1}
+					if o.Flat {
+						queue = append(queue, next)
+						continue
+					}
+					// Read the child now to see whether it is a bundle.
+					child, ok, err := load(sub)
 					if err != nil {
 						return nil, nil, err
+					}
+					if !ok {
+						continue
 					}
 					if child.bundle() {
 						f.entries = append(f.entries, path.Join(sub, child.files[0]))
 						f.bundles++
 					}
-					queue = append(queue, item{path: sub, root: it.root, rel: path.Join(it.rel, name), depth: it.depth + 1})
+					if len(child.dirs) == 0 && (child.bundle() || len(child.files) == 0) {
+						// Nothing more to find in it.
+						visited[sub] = true
+						delete(cache, sub)
+						continue
+					}
+					queue = append(queue, next)
 				}
+			}
+			if o.Flat {
+				whole.entries = append(whole.entries, f.entries...)
+				continue
 			}
 			// A bundle is an entry of its parent; the site root is never a collection.
 			if len(f.entries) == 0 || it.path == "." || (dir.bundle() && it.rel != "") {
 				continue
 			}
-			if len(all) == MaxCollections {
-				full = true
+			if !keep(f) {
 				break walk
 			}
-			all = append(all, f)
 		}
+		if o.Flat && len(whole.entries) > 0 && root != "." && !keep(whole) {
+			break walk
+		}
+	}
+	if exhausted {
+		warnings = append(warnings, fmt.Sprintf("more than %d folders: the rest were not scanned", maxScanDirs))
 	}
 	if full {
 		warnings = append(warnings, fmt.Sprintf("more than %d content folders: only the first %d are proposed", MaxCollections, MaxCollections))

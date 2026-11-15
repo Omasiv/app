@@ -64,7 +64,7 @@ func TestInferWith(t *testing.T) {
 
 	// An adapter that proposes something unusable is an error, not a broken schema.
 	bad := fakeAdapter{name: "bad", detect: true, cols: []Collection{{Name: "x", Path: "../x"}}}
-	if _, err = InferWith(site, []Adapter{bad}); !errors.Is(err, ErrConfig) {
+	if _, err = InferWith(site, []Adapter{bad}); !errors.Is(err, ErrInfer) {
 		t.Errorf("invalid proposal: %v", err)
 	}
 

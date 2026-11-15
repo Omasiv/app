@@ -116,6 +116,15 @@ type sampler struct {
 func (s *sampler) fields(maps []map[string]any, order []string, path string, depth int, required bool) []Field {
 	fields := make([]Field, 0, len(order)+1)
 	for _, key := range order {
+		if key == "" {
+			// A field needs a name; an empty key is left for the raw view.
+			in := ""
+			if path != "" {
+				in = fmt.Sprintf(" in %q", path)
+			}
+			s.warnings = append(s.warnings, "an empty key"+in+" was skipped")
+			continue
+		}
 		var values []any
 		present := 0
 		for _, m := range maps {

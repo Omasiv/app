@@ -1,19 +1,20 @@
 package schema
 
 import (
-	"fmt"
 	"regexp"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
 
-var decapToken = regexp.MustCompile(`\{\{\s*([^{}\s]+)\s*\}\}`)
+var decapToken = regexp.MustCompile(`\{\{\s*([^{}]*?)\s*\}\}`)
 
 // ParseDecap reads a Decap CMS (formerly Netlify CMS) or Sveltia CMS
 // config.yml. Only folder collections become collections; file collections
 // and widgets we have no editor for get a warning.
 func ParseDecap(data []byte) (Schema, error) {
 	s := Schema{Source: SourceDecap, Collections: []Collection{}}
+	w := &walk{}
 	root, err := parseYAMLMap(data)
 	if err != nil {
 		return Schema{}, err
@@ -41,7 +42,7 @@ func ParseDecap(data []byte) (Schema, error) {
 			if get(n, "files") != nil {
 				why = "is a set of single files, which is not supported yet"
 			}
-			s.Warnings = append(s.Warnings, fmt.Sprintf("collection %q %s; skipped", c.Name, why))
+			w.warnf("collection %q %s; skipped", c.Name, why)
 			continue
 		}
 		if c.Label, err = str(n, "label"); err != nil {
@@ -61,10 +62,27 @@ func ParseDecap(data []byte) (Schema, error) {
 		if ext == "" {
 			ext = "md"
 		}
+		// "path" places the entry below the folder: '{{slug}}/index' is a bundle.
+		entry, err := str(n, "path")
+		if err != nil {
+			return Schema{}, err
+		}
+		if entry != "" {
+			slug = strings.ReplaceAll(entry, "{{slug}}", slug)
+		}
 		c.Filename = decapToken.ReplaceAllString(slug, "{$1}") + "." + ext
 		format, err := str(n, "format")
 		if err != nil {
 			return Schema{}, err
+		}
+		if format == "" {
+			// With no format, Decap goes by the extension.
+			switch strings.ToLower(ext) {
+			case "yml", "yaml":
+				format = "yaml"
+			case "json", "toml":
+				format = strings.ToLower(ext)
+			}
 		}
 		switch format {
 		case "", "frontmatter", string(YAMLFrontmatter):
@@ -72,39 +90,54 @@ func ParseDecap(data []byte) (Schema, error) {
 		case string(TOMLFrontmatter), string(JSONFrontmatter):
 			c.Format = Format(format)
 		default:
-			s.Warnings = append(s.Warnings, fmt.Sprintf("collection %q: format %q is not supported; treated as YAML frontmatter", c.Name, format))
+			w.warnf("collection %q stores data files (format %q), which is not supported yet; skipped", c.Name, format)
+			continue
 		}
-		if c.Fields, err = decapFields(n, c.Name, &s.Warnings); err != nil {
+		if c.Fields, err = decapFields(n, c.Name, 1, w); err != nil {
 			return Schema{}, err
 		}
 		finishCollection(&c)
+		w.checkFilename(c)
 		s.Collections = append(s.Collections, c)
 	}
+	s.Warnings = w.warnings
 	if err := s.Validate(); err != nil {
 		return Schema{}, err
 	}
 	return s, nil
 }
 
-func decapFields(parent *yaml.Node, where string, warnings *[]string) ([]Field, error) {
+func decapFields(parent *yaml.Node, where string, depth int, w *walk) ([]Field, error) {
+	if err := w.enter(parent, depth); err != nil {
+		return nil, err
+	}
 	items, err := seq(parent, "fields")
 	if err != nil {
 		return nil, err
 	}
 	fields := make([]Field, 0, len(items))
 	for _, n := range items {
-		f, err := decapField(n, where, warnings)
+		f, err := decapField(n, where, depth, w)
 		if err != nil {
 			return nil, err
+		}
+		if depth == 1 {
+			w.body(&f, where)
 		}
 		fields = append(fields, f)
 	}
 	return fields, nil
 }
 
-func decapField(n *yaml.Node, where string, warnings *[]string) (Field, error) {
+func decapField(n *yaml.Node, where string, depth int, w *walk) (Field, error) {
 	if !isMap(n) {
 		return Field{}, at(n, "a field must be a mapping with name and widget")
+	}
+	if err := w.enter(n, depth); err != nil {
+		return Field{}, err
+	}
+	if err := w.count(n); err != nil {
+		return Field{}, err
 	}
 	f := Field{}
 	var err error
@@ -146,22 +179,30 @@ func decapField(n *yaml.Node, where string, warnings *[]string) (Field, error) {
 		if f.Options, err = optionValues(options); err != nil {
 			return Field{}, err
 		}
+		// A select that takes several values stores a list.
+		if multiple, _ := boolean(n, "multiple", false); multiple {
+			f.Type, f.Of = List, Select
+		}
 	case "object":
 		f.Type = Object
-		if f.Fields, err = decapFields(n, where+"."+f.Name, warnings); err != nil {
+		if f.Fields, err = decapFields(n, where+"."+f.Name, depth+1, w); err != nil {
 			return Field{}, err
 		}
 	case "list":
 		f.Type, f.Of = List, String
-		if single := get(n, "field"); single != nil {
-			item, err := decapField(single, where+"."+f.Name, warnings)
+		if get(n, "types") != nil {
+			// Items of several shapes, told apart by a type key.
+			f.Type, f.Of = Raw, ""
+			w.warnf("%s: field %q is a list of several item types, which has no editor yet; shown as raw YAML", where, f.Name)
+		} else if single := get(n, "field"); single != nil {
+			item, err := decapField(single, where+"."+f.Name, depth+1, w)
 			if err != nil {
 				return Field{}, err
 			}
 			f.Of, f.Options, f.Fields = item.Type, item.Options, item.Fields
 		} else if get(n, "fields") != nil {
 			f.Of = Object
-			if f.Fields, err = decapFields(n, where+"."+f.Name, warnings); err != nil {
+			if f.Fields, err = decapFields(n, where+"."+f.Name, depth+1, w); err != nil {
 				return Field{}, err
 			}
 		}
@@ -178,7 +219,7 @@ func decapField(n *yaml.Node, where string, warnings *[]string) (Field, error) {
 		}
 	default:
 		f.Type = Raw
-		*warnings = append(*warnings, fmt.Sprintf("%s: field %q uses the %q widget, which has no editor yet; shown as raw YAML", where, f.Name, widget))
+		w.warnf("%s: field %q uses the %q widget, which has no editor yet; shown as raw YAML", where, f.Name, widget)
 	}
 	return f, nil
 }

@@ -90,7 +90,6 @@ func TestParsePagesCMSMapping(t *testing.T) {
   - name: things
     type: collection
     path: /things/
-    format: yaml
     fields:
       - { name: a, type: code }
       - { name: b, type: object, list: { min: 1 }, fields: [{ name: x, type: number }] }
@@ -103,12 +102,17 @@ func TestParsePagesCMSMapping(t *testing.T) {
     type: collection
     path: notes
     fields: []
+  - name: data
+    type: collection
+    path: data
+    format: yaml
+    fields: []
 `))
 	if err != nil {
 		t.Fatal(err)
 	}
 	c := s.Collections[0]
-	want := []string{"a: markdown", "b: list of object {x:number}", "c: list of raw", "d: string", "e: select [1 two]", "f: date", "g: string"}
+	want := []string{"a: markdown", "b: list of object {x:number}", "c: list of raw", "d: raw", "e: select [1 two]", "f: date", "g: string"}
 	if got := shapes(c.Fields); !reflect.DeepEqual(got, want) {
 		t.Errorf("fields:\ngot  %q\nwant %q", got, want)
 	}
@@ -119,7 +123,9 @@ func TestParsePagesCMSMapping(t *testing.T) {
 	if got := s.Collections[1].Filename; got != "{year}-{month}-{day}-{slug}.md" {
 		t.Errorf("default Filename = %q", got)
 	}
-	if len(s.Warnings) != 2 || !strings.Contains(s.Warnings[0], "yaml") || !strings.Contains(s.Warnings[1], "uuid") {
+	// A data-file collection is skipped; a field with no type is raw.
+	if len(s.Collections) != 2 || len(s.Warnings) != 3 || !strings.Contains(s.Warnings[0], "uuid") ||
+		!strings.Contains(s.Warnings[1], `"d"`) || !strings.Contains(s.Warnings[2], "yaml") {
 		t.Errorf("Warnings = %q", s.Warnings)
 	}
 }

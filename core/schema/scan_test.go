@@ -151,3 +151,19 @@ func TestScanCollectionsSamplesNewest(t *testing.T) {
 		t.Errorf("fields: %q", shapes(cs[0].Fields))
 	}
 }
+
+// dirCountingFS counts how many folders are read.
+type dirCountingFS struct {
+	fs.FS
+	dirs int
+}
+
+func (c *dirCountingFS) Open(name string) (fs.File, error) {
+	f, err := c.FS.Open(name)
+	if err == nil {
+		if info, serr := f.Stat(); serr == nil && info.IsDir() {
+			c.dirs++
+		}
+	}
+	return f, err
+}

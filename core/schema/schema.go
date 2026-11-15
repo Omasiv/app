@@ -4,6 +4,7 @@ package schema
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 	"unicode"
 )
@@ -83,6 +84,9 @@ type Schema struct {
 // ErrConfig: a config file is not valid.
 var ErrConfig = errors.New("schema: invalid config")
 
+// ErrInfer: an adapter proposed a schema that cannot be used.
+var ErrInfer = errors.New("schema: inference failed")
+
 const maxFieldDepth = 5
 
 // Validate checks that the schema is usable: names present and unique, paths
@@ -104,6 +108,14 @@ func (s Schema) Validate() error {
 			if part == ".." {
 				return fmt.Errorf("%w: collection %q: path %q leaves the site", ErrConfig, c.Name, c.Path)
 			}
+		}
+		// The path is handed to an fs.FS and to git trees as it is, so it is
+		// refused rather than cleaned: no "." or empty parts, no backslashes.
+		if c.Path == "." || !fs.ValidPath(c.Path) || strings.Contains(c.Path, `\`) {
+			return fmt.Errorf("%w: collection %q: path must be a folder inside the site, written with single forward slashes, got %q", ErrConfig, c.Name, c.Path)
+		}
+		if c.Filename != "" && (!fs.ValidPath(c.Filename) || strings.Contains(c.Filename, `\`)) {
+			return fmt.Errorf("%w: collection %q: filename %q must name a file inside the collection's folder", ErrConfig, c.Name, c.Filename)
 		}
 		switch c.Format {
 		case "", YAMLFrontmatter, TOMLFrontmatter, JSONFrontmatter:
@@ -133,7 +145,7 @@ func validateFields(fields []Field, depth int) error {
 		if !fieldTypes[f.Type] {
 			return fmt.Errorf("field %q: unknown type %q", f.Name, f.Type)
 		}
-		if f.Type == Select && len(f.Options) == 0 {
+		if (f.Type == Select || f.Of == Select) && len(f.Options) == 0 {
 			return fmt.Errorf("field %q: a select needs options", f.Name)
 		}
 		if f.Of != "" && (f.Type != List || !fieldTypes[f.Of]) {

@@ -1,7 +1,7 @@
 package schema
 
 import (
-	"fmt"
+	"path"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -15,6 +15,7 @@ const pagesCMSFilename = "{year}-{month}-{day}-{primary}.md"
 // warning instead of failing the load.
 func ParsePagesCMS(data []byte) (Schema, error) {
 	s := Schema{Source: SourcePagesCMS, Collections: []Collection{}}
+	w := &walk{}
 	root, err := parseYAMLMap(data)
 	if err != nil {
 		return Schema{}, err
@@ -39,7 +40,7 @@ func ParsePagesCMS(data []byte) (Schema, error) {
 			return Schema{}, err
 		}
 		if kind == "file" {
-			s.Warnings = append(s.Warnings, fmt.Sprintf("%q is a single file, which is not supported yet; skipped", c.Name))
+			w.warnf("%q is a single file, which is not supported yet; skipped", c.Name)
 			continue
 		}
 		if c.Label, err = str(n, "label"); err != nil {
@@ -62,25 +63,42 @@ func ParsePagesCMS(data []byte) (Schema, error) {
 		if err != nil {
 			return Schema{}, err
 		}
+		if format == "" {
+			// With no format, Pages CMS goes by the file extension.
+			switch strings.ToLower(path.Ext(c.Filename)) {
+			case ".yml", ".yaml":
+				format = "yaml"
+			case ".json":
+				format = "json"
+			case ".toml":
+				format = "toml"
+			}
+		}
 		switch Format(format) {
 		case "", YAMLFrontmatter, TOMLFrontmatter, JSONFrontmatter:
 			c.Format = Format(format)
 		default:
-			s.Warnings = append(s.Warnings, fmt.Sprintf("collection %q: format %q is not supported; treated as YAML frontmatter", c.Name, format))
+			w.warnf("collection %q stores data files (format %q), which is not supported yet; skipped", c.Name, format)
+			continue
 		}
-		if c.Fields, err = pagesCMSFields(n, c.Name, &s.Warnings); err != nil {
+		if c.Fields, err = pagesCMSFields(n, c.Name, 1, w); err != nil {
 			return Schema{}, err
 		}
 		finishCollection(&c)
+		w.checkFilename(c)
 		s.Collections = append(s.Collections, c)
 	}
+	s.Warnings = w.warnings
 	if err := s.Validate(); err != nil {
 		return Schema{}, err
 	}
 	return s, nil
 }
 
-func pagesCMSFields(parent *yaml.Node, where string, warnings *[]string) ([]Field, error) {
+func pagesCMSFields(parent *yaml.Node, where string, depth int, w *walk) ([]Field, error) {
+	if err := w.enter(parent, depth); err != nil {
+		return nil, err
+	}
 	items, err := seq(parent, "fields")
 	if err != nil {
 		return nil, err
@@ -89,6 +107,9 @@ func pagesCMSFields(parent *yaml.Node, where string, warnings *[]string) ([]Fiel
 	for _, n := range items {
 		if !isMap(n) {
 			return nil, at(n, "a field must be a mapping with name and type")
+		}
+		if err := w.count(n); err != nil {
+			return nil, err
 		}
 		f := Field{}
 		if f.Name, err = str(n, "name"); err != nil {
@@ -109,7 +130,10 @@ func pagesCMSFields(parent *yaml.Node, where string, warnings *[]string) ([]Fiel
 		}
 		options := get(n, "options")
 		switch typ {
-		case "", "string":
+		case "":
+			f.Type = Raw
+			w.warnf("%s: field %q has no type; shown as raw YAML", where, f.Name)
+		case "string":
 			f.Type = String
 		case "text", "number", "boolean", "image":
 			f.Type = FieldType(typ)
@@ -129,18 +153,25 @@ func pagesCMSFields(parent *yaml.Node, where string, warnings *[]string) ([]Fiel
 			if f.Options, err = optionValues(values); err != nil {
 				return nil, err
 			}
+			// A select that takes several values stores a list.
+			if multiple, _ := boolean(options, "multiple", false); multiple {
+				f.Type, f.Of = List, Select
+			}
 		case "object":
 			f.Type = Object
-			if f.Fields, err = pagesCMSFields(n, where+"."+f.Name, warnings); err != nil {
+			if f.Fields, err = pagesCMSFields(n, where+"."+f.Name, depth+1, w); err != nil {
 				return nil, err
 			}
 		default:
 			f.Type = Raw
-			*warnings = append(*warnings, fmt.Sprintf("%s: field %q has type %q, which has no editor yet; shown as raw YAML", where, f.Name, typ))
+			w.warnf("%s: field %q has type %q, which has no editor yet; shown as raw YAML", where, f.Name, typ)
 		}
 		// "list: true" (or a mapping of list options) makes any type a list of it.
-		if l := get(n, "list"); l != nil && (isMap(l) || l.Value == "true") {
+		if l := get(n, "list"); l != nil && (isMap(l) || l.Value == "true") && f.Type != List {
 			f.Of, f.Type = f.Type, List
+		}
+		if depth == 1 {
+			w.body(&f, where)
 		}
 		fields = append(fields, f)
 	}

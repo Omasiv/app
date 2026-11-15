@@ -32,6 +32,7 @@ func (jekyllAdapter) Collections(site fs.FS) ([]Collection, []string, error) {
 
 	posts, w, err := ScanCollections(site, ScanOptions{
 		Roots:    []string{path.Join(dir, "_posts")},
+		Flat:     true, // year and category folders under _posts are still posts
 		Filename: "{year}-{month}-{day}-{slug}.md",
 	})
 	if err != nil {
@@ -45,7 +46,7 @@ func (jekyllAdapter) Collections(site fs.FS) ([]Collection, []string, error) {
 			roots = append(roots, path.Join(dir, "_"+name))
 		}
 	}
-	others, w, err := ScanCollections(site, ScanOptions{Roots: roots})
+	others, w, err := ScanCollections(site, ScanOptions{Roots: roots, Flat: true})
 	if err != nil {
 		return nil, nil, err
 	}

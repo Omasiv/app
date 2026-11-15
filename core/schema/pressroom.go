@@ -6,6 +6,7 @@ import "gopkg.in/yaml.v3"
 // Keys it does not know are ignored, so newer files still load.
 func ParsePressroom(data []byte) (Schema, error) {
 	s := Schema{Source: SourcePressroom, Collections: []Collection{}}
+	w := &walk{}
 	root, err := parseYAMLMap(data)
 	if err != nil {
 		return Schema{}, err
@@ -53,7 +54,7 @@ func ParsePressroom(data []byte) (Schema, error) {
 		if get(n, "fields") == nil {
 			return Schema{}, at(n, "collection %q needs fields", c.Name)
 		}
-		if c.Fields, err = pressroomFields(n); err != nil {
+		if c.Fields, err = pressroomFields(n, 1, w); err != nil {
 			return Schema{}, err
 		}
 		finishCollection(&c)
@@ -65,7 +66,10 @@ func ParsePressroom(data []byte) (Schema, error) {
 	return s, nil
 }
 
-func pressroomFields(parent *yaml.Node) ([]Field, error) {
+func pressroomFields(parent *yaml.Node, depth int, w *walk) ([]Field, error) {
+	if err := w.enter(parent, depth); err != nil {
+		return nil, err
+	}
 	items, err := seq(parent, "fields")
 	if err != nil {
 		return nil, err
@@ -74,6 +78,9 @@ func pressroomFields(parent *yaml.Node) ([]Field, error) {
 	for _, n := range items {
 		if !isMap(n) {
 			return nil, at(n, "a field must be a mapping with name and type")
+		}
+		if err := w.count(n); err != nil {
+			return nil, err
 		}
 		f := Field{}
 		if f.Name, err = str(n, "name"); err != nil {
@@ -114,7 +121,7 @@ func pressroomFields(parent *yaml.Node) ([]Field, error) {
 		}
 		f.Of = FieldType(of)
 		if get(n, "fields") != nil {
-			if f.Fields, err = pressroomFields(n); err != nil {
+			if f.Fields, err = pressroomFields(n, depth+1, w); err != nil {
 				return nil, err
 			}
 		}

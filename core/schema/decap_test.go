@@ -81,7 +81,8 @@ func TestParseDecapMapping(t *testing.T) {
 	if c.Path != "things" || c.Format != YAMLFrontmatter || c.Filename != "{slug}.markdown" {
 		t.Errorf("things = %+v", c)
 	}
-	if len(s.Collections) != 2 || s.Collections[1].Filename != "{slug}.md" {
+	// "odd" stores plain YAML files, not frontmatter: skipped with a warning.
+	if len(s.Collections) != 1 {
 		t.Errorf("collections = %+v", s.Collections)
 	}
 	wantWarnings := []string{"color", "map", "yaml", "neither"}

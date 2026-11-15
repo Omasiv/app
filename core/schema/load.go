@@ -25,7 +25,8 @@ var configFiles = []struct {
 }
 
 // Load returns the site's schema: from the first config file found, in
-// precedence order, else inferred. A config file that exists but is invalid
+// precedence order, else inferred. A config that is valid but defines no
+// collections also gives an inferred schema, with a warning naming the file. A config file that exists but is invalid
 // is an error naming the file; Load does not fall through to the next
 // source, which would show a different schema with no explanation.
 func Load(site fs.FS) (Schema, error) {
@@ -43,6 +44,17 @@ func Load(site fs.FS) (Schema, error) {
 		}
 		if err != nil {
 			return Schema{}, fmt.Errorf("%s: %w", c.path, err)
+		}
+		if len(s.Collections) == 0 {
+			// Nothing to edit in this config (empty, media only, single files
+			// only): propose a schema instead of showing an empty app.
+			inferred, err := Infer(site)
+			if err != nil {
+				return Schema{}, err
+			}
+			note := fmt.Sprintf("%s defines no collections this app can edit; the schema was inferred from the site's files", c.path)
+			inferred.Warnings = append(append(s.Warnings, note), inferred.Warnings...)
+			return inferred, nil
 		}
 		s.SourcePath = c.path
 		return s, nil
