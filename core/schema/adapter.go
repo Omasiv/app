@@ -15,10 +15,11 @@ type Adapter interface {
 	Collections(site fs.FS) (collections []Collection, warnings []string, err error)
 }
 
-// Adapters returns the built-in adapters in detection order. The generic one
-// is last and always detects.
+// Adapters returns the built-in adapters in detection order. Zola comes
+// before Hugo because both use config.toml and Zola's check is the narrower
+// one. The generic adapter is last and always detects.
 func Adapters() []Adapter {
-	return []Adapter{Generic()}
+	return []Adapter{astroAdapter{}, eleventyAdapter{}, jekyllAdapter{}, zolaAdapter{}, hugoAdapter{}, Generic()}
 }
 
 // Generic returns the adapter for sites whose generator is not recognised. It

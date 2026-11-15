@@ -1,0 +1,86 @@
+{
+  "source": "inferred",
+  "generator": "zola",
+  "collections": [
+    {
+      "name": "blog",
+      "label": "Blog",
+      "path": "content/blog",
+      "filename": "{slug}.md",
+      "format": "toml-frontmatter",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Title",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "label": "Date",
+          "type": "date"
+        },
+        {
+          "name": "updated",
+          "label": "Updated",
+          "type": "datetime"
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string"
+        },
+        {
+          "name": "draft",
+          "label": "Draft",
+          "type": "boolean"
+        },
+        {
+          "name": "template",
+          "label": "Template",
+          "type": "string"
+        },
+        {
+          "name": "taxonomies",
+          "label": "Taxonomies",
+          "type": "object",
+          "fields": [
+            {
+              "name": "categories",
+              "label": "Categories",
+              "type": "list",
+              "of": "string"
+            },
+            {
+              "name": "tags",
+              "label": "Tags",
+              "type": "list",
+              "of": "string"
+            }
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Extra",
+          "type": "object",
+          "fields": [
+            {
+              "name": "lead",
+              "label": "Lead",
+              "type": "text"
+            },
+            {
+              "name": "math",
+              "label": "Math",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "label": "Body",
+          "type": "markdown"
+        }
+      ]
+    }
+  ]
+}

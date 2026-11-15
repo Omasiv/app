@@ -1,0 +1,68 @@
+{
+  "source": "inferred",
+  "generator": "eleventy",
+  "collections": [
+    {
+      "name": "posts",
+      "label": "Posts",
+      "path": "posts",
+      "filename": "{slug}.md",
+      "format": "yaml-frontmatter",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Title",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "label": "Date",
+          "type": "date"
+        },
+        {
+          "name": "tags",
+          "label": "Tags",
+          "type": "list",
+          "of": "string"
+        },
+        {
+          "name": "layout",
+          "label": "Layout",
+          "type": "string"
+        },
+        {
+          "name": "eleventyNavigation",
+          "label": "Eleventy Navigation",
+          "type": "object",
+          "fields": [
+            {
+              "name": "key",
+              "label": "Key",
+              "type": "string"
+            },
+            {
+              "name": "order",
+              "label": "Order",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "permalink",
+          "label": "Permalink",
+          "type": "string"
+        },
+        {
+          "name": "body",
+          "label": "Body",
+          "type": "markdown"
+        }
+      ]
+    }
+  ]
+}

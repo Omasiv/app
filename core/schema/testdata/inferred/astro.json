@@ -1,0 +1,59 @@
+{
+  "source": "inferred",
+  "generator": "astro",
+  "collections": [
+    {
+      "name": "blog",
+      "label": "Blog",
+      "path": "src/content/blog",
+      "filename": "{slug}.md",
+      "format": "yaml-frontmatter",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Title",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string"
+        },
+        {
+          "name": "pubDate",
+          "label": "Pub Date",
+          "type": "string"
+        },
+        {
+          "name": "updatedDate",
+          "label": "Updated Date",
+          "type": "date"
+        },
+        {
+          "name": "heroImage",
+          "label": "Hero Image",
+          "type": "image"
+        },
+        {
+          "name": "tags",
+          "label": "Tags",
+          "type": "list",
+          "of": "string"
+        },
+        {
+          "name": "draft",
+          "label": "Draft",
+          "type": "boolean"
+        },
+        {
+          "name": "body",
+          "label": "Body",
+          "type": "markdown"
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    "Astro content config found (src/content.config.ts): its Zod schemas are not read yet, fields were inferred from files"
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "source": "inferred",
+  "generator": "hugo",
+  "collections": [
+    {
+      "name": "posts",
+      "label": "Posts",
+      "path": "content/posts",
+      "filename": "{slug}.md",
+      "format": "yaml-frontmatter",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "date",
+          "label": "Date",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "lastmod",
+          "label": "Lastmod",
+          "type": "date"
+        },
+        {
+          "name": "draft",
+          "label": "Draft",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "slug",
+          "label": "Slug",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "label": "Description",
+          "type": "string"
+        },
+        {
+          "name": "tags",
+          "label": "Tags",
+          "type": "list",
+          "required": true,
+          "of": "string"
+        },
+        {
+          "name": "categories",
+          "label": "Categories",
+          "type": "list",
+          "of": "string"
+        },
+        {
+          "name": "author",
+          "label": "Author",
+          "type": "object",
+          "fields": [
+            {
+              "name": "links",
+              "label": "Links",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "mastodon",
+                  "label": "Mastodon",
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "name": "name",
+              "label": "Name",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "weight",
+          "label": "Weight",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "cover",
+          "label": "Cover",
+          "type": "object",
+          "fields": [
+            {
+              "name": "alt",
+              "label": "Alt",
+              "type": "string"
+            },
+            {
+              "name": "image",
+              "label": "Image",
+              "type": "image"
+            }
+          ]
+        },
+        {
+          "name": "x_legacy_id",
+          "label": "X Legacy Id",
+          "type": "number"
+        },
+        {
+          "name": "publishDate",
+          "label": "Publish Date",
+          "type": "date"
+        },
+        {
+          "name": "aliases",
+          "label": "Aliases",
+          "type": "list",
+          "of": "string"
+        },
+        {
+          "name": "params",
+          "label": "Params",
+          "type": "object",
+          "fields": [
+            {
+              "name": "author",
+              "label": "Author",
+              "type": "string"
+            },
+            {
+              "name": "cover",
+              "label": "Cover",
+              "type": "image"
+            },
+            {
+              "name": "toc",
+              "label": "Toc",
+              "type": "boolean"
+            },
+            {
+              "name": "note",
+              "label": "Note",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "menu",
+          "label": "Menu",
+          "type": "object",
+          "fields": [
+            {
+              "name": "main",
+              "label": "Main",
+              "type": "list",
+              "of": "object",
+              "fields": [
+                {
+                  "name": "name",
+                  "label": "Name",
+                  "type": "string"
+                },
+                {
+                  "name": "weight",
+                  "label": "Weight",
+                  "type": "number"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "body",
+          "label": "Body",
+          "type": "markdown"
+        }
+      ]
+    }
+  ]
+}
