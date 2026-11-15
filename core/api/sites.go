@@ -55,24 +55,30 @@ func saveSites(dir string, sites map[string]SiteSummary) error {
 	if err != nil {
 		return fmt.Errorf("api: encode site list: %w", err)
 	}
-	tmp, err := os.CreateTemp(dir, sitesFile+".*.tmp")
+	return writeFileAtomic(dir, sitesFile, append(b, '\n'), "site list")
+}
+
+// writeFileAtomic writes name inside dir: a temp file in the same folder,
+// synced, then renamed over the old one. what names the file in errors.
+func writeFileAtomic(dir, name string, data []byte, what string) error {
+	tmp, err := os.CreateTemp(dir, name+".*.tmp")
 	if err != nil {
-		return fmt.Errorf("api: save site list: %w", err)
+		return fmt.Errorf("api: save %s: %w", what, err)
 	}
 	defer func() { _ = os.Remove(tmp.Name()) }() // fails harmlessly once renamed
-	if _, err := tmp.Write(append(b, '\n')); err != nil {
+	if _, err := tmp.Write(data); err != nil {
 		_ = tmp.Close()
-		return fmt.Errorf("api: save site list: %w", err)
+		return fmt.Errorf("api: save %s: %w", what, err)
 	}
 	if err := tmp.Sync(); err != nil {
 		_ = tmp.Close()
-		return fmt.Errorf("api: save site list: %w", err)
+		return fmt.Errorf("api: save %s: %w", what, err)
 	}
 	if err := tmp.Close(); err != nil {
-		return fmt.Errorf("api: save site list: %w", err)
+		return fmt.Errorf("api: save %s: %w", what, err)
 	}
-	if err := os.Rename(tmp.Name(), filepath.Join(dir, sitesFile)); err != nil {
-		return fmt.Errorf("api: save site list: %w", err)
+	if err := os.Rename(tmp.Name(), filepath.Join(dir, name)); err != nil {
+		return fmt.Errorf("api: save %s: %w", what, err)
 	}
 	return nil
 }

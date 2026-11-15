@@ -21,11 +21,22 @@ import * as schema$0 from "../schema/models.js";
 import * as $models from "./models.js";
 
 /**
+ * AddAccount saves a sign-in for a host: the token goes to the secrets store,
+ * everything else to accounts.json. The token is not checked against the host
+ * here; RemoteInfo does that for a repository.
+ */
+export function AddAccount(req: $models.AddAccountRequest): $CancellablePromise<$models.Account> {
+    return $Call.ByID(3974580523, req).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
+/**
  * AddSite clones repoURL into dataDir and saves the site.
  */
 export function AddSite(repoURL: string, branch: string): $CancellablePromise<$models.SiteSummary> {
     return $Call.ByID(1641972447, repoURL, branch).then(($result: any) => {
-        return $$createType0($result);
+        return $$createType1($result);
     });
 }
 
@@ -38,7 +49,17 @@ export function AddSite(repoURL: string, branch: string): $CancellablePromise<$m
  */
 export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
     return $Call.ByID(3428776328, siteID).then(($result: any) => {
-        return $$createType1($result);
+        return $$createType2($result);
+    });
+}
+
+/**
+ * ListAccounts returns the saved accounts, ordered by ID. Tokens are never
+ * returned by any call.
+ */
+export function ListAccounts(): $CancellablePromise<$models.Account[]> {
+    return $Call.ByID(3338574073).then(($result: any) => {
+        return $$createType3($result);
     });
 }
 
@@ -47,7 +68,7 @@ export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
  */
 export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
     return $Call.ByID(304704251).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType4($result);
     });
 }
 
@@ -57,8 +78,16 @@ export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
  */
 export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schema> {
     return $Call.ByID(2159052054, siteID).then(($result: any) => {
-        return $$createType1($result);
+        return $$createType2($result);
     });
+}
+
+/**
+ * RemoveAccount deletes an account and its token. It is refused with
+ * ErrAccountInUse while a site uses the account.
+ */
+export function RemoveAccount(accountID: string): $CancellablePromise<void> {
+    return $Call.ByID(2314475604, accountID);
 }
 
 /**
@@ -66,8 +95,16 @@ export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schem
  */
 export function SaveDraft(siteID: string, e: $models.Entry): $CancellablePromise<$models.DraftRef> {
     return $Call.ByID(1098179531, siteID, e).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType5($result);
     });
+}
+
+/**
+ * SetAccountToken replaces an account's token, e.g. after it expired or was
+ * revoked. Open sites pick it up at their next network operation.
+ */
+export function SetAccountToken(accountID: string, token: string): $CancellablePromise<void> {
+    return $Call.ByID(873405507, accountID, token);
 }
 
 /**
@@ -75,7 +112,7 @@ export function SaveDraft(siteID: string, e: $models.Entry): $CancellablePromise
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(990865354, siteID).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType6($result);
     });
 }
 
@@ -84,8 +121,10 @@ export function Version(): $CancellablePromise<string> {
 }
 
 // Private type creation functions
-const $$createType0 = $models.SiteSummary.createFrom;
-const $$createType1 = schema$0.Schema.createFrom;
-const $$createType2 = $Create.Array($$createType0);
-const $$createType3 = $models.DraftRef.createFrom;
-const $$createType4 = $models.SyncResult.createFrom;
+const $$createType0 = $models.Account.createFrom;
+const $$createType1 = $models.SiteSummary.createFrom;
+const $$createType2 = schema$0.Schema.createFrom;
+const $$createType3 = $Create.Array($$createType0);
+const $$createType4 = $Create.Array($$createType1);
+const $$createType5 = $models.DraftRef.createFrom;
+const $$createType6 = $models.SyncResult.createFrom;

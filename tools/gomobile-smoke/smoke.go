@@ -2,11 +2,14 @@
 // (no cgo, no OS-specific code). Exposes only basic types, as gomobile requires.
 package smoke
 
-import "github.com/webxsid/pressroom/core/api"
+import (
+	"github.com/webxsid/pressroom/core/api"
+	"github.com/webxsid/pressroom/core/secrets"
+)
 
 // Version returns the core version string.
 func Version() string {
-	s, err := api.New("")
+	s, err := api.New("", secrets.NewMemory())
 	if err != nil {
 		return ""
 	}

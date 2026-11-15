@@ -1,0 +1,206 @@
+package api
+
+import (
+	"errors"
+	"fmt"
+	"net/url"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/webxsid/pressroom/core/secrets"
+)
+
+var (
+	// ErrAccountInUse: a site still uses the account.
+	ErrAccountInUse = errors.New("account is used by a site")
+	// ErrInvalidToken: the token is empty or holds characters a token cannot have.
+	ErrInvalidToken = errors.New("token is empty or malformed")
+)
+
+const (
+	maxTokenLen = 4096
+	maxNameLen  = 200
+)
+
+// secretKey is where an account's token lives in the secrets store.
+func secretKey(accountID string) string { return "account:" + accountID }
+
+// ListAccounts returns the saved accounts, ordered by ID. Tokens are never
+// returned by any call.
+func (s *Service) ListAccounts() ([]Account, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return sortedAccounts(s.accounts), nil
+}
+
+// AddAccount saves a sign-in for a host: the token goes to the secrets store,
+// everything else to accounts.json. The token is not checked against the host
+// here; RemoteInfo does that for a repository.
+func (s *Service) AddAccount(req AddAccountRequest) (Account, error) {
+	host, err := accountHost(req.Host)
+	if err != nil {
+		return Account{}, err
+	}
+	kind := req.Kind
+	if kind == "" {
+		kind = hosts.Detect(host)
+	}
+	if !kind.Valid() {
+		return Account{}, fmt.Errorf("api: add account: unknown host kind %q", kind)
+	}
+	username, err := cleanName("user name", req.Username)
+	if err != nil {
+		return Account{}, err
+	}
+	if strings.ContainsAny(username, ": \t") {
+		return Account{}, errors.New("api: add account: user name must not contain a colon or a space")
+	}
+	label, err := cleanName("label", req.Label)
+	if err != nil {
+		return Account{}, err
+	}
+	if label == "" {
+		label = string(kind) + "@" + host
+		if username != "" {
+			label = username + "@" + host
+		}
+	}
+	token, err := cleanToken(req.Token)
+	if err != nil {
+		return Account{}, err
+	}
+
+	// The store is called under the lock, so an account and its secret change
+	// together. A slow keychain delays other calls for that long.
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	id, err := s.newAccountIDLocked()
+	if err != nil {
+		return Account{}, err
+	}
+	a := Account{ID: id, Host: host, Kind: kind, Username: username, Label: label, CreatedAt: time.Now().UTC()}
+	// Secret first: an account without a token is worse than a stray secret,
+	// and the secret is taken back if the account cannot be saved.
+	if err := s.store.Set(secretKey(id), token); err != nil {
+		return Account{}, fmt.Errorf("api: add account: store token: %w", err)
+	}
+	s.accounts[id] = a
+	if err := saveAccounts(s.dataDir, s.accounts); err != nil {
+		delete(s.accounts, id)
+		_ = s.store.Delete(secretKey(id))
+		return Account{}, err
+	}
+	return a, nil
+}
+
+// SetAccountToken replaces an account's token, e.g. after it expired or was
+// revoked. Open sites pick it up at their next network operation.
+func (s *Service) SetAccountToken(accountID, token string) error {
+	token, err := cleanToken(token)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.accounts[accountID]; !ok {
+		return ErrNotFound
+	}
+	if err := s.store.Set(secretKey(accountID), token); err != nil {
+		return fmt.Errorf("api: set account token: %w", err)
+	}
+	return nil
+}
+
+// RemoveAccount deletes an account and its token. It is refused with
+// ErrAccountInUse while a site uses the account.
+func (s *Service) RemoveAccount(accountID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a, ok := s.accounts[accountID]
+	if !ok {
+		return ErrNotFound
+	}
+	// The secret goes first: if the keychain refuses, the account stays listed
+	// and can be removed again. A secret that is already gone is fine.
+	if err := s.store.Delete(secretKey(accountID)); err != nil && !errors.Is(err, secrets.ErrNotFound) {
+		return fmt.Errorf("api: remove account: delete token: %w", err)
+	}
+	delete(s.accounts, accountID)
+	if err := saveAccounts(s.dataDir, s.accounts); err != nil {
+		// The token is gone, so keep the account listed: it now fails with a
+		// clear "no stored token" until a new token is set or it is removed again.
+		s.accounts[accountID] = a
+		return err
+	}
+	return nil
+}
+
+// newAccountIDLocked returns an ID no account has. Callers hold s.mu.
+func (s *Service) newAccountIDLocked() (string, error) {
+	for {
+		id, err := newSiteID()
+		if err != nil {
+			return "", err
+		}
+		if _, taken := s.accounts[id]; !taken {
+			return id, nil
+		}
+	}
+}
+
+// accountHost reduces what the user typed (a host name, host:port, or any
+// repository URL on the host) to a lower-case host, with the port only when
+// it is not the HTTPS default.
+func accountHost(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	var host string
+	switch {
+	case raw == "":
+	case strings.Contains(raw, "://") || strings.Contains(raw, "@"):
+		r := parseRepoURL(raw)
+		if r.secret {
+			// Not wrapped with the URL: the error may be logged or shown.
+			return "", ErrCredentialsInURL
+		}
+		host = r.host
+	default:
+		if u, err := url.Parse("https://" + raw); err == nil {
+			host = strings.ToLower(u.Host)
+		}
+	}
+	host = strings.TrimSuffix(host, ":443")
+	bad := func(r rune) bool { return r <= 0x20 || r == 0x7f || strings.ContainsRune(`/\@?#`, r) }
+	if host == "" || strings.HasPrefix(host, ":") || strings.IndexFunc(host, bad) >= 0 {
+		return "", errors.New("api: add account: a host name is required, such as github.com")
+	}
+	return host, nil
+}
+
+// cleanToken trims a pasted token and checks it is printable ASCII with no
+// spaces. Errors never include the token.
+func cleanToken(token string) (string, error) {
+	token = strings.TrimSpace(token)
+	if token == "" || len(token) > maxTokenLen {
+		return "", ErrInvalidToken
+	}
+	for i := range len(token) {
+		if c := token[i]; c <= 0x20 || c >= 0x7f {
+			return "", ErrInvalidToken
+		}
+	}
+	return token, nil
+}
+
+// cleanName trims a user name or label and refuses control characters.
+func cleanName(what, v string) (string, error) {
+	v = strings.TrimSpace(v)
+	if len(v) > maxNameLen {
+		return "", fmt.Errorf("api: add account: %s is longer than %d bytes", what, maxNameLen)
+	}
+	if strings.IndexFunc(v, unicode.IsControl) >= 0 {
+		return "", fmt.Errorf("api: add account: %s contains a control character", what)
+	}
+	return v, nil
+}

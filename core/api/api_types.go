@@ -3,6 +3,7 @@ package api
 import (
 	"time"
 
+	"github.com/webxsid/pressroom/core/hosts"
 	"github.com/webxsid/pressroom/core/schema"
 )
 
@@ -13,6 +14,29 @@ type SiteSummary struct {
 	RepoURL  string    `json:"repoUrl"`
 	Branch   string    `json:"branch"`
 	LastSync time.Time `json:"lastSync"`
+}
+
+// HostKind is the kind of git host an account is for.
+type HostKind = hosts.Kind
+
+// Account is a saved sign-in for one git host. Its token is in the secrets
+// store, never here.
+type Account struct {
+	ID        string    `json:"id"`
+	Host      string    `json:"host"` // lower-case host name, with the port if not the default
+	Kind      HostKind  `json:"kind"`
+	Username  string    `json:"username,omitempty"` // sent with the token; "" = the kind's convention
+	Label     string    `json:"label"`              // shown to the user
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+// AddAccountRequest carries a new account and its token.
+type AddAccountRequest struct {
+	Host     string   `json:"host"`               // host name or a URL on the host
+	Kind     HostKind `json:"kind,omitempty"`     // "" = detect from the host
+	Username string   `json:"username,omitempty"` // "" = the kind's convention
+	Label    string   `json:"label,omitempty"`    // "" = "<username or kind>@<host>"
+	Token    string   `json:"token"`
 }
 
 // The schema types are the core/schema types: one definition for the config

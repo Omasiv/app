@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/webxsid/pressroom/core/secrets"
 )
 
 var (
@@ -29,21 +30,31 @@ var (
 // ErrNotImplemented (docs/plan.md).
 type Service struct {
 	dataDir string
+	store   secrets.Store // tokens; the only place they are kept
 
-	mu    sync.Mutex // guards sites and repos; shells may call methods concurrently
-	sites map[string]SiteSummary
-	repos map[string]*siteRepo // open clones, by site ID; filled lazily
+	mu       sync.Mutex // guards sites, repos and accounts; shells may call methods concurrently
+	sites    map[string]SiteSummary
+	repos    map[string]*siteRepo // open clones, by site ID; filled lazily
+	accounts map[string]Account
 }
 
 // New returns a Service that keeps its clones and site list under dataDir,
 // loading any sites saved there before. The shell picks dataDir (e.g. the OS
-// app-data folder); core never guesses it.
-func New(dataDir string) (*Service, error) {
+// app-data folder); core never guesses it. store keeps the accounts' tokens:
+// the shell passes its OS keychain.
+func New(dataDir string, store secrets.Store) (*Service, error) {
+	if store == nil {
+		return nil, errors.New("api: New needs a secrets store")
+	}
 	sites, err := loadSites(dataDir)
 	if err != nil {
 		return nil, err
 	}
-	return &Service{dataDir: dataDir, sites: sites, repos: map[string]*siteRepo{}}, nil
+	accounts, err := loadAccounts(dataDir)
+	if err != nil {
+		return nil, err
+	}
+	return &Service{dataDir: dataDir, store: store, sites: sites, repos: map[string]*siteRepo{}, accounts: accounts}, nil
 }
 
 func (s *Service) Version() string { return "0.0.0-dev" }

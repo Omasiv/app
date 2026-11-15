@@ -50,12 +50,43 @@ export interface Schema {
   /** Things skipped or not understood, to show the user. */
   warnings?: string[];
 }
+export type HostKind = "github" | "gitlab" | "bitbucket" | "gitea" | "generic";
+
+/** A saved sign-in for one git host. Its token stays in the OS keychain. */
+export interface Account {
+  id: string;
+  /** Host name of the git server, with the port if it is not the default. */
+  host: string;
+  kind: HostKind;
+  /** Sent with the token; left out when the host kind's convention is used. */
+  username?: string;
+  label: string;
+  /** ISO 8601 time the account was added. */
+  createdAt: string;
+}
+
+export interface AddAccountRequest {
+  /** Host name, or any URL on the host. */
+  host: string;
+  /** Leave out to detect from the host. */
+  kind?: HostKind;
+  username?: string;
+  label?: string;
+  /** Kept in the OS keychain; never returned by any call. */
+  token: string;
+}
+
 export interface Bridge {
   version(): Promise<string>;
   listSites(): Promise<SiteSummary[]>;
   /** Rejects if the repo is already a site or the URL contains credentials. */
   addSite(repoUrl: string, branch: string): Promise<SiteSummary>;
   sync(siteId: string): Promise<SyncResult>;
+  listAccounts(): Promise<Account[]>;
+  addAccount(req: AddAccountRequest): Promise<Account>;
+  removeAccount(accountId: string): Promise<void>;
+  /** Replaces the account's token, e.g. after it expired. */
+  setAccountToken(accountId: string, token: string): Promise<void>;
   /** The site's schema at its last synced revision. Rejects if the site's config file is invalid. */
   getSchema(siteId: string): Promise<Schema>;
   /** A schema inferred from the site's files, ignoring any config file. */

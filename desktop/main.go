@@ -11,19 +11,21 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/webxsid/pressroom/core/api"
+	"github.com/webxsid/pressroom/desktop/platform"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
 func main() {
-	// Clones and the site list live in the OS app-data folder
-	// (~/Library/Application Support on macOS, ~/.config on Linux).
+	// Clones, the site list and the account list live in the OS app-data folder
+	// (~/Library/Application Support on macOS, ~/.config on Linux). Tokens live
+	// only in the OS keychain.
 	base, err := os.UserConfigDir()
 	if err != nil {
 		log.Fatal(err)
 	}
-	svc, err := api.New(filepath.Join(base, "pressroom"))
+	svc, err := api.New(filepath.Join(base, "pressroom"), platform.NewKeychain())
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -7,7 +7,110 @@ import { Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as hosts$0 from "../hosts/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as schema$0 from "../schema/models.js";
+
+/**
+ * Account is a saved sign-in for one git host. Its token is in the secrets
+ * store, never here.
+ */
+export class Account {
+    "id": string;
+
+    /**
+     * lower-case host name, with the port if not the default
+     */
+    "host": string;
+    "kind": HostKind;
+
+    /**
+     * sent with the token; "" = the kind's convention
+     */
+    "username"?: string;
+
+    /**
+     * shown to the user
+     */
+    "label": string;
+    "createdAt": string;
+
+    /** Creates a new Account instance. */
+    constructor($$source: Partial<Account> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("host" in $$source)) {
+            this["host"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = hosts$0.Kind.$zero;
+        }
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+        if (!("createdAt" in $$source)) {
+            this["createdAt"] = "0001-01-01T00:00:00.000Z";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Account instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Account {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Account($$parsedSource as Partial<Account>);
+    }
+}
+
+/**
+ * AddAccountRequest carries a new account and its token.
+ */
+export class AddAccountRequest {
+    /**
+     * host name or a URL on the host
+     */
+    "host": string;
+
+    /**
+     * "" = detect from the host
+     */
+    "kind"?: HostKind;
+
+    /**
+     * "" = the kind's convention
+     */
+    "username"?: string;
+
+    /**
+     * "" = "<username or kind>@<host>"
+     */
+    "label"?: string;
+    "token": string;
+
+    /** Creates a new AddAccountRequest instance. */
+    constructor($$source: Partial<AddAccountRequest> = {}) {
+        if (!("host" in $$source)) {
+            this["host"] = "";
+        }
+        if (!("token" in $$source)) {
+            this["token"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AddAccountRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AddAccountRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AddAccountRequest($$parsedSource as Partial<AddAccountRequest>);
+    }
+}
 
 export class DraftRef {
     "branch": string;
@@ -103,6 +206,11 @@ export class EntryRef {
         return new EntryRef($$parsedSource as Partial<EntryRef>);
     }
 }
+
+/**
+ * HostKind is the kind of git host an account is for.
+ */
+export type HostKind = hosts$0.Kind;
 
 /**
  * The schema types are the core/schema types: one definition for the config

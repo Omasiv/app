@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/webxsid/pressroom/core/secrets"
 )
 
 // seed creates a remote "site" with one post on main and returns its server and URL.
@@ -42,7 +43,7 @@ func pushPost(t *testing.T, url, name string) string {
 
 func newService(t *testing.T, dataDir string) *Service {
 	t.Helper()
-	s, err := New(dataDir)
+	s, err := New(dataDir, secrets.NewMemory())
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

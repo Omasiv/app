@@ -7,10 +7,16 @@ export {
 };
 
 export {
+    Account,
+    AddAccountRequest,
     DraftRef,
     Entry,
     EntryRef,
     Schema,
     SiteSummary,
     SyncResult
+} from "./models.js";
+
+export type {
+    HostKind
 } from "./models.js";

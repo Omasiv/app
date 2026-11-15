@@ -1,8 +1,10 @@
 import type {
-  Bridge, Collection, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
+  Account, Bridge, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
 } from "@pressroom/bridge";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { SiteSummary as BoundSite } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { AddAccountRequest as BoundAddAccount } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { Account as BoundAccount, SiteSummary as BoundSite } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { Kind as BoundKind } from "../../bindings/github.com/webxsid/pressroom/core/hosts";
 import type {
   Collection as BoundCollection, Field as BoundField, Schema as BoundSchema,
 } from "../../bindings/github.com/webxsid/pressroom/core/schema";
@@ -11,6 +13,15 @@ import type {
 // properties that are empty are left out, as the bridge types describe.
 const toSite = (s: BoundSite): SiteSummary => ({
   id: s.id, name: s.name, host: s.host, repoUrl: s.repoUrl, branch: s.branch, lastSync: s.lastSync,
+});
+
+const toAccount = (a: BoundAccount): Account => ({
+  id: a.id,
+  host: a.host,
+  kind: a.kind as HostKind,
+  ...(a.username ? { username: a.username } : {}),
+  label: a.label,
+  createdAt: String(a.createdAt),
 });
 
 const toField = (f: BoundField): Field => ({
@@ -48,6 +59,10 @@ export const wailsBridge: Bridge = {
     const r = await Service.Sync(siteId);
     return { site: toSite(r.site), mainRev: r.mainRev };
   },
+  listAccounts: async () => (await Service.ListAccounts()).map(toAccount),
+  addAccount: async (req) => toAccount(await Service.AddAccount(new BoundAddAccount({ ...req, kind: req.kind as BoundKind | undefined }))),
+  removeAccount: (accountId) => Service.RemoveAccount(accountId),
+  setAccountToken: (accountId, token) => Service.SetAccountToken(accountId, token),
   getSchema: async (siteId) => toSchema(await Service.GetSchema(siteId)),
   proposeSchema: async (siteId) => toSchema(await Service.ProposeSchema(siteId)),
 };
