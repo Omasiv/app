@@ -1,0 +1,79 @@
+package schema
+
+import (
+	"fmt"
+	"io/fs"
+)
+
+// Adapter knows one site generator's conventions.
+type Adapter interface {
+	Name() string // "hugo"; recorded as Schema.Generator
+	// Detect reports whether the site is built with this generator.
+	Detect(site fs.FS) bool
+	// Collections proposes the site's collections. It may use ScanCollections
+	// and SampleFields, a config file of the generator, or both.
+	Collections(site fs.FS) (collections []Collection, warnings []string, err error)
+}
+
+// Adapters returns the built-in adapters in detection order. The generic one
+// is last and always detects.
+func Adapters() []Adapter {
+	return []Adapter{Generic()}
+}
+
+// Generic returns the adapter for sites whose generator is not recognised. It
+// looks in the folders static sites commonly keep content in.
+func Generic() Adapter { return genericAdapter{} }
+
+type genericAdapter struct{}
+
+func (genericAdapter) Name() string      { return "generic" }
+func (genericAdapter) Detect(fs.FS) bool { return true }
+func (genericAdapter) Collections(site fs.FS) ([]Collection, []string, error) {
+	return ScanCollections(site, ScanOptions{Roots: []string{"content", "_posts", "src/content", "posts", "blog", "docs"}})
+}
+
+// Infer proposes a schema for a site that has no config file, using the
+// built-in adapters.
+func Infer(site fs.FS) (Schema, error) { return InferWith(site, Adapters()) }
+
+// InferWith proposes a schema using the first adapter that detects the site.
+// If that adapter finds no collections, or none detects, the generic adapter
+// answers.
+func InferWith(site fs.FS, adapters []Adapter) (Schema, error) {
+	s := Schema{Source: SourceInferred}
+	for _, a := range adapters {
+		if !a.Detect(site) {
+			continue
+		}
+		if err := s.propose(site, a); err != nil {
+			return Schema{}, err
+		}
+		break
+	}
+	if len(s.Collections) == 0 && s.Generator != Generic().Name() {
+		if err := s.propose(site, Generic()); err != nil {
+			return Schema{}, err
+		}
+	}
+	if err := s.Validate(); err != nil {
+		return Schema{}, fmt.Errorf("schema: %s adapter: %w", s.Generator, err)
+	}
+	return s, nil
+}
+
+// propose fills the schema from one adapter, keeping earlier warnings.
+func (s *Schema) propose(site fs.FS, a Adapter) error {
+	collections, warnings, err := a.Collections(site)
+	if err != nil {
+		return fmt.Errorf("schema: %s adapter: %w", a.Name(), err)
+	}
+	s.Generator = a.Name()
+	s.Warnings = append(s.Warnings, warnings...)
+	s.Collections = make([]Collection, len(collections))
+	for i, c := range collections {
+		finishCollection(&c)
+		s.Collections[i] = c
+	}
+	return nil
+}
