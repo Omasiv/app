@@ -1,6 +1,10 @@
 package api
 
-import "time"
+import (
+	"time"
+
+	"github.com/webxsid/pressroom/core/schema"
+)
 
 type SiteSummary struct {
 	ID       string    `json:"id"`
@@ -11,33 +15,16 @@ type SiteSummary struct {
 	LastSync time.Time `json:"lastSync"`
 }
 
-type FieldType string
-
-const (
-	FieldString   FieldType = "string"
-	FieldMarkdown FieldType = "markdown"
-	FieldDate     FieldType = "date"
-	FieldImage    FieldType = "image"
+// The schema types are the core/schema types: one definition for the config
+// parsers, inference and the shells.
+type (
+	Schema       = schema.Schema
+	Collection   = schema.Collection
+	Field        = schema.Field
+	FieldType    = schema.FieldType
+	Format       = schema.Format
+	SchemaSource = schema.Source
 )
-
-type Field struct {
-	Name     string    `json:"name"`
-	Type     FieldType `json:"type"`
-	Required bool      `json:"required,omitempty"`
-	Options  []string  `json:"options,omitempty"`
-}
-
-type Collection struct {
-	Name   string  `json:"name"`
-	Label  string  `json:"label"`
-	Path   string  `json:"path"`
-	Fields []Field `json:"fields"`
-}
-
-type Schema struct {
-	Source      string       `json:"source"` // pressroom.yml | .pages.yml | decap | inferred
-	Collections []Collection `json:"collections"`
-}
 
 type EntryRef struct {
 	Collection string `json:"collection"`

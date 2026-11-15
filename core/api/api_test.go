@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// GetSchema and SaveDraft are not built yet: they must say so, not fake success.
+// SaveDraft is not built yet: it must say so, not fake success.
 func TestUnbuiltMethodsReportNotImplemented(t *testing.T) {
 	_, url := seed(t)
 	s := newService(t, t.TempDir())
@@ -17,12 +17,6 @@ func TestUnbuiltMethodsReportNotImplemented(t *testing.T) {
 	site, err := s.AddSite(ctx, url, "main")
 	if err != nil {
 		t.Fatal(err)
-	}
-	if _, err := s.GetSchema(site.ID); !errors.Is(err, ErrNotImplemented) {
-		t.Errorf("GetSchema: want ErrNotImplemented, got %v", err)
-	}
-	if _, err := s.GetSchema("missing"); !errors.Is(err, ErrNotFound) {
-		t.Errorf("GetSchema(missing): want ErrNotFound, got %v", err)
 	}
 	if _, err := s.SaveDraft(ctx, site.ID, Entry{}); !errors.Is(err, ErrNotImplemented) {
 		t.Errorf("SaveDraft: want ErrNotImplemented, got %v", err)

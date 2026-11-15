@@ -3,7 +3,7 @@
 
 /**
  * Service is implemented once in core and exposed by each shell.
- * Sites and sync are real; methods whose milestone has not landed return
+ * Sites, sync and schemas are real; methods whose milestone has not landed return
  * ErrNotImplemented (docs/plan.md).
  * @module
  */
@@ -11,6 +11,10 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as schema$0 from "../schema/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -26,7 +30,11 @@ export function AddSite(repoURL: string, branch: string): $CancellablePromise<$m
 }
 
 /**
- * GetSchema will return the site's collections and fields (M2).
+ * GetSchema returns the site's schema at the last synced revision of its
+ * publish branch: from the site's config file if it has one, else inferred.
+ * It reads the local clone only; call Sync first for the remote's latest.
+ * A config file that is invalid is an error naming the file; use
+ * ProposeSchema to get an inferred schema instead.
  */
 export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
     return $Call.ByID(3428776328, siteID).then(($result: any) => {
@@ -40,6 +48,16 @@ export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
 export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
     return $Call.ByID(304704251).then(($result: any) => {
         return $$createType2($result);
+    });
+}
+
+/**
+ * ProposeSchema infers a schema from the site's files, ignoring any config
+ * file, so a proposal can be shown next to a broken or foreign config.
+ */
+export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schema> {
+    return $Call.ByID(2159052054, siteID).then(($result: any) => {
+        return $$createType1($result);
     });
 }
 
@@ -67,7 +85,7 @@ export function Version(): $CancellablePromise<string> {
 
 // Private type creation functions
 const $$createType0 = $models.SiteSummary.createFrom;
-const $$createType1 = $models.Schema.createFrom;
+const $$createType1 = schema$0.Schema.createFrom;
 const $$createType2 = $Create.Array($$createType0);
 const $$createType3 = $models.DraftRef.createFrom;
 const $$createType4 = $models.SyncResult.createFrom;

@@ -7,12 +7,9 @@ export {
 };
 
 export {
-    Collection,
     DraftRef,
     Entry,
     EntryRef,
-    Field,
-    FieldType,
     Schema,
     SiteSummary,
     SyncResult

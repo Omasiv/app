@@ -25,7 +25,7 @@ var (
 )
 
 // Service is implemented once in core and exposed by each shell.
-// Sites and sync are real; methods whose milestone has not landed return
+// Sites, sync and schemas are real; methods whose milestone has not landed return
 // ErrNotImplemented (docs/plan.md).
 type Service struct {
 	dataDir string
@@ -105,17 +105,6 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch string) (SiteSumm
 		return SiteSummary{}, err
 	}
 	return site, nil
-}
-
-// GetSchema will return the site's collections and fields (M2).
-func (s *Service) GetSchema(siteID string) (Schema, error) {
-	s.mu.Lock()
-	_, ok := s.sites[siteID]
-	s.mu.Unlock()
-	if !ok {
-		return Schema{}, ErrNotFound
-	}
-	return Schema{}, fmt.Errorf("api: get schema: %w", ErrNotImplemented)
 }
 
 // SaveDraft will commit the entry to its draft branch (M4).

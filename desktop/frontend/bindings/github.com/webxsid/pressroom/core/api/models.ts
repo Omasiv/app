@@ -5,42 +5,9 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
-export class Collection {
-    "name": string;
-    "label": string;
-    "path": string;
-    "fields": Field[];
-
-    /** Creates a new Collection instance. */
-    constructor($$source: Partial<Collection> = {}) {
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("label" in $$source)) {
-            this["label"] = "";
-        }
-        if (!("path" in $$source)) {
-            this["path"] = "";
-        }
-        if (!("fields" in $$source)) {
-            this["fields"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Collection instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Collection {
-        const $$createField3_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("fields" in $$parsedSource) {
-            $$parsedSource["fields"] = $$createField3_0($$parsedSource["fields"]);
-        }
-        return new Collection($$parsedSource as Partial<Collection>);
-    }
-}
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as schema$0 from "../schema/models.js";
 
 export class DraftRef {
     "branch": string;
@@ -62,7 +29,7 @@ export class DraftRef {
      * Creates a new DraftRef instance from a string or object.
      */
     static createFrom($$source: any = {}): DraftRef {
-        const $$createField1_0 = $$createType2;
+        const $$createField1_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("entry" in $$parsedSource) {
             $$parsedSource["entry"] = $$createField1_0($$parsedSource["entry"]);
@@ -99,8 +66,8 @@ export class Entry {
      * Creates a new Entry instance from a string or object.
      */
     static createFrom($$source: any = {}): Entry {
-        const $$createField0_0 = $$createType2;
-        const $$createField1_0 = $$createType3;
+        const $$createField0_0 = $$createType0;
+        const $$createField1_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ref" in $$parsedSource) {
             $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
@@ -137,80 +104,17 @@ export class EntryRef {
     }
 }
 
-export class Field {
-    "name": string;
-    "type": FieldType;
-    "required"?: boolean;
-    "options"?: string[];
+/**
+ * The schema types are the core/schema types: one definition for the config
+ * parsers, inference and the shells.
+ */
+export const Schema = schema$0.Schema;
 
-    /** Creates a new Field instance. */
-    constructor($$source: Partial<Field> = {}) {
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("type" in $$source)) {
-            this["type"] = FieldType.$zero;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Field instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Field {
-        const $$createField3_0 = $$createType4;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("options" in $$parsedSource) {
-            $$parsedSource["options"] = $$createField3_0($$parsedSource["options"]);
-        }
-        return new Field($$parsedSource as Partial<Field>);
-    }
-}
-
-export enum FieldType {
-    /**
-     * The Go zero value for the underlying type of the enum.
-     */
-    $zero = "",
-
-    FieldString = "string",
-    FieldMarkdown = "markdown",
-    FieldDate = "date",
-    FieldImage = "image",
-};
-
-export class Schema {
-    /**
-     * pressroom.yml | .pages.yml | decap | inferred
-     */
-    "source": string;
-    "collections": Collection[];
-
-    /** Creates a new Schema instance. */
-    constructor($$source: Partial<Schema> = {}) {
-        if (!("source" in $$source)) {
-            this["source"] = "";
-        }
-        if (!("collections" in $$source)) {
-            this["collections"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Schema instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Schema {
-        const $$createField1_0 = $$createType6;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("collections" in $$parsedSource) {
-            $$parsedSource["collections"] = $$createField1_0($$parsedSource["collections"]);
-        }
-        return new Schema($$parsedSource as Partial<Schema>);
-    }
-}
+/**
+ * The schema types are the core/schema types: one definition for the config
+ * parsers, inference and the shells.
+ */
+export type Schema = schema$0.Schema;
 
 export class SiteSummary {
     "id": string;
@@ -280,7 +184,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType7;
+        const $$createField0_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -290,11 +194,6 @@ export class SyncResult {
 }
 
 // Private type creation functions
-const $$createType0 = Field.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = EntryRef.createFrom;
-const $$createType3 = $Create.Map($Create.Any, $Create.Any);
-const $$createType4 = $Create.Array($Create.Any);
-const $$createType5 = Collection.createFrom;
-const $$createType6 = $Create.Array($$createType5);
-const $$createType7 = SiteSummary.createFrom;
+const $$createType0 = EntryRef.createFrom;
+const $$createType1 = $Create.Map($Create.Any, $Create.Any);
+const $$createType2 = SiteSummary.createFrom;
