@@ -1,6 +1,6 @@
 # 0008: Reading a site's schema from a git revision
 
-- Status: accepted (2026-11-15)
+- Status: accepted (2026-11-15, revised the same day after review)
 
 ## Decision
 
@@ -10,9 +10,10 @@
 - A file whose blob was left out of the partial clone is listed and can be stat'ed, with size 0, but opening it fails with `gitsync.ErrBlobNotLocal`. The view never fetches.
 - Symlinks and submodules are reported as such and are never followed or opened. A repository cannot point a reader outside itself.
 - Files stream from the blob, so a reader that stops at a limit does not load a large file.
+- Each folder's tree is read from the object database once per view and kept, so walking a large site is linear in its size.
 - The view is a snapshot of its revision. It must not be used while another goroutine writes to the repository; `core/api` holds the site's lock for the whole read.
 
-**An offline view is enough for schemas.** `core/api` clones with `blobLimit` = 1 MiB. `core/schema` refuses config files over `MaxConfigBytes` (1 MiB) and skips content files over `MaxSampleBytes` (256 KiB). A blob that is not local is therefore one the schema package would refuse for its size anyway. A config that large is an error naming the file, never a silent fallback to inference.
+**An offline view is enough for schemas.** `core/api` clones with `blobLimit` = 1 MiB. `core/schema` refuses config files over `MaxConfigBytes` (1 MiB) and skips content files over `MaxSampleBytes` (256 KiB). The clone leaves out blobs of 1 MiB **or more**, so a blob that is not local is one the schema package would refuse for its size anyway, with one exception: a config of exactly 1 MiB is within `MaxConfigBytes` but is not local. Either way a config that large is an error naming the file, never a silent fallback to inference.
 
 **The API.** `GetSchema(siteID)` runs `schema.Load` and `ProposeSchema(siteID)` runs `schema.Infer`, both over the last synced revision of the publish branch. Neither takes a context or touches the network; the UI calls `Sync` first when it wants the remote's latest. `ProposeSchema` ignores config files, so a proposal can be offered next to a broken or foreign config.
 
@@ -21,7 +22,8 @@
 ## Consequences
 
 - `core/content` can list and read entries through the same view. When it needs a file over the blob limit (an image, a very large post) it must fetch the blob itself with `Repo.FetchFile`.
-- `blobLimit` in `core/api` must stay at or above `schema.MaxConfigBytes` and `schema.MaxSampleBytes`. Lowering it would make ordinary configs unreadable offline.
+- `blobLimit` in `core/api` must stay at or above `schema.MaxConfigBytes` and above `schema.MaxSampleBytes`. Lowering it would make ordinary configs unreadable offline.
+- Because the API's schema types are the `core/schema` types, changing an exported field there is an API change: hard rule 8 applies (regenerate bindings, update the bridge).
 - A schema is recomputed on every call; there is no cache per revision yet.
 - Errors reach the UI as messages. A broken config's message names the file and line, but the UI cannot yet tell error kinds apart; error codes across the bridge are a separate piece of work.
 - Schemas of draft branches are not served; `GetSchema` reads the publish branch only.

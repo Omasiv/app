@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	git "github.com/go-git/go-git/v6"
@@ -36,7 +37,10 @@ func (r *Repo) FS(rev string) (fs.FS, error) {
 	if err != nil {
 		return nil, fmt.Errorf("gitsync: tree of %s: %w", rev, err)
 	}
-	return &revFS{r: r.r, root: root}, nil
+	f := &revFS{r: r.r, dirs: map[plumbing.Hash]*dirNode{}}
+	f.root = f.newDir(root)
+	f.rootHash = root.Hash
+	return f, nil
 }
 
 var (
@@ -44,16 +48,61 @@ var (
 	errNotDir = errors.New("not a directory")
 )
 
-// revFS is the tree of one commit.
+// revFS is the tree of one commit. Folders are read from the object database
+// once and kept, so walking a large site costs one read per folder rather
+// than one per path that passes through it.
 type revFS struct {
-	r    *git.Repository
-	root *object.Tree
+	r        *git.Repository
+	root     *dirNode
+	rootHash plumbing.Hash
+
+	mu      sync.Mutex // guards dirs and decodes
+	dirs    map[plumbing.Hash]*dirNode
+	decodes int // trees read from the object database, for tests
 }
 
-// node is what a path names: a tree entry, and the tree itself for a folder.
+// dirNode is one folder, indexed for lookups and sorted for listings.
+type dirNode struct {
+	byName map[string]object.TreeEntry
+	list   []fs.DirEntry // by name
+}
+
+// newDir indexes a tree. Git orders a folder as if its name ended in "/",
+// which is not the order fs.ReadDir promises, so the listing is re-sorted.
+func (f *revFS) newDir(t *object.Tree) *dirNode {
+	d := &dirNode{byName: make(map[string]object.TreeEntry, len(t.Entries)), list: make([]fs.DirEntry, len(t.Entries))}
+	for i, e := range t.Entries {
+		if _, dup := d.byName[e.Name]; !dup {
+			d.byName[e.Name] = e
+		}
+		d.list[i] = f.info(e)
+	}
+	sort.Slice(d.list, func(i, j int) bool { return d.list[i].Name() < d.list[j].Name() })
+	return d
+}
+
+// dir returns the folder stored as tree h.
+func (f *revFS) dir(h plumbing.Hash) (*dirNode, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if d, ok := f.dirs[h]; ok {
+		return d, nil
+	}
+	f.decodes++
+	tree, err := f.r.TreeObject(h)
+	if err != nil {
+		return nil, err
+	}
+	d := f.newDir(tree)
+	f.dirs[h] = d
+	return d, nil
+}
+
+// node is what a path names: a tree entry, and the folder itself when the
+// entry is one.
 type node struct {
 	entry object.TreeEntry
-	tree  *object.Tree // set when the entry is a folder
+	dir   *dirNode
 }
 
 // lookup walks from the root one path part at a time. Only folders are
@@ -63,30 +112,25 @@ func (f *revFS) lookup(name string) (node, error) {
 	if !fs.ValidPath(name) {
 		return node{}, fs.ErrInvalid
 	}
-	n := node{entry: object.TreeEntry{Name: ".", Mode: filemode.Dir, Hash: f.root.Hash}, tree: f.root}
+	n := node{entry: object.TreeEntry{Name: ".", Mode: filemode.Dir, Hash: f.rootHash}, dir: f.root}
 	if name == "." {
 		return n, nil
 	}
 	for _, part := range strings.Split(name, "/") {
-		if n.tree == nil {
+		if n.dir == nil {
 			return node{}, fs.ErrNotExist
 		}
-		found := false
-		for _, e := range n.tree.Entries {
-			if e.Name == part {
-				n, found = node{entry: e}, true
-				break
-			}
-		}
-		if !found {
+		e, ok := n.dir.byName[part]
+		if !ok {
 			return node{}, fs.ErrNotExist
 		}
-		if n.entry.Mode == filemode.Dir {
-			tree, err := f.r.TreeObject(n.entry.Hash)
+		n = node{entry: e}
+		if e.Mode == filemode.Dir {
+			d, err := f.dir(e.Hash)
 			if err != nil {
 				return node{}, err
 			}
-			n.tree = tree
+			n.dir = d
 		}
 	}
 	return n, nil
@@ -104,7 +148,7 @@ func (f *revFS) Open(name string) (fs.File, error) {
 	}
 	switch n.entry.Mode {
 	case filemode.Dir:
-		return &revDir{info: f.info(n.entry), entries: f.entries(n.tree), path: name}, nil
+		return &revDir{info: f.info(n.entry), entries: n.dir.list, path: name}, nil
 	case filemode.Symlink, filemode.Submodule:
 		// Never followed: the target may be anywhere.
 		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
@@ -135,24 +179,14 @@ func (f *revFS) Stat(name string) (fs.FileInfo, error) {
 // ReadDir implements fs.ReadDirFS: the folder's entries sorted by name.
 func (f *revFS) ReadDir(name string) ([]fs.DirEntry, error) {
 	n, err := f.lookup(name)
-	if err == nil && n.tree == nil {
+	if err == nil && n.dir == nil {
 		err = errNotDir
 	}
 	if err != nil {
 		return nil, &fs.PathError{Op: "readdir", Path: name, Err: err}
 	}
-	return f.entries(n.tree), nil
-}
-
-// entries lists a tree by name. Git orders a folder as if its name ended in
-// "/", which is not the order fs.ReadDir promises.
-func (f *revFS) entries(t *object.Tree) []fs.DirEntry {
-	out := make([]fs.DirEntry, len(t.Entries))
-	for i, e := range t.Entries {
-		out[i] = f.info(e)
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Name() < out[j].Name() })
-	return out
+	// A copy: the caller may sort or filter what it gets.
+	return append([]fs.DirEntry(nil), n.dir.list...), nil
 }
 
 // revInfo describes one tree entry. It is both the FileInfo and the DirEntry.

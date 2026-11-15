@@ -163,11 +163,21 @@ func TestGetSchemaBrokenConfig(t *testing.T) {
 // Review Focus 1: a config of 1 MiB or more is left out of the partial clone.
 // That must be reported, not papered over with an inferred schema.
 func TestGetSchemaConfigNotInClone(t *testing.T) {
-	huge := "version: 1\ncollections: []\n# " + strings.Repeat("x", 1<<20) + "\n"
-	s, site := siteWith(t, map[string]string{"pressroom.yml": huge})
-	got, err := s.GetSchema(site.ID)
-	if !errors.Is(err, schema.ErrConfig) || !strings.Contains(err.Error(), "pressroom.yml") {
-		t.Errorf("GetSchema = %s, %v", describeSchema(got), err)
+	const head = "version: 1\ncollections: []\n# "
+	for _, size := range []int{1 << 20, 1<<20 + 1} { // the clone's limit leaves out blobs of exactly 1 MiB too
+		huge := head + strings.Repeat("x", size-len(head)-1) + "\n"
+		s, site := siteWith(t, map[string]string{"pressroom.yml": huge})
+		got, err := s.GetSchema(site.ID)
+		if !errors.Is(err, schema.ErrConfig) || !strings.Contains(err.Error(), "pressroom.yml") {
+			t.Errorf("%d bytes: GetSchema = %s, %v", len(huge), describeSchema(got), err)
+		}
+	}
+	// One byte under the limit is local and loads.
+	ok := "version: 1\ncollections:\n  - {name: blog, path: content/posts, fields: []}\n# "
+	ok += strings.Repeat("x", 1<<20-1-len(ok)-1) + "\n"
+	s, site := siteWith(t, map[string]string{"pressroom.yml": ok})
+	if got, err := s.GetSchema(site.ID); err != nil || got.Source != schema.SourcePressroom {
+		t.Errorf("%d bytes: GetSchema = %s, %v", len(ok), describeSchema(got), err)
 	}
 }
 
