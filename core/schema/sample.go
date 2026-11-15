@@ -87,17 +87,21 @@ func SampleFields(site fs.FS, files []string) (fields []Field, format Format, wa
 // readSample reads one file, refusing anything over MaxSampleBytes without
 // reading the rest of it.
 func readSample(site fs.FS, name string) ([]byte, error) {
+	return readLimited(site, name, MaxSampleBytes)
+}
+
+func readLimited(site fs.FS, name string, limit int64) ([]byte, error) {
 	f, err := site.Open(name)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	src, err := io.ReadAll(io.LimitReader(f, MaxSampleBytes+1))
+	src, err := io.ReadAll(io.LimitReader(f, limit+1))
 	if err != nil {
 		return nil, err
 	}
-	if len(src) > MaxSampleBytes {
-		return nil, fmt.Errorf("larger than %d KiB", MaxSampleBytes>>10)
+	if int64(len(src)) > limit {
+		return nil, fmt.Errorf("larger than %d KiB", limit>>10)
 	}
 	return src, nil
 }

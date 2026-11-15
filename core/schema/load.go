@@ -1,0 +1,51 @@
+package schema
+
+import (
+	"fmt"
+	"io/fs"
+)
+
+// MaxConfigBytes is the largest config file Load reads.
+const MaxConfigBytes = 1 << 20
+
+// configFiles lists where a schema can come from, highest precedence first
+// (ADR 0004).
+var configFiles = []struct {
+	path  string
+	parse func([]byte) (Schema, error)
+}{
+	{"pressroom.yml", ParsePressroom},
+	{"pressroom.yaml", ParsePressroom},
+	{".pages.yml", ParsePagesCMS},
+	{".pages.yaml", ParsePagesCMS},
+	{"static/admin/config.yml", ParseDecap},
+	{"public/admin/config.yml", ParseDecap},
+	{"admin/config.yml", ParseDecap},
+	{"src/admin/config.yml", ParseDecap},
+}
+
+// Load returns the site's schema: from the first config file found, in
+// precedence order, else inferred. A config file that exists but is invalid
+// is an error naming the file; Load does not fall through to the next
+// source, which would show a different schema with no explanation.
+func Load(site fs.FS) (Schema, error) {
+	for _, c := range configFiles {
+		if anyFile(site, c.path) == "" {
+			continue
+		}
+		data, err := readLimited(site, c.path, MaxConfigBytes)
+		if err != nil {
+			return Schema{}, fmt.Errorf("%s: %w: %v", c.path, ErrConfig, err)
+		}
+		s, err := c.parse(data)
+		if err == nil {
+			err = s.Validate()
+		}
+		if err != nil {
+			return Schema{}, fmt.Errorf("%s: %w", c.path, err)
+		}
+		s.SourcePath = c.path
+		return s, nil
+	}
+	return Infer(site)
+}
