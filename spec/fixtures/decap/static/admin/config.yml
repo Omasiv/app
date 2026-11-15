@@ -1,0 +1,38 @@
+backend:
+  name: git-gateway
+  branch: main
+media_folder: static/img
+public_folder: /img
+collections:
+  - name: blog
+    label: Blog
+    folder: content/blog
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: Title, name: title }
+      - { label: Publish date, name: date, widget: datetime }
+      - { label: Day, name: day, widget: datetime, time_format: false }
+      - { label: Draft, name: draft, widget: boolean, required: false }
+      - { label: Cover, name: cover, widget: image, required: false }
+      - { label: Tags, name: tags, widget: list, required: false }
+      - label: Links
+        name: links
+        widget: list
+        required: false
+        fields:
+          - { label: URL, name: url, widget: string }
+      - { label: Kind, name: kind, widget: select, options: [note, { label: Essay, value: essay }] }
+      - { label: Layout, name: layout, widget: hidden, default: post }
+      - { label: Author, name: author, widget: relation, collection: authors, search_fields: [name], value_field: name }
+      - { label: Body, name: body, widget: markdown }
+  - name: pages
+    label: Pages
+    files:
+      - { label: About, name: about, file: content/about.md, fields: [{ label: Title, name: title }] }
+  - name: notes
+    folder: content/notes
+    extension: mdx
+    format: toml-frontmatter
+    fields:
+      - { name: title }
