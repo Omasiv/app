@@ -148,7 +148,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 | YAML / TOML | `gopkg.in/yaml.v3` (nodes + line patching), `github.com/pelletier/go-toml/v2` |
 | Images | `golang.org/x/image/draw` (resize), re-encode to drop EXIF |
 | S3 | `github.com/minio/minio-go/v7` (lighter than aws-sdk-go-v2, works with R2/MinIO/B2) |
-| Keychain (desktop) | `github.com/zalando/go-keyring` |
+| Keychain (desktop) | `github.com/zalando/go-keyring` v0.2.8 (MIT; in `desktop/go.mod` only, no cgo) |
 | Desktop shell | Wails v3.1.0 (pinned) |
 | Frontend | React, TypeScript, Vite, CodeMirror 6, pnpm |
 
