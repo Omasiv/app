@@ -46,6 +46,7 @@ type signIn struct {
 	interval   time.Duration
 	expiresAt  time.Time
 	accountID  string
+	started    time.Time
 	waiting    bool
 	cancelled  bool
 	stop       context.CancelFunc // set while waiting
@@ -90,12 +91,7 @@ func (s *Service) StartSignIn(ctx context.Context, req StartSignInRequest) (Sign
 		}
 	}
 	now := s.now()
-	for id, si := range s.signIns { // forget codes nobody waited for
-		if !si.waiting && !now.Before(si.expiresAt) {
-			delete(s.signIns, id)
-		}
-	}
-	if len(s.signIns) >= maxSignIns {
+	if !s.makeRoomLocked(now) {
 		s.mu.Unlock()
 		return SignIn{}, errors.New("api: too many sign-ins are in progress; finish or cancel one first")
 	}
@@ -113,10 +109,10 @@ func (s *Service) StartSignIn(ctx context.Context, req StartSignInRequest) (Sign
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if len(s.signIns) >= maxSignIns { // others may have started meanwhile
+	if !s.makeRoomLocked(s.now()) { // others may have started meanwhile
 		return SignIn{}, errors.New("api: too many sign-ins are in progress; finish or cancel one first")
 	}
-	s.signIns[id] = &signIn{deviceCode: dc.DeviceCode, interval: dc.Interval, expiresAt: expires, accountID: req.AccountID}
+	s.signIns[id] = &signIn{deviceCode: dc.DeviceCode, interval: dc.Interval, expiresAt: expires, accountID: req.AccountID, started: s.now()}
 	return SignIn{ID: id, UserCode: dc.UserCode, VerificationURI: dc.VerificationURI, ExpiresAt: expires}, nil
 }
 
@@ -234,4 +230,27 @@ func (s *Service) WaitSignIn(ctx context.Context, signInID string) (Account, err
 		}
 	}
 	return s.saveGitHubAccount(accountID, user, tok)
+}
+
+// makeRoomLocked forgets expired sign-ins nobody is waiting for and, if the
+// table is still full, the oldest one nobody is waiting for. It reports
+// whether there is room for one more. Callers hold s.mu.
+func (s *Service) makeRoomLocked(now time.Time) bool {
+	oldest := ""
+	for id, si := range s.signIns {
+		if si.waiting {
+			continue
+		}
+		if !now.Before(si.expiresAt) {
+			delete(s.signIns, id)
+			continue
+		}
+		if oldest == "" || si.started.Before(s.signIns[oldest].started) {
+			oldest = id
+		}
+	}
+	if len(s.signIns) >= maxSignIns && oldest != "" {
+		delete(s.signIns, oldest)
+	}
+	return len(s.signIns) < maxSignIns
 }

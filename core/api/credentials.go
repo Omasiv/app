@@ -173,6 +173,10 @@ func (s *Service) saveGitHubAccount(accountID string, u hosts.User, t hosts.Toke
 	remoteID := strconv.FormatInt(u.ID, 10)
 	st := newStoredToken(t, s.now())
 
+	if accountID == "" {
+		// The same GitHub user signing in again updates their account.
+		accountID = s.githubAccountFor(host, remoteID)
+	}
 	if accountID != "" {
 		// No refresh of the old pair may run while it is being replaced.
 		lock, ok := s.accountLock(accountID)
@@ -220,4 +224,17 @@ func (s *Service) saveGitHubAccount(accountID string, u hosts.User, t hosts.Toke
 		return Account{}, err
 	}
 	return a, nil
+}
+
+// githubAccountFor returns the ID of the GitHub sign-in account for this
+// host and GitHub user ID, or "".
+func (s *Service) githubAccountFor(host, remoteID string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, a := range sortedAccounts(s.accounts) {
+		if a.auth() == AuthGitHubApp && a.Host == host && a.RemoteID == remoteID {
+			return a.ID
+		}
+	}
+	return ""
 }

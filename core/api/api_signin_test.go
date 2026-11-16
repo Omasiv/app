@@ -333,15 +333,94 @@ func TestSignInRejects(t *testing.T) {
 		t.Errorf("StartSignIn with no client ID = %v, want a clear not-set-up error", err)
 	}
 
-	// At most maxSignIns wait at once; expired ones make room.
+}
+
+// Sign-ins nobody waits for are dropped, oldest first, to make room; only
+// maxSignIns that are being waited for refuse a new one.
+func TestAbandonedSignInsMakeRoom(t *testing.T) {
+	w := githubSeed(t)
+	pace(w)
+	ctx := context.Background()
+	var ids []string
 	for range maxSignIns {
-		start(t, w, "")
+		ids = append(ids, start(t, w, "").ID)
+		w.clock.Advance(time.Second)
 	}
-	if _, err := w.s.StartSignIn(ctx, StartSignInRequest{Host: w.host}); err == nil || !strings.Contains(err.Error(), "too many") {
-		t.Fatalf("a ninth sign-in = %v, want a too-many error", err)
+	start(t, w, "") // a ninth: the oldest makes room
+	if err := w.s.CancelSignIn(ids[0]); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("the oldest abandoned sign-in is still there (CancelSignIn = %v)", err)
 	}
-	w.clock.Advance(16 * time.Minute)
-	start(t, w, "")
+	if err := w.s.CancelSignIn(ids[1]); err != nil {
+		t.Fatalf("the second oldest was dropped too: %v", err)
+	}
+
+	// maxSignIns being waited for: a new one is refused.
+	w2 := githubSeed(t)
+	release := make(chan struct{})
+	defer close(release)
+	entered := make(chan struct{}, maxSignIns)
+	w2.s.sleep = func(ctx context.Context, d time.Duration) error {
+		entered <- struct{}{}
+		select {
+		case <-release:
+		case <-ctx.Done():
+		}
+		return ctx.Err()
+	}
+	waitCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	for range maxSignIns {
+		si := start(t, w2, "")
+		go func() { _, _ = w2.s.WaitSignIn(waitCtx, si.ID) }()
+		<-entered
+	}
+	if _, err := w2.s.StartSignIn(ctx, StartSignInRequest{Host: w2.host}); err == nil || !strings.Contains(err.Error(), "too many") {
+		t.Fatalf("a sign-in beyond %d waiting ones = %v, want a too-many error", maxSignIns, err)
+	}
+}
+
+// Signing in again as the same GitHub user, without naming the account,
+// updates that account instead of adding a second one.
+func TestSignInTwiceSameUser(t *testing.T) {
+	w := githubSeed(t)
+	ctx := context.Background()
+	signIn := func(login string, id int64) Account {
+		t.Helper()
+		p := pace(w)
+		si := start(t, w, "")
+		p.at[1] = func() { w.gh.Approve(si.UserCode, login, id) }
+		a, err := w.s.WaitSignIn(ctx, si.ID)
+		if err != nil {
+			t.Fatalf("WaitSignIn as %s: %v", login, err)
+		}
+		return a
+	}
+	first := signIn("octocat", 42)
+	again := signIn("octocat-renamed", 42)
+	if again.ID != first.ID || again.Username != "octocat-renamed" {
+		t.Fatalf("second sign-in as the same user = %+v, want account %s updated", again, first.ID)
+	}
+	if st, err := w.s.readStoredToken(first.ID); err != nil || st.Access != "test-access-2" {
+		t.Fatalf("stored tokens = %+v, %v; want the second sign-in's", st, err)
+	}
+	other := signIn("hubot", 7)
+	if other.ID == first.ID {
+		t.Fatal("another GitHub user reused the account")
+	}
+	if n := len(mustAccounts(t, w.s)); n != 2 {
+		t.Fatalf("%d accounts, want 2", n)
+	}
+	// A token account for the same host is never merged with a sign-in.
+	tokenAcc, err := w.s.AddAccount(AddAccountRequest{Host: w.host, Token: "test-token-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := signIn("octocat", 42); a.ID == tokenAcc.ID || a.ID != first.ID {
+		t.Fatalf("sign-in landed on %s; want %s", a.ID, first.ID)
+	}
+	if w.store.len() != 3 {
+		t.Fatalf("%d secrets, want 3 (no orphan left by the merged sign-ins)", w.store.len())
+	}
 }
 
 func TestWaitSignInOnlyOnce(t *testing.T) {
