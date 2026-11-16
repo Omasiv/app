@@ -42,6 +42,31 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "pages", level: 1 })).toBeTruthy();
   });
 
+  it("dirty guard", async () => {
+    const user = userEvent.setup();
+    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    await user.type(await screen.findByLabelText(/^Title/), "!");
+    await user.click(screen.getByRole("button", { name: "pages" }));
+    expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /cancel/i }));
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello!");
+    await user.click(screen.getByRole("button", { name: "pages" }));
+    await user.click(await screen.findByRole("button", { name: /discard/i }));
+    expect(await screen.findByRole("heading", { name: "pages", level: 1 })).toBeTruthy();
+  });
+
+  it("saving updates the drafts count and the drafts screen opens entries", async () => {
+    const user = userEvent.setup();
+    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    await user.type(await screen.findByLabelText(/^Title/), "!");
+    await user.click(screen.getByRole("button", { name: /save draft/i }));
+    await user.click(await screen.findByRole("button", { name: /drafts \(1\)/i }));
+    await user.click(await screen.findByRole("button", { name: /Hello!/ }));
+    expect(((await screen.findByLabelText(/^Title/)) as HTMLInputElement).value).toBe("Hello!");
+  });
+
   it("syncs and reports the result", async () => {
     const b = createFakeBridge(sampleSeed());
     render(<App bridge={b} />);

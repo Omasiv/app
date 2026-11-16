@@ -1,0 +1,150 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Bridge, Collection, Entry, EntryRef, SaveResult } from "@pressroom/bridge";
+import { EntryForm, formDiff } from "@pressroom/forms";
+import { MarkdownEditor, Preview } from "@pressroom/editor";
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const isConflict = (e: unknown) => /changed elsewhere/i.test(message(e));
+
+export interface EntryScreenProps {
+  bridge: Bridge;
+  siteId: string;
+  collection: Collection;
+  /** Named entryRef: `ref` is taken by React. */
+  entryRef: EntryRef;
+  onDirty(dirty: boolean): void;
+  onSaved(result: SaveResult): void;
+}
+
+/** Edit one entry: the form, the body and its preview, Save draft. */
+export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onSaved }: EntryScreenProps) {
+  const [entry, setEntry] = useState<Entry | null>(null);
+  const [values, setValues] = useState<Record<string, unknown>>({});
+  const [body, setBody] = useState("");
+  const [bodyTouched, setBodyTouched] = useState(false);
+  const [editorKey, setEditorKey] = useState(0);
+  const [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [kept, setKept] = useState<{ fields: Record<string, unknown>; body: string } | null>(null);
+  const [status, setStatus] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState<"write" | "preview">("write");
+
+  const load = useCallback(async () => {
+    try {
+      const e = await bridge.getEntry(siteId, entryRef);
+      setEntry(e);
+      setValues(structuredClone(e.fields));
+      setBody(e.body);
+      setBodyTouched(false);
+      setEditorKey((k) => k + 1);
+      setError("");
+      setConflict(false);
+    } catch (e) {
+      setError(message(e));
+    }
+  }, [bridge, siteId, entryRef]);
+
+  useEffect(() => {
+    setEntry(null);
+    setKept(null);
+    setStatus("");
+    void load();
+  }, [load]);
+
+  const diff = useMemo(() => (entry ? formDiff(entry.fields, values) : { fields: {}, delete: [] }), [entry, values]);
+  const bodyChanged = !!entry && bodyTouched && body !== entry.body;
+  const dirty = Object.keys(diff.fields).length > 0 || diff.delete.length > 0 || bodyChanged;
+
+  const reported = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (reported.current !== dirty) {
+      reported.current = dirty;
+      onDirty(dirty);
+    }
+  }, [dirty, onDirty]);
+
+  const save = useCallback(async () => {
+    if (!entry || !dirty || saving || entry.readOnly) return;
+    setSaving(true);
+    setError("");
+    setStatus("");
+    try {
+      const r = await bridge.saveDraft(siteId, {
+        ref: entry.ref, base: entry.base, fields: diff.fields, delete: diff.delete,
+        // Only a body the user edited is sent, so untouched line endings stay as they are.
+        body: bodyChanged ? body : undefined,
+      });
+      setStatus(r.changed ? "Saved to draft" : "No changes");
+      setKept(null);
+      await load();
+      onSaved(r);
+    } catch (e) {
+      setError(message(e));
+      setConflict(isConflict(e));
+    } finally {
+      setSaving(false);
+    }
+  }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, load, onSaved]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void save();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [save]);
+
+  const reload = async () => {
+    setKept({ fields: values, body });
+    await load();
+  };
+
+  if (!entry) {
+    return error ? <p role="alert" className="pr-error">{error}</p> : <p className="pr-status">Loading…</p>;
+  }
+  const title = typeof values.title === "string" && values.title ? values.title : entry.slug;
+  return (
+    <section className="pr-entry" aria-labelledby="pr-entry-title">
+      <div className="pr-row pr-entry-head">
+        <h1 id="pr-entry-title">{title}</h1>
+        <span className="pr-badge">{entry.source === "draft" ? "Draft" : "Published"}</span>
+        <span className="pr-spacer" />
+        {!entry.readOnly && (
+          <button type="button" className="pr-primary" onClick={() => void save()} disabled={!dirty || saving}>
+            {saving ? "Saving…" : "Save draft"}
+          </button>
+        )}
+      </div>
+      <p className="pr-path">{entry.ref.path}</p>
+      {status && <p role="status" className="pr-status">{status}</p>}
+      {error && (
+        <div role="alert" className="pr-error">
+          <p>{error}</p>
+          {conflict && <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>}
+        </div>
+      )}
+      {entry.readOnly && <p className="pr-warning">This file can be read here but not edited (JSON frontmatter or MDX).</p>}
+      {entry.warnings?.map((w) => <p key={w} className="pr-warning">{w}</p>)}
+      {kept && (
+        <details className="pr-kept" open>
+          <summary>Your unsaved text</summary>
+          <pre>{JSON.stringify(kept.fields, null, 2)}</pre>
+          <pre>{kept.body}</pre>
+        </details>
+      )}
+      <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} />
+      <div className="pr-tabs" role="group" aria-label="Body view">
+        <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}>Write</button>
+        <button type="button" aria-pressed={tab === "preview"} onClick={() => setTab("preview")}>Preview</button>
+      </div>
+      <div className={`pr-body pr-body-${tab}`}>
+        <MarkdownEditor key={editorKey} value={entry.body} readOnly={entry.readOnly} onChange={(v) => { setBody(v); setBodyTouched(true); }} />
+        <Preview source={body} />
+      </div>
+    </section>
+  );
+}

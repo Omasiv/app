@@ -6,6 +6,9 @@ import { APP_NAME } from "./brand";
 import { SignIn } from "./onboarding/SignIn";
 import { AddSite } from "./onboarding/AddSite";
 import { EntryList } from "./EntryList";
+import { EntryScreen } from "./EntryScreen";
+import { NewEntry } from "./NewEntry";
+import { Drafts } from "./Drafts";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -19,6 +22,9 @@ export function App({ bridge }: { bridge: Bridge }) {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [syncing, setSyncing] = useState(false);
+  // A site switch asked for while the screen is dirty.
+  const [pendingSite, setPendingSite] = useState("");
+  const setDirty = useCallback((dirty: boolean) => dispatch({ type: "setDirty", dirty }), []);
 
   const go = useCallback((screen: Screen) => dispatch({ type: "go", screen }), []);
 
@@ -77,7 +83,10 @@ export function App({ bridge }: { bridge: Bridge }) {
   };
 
   const s = nav.screen;
-  const collection = s.kind === "collection" || s.kind === "new-entry" ? collections.find((c) => c.name === s.collection) : undefined;
+  const collection =
+    s.kind === "collection" || s.kind === "new-entry" ? collections.find((c) => c.name === s.collection)
+    : s.kind === "entry" ? collections.find((c) => c.name === s.ref.collection) : undefined;
+  const onSaved = () => void bridge.listDrafts(siteId).then((d) => setDraftCount(d.length), () => {});
 
   if (s.kind === "onboarding" || (s.kind === "loading" && !siteId)) {
     return (
@@ -119,9 +128,8 @@ export function App({ bridge }: { bridge: Bridge }) {
       <Sidebar
         sites={sites} siteId={siteId} collections={collections} draftCount={draftCount} screen={s} syncing={syncing}
         onSite={(id) => {
-          if (nav.dirty && !window.confirm("Discard unsaved changes?")) return;
-          dispatch({ type: "setDirty", dirty: false });
-          setSiteId(id);
+          if (nav.dirty) setPendingSite(id);
+          else setSiteId(id);
         }}
         onGo={go} onSync={sync}
         onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
@@ -136,12 +144,44 @@ export function App({ bridge }: { bridge: Bridge }) {
             onNew={() => go({ kind: "new-entry", siteId: s.siteId, collection: collection.name })}
           />
         )}
-        {s.kind === "drafts" && <h1>Drafts</h1>}
-        {nav.pending && (
+        {s.kind === "entry" && collection && (
+          <EntryScreen key={s.ref.path} bridge={bridge} siteId={s.siteId} collection={collection} entryRef={s.ref} onDirty={setDirty} onSaved={onSaved} />
+        )}
+        {s.kind === "new-entry" && collection && (
+          <NewEntry
+            bridge={bridge} siteId={s.siteId} collection={collection}
+            onCreated={(ref) => {
+              onSaved();
+              dispatch({ type: "replace", screen: { kind: "entry", siteId: s.siteId, ref } });
+            }}
+          />
+        )}
+        {s.kind === "drafts" && <Drafts bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} />}
+        {(nav.pending || pendingSite) && (
           <div role="alertdialog" aria-labelledby="pr-leave-title" className="pr-dialog">
             <p id="pr-leave-title">Discard unsaved changes?</p>
-            <button type="button" onClick={() => dispatch({ type: "cancelLeave" })}>Cancel</button>
-            <button type="button" className="pr-danger" onClick={() => dispatch({ type: "confirmLeave" })}>Discard</button>
+            <button
+              type="button"
+              onClick={() => {
+                setPendingSite("");
+                dispatch({ type: "cancelLeave" });
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="pr-danger"
+              onClick={() => {
+                if (pendingSite) {
+                  setPendingSite("");
+                  dispatch({ type: "setDirty", dirty: false });
+                  setSiteId(pendingSite);
+                } else dispatch({ type: "confirmLeave" });
+              }}
+            >
+              Discard
+            </button>
           </div>
         )}
       </main>

@@ -48,7 +48,7 @@ export function sampleSeed(): FakeSeed {
         source: "pressroom.yml", sourcePath: "pressroom.yml",
         collections: [
           { name: "posts", label: "Posts", path: "content/posts", filename: "{slug}.md", format: "yaml-frontmatter",
-            fields: [{ name: "title", type: "string", required: true }, { name: "date", type: "date" }, { name: "body", type: "markdown" }] },
+            fields: [{ name: "title", label: "Title", type: "string", required: true }, { name: "date", type: "date" }, { name: "body", type: "markdown" }] },
           { name: "pages", path: "content/pages", filename: "{slug}.md", format: "yaml-frontmatter", fields: [{ name: "title", type: "string" }] },
         ],
       },
