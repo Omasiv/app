@@ -121,6 +121,15 @@ func (s *Service) SetAccountToken(accountID, token string) error {
 // RemoveAccount deletes an account and its token. It is refused with
 // ErrAccountInUse while a site uses the account.
 func (s *Service) RemoveAccount(accountID string) error {
+	// Wait for any token refresh of this account to finish, so it cannot
+	// write new tokens after the old ones are deleted. Order: account lock,
+	// then s.mu.
+	lock, ok := s.accountLock(accountID)
+	if !ok {
+		return ErrNotFound
+	}
+	lock.Lock()
+	defer lock.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a, ok := s.accounts[accountID]
@@ -138,6 +147,7 @@ func (s *Service) RemoveAccount(accountID string) error {
 		return fmt.Errorf("api: remove account: delete token: %w", err)
 	}
 	delete(s.accounts, accountID)
+	delete(s.refreshMu, accountID)
 	if err := saveAccounts(s.dataDir, s.accounts); err != nil {
 		// The token is gone, so keep the account listed: it now fails with a
 		// clear "no stored token" until a new token is set or it is removed again.

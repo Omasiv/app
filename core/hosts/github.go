@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -89,10 +90,16 @@ func NewGitHub(cfg GitHubConfig, hc *http.Client) *GitHubClient {
 	if cfg.APIURL == "" {
 		cfg.APIURL = "https://api.github.com"
 	}
+	var c http.Client
 	if hc == nil {
-		hc = &http.Client{Timeout: httpTimeout}
+		c.Timeout = httpTimeout
+	} else {
+		c = *hc
 	}
-	return &GitHubClient{cfg: cfg, hc: hc}
+	// Never follow a redirect: it would re-send the device code or refresh
+	// token in the body to wherever it points.
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &GitHubClient{cfg: cfg, hc: &c}
 }
 
 // Host is the git host this client signs in to (e.g. "github.com").
@@ -205,7 +212,7 @@ func (g *GitHubClient) tokenRequest(ctx context.Context, form url.Values) (Token
 	if err != nil {
 		return Token{}, err
 	}
-	if err := out.err(status); err != nil {
+	if err := out.err(status, form.Get("device_code"), form.Get("refresh_token")); err != nil {
 		return Token{}, err
 	}
 	if out.Access == "" {
@@ -253,7 +260,13 @@ type oauthError struct {
 	Interval    int64  `json:"interval"`
 }
 
-func (e oauthError) err(status int) error {
+// codePattern is what an OAuth error code looks like; anything else is
+// reported as "unknown" rather than quoted.
+var codePattern = regexp.MustCompile(`^[a-z_]{1,64}$`)
+
+// err turns the answer into an error. sent are the secrets the request
+// carried; a server or proxy may echo them, so they are removed.
+func (e oauthError) err(status int, sent ...string) error {
 	switch e.Code {
 	case "":
 		if status != http.StatusOK {
@@ -273,11 +286,20 @@ func (e oauthError) err(status int) error {
 	}
 	// The description is GitHub's own fixed text for the code; it is kept
 	// short in case a server puts something else there.
-	d := e.Description
-	if len(d) > 200 {
-		d = d[:200]
+	code := e.Code
+	if !codePattern.MatchString(code) {
+		code = "unknown"
 	}
-	return &APIError{Code: e.Code, Description: d}
+	d := e.Description
+	for _, s := range sent {
+		if s != "" {
+			d = strings.ReplaceAll(d, s, "[removed]")
+		}
+	}
+	if len(d) > 200 {
+		d = strings.ToValidUTF8(d[:200], "")
+	}
+	return &APIError{Code: code, Description: d}
 }
 
 // post sends a form to a login endpoint and decodes the JSON answer into out.
@@ -318,6 +340,9 @@ func (g *GitHubClient) do(req *http.Request, out any, sent ...string) (int, erro
 	}
 	if len(body) > maxResponse {
 		return 0, fmt.Errorf("the answer is too large (HTTP %d)", resp.StatusCode)
+	}
+	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
+		return 0, fmt.Errorf("the server redirected the request, which is not followed (HTTP %d)", resp.StatusCode)
 	}
 	if resp.StatusCode >= 500 {
 		return 0, fmt.Errorf("the server failed (HTTP %d)", resp.StatusCode)

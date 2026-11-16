@@ -1,8 +1,11 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +16,7 @@ import (
 	"github.com/webxsid/pressroom/core/hosts"
 	"github.com/webxsid/pressroom/core/internal/fakegithub"
 	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/webxsid/pressroom/core/secrets"
 )
 
 const testClientID = "test-client"
@@ -338,5 +342,116 @@ func noGitHubToken(t *testing.T, what string, err error) {
 		if strings.Contains(err.Error(), s) {
 			t.Errorf("%s: error carries a token: %v", what, err)
 		}
+	}
+}
+
+// onRefresh is an http.RoundTripper that lets a refresh request reach GitHub
+// and runs a function after GitHub has answered, before the answer is
+// delivered. It then reports the request's context error, if any, as a real
+// transport does when the caller has gone away.
+type onRefresh struct {
+	after func()
+	once  sync.Once
+}
+
+func (o *onRefresh) RoundTrip(req *http.Request) (*http.Response, error) {
+	var body []byte
+	if req.Body != nil {
+		body, _ = io.ReadAll(req.Body)
+		req.Body = io.NopCloser(bytes.NewReader(body))
+	}
+	resp, err := http.DefaultTransport.RoundTrip(req)
+	if err != nil || !strings.Contains(string(body), "grant_type=refresh_token") {
+		return resp, err
+	}
+	o.once.Do(o.after)
+	if ctxErr := req.Context().Err(); ctxErr != nil {
+		resp.Body.Close()
+		return nil, ctxErr
+	}
+	return resp, nil
+}
+
+// worldWithTransport is a signed-in site whose Service talks to GitHub
+// through rt.
+func worldWithTransport(t *testing.T, rt http.RoundTripper) (*githubWorld, Account, SiteSummary) {
+	t.Helper()
+	w, a, site := signedInSite(t)
+	opts := w.options()
+	opts.HTTPClient = &http.Client{Transport: rt}
+	s, err := New(w.dir, w.store, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.s = s
+	return w, a, site
+}
+
+// GitHub kills the old pair as soon as it answers a refresh. If the caller
+// goes away at that moment, the answer must still be saved.
+func TestCancelDuringRefreshKeepsTheSignIn(t *testing.T) { // Review Focus 5
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	w, a, site := worldWithTransport(t, &onRefresh{after: cancel})
+	w.clock.Advance(7*time.Hour + 58*time.Minute)
+
+	if _, err := w.s.Sync(ctx, site.ID); err == nil {
+		t.Fatal("a cancelled Sync returned no error")
+	}
+	st, err := w.s.readStoredToken(a.ID)
+	if err != nil || st.Access != "test-access-2" || st.Refresh != "test-refresh-2" {
+		t.Fatalf("the refreshed pair was not saved: %+v, %v", st, err)
+	}
+	if _, err := w.s.Sync(context.Background(), site.ID); err != nil {
+		t.Fatalf("the next Sync = %v; the user must not have to sign in again for cancelling", err)
+	}
+	if n := refreshes(w); n != 1 {
+		t.Fatalf("%d refreshes, want 1", n)
+	}
+}
+
+// Removing an account while its token is being refreshed must not leave the
+// new tokens behind in the keychain.
+func TestRemoveAccountDuringRefresh(t *testing.T) {
+	removed := make(chan error, 1)
+	var w *githubWorld
+	var extra Account
+	rt := &onRefresh{after: func() {
+		go func() { removed <- w.s.RemoveAccount(extra.ID) }()
+		select { // give an unguarded RemoveAccount time to finish first
+		case err := <-removed:
+			removed <- err
+		case <-time.After(300 * time.Millisecond):
+		}
+	}}
+	w, _, _ = worldWithTransport(t, rt)
+	extra = githubAccount(t, w, "hubot", 7) // not used by any site, so it can be removed
+	w.clock.Advance(7*time.Hour + 58*time.Minute)
+
+	_, _ = w.s.RemoteInfo(context.Background(), w.url, extra.ID) // triggers the refresh
+	select {
+	case err := <-removed:
+		if err != nil {
+			t.Fatalf("RemoveAccount: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("RemoveAccount never returned")
+	}
+	if _, err := w.store.Get(secretKey(extra.ID)); !errors.Is(err, secrets.ErrNotFound) {
+		t.Fatalf("the removed account's tokens are still in the store (err = %v)", err)
+	}
+	for _, a := range mustAccounts(t, w.s) {
+		if a.ID == extra.ID {
+			t.Fatal("the account is still listed")
+		}
+	}
+	if _, err := w.s.RemoteInfo(context.Background(), w.url, extra.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("RemoteInfo with the removed account = %v, want ErrNotFound", err)
+	}
+	w.s.mu.Lock()
+	_, leaked := w.s.refreshMu[extra.ID]
+	w.s.mu.Unlock()
+	if leaked {
+		t.Fatal("the removed account's lock was kept")
 	}
 }

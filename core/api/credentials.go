@@ -85,15 +85,29 @@ func (s *Service) writeStoredToken(accountID string, t storedToken) error {
 
 // accountLock returns the lock that serialises token refreshes and sign-in
 // updates for one account.
-func (s *Service) accountLock(accountID string) *sync.Mutex {
+//
+// It returns false for an account that does not exist (any more), so a
+// removed account's lock is not re-created.
+func (s *Service) accountLock(accountID string) (*sync.Mutex, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if _, ok := s.accounts[accountID]; !ok {
+		return nil, false
+	}
 	m, ok := s.refreshMu[accountID]
 	if !ok {
 		m = &sync.Mutex{}
 		s.refreshMu[accountID] = m
 	}
-	return m
+	return m, true
+}
+
+// accountExists reports whether the account is still listed.
+func (s *Service) accountExists(accountID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.accounts[accountID]
+	return ok
 }
 
 // freshToken returns a usable access token for an AuthGitHubApp account,
@@ -104,9 +118,16 @@ func (s *Service) accountLock(accountID string) *sync.Mutex {
 // It never returns a token it could not save, and it leaves the stored pair
 // untouched when the refresh itself fails.
 func (s *Service) freshToken(ctx context.Context, a Account) (string, error) {
-	lock := s.accountLock(a.ID)
+	lock, ok := s.accountLock(a.ID)
+	if !ok {
+		return "", fmt.Errorf("api: account %s: %w", a.ID, ErrNotFound)
+	}
 	lock.Lock()
 	defer lock.Unlock()
+	// RemoveAccount may have run while this waited for the lock.
+	if !s.accountExists(a.ID) {
+		return "", fmt.Errorf("api: account %s: %w", a.ID, ErrNotFound)
+	}
 
 	// Read under the lock: a caller that waited finds the pair the first one saved.
 	st, err := s.readStoredToken(a.ID)
@@ -126,7 +147,10 @@ func (s *Service) freshToken(ctx context.Context, a Account) (string, error) {
 	if st.Refresh == "" || !st.RefreshExpires.IsZero() && !now.Before(st.RefreshExpires) {
 		return "", again
 	}
-	tok, err := s.gh.Refresh(ctx, st.Refresh)
+	// GitHub kills the old pair as soon as it answers. If the caller goes away
+	// meanwhile, the answer must still be read and saved, so the refresh does
+	// not follow ctx's cancellation; the HTTP client's timeout bounds it.
+	tok, err := s.gh.Refresh(context.WithoutCancel(ctx), st.Refresh)
 	switch {
 	case errors.Is(err, hosts.ErrBadRefresh):
 		return "", again
@@ -151,7 +175,10 @@ func (s *Service) saveGitHubAccount(accountID string, u hosts.User, t hosts.Toke
 
 	if accountID != "" {
 		// No refresh of the old pair may run while it is being replaced.
-		lock := s.accountLock(accountID)
+		lock, ok := s.accountLock(accountID)
+		if !ok {
+			return Account{}, fmt.Errorf("api: account %s: %w", accountID, ErrNotFound)
+		}
 		lock.Lock()
 		defer lock.Unlock()
 	}

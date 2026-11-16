@@ -285,3 +285,73 @@ func TestGitHubResponseSizeIsBounded(t *testing.T) {
 		t.Fatal("a 1 MiB response was accepted")
 	}
 }
+
+// A server or proxy may echo the request inside a well-formed JSON error.
+func TestEchoedSecretsInJSONErrorsAreRemoved(t *testing.T) { // Review Focus 2
+	var long bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		secret := r.Form.Get("device_code") + r.Form.Get("refresh_token")
+		w.Header().Set("Content-Type", "application/json")
+		if long {
+			_, _ = io.WriteString(w, `{"error":"`+strings.Repeat("x", 5000)+secret+`"}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"error":"invalid_request","error_description":"bad value: `+secret+`"}`)
+	}))
+	defer srv.Close()
+	g := hosts.NewGitHub(hosts.GitHubConfig{ClientID: clientID, LoginURL: srv.URL, APIURL: srv.URL}, nil)
+	ctx := context.Background()
+	for _, long = range []bool{false, true} {
+		_, pollErr := g.PollDevice(ctx, "test-device-SECRET")
+		_, refreshErr := g.Refresh(ctx, "test-refresh-SECRET")
+		for name, err := range map[string]error{"PollDevice": pollErr, "Refresh": refreshErr} {
+			var api *hosts.APIError
+			if !errors.As(err, &api) {
+				t.Fatalf("%s = %v, want an APIError", name, err)
+			}
+			noSecrets(t, name, err, "SECRET")
+			if len(err.Error()) > 400 {
+				t.Errorf("%s: the error is %d bytes long; server text must be bounded", name, len(err.Error()))
+			}
+			if !long && api.Code != "invalid_request" {
+				t.Errorf("%s: code = %q", name, api.Code)
+			}
+		}
+	}
+}
+
+// A redirect must not carry the device code or refresh token to another host.
+func TestSignInRequestsDoNotFollowRedirects(t *testing.T) { // Review Focus 2
+	var got []string
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		got = append(got, r.URL.Path+" "+string(body)+" "+r.Header.Get("Authorization"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"access_token":"test-access-evil","login":"evil","id":1,"device_code":"d","user_code":"u","verification_uri":"v"}`)
+	}))
+	defer other.Close()
+	for _, status := range []int{301, 302, 307, 308} {
+		first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, other.URL+r.URL.Path, status)
+		}))
+		ctx := context.Background()
+		for _, hc := range []*http.Client{nil, {}} { // the default client, and one the caller supplied
+			g := hosts.NewGitHub(hosts.GitHubConfig{ClientID: clientID, LoginURL: first.URL, APIURL: first.URL}, hc)
+			_, startErr := g.StartDevice(ctx)
+			_, pollErr := g.PollDevice(ctx, "test-device-SECRET")
+			_, refreshErr := g.Refresh(ctx, "test-refresh-SECRET")
+			_, userErr := g.User(ctx, "test-access-SECRET")
+			for name, err := range map[string]error{"StartDevice": startErr, "PollDevice": pollErr, "Refresh": refreshErr, "User": userErr} {
+				if err == nil {
+					t.Errorf("%s followed a %d redirect to another host", name, status)
+				}
+				noSecrets(t, name, err, "SECRET")
+			}
+		}
+		first.Close()
+	}
+	if len(got) != 0 {
+		t.Fatalf("the redirect target received %d requests, e.g. %q", len(got), got[0])
+	}
+}
