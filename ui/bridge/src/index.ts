@@ -60,6 +60,7 @@ export interface RemoteInfo {
   branches: string[];
 }
 
+export type AuthKind = "token" | "github-app";
 export type HostKind = "github" | "gitlab" | "bitbucket" | "gitea" | "generic";
 
 /** A saved sign-in for one git host. Its token stays in the OS keychain. */
@@ -73,6 +74,10 @@ export interface Account {
   label: string;
   /** ISO 8601 time the account was added. */
   createdAt: string;
+  /** How the account signs in: a token entered by hand, or a GitHub App sign-in the app keeps fresh. */
+  auth: AuthKind;
+  /** The host's own ID for the user, when known. */
+  remoteId?: string;
 }
 
 export interface AddAccountRequest {

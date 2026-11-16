@@ -81,7 +81,7 @@ func (s *Service) AddAccount(req AddAccountRequest) (Account, error) {
 	if err != nil {
 		return Account{}, err
 	}
-	a := Account{ID: id, Host: host, Kind: kind, Username: username, Label: label, CreatedAt: time.Now().UTC()}
+	a := Account{ID: id, Host: host, Kind: kind, Username: username, Label: label, CreatedAt: time.Now().UTC(), Auth: AuthToken}
 	// Secret first: an account without a token is worse than a stray secret,
 	// and the secret is taken back if the account cannot be saved.
 	if err := s.store.Set(secretKey(id), token); err != nil {
@@ -105,8 +105,12 @@ func (s *Service) SetAccountToken(accountID, token string) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.accounts[accountID]; !ok {
+	a, ok := s.accounts[accountID]
+	if !ok {
 		return ErrNotFound
+	}
+	if a.auth() != AuthToken {
+		return ErrManagedToken
 	}
 	if err := s.store.Set(secretKey(accountID), token); err != nil {
 		return fmt.Errorf("api: set account token: %w", err)

@@ -9,6 +9,7 @@ export {
 export {
     Account,
     AddAccountRequest,
+    AuthKind,
     DraftRef,
     Entry,
     EntryRef,

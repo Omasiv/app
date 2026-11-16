@@ -36,6 +36,18 @@ export class Account {
     "label": string;
     "createdAt": string;
 
+    /**
+     * Auth is how the account signs in. Files written before the field
+     * existed have none, which means AuthToken.
+     */
+    "auth"?: AuthKind;
+
+    /**
+     * RemoteID is the host's own ID for the user, when known. Unlike the
+     * user name it survives a rename on the host.
+     */
+    "remoteId"?: string;
+
     /** Creates a new Account instance. */
     constructor($$source: Partial<Account> = {}) {
         if (!("id" in $$source)) {
@@ -111,6 +123,26 @@ export class AddAccountRequest {
         return new AddAccountRequest($$parsedSource as Partial<AddAccountRequest>);
     }
 }
+
+/**
+ * AuthKind is how an account signs in.
+ */
+export enum AuthKind {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * a token the user entered; never refreshed
+     */
+    AuthToken = "token",
+
+    /**
+     * GitHub App user token from the device flow; refreshed
+     */
+    AuthGitHubApp = "github-app",
+};
 
 export class DraftRef {
     "branch": string;

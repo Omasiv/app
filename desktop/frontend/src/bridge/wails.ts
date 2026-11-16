@@ -1,5 +1,5 @@
 import type {
-  Account, Bridge, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
+  Account, AuthKind, Bridge, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
 } from "@pressroom/bridge";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { AddAccountRequest as BoundAddAccount } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -23,6 +23,8 @@ const toAccount = (a: BoundAccount): Account => ({
   ...(a.username ? { username: a.username } : {}),
   label: a.label,
   createdAt: String(a.createdAt),
+  auth: (a.auth || "token") as AuthKind,
+  ...(a.remoteId ? { remoteId: a.remoteId } : {}),
 });
 
 const toField = (f: BoundField): Field => ({
