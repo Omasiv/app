@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
+	"time"
 
 	"github.com/go-git/go-git/v6/plumbing"
 )
@@ -142,4 +144,46 @@ func (r *Repo) draftMeta(tip plumbing.Hash) (plumbing.Hash, map[string]bool, err
 		return plumbing.ZeroHash, nil, fmt.Errorf("gitsync: draft commit %s has no %q trailer", tip, strings.TrimSpace(trailerBase))
 	}
 	return base, touched, nil
+}
+
+// DraftInfo describes one draft as last fetched.
+type DraftInfo struct {
+	Name    string    // e.g. "posts/hello"
+	Rev     string    // the draft's tip
+	Base    string    // the publish-branch revision it started from
+	Touched []string  // paths the draft changed, sorted
+	When    time.Time // the tip's commit time
+}
+
+// ListDrafts lists the drafts as last fetched, sorted by name. It uses no
+// network. A draft whose tip has no draft metadata is skipped.
+func (r *Repo) ListDrafts() ([]DraftInfo, error) {
+	refs, err := r.r.References()
+	if err != nil {
+		return nil, err
+	}
+	defer refs.Close()
+	prefix := plumbing.NewRemoteReferenceName(remoteName, r.draftBranch("")).String()
+	out := []DraftInfo{}
+	err = refs.ForEach(func(ref *plumbing.Reference) error {
+		name, ok := strings.CutPrefix(ref.Name().String(), prefix)
+		if !ok || name == "" || ref.Type() != plumbing.HashReference {
+			return nil
+		}
+		base, touched, err := r.draftMeta(ref.Hash())
+		if err != nil {
+			return nil // not one of ours
+		}
+		c, err := r.r.CommitObject(ref.Hash())
+		if err != nil {
+			return err
+		}
+		out = append(out, DraftInfo{Name: name, Rev: ref.Hash().String(), Base: base.String(), Touched: keys(touched), When: c.Committer.When})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
 }
