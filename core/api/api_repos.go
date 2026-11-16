@@ -111,27 +111,45 @@ func githubRepoKey(raw string) string { return strings.ToLower(repoKey(raw)) }
 
 // explainNotInstalled turns a refusal or "not found" for a GitHub sign-in
 // account into ErrAppNotInstalled when the app is provably not installed on
-// the repository: no installation on its owner, or the owner's installation
-// covers selected repositories and its full list lacks this one. Anything
-// else, including any failure to check or a list cut short, returns err as is.
+// the repository. Anything else returns err as is.
 func (s *Service) explainNotInstalled(ctx context.Context, a *Account, repoURL string, err error) error {
 	if a == nil || a.auth() != AuthGitHubApp || !(errors.Is(err, ErrAuth) || errors.Is(err, gitsync.ErrRepoNotFound)) {
 		return err
 	}
-	full := parseRepoURL(repoURL).path
-	owner, _, ok := strings.Cut(full, "/")
+	if s.provablyNotInstalled(ctx, *a, repoURL) {
+		return &notInstalledError{repo: parseRepoURL(repoURL).path, installURL: s.gh.InstallURL(), err: err}
+	}
+	return err
+}
+
+// requireInstalled refuses a repository a GitHub sign-in account can read but
+// the app is provably not installed on: GitHub serves public repositories to
+// any user token, so reading works and publishing would not. Other accounts,
+// and any doubt, pass.
+func (s *Service) requireInstalled(ctx context.Context, a *Account, repoURL string) error {
+	if a == nil || a.auth() != AuthGitHubApp || !s.provablyNotInstalled(ctx, *a, repoURL) {
+		return nil
+	}
+	return &notInstalledError{repo: parseRepoURL(repoURL).path, installURL: s.gh.InstallURL(), readable: true}
+}
+
+// provablyNotInstalled reports whether the app is certainly not installed on
+// the repository: no installation on its owner, or the owner's installation
+// covers selected repositories and its full list lacks this one. Any failure
+// to check, or a list cut short, is false.
+func (s *Service) provablyNotInstalled(ctx context.Context, a Account, repoURL string) bool {
+	owner, _, ok := strings.Cut(parseRepoURL(repoURL).path, "/")
 	if !ok || owner == "" {
-		return err
+		return false
 	}
-	access, terr := s.freshToken(ctx, *a)
-	if terr != nil {
-		return err
+	access, err := s.freshToken(ctx, a)
+	if err != nil {
+		return false
 	}
-	installs, truncated, lerr := s.gh.Installations(ctx, access)
-	if lerr != nil {
-		return err
+	installs, truncated, err := s.gh.Installations(ctx, access)
+	if err != nil {
+		return false
 	}
-	notInstalled := &notInstalledError{repo: full, installURL: s.gh.InstallURL(), err: err}
 	var mine *hosts.Installation
 	for i := range installs {
 		if strings.EqualFold(installs[i].Account, owner) {
@@ -139,40 +157,42 @@ func (s *Service) explainNotInstalled(ctx context.Context, a *Account, repoURL s
 		}
 	}
 	switch {
-	case mine == nil && truncated:
-		return err
 	case mine == nil:
-		return notInstalled
+		return !truncated
 	case mine.AllRepositories:
-		return err // installed on every repository of the owner
+		return false
 	}
-	repos, more, lerr := s.gh.InstallationRepos(ctx, access, mine.ID, maxRepositories)
-	if lerr != nil {
-		return err
+	repos, more, err := s.gh.InstallationRepos(ctx, access, mine.ID, maxRepositories)
+	if err != nil || more {
+		return false
 	}
 	key := githubRepoKey(repoURL)
 	for _, r := range repos {
 		if githubRepoKey(r.CloneURL) == key {
-			return err // the app can reach it; the failure is something else
+			return false
 		}
 	}
-	if more {
-		return err
-	}
-	return notInstalled
+	return true
 }
 
 // notInstalledError is ErrAppNotInstalled with the repository, the install
 // link and the original failure (which may also be ErrAuth).
 type notInstalledError struct {
 	repo, installURL string
-	err              error
+	readable         bool  // git could read it; only publishing would fail
+	err              error // the original failure; nil when readable
 }
 
 func (e *notInstalledError) Error() string {
 	msg := e.repo + " was not found, or the GitHub App is not installed on it"
+	if e.readable {
+		msg = "the GitHub App is not installed on " + e.repo + ", so changes could not be published"
+	}
 	if e.installURL != "" {
 		msg += "; install it at " + e.installURL
+	}
+	if e.readable {
+		return msg + ", or add the site without an account to read it only"
 	}
 	return msg + " (" + e.err.Error() + ")"
 }

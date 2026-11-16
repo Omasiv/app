@@ -48,6 +48,9 @@ func (s *Service) RemoteInfo(ctx context.Context, repoURL, accountID string) (Re
 	if err != nil {
 		return RemoteInfo{}, s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: remote info: %w", authErr(err)))
 	}
+	if err := s.requireInstalled(ctx, acc, repoURL); err != nil {
+		return RemoteInfo{}, err
+	}
 	branches := info.Branches
 	if branches == nil {
 		branches = []string{}

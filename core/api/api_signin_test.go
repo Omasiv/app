@@ -66,6 +66,7 @@ func start(t *testing.T, w *githubWorld, accountID string) SignIn {
 
 func TestSignInAddsAnAccount(t *testing.T) {
 	w := githubSeed(t)
+	installedOn(w)
 	p := pace(w)
 	si := start(t, w, "")
 	if si.ID == "" || si.UserCode != w.gh.LastUserCode() || si.VerificationURI != "https://github.com/login/device" ||

@@ -109,6 +109,7 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string
 	if err != nil {
 		return SiteSummary{}, err
 	}
+
 	if err := s.checkNewRepo(repoURL); err != nil {
 		return SiteSummary{}, err
 	}
@@ -132,6 +133,12 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string
 	if err != nil {
 		_ = os.RemoveAll(dir)
 		return SiteSummary{}, s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: add site: %w", authErr(err)))
+	}
+	// After the clone, so a missing repository is told apart from a readable
+	// one: the app must be on it, or publishing would fail later.
+	if err := s.requireInstalled(ctx, acc, repoURL); err != nil {
+		_ = os.RemoveAll(dir)
+		return SiteSummary{}, err
 	}
 	site.LastSync = time.Now()
 

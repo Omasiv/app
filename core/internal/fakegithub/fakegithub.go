@@ -378,6 +378,9 @@ func (s *Server) AddInstallation(account, accountType string, all bool) int64 {
 	return in.id
 }
 
+// RemoveInstallations uninstalls the app everywhere.
+func (s *Server) RemoveInstallations() { s.locked(func() { s.installs = nil }) }
+
 // AddRepo makes a repository visible through an installation.
 func (s *Server) AddRepo(installationID int64, r Repo) {
 	s.mu.Lock()

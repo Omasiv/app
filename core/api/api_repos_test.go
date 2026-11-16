@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -292,11 +294,45 @@ func TestNotInstalledUnknownWhenTruncated(t *testing.T) {
 // Git refusing the token (not a 404) is explained too, and a failed sync of
 // an added site gets the same answer.
 func TestRefusedTokenAndSyncAreExplained(t *testing.T) { // Review Focus 3
-	w, _, site := signedInSite(t) // no installation at all
+	w, _, site := signedInSite(t)
+	w.gh.RemoveInstallations() // uninstalled after the site was added
 	w.git.RequireAuth("x-access-token", "only-another-token")
 	_, err := w.s.Sync(context.Background(), site.ID)
 	if !errors.Is(err, ErrAppNotInstalled) || !errors.Is(err, ErrAuth) || !strings.Contains(err.Error(), "octocat/site") {
 		t.Fatalf("Sync refused for a repository the app is not on = %v, want ErrAppNotInstalled and ErrAuth", err)
 	}
 	noGitHubToken(t, "Sync", err)
+}
+
+// GitHub lets a user token read a public repository the app is not installed
+// on (seen in the real-host run, 2026-11-16). Reading works, publishing would
+// not, so such a repository is refused up front rather than failing later.
+func TestReadableRepoWithoutAppIsRefused(t *testing.T) {
+	w := githubSeed(t)
+	a := githubAccount(t, w, "octocat", 42)
+	installedOn(w)
+	public := w.repoAt(t, "someone/public", "test-access-1") // the git server accepts the token: readable
+	ctx := context.Background()
+	before := len(mustAccounts(t, w.s))
+
+	_, remoteErr := w.s.RemoteInfo(ctx, public, a.ID)
+	_, addErr := w.s.AddSite(ctx, public, "main", a.ID)
+	for name, err := range map[string]error{"RemoteInfo": remoteErr, "AddSite": addErr} {
+		if !errors.Is(err, ErrAppNotInstalled) || errors.Is(err, ErrAuth) {
+			t.Fatalf("%s for a readable repository the app is not on = %v, want ErrAppNotInstalled and not ErrAuth", name, err)
+		}
+		if msg := err.Error(); !strings.Contains(msg, "someone/public") || !strings.Contains(msg, "installations/new") || !strings.Contains(msg, "without an account") {
+			t.Errorf("%s message = %q", name, msg)
+		}
+	}
+	if sites, _ := w.s.ListSites(); len(sites) != 0 || len(mustAccounts(t, w.s)) != before {
+		t.Fatalf("something was added: %+v", sites)
+	}
+	if left, _ := os.ReadDir(filepath.Join(w.dir, "sites")); len(left) != 0 {
+		t.Fatalf("the refused clone was left on disk: %d entries", len(left))
+	}
+	// The installed repository still works, and only the owner's installation was asked.
+	if _, err := w.s.RemoteInfo(ctx, w.url, a.ID); err != nil {
+		t.Fatalf("RemoteInfo for an installed repository: %v", err)
+	}
 }

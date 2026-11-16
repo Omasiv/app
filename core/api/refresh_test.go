@@ -89,7 +89,13 @@ func githubSeed(t *testing.T) *githubWorld {
 // secondRepo adds another repository to the same git server and returns its URL.
 func (w *githubWorld) secondRepo(t *testing.T, access string) string {
 	t.Helper()
-	u := w.git.InitBare("second")
+	return w.repoAt(t, "second", access)
+}
+
+// repoAt adds a repository with one commit at name, pushing with access.
+func (w *githubWorld) repoAt(t *testing.T, name, access string) string {
+	t.Helper()
+	u := w.git.InitBare(name)
 	dir := t.TempDir()
 	withAuth := strings.Replace(u, "http://", "http://x-access-token:"+access+"@", 1)
 	cli(t, dir, "clone", withAuth, ".")
@@ -144,6 +150,7 @@ func signedInSite(t *testing.T) (*githubWorld, Account, SiteSummary) {
 	t.Helper()
 	w := githubSeed(t)
 	a := githubAccount(t, w, "octocat", 42)
+	installedOn(w) // a GitHub sign-in adds only repositories the app is on
 	site, err := w.s.AddSite(context.Background(), w.url, "main", a.ID)
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
@@ -303,6 +310,7 @@ func TestTokensThatNeverExpire(t *testing.T) {
 	w := githubSeed(t)
 	w.gh.SetExpiry(0, 0)
 	a := githubAccount(t, w, "octocat", 42)
+	installedOn(w)
 	site, err := w.s.AddSite(context.Background(), w.url, "main", a.ID)
 	if err != nil {
 		t.Fatal(err)
