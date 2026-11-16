@@ -1,0 +1,246 @@
+// An in-memory Bridge for tests and for running the interface without a core.
+// It follows the core's contract (ADR 0011) closely enough to test screens:
+// drafts per entry, stale bases refused, no-op saves reported.
+import type {
+  Account, Bridge, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
+} from "@pressroom/bridge";
+
+export interface FakeSeed {
+  sites?: SiteSummary[];
+  accounts?: Account[];
+  repositories?: RepositoryList;
+  schemas?: Record<string, Schema>;
+  /** siteId → path → entry as on the publish branch. */
+  entries?: Record<string, Record<string, Entry>>;
+}
+
+type Method = keyof Bridge;
+
+export type FakeBridge = Bridge & {
+  calls: { method: string; args: unknown[] }[];
+  fail(method: Method, err: Error, times?: number): void;
+  resolveSignIn(id: string): void;
+  expireSignIn(id: string): void;
+};
+
+interface Draft {
+  entry: Entry;
+  updatedAt: string;
+  isNew: boolean;
+}
+
+const clone = <T,>(v: T): T => structuredClone(v);
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+export function sampleSeed(): FakeSeed {
+  const site: SiteSummary = { id: "site1", name: "octocat/site", host: "github.com", repoUrl: "https://github.com/octocat/site.git", branch: "main", lastSync: "2026-11-16T10:00:00Z", accountId: "acc1" };
+  const entry = (path: string, title: string, date: string, body: string): Entry => ({
+    ref: { collection: "posts", path }, slug: path.split("/").pop()!.replace(/\.md$/, ""),
+    fields: { title, date }, keys: ["title", "date"], body, format: "yaml-frontmatter",
+    source: "main", base: "rev1", readOnly: false,
+  });
+  return {
+    sites: [site],
+    accounts: [{ id: "acc1", host: "github.com", kind: "github", username: "octocat", label: "octocat", createdAt: "2026-11-16T09:00:00Z", auth: "github-app", remoteId: "42" }],
+    repositories: { repositories: [], installUrl: "https://github.com/apps/test/installations/new", truncated: false },
+    schemas: {
+      site1: {
+        source: "pressroom.yml", sourcePath: "pressroom.yml",
+        collections: [
+          { name: "posts", label: "Posts", path: "content/posts", filename: "{slug}.md", format: "yaml-frontmatter",
+            fields: [{ name: "title", type: "string", required: true }, { name: "date", type: "date" }, { name: "body", type: "markdown" }] },
+          { name: "pages", path: "content/pages", filename: "{slug}.md", format: "yaml-frontmatter", fields: [{ name: "title", type: "string" }] },
+        ],
+      },
+    },
+    entries: {
+      site1: {
+        "content/posts/hello.md": entry("content/posts/hello.md", "Hello", "2026-01-05", "\nHello body.\n"),
+        "content/posts/older.md": entry("content/posts/older.md", "Older", "2025-06-01", "Old.\n"),
+      },
+    },
+  };
+}
+
+export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
+  let sites = clone(seed.sites ?? []);
+  let accounts = clone(seed.accounts ?? []);
+  const schemas = clone(seed.schemas ?? {});
+  const main = clone(seed.entries ?? {});
+  const drafts: Record<string, Record<string, Draft>> = {};
+  const failures = new Map<Method, { err: Error; times: number }>();
+  const signIns = new Map<string, { resolve(a: Account): void; reject(e: Error): void; done?: Account | Error }>();
+  const calls: FakeBridge["calls"] = [];
+  let rev = 1;
+  let clock = Date.parse("2026-11-16T10:00:00Z");
+  const nextRev = () => `rev${++rev}`;
+  const now = () => new Date((clock += 60_000)).toISOString();
+
+  const draftsOf = (siteId: string) => (drafts[siteId] ??= {});
+  const site = (siteId: string) => {
+    const s = sites.find((x) => x.id === siteId);
+    if (!s) throw new Error(`site ${siteId}: not found`);
+    return s;
+  };
+  const current = (siteId: string, path: string): Entry | undefined => draftsOf(siteId)[path]?.entry ?? main[siteId]?.[path];
+  const summary = (e: Entry, d?: Draft): EntrySummary => ({
+    ref: clone(e.ref), slug: e.slug, title: String(e.fields.title ?? e.slug), date: String(e.fields.date ?? ""),
+    hasDraft: !!d, draftOnly: !!d?.isNew,
+  });
+
+  const impl: Bridge = {
+    version: async () => "fake",
+    listSites: async () => clone(sites),
+    addSite: async (repoUrl, branch, accountId) => {
+      if (sites.some((s) => s.repoUrl === repoUrl)) throw new Error(`${repoUrl} is already a site`);
+      const s: SiteSummary = { id: `site${sites.length + 1}`, name: repoUrl.replace(/^https:\/\/[^/]+\//, "").replace(/\.git$/, ""), host: new URL(repoUrl).host, repoUrl, branch, lastSync: now(), ...(accountId ? { accountId } : {}) };
+      sites = [...sites, s];
+      return clone(s);
+    },
+    listRepositories: async () => clone(seed.repositories ?? { repositories: [], installUrl: "", truncated: false }),
+    remoteInfo: async (repoUrl) => {
+      const r = seed.repositories?.repositories.find((x) => x.cloneUrl === repoUrl);
+      const b = r?.defaultBranch ?? "main";
+      return { defaultBranch: b, branches: [...new Set([b, "dev"])].sort() };
+    },
+    sync: async (siteId) => {
+      const s = site(siteId);
+      s.lastSync = now();
+      return { site: clone(s), mainRev: `rev${rev}` };
+    },
+    listAccounts: async () => clone(accounts),
+    addAccount: async (req) => {
+      const a: Account = { id: `acc${accounts.length + 1}`, host: req.host, kind: req.kind ?? "generic", label: req.label || req.host, createdAt: now(), auth: "token", ...(req.username ? { username: req.username } : {}) };
+      accounts = [...accounts, a];
+      return clone(a);
+    },
+    removeAccount: async (id) => {
+      accounts = accounts.filter((a) => a.id !== id);
+    },
+    setAccountToken: async () => {},
+    startSignIn: async () => {
+      const id = `signin${signIns.size + 1}`;
+      const s: SignIn = { id, userCode: "WDJB-MJHT", verificationUri: "https://github.com/login/device", expiresAt: "2026-11-16T10:15:00Z" };
+      signIns.set(id, { resolve: () => {}, reject: () => {} });
+      return s;
+    },
+    waitSignIn: (id) =>
+      new Promise<Account>((resolve, reject) => {
+        const s = signIns.get(id);
+        if (!s) return reject(new Error(`sign-in ${id}: not found`));
+        if (s.done instanceof Error) return reject(s.done);
+        if (s.done) return resolve(clone(s.done));
+        s.resolve = resolve;
+        s.reject = reject;
+      }),
+    cancelSignIn: async (id) => {
+      const s = signIns.get(id);
+      if (s && !s.done) {
+        s.done = new Error("sign-in cancelled");
+        s.reject(s.done);
+      }
+    },
+    getSchema: async (siteId) => {
+      site(siteId);
+      const s = schemas[siteId];
+      if (!s) throw new Error(`site ${siteId}: no schema`);
+      return clone(s);
+    },
+    proposeSchema: async (siteId) => clone(schemas[siteId] ?? { source: "inferred", collections: [] }),
+    listEntries: async (siteId, collection) => {
+      site(siteId);
+      const rows: EntrySummary[] = [];
+      const ds = draftsOf(siteId);
+      for (const [p, e] of Object.entries(main[siteId] ?? {})) if (e.ref.collection === collection) rows.push(summary(ds[p]?.entry ?? e, ds[p]));
+      for (const [p, d] of Object.entries(ds)) if (d.isNew && d.entry.ref.collection === collection && !main[siteId]?.[p]) rows.push(summary(d.entry, d));
+      rows.sort((a, b) => (a.date === b.date ? a.title.localeCompare(b.title) : a.date < b.date ? 1 : -1));
+      return { entries: rows, truncated: false, rev: `rev${rev}` };
+    },
+    getEntry: async (siteId, ref) => {
+      site(siteId);
+      const e = current(siteId, ref.path);
+      if (!e || e.ref.collection !== ref.collection) throw new Error(`entry ${ref.path}: not found`);
+      return clone(e);
+    },
+    saveDraft: async (siteId, edit: EntryEdit) => {
+      site(siteId);
+      const ds = draftsOf(siteId);
+      let path = edit.ref.path;
+      let src: Entry;
+      let isNew = false;
+      if (edit.new) {
+        const col = schemas[siteId]?.collections.find((c) => c.name === edit.ref.collection);
+        if (!col) throw new Error(`collection ${edit.ref.collection}: not found`);
+        const slug = (edit.slug || "entry").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "entry";
+        path = `${col.path}/${col.filename.replace("{slug}", slug)}`;
+        if (current(siteId, path)) throw new Error(`an entry with this name already exists: ${path}`);
+        src = { ref: { collection: col.name, path }, slug, fields: {}, keys: [], body: "", format: col.format, source: "draft", base: "", readOnly: false };
+        isNew = true;
+      } else {
+        const e = current(siteId, path);
+        if (!e) throw new Error(`entry ${path}: not found`);
+        if (e.readOnly) throw new Error("this entry can be read but not edited here");
+        if (edit.base !== e.base) throw new Error("changed elsewhere since it was opened; reload it");
+        src = e;
+        isNew = !!ds[path]?.isNew;
+      }
+      const next = clone(src);
+      for (const [k, v] of Object.entries(edit.fields)) {
+        if (!(k in next.fields)) next.keys.push(k);
+        next.fields[k] = clone(v);
+      }
+      for (const k of edit.delete ?? []) {
+        delete next.fields[k];
+        next.keys = next.keys.filter((x) => x !== k);
+      }
+      if (edit.body !== undefined) next.body = edit.body;
+      const name = `${next.ref.collection}/${next.slug}`;
+      if (!isNew && same(next.fields, src.fields) && next.body === src.body) {
+        return { draft: { name, rev: src.base, entry: clone(src.ref) }, changed: false };
+      }
+      next.source = "draft";
+      next.base = nextRev();
+      ds[path] = { entry: next, updatedAt: now(), isNew };
+      return { draft: { name, rev: next.base, entry: clone(next.ref) }, changed: true };
+    },
+    listDrafts: async (siteId) => {
+      site(siteId);
+      const out: DraftSummary[] = Object.values(draftsOf(siteId)).map((d) => ({
+        draft: { name: `${d.entry.ref.collection}/${d.entry.slug}`, rev: d.entry.base, entry: clone(d.entry.ref) },
+        title: String(d.entry.fields.title ?? d.entry.slug), collection: d.entry.ref.collection, updatedAt: d.updatedAt, new: d.isNew,
+      }));
+      return out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+    },
+  };
+
+  const bridge = {} as FakeBridge;
+  for (const m of Object.keys(impl) as Method[]) {
+    (bridge as unknown as Record<string, unknown>)[m] = async (...args: unknown[]) => {
+      calls.push({ method: m, args: clone(args) });
+      const f = failures.get(m);
+      if (f && f.times > 0) {
+        f.times--;
+        throw f.err;
+      }
+      return (impl[m] as (...a: unknown[]) => Promise<unknown>)(...args);
+    };
+  }
+  bridge.calls = calls;
+  bridge.fail = (method, err, times = 1) => failures.set(method, { err, times });
+  bridge.resolveSignIn = (id) => {
+    const s = signIns.get(id);
+    if (!s || s.done) return;
+    const a: Account = { id: `acc${accounts.length + 1}`, host: "github.com", kind: "github", username: "octocat", label: "octocat", createdAt: now(), auth: "github-app", remoteId: "42" };
+    accounts = [...accounts, a];
+    s.done = a;
+    s.resolve(clone(a));
+  };
+  bridge.expireSignIn = (id) => {
+    const s = signIns.get(id);
+    if (!s || s.done) return;
+    s.done = new Error("the sign-in code expired; start again");
+    s.reject(s.done);
+  };
+  return bridge;
+}
+

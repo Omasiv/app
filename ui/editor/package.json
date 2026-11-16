@@ -1,2 +1,20 @@
-{ "name": "@pressroom/editor", "version": "0.0.0", "private": true, "type": "module", "main": "src/index.tsx", "types": "src/index.tsx",
-  "peerDependencies": { "react": "*" }, "dependencies": { "@pressroom/bridge": "workspace:*" } }
+{
+  "name": "@pressroom/editor",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "peerDependencies": {
+    "react": "*"
+  },
+  "dependencies": {
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/lang-markdown": "6.5.2",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.15",
+    "@pressroom/bridge": "workspace:*",
+    "dompurify": "3.4.17",
+    "marked": "18.1.2"
+  }
+}

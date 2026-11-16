@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { createFakeBridge, sampleSeed } from "./fakeBridge";
+
+const ref = { collection: "posts", path: "content/posts/hello.md" };
+
+describe("fakeBridge", () => {
+  it("saves to a draft and reports no-op saves", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    expect(e.source).toBe("main");
+    const r = await b.saveDraft("site1", { ref, base: e.base, fields: { title: "New" } });
+    expect(r.changed).toBe(true);
+    const again = await b.getEntry("site1", ref);
+    expect(again.source).toBe("draft");
+    expect(again.fields.title).toBe("New");
+    expect(again.base).not.toBe(e.base);
+    const same = await b.saveDraft("site1", { ref, base: again.base, fields: { title: "New" } });
+    expect(same.changed).toBe(false);
+    const drafts = await b.listDrafts("site1");
+    expect(drafts.map((d) => d.draft.entry.path)).toContain(ref.path);
+    const list = await b.listEntries("site1", "posts");
+    expect(list.entries.find((x) => x.ref.path === ref.path)?.hasDraft).toBe(true);
+  });
+
+  it("refuses a stale base like the core", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    await b.saveDraft("site1", { ref, base: e.base, fields: { title: "One" } });
+    await expect(b.saveDraft("site1", { ref, base: e.base, fields: { title: "Two" } })).rejects.toThrow(/changed elsewhere/);
+  });
+
+  it("fails on demand and records calls", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.fail("saveDraft", new Error("changed elsewhere since it was opened; reload it"));
+    await expect(b.saveDraft("site1", { ref, base: "x", fields: {} })).rejects.toThrow(/changed elsewhere/);
+    expect(b.calls.at(-1)).toEqual({ method: "saveDraft", args: ["site1", { ref, base: "x", fields: {} }] });
+    const e = await b.getEntry("site1", ref);
+    await expect(b.saveDraft("site1", { ref, base: e.base, fields: { title: "ok" } })).resolves.toMatchObject({ changed: true });
+  });
+
+  it("creates new entries and refuses duplicates", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const r = await b.saveDraft("site1", { ref: { collection: "posts", path: "" }, base: "", new: true, slug: "fresh", fields: { title: "Fresh" } });
+    expect(r.draft.entry.path).toBe("content/posts/fresh.md");
+    await expect(b.saveDraft("site1", { ref: { collection: "posts", path: "" }, base: "", new: true, slug: "fresh", fields: {} })).rejects.toThrow(/already exists/);
+    const list = await b.listEntries("site1", "posts");
+    expect(list.entries.find((x) => x.ref.path === r.draft.entry.path)).toMatchObject({ draftOnly: true, hasDraft: true });
+  });
+
+  it("drives sign-in by hand", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const s = await b.startSignIn({ host: "github.com" });
+    const wait = b.waitSignIn(s.id);
+    b.resolveSignIn(s.id);
+    await expect(wait).resolves.toMatchObject({ auth: "github-app" });
+    const s2 = await b.startSignIn({ host: "github.com" });
+    const wait2 = b.waitSignIn(s2.id);
+    b.expireSignIn(s2.id);
+    await expect(wait2).rejects.toThrow(/expired/);
+  });
+});
