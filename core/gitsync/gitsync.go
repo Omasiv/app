@@ -59,6 +59,10 @@ type Author struct {
 type Change struct {
 	// Base is the revision the caller read the files from. For a new draft leave it empty.
 	Base string
+	// From, for a new draft, is the publish-branch revision the caller read
+	// the files from. If the files differ between From and the publish
+	// branch fetched at save time, the save is ErrConflict. "" skips the check.
+	From string
 	// Files maps repo paths to new contents; a nil value deletes the path.
 	Files   map[string][]byte
 	Message string

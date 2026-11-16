@@ -51,6 +51,11 @@ func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, e
 				return plumbing.ZeroHash, nil, err
 			}
 			base = parent
+			if ch.From != "" {
+				if err := r.checkUnchanged(plumbing.NewHash(ch.From), parent, keys(blobs)); err != nil {
+					return plumbing.ZeroHash, nil, err
+				}
+			}
 		case !exists:
 			return plumbing.ZeroHash, nil, fmt.Errorf("%w: draft %s was published or discarded", ErrConflict, name)
 		default:

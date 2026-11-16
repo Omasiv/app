@@ -72,6 +72,11 @@ func (d *Doc) Set(key string, value any) error {
 	if err != nil {
 		return err
 	}
+	if old, ok := d.fields[key]; ok && sameJSON(old, unplain(v)) {
+		// Already there, however it is written (a TOML table, a dotted key).
+		// Rewriting it could only lose comments and style.
+		return nil
+	}
 	if d.p.format == None {
 		return d.createBlock(key, v)
 	}
@@ -92,10 +97,6 @@ func (d *Doc) Set(key string, value any) error {
 		}
 		if !s.editable {
 			return fmt.Errorf("%w: %q is not written as a key on its own lines", ErrUnsupported, key)
-		}
-		if sameJSON(d.fields[key], unplain(v)) {
-			// Already there. Rewriting it could only lose comments and style.
-			return nil
 		}
 		start, end = s.start, s.end
 		old = bytes.Join(lines[start:end], nil)

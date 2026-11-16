@@ -107,10 +107,10 @@ type Service interface {
     SaveSchema(siteID string, s Schema) error          // to come: writes pressroom.yml (commit)
 
     // Content
-    ListEntries(siteID, collection string, q ListQuery) ([]EntrySummary, error)
-    GetEntry(siteID, ref EntryRef) (Entry, error)       // fields + body + source (main or draft)
-    SaveDraft(siteID string, e EntryEdit) (DraftRef, error)  // commit to pressroom/drafts/<collection>/<slug>
-    ListDrafts(siteID string) ([]DraftSummary, error)
+    ListEntries(siteID, collection string) (EntryList, error) // built: newest first, capped, with draft-only entries; no network (ADR 0011)
+    GetEntry(siteID string, ref EntryRef) (Entry, error) // built: fields + body + source (main or draft) + base revision
+    SaveDraft(ctx, siteID string, e EntryEdit) (SaveResult, error) // built: patch + commit to pressroom/drafts/<collection>/<slug>; ErrConflict
+    ListDrafts(siteID string) ([]DraftSummary, error)  // built: newest first; no network
     Publish(siteID string, d DraftRef) (PublishResult, error) // squash onto main, delete branch
     DiscardDraft(siteID string, d DraftRef) error
     SaveDirect(siteID string, e EntryEdit) (CommitRef, error) // edit published entry on main

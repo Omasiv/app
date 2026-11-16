@@ -47,6 +47,8 @@ var contentFiles = map[string]string{
 	"content/posts/data.md":             "{\n  \"title\": \"From JSON\",\n  \"date\": \"2026-03-01\"\n}\nJSON body.\n",
 	"content/posts/.hidden.md":          "---\ntitle: Hidden\n---\n",
 	"content/posts/_draft.md":           "---\ntitle: Underscore\n---\n",
+	"content/posts/big.md":              "---\ntitle: Big\nbig: 9007199254740993\n---\n",
+	"content/posts/hugo.md":             "+++\ntitle = \"Hugo\"\nmenu.main.weight = 1\n[params]\n  a = 1\n[[resources]]\n  src = \"a.jpg\"\n+++\nBody\n",
 	"content/posts/notes.txt":           "not an entry",
 	"content/posts/comp.mdx":            "---\ntitle: Comp\n---\n<Widget />\n",
 	"content/posts/deep/er/nested.md":   "---\ntitle: Too deep\n---\n",
@@ -111,7 +113,9 @@ func TestListEntriesFixture(t *testing.T) {
 		"content/posts/crlf.md|crlf|Windows|2026-02-01",
 		"content/posts/2026-01-05-hello.md|hello|Hello|2026-01-05",
 		"content/posts/trip/index.md|trip|A Trip|2025-12-24",
+		"content/posts/big.md|big|Big|",
 		"content/posts/comp.mdx|comp|Comp|",
+		"content/posts/hugo.md|hugo|Hugo|",
 		"content/posts/plain.md|plain|plain|",
 		"content/posts/nodate.md|nodate|Undated|",
 	}
@@ -162,6 +166,19 @@ func TestListEntriesTruncated(t *testing.T) { // Review Focus 4
 	}
 	if n := site.n.Load(); n > maxEntries {
 		t.Fatalf("%d entry files opened, want at most %d", n, maxEntries)
+	}
+	// The last names are kept: for dated files, the newest.
+	kept := map[string]bool{}
+	for _, e := range got.Entries {
+		kept[e.Ref.Path] = true
+	}
+	if !kept["posts/p19999.md"] || kept["posts/p00000.md"] {
+		t.Fatal("truncation kept the first names, want the last")
+	}
+	// Exactly limit entries plus a non-entry file is not truncated.
+	small := fstest.MapFS{"posts/a.md": {}, "posts/b.md": {}, "posts/c.jpg": {}}
+	if got, _ := listEntries(small, schema.Collection{Name: "posts", Path: "posts"}, nil, 2); got.Truncated || len(got.Entries) != 2 {
+		t.Fatalf("2 entries and an image at limit 2 = %d, truncated %v", len(got.Entries), got.Truncated)
 	}
 }
 

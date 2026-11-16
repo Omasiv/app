@@ -216,3 +216,23 @@ func TestGoldenEdits(t *testing.T) {
 		})
 	}
 }
+
+// Setting a table or dotted key to the value it has is a no-op, though it cannot be edited.
+func TestSetUnchangedTOMLTable(t *testing.T) {
+	src := "+++\ntitle = \"x\"\nmenu.main.weight = 1\n[params]\n  a = 1\n[[resources]]\n  src = \"a.jpg\"\n+++\nBody\n"
+	d, err := Parse([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range d.Fields() {
+		if err := d.Set(k, v); err != nil {
+			t.Fatalf("Set(%q, unchanged) = %v", k, err)
+		}
+	}
+	if string(d.Bytes()) != src {
+		t.Fatalf("changed:\n%s", d.Bytes())
+	}
+	if err := d.Set("params", map[string]any{"a": int64(2)}); !errors.Is(err, ErrUnsupported) {
+		t.Fatalf("changing a table = %v, want ErrUnsupported", err)
+	}
+}

@@ -203,29 +203,32 @@ func listEntries(site fs.FS, c schema.Collection, drafts []draftView, limit int)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return EntryList{}, err
 	}
+	// Names only first (one tree read); then the last limit of them, which
+	// for dated file names are the newest.
+	var cands []fs.DirEntry
 	for _, de := range des {
-		if len(paths) == limit {
-			truncated = true
-			break
+		if (!de.IsDir() && isEntryName(de.Name())) || (de.IsDir() && isFolderName(de.Name())) {
+			cands = append(cands, de)
 		}
+	}
+	if len(cands) > limit {
+		cands, truncated = cands[len(cands)-limit:], true
+	}
+	for _, de := range cands {
 		name := de.Name()
-		switch {
-		case !de.IsDir() && isEntryName(name):
+		if !de.IsDir() {
 			paths = append(paths, collectionDir(c)+name)
-		case de.IsDir() && isFolderName(name):
-			for _, idx := range []string{"index.md", "_index.md"} {
-				p := collectionDir(c) + name + "/" + idx
-				if _, err := fs.Stat(site, p); err == nil {
-					paths = append(paths, p)
-					break
-				}
+			continue
+		}
+		for _, idx := range []string{"index.md", "_index.md"} {
+			p := collectionDir(c) + name + "/" + idx
+			if _, err := fs.Stat(site, p); err == nil {
+				paths = append(paths, p)
+				break
 			}
 		}
 	}
-	onMain := map[string]bool{}
-	for _, p := range paths {
-		onMain[p] = true
-	}
+	onMain := func(p string) bool { _, err := fs.Stat(site, p); return err == nil }
 	entries := []EntrySummary{}
 	for _, p := range paths {
 		e := summarise(site, p)
@@ -236,7 +239,7 @@ func listEntries(site fs.FS, c schema.Collection, drafts []draftView, limit int)
 	seen := map[string]bool{}
 	for _, d := range drafts {
 		for _, p := range d.info.Touched {
-			if onMain[p] || seen[p] {
+			if seen[p] || onMain(p) {
 				continue
 			}
 			if _, err := checkEntryPath(c, p); err != nil {

@@ -2,10 +2,12 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -289,5 +291,60 @@ func writeFile(t *testing.T, dir, p, content string) {
 	}
 	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Main changed on the server but this device has not synced: still refused.
+func TestSaveDraftConflictUnsyncedMain(t *testing.T) {
+	srv, url, s, site := contentSite(t)
+	e := open(t, s, site.ID, "posts", "content/posts/nodate.md")
+	w := t.TempDir()
+	cli(t, w, "clone", url, ".")
+	cli(t, w, "config", "core.autocrlf", "false")
+	theirs := "---\ntitle: Changed on main\nextra: kept\n---\nTheir body.\n"
+	writeFile(t, w, "content/posts/nodate.md", theirs)
+	cli(t, w, "commit", "-am", "edit on main")
+	cli(t, w, "push", "origin", "HEAD:main")
+	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine"}}); !errors.Is(err, ErrConflict) {
+		t.Fatalf("saving over an unsynced main change = %v, want ErrConflict", err)
+	}
+	if got := onServer(t, srv, "main", e.Ref.Path); got != theirs {
+		t.Fatalf("main = %q", got)
+	}
+}
+
+// overJSON is an Entry as the interface gets it, over JSON.
+func overJSON(t *testing.T, e Entry) Entry {
+	t.Helper()
+	b, err := json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out Entry
+	if err := json.Unmarshal(b, &out); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// The interface sends the whole form back, over JSON.
+func TestSaveDraftFullFormOverJSON(t *testing.T) {
+	srv, _, s, site := contentSite(t)
+	for _, p := range []string{"content/posts/big.md", "content/posts/hugo.md", "content/posts/2026-01-05-hello.md", "content/posts/crlf.md"} {
+		e := overJSON(t, open(t, s, site.ID, "posts", p))
+		before := srv.Requests()
+		r := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: e.Fields, Body: strp(e.Body)})
+		if r.Changed || srv.Requests() != before {
+			t.Errorf("%s: unchanged full form made a commit", p)
+		}
+		e.Fields["title"] = "Edited"
+		r = save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: e.Fields, Body: strp(e.Body)})
+		want := contentFiles[p]
+		for _, old := range []string{`title = "Hugo"`, "title: Windows", "title: Big", "title: Hello"} {
+			want = strings.Replace(want, old, map[bool]string{true: `title = "Edited"`, false: "title: Edited"}[strings.HasPrefix(old, "title =")], 1)
+		}
+		if got := onServer(t, srv, draftBranch(r.Draft.Name), p); got != want {
+			t.Errorf("%s after a title edit:\n%q\nwant\n%q", p, got, want)
+		}
 	}
 }

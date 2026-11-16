@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -106,8 +107,12 @@ func (s *Service) SaveDraft(ctx context.Context, siteID string, e EntryEdit) (Sa
 		if e.New {
 			verb = "Create "
 		}
+		from := ""
+		if base == "" && !e.New {
+			from = e.Base // opened from main
+		}
 		rev, err := repo.SaveDraft(ctx, name, gitsync.Change{
-			Base: base, Files: map[string][]byte{p: data},
+			Base: base, From: from, Files: map[string][]byte{p: data},
 			Message: verb + p, Author: commitAuthor(acc, s.now()),
 		})
 		if errors.Is(err, gitsync.ErrConflict) {
@@ -242,9 +247,13 @@ func applyEdit(c schema.Collection, src []byte, e EntryEdit) ([]byte, error) {
 		types[f.Name] = f.Type
 		order = append(order, f.Name)
 	}
+	current := doc.Fields()
 	for _, k := range fieldOrder(order, e.Fields) {
 		if k == "body" && types[k] == schema.Markdown {
 			continue // the body field is the file body
+		}
+		if old, ok := current[k]; ok && sameOverJSON(old, e.Fields[k]) {
+			continue // unchanged as the interface saw it (e.g. an integer past 2^53)
 		}
 		if err := doc.Set(k, fieldValue(e.Fields[k], types[k])); err != nil {
 			return nil, fmt.Errorf("field %q: %w", k, err)
@@ -259,6 +268,23 @@ func applyEdit(c schema.Collection, src []byte, e EntryEdit) ([]byte, error) {
 		doc.SetBody([]byte(*e.Body))
 	}
 	return doc.Bytes(), nil
+}
+
+// sameOverJSON reports whether a and b are equal after both cross JSON, as
+// values do on their way to and from the interface.
+func sameOverJSON(a, b any) bool {
+	ja, err1 := json.Marshal(a)
+	jb, err2 := json.Marshal(b)
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	var va, vb any
+	if json.Unmarshal(ja, &va) != nil || json.Unmarshal(jb, &vb) != nil {
+		return false
+	}
+	ja, _ = json.Marshal(va)
+	jb, _ = json.Marshal(vb)
+	return bytes.Equal(ja, jb)
 }
 
 // fieldOrder is the schema's fields first, then any others sorted.
