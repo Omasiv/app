@@ -37,7 +37,8 @@ Run from the repo root unless noted.
 pnpm install                      # JS deps for ui/* and desktop/frontend
 pnpm dev                          # run the desktop app with hot reload (wails3 dev)
 pnpm bindings                     # regenerate TS bindings after any core/api change
-pnpm test                         # go test ./core/... ./desktop/... + tsc type-check
+pnpm test                         # go test ./core/... ./desktop/... + tsc type-check + vitest (ui/*)
+pnpm test:ui                      # vitest only: screens against the fake bridge
 go test ./core/...                # Go tests only
 CGO_ENABLED=0 go build ./core/... ./tools/gomobile-smoke/   # mobile-safety check
 go vet ./core/... ./desktop/...
@@ -72,7 +73,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 
 ## 7. Current focus
 
-**M0** (repo skeleton + CI), **M1** (`core/gitsync`) and **M2** are done. M2 is `core/frontmatter` (ADR 0006), `core/schema` (config parsers, inference adapters and `Load`; ADR 0007) and the schema API: `GetSchema` and `ProposeSchema` read a clone through `gitsync.Repo.FS` (ADR 0008). **M3** (`hosts + auth`) is done for the GitHub-first launch, checked against real GitHub on 2026-11-16: credentials and token sign-in are done (accounts, tokens in the OS keychain, private repositories over HTTPS, `RemoteInfo`; ADR 0009). GitHub sign-in through the device flow is done too, with tokens refreshed before use (ADR 0010); the client ID is build configuration set in `desktop/main.go`. Listing repositories through the app's installations and the add-site flow are done too (ADR 0010, "Repositories"). The first launch is GitHub-first: browser sign-in for GitLab and other hosts is parked until after it (token entry still works for them). **M4** (UI: browse + edit) is in progress: its core half is done — `ListEntries`, `GetEntry`, `SaveDraft` and `ListDrafts` (ADR 0011). Next: the M4 interface. Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
+**M0** (repo skeleton + CI), **M1** (`core/gitsync`) and **M2** are done. M2 is `core/frontmatter` (ADR 0006), `core/schema` (config parsers, inference adapters and `Load`; ADR 0007) and the schema API: `GetSchema` and `ProposeSchema` read a clone through `gitsync.Repo.FS` (ADR 0008). **M3** (`hosts + auth`) is done for the GitHub-first launch, checked against real GitHub on 2026-11-16: credentials and token sign-in are done (accounts, tokens in the OS keychain, private repositories over HTTPS, `RemoteInfo`; ADR 0009). GitHub sign-in through the device flow is done too, with tokens refreshed before use (ADR 0010); the client ID is build configuration set in `desktop/main.go`. Listing repositories through the app's installations and the add-site flow are done too (ADR 0010, "Repositories"). The first launch is GitHub-first: browser sign-in for GitLab and other hosts is parked until after it (token entry still works for them). **M4** (UI: browse + edit) is done: the content API (`ListEntries`, `GetEntry`, `SaveDraft`, `ListDrafts`; ADR 0011) and the interface in `ui/*` — onboarding (GitHub sign-in, add site), entry list, schema-driven form, CodeMirror editor with preview, drafts (ADR 0012). Next: **M5** (publish + sync + media). Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
 
 ## 8. Ending a session
 

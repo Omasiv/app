@@ -14,7 +14,9 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "@pressroom/editor": "workspace:*",
-    "@pressroom/bridge": "workspace:*"
+    "@pressroom/bridge": "workspace:*",
+    "@pressroom/app": "workspace:*",
+    "@pressroom/forms": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^18.2.43",
