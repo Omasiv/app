@@ -74,7 +74,7 @@ func (f *fakeStore) len() int {
 
 func newServiceWith(t *testing.T, dataDir string, store secrets.Store) *Service {
 	t.Helper()
-	s, err := New(dataDir, store)
+	s, err := New(dataDir, store, Options{})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -264,7 +264,7 @@ func TestAccountsSurviveRestart(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(d, "accounts.json"), []byte(body), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			_, err := New(d, newFakeStore())
+			_, err := New(d, newFakeStore(), Options{})
 			if err == nil {
 				t.Fatal("New = nil error")
 			}
@@ -403,7 +403,7 @@ func TestAccountStoreFailures(t *testing.T) { // Review Focus 5
 }
 
 func TestNewNeedsAStore(t *testing.T) {
-	if _, err := New(t.TempDir(), nil); err == nil {
+	if _, err := New(t.TempDir(), nil, Options{}); err == nil {
 		t.Fatal("New with a nil store = nil error")
 	}
 }

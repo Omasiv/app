@@ -66,6 +66,7 @@ func (e *APIError) Error() string {
 // GitHubConfig is how to reach GitHub and which GitHub App to sign in to.
 type GitHubConfig struct {
 	ClientID string // "" = sign-in is off
+	Host     string // the git host accounts are for; "" = github.com
 	LoginURL string // "" = https://github.com
 	APIURL   string // "" = https://api.github.com
 }
@@ -79,6 +80,9 @@ type GitHubClient struct {
 
 // NewGitHub returns a client. hc nil = a client with a 30 s timeout.
 func NewGitHub(cfg GitHubConfig, hc *http.Client) *GitHubClient {
+	if cfg.Host == "" {
+		cfg.Host = "github.com"
+	}
 	if cfg.LoginURL == "" {
 		cfg.LoginURL = "https://github.com"
 	}
@@ -90,6 +94,9 @@ func NewGitHub(cfg GitHubConfig, hc *http.Client) *GitHubClient {
 	}
 	return &GitHubClient{cfg: cfg, hc: hc}
 }
+
+// Host is the git host this client signs in to (e.g. "github.com").
+func (g *GitHubClient) Host() string { return g.cfg.Host }
 
 // Configured reports whether a client ID was given.
 func (g *GitHubClient) Configured() bool { return g.cfg.ClientID != "" }

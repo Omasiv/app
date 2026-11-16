@@ -43,7 +43,7 @@ func pushPost(t *testing.T, url, name string) string {
 
 func newService(t *testing.T, dataDir string) *Service {
 	t.Helper()
-	s, err := New(dataDir, secrets.NewMemory())
+	s, err := New(dataDir, secrets.NewMemory(), Options{})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

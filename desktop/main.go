@@ -25,7 +25,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	svc, err := api.New(filepath.Join(base, "pressroom"), platform.NewKeychain())
+	svc, err := api.New(filepath.Join(base, "pressroom"), platform.NewKeychain(), api.Options{})
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -5,12 +5,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/webxsid/pressroom/core/hosts"
 	"github.com/webxsid/pressroom/core/secrets"
 )
 
@@ -36,13 +38,27 @@ type Service struct {
 	sites    map[string]SiteSummary
 	repos    map[string]*siteRepo // open clones, by site ID; filled lazily
 	accounts map[string]Account
+	// refreshMu holds one lock per account: only one token refresh (or
+	// sign-in update) runs for an account at a time. Taken before mu, never
+	// while holding it.
+	refreshMu map[string]*sync.Mutex
+
+	gh  *hosts.GitHubClient
+	now func() time.Time
+}
+
+// Options configures a Service beyond its data folder and secrets store.
+type Options struct {
+	GitHub     hosts.GitHubConfig // ClientID "" = GitHub sign-in is off
+	HTTPClient *http.Client       // for sign-in requests; nil = a client with a 30 s timeout
+	Now        func() time.Time   // nil = time.Now
 }
 
 // New returns a Service that keeps its clones and site list under dataDir,
 // loading any sites saved there before. The shell picks dataDir (e.g. the OS
 // app-data folder); core never guesses it. store keeps the accounts' tokens:
 // the shell passes its OS keychain.
-func New(dataDir string, store secrets.Store) (*Service, error) {
+func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if store == nil {
 		return nil, errors.New("api: New needs a secrets store")
 	}
@@ -54,7 +70,15 @@ func New(dataDir string, store secrets.Store) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{dataDir: dataDir, store: store, sites: sites, repos: map[string]*siteRepo{}, accounts: accounts}, nil
+	now := opts.Now
+	if now == nil {
+		now = time.Now
+	}
+	return &Service{
+		dataDir: dataDir, store: store,
+		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, refreshMu: map[string]*sync.Mutex{},
+		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), now: now,
+	}, nil
 }
 
 func (s *Service) Version() string { return "0.0.0-dev" }

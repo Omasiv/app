@@ -9,7 +9,7 @@ import (
 
 // Version returns the core version string.
 func Version() string {
-	s, err := api.New("", secrets.NewMemory())
+	s, err := api.New("", secrets.NewMemory(), api.Options{})
 	if err != nil {
 		return ""
 	}

@@ -1,13 +1,20 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
+	"sync"
 	"time"
 
 	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/webxsid/pressroom/core/secrets"
 )
+
+// refreshBefore: an access token this close to expiry is refreshed before use.
+const refreshBefore = 5 * time.Minute
 
 // AuthKind is how an account signs in.
 type AuthKind string
@@ -74,4 +81,116 @@ func (s *Service) writeStoredToken(accountID string, t storedToken) error {
 		return fmt.Errorf("api: encode sign-in: %w", err)
 	}
 	return s.store.Set(secretKey(accountID), string(b))
+}
+
+// accountLock returns the lock that serialises token refreshes and sign-in
+// updates for one account.
+func (s *Service) accountLock(accountID string) *sync.Mutex {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m, ok := s.refreshMu[accountID]
+	if !ok {
+		m = &sync.Mutex{}
+		s.refreshMu[accountID] = m
+	}
+	return m
+}
+
+// freshToken returns a usable access token for an AuthGitHubApp account,
+// refreshing and saving the pair first when it is about to expire. Only one
+// refresh runs per account at a time: GitHub kills a pair the moment it is
+// refreshed, so two refreshes at once would leave the loser with dead tokens.
+//
+// It never returns a token it could not save, and it leaves the stored pair
+// untouched when the refresh itself fails.
+func (s *Service) freshToken(ctx context.Context, a Account) (string, error) {
+	lock := s.accountLock(a.ID)
+	lock.Lock()
+	defer lock.Unlock()
+
+	// Read under the lock: a caller that waited finds the pair the first one saved.
+	st, err := s.readStoredToken(a.ID)
+	switch {
+	case errors.Is(err, secrets.ErrNotFound):
+		return "", fmt.Errorf("%w: account %q has no stored sign-in; sign in again", ErrAuth, a.Label)
+	case errors.Is(err, ErrAuth):
+		return "", err
+	case err != nil:
+		return "", fmt.Errorf("read the sign-in of account %q: %w", a.Label, err)
+	}
+	now := s.now()
+	if st.AccessExpires.IsZero() || now.Before(st.AccessExpires.Add(-refreshBefore)) {
+		return st.Access, nil
+	}
+	again := fmt.Errorf("%w: the sign-in of account %q has expired; sign in again", ErrAuth, a.Label)
+	if st.Refresh == "" || !st.RefreshExpires.IsZero() && !now.Before(st.RefreshExpires) {
+		return "", again
+	}
+	tok, err := s.gh.Refresh(ctx, st.Refresh)
+	switch {
+	case errors.Is(err, hosts.ErrBadRefresh):
+		return "", again
+	case err != nil:
+		return "", fmt.Errorf("refresh the sign-in of account %q: %w", a.Label, err)
+	}
+	// The old pair is dead from here on: save the new one before using it.
+	if err := s.writeStoredToken(a.ID, newStoredToken(tok, s.now())); err != nil {
+		return "", fmt.Errorf("save the refreshed sign-in of account %q: %w", a.Label, err)
+	}
+	return tok.Access, nil
+}
+
+// saveGitHubAccount adds (accountID "") or updates a github-app account for
+// the GitHub user u and writes its tokens: secret first, accounts.json second,
+// as AddAccount does. An update is refused with ErrAccountMismatch if the
+// account belongs to another GitHub user.
+func (s *Service) saveGitHubAccount(accountID string, u hosts.User, t hosts.Token) (Account, error) {
+	host := s.gh.Host()
+	remoteID := strconv.FormatInt(u.ID, 10)
+	st := newStoredToken(t, s.now())
+
+	if accountID != "" {
+		// No refresh of the old pair may run while it is being replaced.
+		lock := s.accountLock(accountID)
+		lock.Lock()
+		defer lock.Unlock()
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	var a, old Account
+	if accountID == "" {
+		id, err := s.newAccountIDLocked()
+		if err != nil {
+			return Account{}, err
+		}
+		a = Account{ID: id, Host: host, Kind: hosts.GitHub, Auth: AuthGitHubApp, CreatedAt: s.now().UTC()}
+	} else {
+		var ok bool
+		if old, ok = s.accounts[accountID]; !ok {
+			return Account{}, fmt.Errorf("api: account %s: %w", accountID, ErrNotFound)
+		}
+		if old.auth() != AuthGitHubApp || old.Host != host || old.RemoteID != remoteID {
+			return Account{}, fmt.Errorf("%w: account %q belongs to another user or host than the one that signed in", ErrAccountMismatch, old.Label)
+		}
+		a = old
+	}
+	a.Username, a.RemoteID, a.Label = u.Login, remoteID, u.Login+"@"+host
+
+	if err := s.writeStoredToken(a.ID, st); err != nil {
+		return Account{}, fmt.Errorf("api: save sign-in: %w", err)
+	}
+	s.accounts[a.ID] = a
+	if err := saveAccounts(s.dataDir, s.accounts); err != nil {
+		if accountID == "" {
+			delete(s.accounts, a.ID)
+			_ = s.store.Delete(secretKey(a.ID))
+		} else {
+			// The new tokens are valid for this account either way; only the
+			// renamed login was not saved.
+			s.accounts[a.ID] = old
+		}
+		return Account{}, err
+	}
+	return a, nil
 }

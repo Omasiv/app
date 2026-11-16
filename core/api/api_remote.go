@@ -118,7 +118,7 @@ func (s *Service) credentials(accountID string) gitsync.CredentialsFunc {
 	if accountID == "" {
 		return nil
 	}
-	return func(context.Context) (gitsync.Credential, error) {
+	return func(ctx context.Context) (gitsync.Credential, error) {
 		s.mu.Lock()
 		a, ok := s.accounts[accountID]
 		s.mu.Unlock()
@@ -126,18 +126,13 @@ func (s *Service) credentials(accountID string) gitsync.CredentialsFunc {
 			return gitsync.Credential{}, fmt.Errorf("%w: the site's account no longer exists", ErrAuth)
 		}
 		if a.auth() == AuthGitHubApp {
-			st, err := s.readStoredToken(accountID)
-			switch {
-			case errors.Is(err, secrets.ErrNotFound):
-				return gitsync.Credential{}, fmt.Errorf("%w: account %q has no stored sign-in; sign in again", ErrAuth, a.Label)
-			case errors.Is(err, ErrAuth):
+			access, err := s.freshToken(ctx, a)
+			if err != nil {
 				return gitsync.Credential{}, err
-			case err != nil:
-				return gitsync.Credential{}, fmt.Errorf("read the sign-in of account %q: %w", a.Label, err)
 			}
 			// GitHub wants this fixed user name with a user token; the
 			// account's Username is the login, for display only.
-			return gitsync.Credential{Username: hosts.GitUsername(hosts.GitHub, ""), Password: st.Access}, nil
+			return gitsync.Credential{Username: hosts.GitUsername(hosts.GitHub, ""), Password: access}, nil
 		}
 		token, err := s.store.Get(secretKey(accountID))
 		if errors.Is(err, secrets.ErrNotFound) || err == nil && token == "" {
