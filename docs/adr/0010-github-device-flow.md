@@ -28,6 +28,24 @@
 
 **Signing in again updates the account.** `StartSignInRequest.AccountID` names an existing `github-app` account; the finished sign-in replaces its tokens, so its sites keep working without being re-added. It is refused with `ErrAccountMismatch` if a different GitHub user approves. A renamed login is accepted and recorded.
 
+## Repositories (added 2026-11-16)
+
+**The repositories offered are those the app's installations reach.** `ListRepositories(accountID)` lists the installations a user token can see (`GET /user/installations`) and each one's repositories (`GET /user/installations/{id}/repositories`). A user token reaches only what the user can access, the app may access, and where the app is installed. Rules:
+
+- 100 per page; the `Link` header's `rel="next"` is followed only on the API's own scheme and host, so the token never goes elsewhere. List pages are read up to 8 MiB.
+- At most 100 installations and 1 000 repositories; beyond that the list says `truncated`.
+- A repository in two installations is listed once (by GitHub's repository ID); the list is sorted by `owner/name` ignoring case. Archived repositories and ones the user cannot push to are listed, marked as such. `added` marks repositories a site already uses.
+- Token accounts (ADR 0009) do not list repositories; their URL is typed in.
+- The request asks for API version `2022-11-28`. GitHub's docs name `2026-03-10` as current; moving is one constant.
+
+**The install link is build configuration.** A user token cannot look up its own app's slug until the app is installed somewhere, so `hosts.GitHubConfig.AppSlug` is set by the shell next to the client ID (`-ldflags -X main.githubAppSlug=...`). The link is `https://github.com/apps/<slug>/installations/new`.
+
+**A repository the app cannot reach is explained.** When `RemoteInfo` or `AddSite` with a GitHub sign-in account is refused (`ErrAuth`) or told the repository does not exist (`gitsync.ErrRepoNotFound`, new), the repositories are listed; if the URL is not among them the error is `ErrAppNotInstalled`, reading "<owner/repo> was not found, or the GitHub App is not installed on it; install it at <link>". GitHub answers both cases the same way, so the message names both. It still matches the original error (`ErrAuth` only if git refused the token). If the listing itself fails, the original error is returned.
+
+**One account per GitHub user.** A sign-in that names no account but comes from a GitHub user who already has a sign-in account on that host updates it.
+
+**Abandoned sign-ins make room.** When 8 sign-ins are in progress, the oldest one nobody is waiting for is dropped; only 8 being waited for refuse a new one.
+
 ## Consequences
 
 - If the keychain write after a refresh fails, or GitHub's answer to a refresh is lost on the network, the new pair is lost and the old one is already dead: the user must sign in again. Without a backend there is no way around this.

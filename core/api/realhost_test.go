@@ -2,10 +2,12 @@ package api
 
 import (
 	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
 
+	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/hosts"
 	"github.com/webxsid/pressroom/core/secrets"
 )
@@ -17,6 +19,8 @@ import (
 //	PRESSROOM_REAL_GITHUB=1 \
 //	PRESSROOM_GITHUB_CLIENT_ID=<client ID> \
 //	PRESSROOM_GITHUB_REPO=https://github.com/<you>/<repo>.git \
+//	[PRESSROOM_GITHUB_APP_SLUG=<app slug>] \
+//	[PRESSROOM_GITHUB_UNINSTALLED_REPO=https://github.com/<you>/<repo the app is not on>.git] \
 //	go test ./core/api/ -run RealGitHub -v -timeout 20m
 //
 // The GitHub App must be installed on the repository. Tokens stay in memory:
@@ -30,7 +34,7 @@ func TestRealGitHubSignIn(t *testing.T) {
 	if clientID == "" || repo == "" {
 		t.Fatal("PRESSROOM_GITHUB_CLIENT_ID and PRESSROOM_GITHUB_REPO are required")
 	}
-	s, err := New(t.TempDir(), secrets.NewMemory(), Options{GitHub: hosts.GitHubConfig{ClientID: clientID}})
+	s, err := New(t.TempDir(), secrets.NewMemory(), Options{GitHub: hosts.GitHubConfig{ClientID: clientID, AppSlug: os.Getenv("PRESSROOM_GITHUB_APP_SLUG")}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,6 +52,27 @@ func TestRealGitHubSignIn(t *testing.T) {
 		t.Fatalf("WaitSignIn: %v", err)
 	}
 	t.Logf("signed in as %s (GitHub user ID %s)", a.Username, a.RemoteID)
+
+	list, err := s.ListRepositories(ctx, a.ID)
+	if err != nil {
+		t.Fatalf("ListRepositories: %v", err)
+	}
+	t.Logf("%d repositories reachable (truncated %v); install link %q", len(list.Repositories), list.Truncated, list.InstallURL)
+	listed := false
+	for _, r := range list.Repositories {
+		listed = listed || githubRepoKey(r.CloneURL) == githubRepoKey(repo)
+	}
+	if !listed {
+		t.Fatalf("%s is not among the listed repositories; is the GitHub App installed on it?", repo)
+	}
+	if other := os.Getenv("PRESSROOM_GITHUB_UNINSTALLED_REPO"); other != "" {
+		// Records what git really answers for a repository the app is not on.
+		_, err := s.RemoteInfo(ctx, other, a.ID)
+		if !errors.Is(err, ErrAppNotInstalled) {
+			t.Fatalf("RemoteInfo on a repository the app is not installed on = %v, want ErrAppNotInstalled", err)
+		}
+		t.Logf("not installed: ErrAuth %v, ErrRepoNotFound %v: %v", errors.Is(err, ErrAuth), errors.Is(err, gitsync.ErrRepoNotFound), err)
+	}
 
 	// This is the check that "x-access-token" is the right git user name for
 	// a GitHub App user token: GitHub's docs do not state it.

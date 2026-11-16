@@ -22,6 +22,11 @@ import (
 //	go build -ldflags "-X main.githubClientID=<stable app's client ID>"
 var githubClientID = "Iv23li3chUIOeoWqDV2u"
 
+// githubAppSlug is that app's URL name, for the "install the app" link
+// (https://github.com/apps/<slug>/installations/new). Replace it with the
+// client ID: -ldflags "-X main.githubAppSlug=<stable app's slug>".
+var githubAppSlug = "pressroom-dev"
+
 //go:embed all:frontend/dist
 var assets embed.FS
 
@@ -34,7 +39,7 @@ func main() {
 		log.Fatal(err)
 	}
 	svc, err := api.New(filepath.Join(base, "pressroom"), platform.NewKeychain(), api.Options{
-		GitHub: hosts.GitHubConfig{ClientID: githubClientID},
+		GitHub: hosts.GitHubConfig{ClientID: githubClientID, AppSlug: githubAppSlug},
 	})
 	if err != nil {
 		log.Fatal(err)
