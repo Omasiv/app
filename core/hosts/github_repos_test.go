@@ -173,3 +173,21 @@ func TestInstallationsCapped(t *testing.T) {
 		t.Fatalf("Installations = %d, %v, %v; want 100, true, nil", len(got), truncated, err)
 	}
 }
+
+// A page with nothing on it but a next link ends the listing with an error,
+// instead of paging forever.
+func TestEmptyPagesEndTheListing(t *testing.T) {
+	gh, g, tok := signedIn(t)
+	inst := gh.AddInstallation("octocat", "User", true)
+	gh.SetEmptyPagesForever(true)
+	ctx := context.Background()
+	if _, _, err := g.Installations(ctx, tok.Access); err == nil {
+		t.Error("Installations accepted an endless run of empty pages")
+	}
+	if _, _, err := g.InstallationRepos(ctx, tok.Access, inst, 1000); err == nil {
+		t.Error("InstallationRepos accepted an endless run of empty pages")
+	}
+	if n := gh.ListRequests("/user/installations"); n > 2 {
+		t.Errorf("%d installation pages fetched", n)
+	}
+}

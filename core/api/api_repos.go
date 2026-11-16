@@ -110,23 +110,56 @@ func (s *Service) ListRepositories(ctx context.Context, accountID string) (Repos
 func githubRepoKey(raw string) string { return strings.ToLower(repoKey(raw)) }
 
 // explainNotInstalled turns a refusal or "not found" for a GitHub sign-in
-// account into ErrAppNotInstalled when the repository is not among those the
-// app can reach. Anything else, and any failure to check, returns err as is.
+// account into ErrAppNotInstalled when the app is provably not installed on
+// the repository: no installation on its owner, or the owner's installation
+// covers selected repositories and its full list lacks this one. Anything
+// else, including any failure to check or a list cut short, returns err as is.
 func (s *Service) explainNotInstalled(ctx context.Context, a *Account, repoURL string, err error) error {
 	if a == nil || a.auth() != AuthGitHubApp || !(errors.Is(err, ErrAuth) || errors.Is(err, gitsync.ErrRepoNotFound)) {
 		return err
 	}
-	list, lerr := s.ListRepositories(ctx, a.ID)
+	full := parseRepoURL(repoURL).path
+	owner, _, ok := strings.Cut(full, "/")
+	if !ok || owner == "" {
+		return err
+	}
+	access, terr := s.freshToken(ctx, *a)
+	if terr != nil {
+		return err
+	}
+	installs, truncated, lerr := s.gh.Installations(ctx, access)
+	if lerr != nil {
+		return err
+	}
+	notInstalled := &notInstalledError{repo: full, installURL: s.gh.InstallURL(), err: err}
+	var mine *hosts.Installation
+	for i := range installs {
+		if strings.EqualFold(installs[i].Account, owner) {
+			mine = &installs[i]
+		}
+	}
+	switch {
+	case mine == nil && truncated:
+		return err
+	case mine == nil:
+		return notInstalled
+	case mine.AllRepositories:
+		return err // installed on every repository of the owner
+	}
+	repos, more, lerr := s.gh.InstallationRepos(ctx, access, mine.ID, maxRepositories)
 	if lerr != nil {
 		return err
 	}
 	key := githubRepoKey(repoURL)
-	for _, r := range list.Repositories {
+	for _, r := range repos {
 		if githubRepoKey(r.CloneURL) == key {
 			return err // the app can reach it; the failure is something else
 		}
 	}
-	return &notInstalledError{repo: parseRepoURL(repoURL).path, installURL: list.InstallURL, err: err}
+	if more {
+		return err
+	}
+	return notInstalled
 }
 
 // notInstalledError is ErrAppNotInstalled with the repository, the install

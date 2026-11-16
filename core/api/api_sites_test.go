@@ -17,8 +17,14 @@ import (
 // seed creates a remote "site" with one post on main and returns its server and URL.
 func seed(t *testing.T) (*testgit.Server, string) {
 	t.Helper()
+	return seedAt(t, "site")
+}
+
+// seedAt is seed with the repository at name (e.g. "owner/site").
+func seedAt(t *testing.T, name string) (*testgit.Server, string) {
+	t.Helper()
 	s := testgit.New(t)
-	url := s.InitBare("site")
+	url := s.InitBare(name)
 	w := t.TempDir()
 	cli(t, w, "clone", url, ".")
 	os.MkdirAll(filepath.Join(w, "content/posts"), 0o755)

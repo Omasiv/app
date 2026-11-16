@@ -32,7 +32,8 @@
 
 **The repositories offered are those the app's installations reach.** `ListRepositories(accountID)` lists the installations a user token can see (`GET /user/installations`) and each one's repositories (`GET /user/installations/{id}/repositories`). A user token reaches only what the user can access, the app may access, and where the app is installed. Rules:
 
-- 100 per page; the `Link` header's `rel="next"` is followed only on the API's own scheme and host, so the token never goes elsewhere. List pages are read up to 8 MiB.
+- 100 per page; the `Link` header's `rel="next"` is followed only on the API's own scheme and host, so the token never goes elsewhere. List pages are read up to 8 MiB. An empty page that still links to another ends the listing with an error.
+- Open question for the real-host run: whether GitHub lets a user token read a public repository the app is not installed on. If it does, such a site can be added, and the problem shows at the first sync, which then gets the same "not installed" answer.
 - At most 100 installations and 1 000 repositories; beyond that the list says `truncated`.
 - A repository in two installations is listed once (by GitHub's repository ID); the list is sorted by `owner/name` ignoring case. Archived repositories and ones the user cannot push to are listed, marked as such. `added` marks repositories a site already uses.
 - Token accounts (ADR 0009) do not list repositories; their URL is typed in.
@@ -40,7 +41,7 @@
 
 **The install link is build configuration.** A user token cannot look up its own app's slug until the app is installed somewhere, so `hosts.GitHubConfig.AppSlug` is set by the shell next to the client ID (`-ldflags -X main.githubAppSlug=...`). The link is `https://github.com/apps/<slug>/installations/new`.
 
-**A repository the app cannot reach is explained.** When `RemoteInfo` or `AddSite` with a GitHub sign-in account is refused (`ErrAuth`) or told the repository does not exist (`gitsync.ErrRepoNotFound`, new), the repositories are listed; if the URL is not among them the error is `ErrAppNotInstalled`, reading "<owner/repo> was not found, or the GitHub App is not installed on it; install it at <link>". GitHub answers both cases the same way, so the message names both. It still matches the original error (`ErrAuth` only if git refused the token). If the listing itself fails, the original error is returned.
+**A repository the app cannot reach is explained.** When `RemoteInfo`, `AddSite` or `Sync` with a GitHub sign-in account is refused (`ErrAuth`) or told the repository does not exist (`gitsync.ErrRepoNotFound`, new), only the URL owner's installation is checked: no installation on that owner, or an installation of selected repositories whose full list lacks this one, gives `ErrAppNotInstalled`. An installation on all of the owner's repositories, a list cut short, or any failure to check returns the original error. The message reads, "<owner/repo> was not found, or the GitHub App is not installed on it; install it at <link>". GitHub answers both cases the same way, so the message names both. It still matches the original error (`ErrAuth` only if git refused the token). If the listing itself fails, the original error is returned.
 
 **One account per GitHub user.** A sign-in that names no account but comes from a GitHub user who already has a sign-in account on that host updates it.
 

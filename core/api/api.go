@@ -191,7 +191,15 @@ func (s *Service) Sync(ctx context.Context, siteID string) (SyncResult, error) {
 	}
 	sr.mu.Unlock()
 	if err != nil {
-		return SyncResult{}, fmt.Errorf("api: sync %s: %w", siteID, authErr(err))
+		err = fmt.Errorf("api: sync %s: %w", siteID, authErr(err))
+		s.mu.Lock()
+		site := s.sites[siteID]
+		acc, ok := s.accounts[site.AccountID]
+		s.mu.Unlock()
+		if ok {
+			err = s.explainNotInstalled(ctx, &acc, site.RepoURL, err)
+		}
+		return SyncResult{}, err
 	}
 
 	s.mu.Lock()

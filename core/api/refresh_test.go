@@ -73,9 +73,9 @@ func (w *githubWorld) restart(t *testing.T) *Service {
 
 func githubSeed(t *testing.T) *githubWorld {
 	t.Helper()
-	srv, u := seed(t)
+	srv, u := seedAt(t, "octocat/site") // owner/name, as on GitHub
 	w := &githubWorld{
-		git: srv, url: u, host: strings.TrimPrefix(strings.TrimSuffix(u, "/site.git"), "http://"),
+		git: srv, url: u, host: strings.TrimPrefix(strings.TrimSuffix(u, "/octocat/site.git"), "http://"),
 		gh: fakegithub.New(t, testClientID), clock: newClock(), store: newFakeStore(), dir: t.TempDir(),
 	}
 	w.gh.SetNow(w.clock.Now)

@@ -412,6 +412,9 @@ func (g *GitHubClient) Installations(ctx context.Context, access string) (_ []In
 		if next, err = g.getPage(ctx, access, next, &out); err != nil {
 			return nil, false, fmt.Errorf("hosts: list GitHub App installations: %w", err)
 		}
+		if len(out.Installations) == 0 && next != "" {
+			return nil, false, fmt.Errorf("hosts: list GitHub App installations: %w", errEmptyPage)
+		}
 		for _, in := range out.Installations {
 			all = append(all, Installation{ID: in.ID, Account: in.Account.Login, AccountType: in.Account.Type, AllRepositories: in.Selection == "all"})
 		}
@@ -450,6 +453,9 @@ func (g *GitHubClient) InstallationRepos(ctx context.Context, access string, ins
 		if next, err = g.getPage(ctx, access, next, &out); err != nil {
 			return nil, false, fmt.Errorf("hosts: list repositories of GitHub App installation %d: %w", installationID, err)
 		}
+		if len(out.Repositories) == 0 && next != "" {
+			return nil, false, fmt.Errorf("hosts: list repositories of GitHub App installation %d: %w", installationID, errEmptyPage)
+		}
 		for _, r := range out.Repositories {
 			all = append(all, Repository{
 				ID: r.ID, FullName: r.FullName, Owner: r.Owner.Login, Name: r.Name, CloneURL: r.CloneURL, HTMLURL: r.HTMLURL,
@@ -462,6 +468,10 @@ func (g *GitHubClient) InstallationRepos(ctx context.Context, access string, ins
 	}
 	return all, false, nil
 }
+
+// errEmptyPage: a page had nothing on it but a link to another. Following it
+// could page forever.
+var errEmptyPage = errors.New("an empty page pointed to another; listing stopped")
 
 // getPage fetches one page of a list into out and returns the next page's
 // URL ("" = last page). A next link on another origin than APIURL is an

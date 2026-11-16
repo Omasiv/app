@@ -24,7 +24,7 @@ var githubClientID = "Iv23li3chUIOeoWqDV2u"
 
 // githubAppSlug is that app's URL name, for the "install the app" link
 // (https://github.com/apps/<slug>/installations/new). Replace it with the
-// client ID: -ldflags "-X main.githubAppSlug=<stable app's slug>".
+// client ID, together with it: -ldflags "-X main.githubAppSlug=<stable app's slug>".
 var githubAppSlug = "pressroom-dev"
 
 //go:embed all:frontend/dist

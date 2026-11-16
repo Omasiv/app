@@ -121,7 +121,7 @@ func TestAddSiteNotInstalled(t *testing.T) { // Review Focus 3, 4
 	w := githubSeed(t)
 	a := githubAccount(t, w, "octocat", 42)
 	installedOn(w)
-	missing := w.git.URL("second") // not on the server, not in any installation
+	missing := w.git.URL("octocat/second") // the owner's installation exists but does not include it
 	ctx := context.Background()
 
 	_, remoteErr := w.s.RemoteInfo(ctx, missing, a.ID)
@@ -131,7 +131,7 @@ func TestAddSiteNotInstalled(t *testing.T) { // Review Focus 3, 4
 			t.Fatalf("%s for a repository the app cannot see = %v, want ErrAppNotInstalled", name, err)
 		}
 		msg := err.Error()
-		if !strings.Contains(msg, "second") || !strings.Contains(msg, "not found, or") ||
+		if !strings.Contains(msg, "octocat/second") || !strings.Contains(msg, "not found, or") ||
 			!strings.Contains(msg, w.gh.LoginURL()+"/apps/test-app/installations/new") {
 			t.Errorf("%s message = %q; want the repository, \"not found or\" and the install link", name, msg)
 		}
@@ -158,7 +158,7 @@ func TestNotInstalledOnlyWhenNotListed(t *testing.T) {
 		t.Errorf("a refusal for a listed repository became %v", got)
 	}
 	// Not listed: explained, and still ErrAuth.
-	got := w.s.explainNotInstalled(ctx, &a, w.git.URL("other"), refused)
+	got := w.s.explainNotInstalled(ctx, &a, w.git.URL("octocat/other"), refused)
 	if !errors.Is(got, ErrAppNotInstalled) || !errors.Is(got, ErrAuth) {
 		t.Errorf("a refusal for an unlisted repository = %v, want ErrAppNotInstalled and ErrAuth", got)
 	}
@@ -181,7 +181,7 @@ func TestAddSiteNotInstalledListingFails(t *testing.T) {
 	a := githubAccount(t, w, "octocat", 42)
 	installedOn(w)
 	w.gh.FailNext(1000, 500)
-	_, err := w.s.RemoteInfo(context.Background(), w.git.URL("second"), a.ID)
+	_, err := w.s.RemoteInfo(context.Background(), w.git.URL("octocat/second"), a.ID)
 	if err == nil || errors.Is(err, ErrAppNotInstalled) {
 		t.Fatalf("RemoteInfo when the listing fails = %v, want the original error", err)
 	}
@@ -241,4 +241,62 @@ func TestListRepositoriesFullAfterOneInstallation(t *testing.T) {
 	if n := w.gh.ListRequests(fmt.Sprintf("/user/installations/%d/repositories", second)); n != 0 {
 		t.Fatalf("the second installation was fetched %d times after the budget was spent", n)
 	}
+}
+
+// The check asks only about the URL's owner: with no installation on that
+// owner, no repository list is fetched at all.
+func TestNotInstalledChecksOnlyTheOwner(t *testing.T) { // review: cost of the check
+	w := githubSeed(t)
+	a := githubAccount(t, w, "octocat", 42)
+	inst := installedOn(w)
+	for i := range 99 {
+		w.gh.AddInstallation(fmt.Sprint("org", i), "Organization", true)
+	}
+	_, err := w.s.RemoteInfo(context.Background(), w.git.URL("someone/blog"), a.ID)
+	if !errors.Is(err, ErrAppNotInstalled) || !strings.Contains(err.Error(), "someone/blog") {
+		t.Fatalf("RemoteInfo for an owner with no installation = %v, want ErrAppNotInstalled", err)
+	}
+	if n := w.gh.ListRequests(fmt.Sprintf("/user/installations/%d/repositories", inst)); n != 0 {
+		t.Fatalf("%d repository requests for another owner's installation", n)
+	}
+	if n := w.gh.ListRequests("/user/installations"); n != 1 {
+		t.Fatalf("%d installation requests, want 1", n)
+	}
+	// The owner's installation covers all repositories: installed, so the
+	// original failure stands.
+	all := w.gh.AddInstallation("acme", "Organization", true)
+	_, err = w.s.RemoteInfo(context.Background(), w.git.URL("ACME/missing"), a.ID)
+	if err == nil || errors.Is(err, ErrAppNotInstalled) {
+		t.Fatalf("RemoteInfo under an all-repositories installation = %v, want the original error", err)
+	}
+	if n := w.gh.ListRequests(fmt.Sprintf("/user/installations/%d/repositories", all)); n != 0 {
+		t.Fatalf("an all-repositories installation's list was fetched %d times", n)
+	}
+}
+
+// A cut-short list cannot prove the app is not installed.
+func TestNotInstalledUnknownWhenTruncated(t *testing.T) {
+	w := githubSeed(t)
+	a := githubAccount(t, w, "octocat", 42)
+	inst := w.gh.AddInstallation("octocat", "User", false)
+	for j := range maxRepositories {
+		w.gh.AddRepo(inst, fakegithub.Repo{ID: int64(j + 10), Owner: "octocat", Name: fmt.Sprint("r", j)})
+	}
+	w.gh.AddRepo(inst, fakegithub.Repo{ID: 5, Owner: "octocat", Name: "zzz-last"})
+	_, err := w.s.RemoteInfo(context.Background(), w.git.URL("octocat/zzz-last"), a.ID)
+	if err == nil || errors.Is(err, ErrAppNotInstalled) {
+		t.Fatalf("RemoteInfo for a repository beyond the listing cap = %v, want the original error", err)
+	}
+}
+
+// Git refusing the token (not a 404) is explained too, and a failed sync of
+// an added site gets the same answer.
+func TestRefusedTokenAndSyncAreExplained(t *testing.T) { // Review Focus 3
+	w, _, site := signedInSite(t) // no installation at all
+	w.git.RequireAuth("x-access-token", "only-another-token")
+	_, err := w.s.Sync(context.Background(), site.ID)
+	if !errors.Is(err, ErrAppNotInstalled) || !errors.Is(err, ErrAuth) || !strings.Contains(err.Error(), "octocat/site") {
+		t.Fatalf("Sync refused for a repository the app is not on = %v, want ErrAppNotInstalled and ErrAuth", err)
+	}
+	noGitHubToken(t, "Sync", err)
 }

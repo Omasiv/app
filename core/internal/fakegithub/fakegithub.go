@@ -62,6 +62,7 @@ type Server struct {
 	installs     []*install
 	perPage      int    // 0 = honour the request (max 100)
 	nextLinkHost string // "" = this server
+	emptyForever bool   // every page is empty and has a next link
 	listReqs     map[string]int
 }
 
@@ -393,6 +394,9 @@ func (s *Server) AddRepo(installationID int64, r Repo) {
 // SetPerPage forces a page size, so tests paginate with few items.
 func (s *Server) SetPerPage(n int) { s.locked(func() { s.perPage = n }) }
 
+// SetEmptyPagesForever makes every list page empty with a next link.
+func (s *Server) SetEmptyPagesForever(on bool) { s.locked(func() { s.emptyForever = on }) }
+
 // SetNextLinkHost makes "next" links point at another host.
 func (s *Server) SetNextLinkHost(host string) { s.locked(func() { s.nextLinkHost = host }) }
 
@@ -431,6 +435,9 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request, n int) (lo, hi int
 	pg, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	pg = max(pg, 1)
 	lo, hi = min((pg-1)*per, n), min(pg*per, n)
+	if s.emptyForever {
+		lo, hi, n = 0, 0, pg+1
+	}
 	if hi < n {
 		host := r.Host
 		if s.nextLinkHost != "" {
