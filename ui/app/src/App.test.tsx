@@ -125,6 +125,19 @@ describe("App", () => {
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/could not reach github.com/));
   });
 
+  it("a broken config shows one clear error and still counts drafts", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" });
+    await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: "x" } });
+    b.fail("getSchema", new Error(".pages.yml: line 41: bad"), 5);
+    render(<App bridge={b} />);
+    expect(await screen.findByRole("button", { name: /drafts \(1\)/i })).toBeTruthy();
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].textContent).toMatch(/config.*can.t be read/i);
+    expect(alerts[0].textContent).toMatch(/line 41/);
+  });
+
   it("shows a schema error instead of a blank screen", async () => {
     const b = createFakeBridge(sampleSeed());
     b.fail("getSchema", new Error("pressroom.yml: line 3: bad indentation"));

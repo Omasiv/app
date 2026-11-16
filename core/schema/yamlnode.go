@@ -86,6 +86,8 @@ const maxConfigFields = 10000
 type walk struct {
 	warnings []string
 	fields   int
+	// components are Pages CMS's reusable field definitions, by name.
+	components map[string]*yaml.Node
 }
 
 func (w *walk) warnf(format string, args ...any) {

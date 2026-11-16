@@ -24,6 +24,15 @@ func ParsePagesCMS(data []byte) (Schema, error) {
 	if err != nil {
 		return Schema{}, err
 	}
+	if comps := get(root, "components"); comps != nil {
+		if !isMap(comps) {
+			return Schema{}, at(comps, `"components" must be a mapping of names to fields`)
+		}
+		w.components = map[string]*yaml.Node{}
+		for i := 0; i+1 < len(comps.Content); i += 2 {
+			w.components[comps.Content[i].Value] = resolve(comps.Content[i+1])
+		}
+	}
 	for _, n := range items {
 		if !isMap(n) {
 			return Schema{}, at(n, "a content entry must be a mapping with name, type and path")
@@ -52,13 +61,26 @@ func ParsePagesCMS(data []byte) (Schema, error) {
 		if c.Path == "" {
 			return Schema{}, at(n, "collection %q needs a path", c.Name)
 		}
-		if c.Filename, err = str(n, "filename"); err != nil {
+		// filename is text, or {template, field} (field says whether the user may edit it).
+		fn := n
+		key := "filename"
+		if f := get(n, "filename"); isMap(f) {
+			fn, key = f, "template"
+		}
+		if c.Filename, err = str(fn, key); err != nil {
 			return Schema{}, err
 		}
 		if c.Filename == "" {
 			c.Filename = pagesCMSFilename
 		}
-		c.Filename = strings.ReplaceAll(c.Filename, "{primary}", "{slug}")
+		// The primary field names the file; it is what the slug is made from.
+		primary, _ := str(get(n, "view"), "primary")
+		if primary == "" {
+			primary = "title"
+		}
+		for _, tok := range []string{"{primary}", "{fields." + primary + "}", "{" + primary + "}"} {
+			c.Filename = strings.ReplaceAll(c.Filename, tok, "{slug}")
+		}
 		format, err := str(n, "format")
 		if err != nil {
 			return Schema{}, err
@@ -109,6 +131,9 @@ func pagesCMSFields(parent *yaml.Node, where string, depth int, w *walk) ([]Fiel
 			return nil, at(n, "a field must be a mapping with name and type")
 		}
 		if err := w.count(n); err != nil {
+			return nil, err
+		}
+		if n, err = w.withComponent(n); err != nil {
 			return nil, err
 		}
 		f := Field{}
@@ -200,4 +225,33 @@ func optionValues(items []*yaml.Node) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+// withComponent returns field n with its component's definition under it:
+// the component's keys, then n's own (except "component") on top.
+func (w *walk) withComponent(n *yaml.Node) (*yaml.Node, error) {
+	name, err := str(n, "component")
+	if err != nil || name == "" {
+		return n, err
+	}
+	comp, ok := w.components[name]
+	if !ok || !isMap(comp) {
+		return n, nil // no definition: the field has no type and is shown raw, with a warning
+	}
+	merged := &yaml.Node{Kind: yaml.MappingNode, Line: n.Line, Column: n.Column}
+	own := map[string]bool{}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		own[n.Content[i].Value] = true
+	}
+	for i := 0; i+1 < len(comp.Content); i += 2 {
+		if !own[comp.Content[i].Value] {
+			merged.Content = append(merged.Content, comp.Content[i], comp.Content[i+1])
+		}
+	}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if n.Content[i].Value != "component" {
+			merged.Content = append(merged.Content, n.Content[i], n.Content[i+1])
+		}
+	}
+	return merged, nil
 }

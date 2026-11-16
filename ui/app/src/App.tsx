@@ -20,6 +20,7 @@ export function App({ bridge }: { bridge: Bridge }) {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [draftCount, setDraftCount] = useState(0);
   const [error, setError] = useState("");
+  const [schemaError, setSchemaError] = useState("");
   const [status, setStatus] = useState("");
   const [syncing, setSyncing] = useState(false);
   // A site switch asked for while the screen is dirty.
@@ -51,11 +52,13 @@ export function App({ bridge }: { bridge: Bridge }) {
 
   const refreshSite = useCallback(async (id: string, land: boolean) => {
     setError("");
+    setSchemaError("");
     try {
-      const [schema, drafts] = await Promise.all([bridge.getSchema(id), bridge.listDrafts(id)]);
+      // The drafts count does not depend on the schema; a broken config must not hide it.
+      void bridge.listDrafts(id).then((d) => currentSite.current === id && setDraftCount(d.length), () => {});
+      const schema = await bridge.getSchema(id);
       if (currentSite.current !== id) return;
       setCollections(schema.collections);
-      setDraftCount(drafts.length);
       if (land) {
         const first = schema.collections[0];
         dispatch({ type: "replace", screen: first ? { kind: "collection", siteId: id, collection: first.name } : { kind: "drafts", siteId: id } });
@@ -63,7 +66,7 @@ export function App({ bridge }: { bridge: Bridge }) {
     } catch (e) {
       if (currentSite.current !== id) return;
       setCollections([]);
-      setError(message(e));
+      setSchemaError(message(e));
       if (land) dispatch({ type: "replace", screen: { kind: "drafts", siteId: id } });
     }
   }, [bridge]);
@@ -144,6 +147,12 @@ export function App({ bridge }: { bridge: Bridge }) {
       <main className="pr-main">
         {status && <p role="status" className="pr-status">{status}</p>}
         {error && <p role="alert" className="pr-error">{error}</p>}
+        {schemaError && (
+          <div role="alert" className="pr-error">
+            <p><strong>This site's config can't be read</strong>, so its collections aren't shown. Fix the file and Sync.</p>
+            <p className="pr-path">{schemaError}</p>
+          </div>
+        )}
         {s.kind === "collection" && collection && (
           <EntryList
             key={refresh}

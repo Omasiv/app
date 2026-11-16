@@ -45,3 +45,23 @@ func TestListDrafts(t *testing.T) {
 		t.Errorf("foreign draft = %+v", foreign)
 	}
 }
+
+// A broken config does not hide drafts: they are listed by file.
+func TestListDraftsWithBrokenConfig(t *testing.T) {
+	_, url := seedFiles(t, map[string]string{"pressroom.yml": "version: 1\ncollections: [{name: x, path: x, filename: [bad]}]\n", "x/a.md": "---\ntitle: A\n---\n"})
+	s := newService(t, t.TempDir())
+	site, err := s.AddSite(context.Background(), url, "main", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := otherDevice(t, url).SaveDraft(context.Background(), "x/a", gitsync.Change{Message: "d", Files: map[string][]byte{"x/a.md": []byte("---\ntitle: B\n---\n")}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Sync(context.Background(), site.ID); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.ListDrafts(site.ID)
+	if err != nil || len(got) != 1 || got[0].Draft.Entry.Path != "x/a.md" || got[0].Collection != "" {
+		t.Fatalf("ListDrafts = %+v, %v", got, err)
+	}
+}

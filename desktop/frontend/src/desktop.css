@@ -1,0 +1,13 @@
+/* macOS: the title bar is hidden and inset (desktop/main.go), so the top
+   50px belong to the traffic-light buttons and are where the window drags. */
+:root[data-platform="mac"] .pr-sidebar,
+:root[data-platform="mac"] .pr-onboarding { padding-top: 52px; }
+:root[data-platform="mac"] .pr-main { padding-top: 52px; }
+:root[data-platform="mac"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 50px;
+  --wails-draggable: drag;
+  z-index: 0;
+}

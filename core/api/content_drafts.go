@@ -22,16 +22,17 @@ type DraftSummary struct {
 func (s *Service) ListDrafts(siteID string) ([]DraftSummary, error) {
 	out := []DraftSummary{}
 	err := s.withSiteRepo(siteID, "list drafts", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		sch, err := schema.Load(site)
-		if err != nil {
-			return err
+		// Drafts are listed even when the config cannot be read; they are then named by file.
+		var cols []schema.Collection
+		if sch, err := schema.Load(site); err == nil {
+			cols = sch.Collections
 		}
 		drafts, err := draftViews(repo)
 		if err != nil {
 			return err
 		}
 		for _, d := range drafts {
-			out = append(out, summariseDraft(site, sch.Collections, d))
+			out = append(out, summariseDraft(site, cols, d))
 		}
 		return nil
 	})

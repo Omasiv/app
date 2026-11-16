@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"math"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -78,7 +79,7 @@ func (s *Service) SaveDraft(ctx context.Context, siteID string, e EntryEdit) (Sa
 		var p, name, base string
 		var src []byte
 		if e.New {
-			if p, name, err = s.newEntryPath(c, e.Slug, site, drafts); err != nil {
+			if p, name, err = s.newEntryPath(c, e.Slug, e.Fields, site, drafts); err != nil {
 				return err
 			}
 		} else {
@@ -174,7 +175,7 @@ func openForSave(repo *gitsync.Repo, c schema.Collection, p, opened, mainRev str
 // newEntryPath is the path for a new entry from the collection's filename
 // pattern, refused with ErrExists if the file exists on the publish branch
 // or in a draft.
-func (s *Service) newEntryPath(c schema.Collection, slug string, site fs.FS, drafts []draftView) (p, name string, err error) {
+func (s *Service) newEntryPath(c schema.Collection, slug string, fields map[string]any, site fs.FS, drafts []draftView) (p, name string, err error) {
 	slug = slugify(slug)
 	pattern := c.Filename
 	if pattern == "" {
@@ -184,6 +185,20 @@ func (s *Service) newEntryPath(c schema.Collection, slug string, site fs.FS, dra
 	file := strings.NewReplacer(
 		"{slug}", slug, "{year}", now.Format("2006"), "{month}", now.Format("01"), "{day}", now.Format("02"),
 	).Replace(pattern)
+	// Any other token names a field ("{updatedAt}", "{fields.title}"): its value, as a slug.
+	var missing []string
+	file = fieldToken.ReplaceAllStringFunc(file, func(tok string) string {
+		key := strings.TrimPrefix(tok[1:len(tok)-1], "fields.")
+		v, ok := fields[key]
+		if !ok || v == nil || fmt.Sprint(v) == "" {
+			missing = append(missing, key)
+			return tok
+		}
+		return slugify(fmt.Sprint(v))
+	})
+	if len(missing) > 0 {
+		return "", "", fmt.Errorf("the file name is made from %s; fill in %s first", strings.Join(missing, ", "), strings.Join(missing, ", "))
+	}
 	if p, err = checkEntryPath(c, collectionDir(c)+file); err != nil {
 		return "", "", fmt.Errorf("the collection's filename pattern %q does not make an entry path: %w", pattern, err)
 	}
@@ -193,8 +208,10 @@ func (s *Service) newEntryPath(c schema.Collection, slug string, site fs.FS, dra
 	if _, ok := draftFor(drafts, p); ok {
 		return "", "", fmt.Errorf("%w: %s (in a draft)", ErrExists, p)
 	}
-	return p, uniqueDraftName(draftName(c.Name, slug), drafts), nil
+	return p, uniqueDraftName(draftName(c.Name, entrySlug(p)), drafts), nil
 }
+
+var fieldToken = regexp.MustCompile(`\{[^{}]+\}`)
 
 // mainEntryPaths lists the entry paths of c on the publish branch.
 func mainEntryPaths(site fs.FS, c schema.Collection) ([]string, error) {

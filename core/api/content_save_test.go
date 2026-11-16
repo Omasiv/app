@@ -348,3 +348,37 @@ func TestSaveDraftFullFormOverJSON(t *testing.T) {
 		}
 	}
 }
+
+// Filename tokens naming a field are filled from the new entry's values.
+func TestSaveDraftNewFieldTokens(t *testing.T) {
+	files := map[string]string{
+		"pressroom.yml": `version: 1
+collections:
+  - name: now
+    path: now
+    filename: "{updatedAt}.md"
+    fields: [{name: updatedAt, type: date}, {name: title, type: string}]
+  - name: work
+    path: work
+    filename: "{fields.title}.md"
+    fields: [{name: title, type: string}]
+`,
+	}
+	_, url := seedFiles(t, files)
+	s := newService(t, t.TempDir())
+	site, err := s.AddSite(context.Background(), url, "main", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := save(t, s, site.ID, EntryEdit{Ref: EntryRef{Collection: "now"}, New: true, Slug: "ignored", Fields: map[string]any{"updatedAt": "2026-11-16"}})
+	if r.Draft.Entry.Path != "now/2026-11-16.md" {
+		t.Errorf("now path = %q", r.Draft.Entry.Path)
+	}
+	r = save(t, s, site.ID, EntryEdit{Ref: EntryRef{Collection: "work"}, New: true, Slug: "x", Fields: map[string]any{"title": "Big Co!"}})
+	if r.Draft.Entry.Path != "work/big-co.md" {
+		t.Errorf("work path = %q", r.Draft.Entry.Path)
+	}
+	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: EntryRef{Collection: "now"}, New: true, Slug: "y", Fields: map[string]any{}}); err == nil || !strings.Contains(err.Error(), "updatedAt") {
+		t.Errorf("missing token field = %v, want an error naming updatedAt", err)
+	}
+}
