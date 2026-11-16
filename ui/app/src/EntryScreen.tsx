@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Bridge, Collection, Entry, EntryRef, SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff } from "@pressroom/forms";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
+import { PageHeader } from "./PageHeader";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const isConflict = (e: unknown) => /changed elsewhere/i.test(message(e));
@@ -119,19 +120,25 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
   const crlf = loadedBody.includes("\r\n");
   const title = typeof values.title === "string" && values.title ? values.title : entry.slug;
   return (
-    <section className="pr-entry" aria-labelledby="pr-entry-title">
-      <div className="pr-row pr-entry-head">
-        <h1 id="pr-entry-title">{title}</h1>
-        <span className="pr-badge">{entry.source === "draft" ? "Draft" : "Published"}</span>
-        <span className="pr-spacer" />
-        {!entry.readOnly && (
-          <button type="button" className="pr-primary" onClick={() => void save()} disabled={!dirty || saving}>
-            {saving ? "Saving…" : "Save draft"}
-          </button>
-        )}
-      </div>
+    <section className="pr-entry" aria-label={title}>
+      <PageHeader
+        title={title}
+        info={
+          <>
+            <span className="pr-badge">{entry.source === "draft" ? "Draft" : "Published"}</span>
+            {status && <span role="status" className="pr-header-note">{status}</span>}
+            {dirty && <span className="pr-header-note pr-header-dirty">Unsaved changes</span>}
+          </>
+        }
+        actions={
+          !entry.readOnly && (
+            <button type="button" className="pr-primary" onClick={() => void save()} disabled={!dirty || saving} title="Save draft (⌘S)">
+              {saving ? "Saving…" : "Save draft"}
+            </button>
+          )
+        }
+      />
       <p className="pr-path">{entry.ref.path}</p>
-      {status && <p role="status" className="pr-status">{status}</p>}
       {error && (
         <div role="alert" className="pr-error">
           <p>{error}</p>

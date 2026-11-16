@@ -29,7 +29,7 @@ describe("App", () => {
 
   it("shows the site, its collections and drafts", async () => {
     render(<App bridge={createFakeBridge(sampleSeed())} />);
-    const nav = await screen.findByRole("navigation");
+    const nav = await screen.findByRole("navigation", { name: "Site" });
     expect(await within(nav).findByRole("button", { name: "Posts" })).toBeTruthy();
     expect(within(nav).getByRole("button", { name: "pages" })).toBeTruthy(); // no label: the name
     expect(within(nav).getByRole("button", { name: /drafts \(0\)/i })).toBeTruthy();

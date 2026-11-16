@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PageHeader } from "./PageHeader";
 import type { Bridge, DraftSummary, EntryRef } from "@pressroom/bridge";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -35,8 +36,8 @@ export function Drafts({ bridge, siteId, onOpen, now = Date.now }: DraftsProps) 
   }, [bridge, siteId]);
 
   return (
-    <section aria-labelledby="pr-drafts-title">
-      <h1 id="pr-drafts-title">Drafts</h1>
+    <section aria-label="Drafts">
+      <PageHeader title="Drafts" />
       {error && <p role="alert" className="pr-error">{error}</p>}
       {drafts && drafts.length === 0 && <p className="pr-empty">No drafts. Edits you save appear here until they are published.</p>}
       {drafts && drafts.length > 0 && (

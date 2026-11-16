@@ -1,6 +1,8 @@
 /* App shell and screens. Uses only the tokens in tokens.css. */
 .pr-app { display: grid; grid-template-columns: 240px 1fr; height: 100vh; overflow: hidden; }
-.pr-main { padding: var(--space-5) var(--space-6); min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pr-app.pr-collapsed { grid-template-columns: 1fr; }
+.pr-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.pr-main { flex: 1; padding: var(--space-4) var(--space-6) var(--space-6); min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .pr-main h1, .pr-onboarding h1 { font-size: var(--text-xl); margin: 0 0 var(--space-4); }
 
 .pr-sidebar { overflow-y: auto; overscroll-behavior: contain; background: var(--color-surface); border-right: 1px solid var(--color-border); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
@@ -73,3 +75,22 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
   .pr-body { grid-template-columns: 1fr; }
   .pr-body-write .pe-preview, .pr-body-preview .pe-editor { display: none; }
 }
+
+/* Header bar above the main pane. */
+.pr-header { display: flex; align-items: center; gap: var(--space-2); height: 52px; flex: none; padding: 0 var(--space-4); border-bottom: 1px solid var(--color-border); background: var(--color-bg); min-width: 0; }
+.pr-header-group { display: flex; align-items: center; gap: var(--space-1); flex: none; }
+.pr-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border-color: transparent; background: none; }
+.pr-icon:hover:not(:disabled) { background: var(--color-surface); border-color: var(--color-border); }
+.pr-icon svg { width: 16px; height: 16px; }
+.pr-crumbs { display: flex; align-items: center; gap: var(--space-1); min-width: 0; overflow: hidden; white-space: nowrap; margin-left: var(--space-2); }
+.pr-crumb { display: flex; align-items: center; gap: var(--space-1); flex: none; color: var(--color-muted); }
+.pr-crumb button { background: none; border: 0; padding: 0 var(--space-1); color: inherit; }
+.pr-crumb button:hover { color: var(--color-text); text-decoration: underline; }
+.pr-crumb-sep { color: var(--color-border); }
+.pr-crumb-title { min-width: 0; overflow: hidden; }
+.pr-header-title { font-size: var(--text-md); font-weight: 600; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.pr-header-info { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.pr-header-note, .pr-header-status { font-size: var(--text-sm); color: var(--color-muted); }
+.pr-header-dirty { color: var(--color-warning); }
+.pr-page-head { margin-bottom: var(--space-3); }
+.pr-page-head h1 { margin: 0; }

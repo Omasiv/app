@@ -7,10 +7,8 @@ export interface SidebarProps {
   collections: Collection[];
   draftCount: number;
   screen: Screen;
-  syncing: boolean;
   onSite(siteId: string): void;
   onGo(screen: Screen): void;
-  onSync(): void;
   onAddSite(): void;
 }
 
@@ -32,7 +30,6 @@ export function Sidebar(p: SidebarProps) {
         <div className="pr-site-name">{site?.name}</div>
       )}
       <div className="pr-sidebar-row">
-        <button type="button" onClick={p.onSync} disabled={p.syncing}>{p.syncing ? "Syncing…" : "Sync"}</button>
         <button type="button" onClick={p.onAddSite}>Add site</button>
       </div>
       <h2 className="pr-sidebar-heading">Collections</h2>

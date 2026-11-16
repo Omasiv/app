@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Bridge, Collection, EntryRef } from "@pressroom/bridge";
 import { EntryForm } from "@pressroom/forms";
 import { MarkdownEditor } from "@pressroom/editor";
+import { PageHeader } from "./PageHeader";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */
@@ -47,8 +48,11 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
   };
 
   return (
-    <section className="pr-entry" aria-labelledby="pr-new-title">
-      <h1 id="pr-new-title">New {collection.label || collection.name} entry</h1>
+    <section className="pr-entry" aria-label="New entry">
+      <PageHeader
+        title="New entry"
+        actions={<button type="button" className="pr-primary" onClick={() => void create()} disabled={busy || !slugOf(shownSlug)}>{busy ? "Creating…" : "Create draft"}</button>}
+      />
       {error && <p role="alert" className="pr-error">{error}</p>}
       <EntryForm fields={collection.fields} values={values} keys={[]} readOnly={false} onChange={setValues} />
       <label className="pr-field">
@@ -56,9 +60,6 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
         <input type="text" value={shownSlug} onChange={(e) => { setSlug(slugTyping(e.target.value)); setSlugEdited(true); }} />
       </label>
       <MarkdownEditor value="" readOnly={false} onChange={setBody} />
-      <div className="pr-row pr-actions">
-        <button type="button" className="pr-primary" onClick={() => void create()} disabled={busy || !slugOf(shownSlug)}>{busy ? "Creating…" : "Create draft"}</button>
-      </div>
     </section>
   );
 }

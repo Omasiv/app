@@ -219,6 +219,8 @@ export interface Bridge {
   version(): Promise<string>;
   /** Opens a link in the user's browser. */
   openUrl(url: string): Promise<void>;
+  /** Enters or leaves full screen. A no-op where the shell has no windows. */
+  toggleFullscreen(): Promise<void>;
   listSites(): Promise<SiteSummary[]>;
   /**
    * Rejects if the repo is already a site, the URL contains credentials, or the

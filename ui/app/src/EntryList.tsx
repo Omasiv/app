@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PageHeader } from "./PageHeader";
 import type { Bridge, Collection, EntryList as List, EntryRef } from "@pressroom/bridge";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -35,11 +36,12 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew }: EntryLi
 
   const title = collection.label || collection.name;
   return (
-    <section aria-labelledby="pr-list-title">
-      <div className="pr-row pr-list-head">
-        <h1 id="pr-list-title">{title}</h1>
-        <button type="button" className="pr-primary" onClick={onNew}>New entry</button>
-      </div>
+    <section aria-label={title}>
+      <PageHeader
+        title={title}
+        info={list && <span className="pr-header-note">{list.entries.length.toLocaleString("en-US")} {list.entries.length === 1 ? "entry" : "entries"}</span>}
+        actions={<button type="button" className="pr-primary" onClick={onNew}>New entry</button>}
+      />
       {error && (
         <p role="alert" className="pr-error">{error}</p>
       )}

@@ -9,6 +9,17 @@ import { EntryList } from "./EntryList";
 import { EntryScreen } from "./EntryScreen";
 import { NewEntry } from "./NewEntry";
 import { Drafts } from "./Drafts";
+import { Header, type Crumb } from "./Header";
+import { HeaderSlotsContext } from "./PageHeader";
+
+const SIDEBAR_KEY = "pressroom.sidebar";
+const readSidebar = () => {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) !== "closed";
+  } catch {
+    return true;
+  }
+};
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -32,6 +43,35 @@ export function App({ bridge }: { bridge: Bridge }) {
   currentSite.current = siteId;
   const [refresh, setRefresh] = useState(0);
   const go = useCallback((screen: Screen) => dispatch({ type: "go", screen }), []);
+  const [sidebarOpen, setSidebarOpen] = useState(readSidebar);
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((open) => {
+      try {
+        localStorage.setItem(SIDEBAR_KEY, open ? "closed" : "open");
+      } catch {
+        // A remembered layout is a convenience only.
+      }
+      return !open;
+    });
+  }, []);
+  // The header's slots, as nodes, so pages can portal into them once mounted.
+  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
+  const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      const keys: Record<string, () => void> = { "[": () => dispatch({ type: "back" }), "]": () => dispatch({ type: "forward" }), "\\": toggleSidebar };
+      const act = keys[e.key];
+      if (act) {
+        e.preventDefault();
+        act();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [toggleSidebar]);
 
   // Start: sites and accounts decide between onboarding and the first site.
   useEffect(() => {
@@ -97,6 +137,15 @@ export function App({ bridge }: { bridge: Bridge }) {
     s.kind === "collection" || s.kind === "new-entry" ? collections.find((c) => c.name === s.collection)
     : s.kind === "entry" ? collections.find((c) => c.name === s.ref.collection) : undefined;
   const onSaved = () => void bridge.listDrafts(siteId).then((d) => setDraftCount(d.length), () => {});
+  const site = sites.find((x) => x.id === siteId);
+  const crumbs: Crumb[] = [];
+  if (site) {
+    const first = collections[0];
+    crumbs.push({ label: site.name, onClick: first ? () => go({ kind: "collection", siteId, collection: first.name }) : undefined });
+  }
+  if ((s.kind === "entry" || s.kind === "new-entry") && collection) {
+    crumbs.push({ label: collection.label || collection.name, onClick: () => go({ kind: "collection", siteId, collection: collection.name }) });
+  }
 
   if (s.kind === "onboarding" || (s.kind === "loading" && !siteId)) {
     return (
@@ -134,18 +183,29 @@ export function App({ bridge }: { bridge: Bridge }) {
   }
 
   return (
-    <div className="pr-app">
-      <Sidebar
-        sites={sites} siteId={siteId} collections={collections} draftCount={draftCount} screen={s} syncing={syncing}
-        onSite={(id) => {
-          if (nav.dirty) setPendingSite(id);
-          else setSiteId(id);
-        }}
-        onGo={go} onSync={sync}
-        onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
+    <div className={`pr-app${sidebarOpen ? "" : " pr-collapsed"}`}>
+      {sidebarOpen && (
+        <Sidebar
+          sites={sites} siteId={siteId} collections={collections} draftCount={draftCount} screen={s}
+          onSite={(id) => {
+            if (nav.dirty) setPendingSite(id);
+            else setSiteId(id);
+          }}
+          onGo={go}
+          onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
+        />
+      )}
+      <div className="pr-pane">
+      <Header
+        canBack={nav.back.length > 0} canForward={nav.forward.length > 0}
+        onBack={() => dispatch({ type: "back" })} onForward={() => dispatch({ type: "forward" })}
+        sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar}
+        onFullscreen={() => void bridge.toggleFullscreen().catch(() => {})}
+        crumbs={crumbs} syncing={syncing} onSync={sync} status={status}
+        titleRef={setTitleSlot} infoRef={setInfoSlot} actionsRef={setActionsSlot}
       />
+      <HeaderSlotsContext.Provider value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}>
       <main className="pr-main">
-        {status && <p role="status" className="pr-status">{status}</p>}
         {error && <p role="alert" className="pr-error">{error}</p>}
         {schemaError && (
           <div role="alert" className="pr-error">
@@ -202,6 +262,8 @@ export function App({ bridge }: { bridge: Bridge }) {
           </div>
         )}
       </main>
+      </HeaderSlotsContext.Provider>
+      </div>
     </div>
   );
 }

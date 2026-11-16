@@ -2,7 +2,7 @@ import type {
   DraftRef, DraftSummary, Entry, EntryRef, EntrySummary,
   Account, AuthKind, Bridge, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
 } from "@pressroom/bridge";
-import { Browser } from "@wailsio/runtime";
+import { Browser, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
@@ -113,6 +113,7 @@ export const wailsBridge: Bridge = {
   cancelSignIn: (signInId) => Service.CancelSignIn(signInId),
   getSchema: async (siteId) => toSchema(await Service.GetSchema(siteId)),
   openUrl: (url) => Browser.OpenURL(url),
+  toggleFullscreen: () => Window.ToggleFullscreen(),
   proposeSchema: async (siteId) => toSchema(await Service.ProposeSchema(siteId)),
   listEntries: async (siteId, collection) => {
     const r = await Service.ListEntries(siteId, collection);

@@ -1,20 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { initialNav, navReducer, type NavState, type Screen } from "./nav";
+import { initialNav, navReducer, type NavAction, type NavState, type Screen } from "./nav";
 
-const col: Screen = { kind: "collection", siteId: "s", collection: "posts" };
-const other: Screen = { kind: "drafts", siteId: "s" };
+const a: Screen = { kind: "collection", siteId: "s", collection: "posts" };
+const b: Screen = { kind: "drafts", siteId: "s" };
+const c: Screen = { kind: "collection", siteId: "s", collection: "pages" };
+const st = (screen: Screen, extra: Partial<NavState> = {}): NavState => ({ screen, dirty: false, back: [], forward: [], ...extra });
+const run = (s: NavState, ...actions: NavAction[]) => actions.reduce(navReducer, s);
 
 describe("navReducer", () => {
-  const cases: { name: string; from: NavState; action: Parameters<typeof navReducer>[1]; want: NavState }[] = [
-    { name: "go when clean moves", from: { screen: col, dirty: false }, action: { type: "go", screen: other }, want: { screen: other, dirty: false } },
-    { name: "go when dirty asks", from: { screen: col, dirty: true }, action: { type: "go", screen: other }, want: { screen: col, dirty: true, pending: other } },
-    { name: "confirm leaves and clears dirty", from: { screen: col, dirty: true, pending: other }, action: { type: "confirmLeave" }, want: { screen: other, dirty: false } },
-    { name: "cancel stays", from: { screen: col, dirty: true, pending: other }, action: { type: "cancelLeave" }, want: { screen: col, dirty: true } },
-    { name: "confirm without pending does nothing", from: { screen: col, dirty: true }, action: { type: "confirmLeave" }, want: { screen: col, dirty: true } },
-    { name: "setDirty", from: { screen: col, dirty: false }, action: { type: "setDirty", dirty: true }, want: { screen: col, dirty: true } },
-    { name: "go to the same screen is a no-op", from: { screen: col, dirty: true }, action: { type: "go", screen: { ...col } }, want: { screen: col, dirty: true } },
-    { name: "replace ignores dirty (after save or load)", from: { screen: col, dirty: true }, action: { type: "replace", screen: other }, want: { screen: other, dirty: false } },
+  const cases: { name: string; from: NavState; actions: NavAction[]; want: NavState }[] = [
+    { name: "go when clean moves and records history", from: st(a), actions: [{ type: "go", screen: b }], want: st(b, { back: [a] }) },
+    { name: "go when dirty asks", from: st(a, { dirty: true }), actions: [{ type: "go", screen: b }], want: st(a, { dirty: true, pending: { type: "go", screen: b } }) },
+    { name: "confirm leaves and clears dirty", from: st(a, { dirty: true, pending: { type: "go", screen: b } }), actions: [{ type: "confirmLeave" }], want: st(b, { back: [a] }) },
+    { name: "cancel stays", from: st(a, { dirty: true, pending: { type: "go", screen: b } }), actions: [{ type: "cancelLeave" }], want: st(a, { dirty: true }) },
+    { name: "confirm without pending does nothing", from: st(a, { dirty: true }), actions: [{ type: "confirmLeave" }], want: st(a, { dirty: true }) },
+    { name: "setDirty", from: st(a), actions: [{ type: "setDirty", dirty: true }], want: st(a, { dirty: true }) },
+    { name: "go to the same screen is a no-op", from: st(a, { dirty: true }), actions: [{ type: "go", screen: { ...a } }], want: st(a, { dirty: true }) },
+    { name: "replace moves without history or the dirty check", from: st(a, { dirty: true, back: [c] }), actions: [{ type: "replace", screen: b }], want: st(b, { back: [c] }) },
+    { name: "back and forward", from: st(a), actions: [{ type: "go", screen: b }, { type: "go", screen: c }, { type: "back" }, { type: "back" }, { type: "forward" }], want: st(b, { back: [a], forward: [c] }) },
+    { name: "go after back drops forward", from: st(a), actions: [{ type: "go", screen: b }, { type: "back" }, { type: "go", screen: c }], want: st(c, { back: [a] }) },
+    { name: "back with nothing behind does nothing", from: st(a), actions: [{ type: "back" }], want: st(a) },
+    { name: "back when dirty asks first", from: st(b, { back: [a], dirty: true }), actions: [{ type: "back" }], want: st(b, { back: [a], dirty: true, pending: { type: "back" } }) },
+    { name: "confirmed back", from: st(b, { back: [a], dirty: true }), actions: [{ type: "back" }, { type: "confirmLeave" }], want: st(a, { forward: [b] }) },
   ];
-  for (const c of cases) it(c.name, () => expect(navReducer(c.from, c.action)).toEqual(c.want));
-  it("starts loading", () => expect(initialNav).toEqual({ screen: { kind: "loading" }, dirty: false }));
+  for (const t of cases) it(t.name, () => expect(run(t.from, ...t.actions)).toEqual(t.want));
+  it("starts loading", () => expect(initialNav).toEqual(st({ kind: "loading" })));
+  it("keeps at most 50 screens of history", () => {
+    let s = st(a);
+    for (let i = 0; i < 60; i++) s = navReducer(s, { type: "go", screen: { kind: "drafts", siteId: String(i) } });
+    expect(s.back).toHaveLength(50);
+  });
 });
