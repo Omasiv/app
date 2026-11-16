@@ -11,11 +11,16 @@ export {
     AddAccountRequest,
     AuthKind,
     DraftRef,
+    DraftSummary,
     Entry,
+    EntryEdit,
+    EntryList,
     EntryRef,
+    EntrySummary,
     RemoteInfo,
     Repository,
     RepositoryList,
+    SaveResult,
     Schema,
     SignIn,
     SiteSummary,
@@ -24,5 +29,6 @@ export {
 } from "./models.js";
 
 export type {
+    Format,
     HostKind
 } from "./models.js";

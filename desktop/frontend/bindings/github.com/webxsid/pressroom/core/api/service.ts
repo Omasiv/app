@@ -52,6 +52,16 @@ export function CancelSignIn(signInID: string): $CancellablePromise<void> {
 }
 
 /**
+ * GetEntry opens an entry: from its draft if it has one, else from the
+ * publish branch, at the last synced revisions. No network.
+ */
+export function GetEntry(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.Entry> {
+    return $Call.ByID(622133345, siteID, ref).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
+/**
  * GetSchema returns the site's schema at the last synced revision of its
  * publish branch: from the site's config file if it has one, else inferred.
  * It reads the local clone only; call Sync first for the remote's latest.
@@ -60,7 +70,7 @@ export function CancelSignIn(signInID: string): $CancellablePromise<void> {
  */
 export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
     return $Call.ByID(3428776328, siteID).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
@@ -70,7 +80,26 @@ export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
  */
 export function ListAccounts(): $CancellablePromise<$models.Account[]> {
     return $Call.ByID(3338574073).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType4($result);
+    });
+}
+
+/**
+ * ListDrafts lists the site's drafts at the last sync, newest first. No network.
+ */
+export function ListDrafts(siteID: string): $CancellablePromise<$models.DraftSummary[]> {
+    return $Call.ByID(4163463217, siteID).then(($result: any) => {
+        return $$createType6($result);
+    });
+}
+
+/**
+ * ListEntries lists a collection's entries at the last synced revision,
+ * including new entries that exist only in drafts. No network.
+ */
+export function ListEntries(siteID: string, collection: string): $CancellablePromise<$models.EntryList> {
+    return $Call.ByID(1065332695, siteID, collection).then(($result: any) => {
+        return $$createType7($result);
     });
 }
 
@@ -81,7 +110,7 @@ export function ListAccounts(): $CancellablePromise<$models.Account[]> {
  */
 export function ListRepositories(accountID: string): $CancellablePromise<$models.RepositoryList> {
     return $Call.ByID(3531246829, accountID).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType8($result);
     });
 }
 
@@ -90,7 +119,7 @@ export function ListRepositories(accountID: string): $CancellablePromise<$models
  */
 export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
     return $Call.ByID(304704251).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType9($result);
     });
 }
 
@@ -100,7 +129,7 @@ export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
  */
 export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schema> {
     return $Call.ByID(2159052054, siteID).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
@@ -111,7 +140,7 @@ export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schem
  */
 export function RemoteInfo(repoURL: string, accountID: string): $CancellablePromise<$models.RemoteInfo> {
     return $Call.ByID(104583287, repoURL, accountID).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType10($result);
     });
 }
 
@@ -124,11 +153,15 @@ export function RemoveAccount(accountID: string): $CancellablePromise<void> {
 }
 
 /**
- * SaveDraft will commit the entry to its draft branch (M4).
+ * SaveDraft writes an edit to the entry's draft branch, starting the draft
+ * if it has none. Only the edited keys' lines and the body change; a save
+ * that changes nothing makes no commit. If the draft or the file on the
+ * publish branch changed since the entry was opened, it is ErrConflict and
+ * nothing is written: reload and edit again.
  */
-export function SaveDraft(siteID: string, e: $models.Entry): $CancellablePromise<$models.DraftRef> {
+export function SaveDraft(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.SaveResult> {
     return $Call.ByID(1098179531, siteID, e).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType11($result);
     });
 }
 
@@ -146,7 +179,7 @@ export function SetAccountToken(accountID: string, token: string): $CancellableP
  */
 export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromise<$models.SignIn> {
     return $Call.ByID(3152889365, req).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType12($result);
     });
 }
 
@@ -155,7 +188,7 @@ export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromis
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(990865354, siteID).then(($result: any) => {
-        return $$createType9($result);
+        return $$createType13($result);
     });
 }
 
@@ -178,11 +211,15 @@ export function WaitSignIn(signInID: string): $CancellablePromise<$models.Accoun
 // Private type creation functions
 const $$createType0 = $models.Account.createFrom;
 const $$createType1 = $models.SiteSummary.createFrom;
-const $$createType2 = schema$0.Schema.createFrom;
-const $$createType3 = $Create.Array($$createType0);
-const $$createType4 = $models.RepositoryList.createFrom;
-const $$createType5 = $Create.Array($$createType1);
-const $$createType6 = $models.RemoteInfo.createFrom;
-const $$createType7 = $models.DraftRef.createFrom;
-const $$createType8 = $models.SignIn.createFrom;
-const $$createType9 = $models.SyncResult.createFrom;
+const $$createType2 = $models.Entry.createFrom;
+const $$createType3 = schema$0.Schema.createFrom;
+const $$createType4 = $Create.Array($$createType0);
+const $$createType5 = $models.DraftSummary.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = $models.EntryList.createFrom;
+const $$createType8 = $models.RepositoryList.createFrom;
+const $$createType9 = $Create.Array($$createType1);
+const $$createType10 = $models.RemoteInfo.createFrom;
+const $$createType11 = $models.SaveResult.createFrom;
+const $$createType12 = $models.SignIn.createFrom;
+const $$createType13 = $models.SyncResult.createFrom;

@@ -1,7 +1,12 @@
 import type {
+  DraftRef, DraftSummary, Entry, EntryRef, EntrySummary,
   Account, AuthKind, Bridge, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
 } from "@pressroom/bridge";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type {
+  DraftRef as BoundDraftRef, DraftSummary as BoundDraftSummary, Entry as BoundEntry, EntrySummary as BoundEntrySummary,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Account as BoundAccount, SiteSummary as BoundSite } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Kind as BoundKind } from "../../bindings/github.com/webxsid/pressroom/core/hosts";
@@ -25,6 +30,24 @@ const toAccount = (a: BoundAccount): Account => ({
   createdAt: String(a.createdAt),
   auth: (a.auth || "token") as AuthKind,
   ...(a.remoteId ? { remoteId: a.remoteId } : {}),
+});
+
+const toRef = (r: { collection: string; path: string }): EntryRef => ({ collection: r.collection, path: r.path });
+
+const toEntrySummary = (e: BoundEntrySummary): EntrySummary => ({
+  ref: toRef(e.ref), slug: e.slug, title: e.title, date: e.date, hasDraft: e.hasDraft, draftOnly: e.draftOnly,
+});
+
+const toEntry = (e: BoundEntry): Entry => ({
+  ref: toRef(e.ref), slug: e.slug, fields: { ...(e.fields ?? {}) }, keys: [...(e.keys ?? [])], body: e.body,
+  format: e.format as Format, source: e.source === "draft" ? "draft" : "main", base: e.base, readOnly: e.readOnly,
+  ...(e.warnings?.length ? { warnings: [...e.warnings] } : {}),
+});
+
+const toDraftRef = (d: BoundDraftRef): DraftRef => ({ name: d.name, rev: d.rev, entry: toRef(d.entry) });
+
+const toDraftSummary = (d: BoundDraftSummary): DraftSummary => ({
+  draft: toDraftRef(d.draft), title: d.title, collection: d.collection, updatedAt: String(d.updatedAt), new: d.new,
 });
 
 const toField = (f: BoundField): Field => ({
@@ -89,4 +112,17 @@ export const wailsBridge: Bridge = {
   cancelSignIn: (signInId) => Service.CancelSignIn(signInId),
   getSchema: async (siteId) => toSchema(await Service.GetSchema(siteId)),
   proposeSchema: async (siteId) => toSchema(await Service.ProposeSchema(siteId)),
+  listEntries: async (siteId, collection) => {
+    const r = await Service.ListEntries(siteId, collection);
+    return { entries: (r.entries ?? []).map(toEntrySummary), truncated: r.truncated, rev: r.rev };
+  },
+  getEntry: async (siteId, ref) => toEntry(await Service.GetEntry(siteId, new BoundEntryRef(ref))),
+  saveDraft: async (siteId, edit) => {
+    const r = await Service.SaveDraft(siteId, new BoundEntryEdit({
+      ref: new BoundEntryRef(edit.ref), base: edit.base, new: edit.new ?? false, slug: edit.slug ?? "",
+      fields: { ...edit.fields }, delete: [...(edit.delete ?? [])], body: edit.body ?? null,
+    }));
+    return { draft: toDraftRef(r.draft), changed: r.changed };
+  },
+  listDrafts: async (siteId) => (await Service.ListDrafts(siteId)).map(toDraftSummary),
 };

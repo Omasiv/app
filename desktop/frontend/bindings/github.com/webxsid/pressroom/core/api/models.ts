@@ -144,14 +144,28 @@ export enum AuthKind {
     AuthGitHubApp = "github-app",
 };
 
+/**
+ * DraftRef names a draft and the entry it holds.
+ */
 export class DraftRef {
-    "branch": string;
+    /**
+     * "<collection>/<slug>"
+     */
+    "name": string;
+
+    /**
+     * the draft's tip after the save
+     */
+    "rev": string;
     "entry": EntryRef;
 
     /** Creates a new DraftRef instance. */
     constructor($$source: Partial<DraftRef> = {}) {
-        if (!("branch" in $$source)) {
-            this["branch"] = "";
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("rev" in $$source)) {
+            this["rev"] = "";
         }
         if (!("entry" in $$source)) {
             this["entry"] = (new EntryRef());
@@ -164,34 +178,122 @@ export class DraftRef {
      * Creates a new DraftRef instance from a string or object.
      */
     static createFrom($$source: any = {}): DraftRef {
-        const $$createField1_0 = $$createType0;
+        const $$createField2_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("entry" in $$parsedSource) {
-            $$parsedSource["entry"] = $$createField1_0($$parsedSource["entry"]);
+            $$parsedSource["entry"] = $$createField2_0($$parsedSource["entry"]);
         }
         return new DraftRef($$parsedSource as Partial<DraftRef>);
     }
 }
 
+/**
+ * DraftSummary is one unpublished draft.
+ */
+export class DraftSummary {
+    "draft": DraftRef;
+    "title": string;
+
+    /**
+     * "" if the draft changes no entry of any collection
+     */
+    "collection": string;
+    "updatedAt": string;
+
+    /**
+     * the entry is not on the publish branch yet
+     */
+    "new": boolean;
+
+    /** Creates a new DraftSummary instance. */
+    constructor($$source: Partial<DraftSummary> = {}) {
+        if (!("draft" in $$source)) {
+            this["draft"] = (new DraftRef());
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("collection" in $$source)) {
+            this["collection"] = "";
+        }
+        if (!("updatedAt" in $$source)) {
+            this["updatedAt"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("new" in $$source)) {
+            this["new"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DraftSummary instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DraftSummary {
+        const $$createField0_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("draft" in $$parsedSource) {
+            $$parsedSource["draft"] = $$createField0_0($$parsedSource["draft"]);
+        }
+        return new DraftSummary($$parsedSource as Partial<DraftSummary>);
+    }
+}
+
+/**
+ * Entry is one entry, opened for editing.
+ */
 export class Entry {
     "ref": EntryRef;
+    "slug": string;
     "fields": { [_ in string]?: any };
+
+    /**
+     * field names in file order
+     */
+    "keys": string[];
     "body": string;
-    "draft": boolean;
+    "format": Format;
+
+    /**
+     * "main" or "draft"
+     */
+    "source": string;
+
+    /**
+     * the revision read; pass it back to SaveDraft
+     */
+    "base": string;
+    "readOnly": boolean;
+    "warnings"?: string[];
 
     /** Creates a new Entry instance. */
     constructor($$source: Partial<Entry> = {}) {
         if (!("ref" in $$source)) {
             this["ref"] = (new EntryRef());
         }
+        if (!("slug" in $$source)) {
+            this["slug"] = "";
+        }
         if (!("fields" in $$source)) {
             this["fields"] = {};
+        }
+        if (!("keys" in $$source)) {
+            this["keys"] = [];
         }
         if (!("body" in $$source)) {
             this["body"] = "";
         }
-        if (!("draft" in $$source)) {
-            this["draft"] = false;
+        if (!("format" in $$source)) {
+            this["format"] = schema$0.Format.$zero;
+        }
+        if (!("source" in $$source)) {
+            this["source"] = "";
+        }
+        if (!("base" in $$source)) {
+            this["base"] = "";
+        }
+        if (!("readOnly" in $$source)) {
+            this["readOnly"] = false;
         }
 
         Object.assign(this, $$source);
@@ -202,29 +304,159 @@ export class Entry {
      */
     static createFrom($$source: any = {}): Entry {
         const $$createField0_0 = $$createType0;
-        const $$createField1_0 = $$createType1;
+        const $$createField2_0 = $$createType2;
+        const $$createField3_0 = $$createType3;
+        const $$createField9_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ref" in $$parsedSource) {
             $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
         }
         if ("fields" in $$parsedSource) {
-            $$parsedSource["fields"] = $$createField1_0($$parsedSource["fields"]);
+            $$parsedSource["fields"] = $$createField2_0($$parsedSource["fields"]);
+        }
+        if ("keys" in $$parsedSource) {
+            $$parsedSource["keys"] = $$createField3_0($$parsedSource["keys"]);
+        }
+        if ("warnings" in $$parsedSource) {
+            $$parsedSource["warnings"] = $$createField9_0($$parsedSource["warnings"]);
         }
         return new Entry($$parsedSource as Partial<Entry>);
     }
 }
 
+/**
+ * EntryEdit is a save from the editor.
+ */
+export class EntryEdit {
+    /**
+     * Path "" when New
+     */
+    "ref": EntryRef;
+
+    /**
+     * Entry.Base as opened; "" when New
+     */
+    "base": string;
+
+    /**
+     * create a new entry
+     */
+    "new"?: boolean;
+
+    /**
+     * New only: the new file's slug
+     */
+    "slug"?: string;
+
+    /**
+     * values to set; keys not here are kept
+     */
+    "fields": { [_ in string]?: any };
+
+    /**
+     * keys to remove
+     */
+    "delete"?: string[];
+
+    /**
+     * nil = unchanged
+     */
+    "body"?: string | null;
+
+    /** Creates a new EntryEdit instance. */
+    constructor($$source: Partial<EntryEdit> = {}) {
+        if (!("ref" in $$source)) {
+            this["ref"] = (new EntryRef());
+        }
+        if (!("base" in $$source)) {
+            this["base"] = "";
+        }
+        if (!("fields" in $$source)) {
+            this["fields"] = {};
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new EntryEdit instance from a string or object.
+     */
+    static createFrom($$source: any = {}): EntryEdit {
+        const $$createField0_0 = $$createType0;
+        const $$createField4_0 = $$createType2;
+        const $$createField5_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ref" in $$parsedSource) {
+            $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
+        }
+        if ("fields" in $$parsedSource) {
+            $$parsedSource["fields"] = $$createField4_0($$parsedSource["fields"]);
+        }
+        if ("delete" in $$parsedSource) {
+            $$parsedSource["delete"] = $$createField5_0($$parsedSource["delete"]);
+        }
+        return new EntryEdit($$parsedSource as Partial<EntryEdit>);
+    }
+}
+
+/**
+ * EntryList is what ListEntries returns.
+ */
+export class EntryList {
+    /**
+     * newest first; never null
+     */
+    "entries": EntrySummary[];
+    "truncated": boolean;
+
+    /**
+     * the publish-branch revision listed
+     */
+    "rev": string;
+
+    /** Creates a new EntryList instance. */
+    constructor($$source: Partial<EntryList> = {}) {
+        if (!("entries" in $$source)) {
+            this["entries"] = [];
+        }
+        if (!("truncated" in $$source)) {
+            this["truncated"] = false;
+        }
+        if (!("rev" in $$source)) {
+            this["rev"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new EntryList instance from a string or object.
+     */
+    static createFrom($$source: any = {}): EntryList {
+        const $$createField0_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("entries" in $$parsedSource) {
+            $$parsedSource["entries"] = $$createField0_0($$parsedSource["entries"]);
+        }
+        return new EntryList($$parsedSource as Partial<EntryList>);
+    }
+}
+
+/**
+ * EntryRef names an entry by its file: the repo path, e.g.
+ * "content/posts/hello.md". Slugs are derived from paths, never the key.
+ */
 export class EntryRef {
     "collection": string;
-    "slug": string;
+    "path": string;
 
     /** Creates a new EntryRef instance. */
     constructor($$source: Partial<EntryRef> = {}) {
         if (!("collection" in $$source)) {
             this["collection"] = "";
         }
-        if (!("slug" in $$source)) {
-            this["slug"] = "";
+        if (!("path" in $$source)) {
+            this["path"] = "";
         }
 
         Object.assign(this, $$source);
@@ -238,6 +470,72 @@ export class EntryRef {
         return new EntryRef($$parsedSource as Partial<EntryRef>);
     }
 }
+
+/**
+ * EntrySummary is one row of a collection's entry list.
+ */
+export class EntrySummary {
+    "ref": EntryRef;
+    "slug": string;
+    "title": string;
+
+    /**
+     * as written in the file; "" if none
+     */
+    "date": string;
+
+    /**
+     * a draft changes this entry
+     */
+    "hasDraft": boolean;
+
+    /**
+     * a new entry, only in a draft so far
+     */
+    "draftOnly": boolean;
+
+    /** Creates a new EntrySummary instance. */
+    constructor($$source: Partial<EntrySummary> = {}) {
+        if (!("ref" in $$source)) {
+            this["ref"] = (new EntryRef());
+        }
+        if (!("slug" in $$source)) {
+            this["slug"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("date" in $$source)) {
+            this["date"] = "";
+        }
+        if (!("hasDraft" in $$source)) {
+            this["hasDraft"] = false;
+        }
+        if (!("draftOnly" in $$source)) {
+            this["draftOnly"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new EntrySummary instance from a string or object.
+     */
+    static createFrom($$source: any = {}): EntrySummary {
+        const $$createField0_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ref" in $$parsedSource) {
+            $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
+        }
+        return new EntrySummary($$parsedSource as Partial<EntrySummary>);
+    }
+}
+
+/**
+ * The schema types are the core/schema types: one definition for the config
+ * parsers, inference and the shells.
+ */
+export type Format = schema$0.Format;
 
 /**
  * HostKind is the kind of git host an account is for.
@@ -274,7 +572,7 @@ export class RemoteInfo {
      * Creates a new RemoteInfo instance from a string or object.
      */
     static createFrom($$source: any = {}): RemoteInfo {
-        const $$createField1_0 = $$createType2;
+        const $$createField1_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("branches" in $$parsedSource) {
             $$parsedSource["branches"] = $$createField1_0($$parsedSource["branches"]);
@@ -384,12 +682,48 @@ export class RepositoryList {
      * Creates a new RepositoryList instance from a string or object.
      */
     static createFrom($$source: any = {}): RepositoryList {
-        const $$createField0_0 = $$createType4;
+        const $$createField0_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("repositories" in $$parsedSource) {
             $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
         }
         return new RepositoryList($$parsedSource as Partial<RepositoryList>);
+    }
+}
+
+/**
+ * SaveResult is what SaveDraft did.
+ */
+export class SaveResult {
+    "draft": DraftRef;
+
+    /**
+     * false: nothing differed, no commit was made
+     */
+    "changed": boolean;
+
+    /** Creates a new SaveResult instance. */
+    constructor($$source: Partial<SaveResult> = {}) {
+        if (!("draft" in $$source)) {
+            this["draft"] = (new DraftRef());
+        }
+        if (!("changed" in $$source)) {
+            this["changed"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SaveResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SaveResult {
+        const $$createField0_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("draft" in $$parsedSource) {
+            $$parsedSource["draft"] = $$createField0_0($$parsedSource["draft"]);
+        }
+        return new SaveResult($$parsedSource as Partial<SaveResult>);
     }
 }
 
@@ -552,7 +886,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType5;
+        const $$createField0_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -563,8 +897,11 @@ export class SyncResult {
 
 // Private type creation functions
 const $$createType0 = EntryRef.createFrom;
-const $$createType1 = $Create.Map($Create.Any, $Create.Any);
-const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = Repository.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = SiteSummary.createFrom;
+const $$createType1 = DraftRef.createFrom;
+const $$createType2 = $Create.Map($Create.Any, $Create.Any);
+const $$createType3 = $Create.Array($Create.Any);
+const $$createType4 = EntrySummary.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = Repository.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = SiteSummary.createFrom;

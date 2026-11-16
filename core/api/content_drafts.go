@@ -1,0 +1,65 @@
+package api
+
+import (
+	"io/fs"
+	"sort"
+	"time"
+
+	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/webxsid/pressroom/core/schema"
+)
+
+// DraftSummary is one unpublished draft.
+type DraftSummary struct {
+	Draft      DraftRef  `json:"draft"`
+	Title      string    `json:"title"`
+	Collection string    `json:"collection"` // "" if the draft changes no entry of any collection
+	UpdatedAt  time.Time `json:"updatedAt"`
+	New        bool      `json:"new"` // the entry is not on the publish branch yet
+}
+
+// ListDrafts lists the site's drafts at the last sync, newest first. No network.
+func (s *Service) ListDrafts(siteID string) ([]DraftSummary, error) {
+	out := []DraftSummary{}
+	err := s.withSiteRepo(siteID, "list drafts", func(repo *gitsync.Repo, _ string, site fs.FS) error {
+		sch, err := schema.Load(site)
+		if err != nil {
+			return err
+		}
+		drafts, err := draftViews(repo)
+		if err != nil {
+			return err
+		}
+		for _, d := range drafts {
+			out = append(out, summariseDraft(site, sch.Collections, d))
+		}
+		return nil
+	})
+	sort.SliceStable(out, func(i, j int) bool { return out[i].UpdatedAt.After(out[j].UpdatedAt) })
+	return out, err
+}
+
+// summariseDraft names the draft by the first entry it changes, or by its
+// first changed file when it changes no entry.
+func summariseDraft(site fs.FS, cols []schema.Collection, d draftView) DraftSummary {
+	out := DraftSummary{Draft: DraftRef{Name: d.info.Name, Rev: d.info.Rev}, UpdatedAt: d.info.When}
+	for _, p := range d.info.Touched {
+		for _, c := range cols {
+			if _, err := checkEntryPath(c, p); err != nil {
+				continue
+			}
+			e := summarise(d.fs, p)
+			out.Draft.Entry = EntryRef{Collection: c.Name, Path: p}
+			out.Title, out.Collection = e.Title, c.Name
+			_, err := fs.Stat(site, p)
+			out.New = err != nil
+			return out
+		}
+	}
+	if len(d.info.Touched) > 0 {
+		p := d.info.Touched[0]
+		out.Draft.Entry = EntryRef{Path: p}
+		out.Title = p
+	}
+	return out
+}

@@ -132,6 +132,89 @@ export interface AddAccountRequest {
   token: string;
 }
 
+/** Names an entry by its file, e.g. "content/posts/hello.md". */
+export interface EntryRef {
+  collection: string;
+  path: string;
+}
+
+export interface EntrySummary {
+  ref: EntryRef;
+  slug: string;
+  title: string;
+  /** As written in the file; "" if none. */
+  date: string;
+  /** A draft changes this entry. */
+  hasDraft: boolean;
+  /** A new entry that so far exists only in a draft. */
+  draftOnly: boolean;
+}
+
+export interface EntryList {
+  /** Newest first. */
+  entries: EntrySummary[];
+  truncated: boolean;
+  /** The publish-branch revision listed. */
+  rev: string;
+}
+
+/** An entry opened for editing. */
+export interface Entry {
+  ref: EntryRef;
+  slug: string;
+  fields: Record<string, unknown>;
+  /** Field names in file order. */
+  keys: string[];
+  body: string;
+  format: Format;
+  source: "main" | "draft";
+  /** The revision read; pass it back in EntryEdit.base. */
+  base: string;
+  /** JSON frontmatter and MDX can be read but not saved. */
+  readOnly: boolean;
+  warnings?: string[];
+}
+
+/** A save from the editor. Keys left out of fields are kept as they are. */
+export interface EntryEdit {
+  /** path is "" when new. */
+  ref: EntryRef;
+  /** Entry.base as opened; "" when new. */
+  base: string;
+  new?: boolean;
+  /** New entries only: the slug for the file name. */
+  slug?: string;
+  fields: Record<string, unknown>;
+  delete?: string[];
+  /** Left out: the body is unchanged. */
+  body?: string;
+}
+
+export interface DraftRef {
+  /** "<collection>/<slug>". */
+  name: string;
+  /** The draft's tip. */
+  rev: string;
+  entry: EntryRef;
+}
+
+export interface SaveResult {
+  draft: DraftRef;
+  /** false: nothing differed and no commit was made. */
+  changed: boolean;
+}
+
+export interface DraftSummary {
+  draft: DraftRef;
+  title: string;
+  /** "" when the draft changes no entry of any collection. */
+  collection: string;
+  /** ISO 8601 time of the draft's last save. */
+  updatedAt: string;
+  /** The entry is not on the publish branch yet. */
+  new: boolean;
+}
+
 export interface Bridge {
   version(): Promise<string>;
   listSites(): Promise<SiteSummary[]>;
@@ -170,4 +253,15 @@ export interface Bridge {
   getSchema(siteId: string): Promise<Schema>;
   /** A schema inferred from the site's files, ignoring any config file. */
   proposeSchema(siteId: string): Promise<Schema>;
+  /** A collection's entries at the last sync, with new entries that exist only in drafts. No network. */
+  listEntries(siteId: string, collection: string): Promise<EntryList>;
+  /** Opens an entry from its draft if it has one, else from the publish branch. No network. */
+  getEntry(siteId: string, ref: EntryRef): Promise<Entry>;
+  /**
+   * Saves to the entry's draft branch. Rejects with a "changed elsewhere" message if the
+   * draft or file changed since the entry was opened (reload it), and for read-only entries.
+   */
+  saveDraft(siteId: string, edit: EntryEdit): Promise<SaveResult>;
+  /** The site's drafts at the last sync, newest first. No network. */
+  listDrafts(siteId: string): Promise<DraftSummary[]>;
 }
