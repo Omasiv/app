@@ -3,6 +3,8 @@ import type { Account, Bridge, Collection, SiteSummary } from "@pressroom/bridge
 import { initialNav, navReducer, type Screen } from "./nav";
 import { Sidebar } from "./Sidebar";
 import { APP_NAME } from "./brand";
+import { SignIn } from "./onboarding/SignIn";
+import { AddSite } from "./onboarding/AddSite";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -80,11 +82,33 @@ export function App({ bridge }: { bridge: Bridge }) {
     return (
       <div className="pr-onboarding">
         {error && <p role="alert" className="pr-error">{error}</p>}
-        {s.kind === "onboarding" && (
-          <h1>{s.step === "sign-in" ? "Sign in with GitHub" : "Add a site"}</h1>
+        {s.kind === "onboarding" && s.step === "sign-in" && (
+          <SignIn
+            bridge={bridge}
+            onSignedIn={(a) => {
+              setAccounts((all) => [...all.filter((x) => x.id !== a.id), a]);
+              dispatch({ type: "replace", screen: { kind: "onboarding", step: "add-site" } });
+            }}
+          />
+        )}
+        {s.kind === "onboarding" && s.step === "add-site" && (
+          <AddSite
+            bridge={bridge}
+            accounts={accounts}
+            onSignIn={() => dispatch({ type: "replace", screen: { kind: "onboarding", step: "sign-in" } })}
+            onAdded={(site) => {
+              setSites((all) => [...all, site]);
+              if (site.id === siteId) void refreshSite(site.id, true);
+              else setSiteId(site.id);
+            }}
+          />
+        )}
+        {s.kind === "onboarding" && siteId && (
+          <p>
+            <button type="button" onClick={() => void refreshSite(siteId, true)}>Back to {sites.find((x) => x.id === siteId)?.name}</button>
+          </p>
         )}
         {s.kind === "loading" && <p>Loading {APP_NAME}…</p>}
-        <span hidden>{accounts.length}</span>
       </div>
     );
   }

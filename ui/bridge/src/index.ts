@@ -217,6 +217,8 @@ export interface DraftSummary {
 
 export interface Bridge {
   version(): Promise<string>;
+  /** Opens a link in the user's browser. */
+  openUrl(url: string): Promise<void>;
   listSites(): Promise<SiteSummary[]>;
   /**
    * Rejects if the repo is already a site, the URL contains credentials, or the

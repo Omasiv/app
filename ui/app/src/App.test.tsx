@@ -10,6 +10,23 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: /sign in with github/i })).toBeTruthy();
   });
 
+  it("runs first-time setup: sign in, add a site, land in it", async () => {
+    const seed = sampleSeed();
+    const sites = seed.sites!;
+    seed.sites = [];
+    seed.accounts = [];
+    seed.repositories = { repositories: [{ fullName: "octocat/site", cloneUrl: sites[0].repoUrl, htmlUrl: "", defaultBranch: "main", private: false, archived: false, canPush: true, added: false }], installUrl: "", truncated: false };
+    const b = createFakeBridge(seed);
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /sign in with github/i }));
+    await screen.findByText("WDJB-MJHT");
+    b.resolveSignIn("signin1");
+    await user.click(await screen.findByRole("button", { name: /octocat\/site/ }));
+    await user.click(await screen.findByRole("button", { name: /^add site$/i }));
+    expect(await screen.findByRole("heading", { name: "Posts", level: 1 })).toBeTruthy();
+  });
+
   it("shows the site, its collections and drafts", async () => {
     render(<App bridge={createFakeBridge(sampleSeed())} />);
     const nav = await screen.findByRole("navigation");

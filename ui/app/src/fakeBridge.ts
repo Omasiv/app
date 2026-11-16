@@ -90,6 +90,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
 
   const impl: Bridge = {
     version: async () => "fake",
+    openUrl: async () => {},
     listSites: async () => clone(sites),
     addSite: async (repoUrl, branch, accountId) => {
       if (sites.some((s) => s.repoUrl === repoUrl)) throw new Error(`${repoUrl} is already a site`);
