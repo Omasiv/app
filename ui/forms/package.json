@@ -1,2 +1,14 @@
-{ "name": "@pressroom/forms", "version": "0.0.0", "private": true, "type": "module", "main": "src/index.ts", "types": "src/index.ts",
-  "dependencies": { "@pressroom/bridge": "workspace:*" } }
+{
+  "name": "@pressroom/forms",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@pressroom/bridge": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "*"
+  }
+}

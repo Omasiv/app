@@ -1,2 +1,3 @@
-// @pressroom/forms: placeholder. See docs/plan.md.
-export {};
+export { EntryForm } from "./EntryForm";
+export type { EntryFormProps } from "./EntryForm";
+export { formDiff, sameValue } from "./diff";

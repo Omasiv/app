@@ -1,0 +1,17 @@
+/* Entry form. Uses the tokens from @pressroom/app's tokens.css. */
+.pf-form { display: flex; flex-direction: column; gap: var(--space-3); }
+.pf-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.pf-field > label, .pf-label { font-size: var(--text-sm); color: var(--color-muted); }
+.pf-check { flex-direction: row; align-items: center; gap: var(--space-2); }
+.pf-group { border: 1px solid var(--color-border); border-radius: var(--radius-2); padding: var(--space-3); margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.pf-group legend { font-size: var(--text-sm); color: var(--color-muted); padding: 0 var(--space-1); }
+.pf-item { border: 1px dashed var(--color-border); border-radius: var(--radius-1); padding: var(--space-2); }
+.pf-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.pf-tags li { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 999px; padding: 0 0 0 var(--space-2); display: flex; align-items: center; }
+.pf-tags button { border: 0; background: none; padding: 0 var(--space-2); }
+.pf-raw { font: var(--text-sm) var(--font-mono); background: var(--color-bg); padding: var(--space-2); border-radius: var(--radius-1); margin: 0; overflow: auto; }
+.pf-hint { font-size: var(--text-sm); color: var(--color-muted); }
+.pf-other dl { margin: var(--space-2) 0 0; display: grid; gap: var(--space-1); }
+.pf-other dt { font-size: var(--text-sm); color: var(--color-muted); }
+.pf-other dd { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.pf-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

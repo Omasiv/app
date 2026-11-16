@@ -1,0 +1,170 @@
+import { useId, useState } from "react";
+import type { Field } from "@pressroom/bridge";
+
+export interface FieldProps {
+  field: Field;
+  value: unknown;
+  readOnly: boolean;
+  onChange(value: unknown): void;
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const label = (f: Field) => f.label || f.name;
+const text = (v: unknown) => (v === undefined || v === null ? "" : typeof v === "string" ? v : JSON.stringify(v));
+
+function Label({ id, field }: { id: string; field: Field }) {
+  return (
+    <label htmlFor={id}>
+      {label(field)}
+      {field.required && <span aria-hidden="true"> *</span>}
+    </label>
+  );
+}
+
+/** One field, by its type. */
+export function FieldControl({ field, value, readOnly, onChange }: FieldProps) {
+  const id = useId();
+  const common = { id, disabled: readOnly, "aria-required": field.required || undefined };
+  switch (field.type) {
+    case "boolean":
+      return (
+        <div className="pf-field pf-check">
+          <input type="checkbox" {...common} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+          <Label id={id} field={field} />
+        </div>
+      );
+    case "text":
+    case "markdown":
+      return (
+        <div className="pf-field">
+          <Label id={id} field={field} />
+          <textarea {...common} rows={4} value={text(value)} onChange={(e) => onChange(e.target.value)} />
+        </div>
+      );
+    case "number":
+      return (
+        <div className="pf-field">
+          <Label id={id} field={field} />
+          <input
+            type="number" {...common} value={typeof value === "number" ? String(value) : text(value)}
+            onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
+          />
+        </div>
+      );
+    case "date": {
+      // A date input only when the stored text is ISO; anything else stays as written.
+      const iso = value === undefined || value === "" || (typeof value === "string" && ISO_DATE.test(value));
+      return (
+        <div className="pf-field">
+          <Label id={id} field={field} />
+          <input type={iso ? "date" : "text"} {...common} value={text(value)} onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)} />
+        </div>
+      );
+    }
+    case "select":
+      return (
+        <div className="pf-field">
+          <Label id={id} field={field} />
+          <select {...common} value={text(value)} onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)}>
+            <option value="">—</option>
+            {(field.options ?? []).map((o) => (
+              <option key={o} value={o}>{o}</option>
+            ))}
+            {typeof value === "string" && value !== "" && !(field.options ?? []).includes(value) && <option value={value}>{value}</option>}
+          </select>
+        </div>
+      );
+    case "list":
+      return field.of === "object" ? (
+        <ObjectList field={field} value={value} readOnly={readOnly} onChange={onChange} />
+      ) : (
+        <Tags field={field} value={value} readOnly={readOnly} onChange={onChange} />
+      );
+    case "object":
+      return (
+        <fieldset className="pf-group" disabled={readOnly}>
+          <legend>{label(field)}</legend>
+          <SubFields fields={field.fields ?? []} value={value} readOnly={readOnly} onChange={onChange} />
+        </fieldset>
+      );
+    case "raw":
+      return (
+        <div className="pf-field">
+          <span className="pf-label">{label(field)}</span>
+          <pre className="pf-raw">{JSON.stringify(value, null, 2) ?? ""}</pre>
+          <span className="pf-hint">Edit this in the file.</span>
+        </div>
+      );
+    default: // string, datetime, image (upload comes later)
+      return (
+        <div className="pf-field">
+          <Label id={id} field={field} />
+          <input type="text" {...common} value={text(value)} onChange={(e) => onChange(e.target.value === "" && value === undefined ? undefined : e.target.value)} />
+        </div>
+      );
+  }
+}
+
+function SubFields({ fields, value, readOnly, onChange }: { fields: Field[]; value: unknown; readOnly: boolean; onChange(v: unknown): void }) {
+  const obj = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  return (
+    <>
+      {fields.map((f) => (
+        <FieldControl key={f.name} field={f} value={obj[f.name]} readOnly={readOnly} onChange={(v) => onChange({ ...obj, [f.name]: v })} />
+      ))}
+    </>
+  );
+}
+
+function Tags({ field, value, readOnly, onChange }: FieldProps) {
+  const id = useId();
+  const [draft, setDraft] = useState("");
+  const items = Array.isArray(value) ? value : [];
+  const add = () => {
+    const t = draft.trim();
+    if (!t) return;
+    onChange([...items, field.of === "number" ? Number(t) : t]);
+    setDraft("");
+  };
+  return (
+    <fieldset className="pf-group" disabled={readOnly}>
+      <legend>{label(field)}</legend>
+      <ul className="pf-tags">
+        {items.map((t, i) => (
+          <li key={`${i}-${text(t)}`}>
+            {text(t)}
+            <button type="button" disabled={readOnly} aria-label={`Remove ${text(t)}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>×</button>
+          </li>
+        ))}
+      </ul>
+      <label htmlFor={id} className="pf-visually-hidden">Add to {label(field)}</label>
+      <input
+        id={id} type="text" value={draft} placeholder="Add…" disabled={readOnly}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            add();
+          }
+        }}
+      />
+    </fieldset>
+  );
+}
+
+function ObjectList({ field, value, readOnly, onChange }: FieldProps) {
+  const items = Array.isArray(value) ? value : [];
+  return (
+    <fieldset className="pf-group" disabled={readOnly}>
+      <legend>{label(field)}</legend>
+      {items.map((item, i) => (
+        <fieldset key={i} className="pf-item">
+          <legend>{`${label(field)} ${i + 1}`}</legend>
+          <SubFields fields={field.fields ?? []} value={item} readOnly={readOnly} onChange={(v) => onChange(items.map((x, j) => (j === i ? v : x)))} />
+          <button type="button" disabled={readOnly} onClick={() => onChange(items.filter((_, j) => j !== i))}>Remove item {i + 1}</button>
+        </fieldset>
+      ))}
+      <button type="button" disabled={readOnly} onClick={() => onChange([...items, {}])}>Add {label(field)} item</button>
+    </fieldset>
+  );
+}

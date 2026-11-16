@@ -1,0 +1,39 @@
+import type { Field } from "@pressroom/bridge";
+import { FieldControl } from "./fields";
+
+export interface EntryFormProps {
+  fields: Field[];
+  values: Record<string, unknown>;
+  /** Field names in file order, for showing keys the schema does not describe. */
+  keys: string[];
+  readOnly: boolean;
+  onChange(values: Record<string, unknown>): void;
+}
+
+const isBody = (f: Field) => f.name === "body" && f.type === "markdown";
+
+/** A form built from a collection's fields. The body is edited elsewhere. */
+export function EntryForm({ fields, values, keys, readOnly, onChange }: EntryFormProps) {
+  const known = new Set(fields.map((f) => f.name));
+  const other = keys.filter((k) => !known.has(k) && k !== "body");
+  return (
+    <div className="pf-form">
+      {fields.filter((f) => !isBody(f)).map((f) => (
+        <FieldControl key={f.name} field={f} value={values[f.name]} readOnly={readOnly} onChange={(v) => onChange({ ...values, [f.name]: v })} />
+      ))}
+      {other.length > 0 && (
+        <details className="pf-other">
+          <summary>Other fields</summary>
+          <dl>
+            {other.map((k) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{typeof values[k] === "string" ? (values[k] as string) : JSON.stringify(values[k])}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+    </div>
+  );
+}
