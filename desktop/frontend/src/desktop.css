@@ -2,9 +2,15 @@
    50px belong to the traffic-light buttons and are where the window drags. */
 :root[data-platform="mac"] .pr-sidebar,
 :root[data-platform="mac"] .pr-onboarding { padding-top: 52px; }
-:root[data-platform="mac"] .pr-main { padding-top: 0; }
-/* The main area scrolls under a strip that stays clear of the title bar. */
-:root[data-platform="mac"] .pr-main::before { content: ""; display: block; position: sticky; top: 0; height: 52px; margin: 0 calc(-1 * var(--space-6)); background: var(--color-bg); z-index: 1; }
+/* The main pane's scroll area starts below the title bar, so content is
+   clipped there instead of sliding under it. */
+:root[data-platform="mac"] .pr-main {
+  margin-top: 52px;
+  height: calc(100vh - 52px);
+  align-self: start;
+  box-sizing: border-box;
+  padding-top: var(--space-4);
+}
 :root[data-platform="mac"] body::before {
   content: "";
   position: fixed;
