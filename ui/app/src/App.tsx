@@ -5,6 +5,7 @@ import { Sidebar } from "./Sidebar";
 import { APP_NAME } from "./brand";
 import { SignIn } from "./onboarding/SignIn";
 import { AddSite } from "./onboarding/AddSite";
+import { EntryList } from "./EntryList";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -128,7 +129,13 @@ export function App({ bridge }: { bridge: Bridge }) {
       <main className="pr-main">
         {status && <p role="status" className="pr-status">{status}</p>}
         {error && <p role="alert" className="pr-error">{error}</p>}
-        {s.kind === "collection" && collection && <h1>{collection.label || collection.name}</h1>}
+        {s.kind === "collection" && collection && (
+          <EntryList
+            bridge={bridge} siteId={s.siteId} collection={collection}
+            onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
+            onNew={() => go({ kind: "new-entry", siteId: s.siteId, collection: collection.name })}
+          />
+        )}
         {s.kind === "drafts" && <h1>Drafts</h1>}
         {nav.pending && (
           <div role="alertdialog" aria-labelledby="pr-leave-title" className="pr-dialog">
