@@ -45,6 +45,12 @@ func (s *Service) ProposeSchema(siteID string) (Schema, error) {
 // under the reader. An unknown site is ErrNotFound, returned as it is; every
 // later failure is wrapped with what was being done.
 func (s *Service) withSiteFS(siteID, doing string, fn func(site fs.FS) error) error {
+	return s.withSiteRepo(siteID, doing, func(_ *gitsync.Repo, _ string, site fs.FS) error { return fn(site) })
+}
+
+// withSiteRepo is withSiteFS that also hands fn the clone and the revision
+// of the view, for reading drafts. fn runs under the site's lock.
+func (s *Service) withSiteRepo(siteID, doing string, fn func(repo *gitsync.Repo, mainRev string, site fs.FS) error) error {
 	sr, err := s.openRepo(siteID)
 	if err != nil {
 		return err
@@ -64,7 +70,7 @@ func (s *Service) withSiteFS(siteID, doing string, fn func(site fs.FS) error) er
 		site, err = sr.repo.FS(rev)
 	}
 	if err == nil {
-		err = fn(site)
+		err = fn(sr.repo, rev, site)
 	}
 	if errors.Is(err, gitsync.ErrBlobNotLocal) {
 		// The clone leaves out files of blobLimit bytes or more.

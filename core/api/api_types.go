@@ -59,16 +59,11 @@ type (
 	SchemaSource = schema.Source
 )
 
+// EntryRef names an entry by its file: the repo path, e.g.
+// "content/posts/hello.md". Slugs are derived from paths, never the key.
 type EntryRef struct {
 	Collection string `json:"collection"`
-	Slug       string `json:"slug"`
-}
-
-type Entry struct {
-	Ref    EntryRef       `json:"ref"`
-	Fields map[string]any `json:"fields"`
-	Body   string         `json:"body"`
-	Draft  bool           `json:"draft"`
+	Path       string `json:"path"`
 }
 
 type DraftRef struct {
