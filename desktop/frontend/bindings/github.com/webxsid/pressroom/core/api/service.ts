@@ -32,10 +32,12 @@ export function AddAccount(req: $models.AddAccountRequest): $CancellablePromise<
 }
 
 /**
- * AddSite clones repoURL into dataDir and saves the site.
+ * AddSite clones repoURL into dataDir and saves the site. accountID names the
+ * account whose token is used for this site, now and later; "" clones
+ * anonymously (a public or local repository).
  */
-export function AddSite(repoURL: string, branch: string): $CancellablePromise<$models.SiteSummary> {
-    return $Call.ByID(1641972447, repoURL, branch).then(($result: any) => {
+export function AddSite(repoURL: string, branch: string, accountID: string): $CancellablePromise<$models.SiteSummary> {
+    return $Call.ByID(1641972447, repoURL, branch, accountID).then(($result: any) => {
         return $$createType1($result);
     });
 }
@@ -83,6 +85,17 @@ export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schem
 }
 
 /**
+ * RemoteInfo lists the branches of the repository at repoURL without cloning
+ * it. It is how a URL and an account's token are checked before AddSite, and
+ * what a branch picker shows. accountID "" asks anonymously.
+ */
+export function RemoteInfo(repoURL: string, accountID: string): $CancellablePromise<$models.RemoteInfo> {
+    return $Call.ByID(104583287, repoURL, accountID).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
  * RemoveAccount deletes an account and its token. It is refused with
  * ErrAccountInUse while a site uses the account.
  */
@@ -95,7 +108,7 @@ export function RemoveAccount(accountID: string): $CancellablePromise<void> {
  */
 export function SaveDraft(siteID: string, e: $models.Entry): $CancellablePromise<$models.DraftRef> {
     return $Call.ByID(1098179531, siteID, e).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -112,7 +125,7 @@ export function SetAccountToken(accountID: string, token: string): $CancellableP
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(990865354, siteID).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType7($result);
     });
 }
 
@@ -126,5 +139,6 @@ const $$createType1 = $models.SiteSummary.createFrom;
 const $$createType2 = schema$0.Schema.createFrom;
 const $$createType3 = $Create.Array($$createType0);
 const $$createType4 = $Create.Array($$createType1);
-const $$createType5 = $models.DraftRef.createFrom;
-const $$createType6 = $models.SyncResult.createFrom;
+const $$createType5 = $models.RemoteInfo.createFrom;
+const $$createType6 = $models.DraftRef.createFrom;
+const $$createType7 = $models.SyncResult.createFrom;

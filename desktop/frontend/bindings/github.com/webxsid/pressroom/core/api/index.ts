@@ -12,6 +12,7 @@ export {
     DraftRef,
     Entry,
     EntryRef,
+    RemoteInfo,
     Schema,
     SiteSummary,
     SyncResult

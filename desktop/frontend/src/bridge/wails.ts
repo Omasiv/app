@@ -13,6 +13,7 @@ import type {
 // properties that are empty are left out, as the bridge types describe.
 const toSite = (s: BoundSite): SiteSummary => ({
   id: s.id, name: s.name, host: s.host, repoUrl: s.repoUrl, branch: s.branch, lastSync: s.lastSync,
+  ...(s.accountId ? { accountId: s.accountId } : {}),
 });
 
 const toAccount = (a: BoundAccount): Account => ({
@@ -54,7 +55,11 @@ const toSchema = (s: BoundSchema): Schema => ({
 export const wailsBridge: Bridge = {
   version: () => Service.Version(),
   listSites: async () => (await Service.ListSites()).map(toSite),
-  addSite: async (repoUrl, branch) => toSite(await Service.AddSite(repoUrl, branch)),
+  addSite: async (repoUrl, branch, accountId) => toSite(await Service.AddSite(repoUrl, branch, accountId ?? "")),
+  remoteInfo: async (repoUrl, accountId) => {
+    const r = await Service.RemoteInfo(repoUrl, accountId ?? "");
+    return { defaultBranch: r.defaultBranch, branches: [...(r.branches ?? [])] };
+  },
   sync: async (siteId) => {
     const r = await Service.Sync(siteId);
     return { site: toSite(r.site), mainRev: r.mainRev };

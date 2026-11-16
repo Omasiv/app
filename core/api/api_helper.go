@@ -27,8 +27,13 @@ func (s *Service) siteDir(id string) string {
 }
 
 // gitOptions are the gitsync options for a site. Clone and Open must agree.
-func gitOptions(site SiteSummary) gitsync.Options {
-	return gitsync.Options{URL: site.RepoURL, Branch: site.Branch, DraftPrefix: draftPrefix, BlobLimit: blobLimit}
+// The credentials callback reads the site's account from the secrets store at
+// each network operation; nothing about it is written to the clone.
+func (s *Service) gitOptions(site SiteSummary) gitsync.Options {
+	return gitsync.Options{
+		URL: site.RepoURL, Branch: site.Branch, DraftPrefix: draftPrefix, BlobLimit: blobLimit,
+		Credentials: s.credentials(site.AccountID),
+	}
 }
 
 // newSiteID returns a random 16-hex-character ID.
@@ -148,7 +153,7 @@ func (s *Service) openRepo(siteID string) (*siteRepo, error) {
 		return sr, nil
 	}
 	// Open only reads local config, so holding s.mu here is cheap.
-	repo, err := gitsync.Open(s.siteDir(siteID), gitOptions(site))
+	repo, err := gitsync.Open(s.siteDir(siteID), s.gitOptions(site))
 	if err != nil {
 		return nil, fmt.Errorf("api: open site %s: %w", siteID, err)
 	}

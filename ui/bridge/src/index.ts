@@ -8,6 +8,8 @@ export interface SiteSummary {
   branch: string;
   /** ISO 8601 time of the last successful sync. */
   lastSync: string;
+  /** The account whose token is used; left out for a site with no sign-in. */
+  accountId?: string;
 }
 export interface SyncResult {
   site: SiteSummary;
@@ -50,6 +52,14 @@ export interface Schema {
   /** Things skipped or not understood, to show the user. */
   warnings?: string[];
 }
+/** What a repository advertises before it is added as a site. */
+export interface RemoteInfo {
+  /** "" for an empty repository. */
+  defaultBranch: string;
+  /** Sorted branch names. */
+  branches: string[];
+}
+
 export type HostKind = "github" | "gitlab" | "bitbucket" | "gitea" | "generic";
 
 /** A saved sign-in for one git host. Its token stays in the OS keychain. */
@@ -79,11 +89,17 @@ export interface AddAccountRequest {
 export interface Bridge {
   version(): Promise<string>;
   listSites(): Promise<SiteSummary[]>;
-  /** Rejects if the repo is already a site or the URL contains credentials. */
-  addSite(repoUrl: string, branch: string): Promise<SiteSummary>;
+  /**
+   * Rejects if the repo is already a site, the URL contains credentials, or the
+   * account cannot be used with the URL. Leave accountId out for a public repo.
+   */
+  addSite(repoUrl: string, branch: string, accountId?: string): Promise<SiteSummary>;
+  /** Lists a repository's branches without adding it; also checks the account's token. */
+  remoteInfo(repoUrl: string, accountId?: string): Promise<RemoteInfo>;
   sync(siteId: string): Promise<SyncResult>;
   listAccounts(): Promise<Account[]>;
   addAccount(req: AddAccountRequest): Promise<Account>;
+  /** Rejects while a site uses the account. */
   removeAccount(accountId: string): Promise<void>;
   /** Replaces the account's token, e.g. after it expired. */
   setAccountToken(accountId: string, token: string): Promise<void>;

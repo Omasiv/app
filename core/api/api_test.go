@@ -14,7 +14,7 @@ func TestUnbuiltMethodsReportNotImplemented(t *testing.T) {
 	_, url := seed(t)
 	s := newService(t, t.TempDir())
 	ctx := context.Background()
-	site, err := s.AddSite(ctx, url, "main")
+	site, err := s.AddSite(ctx, url, "main", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestAddSiteRejectsCredentialsInURL(t *testing.T) {
 	dir := t.TempDir()
 	s := newService(t, dir)
 	for _, u := range urls {
-		_, err := s.AddSite(context.Background(), u, "main")
+		_, err := s.AddSite(context.Background(), u, "main", "")
 		if !errors.Is(err, ErrCredentialsInURL) {
 			t.Errorf("AddSite(%q): want ErrCredentialsInURL, got %v", u, err)
 		}

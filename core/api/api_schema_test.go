@@ -41,7 +41,7 @@ func siteWith(t *testing.T, files map[string]string) (*Service, SiteSummary) {
 	t.Helper()
 	_, url := seed(t)
 	s := newService(t, t.TempDir())
-	site, err := s.AddSite(context.Background(), url, "main")
+	site, err := s.AddSite(context.Background(), url, "main", "")
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestGetSchemaInfersWithoutConfig(t *testing.T) {
 func TestGetSchemaReadsConfigAfterSync(t *testing.T) {
 	_, url := seed(t)
 	s := newService(t, t.TempDir())
-	site, err := s.AddSite(context.Background(), url, "main")
+	site, err := s.AddSite(context.Background(), url, "main", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestGetSchemaConfigNotInClone(t *testing.T) {
 func TestGetSchemaSymlinkedConfigIsNotRead(t *testing.T) {
 	_, url := seed(t)
 	s := newService(t, t.TempDir())
-	site, err := s.AddSite(context.Background(), url, "main")
+	site, err := s.AddSite(context.Background(), url, "main", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestSchemaUnknownSite(t *testing.T) {
 func TestGetSchemaAfterRestart(t *testing.T) {
 	_, url := seed(t)
 	dir := t.TempDir()
-	site, err := newService(t, dir).AddSite(context.Background(), url, "main")
+	site, err := newService(t, dir).AddSite(context.Background(), url, "main", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +238,7 @@ func TestGetSchemaAfterRestart(t *testing.T) {
 func TestGetSchemaMissingClone(t *testing.T) {
 	_, url := seed(t)
 	dir := t.TempDir()
-	site, err := newService(t, dir).AddSite(context.Background(), url, "main")
+	site, err := newService(t, dir).AddSite(context.Background(), url, "main", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +260,7 @@ func TestGetSchemaDuringSync(t *testing.T) {
 	_, url := seed(t)
 	s := newService(t, t.TempDir())
 	ctx := context.Background()
-	site, err := s.AddSite(ctx, url, "main")
+	site, err := s.AddSite(ctx, url, "main", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -338,7 +338,7 @@ func TestGetSchemaBranchNotFetched(t *testing.T) {
 	_, url := seed(t)
 	dir := t.TempDir()
 	s := newService(t, dir)
-	site, err := s.AddSite(context.Background(), url, "main")
+	site, err := s.AddSite(context.Background(), url, "main", "")
 	if err != nil {
 		t.Fatal(err)
 	}

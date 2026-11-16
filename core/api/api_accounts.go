@@ -122,6 +122,11 @@ func (s *Service) RemoveAccount(accountID string) error {
 	if !ok {
 		return ErrNotFound
 	}
+	for _, site := range s.sites {
+		if site.AccountID == accountID {
+			return fmt.Errorf("api: remove account: %w: %s", ErrAccountInUse, site.Name)
+		}
+	}
 	// The secret goes first: if the keychain refuses, the account stays listed
 	// and can be removed again. A secret that is already gone is fine.
 	if err := s.store.Delete(secretKey(accountID)); err != nil && !errors.Is(err, secrets.ErrNotFound) {

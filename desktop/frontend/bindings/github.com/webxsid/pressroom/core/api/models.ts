@@ -213,6 +213,45 @@ export class EntryRef {
 export type HostKind = hosts$0.Kind;
 
 /**
+ * RemoteInfo is what a repository advertises before it is added as a site.
+ */
+export class RemoteInfo {
+    /**
+     * "" for an empty repository
+     */
+    "defaultBranch": string;
+
+    /**
+     * sorted; never null
+     */
+    "branches": string[];
+
+    /** Creates a new RemoteInfo instance. */
+    constructor($$source: Partial<RemoteInfo> = {}) {
+        if (!("defaultBranch" in $$source)) {
+            this["defaultBranch"] = "";
+        }
+        if (!("branches" in $$source)) {
+            this["branches"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RemoteInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RemoteInfo {
+        const $$createField1_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("branches" in $$parsedSource) {
+            $$parsedSource["branches"] = $$createField1_0($$parsedSource["branches"]);
+        }
+        return new RemoteInfo($$parsedSource as Partial<RemoteInfo>);
+    }
+}
+
+/**
  * The schema types are the core/schema types: one definition for the config
  * parsers, inference and the shells.
  */
@@ -231,6 +270,12 @@ export class SiteSummary {
     "repoUrl": string;
     "branch": string;
     "lastSync": string;
+
+    /**
+     * AccountID is the account whose token is used; "" = no sign-in (a public
+     * or local repository).
+     */
+    "accountId"?: string;
 
     /** Creates a new SiteSummary instance. */
     constructor($$source: Partial<SiteSummary> = {}) {
@@ -292,7 +337,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType2;
+        const $$createField0_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -304,4 +349,5 @@ export class SyncResult {
 // Private type creation functions
 const $$createType0 = EntryRef.createFrom;
 const $$createType1 = $Create.Map($Create.Any, $Create.Any);
-const $$createType2 = SiteSummary.createFrom;
+const $$createType2 = $Create.Array($Create.Any);
+const $$createType3 = SiteSummary.createFrom;

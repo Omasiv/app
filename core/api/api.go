@@ -66,8 +66,10 @@ func (s *Service) ListSites() ([]SiteSummary, error) {
 	return sortedSites(s.sites), nil
 }
 
-// AddSite clones repoURL into dataDir and saves the site.
-func (s *Service) AddSite(ctx context.Context, repoURL, branch string) (SiteSummary, error) {
+// AddSite clones repoURL into dataDir and saves the site. accountID names the
+// account whose token is used for this site, now and later; "" clones
+// anonymously (a public or local repository).
+func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string) (SiteSummary, error) {
 	if repoURL == "" || branch == "" {
 		return SiteSummary{}, errors.New("api: repo URL and branch are required")
 	}
@@ -75,6 +77,9 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch string) (SiteSumm
 	if parseRepoURL(repoURL).secret {
 		// Not wrapped with the URL: the error may be logged or shown.
 		return SiteSummary{}, ErrCredentialsInURL
+	}
+	if _, err := s.checkAccountURL(repoURL, accountID); err != nil {
+		return SiteSummary{}, err
 	}
 	if err := s.checkNewRepo(repoURL); err != nil {
 		return SiteSummary{}, err
@@ -89,14 +94,16 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch string) (SiteSumm
 		Host:    siteHost(repoURL),
 		RepoURL: repoURL,
 		Branch:  branch,
+
+		AccountID: accountID,
 	}
 
 	// Clone outside the lock: it is slow and touches only its own new folder.
 	dir := s.siteDir(id)
-	repo, err := gitsync.Clone(ctx, dir, gitOptions(site))
+	repo, err := gitsync.Clone(ctx, dir, s.gitOptions(site))
 	if err != nil {
 		_ = os.RemoveAll(dir)
-		return SiteSummary{}, fmt.Errorf("api: add site: %w", err)
+		return SiteSummary{}, fmt.Errorf("api: add site: %w", authErr(err))
 	}
 	site.LastSync = time.Now()
 
@@ -106,6 +113,11 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch string) (SiteSumm
 	if err := s.checkNewRepoLocked(repoURL); err != nil {
 		_ = os.RemoveAll(dir)
 		return SiteSummary{}, err
+	}
+	// And the account may have been removed while we cloned.
+	if _, ok := s.accounts[accountID]; accountID != "" && !ok {
+		_ = os.RemoveAll(dir)
+		return SiteSummary{}, fmt.Errorf("api: add site: account %s: %w", accountID, ErrNotFound)
 	}
 	s.sites[id] = site
 	s.repos[id] = &siteRepo{repo: repo}
@@ -151,7 +163,7 @@ func (s *Service) Sync(ctx context.Context, siteID string) (SyncResult, error) {
 	}
 	sr.mu.Unlock()
 	if err != nil {
-		return SyncResult{}, fmt.Errorf("api: sync %s: %w", siteID, err)
+		return SyncResult{}, fmt.Errorf("api: sync %s: %w", siteID, authErr(err))
 	}
 
 	s.mu.Lock()

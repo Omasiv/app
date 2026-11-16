@@ -14,6 +14,9 @@ type SiteSummary struct {
 	RepoURL  string    `json:"repoUrl"`
 	Branch   string    `json:"branch"`
 	LastSync time.Time `json:"lastSync"`
+	// AccountID is the account whose token is used; "" = no sign-in (a public
+	// or local repository).
+	AccountID string `json:"accountId,omitempty"`
 }
 
 // HostKind is the kind of git host an account is for.
