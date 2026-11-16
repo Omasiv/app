@@ -1,9 +1,9 @@
 /* App shell and screens. Uses only the tokens in tokens.css. */
-.pr-app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
-.pr-main { padding: var(--space-5) var(--space-6); min-width: 0; }
+.pr-app { display: grid; grid-template-columns: 240px 1fr; height: 100vh; overflow: hidden; }
+.pr-main { padding: var(--space-5) var(--space-6); min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
 .pr-main h1, .pr-onboarding h1 { font-size: var(--text-xl); margin: 0 0 var(--space-4); }
 
-.pr-sidebar { background: var(--color-surface); border-right: 1px solid var(--color-border); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+.pr-sidebar { overflow-y: auto; overscroll-behavior: contain; background: var(--color-surface); border-right: 1px solid var(--color-border); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
 .pr-site-name { font-weight: 600; overflow-wrap: anywhere; }
 .pr-sidebar-row { display: flex; gap: var(--space-2); }
 .pr-sidebar-heading { font-size: var(--text-sm); color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: var(--space-3) 0 0; }
@@ -29,7 +29,8 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
 .pr-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (max-width: 700px) {
-  .pr-app { grid-template-columns: 1fr; }
+  .pr-app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .pr-sidebar { max-height: 40vh; }
   .pr-sidebar { border-right: 0; border-bottom: 1px solid var(--color-border); }
   .pr-main { padding: var(--space-4); }
 }
