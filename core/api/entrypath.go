@@ -121,6 +121,9 @@ func draftNames(collection string, paths []string) map[string]string {
 	taken := map[string]bool{}
 	out := map[string]string{}
 	for _, p := range sorted {
+		if _, done := out[p]; done {
+			continue // listed twice
+		}
 		base := draftName(collection, entrySlug(p))
 		name := base
 		for n := 2; taken[name]; n++ {

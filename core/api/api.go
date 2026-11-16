@@ -165,17 +165,6 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string
 	return site, nil
 }
 
-// SaveDraft will commit the entry to its draft branch (M4).
-func (s *Service) SaveDraft(ctx context.Context, siteID string, e Entry) (DraftRef, error) {
-	s.mu.Lock()
-	_, ok := s.sites[siteID]
-	s.mu.Unlock()
-	if !ok {
-		return DraftRef{}, ErrNotFound
-	}
-	return DraftRef{}, fmt.Errorf("api: save draft: %w", ErrNotImplemented)
-}
-
 // SyncResult is what Sync found on the remote.
 type SyncResult struct {
 	Site    SiteSummary `json:"site"`

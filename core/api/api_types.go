@@ -65,8 +65,3 @@ type EntryRef struct {
 	Collection string `json:"collection"`
 	Path       string `json:"path"`
 }
-
-type DraftRef struct {
-	Branch string   `json:"branch"`
-	Entry  EntryRef `json:"entry"`
-}

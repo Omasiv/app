@@ -27,7 +27,7 @@ func TestEntrySlug(t *testing.T) {
 
 func TestDraftNameCollision(t *testing.T) {
 	got := draftNames("Blog Posts", []string{
-		"content/posts/2026-01-01-hello.md", "content/posts/hello.md", "content/posts/hello/index.md", "content/posts/other.md",
+		"content/posts/2026-01-01-hello.md", "content/posts/hello.md", "content/posts/hello/index.md", "content/posts/other.md", "content/posts/hello.md",
 	})
 	want := map[string]string{
 		"content/posts/2026-01-01-hello.md": "blog-posts/hello",

@@ -48,6 +48,7 @@ var contentFiles = map[string]string{
 	"content/posts/.hidden.md":          "---\ntitle: Hidden\n---\n",
 	"content/posts/_draft.md":           "---\ntitle: Underscore\n---\n",
 	"content/posts/notes.txt":           "not an entry",
+	"content/posts/comp.mdx":            "---\ntitle: Comp\n---\n<Widget />\n",
 	"content/posts/deep/er/nested.md":   "---\ntitle: Too deep\n---\n",
 	"content/pages/about.md":            "+++\ntitle = \"About\"\ndate = 2024-06-01\n+++\nAbout us.\n",
 }
@@ -110,6 +111,7 @@ func TestListEntriesFixture(t *testing.T) {
 		"content/posts/crlf.md|crlf|Windows|2026-02-01",
 		"content/posts/2026-01-05-hello.md|hello|Hello|2026-01-05",
 		"content/posts/trip/index.md|trip|A Trip|2025-12-24",
+		"content/posts/comp.mdx|comp|Comp|",
 		"content/posts/plain.md|plain|plain|",
 		"content/posts/nodate.md|nodate|Undated|",
 	}
@@ -242,6 +244,9 @@ func TestGetEntryFormats(t *testing.T) {
 	js, err := s.GetEntry(site.ID, EntryRef{Collection: "posts", Path: "content/posts/data.md"})
 	if err != nil || js.Format != schema.JSONFrontmatter || !js.ReadOnly || js.Fields["title"] != "From JSON" {
 		t.Fatalf("JSON = %+v, %v", js, err)
+	}
+	if mdx, err := s.GetEntry(site.ID, EntryRef{Collection: "posts", Path: "content/posts/comp.mdx"}); err != nil || !mdx.ReadOnly {
+		t.Fatalf("MDX = %+v, %v; want read-only", mdx, err)
 	}
 	plain, err := s.GetEntry(site.ID, EntryRef{Collection: "posts", Path: "content/posts/plain.md"})
 	if err != nil || plain.Body != "Just text, no frontmatter.\n" || len(plain.Keys) != 0 || plain.Keys == nil || plain.Format != schema.YAMLFrontmatter {

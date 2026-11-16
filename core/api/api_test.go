@@ -9,19 +9,9 @@ import (
 	"testing"
 )
 
-// SaveDraft is not built yet: it must say so, not fake success.
-func TestUnbuiltMethodsReportNotImplemented(t *testing.T) {
-	_, url := seed(t)
+func TestSaveDraftUnknownSite(t *testing.T) {
 	s := newService(t, t.TempDir())
-	ctx := context.Background()
-	site, err := s.AddSite(ctx, url, "main", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.SaveDraft(ctx, site.ID, Entry{}); !errors.Is(err, ErrNotImplemented) {
-		t.Errorf("SaveDraft: want ErrNotImplemented, got %v", err)
-	}
-	if _, err := s.SaveDraft(ctx, "missing", Entry{}); !errors.Is(err, ErrNotFound) {
+	if _, err := s.SaveDraft(context.Background(), "missing", EntryEdit{}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("SaveDraft(missing): want ErrNotFound, got %v", err)
 	}
 }
