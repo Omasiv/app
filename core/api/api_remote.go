@@ -40,12 +40,13 @@ func (s *Service) RemoteInfo(ctx context.Context, repoURL, accountID string) (Re
 		// Not wrapped with the URL: the error may be logged or shown.
 		return RemoteInfo{}, ErrCredentialsInURL
 	}
-	if _, err := s.checkAccountURL(repoURL, accountID); err != nil {
+	acc, err := s.checkAccountURL(repoURL, accountID)
+	if err != nil {
 		return RemoteInfo{}, err
 	}
 	info, err := gitsync.ListRemote(ctx, repoURL, s.credentials(accountID))
 	if err != nil {
-		return RemoteInfo{}, fmt.Errorf("api: remote info: %w", authErr(err))
+		return RemoteInfo{}, s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: remote info: %w", authErr(err)))
 	}
 	branches := info.Branches
 	if branches == nil {

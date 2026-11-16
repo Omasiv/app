@@ -284,6 +284,116 @@ export class RemoteInfo {
 }
 
 /**
+ * Repository is a repository the account can reach.
+ */
+export class Repository {
+    /**
+     * "owner/name"
+     */
+    "fullName": string;
+    "cloneUrl": string;
+    "htmlUrl": string;
+    "defaultBranch": string;
+    "private": boolean;
+    "archived": boolean;
+
+    /**
+     * false = the site can be read but not published
+     */
+    "canPush": boolean;
+
+    /**
+     * a site already uses this repository
+     */
+    "added": boolean;
+
+    /** Creates a new Repository instance. */
+    constructor($$source: Partial<Repository> = {}) {
+        if (!("fullName" in $$source)) {
+            this["fullName"] = "";
+        }
+        if (!("cloneUrl" in $$source)) {
+            this["cloneUrl"] = "";
+        }
+        if (!("htmlUrl" in $$source)) {
+            this["htmlUrl"] = "";
+        }
+        if (!("defaultBranch" in $$source)) {
+            this["defaultBranch"] = "";
+        }
+        if (!("private" in $$source)) {
+            this["private"] = false;
+        }
+        if (!("archived" in $$source)) {
+            this["archived"] = false;
+        }
+        if (!("canPush" in $$source)) {
+            this["canPush"] = false;
+        }
+        if (!("added" in $$source)) {
+            this["added"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Repository instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Repository {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Repository($$parsedSource as Partial<Repository>);
+    }
+}
+
+/**
+ * RepositoryList is what ListRepositories returns.
+ */
+export class RepositoryList {
+    /**
+     * sorted by name ignoring case; never null
+     */
+    "repositories": Repository[];
+
+    /**
+     * where to install the app on more repositories; "" if unknown
+     */
+    "installUrl": string;
+
+    /**
+     * there were more than could be listed
+     */
+    "truncated": boolean;
+
+    /** Creates a new RepositoryList instance. */
+    constructor($$source: Partial<RepositoryList> = {}) {
+        if (!("repositories" in $$source)) {
+            this["repositories"] = [];
+        }
+        if (!("installUrl" in $$source)) {
+            this["installUrl"] = "";
+        }
+        if (!("truncated" in $$source)) {
+            this["truncated"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RepositoryList instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RepositoryList {
+        const $$createField0_0 = $$createType4;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("repositories" in $$parsedSource) {
+            $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
+        }
+        return new RepositoryList($$parsedSource as Partial<RepositoryList>);
+    }
+}
+
+/**
  * The schema types are the core/schema types: one definition for the config
  * parsers, inference and the shells.
  */
@@ -442,7 +552,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType3;
+        const $$createField0_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -455,4 +565,6 @@ export class SyncResult {
 const $$createType0 = EntryRef.createFrom;
 const $$createType1 = $Create.Map($Create.Any, $Create.Any);
 const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = SiteSummary.createFrom;
+const $$createType3 = Repository.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = SiteSummary.createFrom;

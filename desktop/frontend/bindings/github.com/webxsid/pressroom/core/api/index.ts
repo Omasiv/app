@@ -14,6 +14,8 @@ export {
     Entry,
     EntryRef,
     RemoteInfo,
+    Repository,
+    RepositoryList,
     Schema,
     SignIn,
     SiteSummary,

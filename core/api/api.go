@@ -105,7 +105,8 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string
 		// Not wrapped with the URL: the error may be logged or shown.
 		return SiteSummary{}, ErrCredentialsInURL
 	}
-	if _, err := s.checkAccountURL(repoURL, accountID); err != nil {
+	acc, err := s.checkAccountURL(repoURL, accountID)
+	if err != nil {
 		return SiteSummary{}, err
 	}
 	if err := s.checkNewRepo(repoURL); err != nil {
@@ -130,7 +131,7 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string
 	repo, err := gitsync.Clone(ctx, dir, s.gitOptions(site))
 	if err != nil {
 		_ = os.RemoveAll(dir)
-		return SiteSummary{}, fmt.Errorf("api: add site: %w", authErr(err))
+		return SiteSummary{}, s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: add site: %w", authErr(err)))
 	}
 	site.LastSync = time.Now()
 

@@ -115,3 +115,17 @@ func TestListRemoteErrors(t *testing.T) {
 		}
 	})
 }
+
+func TestMissingRepositoryIsErrRepoNotFound(t *testing.T) {
+	srv := testgit.New(t)
+	srv.InitBare("site")
+	ctx := context.Background()
+	_, err := gitsync.ListRemote(ctx, srv.URL("nope"), nil)
+	if !errors.Is(err, gitsync.ErrRepoNotFound) || errors.Is(err, gitsync.ErrAuth) {
+		t.Errorf("ListRemote of a missing repository = %v, want ErrRepoNotFound", err)
+	}
+	_, err = gitsync.Clone(ctx, t.TempDir(), gitsync.Options{URL: srv.URL("nope"), Branch: "main", DraftPrefix: "pressroom"})
+	if !errors.Is(err, gitsync.ErrRepoNotFound) {
+		t.Errorf("Clone of a missing repository = %v, want ErrRepoNotFound", err)
+	}
+}

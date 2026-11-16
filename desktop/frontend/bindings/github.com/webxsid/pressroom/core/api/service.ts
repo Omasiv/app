@@ -75,11 +75,22 @@ export function ListAccounts(): $CancellablePromise<$models.Account[]> {
 }
 
 /**
+ * ListRepositories lists the repositories a GitHub sign-in account can reach
+ * through the app's installations. Accounts with a pasted token are
+ * ErrNotImplemented: their repository URL is typed in.
+ */
+export function ListRepositories(accountID: string): $CancellablePromise<$models.RepositoryList> {
+    return $Call.ByID(3531246829, accountID).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+/**
  * ListSites returns the saved sites, ordered by ID.
  */
 export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
     return $Call.ByID(304704251).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType5($result);
     });
 }
 
@@ -100,7 +111,7 @@ export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schem
  */
 export function RemoteInfo(repoURL: string, accountID: string): $CancellablePromise<$models.RemoteInfo> {
     return $Call.ByID(104583287, repoURL, accountID).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -117,7 +128,7 @@ export function RemoveAccount(accountID: string): $CancellablePromise<void> {
  */
 export function SaveDraft(siteID: string, e: $models.Entry): $CancellablePromise<$models.DraftRef> {
     return $Call.ByID(1098179531, siteID, e).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType7($result);
     });
 }
 
@@ -135,7 +146,7 @@ export function SetAccountToken(accountID: string, token: string): $CancellableP
  */
 export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromise<$models.SignIn> {
     return $Call.ByID(3152889365, req).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType8($result);
     });
 }
 
@@ -144,7 +155,7 @@ export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromis
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(990865354, siteID).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType9($result);
     });
 }
 
@@ -169,8 +180,9 @@ const $$createType0 = $models.Account.createFrom;
 const $$createType1 = $models.SiteSummary.createFrom;
 const $$createType2 = schema$0.Schema.createFrom;
 const $$createType3 = $Create.Array($$createType0);
-const $$createType4 = $Create.Array($$createType1);
-const $$createType5 = $models.RemoteInfo.createFrom;
-const $$createType6 = $models.DraftRef.createFrom;
-const $$createType7 = $models.SignIn.createFrom;
-const $$createType8 = $models.SyncResult.createFrom;
+const $$createType4 = $models.RepositoryList.createFrom;
+const $$createType5 = $Create.Array($$createType1);
+const $$createType6 = $models.RemoteInfo.createFrom;
+const $$createType7 = $models.DraftRef.createFrom;
+const $$createType8 = $models.SignIn.createFrom;
+const $$createType9 = $models.SyncResult.createFrom;

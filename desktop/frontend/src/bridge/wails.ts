@@ -58,6 +58,17 @@ export const wailsBridge: Bridge = {
   version: () => Service.Version(),
   listSites: async () => (await Service.ListSites()).map(toSite),
   addSite: async (repoUrl, branch, accountId) => toSite(await Service.AddSite(repoUrl, branch, accountId ?? "")),
+  listRepositories: async (accountId) => {
+    const r = await Service.ListRepositories(accountId);
+    return {
+      repositories: (r.repositories ?? []).map((x) => ({
+        fullName: x.fullName, cloneUrl: x.cloneUrl, htmlUrl: x.htmlUrl, defaultBranch: x.defaultBranch,
+        private: x.private, archived: x.archived, canPush: x.canPush, added: x.added,
+      })),
+      installUrl: r.installUrl,
+      truncated: r.truncated,
+    };
+  },
   remoteInfo: async (repoUrl, accountId) => {
     const r = await Service.RemoteInfo(repoUrl, accountId ?? "");
     return { defaultBranch: r.defaultBranch, branches: [...(r.branches ?? [])] };

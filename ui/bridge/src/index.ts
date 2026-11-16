@@ -52,6 +52,30 @@ export interface Schema {
   /** Things skipped or not understood, to show the user. */
   warnings?: string[];
 }
+/** A repository a GitHub sign-in account can reach through the app. */
+export interface Repository {
+  /** "owner/name". */
+  fullName: string;
+  cloneUrl: string;
+  htmlUrl: string;
+  defaultBranch: string;
+  private: boolean;
+  archived: boolean;
+  /** false: the site can be read but not published. */
+  canPush: boolean;
+  /** A site already uses this repository. */
+  added: boolean;
+}
+
+export interface RepositoryList {
+  /** Sorted by name, ignoring case. */
+  repositories: Repository[];
+  /** Where to install the app on more repositories; "" if unknown. */
+  installUrl: string;
+  /** There were more repositories than could be listed. */
+  truncated: boolean;
+}
+
 /** What a repository advertises before it is added as a site. */
 export interface RemoteInfo {
   /** "" for an empty repository. */
@@ -116,7 +140,16 @@ export interface Bridge {
    * account cannot be used with the URL. Leave accountId out for a public repo.
    */
   addSite(repoUrl: string, branch: string, accountId?: string): Promise<SiteSummary>;
-  /** Lists a repository's branches without adding it; also checks the account's token. */
+  /**
+   * Lists the repositories a GitHub sign-in account can reach. Rejects for
+   * accounts with a pasted token (their repository URL is typed in).
+   */
+  listRepositories(accountId: string): Promise<RepositoryList>;
+  /**
+   * Lists a repository's branches without adding it; also checks the account's token.
+   * For a GitHub sign-in account, a repository the app cannot reach rejects with a
+   * message naming it and the install link.
+   */
   remoteInfo(repoUrl: string, accountId?: string): Promise<RemoteInfo>;
   sync(siteId: string): Promise<SyncResult>;
   listAccounts(): Promise<Account[]>;

@@ -24,6 +24,10 @@ type Credential struct{ Username, Password string }
 // stops the operation; it is never retried anonymously.
 type CredentialsFunc func(ctx context.Context) (Credential, error)
 
+// ErrRepoNotFound: the remote says there is no such repository. Hosts also
+// answer this for a private repository the credential may not see.
+var ErrRepoNotFound = errors.New("gitsync: repository not found")
+
 // ErrRedirected: the remote redirected to another host, so the credential was
 // withheld and the other host refused the request. The repository has moved;
 // signing in again would not help.
@@ -99,7 +103,7 @@ func (e *scrubbed) Unwrap() error { return e.err }
 // A credential withheld because of a redirect to another host is ErrRedirected
 // instead: the token is not what is wrong.
 func authErr(err error) error {
-	if err == nil || errors.Is(err, ErrAuth) || errors.Is(err, ErrRedirected) {
+	if err == nil || errors.Is(err, ErrAuth) || errors.Is(err, ErrRedirected) || errors.Is(err, ErrRepoNotFound) {
 		return err
 	}
 	var dropped *transport.CredentialsDroppedError
@@ -108,6 +112,9 @@ func authErr(err error) error {
 	}
 	if errors.Is(err, transport.ErrAuthenticationRequired) || errors.Is(err, transport.ErrAuthorizationFailed) {
 		return fmt.Errorf("%w: %w", ErrAuth, err)
+	}
+	if errors.Is(err, transport.ErrRepositoryNotFound) && !errors.Is(err, ErrRepoNotFound) {
+		return fmt.Errorf("%w: %w", ErrRepoNotFound, err)
 	}
 	return err
 }

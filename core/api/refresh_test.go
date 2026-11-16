@@ -56,7 +56,7 @@ type githubWorld struct {
 
 func (w *githubWorld) options() Options {
 	return Options{
-		GitHub: hosts.GitHubConfig{ClientID: testClientID, Host: w.host, LoginURL: w.gh.LoginURL(), APIURL: w.gh.APIURL()},
+		GitHub: hosts.GitHubConfig{ClientID: testClientID, AppSlug: "test-app", Host: w.host, LoginURL: w.gh.LoginURL(), APIURL: w.gh.APIURL()},
 		Now:    w.clock.Now,
 	}
 }
