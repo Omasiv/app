@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useReducer, useState } from "react";
+import type { Account, Bridge, Collection, SiteSummary } from "@pressroom/bridge";
+import { initialNav, navReducer, type Screen } from "./nav";
+import { Sidebar } from "./Sidebar";
+import { APP_NAME } from "./brand";
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export function App({ bridge }: { bridge: Bridge }) {
+  const [nav, dispatch] = useReducer(navReducer, initialNav);
+  const [sites, setSites] = useState<SiteSummary[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [siteId, setSiteId] = useState("");
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [draftCount, setDraftCount] = useState(0);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [syncing, setSyncing] = useState(false);
+
+  const go = useCallback((screen: Screen) => dispatch({ type: "go", screen }), []);
+
+  // Start: sites and accounts decide between onboarding and the first site.
+  useEffect(() => {
+    let live = true;
+    Promise.all([bridge.listSites(), bridge.listAccounts()])
+      .then(([s, a]) => {
+        if (!live) return;
+        setSites(s);
+        setAccounts(a);
+        if (s.length === 0) dispatch({ type: "replace", screen: { kind: "onboarding", step: a.some((x) => x.auth === "github-app") ? "add-site" : "sign-in" } });
+        else setSiteId(s[0].id);
+      })
+      .catch((e) => live && setError(message(e)));
+    return () => {
+      live = false;
+    };
+  }, [bridge]);
+
+  const refreshSite = useCallback(async (id: string, land: boolean) => {
+    setError("");
+    try {
+      const [schema, drafts] = await Promise.all([bridge.getSchema(id), bridge.listDrafts(id)]);
+      setCollections(schema.collections);
+      setDraftCount(drafts.length);
+      if (land) {
+        const first = schema.collections[0];
+        dispatch({ type: "replace", screen: first ? { kind: "collection", siteId: id, collection: first.name } : { kind: "drafts", siteId: id } });
+      }
+    } catch (e) {
+      setCollections([]);
+      setError(message(e));
+      if (land) dispatch({ type: "replace", screen: { kind: "drafts", siteId: id } });
+    }
+  }, [bridge]);
+
+  useEffect(() => {
+    if (siteId) void refreshSite(siteId, true);
+  }, [siteId, refreshSite]);
+
+  const sync = async () => {
+    setSyncing(true);
+    setStatus("");
+    setError("");
+    try {
+      const r = await bridge.sync(siteId);
+      setSites((all) => all.map((s) => (s.id === r.site.id ? r.site : s)));
+      setStatus("Synced");
+      await refreshSite(siteId, false);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const s = nav.screen;
+  const collection = s.kind === "collection" || s.kind === "new-entry" ? collections.find((c) => c.name === s.collection) : undefined;
+
+  if (s.kind === "onboarding" || (s.kind === "loading" && !siteId)) {
+    return (
+      <div className="pr-onboarding">
+        {error && <p role="alert" className="pr-error">{error}</p>}
+        {s.kind === "onboarding" && (
+          <h1>{s.step === "sign-in" ? "Sign in with GitHub" : "Add a site"}</h1>
+        )}
+        {s.kind === "loading" && <p>Loading {APP_NAME}…</p>}
+        <span hidden>{accounts.length}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pr-app">
+      <Sidebar
+        sites={sites} siteId={siteId} collections={collections} draftCount={draftCount} screen={s} syncing={syncing}
+        onSite={(id) => {
+          if (nav.dirty && !window.confirm("Discard unsaved changes?")) return;
+          dispatch({ type: "setDirty", dirty: false });
+          setSiteId(id);
+        }}
+        onGo={go} onSync={sync}
+        onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
+      />
+      <main className="pr-main">
+        {status && <p role="status" className="pr-status">{status}</p>}
+        {error && <p role="alert" className="pr-error">{error}</p>}
+        {s.kind === "collection" && collection && <h1>{collection.label || collection.name}</h1>}
+        {s.kind === "drafts" && <h1>Drafts</h1>}
+        {nav.pending && (
+          <div role="alertdialog" aria-labelledby="pr-leave-title" className="pr-dialog">
+            <p id="pr-leave-title">Discard unsaved changes?</p>
+            <button type="button" onClick={() => dispatch({ type: "cancelLeave" })}>Cancel</button>
+            <button type="button" className="pr-danger" onClick={() => dispatch({ type: "confirmLeave" })}>Discard</button>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
