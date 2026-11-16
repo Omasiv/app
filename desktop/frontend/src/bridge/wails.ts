@@ -2,7 +2,7 @@ import type {
   Account, AuthKind, Bridge, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
 } from "@pressroom/bridge";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { AddAccountRequest as BoundAddAccount } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Account as BoundAccount, SiteSummary as BoundSite } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Kind as BoundKind } from "../../bindings/github.com/webxsid/pressroom/core/hosts";
 import type {
@@ -70,6 +70,12 @@ export const wailsBridge: Bridge = {
   addAccount: async (req) => toAccount(await Service.AddAccount(new BoundAddAccount({ ...req, kind: req.kind as BoundKind | undefined }))),
   removeAccount: (accountId) => Service.RemoveAccount(accountId),
   setAccountToken: (accountId, token) => Service.SetAccountToken(accountId, token),
+  startSignIn: async (req) => {
+    const r = await Service.StartSignIn(new BoundStartSignIn({ host: req.host, accountId: req.accountId ?? "" }));
+    return { id: r.id, userCode: r.userCode, verificationUri: r.verificationUri, expiresAt: String(r.expiresAt) };
+  },
+  waitSignIn: async (signInId) => toAccount(await Service.WaitSignIn(signInId)),
+  cancelSignIn: (signInId) => Service.CancelSignIn(signInId),
   getSchema: async (siteId) => toSchema(await Service.GetSchema(siteId)),
   proposeSchema: async (siteId) => toSchema(await Service.ProposeSchema(siteId)),
 };

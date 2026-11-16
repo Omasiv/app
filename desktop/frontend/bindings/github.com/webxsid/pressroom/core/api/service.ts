@@ -43,6 +43,15 @@ export function AddSite(repoURL: string, branch: string, accountID: string): $Ca
 }
 
 /**
+ * CancelSignIn stops a sign-in: a WaitSignIn in progress returns
+ * ErrSignInCancelled, and one not yet waited for is forgotten. An unknown or
+ * finished sign-in is ErrNotFound.
+ */
+export function CancelSignIn(signInID: string): $CancellablePromise<void> {
+    return $Call.ByID(1024142105, signInID);
+}
+
+/**
  * GetSchema returns the site's schema at the last synced revision of its
  * publish branch: from the site's config file if it has one, else inferred.
  * It reads the local clone only; call Sync first for the remote's latest.
@@ -121,16 +130,38 @@ export function SetAccountToken(accountID: string, token: string): $CancellableP
 }
 
 /**
+ * StartSignIn begins a sign-in with the host and returns the code the user
+ * types at the host's page. Follow it with WaitSignIn.
+ */
+export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromise<$models.SignIn> {
+    return $Call.ByID(3152889365, req).then(($result: any) => {
+        return $$createType7($result);
+    });
+}
+
+/**
  * Sync fetches the site's publish branch and drafts.
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(990865354, siteID).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType8($result);
     });
 }
 
 export function Version(): $CancellablePromise<string> {
     return $Call.ByID(2620350919);
+}
+
+/**
+ * WaitSignIn blocks until the sign-in finishes and returns the account it
+ * added or updated. It asks the host at the pace the host allows, and ends
+ * with ErrSignInExpired, ErrSignInDenied, ErrSignInCancelled or ctx's error.
+ * It may be called once per sign-in; the sign-in is forgotten when it returns.
+ */
+export function WaitSignIn(signInID: string): $CancellablePromise<$models.Account> {
+    return $Call.ByID(1396297474, signInID).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 // Private type creation functions
@@ -141,4 +172,5 @@ const $$createType3 = $Create.Array($$createType0);
 const $$createType4 = $Create.Array($$createType1);
 const $$createType5 = $models.RemoteInfo.createFrom;
 const $$createType6 = $models.DraftRef.createFrom;
-const $$createType7 = $models.SyncResult.createFrom;
+const $$createType7 = $models.SignIn.createFrom;
+const $$createType8 = $models.SyncResult.createFrom;

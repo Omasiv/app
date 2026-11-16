@@ -55,6 +55,8 @@ type Server struct {
 	cPoll        int
 	cRefresh     int
 	cUser        int
+	cSlow        int
+	failUser     int
 }
 
 // New starts a Server for a GitHub App with this client ID. It is shut down
@@ -121,6 +123,16 @@ func (s *Server) Counts() (device, poll, refresh, user int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.cDevice, s.cPoll, s.cRefresh, s.cUser
+}
+
+// FailNextUser makes the next n "who am I" requests answer 502.
+func (s *Server) FailNextUser(n int) { s.locked(func() { s.failUser = n }) }
+
+// SlowDowns returns how many polls were answered slow_down.
+func (s *Server) SlowDowns() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cSlow
 }
 
 // LastUserCode is the user code of the newest device code.
@@ -252,6 +264,7 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 		d.lastPoll = now
 		if tooFast {
 			d.interval += 5
+			s.cSlow++
 			oauthError(w, "slow_down", "Too many requests have been made in the same timeframe.", map[string]any{"interval": d.interval})
 			return
 		}
@@ -313,6 +326,11 @@ func (s *Server) user(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.cUser++
+	if s.failUser > 0 {
+		s.failUser--
+		w.WriteHeader(http.StatusBadGateway)
+		return
+	}
 	u, ok := s.access[strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")]
 	if !ok {
 		reply(w, http.StatusUnauthorized, map[string]any{"message": "Bad credentials"})

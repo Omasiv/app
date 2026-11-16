@@ -295,6 +295,47 @@ export const Schema = schema$0.Schema;
  */
 export type Schema = schema$0.Schema;
 
+/**
+ * SignIn is what the user needs to finish a sign-in in the browser. The
+ * device code behind it never leaves the core.
+ */
+export class SignIn {
+    "id": string;
+
+    /**
+     * to type at VerificationURI
+     */
+    "userCode": string;
+    "verificationUri": string;
+    "expiresAt": string;
+
+    /** Creates a new SignIn instance. */
+    constructor($$source: Partial<SignIn> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("userCode" in $$source)) {
+            this["userCode"] = "";
+        }
+        if (!("verificationUri" in $$source)) {
+            this["verificationUri"] = "";
+        }
+        if (!("expiresAt" in $$source)) {
+            this["expiresAt"] = "0001-01-01T00:00:00.000Z";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SignIn instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SignIn {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SignIn($$parsedSource as Partial<SignIn>);
+    }
+}
+
 export class SiteSummary {
     "id": string;
     "name": string;
@@ -339,6 +380,38 @@ export class SiteSummary {
     static createFrom($$source: any = {}): SiteSummary {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new SiteSummary($$parsedSource as Partial<SiteSummary>);
+    }
+}
+
+/**
+ * StartSignInRequest starts a browser sign-in for a host.
+ */
+export class StartSignInRequest {
+    /**
+     * only "github.com" for now
+     */
+    "host": string;
+
+    /**
+     * sign in again for this account instead of adding one
+     */
+    "accountId"?: string;
+
+    /** Creates a new StartSignInRequest instance. */
+    constructor($$source: Partial<StartSignInRequest> = {}) {
+        if (!("host" in $$source)) {
+            this["host"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StartSignInRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): StartSignInRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StartSignInRequest($$parsedSource as Partial<StartSignInRequest>);
     }
 }
 

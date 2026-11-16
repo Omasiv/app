@@ -43,8 +43,10 @@ type Service struct {
 	// while holding it.
 	refreshMu map[string]*sync.Mutex
 
-	gh  *hosts.GitHubClient
-	now func() time.Time
+	gh      *hosts.GitHubClient
+	now     func() time.Time
+	sleep   func(ctx context.Context, d time.Duration) error // how WaitSignIn waits between polls
+	signIns map[string]*signIn                               // sign-ins in progress, by ID; guarded by mu
 }
 
 // Options configures a Service beyond its data folder and secrets store.
@@ -78,6 +80,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		dataDir: dataDir, store: store,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, refreshMu: map[string]*sync.Mutex{},
 		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), now: now,
+		sleep: defaultSleep, signIns: map[string]*signIn{},
 	}, nil
 }
 

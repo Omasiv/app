@@ -15,7 +15,9 @@ export {
     EntryRef,
     RemoteInfo,
     Schema,
+    SignIn,
     SiteSummary,
+    StartSignInRequest,
     SyncResult
 } from "./models.js";
 

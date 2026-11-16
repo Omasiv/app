@@ -60,6 +60,23 @@ export interface RemoteInfo {
   branches: string[];
 }
 
+export interface StartSignInRequest {
+  /** Only "github.com" for now. */
+  host: string;
+  /** Sign in again for this account instead of adding one. */
+  accountId?: string;
+}
+
+/** What the user needs to finish a sign-in in the browser. */
+export interface SignIn {
+  id: string;
+  /** The code the user types at verificationUri. */
+  userCode: string;
+  verificationUri: string;
+  /** ISO 8601 time after which the code no longer works. */
+  expiresAt: string;
+}
+
 export type AuthKind = "token" | "github-app";
 export type HostKind = "github" | "gitlab" | "bitbucket" | "gitea" | "generic";
 
@@ -106,7 +123,15 @@ export interface Bridge {
   addAccount(req: AddAccountRequest): Promise<Account>;
   /** Rejects while a site uses the account. */
   removeAccount(accountId: string): Promise<void>;
-  /** Replaces the account's token, e.g. after it expired. */
+  /** Starts a browser sign-in and returns the code to show. Follow with waitSignIn. */
+  startSignIn(req: StartSignInRequest): Promise<SignIn>;
+  /**
+   * Resolves with the account once the user has finished in the browser.
+   * Rejects if the code expires or the sign-in is cancelled. Call once per sign-in.
+   */
+  waitSignIn(signInId: string): Promise<Account>;
+  cancelSignIn(signInId: string): Promise<void>;
+  /** Replaces a token account's token, e.g. after it expired. Rejects for accounts that sign in through the host. */
   setAccountToken(accountId: string, token: string): Promise<void>;
   /** The site's schema at its last synced revision. Rejects if the site's config file is invalid. */
   getSchema(siteId: string): Promise<Schema>;
