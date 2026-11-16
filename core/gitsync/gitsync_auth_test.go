@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -282,8 +283,10 @@ func TestCredentialIsNotSentAcrossARedirect(t *testing.T) { // Review Focus 2
 	defer redirector.Close()
 
 	_, err := gitsync.Clone(context.Background(), t.TempDir(), authOpts(redirector.URL+"/site.git", fixed(authUser, token1)))
-	if !errors.Is(err, gitsync.ErrAuth) {
-		t.Fatalf("Clone through a redirect to another origin = %v, want ErrAuth", err)
+	// The repository moved to another host. That is not a sign-in failure:
+	// asking the user for the token again would not help.
+	if !errors.Is(err, gitsync.ErrRedirected) || errors.Is(err, gitsync.ErrAuth) {
+		t.Fatalf("Clone through a redirect to another origin = %v, want ErrRedirected and not ErrAuth", err)
 	}
 	noSecret(t, "Clone", err)
 	if hops == 0 {
@@ -340,5 +343,79 @@ func TestPublishFetchesTheDraftBaseWithCredentials(t *testing.T) {
 	}
 	if serverFile(t, s, "main", "content/posts/hello.md") != "hi" {
 		t.Fatal("published tree wrong")
+	}
+}
+
+// A server (or a proxy in front of it) that echoes the request back in its
+// error page must not get the credential into our error text.
+func TestEchoedCredentialIsScrubbedFromErrors(t *testing.T) { // Review Focus 1
+	for _, status := range []int{http.StatusForbidden, http.StatusNotFound, http.StatusInternalServerError} {
+		echo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			user, pass, _ := r.BasicAuth()
+			http.Error(w, "denied: "+r.Header.Get("Authorization")+" user="+user+" password="+pass, status)
+		}))
+		ctx := context.Background()
+		_, cloneErr := gitsync.Clone(ctx, t.TempDir(), authOpts(echo.URL+"/site.git", fixed(authUser, token1)))
+		_, listErr := gitsync.ListRemote(ctx, echo.URL+"/site.git", fixed(authUser, token1))
+		echo.Close()
+		for name, err := range map[string]error{"Clone": cloneErr, "ListRemote": listErr} {
+			if err == nil {
+				t.Fatalf("%s against a %d server = nil error", name, status)
+			}
+			noSecret(t, name, err)
+			if status == http.StatusForbidden && !errors.Is(err, gitsync.ErrAuth) {
+				t.Errorf("%s: scrubbing lost ErrAuth: %v", name, err)
+			}
+		}
+	}
+}
+
+func TestEchoedCredentialIsScrubbedOnAnOpenClone(t *testing.T) { // Review Focus 1
+	s, url := seed(t)
+	s.RequireAuth(authUser, token1)
+	target := strings.TrimSuffix(url, "/site.git")
+	var echo atomic.Value // "": pass through; "all": fail every request; "push": fail only pushes
+	echo.Store("")
+	// Same origin for the whole test: a proxy that passes requests through
+	// until it starts answering with an error page that echoes them.
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if m := echo.Load().(string); m == "all" || m == "push" && strings.Contains(r.URL.RequestURI(), "git-receive-pack") {
+			http.Error(w, "upstream said no to "+r.Header.Get("Authorization"), http.StatusBadGateway)
+			return
+		}
+		body, _ := io.ReadAll(r.Body) // the CGI backend takes no chunked bodies
+		req, _ := http.NewRequestWithContext(r.Context(), r.Method, target+r.URL.RequestURI(), bytes.NewReader(body))
+		req.Header = r.Header.Clone()
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			http.Error(w, "proxy error", http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close()
+		for k, v := range resp.Header {
+			w.Header()[k] = v
+		}
+		w.WriteHeader(resp.StatusCode)
+		_, _ = io.Copy(w, resp.Body)
+	}))
+	defer proxy.Close()
+
+	r, _ := authDevice(t, proxy.URL+"/site.git", fixed(authUser, token1))
+	ctx := context.Background()
+	// Only the push fails: the fetch before it works, so the error is the push's own.
+	echo.Store("push")
+	_, pushErr := edit(t, r, "x\n")
+	if pushErr == nil {
+		t.Fatal("CommitToMain with a failing push = nil error")
+	}
+	noSecret(t, "push", pushErr)
+	echo.Store("all")
+	_, commitErr := edit(t, r, "x\n")
+	_, fileErr := r.FetchFile(ctx, mustRev(t)(r.MainRev()), "static/images/big.jpg")
+	for name, err := range map[string]error{"Fetch": r.Fetch(ctx), "CommitToMain": commitErr, "FetchFile": fileErr} {
+		if err == nil {
+			t.Fatalf("%s through a failing proxy = nil error", name)
+		}
+		noSecret(t, name, err)
 	}
 }

@@ -89,7 +89,7 @@ func Clone(ctx context.Context, dir string, opts Options) (*Repo, error) {
 		return nil, err
 	}
 	r, err := git.PlainCloneContext(ctx, dir, &git.CloneOptions{
-		ClientOptions: auth,
+		ClientOptions: auth.opts,
 		URL:           opts.URL,
 		RemoteName:    remoteName,
 		ReferenceName: plumbing.NewBranchReferenceName(opts.Branch),
@@ -101,7 +101,7 @@ func Clone(ctx context.Context, dir string, opts Options) (*Repo, error) {
 		Filter:        filter(opts.BlobLimit),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("gitsync: clone %s: %w", opts.URL, authErr(err))
+		return nil, fmt.Errorf("gitsync: clone %s: %w", opts.URL, auth.err(err))
 	}
 	repo := newRepo(r, opts)
 	if err := repo.Fetch(ctx); err != nil {
@@ -125,7 +125,7 @@ func (r *Repo) Fetch(ctx context.Context) error {
 		return err
 	}
 	err = r.r.FetchContext(ctx, &git.FetchOptions{
-		ClientOptions: auth,
+		ClientOptions: auth.opts,
 		RemoteName:    remoteName,
 		RefSpecs: []config.RefSpec{
 			config.RefSpec("+refs/heads/" + r.opts.Branch + ":refs/remotes/" + remoteName + "/" + r.opts.Branch),
@@ -138,7 +138,7 @@ func (r *Repo) Fetch(ctx context.Context) error {
 		Force:  true,
 	})
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
-		return fmt.Errorf("gitsync: fetch: %w", authErr(err))
+		return fmt.Errorf("gitsync: fetch: %w", auth.err(err))
 	}
 	return nil
 }

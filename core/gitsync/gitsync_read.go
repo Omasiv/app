@@ -83,13 +83,13 @@ func (r *Repo) fetchObject(ctx context.Context, h plumbing.Hash) error {
 		return err
 	}
 	err = r.r.FetchContext(ctx, &git.FetchOptions{
-		ClientOptions: auth,
+		ClientOptions: auth.opts,
 		RemoteName:    remoteName,
 		RefSpecs:      []config.RefSpec{config.RefSpec(h.String() + ":refs/gitsync/blob")},
 		Tags:          plumbing.NoTags,
 	})
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
-		return fmt.Errorf("gitsync: fetch object %s: %w", h, authErr(err))
+		return fmt.Errorf("gitsync: fetch object %s: %w", h, auth.err(err))
 	}
 	_ = r.r.Storer.RemoveReference("refs/gitsync/blob")
 	return nil

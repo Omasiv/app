@@ -126,6 +126,14 @@ func TestAddAccount(t *testing.T) {
 		{"  Bitbucket.org/me/blog  ", "bitbucket.org", hosts.Bitbucket},
 		{"http://127.0.0.1:8080/site.git", "127.0.0.1:8080", hosts.Generic},
 		{"[::1]:8080", "[::1]:8080", hosts.Generic},
+		// The port of the URL's own scheme is not part of the account's host:
+		// the account is always used over https (or http to this machine).
+		{"http://localhost:80/site.git", "localhost", hosts.Generic},
+		{"http://localhost:8080/site.git", "localhost:8080", hosts.Generic},
+		{"https://git.example.org:8443/x.git", "git.example.org:8443", hosts.Generic},
+		{"ssh://git@gitlab.example.com:2222/me/blog.git", "gitlab.example.com", hosts.Generic},
+		{"ssh://git@github.com:22/me/blog.git", "github.com", hosts.GitHub},
+		{"git://git.example.org:9418/x.git", "git.example.org", hosts.Generic},
 	}
 	for _, c := range cases {
 		got, err := s.AddAccount(AddAccountRequest{Host: c.host, Token: "test-token-3", Label: " mine "})

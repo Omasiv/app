@@ -31,9 +31,9 @@ func ListRemote(ctx context.Context, url string, creds CredentialsFunc) (info Re
 	if err != nil {
 		return RemoteInfo{}, err
 	}
-	sess, err := client.New(auth...).Handshake(ctx, &transport.Request{URL: u, Command: transport.UploadPackService})
+	sess, err := client.New(auth.opts...).Handshake(ctx, &transport.Request{URL: u, Command: transport.UploadPackService})
 	if err != nil {
-		return RemoteInfo{}, fmt.Errorf("gitsync: list remote: %w", authErr(err))
+		return RemoteInfo{}, fmt.Errorf("gitsync: list remote: %w", auth.err(err))
 	}
 	defer func() {
 		if cerr := sess.Close(); err == nil && cerr != nil {
@@ -46,7 +46,7 @@ func ListRemote(ctx context.Context, url string, creds CredentialsFunc) (info Re
 		return RemoteInfo{}, nil
 	}
 	if err != nil {
-		return RemoteInfo{}, fmt.Errorf("gitsync: list remote: %w", authErr(err))
+		return RemoteInfo{}, fmt.Errorf("gitsync: list remote: %w", auth.err(err))
 	}
 	for _, ref := range adv.References {
 		switch {

@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"strings"
 	"time"
@@ -161,15 +162,31 @@ func (s *Service) newAccountIDLocked() (string, error) {
 func accountHost(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	var host string
+	scheme, _, isURL := strings.Cut(raw, "://")
 	switch {
 	case raw == "":
-	case strings.Contains(raw, "://") || strings.Contains(raw, "@"):
+	case isURL || strings.Contains(raw, "@"):
 		r := parseRepoURL(raw)
 		if r.secret {
 			// Not wrapped with the URL: the error may be logged or shown.
 			return "", ErrCredentialsInURL
 		}
 		host = r.host
+		// An account is used over https (or http to this machine), so the
+		// port of another transport is not part of its host: an ssh:// URL
+		// with port 2222 names the same server as its https address.
+		switch strings.ToLower(scheme) {
+		case "https":
+		case "http":
+			host = strings.TrimSuffix(host, ":80")
+		default:
+			if h, _, err := net.SplitHostPort(host); err == nil && isURL {
+				host = h
+				if strings.Contains(h, ":") {
+					host = "[" + h + "]"
+				}
+			}
+		}
 	default:
 		if u, err := url.Parse("https://" + raw); err == nil {
 			host = strings.ToLower(u.Host)

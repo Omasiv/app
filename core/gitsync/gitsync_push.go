@@ -77,9 +77,9 @@ func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
 	if err != nil {
 		return err
 	}
-	sess, err := client.New(auth...).Handshake(ctx, &transport.Request{URL: u, Command: transport.ReceivePackService})
+	sess, err := client.New(auth.opts...).Handshake(ctx, &transport.Request{URL: u, Command: transport.ReceivePackService})
 	if err != nil {
-		return fmt.Errorf("gitsync: connect: %w", authErr(err))
+		return fmt.Errorf("gitsync: connect: %w", auth.err(err))
 	}
 	defer func() {
 		if cerr := sess.Close(); err == nil && cerr != nil {
@@ -105,7 +105,7 @@ func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
 	// This is the same have-set go-git's own push uses.
 	adv, err := sess.GetRemoteRefs(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("gitsync: list remote refs: %w", authErr(err))
+		return fmt.Errorf("gitsync: list remote refs: %w", auth.err(err))
 	}
 	haves, err := r.r.Storer.Shallow()
 	if err != nil {
@@ -142,7 +142,7 @@ func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
 		defer rd.Close() // unblocks the encoder if Push returns early
 	}
 	if err := sess.Push(ctx, r.r.Storer, req); err != nil {
-		return fmt.Errorf("gitsync: push: %w", authErr(err))
+		return fmt.Errorf("gitsync: push: %w", auth.err(err))
 	}
 	if err := <-encoded; err != nil {
 		return fmt.Errorf("gitsync: encode pack: %w", err)
@@ -194,7 +194,7 @@ func (r *Repo) ensureCommit(ctx context.Context, h plumbing.Hash) error {
 		return err
 	}
 	err = r.r.FetchContext(ctx, &git.FetchOptions{
-		ClientOptions: auth,
+		ClientOptions: auth.opts,
 		RemoteName:    remoteName,
 		RefSpecs:      []config.RefSpec{config.RefSpec(h.String() + ":refs/gitsync/base")},
 		Depth:         1,
@@ -202,7 +202,7 @@ func (r *Repo) ensureCommit(ctx context.Context, h plumbing.Hash) error {
 		Filter:        filter(r.opts.BlobLimit),
 	})
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
-		return fmt.Errorf("gitsync: fetch draft base %s: %w", h, authErr(err))
+		return fmt.Errorf("gitsync: fetch draft base %s: %w", h, auth.err(err))
 	}
 	_ = r.r.Storer.RemoveReference("refs/gitsync/base")
 	return nil
