@@ -1,21 +1,15 @@
-/* macOS: the title bar is hidden and inset (desktop/main.go), so the top
-   50px belong to the traffic-light buttons and are where the window drags. */
+/* macOS: the title bar is hidden and inset (desktop/main.go). The
+   traffic-light buttons sit over the sidebar's top, so only the sidebar
+   (and the full-width onboarding page) leaves room for them. */
 :root[data-platform="mac"] .pr-sidebar,
 :root[data-platform="mac"] .pr-onboarding { padding-top: 52px; }
-/* The main pane's scroll area starts below the title bar, so content is
-   clipped there instead of sliding under it. */
-:root[data-platform="mac"] .pr-main {
-  margin-top: 52px;
-  height: calc(100vh - 52px);
-  align-self: start;
-  box-sizing: border-box;
-  padding-top: var(--space-4);
-}
-:root[data-platform="mac"] body::before {
+/* The window drags by the strip above the sidebar's content. */
+:root[data-platform="mac"] .pr-sidebar::before {
   content: "";
   position: fixed;
-  inset: 0 0 auto 0;
+  top: 0;
+  left: 0;
+  width: 240px;
   height: 50px;
   --wails-draggable: drag;
-  z-index: 0;
 }
