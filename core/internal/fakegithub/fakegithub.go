@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -57,6 +58,30 @@ type Server struct {
 	cUser        int
 	cSlow        int
 	failUser     int
+
+	installs     []*install
+	perPage      int    // 0 = honour the request (max 100)
+	nextLinkHost string // "" = this server
+	listReqs     map[string]int
+}
+
+// Repo is a repository as the installation endpoints describe it.
+type Repo struct {
+	ID            int64
+	Owner, Name   string
+	CloneURL      string // "" = https://github.com/<owner>/<name>.git
+	DefaultBranch string
+	Private       bool
+	Archived      bool
+	Push          bool
+}
+
+type install struct {
+	id          int64
+	account     string
+	accountType string
+	all         bool
+	repos       []Repo
 }
 
 // New starts a Server for a GitHub App with this client ID. It is shut down
@@ -67,11 +92,14 @@ func New(t testing.TB, clientID string) *Server {
 		t: t, clientID: clientID, now: time.Now, interval: 5,
 		accessTTL: 8 * time.Hour, refreshTTL: 15897600 * time.Second,
 		devices: map[string]*device{}, access: map[string]user{}, refresh: map[string]user{}, pair: map[string]string{},
+		listReqs: map[string]int{},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /login/device/code", s.deviceCode)
 	mux.HandleFunc("POST /login/oauth/access_token", s.token)
 	mux.HandleFunc("GET /api/user", s.user)
+	mux.HandleFunc("GET /api/user/installations", s.installations)
+	mux.HandleFunc("GET /api/user/installations/{id}/repositories", s.installationRepos)
 	s.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.failing(w, r) {
 			return
@@ -337,4 +365,142 @@ func (s *Server) user(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(w, http.StatusOK, map[string]any{"login": u.login, "id": u.id})
+}
+
+// AddInstallation installs the app on an account (accountType "User" or
+// "Organization"); all = "All repositories". It returns the installation ID.
+func (s *Server) AddInstallation(account, accountType string, all bool) int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	in := &install{id: int64(1000 + len(s.installs)), account: account, accountType: accountType, all: all}
+	s.installs = append(s.installs, in)
+	return in.id
+}
+
+// AddRepo makes a repository visible through an installation.
+func (s *Server) AddRepo(installationID int64, r Repo) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, in := range s.installs {
+		if in.id == installationID {
+			in.repos = append(in.repos, r)
+			return
+		}
+	}
+	s.t.Fatalf("fakegithub: no installation %d", installationID)
+}
+
+// SetPerPage forces a page size, so tests paginate with few items.
+func (s *Server) SetPerPage(n int) { s.locked(func() { s.perPage = n }) }
+
+// SetNextLinkHost makes "next" links point at another host.
+func (s *Server) SetNextLinkHost(host string) { s.locked(func() { s.nextLinkHost = host }) }
+
+// ListRequests returns how many list requests reached path
+// ("/user/installations" or "/user/installations/<id>/repositories").
+func (s *Server) ListRequests(path string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.listReqs[path]
+}
+
+// listAuth checks the bearer token and API headers. Callers hold s.mu.
+func (s *Server) listAuth(w http.ResponseWriter, r *http.Request) bool {
+	s.listReqs[strings.TrimPrefix(r.URL.Path, "/api")]++
+	if r.Header.Get("X-GitHub-Api-Version") == "" || r.Header.Get("Accept") != "application/vnd.github+json" {
+		reply(w, http.StatusBadRequest, map[string]any{"message": "fakegithub: missing API version or Accept header"})
+		return false
+	}
+	if _, ok := s.access[strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")]; !ok {
+		reply(w, http.StatusUnauthorized, map[string]any{"message": "Bad credentials"})
+		return false
+	}
+	return true
+}
+
+// page cuts items to the requested page and sets the Link header. Callers hold s.mu.
+func (s *Server) page(w http.ResponseWriter, r *http.Request, n int) (lo, hi int) {
+	per, _ := strconv.Atoi(r.URL.Query().Get("per_page"))
+	if per <= 0 {
+		per = 30
+	}
+	per = min(per, 100)
+	if s.perPage > 0 {
+		per = s.perPage
+	}
+	pg, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	pg = max(pg, 1)
+	lo, hi = min((pg-1)*per, n), min(pg*per, n)
+	if hi < n {
+		host := r.Host
+		if s.nextLinkHost != "" {
+			host = s.nextLinkHost
+		}
+		q := r.URL.Query()
+		q.Set("page", strconv.Itoa(pg+1))
+		w.Header().Set("Link", fmt.Sprintf(`<http://%s%s?%s>; rel="next", <http://%s%s?page=1>; rel="first"`, host, r.URL.Path, q.Encode(), host, r.URL.Path))
+	}
+	return lo, hi
+}
+
+func (s *Server) installations(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.listAuth(w, r) {
+		return
+	}
+	lo, hi := s.page(w, r, len(s.installs))
+	out := []map[string]any{}
+	for _, in := range s.installs[lo:hi] {
+		sel := "selected"
+		if in.all {
+			sel = "all"
+		}
+		out = append(out, map[string]any{
+			"id": in.id, "app_slug": "test-app", "repository_selection": sel,
+			"account":  map[string]any{"login": in.account, "type": in.accountType},
+			"html_url": "https://github.com/settings/installations/" + strconv.FormatInt(in.id, 10),
+		})
+	}
+	reply(w, http.StatusOK, map[string]any{"total_count": len(s.installs), "installations": out})
+}
+
+func (s *Server) installationRepos(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.listAuth(w, r) {
+		return
+	}
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	var in *install
+	for _, x := range s.installs {
+		if x.id == id {
+			in = x
+		}
+	}
+	if in == nil {
+		reply(w, http.StatusNotFound, map[string]any{"message": "Not Found"})
+		return
+	}
+	lo, hi := s.page(w, r, len(in.repos))
+	out := []map[string]any{}
+	for _, rp := range in.repos[lo:hi] {
+		clone := rp.CloneURL
+		if clone == "" {
+			clone = "https://github.com/" + rp.Owner + "/" + rp.Name + ".git"
+		}
+		branch := rp.DefaultBranch
+		if branch == "" {
+			branch = "main"
+		}
+		out = append(out, map[string]any{
+			"id": rp.ID, "name": rp.Name, "full_name": rp.Owner + "/" + rp.Name,
+			"owner": map[string]any{"login": rp.Owner}, "private": rp.Private, "archived": rp.Archived,
+			"default_branch": branch, "clone_url": clone, "html_url": "https://github.com/" + rp.Owner + "/" + rp.Name,
+			"permissions": map[string]any{"admin": false, "maintain": false, "push": rp.Push, "triage": rp.Push, "pull": true},
+			// Padding like a real repository object, so page sizes are realistic.
+			"description": strings.Repeat("d", 2000),
+		})
+	}
+	reply(w, http.StatusOK, map[string]any{"total_count": len(in.repos), "repository_selection": "selected", "repositories": out})
 }

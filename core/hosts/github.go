@@ -18,6 +18,15 @@ const (
 	// maxResponse bounds what is read from GitHub: its sign-in answers are tiny.
 	maxResponse = 64 << 10
 	httpTimeout = 30 * time.Second
+	// maxListResponse bounds one page of a list: 100 repository objects of a
+	// few KiB each.
+	maxListResponse = 8 << 20
+	// apiVersion is the REST API version requested. GitHub's docs name
+	// 2026-03-10 as current; moving is a one-line change once checked.
+	apiVersion = "2022-11-28"
+	// maxInstallations bounds how many installations are listed.
+	maxInstallations = 100
+	perPage          = 100
 )
 
 var (
@@ -67,6 +76,7 @@ func (e *APIError) Error() string {
 // GitHubConfig is how to reach GitHub and which GitHub App to sign in to.
 type GitHubConfig struct {
 	ClientID string // "" = sign-in is off
+	AppSlug  string // the app's URL name, for the install link; "" = no link
 	Host     string // the git host accounts are for; "" = github.com
 	LoginURL string // "" = https://github.com
 	APIURL   string // "" = https://api.github.com
@@ -104,6 +114,15 @@ func NewGitHub(cfg GitHubConfig, hc *http.Client) *GitHubClient {
 
 // Host is the git host this client signs in to (e.g. "github.com").
 func (g *GitHubClient) Host() string { return g.cfg.Host }
+
+// InstallURL is the page where the user installs the app on their account
+// or repositories; "" when the slug is not configured.
+func (g *GitHubClient) InstallURL() string {
+	if g.cfg.AppSlug == "" {
+		return ""
+	}
+	return g.cfg.LoginURL + "/apps/" + url.PathEscape(g.cfg.AppSlug) + "/installations/new"
+}
 
 // Configured reports whether a client ID was given.
 func (g *GitHubClient) Configured() bool { return g.cfg.ClientID != "" }
@@ -237,7 +256,7 @@ func (g *GitHubClient) User(ctx context.Context, accessToken string) (User, erro
 		Login string `json:"login"`
 		ID    int64  `json:"id"`
 	}
-	status, err := g.do(req, &out, accessToken)
+	status, _, err := g.do(req, &out, maxResponse, accessToken)
 	if err != nil {
 		return User{}, fmt.Errorf("hosts: GitHub user: %w", err)
 	}
@@ -310,17 +329,18 @@ func (g *GitHubClient) post(ctx context.Context, path string, form url.Values, o
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
-	return g.do(req, out, form.Get("device_code"), form.Get("refresh_token"))
+	status, _, err := g.do(req, out, maxResponse, form.Get("device_code"), form.Get("refresh_token"))
+	return status, err
 }
 
 // do runs the request and decodes a JSON answer of bounded size. Errors never
 // quote the answer (a server or proxy may echo the request, secrets included),
 // and the secrets that were sent are removed from transport errors too.
-func (g *GitHubClient) do(req *http.Request, out any, sent ...string) (int, error) {
+func (g *GitHubClient) do(req *http.Request, out any, limit int64, sent ...string) (int, http.Header, error) {
 	resp, err := g.hc.Do(req)
 	if err != nil {
 		if ctxErr := req.Context().Err(); ctxErr != nil {
-			return 0, ctxErr
+			return 0, nil, ctxErr
 		}
 		msg := err.Error()
 		for _, s := range sent {
@@ -328,31 +348,168 @@ func (g *GitHubClient) do(req *http.Request, out any, sent ...string) (int, erro
 				msg = strings.ReplaceAll(msg, s, "[removed]")
 			}
 		}
-		return 0, errors.New(msg)
+		return 0, nil, errors.New(msg)
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		if ctxErr := req.Context().Err(); ctxErr != nil {
-			return 0, ctxErr
+			return 0, nil, ctxErr
 		}
-		return 0, fmt.Errorf("reading the answer failed (HTTP %d)", resp.StatusCode)
+		return 0, nil, fmt.Errorf("reading the answer failed (HTTP %d)", resp.StatusCode)
 	}
-	if len(body) > maxResponse {
-		return 0, fmt.Errorf("the answer is too large (HTTP %d)", resp.StatusCode)
+	if int64(len(body)) > limit {
+		return 0, nil, fmt.Errorf("the answer is too large (HTTP %d)", resp.StatusCode)
 	}
 	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
-		return 0, fmt.Errorf("the server redirected the request, which is not followed (HTTP %d)", resp.StatusCode)
+		return 0, nil, fmt.Errorf("the server redirected the request, which is not followed (HTTP %d)", resp.StatusCode)
 	}
 	if resp.StatusCode >= 500 {
-		return 0, fmt.Errorf("the server failed (HTTP %d)", resp.StatusCode)
+		return 0, nil, fmt.Errorf("the server failed (HTTP %d)", resp.StatusCode)
 	}
 	if err := json.Unmarshal(body, out); err != nil {
 		if resp.StatusCode == http.StatusOK {
-			return 0, errors.New("the answer was not JSON (HTTP 200)")
+			return 0, nil, errors.New("the answer was not JSON (HTTP 200)")
 		}
 		// A 4xx without JSON: let the caller judge by status.
-		return resp.StatusCode, nil
+		return resp.StatusCode, resp.Header, nil
 	}
-	return resp.StatusCode, nil
+	return resp.StatusCode, resp.Header, nil
+}
+
+// Installation is an installation of the app that the user can see.
+type Installation struct {
+	ID              int64
+	Account         string // the user or organisation it is installed on
+	AccountType     string // "User" or "Organization"
+	AllRepositories bool   // false = only selected repositories
+}
+
+// Repository is a repository the user token can reach through an installation.
+type Repository struct {
+	ID                                                      int64
+	FullName, Owner, Name, CloneURL, HTMLURL, DefaultBranch string
+	Private, Archived, CanPush                              bool
+}
+
+// Installations lists the app's installations the user can see, up to
+// maxInstallations; truncated reports that there were more.
+func (g *GitHubClient) Installations(ctx context.Context, access string) (_ []Installation, truncated bool, _ error) {
+	var all []Installation
+	next := g.cfg.APIURL + "/user/installations?per_page=" + fmt.Sprint(perPage)
+	for next != "" {
+		var out struct {
+			Installations []struct {
+				ID      int64 `json:"id"`
+				Account struct {
+					Login string `json:"login"`
+					Type  string `json:"type"`
+				} `json:"account"`
+				Selection string `json:"repository_selection"`
+			} `json:"installations"`
+		}
+		var err error
+		if next, err = g.getPage(ctx, access, next, &out); err != nil {
+			return nil, false, fmt.Errorf("hosts: list GitHub App installations: %w", err)
+		}
+		for _, in := range out.Installations {
+			all = append(all, Installation{ID: in.ID, Account: in.Account.Login, AccountType: in.Account.Type, AllRepositories: in.Selection == "all"})
+		}
+		if len(all) >= maxInstallations {
+			return all[:maxInstallations], len(all) > maxInstallations || next != "", nil
+		}
+	}
+	return all, false, nil
+}
+
+// InstallationRepos lists up to limit repositories of one installation;
+// truncated reports that there were more.
+func (g *GitHubClient) InstallationRepos(ctx context.Context, access string, installationID int64, limit int) (_ []Repository, truncated bool, _ error) {
+	var all []Repository
+	next := fmt.Sprintf("%s/user/installations/%d/repositories?per_page=%d", g.cfg.APIURL, installationID, perPage)
+	for next != "" && len(all) < limit {
+		var out struct {
+			Repositories []struct {
+				ID       int64  `json:"id"`
+				Name     string `json:"name"`
+				FullName string `json:"full_name"`
+				Owner    struct {
+					Login string `json:"login"`
+				} `json:"owner"`
+				Private       bool   `json:"private"`
+				Archived      bool   `json:"archived"`
+				DefaultBranch string `json:"default_branch"`
+				CloneURL      string `json:"clone_url"`
+				HTMLURL       string `json:"html_url"`
+				Permissions   struct {
+					Push bool `json:"push"`
+				} `json:"permissions"`
+			} `json:"repositories"`
+		}
+		var err error
+		if next, err = g.getPage(ctx, access, next, &out); err != nil {
+			return nil, false, fmt.Errorf("hosts: list repositories of GitHub App installation %d: %w", installationID, err)
+		}
+		for _, r := range out.Repositories {
+			all = append(all, Repository{
+				ID: r.ID, FullName: r.FullName, Owner: r.Owner.Login, Name: r.Name, CloneURL: r.CloneURL, HTMLURL: r.HTMLURL,
+				DefaultBranch: r.DefaultBranch, Private: r.Private, Archived: r.Archived, CanPush: r.Permissions.Push,
+			})
+		}
+	}
+	if len(all) >= limit {
+		return all[:limit], len(all) > limit || next != "", nil
+	}
+	return all, false, nil
+}
+
+// getPage fetches one page of a list into out and returns the next page's
+// URL ("" = last page). A next link on another origin than APIURL is an
+// error: following it would send the token there.
+func (g *GitHubClient) getPage(ctx context.Context, access, pageURL string, out any) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, pageURL, nil)
+	if err != nil {
+		return "", errors.New("bad page URL")
+	}
+	req.Header.Set("Authorization", "Bearer "+access)
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("X-GitHub-Api-Version", apiVersion)
+	status, header, err := g.do(req, out, maxListResponse, access)
+	switch {
+	case err != nil:
+		return "", err
+	case status == http.StatusUnauthorized:
+		return "", ErrUnauthorized
+	case status != http.StatusOK:
+		return "", fmt.Errorf("unexpected answer (HTTP %d)", status)
+	}
+	next := nextLink(header.Get("Link"))
+	if next == "" {
+		return "", nil
+	}
+	nu, err := url.Parse(next)
+	base, berr := url.Parse(g.cfg.APIURL)
+	if err != nil || berr != nil || nu.Scheme != base.Scheme || !strings.EqualFold(nu.Host, base.Host) {
+		return "", errors.New("the next page is on another host; not followed")
+	}
+	return next, nil
+}
+
+// nextLink returns the rel="next" URL of a Link header, or "".
+func nextLink(h string) string {
+	for _, part := range strings.Split(h, ",") {
+		u, params, ok := strings.Cut(part, ";")
+		if !ok {
+			continue
+		}
+		for _, p := range strings.Split(params, ";") {
+			if strings.ReplaceAll(strings.TrimSpace(p), " ", "") == `rel="next"` {
+				u = strings.TrimSpace(u)
+				if strings.HasPrefix(u, "<") && strings.HasSuffix(u, ">") {
+					return u[1 : len(u)-1]
+				}
+			}
+		}
+	}
+	return ""
 }
