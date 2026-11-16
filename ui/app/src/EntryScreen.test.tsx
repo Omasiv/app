@@ -113,3 +113,69 @@ describe("NewEntry", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/already exists/);
   });
 });
+
+describe("EntryScreen (review fixes)", () => {
+  it("text typed while a save is in flight is kept", async () => {
+    const { b, user } = open();
+    await user.type(await screen.findByLabelText(/^Title/), "1");
+    const release = b.hold("saveDraft");
+    await user.click(screen.getByRole("button", { name: /save draft/i }));
+    await user.type(screen.getByLabelText(/^Title/), "2");
+    release();
+    await screen.findByText(/saved to draft/i);
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello12");
+    expect(screen.getByRole("button", { name: /save draft/i })).toHaveProperty("disabled", false); // "2" is unsaved
+    await user.click(screen.getByRole("button", { name: /save draft/i }));
+    await vi.waitFor(() => expect(saves(b)).toHaveLength(2));
+    expect(saves(b)[1]).toMatchObject({ fields: { title: "Hello12" } });
+    expect(saves(b)[1].base).not.toBe("rev1");
+  });
+
+  it("a CRLF body keeps its line endings when edited", async () => {
+    const seed = sampleSeed();
+    seed.entries!.site1[ref.path].body = "line1\r\nline2\r\n";
+    const { b, user } = open(seed);
+    const box = await screen.findByRole("textbox", { name: /body/i });
+    await user.click(box);
+    await user.keyboard("{Control>}{Home}{/Control}x");
+    await user.click(screen.getByRole("button", { name: /save draft/i }));
+    await vi.waitFor(() => expect(saves(b)).toHaveLength(1));
+    expect(saves(b)[0].body).toBe("xline1\r\nline2\r\n");
+  });
+
+  it("typing a character and deleting it is not dirty (CRLF)", async () => {
+    const seed = sampleSeed();
+    seed.entries!.site1[ref.path].body = "a\r\nb\r\n";
+    const { user } = open(seed);
+    await user.click(await screen.findByRole("textbox", { name: /body/i }));
+    await user.keyboard("{Control>}{Home}{/Control}x{Backspace}");
+    expect(screen.getByRole("button", { name: /save draft/i })).toHaveProperty("disabled", true);
+  });
+
+  it("preview links open in the browser, not the app", async () => {
+    const seed = sampleSeed();
+    seed.entries!.site1[ref.path].body = "[site](https://example.com) and [local](/about)";
+    const { b, user } = open(seed);
+    const link = await screen.findByRole("link", { name: "site" });
+    await user.click(link);
+    await user.click(screen.getByRole("link", { name: "local" }));
+    expect(b.calls.filter((c) => c.method === "openUrl").map((c) => c.args[0])).toEqual(["https://example.com/"]);
+  });
+});
+
+describe("NewEntry (review fixes)", () => {
+  it("reports dirty and lets the slug take hyphens and spaces", async () => {
+    const onDirty = vi.fn();
+    const user = userEvent.setup();
+    render(<NewEntry bridge={createFakeBridge(sampleSeed())} siteId="site1" collection={posts} onCreated={() => {}} onDirty={onDirty} />);
+    await user.type(screen.getByLabelText(/^Title/), "x");
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    const slug = screen.getByLabelText(/slug/i) as HTMLInputElement;
+    await user.clear(slug);
+    await user.type(slug, "my-new post");
+    expect(slug.value).toBe("my-new-post");
+    await user.clear(slug);
+    await user.type(slug, "Résumé");
+    expect(slug.value).toBe("resume");
+  });
+});

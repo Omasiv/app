@@ -19,6 +19,8 @@ type Method = keyof Bridge;
 export type FakeBridge = Bridge & {
   calls: { method: string; args: unknown[] }[];
   fail(method: Method, err: Error, times?: number): void;
+  /** Holds the next call to method until the returned function is called. */
+  hold(method: Method): () => void;
   resolveSignIn(id: string): void;
   expireSignIn(id: string): void;
 };
@@ -69,6 +71,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const main = clone(seed.entries ?? {});
   const drafts: Record<string, Record<string, Draft>> = {};
   const failures = new Map<Method, { err: Error; times: number }>();
+  const holds = new Map<Method, Promise<void>>();
   const signIns = new Map<string, { resolve(a: Account): void; reject(e: Error): void; done?: Account | Error }>();
   const calls: FakeBridge["calls"] = [];
   let rev = 1;
@@ -218,6 +221,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   for (const m of Object.keys(impl) as Method[]) {
     (bridge as unknown as Record<string, unknown>)[m] = async (...args: unknown[]) => {
       calls.push({ method: m, args: clone(args) });
+      const h = holds.get(m);
+      if (h) {
+        holds.delete(m);
+        await h;
+      }
       const f = failures.get(m);
       if (f && f.times > 0) {
         f.times--;
@@ -228,6 +236,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   }
   bridge.calls = calls;
   bridge.fail = (method, err, times = 1) => failures.set(method, { err, times });
+  bridge.hold = (method) => {
+    let release = () => {};
+    holds.set(method, new Promise<void>((r) => (release = r)));
+    return () => release();
+  };
   bridge.resolveSignIn = (id) => {
     const s = signIns.get(id);
     if (!s || s.done) return;

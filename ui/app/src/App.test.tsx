@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "./App";
@@ -65,6 +65,53 @@ describe("App", () => {
     await user.click(await screen.findByRole("button", { name: /drafts \(1\)/i }));
     await user.click(await screen.findByRole("button", { name: /Hello!/ }));
     expect(((await screen.findByLabelText(/^Title/)) as HTMLInputElement).value).toBe("Hello!");
+  });
+
+  it("dirty guard covers new entries, drafts, add site and site switch", async () => {
+    const seed = sampleSeed();
+    seed.sites!.push({ ...seed.sites![0], id: "site2", name: "octocat/other", repoUrl: "https://github.com/octocat/other.git" });
+    seed.schemas!.site2 = seed.schemas!.site1;
+    const user = userEvent.setup();
+    render(<App bridge={createFakeBridge(seed)} />);
+    await user.click(await screen.findByRole("button", { name: /^new entry$/i }));
+    await user.type(await screen.findByLabelText(/^Title/), "Draft title");
+    for (const leave of [
+      () => user.click(screen.getByRole("button", { name: /drafts \(/i })),
+      () => user.click(screen.getByRole("button", { name: /add site/i })),
+      () => user.selectOptions(screen.getByRole("combobox", { name: /site/i }), "site2"),
+    ]) {
+      await leave();
+      expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: /cancel/i }));
+      expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Draft title");
+    }
+  });
+
+  it("a slow schema for the previous site does not replace the current one", async () => {
+    const seed = sampleSeed();
+    seed.sites!.push({ ...seed.sites![0], id: "site2", name: "octocat/other", repoUrl: "https://github.com/octocat/other.git" });
+    seed.schemas!.site2 = { source: "inferred", collections: [{ name: "notes", path: "notes", filename: "{slug}.md", format: "yaml-frontmatter", fields: [] }] };
+    const b = createFakeBridge(seed);
+    const release = b.hold("getSchema");
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await user.selectOptions(await screen.findByRole("combobox", { name: /site/i }), "site2");
+    expect(await screen.findByRole("button", { name: "notes" })).toBeTruthy();
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("button", { name: "Posts" })).toBeNull();
+    expect(screen.getByRole("button", { name: "notes" })).toBeTruthy();
+  });
+
+  it("sync refreshes the list on screen", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await screen.findByRole("button", { name: /Hello/ });
+    const before = b.calls.filter((c) => c.method === "listEntries").length;
+    await user.click(screen.getByRole("button", { name: /^sync$/i }));
+    await screen.findByRole("status");
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "listEntries").length).toBe(before + 1));
   });
 
   it("syncs and reports the result", async () => {

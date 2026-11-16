@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Account, Bridge, Collection, SiteSummary } from "@pressroom/bridge";
 import { initialNav, navReducer, type Screen } from "./nav";
 import { Sidebar } from "./Sidebar";
@@ -26,6 +26,10 @@ export function App({ bridge }: { bridge: Bridge }) {
   const [pendingSite, setPendingSite] = useState("");
   const setDirty = useCallback((dirty: boolean) => dispatch({ type: "setDirty", dirty }), []);
 
+  // The site the screen is for; answers for any other site are dropped.
+  const currentSite = useRef("");
+  currentSite.current = siteId;
+  const [refresh, setRefresh] = useState(0);
   const go = useCallback((screen: Screen) => dispatch({ type: "go", screen }), []);
 
   // Start: sites and accounts decide between onboarding and the first site.
@@ -49,6 +53,7 @@ export function App({ bridge }: { bridge: Bridge }) {
     setError("");
     try {
       const [schema, drafts] = await Promise.all([bridge.getSchema(id), bridge.listDrafts(id)]);
+      if (currentSite.current !== id) return;
       setCollections(schema.collections);
       setDraftCount(drafts.length);
       if (land) {
@@ -56,6 +61,7 @@ export function App({ bridge }: { bridge: Bridge }) {
         dispatch({ type: "replace", screen: first ? { kind: "collection", siteId: id, collection: first.name } : { kind: "drafts", siteId: id } });
       }
     } catch (e) {
+      if (currentSite.current !== id) return;
       setCollections([]);
       setError(message(e));
       if (land) dispatch({ type: "replace", screen: { kind: "drafts", siteId: id } });
@@ -74,6 +80,7 @@ export function App({ bridge }: { bridge: Bridge }) {
       const r = await bridge.sync(siteId);
       setSites((all) => all.map((s) => (s.id === r.site.id ? r.site : s)));
       setStatus("Synced");
+      setRefresh((n) => n + 1);
       await refreshSite(siteId, false);
     } catch (e) {
       setError(message(e));
@@ -139,6 +146,7 @@ export function App({ bridge }: { bridge: Bridge }) {
         {error && <p role="alert" className="pr-error">{error}</p>}
         {s.kind === "collection" && collection && (
           <EntryList
+            key={refresh}
             bridge={bridge} siteId={s.siteId} collection={collection}
             onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
             onNew={() => go({ kind: "new-entry", siteId: s.siteId, collection: collection.name })}
@@ -149,14 +157,14 @@ export function App({ bridge }: { bridge: Bridge }) {
         )}
         {s.kind === "new-entry" && collection && (
           <NewEntry
-            bridge={bridge} siteId={s.siteId} collection={collection}
+            bridge={bridge} siteId={s.siteId} collection={collection} onDirty={setDirty}
             onCreated={(ref) => {
               onSaved();
               dispatch({ type: "replace", screen: { kind: "entry", siteId: s.siteId, ref } });
             }}
           />
         )}
-        {s.kind === "drafts" && <Drafts bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} />}
+        {s.kind === "drafts" && <Drafts key={refresh} bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} />}
         {(nav.pending || pendingSite) && (
           <div role="alertdialog" aria-labelledby="pr-leave-title" className="pr-dialog">
             <p id="pr-leave-title">Discard unsaved changes?</p>

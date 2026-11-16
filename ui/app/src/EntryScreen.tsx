@@ -29,6 +29,8 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<"write" | "preview">("write");
+  // The body the editor was mounted with; saves do not remount it.
+  const [loadedBody, setLoadedBody] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -36,6 +38,7 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
       setEntry(e);
       setValues(structuredClone(e.fields));
       setBody(e.body);
+      setLoadedBody(e.body);
       setBodyTouched(false);
       setEditorKey((k) => k + 1);
       setError("");
@@ -69,15 +72,22 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
     setSaving(true);
     setError("");
     setStatus("");
+    // What this save sends becomes the new baseline. The form is not reloaded,
+    // so anything typed while the save is in flight stays (and stays dirty).
+    const sentFields = Object.fromEntries(Object.entries(structuredClone(values)).filter(([, v]) => v !== undefined));
+    const sentBody = bodyChanged ? body : undefined;
     try {
       const r = await bridge.saveDraft(siteId, {
         ref: entry.ref, base: entry.base, fields: diff.fields, delete: diff.delete,
         // Only a body the user edited is sent, so untouched line endings stay as they are.
-        body: bodyChanged ? body : undefined,
+        body: sentBody,
       });
       setStatus(r.changed ? "Saved to draft" : "No changes");
       setKept(null);
-      await load();
+      setEntry((e) => e && {
+        ...e, fields: sentFields, keys: [...e.keys.filter((k) => k in sentFields), ...Object.keys(sentFields).filter((k) => !e.keys.includes(k))],
+        body: sentBody ?? e.body, base: r.draft.rev, source: r.changed ? "draft" : e.source,
+      });
       onSaved(r);
     } catch (e) {
       setError(message(e));
@@ -85,7 +95,7 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
     } finally {
       setSaving(false);
     }
-  }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, load, onSaved]);
+  }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -106,6 +116,7 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
   if (!entry) {
     return error ? <p role="alert" className="pr-error">{error}</p> : <p className="pr-status">Loading…</p>;
   }
+  const crlf = loadedBody.includes("\r\n");
   const title = typeof values.title === "string" && values.title ? values.title : entry.slug;
   return (
     <section className="pr-entry" aria-labelledby="pr-entry-title">
@@ -142,8 +153,15 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
         <button type="button" aria-pressed={tab === "preview"} onClick={() => setTab("preview")}>Preview</button>
       </div>
       <div className={`pr-body pr-body-${tab}`}>
-        <MarkdownEditor key={editorKey} value={entry.body} readOnly={entry.readOnly} onChange={(v) => { setBody(v); setBodyTouched(true); }} />
-        <Preview source={body} />
+        <MarkdownEditor
+          key={editorKey} value={loadedBody} readOnly={entry.readOnly}
+          onChange={(v) => {
+            // The editor joins lines with "\n"; a CRLF file keeps CRLF.
+            setBody(crlf ? v.replace(/\r?\n/g, "\r\n") : v);
+            setBodyTouched(true);
+          }}
+        />
+        <Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} />
       </div>
     </section>
   );
