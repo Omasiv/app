@@ -11,8 +11,16 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/webxsid/pressroom/core/api"
+	"github.com/webxsid/pressroom/core/hosts"
 	"github.com/webxsid/pressroom/desktop/platform"
 )
+
+// githubClientID is the client ID of the GitHub App users sign in to. It is
+// not a secret (the device flow uses none). The default is the development
+// app; a release build replaces it:
+//
+//	go build -ldflags "-X main.githubClientID=<stable app's client ID>"
+var githubClientID = "Iv23li3chUIOeoWqDV2u"
 
 //go:embed all:frontend/dist
 var assets embed.FS
@@ -25,7 +33,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	svc, err := api.New(filepath.Join(base, "pressroom"), platform.NewKeychain(), api.Options{})
+	svc, err := api.New(filepath.Join(base, "pressroom"), platform.NewKeychain(), api.Options{
+		GitHub: hosts.GitHubConfig{ClientID: githubClientID},
+	})
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -1,0 +1,37 @@
+# 0010: GitHub sign-in with the device flow
+
+- Status: accepted (2026-11-16)
+
+## Decision
+
+**Sign-in to GitHub uses a GitHub App and the device flow.** The app shows a short code, the user types it at `https://github.com/login/device`, and the app receives a user token. The device flow needs only the app's client ID. GitHub advises against the device flow outside constrained environments and prefers the browser redirect flow, but that flow needs the client secret, which a shipped app with no backend cannot keep (feasibility 3g). No client secret exists anywhere in this project.
+
+**The client ID is build configuration.** `core/` never names one: the shell passes `api.Options{GitHub: hosts.GitHubConfig{ClientID}}`. `desktop/main.go` holds the development app's ID as a variable that a release build replaces with `-ldflags -X main.githubClientID=...`. A stable app will be a second registration under the final product name; a GitHub App has no modes of its own. With no client ID, sign-in is off and everything else works.
+
+**The GitHub client lives in `core/hosts`** (`GitHubClient`): start, poll once, refresh, and "who am I". The HTTP client, URLs and host are passed in. Answers are read up to 64 KiB. Errors never quote GitHub's answer or the secrets that were sent, because a server or proxy may echo a request.
+
+**Accounts have a sign-in kind.** `Account.Auth` is `token` (entered by hand, ADR 0009; also the meaning of a missing value in older files) or `github-app`. A `github-app` account records the GitHub login as `Username` and GitHub's numeric user ID as `RemoteID`, since logins can be renamed. Its git user name is always `x-access-token`, never the login. Its token cannot be set by hand (`ErrManagedToken`).
+
+**The tokens of a `github-app` account are one keychain value**: JSON with the access token, the refresh token and when each expires, under the account's usual key. The pair therefore always changes in a single write.
+
+**A token is refreshed just before use.** GitHub's access tokens last 8 hours and refresh tokens 6 months. The credentials callback of ADR 0009 refreshes an access token that is within 5 minutes of expiry, saves the new pair, then hands it to git. Rules:
+
+- Only one refresh runs per account at a time (a lock per account); a caller that waited reads the pair the first one saved. GitHub kills a pair the moment it is refreshed, so two refreshes at once would leave one with dead tokens.
+- The new pair is saved before it is used. If the save fails, the operation fails with the keychain's error and no git request is made.
+- A refresh token that GitHub rejects, or that is past its own expiry, is `ErrAuth` ("sign in again") with no git request.
+- A network or server failure during a refresh is that failure, not `ErrAuth`, and the stored pair is left untouched so the next attempt can still refresh.
+- An app with token expiry switched off issues tokens with no expiry; those are stored and never refreshed.
+
+**Sign-in across the bridge is start, wait, cancel.** `StartSignIn` returns the user code, the page to open and when the code expires. `WaitSignIn` blocks until the user finishes and returns the account. It waits one interval before every poll (the first included), raises the interval when GitHub says `slow_down`, keeps going through network failures, and ends with `ErrSignInExpired`, `ErrSignInDenied`, `ErrSignInCancelled` or the caller's context error. `CancelSignIn` stops it from another call. The device code never leaves the core. Sign-ins are held in memory only, at most 8 at once.
+
+**Signing in again updates the account.** `StartSignInRequest.AccountID` names an existing `github-app` account; the finished sign-in replaces its tokens, so its sites keep working without being re-added. It is refused with `ErrAccountMismatch` if a different GitHub user approves. A renamed login is accepted and recorded.
+
+## Consequences
+
+- If the keychain write after a refresh fails, the new pair is lost and the old one is already dead: the user must sign in again. Without a backend there is no way around this.
+- Only `github.com` signs in this way. `hosts.GitHubConfig.Host` exists so GitHub Enterprise Server can be added; nothing uses it for that yet.
+- Installations and repositories are not listed yet. If the GitHub App is not installed on a repository, a clone fails with the host's own error rather than an explanation.
+- A sign-in in progress is lost when the app restarts; the user starts again.
+- `api.New` now takes `Options`. Shells that do not offer GitHub sign-in pass `api.Options{}`.
+- The flow is tested against an in-process stand-in for GitHub (`core/internal/fakegithub`) written from GitHub's documentation as read on 2026-11-16. The real host is checked by an opt-in test, `TestRealGitHubSignIn`, which needs a person at a browser; it is also the only check that `x-access-token` is the right git user name for a user token, which GitHub's documentation does not state.
+- GitHub's documentation calls expiring user tokens "an optional feature ... subject to change". The stored format has explicit expiry times, so a change in lifetimes needs no migration.

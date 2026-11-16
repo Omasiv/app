@@ -41,6 +41,9 @@ pnpm test                         # go test ./core/... ./desktop/... + tsc type-
 go test ./core/...                # Go tests only
 CGO_ENABLED=0 go build ./core/... ./tools/gomobile-smoke/   # mobile-safety check
 go vet ./core/... ./desktop/...
+# opt-in, needs a browser: a real GitHub sign-in, clone and sync (ADR 0010)
+PRESSROOM_REAL_GITHUB=1 PRESSROOM_GITHUB_CLIENT_ID=... PRESSROOM_GITHUB_REPO=https://github.com/<you>/<repo>.git \
+  go test ./core/api/ -run RealGitHub -v -timeout 20m
 cd desktop/frontend && pnpm exec tsc --noEmit && pnpm exec vite build
 ```
 
@@ -69,7 +72,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 
 ## 7. Current focus
 
-**M0** (repo skeleton + CI), **M1** (`core/gitsync`) and **M2** are done. M2 is `core/frontmatter` (ADR 0006), `core/schema` (config parsers, inference adapters and `Load`; ADR 0007) and the schema API: `GetSchema` and `ProposeSchema` read a clone through `gitsync.Repo.FS` (ADR 0008). **M3** (`hosts + auth`) is in progress: credentials and token sign-in are done (accounts, tokens in the OS keychain, private repositories over HTTPS, `RemoteInfo`; ADR 0009). Next in M3 is the GitHub App device flow, then GitLab device flow and listing repositories. Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
+**M0** (repo skeleton + CI), **M1** (`core/gitsync`) and **M2** are done. M2 is `core/frontmatter` (ADR 0006), `core/schema` (config parsers, inference adapters and `Load`; ADR 0007) and the schema API: `GetSchema` and `ProposeSchema` read a clone through `gitsync.Repo.FS` (ADR 0008). **M3** (`hosts + auth`) is in progress: credentials and token sign-in are done (accounts, tokens in the OS keychain, private repositories over HTTPS, `RemoteInfo`; ADR 0009). GitHub sign-in through the device flow is done too, with tokens refreshed before use (ADR 0010); the client ID is build configuration set in `desktop/main.go`. Next in M3: GitLab device flow and listing repositories. Details and the rest of the milestones: `docs/plan.md` section 4. The live state is always in the newest `.handoff/` file.
 
 ## 8. Ending a session
 

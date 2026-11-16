@@ -96,6 +96,11 @@ type Service interface {
     SetAccountToken(accountID, token string) error
     RemoveAccount(accountID string) error              // refused while a site uses it
 
+    // Sign-in in the browser (built for github.com, ADR 0010): the app keeps the token fresh
+    StartSignIn(ctx, req StartSignInRequest) (SignIn, error) // the code to show and the page to open
+    WaitSignIn(ctx, signInID string) (Account, error)        // blocks until the user finishes
+    CancelSignIn(signInID string) error
+
     // Schema
     GetSchema(siteID string) (Schema, error)           // built: config or inferred, at the last synced revision; no network (ADR 0008)
     ProposeSchema(siteID string) (Schema, error)       // built: inference only, ignores config files
@@ -132,7 +137,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 | M0 | **Repo skeleton + CI** | Monorepo, Go workspace, pnpm workspace, Wails v3 hello window calling one core function; CI green on macOS + Linux; gomobile smoke job builds | 1 wknd |
 | M1 | **gitsync** | Port the spike into `core/gitsync` with tests against `internal/testgit`: partial clone, read file, worktree-less commit, draft branch, squash publish, fetch-before-push retry, stale-push detection | 2 wknds |
 | M2 | **schema + frontmatter** | Parse `pressroom.yml`, `.pages.yml`, Decap `config.yml`; inference; byte-stable YAML/TOML line patching; golden tests over `spec/fixtures` | 2 wknds |
-| M3 | **hosts + auth** | **Done:** token entry for every host, tokens in keychain, private repos over HTTPS, `RemoteInfo` (ADR 0009). **To do:** GitHub device flow, GitLab device flow; list repos; add-site flow end to end against a real GitHub repo | 1-2 wknds |
+| M3 | **hosts + auth** | **Done:** token entry for every host, tokens in keychain, private repos over HTTPS, `RemoteInfo` (ADR 0009). GitHub device-flow sign-in with token refresh (ADR 0010; real-host check is manual). **To do:** GitLab device flow; list repos; add-site flow end to end against a real GitHub repo | 1-2 wknds |
 | M4 | **UI: browse + edit** | Site picker, collections, entry list, schema-driven form, CodeMirror editor + preview, save draft, drafts list | 2-3 wknds |
 | M5 | **publish + sync + media** | Publish, discard, direct edits, background sync, conflict prompt; images into repo (resize, EXIF strip); S3-compatible adapter | 2 wknds |
 | M6 | **polish + ship** | Native menus/context menus, spellcheck, onboarding, signed + notarised macOS build, Linux AppImage/.deb, licence-key Pro unlock, docs site | 1-2 wknds |
