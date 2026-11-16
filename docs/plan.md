@@ -85,9 +85,16 @@ Not tested: actually opening the window (no display here) and macOS signing. Bot
 type Service interface {
     // Sites
     ListSites() ([]SiteSummary, error)
-    AddSite(req AddSiteRequest) (SiteSummary, error)   // host, repo URL, branch, auth ref
+    AddSite(ctx, repoURL, branch, accountID string) (SiteSummary, error) // built: accountID "" = no sign-in (ADR 0009)
+    RemoteInfo(ctx, repoURL, accountID string) (RemoteInfo, error)       // built: branches before adding; checks the token
     RemoveSite(siteID string) error
     Sync(siteID string) (SyncResult, error)            // fetch main + drafts/*, push queued commits
+
+    // Accounts (built, ADR 0009): a sign-in per host; the token lives only in the OS keychain
+    ListAccounts() ([]Account, error)
+    AddAccount(req AddAccountRequest) (Account, error) // host, kind, user name, label, token
+    SetAccountToken(accountID, token string) error
+    RemoveAccount(accountID string) error              // refused while a site uses it
 
     // Schema
     GetSchema(siteID string) (Schema, error)           // built: config or inferred, at the last synced revision; no network (ADR 0008)
@@ -125,7 +132,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 | M0 | **Repo skeleton + CI** | Monorepo, Go workspace, pnpm workspace, Wails v3 hello window calling one core function; CI green on macOS + Linux; gomobile smoke job builds | 1 wknd |
 | M1 | **gitsync** | Port the spike into `core/gitsync` with tests against `internal/testgit`: partial clone, read file, worktree-less commit, draft branch, squash publish, fetch-before-push retry, stale-push detection | 2 wknds |
 | M2 | **schema + frontmatter** | Parse `pressroom.yml`, `.pages.yml`, Decap `config.yml`; inference; byte-stable YAML/TOML line patching; golden tests over `spec/fixtures` | 2 wknds |
-| M3 | **hosts + auth** | GitHub device flow, GitLab device flow, token entry for Bitbucket/Gitea/generic; tokens in keychain; list repos; add-site flow end to end against a real GitHub repo | 1-2 wknds |
+| M3 | **hosts + auth** | **Done:** token entry for every host, tokens in keychain, private repos over HTTPS, `RemoteInfo` (ADR 0009). **To do:** GitHub device flow, GitLab device flow; list repos; add-site flow end to end against a real GitHub repo | 1-2 wknds |
 | M4 | **UI: browse + edit** | Site picker, collections, entry list, schema-driven form, CodeMirror editor + preview, save draft, drafts list | 2-3 wknds |
 | M5 | **publish + sync + media** | Publish, discard, direct edits, background sync, conflict prompt; images into repo (resize, EXIF strip); S3-compatible adapter | 2 wknds |
 | M6 | **polish + ship** | Native menus/context menus, spellcheck, onboarding, signed + notarised macOS build, Linux AppImage/.deb, licence-key Pro unlock, docs site | 1-2 wknds |
