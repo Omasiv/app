@@ -65,6 +65,15 @@ export function AddStorage(req: $models.AddStorageRequest): $CancellablePromise<
 }
 
 /**
+ * BindStorage chooses the storage identity for a site's S3 media target on
+ * this device; "" unbinds it. An identity whose endpoint differs from the
+ * one the config names is refused.
+ */
+export function BindStorage(siteID: string, target: string, storageID: string): $CancellablePromise<void> {
+    return $Call.ByID(3607987307, siteID, target, storageID);
+}
+
+/**
  * CancelSignIn stops a sign-in: a WaitSignIn in progress returns
  * ErrSignInCancelled, and one not yet waited for is forgotten. An unknown or
  * finished sign-in is ErrNotFound.
@@ -187,11 +196,11 @@ export function ListStorage(): $CancellablePromise<$models.StorageIdentity[]> {
 }
 
 /**
- * MediaStatus says where the site's images go and whether this device can upload.
+ * MediaStatus lists the site's media targets, the default first.
  */
-export function MediaStatus(siteID: string): $CancellablePromise<$models.MediaInfo> {
+export function MediaStatus(siteID: string): $CancellablePromise<$models.MediaTarget[]> {
     return $Call.ByID(3030428997, siteID).then(($result: any) => {
-        return $$createType14($result);
+        return $$createType15($result);
     });
 }
 
@@ -213,7 +222,7 @@ export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schem
  */
 export function Publish(siteID: string, d: $models.DraftRef): $CancellablePromise<$models.PublishResult> {
     return $Call.ByID(3775873272, siteID, d).then(($result: any) => {
-        return $$createType15($result);
+        return $$createType16($result);
     });
 }
 
@@ -224,7 +233,7 @@ export function Publish(siteID: string, d: $models.DraftRef): $CancellablePromis
  */
 export function RemoteInfo(repoURL: string, accountID: string): $CancellablePromise<$models.RemoteInfo> {
     return $Call.ByID(104583287, repoURL, accountID).then(($result: any) => {
-        return $$createType16($result);
+        return $$createType17($result);
     });
 }
 
@@ -253,7 +262,7 @@ export function RemoveStorage(id: string): $CancellablePromise<void> {
  */
 export function RestartDraft(siteID: string, d: $models.DraftRef, seenMain: string): $CancellablePromise<$models.DraftRef> {
     return $Call.ByID(743677295, siteID, d, seenMain).then(($result: any) => {
-        return $$createType17($result);
+        return $$createType18($result);
     });
 }
 
@@ -265,7 +274,7 @@ export function RestartDraft(siteID: string, d: $models.DraftRef, seenMain: stri
  */
 export function SaveDirect(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.DirectResult> {
     return $Call.ByID(458939465, siteID, e).then(($result: any) => {
-        return $$createType18($result);
+        return $$createType19($result);
     });
 }
 
@@ -278,7 +287,7 @@ export function SaveDirect(siteID: string, e: $models.EntryEdit): $CancellablePr
  */
 export function SaveDraft(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.SaveResult> {
     return $Call.ByID(1098179531, siteID, e).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType20($result);
     });
 }
 
@@ -291,20 +300,12 @@ export function SetAccountToken(accountID: string, token: string): $CancellableP
 }
 
 /**
- * SetMediaCredentials keeps S3 keys for a site in the secrets store (the OS
- * keychain). Empty keys remove them.
- */
-export function SetMediaCredentials(siteID: string, accessKey: string, secret: string): $CancellablePromise<void> {
-    return $Call.ByID(3238781201, siteID, accessKey, secret);
-}
-
-/**
  * StartSignIn begins a sign-in with the host and returns the code the user
  * types at the host's page. Follow it with WaitSignIn.
  */
 export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromise<$models.SignIn> {
     return $Call.ByID(3152889365, req).then(($result: any) => {
-        return $$createType20($result);
+        return $$createType21($result);
     });
 }
 
@@ -313,7 +314,7 @@ export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromis
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(990865354, siteID).then(($result: any) => {
-        return $$createType21($result);
+        return $$createType22($result);
     });
 }
 
@@ -366,11 +367,12 @@ const $$createType10 = $models.EntryList.createFrom;
 const $$createType11 = $models.RepositoryList.createFrom;
 const $$createType12 = $Create.Array($$createType2);
 const $$createType13 = $Create.Array($$createType3);
-const $$createType14 = $models.MediaInfo.createFrom;
-const $$createType15 = $models.PublishResult.createFrom;
-const $$createType16 = $models.RemoteInfo.createFrom;
-const $$createType17 = $models.DraftRef.createFrom;
-const $$createType18 = $models.DirectResult.createFrom;
-const $$createType19 = $models.SaveResult.createFrom;
-const $$createType20 = $models.SignIn.createFrom;
-const $$createType21 = $models.SyncResult.createFrom;
+const $$createType14 = $models.MediaTarget.createFrom;
+const $$createType15 = $Create.Array($$createType14);
+const $$createType16 = $models.PublishResult.createFrom;
+const $$createType17 = $models.RemoteInfo.createFrom;
+const $$createType18 = $models.DraftRef.createFrom;
+const $$createType19 = $models.DirectResult.createFrom;
+const $$createType20 = $models.SaveResult.createFrom;
+const $$createType21 = $models.SignIn.createFrom;
+const $$createType22 = $models.SyncResult.createFrom;

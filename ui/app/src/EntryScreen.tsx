@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { conflictOf, errorText, type Bridge, type Collection, type DraftRef, type Entry, type EntryRef, type SaveResult } from "@pressroom/bridge";
+import { conflictOf, errorText, unboundMediaOf, type Bridge, type Collection, type DraftRef, type Entry, type EntryRef, type SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff, MediaContext, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { PageHeader } from "./PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
+import { ChooseStorage } from "./settings/ChooseStorage";
 
 const message = errorText;
 const sameContent = (a: Entry, b: Entry) =>
@@ -53,11 +54,10 @@ export function EntryScreen({
   const [confirm, setConfirm] = useState<"" | "discard" | "direct">("");
   const [resolving, setResolving] = useState<DraftRef | null>(null);
   const [changedElsewhere, setChangedElsewhere] = useState(false);
-  // An S3 site with no (or refused) keys on this device: the form asking for them.
-  // Every upload waiting for keys shares one promise, settled once.
-  const [askKeys, setAskKeys] = useState(false);
-  const [keys, setKeys] = useState({ accessKey: "", secret: "" });
-  const keysWait = useRef<{ p: Promise<boolean>; done(ok: boolean): void } | null>(null);
+  // An S3 media target with no storage identity on this device: the dialog
+  // choosing one. Every upload waiting on a target shares one promise.
+  const [askStorage, setAskStorage] = useState<string | null>(null);
+  const storageWait = useRef(new Map<string, { p: Promise<boolean>; done(ok: boolean): void }>());
   // The entry as of now, for uploads that finish after other changes.
   const entryNow = useRef<Entry | null>(null);
   entryNow.current = entry;
@@ -111,6 +111,8 @@ export function EntryScreen({
     void load();
   }, [load]);
 
+  // The body's images go to the body field's media target, if it names one.
+  const bodyMedia = collection.fields.find((f) => f.name === "body" && f.type === "markdown")?.media;
   const diff = useMemo(() => (entry ? formDiff(entry.fields, values) : { fields: {}, delete: [] }), [entry, values]);
   const bodyChanged = !!entry && bodyTouched && body !== entry.body;
   const dirty = Object.keys(diff.fields).length > 0 || diff.delete.length > 0 || bodyChanged;
@@ -121,7 +123,9 @@ export function EntryScreen({
   }, [busy, onBusy]);
   // Leaving mid-action must not keep background sync paused.
   useEffect(() => () => onBusy?.(false), [onBusy]);
-  useEffect(() => () => keysWait.current?.done(false), []);
+  useEffect(() => () => {
+    for (const w of [...storageWait.current.values()]) w.done(false);
+  }, []);
 
   // After a background sync: a clean screen reloads quietly; a dirty one keeps
   // its text and says the entry moved (the next save would be a conflict).
@@ -197,34 +201,31 @@ export function EntryScreen({
     }
   }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
 
-  const askForKeys = useCallback((): Promise<boolean> => {
-    if (keysWait.current) return keysWait.current.p;
+  const askForStorage = useCallback((target: string): Promise<boolean> => {
+    const waiting = storageWait.current.get(target);
+    if (waiting) return waiting.p;
     let done: (ok: boolean) => void = () => {};
     const p = new Promise<boolean>((resolve) => {
       done = (ok) => {
-        keysWait.current = null;
-        setAskKeys(false);
+        storageWait.current.delete(target);
+        setAskStorage((cur) => (cur === target ? [...storageWait.current.keys()][0] ?? null : cur));
         resolve(ok);
       };
     });
-    keysWait.current = { p, done };
-    setAskKeys(true);
+    storageWait.current.set(target, { p, done });
+    setAskStorage((cur) => cur ?? target);
     return p;
   }, []);
 
   const media = useMemo<MediaHooks>(() => {
     const refused = (m: string) => /answered 40[13]|InvalidAccessKeyId|SignatureDoesNotMatch/.test(m);
-    const upload = async (file: File, retried: boolean): Promise<string> => {
-      const st = await bridge.mediaStatus(siteId);
-      if (st.storage === "s3" && !st.hasCredentials && !(await askForKeys())) {
-        throw new Error("Upload cancelled: no storage keys entered");
-      }
+    const upload = async (file: File, target: string | undefined, retried: boolean): Promise<string> => {
       const data = await fileToBase64(file);
       try {
         return await serial(async () => {
           const e = entryNow.current;
           if (!e) throw new Error("The entry is not loaded");
-          const r = await bridge.addMedia(siteId, { entry: e.ref, base: base.current, name: file.name, data });
+          const r = await bridge.addMedia(siteId, { entry: e.ref, base: base.current, name: file.name, data, ...(target ? { media: target } : {}) });
           if (r.draft) {
             const d = r.draft;
             base.current = d.rev;
@@ -239,10 +240,12 @@ export function EntryScreen({
         });
       } catch (err) {
         const msg = message(err);
-        if (st.storage === "s3" && refused(msg) && !retried) {
-          setStatus("The storage refused this device's keys; enter them again.");
-          if (await askForKeys()) return upload(file, true);
+        const unbound = unboundMediaOf(err);
+        if (unbound !== null && !retried) {
+          if (await askForStorage(unbound)) return upload(file, target, true);
+          throw new Error("Upload cancelled: no storage chosen");
         }
+        if (refused(msg)) throw new Error(`${msg}. Check this storage's keys in Settings → Object storage.`);
         if (conflictOf(err)) {
           setError(msg);
           setConflict(true);
@@ -251,10 +254,10 @@ export function EntryScreen({
       }
     };
     return {
-      upload: async (file) => {
+      upload: async (file, target) => {
         setUploading((n) => n + 1);
         try {
-          return await upload(file, false);
+          return await upload(file, target, false);
         } finally {
           setUploading((n) => n - 1);
         }
@@ -270,7 +273,7 @@ export function EntryScreen({
         return hit;
       },
     };
-  }, [bridge, siteId, serial, askForKeys]);
+  }, [bridge, siteId, serial, askForStorage]);
 
   const draftRef = (): DraftRef | null => (entry && entry.source === "draft" && draftName ? { name: draftName, rev: entry.base, entry: entry.ref } : null);
 
@@ -408,26 +411,11 @@ export function EntryScreen({
           <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>
         </div>
       )}
-      {askKeys && (
-        <form
-          role="dialog" aria-labelledby="pr-keys-title" className="pr-dialog"
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            void bridge.setMediaCredentials(siteId, keys.accessKey.trim(), keys.secret.trim()).then(
-              () => {
-                setKeys({ accessKey: "", secret: "" });
-                keysWait.current?.done(true);
-              },
-              (err) => setError(message(err)),
-            );
-          }}
-        >
-          <p id="pr-keys-title">This site keeps images in S3-compatible storage. Enter its keys; they are kept in this device's keychain.</p>
-          <label>Access key <input value={keys.accessKey} onChange={(ev) => setKeys((k) => ({ ...k, accessKey: ev.target.value }))} autoComplete="off" /></label>
-          <label>Secret <input type="password" value={keys.secret} onChange={(ev) => setKeys((k) => ({ ...k, secret: ev.target.value }))} autoComplete="off" /></label>
-          <button type="button" onClick={() => keysWait.current?.done(false)}>Cancel</button>
-          <button type="submit" className="pr-primary" disabled={!keys.accessKey.trim() || !keys.secret.trim()}>Save keys</button>
-        </form>
+      {askStorage && (
+        <ChooseStorage
+          key={askStorage} bridge={bridge} siteId={siteId} media={askStorage}
+          onDone={(ok) => storageWait.current.get(askStorage)?.done(ok)}
+        />
       )}
       {confirm === "discard" && (
         <div role="alertdialog" aria-labelledby="pr-discard-title" className="pr-dialog">
@@ -479,7 +467,7 @@ export function EntryScreen({
       <div className={`pr-body pr-body-${tab}`}>
         <MarkdownEditor
           key={editorKey} value={loadedBody} readOnly={entry.readOnly}
-          uploadImage={media.upload}
+          uploadImage={(f) => media.upload(f, bodyMedia)}
           onUploadError={(m) => setError(`Image not added: ${m}`)}
           onChange={(v) => {
             // The editor joins lines with "\n"; a CRLF file keeps CRLF.

@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -14,14 +13,13 @@ import (
 	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/media"
 	"github.com/webxsid/pressroom/core/schema"
-	"github.com/webxsid/pressroom/core/secrets"
 )
 
 var (
 	// ErrNoMedia: the site has no media folder or storage configured.
 	ErrNoMedia = errors.New("this site has no media folder; add one to its config (media in .pages.yml or pressroom.yml, media_folder for Decap)")
-	// ErrNoMediaCredentials: S3 storage is configured but this device has no keys for it.
-	ErrNoMediaCredentials = errors.New("this site stores images in S3-compatible storage; enter its access key and secret first")
+	// ErrNoMediaTarget: a field names a media target the config does not have.
+	ErrNoMediaTarget = errors.New("no such media target")
 	// ErrLFS: the media folder is tracked by Git LFS, which this app cannot write yet.
 	ErrLFS = errors.New("this folder is stored with Git LFS, which this app cannot upload to yet")
 )
@@ -35,6 +33,8 @@ type MediaUpload struct {
 	Base  string   `json:"base"` // Entry.Base as open
 	Name  string   `json:"name"` // the original file name
 	Data  []byte   `json:"data"` // base64 over JSON
+	// Media names the target (a field's media option); "" = the default.
+	Media string `json:"media,omitempty"`
 }
 
 // MediaRef is an added image.
@@ -47,6 +47,8 @@ type MediaRef struct {
 	Width    int       `json:"width"`
 	Height   int       `json:"height"`
 	Warnings []string  `json:"warnings,omitempty"`
+	// BoundTo is set when this upload bound the target to a storage identity.
+	BoundTo string `json:"boundTo,omitempty"`
 }
 
 // MediaData is an image's bytes, for previews.
@@ -55,14 +57,18 @@ type MediaData struct {
 	Data []byte `json:"data"` // base64 over JSON
 }
 
-// MediaInfo describes a site's media settings on this device.
-type MediaInfo struct {
-	Configured     bool   `json:"configured"`
-	Storage        string `json:"storage"`        // "repo" or "s3"
-	Input          string `json:"input"`          // repo folder
-	Output         string `json:"output"`         // public prefix
-	Inferred       bool   `json:"inferred"`       // guessed, not configured
-	HasCredentials bool   `json:"hasCredentials"` // s3: keys are on this device
+// MediaTarget describes one of a site's media targets on this device.
+type MediaTarget struct {
+	Name     string `json:"name"`
+	Default  bool   `json:"default"`
+	Storage  string `json:"storage"` // "repo" or "s3"
+	Input    string `json:"input"`   // repo folder
+	Output   string `json:"output"`  // public prefix
+	Bucket   string `json:"bucket,omitempty"`
+	Endpoint string `json:"endpoint,omitempty"` // as the config names it
+	Inferred bool   `json:"inferred"`           // guessed, not configured
+	// BoundTo is the storage identity used for an s3 target on this device; "" = none yet.
+	BoundTo string `json:"boundTo,omitempty"`
 }
 
 type s3Keys struct {
@@ -70,60 +76,137 @@ type s3Keys struct {
 	Secret    string `json:"secret"`
 }
 
+// mediaSecretKey is where M5b kept a site's S3 keys; only the migration reads it.
 func mediaSecretKey(siteID string) string { return "media-s3:" + siteID }
 
-// SetMediaCredentials keeps S3 keys for a site in the secrets store (the OS
-// keychain). Empty keys remove them.
-func (s *Service) SetMediaCredentials(siteID, accessKey, secret string) error {
-	s.mu.Lock()
-	_, ok := s.sites[siteID]
-	s.mu.Unlock()
-	if !ok {
-		return ErrNotFound
-	}
-	if accessKey == "" && secret == "" {
-		if err := s.store.Delete(mediaSecretKey(siteID)); err != nil && !errors.Is(err, secrets.ErrNotFound) {
-			return fmt.Errorf("api: remove media keys: %w", err)
-		}
-		return nil
-	}
-	if accessKey == "" || secret == "" {
-		return errors.New("both the access key and the secret are needed")
-	}
-	v, _ := json.Marshal(s3Keys{AccessKey: accessKey, Secret: secret})
-	if err := s.store.Set(mediaSecretKey(siteID), string(v)); err != nil {
-		return fmt.Errorf("api: save media keys: %w", err)
-	}
-	return nil
-}
-
-func (s *Service) mediaKeys(siteID string) (s3Keys, bool) {
-	v, err := s.store.Get(mediaSecretKey(siteID))
-	var k s3Keys
-	if err != nil || json.Unmarshal([]byte(v), &k) != nil || k.AccessKey == "" || k.Secret == "" {
-		return s3Keys{}, false
-	}
-	return k, true
-}
-
-// MediaStatus says where the site's images go and whether this device can upload.
-func (s *Service) MediaStatus(siteID string) (MediaInfo, error) {
-	var out MediaInfo
+// MediaStatus lists the site's media targets, the default first.
+func (s *Service) MediaStatus(siteID string) ([]MediaTarget, error) {
+	out := []MediaTarget{}
 	err := s.withSiteRepo(siteID, "media status", func(_ *gitsync.Repo, _ string, site fs.FS) error {
 		sch, err := schema.Load(site)
 		if err != nil {
 			return err
 		}
-		if len(sch.Media) > 0 {
-			m := sch.Media[0]
-			out = MediaInfo{Configured: true, Storage: string(m.Storage), Input: m.Input, Output: m.Output, Inferred: m.Inferred}
-			if m.Storage == schema.StorageS3 {
-				_, out.HasCredentials = s.mediaKeys(siteID)
+		for i, m := range sch.Media {
+			t := MediaTarget{Name: m.Name, Default: i == 0, Storage: string(m.Storage), Input: m.Input, Output: m.Output, Inferred: m.Inferred}
+			if m.Storage == schema.StorageS3 && m.S3 != nil {
+				t.Bucket, t.Endpoint = m.S3.Bucket, m.S3.Endpoint
+				t.BoundTo, _ = s.boundStorage(siteID, m.Name)
 			}
+			out = append(out, t)
 		}
 		return nil
 	})
 	return out, err
+}
+
+// boundStorage is the storage identity a site's target uses: its own
+// binding, else the site-wide one from the M5b migration.
+func (s *Service) boundStorage(siteID, target string) (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b := s.sites[siteID].StorageBindings
+	for _, k := range []string{target, anyTarget} {
+		if id, ok := b[k]; ok {
+			if _, exists := s.storage[id]; exists {
+				return id, true
+			}
+		}
+	}
+	return "", false
+}
+
+// BindStorage chooses the storage identity for a site's S3 media target on
+// this device; "" unbinds it. An identity whose endpoint differs from the
+// one the config names is refused.
+func (s *Service) BindStorage(siteID, target, storageID string) error {
+	var cfg schema.Media
+	err := s.withSiteRepo(siteID, "bind storage", func(_ *gitsync.Repo, _ string, site fs.FS) error {
+		sch, err := schema.Load(site)
+		if err != nil {
+			return err
+		}
+		m, err := mediaTarget(sch, target)
+		if err != nil {
+			return err
+		}
+		if m.Storage != schema.StorageS3 {
+			return fmt.Errorf("media %q is a folder in the repository; it needs no storage", m.Name)
+		}
+		cfg = m
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.bindLocked(siteID, cfg, storageID)
+}
+
+func (s *Service) bindLocked(siteID string, cfg schema.Media, storageID string) error {
+	site, ok := s.sites[siteID]
+	if !ok {
+		return ErrNotFound
+	}
+	if storageID != "" {
+		x, ok := s.storage[storageID]
+		if !ok {
+			return fmt.Errorf("storage identity %s: %w", storageID, ErrNotFound)
+		}
+		if err := endpointsAgree(cfg, x); err != nil {
+			return err
+		}
+	}
+	next := site
+	next.StorageBindings = map[string]string{}
+	for k, v := range site.StorageBindings {
+		next.StorageBindings[k] = v
+	}
+	if storageID == "" {
+		delete(next.StorageBindings, cfg.Name)
+	} else {
+		next.StorageBindings[cfg.Name] = storageID
+	}
+	if len(next.StorageBindings) == 0 {
+		next.StorageBindings = nil
+	}
+	s.sites[siteID] = next
+	if err := saveSites(s.dataDir, s.sites); err != nil {
+		s.sites[siteID] = site
+		return err
+	}
+	return nil
+}
+
+func sameEndpoint(a, b string) bool {
+	return strings.EqualFold(strings.TrimSuffix(a, "/"), strings.TrimSuffix(b, "/"))
+}
+
+func endpointsAgree(cfg schema.Media, x StorageIdentity) error {
+	if cfg.S3 != nil && cfg.S3.Endpoint != "" && x.Endpoint != "" && !sameEndpoint(cfg.S3.Endpoint, x.Endpoint) {
+		return fmt.Errorf("media %q is on %s, but storage %q is for %s", cfg.Name, cfg.S3.Endpoint, x.Label, x.Endpoint)
+	}
+	if (cfg.S3 == nil || cfg.S3.Endpoint == "") && x.Endpoint == "" {
+		return fmt.Errorf("neither media %q nor storage %q names an endpoint", cfg.Name, x.Label)
+	}
+	return nil
+}
+
+// mediaTarget finds a target by name; "" is the default.
+func mediaTarget(sch schema.Schema, name string) (schema.Media, error) {
+	if len(sch.Media) == 0 {
+		return schema.Media{}, ErrNoMedia
+	}
+	if name == "" {
+		return sch.Media[0], nil
+	}
+	for _, m := range sch.Media {
+		if m.Name == name {
+			return m, nil
+		}
+	}
+	return schema.Media{}, fmt.Errorf("media %q: %w", name, ErrNoMediaTarget)
 }
 
 // AddMedia adds an image to an entry. With repository storage it is
@@ -142,10 +225,10 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 		if err != nil {
 			return err
 		}
-		if len(sch.Media) == 0 {
-			return ErrNoMedia
+		cfg, err := mediaTarget(sch, m.Media)
+		if err != nil {
+			return err
 		}
-		cfg := sch.Media[0]
 		maxWidth := cfg.MaxWidth
 		if maxWidth == 0 {
 			maxWidth = schema.DefaultMaxWidth
@@ -222,12 +305,19 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 }
 
 func (s *Service) uploadS3(ctx context.Context, siteID string, cfg schema.Media, name string, img media.Result, out *MediaRef) error {
-	keys, ok := s.mediaKeys(siteID)
-	if !ok {
-		return ErrNoMediaCredentials
+	x, keys, err := s.storageFor(siteID, cfg, out)
+	if err != nil {
+		return err
+	}
+	endpoint, region := x.Endpoint, x.Region
+	if endpoint == "" {
+		endpoint = cfg.S3.Endpoint
+	}
+	if region == "" {
+		region = cfg.S3.Region
 	}
 	up := media.S3{
-		Endpoint: cfg.S3.Endpoint, Bucket: cfg.S3.Bucket, Region: cfg.S3.Region, PublicURL: cfg.S3.PublicURL,
+		Endpoint: endpoint, Bucket: cfg.S3.Bucket, Region: region, PublicURL: cfg.S3.PublicURL,
 		AccessKey: keys.AccessKey, Secret: keys.Secret, Client: s.httpc,
 	}
 	// Objects are never checked for existence, so the name must be unique on
@@ -246,6 +336,52 @@ func (s *Service) uploadS3(ctx context.Context, siteID string, cfg schema.Media,
 	}
 	out.URL = u
 	return nil
+}
+
+// storageFor is the identity and keys for an S3 target, binding one when
+// exactly one fits: one whose endpoint matches the config's, or the only one
+// when the config names no endpoint. Otherwise ErrStorageNotBound, tagged
+// [media-unbound:<name>] for the interface.
+func (s *Service) storageFor(siteID string, cfg schema.Media, out *MediaRef) (StorageIdentity, s3Keys, error) {
+	if id, ok := s.boundStorage(siteID, cfg.Name); ok {
+		s.mu.Lock()
+		x := s.storage[id]
+		s.mu.Unlock()
+		if err := endpointsAgree(cfg, x); err != nil {
+			return x, s3Keys{}, err
+		}
+		keys, ok := s.storageKeys(id)
+		if !ok {
+			return x, s3Keys{}, fmt.Errorf("storage %q has no keys on this device; enter them in Settings", x.Label)
+		}
+		return x, keys, nil
+	}
+	s.mu.Lock()
+	var fit []StorageIdentity
+	for _, x := range sortedStorage(s.storage) {
+		if cfg.S3.Endpoint != "" && x.Endpoint != "" && sameEndpoint(cfg.S3.Endpoint, x.Endpoint) {
+			fit = append(fit, x)
+		}
+	}
+	if cfg.S3.Endpoint == "" && len(s.storage) == 1 {
+		fit = sortedStorage(s.storage)
+	}
+	if len(fit) != 1 {
+		s.mu.Unlock()
+		return StorageIdentity{}, s3Keys{}, fmt.Errorf("media %q: %w [media-unbound:%s]", cfg.Name, ErrStorageNotBound, cfg.Name)
+	}
+	err := s.bindLocked(siteID, cfg, fit[0].ID)
+	s.mu.Unlock()
+	if err != nil {
+		return StorageIdentity{}, s3Keys{}, err
+	}
+	out.BoundTo = fit[0].ID
+	out.Warnings = append(out.Warnings, fmt.Sprintf("media %q now uses storage %q on this device", cfg.Name, fit[0].Label))
+	keys, ok := s.storageKeys(fit[0].ID)
+	if !ok {
+		return fit[0], s3Keys{}, fmt.Errorf("storage %q has no keys on this device; enter them in Settings", fit[0].Label)
+	}
+	return fit[0], keys, nil
 }
 
 // GetMedia returns the bytes of an image an entry refers to, for previews:

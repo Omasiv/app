@@ -105,7 +105,6 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const calls: FakeBridge["calls"] = [];
   const imgs: Record<string, Record<string, { data: string; draftOf?: string }>> = {};
   const imagesOf = (siteId: string) => (imgs[siteId] ??= {});
-  const mediaKeys = new Set<string>();
   let storage: StorageIdentity[] = clone(seed.storage ?? []);
   let storageN = storage.length;
   let rev = 1;
@@ -143,6 +142,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     const s = sites.find((x) => x.id === siteId);
     if (!s) throw new Error(`site ${siteId}: not found`);
     return s;
+  };
+  const boundOf = (s: SiteSummary, media: string): string | undefined => {
+    const b = s.storageBindings ?? {};
+    return [b[media], b["*"]].find((id) => id && storage.some((x) => x.id === id));
   };
   const current = (siteId: string, path: string): Entry | undefined => {
     const d = draftsOf(siteId)[path];
@@ -381,13 +384,24 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     addMedia: async (siteId, up) => {
       site(siteId);
-      const m = schemas[siteId]?.media?.[0];
-      if (!m) throw new Error("this site has no media folder; add one to its config");
+      const all = schemas[siteId]?.media ?? [];
+      if (!all.length) throw new Error("this site has no media folder; add one to its config");
+      const m = up.media ? all.find((t) => t.name === up.media) : all[0];
+      if (!m) throw new Error(`media "${up.media}": no such media target`);
       if (!imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
       const name = (up.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "image") + ".jpg";
       if (m.storage === "s3") {
-        if (!mediaKeys.has(siteId)) throw new Error("this site stores images in S3-compatible storage; enter its access key and secret first");
-        return { url: `https://img.example.com/${name}`, path: "", width: 10, height: 10 };
+        const s = site(siteId);
+        let id = boundOf(s, m.name);
+        let boundTo: string | undefined;
+        if (!id) {
+          const fit = m.s3?.endpoint ? storage.filter((x) => x.endpoint === m.s3!.endpoint) : storage.length === 1 ? storage : [];
+          if (fit.length !== 1) throw new Error(`media "${m.name}": no storage identity is chosen for this media on this device [media-unbound:${m.name}]`);
+          id = boundTo = fit[0].id;
+          s.storageBindings = { ...s.storageBindings, [m.name]: id };
+        }
+        const base = m.s3?.publicUrl ?? "https://img.example.com";
+        return { url: `${base}/${name}`, path: "", width: 10, height: 10, ...(boundTo ? { boundTo, warnings: [`media "${m.name}" now uses storage "${storage.find((x) => x.id === boundTo)!.label}" on this device`] } : {}) };
       }
       const ds = draftsOf(siteId);
       const path = up.entry.path;
@@ -415,16 +429,28 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return { mime: imageMime(im.data), data: im.data };
     },
     mediaStatus: async (siteId) => {
-      site(siteId);
-      const m = schemas[siteId]?.media?.[0];
-      return m
-        ? { configured: true, storage: m.storage, input: m.input, output: m.output, inferred: !!m.inferred, hasCredentials: mediaKeys.has(siteId) }
-        : { configured: false, storage: "", input: "", output: "", inferred: false, hasCredentials: false };
+      const s = site(siteId);
+      return (schemas[siteId]?.media ?? []).map((m, i) => {
+        const b = m.storage === "s3" ? boundOf(s, m.name) : undefined;
+        return {
+          name: m.name, default: i === 0, storage: m.storage, input: m.input, output: m.output, inferred: !!m.inferred,
+          ...(m.s3 ? { bucket: m.s3.bucket, ...(m.s3.endpoint ? { endpoint: m.s3.endpoint } : {}) } : {}), ...(b ? { boundTo: b } : {}),
+        };
+      });
     },
-    setMediaCredentials: async (siteId, accessKey, secret) => {
-      site(siteId);
-      if (accessKey && secret) mediaKeys.add(siteId);
-      else mediaKeys.delete(siteId);
+    bindStorage: async (siteId, media, storageId) => {
+      const s = site(siteId);
+      const m = schemas[siteId]?.media?.find((t) => t.name === media);
+      if (!m) throw new Error(`media "${media}": no such media target`);
+      if (m.storage !== "s3") throw new Error(`media "${media}" is a folder in the repository; it needs no storage`);
+      const b = { ...s.storageBindings };
+      if (storageId) {
+        const x = storage.find((t) => t.id === storageId);
+        if (!x) throw new Error("storage identity: not found");
+        if (m.s3?.endpoint && x.endpoint && m.s3.endpoint !== x.endpoint) throw new Error(`media "${media}" is on ${m.s3.endpoint}, but storage "${x.label}" is for ${x.endpoint}`);
+        b[media] = storageId;
+      } else delete b[media];
+      s.storageBindings = b;
     },
     getPublished: async (siteId, ref) => {
       site(siteId);

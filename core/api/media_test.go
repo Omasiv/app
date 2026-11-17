@@ -181,41 +181,125 @@ func TestGetMedia(t *testing.T) {
 	_ = r
 }
 
-func TestAddMediaS3(t *testing.T) {
-	var puts []string
+func s3Server(t *testing.T, puts *[]string) *httptest.Server {
+	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		io.Copy(io.Discard, r.Body)
 		if !strings.Contains(r.Header.Get("Authorization"), "Credential=AKTEST/") {
 			w.WriteHeader(403)
 			return
 		}
-		puts = append(puts, r.URL.Path)
+		*puts = append(*puts, r.URL.Path)
 	}))
-	defer srv.Close()
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestAddMediaS3(t *testing.T) {
+	var puts []string
+	srv := s3Server(t, &puts)
 	s, site, _, _ := mediaSite(t, "media:\n  storage: s3\n  s3:\n    endpoint: "+srv.URL+"\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: uploads\n", nil)
 	ctx := context.Background()
 	e := open(t, s, site.ID, "posts", helloPath)
 	up := MediaUpload{Entry: e.Ref, Base: e.Base, Name: "Cover.jpg", Data: jpegBytes(t, 8, 8)}
-	if _, err := s.AddMedia(ctx, site.ID, up); !errors.Is(err, ErrNoMediaCredentials) {
-		t.Fatalf("no keys: %v", err)
+	_, err := s.AddMedia(ctx, site.ID, up)
+	if !errors.Is(err, ErrStorageNotBound) || !strings.Contains(err.Error(), "[media-unbound:default]") {
+		t.Fatalf("no storage: %v", err)
 	}
-	if st, _ := s.MediaStatus(site.ID); st.Storage != "s3" || st.HasCredentials {
+	if st, _ := s.MediaStatus(site.ID); len(st) != 1 || st[0].Storage != "s3" || st[0].BoundTo != "" || !st[0].Default || st[0].Bucket != "site" {
 		t.Fatalf("status = %+v", st)
 	}
-	if err := s.SetMediaCredentials(site.ID, "AKTEST", "secret"); err != nil {
+	// One identity on the config's endpoint: the upload binds it.
+	x, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: srv.URL, AccessKey: "AKTEST", Secret: "secret"})
+	if err != nil {
 		t.Fatal(err)
 	}
 	r, err := s.AddMedia(ctx, site.ID, up)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(r.URL, "https://img.example.com/uploads/cover-") || r.Draft != nil || len(puts) != 1 || !strings.HasPrefix(puts[0], "/site/uploads/cover-") {
+	if !strings.HasPrefix(r.URL, "https://img.example.com/uploads/cover-") || r.Draft != nil || r.BoundTo != x.ID || len(puts) != 1 || !strings.HasPrefix(puts[0], "/site/uploads/cover-") {
 		t.Fatalf("ref %+v puts %v", r, puts)
 	}
 	if ds, _ := s.ListDrafts(site.ID); len(ds) != 0 {
 		t.Fatal("S3 upload made a draft")
 	}
-	if st, _ := s.MediaStatus(site.ID); !st.HasCredentials {
-		t.Fatal("keys not reported")
+	if st, _ := s.MediaStatus(site.ID); st[0].BoundTo != x.ID {
+		t.Fatal("binding not reported")
+	}
+	// A second identity on the same endpoint does not change the binding.
+	if _, err := s.AddStorage(AddStorageRequest{Label: "Other", Endpoint: srv.URL, AccessKey: "AKOTHER", Secret: "s"}); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := s.AddMedia(ctx, site.ID, up); err != nil || r.BoundTo != "" {
+		t.Fatalf("second upload: %+v, %v", r, err)
+	}
+	if err := s.RemoveStorage(x.ID); !errors.Is(err, ErrStorageInUse) {
+		t.Fatalf("remove bound identity: %v", err)
+	}
+}
+
+// Review Focus 4: a field's target is used; the body gets the default; an
+// unknown name is an error.
+func TestAddMediaNamedTarget(t *testing.T) {
+	var puts []string
+	srv := s3Server(t, &puts)
+	cfg := "media:\n  - name: images\n    input: static/images\n    output: /images\n  - name: covers\n    storage: s3\n    s3:\n      bucket: covers\n      publicUrl: https://cdn.example.com\n"
+	s, site, _, _ := mediaSite(t, cfg, nil)
+	ctx := context.Background()
+	e := open(t, s, site.ID, "posts", helloPath)
+	data := jpegBytes(t, 8, 8)
+
+	// Two identities and no endpoint in the config: the user must choose.
+	a, _ := s.AddStorage(AddStorageRequest{Label: "A", Endpoint: srv.URL, AccessKey: "AKTEST", Secret: "secret"})
+	if _, err := s.AddStorage(AddStorageRequest{Label: "B", Endpoint: "https://elsewhere.example.com", AccessKey: "AKB", Secret: "s"}); err != nil {
+		t.Fatal(err)
+	}
+	up := MediaUpload{Entry: e.Ref, Base: e.Base, Name: "c.jpg", Data: data, Media: "covers"}
+	if _, err := s.AddMedia(ctx, site.ID, up); !errors.Is(err, ErrStorageNotBound) || !strings.Contains(err.Error(), "[media-unbound:covers]") {
+		t.Fatalf("ambiguous: %v", err)
+	}
+	if err := s.BindStorage(site.ID, "images", a.ID); err == nil {
+		t.Error("a repo target was bound")
+	}
+	if err := s.BindStorage(site.ID, "nope", a.ID); !errors.Is(err, ErrNoMediaTarget) {
+		t.Errorf("unknown target: %v", err)
+	}
+	if err := s.BindStorage(site.ID, "covers", a.ID); err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.AddMedia(ctx, site.ID, up)
+	if err != nil || !strings.HasPrefix(r.URL, "https://cdn.example.com/c-") || len(puts) != 1 || !strings.HasPrefix(puts[0], "/covers/c-") {
+		t.Fatalf("covers: %+v, %v, %v", r, err, puts)
+	}
+	// The default target is the repo folder.
+	body, err := s.AddMedia(ctx, site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "b.jpg", Data: data})
+	if err != nil || body.Path != "static/images/b.jpg" {
+		t.Fatalf("default: %+v, %v", body, err)
+	}
+	up.Media = "missing"
+	if _, err := s.AddMedia(ctx, site.ID, up); !errors.Is(err, ErrNoMediaTarget) {
+		t.Fatalf("unknown target: %v", err)
+	}
+	// The binding survives a restart.
+	s2 := newServiceWith(t, s.dataDir, s.store)
+	if st, err := s2.MediaStatus(site.ID); err != nil || st[1].BoundTo != a.ID {
+		t.Fatalf("after restart: %+v, %v", st, err)
+	}
+	// Unbinding.
+	if err := s.BindStorage(site.ID, "covers", ""); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := s.MediaStatus(site.ID); st[1].BoundTo != "" {
+		t.Fatal("still bound")
+	}
+}
+
+func TestBindStorageEndpointMismatch(t *testing.T) {
+	s, site, _, _ := mediaSite(t, "media:\n  storage: s3\n  s3:\n    endpoint: https://acc.r2.cloudflarestorage.com\n    bucket: b\n    publicUrl: https://cdn.example.com\n", nil)
+	x, _ := s.AddStorage(AddStorageRequest{Label: "AWS", Endpoint: "https://s3.amazonaws.com", AccessKey: "AK", Secret: "s"})
+	err := s.BindStorage(site.ID, "default", x.ID)
+	if err == nil || !strings.Contains(err.Error(), "acc.r2.cloudflarestorage.com") || !strings.Contains(err.Error(), "s3.amazonaws.com") {
+		t.Fatalf("mismatch: %v", err)
 	}
 }

@@ -3,8 +3,8 @@ import type { Field } from "@pressroom/bridge";
 
 /** How the form adds and shows images. Without it, image fields are plain text. */
 export interface MediaHooks {
-  /** Stores the file and resolves with the URL to put in the field. Rejects with a message to show. */
-  upload(file: File): Promise<string>;
+  /** Stores the file (in the named media target; absent = the default) and resolves with the URL to put in the field. Rejects with a message to show. */
+  upload(file: File, media?: string): Promise<string>;
   /** A URL the app can display for src (e.g. a data: URL); undefined if it cannot. */
   resolve(src: string): Promise<string | undefined>;
 }
@@ -48,7 +48,7 @@ export function ImageField({ field, value, readOnly, onChange }: { field: Field;
     setBusy(true);
     setError("");
     try {
-      onChange(await media.upload(file));
+      onChange(await media.upload(file, field.media));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

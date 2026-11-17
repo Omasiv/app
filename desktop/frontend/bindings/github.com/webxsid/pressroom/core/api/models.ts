@@ -687,70 +687,6 @@ export class MediaData {
 }
 
 /**
- * MediaInfo describes a site's media settings on this device.
- */
-export class MediaInfo {
-    "configured": boolean;
-
-    /**
-     * "repo" or "s3"
-     */
-    "storage": string;
-
-    /**
-     * repo folder
-     */
-    "input": string;
-
-    /**
-     * public prefix
-     */
-    "output": string;
-
-    /**
-     * guessed, not configured
-     */
-    "inferred": boolean;
-
-    /**
-     * s3: keys are on this device
-     */
-    "hasCredentials": boolean;
-
-    /** Creates a new MediaInfo instance. */
-    constructor($$source: Partial<MediaInfo> = {}) {
-        if (!("configured" in $$source)) {
-            this["configured"] = false;
-        }
-        if (!("storage" in $$source)) {
-            this["storage"] = "";
-        }
-        if (!("input" in $$source)) {
-            this["input"] = "";
-        }
-        if (!("output" in $$source)) {
-            this["output"] = "";
-        }
-        if (!("inferred" in $$source)) {
-            this["inferred"] = false;
-        }
-        if (!("hasCredentials" in $$source)) {
-            this["hasCredentials"] = false;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new MediaInfo instance from a string or object.
-     */
-    static createFrom($$source: any = {}): MediaInfo {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new MediaInfo($$parsedSource as Partial<MediaInfo>);
-    }
-}
-
-/**
  * MediaRef is an added image.
  */
 export class MediaRef {
@@ -772,6 +708,11 @@ export class MediaRef {
     "width": number;
     "height": number;
     "warnings"?: string[];
+
+    /**
+     * BoundTo is set when this upload bound the target to a storage identity.
+     */
+    "boundTo"?: string;
 
     /** Creates a new MediaRef instance. */
     constructor($$source: Partial<MediaRef> = {}) {
@@ -809,6 +750,77 @@ export class MediaRef {
 }
 
 /**
+ * MediaTarget describes one of a site's media targets on this device.
+ */
+export class MediaTarget {
+    "name": string;
+    "default": boolean;
+
+    /**
+     * "repo" or "s3"
+     */
+    "storage": string;
+
+    /**
+     * repo folder
+     */
+    "input": string;
+
+    /**
+     * public prefix
+     */
+    "output": string;
+    "bucket"?: string;
+
+    /**
+     * as the config names it
+     */
+    "endpoint"?: string;
+
+    /**
+     * guessed, not configured
+     */
+    "inferred": boolean;
+
+    /**
+     * BoundTo is the storage identity used for an s3 target on this device; "" = none yet.
+     */
+    "boundTo"?: string;
+
+    /** Creates a new MediaTarget instance. */
+    constructor($$source: Partial<MediaTarget> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("default" in $$source)) {
+            this["default"] = false;
+        }
+        if (!("storage" in $$source)) {
+            this["storage"] = "";
+        }
+        if (!("input" in $$source)) {
+            this["input"] = "";
+        }
+        if (!("output" in $$source)) {
+            this["output"] = "";
+        }
+        if (!("inferred" in $$source)) {
+            this["inferred"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaTarget instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaTarget {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MediaTarget($$parsedSource as Partial<MediaTarget>);
+    }
+}
+
+/**
  * MediaUpload is an image to add to an entry.
  */
 export class MediaUpload {
@@ -828,6 +840,11 @@ export class MediaUpload {
      * base64 over JSON
      */
     "data": string;
+
+    /**
+     * Media names the target (a field's media option); "" = the default.
+     */
+    "media"?: string;
 
     /** Creates a new MediaUpload instance. */
     constructor($$source: Partial<MediaUpload> = {}) {

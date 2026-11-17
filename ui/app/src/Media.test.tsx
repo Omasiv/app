@@ -75,18 +75,36 @@ describe("images", () => {
     expect(b.images("site1")).toEqual({});
   });
 
-  it("asks for S3 keys once", async () => {
+  it("asks for a storage identity once, adding one", async () => {
     const { b, user } = await openEntry(seedWithCover("s3"));
     await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText(/access key/i), "AK");
+    await user.type(within(dialog).getByLabelText(/label/i), "My R2");
+    await user.type(within(dialog).getByLabelText(/endpoint/i), "https://acc.r2.example.com");
+    await user.type(within(dialog).getByLabelText(/access key/i), "AKIA1234");
     await user.type(within(dialog).getByLabelText(/secret/i), "SECRET");
-    await user.click(within(dialog).getByRole("button", { name: /save keys/i }));
+    await user.click(within(dialog).getByRole("button", { name: /add storage/i }));
     await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://img.example.com/cover.jpg"));
-    expect(b.calls.filter((c) => c.method === "setMediaCredentials")).toHaveLength(1);
+    expect(b.calls.filter((c) => c.method === "bindStorage")).toHaveLength(1);
+    expect((await b.listStorage())[0]).toMatchObject({ label: "My R2", accessKeyHint: "1234" });
     await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg("b.jpg"));
     await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://img.example.com/b.jpg"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("an image field uploads to its own media target", async () => {
+    const seed = seedWithCover();
+    const s = seed.schemas!.site1;
+    s.media!.push({ name: "covers", input: "", output: "", storage: "s3", s3: { bucket: "covers", publicUrl: "https://cdn.example.com", endpoint: "https://e.example.com" } });
+    s.collections[0].fields.find((f) => f.name === "cover")!.media = "covers";
+    seed.storage = [{ id: "st1", label: "E", kind: "s3", endpoint: "https://e.example.com", accessKeyHint: "1234", createdAt: "2026-11-17T00:00:00Z" }];
+    const { b, user } = await openEntry(seed);
+    await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
+    await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://cdn.example.com/cover.jpg"));
+    expect(b.calls.find((c) => c.method === "addMedia")!.args[1]).toMatchObject({ media: "covers" });
+    // The body still goes to the default (repo) target.
+    paste(jpeg("in-body.jpg"));
+    await vi.waitFor(() => expect(body()).toContain("![in-body](/images/in-body.jpg)"));
   });
 
   it("several images at once all land in one draft", async () => {
@@ -116,28 +134,31 @@ describe("images", () => {
     expect(await b.listDrafts("site1")).toHaveLength(1);
   });
 
-  it("two uploads waiting for S3 keys share one question", async () => {
-    const { user } = await openEntry(seedWithCover("s3"));
+  it("two uploads waiting for storage share one question", async () => {
+    const seed = seedWithCover("s3");
+    seed.storage = [
+      { id: "st1", label: "First", kind: "s3", accessKeyHint: "1111", createdAt: "2026-11-17T00:00:00Z" },
+      { id: "st2", label: "Second", kind: "s3", accessKeyHint: "2222", createdAt: "2026-11-17T00:00:00Z" },
+    ];
+    const { b, user } = await openEntry(seed);
     paste(jpeg("a.jpg"));
     paste(jpeg("b.jpg"));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText(/access key/i), "AK");
-    await user.type(within(dialog).getByLabelText(/secret/i), "S");
-    await user.click(within(dialog).getByRole("button", { name: /save keys/i }));
+    await user.selectOptions(within(dialog).getByLabelText(/^storage/i), "st2");
+    await user.click(within(dialog).getByRole("button", { name: /use this storage/i }));
     await vi.waitFor(() => expect(body()).toContain("![b](https://img.example.com/b.jpg)"));
     expect(body()).toContain("![a](https://img.example.com/a.jpg)");
     expect(body()).not.toMatch(/Uploading/);
+    expect((await b.listSites())[0].storageBindings).toEqual({ default: "st2" });
   });
 
-  it("refused S3 keys are asked for again", async () => {
-    const { b, user } = await openEntry(seedWithCover("s3"));
-    await b.setMediaCredentials("site1", "AK", "wrong");
+  it("keys a bucket refuses point to Settings", async () => {
+    const seed = seedWithCover("s3");
+    seed.storage = [{ id: "st1", label: "R2", kind: "s3", accessKeyHint: "1111", createdAt: "2026-11-17T00:00:00Z" }];
+    const { b, user } = await openEntry(seed);
     b.fail("addMedia", new Error("media: upload failed: bucket site answered 403 SignatureDoesNotMatch"));
     await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
-    const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText(/access key/i), "AK");
-    await user.type(within(dialog).getByLabelText(/secret/i), "right");
-    await user.click(within(dialog).getByRole("button", { name: /save keys/i }));
-    await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://img.example.com/cover.jpg"));
+    expect(await screen.findByText(/settings → object storage/i)).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

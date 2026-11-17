@@ -178,23 +178,22 @@ export const wailsBridge: Bridge = {
   },
   getPublished: async (siteId, ref) => toEntry(await Service.GetPublished(siteId, new BoundEntryRef(ref))),
   addMedia: async (siteId, up) => {
-    const r = await Service.AddMedia(siteId, new BoundMediaUpload({ entry: new BoundEntryRef(up.entry), base: up.base, name: up.name, data: up.data }));
+    const r = await Service.AddMedia(siteId, new BoundMediaUpload({ entry: new BoundEntryRef(up.entry), base: up.base, name: up.name, data: up.data, media: up.media ?? "" }));
     return {
       url: r.url, path: r.path, width: r.width, height: r.height,
       ...(r.draft ? { draft: toDraftRef(r.draft) } : {}),
       ...(r.warnings?.length ? { warnings: [...r.warnings] } : {}),
+      ...(r.boundTo ? { boundTo: r.boundTo } : {}),
     };
   },
   getMedia: async (siteId, ref, src) => {
     const r = await Service.GetMedia(siteId, new BoundEntryRef(ref), src);
     return { mime: r.mime, data: r.data };
   },
-  mediaStatus: async (siteId) => {
-    const r = await Service.MediaStatus(siteId);
-    return {
-      configured: r.configured, storage: r.storage === "s3" ? "s3" : r.storage === "repo" ? "repo" : "",
-      input: r.input, output: r.output, inferred: r.inferred, hasCredentials: r.hasCredentials,
-    };
-  },
-  setMediaCredentials: (siteId, accessKey, secret) => Service.SetMediaCredentials(siteId, accessKey, secret),
+  mediaStatus: async (siteId) => (await Service.MediaStatus(siteId) ?? []).map((t) => ({
+    name: t.name, default: t.default, storage: t.storage === "s3" ? "s3" as const : "repo" as const,
+    input: t.input, output: t.output, inferred: t.inferred,
+    ...(t.bucket ? { bucket: t.bucket } : {}), ...(t.endpoint ? { endpoint: t.endpoint } : {}), ...(t.boundTo ? { boundTo: t.boundTo } : {}),
+  })),
+  bindStorage: (siteId, media, storageId) => Service.BindStorage(siteId, media, storageId),
 };

@@ -84,6 +84,8 @@ export interface Schema {
   media?: Media[];
   /** Things skipped or not understood, to show the user. */
   warnings?: string[];
+  /** Set when this upload bound the target to a storage identity. */
+  boundTo?: string;
 }
 export interface Media {
   /** Target name fields refer to; "default" when the config names none. */
@@ -303,15 +305,23 @@ export interface ConflictInfo {
 
 const conflictTag = /\s*\[conflict:(stale|path|has-draft):([^\]]*)\]\s*$/;
 
+const unboundTag = /\s*\[media-unbound:([^\]]*)\]\s*$/;
+
+/** The media target an upload needs a storage identity for, from the core's "[media-unbound:<name>]" tag. */
+export function unboundMediaOf(e: unknown): string | null {
+  const m = unboundTag.exec(e instanceof Error ? e.message : String(e));
+  return m ? m[1] : null;
+}
+
 /** The conflict a rejected write reported (the core tags its message), or undefined. */
 export function conflictOf(err: unknown): ConflictInfo | undefined {
   const m = conflictTag.exec(err instanceof Error ? err.message : String(err));
   return m ? { kind: m[1] as ConflictKind, path: m[2] } : undefined;
 }
 
-/** An error's message for people: without the conflict tag. */
+/** An error's message for people: without the conflict or media tag. */
 export function errorText(err: unknown): string {
-  return (err instanceof Error ? err.message : String(err)).replace(conflictTag, "");
+  return (err instanceof Error ? err.message : String(err)).replace(conflictTag, "").replace(unboundTag, "");
 }
 
 export interface MediaUpload {
@@ -322,6 +332,8 @@ export interface MediaUpload {
   name: string;
   /** The file's bytes, base64. */
   data: string;
+  /** The media target (a field's media option); absent = the default. */
+  media?: string;
 }
 
 export interface MediaRef {
@@ -342,14 +354,19 @@ export interface MediaData {
   data: string;
 }
 
-export interface MediaInfo {
-  configured: boolean;
-  storage: "repo" | "s3" | "";
+/** One of a site's media targets, as seen on this device. */
+export interface MediaTarget {
+  name: string;
+  default: boolean;
+  storage: "repo" | "s3";
   input: string;
   output: string;
+  bucket?: string;
+  /** The endpoint the config names, if any. */
+  endpoint?: string;
   inferred: boolean;
-  /** S3: this device has keys for it. */
-  hasCredentials: boolean;
+  /** S3: the storage identity used on this device; absent = none chosen yet. */
+  boundTo?: string;
 }
 
 export interface Bridge {
@@ -437,12 +454,16 @@ export interface Bridge {
    * Adds an image to an entry. Repo storage: resized, metadata stripped and committed to the
    * entry's draft (started if needed; result.draft.rev is the entry's new base); same conflict
    * rules as saveDraft. S3: uploaded at once. Rejects for non-images, over 20 MB, LFS folders,
-   * sites with no media folder, and S3 without keys.
+   * sites with no media folder, unknown targets, and S3 targets with no storage identity (unboundMediaOf).
    */
   addMedia(siteId: string, upload: MediaUpload): Promise<MediaRef>;
   /** An image an entry refers to (src as written in the page), for previews. Rejects for external URLs. */
   getMedia(siteId: string, ref: EntryRef, src: string): Promise<MediaData>;
-  mediaStatus(siteId: string): Promise<MediaInfo>;
-  /** Keeps S3 keys for the site in the keychain; empty strings remove them. */
-  setMediaCredentials(siteId: string, accessKey: string, secret: string): Promise<void>;
+  /** The site's media targets, the default first; empty when it has none. */
+  mediaStatus(siteId: string): Promise<MediaTarget[]>;
+  /**
+   * Chooses the storage identity for an S3 media target on this device; "" unbinds.
+   * Uploads to an unbound target reject with a tag read by unboundMediaOf.
+   */
+  bindStorage(siteId: string, media: string, storageId: string): Promise<void>;
 }
