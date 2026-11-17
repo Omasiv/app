@@ -1,8 +1,40 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   conflictOf, errorText,
   type Bridge, type Collection, type FeedSettings, type FeedSource, type FeedStatus, type LiveCheck, type SiteSummary,
 } from "@pressroom/bridge";
+
+/** A feed the site made its own way: what its files say, read-only. */
+function OwnFeed({ status }: { status: FeedStatus }) {
+  const s = status.settings;
+  const r = status.read;
+  const rows: [string, ReactNode][] = [];
+  if (status.feedPath) rows.push(["Address", <code>{status.feedPath}</code>]);
+  if (r.title) rows.push(["Title", s.title]);
+  if (r.description) rows.push(["Description", s.description]);
+  if (r.siteUrl) rows.push(["Site address", s.siteUrl]);
+  if (r.limit) rows.push(["Items in the feed", s.limit === 0 ? "all" : String(s.limit)]);
+  if (r.fullContent) rows.push(["Content", s.fullContent ? "full content" : "summaries"]);
+  if (r.collections) rows.push(["Collections", s.collections.map((c) => c.name).join(", ")]);
+  return (
+    <div aria-label="The site's own feed" role="group">
+      <p>This site already has a feed, made by <strong>{status.how}</strong>. The app shows it but doesn't change it: edit its files to change it.</p>
+      <dl className="pr-feed-facts">
+        {rows.map(([k, v]) => (
+          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+      {rows.length < 3 && <p className="pr-muted">Other settings are in code the app can't read.</p>}
+      <p className="pr-muted">Files: {status.files.join(", ")}</p>
+      {status.preview && (
+        <details>
+          <summary>Show {status.previewFile}</summary>
+          <pre className="pr-feed-preview">{status.preview}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
 
 /** Settings > Feed: the site's RSS feed (ADR 0019). */
 export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
@@ -122,12 +154,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
 
       {status.kind === "unknown" && <p>{status.how} No feed was found{status.generator ? "" : ", and the site's generator wasn't recognised"}.</p>}
 
-      {status.kind === "custom" && (
-        <>
-          <p>This site has its own feed: {status.how}. The app leaves it as it is.</p>
-          {status.feedPath && <p>Feed: <code>{status.feedPath}</code></p>}
-        </>
-      )}
+      {status.kind === "custom" && !can.enabled && <OwnFeed status={status} />}
 
       {(status.kind === "builtin" || status.kind === "app" || (status.kind === "custom" && can.enabled)) && (
         <>

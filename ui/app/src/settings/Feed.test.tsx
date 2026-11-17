@@ -12,6 +12,7 @@ const hugo: FeedStatus = {
   generator: "hugo", kind: "builtin", how: "Hugo's built-in RSS feed", feedPath: "/index.xml", files: ["hugo.toml"],
   settings: { enabled: true, title: "Blog", description: "", limit: 0, fullContent: false, collections: [], siteUrl: "https://blog.example.com/" },
   can: { ...none, enabled: true, title: true, limit: true },
+  read: none,
   fixed: ["Hugo's built-in feed lists the pages of every section, newest first, with their summaries."],
   notes: ["The title is the site's title: changing it changes the whole site's."],
 };
@@ -21,6 +22,7 @@ const astro: FeedStatus = {
   feedPath: "/rss.xml", files: ["src/pages/rss.xml.js"],
   settings: { enabled: false, title: "", description: "", limit: 20, fullContent: false, collections: [{ name: "posts", url: "/posts/{slug}/" }], siteUrl: "" },
   can: { enabled: true, title: true, description: true, limit: true, fullContent: true, collections: true, siteUrl: true },
+  read: none,
 };
 
 function Harness({ bridge }: { bridge: Bridge }) {
@@ -70,9 +72,23 @@ describe("Feed", () => {
     expect(f.settings.title).not.toBe("");
   });
 
-  it("leaves a site's own feed alone", async () => {
-    setup({ ...astro, kind: "custom", how: "the site's own feed: src/pages/feed.xml.ts", files: ["src/pages/feed.xml.ts"], can: none, settings: { ...astro.settings, enabled: true } });
-    expect(await screen.findByText(/has its own feed/)).toBeTruthy();
+  it("shows a site's own feed read-only", async () => {
+    const { user } = setup({
+      ...astro, kind: "custom", how: "src/pages/rss.xml.ts", feedPath: "/rss.xml", files: ["src/pages/rss.xml.ts"], can: none,
+      settings: { enabled: true, title: "Sid's blog", description: "", limit: 15, fullContent: false, collections: [{ name: "blog" }], siteUrl: "https://a.example" },
+      read: { ...none, title: true, limit: true, collections: true, siteUrl: true },
+      preview: "import rss from \"@astrojs/rss\";", previewFile: "src/pages/rss.xml.ts",
+    });
+    const own = await screen.findByRole("group", { name: "The site's own feed" });
+    expect(own.textContent).toContain("Sid's blog");
+    expect(own.textContent).toContain("15");
+    expect(own.textContent).toContain("blog");
+    expect(own.textContent).not.toMatch(/Description/);
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /Save feed|Set up a feed/ })).toBeNull();
+    await user.click(screen.getByText("Show src/pages/rss.xml.ts"));
+    expect(screen.getByText(/@astrojs\/rss/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Check live site" }));
+    expect((await screen.findByText(/serves the feed/)).textContent).toContain("https://a.example/rss.xml");
   });
 });

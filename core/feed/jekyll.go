@@ -40,10 +40,15 @@ func jekyllStatus(site fs.FS) (Status, *config, error) {
 	st.Fixed = []string{"jekyll-feed lists the site's posts (the _posts folder)."}
 	if !st.Settings.Enabled {
 		if own := firstFile(site, "feed.xml", "atom.xml", "rss.xml", "feed.atom"); own != "" {
-			st.Kind, st.How, st.FeedPath = KindCustom, "the site's own "+own, "/"+own
-			st.Settings.Enabled = true
+			st.Kind, st.FeedPath = KindCustom, strings.TrimSuffix(str(bu), "/")+"/"+own
+			st.Settings = Settings{Enabled: true, Collections: []Source{}, SiteURL: str(u)}
 			st.Files = append(st.Files, own)
-			st.Fixed = []string{"What the feed holds is up to " + own + "."}
+			st.Fixed = nil
+			st.How = own
+			readOwn(site, &st, own)
+			st.Settings.Title, st.Read.Title = str(t), str(t) != ""
+			st.Settings.Description, st.Read.Description = str(d), str(d) != ""
+			st.Read.SiteURL = st.Settings.SiteURL != ""
 			return st, c, nil
 		}
 	}

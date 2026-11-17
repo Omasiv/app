@@ -276,6 +276,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         generator: "", kind: "unknown", how: "The app doesn't know how this site builds a feed.", feedPath: "", files: [],
         settings: { enabled: false, title: "", description: "", limit: 0, fullContent: false, collections: [], siteUrl: "" },
         can: { enabled: false, title: false, description: false, limit: false, fullContent: false, collections: false, siteUrl: false },
+        read: { enabled: false, title: false, description: false, limit: false, fullContent: false, collections: false, siteUrl: false },
       });
     },
     saveFeed: async (siteId, seen, want) => {

@@ -100,6 +100,8 @@ const toFeed = (f: BoundFeedStatus): FeedStatus => ({
     collections: (f.settings.collections ?? []).map((c) => ({ name: c.name, ...(c.path ? { path: c.path } : {}), ...(c.url ? { url: c.url } : {}), ...(c.date ? { date: c.date } : {}) })),
   },
   can: { ...f.can },
+  read: { ...f.read },
+  ...(f.preview ? { preview: f.preview, previewFile: f.previewFile } : {}),
   ...(f.fixed?.length ? { fixed: [...f.fixed] } : {}),
   ...(f.notes?.length ? { notes: [...f.notes] } : {}),
 });

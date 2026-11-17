@@ -115,3 +115,8 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
 .pr-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--color-border); display: inline-grid; place-items: center; font-size: 12px; font-weight: 600; }
 .pr-muted { color: var(--color-muted); }
 .pr-dialog .pr-storage-form { min-width: 280px; }
+.pr-feed-facts { display: grid; gap: var(--space-1); margin: var(--space-2) 0; }
+.pr-feed-facts > div { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-2); }
+.pr-feed-facts dt { color: var(--color-muted, inherit); }
+.pr-feed-facts dd { margin: 0; overflow-wrap: anywhere; }
+.pr-feed-preview { max-height: 20rem; overflow: auto; font-size: 0.85em; white-space: pre; }

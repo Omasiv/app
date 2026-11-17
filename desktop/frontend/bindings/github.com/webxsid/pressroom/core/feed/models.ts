@@ -181,6 +181,22 @@ export class Status {
      */
     "notes"?: string[];
 
+    /**
+     * Read says which settings were read from a feed the site made its own
+     * way (kind custom): shown read-only. Others are unknown.
+     */
+    "read": Can;
+
+    /**
+     * the start of that feed's file
+     */
+    "preview"?: string;
+
+    /**
+     * which file Preview is
+     */
+    "previewFile"?: string;
+
     /** Creates a new Status instance. */
     constructor($$source: Partial<Status> = {}) {
         if (!("generator" in $$source)) {
@@ -204,6 +220,9 @@ export class Status {
         if (!("can" in $$source)) {
             this["can"] = (new Can());
         }
+        if (!("read" in $$source)) {
+            this["read"] = (new Can());
+        }
 
         Object.assign(this, $$source);
     }
@@ -217,6 +236,7 @@ export class Status {
         const $$createField6_0 = $$createType4;
         const $$createField7_0 = $$createType2;
         const $$createField8_0 = $$createType2;
+        const $$createField9_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("files" in $$parsedSource) {
             $$parsedSource["files"] = $$createField4_0($$parsedSource["files"]);
@@ -232,6 +252,9 @@ export class Status {
         }
         if ("notes" in $$parsedSource) {
             $$parsedSource["notes"] = $$createField8_0($$parsedSource["notes"]);
+        }
+        if ("read" in $$parsedSource) {
+            $$parsedSource["read"] = $$createField9_0($$parsedSource["read"]);
         }
         return new Status($$parsedSource as Partial<Status>);
     }

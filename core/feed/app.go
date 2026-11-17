@@ -125,31 +125,61 @@ func appStatus(site fs.FS, gen string, cs []schema.Collection) (Status, error) {
 			st.Notes = appNotes(gen)
 			return st, nil
 		}
-		st.Kind, st.How = KindCustom, "the site's own "+a.file+" (edited by hand, so the app leaves it alone)"
+		st.Kind, st.How = KindCustom, a.file+", once written by the app and since edited by hand"
 		st.Settings = Settings{Enabled: true, Collections: []Source{}}
+		readOwn(site, &st, a.file)
+		siteFromConfig(site, gen, &st)
 		return st, nil
 	}
 	if own := ownFeed(site, gen, a); own != "" {
-		st.Kind, st.How, st.Files = KindCustom, "the site's own feed: "+own, []string{own}
-		st.FeedPath = ""
+		st.Kind, st.Files, st.FeedPath = KindCustom, []string{own}, ""
 		st.Settings = Settings{Enabled: true, Collections: []Source{}}
+		file := own
+		if strings.HasPrefix(own, "package.json") {
+			// The Eleventy RSS plugin: its options are in the Eleventy config.
+			st.How = "the Eleventy RSS plugin"
+			file = eleventyConfig(site)
+			if file != "" {
+				st.Files = append(st.Files, file)
+			}
+		} else {
+			st.How = own
+			if gen == "astro" {
+				st.FeedPath = astroRoute(own)
+			}
+		}
+		if file != "" {
+			readOwn(site, &st, file)
+		}
+		siteFromConfig(site, gen, &st)
 		return st, nil
 	}
 	st.Kind, st.How = KindNone, label+" has no built-in feed; the app can add one as "+a.file+", with no new dependencies"
 	st.Settings = Settings{Limit: 20, Collections: defaultSources(gen, cs)}
-	if gen == "astro" {
-		for _, n := range []string{"astro.config.mjs", "astro.config.js", "astro.config.ts", "astro.config.mts"} {
-			if b, err := fs.ReadFile(site, n); err == nil {
-				if m := astroSite.FindSubmatch(b); m != nil {
-					st.Settings.SiteURL = string(m[1])
-				}
-				break
-			}
-		}
-	}
+	siteFromConfig(site, gen, &st)
 	st.Can = Can{Enabled: true, Title: true, Description: true, Limit: true, FullContent: true, Collections: true, SiteURL: true}
 	st.Notes = appNotes(gen)
 	return st, nil
+}
+
+// siteFromConfig fills a missing site address from astro.config's site.
+func siteFromConfig(site fs.FS, gen string, st *Status) {
+	if gen != "astro" || st.Settings.SiteURL != "" {
+		return
+	}
+	for _, n := range []string{"astro.config.mjs", "astro.config.js", "astro.config.ts", "astro.config.mts"} {
+		if b, err := fs.ReadFile(site, n); err == nil {
+			if m := astroSite.FindSubmatch(b); m != nil {
+				st.Settings.SiteURL = string(m[1])
+				st.Read.SiteURL = st.Kind == KindCustom
+			}
+			return
+		}
+	}
+}
+
+func eleventyConfig(site fs.FS) string {
+	return firstFile(site, "eleventy.config.js", "eleventy.config.cjs", "eleventy.config.mjs", "eleventy.config.ts", ".eleventy.js")
 }
 
 func appNotes(gen string) []string {

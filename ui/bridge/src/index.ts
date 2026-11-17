@@ -102,6 +102,11 @@ export interface FeedStatus {
   can: FeedCan;
   fixed?: string[];
   notes?: string[];
+  /** For a site's own feed (kind custom): which settings were read from its files; the rest are unknown. */
+  read: FeedCan;
+  /** The start of that feed's file, and which file it is. */
+  preview?: string;
+  previewFile?: string;
 }
 
 export interface LiveCheck {

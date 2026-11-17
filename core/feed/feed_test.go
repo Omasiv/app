@@ -1,6 +1,7 @@
 package feed
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -187,5 +188,58 @@ func TestRefusals(t *testing.T) {
 func TestUnknown(t *testing.T) {
 	if st, _ := Detect(site(map[string]string{"index.html": "x"}), nil); st.Kind != KindUnknown {
 		t.Fatalf("%+v", st)
+	}
+}
+
+func TestOwnFeedReadOnly(t *testing.T) {
+	astroRSS := `import rss from "@astrojs/rss";
+import { getCollection } from "astro:content";
+export async function GET(context) {
+  const posts = (await getCollection("blog")).sort((a, b) => b.data.pubDate - a.data.pubDate).slice(0, 15);
+  return rss({
+    title: "Sid's blog",
+    description: "Notes and things",
+    site: context.site,
+    items: posts.map((post) => ({ title: post.data.title, link: "/blog/" + post.id + "/" })),
+  });
+}
+`
+	s := site(map[string]string{"astro.config.mjs": "export default { site: 'https://a.example' }\n", "src/pages/rss.xml.ts": astroRSS})
+	st, err := Detect(s, nil)
+	if err != nil || st.Kind != KindCustom || st.How != "src/pages/rss.xml.ts" || st.FeedPath != "/rss.xml" {
+		t.Fatalf("astro = %+v, %v", st, err)
+	}
+	want := Settings{Enabled: true, Title: "Sid's blog", Description: "Notes and things", Limit: 15, Collections: []Source{{Name: "blog"}}, SiteURL: "https://a.example"}
+	if !reflect.DeepEqual(st.Settings, want) || !st.Read.Title || !st.Read.Limit || !st.Read.Collections || !st.Read.SiteURL || st.Read.FullContent || st.Can.Enabled {
+		t.Fatalf("astro read = %+v / %+v", st.Settings, st.Read)
+	}
+	if st.PreviewFile != "src/pages/rss.xml.ts" || !strings.Contains(st.Preview, "@astrojs/rss") {
+		t.Fatalf("preview = %q", st.PreviewFile)
+	}
+
+	plugin := `const { feedPlugin } = require("@11ty/eleventy-plugin-rss");
+module.exports = (c) => {
+  c.addPlugin(feedPlugin, {
+    type: "atom",
+    outputPath: "/feed.xml",
+    collection: { name: "posts", limit: 10 },
+    metadata: { title: "Eleventy blog", subtitle: "Words", base: "https://e.example/" },
+  });
+};
+`
+	e := site(map[string]string{"eleventy.config.cjs": plugin, "package.json": `{"dependencies":{"@11ty/eleventy-plugin-rss":"2.0.2"}}`})
+	st, _ = Detect(e, nil)
+	want = Settings{Enabled: true, Title: "Eleventy blog", Description: "Words", Limit: 10, Collections: []Source{{Name: "posts"}}, SiteURL: "https://e.example/"}
+	if st.Kind != KindCustom || st.How != "the Eleventy RSS plugin" || st.FeedPath != "/feed.xml" || !reflect.DeepEqual(st.Settings, want) {
+		t.Fatalf("eleventy = %+v", st)
+	}
+
+	j := site(map[string]string{
+		"_config.yml": "title: J\nurl: https://j.example\nbaseurl: /blog\n",
+		"feed.xml":    "---\nlayout: null\n---\n<rss><channel><title>{{ site.title }}</title>{% for post in site.posts limit:5 %}<item>{{ post.content | xml_escape }}</item>{% endfor %}</channel></rss>\n",
+	})
+	st, _ = Detect(j, nil)
+	if st.Kind != KindCustom || st.FeedPath != "/blog/feed.xml" || st.Settings.Title != "J" || st.Settings.Limit != 5 || !st.Read.Title || st.Read.Description {
+		t.Fatalf("jekyll = %+v / %+v", st.Settings, st.Read)
 	}
 }

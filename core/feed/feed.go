@@ -64,6 +64,11 @@ type Status struct {
 	Can       Can      `json:"can"`
 	Fixed     []string `json:"fixed,omitempty"` // what the feed always does, that can't be set
 	Notes     []string `json:"notes,omitempty"` // things to know or do
+	// Read says which settings were read from a feed the site made its own
+	// way (kind custom): shown read-only. Others are unknown.
+	Read        Can    `json:"read"`
+	Preview     string `json:"preview,omitempty"`     // the start of that feed's file
+	PreviewFile string `json:"previewFile,omitempty"` // which file Preview is
 }
 
 // ErrInvalid is a setting the feed can't take.
