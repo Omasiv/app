@@ -142,6 +142,20 @@ func realPublishCheck(ctx context.Context, t *testing.T, s *Service, siteID stri
 	}
 	t.Log("discarded a draft; a stale publish was refused")
 
+	// An image-only draft that claims the scratch file, discarded again.
+	img := ".pressroom-check/" + stamp + ".png"
+	rev, err = repo.SaveDraft(ctx, "check/"+stamp+"-image", gitsync.Change{
+		Message: "check image", Author: author, From: mustMain(t, repo),
+		Files: map[string][]byte{img: []byte("\x89PNG\r\n\x1a\nnot really")}, Touch: []string{file},
+	})
+	if err != nil {
+		t.Fatalf("SaveDraft image: %v", err)
+	}
+	if err := repo.DiscardDraft(ctx, "check/"+stamp+"-image", rev); err != nil {
+		t.Fatalf("DiscardDraft image: %v", err)
+	}
+	t.Log("added an image to a draft and discarded it")
+
 	rev = draft("check/"+stamp+"-remove", nil)
 	if _, err := repo.Publish(ctx, "check/"+stamp+"-remove", rev, "Check: remove "+file, author); err != nil {
 		t.Fatalf("Publish removal: %v", err)
@@ -159,4 +173,13 @@ func realPublishCheck(ctx context.Context, t *testing.T, s *Service, siteID stri
 		}
 	}
 	t.Logf("removed %s; no check drafts left", file)
+}
+
+func mustMain(t *testing.T, r *gitsync.Repo) string {
+	t.Helper()
+	rev, err := r.MainRev()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rev
 }
