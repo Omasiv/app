@@ -86,7 +86,11 @@ type Change struct {
 	// branch fetched at save time, the save is ErrConflict. "" skips the check.
 	From string
 	// Files maps repo paths to new contents; a nil value deletes the path.
-	Files   map[string][]byte
+	Files map[string][]byte
+	// Touch (drafts only) lists paths the draft claims without changing
+	// them: they join Draft-Touched, so the draft belongs to them and Publish
+	// checks them for conflicts. They are checked like Files when saving.
+	Touch   []string
 	Message string
 	Author  Author
 }

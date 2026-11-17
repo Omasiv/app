@@ -35,6 +35,12 @@ func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, e
 	if err != nil {
 		return "", err
 	}
+	checked := keys(blobs)
+	for _, p := range ch.Touch {
+		if _, ok := blobs[p]; !ok {
+			checked = append(checked, p)
+		}
+	}
 	return r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
 		tip, err := r.tracking(branch)
 		exists := err == nil
@@ -52,14 +58,14 @@ func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, e
 			}
 			base = parent
 			if ch.From != "" {
-				if err := r.checkUnchanged(plumbing.NewHash(ch.From), parent, keys(blobs)); err != nil {
+				if err := r.checkUnchanged(plumbing.NewHash(ch.From), parent, checked); err != nil {
 					return plumbing.ZeroHash, nil, err
 				}
 			}
 		case !exists:
 			return plumbing.ZeroHash, nil, &ConflictError{Kind: ConflictStale, Msg: "draft " + name + " was published or discarded"}
 		default:
-			if err := r.checkUnchanged(plumbing.NewHash(ch.Base), tip, keys(blobs)); err != nil {
+			if err := r.checkUnchanged(plumbing.NewHash(ch.Base), tip, checked); err != nil {
 				return plumbing.ZeroHash, nil, err
 			}
 			parent = tip
@@ -67,7 +73,7 @@ func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, e
 				return plumbing.ZeroHash, nil, err
 			}
 		}
-		for p := range blobs {
+		for _, p := range checked {
 			touched[p] = true
 		}
 		c, err := r.commitOn(parent, blobs, draftMessage(ch.Message, base, touched), ch.Author)

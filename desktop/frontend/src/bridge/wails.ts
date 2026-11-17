@@ -4,6 +4,7 @@ import type {
 } from "@pressroom/bridge";
 import { Browser, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { MediaUpload as BoundMediaUpload } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   DraftRef as BoundDraftRef, DraftSummary as BoundDraftSummary, Entry as BoundEntry, EntrySummary as BoundEntrySummary,
@@ -149,4 +150,24 @@ export const wailsBridge: Bridge = {
     return { mainRev: r.mainRev, changed: r.changed };
   },
   getPublished: async (siteId, ref) => toEntry(await Service.GetPublished(siteId, new BoundEntryRef(ref))),
+  addMedia: async (siteId, up) => {
+    const r = await Service.AddMedia(siteId, new BoundMediaUpload({ entry: new BoundEntryRef(up.entry), base: up.base, name: up.name, data: up.data }));
+    return {
+      url: r.url, path: r.path, width: r.width, height: r.height,
+      ...(r.draft ? { draft: toDraftRef(r.draft) } : {}),
+      ...(r.warnings?.length ? { warnings: [...r.warnings] } : {}),
+    };
+  },
+  getMedia: async (siteId, ref, src) => {
+    const r = await Service.GetMedia(siteId, new BoundEntryRef(ref), src);
+    return { mime: r.mime, data: r.data };
+  },
+  mediaStatus: async (siteId) => {
+    const r = await Service.MediaStatus(siteId);
+    return {
+      configured: r.configured, storage: r.storage === "s3" ? "s3" : r.storage === "repo" ? "repo" : "",
+      input: r.input, output: r.output, inferred: r.inferred, hasCredentials: r.hasCredentials,
+    };
+  },
+  setMediaCredentials: (siteId, accessKey, secret) => Service.SetMediaCredentials(siteId, accessKey, secret),
 };

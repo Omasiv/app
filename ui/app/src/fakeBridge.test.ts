@@ -112,4 +112,20 @@ describe("fakeBridge", () => {
     expect(now.base).not.toBe(e.base);
     await expect(b.saveDirect("site1", { ref, base: e.base, fields: { title: "Fine" } })).resolves.toMatchObject({ changed: true });
   });
+
+  it("adds images to the entry's draft like the core", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const jpeg = btoa("\xFF\xD8\xFF\xE0rest");
+    const e = await b.getEntry("site1", ref);
+    const r = await b.addMedia("site1", { entry: ref, base: e.base, name: "My Photo.JPG", data: jpeg });
+    expect(r).toMatchObject({ url: "/images/my-photo.jpg", path: "static/images/my-photo.jpg" });
+    const d = await b.getEntry("site1", ref);
+    expect(d.source).toBe("draft");
+    expect(d.base).toBe(r.draft!.rev);
+    expect((await b.getMedia("site1", ref, r.url)).mime).toBe("image/jpeg");
+    await expect(b.addMedia("site1", { entry: ref, base: e.base, name: "x.jpg", data: jpeg })).rejects.toThrow(/changed elsewhere/);
+    await expect(b.addMedia("site1", { entry: ref, base: d.base, name: "x.txt", data: btoa("hello") })).rejects.toThrow(/not a supported image/);
+    await b.discardDraft("site1", r.draft!);
+    expect(b.images("site1")).toEqual({});
+  });
 });

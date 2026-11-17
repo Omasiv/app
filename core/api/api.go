@@ -44,6 +44,7 @@ type Service struct {
 	refreshMu map[string]*sync.Mutex
 
 	gh      *hosts.GitHubClient
+	httpc   *http.Client // media uploads
 	now     func() time.Time
 	sleep   func(ctx context.Context, d time.Duration) error // how WaitSignIn waits between polls
 	signIns map[string]*signIn                               // sign-ins in progress, by ID; guarded by mu
@@ -52,7 +53,7 @@ type Service struct {
 // Options configures a Service beyond its data folder and secrets store.
 type Options struct {
 	GitHub     hosts.GitHubConfig // ClientID "" = GitHub sign-in is off
-	HTTPClient *http.Client       // for sign-in requests; nil = a client with a 30 s timeout
+	HTTPClient *http.Client       // for sign-in and media upload requests; nil = a client with a 30 s timeout
 	Now        func() time.Time   // nil = time.Now
 }
 
@@ -76,8 +77,12 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if now == nil {
 		now = time.Now
 	}
+	httpc := opts.HTTPClient
+	if httpc == nil {
+		httpc = &http.Client{Timeout: 2 * time.Minute}
+	}
 	return &Service{
-		dataDir: dataDir, store: store,
+		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, refreshMu: map[string]*sync.Mutex{},
 		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},

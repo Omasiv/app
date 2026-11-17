@@ -578,6 +578,220 @@ export type Format = schema$0.Format;
 export type HostKind = hosts$0.Kind;
 
 /**
+ * MediaData is an image's bytes, for previews.
+ */
+export class MediaData {
+    "mime": string;
+
+    /**
+     * base64 over JSON
+     */
+    "data": string;
+
+    /** Creates a new MediaData instance. */
+    constructor($$source: Partial<MediaData> = {}) {
+        if (!("mime" in $$source)) {
+            this["mime"] = "";
+        }
+        if (!("data" in $$source)) {
+            this["data"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaData {
+        const $$createField1_0 = $Create.ByteSlice;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("data" in $$parsedSource) {
+            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
+        }
+        return new MediaData($$parsedSource as Partial<MediaData>);
+    }
+}
+
+/**
+ * MediaInfo describes a site's media settings on this device.
+ */
+export class MediaInfo {
+    "configured": boolean;
+
+    /**
+     * "repo" or "s3"
+     */
+    "storage": string;
+
+    /**
+     * repo folder
+     */
+    "input": string;
+
+    /**
+     * public prefix
+     */
+    "output": string;
+
+    /**
+     * guessed, not configured
+     */
+    "inferred": boolean;
+
+    /**
+     * s3: keys are on this device
+     */
+    "hasCredentials": boolean;
+
+    /** Creates a new MediaInfo instance. */
+    constructor($$source: Partial<MediaInfo> = {}) {
+        if (!("configured" in $$source)) {
+            this["configured"] = false;
+        }
+        if (!("storage" in $$source)) {
+            this["storage"] = "";
+        }
+        if (!("input" in $$source)) {
+            this["input"] = "";
+        }
+        if (!("output" in $$source)) {
+            this["output"] = "";
+        }
+        if (!("inferred" in $$source)) {
+            this["inferred"] = false;
+        }
+        if (!("hasCredentials" in $$source)) {
+            this["hasCredentials"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MediaInfo($$parsedSource as Partial<MediaInfo>);
+    }
+}
+
+/**
+ * MediaRef is an added image.
+ */
+export class MediaRef {
+    /**
+     * what to put in the page: public path or S3 URL
+     */
+    "url": string;
+
+    /**
+     * repository path; "" for S3
+     */
+    "path": string;
+
+    /**
+     * Draft is the entry's draft after the image was committed to it (repo
+     * storage only): the entry's new base.
+     */
+    "draft"?: DraftRef | null;
+    "width": number;
+    "height": number;
+    "warnings"?: string[];
+
+    /** Creates a new MediaRef instance. */
+    constructor($$source: Partial<MediaRef> = {}) {
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("width" in $$source)) {
+            this["width"] = 0;
+        }
+        if (!("height" in $$source)) {
+            this["height"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaRef instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaRef {
+        const $$createField2_0 = $$createType6;
+        const $$createField5_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("draft" in $$parsedSource) {
+            $$parsedSource["draft"] = $$createField2_0($$parsedSource["draft"]);
+        }
+        if ("warnings" in $$parsedSource) {
+            $$parsedSource["warnings"] = $$createField5_0($$parsedSource["warnings"]);
+        }
+        return new MediaRef($$parsedSource as Partial<MediaRef>);
+    }
+}
+
+/**
+ * MediaUpload is an image to add to an entry.
+ */
+export class MediaUpload {
+    "entry": EntryRef;
+
+    /**
+     * Entry.Base as open
+     */
+    "base": string;
+
+    /**
+     * the original file name
+     */
+    "name": string;
+
+    /**
+     * base64 over JSON
+     */
+    "data": string;
+
+    /** Creates a new MediaUpload instance. */
+    constructor($$source: Partial<MediaUpload> = {}) {
+        if (!("entry" in $$source)) {
+            this["entry"] = (new EntryRef());
+        }
+        if (!("base" in $$source)) {
+            this["base"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("data" in $$source)) {
+            this["data"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaUpload instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaUpload {
+        const $$createField0_0 = $$createType0;
+        const $$createField3_0 = $Create.ByteSlice;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("entry" in $$parsedSource) {
+            $$parsedSource["entry"] = $$createField0_0($$parsedSource["entry"]);
+        }
+        if ("data" in $$parsedSource) {
+            $$parsedSource["data"] = $$createField3_0($$parsedSource["data"]);
+        }
+        return new MediaUpload($$parsedSource as Partial<MediaUpload>);
+    }
+}
+
+/**
  * PublishResult is what Publish did.
  */
 export class PublishResult {
@@ -752,7 +966,7 @@ export class RepositoryList {
      * Creates a new RepositoryList instance from a string or object.
      */
     static createFrom($$source: any = {}): RepositoryList {
-        const $$createField0_0 = $$createType7;
+        const $$createField0_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("repositories" in $$parsedSource) {
             $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
@@ -956,7 +1170,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType8;
+        const $$createField0_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -972,6 +1186,7 @@ const $$createType2 = $Create.Map($Create.Any, $Create.Any);
 const $$createType3 = $Create.Array($Create.Any);
 const $$createType4 = EntrySummary.createFrom;
 const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = Repository.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = SiteSummary.createFrom;
+const $$createType6 = $Create.Nullable($$createType1);
+const $$createType7 = Repository.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = SiteSummary.createFrom;

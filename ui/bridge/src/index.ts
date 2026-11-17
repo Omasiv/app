@@ -267,6 +267,44 @@ export function errorText(err: unknown): string {
   return (err instanceof Error ? err.message : String(err)).replace(conflictTag, "");
 }
 
+export interface MediaUpload {
+  entry: EntryRef;
+  /** Entry.base as open. */
+  base: string;
+  /** The original file name. */
+  name: string;
+  /** The file's bytes, base64. */
+  data: string;
+}
+
+export interface MediaRef {
+  /** What to put in the page: a public path or an S3 URL. */
+  url: string;
+  /** Repository path; "" for S3. */
+  path: string;
+  /** Repo storage: the entry's draft after the image was committed (the entry's new base). */
+  draft?: DraftRef;
+  width: number;
+  height: number;
+  warnings?: string[];
+}
+
+export interface MediaData {
+  mime: string;
+  /** base64 */
+  data: string;
+}
+
+export interface MediaInfo {
+  configured: boolean;
+  storage: "repo" | "s3" | "";
+  input: string;
+  output: string;
+  inferred: boolean;
+  /** S3: this device has keys for it. */
+  hasCredentials: boolean;
+}
+
 export interface Bridge {
   version(): Promise<string>;
   /** Opens a link in the user's browser. */
@@ -341,4 +379,16 @@ export interface Bridge {
   saveDirect(siteId: string, edit: EntryEdit): Promise<DirectResult>;
   /** The entry as on the publish branch only, ignoring drafts. Rejects if it is not published. */
   getPublished(siteId: string, ref: EntryRef): Promise<Entry>;
+  /**
+   * Adds an image to an entry. Repo storage: resized, metadata stripped and committed to the
+   * entry's draft (started if needed; result.draft.rev is the entry's new base); same conflict
+   * rules as saveDraft. S3: uploaded at once. Rejects for non-images, over 20 MB, LFS folders,
+   * sites with no media folder, and S3 without keys.
+   */
+  addMedia(siteId: string, upload: MediaUpload): Promise<MediaRef>;
+  /** An image an entry refers to (src as written in the page), for previews. Rejects for external URLs. */
+  getMedia(siteId: string, ref: EntryRef, src: string): Promise<MediaData>;
+  mediaStatus(siteId: string): Promise<MediaInfo>;
+  /** Keeps S3 keys for the site in the keychain; empty strings remove them. */
+  setMediaCredentials(siteId: string, accessKey: string, secret: string): Promise<void>;
 }

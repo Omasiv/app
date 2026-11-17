@@ -229,3 +229,30 @@ func TestRestartDraftMainMovedAgain(t *testing.T) {
 		t.Fatal("draft rewritten despite the conflict")
 	}
 }
+
+func TestSaveDraftTouch(t *testing.T) {
+	s, url := seed(t)
+	a := device(t, url)
+	ctx := context.Background()
+	rev, err := a.SaveDraft(ctx, "posts/post-1", gitsync.Change{
+		From: mustRev(t)(a.MainRev()), Message: "Add image", Author: who("desktop"),
+		Files: map[string][]byte{"static/images/x.jpg": []byte("img")},
+		Touch: []string{"content/posts/post-1.md"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ds, _ := a.ListDrafts()
+	if len(ds) != 1 || strings.Join(ds[0].Touched, ",") != "content/posts/post-1.md,static/images/x.jpg" {
+		t.Fatalf("drafts = %+v", ds)
+	}
+	if serverFile(t, s, rev, "content/posts/post-1.md") != "---\ntitle: Post 1\n---\n\nBody 1" {
+		t.Fatal("touched path changed")
+	}
+	if _, err := a.Publish(ctx, "posts/post-1", rev, "Publish", who("desktop")); err != nil {
+		t.Fatal(err)
+	}
+	if serverFile(t, s, "main", "static/images/x.jpg") != "img" {
+		t.Fatal("image not published")
+	}
+}

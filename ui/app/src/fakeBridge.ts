@@ -29,6 +29,21 @@ export type FakeBridge = Bridge & {
   editMainElsewhere(siteId: string, path: string, fields: Record<string, unknown>): void;
   /** Another device saves to the entry's draft. */
   editDraftElsewhere(siteId: string, path: string, fields: Record<string, unknown>): void;
+  /** Images stored, by repo path (draft ones included). */
+  images(siteId: string): Record<string, { data: string; draftOf?: string }>;
+};
+
+const imageMime = (b64: string): string => {
+  let head = "";
+  try {
+    head = atob(b64.slice(0, 16));
+  } catch {
+    return "";
+  }
+  if (head.startsWith("\xFF\xD8\xFF")) return "image/jpeg";
+  if (head.startsWith("\x89PNG")) return "image/png";
+  if (head.startsWith("GIF8")) return "image/gif";
+  return "";
 };
 
 interface Draft {
@@ -59,6 +74,7 @@ export function sampleSeed(): FakeSeed {
     schemas: {
       site1: {
         source: "pressroom.yml", sourcePath: "pressroom.yml",
+        media: { input: "static/images", output: "/images", storage: "repo" },
         collections: [
           { name: "posts", label: "Posts", path: "content/posts", filename: "{slug}.md", format: "yaml-frontmatter",
             fields: [{ name: "title", label: "Title", type: "string", required: true }, { name: "date", type: "date" }, { name: "body", type: "markdown" }] },
@@ -85,6 +101,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const holds = new Map<Method, Promise<void>>();
   const signIns = new Map<string, { resolve(a: Account): void; reject(e: Error): void; done?: Account | Error }>();
   const calls: FakeBridge["calls"] = [];
+  const imgs: Record<string, Record<string, { data: string; draftOf?: string }>> = {};
+  const imagesOf = (siteId: string) => (imgs[siteId] ??= {});
+  const mediaKeys = new Set<string>();
   let rev = 1;
   let clock = Date.parse("2026-11-16T10:00:00Z");
   const nextRev = () => `rev${++rev}`;
@@ -266,6 +285,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (pub && pub.base !== d.mainBase) throw conflict("path", path, `${path} changed on the publish branch`);
       (main[siteId] ??= {})[path] = { ...clone(d.entry), source: "main", base: nextRev() };
       delete draftsOf(siteId)[path];
+      for (const im of Object.values(imagesOf(siteId))) if (im.draftOf === path) delete im.draftOf;
       bumpMain();
       return { mainRev, entry: clone(d.entry.ref) };
     },
@@ -273,6 +293,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const [path] = seenDraft(siteId, ref);
       delete draftsOf(siteId)[path];
+      const ims = imagesOf(siteId);
+      for (const [p, im] of Object.entries(ims)) if (im.draftOf === path) delete ims[p];
     },
     restartDraft: async (siteId, ref, seenMain) => {
       site(siteId);
@@ -307,6 +329,53 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       main[siteId][path] = next;
       bumpMain();
       return { mainRev, changed: true };
+    },
+    addMedia: async (siteId, up) => {
+      site(siteId);
+      const m = schemas[siteId]?.media;
+      if (!m) throw new Error("this site has no media folder; add one to its config");
+      if (!imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
+      const name = (up.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "image") + ".jpg";
+      if (m.storage === "s3") {
+        if (!mediaKeys.has(siteId)) throw new Error("this site stores images in S3-compatible storage; enter its access key and secret first");
+        return { url: `https://img.example.com/${name}`, path: "", width: 10, height: 10 };
+      }
+      const ds = draftsOf(siteId);
+      const path = up.entry.path;
+      const d = ds[path];
+      const e = d ? d.entry : main[siteId]?.[path];
+      if (!e) throw new Error(`entry ${path}: not found`);
+      if (d ? up.base !== d.entry.base : fileAt(up.base, siteId, path) !== main[siteId][path].base) {
+        throw conflict(d ? "stale" : "path", path, "changed elsewhere since it was opened; reload it");
+      }
+      const ims = imagesOf(siteId);
+      let file = name;
+      for (let n = 2; ims[`${m.input}/${file}`]; n++) file = name.replace(/\.jpg$/, `-${n}.jpg`);
+      ims[`${m.input}/${file}`] = { data: up.data, draftOf: path };
+      const next: Entry = d ? d.entry : { ...view(e), source: "draft" };
+      next.base = nextRev();
+      ds[path] = { entry: next, updatedAt: now(), isNew: d?.isNew ?? false, mainBase: d?.mainBase ?? main[siteId][path].base };
+      return { url: `${m.output}/${file}`, path: `${m.input}/${file}`, width: 10, height: 10, draft: { name: `${next.ref.collection}/${next.slug}`, rev: next.base, entry: clone(next.ref) } };
+    },
+    getMedia: async (siteId, _ref, src) => {
+      site(siteId);
+      const m = schemas[siteId]?.media;
+      if (!m || !src.startsWith(`${m.output}/`)) throw new Error(`image ${src}: not found`);
+      const im = imagesOf(siteId)[`${m.input}/${src.slice(m.output.length + 1)}`];
+      if (!im) throw new Error(`image ${src}: not found`);
+      return { mime: imageMime(im.data), data: im.data };
+    },
+    mediaStatus: async (siteId) => {
+      site(siteId);
+      const m = schemas[siteId]?.media;
+      return m
+        ? { configured: true, storage: m.storage, input: m.input, output: m.output, inferred: !!m.inferred, hasCredentials: mediaKeys.has(siteId) }
+        : { configured: false, storage: "", input: "", output: "", inferred: false, hasCredentials: false };
+    },
+    setMediaCredentials: async (siteId, accessKey, secret) => {
+      site(siteId);
+      if (accessKey && secret) mediaKeys.add(siteId);
+      else mediaKeys.delete(siteId);
     },
     getPublished: async (siteId, ref) => {
       site(siteId);
@@ -354,6 +423,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     s.done = new Error("the sign-in code expired; start again");
     s.reject(s.done);
   };
+  bridge.images = (siteId) => clone(imagesOf(siteId));
   bridge.editMainElsewhere = (siteId, path, fields) => {
     const e = main[siteId]?.[path];
     if (!e) throw new Error(`entry ${path}: not found`);
