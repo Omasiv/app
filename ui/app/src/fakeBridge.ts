@@ -4,7 +4,7 @@
 // an entry read from the publish branch has the branch's revision as its base
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
-  Account, Bridge, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
+  Account, Bridge, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome,
 } from "@pressroom/bridge";
 
@@ -380,6 +380,29 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const s = schemas[siteId];
       if (!s) throw new Error(`site ${siteId}: no schema`);
       return clone(s);
+    },
+    saveCollections: async (siteId, seen, edits) => {
+      site(siteId);
+      const cur = schemas[siteId];
+      if (!cur) throw new Error(`site ${siteId}: no schema`);
+      if (JSON.stringify(cur.collections) !== JSON.stringify(seen)) throw conflict("stale", "pressroom.yml", "the site's collections changed since they were opened; reload them");
+      const names = new Set<string>();
+      for (const { collection: c } of edits) {
+        if (!c.name.trim()) throw new Error("every collection needs a name");
+        if (names.has(c.name)) throw new Error(`schema: invalid config: collection "${c.name}" is defined twice`);
+        names.add(c.name);
+        if (!c.path.trim() || c.path.includes("..")) throw new Error(`collection "${c.name}": the folder must be a path in the site, like content/posts`);
+        const check = (fs: Field[]) => {
+          for (const f of fs) {
+            if (!f.name.trim()) throw new Error(`collection "${c.name}": every field needs a name`);
+            if (f.type === "select" && !f.options?.length) throw new Error(`collection "${c.name}": select field "${f.name}" needs options`);
+            check(f.fields ?? []);
+          }
+        };
+        check(c.fields);
+      }
+      schemas[siteId] = { ...cur, source: "pressroom.yml", sourcePath: "pressroom.yml", collections: clone(edits.map((e) => ({ ...e.collection, label: e.collection.label || e.collection.name, filename: e.collection.filename || "{slug}.md" }))) };
+      return clone(schemas[siteId]);
     },
     proposeSchema: async (siteId) => clone(schemas[siteId] ?? { source: "inferred", collections: [] }),
     listEntries: async (siteId, collection) => {

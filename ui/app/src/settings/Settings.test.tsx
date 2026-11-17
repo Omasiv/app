@@ -140,6 +140,40 @@ describe("Settings", () => {
 });
 
 describe("Settings validation", () => {
+  it("adds a field and a collection, renames one, and saves to pressroom.yml", async () => {
+    const { b, user } = await show("collections");
+    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await user.click(sec.getByRole("button", { name: /^edit posts/i }));
+    const card = within(sec.getByRole("group", { name: "Collection posts" }));
+    const name = card.getAllByLabelText(/^name/i)[0] as HTMLInputElement;
+    await user.clear(name);
+    await user.type(name, "articles");
+    expect(sec.getByText(/doesn't move its files/)).toBeTruthy();
+    const addField = sec.getAllByRole("button", { name: "Add field" })[0];
+    await user.click(addField);
+    const rows = sec.getAllByRole("group").length;
+    expect(rows).toBeGreaterThan(0);
+    const newField = sec.getByRole("group", { name: /^Field \d+$/ });
+    await user.type(within(newField).getByLabelText(/^name/i), "mood");
+    await user.selectOptions(within(newField).getByLabelText(/^type/i), "select");
+    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    expect((await sec.findByRole("alert")).textContent).toMatch(/needs options/);
+    await user.type(within(sec.getByRole("group", { name: "Field mood" })).getByLabelText(/^options/i), "happy, sad");
+    await user.click(sec.getByRole("button", { name: "Add collection" }));
+    const fresh = within(sec.getByRole("group", { name: "Collection (new)" }));
+    await user.type(fresh.getAllByLabelText(/^name/i)[0], "notes");
+    await user.type(fresh.getByLabelText(/^folder/i), "content/notes");
+    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    expect(await sec.findByRole("status")).toBeTruthy();
+    const saved = await b.getSchema("site1");
+    expect(saved.source).toBe("pressroom.yml");
+    expect(saved.collections.map((c) => c.name)).toContain("articles");
+    expect(saved.collections.map((c) => c.name)).toContain("notes");
+    const mood = saved.collections.find((c) => c.name === "articles")!.fields.find((f) => f.name === "mood");
+    expect(mood).toMatchObject({ type: "select", options: ["happy", "sad"] });
+    expect((b.calls.filter((c) => c.method === "saveCollections")[1]?.args[2] as { was?: string }[])[0].was).toBe("posts");
+  });
+
   it("refuses an author name with angle brackets", async () => {
     const b = createFakeBridge(seed());
     await expect(b.updateAccount("acc1", { authorName: "Sid <sid@example.com>" })).rejects.toThrow(/< >/);

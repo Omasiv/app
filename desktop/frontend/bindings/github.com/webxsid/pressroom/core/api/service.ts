@@ -372,6 +372,18 @@ export function RetryAtproto(siteID: string, ref: $models.EntryRef): $Cancellabl
 }
 
 /**
+ * SaveCollections writes the site's collections to pressroom.yml on the
+ * publish branch and returns the schema as it now loads. Collections named
+ * in the atproto settings follow a rename and are dropped with a removal,
+ * in the same commit.
+ */
+export function SaveCollections(siteID: string, e: $models.CollectionsEdit): $CancellablePromise<$models.Schema> {
+    return $Call.ByID(2484283077, siteID, e).then(($result: any) => {
+        return $$createType9($result);
+    });
+}
+
+/**
  * SaveDirect writes an edit straight to the publish branch, with no draft.
  * It is refused for new entries (start a draft), read-only entries, and
  * entries that any draft changes (has-draft ConflictError). If the file

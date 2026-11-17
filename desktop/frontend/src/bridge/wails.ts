@@ -4,7 +4,7 @@ import type {
 } from "@pressroom/bridge";
 import { Browser, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { MediaUpload as BoundMediaUpload } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { CollectionsEdit as BoundCollectionsEdit, MediaUpload as BoundMediaUpload } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   DraftRef as BoundDraftRef, DraftSummary as BoundDraftSummary, Entry as BoundEntry, EntrySummary as BoundEntrySummary,
@@ -195,6 +195,8 @@ export const wailsBridge: Bridge = {
   openUrl: (url) => Browser.OpenURL(url),
   toggleFullscreen: () => Window.ToggleFullscreen(),
   proposeSchema: async (siteId) => toSchema(await Service.ProposeSchema(siteId)),
+  saveCollections: async (siteId, seen, collections) =>
+    toSchema(await Service.SaveCollections(siteId, BoundCollectionsEdit.createFrom({ seen, collections: collections.map((c) => ({ was: c.was ?? "", collection: c.collection })) }))),
   listEntries: async (siteId, collection) => {
     const r = await Service.ListEntries(siteId, collection);
     return { entries: (r.entries ?? []).map(toEntrySummary), truncated: r.truncated, rev: r.rev };
