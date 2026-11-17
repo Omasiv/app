@@ -10,7 +10,7 @@ func TestScopesForStandardSite(t *testing.T) {
 	want := map[string]bool{
 		"atproto": true,
 		"repo:site.standard.publication?action=create&action=update&action=delete": true,
-		"repo:site.standard.document?action=create&action=update&action=delete":                  true,
+		"repo:site.standard.document?action=create&action=update&action=delete":    true,
 	}
 	if len(scopes) != len(want) {
 		t.Fatalf("ScopesForCapabilities() = %v, want %v", scopes, want)
