@@ -837,6 +837,11 @@ export class DraftSummary {
      */
     "action": string;
 
+    /**
+     * File names the single file the draft changes (GetFile); "" for entries.
+     */
+    "file"?: string;
+
     /** Creates a new DraftSummary instance. */
     constructor($$source: Partial<DraftSummary> = {}) {
         if (!("draft" in $$source)) {
@@ -1363,6 +1368,85 @@ export const FeedStatus = feed$0.Status;
 export type FeedStatus = feed$0.Status;
 
 /**
+ * FieldValues are values already used for one field across a collection,
+ * most used first, for the editor to suggest (tags, categories, authors).
+ */
+export class FieldValues {
+    "field": string;
+    "values": string[];
+
+    /** Creates a new FieldValues instance. */
+    constructor($$source: Partial<FieldValues> = {}) {
+        if (!("field" in $$source)) {
+            this["field"] = "";
+        }
+        if (!("values" in $$source)) {
+            this["values"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FieldValues instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FieldValues {
+        const $$createField1_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("values" in $$parsedSource) {
+            $$parsedSource["values"] = $$createField1_0($$parsedSource["values"]);
+        }
+        return new FieldValues($$parsedSource as Partial<FieldValues>);
+    }
+}
+
+/**
+ * FileEdit is a save from the file editor.
+ */
+export class FileEdit {
+    "name": string;
+    "base": string;
+    "fields": { [_ in string]?: any };
+    "delete"?: string[];
+
+    /**
+     * pages only; nil = unchanged
+     */
+    "body"?: string | null;
+
+    /** Creates a new FileEdit instance. */
+    constructor($$source: Partial<FileEdit> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("base" in $$source)) {
+            this["base"] = "";
+        }
+        if (!("fields" in $$source)) {
+            this["fields"] = {};
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FileEdit instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FileEdit {
+        const $$createField2_0 = $$createType15;
+        const $$createField3_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("fields" in $$parsedSource) {
+            $$parsedSource["fields"] = $$createField2_0($$parsedSource["fields"]);
+        }
+        if ("delete" in $$parsedSource) {
+            $$parsedSource["delete"] = $$createField3_0($$parsedSource["delete"]);
+        }
+        return new FileEdit($$parsedSource as Partial<FileEdit>);
+    }
+}
+
+/**
  * The schema types are the core/schema types: one definition for the config
  * parsers, inference and the shells.
  */
@@ -1887,6 +1971,42 @@ export class RepositoryList {
 }
 
 /**
+ * SEOEdit is a change from Settings > SEO. Seen is SEOStatus.Key as the
+ * form opened: if the site changed since, the save is a stale conflict.
+ */
+export class SEOEdit {
+    "seen": string;
+    "change": feed$0.SEOChange;
+
+    /** Creates a new SEOEdit instance. */
+    constructor($$source: Partial<SEOEdit> = {}) {
+        if (!("seen" in $$source)) {
+            this["seen"] = "";
+        }
+        if (!("change" in $$source)) {
+            this["change"] = (new feed$0.SEOChange());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SEOEdit instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SEOEdit {
+        const $$createField1_0 = $$createType25;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("change" in $$parsedSource) {
+            $$parsedSource["change"] = $$createField1_0($$parsedSource["change"]);
+        }
+        return new SEOEdit($$parsedSource as Partial<SEOEdit>);
+    }
+}
+
+export const SEOStatus = feed$0.SEOStatus;
+export type SEOStatus = feed$0.SEOStatus;
+
+/**
  * SaveResult is what SaveDraft did.
  */
 export class SaveResult {
@@ -1975,6 +2095,109 @@ export class SignIn {
     }
 }
 
+/**
+ * SiteFile is a single file opened for editing.
+ */
+export class SiteFile {
+    "name": string;
+    "path": string;
+    "fields": { [_ in string]?: any };
+
+    /**
+     * in file order
+     */
+    "keys": string[];
+
+    /**
+     * pages only
+     */
+    "body": string;
+    "format": Format;
+
+    /**
+     * "main" or "draft"
+     */
+    "source": string;
+
+    /**
+     * pass back in FileEdit.Base
+     */
+    "base": string;
+
+    /**
+     * Exists is false for a file the site doesn't have yet: saving creates it.
+     */
+    "exists": boolean;
+    "readOnly": boolean;
+
+    /**
+     * why it's read-only
+     */
+    "why"?: string;
+
+    /**
+     * Draft is the draft's name when Source is "draft".
+     */
+    "draft"?: string;
+    "notes"?: string[];
+
+    /** Creates a new SiteFile instance. */
+    constructor($$source: Partial<SiteFile> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("fields" in $$source)) {
+            this["fields"] = {};
+        }
+        if (!("keys" in $$source)) {
+            this["keys"] = [];
+        }
+        if (!("body" in $$source)) {
+            this["body"] = "";
+        }
+        if (!("format" in $$source)) {
+            this["format"] = schema$0.Format.$zero;
+        }
+        if (!("source" in $$source)) {
+            this["source"] = "";
+        }
+        if (!("base" in $$source)) {
+            this["base"] = "";
+        }
+        if (!("exists" in $$source)) {
+            this["exists"] = false;
+        }
+        if (!("readOnly" in $$source)) {
+            this["readOnly"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SiteFile instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SiteFile {
+        const $$createField2_0 = $$createType15;
+        const $$createField3_0 = $$createType10;
+        const $$createField12_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("fields" in $$parsedSource) {
+            $$parsedSource["fields"] = $$createField2_0($$parsedSource["fields"]);
+        }
+        if ("keys" in $$parsedSource) {
+            $$parsedSource["keys"] = $$createField3_0($$parsedSource["keys"]);
+        }
+        if ("notes" in $$parsedSource) {
+            $$parsedSource["notes"] = $$createField12_0($$parsedSource["notes"]);
+        }
+        return new SiteFile($$parsedSource as Partial<SiteFile>);
+    }
+}
+
 export class SiteSummary {
     "id": string;
     "name": string;
@@ -2034,7 +2257,7 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType25;
+        const $$createField7_0 = $$createType26;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
             $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
@@ -2181,7 +2404,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType26;
+        const $$createField0_0 = $$createType27;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -2216,5 +2439,6 @@ const $$createType21 = feed$0.Settings.createFrom;
 const $$createType22 = $Create.Nullable($$createType14);
 const $$createType23 = Repository.createFrom;
 const $$createType24 = $Create.Array($$createType23);
-const $$createType25 = $Create.Map($Create.Any, $Create.Any);
-const $$createType26 = SiteSummary.createFrom;
+const $$createType25 = feed$0.SEOChange.createFrom;
+const $$createType26 = $Create.Map($Create.Any, $Create.Any);
+const $$createType27 = SiteSummary.createFrom;

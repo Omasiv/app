@@ -5,6 +5,10 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as schema$0 from "../schema/models.js";
+
 /**
  * Can says which settings this site's feed lets the app change.
  */
@@ -54,6 +58,217 @@ export class Can {
 }
 
 /**
+ * Part is one of sitemap, robots.txt and social tags.
+ */
+export class Part {
+    "state": string;
+
+    /**
+     * one line on how it's made, or how to add it
+     */
+    "how": string;
+
+    /**
+     * where it is on the site (/sitemap.xml)
+     */
+    "path"?: string;
+
+    /**
+     * files that make it
+     */
+    "files"?: string[];
+
+    /**
+     * the app can turn it on (and, if on, off)
+     */
+    "can": boolean;
+    "notes"?: string[];
+
+    /** Creates a new Part instance. */
+    constructor($$source: Partial<Part> = {}) {
+        if (!("state" in $$source)) {
+            this["state"] = "";
+        }
+        if (!("how" in $$source)) {
+            this["how"] = "";
+        }
+        if (!("can" in $$source)) {
+            this["can"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Part instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Part {
+        const $$createField3_0 = $$createType0;
+        const $$createField5_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("files" in $$parsedSource) {
+            $$parsedSource["files"] = $$createField3_0($$parsedSource["files"]);
+        }
+        if ("notes" in $$parsedSource) {
+            $$parsedSource["notes"] = $$createField5_0($$parsedSource["notes"]);
+        }
+        return new Part($$parsedSource as Partial<Part>);
+    }
+}
+
+/**
+ * SEOChange is what to change. Nil leaves a part as it is.
+ */
+export class SEOChange {
+    "sitemap"?: boolean | null;
+
+    /**
+     * add a robots.txt (none to remove)
+     */
+    "robots"?: boolean;
+
+    /**
+     * set up social tags
+     */
+    "social"?: boolean;
+    "siteUrl"?: string;
+
+    /** Creates a new SEOChange instance. */
+    constructor($$source: Partial<SEOChange> = {}) {
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SEOChange instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SEOChange {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SEOChange($$parsedSource as Partial<SEOChange>);
+    }
+}
+
+/**
+ * SEOFields are the entry fields a collection lacks for social sharing.
+ */
+export class SEOFields {
+    "collection": string;
+    "missing": schema$0.Field[];
+
+    /** Creates a new SEOFields instance. */
+    constructor($$source: Partial<SEOFields> = {}) {
+        if (!("collection" in $$source)) {
+            this["collection"] = "";
+        }
+        if (!("missing" in $$source)) {
+            this["missing"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SEOFields instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SEOFields {
+        const $$createField1_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("missing" in $$parsedSource) {
+            $$parsedSource["missing"] = $$createField1_0($$parsedSource["missing"]);
+        }
+        return new SEOFields($$parsedSource as Partial<SEOFields>);
+    }
+}
+
+/**
+ * SEOStatus is the site's sitemap, robots.txt and social tags.
+ */
+export class SEOStatus {
+    "generator": string;
+    "sitemap": Part;
+    "robots": Part;
+    "social": Part;
+
+    /**
+     * as the site's config says; "" if unknown
+     */
+    "siteUrl": string;
+
+    /**
+     * collections missing the fields the social tags read
+     */
+    "fields": SEOFields[];
+
+    /**
+     * Recommended are the fields the social tags read, for this generator.
+     */
+    "recommended": schema$0.Field[];
+
+    /**
+     * Key sums up the state: pass it back in a change so a stale form is refused.
+     */
+    "key": string;
+
+    /** Creates a new SEOStatus instance. */
+    constructor($$source: Partial<SEOStatus> = {}) {
+        if (!("generator" in $$source)) {
+            this["generator"] = "";
+        }
+        if (!("sitemap" in $$source)) {
+            this["sitemap"] = (new Part());
+        }
+        if (!("robots" in $$source)) {
+            this["robots"] = (new Part());
+        }
+        if (!("social" in $$source)) {
+            this["social"] = (new Part());
+        }
+        if (!("siteUrl" in $$source)) {
+            this["siteUrl"] = "";
+        }
+        if (!("fields" in $$source)) {
+            this["fields"] = [];
+        }
+        if (!("recommended" in $$source)) {
+            this["recommended"] = [];
+        }
+        if (!("key" in $$source)) {
+            this["key"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SEOStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SEOStatus {
+        const $$createField1_0 = $$createType3;
+        const $$createField2_0 = $$createType3;
+        const $$createField3_0 = $$createType3;
+        const $$createField5_0 = $$createType5;
+        const $$createField6_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("sitemap" in $$parsedSource) {
+            $$parsedSource["sitemap"] = $$createField1_0($$parsedSource["sitemap"]);
+        }
+        if ("robots" in $$parsedSource) {
+            $$parsedSource["robots"] = $$createField2_0($$parsedSource["robots"]);
+        }
+        if ("social" in $$parsedSource) {
+            $$parsedSource["social"] = $$createField3_0($$parsedSource["social"]);
+        }
+        if ("fields" in $$parsedSource) {
+            $$parsedSource["fields"] = $$createField5_0($$parsedSource["fields"]);
+        }
+        if ("recommended" in $$parsedSource) {
+            $$parsedSource["recommended"] = $$createField6_0($$parsedSource["recommended"]);
+        }
+        return new SEOStatus($$parsedSource as Partial<SEOStatus>);
+    }
+}
+
+/**
  * Settings are the feed's essentials. Limit 0 means every entry.
  */
 export class Settings {
@@ -96,7 +311,7 @@ export class Settings {
      * Creates a new Settings instance from a string or object.
      */
     static createFrom($$source: any = {}): Settings {
-        const $$createField5_0 = $$createType1;
+        const $$createField5_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField5_0($$parsedSource["collections"]);
@@ -231,12 +446,12 @@ export class Status {
      * Creates a new Status instance from a string or object.
      */
     static createFrom($$source: any = {}): Status {
-        const $$createField4_0 = $$createType2;
-        const $$createField5_0 = $$createType3;
-        const $$createField6_0 = $$createType4;
-        const $$createField7_0 = $$createType2;
-        const $$createField8_0 = $$createType2;
-        const $$createField9_0 = $$createType4;
+        const $$createField4_0 = $$createType0;
+        const $$createField5_0 = $$createType8;
+        const $$createField6_0 = $$createType9;
+        const $$createField7_0 = $$createType0;
+        const $$createField8_0 = $$createType0;
+        const $$createField9_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("files" in $$parsedSource) {
             $$parsedSource["files"] = $$createField4_0($$parsedSource["files"]);
@@ -261,8 +476,13 @@ export class Status {
 }
 
 // Private type creation functions
-const $$createType0 = Source.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = Settings.createFrom;
-const $$createType4 = Can.createFrom;
+const $$createType0 = $Create.Array($Create.Any);
+const $$createType1 = schema$0.Field.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = Part.createFrom;
+const $$createType4 = SEOFields.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = Source.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = Settings.createFrom;
+const $$createType9 = Can.createFrom;

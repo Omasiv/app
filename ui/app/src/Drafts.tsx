@@ -21,6 +21,8 @@ export interface DraftsProps {
   bridge: Bridge;
   siteId: string;
   onOpen(ref: EntryRef): void;
+  /** Open a single file's draft (DraftSummary.file). */
+  onOpenFile?(name: string): void;
   /** Called after a publish or discard here. */
   onChanged?(): void;
   /** Changes after each background sync: the list re-fetches in place, open dialogs stay. */
@@ -29,7 +31,7 @@ export interface DraftsProps {
 }
 
 /** The site's unpublished drafts, newest first. */
-export function Drafts({ bridge, siteId, onOpen, onChanged, generation = 0, now = Date.now }: DraftsProps) {
+export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generation = 0, now = Date.now }: DraftsProps) {
   const [drafts, setDrafts] = useState<DraftSummary[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -74,7 +76,7 @@ export function Drafts({ bridge, siteId, onOpen, onChanged, generation = 0, now 
                 {d.action === "create" && <span className="pr-badge">New</span>}
                 {d.action === "delete" && <span className="pr-badge pr-badge-danger">Delete</span>}
                 {d.action === "move" && <span className="pr-badge">Move</span>}
-                <span className="pr-entry-date">{d.collection || "Other file"}</span>
+                <span className="pr-entry-date">{d.collection || (d.file ? "Site file" : "Other file")}</span>
                 <span className="pr-entry-date">{timeAgo(d.updatedAt, now())}</span>
               </>
             );
@@ -82,6 +84,8 @@ export function Drafts({ bridge, siteId, onOpen, onChanged, generation = 0, now 
               <li key={d.draft.name} className="pr-draft-row">
                 {d.collection ? (
                   <button type="button" onClick={() => onOpen(d.draft.entry)}>{inner}</button>
+                ) : d.file && onOpenFile ? (
+                  <button type="button" onClick={() => onOpenFile(d.file!)}>{inner}</button>
                 ) : (
                   <div className="pr-entry-static">{inner}</div>
                 )}

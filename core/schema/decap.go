@@ -41,11 +41,39 @@ func ParseDecap(data []byte) (Schema, error) {
 			return Schema{}, err
 		}
 		if c.Path == "" {
-			why := "has neither a folder nor files"
-			if get(n, "files") != nil {
-				why = "is a set of single files, which is not supported yet"
+			if get(n, "files") == nil {
+				w.warnf("collection %q has neither a folder nor files; skipped", c.Name)
+				continue
 			}
-			w.warnf("collection %q %s; skipped", c.Name, why)
+			items, err := seq(n, "files")
+			if err != nil {
+				return Schema{}, err
+			}
+			for _, fn := range items {
+				if !isMap(fn) {
+					return Schema{}, at(fn, "a file must be a mapping with name, file and fields")
+				}
+				f := File{}
+				name, err := str(fn, "name")
+				if err != nil {
+					return Schema{}, err
+				}
+				f.Name = c.Name + "/" + name
+				if f.Label, err = str(fn, "label"); err != nil {
+					return Schema{}, err
+				}
+				if f.Path, err = str(fn, "file"); err != nil {
+					return Schema{}, err
+				}
+				if name == "" || f.Path == "" {
+					return Schema{}, at(fn, "a file of collection %q needs a name and a file", c.Name)
+				}
+				if f.Fields, err = decapFields(fn, f.Name, 1, w); err != nil {
+					return Schema{}, err
+				}
+				f.Format = formatOf(f.Path)
+				s.Files = append(s.Files, f)
+			}
 			continue
 		}
 		if c.Label, err = str(n, "label"); err != nil {

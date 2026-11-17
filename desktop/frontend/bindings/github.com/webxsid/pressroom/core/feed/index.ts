@@ -3,6 +3,10 @@
 
 export {
     Can,
+    Part,
+    SEOChange,
+    SEOFields,
+    SEOStatus,
     Settings,
     Source,
     Status

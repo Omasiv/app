@@ -5,8 +5,12 @@
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
-  StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, EntryRef
+  StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, EntryRef,
+  FieldValues, SEOStatus, SiteFile
 } from "@pressroom/bridge";
+
+/** The collection name single files' drafts and published copies are kept under. */
+const FILES = "_files";
 
 export interface FakeSeed {
   sites?: SiteSummary[];
@@ -20,6 +24,8 @@ export interface FakeSeed {
   schemas?: Record<string, Schema>;
   /** Site ID -> deploy status of the publish branch's newest commit. */
   deploys?: Record<string, Omit<DeployStatus, "rev">>;
+  /** Site ID -> SEO status. Sites without one report a Hugo site with nothing set up. */
+  seo?: Record<string, SEOStatus>;
   /** Site ID -> its feed. Sites without one report an unknown feed. */
   feeds?: Record<string, FeedStatus>;
   /** siteId → path → entry as on the publish branch. */
@@ -65,6 +71,8 @@ interface Draft {
   /** The draft deletes the entry, or moves it here from `from`. */
   action?: "delete" | "move";
   from?: string;
+  /** A single file's draft: the file's name. */
+  file?: string;
 }
 
 const conflict = (kind: "stale" | "path" | "has-draft", path: string, msg: string) =>
@@ -88,6 +96,10 @@ export function sampleSeed(): FakeSeed {
       site1: {
         source: "pressroom.yml", sourcePath: "pressroom.yml",
         media: [{ name: "default", input: "static/images", output: "/images", storage: "repo" }],
+        files: [
+          { name: "site", label: "Site", path: "hugo.toml", format: "toml", fields: [{ name: "title", label: "Title", type: "string" }] },
+          { name: "about", label: "About", path: "content/about.md", format: "yaml-frontmatter", fields: [{ name: "title", label: "Title", type: "string" }, { name: "body", type: "markdown" }] },
+        ],
         collections: [
           { name: "posts", label: "Posts", path: "content/posts", filename: "{slug}.md", format: "yaml-frontmatter",
             fields: [{ name: "title", label: "Title", type: "string", required: true }, { name: "date", type: "date" }, { name: "body", type: "markdown" }] },
@@ -99,6 +111,7 @@ export function sampleSeed(): FakeSeed {
       site1: {
         "content/posts/hello.md": entry("content/posts/hello.md", "Hello", "2026-01-05", "\nHello body.\n"),
         "content/posts/older.md": entry("content/posts/older.md", "Older", "2025-06-01", "Old.\n"),
+        "hugo.toml": { ...entry("hugo.toml", "My blog", "", ""), ref: { collection: FILES, path: "hugo.toml" }, slug: "site", fields: { title: "My blog" }, keys: ["title"] },
       },
     },
   };
@@ -109,6 +122,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let accounts = clone(seed.accounts ?? []);
   const schemas = clone(seed.schemas ?? {});
   const feeds = clone(seed.feeds ?? {});
+  const seo = clone(seed.seo ?? {});
+  const defaultSeo = (): SEOStatus => ({
+    generator: "hugo", siteUrl: "https://blog.example.com/",
+    sitemap: { state: "on", how: "Hugo's built-in sitemap", path: "/sitemap.xml", can: true },
+    robots: { state: "none", how: "Hugo can make one (enableRobotsTXT)", path: "/robots.txt", can: true },
+    social: { state: "none", how: "no sharing tags were found in the site's templates; the app can add them to layouts/_default/baseof.html", can: true },
+    fields: [{ collection: "posts", missing: [{ name: "description", label: "Description", type: "text" }, { name: "images", label: "Images", type: "list", of: "image" }] }],
+    recommended: [{ name: "description", label: "Description", type: "text" }, { name: "images", label: "Images", type: "list", of: "image" }],
+    key: "on|none|none|https://blog.example.com/",
+  });
   const main = clone(seed.entries ?? {});
   const drafts: Record<string, Record<string, Draft>> = {};
   const failures = new Map<Method, { err: Error; times: number }>();
@@ -309,6 +332,94 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     disableAtproto: async (siteId) => {
       if (!atprotoSites.delete(siteId)) throw new Error("atproto is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: undefined } : s));
+    },
+    getFile: async (siteId, name) => {
+      site(siteId);
+      const f = schemas[siteId]?.files?.find((x) => x.name === name);
+      if (!f) throw new Error(`file ${name}: not found`);
+      const d = draftsOf(siteId)[f.path];
+      const e = d?.entry ?? (main[siteId]?.[f.path] && view(main[siteId][f.path]));
+      const out: SiteFile = {
+        name, path: f.path, fields: clone(e?.fields ?? {}), keys: [...(e?.keys ?? [])], body: e?.body ?? "", format: f.format,
+        source: d ? "draft" : "main", base: d ? d.entry.base : mainRev, exists: !!e, readOnly: false,
+        ...(d ? { draft: `${FILES}/${d.entry.slug}` } : {}),
+      };
+      return out;
+    },
+    saveFile: async (siteId, edit) => {
+      site(siteId);
+      const f = schemas[siteId]?.files?.find((x) => x.name === edit.name);
+      if (!f) throw new Error(`file ${edit.name}: not found`);
+      const ds = draftsOf(siteId);
+      const d = ds[f.path];
+      const pub = main[siteId]?.[f.path];
+      if (d ? edit.base !== d.entry.base : fileAt(edit.base, siteId, f.path) !== pub?.base) {
+        throw conflict(d ? "stale" : "path", f.path, "changed elsewhere since it was opened; reload it");
+      }
+      const slug = edit.name.toLowerCase().replace(/[^a-z0-9_]+/g, "-");
+      const src: Entry = d?.entry ?? (pub ? clone(pub) : {
+        ref: { collection: FILES, path: f.path }, slug, fields: {}, keys: [], body: "", format: "yaml-frontmatter", source: "draft", base: "", readOnly: false,
+      });
+      const next = clone(src);
+      for (const [k, v] of Object.entries(edit.fields)) {
+        if (!(k in next.fields)) next.keys.push(k);
+        next.fields[k] = clone(v);
+      }
+      for (const k of edit.delete ?? []) {
+        delete next.fields[k];
+        next.keys = next.keys.filter((x) => x !== k);
+      }
+      if (edit.body !== undefined) next.body = edit.body;
+      const name = `${FILES}/${slug}`;
+      if (pub && same(next.fields, src.fields) && next.body === src.body) {
+        return { draft: { name, rev: d ? d.entry.base : edit.base, entry: { collection: "", path: f.path } }, changed: false };
+      }
+      next.source = "draft";
+      next.slug = slug;
+      next.base = nextRev();
+      ds[f.path] = { entry: next, updatedAt: now(), isNew: !pub, mainBase: pub?.base ?? "", file: edit.name };
+      return { draft: { name, rev: next.base, entry: { collection: "", path: f.path } }, changed: true };
+    },
+    suggestValues: async (siteId, collection) => {
+      site(siteId);
+      const col = schemas[siteId]?.collections.find((c) => c.name === collection);
+      if (!col) throw new Error(`collection ${collection}: not found`);
+      const out: FieldValues[] = [];
+      for (const f of col.fields) {
+        const list = f.type === "list" && (f.of ?? "string") === "string";
+        if (!list && f.type !== "string") continue;
+        const n = new Map<string, number>();
+        for (const e of Object.values(main[siteId] ?? {})) {
+          if (e.ref.collection !== collection) continue;
+          const v = e.fields[f.name];
+          for (const x of Array.isArray(v) ? v : [v]) if (typeof x === "string" && x.trim()) n.set(x.trim(), (n.get(x.trim()) ?? 0) + 1);
+        }
+        const values = [...n].filter(([, c]) => list || c > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
+        if (values.length) out.push({ field: f.name, values });
+      }
+      return out;
+    },
+    getSeo: async (siteId) => {
+      site(siteId);
+      return clone(seo[siteId] ??= defaultSeo());
+    },
+    saveSeo: async (siteId, seen, change) => {
+      site(siteId);
+      const st = (seo[siteId] ??= defaultSeo());
+      if (st.key !== seen) throw conflict("stale", "SEO", "the site's SEO setup changed since it was opened; reload it");
+      if (change.sitemap !== undefined) {
+        if (!st.sitemap.can) throw new Error("the app can't change this site's sitemap");
+        st.sitemap.state = change.sitemap ? "on" : "off";
+      }
+      if (change.robots && st.robots.state === "none") st.robots.state = "own";
+      if (change.social && st.social.state === "none") {
+        if (!st.social.can) throw new Error("the app can't set up sharing tags here");
+        st.social = { ...st.social, state: "own", can: false };
+      }
+      if (change.siteUrl) st.siteUrl = change.siteUrl;
+      st.key = [st.sitemap.state, st.robots.state, st.social.state, st.siteUrl].join("|");
+      bumpMain();
+      return clone(st);
     },
     getFeed: async (siteId) => {
       site(siteId);
@@ -602,6 +713,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         draft: { name: `${d.entry.ref.collection}/${d.entry.slug}`, rev: d.entry.base, entry: clone(d.entry.ref) },
         title: String(d.entry.fields.title ?? d.entry.slug), collection: d.entry.ref.collection, updatedAt: d.updatedAt,
         new: d.isNew && d.action !== "move", action: d.action ?? (d.isNew ? "create" as const : "edit" as const),
+        ...(d.file ? {
+          file: d.file, title: schemas[siteId]?.files?.find((x) => x.name === d.file)?.label ?? d.file, collection: "",
+          draft: { name: `${FILES}/${d.entry.slug}`, rev: d.entry.base, entry: { collection: "", path: d.entry.ref.path } },
+        } : {}),
       }));
       return out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
     },

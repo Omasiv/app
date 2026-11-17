@@ -52,7 +52,21 @@ func ParsePagesCMS(data []byte) (Schema, error) {
 			return Schema{}, err
 		}
 		if kind == "file" {
-			w.warnf("%q is a single file, which is not supported yet; skipped", c.Name)
+			f := File{Name: c.Name}
+			if f.Label, err = str(n, "label"); err != nil {
+				return Schema{}, err
+			}
+			if f.Path, err = str(n, "path"); err != nil {
+				return Schema{}, err
+			}
+			if f.Path == "" {
+				return Schema{}, at(n, "file %q needs a path", c.Name)
+			}
+			if f.Fields, err = pagesCMSFields(n, c.Name, 1, w); err != nil {
+				return Schema{}, err
+			}
+			f.Format = formatOf(f.Path)
+			s.Files = append(s.Files, f)
 			continue
 		}
 		if c.Label, err = str(n, "label"); err != nil {

@@ -7,6 +7,7 @@ export {
     Collection,
     Field,
     FieldType,
+    File,
     Format,
     Media,
     S3Config,

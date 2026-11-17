@@ -79,9 +79,11 @@ func TestParsePagesCMSFixture(t *testing.T) {
 	if got, want := shapes(authors.Fields), []string{"name: string", "weight: number"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("authors fields = %q, want %q", got, want)
 	}
-	if len(s.Warnings) != 2 || !strings.Contains(s.Warnings[0], "author") || !strings.Contains(s.Warnings[0], "reference") ||
-		!strings.Contains(s.Warnings[1], "settings") {
+	if len(s.Warnings) != 1 || !strings.Contains(s.Warnings[0], "author") || !strings.Contains(s.Warnings[0], "reference") {
 		t.Errorf("Warnings = %q", s.Warnings)
+	}
+	if len(s.Files) != 1 || s.Files[0].Name != "settings" || s.Files[0].Path == "" || len(s.Files[0].Fields) == 0 {
+		t.Errorf("Files = %+v", s.Files)
 	}
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import type { Account, Bridge, Collection, SiteSummary } from "@pressroom/bridge";
+import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
 import { initialNav, navReducer, type Screen } from "./nav";
 import { Settings } from "./settings/Settings";
 import { Sidebar } from "./Sidebar";
@@ -10,6 +10,7 @@ import { EntryList } from "./EntryList";
 import { EntryScreen } from "./EntryScreen";
 import { NewEntry } from "./NewEntry";
 import { Drafts } from "./Drafts";
+import { FileScreen } from "./FileScreen";
 import { Header, type Crumb } from "./Header";
 import { HeaderSlotsContext } from "./PageHeader";
 import { useBackgroundSync } from "./useBackgroundSync";
@@ -32,6 +33,7 @@ export function App({ bridge }: { bridge: Bridge }) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [siteId, setSiteId] = useState("");
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [files, setFiles] = useState<SchemaFile[]>([]);
   const [draftCount, setDraftCount] = useState(0);
   const [error, setError] = useState("");
   const [schemaError, setSchemaError] = useState("");
@@ -109,6 +111,7 @@ export function App({ bridge }: { bridge: Bridge }) {
       const open = navRef.current.screen;
       const keep = !land && navRef.current.dirty && open.kind === "entry" && !schema.collections.some((c) => c.name === open.ref.collection);
       if (!keep) setCollections(schema.collections);
+      setFiles(schema.files ?? []);
       if (land) {
         const first = schema.collections[0];
         dispatch({ type: "replace", screen: first ? { kind: "collection", siteId: id, collection: first.name } : { kind: "drafts", siteId: id } });
@@ -116,7 +119,10 @@ export function App({ bridge }: { bridge: Bridge }) {
     } catch (e) {
       if (currentSite.current !== id) return;
       // After a sync, a broken config shows its error but keeps what is open.
-      if (land) setCollections([]);
+      if (land) {
+        setCollections([]);
+        setFiles([]);
+      }
       setSchemaError(message(e));
       if (land) dispatch({ type: "replace", screen: { kind: "drafts", siteId: id } });
     }
@@ -201,7 +207,7 @@ export function App({ bridge }: { bridge: Bridge }) {
     <div className={`pr-app${sidebarOpen ? "" : " pr-collapsed"}`}>
       {sidebarOpen && (
         <Sidebar
-          sites={sites} siteId={siteId} collections={collections} draftCount={draftCount} screen={s}
+          sites={sites} siteId={siteId} collections={collections} files={files} draftCount={draftCount} screen={s}
           onSite={(id) => {
             if (nav.dirty) setPendingSite(id);
             else setSiteId(id);
@@ -258,7 +264,18 @@ export function App({ bridge }: { bridge: Bridge }) {
             }}
           />
         )}
-        {s.kind === "drafts" && <Drafts key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onChanged={onSaved} />}
+        {s.kind === "drafts" && (
+          <Drafts
+            key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId} onChanged={onSaved}
+            onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onOpenFile={(name) => go({ kind: "file", siteId: s.siteId, name })}
+          />
+        )}
+        {s.kind === "file" && files.find((f) => f.name === s.name) && (
+          <FileScreen
+            key={s.name} bridge={bridge} siteId={s.siteId} file={files.find((f) => f.name === s.name)!}
+            onDirty={setDirty} onChanged={onSaved} generation={bg.generation} onBusy={setBusy}
+          />
+        )}
         {s.kind === "settings" && (
           <Settings
             bridge={bridge} site={sites.find((x) => x.id === s.siteId)} accounts={accounts} tab={s.tab}

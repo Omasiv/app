@@ -18,6 +18,8 @@ type DraftSummary struct {
 	New        bool      `json:"new"` // the entry is not on the publish branch yet
 	// Action is what publishing does: "edit", "create", "delete" or "move".
 	Action string `json:"action"`
+	// File names the single file the draft changes (GetFile); "" for entries.
+	File string `json:"file,omitempty"`
 }
 
 // ListDrafts lists the site's drafts at the last sync, newest first. No network.
@@ -26,15 +28,16 @@ func (s *Service) ListDrafts(siteID string) ([]DraftSummary, error) {
 	err := s.withSiteRepo(siteID, "list drafts", func(repo *gitsync.Repo, _ string, site fs.FS) error {
 		// Drafts are listed even when the config cannot be read; they are then named by file.
 		var cols []schema.Collection
+		var files []schema.File
 		if sch, err := schema.Load(site); err == nil {
-			cols = sch.Collections
+			cols, files = sch.Collections, sch.Files
 		}
 		drafts, err := draftViews(repo)
 		if err != nil {
 			return err
 		}
 		for _, d := range drafts {
-			out = append(out, summariseDraft(site, cols, d))
+			out = append(out, summariseDraft(site, cols, files, d))
 		}
 		return nil
 	})
@@ -44,7 +47,7 @@ func (s *Service) ListDrafts(siteID string) ([]DraftSummary, error) {
 
 // summariseDraft names the draft by the first entry it changes, or by its
 // first changed file when it changes no entry.
-func summariseDraft(site fs.FS, cols []schema.Collection, d draftView) DraftSummary {
+func summariseDraft(site fs.FS, cols []schema.Collection, files []schema.File, d draftView) DraftSummary {
 	out := DraftSummary{Draft: DraftRef{Name: d.info.Name, Rev: d.info.Rev}, UpdatedAt: d.info.When, Action: "edit"}
 	// A delete or move is named by the entry it removes, and points at the
 	// moved entry's new file.
@@ -86,6 +89,18 @@ func summariseDraft(site fs.FS, cols []schema.Collection, d draftView) DraftSumm
 				out.Action = "create"
 			}
 			return out
+		}
+	}
+	for _, p := range d.info.Touched {
+		for _, f := range files {
+			if f.Path == p {
+				out.Draft.Entry = EntryRef{Path: p}
+				out.Title, out.File = f.Label, f.Name
+				if _, err := fs.Stat(site, p); err != nil {
+					out.New, out.Action = true, "create"
+				}
+				return out
+			}
 		}
 	}
 	if len(d.info.Touched) > 0 {

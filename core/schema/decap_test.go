@@ -37,9 +37,11 @@ func TestParseDecapFixture(t *testing.T) {
 	if got, want := shapes(notes.Fields), []string{"title: string required"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("notes fields = %q, want %q", got, want)
 	}
-	if len(s.Warnings) != 2 || !strings.Contains(s.Warnings[0], "author") || !strings.Contains(s.Warnings[0], "relation") ||
-		!strings.Contains(s.Warnings[1], "pages") {
+	if len(s.Warnings) != 1 || !strings.Contains(s.Warnings[0], "author") || !strings.Contains(s.Warnings[0], "relation") {
 		t.Errorf("Warnings = %q", s.Warnings)
+	}
+	if len(s.Files) == 0 || !strings.HasPrefix(s.Files[0].Name, "pages/") || s.Files[0].Path == "" {
+		t.Errorf("Files = %+v", s.Files)
 	}
 }
 

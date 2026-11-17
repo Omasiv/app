@@ -3,11 +3,12 @@ import { PageHeader } from "../PageHeader";
 import { GitIdentities } from "./GitIdentities";
 import { StorageIdentities } from "./StorageIdentities";
 import { SiteSettings } from "./SiteSettings";
+import { Seo } from "./Seo";
 import { AtprotoIdentities } from "./AtprotoIdentities";
 import { Collections } from "./Collections";
 import { Feed } from "./Feed";
 
-export type SettingsTab = "git" | "storage" | "site" | "collections" | "feed" | "atproto";
+export type SettingsTab = "git" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto";
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: "git", label: "Git" },
@@ -15,6 +16,7 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: "site", label: "This site" },
   { id: "collections", label: "Collections" },
   { id: "feed", label: "Feed" },
+  { id: "seo", label: "SEO" },
   { id: "atproto", label: "Atproto" },
 ];
 
@@ -60,6 +62,7 @@ export function Settings(p: SettingsProps) {
           ? <Collections bridge={p.bridge} site={p.site} onChanged={() => p.onSchemaChanged?.()} />
           : <p>Add a site first.</p>)}
         {p.tab === "feed" && (p.site ? <Feed bridge={p.bridge} site={p.site} /> : <p>Add a site first.</p>)}
+        {p.tab === "seo" && (p.site ? <Seo bridge={p.bridge} site={p.site} onSchemaChanged={() => p.onSchemaChanged?.()} /> : <p>Add a site first.</p>)}
         {p.tab === "atproto" && <AtprotoIdentities bridge={p.bridge} />}
       </div>
     </section>

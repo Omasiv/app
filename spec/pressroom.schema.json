@@ -72,12 +72,13 @@
     },
     "file": {
       "type": "object",
-      "required": ["name", "path", "fields"],
+      "required": ["name", "path"],
       "properties": {
         "name": { "type": "string" },
         "label": { "type": "string" },
-        "path": { "type": "string" },
-        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+        "path": { "type": "string", "description": "A page (.md) or a YAML, TOML or JSON data file." },
+        "section": { "type": "string", "description": "Data files: the top-level key edited (a TOML table, a YAML mapping). Absent: the whole file." },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" }, "description": "Absent: inferred from the file." }
       }
     }
   }

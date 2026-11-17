@@ -90,7 +90,7 @@ describe("App", () => {
   it("a slow schema for the previous site does not replace the current one", async () => {
     const seed = sampleSeed();
     seed.sites!.push({ ...seed.sites![0], id: "site2", name: "octocat/other", repoUrl: "https://github.com/octocat/other.git" });
-    seed.schemas!.site2 = { source: "inferred", collections: [{ name: "notes", path: "notes", filename: "{slug}.md", format: "yaml-frontmatter", fields: [] }] };
+    seed.schemas!.site2 = { source: "inferred", files: [], collections: [{ name: "notes", path: "notes", filename: "{slug}.md", format: "yaml-frontmatter", fields: [] }] };
     const b = createFakeBridge(seed);
     const release = b.hold("getSchema");
     const user = userEvent.setup();

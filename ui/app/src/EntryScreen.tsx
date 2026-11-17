@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { conflictOf, errorText, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type SaveResult } from "@pressroom/bridge";
-import { EntryForm, formDiff, MediaContext, type MediaHooks } from "@pressroom/forms";
+import { EntryForm, formDiff, MediaContext, SuggestionsContext, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { PageHeader } from "./PageHeader";
@@ -46,6 +46,18 @@ export function EntryScreen({
   generation = 0, onBusy, collections = [], onOpen,
 }: EntryScreenProps) {
   const [showHistory, setShowHistory] = useState(false);
+  // Values other entries of the collection use, for suggestions; none if they can't be read.
+  const [used, setUsed] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    let live = true;
+    void bridge.suggestValues(siteId, entryRef.collection).then(
+      (vs) => live && setUsed(Object.fromEntries(vs.map((v) => [v.field, v.values]))),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, entryRef.collection]);
   const [deployRev, setDeployRev] = useState("");
   const [entry, setEntry] = useState<Entry | null>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
@@ -562,7 +574,9 @@ export function EntryScreen({
         </details>
       )}
       <MediaContext.Provider value={media}>
-        <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} />
+        <SuggestionsContext.Provider value={used}>
+          <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} />
+        </SuggestionsContext.Provider>
       </MediaContext.Provider>
       <div className="pr-tabs" role="group" aria-label="Body view">
         <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}>Write</button>

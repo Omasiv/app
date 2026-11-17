@@ -3,7 +3,10 @@ import type {
   Account, AtprotoIdentity, AtprotoOutcome, AtprotoState, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
+  FileFormat, SEOPart, SEOPartState, SEOStatus,
 } from "@pressroom/bridge";
+import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
 import { Browser, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -92,6 +95,7 @@ const toDraftRef = (d: BoundDraftRef): DraftRef => ({ name: d.name, rev: d.rev, 
 const toDraftSummary = (d: BoundDraftSummary): DraftSummary => ({
   draft: toDraftRef(d.draft), title: d.title, collection: d.collection, updatedAt: String(d.updatedAt), new: d.new,
   action: (d.action || "edit") as DraftSummary["action"],
+  ...(d.file ? { file: d.file } : {}),
 });
 
 const toFeed = (f: BoundFeedStatus): FeedStatus => ({
@@ -110,6 +114,17 @@ const toFeed = (f: BoundFeedStatus): FeedStatus => ({
   ...(f.preview ? { preview: f.preview, previewFile: f.previewFile } : {}),
   ...(f.fixed?.length ? { fixed: [...f.fixed] } : {}),
   ...(f.notes?.length ? { notes: [...f.notes] } : {}),
+});
+
+const toPart = (p: BoundSEOPart): SEOPart => ({
+  state: p.state as SEOPartState, how: p.how, can: p.can,
+  ...(p.path ? { path: p.path } : {}), ...(p.files?.length ? { files: [...p.files] } : {}), ...(p.notes?.length ? { notes: [...p.notes] } : {}),
+});
+
+const toSeo = (s: BoundSEOStatus): SEOStatus => ({
+  generator: s.generator, sitemap: toPart(s.sitemap), robots: toPart(s.robots), social: toPart(s.social), siteUrl: s.siteUrl, key: s.key,
+  fields: (s.fields ?? []).map((f) => ({ collection: f.collection, missing: (f.missing ?? []).map(toField) })),
+  recommended: (s.recommended ?? []).map(toField),
 });
 
 const toField = (f: BoundField): Field => ({
@@ -137,6 +152,10 @@ const toSchema = (s: BoundSchema): Schema => ({
   ...(s.sourcePath ? { sourcePath: s.sourcePath } : {}),
   ...(s.generator ? { generator: s.generator } : {}),
   collections: (s.collections ?? []).map(toCollection),
+  files: (s.files ?? []).map((f) => ({
+    name: f.name, path: f.path, format: f.format as FileFormat, fields: (f.fields ?? []).map(toField),
+    ...(f.label ? { label: f.label } : {}), ...(f.section ? { section: f.section } : {}),
+  })),
   ...(s.media?.length ? {
     media: s.media.map((m) => ({
       name: m.name, input: m.input, output: m.output, storage: m.storage === "s3" ? "s3" as const : "repo" as const,
@@ -193,6 +212,21 @@ export const wailsBridge: Bridge = {
     const r = await Service.CheckAtprotoLive(siteId);
     return { ok: r.ok, url: r.url, detail: r.detail };
   },
+  getFile: async (siteId, name) => {
+    const f = await Service.GetFile(siteId, name);
+    return {
+      name: f.name, path: f.path, fields: { ...(f.fields ?? {}) }, keys: [...(f.keys ?? [])], body: f.body, format: f.format as FileFormat,
+      source: f.source === "draft" ? "draft" : "main", base: f.base, exists: f.exists, readOnly: f.readOnly,
+      ...(f.why ? { why: f.why } : {}), ...(f.draft ? { draft: f.draft } : {}), ...(f.notes?.length ? { notes: [...f.notes] } : {}),
+    };
+  },
+  saveFile: async (siteId, e) => {
+    const r = await Service.SaveFile(siteId, BoundFileEdit.createFrom({ name: e.name, base: e.base, fields: { ...e.fields }, delete: [...(e.delete ?? [])], body: e.body ?? null }));
+    return { draft: toDraftRef(r.draft), changed: r.changed };
+  },
+  suggestValues: async (siteId, collection) => (await Service.SuggestValues(siteId, collection)).map((v) => ({ field: v.field, values: [...(v.values ?? [])] })),
+  getSeo: async (siteId) => toSeo(await Service.GetSEO(siteId)),
+  saveSeo: async (siteId, seen, change) => toSeo(await Service.SaveSEO(siteId, BoundSEOEdit.createFrom({ seen, change: { ...change } }))),
   getFeed: async (siteId) => toFeed(await Service.GetFeed(siteId)),
   saveFeed: async (siteId, seen, settings) => toFeed(await Service.SaveFeed(siteId, BoundFeedEdit.createFrom({ seen, settings }))),
   checkFeedLive: async (siteId) => {

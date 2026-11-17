@@ -177,5 +177,20 @@
         }
       ]
     }
+  ],
+  "files": [
+    {
+      "name": "site",
+      "label": "Site",
+      "path": "hugo.toml",
+      "format": "toml",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Title",
+          "type": "string"
+        }
+      ]
+    }
   ]
 }
