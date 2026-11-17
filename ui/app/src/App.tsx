@@ -269,6 +269,7 @@ export function App({ bridge }: { bridge: Bridge }) {
             onSiteRemoved={(id) => {
               const rest = sites.filter((x) => x.id !== id);
               setSites(rest);
+              if (rest.length === 0) setSiteId("");
               if (rest.length === 0) dispatch({ type: "replace", screen: { kind: "onboarding", step: accounts.some((x) => x.auth === "github-app") ? "add-site" : "sign-in" } });
               else setSiteId(rest[0].id);
             }}

@@ -32,8 +32,14 @@ func (s *Service) RemoveSite(siteID string) error {
 	delete(s.repos, siteID)
 	if err := saveSites(s.dataDir, s.sites); err != nil {
 		s.sites[siteID] = site // keep memory and disk in step
+		if sr != nil {
+			s.repos[siteID] = sr
+		}
 		s.mu.Unlock()
 		return fmt.Errorf("api: remove site: %w", err)
+	}
+	if sr != nil {
+		sr.removed = true // under sr.mu: callers already holding sr see it
 	}
 	s.mu.Unlock()
 	// The clone holds no credentials (hard rule 6), so a folder left behind

@@ -14,6 +14,9 @@ import (
 // permission the app wasn't given.
 var ErrForbidden = errors.New("hosts: the token may not do this")
 
+// ErrRateLimited: the host's API limit is used up for now; try again later.
+var ErrRateLimited = errors.New("hosts: GitHub's API limit is used up for now; try again in a while")
+
 // ErrNotFound is a repository, branch or commit the host doesn't have (or
 // won't show this token).
 var ErrNotFound = errors.New("hosts: not found")
@@ -39,12 +42,15 @@ func (g *GitHubClient) get(ctx context.Context, access, path string, q url.Value
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", apiVersion)
-	status, _, err := g.do(req, out, maxListResponse, access)
+	status, h, err := g.do(req, out, maxListResponse, access)
 	switch {
 	case err != nil:
 		return err
 	case status == http.StatusUnauthorized:
 		return ErrUnauthorized
+	case status == http.StatusTooManyRequests,
+		status == http.StatusForbidden && h != nil && (h.Get("X-Ratelimit-Remaining") == "0" || h.Get("Retry-After") != ""):
+		return ErrRateLimited
 	case status == http.StatusForbidden:
 		return ErrForbidden
 	case status == http.StatusNotFound || status == http.StatusUnprocessableEntity:

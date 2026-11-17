@@ -39,3 +39,20 @@ func TestRemoveSite(t *testing.T) {
 		t.Fatalf("add again: %v", err)
 	}
 }
+
+func TestRemovedSiteRepoIsNotUsed(t *testing.T) {
+	_, _, s, site := contentSite(t)
+	sr, err := s.openRepo(site.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RemoveSite(site.ID); err != nil {
+		t.Fatal(err)
+	}
+	if !sr.removed {
+		t.Fatal("the held clone isn't marked removed")
+	}
+	if _, err := os.Stat(s.siteDir(site.ID)); !os.IsNotExist(err) {
+		t.Fatalf("clone still there: %v", err)
+	}
+}

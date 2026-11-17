@@ -227,6 +227,10 @@ func (s *Service) Sync(ctx context.Context, siteID string) (SyncResult, error) {
 
 	// Fetch under the site's own lock only, so other sites and ListSites stay responsive.
 	sr.mu.Lock()
+	if sr.removed {
+		sr.mu.Unlock()
+		return SyncResult{}, ErrNotFound
+	}
 	err = sr.repo.Fetch(ctx)
 	var rev string
 	if err == nil {

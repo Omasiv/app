@@ -30,7 +30,13 @@ type MoveEntry struct {
 func entryFiles(c schema.Collection, site fs.FS, p string) (dir string, files []string, err error) {
 	base := path.Base(p)
 	d := path.Dir(p)
-	if !strings.HasPrefix(base, "index.") || strings.TrimSuffix(d+"/", "/") == strings.TrimSuffix(collectionDir(c), "/") {
+	col := strings.TrimSuffix(collectionDir(c), "/")
+	if col == "" {
+		col = "."
+	}
+	// A bundle is <collection>/<slug>/index.*: its folder sits right in the
+	// collection's, never the collection (or the site) itself.
+	if !strings.HasPrefix(base, "index.") || d == col || path.Dir(d) != col {
 		return "", []string{p}, nil
 	}
 	err = fs.WalkDir(site, d, func(f string, e fs.DirEntry, err error) error {
@@ -157,6 +163,9 @@ func (s *Service) copyEntry(ctx context.Context, siteID string, ref EntryRef, ba
 	}
 	if strings.TrimSpace(to.Slug) == "" {
 		return DraftRef{}, errors.New("the new slug is empty")
+	}
+	if strings.HasPrefix(path.Base(ref.Path), "_index.") {
+		return DraftRef{}, errors.New("a section's _index page moves with its section's folder: move that folder outside the app")
 	}
 	var out DraftRef
 	doing := "duplicate entry"

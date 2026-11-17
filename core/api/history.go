@@ -97,6 +97,10 @@ func hostErr(err error) error {
 	switch {
 	case errors.Is(err, hosts.ErrUnauthorized):
 		return fmt.Errorf("%w: GitHub refused the sign-in; sign in again", ErrAuth)
+	case errors.Is(err, hosts.ErrRateLimited):
+		return errors.New("GitHub's API limit is used up for now; try again in a while (signing in raises it)")
+	case errors.Is(err, hosts.ErrForbidden):
+		return errors.New("GitHub doesn't let this sign-in read that; check the GitHub App's permissions")
 	case errors.Is(err, hosts.ErrNotFound):
 		return fmt.Errorf("%w: GitHub doesn't show this repository or commit to this sign-in", ErrNotFound)
 	}

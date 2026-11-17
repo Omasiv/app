@@ -40,7 +40,7 @@ export function DeployStatus({ bridge, siteId, rev, interval = 15_000 }: { bridg
     };
   }, [bridge, siteId, rev, interval]);
 
-  if (error) return /GitHub/.test(error) ? null : <span className="pr-header-note">Deploy status: {error}</span>;
+  if (error) return /needs a site on GitHub/.test(error) ? null : <span className="pr-header-note">Deploy status: {error}</span>;
   if (!st) return null;
   return (
     <span className="pr-deploy" role="status" aria-label="Deploy status">

@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -124,5 +125,19 @@ func TestHistoryNeedsGitHub(t *testing.T) {
 	_, _, s, site := contentSite(t)
 	if _, err := s.EntryHistory(context.Background(), site.ID, EntryRef{Collection: "posts", Path: helloPath}); err == nil || !strings.Contains(err.Error(), "GitHub") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestRateLimitIsNotDenied(t *testing.T) {
+	api := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		rw.Header().Set("X-Ratelimit-Remaining", "0")
+		rw.WriteHeader(http.StatusForbidden)
+		rw.Write([]byte(`{"message":"API rate limit exceeded"}`))
+	}))
+	defer api.Close()
+	g := hosts.NewGitHub(hosts.GitHubConfig{APIURL: api.URL, Host: "github.com"}, api.Client())
+	_, denied, err := g.Checks(context.Background(), "", "a", "b", strings.Repeat("a", 40))
+	if !errors.Is(err, hosts.ErrRateLimited) || len(denied) != 0 {
+		t.Fatalf("checks: %v %v", denied, err)
 	}
 }

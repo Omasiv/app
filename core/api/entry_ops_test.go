@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/webxsid/pressroom/core/schema"
 )
@@ -195,5 +196,38 @@ func TestDeletePublishDeletesAtprotoRecord(t *testing.T) {
 	}
 	if pds.Record(uri) != nil {
 		t.Fatal("record still there")
+	}
+}
+
+func TestEntryFilesRootCollection(t *testing.T) {
+	site := fstest.MapFS{
+		"index.md": {Data: []byte("home")}, "about.md": {Data: []byte("a")},
+		"trip/index.md": {Data: []byte("t")}, "trip/a.jpg": {Data: []byte("j")},
+		"deep/x/index.md": {Data: []byte("d")},
+	}
+	for _, c := range []struct {
+		col, p string
+		want   []string
+	}{
+		{"", "index.md", []string{"index.md"}},
+		{".", "index.md", []string{"index.md"}},
+		{"", "trip/index.md", []string{"trip/a.jpg", "trip/index.md"}},
+		{"", "deep/x/index.md", []string{"deep/x/index.md"}},
+	} {
+		_, files, err := entryFiles(schema.Collection{Path: c.col}, site, c.p)
+		if err != nil || strings.Join(files, ",") != strings.Join(c.want, ",") {
+			t.Errorf("%q %s: %v, %v", c.col, c.p, files, err)
+		}
+	}
+}
+
+func TestSectionIndexIsNotMoved(t *testing.T) {
+	_, _, s, site := contentSite(t)
+	ref := EntryRef{Collection: "posts", Path: "content/posts/trip/_index.md"}
+	if _, err := s.RenameEntry(context.Background(), site.ID, ref, "", MoveEntry{Slug: "x"}); err == nil || !strings.Contains(err.Error(), "_index") {
+		t.Fatalf("err = %v", err)
+	}
+	if _, err := s.DuplicateEntry(context.Background(), site.ID, ref, "x"); err == nil {
+		t.Fatal("duplicated a section index")
 	}
 }
