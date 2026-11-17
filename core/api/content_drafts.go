@@ -91,6 +91,16 @@ func summariseDraft(site fs.FS, cols []schema.Collection, files []schema.File, d
 			return out
 		}
 	}
+	for _, f := range files {
+		if fileDraftName(f.Name) == d.info.Name {
+			out.Draft.Entry = EntryRef{Path: f.Path}
+			out.Title, out.File = f.Label, f.Name
+			if _, err := fs.Stat(site, f.Path); err != nil {
+				out.New, out.Action = true, "create"
+			}
+			return out
+		}
+	}
 	for _, p := range d.info.Touched {
 		for _, f := range files {
 			if f.Path == p {

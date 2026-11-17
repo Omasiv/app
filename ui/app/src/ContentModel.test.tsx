@@ -114,3 +114,22 @@ describe("SEO", () => {
     await expect(b.saveSeo("site1", st.key, { social: true })).rejects.toThrow(/changed/);
   });
 });
+
+describe("File draft conflicts", () => {
+  it("keeps the draft when the file changed on the published site", async () => {
+    const s = sampleSeed();
+    const b = createFakeBridge(s);
+    const f = await b.getFile("site1", "site");
+    await b.saveFile("site1", { name: "site", base: f.base, fields: { title: "Mine" } });
+    b.editMainElsewhere("site1", "hugo.toml", { title: "Theirs" });
+    const user = userEvent.setup();
+    render(<FileScreen bridge={b} siteId="site1" file={s.schemas!.site1.files[0]} onDirty={() => {}} />);
+    await user.click(await screen.findByRole("button", { name: "Publish" }));
+    const dlg = await screen.findByRole("alertdialog");
+    expect(dlg.textContent).toMatch(/changed on the published site/);
+    await user.click(within(dlg).getByRole("button", { name: "Keep my draft" }));
+    expect(await screen.findByText(/Your draft is kept/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(async () => expect((await b.getFile("site1", "site")).fields.title).toBe("Mine"));
+  });
+});

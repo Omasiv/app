@@ -33,6 +33,8 @@ export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generatio
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [deployRev, setDeployRev] = useState("");
+  // The file changed on the publish branch since the draft began.
+  const [diverged, setDiverged] = useState(false);
   const page = !isData(file);
 
   const load = useCallback(async () => {
@@ -76,8 +78,12 @@ export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generatio
       await fn();
       onChanged?.();
     } catch (e) {
-      setError(`${what}: ${errorText(e)}`);
-      setStale(!!conflictOf(e));
+      const c = conflictOf(e);
+      if (c?.kind === "path" && draftRef()) setDiverged(true);
+      else {
+        setError(`${what}: ${errorText(e)}`);
+        setStale(!!c);
+      }
     } finally {
       setBusy(false);
     }
@@ -156,6 +162,25 @@ export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generatio
         <div role="alert" className="pr-error">
           <p>{error}</p>
           {stale && <button type="button" onClick={() => void load()}>Reload (discards your changes)</button>}
+        </div>
+      )}
+      {diverged && (
+        <div role="alertdialog" aria-labelledby="pr-diverged-title" className="pr-dialog">
+          <p id="pr-diverged-title">
+            {doc.path} changed on the published site since this draft began. Keep your draft (publishing it replaces those changes), or discard it to start again from the published file.
+          </p>
+          <button type="button" onClick={() => setDiverged(false)}>Cancel</button>
+          <button type="button" className="pr-danger" disabled={busy} onClick={() => { setDiverged(false); discard(); }}>Discard my draft</button>
+          <button type="button" className="pr-primary" disabled={busy} onClick={() => {
+            const d = draftRef();
+            if (!d) return;
+            setDiverged(false);
+            void run("Keep draft failed", async () => {
+              await bridge.restartDraft(siteId, d, doc.mainRev);
+              await load();
+              setStatus("Your draft is kept; publish it now");
+            });
+          }}>Keep my draft</button>
         </div>
       )}
       {confirm && (

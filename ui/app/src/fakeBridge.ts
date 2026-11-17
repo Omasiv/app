@@ -341,7 +341,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const e = d?.entry ?? (main[siteId]?.[f.path] && view(main[siteId][f.path]));
       const out: SiteFile = {
         name, path: f.path, fields: clone(e?.fields ?? {}), keys: [...(e?.keys ?? [])], body: e?.body ?? "", format: f.format,
-        source: d ? "draft" : "main", base: d ? d.entry.base : mainRev, exists: !!e, readOnly: false,
+        source: d ? "draft" : "main", base: d ? d.entry.base : mainRev, mainRev, exists: !!e, readOnly: false,
         ...(d ? { draft: `${FILES}/${d.entry.slug}` } : {}),
       };
       return out;

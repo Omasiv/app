@@ -40,7 +40,9 @@ func Load(site fs.FS) (Schema, error) {
 		if s.Files == nil {
 			s.Files = []File{}
 		}
-		s.finishFiles(site)
+		if s.Source != SourceInferred {
+			s.finishFiles(site) // Infer already did
+		}
 		if verr := validateFiles(s.Files); verr != nil {
 			return Schema{}, verr
 		}
@@ -84,6 +86,7 @@ func load(site fs.FS) (Schema, error) {
 			inferred.Media = s.Media // e.g. a .pages.yml with media only
 			if len(s.Files) > 0 {
 				inferred.Files = s.Files // the config's single files win over inferred ones
+				inferred.finishFiles(site)
 			}
 			return inferred, nil
 		}

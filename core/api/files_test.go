@@ -112,3 +112,44 @@ func siteOn(t *testing.T, url string) (*Service, SiteSummary) {
 	}
 	return s, site
 }
+
+func TestCollectionsEditorKeepsDecapFiles(t *testing.T) {
+	_, url := seedFiles(t, map[string]string{
+		"admin/config.yml":   "collections:\n  - name: posts\n    folder: content/posts\n    fields: [{name: title, widget: string}]\n  - name: pages\n    files:\n      - {name: about, label: About us, file: content/about.md, fields: [{name: title, widget: string}]}\n",
+		"content/posts/a.md": "---\ntitle: A\n---\n",
+		"content/about.md":   "---\ntitle: About\n---\nHi.\n",
+	})
+	s, site := siteOn(t, url)
+	sc, err := s.GetSchema(site.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.SaveCollections(context.Background(), site.ID, CollectionsEdit{Seen: sc.Collections, Collections: edits(sc.Collections)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Files) != 1 || got.Files[0].Name != "pages/about" || got.Files[0].Label != "About us" {
+		t.Fatalf("files = %+v", got.Files)
+	}
+}
+
+func TestSharedPathDraftIsNamedByItsFile(t *testing.T) {
+	_, url := seedFiles(t, map[string]string{
+		"pressroom.yml": "version: 1\ncollections:\n  - name: posts\n    path: posts\n    fields: [{name: title, type: string}]\nfiles:\n  - {name: site, label: Site, path: hugo.toml}\n  - {name: params, label: Params, path: hugo.toml, section: params}\n",
+		"hugo.toml":     "title = 'x'\n\n[params]\n  author = 'Sid'\n",
+		"posts/a.md":    "---\ntitle: A\n---\n",
+	})
+	s, site := siteOn(t, url)
+	f, _ := s.GetFile(site.ID, "params")
+	if _, err := s.SaveFile(context.Background(), site.ID, FileEdit{Name: "params", Base: f.Base, Fields: map[string]any{"author": "Sam"}}); err != nil {
+		t.Fatal(err)
+	}
+	ds, _ := s.ListDrafts(site.ID)
+	if len(ds) != 1 || ds[0].File != "params" || ds[0].Title != "Params" {
+		t.Fatalf("drafts = %+v", ds)
+	}
+	whole, _ := s.GetFile(site.ID, "site")
+	if whole.Source != "draft" || len(whole.Notes) == 0 {
+		t.Fatalf("site = %+v", whole)
+	}
+}

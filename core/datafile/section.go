@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
@@ -139,6 +140,12 @@ func (f *File) dedent(lines []string) (string, error) {
 			b.WriteString(l)
 			continue
 		}
+		if t := strings.TrimRight(l, "\r\n"); strings.TrimSpace(t) == "" {
+			// A line of only spaces: kept as a marker comment, so join puts
+			// its exact bytes back.
+			b.WriteString(wsMarker + strconv.Quote(t) + l[len(t):])
+			continue
+		}
 		rest, ok := strings.CutPrefix(l, ind)
 		if !ok {
 			return "", fmt.Errorf("%s: the %q mapping's lines aren't all indented alike, which the app doesn't edit", f.name, f.section)
@@ -148,13 +155,25 @@ func (f *File) dedent(lines []string) (string, error) {
 	return b.String(), nil
 }
 
-// reindent puts the indent back on every line that isn't empty.
+// wsMarker stands in for a line of only spaces while a YAML section is
+// de-indented.
+const wsMarker = "#pressroom-blank:"
+
+// reindent puts the indent back on every line that isn't empty, and lines
+// of only spaces back as they were.
 func reindent(b, ind string) string {
 	var out strings.Builder
 	for _, l := range splitLines([]byte(b)) {
 		if l == "\n" || l == "\r\n" || l == "" {
 			out.WriteString(l)
 			continue
+		}
+		if rest, ok := strings.CutPrefix(l, wsMarker); ok {
+			body := strings.TrimRight(rest, "\r\n")
+			if ws, err := strconv.Unquote(body); err == nil {
+				out.WriteString(ws + rest[len(body):])
+				continue
+			}
 		}
 		out.WriteString(ind + l)
 	}

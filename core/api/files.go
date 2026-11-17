@@ -34,8 +34,11 @@ type SiteFile struct {
 	ReadOnly bool   `json:"readOnly"`
 	Why      string `json:"why,omitempty"` // why it's read-only
 	// Draft is the draft's name when Source is "draft".
-	Draft string   `json:"draft,omitempty"`
-	Notes []string `json:"notes,omitempty"`
+	Draft string `json:"draft,omitempty"`
+	// MainRev is the publish branch as read: RestartDraft's seenMain when
+	// the file changed there since the draft began.
+	MainRev string   `json:"mainRev"`
+	Notes   []string `json:"notes,omitempty"`
 }
 
 // FileEdit is a save from the file editor.
@@ -87,7 +90,11 @@ func (s *Service) GetFile(siteID, name string) (SiteFile, error) {
 			return err
 		}
 		out, err = readFile(f, data, exists)
-		out.Source, out.Base, out.Draft = source, base, draft
+		out.Source, out.Base, out.Draft, out.MainRev = source, base, draft, mainRev
+		if draft != "" && draft != fileDraftName(f.Name) {
+			// Another file of the same path (a section of it, or all of it) started the draft.
+			out.Notes = append(out.Notes, "This draft also holds changes made to "+f.Path+" elsewhere in the app; publishing it publishes them too.")
+		}
 		return err
 	})
 	return out, err
@@ -97,6 +104,9 @@ func (s *Service) GetFile(siteID, name string) (SiteFile, error) {
 func readFile(f schema.File, data []byte, exists bool) (SiteFile, error) {
 	out := SiteFile{Name: f.Name, Path: f.Path, Format: f.Format, Exists: exists, Fields: map[string]any{}, Keys: []string{}}
 	if f.IsData() {
+		if !exists && f.Format == schema.JSONData {
+			data = []byte("{}\n")
+		}
 		d, err := datafile.Open(f.Path, data, f.Section)
 		if err != nil {
 			return out, err

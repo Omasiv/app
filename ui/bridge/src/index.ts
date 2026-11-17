@@ -202,6 +202,8 @@ export interface SiteFile {
   why?: string;
   /** The draft's name when source is "draft". */
   draft?: string;
+  /** The publish branch as read: restartDraft's seenMain when the file changed there since the draft began. */
+  mainRev: string;
   notes?: string[];
 }
 

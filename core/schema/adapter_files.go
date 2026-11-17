@@ -118,12 +118,18 @@ func dataFiles(site fs.FS, dir string) []File {
 		if e.IsDir() || strings.HasPrefix(e.Name(), ".") || datafile.KindOf(e.Name()) == "" {
 			continue
 		}
+		p := path.Join(dir, e.Name())
+		if src, err := readLimited(site, p, MaxConfigBytes); err != nil {
+			continue
+		} else if _, err := datafile.Open(p, src, ""); err != nil {
+			continue // a list at the top, or not readable: nothing to edit as fields
+		}
 		stem := strings.TrimSuffix(e.Name(), path.Ext(e.Name()))
 		name := strings.TrimLeft(path.Base(dir), "_") + "/" + stem
 		if !fileName.MatchString(name) {
 			continue
 		}
-		out = appendNew(out, File{Name: name, Label: labelFor(stem), Path: path.Join(dir, e.Name())})
+		out = appendNew(out, File{Name: name, Label: labelFor(stem), Path: p})
 		if len(out) == maxDataFiles {
 			break
 		}

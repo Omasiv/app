@@ -58,6 +58,12 @@ func TestGolden(t *testing.T) {
 			want: "title: Blog\nparams:\n    author: Sam   # me\n    links:\n      - a\n      - b\n# after\nmenu: {}\n",
 		},
 		{
+			name: "yaml section keeps lines of spaces", file: "_config.yml", section: "params",
+			src:  "params:\n  a: 1\n  \n    \n  b: 2\nz: 1\n",
+			ops:  []op{{key: "a", val: int64(2)}, {key: "c", val: "x"}},
+			want: "params:\n  a: 2\n  \n    \n  b: 2\n  c: x\nz: 1\n",
+		},
+		{
 			name: "yaml section crlf", file: "_config.yml", section: "author",
 			src:  "title: X\r\nauthor:\r\n  name: Sid\r\n",
 			ops:  []op{{key: "email", val: "s@example.com"}},

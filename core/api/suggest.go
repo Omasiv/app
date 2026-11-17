@@ -13,6 +13,9 @@ import (
 // maxSuggestions bounds the values suggested for one field.
 const maxSuggestions = 200
 
+// maxCachedSuggestions bounds the suggestion cache (sites × collections).
+const maxCachedSuggestions = 64
+
 // FieldValues are values already used for one field across a collection,
 // most used first, for the editor to suggest (tags, categories, authors).
 type FieldValues struct {
@@ -25,7 +28,23 @@ type FieldValues struct {
 // entries share. Read from the publish branch; no network.
 func (s *Service) SuggestValues(siteID, collection string) ([]FieldValues, error) {
 	out := []FieldValues{}
-	err := s.withSiteRepo(siteID, "suggest values", func(_ *gitsync.Repo, _ string, site fs.FS) error {
+	err := s.withSiteRepo(siteID, "suggest values", func(_ *gitsync.Repo, mainRev string, site fs.FS) error {
+		key := siteID + "\x00" + mainRev + "\x00" + collection
+		s.mu.Lock()
+		hit, ok := s.suggest[key]
+		s.mu.Unlock()
+		if ok {
+			out = hit
+			return nil
+		}
+		keep := func() {
+			s.mu.Lock()
+			if s.suggest == nil || len(s.suggest) >= maxCachedSuggestions {
+				s.suggest = map[string][]FieldValues{} // the publish branch moved on: older revisions are stale
+			}
+			s.suggest[key] = out
+			s.mu.Unlock()
+		}
 		c, err := findCollection(site, collection)
 		if err != nil {
 			return err
@@ -44,6 +63,7 @@ func (s *Service) SuggestValues(siteID, collection string) ([]FieldValues, error
 			order = append(order, f.Name)
 		}
 		if len(order) == 0 {
+			keep()
 			return nil
 		}
 		paths, err := mainEntryPaths(site, c)
@@ -123,6 +143,7 @@ func (s *Service) SuggestValues(siteID, collection string) ([]FieldValues, error
 			}
 			out = append(out, fv)
 		}
+		keep()
 		return nil
 	})
 	return out, err

@@ -216,7 +216,7 @@ export const wailsBridge: Bridge = {
     const f = await Service.GetFile(siteId, name);
     return {
       name: f.name, path: f.path, fields: { ...(f.fields ?? {}) }, keys: [...(f.keys ?? [])], body: f.body, format: f.format as FileFormat,
-      source: f.source === "draft" ? "draft" : "main", base: f.base, exists: f.exists, readOnly: f.readOnly,
+      source: f.source === "draft" ? "draft" : "main", base: f.base, mainRev: f.mainRev, exists: f.exists, readOnly: f.readOnly,
       ...(f.why ? { why: f.why } : {}), ...(f.draft ? { draft: f.draft } : {}), ...(f.notes?.length ? { notes: [...f.notes] } : {}),
     };
   },

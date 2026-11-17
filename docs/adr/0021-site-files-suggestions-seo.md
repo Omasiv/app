@@ -31,7 +31,12 @@ Collections cover posts and pages that share fields. Real sites also have one-of
   - JSON is edited only when re-encoding the file reproduces it byte for byte: key order kept, its own indent, `<>&` not escaped. Otherwise it is read-only.
   - Dotted keys, inline tables, flow mappings and uneven indentation are read-only, with the reason shown.
   - A TOML section's sub-tables (`[params.social]`) are shown as notes; they aren't editable through the section.
-- **API.** `GetFile` and `SaveFile` work like entries. A save goes to a draft named `_files/<name>`, which is published, discarded and restarted with the existing calls. `DraftSummary.File` says which file a draft changes.
+  - Lines of only spaces inside a YAML section are put back byte for byte.
+  - Data files whose top level isn't a mapping (a list, as Jekyll's `_data/navigation.yml` often is) aren't proposed.
+- **API.** `GetFile` and `SaveFile` work like entries. A save goes to a draft named `_files/<name>`, which is published, discarded and restarted with the existing calls. `DraftSummary.File` says which file a draft changes, matched by draft name first.
+  - Files that share a path (Hugo's `site` and `params`) share its draft, and the screen says so.
+  - When the file changed on the publish branch since the draft began, the file's screen offers to keep the draft (`RestartDraft`) or discard it.
+  - The collections editor writes a Decap or Pages CMS site's single files into the new pressroom.yml, so their names and drafts stay.
 
 ### Suggestions
 
@@ -40,7 +45,7 @@ Collections cover posts and pages that share fields. Real sites also have one-of
 - every value of the collection's list-of-text fields;
 - values of text fields that two or more entries share.
 
-Values are ordered most used first, and matched ignoring case. The form offers them in a `<datalist>`. A list value typed in another case takes the existing spelling, so "Git" and "git" don't become two tags.
+Results are cached per site, publish-branch revision and collection. Values are ordered most used first, and matched ignoring case. The form offers them in a `<datalist>`. A list value typed in another case takes the existing spelling, so "Git" and "git" don't become two tags.
 
 ### SEO
 

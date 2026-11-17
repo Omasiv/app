@@ -2139,6 +2139,12 @@ export class SiteFile {
      * Draft is the draft's name when Source is "draft".
      */
     "draft"?: string;
+
+    /**
+     * MainRev is the publish branch as read: RestartDraft's seenMain when
+     * the file changed there since the draft began.
+     */
+    "mainRev": string;
     "notes"?: string[];
 
     /** Creates a new SiteFile instance. */
@@ -2173,6 +2179,9 @@ export class SiteFile {
         if (!("readOnly" in $$source)) {
             this["readOnly"] = false;
         }
+        if (!("mainRev" in $$source)) {
+            this["mainRev"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -2183,7 +2192,7 @@ export class SiteFile {
     static createFrom($$source: any = {}): SiteFile {
         const $$createField2_0 = $$createType15;
         const $$createField3_0 = $$createType10;
-        const $$createField12_0 = $$createType10;
+        const $$createField13_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("fields" in $$parsedSource) {
             $$parsedSource["fields"] = $$createField2_0($$parsedSource["fields"]);
@@ -2192,7 +2201,7 @@ export class SiteFile {
             $$parsedSource["keys"] = $$createField3_0($$parsedSource["keys"]);
         }
         if ("notes" in $$parsedSource) {
-            $$parsedSource["notes"] = $$createField12_0($$parsedSource["notes"]);
+            $$parsedSource["notes"] = $$createField13_0($$parsedSource["notes"]);
         }
         return new SiteFile($$parsedSource as Partial<SiteFile>);
     }

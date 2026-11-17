@@ -46,7 +46,7 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
     };
   }, [bridge, siteId, reload, generation]);
 
-  const act = useCallback(async (d: DraftRef, fn: () => Promise<unknown>) => {
+  const act = useCallback(async (d: DraftRef, fn: () => Promise<unknown>, file?: string) => {
     setBusy(d.name);
     setError("");
     setDiscarding(null);
@@ -54,13 +54,15 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
       await fn();
       onChanged?.();
     } catch (e) {
-      if (conflictOf(e)?.kind === "path") setResolving(d);
+      // A file's draft is resolved on its own screen, which knows the file.
+      if (conflictOf(e)?.kind === "path" && file && onOpenFile) onOpenFile(file);
+      else if (conflictOf(e)?.kind === "path") setResolving(d);
       else setError(message(e));
     } finally {
       setBusy("");
       setReload((n) => n + 1);
     }
-  }, [onChanged]);
+  }, [onChanged, onOpenFile]);
 
   return (
     <section aria-label="Drafts">
@@ -90,7 +92,7 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
                   <div className="pr-entry-static">{inner}</div>
                 )}
                 <span className="pr-row-actions">
-                  <button type="button" disabled={!!busy} onClick={() => void act(d.draft, () => bridge.publish(siteId, d.draft))}>Publish</button>
+                  <button type="button" disabled={!!busy} onClick={() => void act(d.draft, () => bridge.publish(siteId, d.draft), d.file)}>Publish</button>
                   <button type="button" disabled={!!busy} onClick={() => setDiscarding(d.draft)}>Discard</button>
                 </span>
               </li>
