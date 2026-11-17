@@ -115,6 +115,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const atprotoSignIns = new Map<string, string>();
   const atprotoSites = new Map<string, AtprotoSettings>(Object.entries(clone(seed.atprotoSites ?? {})));
   const atprotoRecords = new Set<string>();
+  const atprotoNames = new Map<string, { name: string; description?: string }>();
   /** Fails the next record write, for "pending" (set by tests). */
   let atprotoFailNext = seed.atprotoFailNext ?? 0;
   // Writes the entry's link and "puts" its record, as Publish does.
@@ -146,6 +147,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       ...(a ? { settings: clone(a) } : {}),
       suggestion: { did: "", publication: "", url: "", key: "atproto", wellKnown: "static/.well-known/site.standard.publication", collections: { posts: { publish: "all" as const, url: "/posts/{slug}/" } } },
       ...(x ? { identityId: x.id, handle: x.handle } : {}),
+      ...(a ? { name: atprotoNames.get(siteId)?.name, description: atprotoNames.get(siteId)?.description } : {}),
     };
   };
   let rev = 1;
@@ -246,11 +248,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         key: input.key || "atproto", wellKnown: input.wellKnown || "static/.well-known/site.standard.publication", collections: clone(input.collections),
       });
       sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: x.did } : s));
+      atprotoNames.set(siteId, { name: input.name, description: input.description });
       return atprotoStatus(siteId);
     },
     updateAtproto: async (siteId, input) => {
       const a = atprotoSites.get(siteId);
       if (!a) throw new Error("atproto is not turned on for this site");
+      if (input.key && input.key !== a.key) throw new Error("the frontmatter key can't be changed once atproto is on");
+      atprotoNames.set(siteId, { name: input.name, description: input.description });
       atprotoSites.set(siteId, { ...a, url: input.url.replace(/\/$/, ""), key: input.key || a.key, collections: clone(input.collections) });
       return atprotoStatus(siteId);
     },

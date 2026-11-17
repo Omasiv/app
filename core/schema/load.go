@@ -35,7 +35,9 @@ func Load(site fs.FS) (Schema, error) {
 		s.Media = guessMedia(site)
 	}
 	if err == nil {
-		err = loadAtproto(site, &s)
+		if aerr := loadAtproto(site, &s); aerr != nil {
+			s.Atproto, s.AtprotoError = nil, aerr.Error()
+		}
 	}
 	return s, err
 }

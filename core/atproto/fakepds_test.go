@@ -68,7 +68,8 @@ func TestAgainstFakePDS(t *testing.T) {
 
 	store := &memSessions{s: s}
 	x := atproto.NewXRPCClient(pds.Client(), store)
-	rkey := atproto.NewTID(time.Now())
+	var tids atproto.TIDClock
+	rkey := tids.Next(time.Now())
 	pds.RotateNonce() // the next call is challenged and retried
 	r, err := x.PutRecord(ctx, s, "site.standard.document", rkey, map[string]any{"$type": "site.standard.document", "title": "Hi"})
 	if err != nil || r.URI != atproto.RecordURI(fakepds.DID, "site.standard.document", rkey) {
@@ -109,7 +110,8 @@ func TestAgainstFakePDS(t *testing.T) {
 
 func TestTIDAndRecordURI(t *testing.T) {
 	now := time.Date(2026, 11, 17, 10, 0, 0, 0, time.UTC)
-	a, b := atproto.NewTID(now), atproto.NewTID(now)
+	var tids atproto.TIDClock
+	a, b := tids.Next(now), tids.Next(now)
 	if len(a) != 13 || a >= b {
 		t.Fatalf("tids %q %q", a, b)
 	}

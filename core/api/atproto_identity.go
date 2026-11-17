@@ -382,6 +382,16 @@ func (a atprotoSessions) SaveSession(_ context.Context, sess atproto.Session, _ 
 	}
 	lock.Lock()
 	defer lock.Unlock()
+	// The caller's copy may predate a refresh by another call: keep the
+	// stored tokens and take only its nonce, unless it is the same session.
+	stored, err := a.s.readAtprotoSession(x.ID)
+	if err != nil {
+		return err
+	}
+	if stored.AccessToken != sess.AccessToken {
+		stored.DPoPNonce = sess.DPoPNonce
+		return a.s.writeAtprotoSession(x.ID, stored)
+	}
 	return a.s.writeAtprotoSession(x.ID, sess)
 }
 

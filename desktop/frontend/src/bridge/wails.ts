@@ -43,6 +43,9 @@ const toAtprotoStatus = (s: BoundAtprotoStatus): AtprotoSiteStatus => ({
   ...(s.settings ? { settings: toAtprotoSettings(s.settings) } : {}),
   suggestion: toAtprotoSettings(s.suggestion),
   ...(s.identityId ? { identityId: s.identityId, handle: s.handle ?? "" } : {}),
+  ...(s.name ? { name: s.name } : {}),
+  ...(s.description ? { description: s.description } : {}),
+  ...(s.error ? { error: s.error } : {}),
 });
 
 const toStorage = (x: BoundStorage): StorageIdentity => ({

@@ -46,6 +46,11 @@ export interface AtprotoSiteStatus {
   /** This device's identity for settings.did; absent = sign in as it. */
   identityId?: string;
   handle?: string;
+  /** The publication record's, when it could be read. */
+  name?: string;
+  description?: string;
+  /** The settings file is invalid: atproto is off until it is fixed or turned off. */
+  error?: string;
 }
 export interface AtprotoSettingsInput {
   /** enableAtproto only. */

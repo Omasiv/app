@@ -34,7 +34,7 @@ Tests run against `core/internal/fakepds`, an in-process PDS and authorization s
 - the repo path of the well-known file;
 - per collection: `publish: all | explicit` and a URL pattern (`{slug}`, `{year}`, `{month}`, `{day}`).
 
-`schema.Load` validates it against the collections. Turning atproto on works in this order:
+`schema.Load` validates it against the collections. An invalid file never blocks the site: atproto is off, Settings shows why, and turning atproto off still works. The frontmatter key can't be changed once atproto is on. Turning atproto on works in this order:
 1. Check the input.
 2. Write the publication record.
 3. Commit the settings and the well-known file. The well-known file holds the publication URI and is served by the site as `/.well-known/site.standard.publication`.
@@ -47,7 +47,7 @@ If the commit fails, the record is deleted. Turning atproto off removes both fil
 - `bluesky: {uri, cid}`: its post.
 
 The form never shows or sends this key. On Publish:
-- The app chooses the record key (a TID) and writes the URI into the draft before the squash commit.
+- The app chooses the record key (a TID) and writes the URI into the squash commit itself. The draft branch is never rewritten, so a failed publish leaves the draft exactly as the editor saw it.
 - The record is written after the push.
 
 So the file and the record always name each other, and a crash can leave only a URI with no record behind. That state is **pending**, which `GetEntryAtproto` finds by asking the PDS. `RetryAtproto` writes the record again. A failed record write never fails the publish. Publishing while signed out on this device is the same state.
@@ -73,7 +73,7 @@ The record carries:
 - carries link facets with byte offsets;
 - carries an external card linking the entry, with a thumbnail uploaded from the repo when the entry names one.
 
-The post's reference is committed under the entry's key and added to the document record. An entry is posted once.
+The post's record key is the document's, so retrying after a failed commit replaces the post instead of posting twice. The post's reference is committed under the entry's key and added to the document record. An entry is posted once.
 
 **The site's templates link pages to records.** The app commits the well-known file. Settings shows the `<link rel="site.standard.document">` tag to add to page heads, and checks that the live site serves the well-known file.
 

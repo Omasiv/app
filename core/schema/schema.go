@@ -79,9 +79,12 @@ type Schema struct {
 	SourcePath  string       `json:"sourcePath,omitempty"` // the config file read
 	Generator   string       `json:"generator,omitempty"`  // adapter name, when inferred
 	Collections []Collection `json:"collections"`
-	Atproto     *Atproto     `json:"atproto,omitempty"`  // .pressroom/atproto.yml; nil = atproto is off
-	Media       []Media      `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
-	Warnings    []string     `json:"warnings,omitempty"` // things skipped or not understood
+	Atproto     *Atproto     `json:"atproto,omitempty"` // .pressroom/atproto.yml; nil = atproto is off
+	// AtprotoError: the atproto file exists but is invalid (Atproto is nil).
+	// Content keeps working; Settings shows this and can turn atproto off.
+	AtprotoError string   `json:"atprotoError,omitempty"`
+	Media        []Media  `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
+	Warnings     []string `json:"warnings,omitempty"` // things skipped or not understood
 }
 
 // ErrConfig: a config file is not valid.

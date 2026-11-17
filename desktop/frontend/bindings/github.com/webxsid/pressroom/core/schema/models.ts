@@ -406,6 +406,12 @@ export class Schema {
     "atproto"?: Atproto | null;
 
     /**
+     * AtprotoError: the atproto file exists but is invalid (Atproto is nil).
+     * Content keeps working; Settings shows this and can turn atproto off.
+     */
+    "atprotoError"?: string;
+
+    /**
      * the first is the default; none: the site has no media folder known
      */
     "media"?: Media[];
@@ -433,8 +439,8 @@ export class Schema {
     static createFrom($$source: any = {}): Schema {
         const $$createField3_0 = $$createType8;
         const $$createField4_0 = $$createType10;
-        const $$createField5_0 = $$createType12;
-        const $$createField6_0 = $$createType4;
+        const $$createField6_0 = $$createType12;
+        const $$createField7_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
@@ -443,10 +449,10 @@ export class Schema {
             $$parsedSource["atproto"] = $$createField4_0($$parsedSource["atproto"]);
         }
         if ("media" in $$parsedSource) {
-            $$parsedSource["media"] = $$createField5_0($$parsedSource["media"]);
+            $$parsedSource["media"] = $$createField6_0($$parsedSource["media"]);
         }
         if ("warnings" in $$parsedSource) {
-            $$parsedSource["warnings"] = $$createField6_0($$parsedSource["warnings"]);
+            $$parsedSource["warnings"] = $$createField7_0($$parsedSource["warnings"]);
         }
         return new Schema($$parsedSource as Partial<Schema>);
     }

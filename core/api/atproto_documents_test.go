@@ -10,7 +10,7 @@ import (
 	"github.com/webxsid/pressroom/core/schema"
 )
 
-func enabled(t *testing.T, publish string) (srvFn func(string) string, pds *fakepds.Server, s *Service, site SiteSummary, store *fakeStore, x AtprotoIdentity) {
+func enabled(t *testing.T, publish string) (srvFn func(string) string, pds *fakepds.Server, s *Service, site SiteSummary, store *fakeStore, x AtprotoIdentity, url string) {
 	t.Helper()
 	srv, url := seedFiles(t, contentFiles)
 	pds = fakepds.New()
@@ -26,7 +26,7 @@ func enabled(t *testing.T, publish string) (srvFn func(string) string, pds *fake
 	if _, err := s.EnableAtproto(context.Background(), site.ID, in); err != nil {
 		t.Fatal(err)
 	}
-	return func(p string) string { return onServer(t, srv, "main", p) }, pds, s, site, store, x
+	return func(p string) string { return onServer(t, srv, "main", p) }, pds, s, site, store, x, url
 }
 
 func docRecord(t *testing.T, pds *fakepds.Server, uri string) map[string]any {
@@ -39,7 +39,7 @@ func docRecord(t *testing.T, pds *fakepds.Server, uri string) map[string]any {
 }
 
 func TestPublishWritesDocument(t *testing.T) {
-	main, pds, s, site, _, _ := enabled(t, schema.PublishAll)
+	main, pds, s, site, _, _, _ := enabled(t, schema.PublishAll)
 	ctx := context.Background()
 	r, err := s.Publish(ctx, site.ID, editHello(t, s, site.ID, "On atproto"), PublishOptions{})
 	if err != nil {
@@ -77,7 +77,7 @@ func TestPublishWritesDocument(t *testing.T) {
 }
 
 func TestPublishDocumentPendingAndRetry(t *testing.T) {
-	main, pds, s, site, store, x := enabled(t, schema.PublishAll)
+	main, pds, s, site, store, x, _ := enabled(t, schema.PublishAll)
 	ctx := context.Background()
 	pds.FailNext("com.atproto.repo.putRecord", 1)
 	r, err := s.Publish(ctx, site.ID, editHello(t, s, site.ID, "Pending"), PublishOptions{})
@@ -105,7 +105,7 @@ func TestPublishDocumentPendingAndRetry(t *testing.T) {
 }
 
 func TestPublishExplicitCollection(t *testing.T) {
-	main, pds, s, site, _, _ := enabled(t, schema.PublishExplicit)
+	main, pds, s, site, _, _, _ := enabled(t, schema.PublishExplicit)
 	ctx := context.Background()
 	r, err := s.Publish(ctx, site.ID, editHello(t, s, site.ID, "Not opted in"), PublishOptions{})
 	if err != nil || r.Atproto != nil || strings.Contains(main(helloPath), "atproto") || len(pds.Records(collDocument)) != 0 {
@@ -131,5 +131,65 @@ func TestMarkdownText(t *testing.T) {
 	want := "Title\n\nSome bold and em with a link and alt.\n\ncode()\nquote\nitem\n\nhtml"
 	if got := markdownText([]byte(in)); got != want {
 		t.Fatalf("got %q\nwant %q", got, want)
+	}
+}
+
+func TestPublishConflictLeavesDraftAlone(t *testing.T) {
+	_, pds, s, site, _, _, url := enabled(t, schema.PublishAll)
+	ctx := context.Background()
+	d := editHello(t, s, site.ID, "Mine")
+	other := otherDevice(t, url)
+	if _, err := other.CommitToMain(ctx, gitChangeOn(t, other, helloPath, "---\ntitle: Theirs\n---\n")); err != nil {
+		t.Fatal(err)
+	}
+	_, err := s.Publish(ctx, site.ID, d, PublishOptions{})
+	wantConflict(t, err, ConflictPath)
+	// The draft is as the editor saw it, so "keep my draft" can restart it.
+	if _, err := s.RestartDraft(ctx, site.ID, d, mustMain(t, other)); err != nil {
+		t.Fatalf("restart after a failed atproto publish: %v", err)
+	}
+	if len(pds.Records(collDocument)) != 0 {
+		t.Fatal("a record was written for a failed publish")
+	}
+}
+
+func TestInvalidAtprotoFileKeepsSiteUsable(t *testing.T) {
+	srv, url := seedFiles(t, contentFiles)
+	_ = srv
+	pds := fakepds.New()
+	s := atprotoService(t, pds, t.TempDir(), newFakeStore())
+	other := otherDevice(t, url)
+	if _, err := other.CommitToMain(context.Background(), gitChangeOn(t, other, schema.AtprotoFile, "did: did:plc:alicetestuserabcdefghijk\nurl: https://x.example\ncollections:\n  gone: {publish: all, url: \"/g/{slug}/\"}\n")); err != nil {
+		t.Fatal(err)
+	}
+	site, err := s.AddSite(context.Background(), url, "main", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	open(t, s, site.ID, "posts", helloPath)
+	st, err := s.AtprotoStatus(context.Background(), site.ID)
+	if err != nil || st.Settings != nil || !strings.Contains(st.Error, "gone") {
+		t.Fatalf("status = %+v, %v", st, err)
+	}
+	if err := s.DisableAtproto(context.Background(), site.ID); err != nil {
+		t.Fatalf("turning off an invalid file: %v", err)
+	}
+}
+
+func TestUpdateAtprotoKeepsKeyAndName(t *testing.T) {
+	_, _, s, site, _, x, _ := enabled(t, schema.PublishAll)
+	ctx := context.Background()
+	st, err := s.AtprotoStatus(ctx, site.ID)
+	if err != nil || st.Name != "My blog" {
+		t.Fatalf("status = %+v, %v", st, err)
+	}
+	in := enableInput(x)
+	in.Key = "other"
+	if _, err := s.UpdateAtproto(ctx, site.ID, in); err == nil {
+		t.Fatal("key changed")
+	}
+	in.Key = ""
+	if st, err := s.UpdateAtproto(ctx, site.ID, in); err != nil || st.Settings.Key != "atproto" {
+		t.Fatalf("update: %+v, %v", st, err)
 	}
 }

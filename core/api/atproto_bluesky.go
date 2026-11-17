@@ -12,7 +12,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/webxsid/pressroom/core/atproto"
 	"github.com/webxsid/pressroom/core/frontmatter"
 	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/schema"
@@ -217,7 +216,7 @@ func (s *Service) PostToBluesky(ctx context.Context, siteID string, ref EntryRef
 		if u, _ := e.link.Bluesky["uri"].(string); u != "" {
 			return ErrAlreadyPosted
 		}
-		plan, err := planDocument(schema.Schema{Atproto: e.settings}, ref.Collection, e.path, e.data, nil, s.now())
+		plan, err := planDocument(schema.Schema{Atproto: e.settings}, ref.Collection, e.path, e.data, nil, s.now(), &s.tids)
 		if err != nil {
 			return err
 		}
@@ -245,7 +244,9 @@ func (s *Service) PostToBluesky(ctx context.Context, siteID string, ref EntryRef
 		if facets := linkFacets(text); len(facets) > 0 {
 			post["facets"] = facets
 		}
-		rkey := atproto.NewTID(s.now())
+		// The post's key is the document's: a retry after a failed commit
+		// replaces the post instead of posting twice.
+		rkey := plan.rkey
 		res, err := xc.PutRecord(ctx, sess, collPost, rkey, post)
 		if err != nil {
 			return fmt.Errorf("post to Bluesky: %w", err)

@@ -99,22 +99,15 @@ func (s *Service) Publish(ctx context.Context, siteID string, d DraftRef, opts P
 	}
 	var out PublishResult
 	err := s.withSiteRepo(siteID, "publish", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		draftRev := d.Rev
-		plan, err := planForDraft(repo, site, d, opts.Atproto, s.now())
+		plan, err := planForDraft(repo, site, d, opts.Atproto, s.now(), &s.tids)
 		if err != nil {
 			return err
 		}
+		var override map[string][]byte
 		if plan != nil && plan.changed {
-			rev, err := repo.SaveDraft(ctx, d.Name, gitsync.Change{
-				Base: d.Rev, Files: map[string][]byte{plan.path: plan.data},
-				Message: "Link " + plan.path + " to atproto", Author: author,
-			})
-			if err != nil {
-				return draftErr(err, d)
-			}
-			draftRev = rev
+			override = map[string][]byte{plan.path: plan.data}
 		}
-		rev, err := repo.Publish(ctx, d.Name, draftRev, "Publish "+d.Entry.Path, author)
+		rev, err := repo.PublishWith(ctx, d.Name, d.Rev, "Publish "+d.Entry.Path, author, override)
 		if err != nil {
 			return draftErr(err, d)
 		}
@@ -252,7 +245,7 @@ func (s *Service) SaveDirect(ctx context.Context, siteID string, e EntryEdit) (D
 		// An entry with a record keeps it in step; one without stays so
 		// (direct saves never add a record: publish a draft or retry).
 		if sc, err := schema.Load(site); err == nil {
-			if plan, err := planDocument(sc, e.Ref.Collection, p, data, nil, s.now()); err == nil && plan.willPut() && !plan.changed {
+			if plan, err := planDocument(sc, e.Ref.Collection, p, data, nil, s.now(), &s.tids); err == nil && plan.willPut() && !plan.changed {
 				out.Atproto = s.putDocument(ctx, plan)
 			}
 		}

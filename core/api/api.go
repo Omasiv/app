@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/webxsid/pressroom/core/atproto"
 	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/hosts"
 	"github.com/webxsid/pressroom/core/secrets"
@@ -43,6 +44,7 @@ type Service struct {
 	// atprotoMu holds one lock per atproto identity: one refresh at a time.
 	atprotoMu      map[string]*sync.Mutex
 	atprotoSignIns map[string]*atprotoSignIn // in progress; guarded by mu
+	tids           atproto.TIDClock          // record keys
 	lookupTXT      func(ctx context.Context, name string) ([]string, error)
 	// refreshMu holds one lock per account: only one token refresh (or
 	// sign-in update) runs for an account at a time. Taken before mu, never

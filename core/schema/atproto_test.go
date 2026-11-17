@@ -1,7 +1,6 @@
 package schema
 
 import (
-	"errors"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -61,8 +60,10 @@ func TestAtprotoSettingsInvalid(t *testing.T) {
 		"key":        atprotoOK + "key: \"bad key\"\n",
 		"well-known": atprotoOK + "wellKnown: ../x/.well-known/site.standard.publication\n",
 	} {
-		if _, err := Load(atprotoSite(cfg)); !errors.Is(err, ErrConfig) {
-			t.Errorf("%s: err = %v, want ErrConfig", name, err)
+		// An invalid file turns atproto off and says why; content still loads.
+		s, err := Load(atprotoSite(cfg))
+		if err != nil || s.Atproto != nil || !strings.Contains(s.AtprotoError, "invalid config") {
+			t.Errorf("%s: atproto %+v, error %q, load %v", name, s.Atproto, s.AtprotoError, err)
 		}
 	}
 }

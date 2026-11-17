@@ -116,6 +116,8 @@ describe("Settings", () => {
     await user.click(sec.getByRole("button", { name: /turn on atproto/i }));
     expect(await sec.findByText("@alice.bsky.social")).toBeTruthy();
     expect((await b.listSites())[0].atprotoDid).toBe("did:plc:alice");
+    // Saving again keeps the publication's name rather than resetting it.
+    expect((sec.getByLabelText(/^name/i) as HTMLInputElement).value).toBe("octocat/site");
     await user.click(sec.getByRole("button", { name: /check live site/i }));
     expect((await sec.findByRole("status")).textContent).toMatch(/404/);
     vi.spyOn(window, "confirm").mockReturnValue(true);

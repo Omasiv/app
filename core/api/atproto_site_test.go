@@ -35,7 +35,7 @@ func enableInput(x AtprotoIdentity) AtprotoSettingsInput {
 func TestEnableAtproto(t *testing.T) {
 	srv, pds, s, site, x := atprotoSite(t)
 	ctx := context.Background()
-	st, err := s.AtprotoStatus(site.ID)
+	st, err := s.AtprotoStatus(context.Background(), site.ID)
 	if err != nil || st.Settings != nil || st.Suggestion.Collections["posts"].URL != "/posts/{slug}/" {
 		t.Fatalf("status off: %+v, %v", st, err)
 	}
@@ -105,7 +105,7 @@ func TestEnableAtprotoRejectsBadInput(t *testing.T) {
 	if _, err := s.EnableAtproto(context.Background(), site.ID, enableInput(x)); err == nil {
 		t.Fatal("PDS failure ignored")
 	}
-	if st, _ := s.AtprotoStatus(site.ID); st.Settings != nil {
+	if st, _ := s.AtprotoStatus(context.Background(), site.ID); st.Settings != nil {
 		t.Fatal("settings committed without a record")
 	}
 }

@@ -99,7 +99,7 @@ type docPlan struct {
 }
 
 // planDocument decides what publishing p does on atproto. nil: nothing.
-func planDocument(sc schema.Schema, collection, p string, data []byte, opt *bool, now time.Time) (*docPlan, error) {
+func planDocument(sc schema.Schema, collection, p string, data []byte, opt *bool, now time.Time, tids *atproto.TIDClock) (*docPlan, error) {
 	a := sc.Atproto
 	if a == nil {
 		return nil, nil
@@ -135,7 +135,7 @@ func planDocument(sc schema.Schema, collection, p string, data []byte, opt *bool
 		}
 	}
 	if plan.rkey == "" {
-		plan.rkey = atproto.NewTID(now)
+		plan.rkey = tids.Next(now)
 		l.raw["uri"] = atproto.RecordURI(a.DID, collDocument, plan.rkey)
 		plan.changed = true
 	}
@@ -294,7 +294,7 @@ func (s *Service) putDocument(ctx context.Context, plan *docPlan) *AtprotoOutcom
 }
 
 // planForDraft plans the document for the entry a draft publishes.
-func planForDraft(repo *gitsync.Repo, site fs.FS, d DraftRef, opt *bool, now time.Time) (*docPlan, error) {
+func planForDraft(repo *gitsync.Repo, site fs.FS, d DraftRef, opt *bool, now time.Time, tids *atproto.TIDClock) (*docPlan, error) {
 	sc, err := schema.Load(site)
 	if err != nil || sc.Atproto == nil {
 		return nil, nil // a broken config does not block publishing
@@ -311,7 +311,7 @@ func planForDraft(repo *gitsync.Repo, site fs.FS, d DraftRef, opt *bool, now tim
 	if data == nil {
 		return nil, nil
 	}
-	return planDocument(sc, d.Entry.Collection, p, data, opt, now)
+	return planDocument(sc, d.Entry.Collection, p, data, opt, now, tids)
 }
 
 // draftFile reads the entry file a draft publishes; nil if the draft deletes it.
@@ -344,7 +344,7 @@ func (s *Service) RetryAtproto(ctx context.Context, siteID string, ref EntryRef)
 		if err != nil {
 			return fmt.Errorf("entry %s: %w", p, ErrNotFound)
 		}
-		plan, err := planDocument(sc, ref.Collection, p, data, nil, s.now())
+		plan, err := planDocument(sc, ref.Collection, p, data, nil, s.now(), &s.tids)
 		if err != nil {
 			return err
 		}

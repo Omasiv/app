@@ -56,7 +56,7 @@ func TestRealAtprotoSignIn(t *testing.T) {
 	if os.Getenv("PRESSROOM_ATPROTO_WRITE") != "1" {
 		return
 	}
-	rkey := atproto.NewTID(time.Now())
+	rkey := s.tids.Next(time.Now())
 	if _, err := xc.PutRecord(ctx, sess, collPublication, rkey, map[string]any{
 		"$type": collPublication, "url": "https://example.com", "name": "Scratch check (deleted at once)",
 	}); err != nil {

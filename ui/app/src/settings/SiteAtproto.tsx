@@ -27,6 +27,8 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
     const a = st.settings ?? st.suggestion;
     setUrl(a.url);
     setCollections(a.collections);
+    if (st.name) setName(st.name);
+    setDescription(st.description ?? "");
   }, []);
   useEffect(() => {
     void Promise.all([bridge.atprotoStatus(site.id), bridge.listAtproto()]).then(([st, ids]) => {
@@ -55,6 +57,12 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
     <section aria-label="Atproto">
       <h2>Atproto</h2>
       {error && <p role="alert" className="pr-error">{error}</p>}
+      {status.error && (
+        <div className="pr-warning">
+          <p>This site's atproto settings are invalid, so nothing is published to atproto: {status.error}</p>
+          <button type="button" disabled={busy} onClick={() => void run(async () => { await bridge.disableAtproto(site.id); show(await bridge.atprotoStatus(site.id)); onChanged(); })}>Remove the atproto settings</button>
+        </div>
+      )}
       {on ? (
         <p>
           Publishing to Standard.site as {status.handle ? <strong>@{status.handle}</strong> : <code>{on.did}</code>}.

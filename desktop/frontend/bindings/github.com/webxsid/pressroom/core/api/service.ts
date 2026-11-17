@@ -65,7 +65,8 @@ export function AddStorage(req: $models.AddStorageRequest): $CancellablePromise<
 }
 
 /**
- * AtprotoStatus reads the site's atproto settings.
+ * AtprotoStatus reads the site's atproto settings, with the publication's
+ * name and description from the PDS (best effort) for the settings form.
  */
 export function AtprotoStatus(siteID: string): $CancellablePromise<$models.AtprotoSiteStatus> {
     return $Call.ByID(617732784, siteID).then(($result: any) => {

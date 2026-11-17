@@ -33,7 +33,7 @@ func TestLinkFacets(t *testing.T) {
 }
 
 func TestPostToBluesky(t *testing.T) {
-	main, pds, s, site, _, _ := enabled(t, schema.PublishAll)
+	main, pds, s, site, _, _, _ := enabled(t, schema.PublishAll)
 	ctx := context.Background()
 	ref := EntryRef{Collection: "posts", Path: helloPath}
 	if _, err := s.PostToBluesky(ctx, site.ID, ref, "hi"); err == nil {
@@ -53,6 +53,9 @@ func TestPostToBluesky(t *testing.T) {
 	post, err := s.PostToBluesky(ctx, site.ID, ref, p.Text)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.HasSuffix(post.URI, r.Atproto.URI[strings.LastIndex(r.Atproto.URI, "/"):]) {
+		t.Fatalf("post key %s is not the document's %s", post.URI, r.Atproto.URI)
 	}
 	var rec map[string]any
 	_ = json.Unmarshal(pds.Record(post.URI), &rec)

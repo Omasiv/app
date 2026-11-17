@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -36,6 +37,11 @@ type AtprotoSiteStatus struct {
 	Suggestion schema.Atproto  `json:"suggestion"`           // defaults for EnableAtproto
 	IdentityID string          `json:"identityId,omitempty"` // this device's identity for Settings.DID; "" = sign in as it
 	Handle     string          `json:"handle,omitempty"`
+	// Name and Description are the publication record's, when it could be read.
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Error: the settings file exists but is invalid; atproto is off until fixed or turned off.
+	Error string `json:"error,omitempty"`
 }
 
 // AtprotoSettingsInput turns atproto on or changes it.
@@ -84,15 +90,15 @@ func (s *Service) noteAtprotoDID(siteID string, a *schema.Atproto) {
 	_ = saveSites(s.dataDir, s.sites) // a hint; read again from the config next time
 }
 
-// AtprotoStatus reads the site's atproto settings.
-func (s *Service) AtprotoStatus(siteID string) (AtprotoSiteStatus, error) {
+// atprotoStatus reads the site's atproto settings.
+func (s *Service) atprotoStatus(siteID string) (AtprotoSiteStatus, error) {
 	var out AtprotoSiteStatus
 	err := s.withSiteFS(siteID, "atproto status", func(site fs.FS) error {
 		sc, err := schema.Load(site)
 		if err != nil {
 			return err
 		}
-		out.Settings, out.Suggestion = sc.Atproto, schema.SuggestAtproto(site, sc)
+		out.Settings, out.Suggestion, out.Error = sc.Atproto, schema.SuggestAtproto(site, sc), sc.AtprotoError
 		return nil
 	})
 	if err != nil {
@@ -105,6 +111,28 @@ func (s *Service) AtprotoStatus(siteID string) (AtprotoSiteStatus, error) {
 		}
 	}
 	return out, nil
+}
+
+// AtprotoStatus reads the site's atproto settings, with the publication's
+// name and description from the PDS (best effort) for the settings form.
+func (s *Service) AtprotoStatus(ctx context.Context, siteID string) (AtprotoSiteStatus, error) {
+	st, err := s.atprotoStatus(siteID)
+	if err != nil || st.Settings == nil {
+		return st, err
+	}
+	did, coll, rkey, err := atproto.ParseRecordURI(st.Settings.Publication)
+	if err != nil {
+		return st, nil
+	}
+	if sess, xc, err := s.atprotoSession(ctx, did); err == nil {
+		if r, err := xc.GetRecord(ctx, sess, did, coll, rkey); err == nil {
+			var v struct{ Name, Description string }
+			if json.Unmarshal(r.Value, &v) == nil {
+				st.Name, st.Description = v.Name, v.Description
+			}
+		}
+	}
+	return st, nil
 }
 
 func publicationRecord(in AtprotoSettingsInput) map[string]any {
@@ -123,9 +151,6 @@ func checkSettingsInput(in *AtprotoSettingsInput) error {
 	}
 	if len(in.Description) > 3000 {
 		return errors.New("the description is too long (up to 3000 characters)")
-	}
-	if in.Key == "" {
-		in.Key = schema.DefaultAtprotoKey
 	}
 	return nil
 }
@@ -195,7 +220,10 @@ func (s *Service) EnableAtproto(ctx context.Context, siteID string, in AtprotoSe
 		if wk == "" {
 			wk = schema.SuggestAtproto(site, sc).WellKnown
 		}
-		rkey := atproto.NewTID(s.now())
+		rkey := s.tids.Next(s.now())
+		if in.Key == "" {
+			in.Key = schema.DefaultAtprotoKey
+		}
 		a := schema.Atproto{
 			DID: x.DID, Publication: atproto.RecordURI(x.DID, collPublication, rkey),
 			URL: in.URL, Key: in.Key, WellKnown: wk, Collections: in.Collections,
@@ -221,7 +249,7 @@ func (s *Service) EnableAtproto(ctx context.Context, siteID string, in AtprotoSe
 	if err != nil {
 		return AtprotoSiteStatus{}, err
 	}
-	return s.AtprotoStatus(siteID)
+	return s.AtprotoStatus(ctx, siteID)
 }
 
 // UpdateAtproto changes the settings and rewrites the publication record.
@@ -243,7 +271,12 @@ func (s *Service) UpdateAtproto(ctx context.Context, siteID string, in AtprotoSe
 		}
 		old := *sc.Atproto
 		a := old
-		a.URL, a.Key, a.Collections = in.URL, in.Key, in.Collections
+		// The key is fixed once entries use it: changing it would orphan
+		// every entry's record.
+		if in.Key != "" && in.Key != old.Key {
+			return errors.New("the frontmatter key can't be changed once atproto is on")
+		}
+		a.URL, a.Collections = in.URL, in.Collections
 		if a.Collections == nil {
 			a.Collections = map[string]schema.AtprotoCollection{}
 		}
@@ -269,7 +302,7 @@ func (s *Service) UpdateAtproto(ctx context.Context, siteID string, in AtprotoSe
 	if err != nil {
 		return AtprotoSiteStatus{}, err
 	}
-	return s.AtprotoStatus(siteID)
+	return s.AtprotoStatus(ctx, siteID)
 }
 
 // DisableAtproto removes the settings and well-known files and deletes the
@@ -280,16 +313,17 @@ func (s *Service) DisableAtproto(ctx context.Context, siteID string) error {
 		return ErrNotFound
 	}
 	err := s.withSiteRepo(siteID, "turn off atproto", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		sc, err := schema.Load(site)
+		raw, err := fs.ReadFile(site, schema.AtprotoFile)
 		if err != nil {
-			return err
-		}
-		if sc.Atproto == nil {
 			return ErrAtprotoOff
 		}
-		a := sc.Atproto
+		// Works on an invalid file too: that is how a user gets out of one.
+		a, perr := schema.ParseAtproto(raw)
+		if perr != nil {
+			a = &schema.Atproto{}
+		}
 		files := map[string][]byte{schema.AtprotoFile: nil}
-		if a.WellKnown != "" {
+		if a.WellKnown != "" && fs.ValidPath(a.WellKnown) {
 			if _, err := fs.Stat(site, a.WellKnown); err == nil {
 				files[a.WellKnown] = nil
 			}
@@ -301,6 +335,9 @@ func (s *Service) DisableAtproto(ctx context.Context, siteID string) error {
 			return authErr(err)
 		}
 		// The files are gone; deleting the record is best effort.
+		if a.DID == "" {
+			return nil
+		}
 		if sess, xc, err := s.atprotoSession(ctx, a.DID); err == nil {
 			if _, _, rkey, err := atproto.ParseRecordURI(a.Publication); err == nil {
 				_ = xc.DeleteRecord(ctx, sess, collPublication, rkey)
@@ -318,7 +355,7 @@ func (s *Service) DisableAtproto(ctx context.Context, siteID string) error {
 // CheckAtprotoLive fetches the deployed site's well-known file and compares
 // it with the publication URI.
 func (s *Service) CheckAtprotoLive(ctx context.Context, siteID string) (LiveCheck, error) {
-	st, err := s.AtprotoStatus(siteID)
+	st, err := s.atprotoStatus(siteID)
 	if err != nil {
 		return LiveCheck{}, err
 	}

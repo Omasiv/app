@@ -121,7 +121,19 @@ func (r *Repo) draftBlobs(draft plumbing.Hash, touched map[string]bool) (map[str
 // is also ErrConflict (ConflictPath) if the publish branch changed any path
 // the draft touched.
 func (r *Repo) Publish(ctx context.Context, name, rev, message string, author Author) (string, error) {
+	return r.PublishWith(ctx, name, rev, message, author, nil)
+}
+
+// PublishWith is Publish with some of the draft's touched files replaced in
+// the squash commit (e.g. a link the app writes at publish time). The draft
+// branch is not written, so a failure leaves it exactly as the caller saw it.
+// Paths the draft does not touch are refused.
+func (r *Repo) PublishWith(ctx context.Context, name, rev, message string, author Author, override map[string][]byte) (string, error) {
 	branch := r.draftBranch(name)
+	extra, err := r.writeBlobs(override)
+	if err != nil {
+		return "", err
+	}
 	return r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
 		draft, err := r.seenDraft(name, rev)
 		if err != nil {
@@ -144,6 +156,12 @@ func (r *Repo) Publish(ctx context.Context, name, rev, message string, author Au
 		blobs, err := r.draftBlobs(draft, touched)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
+		}
+		for p, h := range extra {
+			if !touched[p] {
+				return plumbing.ZeroHash, nil, fmt.Errorf("gitsync: publish: %s is not part of draft %s", p, name)
+			}
+			blobs[p] = h
 		}
 		c, err := r.commitOn(tip, blobs, message, author)
 		return c, []pushRef{{r.opts.Branch, tip, c}, {branch, draft, plumbing.ZeroHash}}, err

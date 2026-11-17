@@ -372,6 +372,17 @@ export class AtprotoSiteStatus {
     "identityId"?: string;
     "handle"?: string;
 
+    /**
+     * Name and Description are the publication record's, when it could be read.
+     */
+    "name"?: string;
+    "description"?: string;
+
+    /**
+     * Error: the settings file exists but is invalid; atproto is off until fixed or turned off.
+     */
+    "error"?: string;
+
     /** Creates a new AtprotoSiteStatus instance. */
     constructor($$source: Partial<AtprotoSiteStatus> = {}) {
         if (!("suggestion" in $$source)) {

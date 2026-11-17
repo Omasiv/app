@@ -111,25 +111,27 @@ func validRKey(k string) bool {
 
 const tidAlphabet = "234567abcdefghijklmnopqrstuvwxyz"
 
-var (
-	tidMu   sync.Mutex
-	tidLast uint64
-)
+// TIDClock makes record keys. The zero value is ready; share one per
+// process part (a Service) so its keys never repeat.
+type TIDClock struct {
+	mu   sync.Mutex
+	last uint64
+}
 
-// NewTID returns a record key: a 13-character timestamp identifier
+// Next returns a record key: a 13-character timestamp identifier
 // (microseconds since the epoch and a random clock ID, base32-sortable),
-// strictly increasing within this process.
-func NewTID(now time.Time) string {
+// strictly increasing for this clock.
+func (c *TIDClock) Next(now time.Time) string {
 	var b [2]byte
 	_, _ = rand.Read(b[:])
 	clock := uint64(binary.BigEndian.Uint16(b[:])) & 0x3ff
-	tidMu.Lock()
+	c.mu.Lock()
 	micros := uint64(now.UnixMicro())
-	if micros <= tidLast {
-		micros = tidLast + 1
+	if micros <= c.last {
+		micros = c.last + 1
 	}
-	tidLast = micros
-	tidMu.Unlock()
+	c.last = micros
+	c.mu.Unlock()
 	v := (micros&(1<<53-1))<<10 | clock
 	out := make([]byte, 13)
 	for i := 12; i >= 0; i-- {
