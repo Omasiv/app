@@ -15,7 +15,21 @@ import (
 
 // ReadFile reads path at rev from the object database.
 func (r *Repo) ReadFile(rev, path string) ([]byte, error) {
-	return r.readFile(rev, r.full(path))
+	b, err := r.readFile(rev, r.full(path))
+	return b, r.relErr(err, path)
+}
+
+// relErr names a Root-relative path in a read error instead of the repository one.
+func (r *Repo) relErr(err error, path string) error {
+	if err == nil || r.opts.Root == "" {
+		return err
+	}
+	for _, sentinel := range []error{ErrNotFound, ErrBlobNotLocal} {
+		if errors.Is(err, sentinel) {
+			return fmt.Errorf("%w: %s", sentinel, path)
+		}
+	}
+	return err
 }
 
 // RootAttributes returns the .gitattributes files that apply to Root, outermost
@@ -95,8 +109,12 @@ func (r *Repo) entry(c plumbing.Hash, path string) (plumbing.Hash, error) {
 // FetchFile is ReadFile, but if the blob was left out of the partial clone it
 // downloads it from origin, stores it in the object database and returns it.
 // Files already local are read without touching the network.
-func (r *Repo) FetchFile(ctx context.Context, rev, path string) ([]byte, error) {
-	path = r.full(path)
+func (r *Repo) FetchFile(ctx context.Context, rev, local string) ([]byte, error) {
+	b, err := r.fetchFile(ctx, rev, r.full(local))
+	return b, r.relErr(err, local)
+}
+
+func (r *Repo) fetchFile(ctx context.Context, rev, path string) ([]byte, error) {
 	file, err := r.readFile(rev, path)
 	if !errors.Is(err, ErrBlobNotLocal) {
 		return file, err

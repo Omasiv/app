@@ -301,7 +301,7 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 		if _, name, base, err := openForSave(repo, c, p, m.Base, mainRev, site, drafts); err != nil {
 			return err
 		} else {
-			if lfsTracked(repo, mainRev, s.siteRoot(siteID), path.Join(cfg.Input, "x"+img.Ext)) {
+			if lfsTracked(repo, mainRev, site, s.siteRoot(siteID), path.Join(cfg.Input, "x"+img.Ext)) {
 				return ErrLFS
 			}
 			file := media.FileName(m.Name, img.Ext, func(n string) bool {
@@ -498,23 +498,45 @@ func mediaPaths(ms []schema.Media, entryPath, src string) []string {
 	return out
 }
 
-// lfsTracked checks every .gitattributes from the repository root down to the
-// site's folder (a nested one applies to paths below it).
-func lfsTracked(repo *gitsync.Repo, rev, root, sitePath string) bool {
+// lfsTracked applies every .gitattributes from the repository root down to
+// the file's folder, the nearest deciding, as git does: those above the
+// site's folder through the repo, those inside it through the site's view.
+func lfsTracked(repo *gitsync.Repo, rev string, site fs.FS, root, sitePath string) bool {
 	full := sitePath
 	if root != "" {
 		full = root + "/" + sitePath
 	}
-	for _, a := range repo.RootAttributes(rev) {
-		rel := full
-		if a.Dir != "" {
-			rel = strings.TrimPrefix(full, a.Dir+"/")
+	lfs := false
+	apply := func(dir string, data []byte, p string) {
+		rel := p
+		if dir != "" {
+			rel = strings.TrimPrefix(p, dir+"/")
 		}
-		if media.LFSTracked(a.Data, rel) {
-			return true
+		if v, ok := media.LFSRule(data, rel); ok {
+			lfs = v
 		}
 	}
-	return false
+	for _, a := range repo.RootAttributes(rev) {
+		if root != "" && a.Dir == root {
+			continue // read below, with the site's own folders
+		}
+		apply(a.Dir, a.Data, full)
+	}
+	dir := ""
+	for _, part := range append([]string{""}, strings.Split(path.Dir(sitePath), "/")...) {
+		if part == "." {
+			continue
+		}
+		dir = strings.TrimPrefix(dir+"/"+part, "/")
+		name := ".gitattributes"
+		if dir != "" {
+			name = dir + "/.gitattributes"
+		}
+		if b, err := fs.ReadFile(site, name); err == nil {
+			apply(dir, b, sitePath)
+		}
+	}
+	return lfs
 }
 
 // siteRoot is a site's folder in its repository.

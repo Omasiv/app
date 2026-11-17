@@ -113,7 +113,7 @@ export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
             <small className="pr-muted">For a monorepo: the folder holding the site. Leave empty if the site is the whole repository. It can't be changed later.</small>
           </label>
           <div className="pr-row">
-            <button type="button" onClick={() => setChoice(null)} disabled={busy}>Back</button>
+            <button type="button" onClick={() => { setChoice(null); setRoot(""); }} disabled={busy}>Back</button>
             <button type="button" className="pr-primary" onClick={add} disabled={busy}>{busy ? "Adding…" : "Add site"}</button>
           </div>
         </div>

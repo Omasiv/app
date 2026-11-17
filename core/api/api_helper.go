@@ -151,8 +151,13 @@ func cleanRoot(root string) (string, error) {
 		return "", fmt.Errorf("api: site folder %q must be a relative path in the repository, like apps/blog", root)
 	}
 	for _, part := range strings.Split(root, "/") {
-		if strings.HasPrefix(part, ".") {
-			return "", fmt.Errorf("api: site folder %q: folder names can't start with a dot", root)
+		if strings.HasPrefix(part, ".") || strings.HasSuffix(part, ".lock") {
+			return "", fmt.Errorf("api: site folder %q: folder names can't start with a dot or end in .lock", root)
+		}
+	}
+	for _, c := range root {
+		if c < 0x20 || c == 0x7f {
+			return "", fmt.Errorf("api: site folder %q has control characters", root)
 		}
 	}
 	return root, nil

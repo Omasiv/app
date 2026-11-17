@@ -84,11 +84,40 @@ func TestSiteInAFolderHonoursRepoGitattributes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !lfsTracked(mustRepo(t, s, docs.ID), mustMainRev(t, s, docs.ID), "apps/docs", "static/images/x.jpg") {
+	repo, rev := mustRepo(t, s, docs.ID), mustMainRev(t, s, docs.ID)
+	view, err := repo.FS(rev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !lfsTracked(repo, rev, view, "apps/docs", "static/images/x.jpg") {
 		t.Fatal("repository-root LFS rule not applied to the site's folder")
 	}
-	if lfsTracked(mustRepo(t, s, docs.ID), mustMainRev(t, s, docs.ID), "apps/docs", "content/x.jpg") {
+	if lfsTracked(repo, rev, view, "apps/docs", "content/x.jpg") {
 		t.Fatal("LFS rule applied outside its pattern")
+	}
+}
+
+func TestNearestGitattributesWins(t *testing.T) {
+	srv, url := seedFiles(t, map[string]string{
+		".gitattributes":                  "*.png filter=lfs diff=lfs merge=lfs -text\n",
+		"apps/blog/.gitattributes":        "*.png -filter\n",
+		"apps/blog/static/.gitattributes": "big/*.png filter=lfs\n",
+		"apps/blog/pressroom.yml":         contentConfig,
+		"apps/blog/static/x.txt":          "x",
+	})
+	_ = srv
+	s := newService(t, t.TempDir())
+	site, err := s.AddSite(context.Background(), url, "main", "", "apps/blog")
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, rev := mustRepo(t, s, site.ID), mustMainRev(t, s, site.ID)
+	view, _ := repo.FS(rev)
+	if lfsTracked(repo, rev, view, "apps/blog", "static/a.png") {
+		t.Error("the site's own -filter did not override the repository rule")
+	}
+	if !lfsTracked(repo, rev, view, "apps/blog", "static/big/a.png") {
+		t.Error("a .gitattributes inside the site was not read")
 	}
 }
 

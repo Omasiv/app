@@ -37,6 +37,13 @@ func TestRootScopesEveryPath(t *testing.T) {
 	if _, err := fs.Stat(view, "static"); err == nil {
 		t.Fatal("view shows files outside the root")
 	}
+	// A blob left out of the partial clone can still be stat'ed under a root.
+	if st, err := fs.Stat(view, "../static/images/big.jpg"); err == nil {
+		t.Fatalf("view escapes the root: %v", st)
+	}
+	if _, err := r.ReadFile(main, "nope.md"); err == nil || !strings.Contains(err.Error(), ": nope.md") || strings.Contains(err.Error(), "content/") {
+		t.Fatalf("read error names a repository path: %v", err)
+	}
 	if b, err := r.ReadFile(main, "posts/post-3.md"); err != nil || len(b) == 0 {
 		t.Fatalf("ReadFile: %v", err)
 	}
@@ -71,5 +78,17 @@ func TestRootScopesEveryPath(t *testing.T) {
 	}
 	if _, err := rootDevice(t, url, "nope").FS(main); !errors.Is(err, gitsync.ErrNotFound) {
 		t.Fatalf("missing root: %v", err)
+	}
+}
+
+func TestRootStatsLargeFiles(t *testing.T) {
+	_, url := seed(t)
+	r := rootDevice(t, url, "static")
+	view, err := r.FS(mustRev(t)(r.MainRev()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fs.Stat(view, "images/big.jpg"); err != nil {
+		t.Fatalf("stat of a file left out of the clone: %v", err)
 	}
 }

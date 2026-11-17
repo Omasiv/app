@@ -11,7 +11,14 @@ import (
 // depth; others are relative to the repository root; "**" matches any number
 // of folders.
 func LFSTracked(gitattributes []byte, repoPath string) bool {
-	lfs := false
+	lfs, _ := LFSRule(gitattributes, repoPath)
+	return lfs
+}
+
+// LFSRule is LFSTracked that also says whether the file decides at all, so
+// a nearer .gitattributes can override a farther one, as in git. repoPath is
+// relative to the folder the file is in.
+func LFSRule(gitattributes []byte, repoPath string) (lfs, decided bool) {
 	for _, line := range strings.Split(string(gitattributes), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) < 2 || strings.HasPrefix(fields[0], "#") {
@@ -21,9 +28,9 @@ func LFSTracked(gitattributes []byte, repoPath string) bool {
 		if !ok || !matchAttr(fields[0], repoPath) {
 			continue
 		}
-		lfs = set
+		lfs, decided = set, true
 	}
-	return lfs
+	return lfs, decided
 }
 
 // filterAttr returns whether the attributes turn LFS on, and whether they

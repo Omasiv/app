@@ -19,7 +19,9 @@ Nothing above gitsync knows about roots. So every config, collection, media, atp
 
 **Several sites may share a repository** if their folders don't overlap. A folder may not equal or contain another site's folder, and the whole repository overlaps everything. Each site in a folder keeps its drafts on `<prefix>/roots/<root>/drafts/...`, so the sites never see each other's drafts. Each site keeps its own clone.
 
-**Git LFS rules** are read from every `.gitattributes` between the repository root and the site's folder, because a repository-wide rule applies to the site too.
+**Git LFS rules** are read from every `.gitattributes` between the repository root and the image's folder, the nearest one deciding, as in git. A repository-wide rule applies to the site unless the site overrides it.
+
+**The site's view starts at the folder's own tree** (not `fs.Sub`), so files left out of the partial clone can still be stat'ed, and nothing outside the folder is reachable.
 
 ## Consequences
 

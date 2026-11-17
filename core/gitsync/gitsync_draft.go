@@ -160,7 +160,8 @@ func (r *Repo) PublishWith(ctx context.Context, name, rev, message string, autho
 		}
 		for p, h := range extra {
 			if !touched[p] {
-				return plumbing.ZeroHash, nil, fmt.Errorf("gitsync: publish: %s is not part of draft %s", p, name) // p is a repository path
+				lp, _ := r.local(p)
+				return plumbing.ZeroHash, nil, fmt.Errorf("gitsync: publish: %s is not part of draft %s", lp, name)
 			}
 			blobs[p] = h
 		}

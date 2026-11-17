@@ -42,16 +42,19 @@ func (r *Repo) FS(rev string) (fs.FS, error) {
 	if err != nil {
 		return nil, fmt.Errorf("gitsync: tree of %s: %w", rev, err)
 	}
+	if r.opts.Root != "" {
+		// The view starts at the folder's own tree, so it is the same revFS
+		// (Stat never opens blobs) and cannot reach outside the folder.
+		sub, err := root.Tree(r.opts.Root)
+		if err != nil {
+			return nil, fmt.Errorf("gitsync: folder %q at %s: %w", r.opts.Root, rev, ErrNotFound)
+		}
+		root = sub
+	}
 	f := &revFS{r: r.r, dirs: map[plumbing.Hash]*dirNode{}}
 	f.root = f.newDir(root)
 	f.rootHash = root.Hash
-	if r.opts.Root == "" {
-		return f, nil
-	}
-	if st, err := fs.Stat(f, r.opts.Root); err != nil || !st.IsDir() {
-		return nil, fmt.Errorf("gitsync: folder %q at %s: %w", r.opts.Root, rev, ErrNotFound)
-	}
-	return fs.Sub(f, r.opts.Root)
+	return f, nil
 }
 
 // isHash reports whether s is a full SHA-1 or SHA-256 object name.
