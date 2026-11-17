@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Account, Bridge, Collection, SiteSummary } from "@pressroom/bridge";
 import { initialNav, navReducer, type Screen } from "./nav";
+import { Settings } from "./settings/Settings";
 import { Sidebar } from "./Sidebar";
 import { APP_NAME } from "./brand";
 import { SignIn } from "./onboarding/SignIn";
@@ -254,6 +255,15 @@ export function App({ bridge }: { bridge: Bridge }) {
           />
         )}
         {s.kind === "drafts" && <Drafts key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onChanged={onSaved} />}
+        {s.kind === "settings" && (
+          <Settings
+            bridge={bridge} site={sites.find((x) => x.id === s.siteId)} accounts={accounts} tab={s.tab}
+            onTab={(tab) => dispatch({ type: "replace", screen: { ...s, tab } })}
+            onAccountsChanged={setAccounts}
+            onSitesChanged={() => void bridge.listSites().then(setSites, () => {})}
+            onAddGit={() => go({ kind: "onboarding", step: "sign-in" })}
+          />
+        )}
         {(nav.pending || pendingSite) && (
           <div role="alertdialog" aria-labelledby="pr-leave-title" className="pr-dialog">
             <p id="pr-leave-title">Discard unsaved changes?</p>

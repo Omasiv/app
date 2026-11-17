@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import { useState } from "react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { Account, Bridge } from "@pressroom/bridge";
+import { Settings, type SettingsTab } from "./Settings";
+import { createFakeBridge, sampleSeed, type FakeSeed } from "../fakeBridge";
+
+const account: Account = {
+  id: "acc1", host: "github.com", kind: "github", username: "octocat", label: "octocat@github.com",
+  createdAt: "2026-11-17T00:00:00Z", auth: "github-app", avatarUrl: "https://avatars.example.com/u/42",
+};
+
+function seed(): FakeSeed {
+  const s = sampleSeed();
+  s.accounts = [account];
+  s.sites![0].accountId = "acc1";
+  s.schemas!.site1.media = [
+    { name: "default", input: "static/images", output: "/images", storage: "repo" },
+    { name: "covers", input: "", output: "", storage: "s3", s3: { bucket: "covers", publicUrl: "https://cdn.example.com", endpoint: "https://e.example.com" } },
+  ];
+  return s;
+}
+
+function Harness({ bridge, start, initial }: { bridge: Bridge; start: SettingsTab; initial: Account[] }) {
+  const [tab, setTab] = useState(start);
+  const [accounts, setAccounts] = useState(initial);
+  const [sites, setSites] = useState<Awaited<ReturnType<Bridge["listSites"]>>>([]);
+  if (!sites.length) void bridge.listSites().then(setSites);
+  return (
+    <Settings
+      bridge={bridge} site={sites[0]} accounts={accounts} tab={tab} onTab={setTab}
+      onAccountsChanged={setAccounts} onSitesChanged={() => void bridge.listSites().then(setSites)} onAddGit={() => {}}
+    />
+  );
+}
+
+async function show(tab: SettingsTab, s = seed()) {
+  const b = createFakeBridge(s);
+  const user = userEvent.setup();
+  render(<Harness bridge={b} start={tab} initial={s.accounts ?? []} />);
+  return { b, user };
+}
+
+describe("Settings", () => {
+  it("edits a git identity's label and commit author", async () => {
+    const { b, user } = await show("git");
+    expect(screen.getByText("octocat@github.com")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /edit octocat/i }));
+    const form = screen.getByRole("form", { name: /edit octocat/i });
+    await user.clear(within(form).getByLabelText(/^label/i));
+    await user.type(within(form).getByLabelText(/^label/i), "Personal");
+    await user.type(within(form).getByLabelText(/author name/i), "Sam");
+    await user.type(within(form).getByLabelText(/author email/i), "sam@example.com");
+    await user.click(within(form).getByRole("button", { name: /save/i }));
+    expect(await screen.findByText("Personal")).toBeTruthy();
+    expect(screen.getByText(/commits as Sam/)).toBeTruthy();
+    expect((await b.listAccounts())[0]).toMatchObject({ label: "Personal", authorName: "Sam", authorEmail: "sam@example.com" });
+  });
+
+  it("refuses to remove a git identity a site uses, naming the site", async () => {
+    const { user } = await show("git");
+    await user.click(screen.getByRole("button", { name: /remove octocat/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site: .+/);
+    expect(screen.getByText("octocat@github.com")).toBeTruthy();
+  });
+
+  it("adds, edits and removes object storage", async () => {
+    const { b, user } = await show("storage");
+    await user.click(await screen.findByRole("button", { name: /add object storage/i }));
+    await user.type(screen.getByLabelText(/^label/i), "My R2");
+    await user.type(screen.getByLabelText(/^endpoint/i), "https://acc.r2.example.com");
+    await user.type(screen.getByLabelText(/^access key/i), "AKIA1234");
+    await user.type(screen.getByLabelText(/^secret/i), "s");
+    await user.click(screen.getByRole("button", { name: /add storage/i }));
+    expect(await screen.findByText("My R2")).toBeTruthy();
+    expect(screen.getByText(/key …1234/)).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: /edit my r2/i }));
+    const form = screen.getByRole("form", { name: /edit my r2/i });
+    await user.type(within(form).getByLabelText(/new access key/i), "AKIA9999");
+    await user.click(within(form).getByRole("button", { name: /save/i }));
+    // A key without a secret is refused.
+    expect((await screen.findByRole("alert")).textContent).toMatch(/access key and the secret/);
+    await user.type(within(form).getByLabelText(/new secret/i), "t");
+    await user.click(within(form).getByRole("button", { name: /save/i }));
+    expect(await screen.findByText(/key …9999/)).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: /remove my r2/i }));
+    await screen.findByText(/no object storage yet/i);
+    expect(await b.listStorage()).toHaveLength(0);
+  });
+
+  it("binds a site's S3 target and refuses removing storage in use", async () => {
+    const s = seed();
+    s.storage = [{ id: "st1", label: "E", kind: "s3", endpoint: "https://e.example.com", accessKeyHint: "1234", createdAt: "2026-11-17T00:00:00Z" }];
+    const { b, user } = await show("site", s);
+    expect(await screen.findByText(/octocat@github.com \(github.com\)/)).toBeTruthy();
+    const select = await screen.findByLabelText(/storage for covers/i);
+    await user.selectOptions(select, "st1");
+    await screen.findByDisplayValue("E");
+    expect((await b.listSites())[0].storageBindings).toEqual({ covers: "st1" });
+    expect(screen.queryByLabelText(/storage for default/i)).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: /object storage/i }));
+    await user.click(await screen.findByRole("button", { name: /remove e$/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site/);
+  });
+
+  it("shows Atproto as coming later", async () => {
+    await show("atproto");
+    expect(screen.getByText(/coming later/i)).toBeTruthy();
+  });
+});

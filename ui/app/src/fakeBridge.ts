@@ -207,6 +207,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const x = storage.find((s) => s.id === id);
       if (!x) throw new Error("not found");
       if ((u.accessKey === undefined) !== (u.secret === undefined)) throw new Error("change the access key and the secret together");
+      if (u.accessKey !== undefined && (!u.accessKey.trim() || !u.secret?.trim())) throw new Error("both the access key and the secret are needed");
       if (u.label !== undefined) x.label = u.label.trim();
       if (u.endpoint !== undefined) x.endpoint = u.endpoint;
       if (u.region !== undefined) x.region = u.region;

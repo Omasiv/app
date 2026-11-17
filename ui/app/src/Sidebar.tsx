@@ -49,6 +49,11 @@ export function Sidebar(p: SidebarProps) {
             Drafts ({p.draftCount})
           </button>
         </li>
+        <li>
+          <button type="button" aria-current={p.screen.kind === "settings" ? "page" : undefined} onClick={() => p.onGo({ kind: "settings", siteId: p.siteId, tab: "git" })}>
+            Settings
+          </button>
+        </li>
       </ul>
     </nav>
   );
