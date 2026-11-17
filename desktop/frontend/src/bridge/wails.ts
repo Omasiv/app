@@ -1,6 +1,6 @@
 import type {
   DraftRef, DraftSummary, Entry, EntryEdit, EntryRef, EntrySummary,
-  Account, AtprotoIdentity, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
+  Account, AtprotoIdentity, AtprotoOutcome, AtprotoState, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
 } from "@pressroom/bridge";
 import { Browser, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -30,6 +30,10 @@ const toSite = (s: BoundSite): SiteSummary => ({
 });
 
 const toAtproto = (x: BoundAtproto): AtprotoIdentity => ({ id: x.id, handle: x.handle, did: x.did, pds: x.pds, createdAt: String(x.createdAt) });
+
+const toOutcome = (o: { state: string; uri?: string; detail?: string }): AtprotoOutcome => ({
+  state: o.state as AtprotoState, ...(o.uri ? { uri: o.uri } : {}), ...(o.detail ? { detail: o.detail } : {}),
+});
 
 const toAtprotoSettings = (a: BoundAtprotoSettings): AtprotoSettings => ({
   did: a.did, publication: a.publication, url: a.url, key: a.key, wellKnown: a.wellKnown,
@@ -197,15 +201,28 @@ export const wailsBridge: Bridge = {
     return { draft: toDraftRef(r.draft), changed: r.changed };
   },
   listDrafts: async (siteId) => (await Service.ListDrafts(siteId)).map(toDraftSummary),
-  publish: async (siteId, draft) => {
-    const r = await Service.Publish(siteId, toBoundDraft(draft));
-    return { mainRev: r.mainRev, entry: toRef(r.entry) };
+  publish: async (siteId, draft, opts) => {
+    const r = await Service.Publish(siteId, toBoundDraft(draft), opts?.atproto === undefined ? {} : { atproto: opts.atproto });
+    return { mainRev: r.mainRev, entry: toRef(r.entry), ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}) };
   },
+  getEntryAtproto: async (siteId, ref, rev) => {
+    const r = await Service.GetEntryAtproto(siteId, new BoundEntryRef(ref), rev ?? "");
+    return {
+      enabled: r.enabled, optedIn: r.optedIn,
+      ...(r.key ? { key: r.key } : {}),
+      ...(r.mode ? { mode: r.mode === "explicit" ? "explicit" as const : "all" as const } : {}),
+      ...(r.uri ? { uri: r.uri } : {}),
+      ...(r.state ? { state: r.state as AtprotoState } : {}),
+      ...(r.bluesky ? { bluesky: r.bluesky } : {}),
+      ...(r.handle ? { handle: r.handle } : {}),
+    };
+  },
+  retryAtproto: async (siteId, ref) => toOutcome(await Service.RetryAtproto(siteId, new BoundEntryRef(ref))),
   discardDraft: (siteId, draft) => Service.DiscardDraft(siteId, toBoundDraft(draft)),
   restartDraft: async (siteId, draft, seenMain) => toDraftRef(await Service.RestartDraft(siteId, toBoundDraft(draft), seenMain)),
   saveDirect: async (siteId, edit) => {
     const r = await Service.SaveDirect(siteId, toBoundEdit(edit));
-    return { mainRev: r.mainRev, changed: r.changed };
+    return { mainRev: r.mainRev, changed: r.changed, ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}) };
   },
   getPublished: async (siteId, ref) => toEntry(await Service.GetPublished(siteId, new BoundEntryRef(ref))),
   addMedia: async (siteId, up) => {

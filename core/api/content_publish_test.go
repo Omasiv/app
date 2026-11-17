@@ -52,7 +52,7 @@ func TestPublishDraft(t *testing.T) {
 	srv, _, s, site := contentSite(t)
 	ctx := context.Background()
 	d := editHello(t, s, site.ID, "Published")
-	r, err := s.Publish(ctx, site.ID, d)
+	r, err := s.Publish(ctx, site.ID, d, PublishOptions{})
 	if err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
@@ -72,7 +72,7 @@ func TestPublishStaleRev(t *testing.T) {
 	srv, _, s, site := contentSite(t)
 	d := editHello(t, s, site.ID, "One")
 	editHello(t, s, site.ID, "Two")
-	_, err := s.Publish(context.Background(), site.ID, d)
+	_, err := s.Publish(context.Background(), site.ID, d, PublishOptions{})
 	wantConflict(t, err, ConflictStale)
 	if onServer(t, srv, "main", helloPath) != contentFiles[helloPath] {
 		t.Fatal("main changed")
@@ -91,7 +91,7 @@ func TestDiscardDraftAPI(t *testing.T) {
 	if err := s.DiscardDraft(context.Background(), site.ID, d); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("second discard = %v, want ErrNotFound", err)
 	}
-	_, err := s.Publish(context.Background(), site.ID, d)
+	_, err := s.Publish(context.Background(), site.ID, d, PublishOptions{})
 	wantConflict(t, err, ConflictStale) // vanished: reload
 }
 
@@ -162,7 +162,7 @@ func TestRestartThenPublish(t *testing.T) {
 	if _, err := other.CommitToMain(ctx, gitChangeOn(t, other, helloPath, theirs)); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.Publish(ctx, site.ID, d)
+	_, err := s.Publish(ctx, site.ID, d, PublishOptions{})
 	wantConflict(t, err, ConflictPath)
 	var ce *ConflictError
 	errors.As(err, &ce)
@@ -177,7 +177,7 @@ func TestRestartThenPublish(t *testing.T) {
 	if err != nil || d2.Rev == d.Rev || d2.Name != d.Name {
 		t.Fatalf("RestartDraft = %+v, %v", d2, err)
 	}
-	if _, err := s.Publish(ctx, site.ID, d2); err != nil {
+	if _, err := s.Publish(ctx, site.ID, d2, PublishOptions{}); err != nil {
 		t.Fatalf("Publish after restart: %v", err)
 	}
 	want := strings.Replace(contentFiles[helloPath], "title: Hello", "title: Mine", 1)
@@ -199,7 +199,7 @@ func TestPublishUnknownSite(t *testing.T) {
 	ctx := context.Background()
 	d := DraftRef{Name: "posts/x", Rev: "abc"}
 	for name, err := range map[string]error{
-		"Publish":      func() error { _, err := s.Publish(ctx, "nope", d); return err }(),
+		"Publish":      func() error { _, err := s.Publish(ctx, "nope", d, PublishOptions{}); return err }(),
 		"DiscardDraft": s.DiscardDraft(ctx, "nope", d),
 		"RestartDraft": func() error { _, err := s.RestartDraft(ctx, "nope", d, "x"); return err }(),
 		"SaveDirect":   func() error { _, err := s.SaveDirect(ctx, "nope", EntryEdit{Base: "x"}); return err }(),

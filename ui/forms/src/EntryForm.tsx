@@ -9,21 +9,23 @@ export interface EntryFormProps {
   keys: string[];
   readOnly: boolean;
   onChange(values: Record<string, unknown>): void;
+  /** Keys the app owns (e.g. the atproto link): never shown. */
+  hidden?: string[];
 }
 
 const isBody = (f: Field) => f.name === "body" && f.type === "markdown";
 
 /** A form built from a collection's fields. The body is edited elsewhere. */
-export function EntryForm({ fields, values, keys, readOnly, onChange }: EntryFormProps) {
+export function EntryForm({ fields, values, keys, readOnly, onChange, hidden = [] }: EntryFormProps) {
   // A field may answer late (an image upload): merge into the values as they
   // are then, not as they were when it started, so other edits are kept.
   const latest = useRef(values);
   latest.current = values;
   const known = new Set(fields.map((f) => f.name));
-  const other = keys.filter((k) => !known.has(k) && k !== "body");
+  const other = keys.filter((k) => !known.has(k) && k !== "body" && !hidden.includes(k));
   return (
     <div className="pf-form">
-      {fields.filter((f) => !isBody(f)).map((f) => (
+      {fields.filter((f) => !isBody(f) && !hidden.includes(f.name)).map((f) => (
         <FieldControl key={f.name} field={f} value={values[f.name]} readOnly={readOnly} onChange={(v) => onChange({ ...latest.current, [f.name]: v })} />
       ))}
       {other.length > 0 && (

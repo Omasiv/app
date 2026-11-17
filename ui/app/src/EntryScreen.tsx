@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { conflictOf, errorText, unboundMediaOf, type Bridge, type Collection, type DraftRef, type Entry, type EntryRef, type SaveResult } from "@pressroom/bridge";
+import { conflictOf, errorText, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff, MediaContext, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
@@ -118,6 +118,22 @@ export function EntryScreen({
   const dirty = Object.keys(diff.fields).length > 0 || diff.delete.length > 0 || bodyChanged;
 
   const busy = saving || uploading > 0;
+  // The entry's atproto state; refreshed whenever the entry is (re)loaded.
+  const [atp, setAtp] = useState<EntryAtproto | null>(null);
+  const [alsoAtproto, setAlsoAtproto] = useState(false);
+  const loadAtproto = useCallback(async (e: Entry) => {
+    try {
+      setAtp(await bridge.getEntryAtproto(siteId, e.ref, e.source === "draft" ? e.base : undefined));
+    } catch {
+      setAtp(null); // the PDS is unreachable: the editor works without it
+    }
+  }, [bridge, siteId]);
+  const entryKey = entry ? `${entry.source}:${entry.base}` : "";
+  useEffect(() => {
+    if (entryNow.current) void loadAtproto(entryNow.current);
+  }, [entryKey, loadAtproto]);
+  const atprotoNote = (o?: AtprotoOutcome) =>
+    !o ? "" : o.state === "published" ? " and on atproto" : o.state === "pending" ? "; the atproto record is waiting (Retry)" : "; sign in to atproto to publish the record";
   useEffect(() => {
     onBusy?.(busy);
   }, [busy, onBusy]);
@@ -302,9 +318,10 @@ export function EntryScreen({
     const d = draftRef();
     if (!d || dirty) return;
     void run("Publish failed", async () => {
-      await bridge.publish(siteId, d);
+      const r = await bridge.publish(siteId, d, alsoAtproto ? { atproto: true } : undefined);
+      setAlsoAtproto(false);
       await load();
-      setStatus("Draft published");
+      setStatus(`Draft published${atprotoNote(r.atproto)}`);
     });
   };
 
@@ -337,9 +354,9 @@ export function EntryScreen({
     }
     onDirectConfirmed?.();
     void run("Save & publish failed", async () => {
-      await bridge.saveDirect(siteId, { ref: entry.ref, base: entry.base, fields: diff.fields, delete: diff.delete, body: bodyChanged ? body : undefined });
+      const r = await bridge.saveDirect(siteId, { ref: entry.ref, base: entry.base, fields: diff.fields, delete: diff.delete, body: bodyChanged ? body : undefined });
       await load();
-      setStatus("Saved and published");
+      setStatus(`Saved and published${atprotoNote(r.atproto)}`);
     });
   };
 
@@ -373,6 +390,18 @@ export function EntryScreen({
             <span className="pr-badge">{entry.source === "draft" ? "Draft" : "Published"}</span>
             {status && <span role="status" className="pr-header-note">{status}</span>}
             {dirty && <span className="pr-header-note pr-header-dirty">Unsaved changes</span>}
+            {atp?.enabled && atp.state === "published" && entry.source === "main" && <span className="pr-badge" title={atp.uri}>On atproto</span>}
+            {atp?.enabled && (atp.state === "pending" || atp.state === "signed-out") && entry.source === "main" && (
+              <span className="pr-header-note">
+                {atp.state === "pending" ? "Atproto record waiting" : "Sign in to atproto to publish the record"}{" "}
+                <button type="button" disabled={busy} onClick={() => void run("Atproto failed", async () => {
+                  const o = await bridge.retryAtproto(siteId, entry.ref);
+                  await load();
+                  setAtp(await bridge.getEntryAtproto(siteId, entry.ref));
+                  setStatus(o.state === "published" ? "Published on atproto" : `Atproto: ${o.detail ?? o.state}`);
+                })}>Retry</button>
+              </span>
+            )}
           </>
         }
         actions={
@@ -384,6 +413,11 @@ export function EntryScreen({
               <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving} title="Save draft (⌘S)">
                 {saving ? "Saving…" : "Save draft"}
               </button>
+              {entry.source === "draft" && draftName && atp?.enabled && atp.mode === "explicit" && !atp.optedIn && (
+                <label className="pr-header-note">
+                  <input type="checkbox" checked={alsoAtproto} onChange={(ev) => setAlsoAtproto(ev.target.checked)} /> Also publish to atproto
+                </label>
+              )}
               {entry.source === "draft" && draftName && (
                 <button type="button" className="pr-primary" onClick={publish} disabled={dirty || busy} title={dirty ? "Save first" : uploading ? "Wait for the images to upload" : "Publish this draft"}>
                   Publish
@@ -458,7 +492,7 @@ export function EntryScreen({
         </details>
       )}
       <MediaContext.Provider value={media}>
-        <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} />
+        <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} />
       </MediaContext.Provider>
       <div className="pr-tabs" role="group" aria-label="Body view">
         <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}>Write</button>

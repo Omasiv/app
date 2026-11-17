@@ -5,7 +5,7 @@
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
   Account, Bridge, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
-  StorageIdentity, AtprotoIdentity, AtprotoSettings,
+  StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome,
 } from "@pressroom/bridge";
 
 export interface FakeSeed {
@@ -13,6 +13,9 @@ export interface FakeSeed {
   accounts?: Account[];
   storage?: StorageIdentity[];
   atproto?: AtprotoIdentity[];
+  /** Site ID -> atproto settings, as if turned on. */
+  atprotoSites?: Record<string, AtprotoSettings>;
+  atprotoFailNext?: number;
   repositories?: RepositoryList;
   schemas?: Record<string, Schema>;
   /** siteId → path → entry as on the publish branch. */
@@ -110,7 +113,32 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let storageN = storage.length;
   let atproto: AtprotoIdentity[] = clone(seed.atproto ?? []);
   const atprotoSignIns = new Map<string, string>();
-  const atprotoSites = new Map<string, AtprotoSettings>();
+  const atprotoSites = new Map<string, AtprotoSettings>(Object.entries(clone(seed.atprotoSites ?? {})));
+  const atprotoRecords = new Set<string>();
+  /** Fails the next record write, for "pending" (set by tests). */
+  let atprotoFailNext = seed.atprotoFailNext ?? 0;
+  // Writes the entry's link and "puts" its record, as Publish does.
+  const linkAtproto = (siteId: string, e: Entry, opt: boolean | undefined, retry = false): AtprotoOutcome | undefined => {
+    const a = atprotoSites.get(siteId);
+    const c = a?.collections[e.ref.collection];
+    if (!a || !c) return undefined;
+    const link = { ...((e.fields[a.key] ?? {}) as Record<string, unknown>) };
+    if (opt !== undefined) link.publish = opt;
+    const publishes = typeof link.publish === "boolean" ? link.publish : c.publish === "all";
+    if (!publishes) return undefined;
+    if (opt && c.publish === "explicit") link.publish = true;
+    if (typeof link.uri !== "string") link.uri = `at://${a.did}/site.standard.document/3fake${atprotoRecords.size}${Date.now() % 1000}`;
+    if (!(a.key in e.fields)) e.keys.push(a.key);
+    e.fields[a.key] = link;
+    const uri = link.uri as string;
+    if (!atproto.some((y) => y.did === a.did)) return { state: "signed-out", uri, detail: "this atproto account needs signing in again" };
+    if (atprotoFailNext > 0 && !retry) {
+      atprotoFailNext--;
+      return { state: "pending", uri, detail: "UpstreamFailure" };
+    }
+    atprotoRecords.add(uri);
+    return { state: "published", uri };
+  };
   const atprotoStatus = (siteId: string) => {
     const a = atprotoSites.get(siteId);
     const x = a && atproto.find((y) => y.did === a.did);
@@ -411,16 +439,42 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }));
       return out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
     },
-    publish: async (siteId, ref) => {
+    publish: async (siteId, ref, opts) => {
       site(siteId);
       const [path, d] = seenDraft(siteId, ref);
       const pub = main[siteId]?.[path];
       if (pub && pub.base !== d.mainBase) throw conflict("path", path, `${path} changed on the publish branch`);
-      (main[siteId] ??= {})[path] = { ...clone(d.entry), source: "main", base: nextRev() };
+      const published = { ...clone(d.entry), source: "main" as const, base: nextRev() };
+      const outcome = linkAtproto(siteId, published, opts?.atproto);
+      (main[siteId] ??= {})[path] = published;
       delete draftsOf(siteId)[path];
       for (const im of Object.values(imagesOf(siteId))) if (im.draftOf === path) delete im.draftOf;
       bumpMain();
-      return { mainRev, entry: clone(d.entry.ref) };
+      return { mainRev, entry: clone(d.entry.ref), ...(outcome ? { atproto: outcome } : {}) };
+    },
+    getEntryAtproto: async (siteId, ref) => {
+      const a = atprotoSites.get(siteId);
+      const c = a?.collections[ref.collection];
+      if (!a || !c) return { enabled: false, optedIn: false };
+      const e = draftsOf(siteId)[ref.path]?.entry ?? main[siteId]?.[ref.path];
+      const link = (e?.fields[a.key] ?? {}) as { uri?: string; publish?: boolean; bluesky?: { uri?: string } };
+      const optedIn = link.publish ?? c.publish === "all";
+      const x = atproto.find((y) => y.did === a.did);
+      return {
+        enabled: true, key: a.key, mode: c.publish, optedIn,
+        ...(link.uri ? { uri: link.uri, state: atprotoRecords.has(link.uri) ? "published" as const : x ? "pending" as const : "signed-out" as const } : {}),
+        ...(link.bluesky?.uri ? { bluesky: link.bluesky.uri } : {}),
+        ...(x ? { handle: x.handle } : {}),
+      };
+    },
+    retryAtproto: async (siteId, ref) => {
+      const a = atprotoSites.get(siteId);
+      if (!a) throw new Error("atproto is not turned on for this site");
+      const e = main[siteId]?.[ref.path];
+      if (!e) throw new Error(`entry ${ref.path}: not found`);
+      const outcome = linkAtproto(siteId, e, undefined, true);
+      if (!outcome) throw new Error("this entry does not publish to atproto");
+      return outcome;
     },
     discardDraft: async (siteId, ref) => {
       site(siteId);

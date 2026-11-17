@@ -85,7 +85,7 @@ func TestAddMediaThenSaveOneDraft(t *testing.T) {
 	if ds, _ := s.ListDrafts(site.ID); len(ds) != 1 {
 		t.Fatalf("drafts = %+v", ds)
 	}
-	if _, err := s.Publish(ctx, site.ID, saved.Draft); err != nil {
+	if _, err := s.Publish(ctx, site.ID, saved.Draft, PublishOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	if server("main", r.Path) == "" || !strings.Contains(server("main", helloPath), "my-photo.jpg") {

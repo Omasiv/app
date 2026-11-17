@@ -59,12 +59,17 @@ func conflictErr(err error, p string) error {
 type PublishResult struct {
 	MainRev string   `json:"mainRev"` // the publish branch after publishing
 	Entry   EntryRef `json:"entry"`
+	// Atproto is what happened to the entry's document record; nil when
+	// the entry does not publish to atproto.
+	Atproto *AtprotoOutcome `json:"atproto,omitempty"`
 }
 
 // DirectResult is what SaveDirect did.
 type DirectResult struct {
 	MainRev string `json:"mainRev"` // the publish branch after the save: the entry's new base
 	Changed bool   `json:"changed"` // false: nothing differed, no commit was made
+	// Atproto: the entry's document record was rewritten (it has one).
+	Atproto *AtprotoOutcome `json:"atproto,omitempty"`
 }
 
 // siteAuthor is who a write on siteID is recorded as.
@@ -83,18 +88,40 @@ func (s *Service) siteAuthor(siteID string) (gitsync.Author, bool) {
 // the draft tip the user saw: if the draft moved since, it is a stale
 // ConflictError; if the publish branch changed a file the draft changes, a
 // path ConflictError naming it. Either way nothing changes.
-func (s *Service) Publish(ctx context.Context, siteID string, d DraftRef) (PublishResult, error) {
+//
+// If the site publishes the entry to atproto, its record URI is written into
+// the draft first, then the record after the push (ADR 0016); a failed
+// record write is a pending outcome, not an error.
+func (s *Service) Publish(ctx context.Context, siteID string, d DraftRef, opts PublishOptions) (PublishResult, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return PublishResult{}, ErrNotFound
 	}
 	var out PublishResult
-	err := s.withSiteRepo(siteID, "publish", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
-		rev, err := repo.Publish(ctx, d.Name, d.Rev, "Publish "+d.Entry.Path, author)
+	err := s.withSiteRepo(siteID, "publish", func(repo *gitsync.Repo, _ string, site fs.FS) error {
+		draftRev := d.Rev
+		plan, err := planForDraft(repo, site, d, opts.Atproto, s.now())
+		if err != nil {
+			return err
+		}
+		if plan != nil && plan.changed {
+			rev, err := repo.SaveDraft(ctx, d.Name, gitsync.Change{
+				Base: d.Rev, Files: map[string][]byte{plan.path: plan.data},
+				Message: "Link " + plan.path + " to atproto", Author: author,
+			})
+			if err != nil {
+				return draftErr(err, d)
+			}
+			draftRev = rev
+		}
+		rev, err := repo.Publish(ctx, d.Name, draftRev, "Publish "+d.Entry.Path, author)
 		if err != nil {
 			return draftErr(err, d)
 		}
 		out = PublishResult{MainRev: rev, Entry: d.Entry}
+		if plan.willPut() {
+			out.Atproto = s.putDocument(ctx, plan)
+		}
 		return nil
 	})
 	return out, err
@@ -222,6 +249,13 @@ func (s *Service) SaveDirect(ctx context.Context, siteID string, e EntryEdit) (D
 			return authErr(err)
 		}
 		out.MainRev, out.Changed = rev, true
+		// An entry with a record keeps it in step; one without stays so
+		// (direct saves never add a record: publish a draft or retry).
+		if sc, err := schema.Load(site); err == nil {
+			if plan, err := planDocument(sc, e.Ref.Collection, p, data, nil, s.now()); err == nil && plan.willPut() && !plan.changed {
+				out.Atproto = s.putDocument(ctx, plan)
+			}
+		}
 		return nil
 	})
 	return out, err

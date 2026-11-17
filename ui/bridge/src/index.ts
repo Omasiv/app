@@ -333,6 +333,33 @@ export interface PublishResult {
   /** The publish branch after publishing. */
   mainRev: string;
   entry: EntryRef;
+  /** The entry's document record; absent when the entry does not publish to atproto. */
+  atproto?: AtprotoOutcome;
+}
+/** "pending": the entry names a record the PDS does not have yet (retry); "signed-out": sign in as the site's account. */
+export type AtprotoState = "published" | "pending" | "signed-out";
+export interface AtprotoOutcome {
+  state: AtprotoState;
+  uri?: string;
+  detail?: string;
+}
+export interface PublishOptions {
+  /** true opts the entry in (explicit collections), false opts it out; absent keeps the entry's own setting. */
+  atproto?: boolean;
+}
+/** An entry's atproto state, for the editor. */
+export interface EntryAtproto {
+  /** The site publishes this collection to atproto. */
+  enabled: boolean;
+  /** The frontmatter key the app owns: hide it from the form. */
+  key?: string;
+  mode?: "all" | "explicit";
+  optedIn: boolean;
+  uri?: string;
+  /** Absent: never published to atproto. */
+  state?: AtprotoState;
+  bluesky?: string;
+  handle?: string;
 }
 
 export interface DirectResult {
@@ -340,6 +367,8 @@ export interface DirectResult {
   mainRev: string;
   /** false: nothing differed and no commit was made. */
   changed: boolean;
+  /** The entry's document record was rewritten. */
+  atproto?: AtprotoOutcome;
 }
 
 /**
@@ -502,7 +531,11 @@ export interface Bridge {
    * Rejects with a conflict (see conflictOf): "stale" if the draft moved since, "path" if
    * the publish branch changed the entry's file.
    */
-  publish(siteId: string, draft: DraftRef): Promise<PublishResult>;
+  publish(siteId: string, draft: DraftRef, opts?: PublishOptions): Promise<PublishResult>;
+  /** The entry's atproto state; rev is its draft tip, if it has a draft. */
+  getEntryAtproto(siteId: string, ref: EntryRef, rev?: string): Promise<EntryAtproto>;
+  /** Writes a published entry's record again (after "pending" or "signed-out"). */
+  retryAtproto(siteId: string, ref: EntryRef): Promise<AtprotoOutcome>;
   /** Deletes the draft if it is still at draft.rev ("stale" conflict otherwise). */
   discardDraft(siteId: string, draft: DraftRef): Promise<void>;
   /**
