@@ -64,6 +64,46 @@ export interface AtprotoSettingsInput {
   wellKnown?: string;
   collections: Record<string, AtprotoCollection>;
 }
+/** One collection in a feed the app writes (Astro, Eleventy). url: Astro entry address pattern, /posts/{slug}/. */
+export interface FeedSource {
+  name: string;
+  path?: string;
+  url?: string;
+  date?: string;
+}
+
+/** A site's RSS feed essentials. limit 0 = every entry. */
+export interface FeedSettings {
+  enabled: boolean;
+  title: string;
+  description: string;
+  limit: number;
+  fullContent: boolean;
+  collections: FeedSource[];
+  siteUrl: string;
+}
+
+/** Which settings the site's feed lets the app change. */
+export type FeedCan = { [K in "enabled" | "title" | "description" | "limit" | "fullContent" | "collections" | "siteUrl"]: boolean };
+
+/**
+ * builtin: the generator's own feed (Hugo, Zola, jekyll-feed); app: a feed file the app wrote;
+ * custom: the site's own feed, not edited; none: no feed, can be set up; unknown: no feed, can't.
+ */
+export type FeedKind = "builtin" | "app" | "custom" | "none" | "unknown";
+
+export interface FeedStatus {
+  generator: string;
+  kind: FeedKind;
+  how: string;
+  feedPath: string;
+  files: string[];
+  settings: FeedSettings;
+  can: FeedCan;
+  fixed?: string[];
+  notes?: string[];
+}
+
 export interface LiveCheck {
   ok: boolean;
   url: string;
@@ -522,6 +562,12 @@ export interface Bridge {
   disableAtproto(siteId: string): Promise<void>;
   /** Fetches the deployed site's well-known file. */
   checkAtprotoLive(siteId: string): Promise<LiveCheck>;
+  /** The site's RSS feed and what can be changed (ADR 0019). */
+  getFeed(siteId: string): Promise<FeedStatus>;
+  /** Changes the feed and commits to the publish branch; "stale" conflict if seen is out of date. */
+  saveFeed(siteId: string, seen: FeedSettings, settings: FeedSettings): Promise<FeedStatus>;
+  /** Fetches the feed from the deployed site. */
+  checkFeedLive(siteId: string): Promise<LiveCheck>;
   /** Resolves the handle and starts OAuth; open authUrl in the browser. */
   startAtprotoSignIn(handle: string): Promise<AtprotoSignIn>;
   waitAtprotoSignIn(signInId: string): Promise<AtprotoIdentity>;

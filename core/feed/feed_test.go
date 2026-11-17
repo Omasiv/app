@@ -1,0 +1,191 @@
+package feed
+
+import (
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/webxsid/pressroom/core/schema"
+)
+
+func site(files map[string]string) fstest.MapFS {
+	m := fstest.MapFS{}
+	for k, v := range files {
+		m[k] = &fstest.MapFile{Data: []byte(v)}
+	}
+	return m
+}
+
+var posts = []schema.Collection{{Name: "posts", Path: "content/posts", Fields: []schema.Field{{Name: "title", Type: schema.String}, {Name: "date", Type: schema.Date}}}}
+
+// apply runs Apply with edit made to the detected settings.
+func apply(t *testing.T, s fstest.MapFS, cs []schema.Collection, edit func(*Settings)) (Status, map[string][]byte) {
+	t.Helper()
+	st, err := Detect(s, cs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := st.Settings
+	want.Collections = append([]Source(nil), want.Collections...)
+	edit(&want)
+	files, err := Apply(s, cs, want)
+	if err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+	return st, files
+}
+
+func TestHugo(t *testing.T) {
+	const cfg = "# site\nbaseURL = \"https://h.example/\"\ntitle = \"Mine\" # keep\n\n[params]\n  x = 1\n"
+	s := site(map[string]string{"hugo.toml": cfg})
+	st, files := apply(t, s, posts, func(w *Settings) { w.Enabled = false; w.Limit = 20 })
+	if st.Kind != KindBuiltin || !st.Settings.Enabled || st.FeedPath != "/index.xml" || !st.Can.Limit || st.Settings.SiteURL != "https://h.example/" {
+		t.Fatalf("status = %+v", st)
+	}
+	want := "# site\nbaseURL = \"https://h.example/\"\ntitle = \"Mine\" # keep\ndisableKinds = [\"rss\"]\nservices = { rss = { limit = 20 } }\n\n[params]\n  x = 1\n"
+	if got := string(files["hugo.toml"]); got != want {
+		t.Fatalf("hugo.toml:\n%s\nwant:\n%s", got, want)
+	}
+	// Back on: the key goes again and the file is as it was, apart from the limit.
+	s["hugo.toml"].Data = files["hugo.toml"]
+	_, files = apply(t, s, posts, func(w *Settings) { w.Enabled = true; w.Limit = 0 })
+	if got := string(files["hugo.toml"]); got != cfg {
+		t.Fatalf("round trip:\n%q\nwant\n%q", got, cfg)
+	}
+	// A custom template makes it the site's own, but on/off still works.
+	s["layouts/_default/rss.xml"] = &fstest.MapFile{Data: []byte("x")}
+	st, _ = Detect(s, posts)
+	if st.Kind != KindCustom || !st.Can.Enabled {
+		t.Fatalf("custom = %+v", st)
+	}
+}
+
+func TestHugoUnchangedSaveWritesNothing(t *testing.T) {
+	s := site(map[string]string{"hugo.yaml": "title: A\n"})
+	if _, files := apply(t, s, posts, func(*Settings) {}); len(files) != 0 {
+		t.Fatalf("files = %v", files)
+	}
+}
+
+func TestZola(t *testing.T) {
+	s := site(map[string]string{"config.toml": "base_url = \"https://z.example\"\ntitle = \"Z\"\ngenerate_feeds = false\n\n[markdown]\nhighlight_code = true\n"})
+	st, files := apply(t, s, nil, func(w *Settings) { w.Enabled = true; w.Limit = 5; w.Description = "About" })
+	if st.Generator != "zola" || st.FeedPath != "/atom.xml" || st.Settings.Enabled {
+		t.Fatalf("status = %+v", st)
+	}
+	want := "base_url = \"https://z.example\"\ntitle = \"Z\"\ngenerate_feeds = true\ndescription = \"About\"\nfeed_limit = 5\n\n[markdown]\nhighlight_code = true\n"
+	if got := string(files["config.toml"]); got != want {
+		t.Fatalf("config.toml:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestJekyll(t *testing.T) {
+	s := site(map[string]string{
+		"_config.yml":  "title: J\nurl: \"https://j.example\"\nplugins: []\n",
+		"Gemfile":      "source \"https://rubygems.org\"\n\ngroup :jekyll_plugins do\n  gem \"jekyll-seo-tag\"\nend\n",
+		"Gemfile.lock": "x",
+	})
+	st, files := apply(t, s, nil, func(w *Settings) { w.Enabled = true; w.FullContent = false; w.Limit = 15 })
+	if st.Settings.Enabled || st.Settings.Limit != 10 || !st.Settings.FullContent || len(st.Notes) < 2 {
+		t.Fatalf("status = %+v", st)
+	}
+	if got, want := string(files["_config.yml"]), "title: J\nurl: \"https://j.example\"\nplugins: [jekyll-feed]\nfeed:\n  excerpt_only: true\n  posts_limit: 15\n"; got != want {
+		t.Fatalf("_config.yml:\n%s\nwant:\n%s", got, want)
+	}
+	if got, want := string(files["Gemfile"]), "source \"https://rubygems.org\"\n\ngroup :jekyll_plugins do\n  gem \"jekyll-feed\"\n  gem \"jekyll-seo-tag\"\nend\n"; got != want {
+		t.Fatalf("Gemfile:\n%s", got)
+	}
+	// A feed.xml of its own without the plugin is the site's.
+	own := site(map[string]string{"_config.yml": "title: J\n", "feed.xml": "x"})
+	if st, _ := Detect(own, nil); st.Kind != KindCustom || st.FeedPath != "/feed.xml" {
+		t.Fatalf("own = %+v", st)
+	}
+}
+
+func TestAddFeedGemWithoutGroup(t *testing.T) {
+	if got := addFeedGem("gem \"jekyll\""); got != "gem \"jekyll\"\ngem \"jekyll-feed\"\n" {
+		t.Fatalf("%q", got)
+	}
+}
+
+func TestAstro(t *testing.T) {
+	cs := []schema.Collection{{Name: "posts", Path: "src/content/posts", Fields: []schema.Field{{Name: "pubDate", Type: schema.Date}}}}
+	s := site(map[string]string{"astro.config.mjs": "export default { site: \"https://a.example\" };\n", "package.json": "{}"})
+	st, files := apply(t, s, cs, func(w *Settings) { w.Enabled = true; w.Title = "A feed" })
+	if st.Kind != KindNone || st.Settings.SiteURL != "https://a.example" || st.Settings.Collections[0].URL != "/posts/{slug}/" {
+		t.Fatalf("status = %+v", st)
+	}
+	file := string(files["src/pages/rss.xml.js"])
+	if !strings.Contains(file, `const settings = {"enabled":false,"title":"A feed","description":"","limit":20,"fullContent":false,"collections":[{"name":"posts","path":"src/content/posts","url":"/posts/{slug}/","date":"pubDate"}],"siteUrl":"https://a.example"};`) {
+		t.Fatalf("file:\n%s", file)
+	}
+	if len(files) != 1 {
+		t.Fatalf("package.json or others touched: %v", files)
+	}
+	// Now it is the app's, and its settings read back.
+	s["src/pages/rss.xml.js"] = &fstest.MapFile{Data: files["src/pages/rss.xml.js"]}
+	st, err := Detect(s, cs)
+	if err != nil || st.Kind != KindApp || st.Settings.Title != "A feed" || !st.Settings.Enabled {
+		t.Fatalf("after = %+v %v", st, err)
+	}
+	// Turning it off deletes the file.
+	_, files = apply(t, s, cs, func(w *Settings) { w.Enabled = false })
+	if b, ok := files["src/pages/rss.xml.js"]; !ok || b != nil {
+		t.Fatalf("off = %v", files)
+	}
+	// Edited by hand: the site's own.
+	s["src/pages/rss.xml.js"].Data = append(s["src/pages/rss.xml.js"].Data, "// mine\n"...)
+	if st, _ := Detect(s, cs); st.Kind != KindCustom {
+		t.Fatalf("hand-edited = %+v", st)
+	}
+	if _, err := Apply(s, cs, Settings{Enabled: true}); err == nil {
+		t.Fatal("custom feed rewritten")
+	}
+}
+
+func TestEleventyInputDirAndOwnFeed(t *testing.T) {
+	cs := []schema.Collection{{Name: "posts", Path: "src/posts"}}
+	s := site(map[string]string{"eleventy.config.cjs": "module.exports = () => ({ dir: { input: \"src\" } });\n"})
+	_, files := apply(t, s, cs, func(w *Settings) { w.Enabled = true; w.Title = "E"; w.SiteURL = "https://e.example" })
+	if _, ok := files["src/feed.11ty.cjs"]; !ok {
+		t.Fatalf("files = %v", files)
+	}
+	s["src/feed.njk"] = &fstest.MapFile{Data: []byte("x")}
+	if st, _ := Detect(s, cs); st.Kind != KindCustom || st.Files[0] != "src/feed.njk" {
+		t.Fatalf("own = %+v", st)
+	}
+}
+
+func TestRefusals(t *testing.T) {
+	s := site(map[string]string{"hugo.toml": "title = \"A\"\n"})
+	st, _ := Detect(s, posts)
+	w := st.Settings
+	w.FullContent = true
+	if _, err := Apply(s, posts, w); err == nil {
+		t.Error("Hugo full content accepted")
+	}
+	a := site(map[string]string{"astro.config.mjs": "export default {}\n"})
+	cs := []schema.Collection{{Name: "posts", Path: "src/content/posts"}}
+	for name, w := range map[string]Settings{
+		"no title":      {Enabled: true, SiteURL: "https://x.example", Limit: 20, Collections: []Source{{Name: "posts", URL: "/p/{slug}/"}}},
+		"relative site": {Enabled: true, Title: "T", SiteURL: "x.example", Limit: 20, Collections: []Source{{Name: "posts", URL: "/p/{slug}/"}}},
+		"bad url":       {Enabled: true, Title: "T", SiteURL: "https://x.example", Limit: 20, Collections: []Source{{Name: "posts", URL: "/p/"}}},
+		"unknown coll":  {Enabled: true, Title: "T", SiteURL: "https://x.example", Limit: 20, Collections: []Source{{Name: "nope", URL: "/p/{slug}/"}}},
+		"none":          {Enabled: true, Title: "T", SiteURL: "https://x.example", Limit: 20, Collections: []Source{}},
+	} {
+		if _, err := Apply(a, cs, w); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	// A YAML config with a second document is shown, not edited.
+	y := site(map[string]string{"_config.yml": "title: J\n---\nother: 1\n"})
+	if st, _ := Detect(y, nil); st.Can.Enabled || len(st.Notes) == 0 {
+		t.Errorf("multi-doc = %+v", st)
+	}
+}
+
+func TestUnknown(t *testing.T) {
+	if st, _ := Detect(site(map[string]string{"index.html": "x"}), nil); st.Kind != KindUnknown {
+		t.Fatalf("%+v", st)
+	}
+}

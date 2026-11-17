@@ -7,6 +7,9 @@ import { Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as feed$0 from "../feed/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as hosts$0 from "../hosts/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -1129,6 +1132,46 @@ export class EntrySummary {
 }
 
 /**
+ * FeedEdit is the feed form as saved. Seen is the settings it opened with:
+ * if the site's feed changed since, the save is a stale conflict.
+ */
+export class FeedEdit {
+    "seen": feed$0.Settings;
+    "settings": feed$0.Settings;
+
+    /** Creates a new FeedEdit instance. */
+    constructor($$source: Partial<FeedEdit> = {}) {
+        if (!("seen" in $$source)) {
+            this["seen"] = (new feed$0.Settings());
+        }
+        if (!("settings" in $$source)) {
+            this["settings"] = (new feed$0.Settings());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedEdit instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedEdit {
+        const $$createField0_0 = $$createType16;
+        const $$createField1_0 = $$createType16;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("seen" in $$parsedSource) {
+            $$parsedSource["seen"] = $$createField0_0($$parsedSource["seen"]);
+        }
+        if ("settings" in $$parsedSource) {
+            $$parsedSource["settings"] = $$createField1_0($$parsedSource["settings"]);
+        }
+        return new FeedEdit($$parsedSource as Partial<FeedEdit>);
+    }
+}
+
+export const FeedStatus = feed$0.Status;
+export type FeedStatus = feed$0.Status;
+
+/**
  * The schema types are the core/schema types: one definition for the config
  * parsers, inference and the shells.
  */
@@ -1257,7 +1300,7 @@ export class MediaRef {
      * Creates a new MediaRef instance from a string or object.
      */
     static createFrom($$source: any = {}): MediaRef {
-        const $$createField2_0 = $$createType16;
+        const $$createField2_0 = $$createType17;
         const $$createField5_0 = $$createType13;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("draft" in $$parsedSource) {
@@ -1612,7 +1655,7 @@ export class RepositoryList {
      * Creates a new RepositoryList instance from a string or object.
      */
     static createFrom($$source: any = {}): RepositoryList {
-        const $$createField0_0 = $$createType18;
+        const $$createField0_0 = $$createType19;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("repositories" in $$parsedSource) {
             $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
@@ -1769,7 +1812,7 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType19;
+        const $$createField7_0 = $$createType20;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
             $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
@@ -1916,7 +1959,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType20;
+        const $$createField0_0 = $$createType21;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -1942,8 +1985,9 @@ const $$createType12 = $Create.Map($Create.Any, $Create.Any);
 const $$createType13 = $Create.Array($Create.Any);
 const $$createType14 = EntrySummary.createFrom;
 const $$createType15 = $Create.Array($$createType14);
-const $$createType16 = $Create.Nullable($$createType11);
-const $$createType17 = Repository.createFrom;
-const $$createType18 = $Create.Array($$createType17);
-const $$createType19 = $Create.Map($Create.Any, $Create.Any);
-const $$createType20 = SiteSummary.createFrom;
+const $$createType16 = feed$0.Settings.createFrom;
+const $$createType17 = $Create.Nullable($$createType11);
+const $$createType18 = Repository.createFrom;
+const $$createType19 = $Create.Array($$createType18);
+const $$createType20 = $Create.Map($Create.Any, $Create.Any);
+const $$createType21 = SiteSummary.createFrom;
