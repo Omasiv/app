@@ -5,13 +5,14 @@
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
   Account, Bridge, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
-  StorageIdentity,
+  StorageIdentity, AtprotoIdentity,
 } from "@pressroom/bridge";
 
 export interface FakeSeed {
   sites?: SiteSummary[];
   accounts?: Account[];
   storage?: StorageIdentity[];
+  atproto?: AtprotoIdentity[];
   repositories?: RepositoryList;
   schemas?: Record<string, Schema>;
   /** siteId → path → entry as on the publish branch. */
@@ -107,6 +108,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const imagesOf = (siteId: string) => (imgs[siteId] ??= {});
   let storage: StorageIdentity[] = clone(seed.storage ?? []);
   let storageN = storage.length;
+  let atproto: AtprotoIdentity[] = clone(seed.atproto ?? []);
+  const atprotoSignIns = new Map<string, string>();
   let rev = 1;
   let clock = Date.parse("2026-11-16T10:00:00Z");
   const nextRev = () => `rev${++rev}`;
@@ -191,6 +194,36 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const users = sites.filter((s) => s.accountId === id).map((s) => s.name).sort();
       if (users.length) throw new Error(`api: remove account: account is used by a site: ${users.join(", ")}`);
       accounts = accounts.filter((a) => a.id !== id);
+    },
+    listAtproto: async () => clone(atproto),
+    startAtprotoSignIn: async (handle) => {
+      const h = handle.trim().replace(/^@/, "").toLowerCase();
+      if (!/^[a-z0-9.-]+\.[a-z]+$/.test(h)) throw new Error("api: atproto sign-in: failed to resolve handle");
+      const id = `as${atprotoSignIns.size + 1}`;
+      atprotoSignIns.set(id, h);
+      return { id, authUrl: `https://bsky.social/oauth/authorize?request_uri=${id}` };
+    },
+    waitAtprotoSignIn: async (id) => {
+      const h = atprotoSignIns.get(id);
+      if (!h) throw new Error("not found");
+      atprotoSignIns.delete(id);
+      const did = `did:plc:${h.replace(/[^a-z0-9]/g, "")}`;
+      let x = atproto.find((a) => a.did === did);
+      if (!x) {
+        x = { id: `at${atproto.length + 1}`, handle: h, did, pds: "https://bsky.social", createdAt: now() };
+        atproto = [...atproto, x];
+      }
+      return clone(x);
+    },
+    cancelAtprotoSignIn: async (id) => {
+      atprotoSignIns.delete(id);
+    },
+    removeAtproto: async (id) => {
+      const x = atproto.find((a) => a.id === id);
+      if (!x) throw new Error("not found");
+      const users = sites.filter((s) => s.atprotoDid === x.did).map((s) => s.name).sort();
+      if (users.length) throw new Error(`api: remove atproto identity: atproto identity is used by a site: ${users.join(", ")}`);
+      atproto = atproto.filter((a) => a.id !== id);
     },
     listStorage: async () => clone(storage),
     addStorage: async (req) => {

@@ -12,6 +12,21 @@ export interface SiteSummary {
   accountId?: string;
   /** S3 media target name → storage identity ID, on this device. */
   storageBindings?: Record<string, string>;
+  /** The DID the site publishes to atproto as; absent when atproto is off. */
+  atprotoDid?: string;
+}
+/** An atproto account signed in on this device. Its session stays in the keychain. */
+export interface AtprotoIdentity {
+  id: string;
+  handle: string;
+  did: string;
+  pds: string;
+  createdAt: string;
+}
+/** A sign-in waiting in the browser: open authUrl, then waitAtprotoSignIn. */
+export interface AtprotoSignIn {
+  id: string;
+  authUrl: string;
 }
 /** An S3-compatible provider account on this device. Its keys stay in the keychain. */
 export interface StorageIdentity {
@@ -396,6 +411,13 @@ export interface Bridge {
   addAccount(req: AddAccountRequest): Promise<Account>;
   /** Rejects while a site uses the account. */
   removeAccount(accountId: string): Promise<void>;
+  listAtproto(): Promise<AtprotoIdentity[]>;
+  /** Resolves the handle and starts OAuth; open authUrl in the browser. */
+  startAtprotoSignIn(handle: string): Promise<AtprotoSignIn>;
+  waitAtprotoSignIn(signInId: string): Promise<AtprotoIdentity>;
+  cancelAtprotoSignIn(signInId: string): Promise<void>;
+  /** Refused while a site publishes as it; the error names the sites. */
+  removeAtproto(id: string): Promise<void>;
   listStorage(): Promise<StorageIdentity[]>;
   addStorage(req: AddStorageRequest): Promise<StorageIdentity>;
   updateStorage(id: string, update: StorageUpdate): Promise<StorageIdentity>;

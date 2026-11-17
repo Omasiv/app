@@ -39,6 +39,11 @@ type Service struct {
 	repos    map[string]*siteRepo // open clones, by site ID; filled lazily
 	accounts map[string]Account
 	storage  map[string]StorageIdentity // object storage identities; keys in store
+	atproto  map[string]AtprotoIdentity // atproto identities; sessions in store
+	// atprotoMu holds one lock per atproto identity: one refresh at a time.
+	atprotoMu      map[string]*sync.Mutex
+	atprotoSignIns map[string]*atprotoSignIn // in progress; guarded by mu
+	lookupTXT      func(ctx context.Context, name string) ([]string, error)
 	// refreshMu holds one lock per account: only one token refresh (or
 	// sign-in update) runs for an account at a time. Taken before mu, never
 	// while holding it.
@@ -56,6 +61,9 @@ type Options struct {
 	GitHub     hosts.GitHubConfig // ClientID "" = GitHub sign-in is off
 	HTTPClient *http.Client       // for sign-in and media upload requests; nil = a client with a 30 s timeout
 	Now        func() time.Time   // nil = time.Now
+	// LookupTXT resolves atproto handles over DNS; nil = the system
+	// resolver. Tests pass a fake.
+	LookupTXT func(ctx context.Context, name string) ([]string, error)
 }
 
 // New returns a Service that keeps its clones and site list under dataDir,
@@ -78,6 +86,10 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	atp, err := loadAtproto(dataDir)
+	if err != nil {
+		return nil, err
+	}
 	now := opts.Now
 	if now == nil {
 		now = time.Now
@@ -88,7 +100,8 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	}
 	s := &Service{
 		dataDir: dataDir, store: store, httpc: httpc,
-		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, refreshMu: map[string]*sync.Mutex{},
+		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{},
+		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
 		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},
 	}

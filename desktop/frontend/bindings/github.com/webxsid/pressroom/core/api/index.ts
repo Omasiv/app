@@ -11,6 +11,8 @@ export {
     AccountUpdate,
     AddAccountRequest,
     AddStorageRequest,
+    AtprotoIdentity,
+    AtprotoSignIn,
     AuthKind,
     DirectResult,
     DraftRef,

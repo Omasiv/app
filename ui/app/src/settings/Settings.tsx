@@ -3,6 +3,7 @@ import { PageHeader } from "../PageHeader";
 import { GitIdentities } from "./GitIdentities";
 import { StorageIdentities } from "./StorageIdentities";
 import { SiteSettings } from "./SiteSettings";
+import { AtprotoIdentities } from "./AtprotoIdentities";
 
 export type SettingsTab = "git" | "storage" | "site" | "atproto";
 
@@ -47,7 +48,7 @@ export function Settings(p: SettingsProps) {
         {p.tab === "site" && (p.site
           ? <SiteSettings bridge={p.bridge} site={p.site} accounts={p.accounts} onChanged={p.onSitesChanged} />
           : <p>Add a site first.</p>)}
-        {p.tab === "atproto" && <p>Atproto identities are coming later.</p>}
+        {p.tab === "atproto" && <AtprotoIdentities bridge={p.bridge} />}
       </div>
     </section>
   );

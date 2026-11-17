@@ -107,9 +107,16 @@ describe("Settings", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site/);
   });
 
-  it("shows Atproto as coming later", async () => {
-    await show("atproto");
-    expect(screen.getByText(/coming later/i)).toBeTruthy();
+  it("signs in with atproto and refuses removing an identity a site uses", async () => {
+    const s = seed();
+    s.sites![0].atprotoDid = "did:plc:alicebskysocial";
+    const { b, user } = await show("atproto", s);
+    await user.type(screen.getByLabelText(/^handle/i), "@alice.bsky.social");
+    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
+    expect(await screen.findByText("@alice.bsky.social")).toBeTruthy();
+    expect(b.calls.some((c) => c.method === "openUrl")).toBe(true);
+    await user.click(screen.getByRole("button", { name: /remove @alice/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site/);
   });
 });
 

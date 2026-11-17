@@ -1,6 +1,6 @@
 import type {
   DraftRef, DraftSummary, Entry, EntryEdit, EntryRef, EntrySummary,
-  Account, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
+  Account, AtprotoIdentity, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
 } from "@pressroom/bridge";
 import { Browser, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -10,6 +10,7 @@ import type {
   DraftRef as BoundDraftRef, DraftSummary as BoundDraftSummary, Entry as BoundEntry, EntrySummary as BoundEntrySummary,
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { AddStorageRequest as BoundAddStorage, StorageUpdate as BoundStorageUpdate } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { AtprotoIdentity as BoundAtproto } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { AccountUpdate as BoundAccountUpdate, AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Account as BoundAccount, SiteSummary as BoundSite } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -23,8 +24,11 @@ import type {
 const toSite = (s: BoundSite): SiteSummary => ({
   id: s.id, name: s.name, host: s.host, repoUrl: s.repoUrl, branch: s.branch, lastSync: s.lastSync,
   ...(s.accountId ? { accountId: s.accountId } : {}),
+  ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
   ...(s.storageBindings && Object.keys(s.storageBindings).length ? { storageBindings: { ...s.storageBindings } as Record<string, string> } : {}),
 });
+
+const toAtproto = (x: BoundAtproto): AtprotoIdentity => ({ id: x.id, handle: x.handle, did: x.did, pds: x.pds, createdAt: String(x.createdAt) });
 
 const toStorage = (x: BoundStorage): StorageIdentity => ({
   id: x.id, label: x.label, kind: "s3", endpoint: x.endpoint, accessKeyHint: x.accessKeyHint, createdAt: String(x.createdAt),
@@ -136,6 +140,14 @@ export const wailsBridge: Bridge = {
   listAccounts: async () => (await Service.ListAccounts()).map(toAccount),
   addAccount: async (req) => toAccount(await Service.AddAccount(new BoundAddAccount({ ...req, kind: req.kind as BoundKind | undefined }))),
   removeAccount: (accountId) => Service.RemoveAccount(accountId),
+  listAtproto: async () => (await Service.ListAtproto() ?? []).map(toAtproto),
+  startAtprotoSignIn: async (handle) => {
+    const r = await Service.StartAtprotoSignIn(handle);
+    return { id: r.id, authUrl: r.authUrl };
+  },
+  waitAtprotoSignIn: async (id) => toAtproto(await Service.WaitAtprotoSignIn(id)),
+  cancelAtprotoSignIn: (id) => Service.CancelAtprotoSignIn(id),
+  removeAtproto: (id) => Service.RemoveAtproto(id),
   listStorage: async () => (await Service.ListStorage()).map(toStorage),
   addStorage: async (req) => toStorage(await Service.AddStorage(new BoundAddStorage({ ...req, region: req.region ?? "" }))),
   updateStorage: async (id, u) => toStorage(await Service.UpdateStorage(id, new BoundStorageUpdate({

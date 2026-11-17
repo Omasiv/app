@@ -20,6 +20,9 @@ type SiteSummary struct {
 	// StorageBindings maps the site's S3 media targets to storage identities
 	// on this device (ADR 0015). Never committed to the site.
 	StorageBindings map[string]string `json:"storageBindings,omitempty"`
+	// AtprotoDID is the DID the site publishes as (from its
+	// .pressroom/atproto.yml as last read); "" = atproto is off.
+	AtprotoDID string `json:"atprotoDid,omitempty"`
 }
 
 // HostKind is the kind of git host an account is for.

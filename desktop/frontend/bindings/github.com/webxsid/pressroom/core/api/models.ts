@@ -200,6 +200,78 @@ export class AddStorageRequest {
 }
 
 /**
+ * AtprotoIdentity is an atproto account on this device. It never holds tokens.
+ */
+export class AtprotoIdentity {
+    "id": string;
+    "handle": string;
+    "did": string;
+    "pds": string;
+    "createdAt": string;
+
+    /** Creates a new AtprotoIdentity instance. */
+    constructor($$source: Partial<AtprotoIdentity> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("handle" in $$source)) {
+            this["handle"] = "";
+        }
+        if (!("did" in $$source)) {
+            this["did"] = "";
+        }
+        if (!("pds" in $$source)) {
+            this["pds"] = "";
+        }
+        if (!("createdAt" in $$source)) {
+            this["createdAt"] = "0001-01-01T00:00:00.000Z";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AtprotoIdentity instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AtprotoIdentity {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AtprotoIdentity($$parsedSource as Partial<AtprotoIdentity>);
+    }
+}
+
+/**
+ * AtprotoSignIn is a sign-in waiting for the user in the browser.
+ */
+export class AtprotoSignIn {
+    "id": string;
+
+    /**
+     * open in the browser
+     */
+    "authUrl": string;
+
+    /** Creates a new AtprotoSignIn instance. */
+    constructor($$source: Partial<AtprotoSignIn> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("authUrl" in $$source)) {
+            this["authUrl"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AtprotoSignIn instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AtprotoSignIn {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AtprotoSignIn($$parsedSource as Partial<AtprotoSignIn>);
+    }
+}
+
+/**
  * AuthKind is how an account signs in.
  */
 export enum AuthKind {
@@ -1175,6 +1247,12 @@ export class SiteSummary {
      * on this device (ADR 0015). Never committed to the site.
      */
     "storageBindings"?: { [_ in string]?: string };
+
+    /**
+     * AtprotoDID is the DID the site publishes as (from its
+     * .pressroom/atproto.yml as last read); "" = atproto is off.
+     */
+    "atprotoDid"?: string;
 
     /** Creates a new SiteSummary instance. */
     constructor($$source: Partial<SiteSummary> = {}) {
