@@ -183,3 +183,13 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 - **Licence:** open-source the core (MIT/Apache-2.0) and sell the app, or keep it all closed for now? Doesn't block M0; pick before the repo goes public.
 - **Draft branch prefix:** `pressroom/drafts/` vs something neutral like `cms/drafts/` that survives a rename. Recommendation: make it configurable, default to the product name once chosen.
 - **Edits to published entries:** straight to `main` by default (proposed), draft optional.
+
+## 9. Deferred
+
+- **ActivityPub / fediverse.** A site that people can follow is an ActivityPub actor. It needs an always-on inbox that accepts signed `Follow` requests and delivers signed posts to followers. A static site and an offline desktop app can't do that, so it needs a server somewhere. Options, from least to most work:
+  1. Cross-post to the user's own Mastodon (or other fediverse) account through its API, like "Post to Bluesky…". No server needed. Recommended first step.
+  2. Point users at a bridge (e.g. Bridgy Fed) for their site or Bluesky account. No code, but a third-party dependency.
+  3. Generate a per-site serverless inbox on the user's host (Workers, Netlify Functions). Truly per-site, but tied to particular hosts and adds key handling, retries and moderation.
+  4. A hosted actor service run by us. This is a backend, against the no-server principle.
+
+  Deferred on 2026-11-17. Revisit after M6.
