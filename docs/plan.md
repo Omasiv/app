@@ -206,6 +206,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 - Media library, alt text and focal point, video and file attachments, across LFS and object storage.
 - Offline queue (save offline, push when back online).
 - Global search across entries.
+- Deploy status without a host integration: a build marker. The app sets up, per generator (like the feed and SEO), a small generated file such as `/.well-known/<app>.json` holding the built commit hash, and polls the live site until it matches the published commit. Used when no commit status or check run reports to GitHub (ADR 0020).
 - RSS reader, backed by git (ADR to come). Makes the app a "personal social media" hub, with the user's sites as the outbox. Decided so far:
   - It belongs to the account, not a site. The user picks an existing repository for it, or the app creates one.
   - Replies, likes and bookmarks become posts on the user's site, and through the atproto setup (ADR 0016) also atproto records.
