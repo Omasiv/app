@@ -49,8 +49,8 @@ type S3Config struct {
 func validateMedia(ms []Media) error {
 	seen := map[string]bool{}
 	for i := range ms {
-		if ms[i].Name == "" {
-			return fmt.Errorf("%w: media: a media target has no name", ErrConfig)
+		if ms[i].Name == "" || strings.ContainsAny(ms[i].Name, "*[]:") {
+			return fmt.Errorf("%w: media: a media target needs a name without * [ ] or :, got %q", ErrConfig, ms[i].Name)
 		}
 		if seen[ms[i].Name] {
 			return fmt.Errorf("%w: media: two media targets are named %q", ErrConfig, ms[i].Name)

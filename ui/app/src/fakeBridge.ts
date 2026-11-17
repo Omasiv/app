@@ -222,6 +222,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     updateAccount: async (id, u) => {
       const a = accounts.find((x) => x.id === id);
       if (!a) throw new Error("not found");
+      for (const k of ["label", "authorName", "authorEmail"] as const) {
+        // eslint-disable-next-line no-control-regex
+        if (/[<>\u0000-\u001f\u007f]/.test(u[k]?.trim() ?? "")) throw new Error(`the ${k} cannot contain < > or control characters`);
+      }
       if (u.label !== undefined) {
         if (!u.label.trim()) throw new Error("the label cannot be empty");
         a.label = u.label.trim();

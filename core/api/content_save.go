@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/webxsid/pressroom/core/frontmatter"
 	"github.com/webxsid/pressroom/core/gitsync"
@@ -360,7 +361,18 @@ func commitAuthor(a *Account, now time.Time) gitsync.Author {
 	if a != nil && a.AuthorEmail != "" {
 		au.Email = a.AuthorEmail
 	}
+	// Whatever the accounts file holds, the author line stays well formed.
+	au.Name, au.Email = safeAuthor(au.Name), safeAuthor(au.Email)
 	return au
+}
+
+func safeAuthor(v string) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		if r == '<' || r == '>' || unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, v))
 }
 
 // hostAuthor is the commit author a host account gets by default.

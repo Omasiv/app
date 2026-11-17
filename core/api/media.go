@@ -87,6 +87,7 @@ func (s *Service) MediaStatus(siteID string) ([]MediaTarget, error) {
 		if err != nil {
 			return err
 		}
+		s.settleBindings(siteID, sch)
 		for i, m := range sch.Media {
 			t := MediaTarget{Name: m.Name, Default: i == 0, Storage: string(m.Storage), Input: m.Input, Output: m.Output, Inferred: m.Inferred}
 			if m.Storage == schema.StorageS3 && m.S3 != nil {
@@ -100,33 +101,105 @@ func (s *Service) MediaStatus(siteID string) ([]MediaTarget, error) {
 	return out, err
 }
 
-// boundStorage is the storage identity a site's target uses: its own
-// binding, else the site-wide one from the M5b migration.
+// boundStorage is the storage identity a site's target uses.
 func (s *Service) boundStorage(siteID, target string) (string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	b := s.sites[siteID].StorageBindings
-	for _, k := range []string{target, anyTarget} {
-		if id, ok := b[k]; ok {
-			if _, exists := s.storage[id]; exists {
-				return id, true
+	id, ok := s.sites[siteID].StorageBindings[target]
+	if !ok {
+		return "", false
+	}
+	_, exists := s.storage[id]
+	return id, exists
+}
+
+// settleBindings matches a site's bindings to its config: the migration's
+// "*" becomes one binding per S3 target that has none (the identity takes
+// the first such target's endpoint if it has none), and bindings to targets
+// that are gone, no longer S3, or to removed identities are dropped, so
+// they cannot block removing an identity.
+func (s *Service) settleBindings(siteID string, sch schema.Schema) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	site, ok := s.sites[siteID]
+	if !ok || len(site.StorageBindings) == 0 {
+		return
+	}
+	s3 := map[string]schema.Media{}
+	for _, m := range sch.Media {
+		if m.Storage == schema.StorageS3 && m.S3 != nil {
+			s3[m.Name] = m
+		}
+	}
+	next := map[string]string{}
+	for k, id := range site.StorageBindings {
+		if _, live := s.storage[id]; live && k != anyTarget {
+			if _, ok := s3[k]; ok {
+				next[k] = id
 			}
 		}
 	}
-	return "", false
+	if id, ok := site.StorageBindings[anyTarget]; ok {
+		if x, live := s.storage[id]; live {
+			for _, m := range sch.Media {
+				if _, has := next[m.Name]; has || s3[m.Name].Name == "" {
+					continue
+				}
+				if x.Endpoint == "" && m.S3.Endpoint != "" {
+					x.Endpoint = m.S3.Endpoint
+					if x.Region == "" {
+						x.Region = m.S3.Region
+					}
+					s.storage[id] = x
+					_ = saveStorage(s.dataDir, s.storage)
+				}
+				if endpointsAgree(m, x) == nil {
+					next[m.Name] = id
+				}
+			}
+		}
+	}
+	if len(next) == len(site.StorageBindings) {
+		same := true
+		for k, v := range next {
+			if site.StorageBindings[k] != v {
+				same = false
+			}
+		}
+		if same {
+			return
+		}
+	}
+	updated := site
+	updated.StorageBindings = next
+	if len(next) == 0 {
+		updated.StorageBindings = nil
+	}
+	s.sites[siteID] = updated
+	if err := saveSites(s.dataDir, s.sites); err != nil {
+		s.sites[siteID] = site
+	}
 }
 
 // BindStorage chooses the storage identity for a site's S3 media target on
 // this device; "" unbinds it. An identity whose endpoint differs from the
 // one the config names is refused.
 func (s *Service) BindStorage(siteID, target, storageID string) error {
+	if target == "" || target == anyTarget {
+		return fmt.Errorf("media %q: %w", target, ErrNoMediaTarget)
+	}
 	var cfg schema.Media
 	err := s.withSiteRepo(siteID, "bind storage", func(_ *gitsync.Repo, _ string, site fs.FS) error {
 		sch, err := schema.Load(site)
 		if err != nil {
 			return err
 		}
+		s.settleBindings(siteID, sch)
 		m, err := mediaTarget(sch, target)
+		if errors.Is(err, ErrNoMediaTarget) && storageID == "" {
+			cfg = schema.Media{Name: target} // gone from the config: unbinding is fine
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -229,6 +302,7 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 		if err != nil {
 			return err
 		}
+		s.settleBindings(siteID, sch)
 		maxWidth := cfg.MaxWidth
 		if maxWidth == 0 {
 			maxWidth = schema.DefaultMaxWidth
@@ -366,7 +440,7 @@ func (s *Service) storageFor(siteID string, cfg schema.Media, out *MediaRef) (St
 	if cfg.S3.Endpoint == "" && len(s.storage) == 1 {
 		fit = sortedStorage(s.storage)
 	}
-	if len(fit) != 1 {
+	if len(fit) != 1 || endpointsAgree(cfg, fit[0]) != nil {
 		s.mu.Unlock()
 		return StorageIdentity{}, s3Keys{}, fmt.Errorf("media %q: %w [media-unbound:%s]", cfg.Name, ErrStorageNotBound, cfg.Name)
 	}

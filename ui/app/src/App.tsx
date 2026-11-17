@@ -168,7 +168,10 @@ export function App({ bridge }: { bridge: Bridge }) {
             bridge={bridge}
             onSignedIn={(a) => {
               setAccounts((all) => [...all.filter((x) => x.id !== a.id), a]);
-              dispatch({ type: "replace", screen: { kind: "onboarding", step: "add-site" } });
+              dispatch({
+                type: "replace",
+                screen: s.fromSettings ? { kind: "settings", siteId: s.fromSettings, tab: "git" } : { kind: "onboarding", step: "add-site" },
+              });
             }}
           />
         )}
@@ -261,7 +264,7 @@ export function App({ bridge }: { bridge: Bridge }) {
             onTab={(tab) => dispatch({ type: "replace", screen: { ...s, tab } })}
             onAccountsChanged={setAccounts}
             onSitesChanged={() => void bridge.listSites().then(setSites, () => {})}
-            onAddGit={() => go({ kind: "onboarding", step: "sign-in" })}
+            onAddGit={() => go({ kind: "onboarding", step: "sign-in", fromSettings: s.siteId })}
           />
         )}
         {(nav.pending || pendingSite) && (

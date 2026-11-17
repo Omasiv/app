@@ -137,3 +137,90 @@ func TestMigrateMediaKeys(t *testing.T) {
 		t.Fatalf("second start: %+v", again)
 	}
 }
+
+// Review fixes: the migration's "*" becomes per-target bindings that can be
+// cleared, and bindings to targets gone from the config do not block removal.
+func TestMigratedBindingSettles(t *testing.T) {
+	var puts []string
+	srv := s3Server(t, &puts)
+	s, site, _, _ := mediaSite(t, "media:\n  storage: s3\n  s3:\n    endpoint: "+srv.URL+"\n    bucket: b\n    publicUrl: https://cdn.example.com\n", nil)
+	_ = s.store.Set(mediaSecretKey(site.ID), `{"accessKey":"AKTEST","secret":"secret"}`)
+	s2 := newServiceWith(t, s.dataDir, s.store)
+	st, err := s2.MediaStatus(site.ID)
+	if err != nil || st[0].BoundTo == "" {
+		t.Fatalf("status = %+v, %v", st, err)
+	}
+	id := st[0].BoundTo
+	sites, _ := s2.ListSites()
+	if b := sites[0].StorageBindings; len(b) != 1 || b["default"] != id {
+		t.Fatalf("bindings = %v", b)
+	}
+	if list, _ := s2.ListStorage(); list[0].Endpoint != srv.URL {
+		t.Fatalf("endpoint not taken from the config: %+v", list)
+	}
+	if err := s2.BindStorage(site.ID, "default", ""); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := s2.MediaStatus(site.ID); st[0].BoundTo != "" {
+		t.Fatal("still bound after unbinding")
+	}
+	if err := s2.RemoveStorage(id); err != nil {
+		t.Fatalf("remove migrated identity: %v", err)
+	}
+}
+
+func TestStaleBindingDoesNotBlockRemoval(t *testing.T) {
+	s, site, _, _ := mediaSite(t, repoMediaYAML, nil)
+	x := addTestStorage(t, s, "R2")
+	s.mu.Lock()
+	sc := s.sites[site.ID]
+	sc.StorageBindings = map[string]string{"renamed-away": x.ID}
+	s.sites[site.ID] = sc
+	s.mu.Unlock()
+	if err := s.BindStorage(site.ID, "renamed-away", ""); err != nil {
+		t.Fatalf("unbinding a target gone from the config: %v", err)
+	}
+	if err := s.RemoveStorage(x.ID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAuthorValidation(t *testing.T) {
+	s := newServiceWith(t, t.TempDir(), newFakeStore())
+	s.accounts["a"] = Account{ID: "a", Host: "git.example.com", Label: "work"}
+	for _, u := range []AccountUpdate{
+		{AuthorName: ptr("Sid <sid@example.com>")},
+		{AuthorName: ptr("Sid\x00")},
+		{AuthorEmail: ptr("sid@exa\rmple.com")},
+		{Label: ptr("work\nx")},
+	} {
+		if _, err := s.UpdateAccount("a", u); err == nil {
+			t.Errorf("accepted %+v", u)
+		}
+	}
+	got := commitAuthor(&Account{Host: "h", Label: "x", AuthorName: "A <b>\n", AuthorEmail: "c@d>"}, s.now())
+	if got.Name != "A b" || got.Email != "c@d" {
+		t.Fatalf("author = %+v", got)
+	}
+}
+
+func ptr(s string) *string { return &s }
+
+func TestMigrateRetryAfterFailedDelete(t *testing.T) {
+	dir := t.TempDir()
+	store := newFakeStore()
+	if err := saveSites(dir, map[string]SiteSummary{"site1": {ID: "site1", Name: "Blog"}}); err != nil {
+		t.Fatal(err)
+	}
+	_ = store.Set(mediaSecretKey("site1"), `{"accessKey":"AK","secret":"S"}`)
+	store.deleteErr = errors.New("keychain said no")
+	newServiceWith(t, dir, store) // the app still starts
+	store.deleteErr = nil
+	s := newServiceWith(t, dir, store)
+	if list, _ := s.ListStorage(); len(list) != 1 {
+		t.Fatalf("a retry made duplicates: %+v", list)
+	}
+	if _, err := store.Get(mediaSecretKey("site1")); err == nil {
+		t.Error("the old secret is still there after the retry")
+	}
+}

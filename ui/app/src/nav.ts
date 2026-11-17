@@ -2,7 +2,7 @@ import type { EntryRef } from "@pressroom/bridge";
 
 export type Screen =
   | { kind: "loading" }
-  | { kind: "onboarding"; step: "sign-in" | "add-site" }
+  | { kind: "onboarding"; step: "sign-in" | "add-site"; /** Started from Settings: go back there after signing in. */ fromSettings?: string }
   | { kind: "collection"; siteId: string; collection: string }
   | { kind: "entry"; siteId: string; ref: EntryRef }
   | { kind: "new-entry"; siteId: string; collection: string }

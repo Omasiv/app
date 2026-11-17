@@ -268,9 +268,12 @@ func (s *Service) RemoveStorage(id string) error {
 }
 
 // migrateMediaKeys turns S3 keys saved per site before storage identities
-// (M5b, "media-s3:<siteID>") into one storage identity per site, bound to
-// all of that site's S3 targets. The old secret goes last, so a failure
-// leaves it for the next start; a second run finds nothing to do.
+// (M5b, "media-s3:<siteID>") into one storage identity per site, bound with
+// "*" until settleBindings turns that into one binding per S3 target. Each
+// step is undone if a later one fails, and a site already holding a "*"
+// binding to a live identity only retries deleting the old secret, so a
+// failed run never leaves duplicates. Errors leave the old secret for the
+// next start; they do not stop the app.
 func (s *Service) migrateMediaKeys() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -282,6 +285,12 @@ func (s *Service) migrateMediaKeys() error {
 		var k s3Keys
 		if json.Unmarshal([]byte(v), &k) != nil || k.AccessKey == "" || k.Secret == "" {
 			continue
+		}
+		if id, ok := site.StorageBindings[anyTarget]; ok {
+			if _, live := s.storage[id]; live {
+				_ = s.store.Delete(mediaSecretKey(site.ID)) // done before; only the delete failed
+				continue
+			}
 		}
 		x, err := s.addStorageLocked(StorageIdentity{Label: "S3 keys from " + site.Name, Kind: StorageKindS3}, k.AccessKey, k.Secret)
 		if err != nil {
@@ -296,6 +305,9 @@ func (s *Service) migrateMediaKeys() error {
 		s.sites[site.ID] = next
 		if err := saveSites(s.dataDir, s.sites); err != nil {
 			s.sites[site.ID] = site
+			delete(s.storage, x.ID)
+			_ = saveStorage(s.dataDir, s.storage)
+			_ = s.store.Delete(storageSecretKey(x.ID))
 			return err
 		}
 		if err := s.store.Delete(mediaSecretKey(site.ID)); err != nil && !errors.Is(err, secrets.ErrNotFound) {

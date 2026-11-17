@@ -92,9 +92,9 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},
 	}
-	if err := s.migrateMediaKeys(); err != nil {
-		return nil, err
-	}
+	// A failed migration keeps the old keys and is retried next start; the
+	// app still opens (those sites ask for storage until then).
+	_ = s.migrateMediaKeys()
 	return s, nil
 }
 

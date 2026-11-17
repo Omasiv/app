@@ -112,3 +112,10 @@ describe("Settings", () => {
     expect(screen.getByText(/coming later/i)).toBeTruthy();
   });
 });
+
+describe("Settings validation", () => {
+  it("refuses an author name with angle brackets", async () => {
+    const b = createFakeBridge(seed());
+    await expect(b.updateAccount("acc1", { authorName: "Sid <sid@example.com>" })).rejects.toThrow(/< >/);
+  });
+});

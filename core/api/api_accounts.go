@@ -129,18 +129,28 @@ func (s *Service) UpdateAccount(accountID string, u AccountUpdate) (Account, err
 	}
 	old := a
 	if u.Label != nil {
-		l := strings.TrimSpace(*u.Label)
+		l, err := authorPart("the label", *u.Label)
+		if err != nil {
+			return Account{}, err
+		}
 		if l == "" {
 			return Account{}, errors.New("the label cannot be empty")
 		}
 		a.Label = l
 	}
 	if u.AuthorName != nil {
-		a.AuthorName = strings.TrimSpace(*u.AuthorName)
+		n, err := authorPart("the author name", *u.AuthorName)
+		if err != nil {
+			return Account{}, err
+		}
+		a.AuthorName = n
 	}
 	if u.AuthorEmail != nil {
-		e := strings.TrimSpace(*u.AuthorEmail)
-		if e != "" && (!strings.Contains(e, "@") || strings.ContainsAny(e, " <>\n")) {
+		e, err := authorPart("the author email", *u.AuthorEmail)
+		if err != nil {
+			return Account{}, err
+		}
+		if e != "" && (!strings.Contains(e, "@") || strings.Contains(e, " ")) {
 			return Account{}, fmt.Errorf("%q is not an email address", e)
 		}
 		a.AuthorEmail = e
@@ -151,6 +161,19 @@ func (s *Service) UpdateAccount(accountID string, u AccountUpdate) (Account, err
 		return Account{}, err
 	}
 	return a, nil
+}
+
+// authorPart checks text that ends up in a commit's author line: no control
+// characters and no angle brackets, which git uses to delimit the email.
+func authorPart(what, v string) (string, error) {
+	v, err := cleanName(what, v)
+	if err != nil {
+		return "", err
+	}
+	if strings.ContainsAny(v, "<>") {
+		return "", fmt.Errorf("%s cannot contain < or >", what)
+	}
+	return v, nil
 }
 
 // sitesUsingLocked names the sites matching use, sorted. s.mu must be held.

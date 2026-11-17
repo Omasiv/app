@@ -33,12 +33,18 @@ Each site uses one git identity. Removing one a site uses is refused, naming the
 - The endpoint and region come from the identity, else from the config (M5b configs keep working).
 - Removing an identity that a site is bound to is refused, naming the sites.
 
-**M5b keys migrate once.** At start, each `media-s3:<siteID>` secret becomes a storage identity named "S3 keys from <site>". It is bound to all of that site's S3 targets through a site-wide `*` binding, and the old secret is deleted last. `SetMediaCredentials` is gone.
+**M5b keys migrate once.** At start, each `media-s3:<siteID>` secret becomes a storage identity named "S3 keys from <site>". It is held as a site-wide `*` binding, and the old secret is deleted last. `SetMediaCredentials` is gone.
+- The next time the site's media is read, the `*` binding becomes one ordinary binding per S3 target, so it can be changed or cleared. The identity takes the first target's endpoint.
+- Each migration step is undone if a later one fails. A retry after a failed delete only retries the delete, so no duplicate identity is made.
+- A failed migration never stops the app from starting.
+
+**Bindings follow the config.** Bindings to targets that are gone from the config, are no longer S3, or point at removed identities are dropped when the site's media is read. Unbinding a target that is gone always works. Neither can block removing an identity.
+
+**Author text is checked.** Labels and author names and emails refuse control characters and `<` `>`. Commit authors are also filtered, so a hand-edited accounts file cannot break a commit.
 
 ## Consequences
 
 - Teams share bucket settings through the config; keys never leave each device.
-- If the old secret cannot be deleted during migration, the next start makes a second identity from it. That is harmless, and the user can remove it.
 - Later work:
   - Atproto identities.
   - Switching a site's git identity.
