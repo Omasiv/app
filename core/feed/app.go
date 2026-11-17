@@ -18,6 +18,10 @@ var (
 	astroTemplate string
 	//go:embed templates/eleventy.cjs
 	eleventyTemplate string
+	//go:embed templates/astro.v1.js
+	astroV1 string
+	//go:embed templates/eleventy.v1.cjs
+	eleventyV1 string
 )
 
 const settingsLine = "const settings = {};"
@@ -25,37 +29,64 @@ const settingsLine = "const settings = {};"
 // appFeed is where an app-written feed lives for one generator.
 type appFeed struct {
 	file, feedPath, template string
+	// older are templates earlier versions of the app wrote: a file that
+	// matches one is still the app's, and the next save updates it.
+	older []string
+	notes []string
 }
 
-var eleventyInput = regexp.MustCompile(`\binput\s*:\s*["']([^"']+)["']`)
+var (
+	eleventyInput     = regexp.MustCompile(`(?:\binput\s*:\s*["']([^"']+)["']|setInputDirectory\(\s*["']([^"']+)["'])`)
+	eleventyInputFlag = regexp.MustCompile(`--input[= ]["']?([^"'\s]+)`)
+	eleventyPrefix    = regexp.MustCompile(`\bpathPrefix\s*:\s*["']([^"']+)["']`)
+)
 
 func appFeedFor(site fs.FS, gen string) appFeed {
 	if gen == "astro" {
-		return appFeed{file: "src/pages/rss.xml.js", feedPath: "/rss.xml", template: astroTemplate}
+		return appFeed{file: "src/pages/rss.xml.js", feedPath: "/rss.xml", template: astroTemplate, older: []string{astroV1}}
 	}
-	input := "."
-	for _, n := range []string{"eleventy.config.js", "eleventy.config.cjs", "eleventy.config.mjs", "eleventy.config.ts", ".eleventy.js"} {
+	a := appFeed{feedPath: "/feed.xml", template: eleventyTemplate, older: []string{eleventyV1}}
+	input, found := "", false
+	if n := eleventyConfig(site); n != "" {
 		if b, err := fs.ReadFile(site, n); err == nil {
 			if m := eleventyInput.FindSubmatch(b); m != nil {
-				input = path.Clean(strings.TrimPrefix(string(m[1]), "./"))
+				input, found = string(m[1])+string(m[2]), true
 			}
-			break
+			if m := eleventyPrefix.FindSubmatch(b); m != nil && strings.Trim(string(m[1]), "/") != "" {
+				a.notes = append(a.notes, "The site is built with pathPrefix "+string(m[1])+": include it at the end of the site address, like https://example.com"+"/"+strings.Trim(string(m[1]), "/")+"/.")
+			}
 		}
 	}
-	return appFeed{file: path.Join(input, "feed.11ty.cjs"), feedPath: "/feed.xml", template: eleventyTemplate}
+	if !found {
+		if b, err := fs.ReadFile(site, "package.json"); err == nil {
+			if m := eleventyInputFlag.FindSubmatch(b); m != nil {
+				input, found = string(m[1]), true
+			}
+		}
+	}
+	if !found {
+		input = "."
+		a.notes = append(a.notes, "The app couldn't find Eleventy's input folder, so it assumes the site's root. If the site reads another folder, the feed file won't be built.")
+	}
+	a.file = path.Join(path.Clean(strings.TrimPrefix(input, "./")), "feed.11ty.cjs")
+	return a
 }
 
 // render writes the feed file for s. Only the settings line changes between sites.
 func (a appFeed) render(s Settings) ([]byte, error) {
+	return renderWith(a.template, s)
+}
+
+func renderWith(template string, s Settings) ([]byte, error) {
 	s.Enabled = false // not part of the file
 	j, err := json.Marshal(s)
 	if err != nil {
 		return nil, err
 	}
-	if !strings.Contains(a.template, settingsLine) {
+	if !strings.Contains(template, settingsLine) {
 		return nil, fmt.Errorf("feed: template has no settings line")
 	}
-	return []byte(strings.Replace(a.template, settingsLine, "const settings = "+string(j)+";", 1)), nil
+	return []byte(strings.Replace(template, settingsLine, "const settings = "+string(j)+";", 1)), nil
 }
 
 // parse reads the settings back from a file the app wrote; ok is false if
@@ -70,8 +101,14 @@ func (a appFeed) parse(b []byte) (Settings, bool) {
 		if json.Unmarshal([]byte(strings.TrimSuffix(strings.TrimPrefix(l, "const settings = "), ";")), &s) != nil {
 			return Settings{}, false
 		}
-		again, err := a.render(s)
-		if err != nil || !bytes.Equal(again, b) {
+		ours := false
+		for _, t := range append([]string{a.template}, a.older...) {
+			if again, err := renderWith(t, s); err == nil && bytes.Equal(again, b) {
+				ours = true
+				break
+			}
+		}
+		if !ours {
 			return Settings{}, false
 		}
 		s.Enabled = true
@@ -83,7 +120,11 @@ func (a appFeed) parse(b []byte) (Settings, bool) {
 	return Settings{}, false
 }
 
-var feedName = regexp.MustCompile(`^(rss|feed|atom)(\.xml)?\.(js|ts|mjs|mts|cjs|njk|liquid|md|html|11ty\.js|11ty\.cjs|11ty\.mjs)$`)
+var (
+	feedName = regexp.MustCompile(`^(rss|feed|atom)(\.xml)?\.(js|ts|mjs|mts|cjs|njk|liquid|11ty\.js|11ty\.cjs|11ty\.mjs)$`)
+	// A template named like a feed is one only if it writes an .xml file.
+	xmlPermalink = regexp.MustCompile(`(?m)^permalink\s*:\s*["']?[^"'\n]*\.xml`)
+)
 
 // ownFeed finds a feed the site made its own way.
 func ownFeed(site fs.FS, gen string, a appFeed) string {
@@ -105,12 +146,19 @@ func ownFeed(site fs.FS, gen string, a appFeed) string {
 			return nil
 		}
 		if p != a.file && feedName.MatchString(d.Name()) {
+			if ext := path.Ext(p); ext == ".njk" || ext == ".liquid" {
+				if b, err := fs.ReadFile(site, p); err != nil || !xmlPermalink.Match(b) {
+					return nil
+				}
+			}
 			found = p
 		}
 		return nil
 	})
 	return found
 }
+
+var astroBase = regexp.MustCompile(`\bbase\s*:\s*["']([^"']+)["']`)
 
 var astroSite = regexp.MustCompile(`\bsite\s*:\s*["'](https?://[^"']+)["']`)
 
@@ -122,7 +170,7 @@ func appStatus(site fs.FS, gen string, cs []schema.Collection) (Status, error) {
 		if s, ok := a.parse(b); ok {
 			st.Kind, st.How, st.Settings = KindApp, "a feed file the app wrote for "+label+" ("+a.file+")", s
 			st.Can = Can{Enabled: true, Title: true, Description: true, Limit: true, FullContent: true, Collections: true, SiteURL: true}
-			st.Notes = appNotes(gen)
+			st.Notes = append(appNotes(gen), a.notes...)
 			return st, nil
 		}
 		st.Kind, st.How = KindCustom, a.file+", once written by the app and since edited by hand"
@@ -158,7 +206,7 @@ func appStatus(site fs.FS, gen string, cs []schema.Collection) (Status, error) {
 	st.Settings = Settings{Limit: 20, Collections: defaultSources(gen, cs)}
 	siteFromConfig(site, gen, &st)
 	st.Can = Can{Enabled: true, Title: true, Description: true, Limit: true, FullContent: true, Collections: true, SiteURL: true}
-	st.Notes = appNotes(gen)
+	st.Notes = append(appNotes(gen), a.notes...)
 	return st, nil
 }
 
@@ -171,6 +219,9 @@ func siteFromConfig(site fs.FS, gen string, st *Status) {
 		if b, err := fs.ReadFile(site, n); err == nil {
 			if m := astroSite.FindSubmatch(b); m != nil {
 				st.Settings.SiteURL = string(m[1])
+				if base := astroBase.FindSubmatch(b); base != nil && strings.Trim(string(base[1]), "/") != "" {
+					st.Settings.SiteURL = strings.TrimSuffix(st.Settings.SiteURL, "/") + "/" + strings.Trim(string(base[1]), "/") + "/"
+				}
 				st.Read.SiteURL = st.Kind == KindCustom
 			}
 			return
@@ -179,14 +230,15 @@ func siteFromConfig(site fs.FS, gen string, st *Status) {
 }
 
 func eleventyConfig(site fs.FS) string {
-	return firstFile(site, "eleventy.config.js", "eleventy.config.cjs", "eleventy.config.mjs", "eleventy.config.ts", ".eleventy.js")
+	return firstFile(site, ".eleventy.js", ".eleventy.cjs", "eleventy.config.js", "eleventy.config.cjs", "eleventy.config.mjs", "eleventy.config.mts", "eleventy.config.ts")
 }
 
 func appNotes(gen string) []string {
+	notes := []string{"The site address is the site's root, including any folder it is served from (like https://user.github.io/repo/). Feed and entry addresses are relative to it."}
 	if gen == "astro" {
-		return []string{"Full content needs Astro 5 content collections; with older ones items show their description."}
+		notes = append(notes, "Full content needs Astro 5 content collections; with older ones items show their description.")
 	}
-	return nil
+	return notes
 }
 
 func defaultSources(gen string, cs []schema.Collection) []Source {

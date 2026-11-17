@@ -43,9 +43,8 @@ func TestExamplesBuild(t *testing.T) {
 			}
 			w := st.Settings
 			w.Enabled, w.Title, w.Description, w.FullContent = true, "Example & feed", "Testing <feeds>", true
-			if w.SiteURL == "" {
-				w.SiteURL = "https://" + tc.gen + ".example.com"
-			}
+			// Served from a folder, like a GitHub Pages project site: links must keep it.
+			w.SiteURL = "https://" + tc.gen + ".example.com/repo/"
 			files, err := Apply(site, sc.Collections, w)
 			if err != nil {
 				t.Fatal(err)
@@ -66,7 +65,7 @@ func TestExamplesBuild(t *testing.T) {
 			}
 			got := string(xml)
 			t.Logf("%s:\n%s", tc.out, got)
-			for _, want := range []string{"<rss version=\"2.0\">", "<title>Example &amp; feed</title>", "<title>Second post</title>", "posts/second-post/</link>", "&lt;strong&gt;Second post&lt;/strong&gt;", "Sat, 14 Feb 2026"} {
+			for _, want := range []string{"<rss version=\"2.0\">", "<title>Example &amp; feed</title>", "<title>Second post</title>", ".example.com/repo/posts/second-post/</link>", "&lt;strong&gt;Second post&lt;/strong&gt;", "Sat, 14 Feb 2026"} {
 				if !strings.Contains(got, want) {
 					t.Errorf("feed lacks %q", want)
 				}

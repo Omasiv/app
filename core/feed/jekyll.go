@@ -17,7 +17,9 @@ func jekyllStatus(site fs.FS) (Status, *config, error) {
 	}
 	st.Files = []string{name}
 	_, plugins, _ := lookup(c.fields, jekyllPluginsKey(c))
-	st.Settings.Enabled = hasFold(list(plugins), "jekyll-feed")
+	gem, _ := fs.ReadFile(site, "Gemfile")
+	inGroup := feedGemInGroup(string(gem))
+	st.Settings.Enabled = hasFold(list(plugins), "jekyll-feed") || inGroup
 	_, fv, _ := lookup(c.fields, "feed")
 	feed := copyMap(fv)
 	path := "feed.xml"
@@ -57,14 +59,53 @@ func jekyllStatus(site fs.FS) (Status, *config, error) {
 		return st, c, nil
 	}
 	st.Can = Can{Enabled: true, Title: true, Description: true, Limit: true, FullContent: true}
-	if gem, err := fs.ReadFile(site, "Gemfile"); err == nil {
+	if gem != nil {
 		st.Files = append(st.Files, "Gemfile")
+		if inGroup && exists(site, "Gemfile.lock") {
+			st.Notes = append(st.Notes, "The Gemfile loads jekyll-feed in its jekyll_plugins group; turning the feed off removes that line too, so run bundle install and commit Gemfile.lock.")
+		}
 		if !st.Settings.Enabled && !strings.Contains(string(gem), "jekyll-feed") && !strings.Contains(string(gem), "github-pages") && exists(site, "Gemfile.lock") {
 			st.Notes = append(st.Notes, "Turning the feed on adds jekyll-feed to the Gemfile: run bundle install and commit Gemfile.lock, or the site's build may fail.")
 		}
 	}
 	st.Notes = append(st.Notes, "The title and description are the site's own: changing them changes the whole site's.")
 	return st, c, nil
+}
+
+var feedGem = regexp.MustCompile(`^\s*gem\s+["']jekyll-feed["']`)
+
+// feedGemInGroup reports whether the Gemfile loads jekyll-feed through the
+// jekyll_plugins group, which Jekyll loads without it being in plugins.
+func feedGemInGroup(gem string) bool {
+	_, ok := feedGemLine(gem)
+	return ok
+}
+
+// feedGemLine is the index of the jekyll-feed line inside the jekyll_plugins group.
+func feedGemLine(gem string) (int, bool) {
+	lines := strings.SplitAfter(gem, "\n")
+	in := false
+	for i, l := range lines {
+		switch {
+		case gemGroup.MatchString(strings.TrimRight(l, "\n")):
+			in = true
+		case in && strings.TrimSpace(l) == "end":
+			in = false
+		case in && feedGem.MatchString(l):
+			return i, true
+		}
+	}
+	return 0, false
+}
+
+// removeFeedGem drops jekyll-feed's line from the jekyll_plugins group.
+func removeFeedGem(gem string) string {
+	i, ok := feedGemLine(gem)
+	if !ok {
+		return gem
+	}
+	lines := strings.SplitAfter(gem, "\n")
+	return strings.Join(append(lines[:i:i], lines[i+1:]...), "")
 }
 
 func jekyllPluginsKey(c *config) string {
@@ -125,9 +166,13 @@ func applyJekyll(site fs.FS, st Status, want Settings) (map[string][]byte, error
 		if err := c.set(k, anyList(ps)); err != nil {
 			return nil, err
 		}
-		if gem, err := fs.ReadFile(site, "Gemfile"); err == nil && want.Enabled &&
-			!strings.Contains(string(gem), "jekyll-feed") && !strings.Contains(string(gem), "github-pages") {
-			extra["Gemfile"] = []byte(addFeedGem(string(gem)))
+		if gem, err := fs.ReadFile(site, "Gemfile"); err == nil {
+			switch g := string(gem); {
+			case want.Enabled && !strings.Contains(g, "jekyll-feed") && !strings.Contains(g, "github-pages"):
+				extra["Gemfile"] = []byte(addFeedGem(g))
+			case !want.Enabled && feedGemInGroup(g):
+				extra["Gemfile"] = []byte(removeFeedGem(g))
+			}
 		}
 	}
 	for _, s := range []struct {

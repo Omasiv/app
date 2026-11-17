@@ -14,7 +14,24 @@ var hugoConfigs = []string{
 
 var hugoTemplates = []string{
 	"layouts/_default/rss.xml", "layouts/rss.xml", "layouts/index.rss.xml", "layouts/home.rss.xml",
+	"layouts/_default/index.rss.xml", "layouts/_default/home.rss.xml",
 	"layouts/_default/list.rss.xml", "layouts/list.rss.xml",
+}
+
+// hugoTemplate finds an RSS template in the site's layouts, then its theme's.
+func hugoTemplate(site fs.FS, f map[string]any) string {
+	if t := firstFile(site, hugoTemplates...); t != "" {
+		return t
+	}
+	_, th, _ := lookup(f, "theme")
+	for _, theme := range list(th) {
+		for _, n := range hugoTemplates {
+			if p := "themes/" + theme + "/" + n; exists(site, p) {
+				return p
+			}
+		}
+	}
+	return ""
 }
 
 func hugoStatus(site fs.FS) (Status, *config, error) {
@@ -32,8 +49,8 @@ func hugoStatus(site fs.FS) (Status, *config, error) {
 		return Status{}, nil, err
 	}
 	st.Files = []string{name}
-	if t := firstFile(site, hugoTemplates...); t != "" {
-		st.Kind, st.How = KindCustom, "Hugo, with the site's own RSS template ("+t+")"
+	if t := hugoTemplate(site, c.fields); t != "" {
+		st.Kind, st.How = KindCustom, "Hugo, with an RSS template of the site's ("+t+")"
 		st.Files = append(st.Files, t)
 		st.Fixed = []string{"What each item holds is up to " + t + "."}
 	}

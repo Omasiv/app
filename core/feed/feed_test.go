@@ -151,7 +151,11 @@ func TestEleventyInputDirAndOwnFeed(t *testing.T) {
 	if _, ok := files["src/feed.11ty.cjs"]; !ok {
 		t.Fatalf("files = %v", files)
 	}
-	s["src/feed.njk"] = &fstest.MapFile{Data: []byte("x")}
+	s["src/posts/rss.md"] = &fstest.MapFile{Data: []byte("---\ntitle: Why I love RSS\n---\n")}
+	if st, _ := Detect(s, cs); st.Kind != KindNone {
+		t.Fatalf("a post named rss.md taken for a feed: %+v", st)
+	}
+	s["src/feed.njk"] = &fstest.MapFile{Data: []byte("---\npermalink: /feed.xml\n---\n")}
 	if st, _ := Detect(s, cs); st.Kind != KindCustom || st.Files[0] != "src/feed.njk" {
 		t.Fatalf("own = %+v", st)
 	}
@@ -241,5 +245,64 @@ module.exports = (c) => {
 	st, _ = Detect(j, nil)
 	if st.Kind != KindCustom || st.FeedPath != "/blog/feed.xml" || st.Settings.Title != "J" || st.Settings.Limit != 5 || !st.Read.Title || st.Read.Description {
 		t.Fatalf("jekyll = %+v / %+v", st.Settings, st.Read)
+	}
+}
+
+func TestReviewFixes(t *testing.T) {
+	// A feed file an earlier version wrote is still the app's, and a save updates it.
+	cs := []schema.Collection{{Name: "posts", Path: "src/content/posts"}}
+	set := Settings{Title: "T", SiteURL: "https://a.example", Limit: 20, Collections: []Source{{Name: "posts", Path: "src/content/posts", URL: "/posts/{slug}/"}}}
+	old, err := renderWith(astroV1, set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := site(map[string]string{"astro.config.mjs": "export default {}\n", "src/pages/rss.xml.js": string(old)})
+	st, files := apply(t, s, cs, func(*Settings) {})
+	if st.Kind != KindApp || !strings.Contains(string(files["src/pages/rss.xml.js"]), "v2.") {
+		t.Fatalf("v1 file: %+v %v", st.Kind, len(files))
+	}
+
+	// Astro's base joins the site address.
+	b := site(map[string]string{"astro.config.mjs": "export default { site: 'https://u.github.io', base: '/repo' }\n"})
+	if st, _ := Detect(b, cs); st.Settings.SiteURL != "https://u.github.io/repo/" {
+		t.Fatalf("base: %q", st.Settings.SiteURL)
+	}
+
+	// Eleventy 3's setInputDirectory, and --input in package.json.
+	e := site(map[string]string{"eleventy.config.js": "export default (c) => { c.setInputDirectory(\"content\"); }\n"})
+	if a := appFeedFor(e, "eleventy"); a.file != "content/feed.11ty.cjs" || len(a.notes) != 0 {
+		t.Fatalf("setInputDirectory: %+v", a)
+	}
+	e = site(map[string]string{".eleventy.js": "module.exports = () => ({ pathPrefix: '/repo/' })\n", "package.json": `{"scripts":{"build":"eleventy --input=site"}}`})
+	if a := appFeedFor(e, "eleventy"); a.file != "site/feed.11ty.cjs" || len(a.notes) != 1 || !strings.Contains(a.notes[0], "/repo/") {
+		t.Fatalf("--input: %+v", a)
+	}
+	if a := appFeedFor(site(map[string]string{".eleventy.js": "module.exports = {}\n"}), "eleventy"); a.file != "feed.11ty.cjs" || len(a.notes) != 1 {
+		t.Fatalf("unknown input: %+v", a)
+	}
+
+	// jekyll-feed loaded through the Gemfile's group: on, and turning it off removes that line.
+	j := site(map[string]string{
+		"_config.yml": "title: J\n",
+		"Gemfile":     "source \"https://rubygems.org\"\ngroup :jekyll_plugins do\n  gem \"jekyll-feed\", \"~> 0.12\"\n  gem \"jekyll-seo-tag\"\nend\n",
+	})
+	st, files = apply(t, j, nil, func(w *Settings) { w.Enabled = false })
+	if !st.Settings.Enabled {
+		t.Fatal("gem group feed reported off")
+	}
+	if got := string(files["Gemfile"]); got != "source \"https://rubygems.org\"\ngroup :jekyll_plugins do\n  gem \"jekyll-seo-tag\"\nend\n" {
+		t.Fatalf("Gemfile:\n%s", got)
+	}
+
+	// A theme's RSS template.
+	h := site(map[string]string{"hugo.toml": "theme = \"PaperMod\"\n", "themes/PaperMod/layouts/_default/rss.xml": "x"})
+	if st, _ := Detect(h, nil); st.Kind != KindCustom || !strings.Contains(st.How, "themes/PaperMod") {
+		t.Fatalf("theme: %+v", st)
+	}
+
+	// A read-only TOML config still shows its values.
+	z := site(map[string]string{"config.toml": "title = \"Z\"\nbase_url = \"https://z.example\"\ngenerate_feeds = true\n# +++\n+++\n"})
+	if st, _ := Detect(z, nil); st.Can.Enabled || st.Settings.Title != "Z" || !st.Settings.Enabled {
+		t.Fatalf("read-only toml: %+v", st)
 	}
 }

@@ -80,7 +80,27 @@ func readConfig(site fs.FS, name string) (*config, error) {
 func (c *config) fallback(src []byte, why string) (*config, error) {
 	c.doc, c.readOnly = nil, why
 	f := map[string]any{}
-	d, err := frontmatter.Parse(append([]byte("---\n"), append(bytes.TrimPrefix(src, []byte("---\n")), "\n---\n"...)...))
+	delim := "---\n"
+	if path.Ext(c.path) == ".toml" {
+		delim = "+++\n"
+	}
+	// Only the part before a second document or a stray delimiter is read.
+	var head []string
+	for i, l := range strings.SplitAfter(strings.ReplaceAll(string(src), "\r\n", "\n"), "\n") {
+		t := strings.TrimSpace(l)
+		if t == "---" || t == "..." || t == "+++" {
+			if i == 0 {
+				continue
+			}
+			break
+		}
+		head = append(head, l)
+	}
+	body := strings.Join(head, "")
+	if !strings.HasSuffix(body, "\n") {
+		body += "\n"
+	}
+	d, err := frontmatter.Parse([]byte(delim + body + delim))
 	if err == nil {
 		f = d.Fields()
 	}
