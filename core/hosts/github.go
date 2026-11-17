@@ -146,8 +146,9 @@ type Token struct {
 
 // User is who a token belongs to.
 type User struct {
-	Login string
-	ID    int64
+	Login     string
+	ID        int64
+	AvatarURL string
 }
 
 // StartDevice asks GitHub for a device code and the user code to show.
@@ -253,8 +254,9 @@ func (g *GitHubClient) User(ctx context.Context, accessToken string) (User, erro
 	req.Header.Set("Authorization", "Bearer "+accessToken)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	var out struct {
-		Login string `json:"login"`
-		ID    int64  `json:"id"`
+		Login     string `json:"login"`
+		ID        int64  `json:"id"`
+		AvatarURL string `json:"avatar_url"`
 	}
 	status, _, err := g.do(req, &out, maxResponse, accessToken)
 	if err != nil {
@@ -268,7 +270,11 @@ func (g *GitHubClient) User(ctx context.Context, accessToken string) (User, erro
 	case out.Login == "" || out.ID == 0:
 		return User{}, errors.New("hosts: GitHub user: the answer had no user")
 	}
-	return User{Login: out.Login, ID: out.ID}, nil
+	avatar := out.AvatarURL
+	if !strings.HasPrefix(avatar, "https://") {
+		avatar = "" // shown by the interface; only https
+	}
+	return User{Login: out.Login, ID: out.ID, AvatarURL: avatar}, nil
 }
 
 // oauthError is the error part of an OAuth answer. GitHub sends these with

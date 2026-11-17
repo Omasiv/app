@@ -268,6 +268,43 @@ func TestCommitAuthor(t *testing.T) {
 	}
 }
 
+func TestCommitAuthorOverride(t *testing.T) {
+	w, a, site := signedInSite(t)
+	name, email := "  Sam Writer ", "sam@example.com"
+	if _, err := w.s.UpdateAccount(a.ID, AccountUpdate{AuthorName: &name, AuthorEmail: &email}); err != nil {
+		t.Fatal(err)
+	}
+	e := open(t, w.s, site.ID, "posts", "content/posts/hello.md")
+	r := save(t, w.s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "By Sam"}})
+	if got := cli(t, w.git.Dir("octocat/site"), "log", "-1", "--format=%an <%ae>", draftBranch(r.Draft.Name)); got != "Sam Writer <sam@example.com>" {
+		t.Fatalf("author = %q", got)
+	}
+	empty := ""
+	if _, err := w.s.UpdateAccount(a.ID, AccountUpdate{AuthorName: &empty, AuthorEmail: &empty}); err != nil {
+		t.Fatal(err)
+	}
+	e = open(t, w.s, site.ID, "posts", "content/posts/hello.md")
+	r = save(t, w.s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Default again"}})
+	if got := cli(t, w.git.Dir("octocat/site"), "log", "-1", "--format=%an <%ae>", draftBranch(r.Draft.Name)); got != "octocat <42+octocat@users.noreply.github.com>" {
+		t.Fatalf("author after clearing = %q", got)
+	}
+	// Validation.
+	bad, blank := "not-an-email", "  "
+	if _, err := w.s.UpdateAccount(a.ID, AccountUpdate{AuthorEmail: &bad}); err == nil {
+		t.Error("a bad email was accepted")
+	}
+	if _, err := w.s.UpdateAccount(a.ID, AccountUpdate{Label: &blank}); err == nil {
+		t.Error("an empty label was accepted")
+	}
+	label := "Personal"
+	if got, err := w.s.UpdateAccount(a.ID, AccountUpdate{Label: &label}); err != nil || got.Label != "Personal" {
+		t.Fatalf("label update = %+v, %v", got, err)
+	}
+	if _, err := w.s.UpdateAccount("nope", AccountUpdate{}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown account: %v", err)
+	}
+}
+
 func TestSaveDraftWithGitHubSignIn(t *testing.T) {
 	w, a, site := signedInSite(t)
 	e := open(t, w.s, site.ID, "posts", "content/posts/hello.md")

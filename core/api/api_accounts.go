@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 	"unicode"
@@ -118,6 +119,52 @@ func (s *Service) SetAccountToken(accountID, token string) error {
 	return nil
 }
 
+// UpdateAccount changes a git identity's label or commit author.
+func (s *Service) UpdateAccount(accountID string, u AccountUpdate) (Account, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a, ok := s.accounts[accountID]
+	if !ok {
+		return Account{}, ErrNotFound
+	}
+	old := a
+	if u.Label != nil {
+		l := strings.TrimSpace(*u.Label)
+		if l == "" {
+			return Account{}, errors.New("the label cannot be empty")
+		}
+		a.Label = l
+	}
+	if u.AuthorName != nil {
+		a.AuthorName = strings.TrimSpace(*u.AuthorName)
+	}
+	if u.AuthorEmail != nil {
+		e := strings.TrimSpace(*u.AuthorEmail)
+		if e != "" && (!strings.Contains(e, "@") || strings.ContainsAny(e, " <>\n")) {
+			return Account{}, fmt.Errorf("%q is not an email address", e)
+		}
+		a.AuthorEmail = e
+	}
+	s.accounts[accountID] = a
+	if err := saveAccounts(s.dataDir, s.accounts); err != nil {
+		s.accounts[accountID] = old
+		return Account{}, err
+	}
+	return a, nil
+}
+
+// sitesUsingLocked names the sites matching use, sorted. s.mu must be held.
+func (s *Service) sitesUsingLocked(use func(SiteSummary) bool) []string {
+	var out []string
+	for _, site := range s.sites {
+		if use(site) {
+			out = append(out, site.Name)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 // RemoveAccount deletes an account and its token. It is refused with
 // ErrAccountInUse while a site uses the account.
 func (s *Service) RemoveAccount(accountID string) error {
@@ -136,10 +183,8 @@ func (s *Service) RemoveAccount(accountID string) error {
 	if !ok {
 		return ErrNotFound
 	}
-	for _, site := range s.sites {
-		if site.AccountID == accountID {
-			return fmt.Errorf("api: remove account: %w: %s", ErrAccountInUse, site.Name)
-		}
+	if users := s.sitesUsingLocked(func(site SiteSummary) bool { return site.AccountID == accountID }); len(users) > 0 {
+		return fmt.Errorf("api: remove account: %w: %s", ErrAccountInUse, strings.Join(users, ", "))
 	}
 	// The secret goes first: if the keychain refuses, the account stays listed
 	// and can be removed again. A secret that is already gone is fine.

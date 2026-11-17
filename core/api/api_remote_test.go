@@ -413,8 +413,8 @@ func TestRemoveAccountInUse(t *testing.T) {
 	if _, err := s.AddSite(context.Background(), u, "main", a.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RemoveAccount(a.ID); !errors.Is(err, ErrAccountInUse) {
-		t.Fatalf("RemoveAccount of an account in use = %v, want ErrAccountInUse", err)
+	if err := s.RemoveAccount(a.ID); !errors.Is(err, ErrAccountInUse) || !strings.Contains(err.Error(), "site") {
+		t.Fatalf("RemoveAccount of an account in use = %v, want ErrAccountInUse naming the site", err)
 	}
 	if got, err := store.Get(secretKey(a.ID)); err != nil || got != testToken1 {
 		t.Fatalf("the secret of an account in use was touched: %q, %v", got, err)

@@ -48,6 +48,18 @@ export class Account {
      */
     "remoteId"?: string;
 
+    /**
+     * AvatarURL is the host's picture of the user (GitHub sign-ins), loaded by the interface.
+     */
+    "avatarUrl"?: string;
+
+    /**
+     * AuthorName and AuthorEmail, when set, replace the host's default commit
+     * author for this identity's commits.
+     */
+    "authorName"?: string;
+    "authorEmail"?: string;
+
     /** Creates a new Account instance. */
     constructor($$source: Partial<Account> = {}) {
         if (!("id" in $$source)) {
@@ -75,6 +87,30 @@ export class Account {
     static createFrom($$source: any = {}): Account {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new Account($$parsedSource as Partial<Account>);
+    }
+}
+
+/**
+ * AccountUpdate changes a git identity. A nil field is left as it is; an
+ * empty author field clears it (back to the host's default).
+ */
+export class AccountUpdate {
+    "label"?: string | null;
+    "authorName"?: string | null;
+    "authorEmail"?: string | null;
+
+    /** Creates a new AccountUpdate instance. */
+    constructor($$source: Partial<AccountUpdate> = {}) {
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AccountUpdate instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AccountUpdate {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AccountUpdate($$parsedSource as Partial<AccountUpdate>);
     }
 }
 

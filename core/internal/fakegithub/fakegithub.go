@@ -365,7 +365,7 @@ func (s *Server) user(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusUnauthorized, map[string]any{"message": "Bad credentials"})
 		return
 	}
-	reply(w, http.StatusOK, map[string]any{"login": u.login, "id": u.id})
+	reply(w, http.StatusOK, map[string]any{"login": u.login, "id": u.id, "avatar_url": fmt.Sprintf("https://avatars.example.com/u/%d", u.id)})
 }
 
 // AddInstallation installs the app on an account (accountType "User" or

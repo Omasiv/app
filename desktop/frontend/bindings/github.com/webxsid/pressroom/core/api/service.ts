@@ -291,6 +291,15 @@ export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     });
 }
 
+/**
+ * UpdateAccount changes a git identity's label or commit author.
+ */
+export function UpdateAccount(accountID: string, u: $models.AccountUpdate): $CancellablePromise<$models.Account> {
+    return $Call.ByID(1435389163, accountID, u).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
 export function Version(): $CancellablePromise<string> {
     return $Call.ByID(2620350919);
 }

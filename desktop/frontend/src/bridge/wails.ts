@@ -9,7 +9,7 @@ import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef a
 import type {
   DraftRef as BoundDraftRef, DraftSummary as BoundDraftSummary, Entry as BoundEntry, EntrySummary as BoundEntrySummary,
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { AccountUpdate as BoundAccountUpdate, AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Account as BoundAccount, SiteSummary as BoundSite } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Kind as BoundKind } from "../../bindings/github.com/webxsid/pressroom/core/hosts";
 import type {
@@ -32,6 +32,9 @@ const toAccount = (a: BoundAccount): Account => ({
   createdAt: String(a.createdAt),
   auth: (a.auth || "token") as AuthKind,
   ...(a.remoteId ? { remoteId: a.remoteId } : {}),
+  ...(a.avatarUrl ? { avatarUrl: a.avatarUrl } : {}),
+  ...(a.authorName ? { authorName: a.authorName } : {}),
+  ...(a.authorEmail ? { authorEmail: a.authorEmail } : {}),
 });
 
 const toRef = (r: { collection: string; path: string }): EntryRef => ({ collection: r.collection, path: r.path });
@@ -125,6 +128,9 @@ export const wailsBridge: Bridge = {
   listAccounts: async () => (await Service.ListAccounts()).map(toAccount),
   addAccount: async (req) => toAccount(await Service.AddAccount(new BoundAddAccount({ ...req, kind: req.kind as BoundKind | undefined }))),
   removeAccount: (accountId) => Service.RemoveAccount(accountId),
+  updateAccount: async (accountId, u) => toAccount(await Service.UpdateAccount(accountId, new BoundAccountUpdate({
+    label: u.label ?? null, authorName: u.authorName ?? null, authorEmail: u.authorEmail ?? null,
+  }))),
   setAccountToken: (accountId, token) => Service.SetAccountToken(accountId, token),
   startSignIn: async (req) => {
     const r = await Service.StartSignIn(new BoundStartSignIn({ host: req.host, accountId: req.accountId ?? "" }));

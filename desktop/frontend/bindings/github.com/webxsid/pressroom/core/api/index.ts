@@ -8,6 +8,7 @@ export {
 
 export {
     Account,
+    AccountUpdate,
     AddAccountRequest,
     AuthKind,
     DirectResult,

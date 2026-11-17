@@ -180,7 +180,25 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return clone(a);
     },
     removeAccount: async (id) => {
+      const users = sites.filter((s) => s.accountId === id).map((s) => s.name).sort();
+      if (users.length) throw new Error(`api: remove account: account is used by a site: ${users.join(", ")}`);
       accounts = accounts.filter((a) => a.id !== id);
+    },
+    updateAccount: async (id, u) => {
+      const a = accounts.find((x) => x.id === id);
+      if (!a) throw new Error("not found");
+      if (u.label !== undefined) {
+        if (!u.label.trim()) throw new Error("the label cannot be empty");
+        a.label = u.label.trim();
+      }
+      for (const k of ["authorName", "authorEmail"] as const) {
+        if (u[k] === undefined) continue;
+        const v = u[k]!.trim();
+        if (k === "authorEmail" && v && !v.includes("@")) throw new Error(`"${v}" is not an email address`);
+        if (v) a[k] = v;
+        else delete a[k];
+      }
+      return { ...a };
     },
     setAccountToken: async () => {},
     startSignIn: async () => {

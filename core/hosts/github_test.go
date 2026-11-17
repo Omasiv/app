@@ -186,7 +186,7 @@ func TestRefresh(t *testing.T) {
 func TestUser(t *testing.T) {
 	_, g, tok := signedIn(t)
 	u, err := g.User(context.Background(), tok.Access)
-	if err != nil || u != (hosts.User{Login: "octocat", ID: 42}) {
+	if err != nil || u != (hosts.User{Login: "octocat", ID: 42, AvatarURL: "https://avatars.example.com/u/42"}) {
 		t.Fatalf("User = %+v, %v", u, err)
 	}
 	_, err = g.User(context.Background(), "test-access-dead")

@@ -137,6 +137,18 @@ export interface Account {
   auth: AuthKind;
   /** The host's own ID for the user, when known. */
   remoteId?: string;
+  /** The host's picture of the user (GitHub sign-ins). */
+  avatarUrl?: string;
+  /** Commit author overrides; absent = the host's default. */
+  authorName?: string;
+  authorEmail?: string;
+}
+
+/** Changes to a git identity: a field left out stays; "" clears an author field. */
+export interface AccountUpdate {
+  label?: string;
+  authorName?: string;
+  authorEmail?: string;
 }
 
 export interface AddAccountRequest {
@@ -339,6 +351,8 @@ export interface Bridge {
   addAccount(req: AddAccountRequest): Promise<Account>;
   /** Rejects while a site uses the account. */
   removeAccount(accountId: string): Promise<void>;
+  /** Changes a git identity's label or commit author. */
+  updateAccount(accountId: string, update: AccountUpdate): Promise<Account>;
   /** Starts a browser sign-in and returns the code to show. Follow with waitSignIn. */
   startSignIn(req: StartSignInRequest): Promise<SignIn>;
   /**

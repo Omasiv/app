@@ -86,7 +86,7 @@ func TestSignInAddsAnAccount(t *testing.T) {
 		t.Fatalf("WaitSignIn: %v", err)
 	}
 	if a.Host != w.host || a.Kind != hosts.GitHub || a.Auth != AuthGitHubApp || a.Username != "octocat" ||
-		a.RemoteID != "42" || a.Label != "octocat@"+w.host {
+		a.RemoteID != "42" || a.Label != "octocat@"+w.host || a.AvatarURL != "https://avatars.example.com/u/42" {
 		t.Fatalf("account = %+v", a)
 	}
 	if got := mustAccounts(t, w.s); len(got) != 1 || got[0].ID != a.ID {

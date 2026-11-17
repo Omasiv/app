@@ -353,6 +353,18 @@ func fieldValue(v any, t schema.FieldType) any {
 
 // commitAuthor is who a save is recorded as.
 func commitAuthor(a *Account, now time.Time) gitsync.Author {
+	au := hostAuthor(a, now)
+	if a != nil && a.AuthorName != "" {
+		au.Name = a.AuthorName
+	}
+	if a != nil && a.AuthorEmail != "" {
+		au.Email = a.AuthorEmail
+	}
+	return au
+}
+
+// hostAuthor is the commit author a host account gets by default.
+func hostAuthor(a *Account, now time.Time) gitsync.Author {
 	switch {
 	case a == nil:
 		return gitsync.Author{Name: defaultAuthorName, Email: defaultAuthorEmail, When: now}

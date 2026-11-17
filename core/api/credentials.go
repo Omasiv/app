@@ -206,7 +206,11 @@ func (s *Service) saveGitHubAccount(accountID string, u hosts.User, t hosts.Toke
 		}
 		a = old
 	}
-	a.Username, a.RemoteID, a.Label = u.Login, remoteID, u.Login+"@"+host
+	// A label the user set survives signing in again; the default follows a renamed login.
+	if accountID == "" || old.Label == old.Username+"@"+host {
+		a.Label = u.Login + "@" + host
+	}
+	a.Username, a.RemoteID, a.AvatarURL = u.Login, remoteID, u.AvatarURL
 
 	if err := s.writeStoredToken(a.ID, st); err != nil {
 		return Account{}, fmt.Errorf("api: save sign-in: %w", err)

@@ -37,6 +37,20 @@ type Account struct {
 	// RemoteID is the host's own ID for the user, when known. Unlike the
 	// user name it survives a rename on the host.
 	RemoteID string `json:"remoteId,omitempty"`
+	// AvatarURL is the host's picture of the user (GitHub sign-ins), loaded by the interface.
+	AvatarURL string `json:"avatarUrl,omitempty"`
+	// AuthorName and AuthorEmail, when set, replace the host's default commit
+	// author for this identity's commits.
+	AuthorName  string `json:"authorName,omitempty"`
+	AuthorEmail string `json:"authorEmail,omitempty"`
+}
+
+// AccountUpdate changes a git identity. A nil field is left as it is; an
+// empty author field clears it (back to the host's default).
+type AccountUpdate struct {
+	Label       *string `json:"label,omitempty"`
+	AuthorName  *string `json:"authorName,omitempty"`
+	AuthorEmail *string `json:"authorEmail,omitempty"`
 }
 
 // AddAccountRequest carries a new account and its token.
