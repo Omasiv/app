@@ -1,10 +1,11 @@
-import type { Collection, SiteSummary } from "@pressroom/bridge";
+import type { Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
 import type { Screen } from "./nav";
 
 export interface SidebarProps {
   sites: SiteSummary[];
   siteId: string;
   collections: Collection[];
+  files?: SchemaFile[];
   draftCount: number;
   screen: Screen;
   onSite(siteId: string): void;
@@ -43,6 +44,21 @@ export function Sidebar(p: SidebarProps) {
           );
         })}
       </ul>
+      {!!p.files?.length && (
+        <>
+          <h2 className="pr-sidebar-heading">Site files</h2>
+          <ul className="pr-sidebar-list">
+            {p.files.map((f) => {
+              const s: Screen = { kind: "file", siteId: p.siteId, name: f.name };
+              return (
+                <li key={f.name}>
+                  <button type="button" aria-current={at(s) ? "page" : undefined} onClick={() => p.onGo(s)} title={f.path}>{f.label || f.name}</button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
       <ul className="pr-sidebar-list">
         <li>
           <button type="button" aria-current={at({ kind: "drafts", siteId: p.siteId }) ? "page" : undefined} onClick={() => p.onGo({ kind: "drafts", siteId: p.siteId })}>

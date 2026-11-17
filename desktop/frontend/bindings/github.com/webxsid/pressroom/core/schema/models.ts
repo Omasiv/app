@@ -263,6 +263,66 @@ export enum FieldType {
 };
 
 /**
+ * File is one file edited on its own: a page (an About page: fields and a
+ * body) or a data or config file (_data/site.yml, Hugo's [params]).
+ */
+export class File {
+    "name": string;
+    "label"?: string;
+
+    /**
+     * the file, slash-separated, inside the site
+     */
+    "path": string;
+
+    /**
+     * Section is the top-level key edited (a TOML table, a YAML mapping);
+     * "" = the whole file. Data files only.
+     */
+    "section"?: string;
+
+    /**
+     * from the extension: a frontmatter format for pages, yaml/toml/json for data
+     */
+    "format": Format;
+
+    /**
+     * none in the config: inferred from the file
+     */
+    "fields": Field[];
+
+    /** Creates a new File instance. */
+    constructor($$source: Partial<File> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("format" in $$source)) {
+            this["format"] = Format.$zero;
+        }
+        if (!("fields" in $$source)) {
+            this["fields"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new File instance from a string or object.
+     */
+    static createFrom($$source: any = {}): File {
+        const $$createField5_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("fields" in $$parsedSource) {
+            $$parsedSource["fields"] = $$createField5_0($$parsedSource["fields"]);
+        }
+        return new File($$parsedSource as Partial<File>);
+    }
+}
+
+/**
  * Format is how a collection's files store their fields.
  */
 export enum Format {
@@ -270,6 +330,13 @@ export enum Format {
      * The Go zero value for the underlying type of the enum.
      */
     $zero = "",
+
+    /**
+     * Data file formats: a single file that is all fields, no body.
+     */
+    YAMLData = "yaml",
+    TOMLData = "toml",
+    JSONData = "json",
 
     YAMLFrontmatter = "yaml-frontmatter",
     TOMLFrontmatter = "toml-frontmatter",
@@ -401,6 +468,11 @@ export class Schema {
     "collections": Collection[];
 
     /**
+     * single files: pages and data files
+     */
+    "files": File[];
+
+    /**
      * .pressroom/atproto.yml; nil = atproto is off
      */
     "atproto"?: Atproto | null;
@@ -429,6 +501,9 @@ export class Schema {
         if (!("collections" in $$source)) {
             this["collections"] = [];
         }
+        if (!("files" in $$source)) {
+            this["files"] = [];
+        }
 
         Object.assign(this, $$source);
     }
@@ -439,20 +514,24 @@ export class Schema {
     static createFrom($$source: any = {}): Schema {
         const $$createField3_0 = $$createType8;
         const $$createField4_0 = $$createType10;
-        const $$createField6_0 = $$createType12;
-        const $$createField7_0 = $$createType4;
+        const $$createField5_0 = $$createType12;
+        const $$createField7_0 = $$createType14;
+        const $$createField8_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
         }
+        if ("files" in $$parsedSource) {
+            $$parsedSource["files"] = $$createField4_0($$parsedSource["files"]);
+        }
         if ("atproto" in $$parsedSource) {
-            $$parsedSource["atproto"] = $$createField4_0($$parsedSource["atproto"]);
+            $$parsedSource["atproto"] = $$createField5_0($$parsedSource["atproto"]);
         }
         if ("media" in $$parsedSource) {
-            $$parsedSource["media"] = $$createField6_0($$parsedSource["media"]);
+            $$parsedSource["media"] = $$createField7_0($$parsedSource["media"]);
         }
         if ("warnings" in $$parsedSource) {
-            $$parsedSource["warnings"] = $$createField7_0($$parsedSource["warnings"]);
+            $$parsedSource["warnings"] = $$createField8_0($$parsedSource["warnings"]);
         }
         return new Schema($$parsedSource as Partial<Schema>);
     }
@@ -503,7 +582,9 @@ const $$createType5 = S3Config.createFrom;
 const $$createType6 = $Create.Nullable($$createType5);
 const $$createType7 = Collection.createFrom;
 const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = Atproto.createFrom;
-const $$createType10 = $Create.Nullable($$createType9);
-const $$createType11 = Media.createFrom;
-const $$createType12 = $Create.Array($$createType11);
+const $$createType9 = File.createFrom;
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = Atproto.createFrom;
+const $$createType12 = $Create.Nullable($$createType11);
+const $$createType13 = Media.createFrom;
+const $$createType14 = $Create.Array($$createType13);

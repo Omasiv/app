@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { createContext, useContext, useId, useState } from "react";
 import type { Field } from "@pressroom/bridge";
 import { ImageField } from "./media";
 
@@ -8,6 +8,12 @@ export interface FieldProps {
   readOnly: boolean;
   onChange(value: unknown): void;
 }
+
+/** Values already used per field name (tags, categories, authors), most used first. */
+export const SuggestionsContext = createContext<Record<string, string[]>>({});
+
+/** The used spelling of t, if a suggestion matches it ignoring case. */
+const spelled = (t: string, used: string[]) => used.find((u) => u.toLowerCase() === t.toLowerCase()) ?? t;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const label = (f: Field) => f.label || f.name;
@@ -99,12 +105,7 @@ export function FieldControl({ field, value, readOnly, onChange }: FieldProps) {
         </div>
       );
     default: // string, datetime
-      return (
-        <div className="pf-field">
-          <Label id={id} field={field} />
-          <input type="text" {...common} value={text(value)} onChange={(e) => onChange(e.target.value === "" && value === undefined ? undefined : e.target.value)} />
-        </div>
-      );
+      return <TextField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
   }
 }
 
@@ -119,14 +120,38 @@ function SubFields({ fields, value, readOnly, onChange }: { fields: Field[]; val
   );
 }
 
+function TextField({ field, value, readOnly, onChange }: FieldProps) {
+  const id = useId();
+  const used = useContext(SuggestionsContext)[field.name] ?? [];
+  const listId = `${id}-used`;
+  return (
+    <div className="pf-field">
+      <Label id={id} field={field} />
+      <input
+        type="text" id={id} disabled={readOnly} aria-required={field.required || undefined} value={text(value)}
+        list={used.length && field.type === "string" ? listId : undefined}
+        onChange={(e) => onChange(e.target.value === "" && value === undefined ? undefined : e.target.value)}
+      />
+      {used.length > 0 && field.type === "string" && (
+        <datalist id={listId}>{used.map((u) => <option key={u} value={u} />)}</datalist>
+      )}
+    </div>
+  );
+}
+
 function Tags({ field, value, readOnly, onChange }: FieldProps) {
   const id = useId();
   const [draft, setDraft] = useState("");
   const items = Array.isArray(value) ? value : [];
+  const all = useContext(SuggestionsContext)[field.name];
+  const used = field.of === "number" || !all ? [] : all;
+  const have = new Set(items.map((x) => text(x).toLowerCase()));
+  const offered = used.filter((u) => !have.has(u.toLowerCase()));
+  const listId = `${id}-used`;
   const add = () => {
     const t = draft.trim();
     if (!t) return;
-    onChange([...items, field.of === "number" ? Number(t) : t]);
+    onChange([...items, field.of === "number" ? Number(t) : spelled(t, used)]);
     setDraft("");
   };
   return (
@@ -142,7 +167,7 @@ function Tags({ field, value, readOnly, onChange }: FieldProps) {
       </ul>
       <label htmlFor={id} className="pf-visually-hidden">Add to {label(field)}</label>
       <input
-        id={id} type="text" value={draft} placeholder="Add…" disabled={readOnly}
+        id={id} type="text" value={draft} placeholder="Add…" disabled={readOnly} list={offered.length ? listId : undefined}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
@@ -151,6 +176,7 @@ function Tags({ field, value, readOnly, onChange }: FieldProps) {
           }
         }}
       />
+      {offered.length > 0 && <datalist id={listId}>{offered.map((u) => <option key={u} value={u} />)}</datalist>}
     </fieldset>
   );
 }

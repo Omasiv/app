@@ -168,6 +168,93 @@ export interface Field {
   media?: string;
 }
 export type Format = "yaml-frontmatter" | "toml-frontmatter" | "json-frontmatter";
+/** A single file's format: a page's frontmatter, or a data file's syntax. */
+export type FileFormat = Format | "yaml" | "toml" | "json";
+
+/** One file edited on its own: a page, or a data or config file (or one section of it). */
+export interface SchemaFile {
+  /** Its name in getFile and saveFile. */
+  name: string;
+  label?: string;
+  path: string;
+  /** The top-level key edited (Hugo's params); absent = the whole file. */
+  section?: string;
+  format: FileFormat;
+  fields: Field[];
+}
+
+/** A single file opened for editing. */
+export interface SiteFile {
+  name: string;
+  path: string;
+  fields: Record<string, unknown>;
+  keys: string[];
+  /** Pages only. */
+  body: string;
+  format: FileFormat;
+  source: "main" | "draft";
+  /** Pass back in FileEdit.base. */
+  base: string;
+  /** false: the site doesn't have the file yet; saving creates it. */
+  exists: boolean;
+  readOnly: boolean;
+  /** Why it's read-only. */
+  why?: string;
+  /** The draft's name when source is "draft". */
+  draft?: string;
+  /** The publish branch as read: restartDraft's seenMain when the file changed there since the draft began. */
+  mainRev: string;
+  notes?: string[];
+}
+
+export interface FileEdit {
+  name: string;
+  base: string;
+  fields: Record<string, unknown>;
+  delete?: string[];
+  /** Pages only; left out = unchanged. */
+  body?: string;
+}
+
+/** Values already used for a field across a collection, most used first. */
+export interface FieldValues {
+  field: string;
+  values: string[];
+}
+
+export type SEOPartState = "on" | "app" | "own" | "off" | "none" | "unknown";
+
+/** A sitemap, robots.txt or social sharing tags. */
+export interface SEOPart {
+  state: SEOPartState;
+  how: string;
+  /** Where it is on the site. */
+  path?: string;
+  files?: string[];
+  /** The app can turn it on (and, when on, off). */
+  can: boolean;
+  notes?: string[];
+}
+
+export interface SEOStatus {
+  generator: string;
+  sitemap: SEOPart;
+  robots: SEOPart;
+  social: SEOPart;
+  siteUrl: string;
+  /** Collections missing the fields the sharing tags read. */
+  fields: { collection: string; missing: Field[] }[];
+  recommended: Field[];
+  /** Pass back as seen in saveSeo. */
+  key: string;
+}
+
+export interface SEOChange {
+  sitemap?: boolean;
+  robots?: boolean;
+  social?: boolean;
+  siteUrl?: string;
+}
 export interface Collection {
   name: string;
   label?: string;
@@ -190,6 +277,8 @@ export interface Schema {
   /** Site generator detected; only when inferred. */
   generator?: string;
   collections: Collection[];
+  /** Single files: pages (an About page) and data or config files. */
+  files: SchemaFile[];
   /** Where images go, the first being the default; absent when the site has no media folder known. */
   media?: Media[];
   /** Things skipped or not understood, to show the user. */
@@ -439,6 +528,8 @@ export interface DraftSummary {
   new: boolean;
   /** What publishing does. For a move, draft.entry is the new path. */
   action: "edit" | "create" | "delete" | "move";
+  /** The single file the draft changes (getFile); absent for entries. */
+  file?: string;
 }
 
 export interface PublishResult {
@@ -623,6 +714,16 @@ export interface Bridge {
   /** Fetches the deployed site's well-known file. */
   checkAtprotoLive(siteId: string): Promise<LiveCheck>;
   /** The site's RSS feed and what can be changed (ADR 0019). */
+  /** Opens a single file: its draft if it has one. */
+  getFile(siteId: string, name: string): Promise<SiteFile>;
+  /** Saves to the file's draft (publish it with publish()). Stale saves reject with a "changed elsewhere" message. */
+  saveFile(siteId: string, edit: FileEdit): Promise<SaveResult>;
+  /** Values the collection's entries already use, per field, for suggestions. */
+  suggestValues(siteId: string, collection: string): Promise<FieldValues[]>;
+  /** The site's sitemap, robots.txt and sharing tags. */
+  getSeo(siteId: string): Promise<SEOStatus>;
+  /** Sets up what change asks for, committed to the publish branch. seen: SEOStatus.key as opened. */
+  saveSeo(siteId: string, seen: string, change: SEOChange): Promise<SEOStatus>;
   getFeed(siteId: string): Promise<FeedStatus>;
   /** Changes the feed and commits to the publish branch; "stale" conflict if seen is out of date. */
   saveFeed(siteId: string, seen: FeedSettings, settings: FeedSettings): Promise<FeedStatus>;

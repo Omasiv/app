@@ -82,6 +82,15 @@ func (s *Service) SaveCollections(ctx context.Context, siteID string, e Collecti
 		if err != nil {
 			return err
 		}
+		if existing == nil && cur.Source != schema.SourceInferred && cur.Source != schema.SourcePressroom && len(cur.Files) > 0 {
+			// The old config's single files move with its collections, so
+			// their names (and drafts) stay.
+			fb, err := schema.FilesBlock(cur.Files)
+			if err != nil {
+				return err
+			}
+			data = append(data, fb...)
+		}
 		files := map[string][]byte{}
 		if existing == nil || string(data) != string(existing) {
 			files[target] = data

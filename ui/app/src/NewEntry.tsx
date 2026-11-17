@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Bridge, Collection, EntryRef } from "@pressroom/bridge";
-import { EntryForm } from "@pressroom/forms";
+import { EntryForm, SuggestionsContext } from "@pressroom/forms";
 import { MarkdownEditor } from "@pressroom/editor";
 import { PageHeader } from "./PageHeader";
 
@@ -26,6 +26,14 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [used, setUsed] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    let live = true;
+    void bridge.suggestValues(siteId, collection.name).then((vs) => live && setUsed(Object.fromEntries(vs.map((v) => [v.field, v.values]))), () => {});
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, collection.name]);
   const shownSlug = slugEdited ? slug : slugOf(typeof values.title === "string" ? values.title : "");
   const dirty = Object.values(values).some((v) => v !== undefined && v !== "") || (slugEdited && slug !== "") || body !== "";
   useEffect(() => {
@@ -54,7 +62,9 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
         actions={<button type="button" className="pr-primary" onClick={() => void create()} disabled={busy || !slugOf(shownSlug)}>{busy ? "Creating…" : "Create draft"}</button>}
       />
       {error && <p role="alert" className="pr-error">{error}</p>}
-      <EntryForm fields={collection.fields} values={values} keys={[]} readOnly={false} onChange={setValues} />
+      <SuggestionsContext.Provider value={used}>
+        <EntryForm fields={collection.fields} values={values} keys={[]} readOnly={false} onChange={setValues} />
+      </SuggestionsContext.Provider>
       <label className="pr-field">
         <span>Slug (used in the file name)</span>
         <input type="text" value={shownSlug} onChange={(e) => { setSlug(slugTyping(e.target.value)); setSlugEdited(true); }} />

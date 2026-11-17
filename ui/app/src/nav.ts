@@ -7,7 +7,8 @@ export type Screen =
   | { kind: "entry"; siteId: string; ref: EntryRef }
   | { kind: "new-entry"; siteId: string; collection: string }
   | { kind: "drafts"; siteId: string }
-  | { kind: "settings"; siteId: string; tab: "git" | "storage" | "site" | "collections" | "feed" | "atproto" };
+  | { kind: "file"; siteId: string; name: string }
+  | { kind: "settings"; siteId: string; tab: "git" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" };
 
 /** A move that leaves the current screen, held while the user decides about unsaved changes. */
 export type Move = { type: "go"; screen: Screen } | { type: "back" } | { type: "forward" };

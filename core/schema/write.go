@@ -327,3 +327,38 @@ func encodeNode(n *yaml.Node) ([]byte, error) {
 	}
 	return b.Bytes(), nil
 }
+
+// FilesBlock is a pressroom.yml "files:" block for files, to append to a
+// new file.
+func FilesBlock(files []File) ([]byte, error) {
+	type fieldOut struct {
+		Name     string     `yaml:"name"`
+		Label    string     `yaml:"label,omitempty"`
+		Type     FieldType  `yaml:"type"`
+		Required bool       `yaml:"required,omitempty"`
+		Options  []string   `yaml:"options,omitempty"`
+		Of       FieldType  `yaml:"of,omitempty"`
+		Fields   []fieldOut `yaml:"fields,omitempty"`
+		Media    string     `yaml:"media,omitempty"`
+	}
+	var conv func([]Field) []fieldOut
+	conv = func(fs []Field) []fieldOut {
+		out := make([]fieldOut, len(fs))
+		for i, f := range fs {
+			out[i] = fieldOut{f.Name, f.Label, f.Type, f.Required, f.Options, f.Of, conv(f.Fields), f.Media}
+		}
+		return out
+	}
+	type fileOut struct {
+		Name    string     `yaml:"name"`
+		Label   string     `yaml:"label,omitempty"`
+		Path    string     `yaml:"path"`
+		Section string     `yaml:"section,omitempty"`
+		Fields  []fieldOut `yaml:"fields,omitempty"`
+	}
+	list := make([]fileOut, len(files))
+	for i, f := range files {
+		list[i] = fileOut{f.Name, f.Label, f.Path, f.Section, conv(f.Fields)}
+	}
+	return yaml.Marshal(map[string]any{"files": list})
+}

@@ -135,3 +135,22 @@ func TestLoadEmptySite(t *testing.T) {
 		t.Errorf("huge pressroom.yml: %v", err)
 	}
 }
+
+func TestDataFilesSkipLists(t *testing.T) {
+	s, err := Load(fstest.MapFS{
+		"_config.yml":            {Data: []byte("title: X\n")},
+		"_data/navigation.yml":   {Data: []byte("- title: Home\n  url: /\n")},
+		"_data/site.yml":         {Data: []byte("tagline: hi\n")},
+		"_posts/2026-01-01-a.md": {Data: []byte("---\ntitle: A\n---\n")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, f := range s.Files {
+		names = append(names, f.Name)
+	}
+	if strings.Join(names, ",") != "site,data/site" {
+		t.Fatalf("files = %v", names)
+	}
+}

@@ -72,17 +72,23 @@ func jekyllStatus(site fs.FS) (Status, *config, error) {
 	return st, c, nil
 }
 
-var feedGem = regexp.MustCompile(`^\s*gem\s+["']jekyll-feed["']`)
+// gemRe matches a Gemfile line loading the named gem.
+func gemRe(name string) *regexp.Regexp {
+	return regexp.MustCompile(`^\s*gem\s+["']` + regexp.QuoteMeta(name) + `["']`)
+}
 
 // feedGemInGroup reports whether the Gemfile loads jekyll-feed through the
 // jekyll_plugins group, which Jekyll loads without it being in plugins.
-func feedGemInGroup(gem string) bool {
-	_, ok := feedGemLine(gem)
+func feedGemInGroup(gem string) bool { return gemInGroup(gem, "jekyll-feed") }
+
+func gemInGroup(gem, name string) bool {
+	_, ok := gemLine(gem, name)
 	return ok
 }
 
-// feedGemLine is the index of the jekyll-feed line inside the jekyll_plugins group.
-func feedGemLine(gem string) (int, bool) {
+// gemLine is the index of the gem's line inside the jekyll_plugins group.
+func gemLine(gem, name string) (int, bool) {
+	re := gemRe(name)
 	lines := strings.SplitAfter(gem, "\n")
 	in := false
 	for i, l := range lines {
@@ -91,7 +97,7 @@ func feedGemLine(gem string) (int, bool) {
 			in = true
 		case in && strings.TrimSpace(l) == "end":
 			in = false
-		case in && feedGem.MatchString(l):
+		case in && re.MatchString(l):
 			return i, true
 		}
 	}
@@ -99,8 +105,10 @@ func feedGemLine(gem string) (int, bool) {
 }
 
 // removeFeedGem drops jekyll-feed's line from the jekyll_plugins group.
-func removeFeedGem(gem string) string {
-	i, ok := feedGemLine(gem)
+func removeFeedGem(gem string) string { return removeGem(gem, "jekyll-feed") }
+
+func removeGem(gem, name string) string {
+	i, ok := gemLine(gem, name)
 	if !ok {
 		return gem
 	}
@@ -122,23 +130,26 @@ var gemGroup = regexp.MustCompile(`(?m)^([ \t]*)group[ \t]+:jekyll_plugins[ \t]+
 
 // addFeedGem adds jekyll-feed to a Gemfile, inside the jekyll_plugins group
 // when there is one, changing no other line.
-func addFeedGem(gem string) string {
+func addFeedGem(gem string) string { return addGem(gem, "jekyll-feed") }
+
+func addGem(gem, name string) string {
 	eol := "\n"
 	if strings.Contains(gem, "\r\n") {
 		eol = "\r\n"
 	}
+	line := `gem "` + name + `"`
 	if m := gemGroup.FindStringSubmatchIndex(gem); m != nil {
 		at := m[1]
 		if at < len(gem) && gem[at] == '\n' {
 			at++
 		}
 		indent := gem[m[2]:m[3]] + "  "
-		return gem[:at] + indent + `gem "jekyll-feed"` + eol + gem[at:]
+		return gem[:at] + indent + line + eol + gem[at:]
 	}
 	if gem != "" && !strings.HasSuffix(gem, "\n") {
 		gem += eol
 	}
-	return gem + `gem "jekyll-feed"` + eol
+	return gem + line + eol
 }
 
 func applyJekyll(site fs.FS, st Status, want Settings) (map[string][]byte, error) {

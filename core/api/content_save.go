@@ -259,33 +259,51 @@ func applyEdit(c schema.Collection, src []byte, e EntryEdit) ([]byte, error) {
 	if doc.Format() == frontmatter.JSON {
 		return nil, ErrReadOnly
 	}
-	types := map[string]schema.FieldType{}
-	var order []string
-	for _, f := range c.Fields {
-		types[f.Name] = f.Type
-		order = append(order, f.Name)
-	}
-	current := doc.Fields()
-	for _, k := range fieldOrder(order, e.Fields) {
-		if k == "body" && types[k] == schema.Markdown {
-			continue // the body field is the file body
-		}
-		if old, ok := current[k]; ok && sameOverJSON(old, e.Fields[k]) {
-			continue // unchanged as the interface saw it (e.g. an integer past 2^53)
-		}
-		if err := doc.Set(k, fieldValue(e.Fields[k], types[k])); err != nil {
-			return nil, fmt.Errorf("field %q: %w", k, err)
-		}
-	}
-	for _, k := range e.Delete {
-		if err := doc.Delete(k); err != nil {
-			return nil, fmt.Errorf("field %q: %w", k, err)
-		}
+	if err := patchFields(doc, c.Fields, e.Fields, e.Delete, true); err != nil {
+		return nil, err
 	}
 	if e.Body != nil {
 		doc.SetBody([]byte(*e.Body))
 	}
 	return doc.Bytes(), nil
+}
+
+// fieldDoc is a file whose top-level keys can be edited: a frontmatter
+// block or a data file.
+type fieldDoc interface {
+	Fields() map[string]any
+	Set(key string, v any) error
+	Delete(key string) error
+}
+
+// patchFields sets the edited fields and deletes the deleted ones, skipping
+// values unchanged as the interface saw them. hasBody: a markdown field
+// named body is the file body, not a key.
+func patchFields(doc fieldDoc, schemaFields []schema.Field, fields map[string]any, del []string, hasBody bool) error {
+	types := map[string]schema.FieldType{}
+	var order []string
+	for _, f := range schemaFields {
+		types[f.Name] = f.Type
+		order = append(order, f.Name)
+	}
+	current := doc.Fields()
+	for _, k := range fieldOrder(order, fields) {
+		if hasBody && k == "body" && types[k] == schema.Markdown {
+			continue // the body field is the file body
+		}
+		if old, ok := current[k]; ok && sameOverJSON(old, fields[k]) {
+			continue // unchanged as the interface saw it (e.g. an integer past 2^53)
+		}
+		if err := doc.Set(k, fieldValue(fields[k], types[k])); err != nil {
+			return fmt.Errorf("field %q: %w", k, err)
+		}
+	}
+	for _, k := range del {
+		if err := doc.Delete(k); err != nil {
+			return fmt.Errorf("field %q: %w", k, err)
+		}
+	}
+	return nil
 }
 
 // sameOverJSON reports whether a and b are equal after both cross JSON, as

@@ -53,6 +53,7 @@
       ]
     }
   ],
+  "files": [],
   "warnings": [
     "Astro content config found (src/content.config.ts): its Zod schemas are not read yet, fields were inferred from files"
   ]

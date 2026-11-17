@@ -87,5 +87,20 @@
         }
       ]
     }
+  ],
+  "files": [
+    {
+      "name": "site",
+      "label": "Site",
+      "path": "_config.yml",
+      "format": "yaml",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Title",
+          "type": "string"
+        }
+      ]
+    }
   ]
 }

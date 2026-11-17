@@ -82,5 +82,20 @@
         }
       ]
     }
+  ],
+  "files": [
+    {
+      "name": "site",
+      "label": "Site",
+      "path": "config.toml",
+      "format": "toml",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Title",
+          "type": "string"
+        }
+      ]
+    }
   ]
 }

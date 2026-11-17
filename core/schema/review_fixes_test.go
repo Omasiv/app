@@ -283,7 +283,7 @@ func TestLoadConfigWithoutCollections(t *testing.T) {
 	}{
 		{"empty .pages.yml", ".pages.yml", "", 1},
 		{"media only", ".pages.yml", "media: {input: static}\n", 1},
-		{"decap with only files", "admin/config.yml", "collections:\n  - name: pages\n    files:\n      - {name: about, file: about.md, fields: []}\n", 2},
+		{"decap with only files", "admin/config.yml", "collections:\n  - name: pages\n    files:\n      - {name: about, file: about.md, fields: []}\n", 2}, // + about.md doesn't exist yet
 		{"pressroom.yml with no collections", "pressroom.yml", "version: 1\ncollections: []\n", 1},
 	}
 	for _, tt := range tests {
@@ -295,7 +295,7 @@ func TestLoadConfigWithoutCollections(t *testing.T) {
 		if s.Source != SourceInferred || s.Generator != "generic" || len(s.Collections) != 1 || s.SourcePath != "" {
 			t.Errorf("%s: %+v", tt.name, s)
 		}
-		if len(s.Warnings) != tt.warnings || !strings.Contains(s.Warnings[len(s.Warnings)-1], tt.path) {
+		if len(s.Warnings) != tt.warnings || !strings.Contains(s.Warnings[0], tt.path) {
 			t.Errorf("%s: warnings %q", tt.name, s.Warnings)
 		}
 	}

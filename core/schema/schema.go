@@ -79,6 +79,7 @@ type Schema struct {
 	SourcePath  string       `json:"sourcePath,omitempty"` // the config file read
 	Generator   string       `json:"generator,omitempty"`  // adapter name, when inferred
 	Collections []Collection `json:"collections"`
+	Files       []File       `json:"files"`             // single files: pages and data files
 	Atproto     *Atproto     `json:"atproto,omitempty"` // .pressroom/atproto.yml; nil = atproto is off
 	// AtprotoError: the atproto file exists but is invalid (Atproto is nil).
 	// Content keeps working; Settings shows this and can turn atproto off.
@@ -122,10 +123,16 @@ func (s Schema) Validate() error {
 			return err
 		}
 	}
+	if err := validateFiles(s.Files); err != nil {
+		return err
+	}
 	names := map[string]bool{}
 	for _, c := range s.Collections {
 		if c.Name == "" {
 			return fmt.Errorf("%w: a collection has no name", ErrConfig)
+		}
+		if strings.HasPrefix(c.Name, "_") {
+			return fmt.Errorf("%w: collection %q: names starting with \"_\" are reserved", ErrConfig, c.Name)
 		}
 		if names[c.Name] {
 			return fmt.Errorf("%w: two collections are named %q", ErrConfig, c.Name)

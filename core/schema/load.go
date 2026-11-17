@@ -31,6 +31,22 @@ var configFiles = []struct {
 // source, which would show a different schema with no explanation.
 func Load(site fs.FS) (Schema, error) {
 	s, err := load(site)
+	if err == nil {
+		if len(s.Files) == 0 && s.Source != SourceInferred {
+			// A config that lists no single files: propose them, as for a
+			// site without one.
+			s.Files = inferFiles(site)
+		}
+		if s.Files == nil {
+			s.Files = []File{}
+		}
+		if s.Source != SourceInferred {
+			s.finishFiles(site) // Infer already did
+		}
+		if verr := validateFiles(s.Files); verr != nil {
+			return Schema{}, verr
+		}
+	}
 	if err == nil && len(s.Media) == 0 {
 		s.Media = guessMedia(site)
 	}
@@ -65,9 +81,13 @@ func load(site fs.FS) (Schema, error) {
 			if err != nil {
 				return Schema{}, err
 			}
-			note := fmt.Sprintf("%s defines no collections this app can edit; the schema was inferred from the site's files", c.path)
+			note := fmt.Sprintf("%s defines no collections this app can edit; the collections were inferred from the site's files", c.path)
 			inferred.Warnings = append(append(s.Warnings, note), inferred.Warnings...)
 			inferred.Media = s.Media // e.g. a .pages.yml with media only
+			if len(s.Files) > 0 {
+				inferred.Files = s.Files // the config's single files win over inferred ones
+				inferred.finishFiles(site)
+			}
 			return inferred, nil
 		}
 		s.SourcePath = c.path

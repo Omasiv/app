@@ -63,6 +63,18 @@ func ParsePressroom(data []byte) (Schema, error) {
 		finishCollection(&c)
 		s.Collections = append(s.Collections, c)
 	}
+	files, err := seq(root, "files")
+	if err != nil {
+		return Schema{}, err
+	}
+	for _, n := range files {
+		f, err := pressroomFile(n, w)
+		if err != nil {
+			return Schema{}, err
+		}
+		s.Files = append(s.Files, f)
+	}
+	s.Warnings = append(s.Warnings, w.warnings...)
 	if err := s.Validate(); err != nil {
 		return Schema{}, err
 	}

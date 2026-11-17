@@ -56,6 +56,9 @@ type Service struct {
 	now     func() time.Time
 	sleep   func(ctx context.Context, d time.Duration) error // how WaitSignIn waits between polls
 	signIns map[string]*signIn                               // sign-ins in progress, by ID; guarded by mu
+	// suggest caches SuggestValues by site, publish-branch revision and
+	// collection; guarded by mu.
+	suggest map[string][]FieldValues
 }
 
 // Options configures a Service beyond its data folder and secrets store.
