@@ -38,11 +38,11 @@ var (
 
 // StorageIdentity is an S3-compatible provider account. It never holds keys.
 type StorageIdentity struct {
-	ID       string    `json:"id"`
-	Label    string    `json:"label"`
-	Kind     string    `json:"kind"`               // "s3"
-	Endpoint string    `json:"endpoint,omitempty"` // "" = taken from each site's config
-	Region   string    `json:"region,omitempty"`
+	ID       string `json:"id"`
+	Label    string `json:"label"`
+	Kind     string `json:"kind"`               // "s3"
+	Endpoint string `json:"endpoint,omitempty"` // "" = taken from each site's config
+	Region   string `json:"region,omitempty"`
 	// AccessKeyHint is the access key's last 4 characters, to tell keys apart.
 	AccessKeyHint string    `json:"accessKeyHint"`
 	CreatedAt     time.Time `json:"createdAt"`
