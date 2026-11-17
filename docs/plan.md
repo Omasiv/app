@@ -206,7 +206,12 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 - Media library, alt text and focal point, video and file attachments, across LFS and object storage.
 - Offline queue (save offline, push when back online).
 - Global search across entries.
-- RSS reader, backed by git: see ADR to come. Makes the app a "personal social media" hub with the site as the outbox.
+- RSS reader, backed by git (ADR to come). Makes the app a "personal social media" hub, with the user's sites as the outbox. Decided so far:
+  - It belongs to the account, not a site. The user picks an existing repository for it, or the app creates one.
+  - Replies, likes and bookmarks become posts on the user's site, and through the atproto setup (ADR 0016) also atproto records.
+  - Following Standard.site publications and Bluesky accounts through atproto is in, next to RSS, Atom and JSON Feed.
+  - Open: whether read state syncs between devices (see the options in the ADR).
+  - The UI splits in two: account-wide screens (reader, identities, accounts) and site screens (content, files, settings).
 
 **Maybe:** shortcode/component snippets; review-before-publish via PRs, presence, roles and activity, only if cheap (single-author sites are the target).
 
