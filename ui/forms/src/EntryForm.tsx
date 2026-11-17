@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { Field } from "@pressroom/bridge";
 import { FieldControl } from "./fields";
 
@@ -14,12 +15,16 @@ const isBody = (f: Field) => f.name === "body" && f.type === "markdown";
 
 /** A form built from a collection's fields. The body is edited elsewhere. */
 export function EntryForm({ fields, values, keys, readOnly, onChange }: EntryFormProps) {
+  // A field may answer late (an image upload): merge into the values as they
+  // are then, not as they were when it started, so other edits are kept.
+  const latest = useRef(values);
+  latest.current = values;
   const known = new Set(fields.map((f) => f.name));
   const other = keys.filter((k) => !known.has(k) && k !== "body");
   return (
     <div className="pf-form">
       {fields.filter((f) => !isBody(f)).map((f) => (
-        <FieldControl key={f.name} field={f} value={values[f.name]} readOnly={readOnly} onChange={(v) => onChange({ ...values, [f.name]: v })} />
+        <FieldControl key={f.name} field={f} value={values[f.name]} readOnly={readOnly} onChange={(v) => onChange({ ...latest.current, [f.name]: v })} />
       ))}
       {other.length > 0 && (
         <details className="pf-other">

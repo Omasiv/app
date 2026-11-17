@@ -53,12 +53,31 @@ export function EntryScreen({
   const [confirm, setConfirm] = useState<"" | "discard" | "direct">("");
   const [resolving, setResolving] = useState<DraftRef | null>(null);
   const [changedElsewhere, setChangedElsewhere] = useState(false);
-  // An S3 site with no keys on this device: the form asking for them, and the upload waiting.
-  const [askKeys, setAskKeys] = useState<{ done(ok: boolean): void } | null>(null);
+  // An S3 site with no (or refused) keys on this device: the form asking for them.
+  // Every upload waiting for keys shares one promise, settled once.
+  const [askKeys, setAskKeys] = useState(false);
   const [keys, setKeys] = useState({ accessKey: "", secret: "" });
+  const keysWait = useRef<{ p: Promise<boolean>; done(ok: boolean): void } | null>(null);
   // The entry as of now, for uploads that finish after other changes.
   const entryNow = useRef<Entry | null>(null);
   entryNow.current = entry;
+  // The base the next write must send. Writes that carry it (saves, uploads)
+  // run one at a time and read it when they start, so overlapping ones never
+  // send a stale base; each sets it as soon as it lands.
+  const base = useRef("");
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const serial = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
+    const p = chain.current.then(job, job);
+    chain.current = p.catch(() => undefined);
+    return p;
+  }, []);
+  // Revisions this screen wrote: a sync seeing them is not "changed elsewhere".
+  const ownRevs = useRef(new Set<string>());
+  const [uploading, setUploading] = useState(0);
+  const changedRef = useRef(onChanged);
+  changedRef.current = onChanged;
+  // Preview and thumbnails: one fetch per image while the screen is open.
+  const imageCache = useRef(new Map<string, Promise<string | undefined>>());
 
   const load = useCallback(async () => {
     try {
@@ -67,6 +86,8 @@ export function EntryScreen({
         const ds = await bridge.listDrafts(siteId);
         setDraftName(ds.find((d) => d.draft.rev === e.base)?.draft.name ?? ds.find((d) => d.draft.entry.path === e.ref.path)?.draft.name ?? "");
       }
+      base.current = e.base;
+      imageCache.current.clear();
       setEntry(e);
       setValues(structuredClone(e.fields));
       setBody(e.body);
@@ -94,11 +115,13 @@ export function EntryScreen({
   const bodyChanged = !!entry && bodyTouched && body !== entry.body;
   const dirty = Object.keys(diff.fields).length > 0 || diff.delete.length > 0 || bodyChanged;
 
+  const busy = saving || uploading > 0;
   useEffect(() => {
-    onBusy?.(saving);
-  }, [saving, onBusy]);
+    onBusy?.(busy);
+  }, [busy, onBusy]);
   // Leaving mid-action must not keep background sync paused.
   useEffect(() => () => onBusy?.(false), [onBusy]);
+  useEffect(() => () => keysWait.current?.done(false), []);
 
   // After a background sync: a clean screen reloads quietly; a dirty one keeps
   // its text and says the entry moved (the next save would be a conflict).
@@ -113,11 +136,12 @@ export function EntryScreen({
     checkPending.current = true;
   }
   useEffect(() => {
-    if (!checkPending.current || !entry || saving) return;
+    if (!checkPending.current || !entry || busy) return;
     checkPending.current = false;
     const opened = entry;
     bridge.getEntry(siteId, entryRef).then(
       (e) => {
+        if (ownRevs.current.has(e.base)) return;
         const moved = e.source !== opened.source || (e.source === "draft"
           ? e.base !== opened.base
           : !sameContent(e, opened));
@@ -127,7 +151,7 @@ export function EntryScreen({
       },
       () => setChangedElsewhere(true),
     );
-  }, [generation, entry, saving, bridge, siteId, entryRef, load]);
+  }, [generation, entry, busy, bridge, siteId, entryRef, load]);
 
   const reported = useRef<boolean | null>(null);
   useEffect(() => {
@@ -147,10 +171,15 @@ export function EntryScreen({
     const sentFields = Object.fromEntries(Object.entries(structuredClone(values)).filter(([, v]) => v !== undefined));
     const sentBody = bodyChanged ? body : undefined;
     try {
-      const r = await bridge.saveDraft(siteId, {
-        ref: entry.ref, base: entry.base, fields: diff.fields, delete: diff.delete,
-        // Only a body the user edited is sent, so untouched line endings stay as they are.
-        body: sentBody,
+      const r = await serial(async () => {
+        const out = await bridge.saveDraft(siteId, {
+          ref: entry.ref, base: base.current, fields: diff.fields, delete: diff.delete,
+          // Only a body the user edited is sent, so untouched line endings stay as they are.
+          body: sentBody,
+        });
+        base.current = out.draft.rev;
+        ownRevs.current.add(out.draft.rev);
+        return out;
       });
       setStatus(r.changed ? "Saved to draft" : "No changes");
       if (r.changed) setDraftName(r.draft.name);
@@ -166,52 +195,82 @@ export function EntryScreen({
     } finally {
       setSaving(false);
     }
-  }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved]);
+  }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
+
+  const askForKeys = useCallback((): Promise<boolean> => {
+    if (keysWait.current) return keysWait.current.p;
+    let done: (ok: boolean) => void = () => {};
+    const p = new Promise<boolean>((resolve) => {
+      done = (ok) => {
+        keysWait.current = null;
+        setAskKeys(false);
+        resolve(ok);
+      };
+    });
+    keysWait.current = { p, done };
+    setAskKeys(true);
+    return p;
+  }, []);
 
   const media = useMemo<MediaHooks>(() => {
-    const ensureKeys = async () => {
+    const refused = (m: string) => /answered 40[13]|InvalidAccessKeyId|SignatureDoesNotMatch/.test(m);
+    const upload = async (file: File, retried: boolean): Promise<string> => {
       const st = await bridge.mediaStatus(siteId);
-      if (st.storage !== "s3" || st.hasCredentials) return;
-      const ok = await new Promise<boolean>((resolve) => setAskKeys({ done: resolve }));
-      if (!ok) throw new Error("Upload cancelled: no storage keys entered");
-    };
-    return {
-      upload: async (file) => {
-        const e = entryNow.current;
-        if (!e) throw new Error("The entry is not loaded");
-        await ensureKeys();
-        const data = await fileToBase64(file);
-        try {
-          const r = await bridge.addMedia(siteId, { entry: e.ref, base: e.base, name: file.name, data });
+      if (st.storage === "s3" && !st.hasCredentials && !(await askForKeys())) {
+        throw new Error("Upload cancelled: no storage keys entered");
+      }
+      const data = await fileToBase64(file);
+      try {
+        return await serial(async () => {
+          const e = entryNow.current;
+          if (!e) throw new Error("The entry is not loaded");
+          const r = await bridge.addMedia(siteId, { entry: e.ref, base: base.current, name: file.name, data });
           if (r.draft) {
             const d = r.draft;
+            base.current = d.rev;
+            ownRevs.current.add(d.rev);
             // The image went into the entry's draft: that is the entry's new base. The form is not reloaded.
             setEntry((cur) => cur && { ...cur, base: d.rev, source: "draft" });
             setDraftName(d.name);
-            onChanged?.();
+            changedRef.current?.();
           }
           if (r.warnings?.length) setStatus(r.warnings.join(" "));
           return r.url;
-        } catch (err) {
-          if (conflictOf(err)) {
-            setError(message(err));
-            setConflict(true);
-          }
-          throw new Error(message(err));
+        });
+      } catch (err) {
+        const msg = message(err);
+        if (st.storage === "s3" && refused(msg) && !retried) {
+          setStatus("The storage refused this device's keys; enter them again.");
+          if (await askForKeys()) return upload(file, true);
+        }
+        if (conflictOf(err)) {
+          setError(msg);
+          setConflict(true);
+        }
+        throw new Error(msg);
+      }
+    };
+    return {
+      upload: async (file) => {
+        setUploading((n) => n + 1);
+        try {
+          return await upload(file, false);
+        } finally {
+          setUploading((n) => n - 1);
         }
       },
-      resolve: async (src) => {
+      resolve: (src) => {
         const e = entryNow.current;
-        if (!e) return undefined;
-        try {
-          const m = await bridge.getMedia(siteId, e.ref, src);
-          return `data:${m.mime};base64,${m.data}`;
-        } catch {
-          return undefined;
+        if (!e) return Promise.resolve(undefined);
+        let hit = imageCache.current.get(src);
+        if (!hit) {
+          hit = bridge.getMedia(siteId, e.ref, src).then((m) => `data:${m.mime};base64,${m.data}`, () => undefined);
+          imageCache.current.set(src, hit);
         }
+        return hit;
       },
     };
-  }, [bridge, siteId, onChanged]);
+  }, [bridge, siteId, serial, askForKeys]);
 
   const draftRef = (): DraftRef | null => (entry && entry.source === "draft" && draftName ? { name: draftName, rev: entry.base, entry: entry.ref } : null);
 
@@ -317,18 +376,18 @@ export function EntryScreen({
           !entry.readOnly && (
             <>
               {entry.source === "draft" && draftName && (
-                <button type="button" onClick={() => setConfirm("discard")} disabled={saving}>Discard draft</button>
+                <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Discard draft</button>
               )}
               <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving} title="Save draft (⌘S)">
                 {saving ? "Saving…" : "Save draft"}
               </button>
               {entry.source === "draft" && draftName && (
-                <button type="button" className="pr-primary" onClick={publish} disabled={dirty || saving} title={dirty ? "Save first" : "Publish this draft"}>
+                <button type="button" className="pr-primary" onClick={publish} disabled={dirty || busy} title={dirty ? "Save first" : uploading ? "Wait for the images to upload" : "Publish this draft"}>
                   Publish
                 </button>
               )}
               {entry.source === "main" && (
-                <button type="button" onClick={saveDirect} disabled={!dirty || saving} title="Save straight to the published site, without a draft">
+                <button type="button" onClick={saveDirect} disabled={!dirty || busy} title="Save straight to the published site, without a draft">
                   Save &amp; publish
                 </button>
               )}
@@ -357,8 +416,7 @@ export function EntryScreen({
             void bridge.setMediaCredentials(siteId, keys.accessKey.trim(), keys.secret.trim()).then(
               () => {
                 setKeys({ accessKey: "", secret: "" });
-                askKeys.done(true);
-                setAskKeys(null);
+                keysWait.current?.done(true);
               },
               (err) => setError(message(err)),
             );
@@ -367,7 +425,7 @@ export function EntryScreen({
           <p id="pr-keys-title">This site keeps images in S3-compatible storage. Enter its keys; they are kept in this device's keychain.</p>
           <label>Access key <input value={keys.accessKey} onChange={(ev) => setKeys((k) => ({ ...k, accessKey: ev.target.value }))} autoComplete="off" /></label>
           <label>Secret <input type="password" value={keys.secret} onChange={(ev) => setKeys((k) => ({ ...k, secret: ev.target.value }))} autoComplete="off" /></label>
-          <button type="button" onClick={() => { askKeys.done(false); setAskKeys(null); }}>Cancel</button>
+          <button type="button" onClick={() => keysWait.current?.done(false)}>Cancel</button>
           <button type="submit" className="pr-primary" disabled={!keys.accessKey.trim() || !keys.secret.trim()}>Save keys</button>
         </form>
       )}

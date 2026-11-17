@@ -18,15 +18,23 @@ export function Preview({ source, onLink, resolveImage }: PreviewProps) {
   useEffect(() => {
     if (!resolveImage || !box.current) return;
     let live = true;
-    for (const img of Array.from(box.current.querySelectorAll("img"))) {
-      const src = img.getAttribute("src") ?? "";
-      if (!src || loadsItself(src)) continue;
-      img.removeAttribute("src"); // the app's own origin would answer it wrongly
-      img.dataset.src = src;
-      resolveImage(src).then((u) => live && u && img.setAttribute("src", u), () => {});
-    }
+    const imgs = Array.from(box.current.querySelectorAll("img")).flatMap((img) => {
+      // A run cut short leaves the source in data-src.
+      const src = img.dataset.src ?? img.getAttribute("src") ?? "";
+      if (!src || loadsItself(src)) return [];
+      if (!img.dataset.src) {
+        img.removeAttribute("src"); // the app's own origin would answer it wrongly
+        img.dataset.src = src;
+      }
+      return [{ img, src }];
+    });
+    // Typing re-renders the preview: wait for a pause before asking for images.
+    const timer = setTimeout(() => {
+      for (const { img, src } of imgs) resolveImage(src).then((u) => live && u && img.setAttribute("src", u), () => {});
+    }, imgs.length ? 150 : 0);
     return () => {
       live = false;
+      clearTimeout(timer);
     };
   }, [html, resolveImage]);
   const click = (e: MouseEvent<HTMLDivElement>) => {

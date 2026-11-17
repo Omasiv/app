@@ -88,4 +88,56 @@ describe("images", () => {
     await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://img.example.com/b.jpg"));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("several images at once all land in one draft", async () => {
+    const { b } = await openEntry();
+    paste(jpeg("a.jpg"));
+    paste(jpeg("b.jpg"));
+    paste(jpeg("c.jpg"));
+    await vi.waitFor(() => expect(body()).toContain("![c](/images/c.jpg)"));
+    expect(body()).toContain("![a](/images/a.jpg)");
+    expect(body()).toContain("![b](/images/b.jpg)");
+    expect(Object.keys(b.images("site1"))).toHaveLength(3);
+    expect(await b.listDrafts("site1")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /reload/i })).toBeNull();
+  });
+
+  it("a save while an image uploads waits for it and sends the new base", async () => {
+    const { b, user } = await openEntry();
+    const release = b.hold("addMedia");
+    await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
+    await user.type(screen.getByLabelText(/^Title/), "!");
+    await user.keyboard("{Meta>}s{/Meta}");
+    release();
+    await screen.findByText(/saved to draft/i);
+    // The title typed during the upload survived the field update.
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello!");
+    expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("/images/cover.jpg");
+    expect(await b.listDrafts("site1")).toHaveLength(1);
+  });
+
+  it("two uploads waiting for S3 keys share one question", async () => {
+    const { user } = await openEntry(seedWithCover("s3"));
+    paste(jpeg("a.jpg"));
+    paste(jpeg("b.jpg"));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/access key/i), "AK");
+    await user.type(within(dialog).getByLabelText(/secret/i), "S");
+    await user.click(within(dialog).getByRole("button", { name: /save keys/i }));
+    await vi.waitFor(() => expect(body()).toContain("![b](https://img.example.com/b.jpg)"));
+    expect(body()).toContain("![a](https://img.example.com/a.jpg)");
+    expect(body()).not.toMatch(/Uploading/);
+  });
+
+  it("refused S3 keys are asked for again", async () => {
+    const { b, user } = await openEntry(seedWithCover("s3"));
+    await b.setMediaCredentials("site1", "AK", "wrong");
+    b.fail("addMedia", new Error("media: upload failed: bucket site answered 403 SignatureDoesNotMatch"));
+    await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/access key/i), "AK");
+    await user.type(within(dialog).getByLabelText(/secret/i), "right");
+    await user.click(within(dialog).getByRole("button", { name: /save keys/i }));
+    await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://img.example.com/cover.jpg"));
+  });
 });

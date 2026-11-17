@@ -143,11 +143,11 @@ export function App({ bridge }: { bridge: Bridge }) {
   const collection =
     s.kind === "collection" || s.kind === "new-entry" ? collections.find((c) => c.name === s.collection)
     : s.kind === "entry" ? collections.find((c) => c.name === s.ref.collection) : undefined;
-  const onSaved = () => void bridge.listDrafts(siteId).then((d) => setDraftCount(d.length), () => {});
-  const onChanged = () => {
+  const onSaved = useCallback(() => void bridge.listDrafts(siteId).then((d) => setDraftCount(d.length), () => {}), [bridge, siteId]);
+  const onChanged = useCallback(() => {
     onSaved();
     setRefresh((n) => n + 1);
-  };
+  }, [onSaved]);
   const site = sites.find((x) => x.id === siteId);
   const crumbs: Crumb[] = [];
   if (site) {

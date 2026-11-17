@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -227,9 +229,16 @@ func (s *Service) uploadS3(ctx context.Context, siteID string, cfg schema.Media,
 		Endpoint: cfg.S3.Endpoint, Bucket: cfg.S3.Bucket, Region: cfg.S3.Region, PublicURL: cfg.S3.PublicURL,
 		AccessKey: keys.AccessKey, Secret: keys.Secret, Client: s.httpc,
 	}
-	key := media.Key(cfg.S3.Prefix, media.FileName(name, img.Ext, func(string) bool { return false }), s.now())
-	// A same-named object would be replaced: add a short time stamp to the name.
-	key = strings.TrimSuffix(key, img.Ext) + "-" + s.now().UTC().Format("150405") + img.Ext
+	// Objects are never checked for existence, so the name must be unique on
+	// its own: a full UTC time stamp and random bytes ("image.png" is what
+	// every pasted screenshot is called).
+	var rnd [4]byte
+	if _, err := rand.Read(rnd[:]); err != nil {
+		return err
+	}
+	file := media.FileName(name, img.Ext, func(string) bool { return false })
+	file = strings.TrimSuffix(file, img.Ext) + "-" + s.now().UTC().Format("20060102T150405") + "-" + hex.EncodeToString(rnd[:]) + img.Ext
+	key := media.Key(cfg.S3.Prefix, file, s.now())
 	u, err := up.Put(ctx, key, img.Data, img.MIME)
 	if err != nil {
 		return err
