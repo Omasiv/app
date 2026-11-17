@@ -79,7 +79,7 @@ func TestRemoveStorageInUse(t *testing.T) {
 	s := newServiceWith(t, t.TempDir(), newFakeStore())
 	x := addTestStorage(t, s, "R2")
 	s.sites["s1"] = SiteSummary{ID: "s1", Name: "Blog", StorageBindings: map[string]string{"covers": x.ID}}
-	s.sites["s2"] = SiteSummary{ID: "s2", Name: "Docs", StorageBindings: map[string]string{anyTarget: x.ID}}
+	s.sites["s2"] = SiteSummary{ID: "s2", Name: "Docs", StorageBindings: map[string]string{"default": x.ID}}
 	err := s.RemoveStorage(x.ID)
 	if !errors.Is(err, ErrStorageInUse) || !strings.Contains(err.Error(), "Blog, Docs") {
 		t.Fatalf("remove in use = %v", err)
@@ -107,66 +107,6 @@ func TestStorageIdentityNoSecretsOnDisk(t *testing.T) {
 		}
 		return nil
 	})
-}
-
-func TestMigrateMediaKeys(t *testing.T) {
-	dir := t.TempDir()
-	store := newFakeStore()
-	if err := saveSites(dir, map[string]SiteSummary{"site1": {ID: "site1", Name: "Blog"}, "site2": {ID: "site2", Name: "Docs"}}); err != nil {
-		t.Fatal(err)
-	}
-	_ = store.Set(mediaSecretKey("site1"), `{"accessKey":"`+testAccessKey+`","secret":"`+testSecret+`"}`)
-	s := newServiceWith(t, dir, store)
-	list, _ := s.ListStorage()
-	if len(list) != 1 || list[0].Label != "S3 keys from Blog" || list[0].Endpoint != "" {
-		t.Fatalf("storage = %+v", list)
-	}
-	sites, _ := s.ListSites()
-	if sites[0].StorageBindings[anyTarget] != list[0].ID || len(sites[1].StorageBindings) != 0 {
-		t.Fatalf("bindings = %+v", sites)
-	}
-	if _, err := store.Get(mediaSecretKey("site1")); err == nil {
-		t.Error("the old secret is still there")
-	}
-	if k, ok := s.storageKeys(list[0].ID); !ok || k.Secret != testSecret {
-		t.Error("keys were not moved")
-	}
-	// A second start changes nothing.
-	s2 := newServiceWith(t, dir, store)
-	if again, _ := s2.ListStorage(); len(again) != 1 {
-		t.Fatalf("second start: %+v", again)
-	}
-}
-
-// Review fixes: the migration's "*" becomes per-target bindings that can be
-// cleared, and bindings to targets gone from the config do not block removal.
-func TestMigratedBindingSettles(t *testing.T) {
-	var puts []string
-	srv := s3Server(t, &puts)
-	s, site, _, _ := mediaSite(t, "media:\n  storage: s3\n  s3:\n    endpoint: "+srv.URL+"\n    bucket: b\n    publicUrl: https://cdn.example.com\n", nil)
-	_ = s.store.Set(mediaSecretKey(site.ID), `{"accessKey":"AKTEST","secret":"secret"}`)
-	s2 := newServiceWith(t, s.dataDir, s.store)
-	st, err := s2.MediaStatus(site.ID)
-	if err != nil || st[0].BoundTo == "" {
-		t.Fatalf("status = %+v, %v", st, err)
-	}
-	id := st[0].BoundTo
-	sites, _ := s2.ListSites()
-	if b := sites[0].StorageBindings; len(b) != 1 || b["default"] != id {
-		t.Fatalf("bindings = %v", b)
-	}
-	if list, _ := s2.ListStorage(); list[0].Endpoint != srv.URL {
-		t.Fatalf("endpoint not taken from the config: %+v", list)
-	}
-	if err := s2.BindStorage(site.ID, "default", ""); err != nil {
-		t.Fatal(err)
-	}
-	if st, _ := s2.MediaStatus(site.ID); st[0].BoundTo != "" {
-		t.Fatal("still bound after unbinding")
-	}
-	if err := s2.RemoveStorage(id); err != nil {
-		t.Fatalf("remove migrated identity: %v", err)
-	}
 }
 
 func TestStaleBindingDoesNotBlockRemoval(t *testing.T) {
@@ -205,22 +145,3 @@ func TestAuthorValidation(t *testing.T) {
 }
 
 func ptr(s string) *string { return &s }
-
-func TestMigrateRetryAfterFailedDelete(t *testing.T) {
-	dir := t.TempDir()
-	store := newFakeStore()
-	if err := saveSites(dir, map[string]SiteSummary{"site1": {ID: "site1", Name: "Blog"}}); err != nil {
-		t.Fatal(err)
-	}
-	_ = store.Set(mediaSecretKey("site1"), `{"accessKey":"AK","secret":"S"}`)
-	store.deleteErr = errors.New("keychain said no")
-	newServiceWith(t, dir, store) // the app still starts
-	store.deleteErr = nil
-	s := newServiceWith(t, dir, store)
-	if list, _ := s.ListStorage(); len(list) != 1 {
-		t.Fatalf("a retry made duplicates: %+v", list)
-	}
-	if _, err := store.Get(mediaSecretKey("site1")); err == nil {
-		t.Error("the old secret is still there after the retry")
-	}
-}

@@ -34,9 +34,8 @@ type Account struct {
 	Username  string    `json:"username,omitempty"` // sent with the token; "" = the kind's convention
 	Label     string    `json:"label"`              // shown to the user
 	CreatedAt time.Time `json:"createdAt"`
-	// Auth is how the account signs in. Files written before the field
-	// existed have none, which means AuthToken.
-	Auth AuthKind `json:"auth,omitempty"`
+	// Auth is how the account signs in.
+	Auth AuthKind `json:"auth"`
 	// RemoteID is the host's own ID for the user, when known. Unlike the
 	// user name it survives a rename on the host.
 	RemoteID string `json:"remoteId,omitempty"`

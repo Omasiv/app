@@ -242,9 +242,9 @@ export class Media {
 }
 
 /**
- * S3Config is an S3-compatible bucket. Keys are never part of it: they belong
- * to a storage identity on each device (ADR 0015), which also gives the
- * endpoint and region when the config leaves them out.
+ * S3Config is an S3-compatible bucket. The endpoint, region and keys belong
+ * to a storage identity on each device (ADR 0015); an endpoint here only
+ * says which identities fit.
  */
 export class S3Config {
     /**
@@ -252,11 +252,6 @@ export class S3Config {
      */
     "endpoint"?: string;
     "bucket": string;
-
-    /**
-     * "auto" for R2; default us-east-1
-     */
-    "region"?: string;
 
     /**
      * base URL the site serves objects from

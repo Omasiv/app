@@ -145,7 +145,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   const boundOf = (s: SiteSummary, media: string): string | undefined => {
     const b = s.storageBindings ?? {};
-    return [b[media], b["*"]].find((id) => id && storage.some((x) => x.id === id));
+    const id = b[media];
+    return id && storage.some((x) => x.id === id) ? id : undefined;
   };
   const current = (siteId: string, path: string): Entry | undefined => {
     const d = draftsOf(siteId)[path];
@@ -209,7 +210,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if ((u.accessKey === undefined) !== (u.secret === undefined)) throw new Error("change the access key and the secret together");
       if (u.accessKey !== undefined && (!u.accessKey.trim() || !u.secret?.trim())) throw new Error("both the access key and the secret are needed");
       if (u.label !== undefined) x.label = u.label.trim();
-      if (u.endpoint !== undefined) x.endpoint = u.endpoint;
+      if (u.endpoint !== undefined) {
+        if (!u.endpoint.trim()) throw new Error("the endpoint is needed");
+        x.endpoint = u.endpoint;
+      }
       if (u.region !== undefined) x.region = u.region;
       if (u.accessKey) x.accessKeyHint = u.accessKey.slice(-4);
       return clone(x);
@@ -452,7 +456,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (storageId) {
         const x = storage.find((t) => t.id === storageId);
         if (!x) throw new Error("storage identity: not found");
-        if (m.s3?.endpoint && x.endpoint && m.s3.endpoint !== x.endpoint) throw new Error(`media "${media}" is on ${m.s3.endpoint}, but storage "${x.label}" is for ${x.endpoint}`);
+        if (m.s3?.endpoint && m.s3.endpoint !== x.endpoint) throw new Error(`media "${media}" is on ${m.s3.endpoint}, but storage "${x.label}" is for ${x.endpoint}`);
         b[media] = storageId;
       } else delete b[media];
       s.storageBindings = b;

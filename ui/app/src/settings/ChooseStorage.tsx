@@ -46,7 +46,7 @@ export function ChooseStorage({ bridge, siteId, media, onDone }: {
       {list && list.length > 0 && !adding && (
         <>
           <label>Storage <select value={chosen} onChange={(ev) => setChosen(ev.target.value)}>
-            {list.map((x) => <option key={x.id} value={x.id}>{x.label}{x.endpoint ? ` (${x.endpoint})` : ""}</option>)}
+            {list.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.endpoint})</option>)}
           </select></label>
           <button type="button" onClick={() => setAdding(true)}>Add new…</button>
         </>

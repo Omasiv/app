@@ -25,10 +25,6 @@ const storageVersion = 1
 // StorageKindS3 is S3-compatible storage (S3, R2, MinIO, B2, ...).
 const StorageKindS3 = "s3"
 
-// anyTarget binds every S3 target of a site that has no binding of its own.
-// Only the migration of M5b keys sets it.
-const anyTarget = "*"
-
 var (
 	// ErrStorageInUse: a storage identity is bound to a site.
 	ErrStorageInUse = errors.New("storage identity is used by a site")
@@ -40,8 +36,8 @@ var (
 type StorageIdentity struct {
 	ID       string `json:"id"`
 	Label    string `json:"label"`
-	Kind     string `json:"kind"`               // "s3"
-	Endpoint string `json:"endpoint,omitempty"` // "" = taken from each site's config
+	Kind     string `json:"kind"` // "s3"
+	Endpoint string `json:"endpoint"`
 	Region   string `json:"region,omitempty"`
 	// AccessKeyHint is the access key's last 4 characters, to tell keys apart.
 	AccessKeyHint string    `json:"accessKeyHint"`
@@ -215,6 +211,9 @@ func (s *Service) UpdateStorage(id string, u StorageUpdate) (StorageIdentity, er
 		if err != nil {
 			return StorageIdentity{}, err
 		}
+		if e == "" {
+			return StorageIdentity{}, errors.New("the endpoint is needed")
+		}
 		x.Endpoint = e
 	}
 	if u.Region != nil {
@@ -265,54 +264,4 @@ func (s *Service) RemoveStorage(id string) error {
 	}
 	delete(s.storage, id)
 	return saveStorage(s.dataDir, s.storage)
-}
-
-// migrateMediaKeys turns S3 keys saved per site before storage identities
-// (M5b, "media-s3:<siteID>") into one storage identity per site, bound with
-// "*" until settleBindings turns that into one binding per S3 target. Each
-// step is undone if a later one fails, and a site already holding a "*"
-// binding to a live identity only retries deleting the old secret, so a
-// failed run never leaves duplicates. Errors leave the old secret for the
-// next start; they do not stop the app.
-func (s *Service) migrateMediaKeys() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, site := range sortedSites(s.sites) {
-		v, err := s.store.Get(mediaSecretKey(site.ID))
-		if err != nil {
-			continue
-		}
-		var k s3Keys
-		if json.Unmarshal([]byte(v), &k) != nil || k.AccessKey == "" || k.Secret == "" {
-			continue
-		}
-		if id, ok := site.StorageBindings[anyTarget]; ok {
-			if _, live := s.storage[id]; live {
-				_ = s.store.Delete(mediaSecretKey(site.ID)) // done before; only the delete failed
-				continue
-			}
-		}
-		x, err := s.addStorageLocked(StorageIdentity{Label: "S3 keys from " + site.Name, Kind: StorageKindS3}, k.AccessKey, k.Secret)
-		if err != nil {
-			return err
-		}
-		next := site
-		next.StorageBindings = map[string]string{}
-		for n, b := range site.StorageBindings {
-			next.StorageBindings[n] = b
-		}
-		next.StorageBindings[anyTarget] = x.ID
-		s.sites[site.ID] = next
-		if err := saveSites(s.dataDir, s.sites); err != nil {
-			s.sites[site.ID] = site
-			delete(s.storage, x.ID)
-			_ = saveStorage(s.dataDir, s.storage)
-			_ = s.store.Delete(storageSecretKey(x.ID))
-			return err
-		}
-		if err := s.store.Delete(mediaSecretKey(site.ID)); err != nil && !errors.Is(err, secrets.ErrNotFound) {
-			return fmt.Errorf("api: migrate media keys: %w", err)
-		}
-	}
-	return nil
 }

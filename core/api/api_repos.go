@@ -48,7 +48,7 @@ func (s *Service) ListRepositories(ctx context.Context, accountID string) (Repos
 	if !ok {
 		return RepositoryList{}, fmt.Errorf("api: account %s: %w", accountID, ErrNotFound)
 	}
-	if a.auth() != AuthGitHubApp {
+	if a.Auth != AuthGitHubApp {
 		return RepositoryList{}, fmt.Errorf("api: listing repositories for account %q: %w (type the repository URL instead)", a.Label, ErrNotImplemented)
 	}
 	access, err := s.freshToken(ctx, a)
@@ -113,7 +113,7 @@ func githubRepoKey(raw string) string { return strings.ToLower(repoKey(raw)) }
 // account into ErrAppNotInstalled when the app is provably not installed on
 // the repository. Anything else returns err as is.
 func (s *Service) explainNotInstalled(ctx context.Context, a *Account, repoURL string, err error) error {
-	if a == nil || a.auth() != AuthGitHubApp || !(errors.Is(err, ErrAuth) || errors.Is(err, gitsync.ErrRepoNotFound)) {
+	if a == nil || a.Auth != AuthGitHubApp || !(errors.Is(err, ErrAuth) || errors.Is(err, gitsync.ErrRepoNotFound)) {
 		return err
 	}
 	if s.provablyNotInstalled(ctx, *a, repoURL) {
@@ -127,7 +127,7 @@ func (s *Service) explainNotInstalled(ctx context.Context, a *Account, repoURL s
 // any user token, so reading works and publishing would not. Other accounts,
 // and any doubt, pass.
 func (s *Service) requireInstalled(ctx context.Context, a *Account, repoURL string) error {
-	if a == nil || a.auth() != AuthGitHubApp || !s.provablyNotInstalled(ctx, *a, repoURL) {
+	if a == nil || a.Auth != AuthGitHubApp || !s.provablyNotInstalled(ctx, *a, repoURL) {
 		return nil
 	}
 	return &notInstalledError{repo: parseRepoURL(repoURL).path, installURL: s.gh.InstallURL(), readable: true}

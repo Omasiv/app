@@ -110,7 +110,7 @@ func (s *Service) SetAccountToken(accountID, token string) error {
 	if !ok {
 		return ErrNotFound
 	}
-	if a.auth() != AuthToken {
+	if a.Auth != AuthToken {
 		return ErrManagedToken
 	}
 	if err := s.store.Set(secretKey(accountID), token); err != nil {

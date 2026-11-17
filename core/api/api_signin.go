@@ -85,7 +85,7 @@ func (s *Service) StartSignIn(ctx context.Context, req StartSignInRequest) (Sign
 		case !ok:
 			s.mu.Unlock()
 			return SignIn{}, fmt.Errorf("api: account %s: %w", req.AccountID, ErrNotFound)
-		case a.auth() != AuthGitHubApp || a.Host != host:
+		case a.Auth != AuthGitHubApp || a.Host != host:
 			s.mu.Unlock()
 			return SignIn{}, fmt.Errorf("%w: account %q does not sign in through %s", ErrAccountMismatch, a.Label, host)
 		}

@@ -76,9 +76,6 @@ type s3Keys struct {
 	Secret    string `json:"secret"`
 }
 
-// mediaSecretKey is where M5b kept a site's S3 keys; only the migration reads it.
-func mediaSecretKey(siteID string) string { return "media-s3:" + siteID }
-
 // MediaStatus lists the site's media targets, the default first.
 func (s *Service) MediaStatus(siteID string) ([]MediaTarget, error) {
 	out := []MediaTarget{}
@@ -113,11 +110,9 @@ func (s *Service) boundStorage(siteID, target string) (string, bool) {
 	return id, exists
 }
 
-// settleBindings matches a site's bindings to its config: the migration's
-// "*" becomes one binding per S3 target that has none (the identity takes
-// the first such target's endpoint if it has none), and bindings to targets
-// that are gone, no longer S3, or to removed identities are dropped, so
-// they cannot block removing an identity.
+// settleBindings drops bindings to targets that are gone from the config or
+// no longer S3, and to removed identities, so they cannot block removing an
+// identity.
 func (s *Service) settleBindings(siteID string, sch schema.Schema) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -125,50 +120,20 @@ func (s *Service) settleBindings(siteID string, sch schema.Schema) {
 	if !ok || len(site.StorageBindings) == 0 {
 		return
 	}
-	s3 := map[string]schema.Media{}
+	s3 := map[string]bool{}
 	for _, m := range sch.Media {
 		if m.Storage == schema.StorageS3 && m.S3 != nil {
-			s3[m.Name] = m
+			s3[m.Name] = true
 		}
 	}
 	next := map[string]string{}
 	for k, id := range site.StorageBindings {
-		if _, live := s.storage[id]; live && k != anyTarget {
-			if _, ok := s3[k]; ok {
-				next[k] = id
-			}
-		}
-	}
-	if id, ok := site.StorageBindings[anyTarget]; ok {
-		if x, live := s.storage[id]; live {
-			for _, m := range sch.Media {
-				if _, has := next[m.Name]; has || s3[m.Name].Name == "" {
-					continue
-				}
-				if x.Endpoint == "" && m.S3.Endpoint != "" {
-					x.Endpoint = m.S3.Endpoint
-					if x.Region == "" {
-						x.Region = m.S3.Region
-					}
-					s.storage[id] = x
-					_ = saveStorage(s.dataDir, s.storage)
-				}
-				if endpointsAgree(m, x) == nil {
-					next[m.Name] = id
-				}
-			}
+		if _, live := s.storage[id]; live && s3[k] {
+			next[k] = id
 		}
 	}
 	if len(next) == len(site.StorageBindings) {
-		same := true
-		for k, v := range next {
-			if site.StorageBindings[k] != v {
-				same = false
-			}
-		}
-		if same {
-			return
-		}
+		return
 	}
 	updated := site
 	updated.StorageBindings = next
@@ -185,7 +150,7 @@ func (s *Service) settleBindings(siteID string, sch schema.Schema) {
 // this device; "" unbinds it. An identity whose endpoint differs from the
 // one the config names is refused.
 func (s *Service) BindStorage(siteID, target, storageID string) error {
-	if target == "" || target == anyTarget {
+	if target == "" {
 		return fmt.Errorf("media %q: %w", target, ErrNoMediaTarget)
 	}
 	var cfg schema.Media
@@ -257,11 +222,8 @@ func sameEndpoint(a, b string) bool {
 }
 
 func endpointsAgree(cfg schema.Media, x StorageIdentity) error {
-	if cfg.S3 != nil && cfg.S3.Endpoint != "" && x.Endpoint != "" && !sameEndpoint(cfg.S3.Endpoint, x.Endpoint) {
+	if cfg.S3 != nil && cfg.S3.Endpoint != "" && !sameEndpoint(cfg.S3.Endpoint, x.Endpoint) {
 		return fmt.Errorf("media %q is on %s, but storage %q is for %s", cfg.Name, cfg.S3.Endpoint, x.Label, x.Endpoint)
-	}
-	if (cfg.S3 == nil || cfg.S3.Endpoint == "") && x.Endpoint == "" {
-		return fmt.Errorf("neither media %q nor storage %q names an endpoint", cfg.Name, x.Label)
 	}
 	return nil
 }
@@ -383,15 +345,8 @@ func (s *Service) uploadS3(ctx context.Context, siteID string, cfg schema.Media,
 	if err != nil {
 		return err
 	}
-	endpoint, region := x.Endpoint, x.Region
-	if endpoint == "" {
-		endpoint = cfg.S3.Endpoint
-	}
-	if region == "" {
-		region = cfg.S3.Region
-	}
 	up := media.S3{
-		Endpoint: endpoint, Bucket: cfg.S3.Bucket, Region: region, PublicURL: cfg.S3.PublicURL,
+		Endpoint: x.Endpoint, Bucket: cfg.S3.Bucket, Region: x.Region, PublicURL: cfg.S3.PublicURL,
 		AccessKey: keys.AccessKey, Secret: keys.Secret, Client: s.httpc,
 	}
 	// Objects are never checked for existence, so the name must be unique on
@@ -433,14 +388,14 @@ func (s *Service) storageFor(siteID string, cfg schema.Media, out *MediaRef) (St
 	s.mu.Lock()
 	var fit []StorageIdentity
 	for _, x := range sortedStorage(s.storage) {
-		if cfg.S3.Endpoint != "" && x.Endpoint != "" && sameEndpoint(cfg.S3.Endpoint, x.Endpoint) {
+		if cfg.S3.Endpoint != "" && sameEndpoint(cfg.S3.Endpoint, x.Endpoint) {
 			fit = append(fit, x)
 		}
 	}
 	if cfg.S3.Endpoint == "" && len(s.storage) == 1 {
 		fit = sortedStorage(s.storage)
 	}
-	if len(fit) != 1 || endpointsAgree(cfg, fit[0]) != nil {
+	if len(fit) != 1 {
 		s.mu.Unlock()
 		return StorageIdentity{}, s3Keys{}, fmt.Errorf("media %q: %w [media-unbound:%s]", cfg.Name, ErrStorageNotBound, cfg.Name)
 	}

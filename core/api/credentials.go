@@ -28,15 +28,6 @@ const (
 // cannot be set by hand.
 var ErrManagedToken = errors.New("this account signs in through the host; sign in again instead")
 
-// auth is the account's sign-in kind. Accounts saved before the field existed
-// have none and are token accounts.
-func (a Account) auth() AuthKind {
-	if a.Auth == "" {
-		return AuthToken
-	}
-	return a.Auth
-}
-
 // storedToken is the keychain value of an AuthGitHubApp account: the access
 // token, the refresh token and when each stops working, as one JSON value so
 // the pair always changes in one write. Zero times mean "does not expire".
@@ -201,7 +192,7 @@ func (s *Service) saveGitHubAccount(accountID string, u hosts.User, t hosts.Toke
 		if old, ok = s.accounts[accountID]; !ok {
 			return Account{}, fmt.Errorf("api: account %s: %w", accountID, ErrNotFound)
 		}
-		if old.auth() != AuthGitHubApp || old.Host != host || old.RemoteID != remoteID {
+		if old.Auth != AuthGitHubApp || old.Host != host || old.RemoteID != remoteID {
 			return Account{}, fmt.Errorf("%w: account %q belongs to another user or host than the one that signed in", ErrAccountMismatch, old.Label)
 		}
 		a = old
@@ -236,7 +227,7 @@ func (s *Service) githubAccountFor(host, remoteID string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, a := range sortedAccounts(s.accounts) {
-		if a.auth() == AuthGitHubApp && a.Host == host && a.RemoteID == remoteID {
+		if a.Auth == AuthGitHubApp && a.Host == host && a.RemoteID == remoteID {
 			return a.ID
 		}
 	}

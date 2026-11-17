@@ -37,10 +37,9 @@ export class Account {
     "createdAt": string;
 
     /**
-     * Auth is how the account signs in. Files written before the field
-     * existed have none, which means AuthToken.
+     * Auth is how the account signs in.
      */
-    "auth"?: AuthKind;
+    "auth": AuthKind;
 
     /**
      * RemoteID is the host's own ID for the user, when known. Unlike the
@@ -76,6 +75,9 @@ export class Account {
         }
         if (!("createdAt" in $$source)) {
             this["createdAt"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("auth" in $$source)) {
+            this["auth"] = AuthKind.$zero;
         }
 
         Object.assign(this, $$source);
@@ -1254,11 +1256,7 @@ export class StorageIdentity {
      * "s3"
      */
     "kind": string;
-
-    /**
-     * "" = taken from each site's config
-     */
-    "endpoint"?: string;
+    "endpoint": string;
     "region"?: string;
 
     /**
@@ -1277,6 +1275,9 @@ export class StorageIdentity {
         }
         if (!("kind" in $$source)) {
             this["kind"] = "";
+        }
+        if (!("endpoint" in $$source)) {
+            this["endpoint"] = "";
         }
         if (!("accessKeyHint" in $$source)) {
             this["accessKeyHint"] = "";

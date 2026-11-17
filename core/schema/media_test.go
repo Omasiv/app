@@ -25,7 +25,7 @@ func TestMediaFromConfigs(t *testing.T) {
 		{"decap no public", ParseDecap, "media_folder: assets/img\ncollections:\n  - name: posts\n    folder: content/posts\n    fields:\n      - {name: title, widget: string}\n", []Media{{Name: "default", Input: "assets/img", Output: "/assets/img", Storage: StorageRepo}}},
 		{"pressroom repo", ParsePressroom, "version: 1\nmedia:\n  input: static/images\n  output: /images\n  maxWidth: 1600\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n", []Media{{Name: "default", Input: "static/images", Output: "/images", Storage: StorageRepo, MaxWidth: 1600}}},
 		{"pressroom s3", ParsePressroom, "version: 1\nmedia:\n  storage: s3\n  s3:\n    endpoint: https://acc.r2.cloudflarestorage.com/\n    bucket: site\n    region: auto\n    publicUrl: https://img.example.com/\n    prefix: /{year}/{month}/\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n",
-			[]Media{{Name: "default", Storage: StorageS3, S3: &S3Config{Endpoint: "https://acc.r2.cloudflarestorage.com", Bucket: "site", Region: "auto", PublicURL: "https://img.example.com", Prefix: "{year}/{month}"}}}},
+			[]Media{{Name: "default", Storage: StorageS3, S3: &S3Config{Endpoint: "https://acc.r2.cloudflarestorage.com", Bucket: "site", PublicURL: "https://img.example.com", Prefix: "{year}/{month}"}}}},
 	} {
 		s, err := c.parse([]byte(c.in))
 		if err != nil {

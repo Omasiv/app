@@ -34,13 +34,12 @@ type Media struct {
 	Inferred bool      `json:"inferred,omitempty"` // guessed from the site's folders, not configured
 }
 
-// S3Config is an S3-compatible bucket. Keys are never part of it: they belong
-// to a storage identity on each device (ADR 0015), which also gives the
-// endpoint and region when the config leaves them out.
+// S3Config is an S3-compatible bucket. The endpoint, region and keys belong
+// to a storage identity on each device (ADR 0015); an endpoint here only
+// says which identities fit.
 type S3Config struct {
 	Endpoint  string `json:"endpoint,omitempty"` // e.g. https://<account>.r2.cloudflarestorage.com
 	Bucket    string `json:"bucket"`
-	Region    string `json:"region,omitempty"` // "auto" for R2; default us-east-1
 	PublicURL string `json:"publicUrl"`        // base URL the site serves objects from
 	Prefix    string `json:"prefix,omitempty"` // key prefix; may use {year} and {month}
 }
@@ -232,7 +231,7 @@ func pressroomTarget(n *yaml.Node) (*Media, error) {
 			return nil, at(s3, "s3 must be a mapping")
 		}
 		c := &S3Config{}
-		for key, dst := range map[string]*string{"endpoint": &c.Endpoint, "bucket": &c.Bucket, "region": &c.Region, "publicUrl": &c.PublicURL, "prefix": &c.Prefix} {
+		for key, dst := range map[string]*string{"endpoint": &c.Endpoint, "bucket": &c.Bucket, "publicUrl": &c.PublicURL, "prefix": &c.Prefix} {
 			if *dst, err = str(s3, key); err != nil {
 				return nil, err
 			}

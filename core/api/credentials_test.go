@@ -33,42 +33,6 @@ func handBuiltGitHubAccount(t *testing.T, dir string, store *fakeStore, host str
 	return a
 }
 
-func TestAccountAuthDefaultsToToken(t *testing.T) {
-	srv, u := privateSeed(t)
-	_ = srv
-	dir, store := t.TempDir(), newFakeStore()
-	s := newServiceWith(t, dir, store)
-	a := accountFor(t, s, u, testToken1)
-	if a.Auth != AuthToken {
-		t.Fatalf("AddAccount Auth = %q, want %q", a.Auth, AuthToken)
-	}
-
-	// The shape ADR 0009 wrote: no "auth" key.
-	raw, err := os.ReadFile(filepath.Join(dir, accountsFile))
-	if err != nil {
-		t.Fatal(err)
-	}
-	old := strings.Replace(string(raw), ",\n      \"auth\": \"token\"", "", 1)
-	if old == string(raw) || strings.Contains(old, `"auth"`) {
-		t.Fatalf("could not build the old file shape from:\n%s", raw)
-	}
-	if err := os.WriteFile(filepath.Join(dir, accountsFile), []byte(old), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	s = newServiceWith(t, dir, store)
-	got := mustAccounts(t, s)
-	if len(got) != 1 || got[0].auth() != AuthToken {
-		t.Fatalf("old accounts.json loaded as %+v", got)
-	}
-	site, err := s.AddSite(context.Background(), u, "main", a.ID)
-	if err != nil {
-		t.Fatalf("AddSite with an account from the old file: %v", err)
-	}
-	if _, err := s.Sync(context.Background(), site.ID); err != nil {
-		t.Fatalf("Sync: %v", err)
-	}
-}
-
 func TestStoredTokenRoundTrip(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0).UTC()
 	got := newStoredToken(hosts.Token{Access: "test-access-1", Refresh: "test-refresh-1", ExpiresIn: 8 * time.Hour, RefreshExpiresIn: 4416 * time.Hour}, now)

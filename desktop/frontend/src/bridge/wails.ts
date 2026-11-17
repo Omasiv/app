@@ -27,8 +27,8 @@ const toSite = (s: BoundSite): SiteSummary => ({
 });
 
 const toStorage = (x: BoundStorage): StorageIdentity => ({
-  id: x.id, label: x.label, kind: "s3", accessKeyHint: x.accessKeyHint, createdAt: String(x.createdAt),
-  ...(x.endpoint ? { endpoint: x.endpoint } : {}), ...(x.region ? { region: x.region } : {}),
+  id: x.id, label: x.label, kind: "s3", endpoint: x.endpoint, accessKeyHint: x.accessKeyHint, createdAt: String(x.createdAt),
+  ...(x.region ? { region: x.region } : {}),
 });
 
 const toAccount = (a: BoundAccount): Account => ({
@@ -38,7 +38,7 @@ const toAccount = (a: BoundAccount): Account => ({
   ...(a.username ? { username: a.username } : {}),
   label: a.label,
   createdAt: String(a.createdAt),
-  auth: (a.auth || "token") as AuthKind,
+  auth: a.auth as AuthKind,
   ...(a.remoteId ? { remoteId: a.remoteId } : {}),
   ...(a.avatarUrl ? { avatarUrl: a.avatarUrl } : {}),
   ...(a.authorName ? { authorName: a.authorName } : {}),
@@ -95,7 +95,7 @@ const toSchema = (s: BoundSchema): Schema => ({
       ...(m.s3 ? {
         s3: {
           bucket: m.s3.bucket, publicUrl: m.s3.publicUrl, ...(m.s3.endpoint ? { endpoint: m.s3.endpoint } : {}),
-          ...(m.s3.region ? { region: m.s3.region } : {}), ...(m.s3.prefix ? { prefix: m.s3.prefix } : {}),
+          ...(m.s3.prefix ? { prefix: m.s3.prefix } : {}),
         },
       } : {}),
     })),

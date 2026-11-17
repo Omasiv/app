@@ -10,7 +10,7 @@ export interface SiteSummary {
   lastSync: string;
   /** The account whose token is used; left out for a site with no sign-in. */
   accountId?: string;
-  /** S3 media target name → storage identity ID, on this device. "*" covers targets with no binding of their own. */
+  /** S3 media target name → storage identity ID, on this device. */
   storageBindings?: Record<string, string>;
 }
 /** An S3-compatible provider account on this device. Its keys stay in the keychain. */
@@ -18,8 +18,7 @@ export interface StorageIdentity {
   id: string;
   label: string;
   kind: "s3";
-  /** Absent: taken from each site's config. */
-  endpoint?: string;
+  endpoint: string;
   region?: string;
   /** The access key's last 4 characters. */
   accessKeyHint: string;
@@ -98,8 +97,8 @@ export interface Media {
   maxWidth?: number;
   /** Guessed from the site's folders, not configured. */
   inferred?: boolean;
-  /** S3 storage: the bucket; the endpoint, when the config names one. */
-  s3?: { bucket: string; publicUrl: string; endpoint?: string; region?: string; prefix?: string };
+  /** S3 storage: the bucket; the endpoint, when the config names one (it picks which storage identities fit). */
+  s3?: { bucket: string; publicUrl: string; endpoint?: string; prefix?: string };
 }
 /** A repository a GitHub sign-in account can reach through the app. */
 export interface Repository {

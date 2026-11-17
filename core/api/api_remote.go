@@ -129,7 +129,7 @@ func (s *Service) credentials(accountID string) gitsync.CredentialsFunc {
 		if !ok {
 			return gitsync.Credential{}, fmt.Errorf("%w: the site's account no longer exists", ErrAuth)
 		}
-		if a.auth() == AuthGitHubApp {
+		if a.Auth == AuthGitHubApp {
 			access, err := s.freshToken(ctx, a)
 			if err != nil {
 				return gitsync.Credential{}, err

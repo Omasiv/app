@@ -137,8 +137,8 @@ describe("images", () => {
   it("two uploads waiting for storage share one question", async () => {
     const seed = seedWithCover("s3");
     seed.storage = [
-      { id: "st1", label: "First", kind: "s3", accessKeyHint: "1111", createdAt: "2026-11-17T00:00:00Z" },
-      { id: "st2", label: "Second", kind: "s3", accessKeyHint: "2222", createdAt: "2026-11-17T00:00:00Z" },
+      { id: "st1", label: "First", kind: "s3", endpoint: "https://a.example.com", accessKeyHint: "1111", createdAt: "2026-11-17T00:00:00Z" },
+      { id: "st2", label: "Second", kind: "s3", endpoint: "https://b.example.com", accessKeyHint: "2222", createdAt: "2026-11-17T00:00:00Z" },
     ];
     const { b, user } = await openEntry(seed);
     paste(jpeg("a.jpg"));
@@ -154,7 +154,7 @@ describe("images", () => {
 
   it("keys a bucket refuses point to Settings", async () => {
     const seed = seedWithCover("s3");
-    seed.storage = [{ id: "st1", label: "R2", kind: "s3", accessKeyHint: "1111", createdAt: "2026-11-17T00:00:00Z" }];
+    seed.storage = [{ id: "st1", label: "R2", kind: "s3", endpoint: "https://r2.example.com", accessKeyHint: "1111", createdAt: "2026-11-17T00:00:00Z" }];
     const { b, user } = await openEntry(seed);
     b.fail("addMedia", new Error("media: upload failed: bucket site answered 403 SignatureDoesNotMatch"));
     await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());

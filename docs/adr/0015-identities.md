@@ -30,13 +30,10 @@ Each site uses one git identity. Removing one a site uses is refused, naming the
 - An upload to an unbound target binds the only identity that fits: the one whose endpoint matches the config's, or the only identity when the config names no endpoint. The upload says it did so.
 - Otherwise the upload is refused, tagged `[media-unbound:<name>]`. The interface asks which identity to use, or adds one, then retries. Uploads waiting on the same target share one question.
 - A binding whose endpoint differs from the config's is refused.
-- The endpoint and region come from the identity, else from the config (M5b configs keep working).
+- The endpoint and region always come from the identity. An endpoint in the config only says which identities fit; the config has no region.
 - Removing an identity that a site is bound to is refused, naming the sites.
 
-**M5b keys migrate once.** At start, each `media-s3:<siteID>` secret becomes a storage identity named "S3 keys from <site>". It is held as a site-wide `*` binding, and the old secret is deleted last. `SetMediaCredentials` is gone.
-- The next time the site's media is read, the `*` binding becomes one ordinary binding per S3 target, so it can be changed or cleared. The identity takes the first target's endpoint.
-- Each migration step is undone if a later one fails. A retry after a failed delete only retries the delete, so no duplicate identity is made.
-- A failed migration never stops the app from starting.
+**No migration or compatibility paths.** There was no user data when this was built, so per-site S3 keys from M5b and accounts without an `auth` field are simply not read; `SetMediaCredentials` is gone. Every identity has an endpoint.
 
 **Bindings follow the config.** Bindings to targets that are gone from the config, are no longer S3, or point at removed identities are dropped when the site's media is read. Unbinding a target that is gone always works. Neither can block removing an identity.
 

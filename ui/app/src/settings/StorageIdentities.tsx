@@ -17,7 +17,7 @@ export function StorageIdentities({ bridge }: { bridge: Bridge }) {
   const edit = (x: StorageIdentity) => {
     setEditing(x.id);
     setError("");
-    setForm({ label: x.label, endpoint: x.endpoint ?? "", region: x.region ?? "", accessKey: "", secret: "" });
+    setForm({ label: x.label, endpoint: x.endpoint, region: x.region ?? "", accessKey: "", secret: "" });
   };
   const save = async (id: string) => {
     setError("");
@@ -51,7 +51,7 @@ export function StorageIdentities({ bridge }: { bridge: Bridge }) {
         {list.map((x) => (
           <li key={x.id}>
             <span>
-              <strong>{x.label}</strong> <span className="pr-muted">{x.endpoint ?? "endpoint from each site's config"}{x.accessKeyHint && ` · key …${x.accessKeyHint}`}</span>
+              <strong>{x.label}</strong> <span className="pr-muted">{x.endpoint}{x.accessKeyHint && ` · key …${x.accessKeyHint}`}</span>
             </span>
             {editing === x.id ? (
               <form onSubmit={(ev) => { ev.preventDefault(); void save(x.id); }} aria-label={`Edit ${x.label}`}>
