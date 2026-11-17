@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,7 +22,13 @@ import (
 //	PRESSROOM_GITHUB_REPO=https://github.com/<you>/<repo>.git \
 //	[PRESSROOM_GITHUB_APP_SLUG=<app slug>] \
 //	[PRESSROOM_GITHUB_UNINSTALLED_REPO=https://github.com/<you>/<repo the app is not on>.git] \
+//	[PRESSROOM_GITHUB_WRITE=1] \
 //	go test ./core/api/ -run RealGitHub -v -timeout 20m
+//
+// With PRESSROOM_GITHUB_WRITE=1 it also writes: it publishes a scratch file
+// under .pressroom-check/ to the default branch, publishes its removal, and
+// discards a second draft, leaving two commits on the default branch. Use a
+// test repository.
 //
 // The GitHub App must be installed on the repository. Tokens stay in memory:
 // the test uses an in-memory store and a temp folder, never the keychain.
@@ -93,4 +100,63 @@ func TestRealGitHubSignIn(t *testing.T) {
 		t.Fatalf("Sync: %v", err)
 	}
 	t.Logf("cloned and synced at %s", res.MainRev)
+
+	if os.Getenv("PRESSROOM_GITHUB_WRITE") == "1" {
+		realPublishCheck(ctx, t, s, site.ID, a)
+	}
+}
+
+// realPublishCheck publishes and discards drafts on the real repository.
+func realPublishCheck(ctx context.Context, t *testing.T, s *Service, siteID string, a Account) {
+	sr, err := s.openRepo(siteID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sr.mu.Lock()
+	defer sr.mu.Unlock()
+	repo := sr.repo
+	author := commitAuthor(&a, time.Now())
+	stamp := time.Now().UTC().Format("20060102-150405")
+	file := ".pressroom-check/" + stamp + ".md"
+	draft := func(name string, content []byte) string {
+		t.Helper()
+		rev, err := repo.SaveDraft(ctx, name, gitsync.Change{Message: "check " + name, Author: author, Files: map[string][]byte{file: content}})
+		if err != nil {
+			t.Fatalf("SaveDraft %s: %v", name, err)
+		}
+		return rev
+	}
+
+	rev := draft("check/"+stamp, []byte("published by the real-host check\n"))
+	if _, err := repo.Publish(ctx, "check/"+stamp, rev, "Check: publish "+file, author); err != nil {
+		t.Fatalf("Publish: %v", err)
+	}
+	t.Logf("published %s", file)
+
+	rev = draft("check/"+stamp+"-discard", []byte("never published\n"))
+	if _, err := repo.Publish(ctx, "check/"+stamp+"-discard", "0000000000000000000000000000000000000000", "stale", author); !errors.Is(err, gitsync.ErrConflict) {
+		t.Fatalf("Publish with a stale rev = %v, want ErrConflict", err)
+	}
+	if err := repo.DiscardDraft(ctx, "check/"+stamp+"-discard", rev); err != nil {
+		t.Fatalf("DiscardDraft: %v", err)
+	}
+	t.Log("discarded a draft; a stale publish was refused")
+
+	rev = draft("check/"+stamp+"-remove", nil)
+	if _, err := repo.Publish(ctx, "check/"+stamp+"-remove", rev, "Check: remove "+file, author); err != nil {
+		t.Fatalf("Publish removal: %v", err)
+	}
+	if err := repo.Fetch(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if ds, err := repo.ListDrafts(); err != nil {
+		t.Fatal(err)
+	} else {
+		for _, d := range ds {
+			if strings.HasPrefix(d.Name, "check/"+stamp) {
+				t.Fatalf("draft %s left behind", d.Name)
+			}
+		}
+	}
+	t.Logf("removed %s; no check drafts left", file)
 }
