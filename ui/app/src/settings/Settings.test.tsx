@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Account, Bridge } from "@pressroom/bridge";
 import { Settings, type SettingsTab } from "./Settings";
@@ -177,5 +177,14 @@ describe("Settings validation", () => {
   it("refuses an author name with angle brackets", async () => {
     const b = createFakeBridge(seed());
     await expect(b.updateAccount("acc1", { authorName: "Sid <sid@example.com>" })).rejects.toThrow(/< >/);
+  });
+});
+
+describe("Remove site", () => {
+  it("removes the site from this device", async () => {
+    const { b, user } = await show("site");
+    await user.click(await screen.findByRole("button", { name: /remove this site/i }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove site" }));
+    await waitFor(async () => expect(await b.listSites()).toHaveLength(0));
   });
 });

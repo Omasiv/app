@@ -61,6 +61,9 @@ func (s *Service) withSiteRepo(siteID, doing string, fn func(repo *gitsync.Repo,
 
 	sr.mu.Lock()
 	defer sr.mu.Unlock()
+	if sr.removed {
+		return ErrNotFound
+	}
 	rev, err := sr.repo.MainRev()
 	if errors.Is(err, gitsync.ErrNotFound) {
 		err = fmt.Errorf("publish branch %q has not been fetched; sync the site first: %w", branch, err)

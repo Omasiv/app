@@ -5,7 +5,7 @@
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
-  StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome,
+  StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, EntryRef
 } from "@pressroom/bridge";
 
 export interface FakeSeed {
@@ -18,6 +18,8 @@ export interface FakeSeed {
   atprotoFailNext?: number;
   repositories?: RepositoryList;
   schemas?: Record<string, Schema>;
+  /** Site ID -> deploy status of the publish branch's newest commit. */
+  deploys?: Record<string, Omit<DeployStatus, "rev">>;
   /** Site ID -> its feed. Sites without one report an unknown feed. */
   feeds?: Record<string, FeedStatus>;
   /** siteId → path → entry as on the publish branch. */
@@ -60,6 +62,9 @@ interface Draft {
   isNew: boolean;
   /** The published entry's base when the draft started; "" for new entries. */
   mainBase: string;
+  /** The draft deletes the entry, or moves it here from `from`. */
+  action?: "delete" | "move";
+  from?: string;
 }
 
 const conflict = (kind: "stale" | "path" | "has-draft", path: string, msg: string) =>
@@ -200,10 +205,45 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     const e = main[siteId]?.[path];
     return e && view(e);
   };
-  const summary = (e: Entry, d?: Draft): EntrySummary => ({
+  const summary = (e: Entry, d?: Draft, pending?: "delete" | "move"): EntrySummary => ({
     ref: clone(e.ref), slug: e.slug, title: String(e.fields.title ?? e.slug), date: String(e.fields.date ?? ""),
-    hasDraft: !!d, draftOnly: !!d?.isNew,
+    hasDraft: !!d || !!pending, draftOnly: !!d?.isNew, ...(pending ? { pending } : {}),
   });
+  /** The move draft that takes the entry at path away, if any. */
+  const moveFrom = (siteId: string, path: string) => Object.values(draftsOf(siteId)).find((d) => d.action === "move" && d.from === path);
+  // Published versions per entry, oldest first, for history.
+  const versions: Record<string, { rev: string; entry: Entry; message: string; when: string }[]> = {};
+  const record = (siteId: string, path: string, e: Entry, message: string) =>
+    (versions[`${siteId}:${path}`] ??= []).push({ rev: `c${Object.keys(versions).length}${Math.random().toString(36).slice(2, 8)}`, entry: clone(e), message, when: now() });
+  for (const [sid, files] of Object.entries(main)) for (const [p, e] of Object.entries(files)) record(sid, p, e, "Initial version");
+  const slugOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "entry";
+  const claimFree = (siteId: string, path: string) => {
+    if (draftsOf(siteId)[path] || moveFrom(siteId, path)) throw conflict("has-draft", path, `${path} has a draft; publish or discard it first`);
+  };
+  const copyTo = (siteId: string, ref: EntryRef, to: { collection?: string; slug: string }, move: boolean): DraftRef => {
+    const src = move ? main[siteId]?.[ref.path] : current(siteId, ref.path);
+    if (!src) throw new Error(`entry ${ref.path}: not found`);
+    if (move) claimFree(siteId, ref.path);
+    const col = schemas[siteId]?.collections.find((c) => c.name === (to.collection || ref.collection));
+    if (!col) throw new Error(`collection ${to.collection}: not found`);
+    if (!to.slug.trim()) throw new Error("the new slug is empty");
+    const slug = slugOf(to.slug);
+    const path = `${col.path}/${col.filename.replace("{slug}", slug)}`;
+    if (path === ref.path) throw new Error("the entry is already there");
+    if (current(siteId, path)) throw new Error(`an entry with this name already exists: ${path}`);
+    const next = clone(src);
+    next.ref = { collection: col.name, path };
+    next.slug = slug;
+    next.source = "draft";
+    next.base = nextRev();
+    if (!move) {
+      const key = atprotoSites.get(siteId)?.key ?? "atproto";
+      delete next.fields[key];
+      next.keys = next.keys.filter((k) => k !== key);
+    }
+    draftsOf(siteId)[path] = { entry: next, updatedAt: now(), isNew: true, mainBase: "", ...(move ? { action: "move" as const, from: ref.path } : {}) };
+    return { name: `${col.name}/${slug}`, rev: next.base, entry: clone(next.ref) };
+  };
 
   const impl: Bridge = {
     version: async () => "fake",
@@ -444,16 +484,74 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const rows: EntrySummary[] = [];
       const ds = draftsOf(siteId);
-      for (const [p, e] of Object.entries(main[siteId] ?? {})) if (e.ref.collection === collection) rows.push(summary(ds[p]?.entry ?? e, ds[p]));
+      for (const [p, e] of Object.entries(main[siteId] ?? {})) {
+        if (e.ref.collection !== collection) continue;
+        const pending = ds[p]?.action === "delete" ? "delete" : moveFrom(siteId, p) ? "move" : undefined;
+        rows.push(summary(pending ? e : ds[p]?.entry ?? e, ds[p], pending));
+      }
       for (const [p, d] of Object.entries(ds)) if (d.isNew && d.entry.ref.collection === collection && !main[siteId]?.[p]) rows.push(summary(d.entry, d));
       rows.sort((a, b) => (a.date === b.date ? a.title.localeCompare(b.title) : a.date < b.date ? 1 : -1));
       return { entries: rows, truncated: false, rev: mainRev };
     },
     getEntry: async (siteId, ref) => {
       site(siteId);
+      const d = draftsOf(siteId)[ref.path];
+      const mv = moveFrom(siteId, ref.path);
+      const pub = main[siteId]?.[ref.path];
+      if (pub && (d?.action === "delete" || mv)) {
+        const base = d?.action === "delete" ? d.entry.base : mv!.entry.base;
+        return { ...clone(pub), source: "draft", base, readOnly: true, pending: mv ? "move" : "delete", ...(mv ? { movedTo: clone(mv.entry.ref) } : {}) };
+      }
       const e = current(siteId, ref.path);
       if (!e || e.ref.collection !== ref.collection) throw new Error(`entry ${ref.path}: not found`);
       return clone(e);
+    },
+    deleteEntry: async (siteId, ref, base) => {
+      site(siteId);
+      const e = main[siteId]?.[ref.path];
+      if (!e) throw new Error(`entry ${ref.path}: not found`);
+      claimFree(siteId, ref.path);
+      if (fileAt(base, siteId, ref.path) !== e.base) throw conflict("path", ref.path, `${ref.path} changed on the publish branch`);
+      const next = { ...clone(e), source: "draft" as const, base: nextRev() };
+      draftsOf(siteId)[ref.path] = { entry: next, updatedAt: now(), isNew: false, mainBase: e.base, action: "delete" };
+      return { name: `${e.ref.collection}/${e.slug}`, rev: next.base, entry: clone(e.ref) };
+    },
+    renameEntry: async (siteId, ref, base, to) => {
+      site(siteId);
+      const e = main[siteId]?.[ref.path];
+      if (e && fileAt(base, siteId, ref.path) !== e.base) throw conflict("path", ref.path, `${ref.path} changed on the publish branch`);
+      return copyTo(siteId, ref, to, true);
+    },
+    duplicateEntry: async (siteId, ref, slug) => {
+      site(siteId);
+      return copyTo(siteId, ref, { slug }, false);
+    },
+    entryHistory: async (siteId, ref) => {
+      site(siteId);
+      const vs = versions[`${siteId}:${ref.path}`] ?? [];
+      return { more: false, commits: [...vs].reverse().map((v) => ({ rev: v.rev, message: v.message, author: "Octo Cat", login: "octocat", when: v.when })) };
+    },
+    getEntryAt: async (siteId, ref, rev) => {
+      site(siteId);
+      const v = (versions[`${siteId}:${ref.path}`] ?? []).find((x) => x.rev === rev);
+      if (!v) throw new Error(`entry ${ref.path} at ${rev}: not found`);
+      return { ...clone(v.entry), source: "history", base: rev, readOnly: true };
+    },
+    restoreEntry: async (siteId, ref, rev, base) => {
+      const v = (versions[`${siteId}:${ref.path}`] ?? []).find((x) => x.rev === rev);
+      if (!v) throw new Error(`entry ${ref.path} at ${rev}: not found`);
+      const cur = current(siteId, ref.path);
+      const del = Object.keys(cur?.fields ?? {}).filter((k) => !(k in v.entry.fields));
+      return impl.saveDraft(siteId, { ref, base, fields: clone(v.entry.fields), delete: del, body: v.entry.body });
+    },
+    deployStatus: async (siteId, rev) => {
+      site(siteId);
+      return { rev: rev || mainRev, ...clone(seed.deploys?.[siteId] ?? { state: "none" as const, checks: [] }) };
+    },
+    removeSite: async (siteId) => {
+      site(siteId);
+      sites = sites.filter((s) => s.id !== siteId);
+      delete drafts[siteId];
     },
     saveDraft: async (siteId, edit: EntryEdit) => {
       site(siteId);
@@ -502,7 +600,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const out: DraftSummary[] = Object.values(draftsOf(siteId)).map((d) => ({
         draft: { name: `${d.entry.ref.collection}/${d.entry.slug}`, rev: d.entry.base, entry: clone(d.entry.ref) },
-        title: String(d.entry.fields.title ?? d.entry.slug), collection: d.entry.ref.collection, updatedAt: d.updatedAt, new: d.isNew,
+        title: String(d.entry.fields.title ?? d.entry.slug), collection: d.entry.ref.collection, updatedAt: d.updatedAt,
+        new: d.isNew && d.action !== "move", action: d.action ?? (d.isNew ? "create" as const : "edit" as const),
       }));
       return out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
     },
@@ -511,9 +610,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const [path, d] = seenDraft(siteId, ref);
       const pub = main[siteId]?.[path];
       if (pub && pub.base !== d.mainBase) throw conflict("path", path, `${path} changed on the publish branch`);
+      if (d.action === "delete") {
+        delete main[siteId][path];
+        delete draftsOf(siteId)[path];
+        bumpMain();
+        return { mainRev, entry: clone(d.entry.ref) };
+      }
+      if (d.action === "move" && d.from) delete main[siteId]?.[d.from];
       const published = { ...clone(d.entry), source: "main" as const, base: nextRev() };
       const outcome = linkAtproto(siteId, published, opts?.atproto);
       (main[siteId] ??= {})[path] = published;
+      record(siteId, path, published, `Publish ${path}`);
       delete draftsOf(siteId)[path];
       for (const im of Object.values(imagesOf(siteId))) if (im.draftOf === path) delete im.draftOf;
       bumpMain();
@@ -606,6 +713,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (same(next.fields, e.fields) && next.body === e.body) return { mainRev: edit.base, changed: false };
       next.base = nextRev();
       main[siteId][path] = next;
+      record(siteId, path, next, `Update ${path}`);
       bumpMain();
       return { mainRev, changed: true };
     },

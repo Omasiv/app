@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"sort"
 	"strings"
 
@@ -29,9 +30,10 @@ type EntrySummary struct {
 	Ref       EntryRef `json:"ref"`
 	Slug      string   `json:"slug"`
 	Title     string   `json:"title"`
-	Date      string   `json:"date"`      // as written in the file; "" if none
-	HasDraft  bool     `json:"hasDraft"`  // a draft changes this entry
-	DraftOnly bool     `json:"draftOnly"` // a new entry, only in a draft so far
+	Date      string   `json:"date"`              // as written in the file; "" if none
+	HasDraft  bool     `json:"hasDraft"`          // a draft changes this entry
+	DraftOnly bool     `json:"draftOnly"`         // a new entry, only in a draft so far
+	Pending   string   `json:"pending,omitempty"` // "delete" or "move": a draft deletes or moves the entry
 }
 
 // EntryList is what ListEntries returns.
@@ -52,7 +54,11 @@ type Entry struct {
 	Source   string         `json:"source"` // "main" or "draft"
 	Base     string         `json:"base"`   // the revision read; pass it back to SaveDraft
 	ReadOnly bool           `json:"readOnly"`
-	Warnings []string       `json:"warnings,omitempty"`
+	// Pending is "delete" or "move" when the entry's draft deletes or moves
+	// it; the entry is shown as on the publish branch, read-only.
+	Pending  string    `json:"pending,omitempty"`
+	MovedTo  *EntryRef `json:"movedTo,omitempty"` // where a move takes it
+	Warnings []string  `json:"warnings,omitempty"`
 }
 
 // draftView is a draft and its files.
@@ -99,10 +105,27 @@ func (s *Service) GetEntry(siteID string, ref EntryRef) (Entry, error) {
 			return err
 		}
 		src, source, base := site, "main", rev
+		var pending, movedTo string
 		if d, ok := draftFor(drafts, p); ok {
 			src, source, base = d.fs, "draft", d.info.Rev
+			if pending, movedTo = pendingIn(d, site, p); pending != "" {
+				src = site // show what is being deleted or moved
+			}
 		}
 		out, err = readEntry(c, p, src, source, base)
+		if err == nil && pending != "" {
+			out.Pending, out.ReadOnly = pending, true
+			if movedTo != "" {
+				if sc, err := schema.Load(site); err == nil {
+					for _, c2 := range sc.Collections {
+						if _, err := checkEntryPath(c2, movedTo); err == nil {
+							out.MovedTo = &EntryRef{Collection: c2.Name, Path: movedTo}
+							break
+						}
+					}
+				}
+			}
+		}
 		return err
 	})
 	return out, err
@@ -137,6 +160,26 @@ func draftViews(repo *gitsync.Repo) ([]draftView, error) {
 		out = append(out, draftView{info: d, fs: f})
 	}
 	return out, nil
+}
+
+// pendingIn says whether draft d deletes the entry at p ("delete") or moves
+// it ("move", to the entry file it adds).
+func pendingIn(d draftView, site fs.FS, p string) (pending, movedTo string) {
+	if _, err := fs.Stat(d.fs, p); err == nil {
+		return "", ""
+	}
+	for _, t := range d.info.Touched {
+		if t == p || !isEntryName(path.Base(t)) {
+			continue
+		}
+		if _, err := fs.Stat(site, t); err == nil {
+			continue // changes an existing file
+		}
+		if _, err := fs.Stat(d.fs, t); err == nil {
+			return "move", t
+		}
+	}
+	return "delete", ""
 }
 
 // draftFor is the newest draft that changes path p.
@@ -212,7 +255,11 @@ func listEntries(site fs.FS, c schema.Collection, drafts []draftView, limit int)
 	entries := []EntrySummary{}
 	for _, p := range paths {
 		e := summarise(site, p)
-		_, e.HasDraft = draftFor(drafts, p)
+		var d draftView
+		d, e.HasDraft = draftFor(drafts, p)
+		if e.HasDraft {
+			e.Pending, _ = pendingIn(d, site, p)
+		}
 		entries = append(entries, e)
 	}
 	// New entries that exist only in a draft.

@@ -71,7 +71,9 @@ export function Drafts({ bridge, siteId, onOpen, onChanged, generation = 0, now 
             const inner = (
               <>
                 <span className="pr-entry-title">{d.title}</span>
-                {d.new && <span className="pr-badge">New</span>}
+                {d.action === "create" && <span className="pr-badge">New</span>}
+                {d.action === "delete" && <span className="pr-badge pr-badge-danger">Delete</span>}
+                {d.action === "move" && <span className="pr-badge">Move</span>}
                 <span className="pr-entry-date">{d.collection || "Other file"}</span>
                 <span className="pr-entry-date">{timeAgo(d.updatedAt, now())}</span>
               </>

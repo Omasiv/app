@@ -2,9 +2,11 @@ import type {
   DraftRef, DraftSummary, Entry, EntryEdit, EntryRef, EntrySummary,
   Account, AtprotoIdentity, AtprotoOutcome, AtprotoState, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
   FeedKind, FeedStatus,
+  CheckState, DeployStatus,
 } from "@pressroom/bridge";
 import { Browser, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { CollectionsEdit as BoundCollectionsEdit, MediaUpload as BoundMediaUpload } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -74,11 +76,14 @@ const toRef = (r: { collection: string; path: string }): EntryRef => ({ collecti
 
 const toEntrySummary = (e: BoundEntrySummary): EntrySummary => ({
   ref: toRef(e.ref), slug: e.slug, title: e.title, date: e.date, hasDraft: e.hasDraft, draftOnly: e.draftOnly,
+  ...(e.pending ? { pending: e.pending as "delete" | "move" } : {}),
 });
 
 const toEntry = (e: BoundEntry): Entry => ({
   ref: toRef(e.ref), slug: e.slug, fields: { ...(e.fields ?? {}) }, keys: [...(e.keys ?? [])], body: e.body,
-  format: e.format as Format, source: e.source === "draft" ? "draft" : "main", base: e.base, readOnly: e.readOnly,
+  format: e.format as Format, source: e.source === "draft" || e.source === "history" ? e.source : "main", base: e.base, readOnly: e.readOnly,
+  ...(e.pending ? { pending: e.pending as "delete" | "move" } : {}),
+  ...(e.movedTo ? { movedTo: toRef(e.movedTo) } : {}),
   ...(e.warnings?.length ? { warnings: [...e.warnings] } : {}),
 });
 
@@ -86,6 +91,7 @@ const toDraftRef = (d: BoundDraftRef): DraftRef => ({ name: d.name, rev: d.rev, 
 
 const toDraftSummary = (d: BoundDraftSummary): DraftSummary => ({
   draft: toDraftRef(d.draft), title: d.title, collection: d.collection, updatedAt: String(d.updatedAt), new: d.new,
+  action: (d.action || "edit") as DraftSummary["action"],
 });
 
 const toFeed = (f: BoundFeedStatus): FeedStatus => ({
@@ -228,6 +234,34 @@ export const wailsBridge: Bridge = {
     return { entries: (r.entries ?? []).map(toEntrySummary), truncated: r.truncated, rev: r.rev };
   },
   getEntry: async (siteId, ref) => toEntry(await Service.GetEntry(siteId, new BoundEntryRef(ref))),
+  deleteEntry: async (siteId, ref, base) => toDraftRef(await Service.DeleteEntry(siteId, new BoundEntryRef(ref), base)),
+  renameEntry: async (siteId, ref, base, to) =>
+    toDraftRef(await Service.RenameEntry(siteId, new BoundEntryRef(ref), base, BoundMoveEntry.createFrom({ collection: to.collection ?? "", slug: to.slug }))),
+  duplicateEntry: async (siteId, ref, slug) => toDraftRef(await Service.DuplicateEntry(siteId, new BoundEntryRef(ref), slug)),
+  entryHistory: async (siteId, ref) => {
+    const h = await Service.EntryHistory(siteId, new BoundEntryRef(ref));
+    return {
+      more: h.more,
+      commits: (h.commits ?? []).map((c) => ({
+        rev: c.rev, message: c.message, author: c.author, when: String(c.when),
+        ...(c.login ? { login: c.login } : {}), ...(c.avatarUrl ? { avatarUrl: c.avatarUrl } : {}), ...(c.url ? { url: c.url } : {}),
+      })),
+    };
+  },
+  getEntryAt: async (siteId, ref, rev) => toEntry(await Service.GetEntryAt(siteId, new BoundEntryRef(ref), rev)),
+  restoreEntry: async (siteId, ref, rev, base) => {
+    const r = await Service.RestoreEntry(siteId, new BoundEntryRef(ref), rev, base);
+    return { draft: toDraftRef(r.draft), changed: r.changed };
+  },
+  deployStatus: async (siteId, rev) => {
+    const d = await Service.DeployStatus(siteId, rev ?? "");
+    return {
+      rev: d.rev, state: d.state as DeployStatus["state"],
+      checks: (d.checks ?? []).map((c) => ({ name: c.name, state: c.state as CheckState, ...(c.url ? { url: c.url } : {}), ...(c.detail ? { detail: c.detail } : {}) })),
+      ...(d.url ? { url: d.url } : {}), ...(d.denied?.length ? { denied: [...d.denied] } : {}),
+    };
+  },
+  removeSite: (siteId) => Service.RemoveSite(siteId),
   saveDraft: async (siteId, edit) => {
     const r = await Service.SaveDraft(siteId, toBoundEdit(edit));
     return { draft: toDraftRef(r.draft), changed: r.changed };

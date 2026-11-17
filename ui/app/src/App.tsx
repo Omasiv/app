@@ -246,6 +246,7 @@ export function App({ bridge }: { bridge: Bridge }) {
             }}
             directConfirmed={directConfirmed} onDirectConfirmed={() => setDirectConfirmed(true)}
             generation={bg.generation} onBusy={setBusy}
+            collections={collections} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
           />
         )}
         {s.kind === "new-entry" && collection && (
@@ -265,6 +266,13 @@ export function App({ bridge }: { bridge: Bridge }) {
             onAccountsChanged={setAccounts}
             onSitesChanged={() => void bridge.listSites().then(setSites, () => {})}
             onSchemaChanged={() => void refreshSite(s.siteId, false)}
+            onSiteRemoved={(id) => {
+              const rest = sites.filter((x) => x.id !== id);
+              setSites(rest);
+              if (rest.length === 0) setSiteId("");
+              if (rest.length === 0) dispatch({ type: "replace", screen: { kind: "onboarding", step: accounts.some((x) => x.auth === "github-app") ? "add-site" : "sign-in" } });
+              else setSiteId(rest[0].id);
+            }}
             onAddGit={() => go({ kind: "onboarding", step: "sign-in", fromSettings: s.siteId })}
           />
         )}

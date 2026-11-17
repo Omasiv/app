@@ -319,6 +319,8 @@ export interface EntrySummary {
   hasDraft: boolean;
   /** A new entry that so far exists only in a draft. */
   draftOnly: boolean;
+  /** A draft deletes or moves the entry. */
+  pending?: "delete" | "move";
 }
 
 export interface EntryList {
@@ -338,12 +340,63 @@ export interface Entry {
   keys: string[];
   body: string;
   format: Format;
-  source: "main" | "draft";
+  /** "history": an old version from getEntryAt, read-only. */
+  source: "main" | "draft" | "history";
   /** The revision read; pass it back in EntryEdit.base. */
   base: string;
   /** JSON frontmatter and MDX can be read but not saved. */
   readOnly: boolean;
   warnings?: string[];
+  /** The entry's draft deletes or moves it: shown as on the publish branch, read-only. */
+  pending?: "delete" | "move";
+  /** Where a pending move takes it. */
+  movedTo?: EntryRef;
+}
+
+/** Where an entry moves to; collection "" or absent = the same one. */
+export interface MoveEntry {
+  collection?: string;
+  slug: string;
+}
+
+/** One change to an entry on the publish branch. */
+export interface EntryCommit {
+  rev: string;
+  message: string;
+  author: string;
+  login?: string;
+  avatarUrl?: string;
+  url?: string;
+  /** ISO 8601. */
+  when: string;
+}
+
+export interface EntryHistory {
+  /** Newest first. */
+  commits: EntryCommit[];
+  /** Older changes were left out. */
+  more: boolean;
+}
+
+export type CheckState = "pending" | "success" | "failure" | "neutral";
+
+export interface DeployCheck {
+  name: string;
+  state: CheckState;
+  url?: string;
+  detail?: string;
+}
+
+/** What ran on a publish-branch commit: deploys, builds, checks. */
+export interface DeployStatus {
+  rev: string;
+  /** none: nothing reported (yet). */
+  state: "none" | "pending" | "success" | "failure";
+  checks: DeployCheck[];
+  /** The commit on the host. */
+  url?: string;
+  /** What the app may not read ("commit statuses", "checks"): give the GitHub App that read permission. */
+  denied?: string[];
 }
 
 /** A save from the editor. Keys left out of fields are kept as they are. */
@@ -384,6 +437,8 @@ export interface DraftSummary {
   updatedAt: string;
   /** The entry is not on the publish branch yet. */
   new: boolean;
+  /** What publishing does. For a move, draft.entry is the new path. */
+  action: "edit" | "create" | "delete" | "move";
 }
 
 export interface PublishResult {
@@ -394,7 +449,7 @@ export interface PublishResult {
   atproto?: AtprotoOutcome;
 }
 /** "pending": the entry names a record the PDS does not have yet (retry); "signed-out": sign in as the site's account. */
-export type AtprotoState = "published" | "pending" | "signed-out";
+export type AtprotoState = "published" | "pending" | "signed-out" | "deleted";
 export interface AtprotoOutcome {
   state: AtprotoState;
   uri?: string;
@@ -610,6 +665,22 @@ export interface Bridge {
   listEntries(siteId: string, collection: string): Promise<EntryList>;
   /** Opens an entry from its draft if it has one, else from the publish branch. No network. */
   getEntry(siteId: string, ref: EntryRef): Promise<Entry>;
+  /** Starts a draft that deletes the entry (a page bundle's whole folder). base: Entry.base as opened. */
+  deleteEntry(siteId: string, ref: EntryRef, base: string): Promise<DraftRef>;
+  /** Starts a draft that moves the entry to a new slug and/or collection; the draft's entry is the new path. */
+  renameEntry(siteId: string, ref: EntryRef, base: string, to: MoveEntry): Promise<DraftRef>;
+  /** Starts a draft with a copy of the entry under a new slug (without its atproto link). */
+  duplicateEntry(siteId: string, ref: EntryRef, slug: string): Promise<DraftRef>;
+  /** The entry's changes on the publish branch (GitHub sites; needs the network). */
+  entryHistory(siteId: string, ref: EntryRef): Promise<EntryHistory>;
+  /** The entry as it was at a commit, read-only. */
+  getEntryAt(siteId: string, ref: EntryRef, rev: string): Promise<Entry>;
+  /** Saves the entry as it was at rev to its draft; publish to restore. */
+  restoreEntry(siteId: string, ref: EntryRef, rev: string, base: string): Promise<SaveResult>;
+  /** Deploys and checks on a publish-branch commit ("" = the newest synced). GitHub sites. */
+  deployStatus(siteId: string, rev?: string): Promise<DeployStatus>;
+  /** Forgets the site on this device (settings and local copy). Nothing on the host changes. */
+  removeSite(siteId: string): Promise<void>;
   /**
    * Saves to the entry's draft branch. Rejects with a "changed elsewhere" message if the
    * draft or file changed since the entry was opened (reload it), and for read-only entries.

@@ -181,6 +181,9 @@ func repoKey(raw string) string {
 type siteRepo struct {
 	mu   sync.Mutex
 	repo *gitsync.Repo
+	// removed: RemoveSite deleted the clone; callers holding this siteRepo
+	// must not touch it (go-git would recreate the folder).
+	removed bool
 }
 
 // openRepo returns the site's open clone, opening it from disk the first time

@@ -108,8 +108,15 @@ func (r *Repo) entry(c plumbing.Hash, path string) (plumbing.Hash, error) {
 
 // FetchFile is ReadFile, but if the blob was left out of the partial clone it
 // downloads it from origin, stores it in the object database and returns it.
-// Files already local are read without touching the network.
+// rev may be a commit this shallow clone never saw (an entry's history): it
+// is fetched first. Files already local are read without touching the network.
 func (r *Repo) FetchFile(ctx context.Context, rev, local string) ([]byte, error) {
+	if !plumbing.IsHash(rev) {
+		return nil, fmt.Errorf("gitsync: %q is not a commit hash", rev)
+	}
+	if err := r.ensureCommit(ctx, plumbing.NewHash(rev)); err != nil {
+		return nil, err
+	}
 	b, err := r.fetchFile(ctx, rev, r.full(local))
 	return b, r.relErr(err, local)
 }
