@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { conflictOf, errorText } from "@pressroom/bridge";
 import { createFakeBridge, sampleSeed } from "./fakeBridge";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -57,5 +58,46 @@ describe("fakeBridge", () => {
     const wait2 = b.waitSignIn(s2.id);
     b.expireSignIn(s2.id);
     await expect(wait2).rejects.toThrow(/expired/);
+  });
+
+  it("publishes, discards and refuses stale drafts like the core", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    const { draft } = await b.saveDraft("site1", { ref, base: e.base, fields: { title: "One" } });
+    const later = await b.saveDraft("site1", { ref, base: draft.rev, fields: { title: "Two" } });
+    const stale = await b.publish("site1", draft).catch((x) => x);
+    expect(conflictOf(stale)).toEqual({ kind: "stale", path: ref.path });
+    await expect(b.discardDraft("site1", draft)).rejects.toThrow(/changed since/);
+    await b.publish("site1", later.draft);
+    expect(await b.listDrafts("site1")).toEqual([]);
+    expect((await b.getEntry("site1", ref)).fields.title).toBe("Two");
+    const d2 = await b.saveDraft("site1", { ref, base: (await b.getEntry("site1", ref)).base, fields: { title: "Three" } });
+    await b.discardDraft("site1", d2.draft);
+    expect((await b.getEntry("site1", ref)).source).toBe("main");
+  });
+
+  it("reports a path conflict and restarts the draft", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    const { draft } = await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Mine" } });
+    b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
+    const err = await b.publish("site1", draft).catch((x) => x);
+    expect(conflictOf(err)).toEqual({ kind: "path", path: ref.path });
+    expect(errorText(err)).toBe(`${ref.path} changed on the publish branch`);
+    expect((await b.getPublished("site1", ref)).fields.title).toBe("Theirs");
+    const restarted = await b.restartDraft("site1", draft);
+    await b.publish("site1", restarted);
+    expect((await b.getEntry("site1", ref)).fields.title).toBe("Mine");
+  });
+
+  it("saves directly only without a draft", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    const r = await b.saveDirect("site1", { ref, base: e.base, fields: { title: "Direct" } });
+    expect(r.changed).toBe(true);
+    expect(await b.listDrafts("site1")).toEqual([]);
+    await b.saveDraft("site1", { ref, base: r.mainRev, fields: { title: "D" } });
+    const err = await b.saveDirect("site1", { ref, base: r.mainRev, fields: { title: "X" } }).catch((x) => x);
+    expect(conflictOf(err)?.kind).toBe("has-draft");
   });
 });

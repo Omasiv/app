@@ -215,6 +215,46 @@ export interface DraftSummary {
   new: boolean;
 }
 
+export interface PublishResult {
+  /** The publish branch after publishing. */
+  mainRev: string;
+  entry: EntryRef;
+}
+
+export interface DirectResult {
+  /** The publish branch after the save: the entry's new base. */
+  mainRev: string;
+  /** false: nothing differed and no commit was made. */
+  changed: boolean;
+}
+
+/**
+ * Why a write was refused as a conflict:
+ * - "stale": the draft or entry changed elsewhere since it was opened; reload.
+ * - "path": the publish branch changed the entry's file; choose a version.
+ * - "has-draft": a direct save to an entry that has a draft.
+ */
+export type ConflictKind = "stale" | "path" | "has-draft";
+
+export interface ConflictInfo {
+  kind: ConflictKind;
+  /** The file in conflict; "" if unknown. */
+  path: string;
+}
+
+const conflictTag = /\s*\[conflict:(stale|path|has-draft):([^\]]*)\]\s*$/;
+
+/** The conflict a rejected write reported (the core tags its message), or undefined. */
+export function conflictOf(err: unknown): ConflictInfo | undefined {
+  const m = conflictTag.exec(err instanceof Error ? err.message : String(err));
+  return m ? { kind: m[1] as ConflictKind, path: m[2] } : undefined;
+}
+
+/** An error's message for people: without the conflict tag. */
+export function errorText(err: unknown): string {
+  return (err instanceof Error ? err.message : String(err)).replace(conflictTag, "");
+}
+
 export interface Bridge {
   version(): Promise<string>;
   /** Opens a link in the user's browser. */
@@ -268,4 +308,21 @@ export interface Bridge {
   saveDraft(siteId: string, edit: EntryEdit): Promise<SaveResult>;
   /** The site's drafts at the last sync, newest first. No network. */
   listDrafts(siteId: string): Promise<DraftSummary[]>;
+  /**
+   * Publishes the draft as one commit and deletes it. draft.rev is the tip the user saw.
+   * Rejects with a conflict (see conflictOf): "stale" if the draft moved since, "path" if
+   * the publish branch changed the entry's file.
+   */
+  publish(siteId: string, draft: DraftRef): Promise<PublishResult>;
+  /** Deletes the draft if it is still at draft.rev ("stale" conflict otherwise). */
+  discardDraft(siteId: string, draft: DraftRef): Promise<void>;
+  /** "Keep my draft" after a "path" conflict: restarts the draft on the current publish branch. Publish the result. */
+  restartDraft(siteId: string, draft: DraftRef): Promise<DraftRef>;
+  /**
+   * Saves straight to the publish branch, no draft. Rejects for new entries, with a
+   * "has-draft" conflict if any draft changes the entry, and "path" if the file moved.
+   */
+  saveDirect(siteId: string, edit: EntryEdit): Promise<DirectResult>;
+  /** The entry as on the publish branch only, ignoring drafts. Rejects if it is not published. */
+  getPublished(siteId: string, ref: EntryRef): Promise<Entry>;
 }

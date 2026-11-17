@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"path"
 	"sort"
 	"strings"
 
@@ -103,27 +102,8 @@ func (s *Service) GetEntry(siteID string, ref EntryRef) (Entry, error) {
 		if d, ok := draftFor(drafts, p); ok {
 			src, source, base = d.fs, "draft", d.info.Rev
 		}
-		data, err := fs.ReadFile(src, p)
-		if errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("entry %s: %w", p, ErrNotFound)
-		}
-		if err != nil {
-			return err
-		}
-		doc, err := frontmatter.Parse(data)
-		if err != nil {
-			return fmt.Errorf("entry %s: %w", p, err)
-		}
-		out = Entry{
-			Ref: EntryRef{Collection: c.Name, Path: p}, Slug: entrySlug(p),
-			Fields: doc.Fields(), Keys: doc.Keys(), Body: string(doc.Body()),
-			Format: entryFormat(doc.Format(), c.Format), Source: source, Base: base,
-			ReadOnly: doc.Format() == frontmatter.JSON || strings.EqualFold(path.Ext(p), ".mdx"),
-		}
-		if out.Keys == nil {
-			out.Keys = []string{}
-		}
-		return nil
+		out, err = readEntry(c, p, src, source, base)
+		return err
 	})
 	return out, err
 }

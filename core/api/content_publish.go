@@ -1,0 +1,281 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"path"
+	"strings"
+
+	"github.com/webxsid/pressroom/core/frontmatter"
+	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/webxsid/pressroom/core/schema"
+)
+
+// ConflictKind says why a write was refused with ErrConflict.
+type ConflictKind string
+
+const (
+	// ConflictStale: the draft moved, appeared or vanished since the entry was opened. Reload.
+	ConflictStale ConflictKind = "stale"
+	// ConflictPath: the publish branch changed the entry's file. Choose a version.
+	ConflictPath ConflictKind = "path"
+	// ConflictHasDraft: a direct save to an entry that has a draft.
+	ConflictHasDraft ConflictKind = "has-draft"
+)
+
+// ConflictError is ErrConflict with its kind. Its message ends with a tag
+// "[conflict:<kind>:<path>]" so the kind survives the trip to the interface,
+// which only sees error text (ui/bridge conflictOf reads it).
+type ConflictError struct {
+	Kind ConflictKind
+	Path string
+	Msg  string
+}
+
+func (e *ConflictError) Error() string {
+	return fmt.Sprintf("%s [conflict:%s:%s]", e.Msg, e.Kind, e.Path)
+}
+
+func (e *ConflictError) Unwrap() error { return ErrConflict }
+
+// conflictErr turns a gitsync conflict into ours; other errors pass through authErr.
+func conflictErr(err error, p string) error {
+	var ce *gitsync.ConflictError
+	if !errors.As(err, &ce) {
+		return authErr(err)
+	}
+	switch ce.Kind {
+	case gitsync.ConflictPath:
+		return &ConflictError{Kind: ConflictPath, Path: ce.Path, Msg: ce.Path + " changed on the publish branch"}
+	default:
+		return &ConflictError{Kind: ConflictStale, Path: p, Msg: strings.TrimPrefix(ce.Msg, "gitsync: ") + "; reload it"}
+	}
+}
+
+// PublishResult is what Publish did.
+type PublishResult struct {
+	MainRev string   `json:"mainRev"` // the publish branch after publishing
+	Entry   EntryRef `json:"entry"`
+}
+
+// DirectResult is what SaveDirect did.
+type DirectResult struct {
+	MainRev string `json:"mainRev"` // the publish branch after the save: the entry's new base
+	Changed bool   `json:"changed"` // false: nothing differed, no commit was made
+}
+
+// siteAuthor is who a write on siteID is recorded as.
+func (s *Service) siteAuthor(siteID string) (gitsync.Author, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	site, ok := s.sites[siteID]
+	var acc *Account
+	if a, found := s.accounts[site.AccountID]; found {
+		acc = &a
+	}
+	return commitAuthor(acc, s.now()), ok
+}
+
+// Publish squashes the draft onto the publish branch and deletes it. d.Rev is
+// the draft tip the user saw: if the draft moved since, it is a stale
+// ConflictError; if the publish branch changed a file the draft changes, a
+// path ConflictError naming it. Either way nothing changes.
+func (s *Service) Publish(ctx context.Context, siteID string, d DraftRef) (PublishResult, error) {
+	author, ok := s.siteAuthor(siteID)
+	if !ok {
+		return PublishResult{}, ErrNotFound
+	}
+	var out PublishResult
+	err := s.withSiteRepo(siteID, "publish", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+		rev, err := repo.Publish(ctx, d.Name, d.Rev, "Publish "+d.Entry.Path, author)
+		if err != nil {
+			return draftErr(err, d)
+		}
+		out = PublishResult{MainRev: rev, Entry: d.Entry}
+		return nil
+	})
+	return out, err
+}
+
+// DiscardDraft deletes the draft, if it is still at d.Rev.
+func (s *Service) DiscardDraft(ctx context.Context, siteID string, d DraftRef) error {
+	if _, ok := s.siteAuthor(siteID); !ok {
+		return ErrNotFound
+	}
+	return s.withSiteRepo(siteID, "discard draft", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+		return draftErr(repo.DiscardDraft(ctx, d.Name, d.Rev), d)
+	})
+}
+
+// RestartDraft resolves a path conflict by keeping the draft's version: the
+// draft starts again from the current publish branch with its files as they
+// are at d.Rev. Publish the returned draft to finish.
+func (s *Service) RestartDraft(ctx context.Context, siteID string, d DraftRef) (DraftRef, error) {
+	author, ok := s.siteAuthor(siteID)
+	if !ok {
+		return DraftRef{}, ErrNotFound
+	}
+	out := d
+	err := s.withSiteRepo(siteID, "restart draft", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+		rev, err := repo.RestartDraft(ctx, d.Name, d.Rev, "Keep draft of "+d.Entry.Path, author)
+		if err != nil {
+			return draftErr(err, d)
+		}
+		out.Rev = rev
+		return nil
+	})
+	return out, err
+}
+
+func draftErr(err error, d DraftRef) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, gitsync.ErrNotFound):
+		return fmt.Errorf("draft %s: %w", d.Name, ErrNotFound)
+	case errors.Is(err, gitsync.ErrConflict):
+		return conflictErr(err, d.Entry.Path)
+	}
+	return authErr(err)
+}
+
+// SaveDirect writes an edit straight to the publish branch, with no draft.
+// It is refused for new entries (start a draft), read-only entries, and
+// entries that any draft changes (has-draft ConflictError). If the file
+// changed on the publish branch since e.Base, it is a path ConflictError.
+func (s *Service) SaveDirect(ctx context.Context, siteID string, e EntryEdit) (DirectResult, error) {
+	author, ok := s.siteAuthor(siteID)
+	if !ok {
+		return DirectResult{}, ErrNotFound
+	}
+	if e.New {
+		return DirectResult{}, errors.New("a new entry starts as a draft; save a draft instead")
+	}
+	if e.Base == "" {
+		return DirectResult{}, errors.New("the entry's base revision is required; open the entry first")
+	}
+	var out DirectResult
+	err := s.withSiteRepo(siteID, "save", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+		c, err := findCollection(site, e.Ref.Collection)
+		if err != nil {
+			return err
+		}
+		p, err := checkEntryPath(c, e.Ref.Path)
+		if err != nil {
+			return err
+		}
+		if strings.EqualFold(path.Ext(p), ".mdx") {
+			return ErrReadOnly
+		}
+		drafts, err := draftViews(repo)
+		if err != nil {
+			return err
+		}
+		if d, ok := draftFor(drafts, p); ok {
+			return &ConflictError{Kind: ConflictHasDraft, Path: p, Msg: p + " has a draft (" + d.info.Name + "); publish or discard it first"}
+		}
+		src, err := fs.ReadFile(site, p)
+		if errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("entry %s: %w", p, ErrNotFound)
+		}
+		if err != nil {
+			return err
+		}
+		data, err := applyEdit(c, src, e)
+		if err != nil {
+			return err
+		}
+		out.MainRev = mainRev
+		if bytes.Equal(data, src) {
+			out.MainRev = e.Base
+			return nil
+		}
+		// The file came from mainRev; CommitToMain checks it is the same at
+		// e.Base (what the user saw) and at the tip it commits on.
+		if e.Base != mainRev {
+			if err := samePath(repo, e.Base, mainRev, p); err != nil {
+				return err
+			}
+		}
+		rev, err := repo.CommitToMain(ctx, gitsync.Change{
+			Base: mainRev, Files: map[string][]byte{p: data},
+			Message: "Update " + p, Author: author,
+		})
+		if err != nil {
+			if errors.Is(err, gitsync.ErrConflict) {
+				return conflictErr(err, p)
+			}
+			return authErr(err)
+		}
+		out.MainRev, out.Changed = rev, true
+		return nil
+	})
+	return out, err
+}
+
+// samePath is a path ConflictError if p differs between revisions a and b.
+func samePath(repo *gitsync.Repo, a, b, p string) error {
+	conflict := &ConflictError{Kind: ConflictPath, Path: p, Msg: p + " changed on the publish branch"}
+	then, err := repo.FS(a)
+	if err != nil {
+		return conflict
+	}
+	now, err := repo.FS(b)
+	if err != nil {
+		return err
+	}
+	x, errA := fs.ReadFile(then, p)
+	y, errB := fs.ReadFile(now, p)
+	if errA != nil || errB != nil || !bytes.Equal(x, y) {
+		return conflict
+	}
+	return nil
+}
+
+// GetPublished opens an entry from the publish branch only, ignoring drafts
+// (the conflict dialog shows it beside the draft). ErrNotFound if the entry
+// is not published.
+func (s *Service) GetPublished(siteID string, ref EntryRef) (Entry, error) {
+	var out Entry
+	err := s.withSiteRepo(siteID, "get published entry", func(_ *gitsync.Repo, rev string, site fs.FS) error {
+		c, err := findCollection(site, ref.Collection)
+		if err != nil {
+			return err
+		}
+		p, err := checkEntryPath(c, ref.Path)
+		if err != nil {
+			return err
+		}
+		out, err = readEntry(c, p, site, "main", rev)
+		return err
+	})
+	return out, err
+}
+
+// readEntry reads entry p of c from src.
+func readEntry(c schema.Collection, p string, src fs.FS, source, base string) (Entry, error) {
+	data, err := fs.ReadFile(src, p)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Entry{}, fmt.Errorf("entry %s: %w", p, ErrNotFound)
+	}
+	if err != nil {
+		return Entry{}, err
+	}
+	doc, err := frontmatter.Parse(data)
+	if err != nil {
+		return Entry{}, fmt.Errorf("entry %s: %w", p, err)
+	}
+	out := Entry{
+		Ref: EntryRef{Collection: c.Name, Path: p}, Slug: entrySlug(p),
+		Fields: doc.Fields(), Keys: doc.Keys(), Body: string(doc.Body()),
+		Format: entryFormat(doc.Format(), c.Format), Source: source, Base: base,
+		ReadOnly: doc.Format() == frontmatter.JSON || strings.EqualFold(path.Ext(p), ".mdx"),
+	}
+	if out.Keys == nil {
+		out.Keys = []string{}
+	}
+	return out, nil
+}

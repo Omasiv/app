@@ -1,10 +1,10 @@
 import type {
-  DraftRef, DraftSummary, Entry, EntryRef, EntrySummary,
+  DraftRef, DraftSummary, Entry, EntryEdit, EntryRef, EntrySummary,
   Account, AuthKind, Bridge, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
 } from "@pressroom/bridge";
 import { Browser, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   DraftRef as BoundDraftRef, DraftSummary as BoundDraftSummary, Entry as BoundEntry, EntrySummary as BoundEntrySummary,
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -78,6 +78,13 @@ const toSchema = (s: BoundSchema): Schema => ({
   ...(s.warnings?.length ? { warnings: [...s.warnings] } : {}),
 });
 
+const toBoundEdit = (edit: EntryEdit) => new BoundEntryEdit({
+  ref: new BoundEntryRef(edit.ref), base: edit.base, new: edit.new ?? false, slug: edit.slug ?? "",
+  fields: { ...edit.fields }, delete: [...(edit.delete ?? [])], body: edit.body ?? null,
+});
+
+const toBoundDraft = (d: DraftRef) => new BoundDraftRefModel({ name: d.name, rev: d.rev, entry: new BoundEntryRef(d.entry) });
+
 export const wailsBridge: Bridge = {
   version: () => Service.Version(),
   listSites: async () => (await Service.ListSites()).map(toSite),
@@ -121,11 +128,19 @@ export const wailsBridge: Bridge = {
   },
   getEntry: async (siteId, ref) => toEntry(await Service.GetEntry(siteId, new BoundEntryRef(ref))),
   saveDraft: async (siteId, edit) => {
-    const r = await Service.SaveDraft(siteId, new BoundEntryEdit({
-      ref: new BoundEntryRef(edit.ref), base: edit.base, new: edit.new ?? false, slug: edit.slug ?? "",
-      fields: { ...edit.fields }, delete: [...(edit.delete ?? [])], body: edit.body ?? null,
-    }));
+    const r = await Service.SaveDraft(siteId, toBoundEdit(edit));
     return { draft: toDraftRef(r.draft), changed: r.changed };
   },
   listDrafts: async (siteId) => (await Service.ListDrafts(siteId)).map(toDraftSummary),
+  publish: async (siteId, draft) => {
+    const r = await Service.Publish(siteId, toBoundDraft(draft));
+    return { mainRev: r.mainRev, entry: toRef(r.entry) };
+  },
+  discardDraft: (siteId, draft) => Service.DiscardDraft(siteId, toBoundDraft(draft)),
+  restartDraft: async (siteId, draft) => toDraftRef(await Service.RestartDraft(siteId, toBoundDraft(draft))),
+  saveDirect: async (siteId, edit) => {
+    const r = await Service.SaveDirect(siteId, toBoundEdit(edit));
+    return { mainRev: r.mainRev, changed: r.changed };
+  },
+  getPublished: async (siteId, ref) => toEntry(await Service.GetPublished(siteId, new BoundEntryRef(ref))),
 };

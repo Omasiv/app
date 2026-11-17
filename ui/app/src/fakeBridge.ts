@@ -2,7 +2,7 @@
 // It follows the core's contract (ADR 0011) closely enough to test screens:
 // drafts per entry, stale bases refused, no-op saves reported.
 import type {
-  Account, Bridge, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
+  Account, Bridge, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
 } from "@pressroom/bridge";
 
 export interface FakeSeed {
@@ -23,13 +23,22 @@ export type FakeBridge = Bridge & {
   hold(method: Method): () => void;
   resolveSignIn(id: string): void;
   expireSignIn(id: string): void;
+  /** Another device changes the published entry (visible to the next read). */
+  editMainElsewhere(siteId: string, path: string, fields: Record<string, unknown>): void;
+  /** Another device saves to the entry's draft. */
+  editDraftElsewhere(siteId: string, path: string, fields: Record<string, unknown>): void;
 };
 
 interface Draft {
   entry: Entry;
   updatedAt: string;
   isNew: boolean;
+  /** The published entry's base when the draft started; "" for new entries. */
+  mainBase: string;
 }
+
+const conflict = (kind: "stale" | "path" | "has-draft", path: string, msg: string) =>
+  new Error(`${msg} [conflict:${kind}:${path}]`);
 
 const clone = <T,>(v: T): T => structuredClone(v);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -80,6 +89,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const now = () => new Date((clock += 60_000)).toISOString();
 
   const draftsOf = (siteId: string) => (drafts[siteId] ??= {});
+  const draftNamed = (siteId: string, name: string): [string, Draft] => {
+    const hit = Object.entries(draftsOf(siteId)).find(([, d]) => `${d.entry.ref.collection}/${d.entry.slug}` === name);
+    if (!hit) throw new Error(`draft ${name}: not found`);
+    return hit;
+  };
+  const seenDraft = (siteId: string, ref: DraftRef): [string, Draft] => {
+    const [path, d] = draftNamed(siteId, ref.name);
+    if (d.entry.base !== ref.rev) throw conflict("stale", path, `draft ${ref.name} changed since it was opened; reload it`);
+    return [path, d];
+  };
   const site = (siteId: string) => {
     const s = sites.find((x) => x.id === siteId);
     if (!s) throw new Error(`site ${siteId}: not found`);
@@ -185,7 +204,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         const e = current(siteId, path);
         if (!e) throw new Error(`entry ${path}: not found`);
         if (e.readOnly) throw new Error("this entry can be read but not edited here");
-        if (edit.base !== e.base) throw new Error("changed elsewhere since it was opened; reload it");
+        if (edit.base !== e.base) throw conflict(ds[path] ? "stale" : "path", path, "changed elsewhere since it was opened; reload it");
         src = e;
         isNew = !!ds[path]?.isNew;
       }
@@ -205,7 +224,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       next.source = "draft";
       next.base = nextRev();
-      ds[path] = { entry: next, updatedAt: now(), isNew };
+      ds[path] = { entry: next, updatedAt: now(), isNew, mainBase: ds[path]?.mainBase ?? main[siteId]?.[path]?.base ?? "" };
       return { draft: { name, rev: next.base, entry: clone(next.ref) }, changed: true };
     },
     listDrafts: async (siteId) => {
@@ -215,6 +234,59 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         title: String(d.entry.fields.title ?? d.entry.slug), collection: d.entry.ref.collection, updatedAt: d.updatedAt, new: d.isNew,
       }));
       return out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+    },
+    publish: async (siteId, ref) => {
+      site(siteId);
+      const [path, d] = seenDraft(siteId, ref);
+      const pub = main[siteId]?.[path];
+      if (pub && pub.base !== d.mainBase) throw conflict("path", path, `${path} changed on the publish branch`);
+      const mainRev = nextRev();
+      (main[siteId] ??= {})[path] = { ...clone(d.entry), source: "main", base: mainRev };
+      delete draftsOf(siteId)[path];
+      return { mainRev, entry: clone(d.entry.ref) };
+    },
+    discardDraft: async (siteId, ref) => {
+      site(siteId);
+      const [path] = seenDraft(siteId, ref);
+      delete draftsOf(siteId)[path];
+    },
+    restartDraft: async (siteId, ref) => {
+      site(siteId);
+      const [, d] = seenDraft(siteId, ref);
+      d.entry.base = nextRev();
+      d.mainBase = main[siteId]?.[d.entry.ref.path]?.base ?? "";
+      d.updatedAt = now();
+      return { name: ref.name, rev: d.entry.base, entry: clone(d.entry.ref) };
+    },
+    saveDirect: async (siteId, edit) => {
+      site(siteId);
+      if (edit.new) throw new Error("a new entry starts as a draft; save a draft instead");
+      const path = edit.ref.path;
+      if (draftsOf(siteId)[path]) throw conflict("has-draft", path, `${path} has a draft; publish or discard it first`);
+      const e = main[siteId]?.[path];
+      if (!e) throw new Error(`entry ${path}: not found`);
+      if (e.readOnly) throw new Error("this entry can be read but not edited here");
+      if (edit.base !== e.base) throw conflict("path", path, `${path} changed on the publish branch`);
+      const next = clone(e);
+      for (const [k, v] of Object.entries(edit.fields)) {
+        if (!(k in next.fields)) next.keys.push(k);
+        next.fields[k] = clone(v);
+      }
+      for (const k of edit.delete ?? []) {
+        delete next.fields[k];
+        next.keys = next.keys.filter((x) => x !== k);
+      }
+      if (edit.body !== undefined) next.body = edit.body;
+      if (same(next.fields, e.fields) && next.body === e.body) return { mainRev: e.base, changed: false };
+      next.base = nextRev();
+      main[siteId][path] = next;
+      return { mainRev: next.base, changed: true };
+    },
+    getPublished: async (siteId, ref) => {
+      site(siteId);
+      const e = main[siteId]?.[ref.path];
+      if (!e || e.ref.collection !== ref.collection) throw new Error(`entry ${ref.path}: not found`);
+      return clone(e);
     },
   };
 
@@ -255,6 +327,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     if (!s || s.done) return;
     s.done = new Error("the sign-in code expired; start again");
     s.reject(s.done);
+  };
+  bridge.editMainElsewhere = (siteId, path, fields) => {
+    const e = main[siteId]?.[path];
+    if (!e) throw new Error(`entry ${path}: not found`);
+    main[siteId][path] = { ...e, fields: { ...e.fields, ...clone(fields) }, base: nextRev() };
+  };
+  bridge.editDraftElsewhere = (siteId, path, fields) => {
+    const d = draftsOf(siteId)[path];
+    if (!d) throw new Error(`draft for ${path}: not found`);
+    d.entry = { ...d.entry, fields: { ...d.entry.fields, ...clone(fields) }, base: nextRev() };
+    d.updatedAt = now();
   };
   return bridge;
 }

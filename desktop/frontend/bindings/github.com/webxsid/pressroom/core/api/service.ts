@@ -52,11 +52,29 @@ export function CancelSignIn(signInID: string): $CancellablePromise<void> {
 }
 
 /**
+ * DiscardDraft deletes the draft, if it is still at d.Rev.
+ */
+export function DiscardDraft(siteID: string, d: $models.DraftRef): $CancellablePromise<void> {
+    return $Call.ByID(93281144, siteID, d);
+}
+
+/**
  * GetEntry opens an entry: from its draft if it has one, else from the
  * publish branch, at the last synced revisions. No network.
  */
 export function GetEntry(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.Entry> {
     return $Call.ByID(622133345, siteID, ref).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
+/**
+ * GetPublished opens an entry from the publish branch only, ignoring drafts
+ * (the conflict dialog shows it beside the draft). ErrNotFound if the entry
+ * is not published.
+ */
+export function GetPublished(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.Entry> {
+    return $Call.ByID(285260111, siteID, ref).then(($result: any) => {
         return $$createType2($result);
     });
 }
@@ -134,13 +152,25 @@ export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schem
 }
 
 /**
+ * Publish squashes the draft onto the publish branch and deletes it. d.Rev is
+ * the draft tip the user saw: if the draft moved since, it is a stale
+ * ConflictError; if the publish branch changed a file the draft changes, a
+ * path ConflictError naming it. Either way nothing changes.
+ */
+export function Publish(siteID: string, d: $models.DraftRef): $CancellablePromise<$models.PublishResult> {
+    return $Call.ByID(3775873272, siteID, d).then(($result: any) => {
+        return $$createType10($result);
+    });
+}
+
+/**
  * RemoteInfo lists the branches of the repository at repoURL without cloning
  * it. It is how a URL and an account's token are checked before AddSite, and
  * what a branch picker shows. accountID "" asks anonymously.
  */
 export function RemoteInfo(repoURL: string, accountID: string): $CancellablePromise<$models.RemoteInfo> {
     return $Call.ByID(104583287, repoURL, accountID).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
@@ -153,6 +183,29 @@ export function RemoveAccount(accountID: string): $CancellablePromise<void> {
 }
 
 /**
+ * RestartDraft resolves a path conflict by keeping the draft's version: the
+ * draft starts again from the current publish branch with its files as they
+ * are at d.Rev. Publish the returned draft to finish.
+ */
+export function RestartDraft(siteID: string, d: $models.DraftRef): $CancellablePromise<$models.DraftRef> {
+    return $Call.ByID(743677295, siteID, d).then(($result: any) => {
+        return $$createType12($result);
+    });
+}
+
+/**
+ * SaveDirect writes an edit straight to the publish branch, with no draft.
+ * It is refused for new entries (start a draft), read-only entries, and
+ * entries that any draft changes (has-draft ConflictError). If the file
+ * changed on the publish branch since e.Base, it is a path ConflictError.
+ */
+export function SaveDirect(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.DirectResult> {
+    return $Call.ByID(458939465, siteID, e).then(($result: any) => {
+        return $$createType13($result);
+    });
+}
+
+/**
  * SaveDraft writes an edit to the entry's draft branch, starting the draft
  * if it has none. Only the edited keys' lines and the body change; a save
  * that changes nothing makes no commit. If the draft or the file on the
@@ -161,7 +214,7 @@ export function RemoveAccount(accountID: string): $CancellablePromise<void> {
  */
 export function SaveDraft(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.SaveResult> {
     return $Call.ByID(1098179531, siteID, e).then(($result: any) => {
-        return $$createType11($result);
+        return $$createType14($result);
     });
 }
 
@@ -179,7 +232,7 @@ export function SetAccountToken(accountID: string, token: string): $CancellableP
  */
 export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromise<$models.SignIn> {
     return $Call.ByID(3152889365, req).then(($result: any) => {
-        return $$createType12($result);
+        return $$createType15($result);
     });
 }
 
@@ -188,7 +241,7 @@ export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromis
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(990865354, siteID).then(($result: any) => {
-        return $$createType13($result);
+        return $$createType16($result);
     });
 }
 
@@ -219,7 +272,10 @@ const $$createType6 = $Create.Array($$createType5);
 const $$createType7 = $models.EntryList.createFrom;
 const $$createType8 = $models.RepositoryList.createFrom;
 const $$createType9 = $Create.Array($$createType1);
-const $$createType10 = $models.RemoteInfo.createFrom;
-const $$createType11 = $models.SaveResult.createFrom;
-const $$createType12 = $models.SignIn.createFrom;
-const $$createType13 = $models.SyncResult.createFrom;
+const $$createType10 = $models.PublishResult.createFrom;
+const $$createType11 = $models.RemoteInfo.createFrom;
+const $$createType12 = $models.DraftRef.createFrom;
+const $$createType13 = $models.DirectResult.createFrom;
+const $$createType14 = $models.SaveResult.createFrom;
+const $$createType15 = $models.SignIn.createFrom;
+const $$createType16 = $models.SyncResult.createFrom;

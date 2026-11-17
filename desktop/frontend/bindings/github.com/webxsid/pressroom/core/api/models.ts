@@ -145,6 +145,41 @@ export enum AuthKind {
 };
 
 /**
+ * DirectResult is what SaveDirect did.
+ */
+export class DirectResult {
+    /**
+     * the publish branch after the save: the entry's new base
+     */
+    "mainRev": string;
+
+    /**
+     * false: nothing differed, no commit was made
+     */
+    "changed": boolean;
+
+    /** Creates a new DirectResult instance. */
+    constructor($$source: Partial<DirectResult> = {}) {
+        if (!("mainRev" in $$source)) {
+            this["mainRev"] = "";
+        }
+        if (!("changed" in $$source)) {
+            this["changed"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DirectResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DirectResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DirectResult($$parsedSource as Partial<DirectResult>);
+    }
+}
+
+/**
  * DraftRef names a draft and the entry it holds.
  */
 export class DraftRef {
@@ -541,6 +576,41 @@ export type Format = schema$0.Format;
  * HostKind is the kind of git host an account is for.
  */
 export type HostKind = hosts$0.Kind;
+
+/**
+ * PublishResult is what Publish did.
+ */
+export class PublishResult {
+    /**
+     * the publish branch after publishing
+     */
+    "mainRev": string;
+    "entry": EntryRef;
+
+    /** Creates a new PublishResult instance. */
+    constructor($$source: Partial<PublishResult> = {}) {
+        if (!("mainRev" in $$source)) {
+            this["mainRev"] = "";
+        }
+        if (!("entry" in $$source)) {
+            this["entry"] = (new EntryRef());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PublishResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PublishResult {
+        const $$createField1_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("entry" in $$parsedSource) {
+            $$parsedSource["entry"] = $$createField1_0($$parsedSource["entry"]);
+        }
+        return new PublishResult($$parsedSource as Partial<PublishResult>);
+    }
+}
 
 /**
  * RemoteInfo is what a repository advertises before it is added as a site.

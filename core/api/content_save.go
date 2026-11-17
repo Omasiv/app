@@ -117,7 +117,7 @@ func (s *Service) SaveDraft(ctx context.Context, siteID string, e EntryEdit) (Sa
 			Message: verb + p, Author: commitAuthor(acc, s.now()),
 		})
 		if errors.Is(err, gitsync.ErrConflict) {
-			return fmt.Errorf("%w: %w", ErrConflict, err)
+			return conflictErr(err, p)
 		}
 		if err != nil {
 			return authErr(err)
@@ -138,7 +138,7 @@ func openForSave(repo *gitsync.Repo, c schema.Collection, p, opened, mainRev str
 	if d, ok := draftFor(drafts, p); ok {
 		if opened != d.info.Rev {
 			// Opened from main or an older draft tip; the draft has moved on.
-			return nil, "", "", fmt.Errorf("%w: draft %s", ErrConflict, d.info.Name)
+			return nil, "", "", &ConflictError{Kind: ConflictStale, Path: p, Msg: "draft " + d.info.Name + " changed since it was opened; reload it"}
 		}
 		src, err = fs.ReadFile(d.fs, p)
 		if errors.Is(err, fs.ErrNotExist) {
@@ -157,11 +157,11 @@ func openForSave(repo *gitsync.Repo, c schema.Collection, p, opened, mainRev str
 		// The file must be the same as when it was opened.
 		then, err := repo.FS(opened)
 		if err != nil {
-			return nil, "", "", fmt.Errorf("%w: %s", ErrConflict, p)
+			return nil, "", "", &ConflictError{Kind: ConflictPath, Path: p, Msg: p + " changed on the publish branch"}
 		}
 		old, err := fs.ReadFile(then, p)
 		if err != nil || !bytes.Equal(old, src) {
-			return nil, "", "", fmt.Errorf("%w: %s changed on the publish branch", ErrConflict, p)
+			return nil, "", "", &ConflictError{Kind: ConflictPath, Path: p, Msg: p + " changed on the publish branch"}
 		}
 	}
 	paths, err := mainEntryPaths(site, c)
