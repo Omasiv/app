@@ -144,4 +144,42 @@ describe("App", () => {
     render(<App bridge={b} />);
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/bad indentation/));
   });
+
+  it("after a background sync the entry list re-fetches", async () => {
+    const b = createFakeBridge(sampleSeed());
+    render(<App bridge={b} />);
+    await screen.findByRole("button", { name: /Hello/ });
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync")).toHaveLength(1));
+    const before = b.calls.filter((c) => c.method === "listEntries").length;
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "listEntries").length).toBeGreaterThan(before));
+    expect(await screen.findByText(/^Synced /)).toBeTruthy();
+  });
+
+  it("background sync keeps edits", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    const title = (await screen.findByLabelText(/^Title/)) as HTMLInputElement;
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
+    await user.type(title, " mine");
+    b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
+    window.dispatchEvent(new Event("focus"));
+    expect(await screen.findByText(/changed on another device/i)).toBeTruthy();
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello mine");
+  });
+
+  it("a clean entry reloads quietly after a background sync", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    await screen.findByLabelText(/^Title/);
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
+    b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Changed elsewhere"));
+    expect(screen.queryByText(/changed on another device/i)).toBeNull();
+  });
 });

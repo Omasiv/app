@@ -22,11 +22,16 @@ export interface EntryScreenProps {
   /** Whether a direct save ("Save & publish") was already confirmed this session. */
   directConfirmed?: boolean;
   onDirectConfirmed?(): void;
+  /** Goes up after each background sync: the screen checks whether the entry changed elsewhere. */
+  generation?: number;
+  /** A save, publish or discard is in flight. */
+  onBusy?(busy: boolean): void;
 }
 
 /** Edit one entry: the form, the body and its preview, Save draft. */
 export function EntryScreen({
   bridge, siteId, collection, entryRef, onDirty, onSaved, onChanged, onGone, directConfirmed = false, onDirectConfirmed,
+  generation = 0, onBusy,
 }: EntryScreenProps) {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
@@ -44,6 +49,7 @@ export function EntryScreen({
   const [draftName, setDraftName] = useState("");
   const [confirm, setConfirm] = useState<"" | "discard" | "direct">("");
   const [resolving, setResolving] = useState<DraftRef | null>(null);
+  const [changedElsewhere, setChangedElsewhere] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -60,6 +66,7 @@ export function EntryScreen({
       setEditorKey((k) => k + 1);
       setError("");
       setConflict(false);
+      setChangedElsewhere(false);
       return true;
     } catch (e) {
       setError(message(e));
@@ -77,6 +84,31 @@ export function EntryScreen({
   const diff = useMemo(() => (entry ? formDiff(entry.fields, values) : { fields: {}, delete: [] }), [entry, values]);
   const bodyChanged = !!entry && bodyTouched && body !== entry.body;
   const dirty = Object.keys(diff.fields).length > 0 || diff.delete.length > 0 || bodyChanged;
+
+  useEffect(() => {
+    onBusy?.(saving);
+  }, [saving, onBusy]);
+
+  // After a background sync: a clean screen reloads quietly; a dirty one keeps
+  // its text and says the entry moved (the next save would be a conflict).
+  const seenGeneration = useRef(generation);
+  useEffect(() => {
+    if (generation === seenGeneration.current) return;
+    seenGeneration.current = generation;
+    if (!entry || saving) return;
+    let live = true;
+    bridge.getEntry(siteId, entryRef).then(
+      (e) => {
+        if (!live || e.base === entry.base) return;
+        if (dirty) setChangedElsewhere(true);
+        else void load();
+      },
+      () => live && setChangedElsewhere(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [generation, entry, saving, dirty, bridge, siteId, entryRef, load]);
 
   const reported = useRef<boolean | null>(null);
   useEffect(() => {
@@ -245,6 +277,12 @@ export function EntryScreen({
         <div role="alert" className="pr-error">
           <p>{error}</p>
           {conflict && <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>}
+        </div>
+      )}
+      {changedElsewhere && !error && (
+        <div role="alert" className="pr-warning">
+          <p>This entry changed on another device. Your unsaved text is still here; saving it will be refused.</p>
+          <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>
         </div>
       )}
       {confirm === "discard" && (

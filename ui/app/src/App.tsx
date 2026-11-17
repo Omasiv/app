@@ -11,6 +11,8 @@ import { NewEntry } from "./NewEntry";
 import { Drafts } from "./Drafts";
 import { Header, type Crumb } from "./Header";
 import { HeaderSlotsContext } from "./PageHeader";
+import { useBackgroundSync } from "./useBackgroundSync";
+import { timeAgo } from "./Drafts";
 
 const SIDEBAR_KEY = "pressroom.sidebar";
 const readSidebar = () => {
@@ -32,8 +34,8 @@ export function App({ bridge }: { bridge: Bridge }) {
   const [draftCount, setDraftCount] = useState(0);
   const [error, setError] = useState("");
   const [schemaError, setSchemaError] = useState("");
-  const [status, setStatus] = useState("");
-  const [syncing, setSyncing] = useState(false);
+  // A save or publish is in flight: background syncs wait.
+  const [busy, setBusy] = useState(false);
   // "Save & publish" asks once per session.
   const [directConfirmed, setDirectConfirmed] = useState(false);
   // A site switch asked for while the screen is dirty.
@@ -117,22 +119,20 @@ export function App({ bridge }: { bridge: Bridge }) {
     if (siteId) void refreshSite(siteId, true);
   }, [siteId, refreshSite]);
 
-  const sync = async () => {
-    setSyncing(true);
-    setStatus("");
-    setError("");
-    try {
-      const r = await bridge.sync(siteId);
+  const bg = useBackgroundSync({
+    bridge, siteId, paused: busy,
+    onSynced: (r) => {
       setSites((all) => all.map((s) => (s.id === r.site.id ? r.site : s)));
-      setStatus("Synced");
-      setRefresh((n) => n + 1);
-      await refreshSite(siteId, false);
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setSyncing(false);
-    }
+      void refreshSite(r.site.id, false);
+    },
+  });
+  const sync = async () => {
+    setError("");
+    const err = await bg.syncNow();
+    if (err) setError(err);
   };
+  const status = bg.error ? "Offline — will retry" : bg.lastSync ? `Synced ${timeAgo(bg.lastSync, Date.now())}` : "";
+  const listKey = `${refresh}-${bg.generation}`;
 
   const s = nav.screen;
   const collection =
@@ -207,7 +207,7 @@ export function App({ bridge }: { bridge: Bridge }) {
         onBack={() => dispatch({ type: "back" })} onForward={() => dispatch({ type: "forward" })}
         sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar}
         onFullscreen={() => void bridge.toggleFullscreen().catch(() => {})}
-        crumbs={crumbs} syncing={syncing} onSync={sync} status={status}
+        crumbs={crumbs} syncing={bg.syncing} onSync={() => void sync()} status={status}
         titleRef={setTitleSlot} infoRef={setInfoSlot} actionsRef={setActionsSlot}
       />
       <HeaderSlotsContext.Provider value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}>
@@ -221,7 +221,7 @@ export function App({ bridge }: { bridge: Bridge }) {
         )}
         {s.kind === "collection" && collection && (
           <EntryList
-            key={refresh}
+            key={listKey}
             bridge={bridge} siteId={s.siteId} collection={collection}
             onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
             onNew={() => go({ kind: "new-entry", siteId: s.siteId, collection: collection.name })}
@@ -236,6 +236,7 @@ export function App({ bridge }: { bridge: Bridge }) {
               dispatch({ type: "replace", screen: { kind: "collection", siteId: s.siteId, collection: collection.name } });
             }}
             directConfirmed={directConfirmed} onDirectConfirmed={() => setDirectConfirmed(true)}
+            generation={bg.generation} onBusy={setBusy}
           />
         )}
         {s.kind === "new-entry" && collection && (
@@ -247,7 +248,7 @@ export function App({ bridge }: { bridge: Bridge }) {
             }}
           />
         )}
-        {s.kind === "drafts" && <Drafts key={refresh} bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onChanged={onSaved} />}
+        {s.kind === "drafts" && <Drafts key={listKey} bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onChanged={onSaved} />}
         {(nav.pending || pendingSite) && (
           <div role="alertdialog" aria-labelledby="pr-leave-title" className="pr-dialog">
             <p id="pr-leave-title">Discard unsaved changes?</p>
