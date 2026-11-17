@@ -25,6 +25,7 @@ func WritePressroom(existing []byte, cs []Collection, media []Media) ([]byte, er
 		finishCollection(&c)
 		want[i] = c
 	}
+	want = canon(want)
 	if err := (Schema{Collections: want, Media: media}).Validate(); err != nil {
 		return nil, err
 	}
@@ -48,7 +49,7 @@ func WritePressroom(existing []byte, cs []Collection, media []Media) ([]byte, er
 		out = b.Bytes()
 	} else {
 		old, err := ParsePressroom(existing)
-		if err == nil && reflect.DeepEqual(old.Collections, want) {
+		if err == nil && reflect.DeepEqual(canon(old.Collections), want) {
 			return existing, nil
 		}
 		if out, err = spliceCollections(existing, block); err != nil {
@@ -60,14 +61,29 @@ func WritePressroom(existing []byte, cs []Collection, media []Media) ([]byte, er
 	if err != nil {
 		return nil, fmt.Errorf("schema: the written config does not read back: %w", err)
 	}
-	if !reflect.DeepEqual(got.Collections, want) {
+	if !reflect.DeepEqual(canon(got.Collections), want) {
 		return nil, errors.New("schema: the written config reads back differently")
 	}
 	return out, nil
 }
 
+// canon makes parsed collections comparable with what WritePressroom builds.
+func canon(cs []Collection) []Collection {
+	out := make([]Collection, len(cs))
+	for i, c := range cs {
+		c.Fields = cloneFields(c.Fields)
+		if c.Fields == nil {
+			c.Fields = []Field{}
+		}
+		out[i] = c
+	}
+	return out
+}
+
+// cloneFields copies fs; an empty list of sub-fields becomes nil, as the
+// parser reads a field without "fields:".
 func cloneFields(fs []Field) []Field {
-	if fs == nil {
+	if len(fs) == 0 {
 		return nil
 	}
 	out := make([]Field, len(fs))
@@ -100,14 +116,19 @@ func spliceCollections(src, block []byte) ([]byte, error) {
 	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
 		return nil, fmt.Errorf("%w: pressroom.yml must be a mapping", ErrConfig)
 	}
-	crlf := bytes.Contains(src, []byte("\r\n"))
-	text := strings.ReplaceAll(string(src), "\r\n", "\n")
+	// Only an all-CRLF file is written back as CRLF; a mixed one keeps LF
+	// in the new block and every other line as it was.
+	crlf := bytes.Count(src, []byte("\r\n")) == bytes.Count(src, []byte("\n"))
+	text := string(src)
+	if crlf {
+		text = strings.ReplaceAll(text, "\r\n", "\n")
+	}
 	lines := strings.SplitAfter(text, "\n")
 	if lines[len(lines)-1] == "" {
 		lines = lines[:len(lines)-1]
 	}
 	root := doc.Content[0]
-	start, end := -1, len(lines)
+	start, end := -1, -1
 	for i := 0; i+1 < len(root.Content); i += 2 {
 		k := root.Content[i]
 		if k.Value != "collections" {
@@ -116,19 +137,11 @@ func spliceCollections(src, block []byte) ([]byte, error) {
 		if k.Column != 1 {
 			return nil, fmt.Errorf("%w: pressroom.yml: collections must be a top-level key on its own line", ErrConfig)
 		}
+		if v := root.Content[i+1]; v.Anchor != "" || hasAnchor(v) {
+			return nil, fmt.Errorf("%w: pressroom.yml: the collections block defines a YAML anchor; remove it to edit collections here", ErrConfig)
+		}
 		start = k.Line - 1
-		if i+2 < len(root.Content) {
-			next := root.Content[i+2]
-			end = next.Line - 1
-			// Keep the next key's own comment lines with it.
-			for end > start+1 && strings.HasPrefix(strings.TrimSpace(lines[end-1]), "#") {
-				end--
-			}
-		}
-		// Trailing blank lines before the next key stay where they are.
-		for end > start+1 && strings.TrimSpace(lines[end-1]) == "" {
-			end--
-		}
+		end = blockEnd(lines, start)
 		break
 	}
 	var b strings.Builder
@@ -146,11 +159,58 @@ func spliceCollections(src, block []byte) ([]byte, error) {
 	out := b.String()
 	if crlf {
 		out = strings.ReplaceAll(out, "\n", "\r\n")
+	} else if bytes.Contains(src, []byte("\r\n")) {
+		return nil, fmt.Errorf("%w: pressroom.yml mixes line endings; save it with one kind to edit collections here", ErrConfig)
 	}
 	return []byte(out), nil
 }
 
-func scalar(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Value: v} }
+// scalar is always a string, so the encoder quotes null, ~, true, 1 and the like.
+func scalar(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v} }
+
+// blockEnd is the line after the collections value that starts on line
+// start: the indented lines and column-0 "- " items below it, and column-0
+// comments only when more of the block follows them. Comments, blank lines,
+// document markers and keys after the block are left alone.
+func blockEnd(lines []string, start int) int {
+	inBlock := func(l string) bool {
+		return strings.HasPrefix(l, " ") || strings.HasPrefix(l, "\t") || (strings.HasPrefix(l, "-") && !strings.HasPrefix(l, "---"))
+	}
+	blank := func(l string) bool { return strings.TrimSpace(l) == "" }
+	comment := func(l string) bool { return strings.HasPrefix(l, "#") }
+	last := start // last line that belongs to the block
+	for i := start + 1; i < len(lines); i++ {
+		l := lines[i]
+		switch {
+		case inBlock(l):
+			last = i
+		case blank(l):
+		case comment(l):
+			// Part of the block only if the block goes on after it.
+			k := i + 1
+			for k < len(lines) && (blank(lines[k]) || comment(lines[k])) {
+				k++
+			}
+			if k < len(lines) && inBlock(lines[k]) {
+				i = k - 1
+				continue
+			}
+			return last + 1
+		default:
+			return last + 1
+		}
+	}
+	return last + 1
+}
+
+func hasAnchor(n *yaml.Node) bool {
+	for _, c := range n.Content {
+		if c.Anchor != "" || hasAnchor(c) {
+			return true
+		}
+	}
+	return false
+}
 
 func pair(m *yaml.Node, k string, v *yaml.Node) {
 	m.Content = append(m.Content, scalar(k), v)

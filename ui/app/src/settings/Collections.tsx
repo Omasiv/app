@@ -18,6 +18,20 @@ const SOURCE_NOTE: Record<string, string> = {
   inferred: "These collections were worked out from the site's files. Saving writes them to a new pressroom.yml.",
 };
 
+let nextKey = 0;
+/** A client-side id for list rows, so state (like the options text) follows a row when others move. */
+const keyed = new WeakMap<object, number>();
+function keyOf(o: object): number {
+  let k = keyed.get(o);
+  if (k === undefined) keyed.set(o, (k = ++nextKey));
+  return k;
+}
+/** Returns a copy of next that keeps prev's row id. */
+function keep<T extends object>(prev: T, next: T): T {
+  keyed.set(next, keyOf(prev));
+  return next;
+}
+
 function move<T>(xs: T[], i: number, d: number): T[] {
   const j = i + d;
   if (j < 0 || j >= xs.length) return xs;
@@ -29,6 +43,9 @@ function move<T>(xs: T[], i: number, d: number): T[] {
 /** Comma-separated select options; keeps what is typed until it parses. */
 function OptionsInput({ options, onChange }: { options: string[]; onChange(o: string[]): void }) {
   const [text, setText] = useState(options.join(", "));
+  const parsed = text.split(",").map((o) => o.trim()).filter(Boolean);
+  // Discard or a reload changed the options from outside: show them.
+  if (parsed.join("\u0000") !== options.join("\u0000")) setText(options.join(", "));
   return (
     <label>Options <input value={text} placeholder="draft, live" onChange={(e) => {
       setText(e.target.value);
@@ -39,11 +56,11 @@ function OptionsInput({ options, onChange }: { options: string[]; onChange(o: st
 
 /** Edit one list of fields; object fields and lists of objects nest. */
 function FieldsEditor({ fields, media, onChange, path }: { fields: Field[]; media: string[]; onChange(f: Field[]): void; path: string }) {
-  const set = (i: number, f: Field) => onChange(fields.map((x, k) => (k === i ? f : x)));
+  const set = (i: number, f: Field) => onChange(fields.map((x, k) => (k === i ? keep(x, f) : x)));
   return (
     <div className="pr-fields-editor">
       {fields.map((f, i) => {
-        const id = `${path}.${i}`;
+        const id = `${path}.${keyOf(f)}`;
         const nests = f.type === "object" || (f.type === "list" && f.of === "object");
         return (
           <fieldset key={id} className="pr-field-row" aria-label={`Field ${f.name || i + 1}`}>
@@ -99,7 +116,7 @@ function FieldsEditor({ fields, media, onChange, path }: { fields: Field[]; medi
 export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site: SiteSummary; onChanged(): void }) {
   const [schema, setSchema] = useState<Schema | null>(null);
   const [list, setList] = useState<CollectionEdit[]>([]);
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(null); // row id
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
@@ -123,7 +140,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
   if (!schema) return error ? <p role="alert" className="pr-error">{error}</p> : <p>Loading…</p>;
   const dirty = JSON.stringify(list.map((e) => e.collection)) !== JSON.stringify(schema.collections) || list.some((e, i) => e.was !== schema.collections[i]?.name);
   const media = (schema.media ?? []).map((m) => m.name);
-  const setAt = (i: number, c: Collection) => setList(list.map((e, k) => (k === i ? { ...e, collection: c } : e)));
+  const setAt = (i: number, c: Collection) => setList(list.map((e, k) => (k === i ? keep(e, { ...e, collection: c }) : e)));
 
   const save = async () => {
     setBusy(true);
@@ -156,19 +173,20 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
       <ul className="pr-identity-list">
         {list.map((e, i) => {
           const c = e.collection;
+          const id = keyOf(e);
           return (
-            <li key={i}>
+            <li key={id}>
               <span>
                 <strong>{c.label || c.name || "New collection"}</strong> <span className="pr-muted">{c.path}</span>
                 {e.was && e.was !== c.name && <span className="pr-muted"> (was {e.was})</span>}
               </span>
               <span className="pr-row">
-                <button type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>{open === i ? "Close" : "Edit"} {c.name}</button>
+                <button type="button" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id}>{open === id ? "Close" : "Edit"} {c.name}</button>
                 <button type="button" onClick={() => setList(move(list, i, -1))} disabled={i === 0} aria-label={`Move ${c.name} up`}>↑</button>
                 <button type="button" onClick={() => setList(move(list, i, 1))} disabled={i === list.length - 1} aria-label={`Move ${c.name} down`}>↓</button>
                 <button type="button" onClick={() => { setList(list.filter((_, k) => k !== i)); setOpen(null); }} aria-label={`Remove collection ${c.name}`}>Remove</button>
               </span>
-              {open === i && (
+              {open === id && (
                 <div className="pr-card" aria-label={`Collection ${c.name || "(new)"}`} role="group">
                   <label>Name <input value={c.name} onChange={(ev) => setAt(i, { ...c, name: ev.target.value })} spellCheck={false} /></label>
                   <label>Label <input value={c.label ?? ""} onChange={(ev) => setAt(i, { ...c, label: ev.target.value || undefined })} /></label>
@@ -185,7 +203,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
                   )}
                   <h3>Fields</h3>
                   <p className="pr-muted">A markdown field named <code>body</code> is the file's body.</p>
-                  <FieldsEditor fields={c.fields} media={media} path={`c${i}`} onChange={(fields) => setAt(i, { ...c, fields })} />
+                  <FieldsEditor fields={c.fields} media={media} path={`c${id}`} onChange={(fields) => setAt(i, { ...c, fields })} />
                 </div>
               )}
             </li>
@@ -194,8 +212,9 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
       </ul>
       <p className="pr-row">
         <button type="button" onClick={() => {
-          setList([...list, { collection: { name: "", path: "", filename: "{slug}.md", format: "yaml-frontmatter", fields: [{ name: "title", type: "string" }, { name: "body", type: "markdown" }] } }]);
-          setOpen(list.length);
+          const fresh: CollectionEdit = { collection: { name: "", path: "", filename: "{slug}.md", format: "yaml-frontmatter", fields: [{ name: "title", type: "string" }, { name: "body", type: "markdown" }] } };
+          setList([...list, fresh]);
+          setOpen(keyOf(fresh));
         }}>Add collection</button>
         <button type="button" disabled={!dirty || busy} onClick={() => void load()}>Discard changes</button>
         <button type="button" className="pr-primary" disabled={!dirty || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save collections"}</button>

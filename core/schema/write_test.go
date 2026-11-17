@@ -115,3 +115,45 @@ func TestWritePressroomRefusesInvalid(t *testing.T) {
 		}
 	}
 }
+
+func TestWritePressroomLeavesSurroundingLinesAlone(t *testing.T) {
+	cs := []Collection{{Name: "posts", Path: "content/posts", Fields: []Field{
+		{Name: "meta", Type: Object, Fields: []Field{}},
+		{Name: "items", Type: List, Of: Object, Fields: []Field{}},
+		{Name: "null", Label: "~", Type: String},
+	}}}
+	for name, tc := range map[string]struct{ before, after string }{
+		"section comment then blank": {"version: 1\n", "\n# Media\n\nmedia:\n  input: static/images\n"},
+		"last key, trailing comment": {"version: 1\n", "# old:\n#   - name: x\n"},
+		"document end and next doc":  {"version: 1\n", "...\n---\nother: doc\n"},
+		"comment between items":      {"version: 1\n", "extra: 1\n"},
+	} {
+		block := "collections:\n  - name: old\n    path: x\n    fields: []\n"
+		if name == "comment between items" {
+			block = "collections:\n  - name: old\n    path: x\n    fields: []\n# between\n  - name: old2\n    path: y\n    fields: []\n"
+		}
+		src := tc.before + block + tc.after
+		out, err := WritePressroom([]byte(src), cs, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !strings.HasPrefix(string(out), tc.before+"collections:\n") || !strings.HasSuffix(string(out), tc.after) || strings.Contains(string(out), "name: old") {
+			t.Errorf("%s:\n%s", name, out)
+		}
+		// Saving again changes nothing.
+		again, err := WritePressroom(out, cs, nil)
+		if err != nil || string(again) != string(out) {
+			t.Errorf("%s: second save changed the file: %v\n%s", name, err, again)
+		}
+	}
+}
+
+func TestWritePressroomRefusesAnchorsAndMixedEndings(t *testing.T) {
+	cs := []Collection{{Name: "posts", Path: "p", Fields: []Field{}}}
+	if _, err := WritePressroom([]byte("version: 1\ncollections:\n  - &p {name: a, path: x, fields: []}\nother: *p\n"), cs, nil); err == nil || !strings.Contains(err.Error(), "anchor") {
+		t.Errorf("anchor: %v", err)
+	}
+	if _, err := WritePressroom([]byte("version: 1\r\nextra: 1\ncollections:\r\n  - {name: a, path: x, fields: []}\r\n"), cs, nil); err == nil || !strings.Contains(err.Error(), "line endings") {
+		t.Errorf("mixed endings: %v", err)
+	}
+}
