@@ -53,11 +53,14 @@ describe("Atproto in the entry screen", () => {
   });
 
   it("posts a published entry to Bluesky once", async () => {
-    const { user } = await openDraft("all");
+    const { b, user } = await openDraft("all");
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await user.click(await screen.findByRole("button", { name: /post to bluesky/i }));
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
-    expect(box.value).toMatch(/^Hello draft\n\nhttps:\/\/blog.example.com\/posts\/hello\/$/);
+    expect(screen.getByText(/whole entry fits/i)).toBeTruthy();
+    expect(box.value).not.toMatch(/https:/);
+    expect(box.value.length).toBeGreaterThan(0);
+    await user.click(screen.getByLabelText(/attach a link card/i));
     await user.clear(box);
     await user.type(box, "x".repeat(301));
     expect(screen.getByText("301 / 300")).toBeTruthy();
@@ -67,6 +70,7 @@ describe("Atproto in the entry screen", () => {
     expect(screen.getByText("10 / 300")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Post" }));
     expect(await screen.findByText(/Posted to Bluesky: https:\/\/bsky.app\//)).toBeTruthy();
+    expect(b.calls.find((c) => c.method === "postToBluesky")?.args[2]).toEqual({ text: "New post 👍🏽", linkCard: false });
     expect(await screen.findByText("On Bluesky")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /post to bluesky/i })).toBeNull();
   });

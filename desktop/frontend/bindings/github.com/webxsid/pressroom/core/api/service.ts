@@ -268,13 +268,8 @@ export function MediaStatus(siteID: string): $CancellablePromise<$models.MediaTa
     });
 }
 
-/**
- * PostToBluesky posts text for a published entry, with a card linking the
- * entry. The entry must already have its document record. The post's
- * reference is committed to the entry and added to the record.
- */
-export function PostToBluesky(siteID: string, ref: $models.EntryRef, text: string): $CancellablePromise<$models.BlueskyPost> {
-    return $Call.ByID(126728739, siteID, ref, text).then(($result: any) => {
+export function PostToBluesky(siteID: string, ref: $models.EntryRef, $in: $models.BlueskyPostInput): $CancellablePromise<$models.BlueskyPost> {
+    return $Call.ByID(126728739, siteID, ref, $in).then(($result: any) => {
         return $$createType21($result);
     });
 }

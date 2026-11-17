@@ -71,7 +71,8 @@ The record carries:
 **Bluesky posts happen only on the user's action**, "Post to Bluesky…". This is allowed only for a published entry that has a document record and no draft. The post:
 - is counted in graphemes (300) and bytes (3000);
 - carries link facets with byte offsets;
-- carries an external card linking the entry, with a thumbnail uploaded from the repo when the entry names one.
+- is pre-filled with the entry's whole text when it fits in one post, else with its title and description; the user edits it freely;
+- carries an external card linking the entry, with a thumbnail uploaded from the repo when the entry names one, only if the user leaves "Attach a link card" on.
 
 The post's record key is the document's, so retrying after a failed commit replaces the post instead of posting twice. The post's reference is committed under the entry's key and added to the document record. An entry is posted once.
 

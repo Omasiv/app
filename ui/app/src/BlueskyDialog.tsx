@@ -18,6 +18,7 @@ export function BlueskyDialog({ bridge, siteId, entryRef, onDone, onCancel }: {
 }) {
   const [preview, setPreview] = useState<BlueskyPreview | null>(null);
   const [text, setText] = useState("");
+  const [linkCard, setLinkCard] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -33,7 +34,7 @@ export function BlueskyDialog({ bridge, siteId, entryRef, onDone, onCancel }: {
     setBusy(true);
     setError("");
     try {
-      onDone(await bridge.postToBluesky(siteId, entryRef, text));
+      onDone(await bridge.postToBluesky(siteId, entryRef, { text, linkCard }));
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -47,7 +48,11 @@ export function BlueskyDialog({ bridge, siteId, entryRef, onDone, onCancel }: {
         <>
           <label>Post text <textarea rows={6} value={text} onChange={(ev) => setText(ev.target.value)} /></label>
           <p className={n > limit ? "pr-error" : "pr-muted"} aria-live="polite">{n} / {limit}</p>
-          <p className="pr-muted">With a card linking <a href={preview.link}>{preview.title}</a>{preview.image ? `, image ${preview.image}` : ""}. A post can't be edited later.</p>
+          <p className="pr-muted">{preview.whole ? "The whole entry fits in one post." : "The entry is too long for one post, so this is its title and description."}</p>
+          <label>
+            <input type="checkbox" checked={linkCard} onChange={(ev) => setLinkCard(ev.target.checked)} /> Attach a link card to <a href={preview.link}>{preview.link}</a>{preview.image ? " (with its image)" : ""}
+          </label>
+          <p className="pr-muted">A post can't be edited later.</p>
           <button type="button" onClick={onCancel} disabled={busy}>Cancel</button>{" "}
           <button type="button" className="pr-primary" onClick={() => void post()} disabled={busy || n === 0 || n > limit}>{busy ? "Posting…" : "Post"}</button>
         </>

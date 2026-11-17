@@ -222,10 +222,10 @@ export const wailsBridge: Bridge = {
   },
   previewBlueskyPost: async (siteId, ref) => {
     const p = await Service.PreviewBlueskyPost(siteId, new BoundEntryRef(ref));
-    return { text: p.text, link: p.link, title: p.title, description: p.description, limit: p.limit, ...(p.image ? { image: p.image } : {}) };
+    return { text: p.text, whole: p.whole, link: p.link, title: p.title, description: p.description, limit: p.limit, ...(p.image ? { image: p.image } : {}) };
   },
-  postToBluesky: async (siteId, ref, text) => {
-    const p = await Service.PostToBluesky(siteId, new BoundEntryRef(ref), text);
+  postToBluesky: async (siteId, ref, post) => {
+    const p = await Service.PostToBluesky(siteId, new BoundEntryRef(ref), post);
     return { uri: p.uri, cid: p.cid, url: p.url };
   },
   retryAtproto: async (siteId, ref) => toOutcome(await Service.RetryAtproto(siteId, new BoundEntryRef(ref))),

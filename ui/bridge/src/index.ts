@@ -354,7 +354,10 @@ export interface PublishOptions {
 }
 /** The suggested Bluesky post for an entry. */
 export interface BlueskyPreview {
+  /** The entry's own text when it fits in a post, else its title and description. Never the link. */
   text: string;
+  /** text is the entry's whole body. */
+  whole: boolean;
   /** The entry's address on the site; the post's card links it. */
   link: string;
   title: string;
@@ -561,7 +564,7 @@ export interface Bridge {
   retryAtproto(siteId: string, ref: EntryRef): Promise<AtprotoOutcome>;
   previewBlueskyPost(siteId: string, ref: EntryRef): Promise<BlueskyPreview>;
   /** Posts once, for a published entry with a document record. */
-  postToBluesky(siteId: string, ref: EntryRef, text: string): Promise<BlueskyPost>;
+  postToBluesky(siteId: string, ref: EntryRef, post: { text: string; linkCard: boolean }): Promise<BlueskyPost>;
   /** Deletes the draft if it is still at draft.rev ("stale" conflict otherwise). */
   discardDraft(siteId: string, draft: DraftRef): Promise<void>;
   /**

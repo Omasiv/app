@@ -478,9 +478,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!a || !e) throw new Error("atproto is not turned on for this site");
       const link = `${a.url}${a.collections[ref.collection]?.url.replace("{slug}", e.slug) ?? ""}`;
       const title = String(e.fields.title ?? e.slug);
-      return { text: `${title}\n\n${link}`, link, title, description: "", limit: 300 };
+      const body = e.body.trim();
+      const whole = body !== "" && [...body].length <= 300;
+      return { text: whole ? body : title, whole, link, title, description: "", limit: 300 };
     },
-    postToBluesky: async (siteId, ref, text) => {
+    postToBluesky: async (siteId, ref, { text }) => {
       const a = atprotoSites.get(siteId);
       const e = main[siteId]?.[ref.path];
       if (!a || !e) throw new Error("atproto is not turned on for this site");

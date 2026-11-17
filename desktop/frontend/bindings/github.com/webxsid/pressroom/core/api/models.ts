@@ -466,10 +466,55 @@ export class BlueskyPost {
 }
 
 /**
+ * PostToBluesky posts for a published entry, with a card linking the
+ * entry if asked. The entry must already have its document record. The post's
+ * reference is committed to the entry and added to the record.
+ * BlueskyPostInput is what the user posts.
+ */
+export class BlueskyPostInput {
+    "text": string;
+
+    /**
+     * LinkCard attaches a card linking the entry on the site.
+     */
+    "linkCard": boolean;
+
+    /** Creates a new BlueskyPostInput instance. */
+    constructor($$source: Partial<BlueskyPostInput> = {}) {
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("linkCard" in $$source)) {
+            this["linkCard"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BlueskyPostInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BlueskyPostInput {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new BlueskyPostInput($$parsedSource as Partial<BlueskyPostInput>);
+    }
+}
+
+/**
  * BlueskyPreview is the suggested post for an entry.
  */
 export class BlueskyPreview {
+    /**
+     * Text is the suggested post: the entry's own text when it fits in a
+     * post, else its title and description. It never contains the link;
+     * the link goes in the card, if the user attaches one.
+     */
     "text": string;
+
+    /**
+     * Text is the entry's whole body
+     */
+    "whole": boolean;
 
     /**
      * the entry's address on the site
@@ -492,6 +537,9 @@ export class BlueskyPreview {
     constructor($$source: Partial<BlueskyPreview> = {}) {
         if (!("text" in $$source)) {
             this["text"] = "";
+        }
+        if (!("whole" in $$source)) {
+            this["whole"] = false;
         }
         if (!("link" in $$source)) {
             this["link"] = "";

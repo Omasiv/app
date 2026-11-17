@@ -36,7 +36,7 @@ func TestPostToBluesky(t *testing.T) {
 	main, pds, s, site, _, _, _ := enabled(t, schema.PublishAll)
 	ctx := context.Background()
 	ref := EntryRef{Collection: "posts", Path: helloPath}
-	if _, err := s.PostToBluesky(ctx, site.ID, ref, "hi"); err == nil {
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "hi"}); err == nil {
 		t.Fatal("posted an entry without a document record")
 	}
 	r, err := s.Publish(ctx, site.ID, editHello(t, s, site.ID, "Post me"), PublishOptions{})
@@ -44,13 +44,14 @@ func TestPostToBluesky(t *testing.T) {
 		t.Fatal(err)
 	}
 	p, err := s.PreviewBlueskyPost(site.ID, ref)
-	if err != nil || p.Link != "https://blog.example.com/2026/hello/" || !strings.HasPrefix(p.Text, "Post me\n\n") || !strings.HasSuffix(p.Text, p.Link) {
+	// A short entry is suggested whole, without the link (that's the card's).
+	if err != nil || p.Link != "https://blog.example.com/2026/hello/" || p.Text != "Hello body." || !p.Whole {
 		t.Fatalf("preview = %+v, %v", p, err)
 	}
-	if _, err := s.PostToBluesky(ctx, site.ID, ref, strings.Repeat("x", 301)); err == nil {
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: strings.Repeat("x", 301)}); err == nil {
 		t.Fatal("too long accepted")
 	}
-	post, err := s.PostToBluesky(ctx, site.ID, ref, p.Text)
+	post, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: p.Text + " " + p.Link, LinkCard: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +61,7 @@ func TestPostToBluesky(t *testing.T) {
 	var rec map[string]any
 	_ = json.Unmarshal(pds.Record(post.URI), &rec)
 	embed := rec["embed"].(map[string]any)["external"].(map[string]any)
-	if rec["text"] != p.Text || embed["uri"] != p.Link || rec["facets"] == nil {
+	if rec["text"] != p.Text+" "+p.Link || embed["uri"] != p.Link || rec["facets"] == nil {
 		t.Fatalf("post record = %v", rec)
 	}
 	if !strings.Contains(main(helloPath), "bluesky:\n") || !strings.Contains(main(helloPath), post.URI) {
@@ -70,7 +71,7 @@ func TestPostToBluesky(t *testing.T) {
 	if ref, _ := doc["bskyPostRef"].(map[string]any); ref["uri"] != post.URI || ref["cid"] != post.CID {
 		t.Fatalf("document = %v", doc)
 	}
-	if _, err := s.PostToBluesky(ctx, site.ID, ref, "again"); !errors.Is(err, ErrAlreadyPosted) {
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "again"}); !errors.Is(err, ErrAlreadyPosted) {
 		t.Fatalf("second post: %v", err)
 	}
 	if st, _ := s.GetEntryAtproto(ctx, site.ID, ref, ""); st.Bluesky != post.URI {
@@ -78,5 +79,33 @@ func TestPostToBluesky(t *testing.T) {
 	}
 	if n := len(pds.Records(collPost)); n != 1 {
 		t.Fatalf("%d posts", n)
+	}
+}
+
+func TestBlueskyWithoutCardAndLongEntries(t *testing.T) {
+	_, pds, s, site, _, _, _ := enabled(t, schema.PublishAll)
+	ctx := context.Background()
+	ref := EntryRef{Collection: "posts", Path: helloPath}
+	e := open(t, s, site.ID, "posts", helloPath)
+	long := strings.Repeat("A long sentence about things. ", 20)
+	d := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Long one", "description": "What it is about"}, Body: &long}).Draft
+	if _, err := s.Publish(ctx, site.ID, d, PublishOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.PreviewBlueskyPost(site.ID, ref)
+	if err != nil || p.Whole || p.Text != "Long one\n\nWhat it is about" {
+		t.Fatalf("preview = %+v, %v", p, err)
+	}
+	post, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "Just text"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rec map[string]any
+	_ = json.Unmarshal(pds.Record(post.URI), &rec)
+	if _, ok := rec["embed"]; ok || rec["facets"] != nil {
+		t.Fatalf("post without a card = %v", rec)
+	}
+	if got := fitGraphemes(strings.Repeat("ab", 200), 300); Graphemes(got) != 300 || !strings.HasSuffix(got, "…") {
+		t.Fatalf("fit = %d graphemes", Graphemes(got))
 	}
 }

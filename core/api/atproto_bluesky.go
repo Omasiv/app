@@ -35,8 +35,12 @@ var ErrAlreadyPosted = errors.New("this entry is already posted to Bluesky")
 
 // BlueskyPreview is the suggested post for an entry.
 type BlueskyPreview struct {
+	// Text is the suggested post: the entry's own text when it fits in a
+	// post, else its title and description. It never contains the link;
+	// the link goes in the card, if the user attaches one.
 	Text        string `json:"text"`
-	Link        string `json:"link"` // the entry's address on the site
+	Whole       bool   `json:"whole"` // Text is the entry's whole body
+	Link        string `json:"link"`  // the entry's address on the site
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Image       string `json:"image,omitempty"` // repo path of the card thumbnail
@@ -148,12 +152,15 @@ func (s *Service) loadPostEntry(site fs.FS, repo *gitsync.Repo, ref EntryRef) (*
 	e.preview = BlueskyPreview{
 		Link: a.URL + recPath, Title: title, Description: desc, Image: thumbPath(site, f), Limit: maxPostGraphemes,
 	}
+	if body := strings.TrimSpace(markdownText(fmBody(data))); body != "" && Graphemes(body) <= maxPostGraphemes && len(body) <= maxPostBytes {
+		e.preview.Text, e.preview.Whole = body, true
+		return e, nil
+	}
 	text := title
 	if desc != "" {
 		text += "\n\n" + desc
 	}
-	text = truncateRunes(text, 250) // room for the link
-	e.preview.Text = text + "\n\n" + e.preview.Link
+	e.preview.Text = fitGraphemes(text, maxPostGraphemes)
 	return e, nil
 }
 
@@ -190,10 +197,18 @@ func (s *Service) PreviewBlueskyPost(siteID string, ref EntryRef) (BlueskyPrevie
 	return out, err
 }
 
-// PostToBluesky posts text for a published entry, with a card linking the
-// entry. The entry must already have its document record. The post's
+// PostToBluesky posts for a published entry, with a card linking the
+// entry if asked. The entry must already have its document record. The post's
 // reference is committed to the entry and added to the record.
-func (s *Service) PostToBluesky(ctx context.Context, siteID string, ref EntryRef, text string) (BlueskyPost, error) {
+// BlueskyPostInput is what the user posts.
+type BlueskyPostInput struct {
+	Text string `json:"text"`
+	// LinkCard attaches a card linking the entry on the site.
+	LinkCard bool `json:"linkCard"`
+}
+
+func (s *Service) PostToBluesky(ctx context.Context, siteID string, ref EntryRef, in BlueskyPostInput) (BlueskyPost, error) {
+	text := in.Text
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return BlueskyPost{}, ErrNotFound
@@ -227,19 +242,21 @@ func (s *Service) PostToBluesky(ctx context.Context, siteID string, ref EntryRef
 		if err != nil {
 			return err
 		}
-		external := map[string]any{"uri": e.preview.Link, "title": e.preview.Title, "description": e.preview.Description}
-		if e.preview.Image != "" {
-			if b, err := fs.ReadFile(site, e.preview.Image); err == nil {
-				if mime := http.DetectContentType(b); strings.HasPrefix(mime, "image/") {
-					if blob, err := xc.UploadBlob(ctx, sess, b, mime); err == nil {
-						external["thumb"] = blob
+		post := map[string]any{
+			"$type": collPost, "text": text, "createdAt": s.now().UTC().Format("2006-01-02T15:04:05.000Z"),
+		}
+		if in.LinkCard {
+			external := map[string]any{"uri": e.preview.Link, "title": e.preview.Title, "description": e.preview.Description}
+			if e.preview.Image != "" {
+				if b, err := fs.ReadFile(site, e.preview.Image); err == nil {
+					if mime := http.DetectContentType(b); strings.HasPrefix(mime, "image/") {
+						if blob, err := xc.UploadBlob(ctx, sess, b, mime); err == nil {
+							external["thumb"] = blob
+						}
 					}
 				}
 			}
-		}
-		post := map[string]any{
-			"$type": collPost, "text": text, "createdAt": s.now().UTC().Format("2006-01-02T15:04:05.000Z"),
-			"embed": map[string]any{"$type": "app.bsky.embed.external", "external": external},
+			post["embed"] = map[string]any{"$type": "app.bsky.embed.external", "external": external}
 		}
 		if facets := linkFacets(text); len(facets) > 0 {
 			post["facets"] = facets
@@ -274,4 +291,25 @@ func (s *Service) PostToBluesky(ctx context.Context, siteID string, ref EntryRef
 		return nil
 	})
 	return out, err
+}
+
+// fmBody is a file's body without its frontmatter.
+func fmBody(data []byte) []byte {
+	doc, err := frontmatter.Parse(data)
+	if err != nil {
+		return data
+	}
+	return doc.Body()
+}
+
+// fitGraphemes shortens s to at most n graphemes, ending with "…" if cut.
+func fitGraphemes(s string, n int) string {
+	if Graphemes(s) <= n {
+		return s
+	}
+	r := []rune(s)
+	for len(r) > 0 && Graphemes(string(r)+"…") > n {
+		r = r[:len(r)-1]
+	}
+	return strings.TrimSpace(string(r)) + "…"
 }
