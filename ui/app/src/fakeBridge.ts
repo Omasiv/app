@@ -1,6 +1,8 @@
 // An in-memory Bridge for tests and for running the interface without a core.
 // It follows the core's contract (ADR 0011) closely enough to test screens:
-// drafts per entry, stale bases refused, no-op saves reported.
+// drafts per entry, stale bases refused, no-op saves reported. As in the core,
+// an entry read from the publish branch has the branch's revision as its base
+// (any commit to it changes every entry's base); conflicts compare the file.
 import type {
   Account, Bridge, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
 } from "@pressroom/bridge";
@@ -86,6 +88,21 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let rev = 1;
   let clock = Date.parse("2026-11-16T10:00:00Z");
   const nextRev = () => `rev${++rev}`;
+  // Inside, a published entry's base is its file's revision; readers get mainRev.
+  let mainRev = "rev1";
+  const hist: Record<string, Record<string, string>> = {};
+  const snap = () => {
+    const m: Record<string, string> = {};
+    for (const [sid, files] of Object.entries(main)) for (const [p, e] of Object.entries(files)) m[`${sid}:${p}`] = e.base;
+    hist[mainRev] = m;
+  };
+  snap();
+  const bumpMain = () => {
+    mainRev = nextRev();
+    snap();
+  };
+  const fileAt = (at: string, siteId: string, path: string) => hist[at]?.[`${siteId}:${path}`];
+  const view = (e: Entry): Entry => ({ ...clone(e), base: mainRev });
   const now = () => new Date((clock += 60_000)).toISOString();
 
   const draftsOf = (siteId: string) => (drafts[siteId] ??= {});
@@ -104,7 +121,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     if (!s) throw new Error(`site ${siteId}: not found`);
     return s;
   };
-  const current = (siteId: string, path: string): Entry | undefined => draftsOf(siteId)[path]?.entry ?? main[siteId]?.[path];
+  const current = (siteId: string, path: string): Entry | undefined => {
+    const d = draftsOf(siteId)[path];
+    if (d) return d.entry;
+    const e = main[siteId]?.[path];
+    return e && view(e);
+  };
   const summary = (e: Entry, d?: Draft): EntrySummary => ({
     ref: clone(e.ref), slug: e.slug, title: String(e.fields.title ?? e.slug), date: String(e.fields.date ?? ""),
     hasDraft: !!d, draftOnly: !!d?.isNew,
@@ -130,7 +152,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     sync: async (siteId) => {
       const s = site(siteId);
       s.lastSync = now();
-      return { site: clone(s), mainRev: `rev${rev}` };
+      return { site: clone(s), mainRev };
     },
     listAccounts: async () => clone(accounts),
     addAccount: async (req) => {
@@ -178,7 +200,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       for (const [p, e] of Object.entries(main[siteId] ?? {})) if (e.ref.collection === collection) rows.push(summary(ds[p]?.entry ?? e, ds[p]));
       for (const [p, d] of Object.entries(ds)) if (d.isNew && d.entry.ref.collection === collection && !main[siteId]?.[p]) rows.push(summary(d.entry, d));
       rows.sort((a, b) => (a.date === b.date ? a.title.localeCompare(b.title) : a.date < b.date ? 1 : -1));
-      return { entries: rows, truncated: false, rev: `rev${rev}` };
+      return { entries: rows, truncated: false, rev: mainRev };
     },
     getEntry: async (siteId, ref) => {
       site(siteId);
@@ -204,7 +226,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         const e = current(siteId, path);
         if (!e) throw new Error(`entry ${path}: not found`);
         if (e.readOnly) throw new Error("this entry can be read but not edited here");
-        if (edit.base !== e.base) throw conflict(ds[path] ? "stale" : "path", path, "changed elsewhere since it was opened; reload it");
+        if (ds[path] ? edit.base !== e.base : fileAt(edit.base, siteId, path) !== main[siteId][path].base) {
+          throw conflict(ds[path] ? "stale" : "path", path, "changed elsewhere since it was opened; reload it");
+        }
         src = e;
         isNew = !!ds[path]?.isNew;
       }
@@ -240,9 +264,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const [path, d] = seenDraft(siteId, ref);
       const pub = main[siteId]?.[path];
       if (pub && pub.base !== d.mainBase) throw conflict("path", path, `${path} changed on the publish branch`);
-      const mainRev = nextRev();
-      (main[siteId] ??= {})[path] = { ...clone(d.entry), source: "main", base: mainRev };
+      (main[siteId] ??= {})[path] = { ...clone(d.entry), source: "main", base: nextRev() };
       delete draftsOf(siteId)[path];
+      bumpMain();
       return { mainRev, entry: clone(d.entry.ref) };
     },
     discardDraft: async (siteId, ref) => {
@@ -250,9 +274,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const [path] = seenDraft(siteId, ref);
       delete draftsOf(siteId)[path];
     },
-    restartDraft: async (siteId, ref) => {
+    restartDraft: async (siteId, ref, seenMain) => {
       site(siteId);
-      const [, d] = seenDraft(siteId, ref);
+      const [path, d] = seenDraft(siteId, ref);
+      if (fileAt(seenMain, siteId, path) !== main[siteId]?.[path]?.base) throw conflict("path", path, `${path} changed on the publish branch`);
       d.entry.base = nextRev();
       d.mainBase = main[siteId]?.[d.entry.ref.path]?.base ?? "";
       d.updatedAt = now();
@@ -266,7 +291,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const e = main[siteId]?.[path];
       if (!e) throw new Error(`entry ${path}: not found`);
       if (e.readOnly) throw new Error("this entry can be read but not edited here");
-      if (edit.base !== e.base) throw conflict("path", path, `${path} changed on the publish branch`);
+      if (fileAt(edit.base, siteId, path) !== e.base) throw conflict("path", path, `${path} changed on the publish branch`);
       const next = clone(e);
       for (const [k, v] of Object.entries(edit.fields)) {
         if (!(k in next.fields)) next.keys.push(k);
@@ -277,16 +302,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         next.keys = next.keys.filter((x) => x !== k);
       }
       if (edit.body !== undefined) next.body = edit.body;
-      if (same(next.fields, e.fields) && next.body === e.body) return { mainRev: e.base, changed: false };
+      if (same(next.fields, e.fields) && next.body === e.body) return { mainRev: edit.base, changed: false };
       next.base = nextRev();
       main[siteId][path] = next;
-      return { mainRev: next.base, changed: true };
+      bumpMain();
+      return { mainRev, changed: true };
     },
     getPublished: async (siteId, ref) => {
       site(siteId);
       const e = main[siteId]?.[ref.path];
       if (!e || e.ref.collection !== ref.collection) throw new Error(`entry ${ref.path}: not found`);
-      return clone(e);
+      return view(e);
     },
   };
 
@@ -332,6 +358,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     const e = main[siteId]?.[path];
     if (!e) throw new Error(`entry ${path}: not found`);
     main[siteId][path] = { ...e, fields: { ...e.fields, ...clone(fields) }, base: nextRev() };
+    bumpMain();
   };
   bridge.editDraftElsewhere = (siteId, path, fields) => {
     const d = draftsOf(siteId)[path];

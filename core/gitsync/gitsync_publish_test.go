@@ -164,7 +164,7 @@ func TestRestartDraft(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rev, err := a.RestartDraft(ctx, "posts/post-1", draftRev(t, a, "posts/post-1"), "Keep my draft", who("desktop"))
+	rev, err := a.RestartDraft(ctx, "posts/post-1", draftRev(t, a, "posts/post-1"), moved, "Keep my draft", who("desktop"))
 	if err != nil {
 		t.Fatalf("RestartDraft: %v", err)
 	}
@@ -198,6 +198,34 @@ func TestRestartDraftStale(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := a.RestartDraft(ctx, "posts/hello", seen, "Keep", who("desktop"))
+	_, err := a.RestartDraft(ctx, "posts/hello", seen, mustRev(t)(a.MainRev()), "Keep", who("desktop"))
 	conflictKind(t, err, gitsync.ConflictStale)
+}
+
+// The user chose "keep mine" over the published version at m1; a third device
+// then publishes the same file again (m2). The restart must not hide m2.
+func TestRestartDraftMainMovedAgain(t *testing.T) {
+	s, url := seed(t)
+	a, b := device(t, url), device(t, url)
+	ctx := context.Background()
+	saveDraft(t, a, "posts/post-1", map[string]string{"content/posts/post-1.md": "draft\n"})
+	edit := func(text string) string {
+		t.Helper()
+		rev, err := b.CommitToMain(ctx, gitsync.Change{
+			Base: mustRev(t)(b.MainRev()), Message: "e", Author: who("phone"),
+			Files: map[string][]byte{"content/posts/post-1.md": []byte(text)},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rev
+	}
+	m1 := edit("phone 1\n")
+	edit("phone 2\n")
+	rev := draftRev(t, a, "posts/post-1")
+	_, err := a.RestartDraft(ctx, "posts/post-1", rev, m1, "Keep", who("desktop"))
+	conflictKind(t, err, gitsync.ConflictPath)
+	if serverRef(t, url, s, prefix+"/drafts/posts/post-1") != rev {
+		t.Fatal("draft rewritten despite the conflict")
+	}
 }

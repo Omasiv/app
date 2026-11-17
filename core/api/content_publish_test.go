@@ -91,6 +91,8 @@ func TestDiscardDraftAPI(t *testing.T) {
 	if err := s.DiscardDraft(context.Background(), site.ID, d); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("second discard = %v, want ErrNotFound", err)
 	}
+	_, err := s.Publish(context.Background(), site.ID, d)
+	wantConflict(t, err, ConflictStale) // vanished: reload
 }
 
 func TestSaveDirectOneField(t *testing.T) {
@@ -167,10 +169,11 @@ func TestRestartThenPublish(t *testing.T) {
 	if ce.Path != helloPath {
 		t.Fatalf("conflict path = %q", ce.Path)
 	}
-	if pub, err := s.GetPublished(site.ID, d.Entry); err != nil || pub.Fields["title"] != "Theirs" {
+	pub, err := s.GetPublished(site.ID, d.Entry)
+	if err != nil || pub.Fields["title"] != "Theirs" {
 		t.Fatalf("GetPublished = %+v, %v", pub, err)
 	}
-	d2, err := s.RestartDraft(ctx, site.ID, d)
+	d2, err := s.RestartDraft(ctx, site.ID, d, pub.Base)
 	if err != nil || d2.Rev == d.Rev || d2.Name != d.Name {
 		t.Fatalf("RestartDraft = %+v, %v", d2, err)
 	}
@@ -198,7 +201,7 @@ func TestPublishUnknownSite(t *testing.T) {
 	for name, err := range map[string]error{
 		"Publish":      func() error { _, err := s.Publish(ctx, "nope", d); return err }(),
 		"DiscardDraft": s.DiscardDraft(ctx, "nope", d),
-		"RestartDraft": func() error { _, err := s.RestartDraft(ctx, "nope", d); return err }(),
+		"RestartDraft": func() error { _, err := s.RestartDraft(ctx, "nope", d, "x"); return err }(),
 		"SaveDirect":   func() error { _, err := s.SaveDirect(ctx, "nope", EntryEdit{Base: "x"}); return err }(),
 		"GetPublished": func() error { _, err := s.GetPublished("nope", d.Entry); return err }(),
 	} {

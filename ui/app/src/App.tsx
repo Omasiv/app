@@ -46,6 +46,8 @@ export function App({ bridge }: { bridge: Bridge }) {
   const currentSite = useRef("");
   currentSite.current = siteId;
   const [refresh, setRefresh] = useState(0);
+  const navRef = useRef(nav);
+  navRef.current = nav;
   const go = useCallback((screen: Screen) => dispatch({ type: "go", screen }), []);
   const [sidebarOpen, setSidebarOpen] = useState(readSidebar);
   const toggleSidebar = useCallback(() => {
@@ -102,14 +104,18 @@ export function App({ bridge }: { bridge: Bridge }) {
       void bridge.listDrafts(id).then((d) => currentSite.current === id && setDraftCount(d.length), () => {});
       const schema = await bridge.getSchema(id);
       if (currentSite.current !== id) return;
-      setCollections(schema.collections);
+      // A sync must not unmount an entry with unsaved changes: keep its collection.
+      const open = navRef.current.screen;
+      const keep = !land && navRef.current.dirty && open.kind === "entry" && !schema.collections.some((c) => c.name === open.ref.collection);
+      if (!keep) setCollections(schema.collections);
       if (land) {
         const first = schema.collections[0];
         dispatch({ type: "replace", screen: first ? { kind: "collection", siteId: id, collection: first.name } : { kind: "drafts", siteId: id } });
       }
     } catch (e) {
       if (currentSite.current !== id) return;
-      setCollections([]);
+      // After a sync, a broken config shows its error but keeps what is open.
+      if (land) setCollections([]);
       setSchemaError(message(e));
       if (land) dispatch({ type: "replace", screen: { kind: "drafts", siteId: id } });
     }
@@ -132,7 +138,6 @@ export function App({ bridge }: { bridge: Bridge }) {
     if (err) setError(err);
   };
   const status = bg.error ? "Offline — will retry" : bg.lastSync ? `Synced ${timeAgo(bg.lastSync, Date.now())}` : "";
-  const listKey = `${refresh}-${bg.generation}`;
 
   const s = nav.screen;
   const collection =
@@ -221,7 +226,7 @@ export function App({ bridge }: { bridge: Bridge }) {
         )}
         {s.kind === "collection" && collection && (
           <EntryList
-            key={listKey}
+            key={refresh} generation={bg.generation}
             bridge={bridge} siteId={s.siteId} collection={collection}
             onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
             onNew={() => go({ kind: "new-entry", siteId: s.siteId, collection: collection.name })}
@@ -248,7 +253,7 @@ export function App({ bridge }: { bridge: Bridge }) {
             }}
           />
         )}
-        {s.kind === "drafts" && <Drafts key={listKey} bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onChanged={onSaved} />}
+        {s.kind === "drafts" && <Drafts key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onChanged={onSaved} />}
         {(nav.pending || pendingSite) && (
           <div role="alertdialog" aria-labelledby="pr-leave-title" className="pr-dialog">
             <p id="pr-leave-title">Discard unsaved changes?</p>

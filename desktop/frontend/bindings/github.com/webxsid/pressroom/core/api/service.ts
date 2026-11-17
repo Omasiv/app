@@ -185,10 +185,12 @@ export function RemoveAccount(accountID: string): $CancellablePromise<void> {
 /**
  * RestartDraft resolves a path conflict by keeping the draft's version: the
  * draft starts again from the current publish branch with its files as they
- * are at d.Rev. Publish the returned draft to finish.
+ * are at d.Rev. seenMain is the Base of the published version the user was
+ * shown (GetPublished); if the file moved again since, it is a path conflict:
+ * show the versions again. Publish the returned draft to finish.
  */
-export function RestartDraft(siteID: string, d: $models.DraftRef): $CancellablePromise<$models.DraftRef> {
-    return $Call.ByID(743677295, siteID, d).then(($result: any) => {
+export function RestartDraft(siteID: string, d: $models.DraftRef, seenMain: string): $CancellablePromise<$models.DraftRef> {
+    return $Call.ByID(743677295, siteID, d, seenMain).then(($result: any) => {
         return $$createType12($result);
     });
 }

@@ -316,8 +316,12 @@ export interface Bridge {
   publish(siteId: string, draft: DraftRef): Promise<PublishResult>;
   /** Deletes the draft if it is still at draft.rev ("stale" conflict otherwise). */
   discardDraft(siteId: string, draft: DraftRef): Promise<void>;
-  /** "Keep my draft" after a "path" conflict: restarts the draft on the current publish branch. Publish the result. */
-  restartDraft(siteId: string, draft: DraftRef): Promise<DraftRef>;
+  /**
+   * "Keep my draft" after a "path" conflict: restarts the draft on the current publish branch.
+   * seenMain is the base of the published version the user was shown (getPublished); if the
+   * file moved again since, it rejects with a "path" conflict. Publish the result.
+   */
+  restartDraft(siteId: string, draft: DraftRef, seenMain: string): Promise<DraftRef>;
   /**
    * Saves straight to the publish branch, no draft. Rejects for new entries, with a
    * "has-draft" conflict if any draft changes the entry, and "path" if the file moved.

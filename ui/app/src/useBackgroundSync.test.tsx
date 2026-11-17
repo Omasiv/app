@@ -86,4 +86,16 @@ describe("useBackgroundSync", () => {
     expect(done).toBe(true);
     expect(syncs(b)).toBe(1);
   });
+
+  it("switching site during a sync still syncs the new site", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const release = b.hold("sync");
+    const { rerender, result } = renderHook(({ siteId }) => useBackgroundSync({ bridge: b, siteId, paused: false }), { initialProps: { siteId: "site1" } });
+    await flush();
+    rerender({ siteId: "site2" });
+    release();
+    await flush();
+    expect(b.calls.filter((c) => c.method === "sync").map((c) => c.args[0])).toEqual(["site1", "site2"]);
+    expect(result.current.syncing).toBe(false);
+  });
 });

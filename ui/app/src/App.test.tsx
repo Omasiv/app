@@ -182,4 +182,21 @@ describe("App", () => {
     await vi.waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Changed elsewhere"));
     expect(screen.queryByText(/changed on another device/i)).toBeNull();
   });
+
+  it("another file changing on the publish branch does not flag the open entry", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    const title = (await screen.findByLabelText(/^Title/)) as HTMLInputElement;
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
+    await user.type(title, " mine");
+    b.editMainElsewhere("site1", "content/posts/older.md", { title: "Other" });
+    const before = b.calls.filter((c) => c.method === "getEntry").length;
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "getEntry").length).toBeGreaterThan(before));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText(/changed on another device/i)).toBeNull();
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello mine");
+  });
 });

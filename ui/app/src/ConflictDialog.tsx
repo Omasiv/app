@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { errorText, type Bridge, type DraftRef, type Entry } from "@pressroom/bridge";
+import { conflictOf, errorText, type Bridge, type DraftRef, type Entry } from "@pressroom/bridge";
 
 export interface ConflictDialogProps {
   bridge: Bridge;
@@ -27,6 +27,8 @@ export function ConflictDialog({ bridge, siteId, draft, onResolved, onCancel }: 
   const [mine, setMine] = useState<Entry | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Bumped to fetch both versions again (the published one moved while the dialog was open).
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -41,19 +43,29 @@ export function ConflictDialog({ bridge, siteId, draft, onResolved, onCancel }: 
     return () => {
       live = false;
     };
-  }, [bridge, siteId, draft]);
+  }, [bridge, siteId, draft, tick]);
 
   const act = async (kind: "restarted" | "discarded") => {
     setBusy(true);
     setError("");
     try {
-      if (kind === "restarted") onResolved(kind, await bridge.restartDraft(siteId, draft));
-      else {
+      if (kind === "restarted") {
+        if (!published) {
+          setBusy(false);
+          return;
+        }
+        // Leased on the version shown: a newer publish is never replaced unseen.
+        onResolved(kind, await bridge.restartDraft(siteId, draft, published.base));
+      } else {
         await bridge.discardDraft(siteId, draft);
         onResolved(kind);
       }
     } catch (e) {
-      setError(errorText(e));
+      if (conflictOf(e)?.kind === "path") {
+        setError("The published version changed again. Here it is; choose again.");
+        setPublished(null);
+        setTick((n) => n + 1);
+      } else setError(errorText(e));
       setBusy(false);
     }
   };
@@ -74,7 +86,7 @@ export function ConflictDialog({ bridge, siteId, draft, onResolved, onCancel }: 
       </div>
       <button type="button" onClick={onCancel} disabled={busy}>Cancel</button>
       <button type="button" onClick={() => void act("discarded")} disabled={busy}>Use the published version</button>
-      <button type="button" className="pr-primary" onClick={() => void act("restarted")} disabled={busy}>Keep my draft</button>
+      <button type="button" className="pr-primary" onClick={() => void act("restarted")} disabled={busy || !published}>Keep my draft</button>
     </div>
   );
 }

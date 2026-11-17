@@ -151,4 +151,35 @@ describe("Drafts rows", () => {
     expect(await screen.findByText(/no drafts/i)).toBeTruthy();
     expect(onChanged).toHaveBeenCalledTimes(2);
   });
+
+describe("review fixes", () => {
+  it("Keep my draft is refused when the published version moved again, and shows it", async () => {
+    const { b, user } = await withDraft();
+    b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await within(dialog).findByText(/"Theirs"/);
+    b.editMainElsewhere("site1", ref.path, { title: "Theirs again" });
+    await user.click(within(dialog).getByRole("button", { name: /keep my draft/i }));
+    expect(await within(dialog).findByText(/changed again/i)).toBeTruthy();
+    expect(await within(dialog).findByText(/"Theirs again"/)).toBeTruthy();
+    expect(await b.listDrafts("site1")).toHaveLength(1);
+  });
+
+  it("leaving mid-publish un-pauses background sync", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    await b.saveDraft("site1", { ref, base: e.base, fields: { title: "D" } });
+    const onBusy = vi.fn();
+    const user = userEvent.setup();
+    const { unmount } = render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onBusy={onBusy} />);
+    await screen.findByText("Draft");
+    const release = b.hold("publish");
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    expect(onBusy).toHaveBeenLastCalledWith(true);
+    unmount();
+    expect(onBusy).toHaveBeenLastCalledWith(false);
+    release();
+  });
+});
 });

@@ -137,7 +137,7 @@ export const wailsBridge: Bridge = {
     return { mainRev: r.mainRev, entry: toRef(r.entry) };
   },
   discardDraft: (siteId, draft) => Service.DiscardDraft(siteId, toBoundDraft(draft)),
-  restartDraft: async (siteId, draft) => toDraftRef(await Service.RestartDraft(siteId, toBoundDraft(draft))),
+  restartDraft: async (siteId, draft, seenMain) => toDraftRef(await Service.RestartDraft(siteId, toBoundDraft(draft), seenMain)),
   saveDirect: async (siteId, edit) => {
     const r = await Service.SaveDirect(siteId, toBoundEdit(edit));
     return { mainRev: r.mainRev, changed: r.changed };

@@ -6,6 +6,8 @@ import { PageHeader } from "./PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
 
 const message = errorText;
+const sameContent = (a: Entry, b: Entry) =>
+  a.body === b.body && JSON.stringify(a.fields) === JSON.stringify(b.fields) && JSON.stringify(a.keys) === JSON.stringify(b.keys);
 
 export interface EntryScreenProps {
   bridge: Bridge;
@@ -88,27 +90,37 @@ export function EntryScreen({
   useEffect(() => {
     onBusy?.(saving);
   }, [saving, onBusy]);
+  // Leaving mid-action must not keep background sync paused.
+  useEffect(() => () => onBusy?.(false), [onBusy]);
 
   // After a background sync: a clean screen reloads quietly; a dirty one keeps
   // its text and says the entry moved (the next save would be a conflict).
+  // A published entry's base is the whole branch's revision, so it moves with
+  // any commit: compare what the user sees instead.
   const seenGeneration = useRef(generation);
-  useEffect(() => {
-    if (generation === seenGeneration.current) return;
+  const checkPending = useRef(false);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  if (generation !== seenGeneration.current) {
     seenGeneration.current = generation;
-    if (!entry || saving) return;
-    let live = true;
+    checkPending.current = true;
+  }
+  useEffect(() => {
+    if (!checkPending.current || !entry || saving) return;
+    checkPending.current = false;
+    const opened = entry;
     bridge.getEntry(siteId, entryRef).then(
       (e) => {
-        if (!live || e.base === entry.base) return;
-        if (dirty) setChangedElsewhere(true);
+        const moved = e.source !== opened.source || (e.source === "draft"
+          ? e.base !== opened.base
+          : !sameContent(e, opened));
+        if (!moved) return;
+        if (dirtyRef.current) setChangedElsewhere(true);
         else void load();
       },
-      () => live && setChangedElsewhere(true),
+      () => setChangedElsewhere(true),
     );
-    return () => {
-      live = false;
-    };
-  }, [generation, entry, saving, dirty, bridge, siteId, entryRef, load]);
+  }, [generation, entry, saving, bridge, siteId, entryRef, load]);
 
   const reported = useRef<boolean | null>(null);
   useEffect(() => {

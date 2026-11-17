@@ -161,9 +161,12 @@ func (r *Repo) DiscardDraft(ctx context.Context, name, rev string) error {
 // RestartDraft resolves a publish conflict by keeping the draft's version: it
 // replaces draft name (leased on rev) with one commit on the current publish
 // branch holding the draft's touched files exactly as they are at rev, with a
-// fresh base. Nothing is merged. The push rewrites the draft branch, so a host
-// that protects draft branches against force pushes refuses it.
-func (r *Repo) RestartDraft(ctx context.Context, name, rev, message string, author Author) (string, error) {
+// fresh base. Nothing is merged. seenMain is the publish-branch revision whose
+// version the user chose to replace: if the draft's files changed on the
+// publish branch since, it is ErrConflict (ConflictPath), so another device's
+// publish is never overwritten unseen. The push rewrites the draft branch, so
+// a host that protects draft branches against force pushes refuses it.
+func (r *Repo) RestartDraft(ctx context.Context, name, rev, seenMain, message string, author Author) (string, error) {
 	branch := r.draftBranch(name)
 	return r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
 		draft, err := r.seenDraft(name, rev)
@@ -176,6 +179,13 @@ func (r *Repo) RestartDraft(ctx context.Context, name, rev, message string, auth
 		}
 		_, touched, err := r.draftMeta(draft)
 		if err != nil {
+			return plumbing.ZeroHash, nil, err
+		}
+		seen := plumbing.NewHash(seenMain)
+		if err := r.ensureCommit(ctx, seen); err != nil {
+			return plumbing.ZeroHash, nil, err
+		}
+		if err := r.checkUnchanged(seen, tip, keys(touched)); err != nil {
 			return plumbing.ZeroHash, nil, err
 		}
 		blobs, err := r.draftBlobs(draft, touched)

@@ -84,8 +84,11 @@ describe("fakeBridge", () => {
     const err = await b.publish("site1", draft).catch((x) => x);
     expect(conflictOf(err)).toEqual({ kind: "path", path: ref.path });
     expect(errorText(err)).toBe(`${ref.path} changed on the publish branch`);
-    expect((await b.getPublished("site1", ref)).fields.title).toBe("Theirs");
-    const restarted = await b.restartDraft("site1", draft);
+    const pub = await b.getPublished("site1", ref);
+    expect(pub.fields.title).toBe("Theirs");
+    b.editMainElsewhere("site1", ref.path, { title: "Theirs again" });
+    expect(conflictOf(await b.restartDraft("site1", draft, pub.base).catch((x) => x))?.kind).toBe("path");
+    const restarted = await b.restartDraft("site1", draft, (await b.getPublished("site1", ref)).base);
     await b.publish("site1", restarted);
     expect((await b.getEntry("site1", ref)).fields.title).toBe("Mine");
   });
@@ -99,5 +102,14 @@ describe("fakeBridge", () => {
     await b.saveDraft("site1", { ref, base: r.mainRev, fields: { title: "D" } });
     const err = await b.saveDirect("site1", { ref, base: r.mainRev, fields: { title: "X" } }).catch((x) => x);
     expect(conflictOf(err)?.kind).toBe("has-draft");
+  });
+
+  it("a published entry's base is the branch's revision, and other files moving is no conflict", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    b.editMainElsewhere("site1", "content/posts/older.md", { title: "Other" });
+    const now = await b.getEntry("site1", ref);
+    expect(now.base).not.toBe(e.base);
+    await expect(b.saveDirect("site1", { ref, base: e.base, fields: { title: "Fine" } })).resolves.toMatchObject({ changed: true });
   });
 });

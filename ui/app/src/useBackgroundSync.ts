@@ -33,7 +33,7 @@ export function useBackgroundSync({ bridge, siteId, paused, everyMs = 300_000, o
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string>();
   const [generation, setGeneration] = useState(0);
-  const running = useRef<Promise<string | undefined> | null>(null);
+  const running = useRef<{ siteId: string; p: Promise<string | undefined>; token: object } | null>(null);
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   const onSyncedRef = useRef(onSynced);
@@ -43,9 +43,13 @@ export function useBackgroundSync({ bridge, siteId, paused, everyMs = 300_000, o
 
   const syncNow = useCallback((): Promise<string | undefined> => {
     if (!siteId) return Promise.resolve(undefined);
-    if (running.current) return running.current;
+    const prev = running.current;
+    if (prev?.siteId === siteId) return prev.p;
     setSyncing(true);
+    const token = {};
     const p = (async (): Promise<string | undefined> => {
+      // Another site's sync still running: start after it, never alongside.
+      if (prev) await prev.p.catch(() => undefined);
       try {
         const r = await bridge.sync(siteId);
         if (site.current !== siteId) return undefined;
@@ -59,11 +63,13 @@ export function useBackgroundSync({ bridge, siteId, paused, everyMs = 300_000, o
         if (site.current === siteId) setError(msg);
         return msg;
       } finally {
-        running.current = null;
-        setSyncing(false);
+        if (running.current?.token === token) {
+          running.current = null;
+          setSyncing(false);
+        }
       }
     })();
-    running.current = p;
+    running.current = { siteId, p, token };
     return p;
   }, [bridge, siteId]);
 

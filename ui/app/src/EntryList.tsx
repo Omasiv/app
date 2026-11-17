@@ -10,23 +10,25 @@ export interface EntryListProps {
   collection: Collection;
   onOpen(ref: EntryRef): void;
   onNew(): void;
+  /** Changes after each background sync: the list re-fetches in place (the filter stays). */
+  generation?: number;
 }
 
 /** A collection's entries, newest first, with a filter. */
-export function EntryList({ bridge, siteId, collection, onOpen, onNew }: EntryListProps) {
+export function EntryList({ bridge, siteId, collection, onOpen, onNew, generation = 0 }: EntryListProps) {
   const [list, setList] = useState<List | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("");
 
   useEffect(() => {
     let live = true;
-    setList(null);
     setError("");
     bridge.listEntries(siteId, collection.name).then((l) => live && setList(l), (e) => live && setError(message(e)));
     return () => {
       live = false;
     };
-  }, [bridge, siteId, collection.name]);
+  }, [bridge, siteId, collection.name, generation]);
+  useEffect(() => setList(null), [siteId, collection.name]);
 
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();

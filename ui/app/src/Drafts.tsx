@@ -23,11 +23,13 @@ export interface DraftsProps {
   onOpen(ref: EntryRef): void;
   /** Called after a publish or discard here. */
   onChanged?(): void;
+  /** Changes after each background sync: the list re-fetches in place, open dialogs stay. */
+  generation?: number;
   now?: () => number;
 }
 
 /** The site's unpublished drafts, newest first. */
-export function Drafts({ bridge, siteId, onOpen, onChanged, now = Date.now }: DraftsProps) {
+export function Drafts({ bridge, siteId, onOpen, onChanged, generation = 0, now = Date.now }: DraftsProps) {
   const [drafts, setDrafts] = useState<DraftSummary[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -40,7 +42,7 @@ export function Drafts({ bridge, siteId, onOpen, onChanged, now = Date.now }: Dr
     return () => {
       live = false;
     };
-  }, [bridge, siteId, reload]);
+  }, [bridge, siteId, reload, generation]);
 
   const act = useCallback(async (d: DraftRef, fn: () => Promise<unknown>) => {
     setBusy(d.name);

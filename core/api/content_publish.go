@@ -106,21 +106,23 @@ func (s *Service) DiscardDraft(ctx context.Context, siteID string, d DraftRef) e
 		return ErrNotFound
 	}
 	return s.withSiteRepo(siteID, "discard draft", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
-		return draftErr(repo.DiscardDraft(ctx, d.Name, d.Rev), d)
+		return draftErrFor(repo.DiscardDraft(ctx, d.Name, d.Rev), d, false)
 	})
 }
 
 // RestartDraft resolves a path conflict by keeping the draft's version: the
 // draft starts again from the current publish branch with its files as they
-// are at d.Rev. Publish the returned draft to finish.
-func (s *Service) RestartDraft(ctx context.Context, siteID string, d DraftRef) (DraftRef, error) {
+// are at d.Rev. seenMain is the Base of the published version the user was
+// shown (GetPublished); if the file moved again since, it is a path conflict:
+// show the versions again. Publish the returned draft to finish.
+func (s *Service) RestartDraft(ctx context.Context, siteID string, d DraftRef, seenMain string) (DraftRef, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return DraftRef{}, ErrNotFound
 	}
 	out := d
 	err := s.withSiteRepo(siteID, "restart draft", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
-		rev, err := repo.RestartDraft(ctx, d.Name, d.Rev, "Keep draft of "+d.Entry.Path, author)
+		rev, err := repo.RestartDraft(ctx, d.Name, d.Rev, seenMain, "Keep draft of "+d.Entry.Path, author)
 		if err != nil {
 			return draftErr(err, d)
 		}
@@ -130,10 +132,19 @@ func (s *Service) RestartDraft(ctx context.Context, siteID string, d DraftRef) (
 	return out, err
 }
 
+// draftErr maps gitsync errors for a draft action. For Publish and Restart a
+// vanished draft (published or discarded elsewhere) is a stale conflict:
+// reload. Discard keeps not found.
 func draftErr(err error, d DraftRef) error {
+	return draftErrFor(err, d, true)
+}
+
+func draftErrFor(err error, d DraftRef, vanishedIsStale bool) error {
 	switch {
 	case err == nil:
 		return nil
+	case errors.Is(err, gitsync.ErrNotFound) && vanishedIsStale:
+		return &ConflictError{Kind: ConflictStale, Path: d.Entry.Path, Msg: "draft " + d.Name + " was published or discarded elsewhere; reload it"}
 	case errors.Is(err, gitsync.ErrNotFound):
 		return fmt.Errorf("draft %s: %w", d.Name, ErrNotFound)
 	case errors.Is(err, gitsync.ErrConflict):
