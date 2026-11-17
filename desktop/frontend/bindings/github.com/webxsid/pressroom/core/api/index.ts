@@ -20,6 +20,8 @@ export {
     BlueskyPost,
     BlueskyPostInput,
     BlueskyPreview,
+    CollectionEdit,
+    CollectionsEdit,
     DirectResult,
     DraftRef,
     DraftSummary,

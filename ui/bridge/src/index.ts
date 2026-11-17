@@ -132,6 +132,11 @@ export interface Collection {
   format: Format;
   fields: Field[];
 }
+/** One collection as the user left it; was is its name when the editor opened (absent = new). */
+export interface CollectionEdit {
+  was?: string;
+  collection: Collection;
+}
 export type SchemaSource = "pressroom.yml" | ".pages.yml" | "decap" | "inferred";
 export interface Schema {
   source: SchemaSource;
@@ -544,6 +549,12 @@ export interface Bridge {
   getSchema(siteId: string): Promise<Schema>;
   /** A schema inferred from the site's files, ignoring any config file. */
   proposeSchema(siteId: string): Promise<Schema>;
+  /**
+   * Writes the site's collections to pressroom.yml (created if the site used another config or
+   * none) and returns the schema as it now loads. seen is the collections the editor opened with:
+   * if they changed since, it rejects with a "stale" conflict. Entry files are never moved.
+   */
+  saveCollections(siteId: string, seen: Collection[], collections: CollectionEdit[]): Promise<Schema>;
   /** A collection's entries at the last sync, with new entries that exist only in drafts. No network. */
   listEntries(siteId: string, collection: string): Promise<EntryList>;
   /** Opens an entry from its draft if it has one, else from the publish branch. No network. */

@@ -4,13 +4,15 @@ import { GitIdentities } from "./GitIdentities";
 import { StorageIdentities } from "./StorageIdentities";
 import { SiteSettings } from "./SiteSettings";
 import { AtprotoIdentities } from "./AtprotoIdentities";
+import { Collections } from "./Collections";
 
-export type SettingsTab = "git" | "storage" | "site" | "atproto";
+export type SettingsTab = "git" | "storage" | "site" | "collections" | "atproto";
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: "git", label: "Git" },
   { id: "storage", label: "Object storage" },
   { id: "site", label: "This site" },
+  { id: "collections", label: "Collections" },
   { id: "atproto", label: "Atproto" },
 ];
 
@@ -23,6 +25,8 @@ export interface SettingsProps {
   onAccountsChanged(accounts: Account[]): void;
   /** Sites changed (e.g. bindings); reload them. */
   onSitesChanged(): void;
+  /** The site's collections changed; reload its schema. */
+  onSchemaChanged?(): void;
   /** Start the git sign-in flow. */
   onAddGit(): void;
 }
@@ -47,6 +51,9 @@ export function Settings(p: SettingsProps) {
         {p.tab === "storage" && <StorageIdentities bridge={p.bridge} />}
         {p.tab === "site" && (p.site
           ? <SiteSettings bridge={p.bridge} site={p.site} accounts={p.accounts} onChanged={p.onSitesChanged} />
+          : <p>Add a site first.</p>)}
+        {p.tab === "collections" && (p.site
+          ? <Collections bridge={p.bridge} site={p.site} onChanged={() => p.onSchemaChanged?.()} />
           : <p>Add a site first.</p>)}
         {p.tab === "atproto" && <AtprotoIdentities bridge={p.bridge} />}
       </div>

@@ -264,6 +264,7 @@ export function App({ bridge }: { bridge: Bridge }) {
             onTab={(tab) => dispatch({ type: "replace", screen: { ...s, tab } })}
             onAccountsChanged={setAccounts}
             onSitesChanged={() => void bridge.listSites().then(setSites, () => {})}
+            onSchemaChanged={() => void refreshSite(s.siteId, false)}
             onAddGit={() => go({ kind: "onboarding", step: "sign-in", fromSettings: s.siteId })}
           />
         )}

@@ -1,0 +1,269 @@
+package schema
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"reflect"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+// WritePressroom returns pressroom.yml with collections replaced by cs.
+// existing is the current file, or nil to write a new one (then media, if
+// configured rather than guessed, is written too, so the new file stands on
+// its own: pressroom.yml takes precedence over every other config).
+//
+// Only the collections block changes: every other line of an existing file
+// stays byte-identical (hard rule 5), and if cs equals what the file already
+// says, existing is returned as is. The result is checked by parsing it back.
+func WritePressroom(existing []byte, cs []Collection, media []Media) ([]byte, error) {
+	want := make([]Collection, len(cs))
+	for i, c := range cs {
+		c.Fields = cloneFields(c.Fields)
+		finishCollection(&c)
+		want[i] = c
+	}
+	if err := (Schema{Collections: want, Media: media}).Validate(); err != nil {
+		return nil, err
+	}
+	block, err := collectionsBlock(want)
+	if err != nil {
+		return nil, err
+	}
+
+	var out []byte
+	if existing == nil {
+		var b bytes.Buffer
+		b.WriteString("# Content model for this site (see spec/pressroom.schema.json)\nversion: 1\n")
+		if m := configuredMedia(media); len(m) > 0 {
+			mb, err := mediaBlock(m)
+			if err != nil {
+				return nil, err
+			}
+			b.Write(mb)
+		}
+		b.Write(block)
+		out = b.Bytes()
+	} else {
+		old, err := ParsePressroom(existing)
+		if err == nil && reflect.DeepEqual(old.Collections, want) {
+			return existing, nil
+		}
+		if out, err = spliceCollections(existing, block); err != nil {
+			return nil, err
+		}
+	}
+
+	got, err := ParsePressroom(out)
+	if err != nil {
+		return nil, fmt.Errorf("schema: the written config does not read back: %w", err)
+	}
+	if !reflect.DeepEqual(got.Collections, want) {
+		return nil, errors.New("schema: the written config reads back differently")
+	}
+	return out, nil
+}
+
+func cloneFields(fs []Field) []Field {
+	if fs == nil {
+		return nil
+	}
+	out := make([]Field, len(fs))
+	for i, f := range fs {
+		f.Options = append([]string(nil), f.Options...)
+		f.Fields = cloneFields(f.Fields)
+		out[i] = f
+	}
+	return out
+}
+
+func configuredMedia(ms []Media) []Media {
+	var out []Media
+	for _, m := range ms {
+		if !m.Inferred {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// spliceCollections replaces the top-level collections key (and its value)
+// with block, keeping every other line, including the comments above the
+// next key. A file without the key gets the block appended.
+func spliceCollections(src, block []byte) ([]byte, error) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(src, &doc); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrConfig, err)
+	}
+	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
+		return nil, fmt.Errorf("%w: pressroom.yml must be a mapping", ErrConfig)
+	}
+	crlf := bytes.Contains(src, []byte("\r\n"))
+	text := strings.ReplaceAll(string(src), "\r\n", "\n")
+	lines := strings.SplitAfter(text, "\n")
+	if lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
+	}
+	root := doc.Content[0]
+	start, end := -1, len(lines)
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		k := root.Content[i]
+		if k.Value != "collections" {
+			continue
+		}
+		if k.Column != 1 {
+			return nil, fmt.Errorf("%w: pressroom.yml: collections must be a top-level key on its own line", ErrConfig)
+		}
+		start = k.Line - 1
+		if i+2 < len(root.Content) {
+			next := root.Content[i+2]
+			end = next.Line - 1
+			// Keep the next key's own comment lines with it.
+			for end > start+1 && strings.HasPrefix(strings.TrimSpace(lines[end-1]), "#") {
+				end--
+			}
+		}
+		// Trailing blank lines before the next key stay where they are.
+		for end > start+1 && strings.TrimSpace(lines[end-1]) == "" {
+			end--
+		}
+		break
+	}
+	var b strings.Builder
+	if start < 0 {
+		b.WriteString(text)
+		if !strings.HasSuffix(text, "\n") {
+			b.WriteString("\n")
+		}
+		b.Write(block)
+	} else {
+		b.WriteString(strings.Join(lines[:start], ""))
+		b.Write(block)
+		b.WriteString(strings.Join(lines[end:], ""))
+	}
+	out := b.String()
+	if crlf {
+		out = strings.ReplaceAll(out, "\n", "\r\n")
+	}
+	return []byte(out), nil
+}
+
+func scalar(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Value: v} }
+
+func pair(m *yaml.Node, k string, v *yaml.Node) {
+	m.Content = append(m.Content, scalar(k), v)
+}
+
+// collectionsBlock renders "collections:" and its list; defaults are left
+// out (a label that is just the name, {slug}.md, YAML frontmatter).
+func collectionsBlock(cs []Collection) ([]byte, error) {
+	seq := &yaml.Node{Kind: yaml.SequenceNode}
+	for _, c := range cs {
+		m := &yaml.Node{Kind: yaml.MappingNode}
+		pair(m, "name", scalar(c.Name))
+		if c.Label != labelFor(c.Name) {
+			pair(m, "label", scalar(c.Label))
+		}
+		pair(m, "path", scalar(c.Path))
+		if c.Filename != "{slug}.md" {
+			pair(m, "filename", scalar(c.Filename))
+		}
+		if c.Format != YAMLFrontmatter {
+			pair(m, "format", scalar(string(c.Format)))
+		}
+		pair(m, "fields", fieldsNode(c.Fields))
+		seq.Content = append(seq.Content, m)
+	}
+	root := &yaml.Node{Kind: yaml.MappingNode}
+	pair(root, "collections", seq)
+	return encodeNode(root)
+}
+
+func fieldsNode(fs []Field) *yaml.Node {
+	seq := &yaml.Node{Kind: yaml.SequenceNode}
+	for _, f := range fs {
+		m := &yaml.Node{Kind: yaml.MappingNode}
+		pair(m, "name", scalar(f.Name))
+		pair(m, "type", scalar(string(f.Type)))
+		if f.Label != labelFor(f.Name) {
+			pair(m, "label", scalar(f.Label))
+		}
+		if f.Required {
+			pair(m, "required", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
+		}
+		if len(f.Options) > 0 {
+			o := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
+			for _, v := range f.Options {
+				o.Content = append(o.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v})
+			}
+			pair(m, "options", o)
+		}
+		if f.Type == List && f.Of != "" && !(f.Of == String && len(f.Fields) == 0) && !(f.Of == Object && len(f.Fields) > 0) {
+			pair(m, "of", scalar(string(f.Of)))
+		}
+		if f.Media != "" {
+			pair(m, "media", scalar(f.Media))
+		}
+		if len(f.Fields) > 0 {
+			pair(m, "fields", fieldsNode(f.Fields))
+		} else {
+			m.Style = yaml.FlowStyle
+		}
+		seq.Content = append(seq.Content, m)
+	}
+	return seq
+}
+
+func mediaBlock(ms []Media) ([]byte, error) {
+	items := &yaml.Node{Kind: yaml.SequenceNode}
+	for _, m := range ms {
+		n := &yaml.Node{Kind: yaml.MappingNode}
+		if m.Name != "" && m.Name != DefaultMediaName {
+			pair(n, "name", scalar(m.Name))
+		}
+		if m.Storage != "" && m.Storage != StorageRepo {
+			pair(n, "storage", scalar(string(m.Storage)))
+		}
+		if m.Input != "" {
+			pair(n, "input", scalar(m.Input))
+		}
+		if m.Output != "" {
+			pair(n, "output", scalar(m.Output))
+		}
+		if m.MaxWidth > 0 {
+			pair(n, "maxWidth", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!int", Value: fmt.Sprint(m.MaxWidth)})
+		}
+		if c := m.S3; c != nil {
+			s := &yaml.Node{Kind: yaml.MappingNode}
+			for _, kv := range [][2]string{{"endpoint", c.Endpoint}, {"bucket", c.Bucket}, {"publicUrl", c.PublicURL}, {"prefix", c.Prefix}} {
+				if kv[1] != "" {
+					pair(s, kv[0], scalar(kv[1]))
+				}
+			}
+			pair(n, "s3", s)
+		}
+		items.Content = append(items.Content, n)
+	}
+	root := &yaml.Node{Kind: yaml.MappingNode}
+	if len(ms) == 1 && (ms[0].Name == "" || ms[0].Name == DefaultMediaName) {
+		pair(root, "media", items.Content[0])
+	} else {
+		pair(root, "media", items)
+	}
+	return encodeNode(root)
+}
+
+func encodeNode(n *yaml.Node) ([]byte, error) {
+	var b bytes.Buffer
+	enc := yaml.NewEncoder(&b)
+	enc.SetIndent(2)
+	if err := enc.Encode(n); err != nil {
+		return nil, err
+	}
+	if err := enc.Close(); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
