@@ -1,0 +1,91 @@
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { EntryScreen } from "./EntryScreen";
+import { createFakeBridge, sampleSeed, type FakeSeed } from "./fakeBridge";
+
+const ref = { collection: "posts", path: "content/posts/hello.md" };
+const jpeg = (name = "Cover.jpg") => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], name, { type: "image/jpeg" });
+
+function seedWithCover(storage: "repo" | "s3" = "repo"): FakeSeed {
+  const seed = sampleSeed();
+  const s = seed.schemas!.site1;
+  s.collections[0].fields.splice(1, 0, { name: "cover", label: "Cover", type: "image" });
+  s.media = { input: "static/images", output: "/images", storage };
+  return seed;
+}
+
+async function openEntry(seed = seedWithCover()) {
+  const b = createFakeBridge(seed);
+  const user = userEvent.setup();
+  const posts = seed.schemas!.site1.collections[0];
+  render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
+  await screen.findByLabelText(/^Title/);
+  return { b, user };
+}
+
+const body = () => screen.getByRole("textbox", { name: /body/i }).textContent ?? "";
+
+function paste(file: File) {
+  const ev = new Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(ev, "clipboardData", { value: { files: [file], types: ["Files"], getData: () => "" } });
+  fireEvent(screen.getByRole("textbox", { name: /body/i }), ev);
+}
+
+describe("images", () => {
+  it("choosing an image fills the field, shows it and moves the entry to its draft", async () => {
+    const { b, user } = await openEntry();
+    await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
+    await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("/images/cover.jpg"));
+    const thumb = await screen.findByAltText("Cover preview");
+    await vi.waitFor(() => expect(thumb.getAttribute("src")).toMatch(/^data:image\/jpeg;base64,/));
+    expect(screen.getByText("Draft")).toBeTruthy();
+    // The next save continues the image's draft.
+    await user.click(screen.getByRole("button", { name: /save draft/i }));
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "saveDraft")).toHaveLength(1));
+    expect(await b.listDrafts("site1")).toHaveLength(1);
+    expect((await b.getEntry("site1", ref)).fields.cover).toBe("/images/cover.jpg");
+  });
+
+  it("pasting an image inserts its Markdown, and the preview shows it", async () => {
+    const { user } = await openEntry();
+    paste(jpeg("Shot 1.jpg"));
+    await vi.waitFor(() => expect(body()).toContain("![Shot 1](/images/shot-1.jpg)"));
+    expect(body()).not.toMatch(/Uploading/);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    const img = within(screen.getByLabelText("Preview")).getByAltText("Shot 1");
+    await vi.waitFor(() => expect(img.getAttribute("src")).toMatch(/^data:image\/jpeg/));
+  });
+
+  it("a failed upload removes its placeholder and says why", async () => {
+    const { b } = await openEntry();
+    b.fail("addMedia", new Error("media: the image is larger than 20 MB"));
+    paste(jpeg());
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Image not added: .*20 MB/);
+    expect(body()).not.toMatch(/Uploading|!\[/);
+  });
+
+  it("an upload to an entry changed elsewhere offers Reload", async () => {
+    const { b, user } = await openEntry();
+    const e = await b.getEntry("site1", ref);
+    await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Elsewhere" } }); // another device
+    await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
+    expect(await screen.findByRole("button", { name: /reload/i })).toBeTruthy();
+    expect(await b.listDrafts("site1")).toHaveLength(1); // nothing added to the moved draft
+    expect(b.images("site1")).toEqual({});
+  });
+
+  it("asks for S3 keys once", async () => {
+    const { b, user } = await openEntry(seedWithCover("s3"));
+    await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/access key/i), "AK");
+    await user.type(within(dialog).getByLabelText(/secret/i), "SECRET");
+    await user.click(within(dialog).getByRole("button", { name: /save keys/i }));
+    await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://img.example.com/cover.jpg"));
+    expect(b.calls.filter((c) => c.method === "setMediaCredentials")).toHaveLength(1);
+    await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg("b.jpg"));
+    await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://img.example.com/b.jpg"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

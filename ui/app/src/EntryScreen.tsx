@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { conflictOf, errorText, type Bridge, type Collection, type DraftRef, type Entry, type EntryRef, type SaveResult } from "@pressroom/bridge";
-import { EntryForm, formDiff } from "@pressroom/forms";
+import { EntryForm, formDiff, MediaContext, type MediaHooks } from "@pressroom/forms";
+import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { PageHeader } from "./PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
@@ -52,6 +53,12 @@ export function EntryScreen({
   const [confirm, setConfirm] = useState<"" | "discard" | "direct">("");
   const [resolving, setResolving] = useState<DraftRef | null>(null);
   const [changedElsewhere, setChangedElsewhere] = useState(false);
+  // An S3 site with no keys on this device: the form asking for them, and the upload waiting.
+  const [askKeys, setAskKeys] = useState<{ done(ok: boolean): void } | null>(null);
+  const [keys, setKeys] = useState({ accessKey: "", secret: "" });
+  // The entry as of now, for uploads that finish after other changes.
+  const entryNow = useRef<Entry | null>(null);
+  entryNow.current = entry;
 
   const load = useCallback(async () => {
     try {
@@ -160,6 +167,51 @@ export function EntryScreen({
       setSaving(false);
     }
   }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved]);
+
+  const media = useMemo<MediaHooks>(() => {
+    const ensureKeys = async () => {
+      const st = await bridge.mediaStatus(siteId);
+      if (st.storage !== "s3" || st.hasCredentials) return;
+      const ok = await new Promise<boolean>((resolve) => setAskKeys({ done: resolve }));
+      if (!ok) throw new Error("Upload cancelled: no storage keys entered");
+    };
+    return {
+      upload: async (file) => {
+        const e = entryNow.current;
+        if (!e) throw new Error("The entry is not loaded");
+        await ensureKeys();
+        const data = await fileToBase64(file);
+        try {
+          const r = await bridge.addMedia(siteId, { entry: e.ref, base: e.base, name: file.name, data });
+          if (r.draft) {
+            const d = r.draft;
+            // The image went into the entry's draft: that is the entry's new base. The form is not reloaded.
+            setEntry((cur) => cur && { ...cur, base: d.rev, source: "draft" });
+            setDraftName(d.name);
+            onChanged?.();
+          }
+          if (r.warnings?.length) setStatus(r.warnings.join(" "));
+          return r.url;
+        } catch (err) {
+          if (conflictOf(err)) {
+            setError(message(err));
+            setConflict(true);
+          }
+          throw new Error(message(err));
+        }
+      },
+      resolve: async (src) => {
+        const e = entryNow.current;
+        if (!e) return undefined;
+        try {
+          const m = await bridge.getMedia(siteId, e.ref, src);
+          return `data:${m.mime};base64,${m.data}`;
+        } catch {
+          return undefined;
+        }
+      },
+    };
+  }, [bridge, siteId, onChanged]);
 
   const draftRef = (): DraftRef | null => (entry && entry.source === "draft" && draftName ? { name: draftName, rev: entry.base, entry: entry.ref } : null);
 
@@ -297,6 +349,28 @@ export function EntryScreen({
           <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>
         </div>
       )}
+      {askKeys && (
+        <form
+          role="dialog" aria-labelledby="pr-keys-title" className="pr-dialog"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void bridge.setMediaCredentials(siteId, keys.accessKey.trim(), keys.secret.trim()).then(
+              () => {
+                setKeys({ accessKey: "", secret: "" });
+                askKeys.done(true);
+                setAskKeys(null);
+              },
+              (err) => setError(message(err)),
+            );
+          }}
+        >
+          <p id="pr-keys-title">This site keeps images in S3-compatible storage. Enter its keys; they are kept in this device's keychain.</p>
+          <label>Access key <input value={keys.accessKey} onChange={(ev) => setKeys((k) => ({ ...k, accessKey: ev.target.value }))} autoComplete="off" /></label>
+          <label>Secret <input type="password" value={keys.secret} onChange={(ev) => setKeys((k) => ({ ...k, secret: ev.target.value }))} autoComplete="off" /></label>
+          <button type="button" onClick={() => { askKeys.done(false); setAskKeys(null); }}>Cancel</button>
+          <button type="submit" className="pr-primary" disabled={!keys.accessKey.trim() || !keys.secret.trim()}>Save keys</button>
+        </form>
+      )}
       {confirm === "discard" && (
         <div role="alertdialog" aria-labelledby="pr-discard-title" className="pr-dialog">
           <p id="pr-discard-title">Discard this draft? Its changes are deleted for every device.</p>
@@ -337,7 +411,9 @@ export function EntryScreen({
           <pre>{kept.body}</pre>
         </details>
       )}
-      <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} />
+      <MediaContext.Provider value={media}>
+        <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} />
+      </MediaContext.Provider>
       <div className="pr-tabs" role="group" aria-label="Body view">
         <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}>Write</button>
         <button type="button" aria-pressed={tab === "preview"} onClick={() => setTab("preview")}>Preview</button>
@@ -345,13 +421,15 @@ export function EntryScreen({
       <div className={`pr-body pr-body-${tab}`}>
         <MarkdownEditor
           key={editorKey} value={loadedBody} readOnly={entry.readOnly}
+          uploadImage={media.upload}
+          onUploadError={(m) => setError(`Image not added: ${m}`)}
           onChange={(v) => {
             // The editor joins lines with "\n"; a CRLF file keeps CRLF.
             setBody(crlf ? v.replace(/\r?\n/g, "\r\n") : v);
             setBodyTouched(true);
           }}
         />
-        <Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} />
+        <Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} resolveImage={media.resolve} />
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import type { Field } from "@pressroom/bridge";
+import { ImageField } from "./media";
 
 export interface FieldProps {
   field: Field;
@@ -87,6 +88,8 @@ export function FieldControl({ field, value, readOnly, onChange }: FieldProps) {
           <SubFields fields={field.fields ?? []} value={value} readOnly={readOnly} onChange={onChange} />
         </fieldset>
       );
+    case "image":
+      return <ImageField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
     case "raw":
       return (
         <div className="pf-field">
@@ -95,7 +98,7 @@ export function FieldControl({ field, value, readOnly, onChange }: FieldProps) {
           <span className="pf-hint">Edit this in the file.</span>
         </div>
       );
-    default: // string, datetime, image (upload comes later)
+    default: // string, datetime
       return (
         <div className="pf-field">
           <Label id={id} field={field} />
