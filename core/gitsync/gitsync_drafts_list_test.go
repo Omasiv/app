@@ -69,7 +69,7 @@ func TestListDraftsDropsPublished(t *testing.T) {
 	r := device(t, url)
 	saveDraft(t, r, "posts/a", map[string]string{"content/posts/a.md": "x"})
 	saveDraft(t, r, "posts/b", map[string]string{"content/posts/b.md": "y"})
-	if _, err := r.Publish(context.Background(), "posts/a", "Publish a", who("desktop")); err != nil {
+	if _, err := r.Publish(context.Background(), "posts/a", draftRev(t, r, "posts/a"), "Publish a", who("desktop")); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.Fetch(context.Background()); err != nil {

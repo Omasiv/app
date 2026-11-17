@@ -291,7 +291,7 @@ func TestPublishSquashesOntoMovedMain(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rev, err := a.Publish(ctx, "posts/hello", "Publish: Hello", who("desktop"))
+	rev, err := a.Publish(ctx, "posts/hello", draftRev(t, a, "posts/hello"), "Publish: Hello", who("desktop"))
 	if err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
@@ -336,7 +336,7 @@ func TestPublishConflictsWhenMainChangedADraftedPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.Publish(ctx, "posts/post-1", "Publish", who("desktop")); !errors.Is(err, gitsync.ErrConflict) {
+	if _, err := a.Publish(ctx, "posts/post-1", draftRev(t, a, "posts/post-1"), "Publish", who("desktop")); !errors.Is(err, gitsync.ErrConflict) {
 		t.Fatalf("err = %v, want ErrConflict", err)
 	}
 	if head := cli(t, s.Dir("site"), "rev-parse", "main"); head != moved {
@@ -363,7 +363,7 @@ func TestPublishFromDeviceThatNeverSawTheDraftBase(t *testing.T) {
 	}
 	// A third device clones (depth 1) after main moved, so the draft's base is not local.
 	c := device(t, url)
-	if _, err := c.Publish(ctx, "posts/hello", "Publish", who("laptop")); err != nil {
+	if _, err := c.Publish(ctx, "posts/hello", draftRev(t, c, "posts/hello"), "Publish", who("laptop")); err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
 	if serverFile(t, s, "main", "content/posts/hello.md") != "hi" ||

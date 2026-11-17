@@ -24,6 +24,7 @@ type Server struct {
 	user, pass   string // both empty = no sign-in needed
 	requests     int
 	authAttempts int
+	failPush     bool
 }
 
 // New starts a Server that is shut down when the test ends.
@@ -56,6 +57,10 @@ func New(t testing.TB) *Server {
 			http.Error(w, "authentication required", http.StatusUnauthorized)
 			return
 		}
+		if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/git-receive-pack") && s.takeFailPush() {
+			http.Error(w, "injected push failure", http.StatusInternalServerError)
+			return
+		}
 		// git-http-backend would treat a signed-in request as a named user;
 		// keep its view of every request the same.
 		r.Header.Del("Authorization")
@@ -72,6 +77,22 @@ func (s *Server) RequireAuth(user, password string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.user, s.pass = user, password
+}
+
+// FailNextPush makes the next push (receive-pack POST) fail with HTTP 500
+// before it reaches git, so no ref changes.
+func (s *Server) FailNextPush() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.failPush = true
+}
+
+func (s *Server) takeFailPush() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f := s.failPush
+	s.failPush = false
+	return f
 }
 
 // Requests returns how many requests the server has received.

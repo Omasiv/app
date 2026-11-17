@@ -146,7 +146,7 @@ func TestEveryNetworkOperationAsksAgain(t *testing.T) { // Review Focus 3
 		return err
 	})
 	step("Publish", func() error {
-		_, err := r.Publish(ctx, "posts/hello", "Publish: hello", who("desktop"))
+		_, err := r.Publish(ctx, "posts/hello", draftRev(t, r, "posts/hello"), "Publish: hello", who("desktop"))
 		return err
 	})
 
@@ -338,7 +338,7 @@ func TestPublishFetchesTheDraftBaseWithCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, _ := authDevice(t, url, creds)
-	if _, err := c.Publish(ctx, "posts/hello", "Publish", who("laptop")); err != nil {
+	if _, err := c.Publish(ctx, "posts/hello", draftRev(t, c, "posts/hello"), "Publish", who("laptop")); err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
 	if serverFile(t, s, "main", "content/posts/hello.md") != "hi" {

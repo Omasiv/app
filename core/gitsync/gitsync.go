@@ -24,6 +24,28 @@ var (
 	ErrRemoteMismatch = errors.New("gitsync: remote mismatch")
 )
 
+// ConflictKind says why a write was refused with ErrConflict.
+type ConflictKind string
+
+const (
+	// ConflictStale: the draft moved (or vanished) since the caller read it.
+	ConflictStale ConflictKind = "stale"
+	// ConflictPath: the publish branch changed a path the write touches.
+	ConflictPath ConflictKind = "path"
+	// ConflictExists: a new draft's branch already exists.
+	ConflictExists ConflictKind = "exists"
+)
+
+// ConflictError is the ErrConflict every refused write returns.
+type ConflictError struct {
+	Kind ConflictKind
+	Path string // ConflictPath only
+	Msg  string
+}
+
+func (e *ConflictError) Error() string { return ErrConflict.Error() + ": " + e.Msg }
+func (e *ConflictError) Unwrap() error { return ErrConflict }
+
 const (
 	remoteName  = "origin"
 	maxAttempts = 3

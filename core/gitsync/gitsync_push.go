@@ -178,7 +178,7 @@ func (r *Repo) checkUnchanged(base, tip plumbing.Hash, paths []string) error {
 			return err
 		}
 		if a != b {
-			return fmt.Errorf("%w: %s changed remotely", ErrConflict, p)
+			return &ConflictError{Kind: ConflictPath, Path: p, Msg: p + " changed remotely"}
 		}
 	}
 	return nil
