@@ -29,6 +29,7 @@ Read in this order when you need depth: `docs/plan.md` (repo plan, API, mileston
 | `core/internal/fakepds/` | In-process atproto PDS + OAuth server for tests |
 | `tools/gomobile-smoke/` | Must keep building; proves core is mobile-safe |
 | `docs/` | Plan, ADRs, design docs, spikes |
+| `examples/` | One small buildable site per generator (Hugo, Zola, Jekyll, Astro, Eleventy) for manual testing; see `examples/README.md`. Not in the pnpm workspace |
 
 ## 4. Commands
 

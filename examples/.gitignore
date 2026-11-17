@@ -1,0 +1,12 @@
+# build output and installs of the example sites
+hugo/public/
+hugo/resources/
+hugo/.hugo_build.lock
+zola/public/
+jekyll/_site/
+jekyll/.jekyll-cache/
+jekyll/Gemfile.lock
+astro/.astro/
+astro/package-lock.json
+eleventy/_site/
+eleventy/package-lock.json
