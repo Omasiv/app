@@ -23,6 +23,45 @@ export interface AtprotoIdentity {
   pds: string;
   createdAt: string;
 }
+/** How one collection publishes to atproto. */
+export interface AtprotoCollection {
+  /** "all": every published entry; "explicit": entries opt in. */
+  publish: "all" | "explicit";
+  /** Path on the site, with {slug} and optionally {year} {month} {day}. */
+  url: string;
+}
+/** A site's committed atproto settings (.pressroom/atproto.yml). */
+export interface AtprotoSettings {
+  did: string;
+  publication: string;
+  url: string;
+  key: string;
+  wellKnown: string;
+  collections: Record<string, AtprotoCollection>;
+}
+export interface AtprotoSiteStatus {
+  /** Absent when atproto is off. */
+  settings?: AtprotoSettings;
+  suggestion: AtprotoSettings;
+  /** This device's identity for settings.did; absent = sign in as it. */
+  identityId?: string;
+  handle?: string;
+}
+export interface AtprotoSettingsInput {
+  /** enableAtproto only. */
+  identityId: string;
+  url: string;
+  name: string;
+  description?: string;
+  key?: string;
+  wellKnown?: string;
+  collections: Record<string, AtprotoCollection>;
+}
+export interface LiveCheck {
+  ok: boolean;
+  url: string;
+  detail: string;
+}
 /** A sign-in waiting in the browser: open authUrl, then waitAtprotoSignIn. */
 export interface AtprotoSignIn {
   id: string;
@@ -412,6 +451,14 @@ export interface Bridge {
   /** Rejects while a site uses the account. */
   removeAccount(accountId: string): Promise<void>;
   listAtproto(): Promise<AtprotoIdentity[]>;
+  atprotoStatus(siteId: string): Promise<AtprotoSiteStatus>;
+  /** Creates the publication record and commits the settings. */
+  enableAtproto(siteId: string, input: AtprotoSettingsInput): Promise<AtprotoSiteStatus>;
+  updateAtproto(siteId: string, input: AtprotoSettingsInput): Promise<AtprotoSiteStatus>;
+  /** Removes the settings and the publication record; document records stay. */
+  disableAtproto(siteId: string): Promise<void>;
+  /** Fetches the deployed site's well-known file. */
+  checkAtprotoLive(siteId: string): Promise<LiveCheck>;
   /** Resolves the handle and starts OAuth; open authUrl in the browser. */
   startAtprotoSignIn(handle: string): Promise<AtprotoSignIn>;
   waitAtprotoSignIn(signInId: string): Promise<AtprotoIdentity>;

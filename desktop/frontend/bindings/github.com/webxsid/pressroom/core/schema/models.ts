@@ -6,6 +6,105 @@
 import { Create as $Create } from "@wailsio/runtime";
 
 /**
+ * Atproto is a site's atproto settings.
+ */
+export class Atproto {
+    "did": string;
+
+    /**
+     * at:// URI of the site.standard.publication record
+     */
+    "publication": string;
+
+    /**
+     * the deployed site, https
+     */
+    "url": string;
+
+    /**
+     * frontmatter key
+     */
+    "key": string;
+
+    /**
+     * repo path of .well-known/site.standard.publication
+     */
+    "wellKnown": string;
+    "collections": { [_ in string]?: AtprotoCollection };
+
+    /** Creates a new Atproto instance. */
+    constructor($$source: Partial<Atproto> = {}) {
+        if (!("did" in $$source)) {
+            this["did"] = "";
+        }
+        if (!("publication" in $$source)) {
+            this["publication"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("key" in $$source)) {
+            this["key"] = "";
+        }
+        if (!("wellKnown" in $$source)) {
+            this["wellKnown"] = "";
+        }
+        if (!("collections" in $$source)) {
+            this["collections"] = {};
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Atproto instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Atproto {
+        const $$createField5_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("collections" in $$parsedSource) {
+            $$parsedSource["collections"] = $$createField5_0($$parsedSource["collections"]);
+        }
+        return new Atproto($$parsedSource as Partial<Atproto>);
+    }
+}
+
+/**
+ * AtprotoCollection is how one collection publishes.
+ */
+export class AtprotoCollection {
+    /**
+     * all or explicit
+     */
+    "publish": string;
+
+    /**
+     * path pattern on the site: /blog/{slug}/
+     */
+    "url": string;
+
+    /** Creates a new AtprotoCollection instance. */
+    constructor($$source: Partial<AtprotoCollection> = {}) {
+        if (!("publish" in $$source)) {
+            this["publish"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AtprotoCollection instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AtprotoCollection {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AtprotoCollection($$parsedSource as Partial<AtprotoCollection>);
+    }
+}
+
+/**
  * Collection is a folder of entries that share fields.
  */
 export class Collection {
@@ -49,7 +148,7 @@ export class Collection {
      * Creates a new Collection instance from a string or object.
      */
     static createFrom($$source: any = {}): Collection {
-        const $$createField5_0 = $$createType1;
+        const $$createField5_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("fields" in $$parsedSource) {
             $$parsedSource["fields"] = $$createField5_0($$parsedSource["fields"]);
@@ -103,8 +202,8 @@ export class Field {
      * Creates a new Field instance from a string or object.
      */
     static createFrom($$source: any = {}): Field {
-        const $$createField4_0 = $$createType2;
-        const $$createField6_0 = $$createType1;
+        const $$createField4_0 = $$createType4;
+        const $$createField6_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
             $$parsedSource["options"] = $$createField4_0($$parsedSource["options"]);
@@ -232,7 +331,7 @@ export class Media {
      * Creates a new Media instance from a string or object.
      */
     static createFrom($$source: any = {}): Media {
-        const $$createField5_0 = $$createType4;
+        const $$createField5_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("s3" in $$parsedSource) {
             $$parsedSource["s3"] = $$createField5_0($$parsedSource["s3"]);
@@ -302,6 +401,11 @@ export class Schema {
     "collections": Collection[];
 
     /**
+     * .pressroom/atproto.yml; nil = atproto is off
+     */
+    "atproto"?: Atproto | null;
+
+    /**
      * the first is the default; none: the site has no media folder known
      */
     "media"?: Media[];
@@ -327,18 +431,22 @@ export class Schema {
      * Creates a new Schema instance from a string or object.
      */
     static createFrom($$source: any = {}): Schema {
-        const $$createField3_0 = $$createType6;
-        const $$createField4_0 = $$createType8;
-        const $$createField5_0 = $$createType2;
+        const $$createField3_0 = $$createType8;
+        const $$createField4_0 = $$createType10;
+        const $$createField5_0 = $$createType12;
+        const $$createField6_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
         }
+        if ("atproto" in $$parsedSource) {
+            $$parsedSource["atproto"] = $$createField4_0($$parsedSource["atproto"]);
+        }
         if ("media" in $$parsedSource) {
-            $$parsedSource["media"] = $$createField4_0($$parsedSource["media"]);
+            $$parsedSource["media"] = $$createField5_0($$parsedSource["media"]);
         }
         if ("warnings" in $$parsedSource) {
-            $$parsedSource["warnings"] = $$createField5_0($$parsedSource["warnings"]);
+            $$parsedSource["warnings"] = $$createField6_0($$parsedSource["warnings"]);
         }
         return new Schema($$parsedSource as Partial<Schema>);
     }
@@ -380,12 +488,16 @@ export enum Storage {
 };
 
 // Private type creation functions
-const $$createType0 = Field.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = S3Config.createFrom;
-const $$createType4 = $Create.Nullable($$createType3);
-const $$createType5 = Collection.createFrom;
-const $$createType6 = $Create.Array($$createType5);
-const $$createType7 = Media.createFrom;
+const $$createType0 = AtprotoCollection.createFrom;
+const $$createType1 = $Create.Map($Create.Any, $$createType0);
+const $$createType2 = Field.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = $Create.Array($Create.Any);
+const $$createType5 = S3Config.createFrom;
+const $$createType6 = $Create.Nullable($$createType5);
+const $$createType7 = Collection.createFrom;
 const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = Atproto.createFrom;
+const $$createType10 = $Create.Nullable($$createType9);
+const $$createType11 = Media.createFrom;
+const $$createType12 = $Create.Array($$createType11);

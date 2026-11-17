@@ -5,7 +5,7 @@
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
   Account, Bridge, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
-  StorageIdentity, AtprotoIdentity,
+  StorageIdentity, AtprotoIdentity, AtprotoSettings,
 } from "@pressroom/bridge";
 
 export interface FakeSeed {
@@ -110,6 +110,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let storageN = storage.length;
   let atproto: AtprotoIdentity[] = clone(seed.atproto ?? []);
   const atprotoSignIns = new Map<string, string>();
+  const atprotoSites = new Map<string, AtprotoSettings>();
+  const atprotoStatus = (siteId: string) => {
+    const a = atprotoSites.get(siteId);
+    const x = a && atproto.find((y) => y.did === a.did);
+    return {
+      ...(a ? { settings: clone(a) } : {}),
+      suggestion: { did: "", publication: "", url: "", key: "atproto", wellKnown: "static/.well-known/site.standard.publication", collections: { posts: { publish: "all" as const, url: "/posts/{slug}/" } } },
+      ...(x ? { identityId: x.id, handle: x.handle } : {}),
+    };
+  };
   let rev = 1;
   let clock = Date.parse("2026-11-16T10:00:00Z");
   const nextRev = () => `rev${++rev}`;
@@ -196,6 +206,35 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       accounts = accounts.filter((a) => a.id !== id);
     },
     listAtproto: async () => clone(atproto),
+    atprotoStatus: async (siteId) => atprotoStatus(siteId),
+    enableAtproto: async (siteId, input) => {
+      const x = atproto.find((y) => y.id === input.identityId);
+      if (!x) throw new Error("api: enable atproto: identity: not found");
+      if (atprotoSites.has(siteId)) throw new Error("atproto is already on for this site");
+      if (!input.name.trim()) throw new Error("the site needs a name (up to 300 characters)");
+      if (!/^https:\/\/[^/]+/.test(input.url)) throw new Error(`schema: invalid config: .pressroom/atproto.yml: url must be the site's https address, got "${input.url}"`);
+      atprotoSites.set(siteId, {
+        did: x.did, publication: `at://${x.did}/site.standard.publication/3fake${atprotoSites.size}`, url: input.url.replace(/\/$/, ""),
+        key: input.key || "atproto", wellKnown: input.wellKnown || "static/.well-known/site.standard.publication", collections: clone(input.collections),
+      });
+      sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: x.did } : s));
+      return atprotoStatus(siteId);
+    },
+    updateAtproto: async (siteId, input) => {
+      const a = atprotoSites.get(siteId);
+      if (!a) throw new Error("atproto is not turned on for this site");
+      atprotoSites.set(siteId, { ...a, url: input.url.replace(/\/$/, ""), key: input.key || a.key, collections: clone(input.collections) });
+      return atprotoStatus(siteId);
+    },
+    disableAtproto: async (siteId) => {
+      if (!atprotoSites.delete(siteId)) throw new Error("atproto is not turned on for this site");
+      sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: undefined } : s));
+    },
+    checkAtprotoLive: async (siteId) => {
+      const a = atprotoSites.get(siteId);
+      if (!a) throw new Error("atproto is not turned on for this site");
+      return { ok: false, url: `${a.url}/.well-known/site.standard.publication`, detail: "the site answered 404; deploy it after turning atproto on" };
+    },
     startAtprotoSignIn: async (handle) => {
       const h = handle.trim().replace(/^@/, "").toLowerCase();
       if (!/^[a-z0-9.-]+\.[a-z]+$/.test(h)) throw new Error("api: atproto sign-in: failed to resolve handle");

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -105,6 +105,23 @@ describe("Settings", () => {
     await user.click(screen.getByRole("tab", { name: /object storage/i }));
     await user.click(await screen.findByRole("button", { name: /remove e$/i }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site/);
+  });
+
+  it("turns atproto on for a site, checks the live site and turns it off", async () => {
+    const s = seed();
+    s.atproto = [{ id: "at1", handle: "alice.bsky.social", did: "did:plc:alice", pds: "https://bsky.social", createdAt: "2026-11-17T00:00:00Z" }];
+    const { b, user } = await show("site", s);
+    const sec = within(await screen.findByRole("region", { name: "Atproto" }));
+    await user.type(await sec.findByLabelText(/site address/i), "https://blog.example.com");
+    await user.click(sec.getByRole("button", { name: /turn on atproto/i }));
+    expect(await sec.findByText("@alice.bsky.social")).toBeTruthy();
+    expect((await b.listSites())[0].atprotoDid).toBe("did:plc:alice");
+    await user.click(sec.getByRole("button", { name: /check live site/i }));
+    expect((await sec.findByRole("status")).textContent).toMatch(/404/);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    await user.click(sec.getByRole("button", { name: /turn off atproto/i }));
+    expect(await sec.findByRole("button", { name: /turn on atproto/i })).toBeTruthy();
+    expect((await b.listSites())[0].atprotoDid).toBeUndefined();
   });
 
   it("signs in with atproto and refuses removing an identity a site uses", async () => {

@@ -65,6 +65,15 @@ export function AddStorage(req: $models.AddStorageRequest): $CancellablePromise<
 }
 
 /**
+ * AtprotoStatus reads the site's atproto settings.
+ */
+export function AtprotoStatus(siteID: string): $CancellablePromise<$models.AtprotoSiteStatus> {
+    return $Call.ByID(617732784, siteID).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+/**
  * BindStorage chooses the storage identity for a site's S3 media target on
  * this device; "" unbinds it. An identity whose endpoint differs from the
  * one the config names is refused.
@@ -90,10 +99,38 @@ export function CancelSignIn(signInID: string): $CancellablePromise<void> {
 }
 
 /**
+ * CheckAtprotoLive fetches the deployed site's well-known file and compares
+ * it with the publication URI.
+ */
+export function CheckAtprotoLive(siteID: string): $CancellablePromise<$models.LiveCheck> {
+    return $Call.ByID(497699210, siteID).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
+ * DisableAtproto removes the settings and well-known files and deletes the
+ * publication record. Document records stay; entries keep their references.
+ */
+export function DisableAtproto(siteID: string): $CancellablePromise<void> {
+    return $Call.ByID(247320604, siteID);
+}
+
+/**
  * DiscardDraft deletes the draft, if it is still at d.Rev.
  */
 export function DiscardDraft(siteID: string, d: $models.DraftRef): $CancellablePromise<void> {
     return $Call.ByID(93281144, siteID, d);
+}
+
+/**
+ * EnableAtproto creates the publication record as the chosen identity and
+ * commits the settings. If the commit fails the record is deleted again.
+ */
+export function EnableAtproto(siteID: string, $in: $models.AtprotoSettingsInput): $CancellablePromise<$models.AtprotoSiteStatus> {
+    return $Call.ByID(2733290743, siteID, $in).then(($result: any) => {
+        return $$createType4($result);
+    });
 }
 
 /**
@@ -102,7 +139,7 @@ export function DiscardDraft(siteID: string, d: $models.DraftRef): $CancellableP
  */
 export function GetEntry(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.Entry> {
     return $Call.ByID(622133345, siteID, ref).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType6($result);
     });
 }
 
@@ -116,7 +153,7 @@ export function GetEntry(siteID: string, ref: $models.EntryRef): $CancellablePro
  */
 export function GetMedia(siteID: string, ref: $models.EntryRef, src: string): $CancellablePromise<$models.MediaData> {
     return $Call.ByID(1539227385, siteID, ref, src).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType7($result);
     });
 }
 
@@ -127,7 +164,7 @@ export function GetMedia(siteID: string, ref: $models.EntryRef, src: string): $C
  */
 export function GetPublished(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.Entry> {
     return $Call.ByID(285260111, siteID, ref).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType6($result);
     });
 }
 
@@ -140,7 +177,7 @@ export function GetPublished(siteID: string, ref: $models.EntryRef): $Cancellabl
  */
 export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
     return $Call.ByID(3428776328, siteID).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType8($result);
     });
 }
 
@@ -150,7 +187,7 @@ export function GetSchema(siteID: string): $CancellablePromise<$models.Schema> {
  */
 export function ListAccounts(): $CancellablePromise<$models.Account[]> {
     return $Call.ByID(3338574073).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType9($result);
     });
 }
 
@@ -159,7 +196,7 @@ export function ListAccounts(): $CancellablePromise<$models.Account[]> {
  */
 export function ListAtproto(): $CancellablePromise<$models.AtprotoIdentity[]> {
     return $Call.ByID(3303078738).then(($result: any) => {
-        return $$createType9($result);
+        return $$createType11($result);
     });
 }
 
@@ -168,7 +205,7 @@ export function ListAtproto(): $CancellablePromise<$models.AtprotoIdentity[]> {
  */
 export function ListDrafts(siteID: string): $CancellablePromise<$models.DraftSummary[]> {
     return $Call.ByID(4163463217, siteID).then(($result: any) => {
-        return $$createType11($result);
+        return $$createType13($result);
     });
 }
 
@@ -178,7 +215,7 @@ export function ListDrafts(siteID: string): $CancellablePromise<$models.DraftSum
  */
 export function ListEntries(siteID: string, collection: string): $CancellablePromise<$models.EntryList> {
     return $Call.ByID(1065332695, siteID, collection).then(($result: any) => {
-        return $$createType12($result);
+        return $$createType14($result);
     });
 }
 
@@ -189,7 +226,7 @@ export function ListEntries(siteID: string, collection: string): $CancellablePro
  */
 export function ListRepositories(accountID: string): $CancellablePromise<$models.RepositoryList> {
     return $Call.ByID(3531246829, accountID).then(($result: any) => {
-        return $$createType13($result);
+        return $$createType15($result);
     });
 }
 
@@ -198,7 +235,7 @@ export function ListRepositories(accountID: string): $CancellablePromise<$models
  */
 export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
     return $Call.ByID(304704251).then(($result: any) => {
-        return $$createType14($result);
+        return $$createType16($result);
     });
 }
 
@@ -207,7 +244,7 @@ export function ListSites(): $CancellablePromise<$models.SiteSummary[]> {
  */
 export function ListStorage(): $CancellablePromise<$models.StorageIdentity[]> {
     return $Call.ByID(1878778106).then(($result: any) => {
-        return $$createType15($result);
+        return $$createType17($result);
     });
 }
 
@@ -216,7 +253,7 @@ export function ListStorage(): $CancellablePromise<$models.StorageIdentity[]> {
  */
 export function MediaStatus(siteID: string): $CancellablePromise<$models.MediaTarget[]> {
     return $Call.ByID(3030428997, siteID).then(($result: any) => {
-        return $$createType17($result);
+        return $$createType19($result);
     });
 }
 
@@ -226,7 +263,7 @@ export function MediaStatus(siteID: string): $CancellablePromise<$models.MediaTa
  */
 export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schema> {
     return $Call.ByID(2159052054, siteID).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType8($result);
     });
 }
 
@@ -238,7 +275,7 @@ export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schem
  */
 export function Publish(siteID: string, d: $models.DraftRef): $CancellablePromise<$models.PublishResult> {
     return $Call.ByID(3775873272, siteID, d).then(($result: any) => {
-        return $$createType18($result);
+        return $$createType20($result);
     });
 }
 
@@ -249,7 +286,7 @@ export function Publish(siteID: string, d: $models.DraftRef): $CancellablePromis
  */
 export function RemoteInfo(repoURL: string, accountID: string): $CancellablePromise<$models.RemoteInfo> {
     return $Call.ByID(104583287, repoURL, accountID).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType21($result);
     });
 }
 
@@ -286,7 +323,7 @@ export function RemoveStorage(id: string): $CancellablePromise<void> {
  */
 export function RestartDraft(siteID: string, d: $models.DraftRef, seenMain: string): $CancellablePromise<$models.DraftRef> {
     return $Call.ByID(743677295, siteID, d, seenMain).then(($result: any) => {
-        return $$createType20($result);
+        return $$createType22($result);
     });
 }
 
@@ -298,7 +335,7 @@ export function RestartDraft(siteID: string, d: $models.DraftRef, seenMain: stri
  */
 export function SaveDirect(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.DirectResult> {
     return $Call.ByID(458939465, siteID, e).then(($result: any) => {
-        return $$createType21($result);
+        return $$createType23($result);
     });
 }
 
@@ -311,7 +348,7 @@ export function SaveDirect(siteID: string, e: $models.EntryEdit): $CancellablePr
  */
 export function SaveDraft(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.SaveResult> {
     return $Call.ByID(1098179531, siteID, e).then(($result: any) => {
-        return $$createType22($result);
+        return $$createType24($result);
     });
 }
 
@@ -330,7 +367,7 @@ export function SetAccountToken(accountID: string, token: string): $CancellableP
  */
 export function StartAtprotoSignIn(handle: string): $CancellablePromise<$models.AtprotoSignIn> {
     return $Call.ByID(3514611874, handle).then(($result: any) => {
-        return $$createType23($result);
+        return $$createType25($result);
     });
 }
 
@@ -340,7 +377,7 @@ export function StartAtprotoSignIn(handle: string): $CancellablePromise<$models.
  */
 export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromise<$models.SignIn> {
     return $Call.ByID(3152889365, req).then(($result: any) => {
-        return $$createType24($result);
+        return $$createType26($result);
     });
 }
 
@@ -349,7 +386,7 @@ export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromis
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(990865354, siteID).then(($result: any) => {
-        return $$createType25($result);
+        return $$createType27($result);
     });
 }
 
@@ -359,6 +396,15 @@ export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
 export function UpdateAccount(accountID: string, u: $models.AccountUpdate): $CancellablePromise<$models.Account> {
     return $Call.ByID(1435389163, accountID, u).then(($result: any) => {
         return $$createType0($result);
+    });
+}
+
+/**
+ * UpdateAtproto changes the settings and rewrites the publication record.
+ */
+export function UpdateAtproto(siteID: string, $in: $models.AtprotoSettingsInput): $CancellablePromise<$models.AtprotoSiteStatus> {
+    return $Call.ByID(4230812189, siteID, $in).then(($result: any) => {
+        return $$createType4($result);
     });
 }
 
@@ -381,7 +427,7 @@ export function Version(): $CancellablePromise<string> {
  */
 export function WaitAtprotoSignIn(signInID: string): $CancellablePromise<$models.AtprotoIdentity> {
     return $Call.ByID(1227232271, signInID).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType10($result);
     });
 }
 
@@ -402,25 +448,27 @@ const $$createType0 = $models.Account.createFrom;
 const $$createType1 = $models.MediaRef.createFrom;
 const $$createType2 = $models.SiteSummary.createFrom;
 const $$createType3 = $models.StorageIdentity.createFrom;
-const $$createType4 = $models.Entry.createFrom;
-const $$createType5 = $models.MediaData.createFrom;
-const $$createType6 = schema$0.Schema.createFrom;
-const $$createType7 = $Create.Array($$createType0);
-const $$createType8 = $models.AtprotoIdentity.createFrom;
-const $$createType9 = $Create.Array($$createType8);
-const $$createType10 = $models.DraftSummary.createFrom;
+const $$createType4 = $models.AtprotoSiteStatus.createFrom;
+const $$createType5 = $models.LiveCheck.createFrom;
+const $$createType6 = $models.Entry.createFrom;
+const $$createType7 = $models.MediaData.createFrom;
+const $$createType8 = schema$0.Schema.createFrom;
+const $$createType9 = $Create.Array($$createType0);
+const $$createType10 = $models.AtprotoIdentity.createFrom;
 const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = $models.EntryList.createFrom;
-const $$createType13 = $models.RepositoryList.createFrom;
-const $$createType14 = $Create.Array($$createType2);
-const $$createType15 = $Create.Array($$createType3);
-const $$createType16 = $models.MediaTarget.createFrom;
-const $$createType17 = $Create.Array($$createType16);
-const $$createType18 = $models.PublishResult.createFrom;
-const $$createType19 = $models.RemoteInfo.createFrom;
-const $$createType20 = $models.DraftRef.createFrom;
-const $$createType21 = $models.DirectResult.createFrom;
-const $$createType22 = $models.SaveResult.createFrom;
-const $$createType23 = $models.AtprotoSignIn.createFrom;
-const $$createType24 = $models.SignIn.createFrom;
-const $$createType25 = $models.SyncResult.createFrom;
+const $$createType12 = $models.DraftSummary.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = $models.EntryList.createFrom;
+const $$createType15 = $models.RepositoryList.createFrom;
+const $$createType16 = $Create.Array($$createType2);
+const $$createType17 = $Create.Array($$createType3);
+const $$createType18 = $models.MediaTarget.createFrom;
+const $$createType19 = $Create.Array($$createType18);
+const $$createType20 = $models.PublishResult.createFrom;
+const $$createType21 = $models.RemoteInfo.createFrom;
+const $$createType22 = $models.DraftRef.createFrom;
+const $$createType23 = $models.DirectResult.createFrom;
+const $$createType24 = $models.SaveResult.createFrom;
+const $$createType25 = $models.AtprotoSignIn.createFrom;
+const $$createType26 = $models.SignIn.createFrom;
+const $$createType27 = $models.SyncResult.createFrom;

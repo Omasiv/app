@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type MediaTarget, type SiteSummary, type StorageIdentity } from "@pressroom/bridge";
 import { StorageForm } from "./StorageForm";
+import { SiteAtproto } from "./SiteAtproto";
 
 /** This site on this device: its git identity, and the storage each S3 media target uses. */
 export function SiteSettings({ bridge, site, accounts, onChanged }: {
@@ -82,6 +83,7 @@ export function SiteSettings({ bridge, site, accounts, onChanged }: {
           </li>
         ))}
       </ul>
+      <SiteAtproto bridge={bridge} site={site} onChanged={onChanged} />
     </div>
   );
 }

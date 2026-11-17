@@ -25,7 +25,7 @@ import (
 const (
 	// Handle and DID of the one test user.
 	Handle = "alice.example.com"
-	DID    = "did:plc:alicetestuser0000000000aa"
+	DID    = "did:plc:alicetestuserabcdefghijk"
 	// PDS is the user's PDS, which is also its authorization server.
 	PDS = "https://pds.example.com"
 )
