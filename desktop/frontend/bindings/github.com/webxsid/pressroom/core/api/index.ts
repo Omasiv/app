@@ -17,6 +17,8 @@ export {
     AtprotoSignIn,
     AtprotoSiteStatus,
     AuthKind,
+    BlueskyPost,
+    BlueskyPreview,
     DirectResult,
     DraftRef,
     DraftSummary,

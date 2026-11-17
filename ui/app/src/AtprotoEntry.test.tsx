@@ -51,4 +51,23 @@ describe("Atproto in the entry screen", () => {
     expect(await screen.findByText("Draft published and on atproto")).toBeTruthy();
     expect(b.calls.find((c) => c.method === "publish")?.args[2]).toEqual({ atproto: true });
   });
+
+  it("posts a published entry to Bluesky once", async () => {
+    const { user } = await openDraft("all");
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    await user.click(await screen.findByRole("button", { name: /post to bluesky/i }));
+    const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
+    expect(box.value).toMatch(/^Hello draft\n\nhttps:\/\/blog.example.com\/posts\/hello\/$/);
+    await user.clear(box);
+    await user.type(box, "x".repeat(301));
+    expect(screen.getByText("301 / 300")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Post" })).toHaveProperty("disabled", true);
+    await user.clear(box);
+    await user.type(box, "New post 👍🏽");
+    expect(screen.getByText("10 / 300")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Post" }));
+    expect(await screen.findByText(/Posted to Bluesky: https:\/\/bsky.app\//)).toBeTruthy();
+    expect(await screen.findByText("On Bluesky")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /post to bluesky/i })).toBeNull();
+  });
 });

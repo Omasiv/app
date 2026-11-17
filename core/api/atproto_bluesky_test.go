@@ -1,0 +1,79 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/webxsid/pressroom/core/schema"
+)
+
+func TestGraphemes(t *testing.T) {
+	for in, want := range map[string]int{
+		"hello": 5, "héllo": 5, "héllo": 5, "👍🏽": 1, "👨‍👩‍👧": 1, "🇮🇳🇯🇵": 2, "❤️": 1, "日本語": 3,
+	} {
+		if got := Graphemes(in); got != want {
+			t.Errorf("Graphemes(%q) = %d, want %d", in, got, want)
+		}
+	}
+}
+
+func TestLinkFacets(t *testing.T) {
+	text := "Ünïcode first: https://blog.example.com/2026/hello/. Done"
+	f := linkFacets(text)
+	if len(f) != 1 {
+		t.Fatalf("facets = %v", f)
+	}
+	idx := f[0]["index"].(map[string]any)
+	if got := text[idx["byteStart"].(int):idx["byteEnd"].(int)]; got != "https://blog.example.com/2026/hello/" {
+		t.Fatalf("facet covers %q", got)
+	}
+}
+
+func TestPostToBluesky(t *testing.T) {
+	main, pds, s, site, _, _ := enabled(t, schema.PublishAll)
+	ctx := context.Background()
+	ref := EntryRef{Collection: "posts", Path: helloPath}
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, "hi"); err == nil {
+		t.Fatal("posted an entry without a document record")
+	}
+	r, err := s.Publish(ctx, site.ID, editHello(t, s, site.ID, "Post me"), PublishOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.PreviewBlueskyPost(site.ID, ref)
+	if err != nil || p.Link != "https://blog.example.com/2026/hello/" || !strings.HasPrefix(p.Text, "Post me\n\n") || !strings.HasSuffix(p.Text, p.Link) {
+		t.Fatalf("preview = %+v, %v", p, err)
+	}
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, strings.Repeat("x", 301)); err == nil {
+		t.Fatal("too long accepted")
+	}
+	post, err := s.PostToBluesky(ctx, site.ID, ref, p.Text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rec map[string]any
+	_ = json.Unmarshal(pds.Record(post.URI), &rec)
+	embed := rec["embed"].(map[string]any)["external"].(map[string]any)
+	if rec["text"] != p.Text || embed["uri"] != p.Link || rec["facets"] == nil {
+		t.Fatalf("post record = %v", rec)
+	}
+	if !strings.Contains(main(helloPath), "bluesky:\n") || !strings.Contains(main(helloPath), post.URI) {
+		t.Fatalf("entry not updated:\n%s", main(helloPath))
+	}
+	doc := docRecord(t, pds, r.Atproto.URI)
+	if ref, _ := doc["bskyPostRef"].(map[string]any); ref["uri"] != post.URI || ref["cid"] != post.CID {
+		t.Fatalf("document = %v", doc)
+	}
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, "again"); !errors.Is(err, ErrAlreadyPosted) {
+		t.Fatalf("second post: %v", err)
+	}
+	if st, _ := s.GetEntryAtproto(ctx, site.ID, ref, ""); st.Bluesky != post.URI {
+		t.Fatalf("state = %+v", st)
+	}
+	if n := len(pds.Records(collPost)); n != 1 {
+		t.Fatalf("%d posts", n)
+	}
+}

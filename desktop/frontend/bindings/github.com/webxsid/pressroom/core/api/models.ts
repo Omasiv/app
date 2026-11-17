@@ -419,6 +419,95 @@ export enum AuthKind {
 };
 
 /**
+ * BlueskyPost is a post made for an entry.
+ */
+export class BlueskyPost {
+    "uri": string;
+    "cid": string;
+
+    /**
+     * on bsky.app
+     */
+    "url": string;
+
+    /** Creates a new BlueskyPost instance. */
+    constructor($$source: Partial<BlueskyPost> = {}) {
+        if (!("uri" in $$source)) {
+            this["uri"] = "";
+        }
+        if (!("cid" in $$source)) {
+            this["cid"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BlueskyPost instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BlueskyPost {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new BlueskyPost($$parsedSource as Partial<BlueskyPost>);
+    }
+}
+
+/**
+ * BlueskyPreview is the suggested post for an entry.
+ */
+export class BlueskyPreview {
+    "text": string;
+
+    /**
+     * the entry's address on the site
+     */
+    "link": string;
+    "title": string;
+    "description": string;
+
+    /**
+     * repo path of the card thumbnail
+     */
+    "image"?: string;
+
+    /**
+     * graphemes
+     */
+    "limit": number;
+
+    /** Creates a new BlueskyPreview instance. */
+    constructor($$source: Partial<BlueskyPreview> = {}) {
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("link" in $$source)) {
+            this["link"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("description" in $$source)) {
+            this["description"] = "";
+        }
+        if (!("limit" in $$source)) {
+            this["limit"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BlueskyPreview instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BlueskyPreview {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new BlueskyPreview($$parsedSource as Partial<BlueskyPreview>);
+    }
+}
+
+/**
  * DirectResult is what SaveDirect did.
  */
 export class DirectResult {

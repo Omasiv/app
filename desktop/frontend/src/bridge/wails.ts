@@ -217,6 +217,14 @@ export const wailsBridge: Bridge = {
       ...(r.handle ? { handle: r.handle } : {}),
     };
   },
+  previewBlueskyPost: async (siteId, ref) => {
+    const p = await Service.PreviewBlueskyPost(siteId, new BoundEntryRef(ref));
+    return { text: p.text, link: p.link, title: p.title, description: p.description, limit: p.limit, ...(p.image ? { image: p.image } : {}) };
+  },
+  postToBluesky: async (siteId, ref, text) => {
+    const p = await Service.PostToBluesky(siteId, new BoundEntryRef(ref), text);
+    return { uri: p.uri, cid: p.cid, url: p.url };
+  },
   retryAtproto: async (siteId, ref) => toOutcome(await Service.RetryAtproto(siteId, new BoundEntryRef(ref))),
   discardDraft: (siteId, draft) => Service.DiscardDraft(siteId, toBoundDraft(draft)),
   restartDraft: async (siteId, draft, seenMain) => toDraftRef(await Service.RestartDraft(siteId, toBoundDraft(draft), seenMain)),

@@ -467,6 +467,29 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         ...(x ? { handle: x.handle } : {}),
       };
     },
+    previewBlueskyPost: async (siteId, ref) => {
+      const a = atprotoSites.get(siteId);
+      const e = main[siteId]?.[ref.path];
+      if (!a || !e) throw new Error("atproto is not turned on for this site");
+      const link = `${a.url}${a.collections[ref.collection]?.url.replace("{slug}", e.slug) ?? ""}`;
+      const title = String(e.fields.title ?? e.slug);
+      return { text: `${title}\n\n${link}`, link, title, description: "", limit: 300 };
+    },
+    postToBluesky: async (siteId, ref, text) => {
+      const a = atprotoSites.get(siteId);
+      const e = main[siteId]?.[ref.path];
+      if (!a || !e) throw new Error("atproto is not turned on for this site");
+      const link = (e.fields[a.key] ?? {}) as Record<string, unknown>;
+      if (!link.uri || !atprotoRecords.has(String(link.uri))) throw new Error("publish the entry to atproto first");
+      if (link.bluesky) throw new Error("this entry is already posted to Bluesky");
+      if ([...text].length > 300) throw new Error("the post is too long: up to 300 characters");
+      const rkey = `3post${atprotoRecords.size}`;
+      const uri = `at://${a.did}/app.bsky.feed.post/${rkey}`;
+      e.fields[a.key] = { ...link, bluesky: { uri, cid: "bafypost" } };
+      e.base = nextRev();
+      bumpMain();
+      return { uri, cid: "bafypost", url: `https://bsky.app/profile/${a.did}/post/${rkey}` };
+    },
     retryAtproto: async (siteId, ref) => {
       const a = atprotoSites.get(siteId);
       if (!a) throw new Error("atproto is not turned on for this site");

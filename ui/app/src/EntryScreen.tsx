@@ -6,6 +6,7 @@ import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { PageHeader } from "./PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
 import { ChooseStorage } from "./settings/ChooseStorage";
+import { BlueskyDialog } from "./BlueskyDialog";
 
 const message = errorText;
 const sameContent = (a: Entry, b: Entry) =>
@@ -121,6 +122,7 @@ export function EntryScreen({
   // The entry's atproto state; refreshed whenever the entry is (re)loaded.
   const [atp, setAtp] = useState<EntryAtproto | null>(null);
   const [alsoAtproto, setAlsoAtproto] = useState(false);
+  const [posting, setPosting] = useState(false);
   const loadAtproto = useCallback(async (e: Entry) => {
     try {
       setAtp(await bridge.getEntryAtproto(siteId, e.ref, e.source === "draft" ? e.base : undefined));
@@ -391,6 +393,7 @@ export function EntryScreen({
             {status && <span role="status" className="pr-header-note">{status}</span>}
             {dirty && <span className="pr-header-note pr-header-dirty">Unsaved changes</span>}
             {atp?.enabled && atp.state === "published" && entry.source === "main" && <span className="pr-badge" title={atp.uri}>On atproto</span>}
+            {atp?.bluesky && <span className="pr-badge" title={atp.bluesky}>On Bluesky</span>}
             {atp?.enabled && (atp.state === "pending" || atp.state === "signed-out") && entry.source === "main" && (
               <span className="pr-header-note">
                 {atp.state === "pending" ? "Atproto record waiting" : "Sign in to atproto to publish the record"}{" "}
@@ -423,6 +426,9 @@ export function EntryScreen({
                   Publish
                 </button>
               )}
+              {entry.source === "main" && atp?.state === "published" && !atp.bluesky && !dirty && (
+                <button type="button" onClick={() => setPosting(true)} disabled={busy}>Post to Bluesky…</button>
+              )}
               {entry.source === "main" && (
                 <button type="button" onClick={saveDirect} disabled={!dirty || busy} title="Save straight to the published site, without a draft">
                   Save &amp; publish
@@ -444,6 +450,21 @@ export function EntryScreen({
           <p>This entry changed on another device. Your unsaved text is still here; saving it will be refused.</p>
           <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>
         </div>
+      )}
+      {posting && (
+        <BlueskyDialog
+          bridge={bridge} siteId={siteId} entryRef={entry.ref}
+          onCancel={() => setPosting(false)}
+          onDone={(p) => {
+            setPosting(false);
+            onChanged?.();
+            void (async () => {
+              await load();
+              setAtp(await bridge.getEntryAtproto(siteId, entry.ref).catch(() => null));
+              setStatus(`Posted to Bluesky: ${p.url}`);
+            })();
+          }}
+        />
       )}
       {askStorage && (
         <ChooseStorage

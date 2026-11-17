@@ -347,6 +347,24 @@ export interface PublishOptions {
   /** true opts the entry in (explicit collections), false opts it out; absent keeps the entry's own setting. */
   atproto?: boolean;
 }
+/** The suggested Bluesky post for an entry. */
+export interface BlueskyPreview {
+  text: string;
+  /** The entry's address on the site; the post's card links it. */
+  link: string;
+  title: string;
+  description: string;
+  /** Repo path of the card thumbnail. */
+  image?: string;
+  /** Graphemes allowed. */
+  limit: number;
+}
+export interface BlueskyPost {
+  uri: string;
+  cid: string;
+  /** The post on bsky.app. */
+  url: string;
+}
 /** An entry's atproto state, for the editor. */
 export interface EntryAtproto {
   /** The site publishes this collection to atproto. */
@@ -536,6 +554,9 @@ export interface Bridge {
   getEntryAtproto(siteId: string, ref: EntryRef, rev?: string): Promise<EntryAtproto>;
   /** Writes a published entry's record again (after "pending" or "signed-out"). */
   retryAtproto(siteId: string, ref: EntryRef): Promise<AtprotoOutcome>;
+  previewBlueskyPost(siteId: string, ref: EntryRef): Promise<BlueskyPreview>;
+  /** Posts once, for a published entry with a document record. */
+  postToBluesky(siteId: string, ref: EntryRef, text: string): Promise<BlueskyPost>;
   /** Deletes the draft if it is still at draft.rev ("stale" conflict otherwise). */
   discardDraft(siteId: string, draft: DraftRef): Promise<void>;
   /**
