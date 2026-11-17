@@ -5,14 +5,16 @@ import { StorageIdentities } from "./StorageIdentities";
 import { SiteSettings } from "./SiteSettings";
 import { AtprotoIdentities } from "./AtprotoIdentities";
 import { Collections } from "./Collections";
+import { Feed } from "./Feed";
 
-export type SettingsTab = "git" | "storage" | "site" | "collections" | "atproto";
+export type SettingsTab = "git" | "storage" | "site" | "collections" | "feed" | "atproto";
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: "git", label: "Git" },
   { id: "storage", label: "Object storage" },
   { id: "site", label: "This site" },
   { id: "collections", label: "Collections" },
+  { id: "feed", label: "Feed" },
   { id: "atproto", label: "Atproto" },
 ];
 
@@ -55,6 +57,7 @@ export function Settings(p: SettingsProps) {
         {p.tab === "collections" && (p.site
           ? <Collections bridge={p.bridge} site={p.site} onChanged={() => p.onSchemaChanged?.()} />
           : <p>Add a site first.</p>)}
+        {p.tab === "feed" && (p.site ? <Feed bridge={p.bridge} site={p.site} /> : <p>Add a site first.</p>)}
         {p.tab === "atproto" && <AtprotoIdentities bridge={p.bridge} />}
       </div>
     </section>

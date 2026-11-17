@@ -1,0 +1,3 @@
+baseURL = "https://hugo.example.com/"
+title = "Hugo example"
+languageCode = "en"

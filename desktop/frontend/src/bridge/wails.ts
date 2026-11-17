@@ -1,9 +1,11 @@
 import type {
   DraftRef, DraftSummary, Entry, EntryEdit, EntryRef, EntrySummary,
   Account, AtprotoIdentity, AtprotoOutcome, AtprotoState, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
+  FeedKind, FeedStatus,
 } from "@pressroom/bridge";
 import { Browser, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { CollectionsEdit as BoundCollectionsEdit, MediaUpload as BoundMediaUpload } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
@@ -86,6 +88,24 @@ const toDraftSummary = (d: BoundDraftSummary): DraftSummary => ({
   draft: toDraftRef(d.draft), title: d.title, collection: d.collection, updatedAt: String(d.updatedAt), new: d.new,
 });
 
+const toFeed = (f: BoundFeedStatus): FeedStatus => ({
+  generator: f.generator,
+  kind: f.kind as FeedKind,
+  how: f.how,
+  feedPath: f.feedPath,
+  files: [...(f.files ?? [])],
+  settings: {
+    enabled: f.settings.enabled, title: f.settings.title, description: f.settings.description, limit: f.settings.limit,
+    fullContent: f.settings.fullContent, siteUrl: f.settings.siteUrl,
+    collections: (f.settings.collections ?? []).map((c) => ({ name: c.name, ...(c.path ? { path: c.path } : {}), ...(c.url ? { url: c.url } : {}), ...(c.date ? { date: c.date } : {}) })),
+  },
+  can: { ...f.can },
+  read: { ...f.read },
+  ...(f.preview ? { preview: f.preview, previewFile: f.previewFile } : {}),
+  ...(f.fixed?.length ? { fixed: [...f.fixed] } : {}),
+  ...(f.notes?.length ? { notes: [...f.notes] } : {}),
+});
+
 const toField = (f: BoundField): Field => ({
   name: f.name,
   ...(f.label ? { label: f.label } : {}),
@@ -165,6 +185,12 @@ export const wailsBridge: Bridge = {
   disableAtproto: (siteId) => Service.DisableAtproto(siteId),
   checkAtprotoLive: async (siteId) => {
     const r = await Service.CheckAtprotoLive(siteId);
+    return { ok: r.ok, url: r.url, detail: r.detail };
+  },
+  getFeed: async (siteId) => toFeed(await Service.GetFeed(siteId)),
+  saveFeed: async (siteId, seen, settings) => toFeed(await Service.SaveFeed(siteId, BoundFeedEdit.createFrom({ seen, settings }))),
+  checkFeedLive: async (siteId) => {
+    const r = await Service.CheckFeedLive(siteId);
     return { ok: r.ok, url: r.url, detail: r.detail };
   },
   listAtproto: async () => (await Service.ListAtproto() ?? []).map(toAtproto),

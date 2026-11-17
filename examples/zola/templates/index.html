@@ -1,0 +1,1 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{{ config.title }}</title></head><body><h1>{{ config.title }}</h1>{% set posts = get_section(path="posts/_index.md") %}<ul>{% for p in posts.pages %}<li><a href="{{ p.permalink }}">{{ p.title }}</a></li>{% endfor %}</ul></body></html>

@@ -1,0 +1,5 @@
+title: Jekyll example
+description: A Jekyll site for testing
+url: "https://jekyll.example.com"
+baseurl: ""
+plugins: []

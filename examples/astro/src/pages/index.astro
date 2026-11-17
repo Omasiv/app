@@ -1,0 +1,6 @@
+---
+import { getCollection } from "astro:content";
+const posts = await getCollection("posts");
+---
+<html lang="en"><head><meta charset="utf-8"><title>Astro example</title></head>
+<body><h1>Astro example</h1><ul>{posts.map((p) => <li><a href={`/posts/${p.id}/`}>{p.data.title}</a></li>)}</ul></body></html>

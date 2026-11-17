@@ -1,0 +1,6 @@
+{
+  "name": "eleventy-example",
+  "private": true,
+  "scripts": { "dev": "eleventy --serve", "build": "eleventy" },
+  "dependencies": { "@11ty/eleventy": "3.0.0" }
+}

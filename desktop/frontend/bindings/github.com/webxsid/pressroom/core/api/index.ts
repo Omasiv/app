@@ -31,6 +31,8 @@ export {
     EntryList,
     EntryRef,
     EntrySummary,
+    FeedEdit,
+    FeedStatus,
     LiveCheck,
     MediaData,
     MediaRef,

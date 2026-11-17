@@ -4,7 +4,7 @@
 // an entry read from the publish branch has the branch's revision as its base
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
-  Account, Bridge, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
+  Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome,
 } from "@pressroom/bridge";
 
@@ -18,6 +18,8 @@ export interface FakeSeed {
   atprotoFailNext?: number;
   repositories?: RepositoryList;
   schemas?: Record<string, Schema>;
+  /** Site ID -> its feed. Sites without one report an unknown feed. */
+  feeds?: Record<string, FeedStatus>;
   /** siteId → path → entry as on the publish branch. */
   entries?: Record<string, Record<string, Entry>>;
 }
@@ -101,6 +103,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let sites = clone(seed.sites ?? []);
   let accounts = clone(seed.accounts ?? []);
   const schemas = clone(seed.schemas ?? {});
+  const feeds = clone(seed.feeds ?? {});
   const main = clone(seed.entries ?? {});
   const drafts: Record<string, Record<string, Draft>> = {};
   const failures = new Map<Method, { err: Error; times: number }>();
@@ -266,6 +269,38 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     disableAtproto: async (siteId) => {
       if (!atprotoSites.delete(siteId)) throw new Error("atproto is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: undefined } : s));
+    },
+    getFeed: async (siteId) => {
+      site(siteId);
+      return clone(feeds[siteId] ?? {
+        generator: "", kind: "unknown", how: "The app doesn't know how this site builds a feed.", feedPath: "", files: [],
+        settings: { enabled: false, title: "", description: "", limit: 0, fullContent: false, collections: [], siteUrl: "" },
+        can: { enabled: false, title: false, description: false, limit: false, fullContent: false, collections: false, siteUrl: false },
+        read: { enabled: false, title: false, description: false, limit: false, fullContent: false, collections: false, siteUrl: false },
+      });
+    },
+    saveFeed: async (siteId, seen, want) => {
+      site(siteId);
+      const cur = feeds[siteId];
+      if (!cur) throw new Error("feed: the app can't set up a feed for this site");
+      if (JSON.stringify(cur.settings) !== JSON.stringify(seen)) throw conflict("stale", cur.files[0] ?? "feed", "the site's feed changed since it was opened; reload it");
+      for (const k of Object.keys(cur.can) as (keyof FeedSettings)[]) {
+        if (!cur.can[k] && JSON.stringify(cur.settings[k]) !== JSON.stringify(want[k])) throw new Error(`feed: invalid settings: this site's feed doesn't let the app change ${k}`);
+      }
+      if (want.limit < 0 || want.limit > 10000) throw new Error("feed: invalid settings: the number of items must be between 0 (all) and 10000");
+      if ((cur.kind === "none" || cur.kind === "app") && want.enabled) {
+        if (!want.title.trim()) throw new Error("feed: invalid settings: the feed needs a title");
+        if (!/^https?:\/\/[^/]+/.test(want.siteUrl)) throw new Error("feed: invalid settings: the site address must be a full URL, like https://example.com");
+        if (!want.collections.length) throw new Error("feed: invalid settings: pick at least one collection for the feed");
+      }
+      const kind = cur.kind === "none" && want.enabled ? "app" : cur.kind === "app" && !want.enabled ? "none" : cur.kind;
+      feeds[siteId] = { ...cur, kind, settings: clone(want) };
+      return clone(feeds[siteId]);
+    },
+    checkFeedLive: async (siteId) => {
+      const f = feeds[siteId];
+      if (!f?.settings.enabled) throw new Error("this site has no feed to check");
+      return { ok: true, url: f.settings.siteUrl.replace(/\/$/, "") + f.feedPath, detail: "the site serves the feed" };
     },
     checkAtprotoLive: async (siteId) => {
       const a = atprotoSites.get(siteId);

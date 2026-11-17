@@ -1,0 +1,6 @@
+base_url = "https://zola.example.com"
+title = "Zola example"
+description = "A Zola site for testing"
+generate_feeds = false
+
+[markdown]
