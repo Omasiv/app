@@ -68,7 +68,9 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
               <li key={e.ref.path}>
                 <button type="button" onClick={() => onOpen(e.ref)}>
                   <span className="pr-entry-title">{e.title}</span>
-                  {e.draftOnly ? <span className="pr-badge">New</span> : e.hasDraft ? <span className="pr-badge">Draft</span> : null}
+                  {e.pending === "delete" ? <span className="pr-badge pr-badge-danger">Deleting</span>
+                    : e.pending === "move" ? <span className="pr-badge">Moving</span>
+                    : e.draftOnly ? <span className="pr-badge">New</span> : e.hasDraft ? <span className="pr-badge">Draft</span> : null}
                   <span className="pr-entry-date">{e.date}</span>
                 </button>
               </li>

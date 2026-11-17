@@ -27,6 +27,7 @@ const (
 	AtprotoPublished = "published"  // the record matches the entry
 	AtprotoPending   = "pending"    // the entry names a record the PDS does not have yet; retry
 	AtprotoSignedOut = "signed-out" // no session on this device for the site's DID
+	AtprotoDeleted   = "deleted"    // the entry was deleted, and so was its record
 )
 
 // maxTextContent bounds a document's plain-text copy of the body.

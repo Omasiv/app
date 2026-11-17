@@ -207,7 +207,7 @@ func (r *Repo) ensureCommit(ctx context.Context, h plumbing.Hash) error {
 		Filter:        filter(r.opts.BlobLimit),
 	})
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
-		return fmt.Errorf("gitsync: fetch draft base %s: %w", h, auth.err(err))
+		return fmt.Errorf("gitsync: fetch commit %s: %w", h, auth.err(err))
 	}
 	_ = r.r.Storer.RemoveReference("refs/gitsync/base")
 	return nil

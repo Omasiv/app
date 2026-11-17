@@ -8,8 +8,8 @@ describe("Drafts", () => {
   it("lists drafts newest first and opens one", async () => {
     const b = createFakeBridge(sampleSeed());
     b.listDrafts = async () => [
-      { draft: { name: "posts/hello", rev: "r2", entry: { collection: "posts", path: "content/posts/hello.md" } }, title: "Hello", collection: "posts", updatedAt: "2026-11-16T09:57:00Z", new: false },
-      { draft: { name: "misc/config", rev: "r1", entry: { collection: "", path: "hugo.toml" } }, title: "hugo.toml", collection: "", updatedAt: "2026-11-15T10:00:00Z", new: false },
+      { draft: { name: "posts/hello", rev: "r2", entry: { collection: "posts", path: "content/posts/hello.md" } }, title: "Hello", collection: "posts", updatedAt: "2026-11-16T09:57:00Z", new: false, action: "edit" },
+      { draft: { name: "misc/config", rev: "r1", entry: { collection: "", path: "hugo.toml" } }, title: "hugo.toml", collection: "", updatedAt: "2026-11-15T10:00:00Z", new: false, action: "edit" },
     ];
     const onOpen = vi.fn();
     const user = userEvent.setup();

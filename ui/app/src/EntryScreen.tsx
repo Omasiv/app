@@ -6,6 +6,9 @@ import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { PageHeader } from "./PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
 import { ChooseStorage } from "./settings/ChooseStorage";
+import { DeployStatus } from "./DeployStatus";
+import { EntryHistory } from "./EntryHistory";
+import { EntryOps } from "./EntryOps";
 import { BlueskyDialog } from "./BlueskyDialog";
 
 const message = errorText;
@@ -31,13 +34,19 @@ export interface EntryScreenProps {
   generation?: number;
   /** A save, publish or discard is in flight. */
   onBusy?(busy: boolean): void;
+  /** The site's collections, for moving an entry to another. */
+  collections?: Collection[];
+  /** Open another entry (a copy, a moved entry). */
+  onOpen?(ref: EntryRef): void;
 }
 
 /** Edit one entry: the form, the body and its preview, Save draft. */
 export function EntryScreen({
   bridge, siteId, collection, entryRef, onDirty, onSaved, onChanged, onGone, directConfirmed = false, onDirectConfirmed,
-  generation = 0, onBusy,
+  generation = 0, onBusy, collections = [], onOpen,
 }: EntryScreenProps) {
+  const [showHistory, setShowHistory] = useState(false);
+  const [deployRev, setDeployRev] = useState("");
   const [entry, setEntry] = useState<Entry | null>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [body, setBody] = useState("");
@@ -135,7 +144,7 @@ export function EntryScreen({
     if (entryNow.current) void loadAtproto(entryNow.current);
   }, [entryKey, loadAtproto]);
   const atprotoNote = (o?: AtprotoOutcome) =>
-    !o ? "" : o.state === "published" ? " and on atproto" : o.state === "pending" ? "; the atproto record is waiting (Retry)" : "; sign in to atproto to publish the record";
+    !o ? "" : o.state === "published" ? " and on atproto" : o.state === "deleted" ? "; its atproto document was deleted too" : o.state === "pending" ? "; the atproto record is waiting (Retry)" : "; sign in to atproto to publish the record";
   useEffect(() => {
     onBusy?.(busy);
   }, [busy, onBusy]);
@@ -322,6 +331,11 @@ export function EntryScreen({
     void run("Publish failed", async () => {
       const r = await bridge.publish(siteId, d, alsoAtproto ? { atproto: true } : undefined);
       setAlsoAtproto(false);
+      setDeployRev(r.mainRev);
+      if (entry?.pending === "delete") {
+        onGone?.();
+        return;
+      }
       await load();
       setStatus(`Draft published${atprotoNote(r.atproto)}`);
     });
@@ -357,6 +371,7 @@ export function EntryScreen({
     onDirectConfirmed?.();
     void run("Save & publish failed", async () => {
       const r = await bridge.saveDirect(siteId, { ref: entry.ref, base: entry.base, fields: diff.fields, delete: diff.delete, body: bodyChanged ? body : undefined });
+      setDeployRev(r.mainRev);
       await load();
       setStatus(`Saved and published${atprotoNote(r.atproto)}`);
     });
@@ -391,6 +406,7 @@ export function EntryScreen({
           <>
             <span className="pr-badge">{entry.source === "draft" ? "Draft" : "Published"}</span>
             {status && <span role="status" className="pr-header-note">{status}</span>}
+            {deployRev && <DeployStatus bridge={bridge} siteId={siteId} rev={deployRev} />}
             {dirty && <span className="pr-header-note pr-header-dirty">Unsaved changes</span>}
             {atp?.enabled && atp.state === "published" && entry.source === "main" && <span className="pr-badge" title={atp.uri}>On atproto</span>}
             {atp?.bluesky && <span className="pr-badge" title={atp.bluesky}>On Bluesky</span>}
@@ -408,7 +424,12 @@ export function EntryScreen({
           </>
         }
         actions={
-          !entry.readOnly && (
+          entry.pending === "delete" && draftName ? (
+            <>
+              <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Keep the entry</button>
+              <button type="button" className="pr-danger" onClick={publish} disabled={busy}>Publish the deletion</button>
+            </>
+          ) : !entry.readOnly && (
             <>
               {entry.source === "draft" && draftName && (
                 <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Discard draft</button>
@@ -439,6 +460,34 @@ export function EntryScreen({
         }
       />
       <p className="pr-path">{entry.ref.path}</p>
+      {entry.pending === "delete" && <p className="pr-warning">This entry is deleted from the site when you publish this draft{entry.ref.path.endsWith("/index.md") ? ", with every file in its folder" : ""}.</p>}
+      {entry.pending === "move" && (
+        <p className="pr-warning">
+          A draft moves this entry to <code>{entry.movedTo?.path}</code>. Publish or discard it there.{" "}
+          {entry.movedTo && onOpen && <button type="button" className="pr-link" onClick={() => onOpen(entry.movedTo!)}>Open the moved entry</button>}
+        </p>
+      )}
+      {!entry.pending && (
+        <EntryOps
+          bridge={bridge} siteId={siteId} entry={entry} collections={collections} disabled={busy || dirty}
+          onHistory={() => setShowHistory(!showHistory)}
+          onDone={(d, op) => {
+            onChanged?.();
+            if (op === "delete") void load().then(() => setStatus("Deletion saved as a draft; publish it to delete the entry"));
+            else onOpen?.(d.entry);
+          }}
+        />
+      )}
+      {showHistory && (
+        <EntryHistory
+          bridge={bridge} siteId={siteId} entry={entry} onClose={() => setShowHistory(false)}
+          onRestored={() => {
+            setShowHistory(false);
+            onChanged?.();
+            void load().then(() => setStatus("Old version restored as a draft; publish it to make it live"));
+          }}
+        />
+      )}
       {error && (
         <div role="alert" className="pr-error">
           <p>{error}</p>
@@ -503,7 +552,7 @@ export function EntryScreen({
           }}
         />
       )}
-      {entry.readOnly && <p className="pr-warning">This file can be read here but not edited (JSON frontmatter or MDX).</p>}
+      {entry.readOnly && !entry.pending && <p className="pr-warning">This file can be read here but not edited (JSON frontmatter or MDX).</p>}
       {entry.warnings?.map((w) => <p key={w} className="pr-warning">{w}</p>)}
       {kept && (
         <details className="pr-kept" open>

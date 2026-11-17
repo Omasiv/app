@@ -107,6 +107,7 @@ func (s *Service) Publish(ctx context.Context, siteID string, d DraftRef, opts P
 		if plan != nil && plan.changed {
 			override = map[string][]byte{plan.path: plan.data}
 		}
+		gone := removedRecords(repo, site, d)
 		rev, err := repo.PublishWith(ctx, d.Name, d.Rev, "Publish "+d.Entry.Path, author, override)
 		if err != nil {
 			return draftErr(err, d)
@@ -114,6 +115,9 @@ func (s *Service) Publish(ctx context.Context, siteID string, d DraftRef, opts P
 		out = PublishResult{MainRev: rev, Entry: d.Entry}
 		if plan.willPut() {
 			out.Atproto = s.putDocument(ctx, plan)
+		}
+		for _, uri := range gone {
+			out.Atproto = s.deleteDocument(ctx, uri)
 		}
 		return nil
 	})

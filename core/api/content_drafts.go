@@ -16,6 +16,8 @@ type DraftSummary struct {
 	Collection string    `json:"collection"` // "" if the draft changes no entry of any collection
 	UpdatedAt  time.Time `json:"updatedAt"`
 	New        bool      `json:"new"` // the entry is not on the publish branch yet
+	// Action is what publishing does: "edit", "create", "delete" or "move".
+	Action string `json:"action"`
 }
 
 // ListDrafts lists the site's drafts at the last sync, newest first. No network.
@@ -43,7 +45,33 @@ func (s *Service) ListDrafts(siteID string) ([]DraftSummary, error) {
 // summariseDraft names the draft by the first entry it changes, or by its
 // first changed file when it changes no entry.
 func summariseDraft(site fs.FS, cols []schema.Collection, d draftView) DraftSummary {
-	out := DraftSummary{Draft: DraftRef{Name: d.info.Name, Rev: d.info.Rev}, UpdatedAt: d.info.When}
+	out := DraftSummary{Draft: DraftRef{Name: d.info.Name, Rev: d.info.Rev}, UpdatedAt: d.info.When, Action: "edit"}
+	// A delete or move is named by the entry it removes, and points at the
+	// moved entry's new file.
+	for _, p := range d.info.Touched {
+		for _, c := range cols {
+			if _, err := checkEntryPath(c, p); err != nil {
+				continue
+			}
+			if pending, to := pendingIn(d, site, p); pending != "" {
+				if _, err := fs.Stat(site, p); err != nil {
+					continue
+				}
+				e := summarise(site, p)
+				out.Title, out.Collection, out.Action = e.Title, c.Name, pending
+				out.Draft.Entry = EntryRef{Collection: c.Name, Path: p}
+				if to != "" {
+					for _, c2 := range cols {
+						if _, err := checkEntryPath(c2, to); err == nil {
+							out.Draft.Entry = EntryRef{Collection: c2.Name, Path: to}
+							out.Collection = c2.Name
+						}
+					}
+				}
+				return out
+			}
+		}
+	}
 	for _, p := range d.info.Touched {
 		for _, c := range cols {
 			if _, err := checkEntryPath(c, p); err != nil {
@@ -54,6 +82,9 @@ func summariseDraft(site fs.FS, cols []schema.Collection, d draftView) DraftSumm
 			out.Title, out.Collection = e.Title, c.Name
 			_, err := fs.Stat(site, p)
 			out.New = err != nil
+			if out.New {
+				out.Action = "create"
+			}
 			return out
 		}
 	}

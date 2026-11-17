@@ -4,12 +4,15 @@ import { StorageForm } from "./StorageForm";
 import { SiteAtproto } from "./SiteAtproto";
 
 /** This site on this device: its git identity, and the storage each S3 media target uses. */
-export function SiteSettings({ bridge, site, accounts, onChanged }: {
+export function SiteSettings({ bridge, site, accounts, onChanged, onRemoved }: {
   bridge: Bridge;
   site: SiteSummary;
   accounts: Account[];
   onChanged(): void;
+  onRemoved?(siteId: string): void;
 }) {
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState("");
   const [targets, setTargets] = useState<MediaTarget[] | null>(null);
   const [storage, setStorage] = useState<StorageIdentity[]>([]);
   const [adding, setAdding] = useState<string | null>(null);
@@ -86,6 +89,20 @@ export function SiteSettings({ bridge, site, accounts, onChanged }: {
         ))}
       </ul>
       <SiteAtproto bridge={bridge} site={site} onChanged={onChanged} />
+      <section aria-label="Remove site">
+        <h3>Remove this site</h3>
+        <p className="pr-muted">Forgets the site on this device: its settings and local copy. The repository, its drafts and everything published stay as they are; add the site again to get it back.</p>
+        {removeError && <p role="alert" className="pr-error">{removeError}</p>}
+        {!removing ? (
+          <button type="button" className="pr-danger" onClick={() => setRemoving(true)}>Remove this site…</button>
+        ) : (
+          <div role="alertdialog" aria-labelledby="pr-remove-site-title" className="pr-dialog">
+            <p id="pr-remove-site-title">Remove {site.name} from this device?</p>
+            <button type="button" onClick={() => setRemoving(false)}>Cancel</button>
+            <button type="button" className="pr-danger" onClick={() => void bridge.removeSite(site.id).then(() => onRemoved?.(site.id), (e) => { setRemoving(false); setRemoveError(errorText(e)); })}>Remove site</button>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
