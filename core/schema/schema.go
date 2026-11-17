@@ -78,6 +78,7 @@ type Schema struct {
 	SourcePath  string       `json:"sourcePath,omitempty"` // the config file read
 	Generator   string       `json:"generator,omitempty"`  // adapter name, when inferred
 	Collections []Collection `json:"collections"`
+	Media       *Media       `json:"media,omitempty"`    // nil: the site has no media folder known
 	Warnings    []string     `json:"warnings,omitempty"` // things skipped or not understood
 }
 
@@ -92,6 +93,9 @@ const maxFieldDepth = 5
 // Validate checks that the schema is usable: names present and unique, paths
 // inside the site, field types known.
 func (s Schema) Validate() error {
+	if err := s.Media.validate(); err != nil {
+		return err
+	}
 	names := map[string]bool{}
 	for _, c := range s.Collections {
 		if c.Name == "" {

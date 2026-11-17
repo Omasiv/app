@@ -6,6 +6,9 @@ export {
     Field,
     FieldType,
     Format,
+    Media,
+    S3Config,
     Schema,
-    Source
+    Source,
+    Storage
 } from "./models.js";

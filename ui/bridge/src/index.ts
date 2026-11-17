@@ -49,8 +49,20 @@ export interface Schema {
   /** Site generator detected; only when inferred. */
   generator?: string;
   collections: Collection[];
+  /** Where images go; absent when the site has no media folder known. */
+  media?: Media;
   /** Things skipped or not understood, to show the user. */
   warnings?: string[];
+}
+export interface Media {
+  /** Repo folder, e.g. "static/images"; "" for S3. */
+  input: string;
+  /** Public path prefix pages use, e.g. "/images". */
+  output: string;
+  storage: "repo" | "s3";
+  maxWidth?: number;
+  /** Guessed from the site's folders, not configured. */
+  inferred?: boolean;
 }
 /** A repository a GitHub sign-in account can reach through the app. */
 export interface Repository {

@@ -75,6 +75,12 @@ const toSchema = (s: BoundSchema): Schema => ({
   ...(s.sourcePath ? { sourcePath: s.sourcePath } : {}),
   ...(s.generator ? { generator: s.generator } : {}),
   collections: (s.collections ?? []).map(toCollection),
+  ...(s.media ? {
+    media: {
+      input: s.media.input, output: s.media.output, storage: s.media.storage === "s3" ? "s3" as const : "repo" as const,
+      ...(s.media.maxWidth ? { maxWidth: s.media.maxWidth } : {}), ...(s.media.inferred ? { inferred: true } : {}),
+    },
+  } : {}),
   ...(s.warnings?.length ? { warnings: [...s.warnings] } : {}),
 });
 

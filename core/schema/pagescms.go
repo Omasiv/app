@@ -20,6 +20,9 @@ func ParsePagesCMS(data []byte) (Schema, error) {
 	if err != nil {
 		return Schema{}, err
 	}
+	if s.Media, err = pagesCMSMedia(root, w); err != nil {
+		return Schema{}, err
+	}
 	items, err := seq(root, "content")
 	if err != nil {
 		return Schema{}, err

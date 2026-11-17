@@ -19,6 +19,9 @@ func ParseDecap(data []byte) (Schema, error) {
 	if err != nil {
 		return Schema{}, err
 	}
+	if s.Media, err = decapMedia(root); err != nil {
+		return Schema{}, err
+	}
 	items, err := seq(root, "collections")
 	if err != nil {
 		return Schema{}, err

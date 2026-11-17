@@ -173,6 +173,114 @@ export enum Format {
 };
 
 /**
+ * Media says where a site keeps images and how pages refer to them.
+ */
+export class Media {
+    /**
+     * repo folder, e.g. "static/images"; "" for s3
+     */
+    "input": string;
+
+    /**
+     * public path prefix, e.g. "/images"
+     */
+    "output": string;
+
+    /**
+     * repo or s3
+     */
+    "storage": Storage;
+
+    /**
+     * 0 = DefaultMaxWidth
+     */
+    "maxWidth"?: number;
+    "s3"?: S3Config | null;
+
+    /**
+     * guessed from the site's folders, not configured
+     */
+    "inferred"?: boolean;
+
+    /** Creates a new Media instance. */
+    constructor($$source: Partial<Media> = {}) {
+        if (!("input" in $$source)) {
+            this["input"] = "";
+        }
+        if (!("output" in $$source)) {
+            this["output"] = "";
+        }
+        if (!("storage" in $$source)) {
+            this["storage"] = Storage.$zero;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Media instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Media {
+        const $$createField4_0 = $$createType4;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("s3" in $$parsedSource) {
+            $$parsedSource["s3"] = $$createField4_0($$parsedSource["s3"]);
+        }
+        return new Media($$parsedSource as Partial<Media>);
+    }
+}
+
+/**
+ * S3Config is an S3-compatible bucket. Keys are never part of it: they are
+ * entered per device and kept in the keychain.
+ */
+export class S3Config {
+    /**
+     * e.g. https://<account>.r2.cloudflarestorage.com
+     */
+    "endpoint": string;
+    "bucket": string;
+
+    /**
+     * "auto" for R2; default us-east-1
+     */
+    "region"?: string;
+
+    /**
+     * base URL the site serves objects from
+     */
+    "publicUrl": string;
+
+    /**
+     * key prefix; may use {year} and {month}
+     */
+    "prefix"?: string;
+
+    /** Creates a new S3Config instance. */
+    constructor($$source: Partial<S3Config> = {}) {
+        if (!("endpoint" in $$source)) {
+            this["endpoint"] = "";
+        }
+        if (!("bucket" in $$source)) {
+            this["bucket"] = "";
+        }
+        if (!("publicUrl" in $$source)) {
+            this["publicUrl"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new S3Config instance from a string or object.
+     */
+    static createFrom($$source: any = {}): S3Config {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new S3Config($$parsedSource as Partial<S3Config>);
+    }
+}
+
+/**
  * Schema describes a site's content.
  */
 export class Schema {
@@ -188,6 +296,11 @@ export class Schema {
      */
     "generator"?: string;
     "collections": Collection[];
+
+    /**
+     * nil: the site has no media folder known
+     */
+    "media"?: Media | null;
 
     /**
      * things skipped or not understood
@@ -210,14 +323,18 @@ export class Schema {
      * Creates a new Schema instance from a string or object.
      */
     static createFrom($$source: any = {}): Schema {
-        const $$createField3_0 = $$createType4;
-        const $$createField4_0 = $$createType2;
+        const $$createField3_0 = $$createType6;
+        const $$createField4_0 = $$createType8;
+        const $$createField5_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
         }
+        if ("media" in $$parsedSource) {
+            $$parsedSource["media"] = $$createField4_0($$parsedSource["media"]);
+        }
         if ("warnings" in $$parsedSource) {
-            $$parsedSource["warnings"] = $$createField4_0($$parsedSource["warnings"]);
+            $$parsedSource["warnings"] = $$createField5_0($$parsedSource["warnings"]);
         }
         return new Schema($$parsedSource as Partial<Schema>);
     }
@@ -238,9 +355,33 @@ export enum Source {
     SourceInferred = "inferred",
 };
 
+/**
+ * Storage is where new media goes.
+ */
+export enum Storage {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * into Media.Input in the repository (the default)
+     */
+    StorageRepo = "repo",
+
+    /**
+     * to S3-compatible storage
+     */
+    StorageS3 = "s3",
+};
+
 // Private type creation functions
 const $$createType0 = Field.createFrom;
 const $$createType1 = $Create.Array($$createType0);
 const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = Collection.createFrom;
-const $$createType4 = $Create.Array($$createType3);
+const $$createType3 = S3Config.createFrom;
+const $$createType4 = $Create.Nullable($$createType3);
+const $$createType5 = Collection.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = Media.createFrom;
+const $$createType8 = $Create.Nullable($$createType7);

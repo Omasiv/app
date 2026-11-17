@@ -30,6 +30,14 @@ var configFiles = []struct {
 // is an error naming the file; Load does not fall through to the next
 // source, which would show a different schema with no explanation.
 func Load(site fs.FS) (Schema, error) {
+	s, err := load(site)
+	if err == nil && s.Media == nil {
+		s.Media = guessMedia(site)
+	}
+	return s, err
+}
+
+func load(site fs.FS) (Schema, error) {
 	for _, c := range configFiles {
 		if anyFile(site, c.path) == "" {
 			continue
@@ -54,6 +62,7 @@ func Load(site fs.FS) (Schema, error) {
 			}
 			note := fmt.Sprintf("%s defines no collections this app can edit; the schema was inferred from the site's files", c.path)
 			inferred.Warnings = append(append(s.Warnings, note), inferred.Warnings...)
+			inferred.Media = s.Media // e.g. a .pages.yml with media only
 			return inferred, nil
 		}
 		s.SourcePath = c.path
