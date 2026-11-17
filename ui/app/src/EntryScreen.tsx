@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Bridge, Collection, Entry, EntryRef, SaveResult } from "@pressroom/bridge";
+import { conflictOf, errorText, type Bridge, type Collection, type DraftRef, type Entry, type EntryRef, type SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff } from "@pressroom/forms";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { PageHeader } from "./PageHeader";
+import { ConflictDialog } from "./ConflictDialog";
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const isConflict = (e: unknown) => /changed elsewhere/i.test(message(e));
+const message = errorText;
 
 export interface EntryScreenProps {
   bridge: Bridge;
@@ -15,10 +15,19 @@ export interface EntryScreenProps {
   entryRef: EntryRef;
   onDirty(dirty: boolean): void;
   onSaved(result: SaveResult): void;
+  /** Called after a publish, discard or direct save, so lists and counts refresh. */
+  onChanged?(): void;
+  /** The entry no longer exists (a new entry's draft was discarded). */
+  onGone?(): void;
+  /** Whether a direct save ("Save & publish") was already confirmed this session. */
+  directConfirmed?: boolean;
+  onDirectConfirmed?(): void;
 }
 
 /** Edit one entry: the form, the body and its preview, Save draft. */
-export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onSaved }: EntryScreenProps) {
+export function EntryScreen({
+  bridge, siteId, collection, entryRef, onDirty, onSaved, onChanged, onGone, directConfirmed = false, onDirectConfirmed,
+}: EntryScreenProps) {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [body, setBody] = useState("");
@@ -32,10 +41,17 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
   const [tab, setTab] = useState<"write" | "preview">("write");
   // The body the editor was mounted with; saves do not remount it.
   const [loadedBody, setLoadedBody] = useState("");
+  const [draftName, setDraftName] = useState("");
+  const [confirm, setConfirm] = useState<"" | "discard" | "direct">("");
+  const [resolving, setResolving] = useState<DraftRef | null>(null);
 
   const load = useCallback(async () => {
     try {
       const e = await bridge.getEntry(siteId, entryRef);
+      if (e.source === "draft") {
+        const ds = await bridge.listDrafts(siteId);
+        setDraftName(ds.find((d) => d.draft.rev === e.base)?.draft.name ?? ds.find((d) => d.draft.entry.path === e.ref.path)?.draft.name ?? "");
+      }
       setEntry(e);
       setValues(structuredClone(e.fields));
       setBody(e.body);
@@ -44,8 +60,10 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
       setEditorKey((k) => k + 1);
       setError("");
       setConflict(false);
+      return true;
     } catch (e) {
       setError(message(e));
+      return false;
     }
   }, [bridge, siteId, entryRef]);
 
@@ -84,6 +102,7 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
         body: sentBody,
       });
       setStatus(r.changed ? "Saved to draft" : "No changes");
+      if (r.changed) setDraftName(r.draft.name);
       setKept(null);
       setEntry((e) => e && {
         ...e, fields: sentFields, keys: [...e.keys.filter((k) => k in sentFields), ...Object.keys(sentFields).filter((k) => !e.keys.includes(k))],
@@ -92,11 +111,79 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
       onSaved(r);
     } catch (e) {
       setError(message(e));
-      setConflict(isConflict(e));
+      setConflict(!!conflictOf(e));
     } finally {
       setSaving(false);
     }
   }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved]);
+
+  const draftRef = (): DraftRef | null => (entry && entry.source === "draft" && draftName ? { name: draftName, rev: entry.base, entry: entry.ref } : null);
+
+  // Runs a publish-side action; a "path" conflict opens the dialog, "stale" offers Reload.
+  const run = async (what: string, fn: () => Promise<void>) => {
+    setSaving(true);
+    setError("");
+    setStatus("");
+    setConfirm("");
+    try {
+      await fn();
+      onChanged?.();
+    } catch (e) {
+      const c = conflictOf(e);
+      if (c?.kind === "path" && draftRef()) setResolving(draftRef());
+      else {
+        setError(`${what}: ${message(e)}`);
+        setConflict(!!c);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const publish = () => {
+    const d = draftRef();
+    if (!d || dirty) return;
+    void run("Publish failed", async () => {
+      await bridge.publish(siteId, d);
+      await load();
+      setStatus("Draft published");
+    });
+  };
+
+  const discard = () => {
+    const d = draftRef();
+    if (!d) return;
+    void run("Discard failed", async () => {
+      await bridge.discardDraft(siteId, d);
+      await afterDiscard();
+    });
+  };
+
+  const afterDiscard = async () => {
+    setDraftName("");
+    try {
+      await bridge.getEntry(siteId, entryRef);
+    } catch {
+      onGone?.(); // a new entry: only its draft existed
+      return;
+    }
+    await load();
+    setStatus("Draft discarded");
+  };
+
+  const saveDirect = () => {
+    if (!entry || !dirty) return;
+    if (!directConfirmed && confirm !== "direct") {
+      setConfirm("direct");
+      return;
+    }
+    onDirectConfirmed?.();
+    void run("Save & publish failed", async () => {
+      await bridge.saveDirect(siteId, { ref: entry.ref, base: entry.base, fields: diff.fields, delete: diff.delete, body: bodyChanged ? body : undefined });
+      await load();
+      setStatus("Saved and published");
+    });
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -110,7 +197,7 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
   }, [save]);
 
   const reload = async () => {
-    setKept({ fields: values, body });
+    if (dirty) setKept({ fields: values, body });
     await load();
   };
 
@@ -132,9 +219,24 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
         }
         actions={
           !entry.readOnly && (
-            <button type="button" className="pr-primary" onClick={() => void save()} disabled={!dirty || saving} title="Save draft (⌘S)">
-              {saving ? "Saving…" : "Save draft"}
-            </button>
+            <>
+              {entry.source === "draft" && draftName && (
+                <button type="button" onClick={() => setConfirm("discard")} disabled={saving}>Discard draft</button>
+              )}
+              <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving} title="Save draft (⌘S)">
+                {saving ? "Saving…" : "Save draft"}
+              </button>
+              {entry.source === "draft" && draftName && (
+                <button type="button" className="pr-primary" onClick={publish} disabled={dirty || saving} title={dirty ? "Save first" : "Publish this draft"}>
+                  Publish
+                </button>
+              )}
+              {entry.source === "main" && (
+                <button type="button" onClick={saveDirect} disabled={!dirty || saving} title="Save straight to the published site, without a draft">
+                  Save &amp; publish
+                </button>
+              )}
+            </>
           )
         }
       />
@@ -144,6 +246,37 @@ export function EntryScreen({ bridge, siteId, collection, entryRef, onDirty, onS
           <p>{error}</p>
           {conflict && <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>}
         </div>
+      )}
+      {confirm === "discard" && (
+        <div role="alertdialog" aria-labelledby="pr-discard-title" className="pr-dialog">
+          <p id="pr-discard-title">Discard this draft? Its changes are deleted for every device.</p>
+          <button type="button" onClick={() => setConfirm("")}>Cancel</button>
+          <button type="button" className="pr-danger" onClick={discard}>Discard draft</button>
+        </div>
+      )}
+      {confirm === "direct" && (
+        <div role="alertdialog" aria-labelledby="pr-direct-title" className="pr-dialog">
+          <p id="pr-direct-title">Save straight to the published site? Your changes go live without a draft.</p>
+          <button type="button" onClick={() => setConfirm("")}>Cancel</button>
+          <button type="button" className="pr-primary" onClick={saveDirect}>Save &amp; publish</button>
+        </div>
+      )}
+      {resolving && (
+        <ConflictDialog
+          bridge={bridge} siteId={siteId} draft={resolving}
+          onCancel={() => setResolving(null)}
+          onResolved={(kind) => {
+            setResolving(null);
+            onChanged?.();
+            void (async () => {
+              if (kind === "discarded") await afterDiscard();
+              else {
+                await load();
+                setStatus("Your draft is kept; publish it now");
+              }
+            })();
+          }}
+        />
       )}
       {entry.readOnly && <p className="pr-warning">This file can be read here but not edited (JSON frontmatter or MDX).</p>}
       {entry.warnings?.map((w) => <p key={w} className="pr-warning">{w}</p>)}

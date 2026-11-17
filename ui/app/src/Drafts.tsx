@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "./PageHeader";
-import type { Bridge, DraftSummary, EntryRef } from "@pressroom/bridge";
+import { ConflictDialog } from "./ConflictDialog";
+import { conflictOf, errorText, type Bridge, type DraftRef, type DraftSummary, type EntryRef } from "@pressroom/bridge";
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = errorText;
 
 /** "3 minutes ago"; "" for a time that cannot be read. */
 export function timeAgo(iso: string, now: number): string {
@@ -20,20 +21,42 @@ export interface DraftsProps {
   bridge: Bridge;
   siteId: string;
   onOpen(ref: EntryRef): void;
+  /** Called after a publish or discard here. */
+  onChanged?(): void;
   now?: () => number;
 }
 
 /** The site's unpublished drafts, newest first. */
-export function Drafts({ bridge, siteId, onOpen, now = Date.now }: DraftsProps) {
+export function Drafts({ bridge, siteId, onOpen, onChanged, now = Date.now }: DraftsProps) {
   const [drafts, setDrafts] = useState<DraftSummary[] | null>(null);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [discarding, setDiscarding] = useState<DraftRef | null>(null);
+  const [resolving, setResolving] = useState<DraftRef | null>(null);
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     let live = true;
     bridge.listDrafts(siteId).then((d) => live && setDrafts(d), (e) => live && setError(message(e)));
     return () => {
       live = false;
     };
-  }, [bridge, siteId]);
+  }, [bridge, siteId, reload]);
+
+  const act = useCallback(async (d: DraftRef, fn: () => Promise<unknown>) => {
+    setBusy(d.name);
+    setError("");
+    setDiscarding(null);
+    try {
+      await fn();
+      onChanged?.();
+    } catch (e) {
+      if (conflictOf(e)?.kind === "path") setResolving(d);
+      else setError(message(e));
+    } finally {
+      setBusy("");
+      setReload((n) => n + 1);
+    }
+  }, [onChanged]);
 
   return (
     <section aria-label="Drafts">
@@ -52,16 +75,38 @@ export function Drafts({ bridge, siteId, onOpen, now = Date.now }: DraftsProps) 
               </>
             );
             return (
-              <li key={d.draft.name}>
+              <li key={d.draft.name} className="pr-draft-row">
                 {d.collection ? (
                   <button type="button" onClick={() => onOpen(d.draft.entry)}>{inner}</button>
                 ) : (
                   <div className="pr-entry-static">{inner}</div>
                 )}
+                <span className="pr-row-actions">
+                  <button type="button" disabled={!!busy} onClick={() => void act(d.draft, () => bridge.publish(siteId, d.draft))}>Publish</button>
+                  <button type="button" disabled={!!busy} onClick={() => setDiscarding(d.draft)}>Discard</button>
+                </span>
               </li>
             );
           })}
         </ul>
+      )}
+      {discarding && (
+        <div role="alertdialog" aria-labelledby="pr-discard-row-title" className="pr-dialog">
+          <p id="pr-discard-row-title">Discard the draft {discarding.name}? Its changes are deleted for every device.</p>
+          <button type="button" onClick={() => setDiscarding(null)}>Cancel</button>
+          <button type="button" className="pr-danger" onClick={() => void act(discarding, () => bridge.discardDraft(siteId, discarding))}>Discard</button>
+        </div>
+      )}
+      {resolving && (
+        <ConflictDialog
+          bridge={bridge} siteId={siteId} draft={resolving}
+          onCancel={() => setResolving(null)}
+          onResolved={() => {
+            setResolving(null);
+            onChanged?.();
+            setReload((n) => n + 1);
+          }}
+        />
       )}
     </section>
   );

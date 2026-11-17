@@ -34,6 +34,8 @@ export function App({ bridge }: { bridge: Bridge }) {
   const [schemaError, setSchemaError] = useState("");
   const [status, setStatus] = useState("");
   const [syncing, setSyncing] = useState(false);
+  // "Save & publish" asks once per session.
+  const [directConfirmed, setDirectConfirmed] = useState(false);
   // A site switch asked for while the screen is dirty.
   const [pendingSite, setPendingSite] = useState("");
   const setDirty = useCallback((dirty: boolean) => dispatch({ type: "setDirty", dirty }), []);
@@ -137,6 +139,10 @@ export function App({ bridge }: { bridge: Bridge }) {
     s.kind === "collection" || s.kind === "new-entry" ? collections.find((c) => c.name === s.collection)
     : s.kind === "entry" ? collections.find((c) => c.name === s.ref.collection) : undefined;
   const onSaved = () => void bridge.listDrafts(siteId).then((d) => setDraftCount(d.length), () => {});
+  const onChanged = () => {
+    onSaved();
+    setRefresh((n) => n + 1);
+  };
   const site = sites.find((x) => x.id === siteId);
   const crumbs: Crumb[] = [];
   if (site) {
@@ -222,7 +228,15 @@ export function App({ bridge }: { bridge: Bridge }) {
           />
         )}
         {s.kind === "entry" && collection && (
-          <EntryScreen key={s.ref.path} bridge={bridge} siteId={s.siteId} collection={collection} entryRef={s.ref} onDirty={setDirty} onSaved={onSaved} />
+          <EntryScreen
+            key={s.ref.path} bridge={bridge} siteId={s.siteId} collection={collection} entryRef={s.ref} onDirty={setDirty} onSaved={onSaved}
+            onChanged={onChanged}
+            onGone={() => {
+              onChanged();
+              dispatch({ type: "replace", screen: { kind: "collection", siteId: s.siteId, collection: collection.name } });
+            }}
+            directConfirmed={directConfirmed} onDirectConfirmed={() => setDirectConfirmed(true)}
+          />
         )}
         {s.kind === "new-entry" && collection && (
           <NewEntry
@@ -233,7 +247,7 @@ export function App({ bridge }: { bridge: Bridge }) {
             }}
           />
         )}
-        {s.kind === "drafts" && <Drafts key={refresh} bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} />}
+        {s.kind === "drafts" && <Drafts key={refresh} bridge={bridge} siteId={s.siteId} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onChanged={onSaved} />}
         {(nav.pending || pendingSite) && (
           <div role="alertdialog" aria-labelledby="pr-leave-title" className="pr-dialog">
             <p id="pr-leave-title">Discard unsaved changes?</p>

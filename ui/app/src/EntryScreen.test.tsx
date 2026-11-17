@@ -62,7 +62,7 @@ describe("EntryScreen", () => {
   it("conflict keeps edits", async () => {
     const { b, user } = open();
     await user.type(await screen.findByLabelText(/^Title/), " mine");
-    b.fail("saveDraft", new Error("changed elsewhere since it was opened; reload it"));
+    b.fail("saveDraft", new Error("changed elsewhere since it was opened; reload it [conflict:stale:content/posts/hello.md]"));
     await user.click(screen.getByRole("button", { name: /save draft/i }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/changed elsewhere/);
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello mine");

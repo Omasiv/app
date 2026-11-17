@@ -17,8 +17,9 @@ describe("Drafts", () => {
     const items = within(await screen.findByRole("list", { name: /drafts/i })).getAllByRole("listitem");
     expect(items[0].textContent).toMatch(/Hello.*posts.*3 minutes ago/);
     expect(items[1].textContent).toMatch(/hugo\.toml.*1 day ago/);
-    expect(within(items[1]).queryByRole("button")).toBeNull();
-    await user.click(within(items[0]).getByRole("button"));
+    // A draft of a file outside the collections cannot be opened, only published or discarded.
+    expect(within(items[1]).getAllByRole("button").map((x) => x.textContent)).toEqual(["Publish", "Discard"]);
+    await user.click(within(items[0]).getByRole("button", { name: /Hello/ }));
     expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/hello.md" });
   });
 
