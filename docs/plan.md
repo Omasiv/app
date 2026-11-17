@@ -193,3 +193,23 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
   4. A hosted actor service run by us. This is a backend, against the no-server principle.
 
   Deferred on 2026-11-17. Revisit after M6.
+
+## 10. Feature backlog (brainstorm, 2026-11-17)
+
+**Yes, next:**
+- Live preview with the site's own look (its CSS, or the generator run locally where installed).
+- Link checking (missing entries, images, anchors), plus a site health view (drafts, broken links, missing SEO fields, large images).
+- Relations (an entry picks other entries) and references to data files (an author from `data/authors.yml`).
+- Bulk actions (tag, move, delete, publish many entries as one draft).
+- Validation rules (lengths, patterns, unique).
+- Taxonomy manager (rename or merge a tag everywhere).
+- Media library, alt text and focal point, video and file attachments, across LFS and object storage.
+- Offline queue (save offline, push when back online).
+- Global search across entries.
+- RSS reader, backed by git: see ADR to come. Makes the app a "personal social media" hub with the site as the outbox.
+
+**Maybe:** shortcode/component snippets; review-before-publish via PRs, presence, roles and activity, only if cheap (single-author sites are the target).
+
+**With the UI redesign:** writing aids (word count, outline, focus mode), command palette.
+
+**Deferred:** scheduled publishing, entry templates, i18n, host-specific deploy logs and preview deploys, wider web publishing (WebSub, Mastodon, Webmention), newsletters, GitLab/Gitea sign-in (post-launch), create a site from a template.
