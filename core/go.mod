@@ -5,6 +5,7 @@ go 1.26.0
 require (
 	github.com/go-git/go-git/v6 v6.0.0-beta.1
 	github.com/pelletier/go-toml/v2 v2.4.3
+	golang.org/x/image v0.48.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -21,5 +22,5 @@ require (
 	golang.org/x/crypto v0.57.0 // indirect
 	golang.org/x/net v0.59.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect
-	golang.org/x/sys v0.48.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
 )
