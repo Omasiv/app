@@ -12,6 +12,8 @@ export interface SiteSummary {
   accountId?: string;
   /** S3 media target name → storage identity ID, on this device. */
   storageBindings?: Record<string, string>;
+  /** The site's folder in its repository; absent = the whole repository. */
+  root?: string;
   /** The DID the site publishes to atproto as; absent when atproto is off. */
   atprotoDid?: string;
 }
@@ -488,7 +490,8 @@ export interface Bridge {
    * Rejects if the repo is already a site, the URL contains credentials, or the
    * account cannot be used with the URL. Leave accountId out for a public repo.
    */
-  addSite(repoUrl: string, branch: string, accountId?: string): Promise<SiteSummary>;
+  /** root: the site's folder in the repository (monorepos); absent = the whole repository. */
+  addSite(repoUrl: string, branch: string, accountId?: string, root?: string): Promise<SiteSummary>;
   /**
    * Lists the repositories a GitHub sign-in account can reach. Rejects for
    * accounts with a pasted token (their repository URL is typed in).

@@ -1666,6 +1666,11 @@ export class SiteSummary {
      */
     "atprotoDid"?: string;
 
+    /**
+     * Root is the site's folder in the repository; "" = the whole repository.
+     */
+    "root"?: string;
+
     /** Creates a new SiteSummary instance. */
     constructor($$source: Partial<SiteSummary> = {}) {
         if (!("id" in $$source)) {

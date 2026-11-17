@@ -127,7 +127,7 @@ func TestAddSiteNotInstalled(t *testing.T) { // Review Focus 3, 4
 	ctx := context.Background()
 
 	_, remoteErr := w.s.RemoteInfo(ctx, missing, a.ID)
-	_, addErr := w.s.AddSite(ctx, missing, "main", a.ID)
+	_, addErr := w.s.AddSite(ctx, missing, "main", a.ID, "")
 	for name, err := range map[string]error{"RemoteInfo": remoteErr, "AddSite": addErr} {
 		if !errors.Is(err, ErrAppNotInstalled) {
 			t.Fatalf("%s for a repository the app cannot see = %v, want ErrAppNotInstalled", name, err)
@@ -210,7 +210,7 @@ func TestAddSiteFlowEndToEnd(t *testing.T) {
 	if err != nil || info.DefaultBranch != "main" {
 		t.Fatalf("RemoteInfo = %+v, %v", info, err)
 	}
-	site, err := w.s.AddSite(ctx, repo.CloneURL, info.DefaultBranch, a.ID)
+	site, err := w.s.AddSite(ctx, repo.CloneURL, info.DefaultBranch, a.ID, "")
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}
@@ -316,7 +316,7 @@ func TestReadableRepoWithoutAppIsRefused(t *testing.T) {
 	before := len(mustAccounts(t, w.s))
 
 	_, remoteErr := w.s.RemoteInfo(ctx, public, a.ID)
-	_, addErr := w.s.AddSite(ctx, public, "main", a.ID)
+	_, addErr := w.s.AddSite(ctx, public, "main", a.ID, "")
 	for name, err := range map[string]error{"RemoteInfo": remoteErr, "AddSite": addErr} {
 		if !errors.Is(err, ErrAppNotInstalled) || errors.Is(err, ErrAuth) {
 			t.Fatalf("%s for a readable repository the app is not on = %v, want ErrAppNotInstalled and not ErrAuth", name, err)

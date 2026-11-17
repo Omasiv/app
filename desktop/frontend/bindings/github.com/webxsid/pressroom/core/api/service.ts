@@ -48,9 +48,12 @@ export function AddMedia(siteID: string, m: $models.MediaUpload): $CancellablePr
  * AddSite clones repoURL into dataDir and saves the site. accountID names the
  * account whose token is used for this site, now and later; "" clones
  * anonymously (a public or local repository).
+ * root is the site's folder in the repository ("" = the whole repository),
+ * for monorepos: the site's config, content and media paths are relative to
+ * it. It can't change later; remove and add the site again.
  */
-export function AddSite(repoURL: string, branch: string, accountID: string): $CancellablePromise<$models.SiteSummary> {
-    return $Call.ByID(1641972447, repoURL, branch, accountID).then(($result: any) => {
+export function AddSite(repoURL: string, branch: string, accountID: string, root: string): $CancellablePromise<$models.SiteSummary> {
+    return $Call.ByID(1641972447, repoURL, branch, accountID, root).then(($result: any) => {
         return $$createType2($result);
     });
 }

@@ -301,7 +301,7 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 		if _, name, base, err := openForSave(repo, c, p, m.Base, mainRev, site, drafts); err != nil {
 			return err
 		} else {
-			if attrs, err := fs.ReadFile(site, ".gitattributes"); err == nil && media.LFSTracked(attrs, path.Join(cfg.Input, "x"+img.Ext)) {
+			if lfsTracked(repo, mainRev, s.siteRoot(siteID), path.Join(cfg.Input, "x"+img.Ext)) {
 				return ErrLFS
 			}
 			file := media.FileName(m.Name, img.Ext, func(n string) bool {
@@ -496,4 +496,30 @@ func mediaPaths(ms []schema.Media, entryPath, src string) []string {
 		add(path.Join(root, src))
 	}
 	return out
+}
+
+// lfsTracked checks every .gitattributes from the repository root down to the
+// site's folder (a nested one applies to paths below it).
+func lfsTracked(repo *gitsync.Repo, rev, root, sitePath string) bool {
+	full := sitePath
+	if root != "" {
+		full = root + "/" + sitePath
+	}
+	for _, a := range repo.RootAttributes(rev) {
+		rel := full
+		if a.Dir != "" {
+			rel = strings.TrimPrefix(full, a.Dir+"/")
+		}
+		if media.LFSTracked(a.Data, rel) {
+			return true
+		}
+	}
+	return false
+}
+
+// siteRoot is a site's folder in its repository.
+func (s *Service) siteRoot(siteID string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.sites[siteID].Root
 }

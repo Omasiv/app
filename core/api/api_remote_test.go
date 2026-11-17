@@ -104,19 +104,19 @@ func TestAddPrivateSiteWithAccount(t *testing.T) {
 	s := newServiceWith(t, dir, store)
 	ctx := context.Background()
 
-	_, err := s.AddSite(ctx, u, "main", "")
+	_, err := s.AddSite(ctx, u, "main", "", "")
 	if !errors.Is(err, ErrAuth) || !errors.Is(err, gitsync.ErrAuth) {
 		t.Fatalf("AddSite without an account = %v, want ErrAuth", err)
 	}
 	if left, _ := os.ReadDir(filepath.Join(dir, "sites")); len(left) != 0 {
 		t.Fatalf("clone folders left after a refused AddSite: %v", left)
 	}
-	if _, err := s.AddSite(ctx, u, "main", "nope"); !errors.Is(err, ErrNotFound) {
+	if _, err := s.AddSite(ctx, u, "main", "nope", ""); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("AddSite with an unknown account = %v, want ErrNotFound", err)
 	}
 
 	a := accountFor(t, s, u, testToken1)
-	site, err := s.AddSite(ctx, u, "main", a.ID)
+	site, err := s.AddSite(ctx, u, "main", a.ID, "")
 	if err != nil {
 		t.Fatalf("AddSite with the account: %v", err)
 	}
@@ -194,7 +194,7 @@ func TestTokenReplacedWhileRunning(t *testing.T) { // Review Focus 3
 	s := newServiceWith(t, dir, newFakeStore())
 	ctx := context.Background()
 	a := accountFor(t, s, u, testToken1)
-	site, err := s.AddSite(ctx, u, "main", a.ID)
+	site, err := s.AddSite(ctx, u, "main", a.ID, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +308,7 @@ func TestAccountAndURLMustMatch(t *testing.T) { // Review Focus 4
 	before := srv.Requests()
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, addErr := s.AddSite(ctx, c.url, "main", c.account)
+			_, addErr := s.AddSite(ctx, c.url, "main", c.account, "")
 			_, infoErr := s.RemoteInfo(ctx, c.url, c.account)
 			for what, err := range map[string]error{"AddSite": addErr, "RemoteInfo": infoErr} {
 				if !errors.Is(err, ErrAccountMismatch) {
@@ -336,7 +336,7 @@ func TestTokenMissingOrStoreFailing(t *testing.T) { // Review Focus 5
 	s := newServiceWith(t, t.TempDir(), store)
 	ctx := context.Background()
 	a := accountFor(t, s, u, testToken1)
-	site, err := s.AddSite(ctx, u, "main", a.ID)
+	site, err := s.AddSite(ctx, u, "main", a.ID, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -386,7 +386,7 @@ func TestSiteWhoseAccountIsGone(t *testing.T) {
 	s := newServiceWith(t, dir, store)
 	ctx := context.Background()
 	a := accountFor(t, s, u, testToken1)
-	site, err := s.AddSite(ctx, u, "main", a.ID)
+	site, err := s.AddSite(ctx, u, "main", a.ID, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -410,7 +410,7 @@ func TestRemoveAccountInUse(t *testing.T) {
 	s := newServiceWith(t, t.TempDir(), store)
 	a := accountFor(t, s, u, testToken1)
 	spare := accountFor(t, s, u, testToken1)
-	if _, err := s.AddSite(context.Background(), u, "main", a.ID); err != nil {
+	if _, err := s.AddSite(context.Background(), u, "main", a.ID, ""); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.RemoveAccount(a.ID); !errors.Is(err, ErrAccountInUse) || !strings.Contains(err.Error(), "site") {
@@ -430,7 +430,7 @@ func TestRemoveAccountInUse(t *testing.T) {
 func TestOldSitesFileLoads(t *testing.T) {
 	_, u := seed(t)
 	dir := t.TempDir()
-	site, err := newService(t, dir).AddSite(context.Background(), u, "main", "")
+	site, err := newService(t, dir).AddSite(context.Background(), u, "main", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"io/fs"
 	"net"
 	"net/url"
 	"path"
@@ -31,7 +32,7 @@ func (s *Service) siteDir(id string) string {
 // each network operation; nothing about it is written to the clone.
 func (s *Service) gitOptions(site SiteSummary) gitsync.Options {
 	return gitsync.Options{
-		URL: site.RepoURL, Branch: site.Branch, DraftPrefix: draftPrefix, BlobLimit: blobLimit,
+		URL: site.RepoURL, Branch: site.Branch, DraftPrefix: siteDraftPrefix(site.Root), BlobLimit: blobLimit, Root: site.Root,
 		Credentials: s.credentials(site.AccountID),
 	}
 }
@@ -103,21 +104,58 @@ func siteHost(raw string) string {
 }
 
 // checkNewRepo returns ErrSiteExists if repoURL is already a site, whatever its branch.
-func (s *Service) checkNewRepo(repoURL string) error {
+func (s *Service) checkNewRepo(repoURL, root string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.checkNewRepoLocked(repoURL)
+	return s.checkNewRepoLocked(repoURL, root)
 }
 
-// checkNewRepoLocked is checkNewRepo for callers already holding s.mu.
-func (s *Service) checkNewRepoLocked(repoURL string) error {
+// checkNewRepoLocked is checkNewRepo for callers already holding s.mu. One
+// repository may hold several sites in different folders, but not two sites
+// where one's folder contains the other's: their files would overlap.
+func (s *Service) checkNewRepoLocked(repoURL, root string) error {
 	key := repoKey(repoURL)
 	for _, site := range s.sites {
-		if repoKey(site.RepoURL) == key {
-			return fmt.Errorf("%w: %s (site %s)", ErrSiteExists, repoURL, site.ID)
+		if repoKey(site.RepoURL) == key && rootsOverlap(site.Root, root) {
+			where := ""
+			if site.Root != "" {
+				where = " in " + site.Root
+			}
+			return fmt.Errorf("%w: %s%s (site %s)", ErrSiteExists, repoURL, where, site.ID)
 		}
 	}
 	return nil
+}
+
+// rootsOverlap: one folder is the other or inside it ("" is the whole repository).
+func rootsOverlap(a, b string) bool {
+	return a == "" || b == "" || a == b || strings.HasPrefix(a, b+"/") || strings.HasPrefix(b, a+"/")
+}
+
+// siteDraftPrefix keeps the draft branches of sites sharing a repository
+// apart: <draftPrefix>/roots/<root>/drafts/... for a site in a folder.
+func siteDraftPrefix(root string) string {
+	if root == "" {
+		return draftPrefix
+	}
+	return draftPrefix + "/roots/" + root
+}
+
+// cleanRoot normalises a site's folder: "", or a relative path like apps/blog.
+func cleanRoot(root string) (string, error) {
+	root = strings.Trim(strings.TrimSpace(strings.ReplaceAll(root, "\\", "/")), "/")
+	if root == "" || root == "." {
+		return "", nil
+	}
+	if !fs.ValidPath(root) || strings.ContainsAny(root, " ~^:?*[@") || strings.Contains(root, "..") || strings.HasSuffix(root, ".lock") {
+		return "", fmt.Errorf("api: site folder %q must be a relative path in the repository, like apps/blog", root)
+	}
+	for _, part := range strings.Split(root, "/") {
+		if strings.HasPrefix(part, ".") {
+			return "", fmt.Errorf("api: site folder %q: folder names can't start with a dot", root)
+		}
+	}
+	return root, nil
 }
 
 // repoKey normalises a repo URL so spellings of the same repo compare equal:

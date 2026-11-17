@@ -23,6 +23,8 @@ type SiteSummary struct {
 	// AtprotoDID is the DID the site publishes as (from its
 	// .pressroom/atproto.yml as last read); "" = atproto is off.
 	AtprotoDID string `json:"atprotoDid,omitempty"`
+	// Root is the site's folder in the repository; "" = the whole repository.
+	Root string `json:"root,omitempty"`
 }
 
 // HostKind is the kind of git host an account is for.

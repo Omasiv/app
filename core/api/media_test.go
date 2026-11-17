@@ -43,7 +43,7 @@ func mediaSite(t *testing.T, mediaYAML string, extra map[string]string) (*Servic
 	}
 	srv, url := seedFiles(t, files)
 	s := newServiceWith(t, t.TempDir(), secrets.NewMemory())
-	site, err := s.AddSite(context.Background(), url, "main", "")
+	site, err := s.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

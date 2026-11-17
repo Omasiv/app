@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"sort"
+	"strings"
 	"time"
 
 	git "github.com/go-git/go-git/v6"
@@ -57,6 +59,10 @@ type Options struct {
 	Branch      string // publish branch, e.g. "main"
 	DraftPrefix string // drafts live on <DraftPrefix>/drafts/<name>
 	BlobLimit   uint64 // blobs larger than this many bytes stay on the server; 0 = all blobs omitted
+	// Root scopes the repo to one folder (a site in a monorepo): every path
+	// the Repo takes or returns is relative to it, and FS shows only it.
+	// "" = the whole repository.
+	Root string
 	// Credentials is asked at every network operation; nil = anonymous.
 	Credentials CredentialsFunc
 }
@@ -66,6 +72,9 @@ func (o Options) validate() error {
 		return errors.New(
 			"gitsync: Options.Branch and Options.DraftPrefix are required",
 		)
+	}
+	if o.Root != "" && (o.Root == "." || !fs.ValidPath(o.Root)) {
+		return fmt.Errorf("gitsync: Options.Root %q must be a relative folder path like apps/blog", o.Root)
 	}
 
 	return nil
@@ -197,6 +206,7 @@ func (r *Repo) CommitToMain(ctx context.Context, ch Change) (string, error) {
 	if ch.Base == "" {
 		return "", errors.New("gitsync: CommitToMain needs Change.Base")
 	}
+	ch = r.scope(ch)
 	blobs, err := r.writeBlobs(ch.Files)
 	if err != nil {
 		return "", err
@@ -221,4 +231,49 @@ func keys[V any](m map[string]V) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// full is a Root-relative path as a repository path.
+func (r *Repo) full(p string) string {
+	if r.opts.Root == "" {
+		return p
+	}
+	return r.opts.Root + "/" + p
+}
+
+// local is a repository path as a Root-relative one; ok is false outside Root.
+func (r *Repo) local(p string) (string, bool) {
+	if r.opts.Root == "" {
+		return p, true
+	}
+	return strings.CutPrefix(p, r.opts.Root+"/")
+}
+
+// scope turns a caller's Root-relative change into repository paths.
+func (r *Repo) scope(ch Change) Change {
+	if r.opts.Root == "" {
+		return ch
+	}
+	files := make(map[string][]byte, len(ch.Files))
+	for p, b := range ch.Files {
+		files[r.full(p)] = b
+	}
+	touch := make([]string, len(ch.Touch))
+	for i, p := range ch.Touch {
+		touch[i] = r.full(p)
+	}
+	ch.Files, ch.Touch = files, touch
+	return ch
+}
+
+// unscope reports a conflict's path relative to Root.
+func (r *Repo) unscope(err error) error {
+	var ce *ConflictError
+	if r.opts.Root == "" || !errors.As(err, &ce) || ce.Path == "" {
+		return err
+	}
+	if p, ok := r.local(ce.Path); ok {
+		return &ConflictError{Kind: ce.Kind, Path: p, Msg: strings.Replace(ce.Msg, ce.Path, p, 1)}
+	}
+	return err
 }

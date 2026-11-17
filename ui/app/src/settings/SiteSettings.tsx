@@ -43,6 +43,8 @@ export function SiteSettings({ bridge, site, accounts, onChanged }: {
   return (
     <div>
       {error && <p role="alert" className="pr-error">{error}</p>}
+      <h2>Repository</h2>
+      <p>{site.repoUrl} on {site.branch}{site.root ? <>, folder <code>{site.root}</code></> : ", whole repository"}</p>
       <h2>Git identity</h2>
       <p>{account ? `${account.label} (${account.host})` : "No sign-in: a public or local repository."}</p>
       <h2>Media</h2>

@@ -74,7 +74,7 @@ func TestAddSiteClonesAndSyncs(t *testing.T) {
 	s, url := seed(t)
 	svc := newService(t, t.TempDir())
 
-	site, err := svc.AddSite(context.Background(), url, "main", "")
+	site, err := svc.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}
@@ -98,7 +98,7 @@ func TestAddSiteClonesAndSyncs(t *testing.T) {
 func TestSyncSeesOtherDevicePush(t *testing.T) {
 	_, url := seed(t)
 	svc := newService(t, t.TempDir())
-	site, err := svc.AddSite(context.Background(), url, "main", "")
+	site, err := svc.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestSyncSeesOtherDevicePush(t *testing.T) {
 func TestSitesSurviveRestart(t *testing.T) {
 	_, url := seed(t)
 	dir := t.TempDir()
-	site, err := newService(t, dir).AddSite(context.Background(), url, "main", "")
+	site, err := newService(t, dir).AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}
@@ -145,7 +145,7 @@ func TestAddSiteFailureLeavesNothing(t *testing.T) {
 	dir := t.TempDir()
 	svc := newService(t, dir)
 
-	if _, err := svc.AddSite(context.Background(), s.URL("missing"), "main", ""); err == nil {
+	if _, err := svc.AddSite(context.Background(), s.URL("missing"), "main", "", ""); err == nil {
 		t.Fatal("AddSite of a missing repo: want error, got nil")
 	}
 	if sites, _ := svc.ListSites(); len(sites) != 0 {
@@ -169,7 +169,7 @@ func TestAddSiteRejectsSameRepo(t *testing.T) {
 	_, url := seed(t)
 	dir := t.TempDir()
 	svc := newService(t, dir)
-	if _, err := svc.AddSite(context.Background(), url, "main", ""); err != nil {
+	if _, err := svc.AddSite(context.Background(), url, "main", "", ""); err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}
 
@@ -180,13 +180,13 @@ func TestAddSiteRejectsSameRepo(t *testing.T) {
 		{"same repo with trailing slash", url + "/", "main"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := svc.AddSite(context.Background(), tt.url, tt.branch, ""); !errors.Is(err, ErrSiteExists) {
+			if _, err := svc.AddSite(context.Background(), tt.url, tt.branch, "", ""); !errors.Is(err, ErrSiteExists) {
 				t.Fatalf("AddSite again err = %v, want ErrSiteExists", err)
 			}
 		})
 	}
 	// A restart must remember the site too.
-	if _, err := newService(t, dir).AddSite(context.Background(), url, "main", ""); !errors.Is(err, ErrSiteExists) {
+	if _, err := newService(t, dir).AddSite(context.Background(), url, "main", "", ""); !errors.Is(err, ErrSiteExists) {
 		t.Fatalf("AddSite after restart err = %v, want ErrSiteExists", err)
 	}
 	if sites, _ := svc.ListSites(); len(sites) != 1 {
@@ -202,7 +202,7 @@ func TestAddSiteConcurrentSameRepo(t *testing.T) {
 	svc := newService(t, t.TempDir())
 	errs := make(chan error, 2)
 	for range 2 {
-		go func() { _, err := svc.AddSite(context.Background(), url, "main", ""); errs <- err }()
+		go func() { _, err := svc.AddSite(context.Background(), url, "main", "", ""); errs <- err }()
 	}
 	var ok, exists int
 	for range 2 {
@@ -223,7 +223,7 @@ func TestAddSiteConcurrentSameRepo(t *testing.T) {
 func TestSyncConcurrent(t *testing.T) {
 	_, url := seed(t)
 	svc := newService(t, t.TempDir())
-	site, err := svc.AddSite(context.Background(), url, "main", "")
+	site, err := svc.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}
@@ -249,7 +249,7 @@ func TestSyncConcurrent(t *testing.T) {
 func TestSyncMissingClone(t *testing.T) {
 	_, url := seed(t)
 	dir := t.TempDir()
-	site, err := newService(t, dir).AddSite(context.Background(), url, "main", "")
+	site, err := newService(t, dir).AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}
@@ -271,7 +271,7 @@ func TestAddSiteSaveFailureRemovesClone(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := svc.AddSite(context.Background(), url, "main", ""); err == nil {
+	if _, err := svc.AddSite(context.Background(), url, "main", "", ""); err == nil {
 		t.Fatal("AddSite with unwritable site list: want error, got nil")
 	}
 	if sites, _ := svc.ListSites(); len(sites) != 0 {

@@ -18,7 +18,7 @@ func atprotoSite(t *testing.T) (*testgit.Server, *fakepds.Server, *Service, Site
 	srv, url := seedFiles(t, contentFiles)
 	pds := fakepds.New()
 	s := atprotoService(t, pds, t.TempDir(), newFakeStore())
-	site, err := s.AddSite(context.Background(), url, "main", "")
+	site, err := s.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -98,7 +98,7 @@ func TestSignInAddsAnAccount(t *testing.T) {
 	if n := polls(w); n != 2 {
 		t.Fatalf("%d polls, want 2", n)
 	}
-	site, err := w.s.AddSite(context.Background(), w.url, "main", a.ID)
+	site, err := w.s.AddSite(context.Background(), w.url, "main", a.ID, "")
 	if err != nil {
 		t.Fatalf("AddSite with the signed-in account: %v", err)
 	}

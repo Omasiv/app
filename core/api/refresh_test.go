@@ -151,7 +151,7 @@ func signedInSite(t *testing.T) (*githubWorld, Account, SiteSummary) {
 	w := githubSeed(t)
 	a := githubAccount(t, w, "octocat", 42)
 	installedOn(w) // a GitHub sign-in adds only repositories the app is on
-	site, err := w.s.AddSite(context.Background(), w.url, "main", a.ID)
+	site, err := w.s.AddSite(context.Background(), w.url, "main", a.ID, "")
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}
@@ -213,7 +213,7 @@ func TestTokenIsRefreshedBeforeItExpires(t *testing.T) {
 
 func TestOneRefreshForConcurrentSyncs(t *testing.T) { // Review Focus 1
 	w, a, site := signedInSite(t)
-	second, err := w.s.AddSite(context.Background(), w.secondRepo(t, "test-access-1"), "main", a.ID)
+	second, err := w.s.AddSite(context.Background(), w.secondRepo(t, "test-access-1"), "main", a.ID, "")
 	if err != nil {
 		t.Fatalf("AddSite second: %v", err)
 	}
@@ -311,7 +311,7 @@ func TestTokensThatNeverExpire(t *testing.T) {
 	w.gh.SetExpiry(0, 0)
 	a := githubAccount(t, w, "octocat", 42)
 	installedOn(w)
-	site, err := w.s.AddSite(context.Background(), w.url, "main", a.ID)
+	site, err := w.s.AddSite(context.Background(), w.url, "main", a.ID, "")
 	if err != nil {
 		t.Fatal(err)
 	}

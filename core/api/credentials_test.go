@@ -98,7 +98,7 @@ func TestGitHubAppAccountSignsGit(t *testing.T) {
 		AccessExpires: time.Now().Add(time.Hour), RefreshExpires: time.Now().Add(1000 * time.Hour),
 	})
 	s := newServiceWith(t, dir, store)
-	site, err := s.AddSite(context.Background(), u, "main", a.ID)
+	site, err := s.AddSite(context.Background(), u, "main", a.ID, "")
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}

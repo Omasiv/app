@@ -22,6 +22,7 @@ interface Choice {
 export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
   const github = accounts.find((a) => a.auth === "github-app");
   const [repos, setRepos] = useState<RepositoryList | null>(null);
+  const [root, setRoot] = useState("");
   const [filter, setFilter] = useState("");
   const [choice, setChoice] = useState<Choice | null>(null);
   const [error, setError] = useState("");
@@ -78,7 +79,7 @@ export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
     setError("");
     setBusy(true);
     try {
-      onAdded(await bridge.addSite(choice.cloneUrl, choice.branch, choice.accountId));
+      onAdded(await bridge.addSite(choice.cloneUrl, choice.branch, choice.accountId, root.trim() || undefined));
     } catch (e) {
       setError(message(e));
     } finally {
@@ -106,6 +107,11 @@ export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
               ))}
             </select>
           </label>
+          <label className="pr-field">
+            <span>Folder (optional)</span>
+            <input value={root} onChange={(e) => setRoot(e.target.value)} placeholder="apps/blog" spellCheck={false} />
+            <small className="pr-muted">For a monorepo: the folder holding the site. Leave empty if the site is the whole repository. It can't be changed later.</small>
+          </label>
           <div className="pr-row">
             <button type="button" onClick={() => setChoice(null)} disabled={busy}>Back</button>
             <button type="button" className="pr-primary" onClick={add} disabled={busy}>{busy ? "Adding…" : "Add site"}</button>
@@ -123,7 +129,7 @@ export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
               <ul className="pr-repos" aria-label="Repositories">
                 {shown.map((r) => (
                   <li key={r.fullName}>
-                    <button type="button" disabled={r.added || busy} onClick={() => check(r.fullName, r.cloneUrl, github.id)}>
+                    <button type="button" disabled={busy} onClick={() => check(r.fullName, r.cloneUrl, github.id)}>
                       <span>{r.fullName}</span>
                       {r.private && <span className="pr-badge">Private</span>}
                       {r.archived && <span className="pr-badge">Archived</span>}

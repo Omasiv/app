@@ -207,9 +207,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     openUrl: async () => {},
     toggleFullscreen: async () => {},
     listSites: async () => clone(sites),
-    addSite: async (repoUrl, branch, accountId) => {
-      if (sites.some((s) => s.repoUrl === repoUrl)) throw new Error(`${repoUrl} is already a site`);
-      const s: SiteSummary = { id: `site${sites.length + 1}`, name: repoUrl.replace(/^https:\/\/[^/]+\//, "").replace(/\.git$/, ""), host: new URL(repoUrl).host, repoUrl, branch, lastSync: now(), ...(accountId ? { accountId } : {}) };
+    addSite: async (repoUrl, branch, accountId, rawRoot) => {
+      const root = (rawRoot ?? "").trim().replace(/^\/+|\/+$/g, "");
+      if (root.split("/").some((p) => p === ".." || p.startsWith("."))) throw new Error(`api: site folder "${root}" must be a relative path in the repository, like apps/blog`);
+      const overlap = (a: string, b: string) => a === "" || b === "" || a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+      if (sites.some((s) => s.repoUrl === repoUrl && overlap(s.root ?? "", root))) throw new Error(`${repoUrl} is already a site`);
+      const name = repoUrl.replace(/^https:\/\/[^/]+\//, "").replace(/\.git$/, "") + (root ? `/${root}` : "");
+      const s: SiteSummary = { id: `site${sites.length + 1}`, name, host: new URL(repoUrl).host, repoUrl, branch, lastSync: now(), ...(accountId ? { accountId } : {}), ...(root ? { root } : {}) };
       sites = [...sites, s];
       return clone(s);
     },

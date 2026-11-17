@@ -16,7 +16,7 @@ func enabled(t *testing.T, publish string) (srvFn func(string) string, pds *fake
 	pds = fakepds.New()
 	store = newFakeStore()
 	s = atprotoService(t, pds, t.TempDir(), store)
-	site, err := s.AddSite(context.Background(), url, "main", "")
+	site, err := s.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestInvalidAtprotoFileKeepsSiteUsable(t *testing.T) {
 	if _, err := other.CommitToMain(context.Background(), gitChangeOn(t, other, schema.AtprotoFile, "did: did:plc:alicetestuserabcdefghijk\nurl: https://x.example\ncollections:\n  gone: {publish: all, url: \"/g/{slug}/\"}\n")); err != nil {
 		t.Fatal(err)
 	}
-	site, err := s.AddSite(context.Background(), url, "main", "")
+	site, err := s.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

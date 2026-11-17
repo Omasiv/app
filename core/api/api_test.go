@@ -26,7 +26,7 @@ func TestAddSiteRejectsCredentialsInURL(t *testing.T) {
 	dir := t.TempDir()
 	s := newService(t, dir)
 	for _, u := range urls {
-		_, err := s.AddSite(context.Background(), u, "main", "")
+		_, err := s.AddSite(context.Background(), u, "main", "", "")
 		if !errors.Is(err, ErrCredentialsInURL) {
 			t.Errorf("AddSite(%q): want ErrCredentialsInURL, got %v", u, err)
 		}

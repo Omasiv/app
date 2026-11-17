@@ -403,7 +403,7 @@ collections:
 	}
 	_, url := seedFiles(t, files)
 	s := newService(t, t.TempDir())
-	site, err := s.AddSite(context.Background(), url, "main", "")
+	site, err := s.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

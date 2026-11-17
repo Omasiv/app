@@ -28,7 +28,7 @@ type Repository struct {
 	Private       bool   `json:"private"`
 	Archived      bool   `json:"archived"`
 	CanPush       bool   `json:"canPush"` // false = the site can be read but not published
-	Added         bool   `json:"added"`   // a site already uses this repository
+	Added         bool   `json:"added"`   // a site already uses this repository (another may still be added from a folder)
 }
 
 // RepositoryList is what ListRepositories returns.

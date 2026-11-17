@@ -50,7 +50,7 @@ func TestListDrafts(t *testing.T) {
 func TestListDraftsWithBrokenConfig(t *testing.T) {
 	_, url := seedFiles(t, map[string]string{"pressroom.yml": "version: 1\ncollections: [{name: x, path: x, filename: [bad]}]\n", "x/a.md": "---\ntitle: A\n---\n"})
 	s := newService(t, t.TempDir())
-	site, err := s.AddSite(context.Background(), url, "main", "")
+	site, err := s.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

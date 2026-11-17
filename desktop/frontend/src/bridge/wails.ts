@@ -26,6 +26,7 @@ const toSite = (s: BoundSite): SiteSummary => ({
   id: s.id, name: s.name, host: s.host, repoUrl: s.repoUrl, branch: s.branch, lastSync: s.lastSync,
   ...(s.accountId ? { accountId: s.accountId } : {}),
   ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
+  ...(s.root ? { root: s.root } : {}),
   ...(s.storageBindings && Object.keys(s.storageBindings).length ? { storageBindings: { ...s.storageBindings } as Record<string, string> } : {}),
 });
 
@@ -135,7 +136,7 @@ const toBoundDraft = (d: DraftRef) => new BoundDraftRefModel({ name: d.name, rev
 export const wailsBridge: Bridge = {
   version: () => Service.Version(),
   listSites: async () => (await Service.ListSites()).map(toSite),
-  addSite: async (repoUrl, branch, accountId) => toSite(await Service.AddSite(repoUrl, branch, accountId ?? "")),
+  addSite: async (repoUrl, branch, accountId, root) => toSite(await Service.AddSite(repoUrl, branch, accountId ?? "", root ?? "")),
   listRepositories: async (accountId) => {
     const r = await Service.ListRepositories(accountId);
     return {

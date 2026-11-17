@@ -122,7 +122,10 @@ func (s *Service) ListSites() ([]SiteSummary, error) {
 // AddSite clones repoURL into dataDir and saves the site. accountID names the
 // account whose token is used for this site, now and later; "" clones
 // anonymously (a public or local repository).
-func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string) (SiteSummary, error) {
+// root is the site's folder in the repository ("" = the whole repository),
+// for monorepos: the site's config, content and media paths are relative to
+// it. It can't change later; remove and add the site again.
+func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID, root string) (SiteSummary, error) {
 	if repoURL == "" || branch == "" {
 		return SiteSummary{}, errors.New("api: repo URL and branch are required")
 	}
@@ -136,7 +139,11 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string
 		return SiteSummary{}, err
 	}
 
-	if err := s.checkNewRepo(repoURL); err != nil {
+	root, err = cleanRoot(root)
+	if err != nil {
+		return SiteSummary{}, err
+	}
+	if err := s.checkNewRepo(repoURL, root); err != nil {
 		return SiteSummary{}, err
 	}
 	id, err := newSiteID()
@@ -149,8 +156,12 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string
 		Host:    siteHost(repoURL),
 		RepoURL: repoURL,
 		Branch:  branch,
+		Root:    root,
 
 		AccountID: accountID,
+	}
+	if root != "" {
+		site.Name += "/" + root
 	}
 
 	// Clone outside the lock: it is slow and touches only its own new folder.
@@ -159,6 +170,16 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string
 	if err != nil {
 		_ = os.RemoveAll(dir)
 		return SiteSummary{}, s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: add site: %w", authErr(err)))
+	}
+	if root != "" {
+		rev, err := repo.MainRev()
+		if err == nil {
+			_, err = repo.FS(rev)
+		}
+		if err != nil {
+			_ = os.RemoveAll(dir)
+			return SiteSummary{}, fmt.Errorf("api: add site: the folder %s is not on branch %s: %w", root, branch, ErrNotFound)
+		}
 	}
 	// After the clone, so a missing repository is told apart from a readable
 	// one: the app must be on it, or publishing would fail later.
@@ -171,7 +192,7 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID string
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	// Check again: another AddSite for the same repo may have finished while we cloned.
-	if err := s.checkNewRepoLocked(repoURL); err != nil {
+	if err := s.checkNewRepoLocked(repoURL, root); err != nil {
 		_ = os.RemoveAll(dir)
 		return SiteSummary{}, err
 	}

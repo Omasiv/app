@@ -33,7 +33,8 @@ describe("AddSite", () => {
     expect(items[1]).toMatch(/archived/i);
     expect(items[2]).toMatch(/added/i);
     expect(items[3]).toMatch(/read only/i);
-    expect(within(list).getByRole("button", { name: /octocat\/site/ })).toHaveProperty("disabled", true);
+    // Already added, but a monorepo may hold more sites in other folders.
+    expect(within(list).getByRole("button", { name: /octocat\/site/ })).toHaveProperty("disabled", false);
   });
 
   it("filters, picks a branch and adds", async () => {
@@ -46,7 +47,7 @@ describe("AddSite", () => {
     expect(branch.value).toBe("trunk");
     await user.click(screen.getByRole("button", { name: /^add site$/i }));
     await vi.waitFor(() => expect(onAdded).toHaveBeenCalled());
-    expect(b.calls.find((c) => c.method === "addSite")?.args).toEqual(["https://github.com/octocat/blog.git", "trunk", "acc1"]);
+    expect(b.calls.find((c) => c.method === "addSite")?.args).toEqual(["https://github.com/octocat/blog.git", "trunk", "acc1", undefined]);
   });
 
   it("links to installing the app and notes truncation", async () => {
@@ -54,6 +55,25 @@ describe("AddSite", () => {
     await user.click(await screen.findByRole("button", { name: /install the app/i }));
     expect(b.calls.find((c) => c.method === "openUrl")?.args).toEqual(["https://github.com/apps/test/installations/new"]);
     expect(screen.getByText(/not all repositories are listed/i)).toBeTruthy();
+  });
+
+  it("adds a site from a folder of a repository that already has one", async () => {
+    const { b, onAdded, user } = setup();
+    await user.click(await screen.findByRole("button", { name: /octocat\/blog/ }));
+    await user.click(await screen.findByRole("button", { name: /add site/i }));
+    await vi.waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
+    // The repo now has a whole-repository site, so a folder overlaps it.
+    await b.addSite("https://github.com/octocat/mono.git", "main", "acc1", "apps/blog");
+    await expect(b.addSite("https://github.com/octocat/mono.git", "main", "acc1", "apps/docs")).resolves.toMatchObject({ root: "apps/docs", name: "octocat/mono/apps/docs" });
+    await expect(b.addSite("https://github.com/octocat/mono.git", "main", "acc1", "apps")).rejects.toThrow(/already a site/);
+  });
+
+  it("passes the folder", async () => {
+    const { b, user } = setup();
+    await user.click(await screen.findByRole("button", { name: /octocat\/blog/ }));
+    await user.type(await screen.findByLabelText(/folder/i), "apps/blog");
+    await user.click(screen.getByRole("button", { name: /add site/i }));
+    await vi.waitFor(() => expect(b.calls.find((c) => c.method === "addSite")?.args[3]).toBe("apps/blog"));
   });
 
   it("keeps the choice when adding fails", async () => {
@@ -79,6 +99,6 @@ describe("AddSite", () => {
     await vi.waitFor(() => expect(onAdded).toHaveBeenCalled());
     const add = b.calls.find((c) => c.method === "addAccount")!.args[0] as { host: string; token: string };
     expect(add).toMatchObject({ host: "https://git.example.com/me/site.git", token: "s3cret" });
-    expect(b.calls.find((c) => c.method === "addSite")?.args).toEqual(["https://git.example.com/me/site.git", "main", "acc2"]);
+    expect(b.calls.find((c) => c.method === "addSite")?.args).toEqual(["https://git.example.com/me/site.git", "main", "acc2", undefined]);
   });
 });

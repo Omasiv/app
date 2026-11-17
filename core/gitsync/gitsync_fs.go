@@ -45,7 +45,13 @@ func (r *Repo) FS(rev string) (fs.FS, error) {
 	f := &revFS{r: r.r, dirs: map[plumbing.Hash]*dirNode{}}
 	f.root = f.newDir(root)
 	f.rootHash = root.Hash
-	return f, nil
+	if r.opts.Root == "" {
+		return f, nil
+	}
+	if st, err := fs.Stat(f, r.opts.Root); err != nil || !st.IsDir() {
+		return nil, fmt.Errorf("gitsync: folder %q at %s: %w", r.opts.Root, rev, ErrNotFound)
+	}
+	return fs.Sub(f, r.opts.Root)
 }
 
 // isHash reports whether s is a full SHA-1 or SHA-256 object name.

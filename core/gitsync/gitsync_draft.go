@@ -31,6 +31,7 @@ func (r *Repo) DraftRev(name string) (string, error) {
 // draft from the publish branch and fails with ErrConflict if the draft exists.
 func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, error) {
 	branch := r.draftBranch(name)
+	ch = r.scope(ch)
 	blobs, err := r.writeBlobs(ch.Files)
 	if err != nil {
 		return "", err
@@ -130,7 +131,7 @@ func (r *Repo) Publish(ctx context.Context, name, rev, message string, author Au
 // Paths the draft does not touch are refused.
 func (r *Repo) PublishWith(ctx context.Context, name, rev, message string, author Author, override map[string][]byte) (string, error) {
 	branch := r.draftBranch(name)
-	extra, err := r.writeBlobs(override)
+	extra, err := r.writeBlobs(r.scope(Change{Files: override}).Files)
 	if err != nil {
 		return "", err
 	}
@@ -159,7 +160,7 @@ func (r *Repo) PublishWith(ctx context.Context, name, rev, message string, autho
 		}
 		for p, h := range extra {
 			if !touched[p] {
-				return plumbing.ZeroHash, nil, fmt.Errorf("gitsync: publish: %s is not part of draft %s", p, name)
+				return plumbing.ZeroHash, nil, fmt.Errorf("gitsync: publish: %s is not part of draft %s", p, name) // p is a repository path
 			}
 			blobs[p] = h
 		}
@@ -289,7 +290,13 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 		if err != nil {
 			return err
 		}
-		out = append(out, DraftInfo{Name: name, Rev: ref.Hash().String(), Base: base.String(), Touched: keys(touched), When: c.Committer.When})
+		var paths []string
+		for _, p := range keys(touched) {
+			if lp, ok := r.local(p); ok {
+				paths = append(paths, lp)
+			}
+		}
+		out = append(out, DraftInfo{Name: name, Rev: ref.Hash().String(), Base: base.String(), Touched: paths, When: c.Committer.When})
 		return nil
 	})
 	if err != nil {

@@ -28,6 +28,11 @@ type pushRef struct {
 // (auth, network, no atomic support) would fail the same way again, so it is
 // returned at once.
 func (r *Repo) pushLoop(ctx context.Context, build func() (plumbing.Hash, []pushRef, error)) (string, error) {
+	rev, err := r.pushLoopRaw(ctx, build)
+	return rev, r.unscope(err)
+}
+
+func (r *Repo) pushLoopRaw(ctx context.Context, build func() (plumbing.Hash, []pushRef, error)) (string, error) {
 	var lastErr error
 	for range maxAttempts {
 		if err := r.Fetch(ctx); err != nil {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	git "github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/config"
@@ -14,6 +15,41 @@ import (
 
 // ReadFile reads path at rev from the object database.
 func (r *Repo) ReadFile(rev, path string) ([]byte, error) {
+	return r.readFile(rev, r.full(path))
+}
+
+// RootAttributes returns the .gitattributes files that apply to Root, outermost
+// first, with the repository folder each sits in ("" = the repository
+// root). They are read from the repository root down to Root itself.
+func (r *Repo) RootAttributes(rev string) []AttributesFile {
+	var out []AttributesFile
+	dir := ""
+	parts := []string{}
+	if r.opts.Root != "" {
+		parts = strings.Split(r.opts.Root, "/")
+	}
+	for i := 0; i <= len(parts); i++ {
+		p := ".gitattributes"
+		if dir != "" {
+			p = dir + "/.gitattributes"
+		}
+		if b, err := r.readFile(rev, p); err == nil {
+			out = append(out, AttributesFile{Dir: dir, Data: b})
+		}
+		if i < len(parts) {
+			dir = strings.TrimPrefix(dir+"/"+parts[i], "/")
+		}
+	}
+	return out
+}
+
+// AttributesFile is one .gitattributes and the repository folder it is in.
+type AttributesFile struct {
+	Dir  string
+	Data []byte
+}
+
+func (r *Repo) readFile(rev, path string) ([]byte, error) {
 	h, err := r.entry(plumbing.NewHash(rev), path)
 	if err != nil {
 		return nil, err
@@ -60,7 +96,8 @@ func (r *Repo) entry(c plumbing.Hash, path string) (plumbing.Hash, error) {
 // downloads it from origin, stores it in the object database and returns it.
 // Files already local are read without touching the network.
 func (r *Repo) FetchFile(ctx context.Context, rev, path string) ([]byte, error) {
-	file, err := r.ReadFile(rev, path)
+	path = r.full(path)
+	file, err := r.readFile(rev, path)
 	if !errors.Is(err, ErrBlobNotLocal) {
 		return file, err
 	}
@@ -73,7 +110,7 @@ func (r *Repo) FetchFile(ctx context.Context, rev, path string) ([]byte, error) 
 		return nil, err
 	}
 
-	return r.ReadFile(rev, path)
+	return r.readFile(rev, path)
 }
 
 // fetchObject downloads object from origin without moving any refs

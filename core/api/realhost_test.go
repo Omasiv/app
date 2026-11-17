@@ -91,7 +91,7 @@ func TestRealGitHubSignIn(t *testing.T) {
 	if info.DefaultBranch == "" {
 		t.Fatal("the repository is empty; use one with a commit")
 	}
-	site, err := s.AddSite(ctx, repo, info.DefaultBranch, a.ID)
+	site, err := s.AddSite(ctx, repo, info.DefaultBranch, a.ID, "")
 	if err != nil {
 		t.Fatalf("AddSite: %v", err)
 	}
