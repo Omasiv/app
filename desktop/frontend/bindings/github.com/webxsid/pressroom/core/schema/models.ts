@@ -82,6 +82,11 @@ export class Field {
      */
     "fields"?: Field[];
 
+    /**
+     * image or markdown: the media target new images go to; "" = the default
+     */
+    "media"?: string;
+
     /** Creates a new Field instance. */
     constructor($$source: Partial<Field> = {}) {
         if (!("name" in $$source)) {
@@ -173,9 +178,12 @@ export enum Format {
 };
 
 /**
- * Media says where a site keeps images and how pages refer to them.
+ * Media is one place a site keeps images, and how pages refer to them. A site
+ * may have several; the first is the default.
  */
 export class Media {
+    "name": string;
+
     /**
      * repo folder, e.g. "static/images"; "" for s3
      */
@@ -204,6 +212,9 @@ export class Media {
 
     /** Creates a new Media instance. */
     constructor($$source: Partial<Media> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
         if (!("input" in $$source)) {
             this["input"] = "";
         }
@@ -221,24 +232,25 @@ export class Media {
      * Creates a new Media instance from a string or object.
      */
     static createFrom($$source: any = {}): Media {
-        const $$createField4_0 = $$createType4;
+        const $$createField5_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("s3" in $$parsedSource) {
-            $$parsedSource["s3"] = $$createField4_0($$parsedSource["s3"]);
+            $$parsedSource["s3"] = $$createField5_0($$parsedSource["s3"]);
         }
         return new Media($$parsedSource as Partial<Media>);
     }
 }
 
 /**
- * S3Config is an S3-compatible bucket. Keys are never part of it: they are
- * entered per device and kept in the keychain.
+ * S3Config is an S3-compatible bucket. Keys are never part of it: they belong
+ * to a storage identity on each device (ADR 0015), which also gives the
+ * endpoint and region when the config leaves them out.
  */
 export class S3Config {
     /**
      * e.g. https://<account>.r2.cloudflarestorage.com
      */
-    "endpoint": string;
+    "endpoint"?: string;
     "bucket": string;
 
     /**
@@ -258,9 +270,6 @@ export class S3Config {
 
     /** Creates a new S3Config instance. */
     constructor($$source: Partial<S3Config> = {}) {
-        if (!("endpoint" in $$source)) {
-            this["endpoint"] = "";
-        }
         if (!("bucket" in $$source)) {
             this["bucket"] = "";
         }
@@ -298,9 +307,9 @@ export class Schema {
     "collections": Collection[];
 
     /**
-     * nil: the site has no media folder known
+     * the first is the default; none: the site has no media folder known
      */
-    "media"?: Media | null;
+    "media"?: Media[];
 
     /**
      * things skipped or not understood
@@ -384,4 +393,4 @@ const $$createType4 = $Create.Nullable($$createType3);
 const $$createType5 = Collection.createFrom;
 const $$createType6 = $Create.Array($$createType5);
 const $$createType7 = Media.createFrom;
-const $$createType8 = $Create.Nullable($$createType7);
+const $$createType8 = $Create.Array($$createType7);

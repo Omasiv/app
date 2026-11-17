@@ -194,6 +194,11 @@ func pagesCMSFields(parent *yaml.Node, where string, depth int, w *walk) ([]Fiel
 			f.Type = Raw
 			w.warnf("%s: field %q has type %q, which has no editor yet; shown as raw YAML", where, f.Name, typ)
 		}
+		if f.Type == Image || f.Type == Markdown {
+			if f.Media, err = str(options, "media"); err != nil {
+				return nil, err
+			}
+		}
 		// "list: true" (or a mapping of list options) makes any type a list of it.
 		if l := get(n, "list"); l != nil && (isMap(l) || l.Value == "true") && f.Type != List {
 			f.Of, f.Type = f.Type, List

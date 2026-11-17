@@ -41,6 +41,7 @@ type Field struct {
 	Options  []string  `json:"options,omitempty"` // select
 	Of       FieldType `json:"of,omitempty"`      // list: the item type
 	Fields   []Field   `json:"fields,omitempty"`  // object, or a list of objects
+	Media    string    `json:"media,omitempty"`   // image or markdown: the media target new images go to; "" = the default
 }
 
 // Format is how a collection's files store their fields.
@@ -78,7 +79,7 @@ type Schema struct {
 	SourcePath  string       `json:"sourcePath,omitempty"` // the config file read
 	Generator   string       `json:"generator,omitempty"`  // adapter name, when inferred
 	Collections []Collection `json:"collections"`
-	Media       *Media       `json:"media,omitempty"`    // nil: the site has no media folder known
+	Media       []Media      `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
 	Warnings    []string     `json:"warnings,omitempty"` // things skipped or not understood
 }
 
@@ -93,8 +94,29 @@ const maxFieldDepth = 5
 // Validate checks that the schema is usable: names present and unique, paths
 // inside the site, field types known.
 func (s Schema) Validate() error {
-	if err := s.Media.validate(); err != nil {
+	if err := validateMedia(s.Media); err != nil {
 		return err
+	}
+	targets := map[string]bool{}
+	for _, m := range s.Media {
+		targets[m.Name] = true
+	}
+	var checkMedia func(c string, fs []Field) error
+	checkMedia = func(c string, fs []Field) error {
+		for _, f := range fs {
+			if f.Media != "" && !targets[f.Media] {
+				return fmt.Errorf("%w: collection %q: field %q: no media target named %q", ErrConfig, c, f.Name, f.Media)
+			}
+			if err := checkMedia(c, f.Fields); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, c := range s.Collections {
+		if err := checkMedia(c.Name, c.Fields); err != nil {
+			return err
+		}
 	}
 	names := map[string]bool{}
 	for _, c := range s.Collections {

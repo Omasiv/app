@@ -114,7 +114,8 @@ func (s *Service) MediaStatus(siteID string) (MediaInfo, error) {
 		if err != nil {
 			return err
 		}
-		if m := sch.Media; m != nil {
+		if len(sch.Media) > 0 {
+			m := sch.Media[0]
 			out = MediaInfo{Configured: true, Storage: string(m.Storage), Input: m.Input, Output: m.Output, Inferred: m.Inferred}
 			if m.Storage == schema.StorageS3 {
 				_, out.HasCredentials = s.mediaKeys(siteID)
@@ -141,10 +142,10 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 		if err != nil {
 			return err
 		}
-		if sch.Media == nil {
+		if len(sch.Media) == 0 {
 			return ErrNoMedia
 		}
-		cfg := *sch.Media
+		cfg := sch.Media[0]
 		maxWidth := cfg.MaxWidth
 		if maxWidth == 0 {
 			maxWidth = schema.DefaultMaxWidth
@@ -295,7 +296,7 @@ func (s *Service) GetMedia(ctx context.Context, siteID string, ref EntryRef, src
 }
 
 // mediaPaths lists the repository paths src may name, most likely first.
-func mediaPaths(m *schema.Media, entryPath, src string) []string {
+func mediaPaths(ms []schema.Media, entryPath, src string) []string {
 	src = strings.TrimSpace(src)
 	if i := strings.IndexAny(src, "?#"); i >= 0 {
 		src = src[:i]
@@ -312,14 +313,18 @@ func mediaPaths(m *schema.Media, entryPath, src string) []string {
 	}
 	if !strings.HasPrefix(src, "/") {
 		add(path.Join(path.Dir(entryPath), src)) // page bundles, relative links
-		if m != nil && m.Storage == schema.StorageRepo {
-			add(path.Join(m.Input, src))
+		for _, m := range ms {
+			if m.Storage == schema.StorageRepo {
+				add(path.Join(m.Input, src))
+			}
 		}
 		return out
 	}
-	if m != nil && m.Storage == schema.StorageRepo && m.Output != "" {
-		if rest, ok := strings.CutPrefix(src, strings.TrimSuffix(m.Output, "/")+"/"); ok {
-			add(path.Join(m.Input, rest))
+	for _, m := range ms {
+		if m.Storage == schema.StorageRepo && m.Output != "" {
+			if rest, ok := strings.CutPrefix(src, strings.TrimSuffix(m.Output, "/")+"/"); ok {
+				add(path.Join(m.Input, rest))
+			}
 		}
 	}
 	for _, root := range []string{"static", "public", ""} {

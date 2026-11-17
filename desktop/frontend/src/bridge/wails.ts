@@ -60,6 +60,7 @@ const toField = (f: BoundField): Field => ({
   ...(f.options?.length ? { options: [...f.options] } : {}),
   ...(f.of ? { of: f.of as FieldType } : {}),
   ...(f.fields?.length ? { fields: f.fields.map(toField) } : {}),
+  ...(f.media ? { media: f.media } : {}),
 });
 
 const toCollection = (c: BoundCollection): Collection => ({
@@ -76,11 +77,17 @@ const toSchema = (s: BoundSchema): Schema => ({
   ...(s.sourcePath ? { sourcePath: s.sourcePath } : {}),
   ...(s.generator ? { generator: s.generator } : {}),
   collections: (s.collections ?? []).map(toCollection),
-  ...(s.media ? {
-    media: {
-      input: s.media.input, output: s.media.output, storage: s.media.storage === "s3" ? "s3" as const : "repo" as const,
-      ...(s.media.maxWidth ? { maxWidth: s.media.maxWidth } : {}), ...(s.media.inferred ? { inferred: true } : {}),
-    },
+  ...(s.media?.length ? {
+    media: s.media.map((m) => ({
+      name: m.name, input: m.input, output: m.output, storage: m.storage === "s3" ? "s3" as const : "repo" as const,
+      ...(m.maxWidth ? { maxWidth: m.maxWidth } : {}), ...(m.inferred ? { inferred: true } : {}),
+      ...(m.s3 ? {
+        s3: {
+          bucket: m.s3.bucket, publicUrl: m.s3.publicUrl, ...(m.s3.endpoint ? { endpoint: m.s3.endpoint } : {}),
+          ...(m.s3.region ? { region: m.s3.region } : {}), ...(m.s3.prefix ? { prefix: m.s3.prefix } : {}),
+        },
+      } : {}),
+    })),
   } : {}),
   ...(s.warnings?.length ? { warnings: [...s.warnings] } : {}),
 });

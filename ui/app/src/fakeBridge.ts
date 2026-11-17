@@ -74,7 +74,7 @@ export function sampleSeed(): FakeSeed {
     schemas: {
       site1: {
         source: "pressroom.yml", sourcePath: "pressroom.yml",
-        media: { input: "static/images", output: "/images", storage: "repo" },
+        media: [{ name: "default", input: "static/images", output: "/images", storage: "repo" }],
         collections: [
           { name: "posts", label: "Posts", path: "content/posts", filename: "{slug}.md", format: "yaml-frontmatter",
             fields: [{ name: "title", label: "Title", type: "string", required: true }, { name: "date", type: "date" }, { name: "body", type: "markdown" }] },
@@ -332,7 +332,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     addMedia: async (siteId, up) => {
       site(siteId);
-      const m = schemas[siteId]?.media;
+      const m = schemas[siteId]?.media?.[0];
       if (!m) throw new Error("this site has no media folder; add one to its config");
       if (!imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
       const name = (up.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "image") + ".jpg";
@@ -359,7 +359,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     getMedia: async (siteId, _ref, src) => {
       site(siteId);
-      const m = schemas[siteId]?.media;
+      const m = schemas[siteId]?.media?.[0];
       if (!m || !src.startsWith(`${m.output}/`)) throw new Error(`image ${src}: not found`);
       const im = imagesOf(siteId)[`${m.input}/${src.slice(m.output.length + 1)}`];
       if (!im) throw new Error(`image ${src}: not found`);
@@ -367,7 +367,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     mediaStatus: async (siteId) => {
       site(siteId);
-      const m = schemas[siteId]?.media;
+      const m = schemas[siteId]?.media?.[0];
       return m
         ? { configured: true, storage: m.storage, input: m.input, output: m.output, inferred: !!m.inferred, hasCredentials: mediaKeys.has(siteId) }
         : { configured: false, storage: "", input: "", output: "", inferred: false, hasCredentials: false };

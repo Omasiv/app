@@ -118,6 +118,9 @@ func pressroomFields(parent *yaml.Node, depth int, w *walk) ([]Field, error) {
 			}
 			f.Options = append(f.Options, o.Value)
 		}
+		if f.Media, err = str(n, "media"); err != nil {
+			return nil, err
+		}
 		of, err := str(n, "of")
 		if err != nil {
 			return nil, err

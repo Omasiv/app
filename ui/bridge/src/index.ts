@@ -30,6 +30,8 @@ export interface Field {
   of?: FieldType;
   /** Sub-fields of an object, or of a list of objects. */
   fields?: Field[];
+  /** Image or markdown: the media target new images go to; absent = the default. */
+  media?: string;
 }
 export type Format = "yaml-frontmatter" | "toml-frontmatter" | "json-frontmatter";
 export interface Collection {
@@ -49,12 +51,14 @@ export interface Schema {
   /** Site generator detected; only when inferred. */
   generator?: string;
   collections: Collection[];
-  /** Where images go; absent when the site has no media folder known. */
-  media?: Media;
+  /** Where images go, the first being the default; absent when the site has no media folder known. */
+  media?: Media[];
   /** Things skipped or not understood, to show the user. */
   warnings?: string[];
 }
 export interface Media {
+  /** Target name fields refer to; "default" when the config names none. */
+  name: string;
   /** Repo folder, e.g. "static/images"; "" for S3. */
   input: string;
   /** Public path prefix pages use, e.g. "/images". */
@@ -63,6 +67,8 @@ export interface Media {
   maxWidth?: number;
   /** Guessed from the site's folders, not configured. */
   inferred?: boolean;
+  /** S3 storage: the bucket; the endpoint, when the config names one. */
+  s3?: { bucket: string; publicUrl: string; endpoint?: string; region?: string; prefix?: string };
 }
 /** A repository a GitHub sign-in account can reach through the app. */
 export interface Repository {

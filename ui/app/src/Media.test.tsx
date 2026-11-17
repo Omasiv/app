@@ -11,7 +11,7 @@ function seedWithCover(storage: "repo" | "s3" = "repo"): FakeSeed {
   const seed = sampleSeed();
   const s = seed.schemas!.site1;
   s.collections[0].fields.splice(1, 0, { name: "cover", label: "Cover", type: "image" });
-  s.media = { input: "static/images", output: "/images", storage };
+  s.media = [{ name: "default", input: "static/images", output: "/images", storage }];
   return seed;
 }
 

@@ -31,7 +31,7 @@ var configFiles = []struct {
 // source, which would show a different schema with no explanation.
 func Load(site fs.FS) (Schema, error) {
 	s, err := load(site)
-	if err == nil && s.Media == nil {
+	if err == nil && len(s.Media) == 0 {
 		s.Media = guessMedia(site)
 	}
 	return s, err
