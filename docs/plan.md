@@ -210,7 +210,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
   - It belongs to the account, not a site. The user picks an existing repository for it, or the app creates one.
   - Replies, likes and bookmarks become posts on the user's site, and through the atproto setup (ADR 0016) also atproto records.
   - Following Standard.site publications and Bluesky accounts through atproto is in, next to RSS, Atom and JSON Feed.
-  - Open: whether read state syncs between devices (see the options in the ADR).
+  - Sync (2026-11-17): subscriptions (OPML) and saved items sync through git; read state stays on each device. Laid out so syncing read state later (a "read up to" date per feed plus exceptions, on a side branch) is an addition, not a rewrite. Revisit once the mobile app exists.
   - The UI splits in two: account-wide screens (reader, identities, accounts) and site screens (content, files, settings).
 
 **Maybe:** shortcode/component snippets; review-before-publish via PRs, presence, roles and activity, only if cheap (single-author sites are the target).
