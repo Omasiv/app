@@ -10,6 +10,35 @@ export interface SiteSummary {
   lastSync: string;
   /** The account whose token is used; left out for a site with no sign-in. */
   accountId?: string;
+  /** S3 media target name → storage identity ID, on this device. "*" covers targets with no binding of their own. */
+  storageBindings?: Record<string, string>;
+}
+/** An S3-compatible provider account on this device. Its keys stay in the keychain. */
+export interface StorageIdentity {
+  id: string;
+  label: string;
+  kind: "s3";
+  /** Absent: taken from each site's config. */
+  endpoint?: string;
+  region?: string;
+  /** The access key's last 4 characters. */
+  accessKeyHint: string;
+  createdAt: string;
+}
+export interface AddStorageRequest {
+  label: string;
+  endpoint: string;
+  region?: string;
+  accessKey: string;
+  secret: string;
+}
+/** Fields left out stay; keys change only together. */
+export interface StorageUpdate {
+  label?: string;
+  endpoint?: string;
+  region?: string;
+  accessKey?: string;
+  secret?: string;
 }
 export interface SyncResult {
   site: SiteSummary;
@@ -351,6 +380,11 @@ export interface Bridge {
   addAccount(req: AddAccountRequest): Promise<Account>;
   /** Rejects while a site uses the account. */
   removeAccount(accountId: string): Promise<void>;
+  listStorage(): Promise<StorageIdentity[]>;
+  addStorage(req: AddStorageRequest): Promise<StorageIdentity>;
+  updateStorage(id: string, update: StorageUpdate): Promise<StorageIdentity>;
+  /** Refused while a site is bound to it; the error names the sites. */
+  removeStorage(id: string): Promise<void>;
   /** Changes a git identity's label or commit author. */
   updateAccount(accountId: string, update: AccountUpdate): Promise<Account>;
   /** Starts a browser sign-in and returns the code to show. Follow with waitSignIn. */

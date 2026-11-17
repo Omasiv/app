@@ -10,6 +10,7 @@ export {
     Account,
     AccountUpdate,
     AddAccountRequest,
+    AddStorageRequest,
     AuthKind,
     DirectResult,
     DraftRef,
@@ -32,6 +33,8 @@ export {
     SignIn,
     SiteSummary,
     StartSignInRequest,
+    StorageIdentity,
+    StorageUpdate,
     SyncResult
 } from "./models.js";
 

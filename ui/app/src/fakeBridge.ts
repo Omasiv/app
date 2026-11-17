@@ -5,11 +5,13 @@
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
   Account, Bridge, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
+  StorageIdentity,
 } from "@pressroom/bridge";
 
 export interface FakeSeed {
   sites?: SiteSummary[];
   accounts?: Account[];
+  storage?: StorageIdentity[];
   repositories?: RepositoryList;
   schemas?: Record<string, Schema>;
   /** siteId → path → entry as on the publish branch. */
@@ -104,6 +106,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const imgs: Record<string, Record<string, { data: string; draftOf?: string }>> = {};
   const imagesOf = (siteId: string) => (imgs[siteId] ??= {});
   const mediaKeys = new Set<string>();
+  let storage: StorageIdentity[] = clone(seed.storage ?? []);
+  let storageN = storage.length;
   let rev = 1;
   let clock = Date.parse("2026-11-16T10:00:00Z");
   const nextRev = () => `rev${++rev}`;
@@ -183,6 +187,33 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const users = sites.filter((s) => s.accountId === id).map((s) => s.name).sort();
       if (users.length) throw new Error(`api: remove account: account is used by a site: ${users.join(", ")}`);
       accounts = accounts.filter((a) => a.id !== id);
+    },
+    listStorage: async () => clone(storage),
+    addStorage: async (req) => {
+      if (!req.label.trim()) throw new Error("give the storage a label");
+      if (!/^https?:\/\//.test(req.endpoint)) throw new Error("the endpoint must be an http(s) URL");
+      if (!req.accessKey || !req.secret) throw new Error("both the access key and the secret are needed");
+      const x: StorageIdentity = {
+        id: `st${++storageN}`, label: req.label.trim(), kind: "s3", endpoint: req.endpoint.replace(/\/$/, ""),
+        ...(req.region ? { region: req.region } : {}), accessKeyHint: req.accessKey.slice(-4), createdAt: now(),
+      };
+      storage = [...storage, x];
+      return clone(x);
+    },
+    updateStorage: async (id, u) => {
+      const x = storage.find((s) => s.id === id);
+      if (!x) throw new Error("not found");
+      if ((u.accessKey === undefined) !== (u.secret === undefined)) throw new Error("change the access key and the secret together");
+      if (u.label !== undefined) x.label = u.label.trim();
+      if (u.endpoint !== undefined) x.endpoint = u.endpoint;
+      if (u.region !== undefined) x.region = u.region;
+      if (u.accessKey) x.accessKeyHint = u.accessKey.slice(-4);
+      return clone(x);
+    },
+    removeStorage: async (id) => {
+      const users = sites.filter((s) => Object.values(s.storageBindings ?? {}).includes(id)).map((s) => s.name).sort();
+      if (users.length) throw new Error(`api: remove storage: storage identity is used by a site: ${users.join(", ")}`);
+      storage = storage.filter((s) => s.id !== id);
     },
     updateAccount: async (id, u) => {
       const a = accounts.find((x) => x.id === id);

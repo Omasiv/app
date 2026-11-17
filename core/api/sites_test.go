@@ -3,6 +3,7 @@ package api
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +23,7 @@ func TestSitesRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadSites: %v", err)
 	}
-	if len(out) != 2 || out["a"] != in["a"] || !out["b"].LastSync.Equal(when) || out["b"].RepoURL != in["b"].RepoURL {
+	if len(out) != 2 || !reflect.DeepEqual(out["a"], in["a"]) || !out["b"].LastSync.Equal(when) || out["b"].RepoURL != in["b"].RepoURL {
 		t.Fatalf("round trip = %+v, want %+v", out, in)
 	}
 

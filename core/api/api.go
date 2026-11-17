@@ -38,6 +38,7 @@ type Service struct {
 	sites    map[string]SiteSummary
 	repos    map[string]*siteRepo // open clones, by site ID; filled lazily
 	accounts map[string]Account
+	storage  map[string]StorageIdentity // object storage identities; keys in store
 	// refreshMu holds one lock per account: only one token refresh (or
 	// sign-in update) runs for an account at a time. Taken before mu, never
 	// while holding it.
@@ -73,6 +74,10 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	storage, err := loadStorage(dataDir)
+	if err != nil {
+		return nil, err
+	}
 	now := opts.Now
 	if now == nil {
 		now = time.Now
@@ -81,12 +86,16 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if httpc == nil {
 		httpc = &http.Client{Timeout: 2 * time.Minute}
 	}
-	return &Service{
+	s := &Service{
 		dataDir: dataDir, store: store, httpc: httpc,
-		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, refreshMu: map[string]*sync.Mutex{},
+		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, refreshMu: map[string]*sync.Mutex{},
 		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},
-	}, nil
+	}
+	if err := s.migrateMediaKeys(); err != nil {
+		return nil, err
+	}
+	return s, nil
 }
 
 func (s *Service) Version() string { return "0.0.0-dev" }

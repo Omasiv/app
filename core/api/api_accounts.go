@@ -204,12 +204,17 @@ func (s *Service) RemoveAccount(accountID string) error {
 
 // newAccountIDLocked returns an ID no account has. Callers hold s.mu.
 func (s *Service) newAccountIDLocked() (string, error) {
+	return s.newIDLocked(func(id string) bool { _, ok := s.accounts[id]; return ok })
+}
+
+// newIDLocked returns a random ID that taken refuses.
+func (s *Service) newIDLocked(taken func(string) bool) (string, error) {
 	for {
 		id, err := newSiteID()
 		if err != nil {
 			return "", err
 		}
-		if _, taken := s.accounts[id]; !taken {
+		if !taken(id) {
 			return id, nil
 		}
 	}

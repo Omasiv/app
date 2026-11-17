@@ -17,6 +17,9 @@ type SiteSummary struct {
 	// AccountID is the account whose token is used; "" = no sign-in (a public
 	// or local repository).
 	AccountID string `json:"accountId,omitempty"`
+	// StorageBindings maps the site's S3 media targets to storage identities
+	// on this device (ADR 0015). Never committed to the site.
+	StorageBindings map[string]string `json:"storageBindings,omitempty"`
 }
 
 // HostKind is the kind of git host an account is for.

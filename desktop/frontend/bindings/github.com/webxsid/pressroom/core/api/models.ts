@@ -161,6 +161,43 @@ export class AddAccountRequest {
 }
 
 /**
+ * AddStorageRequest is a new storage identity and its keys.
+ */
+export class AddStorageRequest {
+    "label": string;
+    "endpoint": string;
+    "region"?: string;
+    "accessKey": string;
+    "secret": string;
+
+    /** Creates a new AddStorageRequest instance. */
+    constructor($$source: Partial<AddStorageRequest> = {}) {
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+        if (!("endpoint" in $$source)) {
+            this["endpoint"] = "";
+        }
+        if (!("accessKey" in $$source)) {
+            this["accessKey"] = "";
+        }
+        if (!("secret" in $$source)) {
+            this["secret"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AddStorageRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AddStorageRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AddStorageRequest($$parsedSource as Partial<AddStorageRequest>);
+    }
+}
+
+/**
  * AuthKind is how an account signs in.
  */
 export enum AuthKind {
@@ -1114,6 +1151,12 @@ export class SiteSummary {
      */
     "accountId"?: string;
 
+    /**
+     * StorageBindings maps the site's S3 media targets to storage identities
+     * on this device (ADR 0015). Never committed to the site.
+     */
+    "storageBindings"?: { [_ in string]?: string };
+
     /** Creates a new SiteSummary instance. */
     constructor($$source: Partial<SiteSummary> = {}) {
         if (!("id" in $$source)) {
@@ -1142,7 +1185,11 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
+        const $$createField7_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("storageBindings" in $$parsedSource) {
+            $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
+        }
         return new SiteSummary($$parsedSource as Partial<SiteSummary>);
     }
 }
@@ -1180,6 +1227,86 @@ export class StartSignInRequest {
 }
 
 /**
+ * StorageIdentity is an S3-compatible provider account. It never holds keys.
+ */
+export class StorageIdentity {
+    "id": string;
+    "label": string;
+
+    /**
+     * "s3"
+     */
+    "kind": string;
+
+    /**
+     * "" = taken from each site's config
+     */
+    "endpoint"?: string;
+    "region"?: string;
+
+    /**
+     * AccessKeyHint is the access key's last 4 characters, to tell keys apart.
+     */
+    "accessKeyHint": string;
+    "createdAt": string;
+
+    /** Creates a new StorageIdentity instance. */
+    constructor($$source: Partial<StorageIdentity> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("accessKeyHint" in $$source)) {
+            this["accessKeyHint"] = "";
+        }
+        if (!("createdAt" in $$source)) {
+            this["createdAt"] = "0001-01-01T00:00:00.000Z";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StorageIdentity instance from a string or object.
+     */
+    static createFrom($$source: any = {}): StorageIdentity {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StorageIdentity($$parsedSource as Partial<StorageIdentity>);
+    }
+}
+
+/**
+ * StorageUpdate changes a storage identity; nil fields stay. Keys change
+ * only together.
+ */
+export class StorageUpdate {
+    "label"?: string | null;
+    "endpoint"?: string | null;
+    "region"?: string | null;
+    "accessKey"?: string | null;
+    "secret"?: string | null;
+
+    /** Creates a new StorageUpdate instance. */
+    constructor($$source: Partial<StorageUpdate> = {}) {
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StorageUpdate instance from a string or object.
+     */
+    static createFrom($$source: any = {}): StorageUpdate {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StorageUpdate($$parsedSource as Partial<StorageUpdate>);
+    }
+}
+
+/**
  * SyncResult is what Sync found on the remote.
  */
 export class SyncResult {
@@ -1206,7 +1333,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType9;
+        const $$createField0_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -1225,4 +1352,5 @@ const $$createType5 = $Create.Array($$createType4);
 const $$createType6 = $Create.Nullable($$createType1);
 const $$createType7 = Repository.createFrom;
 const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = SiteSummary.createFrom;
+const $$createType9 = $Create.Map($Create.Any, $Create.Any);
+const $$createType10 = SiteSummary.createFrom;
