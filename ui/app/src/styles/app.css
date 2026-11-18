@@ -121,12 +121,12 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
 .pr-feed-facts dd { margin: 0; overflow-wrap: anywhere; }
 .pr-feed-preview { max-height: 20rem; overflow: auto; font-size: 0.85em; white-space: pre; }
 
-.pr-badge-danger { color: var(--pr-danger, #b42318); border-color: currentColor; }
+.pr-badge-danger { color: var(--color-danger); border-color: currentColor; }
 .pr-entry-ops { margin: 0.25rem 0 0.5rem; }
 .pr-deploy { display: inline-flex; flex-direction: column; gap: 0.25rem; }
 .pr-deploy-checks { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.9em; }
-.pr-deploy-success { color: var(--pr-ok, #067647); }
-.pr-deploy-failure { color: var(--pr-danger, #b42318); }
+.pr-deploy-success { color: var(--color-success); }
+.pr-deploy-failure { color: var(--color-danger); }
 .pr-history-list { padding-left: 1.25rem; }
 .pr-history-fields, .pr-history-body { max-height: 16rem; overflow: auto; white-space: pre-wrap; }
 

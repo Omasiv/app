@@ -21,6 +21,7 @@ export function cssVariables(scheme: Scheme): string {
     "--color-accent": c.accent,
     "--color-accent-text": c.accentInk,
     "--color-danger": c.red,
+    "--color-success": c.green,
     "--color-danger-bg": c.redBg,
     "--color-warning": c.amber,
     "--color-warning-bg": c.amberBg,

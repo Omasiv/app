@@ -38,7 +38,7 @@ describe("theme tokens", () => {
   it("defines every CSS variable the stylesheets use", () => {
     for (const scheme of ["light", "dark"] as const) {
       const css = cssVariables(scheme);
-      const used = new Set(stylesheets().flatMap((s) => [...s.matchAll(/var\((--(?:color|space|radius|font|text)-[a-z0-9-]+)/g)].map((m) => m[1])));
+      const used = new Set(stylesheets().flatMap((s) => [...s.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1])));
       expect(used.size).toBeGreaterThan(5);
       for (const v of used) expect(css, `${scheme} ${v}`).toContain(`${v}:`);
     }
@@ -47,5 +47,13 @@ describe("theme tokens", () => {
   it("makes Tamagui themes for each scheme and state", () => {
     const names = Object.keys(config.themes);
     for (const t of ["light", "dark", "light_draft", "dark_error", "light_published", "dark_new", "light_warn"]) expect(names).toContain(t);
+  });
+});
+
+describe("first paint", () => {
+  it("index.html paints the window colour of both schemes before the bundle runs", () => {
+    const html = readFileSync("desktop/frontend/index.html", "utf8");
+    expect(html).toContain(`:root[data-theme="dark"]{background:${colors.dark.win};color-scheme:dark}`);
+    expect(html).toContain(`:root[data-theme="light"]{background:${colors.light.win};color-scheme:light}`);
   });
 });
