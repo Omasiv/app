@@ -3,7 +3,6 @@ import { styled, Text, View } from "@tamagui/core";
 
 const Frame = styled(View, {
   name: "Button",
-  render: "button",
   flexDirection: "row",
   alignItems: "center",
   justifyContent: "center",
@@ -25,7 +24,7 @@ const Frame = styled(View, {
     },
     size: {
       default: {},
-      small: { height: 26, paddingHorizontal: 10 },
+      small: { height: "buttonSmall", paddingHorizontal: "2.5" },
     },
     disabled: { true: { opacity: 0.5, cursor: "default" } },
   } as const,
@@ -37,7 +36,7 @@ const Label = styled(Text, {
   fontWeight: "500",
   color: "$text",
   variants: {
-    variant: { default: {}, primary: { color: "$accentInk" }, danger: { color: "#ffffff" }, ghost: {} },
+    variant: { default: {}, primary: { color: "$accentInk" }, danger: { color: "$dangerInk" }, ghost: {} },
     size: { default: {}, small: { fontSize: "label" } },
   } as const,
 });
@@ -61,12 +60,12 @@ export function Button({ variant = "default", size = "default", icon, disabled, 
       variant={variant}
       size={size}
       disabled={disabled}
-      {...({ type, disabled, "aria-disabled": disabled || undefined } as object)}
+      render={<button type={type} disabled={disabled} />}
       onPress={disabled ? undefined : onPress}
       {...rest}
     >
       {icon}
-      {children != null && <Label {...({ variant, size } as object)}>{children}</Label>}
+      {children != null && <Label variant={variant} size={size}>{children}</Label>}
     </Frame>
   );
 }

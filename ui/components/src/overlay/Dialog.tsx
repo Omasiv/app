@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { View } from "@tamagui/core";
 import { Dialog as TDialog } from "@tamagui/dialog";
+import { currentFocus, restoreFocus } from "./web/focus";
 
 export interface DialogProps {
   open: boolean;
@@ -19,14 +20,12 @@ export function Dialog({ open, onOpenChange, title, description, actions, alert,
   // Tamagui returns focus only to its own Trigger; this dialog is opened from anywhere, so put focus back ourselves.
   const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (typeof document === "undefined") return;
     if (open) {
-      opener.current = document.activeElement as HTMLElement | null;
+      opener.current = currentFocus();
       return;
     }
-    const el = opener.current;
+    restoreFocus(opener.current);
     opener.current = null;
-    if (el?.isConnected) requestAnimationFrame(() => el.focus());
   }, [open]);
   return (
     <TDialog modal open={open} onOpenChange={onOpenChange}>
@@ -34,12 +33,11 @@ export function Dialog({ open, onOpenChange, title, description, actions, alert,
         <TDialog.Overlay
           key="scrim"
           testID="dialog-scrim"
-          backgroundColor="rgba(30,30,28,0.28)"
-          onPress={alert ? undefined : () => onOpenChange(false)}
+          backgroundColor="$scrim"
         />
         <TDialog.Content
           key="content"
-          {...({ role: alert ? "alertdialog" : "dialog" } as object)}
+          role={alert ? "alertdialog" : "dialog"}
           onPointerDownOutside={(d) => (alert ? d.cancel() : undefined)}
           onCloseAutoFocus={(d) => d.cancel()}
           backgroundColor="$panel"

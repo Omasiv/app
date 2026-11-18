@@ -23,7 +23,7 @@ export interface SidebarProps {
 export function Sidebar({ label, children }: SidebarProps) {
   const mac = isMac();
   return (
-    <Frame windowControls={mac} {...({ "aria-label": label, ...(mac ? { "data-window-controls": "" } : {}) } as object)}>
+    <Frame windowControls={mac} aria-label={label} data-window-controls={mac ? "" : undefined}>
       {children}
     </Frame>
   );

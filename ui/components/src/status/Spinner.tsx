@@ -12,5 +12,5 @@ const Ring = styled(View, {
 
 /** A busy indicator; the label is for screen readers. */
 export function Spinner({ label = "Loading" }: { label?: string }) {
-  return <Ring className="pr-spin" {...({ role: "status", "aria-label": label } as object)} />;
+  return <Ring className="pr-spin" role="status" aria-label={label} />;
 }

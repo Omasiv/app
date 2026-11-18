@@ -15,7 +15,6 @@ const Frame = styled(View, {
 });
 
 const Input = styled(View, {
-  render: "input",
   flex: 1,
   minWidth: 0,
   backgroundColor: "transparent",
@@ -40,13 +39,8 @@ export function SearchPill({ label, value, onChange, placeholder, shortcut }: Se
   return (
     <Frame>
       <Input
-        {...({
-          type: "search",
-          "aria-label": label,
-          value,
-          placeholder: placeholder ?? label,
-          onChange: (e: { target: { value: string } }) => onChange(e.target.value),
-        } as object)}
+        aria-label={label}
+        render={<input type="search" value={value} placeholder={placeholder ?? label} onChange={(e) => onChange(e.target.value)} />}
       />
       {shortcut && <Kbd>{shortcut}</Kbd>}
     </Frame>

@@ -37,7 +37,8 @@ function Item({ t, index }: { t: ToastT; index: number }) {
   return (
     <Toast.Item toast={t} index={index}>
       <View
-        {...({ "data-toast": "", role: kind === "error" || kind === "warn" ? "alert" : "status" } as object)}
+        data-toast=""
+        role={kind === "error" ? "alert" : "status"}
         flexDirection="row"
         alignItems="flex-start"
         gap="2"

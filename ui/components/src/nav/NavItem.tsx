@@ -3,12 +3,11 @@ import { styled, Text, View } from "@tamagui/core";
 
 const Row = styled(View, {
   name: "NavItem",
-  render: "button",
   flexDirection: "row",
   alignItems: "center",
   gap: "2",
   width: "100%",
-  height: 30,
+  height: "row",
   paddingHorizontal: "2",
   borderRadius: "input",
   borderWidth: 0,
@@ -44,7 +43,7 @@ export interface NavItemProps {
 export function NavItem({ label, icon, count, selected, onPress }: NavItemProps) {
   return (
     <View render="li">
-      <Row selected={!!selected} onPress={onPress} {...({ type: "button", "aria-current": selected ? "page" : undefined } as object)}>
+      <Row render={<button type="button" />} selected={!!selected} onPress={onPress} aria-current={selected ? "page" : undefined}>
         {icon}
         <Label color={selected ? "$accent" : "$text"}>{label}</Label>
         {count != null && <Count>{count}</Count>}

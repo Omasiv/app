@@ -29,7 +29,7 @@ export interface ToolbarProps {
 export function Toolbar({ title, leading, trailing, inset }: ToolbarProps) {
   const room = inset ?? isMac();
   return (
-    <Bar windowControls={room} {...({ role: "toolbar", ...(room ? { "data-window-controls": "" } : {}) } as object)}>
+    <Bar windowControls={room} role="toolbar" data-window-controls={room ? "" : undefined}>
       {leading}
       {title != null && <Title>{title}</Title>}
       <View flex={1} />

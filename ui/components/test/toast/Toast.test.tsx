@@ -27,6 +27,8 @@ describe("toasts", () => {
     expect(screen.getByText("Network down")).toBeTruthy();
     expect(toastEl("Saved").getAttribute("role")).toBe("status");
     expect(toastEl("Push failed").getAttribute("role")).toBe("alert");
+    act(() => void api.toast({ title: "Careful", kind: "warn" }));
+    expect((await screen.findByText("Careful")).closest("[data-toast]")?.getAttribute("role")).toBe("status");
   });
 
   it("info goes away after the duration, errors stay", async () => {

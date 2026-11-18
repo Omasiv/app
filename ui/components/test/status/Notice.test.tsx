@@ -4,10 +4,10 @@ import { Notice, Spinner } from "../../src";
 import { renderThemed } from "../support/render";
 
 describe("Notice", () => {
-  it("info is a status, warn and error are alerts", () => {
+  it("info and warn are polite statuses, only errors interrupt as alerts", () => {
     renderThemed(<><Notice kind="info" title="Fetching">Wait</Notice><Notice kind="warn" title="No copy" /><Notice kind="error" title="Failed" /></>);
-    expect(screen.getByRole("status").textContent).toContain("Fetching");
-    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual([expect.stringContaining("No copy"), expect.stringContaining("Failed")]);
+    expect(screen.getAllByRole("status").map((a) => a.textContent)).toEqual([expect.stringContaining("Fetching"), expect.stringContaining("No copy")]);
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual([expect.stringContaining("Failed")]);
   });
   it("busy shows a spinner", () => {
     renderThemed(<Notice kind="info" title="Fetching" busy />);

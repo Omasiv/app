@@ -11,7 +11,7 @@ const Heading = styled(Text, {
   color: "$faint",
 });
 
-const List = styled(View, { render: "ul", margin: 0, padding: 0, gap: 1, listStyleType: "none" } as never);
+const List = styled(View, { render: "ul", margin: 0, padding: 0, gap: 1, listStyleType: "none" });
 
 /** A titled group of nav items. */
 export function NavSection({ title, children }: { title: string; children: ReactNode }) {

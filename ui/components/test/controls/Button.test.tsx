@@ -31,4 +31,11 @@ describe("Button", () => {
     renderThemed(<Button variant="danger">Delete</Button>);
     expect(css(screen.getByRole("button"), "background-color")).toBe(colors.light.red);
   });
+  it("danger label uses the scheme's danger ink (readable on dark mode's light red)", () => {
+    const { unmount } = renderThemed(<Button variant="danger">Delete</Button>);
+    expect(css(screen.getByText("Delete"), "color")).toBe(colors.light.dangerInk);
+    unmount();
+    renderThemed(<Button variant="danger">Delete</Button>, { scheme: "dark" });
+    expect(css(screen.getByText("Delete"), "color")).toBe(colors.dark.dangerInk);
+  });
 });

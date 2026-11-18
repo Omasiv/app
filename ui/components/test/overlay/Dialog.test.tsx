@@ -3,7 +3,8 @@ import { useState } from "react";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Button, Dialog } from "../../src";
-import { renderThemed } from "../support/render";
+import { colors } from "@pressroom/theme";
+import { css, renderThemed } from "../support/render";
 
 function Harness({ alert = false, spy = vi.fn() }: { alert?: boolean; spy?: (o: boolean) => void }) {
   const [open, setOpen] = useState(false);
@@ -43,7 +44,7 @@ describe("Dialog", () => {
     await user.click(screen.getByRole("button", { name: "Open" }));
     await screen.findByRole("dialog");
     await user.click(screen.getByTestId("dialog-scrim"));
-    expect(spy).toHaveBeenCalledWith(false);
+    expect(spy.mock.calls).toEqual([[false]]);
   });
   it("an alert dialog ignores the backdrop", async () => {
     const user = userEvent.setup();
@@ -54,5 +55,12 @@ describe("Dialog", () => {
     await user.click(screen.getByTestId("dialog-scrim"));
     expect(spy).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog")).toBeTruthy();
+  });
+  it("dims with the scheme's scrim colour", async () => {
+    const user = userEvent.setup();
+    renderThemed(<Harness />, { scheme: "dark" });
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await screen.findByRole("dialog");
+    expect(css(screen.getByTestId("dialog-scrim"), "background-color")).toBe(colors.dark.scrim);
   });
 });

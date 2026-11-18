@@ -38,7 +38,7 @@ export interface NoticeProps {
 /** An inline message: info is announced politely, warnings and errors as alerts. */
 export function Notice({ kind, title, children, busy }: NoticeProps) {
   return (
-    <Frame kind={kind} {...({ role: kind === "info" ? "status" : "alert" } as object)}>
+    <Frame kind={kind} role={kind === "error" ? "alert" : "status"}>
       {busy && <Spinner />}
       <Body kind={kind}>
         <Text fontWeight="600">{title}</Text>
