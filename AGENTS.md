@@ -26,6 +26,7 @@ Read in this order when you need depth: `docs/plan.md` (repo plan, API, mileston
 | `ui/theme` | Design tokens (plain data) and the Tamagui config at `@pressroom/theme`; `ThemeProvider`/`useThemeMode` at `@pressroom/theme/web` (ADR 0023). Only `src/web/` may touch the DOM |
 | `ui/components` | Design-language components on Tamagui (panels, buttons, pills, badges, notices, nav, toolbar, dialog, popover, toasts). Not used by screens yet; see them at `/gallery.html` under `pnpm dev` |
 | `ui/commands` | Command registry: `useCommands` for a screen's actions and shortcuts, one tinykeys listener in `src/web/` (ADR 0024). Don't add `keydown` listeners elsewhere |
+| `ui/palette` | Command palette (`$mod+k`): `usePaletteSource` adds a result group while mounted; actions come from `ui/commands` (ADR 0025) |
 | `ui/*` | Shared React/TS packages. **Never import Wails or `@wailsio/runtime` here**; talk to the core only through `@pressroom/bridge`. Code in `src/`, grouped by feature (one folder per feature, each with an `index.ts`); tests only in `test/`, mirroring `src/` (cross-screen tests in `ui/app/test/flows/`, the fake bridge in `ui/app/test/support/`) |
 | `spec/` | `pressroom.schema.json` and test fixture sites |
 | `mobile/` | Placeholder. Don't add code until asked |
