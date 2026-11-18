@@ -4,7 +4,9 @@ import { timeAgo } from "../drafts/Drafts";
 import { errorText, type Bridge, type Collection, type DraftRef, type EntryList as List, type EntryRef, type EntrySummary } from "@pressroom/bridge";
 import { ConflictDialog } from "./ConflictDialog";
 import { PublishReview } from "./PublishReview";
-import { applyQuery, recallList, rememberList, type Filters, type SortKey } from "./list";
+import { useCommands } from "@pressroom/commands";
+import { applyQuery, recallList, rememberList, useSelection, type Filters, type SortKey } from "./list";
+import { SelectionBar } from "./list/SelectionBar";
 import { DetailPanel } from "./list/DetailPanel";
 import { FilterBar } from "./list/FilterBar";
 
@@ -68,6 +70,14 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
 
   const rows = list?.entries ?? [];
   const shown = useMemo(() => applyQuery(rows, filters, sort), [rows, filters, sort]);
+  const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
+  // Rows picked for a bulk action; any change to what is shown starts the selection over.
+  const sel = useSelection(visible, JSON.stringify([key, filters, sort]));
+  const [bulk, setBulk] = useState<"" | "tag" | "move" | "set" | "delete" | "publish">("");
+  useCommands([
+    { id: "list.select-all", title: "Select all entries", keys: "$mod+a", group: "Edit", run: () => sel.selectAll() },
+    { id: "list.clear-selection", title: "Clear selection", keys: "Escape", group: "Edit", allowInInputs: true, enabled: sel.selected.size > 0, run: () => sel.clear() },
+  ]);
   const focused = detail ? rows.find((e) => e.ref.path === detail) : undefined;
 
   // The draft behind a row, found when the user asks to review it.
@@ -102,9 +112,17 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
           <div>
             <FilterBar collection={collection} rows={rows} filters={filters} sort={sort} onFilters={(f) => change(f, sort)} onSort={(s) => change(filters, s)} />
             {list.truncated && <p className="pr-status">Showing the newest {list.entries.length.toLocaleString("en-US")} entries.</p>}
+            {sel.selected.size > 0 && (
+              <SelectionBar
+                count={sel.selected.size} busy={bulk !== ""}
+                onTag={() => setBulk("tag")} onMove={() => setBulk("move")} onSetField={() => setBulk("set")}
+                onDelete={() => setBulk("delete")} onPublish={() => setBulk("publish")} onClear={sel.clear}
+              />
+            )}
             <ul className="pr-entries" aria-label="Entries">
-              {shown.slice(0, limit).map((e) => (
+              {visible.map((e) => (
                 <li key={e.ref.path} className="pr-draft-row">
+                  <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
                   <button type="button" onClick={() => onOpen(e.ref)}>
                     <span className="pr-entry-title" data-title>{e.title}</span>
                     {e.pending === "delete" ? <span className="pr-badge pr-badge-danger">Deleting</span>

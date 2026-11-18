@@ -191,4 +191,51 @@ describe("EntryList", () => {
     await user.type(await screen.findByRole("searchbox", { name: /filter/i }), "zzzz");
     expect(screen.getByText(/no entries match/i)).toBeTruthy();
   });
+
+  const check = (title: string) => within((screen.getByText(title)).closest("li") as HTMLElement).getByRole("checkbox", { name: `Select ${title}` });
+
+  it("a checkbox selects a row and the bar shows the count", async () => {
+    const user = userEvent.setup();
+    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await screen.findByRole("list", { name: /entries/i });
+    expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    await user.click(check("Plain text"));
+    await user.click(check("Why git"));
+    const bar = screen.getByRole("toolbar", { name: "Selection" });
+    expect(bar.textContent).toMatch(/2 selected/);
+    for (const name of ["Tag", "Move", "Set field", "Delete", "Publish 2", "Clear selection"]) expect(within(bar).getByRole("button", { name })).toBeTruthy();
+  });
+
+  it("shift-click selects a range", async () => {
+    const user = userEvent.setup();
+    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await screen.findByRole("list", { name: /entries/i });
+    await user.click(check("Plain text"));
+    await user.keyboard("{Shift>}");
+    await user.click(check("Archive"));
+    await user.keyboard("{/Shift}");
+    expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toMatch(/3 selected/);
+  });
+
+  it("Escape clears the selection and Cmd/Ctrl+A selects every filtered row", async () => {
+    const user = userEvent.setup();
+    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await screen.findByRole("list", { name: /entries/i });
+    await user.click(check("Archive"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Draft" }));
+    await user.click(document.body);
+    await user.keyboard("{Control>}a{/Control}");
+    expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toMatch(/1 selected/);
+  });
+
+  it("changing a filter clears the selection", async () => {
+    const user = userEvent.setup();
+    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await screen.findByRole("list", { name: /entries/i });
+    await user.click(check("Archive"));
+    await user.click(screen.getByRole("button", { name: "Published" }));
+    expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+  });
 });
