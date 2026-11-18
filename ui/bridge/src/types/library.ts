@@ -1,0 +1,49 @@
+/** The account-wide library: the repository that holds saved items on this device. */
+export interface LibraryStatus {
+  set: boolean;
+  repoUrl: string;
+  branch: string;
+  accountId: string;
+  lastSync: string;
+}
+
+/** A passage kept from a saved item. */
+export interface Highlight {
+  text: string;
+  added: string;
+}
+
+export type CopyState = "fetched" | "pasted" | "none";
+
+export interface SavedItemSummary {
+  id: string;
+  url: string;
+  title: string;
+  site: string;
+  /** Hacker News discussion; "" = none. */
+  discussion: string;
+  note: string;
+  saved: string;
+  copy: CopyState;
+  highlights: number;
+}
+
+export interface SavedItem extends SavedItemSummary {
+  /** Why there is no copy; "" when there is one. */
+  copyError: string;
+  copyText: string;
+  highlightList: Highlight[];
+}
+
+export interface SaveItemInput {
+  url: string;
+  note?: string;
+  highlights?: string[];
+}
+
+/** Fields left out stay as they are. copyText "" removes the copy. */
+export interface SavedItemEdit {
+  note?: string;
+  highlights?: Highlight[];
+  copyText?: string;
+}
