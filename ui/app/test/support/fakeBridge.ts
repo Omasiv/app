@@ -6,7 +6,7 @@
 import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
-  FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem
+  FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport
 } from "@pressroom/bridge";
 
 /** The collection name single files' drafts and published copies are kept under. */
@@ -49,6 +49,8 @@ export type FakeBridge = Bridge & {
   editMainElsewhere(siteId: string, path: string, fields: Record<string, unknown>): void;
   /** Another device saves to the entry's draft. */
   editDraftElsewhere(siteId: string, path: string, fields: Record<string, unknown>): void;
+  /** The report checkHealth returns next (default: nothing to fix). */
+  setHealth(report: HealthReport): void;
   /** Images stored, by repo path (draft ones included). */
   images(siteId: string): Record<string, { data: string; draftOf?: string }>;
 };
@@ -155,6 +157,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const holds = new Map<Method, Promise<void>>();
   const signIns = new Map<string, { resolve(a: Account): void; reject(e: Error): void; done?: Account | Error }>();
   const calls: FakeBridge["calls"] = [];
+  let health: HealthReport | undefined;
   const imgs: Record<string, Record<string, { data: string; draftOf?: string }>> = {};
   const imagesOf = (siteId: string) => (imgs[siteId] ??= {});
   let storage: StorageIdentity[] = clone(seed.storage ?? []);
@@ -675,6 +678,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const del = Object.keys(cur?.fields ?? {}).filter((k) => !(k in v.entry.fields));
       return impl.saveDraft(siteId, { ref, base, fields: clone(v.entry.fields), delete: del, body: v.entry.body });
     },
+    checkHealth: async (siteId) => {
+      site(siteId);
+      return clone(health ?? { issues: [], entries: 0, checkedAt: now(), rev: "", truncated: false, skipped: 0 });
+    },
     getDraftChanges: async (siteId, draft) => {
       site(siteId);
       const hit = Object.entries(draftsOf(siteId)).find(([, x]) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name);
@@ -1030,6 +1037,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     };
   }
   bridge.calls = calls;
+  bridge.setHealth = (r) => {
+    health = clone(r);
+  };
   bridge.fail = (method, err, times = 1) => failures.set(method, { err, times });
   bridge.hold = (method) => {
     let release = () => {};

@@ -20,6 +20,10 @@
         document.documentElement.dataset.theme = dark ? "dark" : "light";
       })();
     </script>
+        <script>
+      // Tamagui reads process.env in the browser; there is no bundler define for pre-bundled dependencies.
+      window.process = window.process || { env: {} };
+    </script>
     <title>pressroom</title>
   </head>
   <body>

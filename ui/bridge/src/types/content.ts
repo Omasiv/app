@@ -122,6 +122,37 @@ export interface DraftChanges {
   files: FileChange[];
 }
 
+/** One thing on the site that needs attention (Health). */
+export interface HealthIssue {
+  check: "draft" | "seo" | "largeImage" | "missingImage";
+  ref?: EntryRef;
+  /** A media file's path. */
+  file?: string;
+  title: string;
+  detail: string;
+  /** "draft" issues: the draft, for discarding. */
+  draft?: DraftRef;
+  /** A large image's size in bytes; absent when only "over 1 MB" is known. */
+  size?: number;
+  overLimit?: boolean;
+  /** Up to 3 entries that use a large image. */
+  usedBy?: EntryRef[];
+  /** How many entries use a large image (usedBy holds the first 3). */
+  usedByCount?: number;
+}
+
+export interface HealthReport {
+  issues: HealthIssue[];
+  entries: number;
+  /** RFC 3339. */
+  checkedAt: string;
+  rev: string;
+  /** A check or collection hit its limit. */
+  truncated: boolean;
+  /** Entries that could not be read, so their images were not checked. */
+  skipped: number;
+}
+
 /** A save from the editor. Keys left out of fields are kept as they are. */
 export interface EntryEdit {
   /** path is "" when new. */

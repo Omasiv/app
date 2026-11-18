@@ -24,25 +24,33 @@ type DraftSummary struct {
 
 // ListDrafts lists the site's drafts at the last sync, newest first. No network.
 func (s *Service) ListDrafts(siteID string) ([]DraftSummary, error) {
-	out := []DraftSummary{}
+	var out []DraftSummary
 	err := s.withSiteRepo(siteID, "list drafts", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		// Drafts are listed even when the config cannot be read; they are then named by file.
-		var cols []schema.Collection
-		var files []schema.File
-		if sch, err := schema.Load(site); err == nil {
-			cols, files = sch.Collections, sch.Files
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		for _, d := range drafts {
-			out = append(out, summariseDraft(site, cols, files, d))
-		}
-		return nil
+		var err error
+		out, err = draftSummaries(repo, site)
+		return err
 	})
-	sort.SliceStable(out, func(i, j int) bool { return out[i].UpdatedAt.After(out[j].UpdatedAt) })
 	return out, err
+}
+
+// draftSummaries lists the drafts newest first, naming them by file when the
+// config cannot be read.
+func draftSummaries(repo *gitsync.Repo, site fs.FS) ([]DraftSummary, error) {
+	out := []DraftSummary{}
+	var cols []schema.Collection
+	var files []schema.File
+	if sch, err := schema.Load(site); err == nil {
+		cols, files = sch.Collections, sch.Files
+	}
+	drafts, err := draftViews(repo)
+	if err != nil {
+		return nil, err
+	}
+	for _, d := range drafts {
+		out = append(out, summariseDraft(site, cols, files, d))
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].UpdatedAt.After(out[j].UpdatedAt) })
+	return out, nil
 }
 
 // summariseDraft names the draft by the first entry it changes, or by its

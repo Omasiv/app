@@ -1573,6 +1573,144 @@ export class FileEdit {
 export type Format = schema$0.Format;
 
 /**
+ * HealthIssue is one thing on the site that needs attention.
+ */
+export class HealthIssue {
+    /**
+     * "draft", "seo", "largeImage" or "missingImage"
+     */
+    "check": string;
+    "ref"?: EntryRef | null;
+
+    /**
+     * a media file's path
+     */
+    "file"?: string;
+    "title": string;
+    "detail": string;
+
+    /**
+     * "draft" issues: the draft, for discarding
+     */
+    "draft"?: DraftRef | null;
+
+    /**
+     * Size is a large image's size in bytes; 0 when only "at least blobLimit" is known.
+     */
+    "size"?: number;
+
+    /**
+     * the file was left out of the clone and is at least blobLimit
+     */
+    "overLimit"?: boolean;
+
+    /**
+     * UsedBy lists up to 3 entries that use a large image.
+     */
+    "usedBy"?: EntryRef[];
+
+    /**
+     * UsedByCount is how many entries use a large image, UsedBy holding the first 3.
+     */
+    "usedByCount"?: number;
+
+    /** Creates a new HealthIssue instance. */
+    constructor($$source: Partial<HealthIssue> = {}) {
+        if (!("check" in $$source)) {
+            this["check"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("detail" in $$source)) {
+            this["detail"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HealthIssue instance from a string or object.
+     */
+    static createFrom($$source: any = {}): HealthIssue {
+        const $$createField1_0 = $$createType18;
+        const $$createField5_0 = $$createType24;
+        const $$createField8_0 = $$createType25;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ref" in $$parsedSource) {
+            $$parsedSource["ref"] = $$createField1_0($$parsedSource["ref"]);
+        }
+        if ("draft" in $$parsedSource) {
+            $$parsedSource["draft"] = $$createField5_0($$parsedSource["draft"]);
+        }
+        if ("usedBy" in $$parsedSource) {
+            $$parsedSource["usedBy"] = $$createField8_0($$parsedSource["usedBy"]);
+        }
+        return new HealthIssue($$parsedSource as Partial<HealthIssue>);
+    }
+}
+
+/**
+ * HealthReport is what CheckHealth returns.
+ */
+export class HealthReport {
+    /**
+     * never null; grouped by check
+     */
+    "issues": HealthIssue[];
+    "entries": number;
+    "checkedAt": string;
+    "rev": string;
+
+    /**
+     * a check hit maxIssuesPerCheck or a collection hit maxEntries
+     */
+    "truncated": boolean;
+
+    /**
+     * Skipped counts entries whose file could not be read or parsed (for
+     * example a file left out of the clone), so their images were not checked.
+     */
+    "skipped": number;
+
+    /** Creates a new HealthReport instance. */
+    constructor($$source: Partial<HealthReport> = {}) {
+        if (!("issues" in $$source)) {
+            this["issues"] = [];
+        }
+        if (!("entries" in $$source)) {
+            this["entries"] = 0;
+        }
+        if (!("checkedAt" in $$source)) {
+            this["checkedAt"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("rev" in $$source)) {
+            this["rev"] = "";
+        }
+        if (!("truncated" in $$source)) {
+            this["truncated"] = false;
+        }
+        if (!("skipped" in $$source)) {
+            this["skipped"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HealthReport instance from a string or object.
+     */
+    static createFrom($$source: any = {}): HealthReport {
+        const $$createField0_0 = $$createType27;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("issues" in $$parsedSource) {
+            $$parsedSource["issues"] = $$createField0_0($$parsedSource["issues"]);
+        }
+        return new HealthReport($$parsedSource as Partial<HealthReport>);
+    }
+}
+
+/**
  * Highlight is a passage kept from a saved item.
  */
 export class Highlight {
@@ -2150,7 +2288,7 @@ export class RepositoryList {
      * Creates a new RepositoryList instance from a string or object.
      */
     static createFrom($$source: any = {}): RepositoryList {
-        const $$createField0_0 = $$createType26;
+        const $$createField0_0 = $$createType29;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("repositories" in $$parsedSource) {
             $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
@@ -2183,7 +2321,7 @@ export class SEOEdit {
      * Creates a new SEOEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SEOEdit {
-        const $$createField1_0 = $$createType27;
+        const $$createField1_0 = $$createType30;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("change" in $$parsedSource) {
             $$parsedSource["change"] = $$createField1_0($$parsedSource["change"]);
@@ -2342,7 +2480,7 @@ export class SavedItem {
      * Creates a new SavedItem instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItem {
-        const $$createField11_0 = $$createType29;
+        const $$createField11_0 = $$createType32;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlightList" in $$parsedSource) {
             $$parsedSource["highlightList"] = $$createField11_0($$parsedSource["highlightList"]);
@@ -2379,7 +2517,7 @@ export class SavedItemEdit {
      * Creates a new SavedItemEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItemEdit {
-        const $$createField1_0 = $$createType30;
+        const $$createField1_0 = $$createType33;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlights" in $$parsedSource) {
             $$parsedSource["highlights"] = $$createField1_0($$parsedSource["highlights"]);
@@ -2676,7 +2814,7 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType31;
+        const $$createField7_0 = $$createType34;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
             $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
@@ -2823,7 +2961,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType32;
+        const $$createField0_0 = $$createType35;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -2858,11 +2996,14 @@ const $$createType21 = EntrySummary.createFrom;
 const $$createType22 = $Create.Array($$createType21);
 const $$createType23 = feed$0.Settings.createFrom;
 const $$createType24 = $Create.Nullable($$createType16);
-const $$createType25 = Repository.createFrom;
-const $$createType26 = $Create.Array($$createType25);
-const $$createType27 = feed$0.SEOChange.createFrom;
-const $$createType28 = Highlight.createFrom;
+const $$createType25 = $Create.Array($$createType15);
+const $$createType26 = HealthIssue.createFrom;
+const $$createType27 = $Create.Array($$createType26);
+const $$createType28 = Repository.createFrom;
 const $$createType29 = $Create.Array($$createType28);
-const $$createType30 = $Create.Nullable($$createType29);
-const $$createType31 = $Create.Map($Create.Any, $Create.Any);
-const $$createType32 = SiteSummary.createFrom;
+const $$createType30 = feed$0.SEOChange.createFrom;
+const $$createType31 = Highlight.createFrom;
+const $$createType32 = $Create.Array($$createType31);
+const $$createType33 = $Create.Nullable($$createType32);
+const $$createType34 = $Create.Map($Create.Any, $Create.Any);
+const $$createType35 = SiteSummary.createFrom;

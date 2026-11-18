@@ -7,6 +7,7 @@ export type Screen =
   | { kind: "entry"; siteId: string; ref: EntryRef }
   | { kind: "new-entry"; siteId: string; collection: string }
   | { kind: "drafts"; siteId: string }
+  | { kind: "health"; siteId: string }
   | { kind: "file"; siteId: string; name: string }
   /** The account-wide library; siteId is the site the sidebar stays on. */
   | { kind: "library"; siteId: string; item?: string }
