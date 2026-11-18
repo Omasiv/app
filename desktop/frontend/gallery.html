@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <script>
+      // Tamagui reads process.env in the browser; there is no bundler define for pre-bundled dependencies.
+      window.process = window.process || { env: {} };
+    </script>
     <title>Components</title>
   </head>
   <body>
