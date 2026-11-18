@@ -166,7 +166,7 @@ function Steps({ branch, deploy }: { branch: string; deploy: ReturnType<typeof u
   const noHost = /needs a site on GitHub/.test(error) || (settled && !error && status?.state === "none");
   const label = error && !noHost ? "Deploy status unavailable" : status?.state === "pending" ? "Deploying" : status?.state === "failure" ? "Deploy failed" : status?.state === "success" ? "Deployed" : "Waiting for your host";
   return (
-    <View gap="1.5" role="status" aria-live="polite">
+    <View gap="1" role="status" aria-live="polite">
       <Step state="done">{`Pushed to ${branch}`}</Step>
       {!noHost && <Step state={status?.state === "success" ? "done" : status?.state === "failure" || (error && settled) ? "failed" : "now"}>{label}</Step>}
       {!noHost && !error && <Step state={status?.state === "success" ? "done" : "later"}>Live</Step>}

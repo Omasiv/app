@@ -52,7 +52,7 @@ const Heading = ({ children }: { children: string }) => (
 export function FieldDiffView({ fields }: { fields: FieldDiff[] }) {
   if (fields.length === 0) return null;
   return (
-    <View gap="1.5">
+    <View gap="1">
       <Heading>Fields</Heading>
       {fields.map((f) => (
         <View key={f.key} data-field={f.key} flexDirection="row" gap="2" alignItems="baseline" flexWrap="wrap">
@@ -70,12 +70,12 @@ const MARK = { same: " ", add: "+", del: "−" } as const;
 /** Body changes as lines with +/− gutters. */
 export function BodyDiffView({ lines }: { lines: LineOp[] }) {
   return (
-    <View gap="1.5">
+    <View gap="1">
       <Heading>Body</Heading>
       {lines.length === 0 ? (
         <Meta>No body changes</Meta>
       ) : (
-        <View borderRadius={8} backgroundColor="$sunk" paddingVertical="1.5">
+        <View borderRadius={8} backgroundColor="$sunk" paddingVertical="1">
           {lines.map((l, i) =>
             l.kind === "gap" ? (
               <View key={i} data-line="gap" paddingHorizontal="2.5"><Meta>{l.text}</Meta></View>
