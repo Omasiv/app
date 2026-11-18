@@ -106,6 +106,9 @@ importers:
       '@pressroom/forms':
         specifier: workspace:*
         version: link:../forms
+      '@pressroom/palette':
+        specifier: workspace:*
+        version: link:../palette
       '@pressroom/theme':
         specifier: workspace:*
         version: link:../theme
