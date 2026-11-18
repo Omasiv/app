@@ -40,6 +40,13 @@ describe("useSelection", () => {
     expect(result.current.selected.size).toBe(0);
   });
 
+  it("keepOnly narrows the selection to the paths given", () => {
+    const { result } = renderHook(() => useSelection(rows, "k"));
+    act(() => result.current.selectAll());
+    act(() => result.current.keepOnly(["b.md", "z.md"]));
+    expect([...result.current.selected]).toEqual(["b.md"]);
+  });
+
   it("a new resetKey clears the selection", () => {
     const { result, rerender } = renderHook(({ k }) => useSelection(rows, k), { initialProps: { k: "one" } });
     act(() => result.current.toggle("a.md"));

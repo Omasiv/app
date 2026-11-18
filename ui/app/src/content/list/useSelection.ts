@@ -8,6 +8,8 @@ export interface Selection {
   /** Selects every row given to the hook. */
   selectAll(): void;
   clear(): void;
+  /** Drops every selected row not in `paths`. */
+  keepOnly(paths: string[]): void;
   has(path: string): boolean;
 }
 
@@ -48,6 +50,7 @@ export function useSelection(rows: EntrySummary[], resetKey: string): Selection 
   return {
     selected, toggle, has: (p) => selected.has(p),
     selectAll: () => setSelected(new Set(order)),
+    keepOnly: (paths) => setSelected((cur) => new Set([...cur].filter((p) => paths.includes(p)))),
     clear: () => {
       setSelected(new Set());
       last.current = null;

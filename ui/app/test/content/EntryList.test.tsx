@@ -238,4 +238,83 @@ describe("EntryList", () => {
     await user.click(screen.getByRole("button", { name: "Published" }));
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
   });
+
+  describe("bulk actions", () => {
+    const real = () => createFakeBridge(sampleSeed());
+    const pick = async (user: ReturnType<typeof userEvent.setup>, ...titles: string[]) => {
+      await screen.findByRole("list", { name: /entries/i });
+      for (const t of titles) await user.click(check(t));
+    };
+
+    it("Tag from the bar tags every selected entry and reports each", async () => {
+      const b = real();
+      const user = userEvent.setup();
+      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      await pick(user, "Hello", "Older");
+      await user.click(screen.getByRole("button", { name: "Tag" }));
+      const dialog = await screen.findByRole("dialog", { name: "Tag 2 entries" });
+      await user.selectOptions(within(dialog).getByLabelText("Field"), "tags");
+      await user.type(within(dialog).getByLabelText("Value"), "writing");
+      await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+      expect(await within(dialog).findByText("2 done")).toBeTruthy();
+      expect((await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" })).fields.tags).toEqual(["writing"]);
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    });
+
+    it("entries that failed stay selected after the dialog closes", async () => {
+      const b = real();
+      b.fail("saveDraft", new Error("the host said no"));
+      const user = userEvent.setup();
+      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      await pick(user, "Hello", "Older");
+      await user.click(screen.getByRole("button", { name: "Tag" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.selectOptions(within(dialog).getByLabelText("Field"), "tags");
+      await user.type(within(dialog).getByLabelText("Value"), "x");
+      await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+      expect(await within(dialog).findByText(/1 done, 1 failed/)).toBeTruthy();
+      expect(within(dialog).getByText(/the host said no/)).toBeTruthy();
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+      expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toMatch(/1 selected/);
+    });
+
+    it("Delete asks first and does nothing until confirmed", async () => {
+      const b = real();
+      const user = userEvent.setup();
+      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      await pick(user, "Hello", "Older");
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+      const dialog = await screen.findByRole("dialog", { name: "Delete 2 entries?" });
+      expect(b.calls.some((c) => c.method === "deleteEntry")).toBe(false);
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      expect(b.calls.some((c) => c.method === "deleteEntry")).toBe(false);
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+      await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete 2 entries" }));
+      expect(await screen.findByText("2 done")).toBeTruthy();
+      expect(b.calls.filter((c) => c.method === "deleteEntry")).toHaveLength(2);
+    });
+
+    it("Move picks the other collection and Set field writes the value", async () => {
+      const b = real();
+      const user = userEvent.setup();
+      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} collections={[posts, { name: "pages", fields: [] } as unknown as Collection]} onOpen={() => {}} onNew={() => {}} />);
+      await pick(user, "Hello");
+      await user.click(screen.getByRole("button", { name: "Set field" }));
+      let dialog = await screen.findByRole("dialog");
+      await user.selectOptions(within(dialog).getByLabelText("Field"), "title");
+      await user.type(within(dialog).getByLabelText("Value"), "Renamed");
+      await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+      await within(dialog).findByText("1 done");
+      expect((await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" })).fields.title).toBe("Renamed");
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+      await user.click(await screen.findByLabelText("Select Older"));
+      await user.click(screen.getByRole("button", { name: "Move" }));
+      dialog = await screen.findByRole("dialog");
+      await user.selectOptions(within(dialog).getByLabelText("To collection"), "pages");
+      await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+      await within(dialog).findByText("1 done");
+      expect((await b.listDrafts("site1")).some((d) => d.action === "move" && d.collection === "pages")).toBe(true);
+    });
+  });
 });

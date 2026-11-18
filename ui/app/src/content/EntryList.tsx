@@ -9,6 +9,7 @@ import { applyQuery, recallList, rememberList, useSelection, type Filters, type 
 import { SelectionBar } from "./list/SelectionBar";
 import { DetailPanel } from "./list/DetailPanel";
 import { FilterBar } from "./list/FilterBar";
+import { BulkFlow } from "./list/BulkFlow";
 
 const PAGE = 200;
 const message = errorText;
@@ -21,6 +22,8 @@ export interface EntryListProps {
   onNew(): void;
   /** Changes after each background sync: the list re-fetches in place (the filters stay). */
   generation?: number;
+  /** The site's collections, for moving entries to another. */
+  collections?: Collection[];
 }
 
 /** The tags shown on a row: the `tags` field, else the first list field. */
@@ -30,7 +33,7 @@ const tagsOf = (e: EntrySummary): string[] => {
 };
 
 /** A collection's entries with filters, sort and a details panel. */
-export function EntryList({ bridge, siteId, collection, onOpen, onNew, generation = 0 }: EntryListProps) {
+export function EntryList({ bridge, siteId, collection, onOpen, onNew, generation = 0, collections = [collection] }: EntryListProps) {
   const key = `${siteId}:${collection.name}`;
   const [list, setList] = useState<List | null>(null);
   const [error, setError] = useState("");
@@ -150,6 +153,19 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
             />
           )}
         </div>
+      )}
+      {bulk !== "" && bulk !== "publish" && (
+        <BulkFlow
+          kind={bulk} rows={visible.filter((e) => sel.has(e.ref.path))} collection={collection} collections={collections}
+          bridge={bridge} siteId={siteId}
+          onClose={(failed) => {
+            setBulk("");
+            if (failed) {
+              sel.keepOnly(failed);
+              setReload((n) => n + 1);
+            }
+          }}
+        />
       )}
       {reviewing && (
         <PublishReview
