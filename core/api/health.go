@@ -1,12 +1,15 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/schema"
 )
 
@@ -102,4 +105,71 @@ func missingDescriptions(site fs.FS, c schema.Collection) (issues []HealthIssue,
 		issues = append(issues, HealthIssue{Check: "seo", Ref: &ref, Title: e.Title, Detail: "No description"})
 	}
 	return issues, entries, list.Truncated, nil
+}
+
+var imageExts = map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".avif": true, ".svg": true}
+
+// largeImages reports images in the repository media folders over largeImageBytes.
+// An image left out of the clone (at least blobLimit) is reported without a
+// size; a Git LFS pointer gives the real size. Object-storage targets are not
+// in the tree and are skipped. Biggest first, unmeasured ones before all.
+func largeImages(site fs.FS, targets []schema.Media, usedBy map[string][]EntryRef) []HealthIssue {
+	out := []HealthIssue{}
+	for _, m := range targets {
+		if m.Storage != schema.StorageRepo || m.Input == "" {
+			continue
+		}
+		_ = fs.WalkDir(site, m.Input, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !imageExts[strings.ToLower(path.Ext(p))] {
+				return nil
+			}
+			info, err := d.Info()
+			if err != nil {
+				return nil
+			}
+			size, over := info.Size(), false
+			if size < 1024 {
+				data, err := fs.ReadFile(site, p)
+				switch {
+				case errors.Is(err, gitsync.ErrBlobNotLocal):
+					over = true
+				case err != nil:
+					return nil
+				default:
+					if n, ok := lfsPointerSize(data); ok {
+						size = n
+					}
+				}
+			}
+			if !over && size <= largeImageBytes {
+				return nil
+			}
+			is := HealthIssue{Check: "largeImage", File: p, Title: path.Base(p), Size: size, OverLimit: over}
+			if over {
+				is.Size, is.Detail = 0, "over 1 MB"
+			} else {
+				is.Detail = humanSize(size)
+			}
+			if u := usedBy[p]; len(u) > 0 {
+				is.UsedBy = append([]EntryRef(nil), u[:min(len(u), 3)]...)
+			}
+			out = append(out, is)
+			return nil
+		})
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].OverLimit != out[j].OverLimit {
+			return out[i].OverLimit
+		}
+		return out[i].Size > out[j].Size
+	})
+	return out
+}
+
+// humanSize is "700 KB" below 1 MiB and "2.9 MB" above.
+func humanSize(n int64) string {
+	if n < 1<<20 {
+		return fmt.Sprintf("%d KB", (n+512)>>10)
+	}
+	return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
 }

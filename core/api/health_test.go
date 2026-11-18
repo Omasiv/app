@@ -1,10 +1,13 @@
 package api
 
 import (
+	"io/fs"
+	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
 
+	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/schema"
 )
 
@@ -99,5 +102,71 @@ func TestMissingDescriptionsSkipsCollectionWithoutField(t *testing.T) {
 	got, entries, _, err := missingDescriptions(site, postsCollection(schema.Field{Name: "title", Type: schema.String}))
 	if err != nil || len(got) != 0 || entries != 1 {
 		t.Fatalf("got %+v entries=%d err=%v", got, entries, err)
+	}
+}
+
+// omittingFS lists omitted files with size 0 and fails to open them, as a partial clone does.
+type omittingFS struct {
+	fstest.MapFS
+	omitted map[string]bool
+}
+
+func (o omittingFS) Open(name string) (fs.File, error) {
+	if o.omitted[name] {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: gitsync.ErrBlobNotLocal}
+	}
+	return o.MapFS.Open(name)
+}
+
+func (o omittingFS) ReadFile(name string) ([]byte, error) {
+	if o.omitted[name] {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: gitsync.ErrBlobNotLocal}
+	}
+	return o.MapFS.ReadFile(name)
+}
+
+func TestLargeImages(t *testing.T) {
+	kb := func(n int) []byte { return []byte(strings.Repeat("x", n<<10)) }
+	site := omittingFS{
+		MapFS: fstest.MapFS{
+			"static/images/small.jpg": {Data: kb(400)},
+			"static/images/edge.jpg":  {Data: kb(500)},
+			"static/images/mid.jpg":   {Data: kb(700)},
+			"static/images/lfs.jpg":   {Data: []byte("version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 3000000\n")},
+			"static/images/huge.jpg":  {},
+			"static/images/notes.txt": {Data: kb(900)},
+			"cdn/ignored.jpg":         {Data: kb(900)},
+		},
+		omitted: map[string]bool{"static/images/huge.jpg": true},
+	}
+	used := map[string][]EntryRef{"static/images/mid.jpg": {{Collection: "posts", Path: "content/posts/a.md"}}}
+	targets := []schema.Media{
+		{Name: "m", Input: "static/images", Output: "/images", Storage: schema.StorageRepo},
+		{Name: "s3", Output: "/cdn", Storage: schema.StorageS3},
+	}
+	got := largeImages(site, targets, used)
+	if len(got) != 3 {
+		t.Fatalf("got %+v", got)
+	}
+	huge, lfs, mid := got[0], got[1], got[2]
+	if huge.File != "static/images/huge.jpg" || !huge.OverLimit || huge.Size != 0 || huge.Detail != "over 1 MB" || huge.Check != "largeImage" || huge.Ref != nil {
+		t.Errorf("huge = %+v", huge)
+	}
+	if lfs.File != "static/images/lfs.jpg" || lfs.Size != 3000000 || lfs.OverLimit || lfs.Detail != "2.9 MB" {
+		t.Errorf("lfs = %+v", lfs)
+	}
+	if mid.File != "static/images/mid.jpg" || mid.Size != 700<<10 || mid.OverLimit || mid.Detail != "700 KB" || len(mid.UsedBy) != 1 || mid.Title != "mid.jpg" {
+		t.Errorf("mid = %+v", mid)
+	}
+}
+
+func TestLargeImagesNoTargets(t *testing.T) {
+	if got := largeImages(fstest.MapFS{}, nil, nil); got == nil || len(got) != 0 {
+		t.Errorf("got %#v, want non-nil empty", got)
+	}
+	// A target whose folder does not exist is not an error.
+	got := largeImages(fstest.MapFS{}, []schema.Media{{Input: "nope", Storage: schema.StorageRepo}}, nil)
+	if len(got) != 0 {
+		t.Errorf("got %+v", got)
 	}
 }
