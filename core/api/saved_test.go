@@ -255,3 +255,57 @@ func TestSaveItemRejectsBadURL(t *testing.T) {
 		}
 	}
 }
+
+func TestEditKeepsLargeCopyOnAnotherDevice(t *testing.T) {
+	big := "<!doctype html><html><head><title>Big</title></head><body><article><h1>Big</h1>" +
+		strings.Repeat("<p>A long paragraph of words, with commas, and clauses, repeated to make the copy larger than the blob limit.</p>", 12000) +
+		"</article></body></html>"
+	mux := http.NewServeMux()
+	mux.HandleFunc("/big", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte(big))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	s, url := libService(t, srv)
+	ctx := context.Background()
+	it, err := s.SaveItem(ctx, SaveItemInput{URL: srv.URL + "/big"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(it.CopyText) <= blobLimit {
+		t.Fatalf("copy is %d bytes, want more than the blob limit", len(it.CopyText))
+	}
+	other, err := New(t.TempDir(), secrets.NewMemory(), Options{HTTPClient: srv.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := other.SetLibrary(ctx, url, "main", ""); err != nil {
+		t.Fatal(err)
+	}
+	note := "edited"
+	got, err := other.UpdateSaved(ctx, it.ID, SavedItemEdit{Note: &note})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.CopyText != it.CopyText {
+		t.Errorf("UpdateSaved returned a %d-byte copy, want %d", len(got.CopyText), len(it.CopyText))
+	}
+	again, err := other.SaveItem(ctx, SaveItemInput{URL: srv.URL + "/big", Highlights: []string{"h"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.CopyText != it.CopyText {
+		t.Errorf("SaveItem (existing) returned a %d-byte copy, want %d", len(again.CopyText), len(it.CopyText))
+	}
+}
+
+func TestSavedRejectsDotIDs(t *testing.T) {
+	srv := web(t)
+	s, _ := libService(t, srv)
+	for _, id := range []string{".", "..", "a/b"} {
+		if err := s.DeleteSaved(context.Background(), id); !errors.Is(err, ErrNotFound) {
+			t.Errorf("DeleteSaved(%q) err = %v, want ErrNotFound", id, err)
+		}
+	}
+}

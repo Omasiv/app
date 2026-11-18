@@ -201,7 +201,7 @@ func (s *Service) libraryAuthor(lib *library) gitsync.Author {
 
 // libraryWrite fetches the library, lets fn build a change from the latest
 // tree, and commits it. fn returns nil files for "nothing to do".
-func (s *Service) libraryWrite(ctx context.Context, fn func(site fs.FS) (files map[string][]byte, msg string, err error)) error {
+func (s *Service) libraryWrite(ctx context.Context, fn func(site fs.FS, readCopy func(id string) string) (files map[string][]byte, msg string, err error)) error {
 	return s.withLibrary(func(lib *library) error {
 		if err := s.fetchLibrary(ctx, lib); err != nil {
 			return err
@@ -214,7 +214,7 @@ func (s *Service) libraryWrite(ctx context.Context, fn func(site fs.FS) (files m
 		if err != nil {
 			return fmt.Errorf("api: library: %w", err)
 		}
-		files, msg, err := fn(site)
+		files, msg, err := fn(site, func(id string) string { return readCopy(ctx, lib.repo, rev, id) })
 		if err != nil || files == nil {
 			return err
 		}
@@ -247,7 +247,7 @@ func (s *Service) SaveItem(ctx context.Context, in SaveItemInput) (SavedItem, er
 	}
 	now := s.now().UTC()
 	var out SavedItem
-	err = s.libraryWrite(ctx, func(site fs.FS) (map[string][]byte, string, error) {
+	err = s.libraryWrite(ctx, func(site fs.FS, readCopy func(string) string) (map[string][]byte, string, error) {
 		items, err := readItems(site)
 		if err != nil {
 			return nil, "", err
@@ -276,8 +276,8 @@ func (s *Service) SaveItem(ctx context.Context, in SaveItemInput) (SavedItem, er
 				files[copyPath(id)] = []byte(g.copy)
 			}
 			msg = "Save " + title
-		} else if b, err := fs.ReadFile(site, copyPath(id)); err == nil {
-			copyText = string(b)
+		} else {
+			copyText = readCopy(id)
 		}
 		if n := strings.TrimSpace(in.Note); n != "" {
 			it.Note = n
@@ -351,16 +351,22 @@ func readSaved(lib *library, id string) (SavedItem, error) {
 	}
 	copyText := ""
 	if it.Copy != CopyNone {
-		c, err := lib.repo.ReadFile(rev, copyPath(id))
-		if err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, gitsync.ErrNotFound) {
-			// Larger than the blob limit: fetch it on demand.
-			c, err = lib.repo.FetchFile(context.Background(), rev, copyPath(id))
-		}
-		if err == nil {
-			copyText = string(c)
-		}
+		copyText = readCopy(context.Background(), lib.repo, rev, id)
 	}
 	return fullItem(id, it, copyText), nil
+}
+
+// readCopy reads item id's copy at rev, fetching it when its blob is larger
+// than the clone's blob limit; "" = none.
+func readCopy(ctx context.Context, repo *gitsync.Repo, rev, id string) string {
+	c, err := repo.ReadFile(rev, copyPath(id))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, gitsync.ErrNotFound) {
+		c, err = repo.FetchFile(ctx, rev, copyPath(id))
+	}
+	if err != nil {
+		return ""
+	}
+	return string(c)
 }
 
 // GetSaved returns one saved item with its copy.
@@ -377,7 +383,7 @@ func (s *Service) GetSaved(id string) (SavedItem, error) {
 // editItem rewrites item id with change on the latest library tip.
 func (s *Service) editItem(ctx context.Context, id string, change func(it *itemFile, copyText *string, files map[string][]byte) (del bool)) (SavedItem, error) {
 	var out SavedItem
-	err := s.libraryWrite(ctx, func(site fs.FS) (map[string][]byte, string, error) {
+	err := s.libraryWrite(ctx, func(site fs.FS, readCopy func(string) string) (map[string][]byte, string, error) {
 		if id == "" || strings.ContainsAny(id, "/\\") {
 			return nil, "", ErrNotFound
 		}
@@ -392,10 +398,7 @@ func (s *Service) editItem(ctx context.Context, id string, change func(it *itemF
 		if err := yaml.Unmarshal(b, &it); err != nil {
 			return nil, "", fmt.Errorf("api: parse saved item %s: %w", id, err)
 		}
-		copyText := ""
-		if c, err := fs.ReadFile(site, copyPath(id)); err == nil {
-			copyText = string(c)
-		}
+		copyText := readCopy(id)
 		files := map[string][]byte{}
 		if change(&it, &copyText, files) {
 			return map[string][]byte{itemPath(id): nil, copyPath(id): nil}, "Delete " + it.Title, nil

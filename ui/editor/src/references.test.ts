@@ -23,6 +23,10 @@ describe("formatQuote", () => {
     expect(formatQuote("# not a heading", r).startsWith("> \\# not a heading")).toBe(true);
     expect(formatQuote("> nested", r).startsWith("> \\> nested")).toBe(true);
   });
+  it("escapes lines that would make the line above a heading", () => {
+    expect(formatQuote("Foo\n---", r)).toBe("> Foo\n> \\---\n>\n> — [T](https://x)\n");
+    expect(formatQuote("Foo\n===", r)).toBe("> Foo\n> \\===\n>\n> — [T](https://x)\n");
+  });
   it("trims trailing spaces and surrounding blank lines", () => {
     expect(formatQuote("\n  one  \ntwo   \n\n", r)).toBe("> one\n> two\n>\n> — [T](https://x)\n");
   });

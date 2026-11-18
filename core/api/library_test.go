@@ -69,3 +69,21 @@ func TestRemoveLibrary(t *testing.T) {
 		t.Error("still set")
 	}
 }
+
+func TestSetLibraryFailureKeepsTheOldOne(t *testing.T) {
+	_, url := seed(t)
+	s := newService(t, t.TempDir())
+	if _, err := s.SetLibrary(context.Background(), url, "main", ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SetLibrary(context.Background(), url, "no-such-branch", ""); err == nil {
+		t.Fatal("want an error for a missing branch")
+	}
+	st, _ := s.GetLibrary()
+	if !st.Set || st.Branch != "main" {
+		t.Errorf("library after a failed change = %+v, want the old one", st)
+	}
+	if _, err := s.SyncLibrary(context.Background()); err != nil {
+		t.Errorf("old library no longer works: %v", err)
+	}
+}

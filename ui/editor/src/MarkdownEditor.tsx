@@ -118,11 +118,17 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
     // value is the starting text only; readOnly changes rebuild the editor.
   }, [readOnly]);
 
-  const insert = (md: string) => {
+  const insert = (text: string) => {
+    let md = text;
     const view = viewRef.current;
     setPicking(false);
     if (!view) return;
     const { from, to } = view.state.selection.main;
+    // A quote is a block: start it on its own paragraph.
+    if (md.startsWith(">")) {
+      const before = view.state.doc.sliceString(Math.max(0, from - 2), from);
+      if (from > 0 && before !== "\n\n") md = (before.endsWith("\n") ? "\n" : "\n\n") + md;
+    }
     view.dispatch({ changes: { from, to, insert: md }, selection: { anchor: from + md.length } });
     view.focus();
   };

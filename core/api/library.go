@@ -100,11 +100,18 @@ func (s *Service) SetLibrary(ctx context.Context, repoURL, branch, accountID str
 	if err != nil {
 		return LibraryStatus{}, err
 	}
-	if err := s.RemoveLibrary(); err != nil {
-		return LibraryStatus{}, err
-	}
 	cfg := LibraryStatus{Set: true, RepoURL: repoURL, Branch: branch, AccountID: accountID}
-	dir := s.libraryDir()
+	// Clone next to the current library; it is swapped in only once it works.
+	if err := os.MkdirAll(s.dataDir, 0o700); err != nil {
+		return LibraryStatus{}, fmt.Errorf("api: set library: %w", err)
+	}
+	dir, err := os.MkdirTemp(s.dataDir, "library-new-")
+	if err != nil {
+		return LibraryStatus{}, fmt.Errorf("api: set library: %w", err)
+	}
+	if err := os.Remove(dir); err != nil { // Clone wants to create it
+		return LibraryStatus{}, fmt.Errorf("api: set library: %w", err)
+	}
 	repo, err := gitsync.Clone(ctx, dir, s.libraryOptions(cfg))
 	if err != nil {
 		_ = os.RemoveAll(dir)
@@ -118,14 +125,28 @@ func (s *Service) SetLibrary(ctx context.Context, repoURL, branch, accountID str
 		_ = os.RemoveAll(dir)
 		return LibraryStatus{}, err
 	}
+	_ = repo // reopened from its final folder
 	cfg.LastSync = s.now()
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if err := saveLibrary(s.dataDir, cfg); err != nil {
+	if err := s.RemoveLibrary(); err != nil {
 		_ = os.RemoveAll(dir)
 		return LibraryStatus{}, err
 	}
-	s.lib = &library{cfg: cfg, repo: repo}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.lib != nil { // another SetLibrary finished first; this one wins
+		s.lib.removed = true
+		s.lib = nil
+		_ = os.RemoveAll(s.libraryDir())
+	}
+	if err := os.Rename(dir, s.libraryDir()); err != nil {
+		_ = os.RemoveAll(dir)
+		return LibraryStatus{}, fmt.Errorf("api: set library: %w", err)
+	}
+	if err := saveLibrary(s.dataDir, cfg); err != nil {
+		_ = os.RemoveAll(s.libraryDir())
+		return LibraryStatus{}, err
+	}
+	s.lib = &library{cfg: cfg} // opened lazily from libraryDir
 	return cfg, nil
 }
 

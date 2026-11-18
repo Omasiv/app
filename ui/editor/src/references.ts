@@ -35,6 +35,9 @@ export function formatQuote(text: string, r: Reference): string {
     .map((l) => l.trim());
   while (lines.length && lines[0] === "") lines.shift();
   while (lines.length && lines[lines.length - 1] === "") lines.pop();
-  const body = lines.map((l) => (l === "" ? ">" : `> ${l.replace(/^([#>])/, "\\$1")}`));
+  // "#" and ">" start a heading or a nested quote; a line of only "-" or "="
+  // turns the line above into a heading.
+  const escape = (l: string) => (/^[#>]/.test(l) || /^(-+|=+)$/.test(l) ? `\\${l}` : l);
+  const body = lines.map((l) => (l === "" ? ">" : `> ${escape(l)}`));
   return [...body, ">", `> — ${formatLink(r, false)}`].join("\n") + "\n";
 }
