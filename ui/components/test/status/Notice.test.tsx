@@ -11,10 +11,10 @@ describe("Notice", () => {
   });
   it("busy shows a spinner", () => {
     renderThemed(<Notice kind="info" title="Fetching" busy />);
-    expect(screen.getByRole("progressbar", { name: "Loading" })).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
   });
   it("Spinner takes a label", () => {
     renderThemed(<Spinner label="Syncing" />);
-    expect(screen.getByRole("progressbar", { name: "Syncing" })).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Syncing" })).toBeTruthy();
   });
 });

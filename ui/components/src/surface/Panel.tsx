@@ -3,7 +3,7 @@ import { styled, View } from "@tamagui/core";
 /** A surface: panel colour, 14 px radius, hairline border, soft shadow. `floating` lifts it (popovers, dialogs, toasts). */
 export const Panel = styled(View, {
   name: "Panel",
-  backgroundColor: "panel",
+  backgroundColor: "$panel",
   borderRadius: "panel",
   borderWidth: 1,
   borderColor: "$hair",

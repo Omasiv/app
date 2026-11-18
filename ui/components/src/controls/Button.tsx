@@ -13,7 +13,7 @@ const Frame = styled(View, {
   borderRadius: "round",
   borderWidth: 1,
   borderColor: "$line",
-  backgroundColor: "panel",
+  backgroundColor: "$panel",
   cursor: "pointer",
   opacity: { default: 1, hover: 0.9, press: 0.8 },
   variants: {

@@ -70,7 +70,7 @@ export interface ToastProviderProps {
   duration?: number;
 }
 
-/** Holds the toast stack, bottom-right. */
+/** Holds the toast stack, bottom-right. Use one per app: @tamagui/toast keeps its toasts in a module-level store, so every provider shows them all. */
 export function ToastProvider({ children, duration = 5000 }: ToastProviderProps) {
   const api = useMemo<ToastApi>(
     () => ({
