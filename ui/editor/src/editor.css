@@ -9,3 +9,14 @@
 .pe-preview code { font-family: var(--font-mono); }
 .pe-preview table { border-collapse: collapse; }
 .pe-preview th, .pe-preview td { border: 1px solid var(--color-border); padding: var(--space-1) var(--space-2); }
+
+.pe-toolbar { display: flex; gap: 0.5rem; padding: 0.25rem 0; }
+.pe-refs { border: 1px solid var(--color-border); border-radius: var(--radius-2); padding: 0.75rem; margin-top: 0.5rem; background: var(--color-surface); }
+.pe-refs-head { display: flex; gap: 0.5rem; }
+.pe-refs-head input { flex: 1; }
+.pe-refs-list { list-style: none; padding: 0; margin: 0.5rem 0; max-height: 16rem; overflow: auto; }
+.pe-refs-list button { width: 100%; text-align: left; }
+.pe-refs-list button[aria-pressed="true"] { font-weight: 600; }
+.pe-refs-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.pe-refs-quote textarea { width: 100%; box-sizing: border-box; margin: 0.5rem 0; }
+.pe-refs-quote ul { padding-left: 1rem; }

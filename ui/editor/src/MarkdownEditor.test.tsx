@@ -27,6 +27,39 @@ describe("MarkdownEditor", () => {
   });
 });
 
+describe("MarkdownEditor references", () => {
+  const source = {
+    list: async () => [{ id: "a", title: "Go generics", url: "https://go.dev/a", site: "go.dev" }],
+    copy: async () => ({ text: "", highlights: [] }),
+  };
+
+  it("has no Reference button without a source", () => {
+    render(<MarkdownEditor value="Hi" readOnly={false} onChange={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Reference" })).toBeNull();
+  });
+
+  it("inserts a link from the picker at the cursor", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<MarkdownEditor value="See " readOnly={false} onChange={onChange} references={source} />);
+    await user.click(screen.getByRole("textbox", { name: /body/i }));
+    await user.keyboard("{Control>}{End}{/Control}");
+    await user.click(screen.getByRole("button", { name: "Reference" }));
+    await user.click(await screen.findByText("Go generics"));
+    await user.click(screen.getByRole("button", { name: "Insert link" }));
+    expect(onChange).toHaveBeenLastCalledWith("See [Go generics](https://go.dev/a)");
+    expect(screen.queryByRole("dialog", { name: /reference/i })).toBeNull();
+  });
+
+  it("opens the picker with Mod-Shift-k", async () => {
+    const user = userEvent.setup();
+    render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} references={source} />);
+    await user.click(screen.getByRole("textbox", { name: /body/i }));
+    await user.keyboard("{Control>}{Shift>}k{/Shift}{/Control}");
+    expect(await screen.findByRole("dialog", { name: /reference/i })).toBeTruthy();
+  });
+});
+
 describe("Preview", () => {
   it("renders sanitised HTML", () => {
     const { container } = render(<Preview source={"## Sub\n\n<img src=x onerror=alert(1)>"} />);
