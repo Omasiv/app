@@ -8,7 +8,8 @@ function inField(t: EventTarget | null): boolean {
 }
 
 /** One keydown listener for every shortcut in the registry; re-bound when the set of keys changes. */
-export function attachKeys(target: Window | Document | Element, registry: Registry, platform: "mac" | "other"): () => void {
+export function attachKeys(target: Window | Document | Element | undefined, registry: Registry, platform: "mac" | "other"): () => void {
+  const on = target ?? document;
   // $mod resolved here, not by tinykeys (which reads the platform once at import), so hints and matching agree.
   const mod = platform === "mac" ? "Meta" : "Control";
   let unbind = () => {};
@@ -30,7 +31,7 @@ export function attachKeys(target: Window | Document | Element, registry: Regist
         void cmd.run();
       };
     // Our own rule for text fields above, so tinykeys ignores only repeats and IME composition.
-    unbind = tinykeys(target, map, { ignore: (e) => e.repeat || e.isComposing });
+    unbind = tinykeys(on, map, { ignore: (e) => e.repeat || e.isComposing });
   };
   bind();
   const unsubscribe = registry.subscribe(bind);

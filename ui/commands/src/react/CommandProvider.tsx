@@ -24,7 +24,7 @@ export interface CommandProviderProps {
 /** Holds the commands and the one key listener for all shortcuts. */
 export function CommandProvider({ children, target }: CommandProviderProps) {
   const [value] = useState<Ctx>(() => ({ registry: createRegistry(), platform: detectPlatform() }));
-  useEffect(() => attachKeys(target ?? document, value.registry, value.platform), [target, value]);
+  useEffect(() => attachKeys(target, value.registry, value.platform), [target, value]);
   return <CommandCtx.Provider value={value}>{children}</CommandCtx.Provider>;
 }
 

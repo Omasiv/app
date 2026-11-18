@@ -1,8 +1,12 @@
 import type { Command, ContextHandle } from "./types";
 
 export interface Registry {
-  /** Registers a context; contexts added later win. */
-  add(commands: Command[]): ContextHandle;
+  /** Registers a context. Higher rank wins; without one, contexts added later win. */
+  add(commands: Command[], rank?: number): ContextHandle;
+  /** A rank above every one handed out so far (useCommands takes it at first render, parents before children). */
+  nextRank(): number;
+  /** Changes on every add, update or remove. */
+  version(): number;
   /** The commands in effect: one per id (newest context), enabled only, in registration order. */
   list(): Command[];
   /** The command a shortcut runs: the newest enabled one with these keys. */
@@ -15,22 +19,29 @@ export interface Registry {
 const on = (c: Command) => c.enabled !== false;
 
 export function createRegistry(): Registry {
-  // Contexts in mount order; a Map keeps insertion order.
-  const contexts = new Map<number, Command[]>();
+  // Each context's commands and rank; a Map keeps insertion order for equal ranks.
+  const contexts = new Map<number, { rank: number; commands: Command[] }>();
   const listeners = new Set<() => void>();
   let next = 0;
-  const notify = () => listeners.forEach((fn) => fn());
-  const newestFirst = () => [...contexts.values()].reverse();
+  let ranks = 0;
+  let ver = 0;
+  const notify = () => {
+    ver++;
+    listeners.forEach((fn) => fn());
+  };
+  const ordered = () => [...contexts.values()].sort((a, b) => a.rank - b.rank).map((c) => c.commands);
+  const newestFirst = () => ordered().reverse();
 
   return {
-    add(commands) {
+    add(commands, rank) {
       const key = next++;
-      contexts.set(key, commands);
+      contexts.set(key, { rank: rank ?? ranks++, commands });
       notify();
       return {
         update(cs) {
-          if (!contexts.has(key)) return;
-          contexts.set(key, cs);
+          const c = contexts.get(key);
+          if (!c) return;
+          c.commands = cs;
           notify();
         },
         remove() {
@@ -43,7 +54,7 @@ export function createRegistry(): Registry {
       for (const cs of newestFirst()) for (const c of cs) if (!winner.has(c.id)) winner.set(c.id, c);
       const out: Command[] = [];
       const seen = new Set<string>();
-      for (const cs of contexts.values())
+      for (const cs of ordered())
         for (const c of cs) {
           if (seen.has(c.id)) continue;
           seen.add(c.id);
@@ -58,8 +69,14 @@ export function createRegistry(): Registry {
     },
     allKeys() {
       const ks = new Set<string>();
-      for (const cs of contexts.values()) for (const c of cs) if (c.keys) ks.add(c.keys);
+      for (const { commands } of contexts.values()) for (const c of commands) if (c.keys) ks.add(c.keys);
       return [...ks];
+    },
+    nextRank() {
+      return ranks++;
+    },
+    version() {
+      return ver;
     },
     subscribe(fn) {
       listeners.add(fn);

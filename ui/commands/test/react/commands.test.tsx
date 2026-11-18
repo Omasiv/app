@@ -1,3 +1,4 @@
+import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -131,4 +132,34 @@ describe("useCommands", () => {
     fireEvent.keyDown(document.body, { key: "s", code: "KeyS", metaKey: true });
     expect(run).toHaveBeenCalledTimes(1);
   });
+  it("an inner component wins over its parent even when both mount together", () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    function Parent({ children }: { children: React.ReactNode }) {
+      useCommands([{ id: "close", title: "Close page", keys: "$mod+k", run: outer }]);
+      return <>{children}</>;
+    }
+    render(<CommandProvider><Parent><Ctx commands={[{ id: "close-panel", title: "Close panel", keys: "$mod+k", run: inner }]} /></Parent></CommandProvider>);
+    press("k");
+    expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([0, 1]);
+  });
+
+  it("the list updates when only a command's group changes", () => {
+    function Groups() {
+      return <ul>{useCommandList().map((c) => <li key={c.id}>{c.group}</li>)}</ul>;
+    }
+    const ui = (group: string) => <CommandProvider><Ctx commands={[{ id: "a", title: "A", group, run: () => {} }]} /><Groups /></CommandProvider>;
+    const { rerender } = render(ui("Edit"));
+    rerender(ui("View"));
+    expect(screen.getByRole("listitem").textContent).toBe("View");
+  });
+
+  it("each command runs its own action even if two share an id", () => {
+    const a = vi.fn();
+    const b = vi.fn();
+    render(<CommandProvider><Ctx commands={[{ id: "x", title: "A", keys: "$mod+a", run: a }, { id: "x", title: "B", keys: "$mod+b", run: b }]} /></CommandProvider>);
+    press("b");
+    expect([a.mock.calls.length, b.mock.calls.length]).toEqual([0, 1]);
+  });
 });
+
