@@ -12,12 +12,12 @@ const report = (over: Partial<HealthReport> = {}): HealthReport => ({
   issues: [
     { check: "seo", title: "Alpha", detail: "No description", ref: ref("content/posts/alpha.md") },
     { check: "seo", title: "Beta", detail: "No description", ref: ref("content/posts/beta.md") },
-    { check: "largeImage", title: "desk.jpg", detail: "700 KB", file: "static/images/desk.jpg", size: 716800, usedBy: [ref("content/posts/alpha.md")] },
+    { check: "largeImage", title: "desk.jpg", detail: "700 KB", file: "static/images/desk.jpg", size: 716800, usedBy: [ref("content/posts/alpha.md"), ref("content/posts/beta.md")], usedByCount: 5 },
     { check: "largeImage", title: "huge.jpg", detail: "over 1 MB", file: "static/images/huge.jpg", overLimit: true },
     { check: "missingImage", title: "Beta", detail: "/images/gone.png", ref: ref("content/posts/beta.md") },
     { check: "draft", title: "Old one", detail: "Last saved 40 days ago", draft: { name: "posts/old", rev: "r", entry: ref("content/posts/old.md") }, ref: ref("content/posts/old.md") },
   ],
-  entries: 12, checkedAt: "2026-11-18T11:59:50Z", rev: "r1", truncated: false, ...over,
+  entries: 12, checkedAt: "2026-11-18T11:59:50Z", rev: "r1", truncated: false, skipped: 0, ...over,
 });
 
 function setup(r: HealthReport = report()) {
@@ -42,7 +42,7 @@ describe("Health", () => {
   });
 
   it("switches tabs from the tiles and lists each check's rows", async () => {
-    const { user } = setup();
+    const { user, onOpen } = setup();
     const seo = await screen.findByRole("tab", { name: "SEO" });
     expect(seo.getAttribute("aria-selected")).toBe("true");
     const rows = within(screen.getByRole("tabpanel")).getAllByRole("listitem");
@@ -52,7 +52,9 @@ describe("Health", () => {
     const panel = within(screen.getByRole("tabpanel"));
     expect(panel.getByText("over 1 MB")).toBeTruthy();
     expect(panel.getByText("700 KB")).toBeTruthy();
-    expect(panel.getByText(/Used in 1 entry/)).toBeTruthy();
+    expect(panel.getByText("Used in 5 entries")).toBeTruthy();
+    await user.click(panel.getByRole("button", { name: "Open alpha.md" }));
+    expect(onOpen).toHaveBeenCalledWith(ref("content/posts/alpha.md"));
     expect(panel.getByText("/images/gone.png")).toBeTruthy();
     await user.click(screen.getByRole("tab", { name: "Old drafts" }));
     expect(within(screen.getByRole("tabpanel")).getByText(/Last saved 40 days ago/)).toBeTruthy();
@@ -90,7 +92,7 @@ describe("Health", () => {
     const { b, user } = setup();
     await user.click(await screen.findByRole("tab", { name: "Old drafts" }));
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    expect(screen.getByText(/Discard the draft posts\/old\?/)).toBeTruthy();
+    expect(screen.getByText(/Discard the draft Old one\?/)).toBeTruthy();
     b.discardDraft = vi.fn(async () => {});
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Discard" }));
     expect(b.discardDraft).toHaveBeenCalledWith("site1", { name: "posts/old", rev: "r", entry: ref("content/posts/old.md") });
@@ -143,6 +145,35 @@ describe("Health", () => {
 
   it("says when a check hit its limit", async () => {
     setup(report({ truncated: true }));
-    expect(await screen.findByText(/Showing the first 500 issues of each check/)).toBeTruthy();
+    expect(await screen.findByText(/at most 500 issues per check and 5,000 entries per collection/)).toBeTruthy();
+  });
+
+  it("says when entries could not be read", async () => {
+    setup(report({ skipped: 2 }));
+    expect(await screen.findByText(/2 entries could not be read/)).toBeTruthy();
+  });
+
+  it("marks the selected tile and tab, links the panel, and moves between tabs with arrow keys", async () => {
+    const { user } = setup();
+    const seoTab = await screen.findByRole("tab", { name: "SEO" });
+    expect(screen.getByRole("button", { name: /Missing a description/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /Drafts older/ }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(seoTab.id);
+    expect(seoTab.getAttribute("aria-controls")).toBe(screen.getByRole("tabpanel").id);
+    seoTab.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Media" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Media" }));
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "Old drafts" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("puts focus on Cancel in the discard dialog and closes it with Escape", async () => {
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: "Old drafts" }));
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(document.activeElement).toBe(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 });

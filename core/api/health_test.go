@@ -78,9 +78,13 @@ func TestMissingDescriptions(t *testing.T) {
 		"content/posts/c.md": {Data: []byte("---\ntitle: C\n---\nbody\n")},
 	}
 	c := postsCollection(schema.Field{Name: "title", Type: schema.String}, schema.Field{Name: "description", Type: schema.Text})
-	got, entries, trunc, err := missingDescriptions(site, c)
-	if err != nil || trunc || entries != 3 || len(got) != 2 {
-		t.Fatalf("got %+v entries=%d trunc=%v err=%v", got, entries, trunc, err)
+	list, err := listEntries(site, c, nil, maxEntries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, entries := missingDescriptions(c, list)
+	if entries != 3 || len(got) != 2 {
+		t.Fatalf("got %+v entries=%d", got, entries)
 	}
 	paths := map[string]HealthIssue{}
 	for _, g := range got {
@@ -99,9 +103,14 @@ func TestMissingDescriptions(t *testing.T) {
 
 func TestMissingDescriptionsSkipsCollectionWithoutField(t *testing.T) {
 	site := fstest.MapFS{"content/posts/a.md": {Data: []byte("no front matter\n")}}
-	got, entries, _, err := missingDescriptions(site, postsCollection(schema.Field{Name: "title", Type: schema.String}))
-	if err != nil || len(got) != 0 || entries != 1 {
-		t.Fatalf("got %+v entries=%d err=%v", got, entries, err)
+	c := postsCollection(schema.Field{Name: "title", Type: schema.String})
+	list, err := listEntries(site, c, nil, maxEntries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, entries := missingDescriptions(c, list)
+	if len(got) != 0 || entries != 1 {
+		t.Fatalf("got %+v entries=%d", got, entries)
 	}
 }
 
@@ -241,5 +250,18 @@ func TestCheckHealthService(t *testing.T) {
 		if i.Check == "draft" {
 			t.Errorf("fresh draft reported old: %+v", i)
 		}
+	}
+}
+
+func TestLargeImagesOverlappingTargetsAndCount(t *testing.T) {
+	site := fstest.MapFS{"static/images/sub/a.jpg": {Data: []byte(strings.Repeat("x", 600<<10))}}
+	targets := []schema.Media{
+		{Name: "a", Input: "static/images", Storage: schema.StorageRepo},
+		{Name: "b", Input: "static/images/sub", Storage: schema.StorageRepo},
+	}
+	used := map[string][]EntryRef{"static/images/sub/a.jpg": {{Path: "1"}, {Path: "2"}, {Path: "3"}, {Path: "4"}, {Path: "5"}}}
+	got := largeImages(site, targets, used)
+	if len(got) != 1 || len(got[0].UsedBy) != 3 || got[0].UsedByCount != 5 {
+		t.Errorf("got %+v", got)
 	}
 }

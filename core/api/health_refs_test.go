@@ -44,10 +44,7 @@ func TestScanImageRefs(t *testing.T) {
 			{Name: "cdn", Output: "/cdn", Storage: schema.StorageS3},
 		},
 	}
-	scan, err := scanImageRefs(site, sch)
-	if err != nil {
-		t.Fatal(err)
-	}
+	scan := scanImageRefs(site, sch, listsOf(t, site, sch))
 	var missing []string
 	for _, m := range scan.Missing {
 		if m.Check != "missingImage" || m.Ref == nil || m.Ref.Path != "content/posts/p1.md" {
@@ -77,5 +74,29 @@ func TestImageRefsIgnoresNonImages(t *testing.T) {
 	want := []string{"/img/real.png", "my pic.png"}
 	if got := imageRefs(c, nil, body); !reflect.DeepEqual(got, want) {
 		t.Errorf("imageRefs = %v, want %v", got, want)
+	}
+}
+
+func listsOf(t *testing.T, site fstest.MapFS, sch schema.Schema) []EntryList {
+	t.Helper()
+	var out []EntryList
+	for _, c := range sch.Collections {
+		l, err := listEntries(site, c, nil, maxEntries)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+func TestScanImageRefsCountsUnreadableEntries(t *testing.T) {
+	site := fstest.MapFS{
+		"content/posts/ok.md":  {Data: []byte("---\ntitle: A\n---\nbody\n")},
+		"content/posts/bad.md": {Data: []byte("---\ntitle: [unclosed\n---\nbody\n")},
+	}
+	sch := schema.Schema{Collections: []schema.Collection{postsCollection()}}
+	if got := scanImageRefs(site, sch, listsOf(t, site, sch)).Skipped; got != 1 {
+		t.Errorf("Skipped = %d, want 1", got)
 	}
 }

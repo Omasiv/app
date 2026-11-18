@@ -680,7 +680,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     checkHealth: async (siteId) => {
       site(siteId);
-      return clone(health ?? { issues: [], entries: 0, checkedAt: now(), rev: "", truncated: false });
+      return clone(health ?? { issues: [], entries: 0, checkedAt: now(), rev: "", truncated: false, skipped: 0 });
     },
     getDraftChanges: async (siteId, draft) => {
       site(siteId);

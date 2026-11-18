@@ -315,9 +315,9 @@ export const wailsBridge: Bridge = {
         ...(i.ref ? { ref: toRef(i.ref) } : {}), ...(i.file ? { file: i.file } : {}),
         ...(i.draft ? { draft: toDraftRef(i.draft) } : {}),
         ...(i.size ? { size: i.size } : {}), ...(i.overLimit ? { overLimit: true } : {}),
-        ...(i.usedBy?.length ? { usedBy: i.usedBy.map(toRef) } : {}),
+        ...(i.usedBy?.length ? { usedBy: i.usedBy.map(toRef), usedByCount: i.usedByCount } : {}),
       })),
-      entries: r.entries, checkedAt: String(r.checkedAt), rev: r.rev, truncated: r.truncated,
+      entries: r.entries, checkedAt: String(r.checkedAt), rev: r.rev, truncated: r.truncated, skipped: r.skipped,
     };
   },
   deployStatus: async (siteId, rev) => {

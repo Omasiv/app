@@ -14,7 +14,10 @@ The redesign (board S7) wants one place that says what on a site needs attention
 - **Images over 500 KB** (500 KiB) in the repository media folders. The partial clone leaves out files of 1 MiB or more and a tree entry has no size, so: an LFS pointer gives the real size, a local file its size, and an omitted file is reported as "over 1 MB" without a size. Nothing is downloaded. Object-storage (S3) folders are not in the tree and are not checked. Each row lists up to 3 entries that use the image.
 - **Missing images.** References in the body (`![](…)`, `<img src>`) and image fields, resolved like the preview does (`mediaPaths`: media targets, `static/`, `public/`, the entry's folder) after URL-decoding. External, `data:`, templated and object-storage references are not checked.
 - At most 500 issues per check and 5,000 entries per collection; the report says when either was hit.
-- Entry files are read twice (the listing, then the body) to leave `listEntries` unchanged.
+- Each entry file is read twice (the listing, then the body for images), to leave `listEntries` unchanged; the listing is made once per collection and shared by the checks.
+- The report also counts entries whose file could not be read (`skipped`) and a large image keeps its real `usedByCount`. Drafts and the revision are read under one lock.
+
+- Checks look at the publish branch only: an entry a draft deletes or moves is still checked as published.
 
 ## Left out
 

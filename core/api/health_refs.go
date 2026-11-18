@@ -89,27 +89,24 @@ func imageRefs(c schema.Collection, fields map[string]any, body string) []string
 type refScan struct {
 	Missing []HealthIssue
 	UsedBy  map[string][]EntryRef // repo path of an existing image -> entries using it
+	Skipped int                   // entries that could not be read or parsed
 }
 
 // scanImageRefs resolves every entry's image references against the site.
+// lists holds each collection's listing, in the order of sch.Collections.
 // External, data: and object-storage references are not checked.
-func scanImageRefs(site fs.FS, sch schema.Schema) (refScan, error) {
+func scanImageRefs(site fs.FS, sch schema.Schema, lists []EntryList) refScan {
 	out := refScan{Missing: []HealthIssue{}, UsedBy: map[string][]EntryRef{}}
-	for _, c := range sch.Collections {
-		list, err := listEntries(site, c, nil, maxEntries)
-		if err != nil {
-			return refScan{}, err
-		}
-		for _, e := range list.Entries {
-			if e.Pending != "" {
-				continue
-			}
+	for i, c := range sch.Collections {
+		for _, e := range lists[i].Entries {
 			data, err := fs.ReadFile(site, e.Ref.Path)
 			if err != nil {
+				out.Skipped++
 				continue
 			}
 			doc, err := frontmatter.Parse(data)
 			if err != nil {
+				out.Skipped++
 				continue
 			}
 			ref := EntryRef{Collection: c.Name, Path: e.Ref.Path}
@@ -143,7 +140,7 @@ func scanImageRefs(site fs.FS, sch schema.Schema) (refScan, error) {
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 // onObjectStorage says whether src sits under an S3 target's public prefix.

@@ -8,7 +8,7 @@ function seeded() {
   const b = createFakeBridge(sampleSeed());
   b.setHealth({
     issues: [{ check: "seo", title: "Hello", detail: "No description", ref: { collection: "posts", path: "content/posts/hello.md" } }],
-    entries: 1, checkedAt: new Date().toISOString(), rev: "r", truncated: false,
+    entries: 1, checkedAt: new Date().toISOString(), rev: "r", truncated: false, skipped: 0,
   });
   return b;
 }

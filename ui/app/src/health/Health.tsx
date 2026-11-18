@@ -31,7 +31,8 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
   const [running, setRunning] = useState(true);
   const [tab, setTab] = useState<Tab | null>(null);
   const [discardError, setDiscardError] = useState("");
-  const [discarding, setDiscarding] = useState<DraftRef | null>(null);
+  const [discarding, setDiscarding] = useState<{ draft: DraftRef; title: string } | null>(null);
+  const [focusTab, setFocusTab] = useState<Tab | null>(null);
   const [run, setRun] = useState(0);
 
   useEffect(() => {
@@ -54,6 +55,12 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
       live = false;
     };
   }, [bridge, siteId, generation, run]);
+
+  useEffect(() => {
+    if (!focusTab) return;
+    document.getElementById(`pr-health-tab-${focusTab}`)?.focus();
+    setFocusTab(null);
+  }, [focusTab]);
 
   const seo = useMemo(() => of(report, "seo"), [report]);
   const large = useMemo(() => of(report, "largeImage"), [report]);
@@ -79,6 +86,14 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
     { label: "Missing images", count: missing.length, tab: "media" },
     { label: "Drafts older than 30 days", count: old.length, tab: "drafts" },
   ];
+  const arrow = (e: React.KeyboardEvent, from: Tab) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = TABS[(TABS.findIndex((t) => t.id === from) + step + TABS.length) % TABS.length].id;
+    setTab(next);
+    setFocusTab(next);
+  };
   const open = (i: HealthIssue) => i.ref && <button type="button" onClick={() => onOpen(i.ref!)}>Open</button>;
   const list = (issues: HealthIssue[], extra?: (i: HealthIssue) => React.ReactNode) =>
     issues.map((i, n) => (
@@ -88,7 +103,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
         {extra?.(i)}
         <span className="pr-row-actions">
           {open(i)}
-          {i.draft && <button type="button" onClick={() => setDiscarding(i.draft!)}>Discard</button>}
+          {i.draft && <button type="button" onClick={() => setDiscarding({ draft: i.draft!, title: i.title })}>Discard</button>}
         </span>
       </li>
     ));
@@ -99,7 +114,19 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
         <ul className="pr-entries" aria-label={title}>{list(issues, extra)}</ul>
       </>
     );
-  const used = (i: HealthIssue) => i.usedBy?.length ? <span className="pr-entry-date">{`Used in ${i.usedBy.length} ${i.usedBy.length === 1 ? "entry" : "entries"}`}</span> : null;
+  const used = (i: HealthIssue) => {
+    if (!i.usedBy?.length) return null;
+    const n = i.usedByCount ?? i.usedBy.length;
+    return (
+      <>
+        <span className="pr-entry-date">{`Used in ${n} ${n === 1 ? "entry" : "entries"}`}</span>
+        {i.usedBy.map((r) => {
+          const name = r.path.split("/").pop() ?? r.path;
+          return <button key={r.path} type="button" onClick={() => onOpen(r)}>{`Open ${name}`}</button>;
+        })}
+      </>
+    );
+  };
   const empty = (n: number) => n === 0 && report && <Notice kind="info" title="Nothing to fix" />;
 
   return (
@@ -111,11 +138,16 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
       {running && <Spinner label="Checking the site" />}
       {error && <Notice kind="error" title="Could not check the site">{error}</Notice>}
       {discardError && <Notice kind="error" title="Could not discard the draft">{discardError}</Notice>}
-      {report?.truncated && <Notice kind="warn" title="Showing the first 500 issues of each check." />}
+      {report?.truncated && <Notice kind="warn" title="Some results are cut off.">Health shows at most 500 issues per check and 5,000 entries per collection.</Notice>}
+      {report && report.skipped > 0 && (
+        <Notice kind="info" title={`${report.skipped} ${report.skipped === 1 ? "entry" : "entries"} could not be read`}>
+          Their images were not checked.
+        </Notice>
+      )}
       {report && (
         <div role="group" aria-label="Summary" className="pr-row">
           {tiles.map((t) => (
-            <button key={t.label} type="button" onClick={() => setTab(t.tab)}>
+            <button key={t.label} type="button" aria-pressed={shown === t.tab} onClick={() => setTab(t.tab)}>
               <strong>{t.count}</strong> <span>{t.label}</span>
             </button>
           ))}
@@ -125,10 +157,16 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
         <>
           <div role="tablist" aria-label="Checks" className="pr-settings-tabs">
             {TABS.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={shown === t.id} onClick={() => setTab(t.id)}>{t.label}</button>
+              <button
+                key={t.id} type="button" role="tab" id={`pr-health-tab-${t.id}`} aria-controls="pr-health-panel"
+                aria-selected={shown === t.id} tabIndex={shown === t.id ? 0 : -1}
+                onClick={() => setTab(t.id)} onKeyDown={(e) => arrow(e, t.id)}
+              >
+                {t.label}
+              </button>
             ))}
           </div>
-          <div role="tabpanel">
+          <div role="tabpanel" id="pr-health-panel" aria-labelledby={`pr-health-tab-${shown}`}>
             {shown === "seo" && (seo.length ? <ul className="pr-entries" aria-label="Missing a description">{list(seo)}</ul> : empty(0))}
             {shown === "media" && (
               large.length + missing.length === 0 ? empty(0) : (
@@ -148,10 +186,10 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
         </p>
       )}
       {discarding && (
-        <div role="alertdialog" aria-labelledby="pr-health-discard" className="pr-dialog">
-          <p id="pr-health-discard">Discard the draft {discarding.name}? Its changes are deleted for every device.</p>
-          <button type="button" onClick={() => setDiscarding(null)}>Cancel</button>
-          <button type="button" className="pr-danger" onClick={() => void discard(discarding)}>Discard</button>
+        <div role="alertdialog" aria-labelledby="pr-health-discard" className="pr-dialog" onKeyDown={(e) => e.key === "Escape" && setDiscarding(null)}>
+          <p id="pr-health-discard">Discard the draft {discarding.title}? Its changes are deleted for every device.</p>
+          <button type="button" autoFocus onClick={() => setDiscarding(null)}>Cancel</button>
+          <button type="button" className="pr-danger" onClick={() => void discard(discarding.draft)}>Discard</button>
         </div>
       )}
     </section>

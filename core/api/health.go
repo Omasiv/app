@@ -32,6 +32,8 @@ type HealthIssue struct {
 	OverLimit bool  `json:"overLimit,omitempty"` // the file was left out of the clone and is at least blobLimit
 	// UsedBy lists up to 3 entries that use a large image.
 	UsedBy []EntryRef `json:"usedBy,omitempty"`
+	// UsedByCount is how many entries use a large image, UsedBy holding the first 3.
+	UsedByCount int `json:"usedByCount,omitempty"`
 }
 
 // HealthReport is what CheckHealth returns.
@@ -40,7 +42,10 @@ type HealthReport struct {
 	Entries   int           `json:"entries"`
 	CheckedAt time.Time     `json:"checkedAt"`
 	Rev       string        `json:"rev"`
-	Truncated bool          `json:"truncated"` // a check or collection hit its limit
+	Truncated bool          `json:"truncated"` // a check hit maxIssuesPerCheck or a collection hit maxEntries
+	// Skipped counts entries whose file could not be read or parsed (for
+	// example a file left out of the clone), so their images were not checked.
+	Skipped int `json:"skipped"`
 }
 
 // oldDrafts reports drafts last saved more than oldDraftDays days before now, oldest first.
@@ -81,18 +86,11 @@ func descriptionField(c schema.Collection) string {
 
 // missingDescriptions flags the collection's entries whose description is empty.
 // A collection with no description field has no issues. entries counts every
-// entry listed.
-func missingDescriptions(site fs.FS, c schema.Collection) (issues []HealthIssue, entries int, truncated bool, err error) {
+// entry listed. list is the collection's listing of the publish branch.
+func missingDescriptions(c schema.Collection, list EntryList) (issues []HealthIssue, entries int) {
 	issues = []HealthIssue{}
-	list, err := listEntries(site, c, nil, maxEntries)
-	if err != nil {
-		return nil, 0, false, err
-	}
 	field := descriptionField(c)
 	for _, e := range list.Entries {
-		if e.Pending != "" {
-			continue
-		}
 		entries++
 		if field == "" {
 			continue
@@ -104,7 +102,7 @@ func missingDescriptions(site fs.FS, c schema.Collection) (issues []HealthIssue,
 		ref.Collection = c.Name
 		issues = append(issues, HealthIssue{Check: "seo", Ref: &ref, Title: e.Title, Detail: "No description"})
 	}
-	return issues, entries, list.Truncated, nil
+	return issues, entries
 }
 
 var imageExts = map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".avif": true, ".svg": true}
@@ -115,14 +113,16 @@ var imageExts = map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".gif
 // in the tree and are skipped. Biggest first, unmeasured ones before all.
 func largeImages(site fs.FS, targets []schema.Media, usedBy map[string][]EntryRef) []HealthIssue {
 	out := []HealthIssue{}
+	seen := map[string]bool{} // targets may overlap
 	for _, m := range targets {
 		if m.Storage != schema.StorageRepo || m.Input == "" {
 			continue
 		}
 		_ = fs.WalkDir(site, m.Input, func(p string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || !imageExts[strings.ToLower(path.Ext(p))] {
+			if err != nil || d.IsDir() || seen[p] || !imageExts[strings.ToLower(path.Ext(p))] {
 				return nil
 			}
+			seen[p] = true
 			info, err := d.Info()
 			if err != nil {
 				return nil
@@ -151,7 +151,7 @@ func largeImages(site fs.FS, targets []schema.Media, usedBy map[string][]EntryRe
 				is.Detail = humanSize(size)
 			}
 			if u := usedBy[p]; len(u) > 0 {
-				is.UsedBy = append([]EntryRef(nil), u[:min(len(u), 3)]...)
+				is.UsedBy, is.UsedByCount = append([]EntryRef(nil), u[:min(len(u), 3)]...), len(u)
 			}
 			out = append(out, is)
 			return nil
@@ -186,20 +186,21 @@ func checkHealthIn(site fs.FS, sch schema.Schema, rev string, drafts []DraftSumm
 	}
 	rep.Issues = append(rep.Issues, capped(oldDrafts(drafts, now))...)
 	var seo []HealthIssue
-	for _, c := range sch.Collections {
-		is, n, trunc, err := missingDescriptions(site, c)
+	lists := make([]EntryList, len(sch.Collections))
+	for i, c := range sch.Collections {
+		list, err := listEntries(site, c, nil, maxEntries)
 		if err != nil {
 			return HealthReport{}, err
 		}
+		lists[i] = list
+		is, n := missingDescriptions(c, list)
 		seo = append(seo, is...)
 		rep.Entries += n
-		rep.Truncated = rep.Truncated || trunc
+		rep.Truncated = rep.Truncated || list.Truncated
 	}
 	rep.Issues = append(rep.Issues, capped(seo)...)
-	scan, err := scanImageRefs(site, sch)
-	if err != nil {
-		return HealthReport{}, err
-	}
+	scan := scanImageRefs(site, sch, lists)
+	rep.Skipped = scan.Skipped
 	rep.Issues = append(rep.Issues, capped(largeImages(site, sch.Media, scan.UsedBy))...)
 	rep.Issues = append(rep.Issues, capped(scan.Missing)...)
 	return rep, nil
@@ -210,12 +211,12 @@ func checkHealthIn(site fs.FS, sch schema.Schema, rev string, drafts []DraftSumm
 // images that are not on the site. It reads the last synced revision;
 // no network.
 func (s *Service) CheckHealth(siteID string) (HealthReport, error) {
-	drafts, err := s.ListDrafts(siteID)
-	if err != nil {
-		return HealthReport{}, err
-	}
 	var out HealthReport
-	err = s.withSiteRepo(siteID, "check health", func(_ *gitsync.Repo, rev string, site fs.FS) error {
+	err := s.withSiteRepo(siteID, "check health", func(repo *gitsync.Repo, rev string, site fs.FS) error {
+		drafts, err := draftSummaries(repo, site)
+		if err != nil {
+			return err
+		}
 		sch, err := schema.Load(site)
 		if err != nil {
 			return err

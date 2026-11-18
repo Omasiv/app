@@ -1609,6 +1609,11 @@ export class HealthIssue {
      */
     "usedBy"?: EntryRef[];
 
+    /**
+     * UsedByCount is how many entries use a large image, UsedBy holding the first 3.
+     */
+    "usedByCount"?: number;
+
     /** Creates a new HealthIssue instance. */
     constructor($$source: Partial<HealthIssue> = {}) {
         if (!("check" in $$source)) {
@@ -1658,9 +1663,15 @@ export class HealthReport {
     "rev": string;
 
     /**
-     * a check or collection hit its limit
+     * a check hit maxIssuesPerCheck or a collection hit maxEntries
      */
     "truncated": boolean;
+
+    /**
+     * Skipped counts entries whose file could not be read or parsed (for
+     * example a file left out of the clone), so their images were not checked.
+     */
+    "skipped": number;
 
     /** Creates a new HealthReport instance. */
     constructor($$source: Partial<HealthReport> = {}) {
@@ -1678,6 +1689,9 @@ export class HealthReport {
         }
         if (!("truncated" in $$source)) {
             this["truncated"] = false;
+        }
+        if (!("skipped" in $$source)) {
+            this["skipped"] = 0;
         }
 
         Object.assign(this, $$source);
