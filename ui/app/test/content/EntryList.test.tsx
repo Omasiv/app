@@ -7,7 +7,7 @@ import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 const posts: Collection = sampleSeed().schemas!.site1.collections[0];
 const row = (i: number, extra: Partial<EntrySummary> = {}): EntrySummary => ({
-  ref: { collection: "posts", path: `content/posts/p${i}.md` }, slug: `p${i}`, title: `Post ${i}`, date: "", hasDraft: false, draftOnly: false, ...extra,
+  ref: { collection: "posts", path: `content/posts/p${i}.md` }, slug: `p${i}`, title: `Post ${i}`, date: "", hasDraft: false, draftOnly: false, fields: {}, words: 0, ...extra,
 });
 
 function withRows(rows: EntrySummary[], truncated = false) {

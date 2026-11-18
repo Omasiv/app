@@ -7,6 +7,7 @@ import (
 	"path"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/webxsid/pressroom/core/frontmatter"
 	"github.com/webxsid/pressroom/core/gitsync"
@@ -34,6 +35,12 @@ type EntrySummary struct {
 	HasDraft  bool     `json:"hasDraft"`          // a draft changes this entry
 	DraftOnly bool     `json:"draftOnly"`         // a new entry, only in a draft so far
 	Pending   string   `json:"pending,omitempty"` // "delete" or "move": a draft deletes or moves the entry
+	// Fields holds the entry's scalar and list values the collection's schema
+	// declares (not markdown, object or raw fields), strings cut at 200
+	// characters and lists at 20 items, for filtering the list.
+	Fields   map[string]any `json:"fields"`
+	Words    int            `json:"words"`    // words in the body
+	EditedAt string         `json:"editedAt"` // RFC 3339 time of the draft's last save; "" for an entry with no draft
 }
 
 // EntryList is what ListEntries returns.
@@ -256,11 +263,20 @@ func listEntries(site fs.FS, c schema.Collection, drafts []draftView, limit int)
 	onMain := func(p string) bool { _, err := fs.Stat(site, p); return err == nil }
 	entries := []EntrySummary{}
 	for _, p := range paths {
-		e := summarise(site, p)
-		var d draftView
-		d, e.HasDraft = draftFor(drafts, p)
-		if e.HasDraft {
-			e.Pending, _ = pendingIn(d, site, p)
+		d, hasDraft := draftFor(drafts, p)
+		pending := ""
+		if hasDraft {
+			pending, _ = pendingIn(d, site, p)
+		}
+		// A row shows what the editor opens: the draft's version, unless the draft deletes or moves the entry.
+		src := site
+		if hasDraft && pending == "" {
+			src = d.fs
+		}
+		e := summariseIn(src, p, c.Fields)
+		e.HasDraft, e.Pending = hasDraft, pending
+		if hasDraft {
+			e.EditedAt = d.info.When.Format(time.RFC3339)
 		}
 		entries = append(entries, e)
 	}
@@ -279,8 +295,9 @@ func listEntries(site fs.FS, c schema.Collection, drafts []draftView, limit int)
 				continue // the draft deletes it
 			}
 			seen[p] = true
-			e := summarise(nd.fs, p)
+			e := summariseIn(nd.fs, p, c.Fields)
 			e.HasDraft, e.DraftOnly = true, true
+			e.EditedAt = nd.info.When.Format(time.RFC3339)
 			entries = append(entries, e)
 		}
 	}
@@ -298,8 +315,11 @@ func listEntries(site fs.FS, c schema.Collection, drafts []draftView, limit int)
 
 // summarise reads an entry file's title and date. A file that cannot be read
 // or parsed is still listed, titled by its slug.
-func summarise(site fs.FS, p string) EntrySummary {
-	e := EntrySummary{Ref: EntryRef{Path: p}, Slug: entrySlug(p)}
+func summarise(site fs.FS, p string) EntrySummary { return summariseIn(site, p, nil) }
+
+// summariseIn is summarise that also fills Fields (for the schema fields given) and Words.
+func summariseIn(site fs.FS, p string, schemaFields []schema.Field) EntrySummary {
+	e := EntrySummary{Ref: EntryRef{Path: p}, Slug: entrySlug(p), Fields: map[string]any{}}
 	e.Title = e.Slug
 	data, err := fs.ReadFile(site, p)
 	if err != nil {
@@ -314,7 +334,59 @@ func summarise(site fs.FS, p string) EntrySummary {
 		e.Title = t
 	}
 	e.Date = firstText(f, "date", "pubDate", "published", "publishDate")
+	e.Words = len(strings.Fields(string(doc.Body())))
+	for _, sf := range schemaFields {
+		if v, ok := f[sf.Name]; ok && listable(sf) {
+			if cut, ok := cutValue(v); ok {
+				e.Fields[sf.Name] = cut
+			}
+		}
+	}
 	return e
+}
+
+// listable says whether a field's value is shown in list rows: scalars and lists of scalars.
+func listable(f schema.Field) bool {
+	switch f.Type {
+	case schema.String, schema.Text, schema.Number, schema.Boolean, schema.Date, schema.DateTime, schema.Select, schema.Image:
+		return true
+	case schema.List:
+		return f.Of != schema.Object && f.Of != schema.Markdown && f.Of != schema.Raw && f.Of != schema.List
+	}
+	return false
+}
+
+const (
+	maxFieldText  = 200
+	maxFieldItems = 20
+)
+
+// cutValue shortens strings and lists for a list row; values that are not
+// scalars or lists of scalars are left out.
+func cutValue(v any) (any, bool) {
+	switch x := v.(type) {
+	case string:
+		if r := []rune(x); len(r) > maxFieldText {
+			return string(r[:maxFieldText]), true
+		}
+		return x, true
+	case bool, int, int64, float64, uint64:
+		return x, true
+	case []any:
+		out := make([]any, 0, len(x))
+		for _, it := range x {
+			if len(out) == maxFieldItems {
+				break
+			}
+			c, ok := cutValue(it)
+			if _, nested := it.([]any); !ok || nested {
+				continue
+			}
+			out = append(out, c)
+		}
+		return out, true
+	}
+	return fmt.Sprint(v), true
 }
 
 // firstText is the first of keys present with a scalar value, as text.

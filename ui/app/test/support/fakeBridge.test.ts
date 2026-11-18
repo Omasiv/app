@@ -165,4 +165,18 @@ describe("fakeBridge library", () => {
     b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
     expect((await b.getDraftChanges("site1", draft)).behind).toBe(true);
   });
+
+  it("list rows carry fields, words and the draft's edit time", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const before = (await b.listEntries("site1", "posts")).entries.find((e) => e.ref.path === ref.path)!;
+    expect(before.fields).toMatchObject({ title: "Hello" });
+    expect(before.fields).not.toHaveProperty("body");
+    expect(before.words).toBe(2);
+    expect(before.editedAt).toBeUndefined();
+    const e = await b.getEntry("site1", ref);
+    await b.saveDraft("site1", { ref, base: e.base, fields: { title: "New" } });
+    const after = (await b.listEntries("site1", "posts")).entries.find((x) => x.ref.path === ref.path)!;
+    expect(after.fields.title).toBe("New");
+    expect(after.editedAt).toBeTruthy();
+  });
 });
