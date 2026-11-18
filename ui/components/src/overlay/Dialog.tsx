@@ -13,18 +13,35 @@ export interface DialogProps {
   /** A confirmation (e.g. delete): announced as an alert, and the backdrop doesn't close it. */
   alert?: boolean;
   children?: ReactNode;
+  /** Names the dialog for screen readers without showing the title (e.g. the command palette). */
+  titleHidden?: boolean;
+  /** Content width in px; 420 by default. */
+  width?: number;
+  /** Called after it has closed and given focus back, e.g. to open something else. */
+  onClosed?(): void;
+  /** Panel padding; "none" for content that draws its own (the palette). */
+  padding?: "default" | "none";
 }
 
+// Visually hidden but read by screen readers.
+const hidden = { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" } as const;
+
 /** A modal panel on a dim scrim. Escape closes it; focus is trapped inside and returns on close. */
-export function Dialog({ open, onOpenChange, title, description, actions, alert, children }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, actions, alert, children, titleHidden, width = 420, padding = "default", onClosed }: DialogProps) {
   // Tamagui returns focus only to its own Trigger; this dialog is opened from anywhere, so put focus back ourselves.
   const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  const closed = useRef(onClosed);
+  closed.current = onClosed;
   useEffect(() => {
     if (open) {
+      wasOpen.current = true;
       opener.current = currentFocus();
       return;
     }
-    restoreFocus(opener.current);
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    restoreFocus(opener.current, () => closed.current?.());
     opener.current = null;
   }, [open]);
   return (
@@ -45,12 +62,13 @@ export function Dialog({ open, onOpenChange, title, description, actions, alert,
           borderWidth={1}
           borderColor="$hair"
           boxShadow="var(--float)"
-          padding="4"
-          gap="2"
-          width={420}
+          padding={padding === "none" ? 0 : "4"}
+          gap={padding === "none" ? 0 : "2"}
+          overflow="hidden"
+          width={width}
           maxWidth="90%"
         >
-          <TDialog.Title fontFamily="body" fontSize="title" fontWeight="600" color="$text" margin={0}>
+          <TDialog.Title fontFamily="body" fontSize="title" fontWeight="600" color="$text" margin={0} {...(titleHidden ? hidden : {})}>
             {title}
           </TDialog.Title>
           {description != null && (

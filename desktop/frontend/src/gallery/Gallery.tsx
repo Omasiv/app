@@ -5,16 +5,42 @@ import {
   Badge, Button, Card, Dialog, Kbd, NavItem, NavSection, Notice, Panel, Pill, Popover, SearchPill,
   Sidebar, Spinner, ToastProvider, Toolbar, useToast,
 } from "@pressroom/components";
+import { CommandProvider, useCommands } from "@pressroom/commands";
+import { PaletteProvider, usePalette, usePaletteSource, type PaletteSource } from "@pressroom/palette";
 
 /** Dev-only page showing every component (open /gallery.html under `pnpm dev`). */
 export function Gallery() {
   return (
     <ThemeProvider>
       <ToastProvider>
-        <Page />
+        <CommandProvider>
+          <PaletteProvider scope="Field Notes">
+            <Page />
+          </PaletteProvider>
+        </CommandProvider>
       </ToastProvider>
     </ThemeProvider>
   );
+}
+
+const sampleEntries: PaletteSource = {
+  id: "entries",
+  title: "Entries",
+  items: [
+    { id: "1", title: "Writing in plain text, ten years on", subtitle: "Posts", badge: { state: "draft", label: "Draft" }, run: () => {} },
+    { id: "2", title: "Why my notes live in git", subtitle: "Posts", badge: { state: "published", label: "Published" }, run: () => {} },
+  ],
+};
+const sampleSites: PaletteSource = { id: "sites", title: "Sites", prefix: "@", emptyQuery: true, items: [{ id: "dr", title: "Darkroom", run: () => {} }] };
+
+/** Sample palette groups and a command for the gallery. */
+function PaletteDemo() {
+  const { toast } = useToast();
+  useCommands([{ id: "new", title: "New post", keys: "$mod+n", run: () => void toast({ title: "New post" }) }]);
+  usePaletteSource(sampleEntries);
+  usePaletteSource(sampleSites);
+  const { open } = usePalette();
+  return <Button onPress={() => open()}>Command palette</Button>;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -89,6 +115,9 @@ function Page() {
         <Section title="Surfaces">
           <Card style={{ width: 220 }}>A card</Card>
           <Panel floating style={{ width: 220 }}>A floating panel</Panel>
+        </Section>
+        <Section title="Palette">
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}><PaletteDemo /><Kbd>⌘K</Kbd></div>
         </Section>
         <Section title="Overlays">
           <Button onPress={() => setDialog("plain")}>Dialog</Button>

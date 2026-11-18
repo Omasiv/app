@@ -8,6 +8,7 @@
   "dependencies": {
     "@pressroom/bridge": "workspace:*",
     "@pressroom/commands": "workspace:*",
+    "@pressroom/palette": "workspace:*",
     "@pressroom/editor": "workspace:*",
     "@pressroom/forms": "workspace:*",
     "@pressroom/theme": "workspace:*"

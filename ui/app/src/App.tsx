@@ -2,8 +2,9 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { PreferenceStore } from "@pressroom/theme";
 import { ThemeProvider } from "@pressroom/theme/web";
 import { CommandProvider, useCommands } from "@pressroom/commands";
+import { PaletteProvider } from "@pressroom/palette";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
-import { initialNav, navReducer, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext } from "./shell";
+import { initialNav, navReducer, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext, PaletteSources } from "./shell";
 import { Settings } from "./settings";
 import { SignIn, AddSite } from "./onboarding";
 import { LibraryScreen } from "./library";
@@ -137,11 +138,17 @@ function Shell({ bridge }: { bridge: Bridge }) {
     if (siteId) void refreshSite(siteId, true);
   }, [siteId, refreshSite]);
 
+  const [syncedAt, setSyncedAt] = useState(0);
+  const selectSite = useCallback((id: string) => {
+    if (nav.dirty) setPendingSite(id);
+    else setSiteId(id);
+  }, [nav.dirty]);
   const bg = useBackgroundSync({
     bridge, siteId, paused: busy,
     onSynced: (r) => {
       setSites((all) => all.map((s) => (s.id === r.site.id ? r.site : s)));
       void refreshSite(r.site.id, false);
+      setSyncedAt(Date.now());
     },
   });
   const sync = async () => {
@@ -209,6 +216,8 @@ function Shell({ bridge }: { bridge: Bridge }) {
   }
 
   return (
+    <PaletteProvider scope={site?.name}>
+    <PaletteSources bridge={bridge} sites={sites} siteId={siteId} collections={collections} syncedAt={syncedAt} go={go} selectSite={selectSite} />
     <div className={`pr-app${sidebarOpen ? "" : " pr-collapsed"}`}>
       {sidebarOpen && (
         <Sidebar
@@ -335,5 +344,6 @@ function Shell({ bridge }: { bridge: Bridge }) {
       </HeaderSlotsContext.Provider>
       </div>
     </div>
+    </PaletteProvider>
   );
 }

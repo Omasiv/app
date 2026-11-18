@@ -1,0 +1,113 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { formatKeys, useCommandList, useCommands, usePlatform } from "@pressroom/commands";
+import type { PaletteItem, PaletteSource } from "../search";
+import { Palette } from "../view";
+import { createSourceStore, type SourceStore } from "./sources";
+import { useResults } from "./useResults";
+
+export const OPEN_ID = "palette.open";
+
+interface Ctx {
+  store: SourceStore;
+  open(query?: string): void;
+  close(): void;
+  isOpen: boolean;
+}
+const PaletteCtx = createContext<Ctx | null>(null);
+
+function usePaletteCtx(hook: string): Ctx {
+  const v = useContext(PaletteCtx);
+  if (!v) throw new Error(`${hook} needs a PaletteProvider`);
+  return v;
+}
+
+/** Open or close the palette from code. */
+export function usePalette(): Pick<Ctx, "open" | "close" | "isOpen"> {
+  const { open, close, isOpen } = usePaletteCtx("usePalette");
+  return { open, close, isOpen };
+}
+
+/** Adds a result group while the calling component is mounted (later-rendered contexts win an id). */
+export function usePaletteSource(source: PaletteSource): void {
+  const { store } = usePaletteCtx("usePaletteSource");
+  const [rank] = useState(() => store.nextRank());
+  const [key] = useState(() => store.nextRank());
+  useEffect(() => store.set(key, rank, source), [store, key, rank, source]);
+  useEffect(() => () => store.remove(key), [store, key]);
+}
+
+export interface PaletteProviderProps {
+  children: ReactNode;
+  /** Shown in the input, e.g. the current site. */
+  scope?: ReactNode;
+}
+
+/** Holds the palette's sources and opens it with $mod+k. Inside CommandProvider and ThemeProvider. */
+export function PaletteProvider({ children, scope }: PaletteProviderProps) {
+  const [store] = useState(createSourceStore);
+  const [isOpen, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const pending = useRef<PaletteItem | null>(null);
+  const platform = usePlatform();
+
+  useCommands([{ id: OPEN_ID, title: "Open command palette", keys: "$mod+k", group: "General", allowInInputs: true, run: () => ctx.open() }]);
+
+  // Commands become the Actions source, with their shortcuts as hints.
+  const commands = useCommandList();
+  const actions = useMemo<PaletteSource>(
+    () => ({
+      id: "actions",
+      title: "Actions",
+      emptyQuery: true,
+      limit: 8,
+      items: commands.filter((c) => c.id !== OPEN_ID).map((c) => ({ id: c.id, title: c.title, keys: c.keys ? formatKeys(c.keys, platform) : undefined, run: () => void c.run() })),
+    }),
+    [commands, platform],
+  );
+  const registered = useSyncExternalStore(store.subscribe, store.list);
+  // Entries first, then actions, then the rest in rank order.
+  const sources = useMemo(() => {
+    const entries = registered.filter((s) => s.id === "entries");
+    const rest = registered.filter((s) => s.id !== "entries");
+    return [...entries, actions, ...rest];
+  }, [registered, actions]);
+  const groups = useResults(isOpen ? query : "", sources);
+
+  const ctx = useMemo<Ctx>(
+    () => ({
+      store,
+      isOpen,
+      open: (q = "") => {
+        setQuery(q);
+        setOpen(true);
+      },
+      close: () => setOpen(false),
+    }),
+    [store, isOpen],
+  );
+
+
+  return (
+    <PaletteCtx.Provider value={ctx}>
+      {children}
+      <Palette
+        open={isOpen}
+        query={query}
+        onQuery={setQuery}
+        groups={groups}
+        scope={scope}
+        onClose={() => setOpen(false)}
+        // An item runs once the palette is gone and focus is back, so whatever it opens gets focus.
+        onClosed={() => {
+          const item = pending.current;
+          pending.current = null;
+          item?.run();
+        }}
+        onRun={(item) => {
+          pending.current = item;
+          setOpen(false);
+        }}
+      />
+    </PaletteCtx.Provider>
+  );
+}

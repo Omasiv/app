@@ -54,6 +54,9 @@ importers:
       '@pressroom/bridge':
         specifier: workspace:*
         version: link:../../ui/bridge
+      '@pressroom/commands':
+        specifier: workspace:*
+        version: link:../../ui/commands
       '@pressroom/components':
         specifier: workspace:*
         version: link:../../ui/components
@@ -63,6 +66,9 @@ importers:
       '@pressroom/forms':
         specifier: workspace:*
         version: link:../../ui/forms
+      '@pressroom/palette':
+        specifier: workspace:*
+        version: link:../../ui/palette
       '@pressroom/theme':
         specifier: workspace:*
         version: link:../../ui/theme
@@ -106,6 +112,9 @@ importers:
       '@pressroom/forms':
         specifier: workspace:*
         version: link:../forms
+      '@pressroom/palette':
+        specifier: workspace:*
+        version: link:../palette
       '@pressroom/theme':
         specifier: workspace:*
         version: link:../theme
@@ -180,6 +189,27 @@ importers:
       '@pressroom/bridge':
         specifier: workspace:*
         version: link:../bridge
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+
+  ui/palette:
+    dependencies:
+      '@pressroom/commands':
+        specifier: workspace:*
+        version: link:../commands
+      '@pressroom/components':
+        specifier: workspace:*
+        version: link:../components
+      '@pressroom/theme':
+        specifier: workspace:*
+        version: link:../theme
+      '@tamagui/core':
+        specifier: 3.3.1
+        version: 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      fuzzysort:
+        specifier: 4.0.2
+        version: 4.0.2
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -1311,6 +1341,9 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
+
+  fuzzysort@4.0.2:
+    resolution: {integrity: sha512-3c7yD6rK1EXIsqpcu1ZVzXJugODWNMzvUij6yTiziaAHrpNS8kzFOI9mJLE8pmG4K9JOaVgzQRgklfOEk8f4Tg==}
 
   gensync@1.0.0-beta.2:
     resolution: {integrity: sha512-3hN7NaskYvMDLQY55gnW3NQ+mesEAepTqlg+VEbj7zzqEMBVNhzcGYYeqFo/TlYz6eQiFcp1HcsCZO+nGgS8zg==}
@@ -3670,6 +3703,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  fuzzysort@4.0.2: {}
 
   gensync@1.0.0-beta.2: {}
 

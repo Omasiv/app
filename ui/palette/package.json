@@ -1,0 +1,18 @@
+{
+  "name": "@pressroom/palette",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "react": "*"
+  },
+  "dependencies": {
+    "@pressroom/commands": "workspace:*",
+    "@pressroom/components": "workspace:*",
+    "@pressroom/theme": "workspace:*",
+    "@tamagui/core": "3.3.1",
+    "fuzzysort": "4.0.2"
+  }
+}
