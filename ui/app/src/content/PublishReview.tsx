@@ -3,6 +3,7 @@ import { Text, View } from "@tamagui/core";
 import { Button, Dialog, Kbd, Notice, Spinner } from "@pressroom/components";
 import { useCommands } from "@pressroom/commands";
 import { conflictOf, errorText, type Bridge, type DraftChanges, type DraftRef, type Entry, type PublishResult, type SiteSummary } from "@pressroom/bridge";
+import { useOnline } from "../sync";
 import { useDeployStatus } from "./DeployStatus";
 import { BodyDiffView, ChangeCard, FieldDiffView, formatSize, type CardKind } from "./ReviewCards";
 import { diffFields, diffLines } from "./review";
@@ -42,6 +43,7 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
   const [phase, setPhase] = useState<"review" | "publishing" | "published">("review");
   const [error, setError] = useState("");
   const [result, setResult] = useState<PublishResult | null>(null);
+  const online = useOnline();
 
   useEffect(() => {
     let live = true;
@@ -53,7 +55,14 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
         bridge.listSites().catch(() => [] as SiteSummary[]),
       ]);
       if (live) setLoaded({ entry, changes, published, site: sites.find((s) => s.id === siteId) ?? null });
-    })().catch((e) => live && setLoadError(errorText(e)));
+    })().catch((e) => {
+      if (!live) return;
+      // The draft was published or discarded elsewhere: the editor reloads instead of leaving a dead end here.
+      if (conflictOf(e)?.kind === "stale" && onStale) {
+        onStale(errorText(e));
+        onClose();
+      } else setLoadError(errorText(e));
+    });
     return () => {
       live = false;
     };
@@ -84,7 +93,7 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
     }
   }, [bridge, siteId, draft, atproto, onPublished, onConflict, onStale, onClose]);
 
-  const ready = !!loaded && phase === "review";
+  const ready = !!loaded && phase === "review" && online;
   useCommands([{ id: "publish-review.confirm", title: "Publish", keys: "$mod+Enter", group: "Publish", allowInInputs: true, enabled: ready, run: () => void go() }]);
 
   const view = useMemo(() => {
@@ -157,6 +166,7 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
             summary={f.kind === "deleted" ? undefined : [formatSize(f.size), f.lfs && "Git LFS"].filter(Boolean).join(" · ")}
           />
         ))}
+        {!online && phase === "review" && <Notice kind="info" title="You're offline.">Publishing needs a connection.</Notice>}
         {error && <Notice kind="error" title="Publish failed.">{error}</Notice>}
         {atproto?.show && phase !== "published" && (
           <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>

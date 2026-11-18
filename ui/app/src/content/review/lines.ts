@@ -1,7 +1,5 @@
 export type LineOp = { kind: "same" | "add" | "del"; text: string } | { kind: "gap"; text: string };
 
-/** Longest common subsequence is only worked out up to this many cell comparisons; beyond it the middle is shown replaced. */
-const LCS_LIMIT = 4_000_000;
 const CONTEXT = 2;
 
 const split = (s: string): string[] => {
@@ -9,35 +7,66 @@ const split = (s: string): string[] => {
   return t === "" ? [] : t.split("\n");
 };
 
-/** Edit script for the lines left after the shared start and end are cut off. */
+/** Edit distances above this are shown as the middle replaced: a diff that large cannot be read anyway. */
+const MAX_EDITS = 1500;
+
+/**
+ * Edit script for the lines left after the shared start and end are cut off:
+ * Myers' O(ND) greedy algorithm, so a few edits in a long text cost little.
+ */
 function middle(a: string[], b: string[]): LineOp[] {
-  const out: LineOp[] = [];
-  if (a.length * b.length > LCS_LIMIT) {
-    for (const t of a) out.push({ kind: "del", text: t });
-    for (const t of b) out.push({ kind: "add", text: t });
-    return out;
-  }
-  // lcs[i][j]: length of the longest common subsequence of a[i..] and b[j..].
-  const w = b.length + 1;
-  const lcs = new Uint32Array((a.length + 1) * w);
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      lcs[i * w + j] = a[i] === b[j] ? lcs[(i + 1) * w + j + 1] + 1 : Math.max(lcs[(i + 1) * w + j], lcs[i * w + j + 1]);
+  const replaced = (): LineOp[] => [...a.map((text): LineOp => ({ kind: "del", text })), ...b.map((text): LineOp => ({ kind: "add", text }))];
+  const n = a.length;
+  const m = b.length;
+  const max = Math.min(n + m, MAX_EDITS);
+  const off = max + 1;
+  const v = new Int32Array(2 * max + 3);
+  const trace: Int32Array[] = [];
+  let found = -1;
+  for (let d = 0; d <= max && found < 0; d++) {
+    trace.push(v.slice());
+    for (let k = -d; k <= d; k += 2) {
+      let x = k === -d || (k !== d && v[off + k - 1] < v[off + k + 1]) ? v[off + k + 1] : v[off + k - 1] + 1;
+      let y = x - k;
+      while (x < n && y < m && a[x] === b[y]) {
+        x++;
+        y++;
+      }
+      v[off + k] = x;
+      if (x >= n && y >= m) {
+        found = d;
+        break;
+      }
     }
   }
-  let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      out.push({ kind: "same", text: a[i] });
-      i++;
-      j++;
-    } else if (lcs[(i + 1) * w + j] >= lcs[i * w + j + 1]) out.push({ kind: "del", text: a[i++] });
-    else out.push({ kind: "add", text: b[j++] });
+  if (found < 0) return replaced();
+  // Walk the trace back from the end to the start.
+  const out: LineOp[] = [];
+  let x = n;
+  let y = m;
+  for (let d = found; d > 0; d--) {
+    const t = trace[d];
+    const k = x - y;
+    const down = k === -d || (k !== d && t[off + k - 1] < t[off + k + 1]);
+    const pk = down ? k + 1 : k - 1;
+    const px = t[off + pk];
+    const py = px - pk;
+    while (x > px && y > py && x - 1 >= (down ? px : px + 1) && y - 1 >= (down ? py + 1 : py) && a[x - 1] === b[y - 1]) {
+      out.push({ kind: "same", text: a[x - 1] });
+      x--;
+      y--;
+    }
+    if (down) out.push({ kind: "add", text: b[y - 1] });
+    else out.push({ kind: "del", text: a[x - 1] });
+    x = px;
+    y = py;
   }
-  while (i < a.length) out.push({ kind: "del", text: a[i++] });
-  while (j < b.length) out.push({ kind: "add", text: b[j++] });
-  return out;
+  while (x > 0 && y > 0) {
+    out.push({ kind: "same", text: a[x - 1] });
+    x--;
+    y--;
+  }
+  return out.reverse();
 }
 
 /**

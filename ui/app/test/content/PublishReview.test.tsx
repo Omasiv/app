@@ -150,6 +150,27 @@ describe("PublishReview", () => {
     expect(screen.getByText(/You can close this/)).toBeTruthy();
   });
 
+  it("offline: Publish is off and says why", async () => {
+    Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+    try {
+      await open();
+      const btn = await screen.findByRole("button", { name: /^Publish/ });
+      expect(btn).toHaveProperty("disabled", true);
+      expect(screen.getByText(/You're offline/)).toBeTruthy();
+    } finally {
+      Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+    }
+  });
+
+  it("a draft that was published elsewhere hands over to onStale instead of a dead end", async () => {
+    const onStale = vi.fn();
+    const b = createFakeBridge(sampleSeed());
+    const draft = await draftOf(b);
+    await b.publish("site1", draft); // published from another device
+    renderScreen(<PublishReview bridge={b} siteId="site1" draft={draft} onClose={vi.fn()} onPublished={vi.fn()} onConflict={vi.fn()} onStale={onStale} />);
+    await vi.waitFor(() => expect(onStale).toHaveBeenCalledTimes(1));
+  });
+
   it("Escape closes before publishing and is ignored while publishing", async () => {
     const first = await open();
     await act(async () => {

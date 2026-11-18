@@ -58,6 +58,19 @@ describe("diffLines", () => {
     expect(ops.filter((o) => o.kind === "add")).toHaveLength(20_000);
   });
 
+  it("a long body with an edit near each end is two small changes, not a rewrite", () => {
+    const base = Array.from({ length: 3000 }, (_, i) => `line ${i}`);
+    const edited = [...base];
+    edited[5] = "fixed typo";
+    edited.push("a new closing paragraph");
+    const t = performance.now();
+    const ops = diffLines(base.join("\n"), edited.join("\n"));
+    expect(performance.now() - t).toBeLessThan(500);
+    expect(ops.filter((o) => o.kind === "del").map((o) => o.text)).toEqual(["line 5"]);
+    expect(ops.filter((o) => o.kind === "add").map((o) => o.text)).toEqual(["fixed typo", "a new closing paragraph"]);
+    expect(ops.length).toBeLessThan(20);
+  });
+
   it("empty to text and text to empty", () => {
     expect(kinds(diffLines("", "a\nb"))).toEqual(["add", "add"]);
     expect(kinds(diffLines("a\nb", ""))).toEqual(["del", "del"]);

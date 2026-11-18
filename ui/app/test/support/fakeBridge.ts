@@ -674,7 +674,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     getDraftChanges: async (siteId, draft) => {
       site(siteId);
-      const [path, d] = draftNamed(siteId, draft.name);
+      const hit = Object.entries(draftsOf(siteId)).find(([, x]) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name);
+      if (!hit) throw conflict("stale", draft.entry.path, `draft ${draft.name} was published or discarded elsewhere; reload it`);
+      const [path, d] = hit;
       const pub = main[siteId]?.[path];
       const files: DraftChanges["files"] = [{ path, kind: d.action === "delete" ? "deleted" : d.isNew ? "added" : "changed", size: d.action === "delete" ? 0 : JSON.stringify(d.entry.fields).length + d.entry.body.length, lfs: false }];
       for (const [p, im] of Object.entries(imagesOf(siteId))) if (im.draftOf === path) files.push({ path: p, kind: "added", size: Math.floor(im.data.length * 0.75), lfs: false });

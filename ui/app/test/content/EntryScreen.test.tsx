@@ -142,6 +142,7 @@ describe("EntryScreen banners", () => {
   it("Start again from published discards the draft", async () => {
     const { b, user } = await openDraft({ behind: true });
     await user.click(await screen.findByRole("button", { name: "Start again from published" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /discard draft/i }));
     await vi.waitFor(() => expect(screen.queryByText(/changed on the published site/)).toBeNull());
     expect(b.calls.some((c) => c.method === "discardDraft")).toBe(true);
     expect(await screen.findByDisplayValue("Theirs")).toBeTruthy();
@@ -191,16 +192,55 @@ describe("EntryScreen banners", () => {
     const { b, user } = await updatedElsewhere();
     await user.click(screen.getByRole("button", { name: "Keep editing this one" }));
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog.textContent).toMatch(/replace the newer draft saved on another device/i);
+    expect(dialog.textContent).toMatch(/replace the newer version saved on another device/i);
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.getByText("Updated from another device.")).toBeTruthy();
     expect(saves(b)).toHaveLength(1); // only the setup save
   });
 
+  it("Start again from published asks before it discards the draft", async () => {
+    const { b, user } = await openDraft({ behind: true });
+    await user.click(await screen.findByRole("button", { name: "Start again from published" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(b.calls.some((c) => c.method === "discardDraft")).toBe(false);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(b.calls.some((c) => c.method === "discardDraft")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Start again from published" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /discard draft/i }));
+    await vi.waitFor(() => expect(b.calls.some((c) => c.method === "discardDraft")).toBe(true));
+  });
+
+  it("Keep editing this one asks even when the entry was open as published", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    const view = renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={vi.fn()} onSaved={vi.fn()} />);
+    const title = await screen.findByLabelText(/^Title/);
+    await user.type(title, " mine");
+    const e = await b.getEntry("site1", ref);
+    await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Theirs" } }); // another device starts a draft
+    view.rerender(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={vi.fn()} onSaved={vi.fn()} generation={1} />);
+    await user.click(await screen.findByRole("button", { name: "Keep editing this one" }));
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    expect(saves(b)).toHaveLength(1);
+  });
+
+  it("offline: Save draft is off, with the reason", async () => {
+    setOnline(false);
+    try {
+      const { user } = open();
+      await user.type(await screen.findByLabelText(/^Title/), "!");
+      const save = screen.getByRole("button", { name: /save draft/i });
+      expect(save).toHaveProperty("disabled", true);
+      expect(save.getAttribute("title")).toMatch(/offline/i);
+    } finally {
+      setOnline(true);
+    }
+  });
+
   it("Keep editing this one, confirmed: the next save makes the draft equal to what you see", async () => {
     const { b, user } = await updatedElsewhere();
     await user.click(screen.getByRole("button", { name: "Keep editing this one" }));
-    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Replace newer draft" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Replace newer version" }));
     await vi.waitFor(() => expect(screen.queryByText("Updated from another device.")).toBeNull());
     await user.click(screen.getByRole("button", { name: /save draft/i }));
     await screen.findByText(/saved to draft/i);

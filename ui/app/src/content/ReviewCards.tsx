@@ -68,7 +68,10 @@ export function FieldDiffView({ fields }: { fields: FieldDiff[] }) {
 const MARK = { same: " ", add: "+", del: "−" } as const;
 
 /** Body changes as lines with +/− gutters. */
-export function BodyDiffView({ lines }: { lines: LineOp[] }) {
+export const MAX_ROWS = 400;
+
+export function BodyDiffView({ lines: all }: { lines: LineOp[] }) {
+  const lines = all.slice(0, MAX_ROWS);
   return (
     <View gap="1">
       <Heading>Body</Heading>
@@ -89,6 +92,7 @@ export function BodyDiffView({ lines }: { lines: LineOp[] }) {
               </View>
             ),
           )}
+          {all.length > MAX_ROWS && <View paddingHorizontal="2.5"><Meta>{`${all.length - MAX_ROWS} more lines not shown`}</Meta></View>}
         </View>
       )}
     </View>
