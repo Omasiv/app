@@ -3,14 +3,14 @@ import { conflictOf, errorText, unboundMediaOf, type AtprotoOutcome, type Bridge
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
-import { PageHeader } from "./PageHeader";
+import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
-import { ChooseStorage } from "./settings/ChooseStorage";
+import { ChooseStorage } from "../settings/ChooseStorage";
 import { DeployStatus } from "./DeployStatus";
 import { EntryHistory } from "./EntryHistory";
 import { EntryOps } from "./EntryOps";
 import { BlueskyDialog } from "./BlueskyDialog";
-import { librarySource } from "./library/source";
+import { librarySource } from "../library/source";
 
 const message = errorText;
 const sameContent = (a: Entry, b: Entry) =>

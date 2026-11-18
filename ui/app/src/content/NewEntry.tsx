@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Bridge, Collection, EntryRef } from "@pressroom/bridge";
 import { EntryForm, SuggestionsContext } from "@pressroom/forms";
 import { MarkdownEditor } from "@pressroom/editor";
-import { PageHeader } from "./PageHeader";
+import { PageHeader } from "../shell/PageHeader";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */

@@ -1,5 +1,5 @@
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
-import { PageHeader } from "../PageHeader";
+import { PageHeader } from "../shell/PageHeader";
 import { GitIdentities } from "./GitIdentities";
 import { StorageIdentities } from "./StorageIdentities";
 import { SiteSettings } from "./SiteSettings";

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 import { LibraryScreen } from "../../src/library/LibraryScreen";
 import { librarySource } from "../../src/library/source";
-import { EntryScreen } from "../../src/EntryScreen";
+import { EntryScreen } from "../../src/content/EntryScreen";
 
 const withLibrary = (): FakeSeed => ({ ...sampleSeed(), library: { repoUrl: "https://github.com/octocat/library.git", branch: "main", accountId: "acc1" } });
 const repos = { repositories: [{ fullName: "octocat/library", cloneUrl: "https://github.com/octocat/library.git", htmlUrl: "", defaultBranch: "main", private: true, archived: false, canPush: true, added: false }], installUrl: "", truncated: false };

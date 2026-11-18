@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { PageHeader } from "./PageHeader";
+import { PageHeader } from "../shell/PageHeader";
 import type { Bridge, Collection, EntryList as List, EntryRef } from "@pressroom/bridge";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));

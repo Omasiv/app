@@ -4,8 +4,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Bridge, SiteSummary } from "@pressroom/bridge";
 import { EntryForm, SuggestionsContext } from "@pressroom/forms";
-import { FileScreen } from "../../src/FileScreen";
-import { Drafts } from "../../src/Drafts";
+import { FileScreen } from "../../src/files/FileScreen";
+import { Drafts } from "../../src/drafts/Drafts";
 import { Seo } from "../../src/settings/Seo";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 

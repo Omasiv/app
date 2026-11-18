@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { EntryScreen } from "../../src/EntryScreen";
-import { DeployStatus } from "../../src/DeployStatus";
+import { EntryScreen } from "../../src/content/EntryScreen";
+import { DeployStatus } from "../../src/content/DeployStatus";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import type { EntryRef } from "@pressroom/bridge";
 

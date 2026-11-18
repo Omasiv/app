@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { conflictOf, errorText, type Bridge, type DraftRef, type SchemaFile, type SiteFile } from "@pressroom/bridge";
 import { EntryForm, formDiff } from "@pressroom/forms";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
-import { PageHeader } from "./PageHeader";
-import { DeployStatus } from "./DeployStatus";
-import { librarySource } from "./library/source";
+import { PageHeader } from "../shell/PageHeader";
+import { DeployStatus } from "../content/DeployStatus";
+import { librarySource } from "../library/source";
 
 const isData = (f: SchemaFile) => f.format === "yaml" || f.format === "toml" || f.format === "json";
 

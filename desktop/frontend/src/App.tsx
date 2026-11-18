@@ -1,6 +1,6 @@
 import { App as Pressroom } from "@pressroom/app";
-import "@pressroom/app/src/tokens.css";
-import "@pressroom/app/src/app.css";
+import "@pressroom/app/src/styles/tokens.css";
+import "@pressroom/app/src/styles/app.css";
 import "@pressroom/forms/src/forms.css";
 import "@pressroom/editor/src/editor.css";
 import "./desktop.css";

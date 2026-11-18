@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AtprotoSettings } from "@pressroom/bridge";
-import { EntryScreen } from "../../src/EntryScreen";
+import { EntryScreen } from "../../src/content/EntryScreen";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 const posts = sampleSeed().schemas!.site1.collections[0];

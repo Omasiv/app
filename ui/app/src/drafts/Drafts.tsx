@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { PageHeader } from "./PageHeader";
-import { ConflictDialog } from "./ConflictDialog";
+import { PageHeader } from "../shell/PageHeader";
+import { ConflictDialog } from "../content/ConflictDialog";
 import { conflictOf, errorText, type Bridge, type DraftRef, type DraftSummary, type EntryRef } from "@pressroom/bridge";
 
 const message = errorText;
