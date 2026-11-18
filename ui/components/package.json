@@ -1,0 +1,15 @@
+{
+  "name": "@pressroom/components",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "react": "*"
+  },
+  "dependencies": {
+    "@pressroom/theme": "workspace:*",
+    "@tamagui/core": "3.3.1"
+  }
+}

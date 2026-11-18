@@ -67,6 +67,6 @@ export const config = createTamagui({
 
 export type AppConfig = typeof config;
 
-declare module "@tamagui/core" {
+declare module "@tamagui/web" {
   interface TamaguiCustomConfig extends AppConfig {}
 }
