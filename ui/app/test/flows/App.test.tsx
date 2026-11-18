@@ -140,7 +140,7 @@ describe("App", () => {
 
   it("shows a schema error instead of a blank screen", async () => {
     const b = createFakeBridge(sampleSeed());
-    b.fail("getSchema", new Error("pressroom.yml: line 3: bad indentation"));
+    b.fail("getSchema", new Error("pressroom.yml: line 3: bad indentation"), 10);
     render(<App bridge={b} />);
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/bad indentation/));
   });
