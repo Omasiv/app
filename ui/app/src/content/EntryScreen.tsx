@@ -8,6 +8,9 @@ import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
 import { ChooseStorage } from "../settings/ChooseStorage";
 import { DeployStatus } from "./DeployStatus";
+import { EntryBanners } from "./EntryBanners";
+import { keepMine } from "./resolveDraft";
+import { useOnline } from "../sync";
 import { EntryHistory } from "./EntryHistory";
 import { EntryOps } from "./EntryOps";
 import { BlueskyDialog } from "./BlueskyDialog";
@@ -76,7 +79,10 @@ export function EntryScreen({
   // The body the editor was mounted with; saves do not remount it.
   const [loadedBody, setLoadedBody] = useState("");
   const [draftName, setDraftName] = useState("");
-  const [confirm, setConfirm] = useState<"" | "discard" | "direct">("");
+  const [confirm, setConfirm] = useState<"" | "discard" | "direct" | "overwrite">("");
+  // The published file changed since this draft began (core: DraftChanges.behind).
+  const [behind, setBehind] = useState(false);
+  const online = useOnline();
   const [resolving, setResolving] = useState<DraftRef | null>(null);
   const [changedElsewhere, setChangedElsewhere] = useState(false);
   // An S3 media target with no storage identity on this device: the dialog
@@ -319,6 +325,20 @@ export function EntryScreen({
 
   const draftRef = (): DraftRef | null => (entry && entry.source === "draft" && draftName ? { name: draftName, rev: entry.base, entry: entry.ref } : null);
 
+  // Whether the published file moved under this draft: checked after every load and sync.
+  useEffect(() => {
+    const d = draftRef();
+    if (!d) {
+      setBehind(false);
+      return;
+    }
+    let live = true;
+    bridge.getDraftChanges(siteId, d).then((c) => live && setBehind(c.behind), () => live && setBehind(false));
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, entry?.base, entry?.source, draftName, generation]);
+
   // Runs a publish-side action; a "path" conflict opens the dialog, "stale" offers Reload.
   const run = async (what: string, fn: () => Promise<void>) => {
     setSaving(true);
@@ -393,6 +413,32 @@ export function EntryScreen({
   };
 
   useCommands([{ id: "save", title: "Save draft", keys: "$mod+s", group: "Edit", allowInInputs: true, run: () => void save() }]);
+
+  const keepMineDraft = () => {
+    const d = draftRef();
+    if (!d || dirty) return;
+    void run("Keep mine failed", async () => {
+      await keepMine(bridge, siteId, d);
+      await load();
+      setStatus("Your draft is kept; publish it now");
+    });
+  };
+
+  // "Keep editing this one" after another device saved a newer draft, once confirmed: the
+  // next save makes the draft equal to what the user sees. Nothing is merged (ADR 0002).
+  const overwriteNewer = async () => {
+    setConfirm("");
+    try {
+      const newer = await bridge.getEntry(siteId, entryRef);
+      base.current = newer.base;
+      setEntry(newer);
+      // The body is sent when it differs from the newer one, touched or not.
+      if (body !== newer.body) setBodyTouched(true);
+      setChangedElsewhere(false);
+    } catch (e) {
+      setError(message(e));
+    }
+  };
 
   const reload = async () => {
     if (dirty) setKept({ fields: values, body });
@@ -500,12 +546,15 @@ export function EntryScreen({
           {conflict && <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>}
         </div>
       )}
-      {changedElsewhere && !error && (
-        <div role="alert" className="pr-warning">
-          <p>This entry changed on another device. Your unsaved text is still here; saving it will be refused.</p>
-          <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>
-        </div>
-      )}
+      <EntryBanners
+        entry={entry} behind={behind} offline={!online} changedElsewhere={changedElsewhere && !error}
+        busy={busy || dirty}
+        onCompare={() => setResolving(draftRef())}
+        onKeepMine={keepMineDraft}
+        onStartAgain={discard}
+        onKeepEditing={() => setConfirm("overwrite")}
+        onLoadNewer={() => void reload()}
+      />
       {posting && (
         <BlueskyDialog
           bridge={bridge} siteId={siteId} entryRef={entry.ref}
@@ -534,6 +583,13 @@ export function EntryScreen({
           <button type="button" className="pr-danger" onClick={discard}>Discard draft</button>
         </div>
       )}
+      {confirm === "overwrite" && (
+        <div role="alertdialog" aria-labelledby="pr-overwrite-title" className="pr-dialog">
+          <p id="pr-overwrite-title">Your version will replace the newer draft saved on another device the next time you save. Replace it?</p>
+          <button type="button" onClick={() => setConfirm("")}>Cancel</button>
+          <button type="button" className="pr-danger" onClick={() => void overwriteNewer()}>Replace newer draft</button>
+        </div>
+      )}
       {confirm === "direct" && (
         <div role="alertdialog" aria-labelledby="pr-direct-title" className="pr-dialog">
           <p id="pr-direct-title">Save straight to the published site? Your changes go live without a draft.</p>
@@ -558,7 +614,6 @@ export function EntryScreen({
           }}
         />
       )}
-      {entry.readOnly && !entry.pending && <p className="pr-warning">This file can be read here but not edited (JSON frontmatter or MDX).</p>}
       {entry.warnings?.map((w) => <p key={w} className="pr-warning">{w}</p>)}
       {kept && (
         <details className="pr-kept" open>

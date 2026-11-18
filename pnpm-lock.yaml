@@ -106,6 +106,9 @@ importers:
       '@pressroom/commands':
         specifier: workspace:*
         version: link:../commands
+      '@pressroom/components':
+        specifier: workspace:*
+        version: link:../components
       '@pressroom/editor':
         specifier: workspace:*
         version: link:../editor
