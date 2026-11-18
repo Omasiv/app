@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Button, Dialog } from "../../src";
 import { colors } from "@pressroom/theme";
@@ -63,4 +63,31 @@ describe("Dialog", () => {
     await screen.findByRole("dialog");
     expect(css(screen.getByTestId("dialog-scrim"), "background-color")).toBe(colors.dark.scrim);
   });
+  it("a hidden title still names the dialog", async () => {
+    renderThemed(<Dialog open onOpenChange={() => {}} title="Command palette" titleHidden><input aria-label="q" /></Dialog>);
+    const d = await screen.findByRole("dialog", { name: "Command palette" });
+    const t = within(d).getByText("Command palette");
+    expect(css(t, "position")).toBe("absolute");
+  });
+  it("onClosed runs once it has closed and focus is back", async () => {
+    const user = userEvent.setup();
+    const seen: [boolean, string][] = [];
+    function H() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Button onPress={() => setOpen(true)}>Open</Button>
+          <Dialog open={open} onOpenChange={setOpen} title="T" onClosed={() => seen.push([screen.queryByRole("dialog") === null, document.activeElement?.textContent ?? ""])}>
+            <input aria-label="x" />
+          </Dialog>
+        </>
+      );
+    }
+    renderThemed(<H />);
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await screen.findByRole("dialog");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(seen).toEqual([[true, "Open"]]));
+  });
 });
+
