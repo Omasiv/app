@@ -4,6 +4,7 @@ import { EntryForm, formDiff } from "@pressroom/forms";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { PageHeader } from "./PageHeader";
 import { DeployStatus } from "./DeployStatus";
+import { librarySource } from "./library/source";
 
 const isData = (f: SchemaFile) => f.format === "yaml" || f.format === "toml" || f.format === "json";
 
@@ -21,6 +22,7 @@ export interface FileScreenProps {
 
 /** Edit a single file (ADR 0021): a page, or a data or config file. Saves go to a draft, like entries. */
 export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generation = 0, onBusy }: FileScreenProps) {
+  const references = useMemo(() => librarySource(bridge), [bridge]);
   const [doc, setDoc] = useState<SiteFile | null>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [body, setBody] = useState("");
@@ -204,6 +206,7 @@ export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generatio
           <div className={`pr-body pr-body-${tab}`}>
             <MarkdownEditor
               key={editorKey} value={doc.body} readOnly={doc.readOnly}
+              references={references}
               onChange={(v) => {
                 setBody(doc.body.includes("\r\n") ? v.replace(/\r?\n/g, "\r\n") : v);
                 setBodyTouched(true);

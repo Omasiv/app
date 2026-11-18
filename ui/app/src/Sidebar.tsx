@@ -33,6 +33,13 @@ export function Sidebar(p: SidebarProps) {
       <div className="pr-sidebar-row">
         <button type="button" onClick={p.onAddSite}>Add site</button>
       </div>
+      <ul className="pr-sidebar-list">
+        <li>
+          <button type="button" aria-current={p.screen.kind === "library" ? "page" : undefined} onClick={() => p.onGo({ kind: "library", siteId: p.siteId })}>
+            Library
+          </button>
+        </li>
+      </ul>
       <h2 className="pr-sidebar-heading">Collections</h2>
       <ul className="pr-sidebar-list">
         {p.collections.map((c) => {

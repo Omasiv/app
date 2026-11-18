@@ -129,3 +129,7 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
 .pr-deploy-failure { color: var(--pr-danger, #b42318); }
 .pr-history-list { padding-left: 1.25rem; }
 .pr-history-fields, .pr-history-body { max-height: 16rem; overflow: auto; white-space: pre-wrap; }
+
+.pr-library .pr-saved-list { list-style: none; padding: 0; }
+.pr-library .pr-saved-list button { width: 100%; text-align: left; }
+.pr-saved .pr-copy { width: 100%; box-sizing: border-box; font: var(--text-md) / 1.6 var(--font-mono); }
