@@ -316,5 +316,23 @@ describe("EntryList", () => {
       await within(dialog).findByText("1 done");
       expect((await b.listDrafts("site1")).some((d) => d.action === "move" && d.collection === "pages")).toBe(true);
     });
+
+    it("Publish N reviews the selected drafts, skips entries without one, and refreshes the list", async () => {
+      const b = real();
+      const e = await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" });
+      await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: "Hello again" } });
+      const user = userEvent.setup();
+      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      await pick(user, "Hello again", "Older");
+      await user.click(screen.getByRole("button", { name: "Publish 2" }));
+      const dialog = await screen.findByRole("dialog", { name: /Publish 1 change/ });
+      expect(within(dialog).getByText(/Skipped Older: no draft to publish/)).toBeTruthy();
+      await vi.waitFor(() => expect(within(dialog).getByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", false));
+      await user.click(within(dialog).getByRole("button", { name: /^Publish/ }));
+      await within(dialog).findByText("Published");
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+      expect(b.calls.filter((c) => c.method === "publish")).toHaveLength(1);
+      await vi.waitFor(() => expect(within(screen.getByRole("list", { name: /entries/i })).queryByText("Draft")).toBeNull());
+    });
   });
 });

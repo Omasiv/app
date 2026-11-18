@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Text, View } from "@tamagui/core";
 import { Badge } from "@pressroom/components";
 import type { FieldDiff, LineOp } from "./review";
+import type { ChangeView } from "./review/change";
 
 export const formatSize = (n: number): string => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
@@ -96,5 +97,26 @@ export function BodyDiffView({ lines: all }: { lines: LineOp[] }) {
         </View>
       )}
     </View>
+  );
+}
+
+/** The card for a draft's entry: kind, title, path, summary, and its field and body diff. */
+export function EntryChangeCard({ view, open }: { view: ChangeView; open?: boolean }) {
+  const { entry } = view;
+  return (
+    <ChangeCard
+      kind={view.kind} open={open}
+      title={typeof entry.fields.title === "string" && entry.fields.title ? entry.fields.title : entry.slug}
+      path={entry.ref.path} summary={view.summary || undefined}
+    >
+      {view.kind === "deleted" ? (
+        <Text fontFamily="body" fontSize={12} color="$muted">This entry is deleted from the site when you publish.</Text>
+      ) : (
+        <>
+          <FieldDiffView fields={view.fields} />
+          <BodyDiffView lines={view.lines} />
+        </>
+      )}
+    </ChangeCard>
   );
 }

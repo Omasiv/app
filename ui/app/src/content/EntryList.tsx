@@ -10,6 +10,7 @@ import { SelectionBar } from "./list/SelectionBar";
 import { DetailPanel } from "./list/DetailPanel";
 import { FilterBar } from "./list/FilterBar";
 import { BulkFlow } from "./list/BulkFlow";
+import { PublishMany } from "./PublishMany";
 
 const PAGE = 200;
 const message = errorText;
@@ -44,6 +45,8 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
   const [reviewing, setReviewing] = useState<DraftRef | null>(null);
   const [resolving, setResolving] = useState<DraftRef | null>(null);
   const [reload, setReload] = useState(0);
+  // Publish N: the selected rows' drafts, found when the button is pressed.
+  const [many, setMany] = useState<{ drafts: DraftRef[]; skipped: Array<{ title: string; reason: string }> } | null>(null);
   const now = Date.now();
 
   useEffect(() => {
@@ -76,7 +79,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
   const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
   // Rows picked for a bulk action; any change to what is shown starts the selection over.
   const sel = useSelection(visible, JSON.stringify([key, filters, sort]));
-  const [bulk, setBulk] = useState<"" | "tag" | "move" | "set" | "delete" | "publish">("");
+  const [bulk, setBulk] = useState<"" | "tag" | "move" | "set" | "delete">("");
   useCommands([
     { id: "list.select-all", title: "Select all entries", keys: "$mod+a", group: "Edit", run: () => sel.selectAll() },
     { id: "list.clear-selection", title: "Clear selection", keys: "Escape", group: "Edit", allowInInputs: true, enabled: sel.selected.size > 0, run: () => sel.clear() },
@@ -89,6 +92,24 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
       const d = (await bridge.listDrafts(siteId)).find((x) => x.draft.entry.path === e.ref.path);
       if (d) setReviewing(d.draft);
       else setError("This entry has no draft to publish.");
+    } catch (err) {
+      setError(message(err));
+    }
+  };
+
+  const publishSelected = async () => {
+    const chosen = visible.filter((e) => sel.has(e.ref.path));
+    try {
+      const drafts = await bridge.listDrafts(siteId);
+      const found: DraftRef[] = [];
+      const skipped: Array<{ title: string; reason: string }> = [];
+      for (const e of chosen) {
+        const d = e.hasDraft ? drafts.find((x) => x.draft.entry.path === e.ref.path) : undefined;
+        if (d) found.push(d.draft);
+        else skipped.push({ title: e.title, reason: "no draft to publish" });
+      }
+      if (found.length === 0) setError("None of the selected entries has a draft to publish.");
+      else setMany({ drafts: found, skipped });
     } catch (err) {
       setError(message(err));
     }
@@ -119,7 +140,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
               <SelectionBar
                 count={sel.selected.size} busy={bulk !== ""}
                 onTag={() => setBulk("tag")} onMove={() => setBulk("move")} onSetField={() => setBulk("set")}
-                onDelete={() => setBulk("delete")} onPublish={() => setBulk("publish")} onClear={sel.clear}
+                onDelete={() => setBulk("delete")} onPublish={() => void publishSelected()} onClear={sel.clear}
               />
             )}
             <ul className="pr-entries" aria-label="Entries">
@@ -154,7 +175,18 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
           )}
         </div>
       )}
-      {bulk !== "" && bulk !== "publish" && (
+      {many && (
+        <PublishMany
+          bridge={bridge} siteId={siteId} drafts={many.drafts} skipped={many.skipped}
+          onClose={() => {
+            setMany(null);
+            sel.clear();
+            setReload((n) => n + 1);
+          }}
+          onPublished={() => setReload((n) => n + 1)}
+        />
+      )}
+      {bulk !== "" && (
         <BulkFlow
           kind={bulk} rows={visible.filter((e) => sel.has(e.ref.path))} collection={collection} collections={collections}
           bridge={bridge} siteId={siteId}
