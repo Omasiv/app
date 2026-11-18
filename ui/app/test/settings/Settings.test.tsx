@@ -1,0 +1,190 @@
+import { describe, expect, it, vi } from "vitest";
+import { useState } from "react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { Account, Bridge } from "@pressroom/bridge";
+import { Settings, type SettingsTab } from "../../src/settings/Settings";
+import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
+
+const account: Account = {
+  id: "acc1", host: "github.com", kind: "github", username: "octocat", label: "octocat@github.com",
+  createdAt: "2026-11-17T00:00:00Z", auth: "github-app", avatarUrl: "https://avatars.example.com/u/42",
+};
+
+function seed(): FakeSeed {
+  const s = sampleSeed();
+  s.accounts = [account];
+  s.sites![0].accountId = "acc1";
+  s.schemas!.site1.media = [
+    { name: "default", input: "static/images", output: "/images", storage: "repo" },
+    { name: "covers", input: "", output: "", storage: "s3", s3: { bucket: "covers", publicUrl: "https://cdn.example.com", endpoint: "https://e.example.com" } },
+  ];
+  return s;
+}
+
+function Harness({ bridge, start, initial }: { bridge: Bridge; start: SettingsTab; initial: Account[] }) {
+  const [tab, setTab] = useState(start);
+  const [accounts, setAccounts] = useState(initial);
+  const [sites, setSites] = useState<Awaited<ReturnType<Bridge["listSites"]>>>([]);
+  if (!sites.length) void bridge.listSites().then(setSites);
+  return (
+    <Settings
+      bridge={bridge} site={sites[0]} accounts={accounts} tab={tab} onTab={setTab}
+      onAccountsChanged={setAccounts} onSitesChanged={() => void bridge.listSites().then(setSites)} onAddGit={() => {}}
+    />
+  );
+}
+
+async function show(tab: SettingsTab, s = seed()) {
+  const b = createFakeBridge(s);
+  const user = userEvent.setup();
+  render(<Harness bridge={b} start={tab} initial={s.accounts ?? []} />);
+  return { b, user };
+}
+
+describe("Settings", () => {
+  it("edits a git identity's label and commit author", async () => {
+    const { b, user } = await show("git");
+    expect(screen.getByText("octocat@github.com")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /edit octocat/i }));
+    const form = screen.getByRole("form", { name: /edit octocat/i });
+    await user.clear(within(form).getByLabelText(/^label/i));
+    await user.type(within(form).getByLabelText(/^label/i), "Personal");
+    await user.type(within(form).getByLabelText(/author name/i), "Sam");
+    await user.type(within(form).getByLabelText(/author email/i), "sam@example.com");
+    await user.click(within(form).getByRole("button", { name: /save/i }));
+    expect(await screen.findByText("Personal")).toBeTruthy();
+    expect(screen.getByText(/commits as Sam/)).toBeTruthy();
+    expect((await b.listAccounts())[0]).toMatchObject({ label: "Personal", authorName: "Sam", authorEmail: "sam@example.com" });
+  });
+
+  it("refuses to remove a git identity a site uses, naming the site", async () => {
+    const { user } = await show("git");
+    await user.click(screen.getByRole("button", { name: /remove octocat/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site: .+/);
+    expect(screen.getByText("octocat@github.com")).toBeTruthy();
+  });
+
+  it("adds, edits and removes object storage", async () => {
+    const { b, user } = await show("storage");
+    await user.click(await screen.findByRole("button", { name: /add object storage/i }));
+    await user.type(screen.getByLabelText(/^label/i), "My R2");
+    await user.type(screen.getByLabelText(/^endpoint/i), "https://acc.r2.example.com");
+    await user.type(screen.getByLabelText(/^access key/i), "AKIA1234");
+    await user.type(screen.getByLabelText(/^secret/i), "s");
+    await user.click(screen.getByRole("button", { name: /add storage/i }));
+    expect(await screen.findByText("My R2")).toBeTruthy();
+    expect(screen.getByText(/key …1234/)).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: /edit my r2/i }));
+    const form = screen.getByRole("form", { name: /edit my r2/i });
+    await user.type(within(form).getByLabelText(/new access key/i), "AKIA9999");
+    await user.click(within(form).getByRole("button", { name: /save/i }));
+    // A key without a secret is refused.
+    expect((await screen.findByRole("alert")).textContent).toMatch(/access key and the secret/);
+    await user.type(within(form).getByLabelText(/new secret/i), "t");
+    await user.click(within(form).getByRole("button", { name: /save/i }));
+    expect(await screen.findByText(/key …9999/)).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: /remove my r2/i }));
+    await screen.findByText(/no object storage yet/i);
+    expect(await b.listStorage()).toHaveLength(0);
+  });
+
+  it("binds a site's S3 target and refuses removing storage in use", async () => {
+    const s = seed();
+    s.storage = [{ id: "st1", label: "E", kind: "s3", endpoint: "https://e.example.com", accessKeyHint: "1234", createdAt: "2026-11-17T00:00:00Z" }];
+    const { b, user } = await show("site", s);
+    expect(await screen.findByText(/octocat@github.com \(github.com\)/)).toBeTruthy();
+    const select = await screen.findByLabelText(/storage for covers/i);
+    await user.selectOptions(select, "st1");
+    await screen.findByDisplayValue("E");
+    expect((await b.listSites())[0].storageBindings).toEqual({ covers: "st1" });
+    expect(screen.queryByLabelText(/storage for default/i)).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: /object storage/i }));
+    await user.click(await screen.findByRole("button", { name: /remove e$/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site/);
+  });
+
+  it("turns atproto on for a site, checks the live site and turns it off", async () => {
+    const s = seed();
+    s.atproto = [{ id: "at1", handle: "alice.bsky.social", did: "did:plc:alice", pds: "https://bsky.social", createdAt: "2026-11-17T00:00:00Z" }];
+    const { b, user } = await show("site", s);
+    const sec = within(await screen.findByRole("region", { name: "Atproto" }));
+    await user.type(await sec.findByLabelText(/site address/i), "https://blog.example.com");
+    await user.click(sec.getByRole("button", { name: /turn on atproto/i }));
+    expect(await sec.findByText("@alice.bsky.social")).toBeTruthy();
+    expect((await b.listSites())[0].atprotoDid).toBe("did:plc:alice");
+    // Saving again keeps the publication's name rather than resetting it.
+    expect((sec.getByLabelText(/^name/i) as HTMLInputElement).value).toBe("octocat/site");
+    await user.click(sec.getByRole("button", { name: /check live site/i }));
+    expect((await sec.findByRole("status")).textContent).toMatch(/404/);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    await user.click(sec.getByRole("button", { name: /turn off atproto/i }));
+    expect(await sec.findByRole("button", { name: /turn on atproto/i })).toBeTruthy();
+    expect((await b.listSites())[0].atprotoDid).toBeUndefined();
+  });
+
+  it("signs in with atproto and refuses removing an identity a site uses", async () => {
+    const s = seed();
+    s.sites![0].atprotoDid = "did:plc:alicebskysocial";
+    const { b, user } = await show("atproto", s);
+    await user.type(screen.getByLabelText(/^handle/i), "@alice.bsky.social");
+    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
+    expect(await screen.findByText("@alice.bsky.social")).toBeTruthy();
+    expect(b.calls.some((c) => c.method === "openUrl")).toBe(true);
+    await user.click(screen.getByRole("button", { name: /remove @alice/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site/);
+  });
+});
+
+describe("Settings validation", () => {
+  it("adds a field and a collection, renames one, and saves to pressroom.yml", async () => {
+    const { b, user } = await show("collections");
+    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await user.click(sec.getByRole("button", { name: /^edit posts/i }));
+    const card = within(sec.getByRole("group", { name: "Collection posts" }));
+    const name = card.getAllByLabelText(/^name/i)[0] as HTMLInputElement;
+    await user.clear(name);
+    await user.type(name, "articles");
+    expect(sec.getByText(/doesn't move its files/)).toBeTruthy();
+    const addField = sec.getAllByRole("button", { name: "Add field" })[0];
+    await user.click(addField);
+    const rows = sec.getAllByRole("group").length;
+    expect(rows).toBeGreaterThan(0);
+    const newField = sec.getByRole("group", { name: /^Field \d+$/ });
+    await user.type(within(newField).getByLabelText(/^name/i), "mood");
+    await user.selectOptions(within(newField).getByLabelText(/^type/i), "select");
+    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    expect((await sec.findByRole("alert")).textContent).toMatch(/needs options/);
+    await user.type(within(sec.getByRole("group", { name: "Field mood" })).getByLabelText(/^options/i), "happy, sad");
+    await user.click(sec.getByRole("button", { name: "Add collection" }));
+    const fresh = within(sec.getByRole("group", { name: "Collection (new)" }));
+    await user.type(fresh.getAllByLabelText(/^name/i)[0], "notes");
+    await user.type(fresh.getByLabelText(/^folder/i), "content/notes");
+    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    expect(await sec.findByRole("status")).toBeTruthy();
+    const saved = await b.getSchema("site1");
+    expect(saved.source).toBe("pressroom.yml");
+    expect(saved.collections.map((c) => c.name)).toContain("articles");
+    expect(saved.collections.map((c) => c.name)).toContain("notes");
+    const mood = saved.collections.find((c) => c.name === "articles")!.fields.find((f) => f.name === "mood");
+    expect(mood).toMatchObject({ type: "select", options: ["happy", "sad"] });
+    expect((b.calls.filter((c) => c.method === "saveCollections")[1]?.args[2] as { was?: string }[])[0].was).toBe("posts");
+  });
+
+  it("refuses an author name with angle brackets", async () => {
+    const b = createFakeBridge(seed());
+    await expect(b.updateAccount("acc1", { authorName: "Sid <sid@example.com>" })).rejects.toThrow(/< >/);
+  });
+});
+
+describe("Remove site", () => {
+  it("removes the site from this device", async () => {
+    const { b, user } = await show("site");
+    await user.click(await screen.findByRole("button", { name: /remove this site/i }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove site" }));
+    await waitFor(async () => expect(await b.listSites()).toHaveLength(0));
+  });
+});

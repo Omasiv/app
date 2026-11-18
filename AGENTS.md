@@ -23,7 +23,7 @@ Read in this order when you need depth: `docs/plan.md` (repo plan, API, mileston
 | `desktop/` | Wails v3 shell. Thin: registers `api.Service`, implements OS pieces (keychain, dialogs, file watching, menus) |
 | `desktop/frontend/` | Vite + React app. Adapts generated bindings to `@pressroom/bridge` in `src/bridge/` |
 | `desktop/frontend/bindings/` | **Generated** by `pnpm bindings`. Committed. Never hand-edit |
-| `ui/*` | Shared React/TS packages. **Never import Wails or `@wailsio/runtime` here**; talk to the core only through `@pressroom/bridge` |
+| `ui/*` | Shared React/TS packages. **Never import Wails or `@wailsio/runtime` here**; talk to the core only through `@pressroom/bridge`. Code in `src/`, grouped by feature (one folder per feature, each with an `index.ts`); tests only in `test/`, mirroring `src/` (cross-screen tests in `ui/app/test/flows/`, the fake bridge in `ui/app/test/support/`) |
 | `spec/` | `pressroom.schema.json` and test fixture sites |
 | `mobile/` | Placeholder. Don't add code until asked |
 | `core/datafile/` | Edits YAML/TOML/JSON data and config files (or one section) without mangling them |

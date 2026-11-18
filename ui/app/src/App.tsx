@@ -1,21 +1,13 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
-import { initialNav, navReducer, type Screen } from "./nav";
-import { Settings } from "./settings/Settings";
-import { Sidebar } from "./Sidebar";
-import { APP_NAME } from "./brand";
-import { SignIn } from "./onboarding/SignIn";
-import { AddSite } from "./onboarding/AddSite";
-import { LibraryScreen } from "./library/LibraryScreen";
-import { EntryList } from "./EntryList";
-import { EntryScreen } from "./EntryScreen";
-import { NewEntry } from "./NewEntry";
-import { Drafts } from "./Drafts";
-import { FileScreen } from "./FileScreen";
-import { Header, type Crumb } from "./Header";
-import { HeaderSlotsContext } from "./PageHeader";
-import { useBackgroundSync } from "./useBackgroundSync";
-import { timeAgo } from "./Drafts";
+import { initialNav, navReducer, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext } from "./shell";
+import { Settings } from "./settings";
+import { SignIn, AddSite } from "./onboarding";
+import { LibraryScreen } from "./library";
+import { EntryList, EntryScreen, NewEntry } from "./content";
+import { Drafts, timeAgo } from "./drafts";
+import { FileScreen } from "./files";
+import { useBackgroundSync } from "./sync";
 
 const SIDEBAR_KEY = "pressroom.sidebar";
 const readSidebar = () => {

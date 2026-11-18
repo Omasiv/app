@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import type { Bridge } from "@pressroom/bridge";
 
-export { MarkdownEditor } from "./MarkdownEditor";
-export type { MarkdownEditorProps } from "./MarkdownEditor";
-export { Preview } from "./Preview";
-export { ReferencePicker } from "./ReferencePicker";
-export type { ReferencePickerProps } from "./ReferencePicker";
-export { formatLink, formatQuote } from "./references";
-export type { Reference, ReferenceSource } from "./references";
-export { renderMarkdown } from "./render";
+export { MarkdownEditor } from "./editor/MarkdownEditor";
+export type { MarkdownEditorProps } from "./editor/MarkdownEditor";
+export { Preview } from "./preview/Preview";
+export { ReferencePicker } from "./references/ReferencePicker";
+export type { ReferencePickerProps } from "./references/ReferencePicker";
+export { formatLink, formatQuote } from "./references/references";
+export type { Reference, ReferenceSource } from "./references/references";
+export { renderMarkdown } from "./preview/render";
 
 export function VersionBadge({ bridge }: { bridge: Bridge }) {
   const [v, setV] = useState("…");

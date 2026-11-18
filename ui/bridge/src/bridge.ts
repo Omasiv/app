@@ -1,0 +1,182 @@
+import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, SignIn, StartSignInRequest, StorageIdentity, StorageUpdate } from "./types/accounts";
+import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
+import type { DeployStatus, DirectResult, DraftRef, DraftSummary, Entry, EntryEdit, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
+import type { FeedSettings, FeedStatus } from "./types/feed";
+import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
+import type { MediaData, MediaRef, MediaTarget, MediaUpload } from "./types/media";
+import type { Collection, CollectionEdit, FieldValues, FileEdit, Schema, SiteFile } from "./types/schema";
+import type { SEOChange, SEOStatus } from "./types/seo";
+import type { LiveCheck, RemoteInfo, RepositoryList, SiteSummary, SyncResult } from "./types/sites";
+
+export interface Bridge {
+  version(): Promise<string>;
+  /** Opens a link in the user's browser. */
+  openUrl(url: string): Promise<void>;
+  /** Enters or leaves full screen. A no-op where the shell has no windows. */
+  toggleFullscreen(): Promise<void>;
+  listSites(): Promise<SiteSummary[]>;
+  /**
+   * Rejects if the repo is already a site, the URL contains credentials, or the
+   * account cannot be used with the URL. Leave accountId out for a public repo.
+   */
+  /** root: the site's folder in the repository (monorepos); absent = the whole repository. */
+  addSite(repoUrl: string, branch: string, accountId?: string, root?: string): Promise<SiteSummary>;
+  /**
+   * Lists the repositories a GitHub sign-in account can reach. Rejects for
+   * accounts with a pasted token (their repository URL is typed in).
+   */
+  listRepositories(accountId: string): Promise<RepositoryList>;
+  /**
+   * Lists a repository's branches without adding it; also checks the account's token.
+   * For a GitHub sign-in account, a repository the app cannot reach rejects with a
+   * message naming it and the install link.
+   */
+  remoteInfo(repoUrl: string, accountId?: string): Promise<RemoteInfo>;
+  sync(siteId: string): Promise<SyncResult>;
+  listAccounts(): Promise<Account[]>;
+  addAccount(req: AddAccountRequest): Promise<Account>;
+  /** Rejects while a site uses the account. */
+  removeAccount(accountId: string): Promise<void>;
+  listAtproto(): Promise<AtprotoIdentity[]>;
+  atprotoStatus(siteId: string): Promise<AtprotoSiteStatus>;
+  /** Creates the publication record and commits the settings. */
+  enableAtproto(siteId: string, input: AtprotoSettingsInput): Promise<AtprotoSiteStatus>;
+  updateAtproto(siteId: string, input: AtprotoSettingsInput): Promise<AtprotoSiteStatus>;
+  /** Removes the settings and the publication record; document records stay. */
+  disableAtproto(siteId: string): Promise<void>;
+  /** Fetches the deployed site's well-known file. */
+  checkAtprotoLive(siteId: string): Promise<LiveCheck>;
+  /** The site's RSS feed and what can be changed (ADR 0019). */
+  /** Opens a single file: its draft if it has one. */
+  getFile(siteId: string, name: string): Promise<SiteFile>;
+  /** Saves to the file's draft (publish it with publish()). Stale saves reject with a "changed elsewhere" message. */
+  saveFile(siteId: string, edit: FileEdit): Promise<SaveResult>;
+  /** Values the collection's entries already use, per field, for suggestions. */
+  suggestValues(siteId: string, collection: string): Promise<FieldValues[]>;
+  /** The site's sitemap, robots.txt and sharing tags. */
+  getSeo(siteId: string): Promise<SEOStatus>;
+  /** Sets up what change asks for, committed to the publish branch. seen: SEOStatus.key as opened. */
+  saveSeo(siteId: string, seen: string, change: SEOChange): Promise<SEOStatus>;
+  getFeed(siteId: string): Promise<FeedStatus>;
+  /** Changes the feed and commits to the publish branch; "stale" conflict if seen is out of date. */
+  saveFeed(siteId: string, seen: FeedSettings, settings: FeedSettings): Promise<FeedStatus>;
+  /** Fetches the feed from the deployed site. */
+  checkFeedLive(siteId: string): Promise<LiveCheck>;
+  /** Resolves the handle and starts OAuth; open authUrl in the browser. */
+  startAtprotoSignIn(handle: string): Promise<AtprotoSignIn>;
+  waitAtprotoSignIn(signInId: string): Promise<AtprotoIdentity>;
+  cancelAtprotoSignIn(signInId: string): Promise<void>;
+  /** Refused while a site publishes as it; the error names the sites. */
+  removeAtproto(id: string): Promise<void>;
+  listStorage(): Promise<StorageIdentity[]>;
+  addStorage(req: AddStorageRequest): Promise<StorageIdentity>;
+  updateStorage(id: string, update: StorageUpdate): Promise<StorageIdentity>;
+  /** Refused while a site is bound to it; the error names the sites. */
+  removeStorage(id: string): Promise<void>;
+  /** Changes a git identity's label or commit author. */
+  updateAccount(accountId: string, update: AccountUpdate): Promise<Account>;
+  /** Starts a browser sign-in and returns the code to show. Follow with waitSignIn. */
+  startSignIn(req: StartSignInRequest): Promise<SignIn>;
+  /**
+   * Resolves with the account once the user has finished in the browser.
+   * Rejects if the code expires or the sign-in is cancelled. Call once per sign-in.
+   */
+  waitSignIn(signInId: string): Promise<Account>;
+  cancelSignIn(signInId: string): Promise<void>;
+  /** Replaces a token account's token, e.g. after it expired. Rejects for accounts that sign in through the host. */
+  setAccountToken(accountId: string, token: string): Promise<void>;
+  /** The site's schema at its last synced revision. Rejects if the site's config file is invalid. */
+  getSchema(siteId: string): Promise<Schema>;
+  /** A schema inferred from the site's files, ignoring any config file. */
+  proposeSchema(siteId: string): Promise<Schema>;
+  /**
+   * Writes the site's collections to pressroom.yml (created if the site used another config or
+   * none) and returns the schema as it now loads. seen is the collections the editor opened with:
+   * if they changed since, it rejects with a "stale" conflict. Entry files are never moved.
+   */
+  saveCollections(siteId: string, seen: Collection[], collections: CollectionEdit[]): Promise<Schema>;
+  /** A collection's entries at the last sync, with new entries that exist only in drafts. No network. */
+  listEntries(siteId: string, collection: string): Promise<EntryList>;
+  /** Opens an entry from its draft if it has one, else from the publish branch. No network. */
+  getEntry(siteId: string, ref: EntryRef): Promise<Entry>;
+  /** Starts a draft that deletes the entry (a page bundle's whole folder). base: Entry.base as opened. */
+  deleteEntry(siteId: string, ref: EntryRef, base: string): Promise<DraftRef>;
+  /** Starts a draft that moves the entry to a new slug and/or collection; the draft's entry is the new path. */
+  renameEntry(siteId: string, ref: EntryRef, base: string, to: MoveEntry): Promise<DraftRef>;
+  /** Starts a draft with a copy of the entry under a new slug (without its atproto link). */
+  duplicateEntry(siteId: string, ref: EntryRef, slug: string): Promise<DraftRef>;
+  /** The entry's changes on the publish branch (GitHub sites; needs the network). */
+  entryHistory(siteId: string, ref: EntryRef): Promise<EntryHistory>;
+  /** The entry as it was at a commit, read-only. */
+  getEntryAt(siteId: string, ref: EntryRef, rev: string): Promise<Entry>;
+  /** Saves the entry as it was at rev to its draft; publish to restore. */
+  restoreEntry(siteId: string, ref: EntryRef, rev: string, base: string): Promise<SaveResult>;
+  /** Deploys and checks on a publish-branch commit ("" = the newest synced). GitHub sites. */
+  deployStatus(siteId: string, rev?: string): Promise<DeployStatus>;
+  /** Forgets the site on this device (settings and local copy). Nothing on the host changes. */
+  removeSite(siteId: string): Promise<void>;
+  getLibrary(): Promise<LibraryStatus>;
+  /** Clones repoUrl as the library, replacing any library set up before. */
+  setLibrary(repoUrl: string, branch: string, accountId?: string): Promise<LibraryStatus>;
+  removeLibrary(): Promise<void>;
+  syncLibrary(): Promise<LibraryStatus>;
+  /** Saves a link (fetching a copy when it can); a link already saved gets the note and highlights added. */
+  saveItem(input: SaveItemInput): Promise<SavedItem>;
+  /** Newest first. Rejects with "no library set up" (isNoLibrary) when there is none. */
+  listSaved(): Promise<SavedItemSummary[]>;
+  getSaved(id: string): Promise<SavedItem>;
+  updateSaved(id: string, edit: SavedItemEdit): Promise<SavedItem>;
+  refetchCopy(id: string): Promise<SavedItem>;
+  deleteSaved(id: string): Promise<void>;
+  /**
+   * Saves to the entry's draft branch. Rejects with a "changed elsewhere" message if the
+   * draft or file changed since the entry was opened (reload it), and for read-only entries.
+   */
+  saveDraft(siteId: string, edit: EntryEdit): Promise<SaveResult>;
+  /** The site's drafts at the last sync, newest first. No network. */
+  listDrafts(siteId: string): Promise<DraftSummary[]>;
+  /**
+   * Publishes the draft as one commit and deletes it. draft.rev is the tip the user saw.
+   * Rejects with a conflict (see conflictOf): "stale" if the draft moved since, "path" if
+   * the publish branch changed the entry's file.
+   */
+  publish(siteId: string, draft: DraftRef, opts?: PublishOptions): Promise<PublishResult>;
+  /** The entry's atproto state; rev is its draft tip, if it has a draft. */
+  getEntryAtproto(siteId: string, ref: EntryRef, rev?: string): Promise<EntryAtproto>;
+  /** Writes a published entry's record again (after "pending" or "signed-out"). */
+  retryAtproto(siteId: string, ref: EntryRef): Promise<AtprotoOutcome>;
+  previewBlueskyPost(siteId: string, ref: EntryRef): Promise<BlueskyPreview>;
+  /** Posts once, for a published entry with a document record. */
+  postToBluesky(siteId: string, ref: EntryRef, post: { text: string; linkCard: boolean }): Promise<BlueskyPost>;
+  /** Deletes the draft if it is still at draft.rev ("stale" conflict otherwise). */
+  discardDraft(siteId: string, draft: DraftRef): Promise<void>;
+  /**
+   * "Keep my draft" after a "path" conflict: restarts the draft on the current publish branch.
+   * seenMain is the base of the published version the user was shown (getPublished); if the
+   * file moved again since, it rejects with a "path" conflict. Publish the result.
+   */
+  restartDraft(siteId: string, draft: DraftRef, seenMain: string): Promise<DraftRef>;
+  /**
+   * Saves straight to the publish branch, no draft. Rejects for new entries, with a
+   * "has-draft" conflict if any draft changes the entry, and "path" if the file moved.
+   */
+  saveDirect(siteId: string, edit: EntryEdit): Promise<DirectResult>;
+  /** The entry as on the publish branch only, ignoring drafts. Rejects if it is not published. */
+  getPublished(siteId: string, ref: EntryRef): Promise<Entry>;
+  /**
+   * Adds an image to an entry. Repo storage: resized, metadata stripped and committed to the
+   * entry's draft (started if needed; result.draft.rev is the entry's new base); same conflict
+   * rules as saveDraft. S3: uploaded at once. Rejects for non-images, over 20 MB, LFS folders,
+   * sites with no media folder, unknown targets, and S3 targets with no storage identity (unboundMediaOf).
+   */
+  addMedia(siteId: string, upload: MediaUpload): Promise<MediaRef>;
+  /** An image an entry refers to (src as written in the page), for previews. Rejects for external URLs. */
+  getMedia(siteId: string, ref: EntryRef, src: string): Promise<MediaData>;
+  /** The site's media targets, the default first; empty when it has none. */
+  mediaStatus(siteId: string): Promise<MediaTarget[]>;
+  /**
+   * Chooses the storage identity for an S3 media target on this device; "" unbinds.
+   * Uploads to an unbound target reject with a tag read by unboundMediaOf.
+   */
+  bindStorage(siteId: string, media: string, storageId: string): Promise<void>;
+}

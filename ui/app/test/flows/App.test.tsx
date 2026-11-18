@@ -1,0 +1,202 @@
+import { describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { App } from "../../src/App";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+
+describe("App", () => {
+  it("starts onboarding with no sites", async () => {
+    render(<App bridge={createFakeBridge({})} />);
+    expect(await screen.findByRole("heading", { name: /sign in with github/i })).toBeTruthy();
+  });
+
+  it("runs first-time setup: sign in, add a site, land in it", async () => {
+    const seed = sampleSeed();
+    const sites = seed.sites!;
+    seed.sites = [];
+    seed.accounts = [];
+    seed.repositories = { repositories: [{ fullName: "octocat/site", cloneUrl: sites[0].repoUrl, htmlUrl: "", defaultBranch: "main", private: false, archived: false, canPush: true, added: false }], installUrl: "", truncated: false };
+    const b = createFakeBridge(seed);
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /sign in with github/i }));
+    await screen.findByText("WDJB-MJHT");
+    b.resolveSignIn("signin1");
+    await user.click(await screen.findByRole("button", { name: /octocat\/site/ }));
+    await user.click(await screen.findByRole("button", { name: /^add site$/i }));
+    expect(await screen.findByRole("heading", { name: "Posts", level: 1 })).toBeTruthy();
+  });
+
+  it("shows the site, its collections and drafts", async () => {
+    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    const nav = await screen.findByRole("navigation", { name: "Site" });
+    expect(await within(nav).findByRole("button", { name: "Posts" })).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: "pages" })).toBeTruthy(); // no label: the name
+    expect(within(nav).getByRole("button", { name: /drafts \(0\)/i })).toBeTruthy();
+    expect(within(nav).getByText("octocat/site")).toBeTruthy();
+  });
+
+  it("opens a collection", async () => {
+    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await userEvent.click(await screen.findByRole("button", { name: "pages" }));
+    expect(await screen.findByRole("heading", { name: "pages", level: 1 })).toBeTruthy();
+  });
+
+  it("dirty guard", async () => {
+    const user = userEvent.setup();
+    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    await user.type(await screen.findByLabelText(/^Title/), "!");
+    await user.click(screen.getByRole("button", { name: "pages" }));
+    expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /cancel/i }));
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello!");
+    await user.click(screen.getByRole("button", { name: "pages" }));
+    await user.click(await screen.findByRole("button", { name: /discard/i }));
+    expect(await screen.findByRole("heading", { name: "pages", level: 1 })).toBeTruthy();
+  });
+
+  it("saving updates the drafts count and the drafts screen opens entries", async () => {
+    const user = userEvent.setup();
+    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    await user.type(await screen.findByLabelText(/^Title/), "!");
+    await user.click(screen.getByRole("button", { name: /save draft/i }));
+    await user.click(await screen.findByRole("button", { name: /drafts \(1\)/i }));
+    await user.click(await screen.findByRole("button", { name: /Hello!/ }));
+    expect(((await screen.findByLabelText(/^Title/)) as HTMLInputElement).value).toBe("Hello!");
+  });
+
+  it("dirty guard covers new entries, drafts, add site and site switch", async () => {
+    const seed = sampleSeed();
+    seed.sites!.push({ ...seed.sites![0], id: "site2", name: "octocat/other", repoUrl: "https://github.com/octocat/other.git" });
+    seed.schemas!.site2 = seed.schemas!.site1;
+    const user = userEvent.setup();
+    render(<App bridge={createFakeBridge(seed)} />);
+    await user.click(await screen.findByRole("button", { name: /^new entry$/i }));
+    await user.type(await screen.findByLabelText(/^Title/), "Draft title");
+    for (const leave of [
+      () => user.click(screen.getByRole("button", { name: /drafts \(/i })),
+      () => user.click(screen.getByRole("button", { name: /add site/i })),
+      () => user.selectOptions(screen.getByRole("combobox", { name: /site/i }), "site2"),
+    ]) {
+      await leave();
+      expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: /cancel/i }));
+      expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Draft title");
+    }
+  });
+
+  it("a slow schema for the previous site does not replace the current one", async () => {
+    const seed = sampleSeed();
+    seed.sites!.push({ ...seed.sites![0], id: "site2", name: "octocat/other", repoUrl: "https://github.com/octocat/other.git" });
+    seed.schemas!.site2 = { source: "inferred", files: [], collections: [{ name: "notes", path: "notes", filename: "{slug}.md", format: "yaml-frontmatter", fields: [] }] };
+    const b = createFakeBridge(seed);
+    const release = b.hold("getSchema");
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await user.selectOptions(await screen.findByRole("combobox", { name: /site/i }), "site2");
+    expect(await screen.findByRole("button", { name: "notes" })).toBeTruthy();
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("button", { name: "Posts" })).toBeNull();
+    expect(screen.getByRole("button", { name: "notes" })).toBeTruthy();
+  });
+
+  it("sync refreshes the list on screen", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await screen.findByRole("button", { name: /Hello/ });
+    const before = b.calls.filter((c) => c.method === "listEntries").length;
+    await user.click(screen.getByRole("button", { name: /^sync$/i }));
+    await screen.findByRole("status");
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "listEntries").length).toBe(before + 1));
+  });
+
+  it("syncs and reports the result", async () => {
+    const b = createFakeBridge(sampleSeed());
+    render(<App bridge={b} />);
+    await userEvent.click(await screen.findByRole("button", { name: /^sync$/i }));
+    expect(await screen.findByRole("status")).toHaveProperty("textContent", expect.stringMatching(/synced/i));
+    expect(b.calls.some((c) => c.method === "sync" && c.args[0] === "site1")).toBe(true);
+    b.fail("sync", new Error("could not reach github.com"));
+    await userEvent.click(screen.getByRole("button", { name: /^sync$/i }));
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/could not reach github.com/));
+  });
+
+  it("a broken config shows one clear error and still counts drafts", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" });
+    await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: "x" } });
+    b.fail("getSchema", new Error(".pages.yml: line 41: bad"), 5);
+    render(<App bridge={b} />);
+    expect(await screen.findByRole("button", { name: /drafts \(1\)/i })).toBeTruthy();
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].textContent).toMatch(/config.*can.t be read/i);
+    expect(alerts[0].textContent).toMatch(/line 41/);
+  });
+
+  it("shows a schema error instead of a blank screen", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.fail("getSchema", new Error("pressroom.yml: line 3: bad indentation"));
+    render(<App bridge={b} />);
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/bad indentation/));
+  });
+
+  it("after a background sync the entry list re-fetches", async () => {
+    const b = createFakeBridge(sampleSeed());
+    render(<App bridge={b} />);
+    await screen.findByRole("button", { name: /Hello/ });
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync")).toHaveLength(1));
+    const before = b.calls.filter((c) => c.method === "listEntries").length;
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "listEntries").length).toBeGreaterThan(before));
+    expect(await screen.findByText(/^Synced /)).toBeTruthy();
+  });
+
+  it("background sync keeps edits", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    const title = (await screen.findByLabelText(/^Title/)) as HTMLInputElement;
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
+    await user.type(title, " mine");
+    b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
+    window.dispatchEvent(new Event("focus"));
+    expect(await screen.findByText(/changed on another device/i)).toBeTruthy();
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello mine");
+  });
+
+  it("a clean entry reloads quietly after a background sync", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    await screen.findByLabelText(/^Title/);
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
+    b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Changed elsewhere"));
+    expect(screen.queryByText(/changed on another device/i)).toBeNull();
+  });
+
+  it("another file changing on the publish branch does not flag the open entry", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    render(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    const title = (await screen.findByLabelText(/^Title/)) as HTMLInputElement;
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
+    await user.type(title, " mine");
+    b.editMainElsewhere("site1", "content/posts/older.md", { title: "Other" });
+    const before = b.calls.filter((c) => c.method === "getEntry").length;
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "getEntry").length).toBeGreaterThan(before));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText(/changed on another device/i)).toBeNull();
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello mine");
+  });
+});

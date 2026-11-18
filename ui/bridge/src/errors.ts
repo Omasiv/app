@@ -1,0 +1,39 @@
+/**
+ * Why a write was refused as a conflict:
+ * - "stale": the draft or entry changed elsewhere since it was opened; reload.
+ * - "path": the publish branch changed the entry's file; choose a version.
+ * - "has-draft": a direct save to an entry that has a draft.
+ */
+export type ConflictKind = "stale" | "path" | "has-draft";
+
+export interface ConflictInfo {
+  kind: ConflictKind;
+  /** The file in conflict; "" if unknown. */
+  path: string;
+}
+
+const conflictTag = /\s*\[conflict:(stale|path|has-draft):([^\]]*)\]\s*$/;
+
+const unboundTag = /\s*\[media-unbound:([^\]]*)\]\s*$/;
+
+/** The media target an upload needs a storage identity for, from the core's "[media-unbound:<name>]" tag. */
+export function unboundMediaOf(e: unknown): string | null {
+  const m = unboundTag.exec(e instanceof Error ? e.message : String(e));
+  return m ? m[1] : null;
+}
+
+/** The conflict a rejected write reported (the core tags its message), or undefined. */
+export function conflictOf(err: unknown): ConflictInfo | undefined {
+  const m = conflictTag.exec(err instanceof Error ? err.message : String(err));
+  return m ? { kind: m[1] as ConflictKind, path: m[2] } : undefined;
+}
+
+/** An error's message for people: without the conflict or media tag. */
+export function errorText(err: unknown): string {
+  return (err instanceof Error ? err.message : String(err)).replace(conflictTag, "").replace(unboundTag, "");
+}
+
+/** True if err is the core's "no library set up". */
+export function isNoLibrary(err: unknown): boolean {
+  return (err instanceof Error ? err.message : String(err)).includes("no library set up");
+}
