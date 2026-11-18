@@ -2,8 +2,12 @@ package api
 
 import (
 	"fmt"
+	"io/fs"
 	"sort"
+	"strings"
 	"time"
+
+	"github.com/webxsid/pressroom/core/schema"
 )
 
 const (
@@ -58,4 +62,44 @@ func oldDrafts(ds []DraftSummary, now time.Time) []HealthIssue {
 		out = append(out, is)
 	}
 	return out
+}
+
+// descriptionField is the collection's description-like field, "" when it has none.
+func descriptionField(c schema.Collection) string {
+	for _, want := range []string{"description", "summary", "excerpt"} {
+		for _, f := range c.Fields {
+			if f.Name == want {
+				return want
+			}
+		}
+	}
+	return ""
+}
+
+// missingDescriptions flags the collection's entries whose description is empty.
+// A collection with no description field has no issues. entries counts every
+// entry listed.
+func missingDescriptions(site fs.FS, c schema.Collection) (issues []HealthIssue, entries int, truncated bool, err error) {
+	issues = []HealthIssue{}
+	list, err := listEntries(site, c, nil, maxEntries)
+	if err != nil {
+		return nil, 0, false, err
+	}
+	field := descriptionField(c)
+	for _, e := range list.Entries {
+		if e.Pending != "" {
+			continue
+		}
+		entries++
+		if field == "" {
+			continue
+		}
+		if v, _ := e.Fields[field].(string); strings.TrimSpace(v) != "" {
+			continue
+		}
+		ref := e.Ref
+		ref.Collection = c.Name
+		issues = append(issues, HealthIssue{Check: "seo", Ref: &ref, Title: e.Title, Detail: "No description"})
+	}
+	return issues, entries, list.Truncated, nil
 }
