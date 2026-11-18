@@ -170,3 +170,76 @@ func TestLargeImagesNoTargets(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func healthSite(n int) (fstest.MapFS, schema.Schema) {
+	site := fstest.MapFS{}
+	for i := 0; i < n; i++ {
+		site["content/posts/p"+strings.Repeat("x", i%7)+string(rune('a'+i%26))+string(rune('a'+i/26%26))+string(rune('a'+i/676))+".md"] = &fstest.MapFile{Data: []byte("---\ntitle: T\n---\nbody\n")}
+	}
+	sch := schema.Schema{
+		Collections: []schema.Collection{postsCollection(schema.Field{Name: "title", Type: schema.String}, schema.Field{Name: "description", Type: schema.String})},
+		Media:       []schema.Media{{Name: "m", Input: "static/images", Output: "/images", Storage: schema.StorageRepo}},
+	}
+	return site, sch
+}
+
+func TestCheckHealthIn(t *testing.T) {
+	now := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+	site, sch := healthSite(0)
+	site["content/posts/nodesc.md"] = &fstest.MapFile{Data: []byte("---\ntitle: N\n---\n![](/images/gone.png)\n")}
+	site["content/posts/ok.md"] = &fstest.MapFile{Data: []byte("---\ntitle: O\ndescription: d\n---\nbody\n")}
+	site["static/images/big.jpg"] = &fstest.MapFile{Data: []byte(strings.Repeat("x", 600<<10))}
+	drafts := []DraftSummary{
+		{Draft: DraftRef{Name: "posts/old"}, Title: "Old", UpdatedAt: now.Add(-40 * 24 * time.Hour)},
+		{Draft: DraftRef{Name: "posts/new"}, Title: "New", UpdatedAt: now.Add(-time.Hour)},
+	}
+	got, err := checkHealthIn(site, sch, "rev1", drafts, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var checks []string
+	for _, i := range got.Issues {
+		checks = append(checks, i.Check)
+	}
+	if strings.Join(checks, ",") != "draft,seo,largeImage,missingImage" {
+		t.Errorf("checks = %v", checks)
+	}
+	if got.Entries != 2 || got.Rev != "rev1" || !got.CheckedAt.Equal(now) || got.Truncated {
+		t.Errorf("report = %+v", got)
+	}
+}
+
+func TestCheckHealthInCaps(t *testing.T) {
+	site, sch := healthSite(520)
+	got, err := checkHealthIn(site, sch, "r", nil, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Issues) != maxIssuesPerCheck || !got.Truncated || got.Entries != 520 {
+		t.Errorf("issues=%d truncated=%v entries=%d", len(got.Issues), got.Truncated, got.Entries)
+	}
+}
+
+func TestCheckHealthEmptySite(t *testing.T) {
+	got, err := checkHealthIn(fstest.MapFS{}, schema.Schema{}, "r", nil, time.Now())
+	if err != nil || got.Issues == nil || len(got.Issues) != 0 || got.Entries != 0 {
+		t.Errorf("got %#v, err %v", got, err)
+	}
+}
+
+func TestCheckHealthService(t *testing.T) {
+	_, _, s, site := contentSite(t)
+	editHello(t, s, site.ID, "Fresh")
+	got, err := s.CheckHealth(site.ID)
+	if err != nil {
+		t.Fatalf("CheckHealth: %v", err)
+	}
+	if got.Rev == "" || got.Issues == nil || got.Entries == 0 {
+		t.Errorf("report = %+v", got)
+	}
+	for _, i := range got.Issues {
+		if i.Check == "draft" {
+			t.Errorf("fresh draft reported old: %+v", i)
+		}
+	}
+}

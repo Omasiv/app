@@ -41,6 +41,8 @@ export {
     FieldValues,
     FileChange,
     FileEdit,
+    HealthIssue,
+    HealthReport,
     Highlight,
     LibraryStatus,
     LiveCheck,

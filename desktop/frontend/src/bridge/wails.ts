@@ -1,5 +1,5 @@
 import type {
-  DraftRef, DraftSummary, FileChange, Entry, EntryEdit, EntryRef, EntrySummary,
+  DraftRef, DraftSummary, FileChange, HealthIssue, Entry, EntryEdit, EntryRef, EntrySummary,
   Account, AtprotoIdentity, AtprotoOutcome, AtprotoState, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
@@ -306,6 +306,19 @@ export const wailsBridge: Bridge = {
   getDraftChanges: async (siteId, draft) => {
     const c = await Service.GetDraftChanges(siteId, toBoundDraft(draft));
     return { behind: c.behind, files: (c.files ?? []).map((f) => ({ path: f.path, kind: f.kind as FileChange["kind"], size: f.size, lfs: f.lfs })) };
+  },
+  checkHealth: async (siteId) => {
+    const r = await Service.CheckHealth(siteId);
+    return {
+      issues: (r.issues ?? []).map((i) => ({
+        check: i.check as HealthIssue["check"], title: i.title, detail: i.detail,
+        ...(i.ref ? { ref: toRef(i.ref) } : {}), ...(i.file ? { file: i.file } : {}),
+        ...(i.draft ? { draft: toDraftRef(i.draft) } : {}),
+        ...(i.size ? { size: i.size } : {}), ...(i.overLimit ? { overLimit: true } : {}),
+        ...(i.usedBy?.length ? { usedBy: i.usedBy.map(toRef) } : {}),
+      })),
+      entries: r.entries, checkedAt: String(r.checkedAt), rev: r.rev, truncated: r.truncated,
+    };
   },
   deployStatus: async (siteId, rev) => {
     const d = await Service.DeployStatus(siteId, rev ?? "");

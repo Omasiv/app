@@ -173,3 +173,55 @@ func humanSize(n int64) string {
 	}
 	return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
 }
+
+// checkHealthIn runs every check over the site at rev. drafts are the site's drafts.
+func checkHealthIn(site fs.FS, sch schema.Schema, rev string, drafts []DraftSummary, now time.Time) (HealthReport, error) {
+	rep := HealthReport{Issues: []HealthIssue{}, CheckedAt: now, Rev: rev}
+	capped := func(is []HealthIssue) []HealthIssue {
+		if len(is) > maxIssuesPerCheck {
+			rep.Truncated = true
+			return is[:maxIssuesPerCheck]
+		}
+		return is
+	}
+	rep.Issues = append(rep.Issues, capped(oldDrafts(drafts, now))...)
+	var seo []HealthIssue
+	for _, c := range sch.Collections {
+		is, n, trunc, err := missingDescriptions(site, c)
+		if err != nil {
+			return HealthReport{}, err
+		}
+		seo = append(seo, is...)
+		rep.Entries += n
+		rep.Truncated = rep.Truncated || trunc
+	}
+	rep.Issues = append(rep.Issues, capped(seo)...)
+	scan, err := scanImageRefs(site, sch)
+	if err != nil {
+		return HealthReport{}, err
+	}
+	rep.Issues = append(rep.Issues, capped(largeImages(site, sch.Media, scan.UsedBy))...)
+	rep.Issues = append(rep.Issues, capped(scan.Missing)...)
+	return rep, nil
+}
+
+// CheckHealth looks for things on the site that need attention: drafts left
+// for over 30 days, entries with no description, images over 500 KB and
+// images that are not on the site. It reads the last synced revision;
+// no network.
+func (s *Service) CheckHealth(siteID string) (HealthReport, error) {
+	drafts, err := s.ListDrafts(siteID)
+	if err != nil {
+		return HealthReport{}, err
+	}
+	var out HealthReport
+	err = s.withSiteRepo(siteID, "check health", func(_ *gitsync.Repo, rev string, site fs.FS) error {
+		sch, err := schema.Load(site)
+		if err != nil {
+			return err
+		}
+		out, err = checkHealthIn(site, sch, rev, drafts, time.Now())
+		return err
+	})
+	return out, err
+}
