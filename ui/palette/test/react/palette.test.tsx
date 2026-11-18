@@ -168,7 +168,7 @@ describe("palette", () => {
       const [site, setSite] = useState("a");
       const src = useMemo<PaletteSource>(() => ({ id: "entries", title: "Entries", items: site === "a" ? async () => [item("Hello old")] : () => new Promise<PaletteItem[]>(() => {}) }), [site]);
       usePaletteSource(src);
-      usePaletteSource(useMemo(() => ({ id: "goto", title: "Go to", items: [item("Hello place", () => setSite("b"))] }), []));
+      usePaletteSource(useMemo(() => ({ id: "goto", title: "Go to", items: [item("Hello place", vi.fn(() => setSite("b")))] }), []));
       return null;
     }
     render(<Shell><Swap /></Shell>);
