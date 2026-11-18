@@ -10,6 +10,7 @@ import { DeployStatus } from "./DeployStatus";
 import { EntryHistory } from "./EntryHistory";
 import { EntryOps } from "./EntryOps";
 import { BlueskyDialog } from "./BlueskyDialog";
+import { librarySource } from "./library/source";
 
 const message = errorText;
 const sameContent = (a: Entry, b: Entry) =>
@@ -45,6 +46,7 @@ export function EntryScreen({
   bridge, siteId, collection, entryRef, onDirty, onSaved, onChanged, onGone, directConfirmed = false, onDirectConfirmed,
   generation = 0, onBusy, collections = [], onOpen,
 }: EntryScreenProps) {
+  const references = useMemo(() => librarySource(bridge), [bridge]);
   const [showHistory, setShowHistory] = useState(false);
   // Values other entries of the collection use, for suggestions; none if they can't be read.
   const [used, setUsed] = useState<Record<string, string[]>>({});
@@ -586,6 +588,7 @@ export function EntryScreen({
         <MarkdownEditor
           key={editorKey} value={loadedBody} readOnly={entry.readOnly}
           uploadImage={(f) => media.upload(f, bodyMedia)}
+          references={references}
           onUploadError={(m) => setError(`Image not added: ${m}`)}
           onChange={(v) => {
             // The editor joins lines with "\n"; a CRLF file keeps CRLF.

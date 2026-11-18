@@ -4,6 +4,7 @@ import type {
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
   FileFormat, SEOPart, SEOPartState, SEOStatus,
+  CopyState, LibraryStatus, SavedItem, SavedItemSummary,
 } from "@pressroom/bridge";
 import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
@@ -21,6 +22,8 @@ import type { AtprotoIdentity as BoundAtproto, AtprotoSiteStatus as BoundAtproto
 import type { Atproto as BoundAtprotoSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
 import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { AccountUpdate as BoundAccountUpdate, AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { SaveItemInput as BoundSaveItemInput, SavedItemEdit as BoundSavedItemEdit, Highlight as BoundHighlight } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { LibraryStatus as BoundLibrary, SavedItem as BoundSavedItem, SavedItemSummary as BoundSavedSummary } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Account as BoundAccount, SiteSummary as BoundSite } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Kind as BoundKind } from "../../bindings/github.com/webxsid/pressroom/core/hosts";
 import type {
@@ -35,6 +38,18 @@ const toSite = (s: BoundSite): SiteSummary => ({
   ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
   ...(s.root ? { root: s.root } : {}),
   ...(s.storageBindings && Object.keys(s.storageBindings).length ? { storageBindings: { ...s.storageBindings } as Record<string, string> } : {}),
+});
+
+const toLibrary = (l: BoundLibrary): LibraryStatus => ({
+  set: l.set, repoUrl: l.repoURL, branch: l.branch, accountId: l.accountID, lastSync: String(l.lastSync),
+});
+const toSavedSummary = (x: BoundSavedSummary): SavedItemSummary => ({
+  id: x.id, url: x.url, title: x.title, site: x.site, discussion: x.discussion, note: x.note,
+  saved: String(x.saved), copy: x.copy as CopyState, highlights: x.highlights,
+});
+const toSaved = (x: BoundSavedItem): SavedItem => ({
+  ...toSavedSummary(x), copyError: x.copyError, copyText: x.copyText,
+  highlightList: (x.highlightList ?? []).map((h) => ({ text: h.text, added: String(h.added) })),
 });
 
 const toAtproto = (x: BoundAtproto): AtprotoIdentity => ({ id: x.id, handle: x.handle, did: x.did, pds: x.pds, createdAt: String(x.createdAt) });
@@ -296,6 +311,21 @@ export const wailsBridge: Bridge = {
     };
   },
   removeSite: (siteId) => Service.RemoveSite(siteId),
+  getLibrary: async () => toLibrary(await Service.GetLibrary()),
+  setLibrary: async (repoUrl, branch, accountId) => toLibrary(await Service.SetLibrary(repoUrl, branch, accountId ?? "")),
+  removeLibrary: () => Service.RemoveLibrary(),
+  syncLibrary: async () => toLibrary(await Service.SyncLibrary()),
+  saveItem: async (input) => toSaved(await Service.SaveItem(new BoundSaveItemInput({
+    url: input.url, note: input.note ?? "", highlights: input.highlights ?? [],
+  }))),
+  listSaved: async () => (await Service.ListSaved()).map(toSavedSummary),
+  getSaved: async (id) => toSaved(await Service.GetSaved(id)),
+  updateSaved: async (id, e) => toSaved(await Service.UpdateSaved(id, new BoundSavedItemEdit({
+    note: e.note ?? null, copyText: e.copyText ?? null,
+    highlights: e.highlights ? e.highlights.map((h) => new BoundHighlight({ text: h.text, added: h.added })) : null,
+  }))),
+  refetchCopy: async (id) => toSaved(await Service.RefetchCopy(id)),
+  deleteSaved: (id) => Service.DeleteSaved(id),
   saveDraft: async (siteId, edit) => {
     const r = await Service.SaveDraft(siteId, toBoundEdit(edit));
     return { draft: toDraftRef(r.draft), changed: r.changed };

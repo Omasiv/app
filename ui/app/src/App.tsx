@@ -6,6 +6,7 @@ import { Sidebar } from "./Sidebar";
 import { APP_NAME } from "./brand";
 import { SignIn } from "./onboarding/SignIn";
 import { AddSite } from "./onboarding/AddSite";
+import { LibraryScreen } from "./library/LibraryScreen";
 import { EntryList } from "./EntryList";
 import { EntryScreen } from "./EntryScreen";
 import { NewEntry } from "./NewEntry";
@@ -274,6 +275,12 @@ export function App({ bridge }: { bridge: Bridge }) {
           <FileScreen
             key={s.name} bridge={bridge} siteId={s.siteId} file={files.find((f) => f.name === s.name)!}
             onDirty={setDirty} onChanged={onSaved} generation={bg.generation} onBusy={setBusy}
+          />
+        )}
+        {s.kind === "library" && (
+          <LibraryScreen
+            bridge={bridge} accounts={accounts} itemId={s.item}
+            onOpen={(item) => dispatch({ type: "replace", screen: item ? { kind: "library", siteId: s.siteId, item } : { kind: "library", siteId: s.siteId } })}
           />
         )}
         {s.kind === "settings" && (

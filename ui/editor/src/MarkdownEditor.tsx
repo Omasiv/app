@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
+import { ReferencePicker } from "./ReferencePicker";
+import type { ReferenceSource } from "./references";
 
 export interface MarkdownEditorProps {
   /** The text to start from. The editor is uncontrolled after mount; change `key` to reset it. */
@@ -16,6 +18,8 @@ export interface MarkdownEditorProps {
   uploadImage?(file: File): Promise<string>;
   /** An upload failed: its placeholder was removed. */
   onUploadError?(message: string): void;
+  /** Saved items to link or quote; adds a Reference button and Mod-Shift-k. */
+  references?: ReferenceSource;
 }
 
 let uploads = 0;
@@ -45,8 +49,12 @@ function startUploads(view: EditorView, files: File[], pos: number, upload: (f: 
 }
 
 /** CodeMirror 6 on the raw body text; it never rewrites what the user did not type. */
-export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploadError }: MarkdownEditorProps) {
+export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploadError, references }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView | null>(null);
+  const [picking, setPicking] = useState(false);
+  const canRef = useRef(false);
+  canRef.current = !!references && !readOnly;
   const changed = useRef(onChange);
   changed.current = onChange;
   const upload = useRef(uploadImage);
@@ -62,7 +70,18 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
         doc: value,
         extensions: [
           history(),
-          keymap.of([...defaultKeymap, ...historyKeymap]),
+          keymap.of([
+            {
+              key: "Mod-Shift-k",
+              run: () => {
+                if (!canRef.current) return false;
+                setPicking(true);
+                return true;
+              },
+            },
+            ...defaultKeymap,
+            ...historyKeymap,
+          ]),
           markdown(),
           EditorView.lineWrapping,
           EditorState.readOnly.of(readOnly),
@@ -91,9 +110,40 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
         ],
       }),
     });
-    return () => view.destroy();
+    viewRef.current = view;
+    return () => {
+      viewRef.current = null;
+      view.destroy();
+    };
     // value is the starting text only; readOnly changes rebuild the editor.
   }, [readOnly]);
 
-  return <div className="pe-editor" ref={host} />;
+  const insert = (text: string) => {
+    let md = text;
+    const view = viewRef.current;
+    setPicking(false);
+    if (!view) return;
+    const { from, to } = view.state.selection.main;
+    // A quote is a block: start it on its own paragraph.
+    if (md.startsWith(">")) {
+      const before = view.state.doc.sliceString(Math.max(0, from - 2), from);
+      if (from > 0 && before !== "\n\n") md = (before.endsWith("\n") ? "\n" : "\n\n") + md;
+    }
+    view.dispatch({ changes: { from, to, insert: md }, selection: { anchor: from + md.length } });
+    view.focus();
+  };
+
+  return (
+    <div className="pe-editor-wrap">
+      {references && !readOnly && (
+        <div className="pe-toolbar">
+          <button type="button" onClick={() => setPicking(true)} aria-keyshortcuts="Meta+Shift+K Control+Shift+K">Reference</button>
+        </div>
+      )}
+      <div className="pe-editor" ref={host} />
+      {picking && references && (
+        <ReferencePicker source={references} onInsert={insert} onClose={() => { setPicking(false); viewRef.current?.focus(); }} />
+      )}
+    </div>
+  );
 }

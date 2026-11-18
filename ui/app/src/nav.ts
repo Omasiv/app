@@ -8,6 +8,8 @@ export type Screen =
   | { kind: "new-entry"; siteId: string; collection: string }
   | { kind: "drafts"; siteId: string }
   | { kind: "file"; siteId: string; name: string }
+  /** The account-wide library; siteId is the site the sidebar stays on. */
+  | { kind: "library"; siteId: string; item?: string }
   | { kind: "settings"; siteId: string; tab: "git" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" };
 
 /** A move that leaves the current screen, held while the user decides about unsaved changes. */
