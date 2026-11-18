@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { styled, Theme, View } from "@tamagui/core";
 import { Popover as TPopover } from "@tamagui/popover";
-import { useThemeMode } from "@pressroom/theme";
+import { useThemeMode } from "@pressroom/theme/web";
 
 export interface PopoverProps {
   trigger: ReactElement;

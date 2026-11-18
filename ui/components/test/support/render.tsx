@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { render } from "@testing-library/react";
-import { ThemeProvider, type PreferenceStore } from "@pressroom/theme";
+import type { PreferenceStore } from "@pressroom/theme";
+import { ThemeProvider } from "@pressroom/theme/web";
 
 /** Renders inside ThemeProvider with the scheme fixed. */
 export function renderThemed(ui: ReactElement, opts: { scheme?: "light" | "dark" } = {}) {

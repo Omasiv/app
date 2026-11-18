@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { ThemeProvider, useThemeMode, type ThemeMode } from "@pressroom/theme";
+import type { ThemeMode } from "@pressroom/theme";
+import { ThemeProvider, useThemeMode } from "@pressroom/theme/web";
 import {
   Badge, Button, Card, Dialog, Kbd, NavItem, NavSection, Notice, Panel, Pill, Popover, SearchPill,
   Sidebar, Spinner, ToastProvider, Toolbar, useToast,

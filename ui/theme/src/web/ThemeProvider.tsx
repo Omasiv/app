@@ -67,6 +67,7 @@ export function ThemeProvider({ store, children }: ThemeProviderProps) {
     ensureStyle();
     document.documentElement.dataset.theme = resolved;
   }, [resolved]);
+  useLayoutEffect(() => () => void delete document.documentElement.dataset.theme, []);
 
   const setMode = useCallback(
     (m: ThemeMode) => {

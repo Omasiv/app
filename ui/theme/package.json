@@ -12,5 +12,9 @@
     "@tamagui/animations-css": "3.3.1",
     "@tamagui/core": "3.3.1",
     "@tamagui/web": "3.3.1"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./web": "./src/web/index.ts"
   }
 }

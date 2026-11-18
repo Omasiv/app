@@ -1,4 +1,5 @@
-import { useThemeMode, type ThemeMode } from "@pressroom/theme";
+import type { ThemeMode } from "@pressroom/theme";
+import { useThemeMode } from "@pressroom/theme/web";
 
 /** Light, dark or follow the system; saved on this device. */
 export function ThemeSwitch() {

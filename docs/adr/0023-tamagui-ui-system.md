@@ -15,7 +15,7 @@ Options weighed:
 
 - Use **Tamagui** (pinned, `@tamagui/core` 3.3.1 now; component packages added as they are used). React moves to 19 (Tamagui 3 needs it), pinned through a root pnpm override.
 - **`ui/theme` (`@pressroom/theme`)** holds the design tokens as plain data (`tokens.ts`, mobile-safe), the Tamagui config (light, dark and a sub-theme per state: `published`, `draft`, `new`, `warn`, `error`) and the same tokens as CSS variables for the stylesheets that predate Tamagui.
-- **Theme mode** is light, dark or system (default), saved per device through a `PreferenceStore` the shell passes (desktop: localStorage; mobile: AsyncStorage). `ThemeProvider` mirrors it on `<html data-theme>`, which selects the CSS variables; desktop's `index.html` sets it before the first paint.
+- **Theme mode** is light, dark or system (default), saved per device through a `PreferenceStore` the shell passes (desktop: localStorage; mobile: AsyncStorage). `ThemeProvider` (`@pressroom/theme/web`; the root entry has no DOM code) mirrors it on `<html data-theme>`, which selects the CSS variables; desktop's `index.html` sets it before the first paint.
 - Screens move onto Tamagui components gradually during the redesign; the old CSS keeps working meanwhile.
 - The Tamagui compiler is not used yet (runtime only); it can be added for speed later.
 - The repo's `.npmrc` `minimum-release-age` (7 days) stays: versions are picked to satisfy it.

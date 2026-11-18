@@ -23,7 +23,7 @@ Read in this order when you need depth: `docs/plan.md` (repo plan, API, mileston
 | `desktop/` | Wails v3 shell. Thin: registers `api.Service`, implements OS pieces (keychain, dialogs, file watching, menus) |
 | `desktop/frontend/` | Vite + React app. Adapts generated bindings to `@pressroom/bridge` in `src/bridge/` |
 | `desktop/frontend/bindings/` | **Generated** by `pnpm bindings`. Committed. Never hand-edit |
-| `ui/theme` | Design tokens (plain data), the Tamagui config and `ThemeProvider`/`useThemeMode` (ADR 0023). Only `src/web/` may touch the DOM |
+| `ui/theme` | Design tokens (plain data) and the Tamagui config at `@pressroom/theme`; `ThemeProvider`/`useThemeMode` at `@pressroom/theme/web` (ADR 0023). Only `src/web/` may touch the DOM |
 | `ui/components` | Design-language components on Tamagui (panels, buttons, pills, badges, notices, nav, toolbar, dialog, popover, toasts). Not used by screens yet; see them at `/gallery.html` under `pnpm dev` |
 | `ui/*` | Shared React/TS packages. **Never import Wails or `@wailsio/runtime` here**; talk to the core only through `@pressroom/bridge`. Code in `src/`, grouped by feature (one folder per feature, each with an `index.ts`); tests only in `test/`, mirroring `src/` (cross-screen tests in `ui/app/test/flows/`, the fake bridge in `ui/app/test/support/`) |
 | `spec/` | `pressroom.schema.json` and test fixture sites |

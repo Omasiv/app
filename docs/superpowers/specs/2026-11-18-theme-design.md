@@ -18,6 +18,6 @@ First foundation for the UI redesign: one theme for desktop now and the Expo app
 Components (step 2), keymap + palette (step 3), WYSIWYG (dropped), the Tamagui compiler (runtime only for now), restyling screens.
 
 ## Constraints
-- Exact pinned versions: tamagui 3.3.3 family, MIT. React 19.x. User approved the dependency.
+- Exact pinned versions: tamagui 3.3.1 family, MIT (3.3.3 was too new for `.npmrc` minimum-release-age). React 19.x. User approved the dependency.
 - `ui/*` stays free of Wails; the theme package also free of DOM-only APIs except behind the web provider (mobile-safe).
 - vitest (jsdom) and `vite build` keep working; 184 tests stay green.
