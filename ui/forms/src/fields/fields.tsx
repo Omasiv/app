@@ -1,6 +1,6 @@
 import { createContext, useContext, useId, useState } from "react";
 import type { Field } from "@pressroom/bridge";
-import { ImageField } from "./media";
+import { ImageField } from "../media/media";
 
 export interface FieldProps {
   field: Field;

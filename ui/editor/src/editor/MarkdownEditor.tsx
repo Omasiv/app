@@ -3,8 +3,8 @@ import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
-import { ReferencePicker } from "./ReferencePicker";
-import type { ReferenceSource } from "./references";
+import { ReferencePicker } from "../references/ReferencePicker";
+import type { ReferenceSource } from "../references/references";
 
 export interface MarkdownEditorProps {
   /** The text to start from. The editor is uncontrolled after mount; change `key` to reset it. */

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Field } from "@pressroom/bridge";
-import { EntryForm } from "../src/EntryForm";
+import { EntryForm } from "../../src/form/EntryForm";
 
 const fields: Field[] = [
   { name: "title", label: "Title", type: "string", required: true },

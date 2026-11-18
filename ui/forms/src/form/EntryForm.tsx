@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { Field } from "@pressroom/bridge";
-import { FieldControl } from "./fields";
+import { FieldControl } from "../fields/fields";
 
 export interface EntryFormProps {
   fields: Field[];

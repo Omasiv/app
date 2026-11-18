@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formDiff } from "../src/diff";
+import { formDiff } from "../../src/form/diff";
 
 describe("formDiff", () => {
   const o = { title: "Hi", tags: ["a", "b"], meta: { a: 1, b: { c: 2 } }, n: 3 };

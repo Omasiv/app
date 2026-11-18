@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLink, formatQuote, type Reference } from "../src/references";
+import { formatLink, formatQuote, type Reference } from "../../src/references/references";
 
 const r: Reference = { id: "1", title: "T", url: "https://x", site: "x" };
 
