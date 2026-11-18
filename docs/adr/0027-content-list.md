@@ -22,4 +22,4 @@ The redesign (board S2) wants to find and act on many entries at once: filter by
 ## Consequences
 
 - The details panel opens from a per-row Details button; clicking a row still opens the entry.
-- Moving an entry that has a draft depends on the core's rename accepting a draft base (the fake bridge refuses it); untested against the real core.
+- The core moves an entry only from the publish branch, so Move on an entry that has a draft is reported as failed with the core's message (publish or discard the draft first). Delete on an entry with a draft is likewise left to the core's answer.
