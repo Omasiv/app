@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { EntryScreen } from "./EntryScreen";
-import { DeployStatus } from "./DeployStatus";
-import { createFakeBridge, sampleSeed } from "./fakeBridge";
+import { EntryScreen } from "../../src/EntryScreen";
+import { DeployStatus } from "../../src/DeployStatus";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import type { EntryRef } from "@pressroom/bridge";
 
 const hello: EntryRef = { collection: "posts", path: "content/posts/hello.md" };

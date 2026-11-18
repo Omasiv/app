@@ -3,8 +3,8 @@ import { useState } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Account, Bridge } from "@pressroom/bridge";
-import { Settings, type SettingsTab } from "./Settings";
-import { createFakeBridge, sampleSeed, type FakeSeed } from "../fakeBridge";
+import { Settings, type SettingsTab } from "../../src/settings/Settings";
+import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 
 const account: Account = {
   id: "acc1", host: "github.com", kind: "github", username: "octocat", label: "octocat@github.com",

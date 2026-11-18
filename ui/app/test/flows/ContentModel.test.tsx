@@ -4,10 +4,10 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Bridge, SiteSummary } from "@pressroom/bridge";
 import { EntryForm, SuggestionsContext } from "@pressroom/forms";
-import { FileScreen } from "./FileScreen";
-import { Drafts } from "./Drafts";
-import { Seo } from "./settings/Seo";
-import { createFakeBridge, sampleSeed } from "./fakeBridge";
+import { FileScreen } from "../../src/FileScreen";
+import { Drafts } from "../../src/Drafts";
+import { Seo } from "../../src/settings/Seo";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 describe("Single files", () => {
   it("edits the site's settings as a draft and publishes them", async () => {

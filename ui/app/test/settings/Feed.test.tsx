@@ -3,8 +3,8 @@ import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Bridge, FeedStatus, SiteSummary } from "@pressroom/bridge";
-import { Feed } from "./Feed";
-import { createFakeBridge, sampleSeed } from "../fakeBridge";
+import { Feed } from "../../src/settings/Feed";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 const none = { enabled: false, title: false, description: false, limit: false, fullContent: false, collections: false, siteUrl: false };
 

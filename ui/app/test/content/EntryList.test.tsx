@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Collection, EntrySummary } from "@pressroom/bridge";
-import { EntryList } from "./EntryList";
-import { createFakeBridge, sampleSeed } from "./fakeBridge";
+import { EntryList } from "../../src/EntryList";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 const posts: Collection = sampleSeed().schemas!.site1.collections[0];
 const row = (i: number, extra: Partial<EntrySummary> = {}): EntrySummary => ({

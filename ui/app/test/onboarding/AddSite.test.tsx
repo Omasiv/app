@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Repository } from "@pressroom/bridge";
-import { AddSite } from "./AddSite";
-import { createFakeBridge, sampleSeed } from "../fakeBridge";
+import { AddSite } from "../../src/onboarding/AddSite";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 const repo = (fullName: string, extra: Partial<Repository> = {}): Repository => ({
   fullName, cloneUrl: `https://github.com/${fullName}.git`, htmlUrl: `https://github.com/${fullName}`,

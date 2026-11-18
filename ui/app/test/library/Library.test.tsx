@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createFakeBridge, sampleSeed, type FakeSeed } from "../fakeBridge";
-import { LibraryScreen } from "./LibraryScreen";
-import { librarySource } from "./source";
-import { EntryScreen } from "../EntryScreen";
+import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
+import { LibraryScreen } from "../../src/library/LibraryScreen";
+import { librarySource } from "../../src/library/source";
+import { EntryScreen } from "../../src/EntryScreen";
 
 const withLibrary = (): FakeSeed => ({ ...sampleSeed(), library: { repoUrl: "https://github.com/octocat/library.git", branch: "main", accountId: "acc1" } });
 const repos = { repositories: [{ fullName: "octocat/library", cloneUrl: "https://github.com/octocat/library.git", htmlUrl: "", defaultBranch: "main", private: true, archived: false, canPush: true, added: false }], installUrl: "", truncated: false };

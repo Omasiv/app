@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { DraftRef, EntryEdit } from "@pressroom/bridge";
-import { EntryScreen } from "./EntryScreen";
-import { Drafts } from "./Drafts";
-import { createFakeBridge, sampleSeed } from "./fakeBridge";
+import { EntryScreen } from "../../src/EntryScreen";
+import { Drafts } from "../../src/Drafts";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 const posts = sampleSeed().schemas!.site1.collections[0];
 const ref = { collection: "posts", path: "content/posts/hello.md" };

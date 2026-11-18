@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { App } from "./App";
-import { createFakeBridge, sampleSeed } from "./fakeBridge";
+import { App } from "../../src/App";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 describe("App", () => {
   it("starts onboarding with no sites", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderMarkdown } from "./render";
+import { renderMarkdown } from "../src/render";
 
 describe("renderMarkdown", () => {
   it("renders Markdown", () => {

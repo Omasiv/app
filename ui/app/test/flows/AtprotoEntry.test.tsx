@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AtprotoSettings } from "@pressroom/bridge";
-import { EntryScreen } from "./EntryScreen";
-import { createFakeBridge, sampleSeed } from "./fakeBridge";
+import { EntryScreen } from "../../src/EntryScreen";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 const posts = sampleSeed().schemas!.site1.collections[0];
 const ref = { collection: "posts", path: "content/posts/hello.md" };

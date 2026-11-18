@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SignIn } from "./SignIn";
-import { createFakeBridge } from "../fakeBridge";
+import { SignIn } from "../../src/onboarding/SignIn";
+import { createFakeBridge } from "../support/fakeBridge";
 
 const count = (b: ReturnType<typeof createFakeBridge>, m: string) => b.calls.filter((c) => c.method === m).length;
 

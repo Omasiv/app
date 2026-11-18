@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MarkdownEditor } from "./MarkdownEditor";
-import { Preview } from "./Preview";
+import { MarkdownEditor } from "../src/MarkdownEditor";
+import { Preview } from "../src/Preview";
 
 describe("MarkdownEditor", () => {
   it("shows the text and does not change it on mount", () => {

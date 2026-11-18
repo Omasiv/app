@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { EntryScreen } from "./EntryScreen";
-import { createFakeBridge, sampleSeed, type FakeSeed } from "./fakeBridge";
+import { EntryScreen } from "../../src/EntryScreen";
+import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
 const jpeg = (name = "Cover.jpg") => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], name, { type: "image/jpeg" });

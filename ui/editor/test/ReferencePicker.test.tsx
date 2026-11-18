@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ReferencePicker } from "./ReferencePicker";
-import { formatLink, formatQuote, type Reference, type ReferenceSource } from "./references";
+import { ReferencePicker } from "../src/ReferencePicker";
+import { formatLink, formatQuote, type Reference, type ReferenceSource } from "../src/references";
 
 const items: Reference[] = [
   { id: "a", title: "Go generics", url: "https://go.dev/a", site: "go.dev", discussion: "https://news.ycombinator.com/item?id=1" },

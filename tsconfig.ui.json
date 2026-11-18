@@ -12,5 +12,5 @@
     "noUnusedLocals": true,
     "types": []
   },
-  "include": ["ui/*/src", "ui/*/src/**/*.d.ts"]
+  "include": ["ui/*/src", "ui/*/test", "ui/*/src/**/*.d.ts"]
 }

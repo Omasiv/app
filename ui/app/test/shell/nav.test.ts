@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialNav, navReducer, type NavAction, type NavState, type Screen } from "./nav";
+import { initialNav, navReducer, type NavAction, type NavState, type Screen } from "../../src/nav";
 
 const a: Screen = { kind: "collection", siteId: "s", collection: "posts" };
 const b: Screen = { kind: "drafts", siteId: "s" };

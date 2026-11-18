@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { useBackgroundSync } from "./useBackgroundSync";
-import { createFakeBridge, sampleSeed } from "./fakeBridge";
+import { useBackgroundSync } from "../../src/useBackgroundSync";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 const syncs = (b: ReturnType<typeof createFakeBridge>) => b.calls.filter((c) => c.method === "sync").length;
 const flush = () => act(async () => {
