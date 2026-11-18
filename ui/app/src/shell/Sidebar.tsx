@@ -73,6 +73,11 @@ export function Sidebar(p: SidebarProps) {
           </button>
         </li>
         <li>
+          <button type="button" aria-current={at({ kind: "health", siteId: p.siteId }) ? "page" : undefined} onClick={() => p.onGo({ kind: "health", siteId: p.siteId })}>
+            Health
+          </button>
+        </li>
+        <li>
           <button type="button" aria-current={p.screen.kind === "settings" ? "page" : undefined} onClick={() => p.onGo({ kind: "settings", siteId: p.siteId, tab: "git" })}>
             Settings
           </button>

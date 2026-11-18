@@ -56,6 +56,7 @@ export function PaletteSources({ bridge, sites, siteId, collections, syncedAt, g
       items: siteId
         ? [
             { id: "drafts", title: "Drafts", run: () => go({ kind: "drafts", siteId }) },
+            { id: "health", title: "Health", run: () => go({ kind: "health", siteId }) },
             { id: "library", title: "Library", run: () => go({ kind: "library", siteId }) },
             { id: "settings", title: "Settings", run: () => go({ kind: "settings", siteId, tab: "site" }) },
           ]

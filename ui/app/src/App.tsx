@@ -10,6 +10,7 @@ import { SignIn, AddSite } from "./onboarding";
 import { LibraryScreen } from "./library";
 import { EntryList, EntryScreen, NewEntry } from "./content";
 import { Drafts, timeAgo } from "./drafts";
+import { Health } from "./health";
 import { FileScreen } from "./files";
 import { useBackgroundSync } from "./sync";
 
@@ -282,6 +283,12 @@ function Shell({ bridge }: { bridge: Bridge }) {
           <Drafts
             key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId} onChanged={onSaved}
             onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onOpenFile={(name) => go({ kind: "file", siteId: s.siteId, name })}
+          />
+        )}
+        {s.kind === "health" && (
+          <Health
+            key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId}
+            onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
           />
         )}
         {s.kind === "file" && files.find((f) => f.name === s.name) && (
