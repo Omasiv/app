@@ -50,11 +50,11 @@ export function EntryBanners({ entry, behind, offline, changedElsewhere, busy, o
           actions={
             <>
               <Button size="small" onPress={onKeepEditing}>Keep editing this one</Button>
-              <Button size="small" variant="primary" onPress={onLoadNewer}>Load newer draft</Button>
+              <Button size="small" variant="primary" onPress={onLoadNewer}>{entry.source === "draft" ? "Load newer draft" : "Load newer version"}</Button>
             </>
           }
         >
-          A newer version of this draft was saved elsewhere.
+          {entry.source === "draft" ? "A newer version of this draft was saved elsewhere." : "This entry changed on the published site. Your unsaved text is still here."}
         </Notice>
       )}
       {readOnly && (

@@ -552,7 +552,8 @@ export function EntryScreen({
         onCompare={() => setResolving(draftRef())}
         onKeepMine={keepMineDraft}
         onStartAgain={discard}
-        onKeepEditing={() => setConfirm("overwrite")}
+        // A newer draft is replaced on the next save, so ask; a newer published version only gets a draft on top.
+        onKeepEditing={() => (entry.source === "draft" ? setConfirm("overwrite") : void overwriteNewer())}
         onLoadNewer={() => void reload()}
       />
       {posting && (

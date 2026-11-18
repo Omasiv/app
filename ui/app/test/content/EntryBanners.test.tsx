@@ -58,6 +58,12 @@ describe("EntryBanners", () => {
     expect(f.onLoadNewer).toHaveBeenCalledTimes(1);
   });
 
+  it("updated elsewhere on a published entry talks about the published version", () => {
+    show({ entry: { ...entry, source: "main" }, changedElsewhere: true });
+    expect(screen.getByText(/This entry changed on the published site\. Your unsaved text is still here\./)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Load newer version" })).toBeTruthy();
+  });
+
   it("read-only: names the reason", async () => {
     const f = show({ entry: { ...entry, readOnly: true, readOnlyReason: "MDX file" } });
     expect(screen.getByText(/This file can be read here but not edited \(MDX file\)\./)).toBeTruthy();
