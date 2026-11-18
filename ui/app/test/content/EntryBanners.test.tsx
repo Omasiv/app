@@ -7,7 +7,7 @@ import { renderScreen } from "../support/render";
 
 const entry: Entry = {
   ref: { collection: "posts", path: "content/posts/hello.md" }, slug: "hello", fields: {}, keys: [], body: "",
-  format: "yaml", source: "draft", base: "rev1", readOnly: false,
+  format: "yaml-frontmatter", source: "draft", base: "rev1", readOnly: false,
 };
 
 function show(over: Partial<EntryBannersProps> = {}) {
