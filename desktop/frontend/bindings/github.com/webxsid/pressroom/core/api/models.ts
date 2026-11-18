@@ -1453,9 +1453,78 @@ export class FileEdit {
 export type Format = schema$0.Format;
 
 /**
+ * Highlight is a passage kept from a saved item.
+ */
+export class Highlight {
+    "text": string;
+    "added": string;
+
+    /** Creates a new Highlight instance. */
+    constructor($$source: Partial<Highlight> = {}) {
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("added" in $$source)) {
+            this["added"] = "0001-01-01T00:00:00.000Z";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Highlight instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Highlight {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Highlight($$parsedSource as Partial<Highlight>);
+    }
+}
+
+/**
  * HostKind is the kind of git host an account is for.
  */
 export type HostKind = hosts$0.Kind;
+
+/**
+ * LibraryStatus is the library repository set up on this device: the
+ * account-wide repository that holds saved items.
+ */
+export class LibraryStatus {
+    "set": boolean;
+    "repoURL": string;
+    "branch": string;
+    "accountID": string;
+    "lastSync": string;
+
+    /** Creates a new LibraryStatus instance. */
+    constructor($$source: Partial<LibraryStatus> = {}) {
+        if (!("set" in $$source)) {
+            this["set"] = false;
+        }
+        if (!("repoURL" in $$source)) {
+            this["repoURL"] = "";
+        }
+        if (!("branch" in $$source)) {
+            this["branch"] = "";
+        }
+        if (!("accountID" in $$source)) {
+            this["accountID"] = "";
+        }
+        if (!("lastSync" in $$source)) {
+            this["lastSync"] = "0001-01-01T00:00:00.000Z";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LibraryStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): LibraryStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new LibraryStatus($$parsedSource as Partial<LibraryStatus>);
+    }
+}
 
 /**
  * LiveCheck says whether the deployed site serves the well-known file.
@@ -2007,6 +2076,42 @@ export const SEOStatus = feed$0.SEOStatus;
 export type SEOStatus = feed$0.SEOStatus;
 
 /**
+ * SaveItemInput is a link to save.
+ */
+export class SaveItemInput {
+    "url": string;
+    "note": string;
+    "highlights": string[];
+
+    /** Creates a new SaveItemInput instance. */
+    constructor($$source: Partial<SaveItemInput> = {}) {
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("note" in $$source)) {
+            this["note"] = "";
+        }
+        if (!("highlights" in $$source)) {
+            this["highlights"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SaveItemInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SaveItemInput {
+        const $$createField2_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("highlights" in $$parsedSource) {
+            $$parsedSource["highlights"] = $$createField2_0($$parsedSource["highlights"]);
+        }
+        return new SaveItemInput($$parsedSource as Partial<SaveItemInput>);
+    }
+}
+
+/**
  * SaveResult is what SaveDraft did.
  */
 export class SaveResult {
@@ -2039,6 +2144,191 @@ export class SaveResult {
             $$parsedSource["draft"] = $$createField0_0($$parsedSource["draft"]);
         }
         return new SaveResult($$parsedSource as Partial<SaveResult>);
+    }
+}
+
+/**
+ * SavedItem is a saved item with its copy and highlights.
+ */
+export class SavedItem {
+    "id": string;
+    "url": string;
+    "title": string;
+    "site": string;
+
+    /**
+     * Hacker News discussion; "" = none
+     */
+    "discussion": string;
+    "note": string;
+    "saved": string;
+
+    /**
+     * CopyFetched, CopyPasted or CopyNone
+     */
+    "copy": string;
+    "highlights": number;
+
+    /**
+     * why there is no copy
+     */
+    "copyError": string;
+    "copyText": string;
+    "highlightList": Highlight[];
+
+    /** Creates a new SavedItem instance. */
+    constructor($$source: Partial<SavedItem> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("site" in $$source)) {
+            this["site"] = "";
+        }
+        if (!("discussion" in $$source)) {
+            this["discussion"] = "";
+        }
+        if (!("note" in $$source)) {
+            this["note"] = "";
+        }
+        if (!("saved" in $$source)) {
+            this["saved"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("copy" in $$source)) {
+            this["copy"] = "";
+        }
+        if (!("highlights" in $$source)) {
+            this["highlights"] = 0;
+        }
+        if (!("copyError" in $$source)) {
+            this["copyError"] = "";
+        }
+        if (!("copyText" in $$source)) {
+            this["copyText"] = "";
+        }
+        if (!("highlightList" in $$source)) {
+            this["highlightList"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SavedItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SavedItem {
+        const $$createField11_0 = $$createType27;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("highlightList" in $$parsedSource) {
+            $$parsedSource["highlightList"] = $$createField11_0($$parsedSource["highlightList"]);
+        }
+        return new SavedItem($$parsedSource as Partial<SavedItem>);
+    }
+}
+
+/**
+ * SavedItemEdit changes a saved item; nil fields stay as they are. CopyText
+ * "" removes the copy; any other text is a pasted copy.
+ */
+export class SavedItemEdit {
+    "note": string | null;
+    "highlights": Highlight[] | null;
+    "copyText": string | null;
+
+    /** Creates a new SavedItemEdit instance. */
+    constructor($$source: Partial<SavedItemEdit> = {}) {
+        if (!("note" in $$source)) {
+            this["note"] = null;
+        }
+        if (!("highlights" in $$source)) {
+            this["highlights"] = null;
+        }
+        if (!("copyText" in $$source)) {
+            this["copyText"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SavedItemEdit instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SavedItemEdit {
+        const $$createField1_0 = $$createType28;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("highlights" in $$parsedSource) {
+            $$parsedSource["highlights"] = $$createField1_0($$parsedSource["highlights"]);
+        }
+        return new SavedItemEdit($$parsedSource as Partial<SavedItemEdit>);
+    }
+}
+
+/**
+ * SavedItemSummary is a saved item without its copy.
+ */
+export class SavedItemSummary {
+    "id": string;
+    "url": string;
+    "title": string;
+    "site": string;
+
+    /**
+     * Hacker News discussion; "" = none
+     */
+    "discussion": string;
+    "note": string;
+    "saved": string;
+
+    /**
+     * CopyFetched, CopyPasted or CopyNone
+     */
+    "copy": string;
+    "highlights": number;
+
+    /** Creates a new SavedItemSummary instance. */
+    constructor($$source: Partial<SavedItemSummary> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("site" in $$source)) {
+            this["site"] = "";
+        }
+        if (!("discussion" in $$source)) {
+            this["discussion"] = "";
+        }
+        if (!("note" in $$source)) {
+            this["note"] = "";
+        }
+        if (!("saved" in $$source)) {
+            this["saved"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("copy" in $$source)) {
+            this["copy"] = "";
+        }
+        if (!("highlights" in $$source)) {
+            this["highlights"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SavedItemSummary instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SavedItemSummary {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SavedItemSummary($$parsedSource as Partial<SavedItemSummary>);
     }
 }
 
@@ -2266,7 +2556,7 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType26;
+        const $$createField7_0 = $$createType29;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
             $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
@@ -2413,7 +2703,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType27;
+        const $$createField0_0 = $$createType30;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -2449,5 +2739,8 @@ const $$createType22 = $Create.Nullable($$createType14);
 const $$createType23 = Repository.createFrom;
 const $$createType24 = $Create.Array($$createType23);
 const $$createType25 = feed$0.SEOChange.createFrom;
-const $$createType26 = $Create.Map($Create.Any, $Create.Any);
-const $$createType27 = SiteSummary.createFrom;
+const $$createType26 = Highlight.createFrom;
+const $$createType27 = $Create.Array($$createType26);
+const $$createType28 = $Create.Nullable($$createType27);
+const $$createType29 = $Create.Map($Create.Any, $Create.Any);
+const $$createType30 = SiteSummary.createFrom;

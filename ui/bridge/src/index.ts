@@ -675,6 +675,61 @@ export interface MediaTarget {
   boundTo?: string;
 }
 
+/** The account-wide library: the repository that holds saved items on this device. */
+export interface LibraryStatus {
+  set: boolean;
+  repoUrl: string;
+  branch: string;
+  accountId: string;
+  lastSync: string;
+}
+
+/** A passage kept from a saved item. */
+export interface Highlight {
+  text: string;
+  added: string;
+}
+
+export type CopyState = "fetched" | "pasted" | "none";
+
+export interface SavedItemSummary {
+  id: string;
+  url: string;
+  title: string;
+  site: string;
+  /** Hacker News discussion; "" = none. */
+  discussion: string;
+  note: string;
+  saved: string;
+  copy: CopyState;
+  highlights: number;
+}
+
+export interface SavedItem extends SavedItemSummary {
+  /** Why there is no copy; "" when there is one. */
+  copyError: string;
+  copyText: string;
+  highlightList: Highlight[];
+}
+
+export interface SaveItemInput {
+  url: string;
+  note?: string;
+  highlights?: string[];
+}
+
+/** Fields left out stay as they are. copyText "" removes the copy. */
+export interface SavedItemEdit {
+  note?: string;
+  highlights?: Highlight[];
+  copyText?: string;
+}
+
+/** True if err is the core's "no library set up". */
+export function isNoLibrary(err: unknown): boolean {
+  return (err instanceof Error ? err.message : String(err)).includes("no library set up");
+}
+
 export interface Bridge {
   version(): Promise<string>;
   /** Opens a link in the user's browser. */
@@ -782,6 +837,19 @@ export interface Bridge {
   deployStatus(siteId: string, rev?: string): Promise<DeployStatus>;
   /** Forgets the site on this device (settings and local copy). Nothing on the host changes. */
   removeSite(siteId: string): Promise<void>;
+  getLibrary(): Promise<LibraryStatus>;
+  /** Clones repoUrl as the library, replacing any library set up before. */
+  setLibrary(repoUrl: string, branch: string, accountId?: string): Promise<LibraryStatus>;
+  removeLibrary(): Promise<void>;
+  syncLibrary(): Promise<LibraryStatus>;
+  /** Saves a link (fetching a copy when it can); a link already saved gets the note and highlights added. */
+  saveItem(input: SaveItemInput): Promise<SavedItem>;
+  /** Newest first. Rejects with "no library set up" (isNoLibrary) when there is none. */
+  listSaved(): Promise<SavedItemSummary[]>;
+  getSaved(id: string): Promise<SavedItem>;
+  updateSaved(id: string, edit: SavedItemEdit): Promise<SavedItem>;
+  refetchCopy(id: string): Promise<SavedItem>;
+  deleteSaved(id: string): Promise<void>;
   /**
    * Saves to the entry's draft branch. Rejects with a "changed elsewhere" message if the
    * draft or file changed since the entry was opened (reload it), and for read-only entries.

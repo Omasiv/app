@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conflictOf, errorText } from "@pressroom/bridge";
+import { conflictOf, errorText, isNoLibrary } from "@pressroom/bridge";
 import { createFakeBridge, sampleSeed } from "./fakeBridge";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -127,5 +127,33 @@ describe("fakeBridge", () => {
     await expect(b.addMedia("site1", { entry: ref, base: d.base, name: "x.txt", data: btoa("hello") })).rejects.toThrow(/not a supported image/);
     await b.discardDraft("site1", r.draft!);
     expect(b.images("site1")).toEqual({});
+  });
+});
+
+describe("fakeBridge library", () => {
+  it("has no library until one is set, then saves links once per URL", async () => {
+    const b = createFakeBridge(sampleSeed());
+    expect((await b.getLibrary()).set).toBe(false);
+    const err = await b.listSaved().catch((e: unknown) => e);
+    expect(isNoLibrary(err)).toBe(true);
+    await b.setLibrary("https://github.com/me/library.git", "main");
+    const first = await b.saveItem({ url: "https://example.com/a", note: "why", highlights: ["one"] });
+    expect(first.copy).toBe("fetched");
+    expect(first.highlightList.map((h) => h.text)).toEqual(["one"]);
+    const again = await b.saveItem({ url: "https://example.com/a", highlights: ["two"] });
+    expect(again.id).toBe(first.id);
+    expect(again.highlights).toBe(2);
+    expect(await b.listSaved()).toHaveLength(1);
+    const pasted = await b.updateSaved(first.id, { copyText: "" });
+    expect(pasted.copy).toBe("none");
+    await b.deleteSaved(first.id);
+    expect(await b.listSaved()).toHaveLength(0);
+  });
+
+  it("keeps both links for a Hacker News item", async () => {
+    const b = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "https://github.com/me/library.git", branch: "main" } });
+    const it = await b.saveItem({ url: "https://news.ycombinator.com/item?id=42" });
+    expect(it.discussion).toBe("https://news.ycombinator.com/item?id=42");
+    expect(it.url).not.toBe(it.discussion);
   });
 });

@@ -6,7 +6,7 @@
 import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, EntryRef,
-  FieldValues, SEOStatus, SiteFile
+  FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem
 } from "@pressroom/bridge";
 
 /** The collection name single files' drafts and published copies are kept under. */
@@ -30,6 +30,10 @@ export interface FakeSeed {
   feeds?: Record<string, FeedStatus>;
   /** siteId → path → entry as on the publish branch. */
   entries?: Record<string, Record<string, Entry>>;
+  /** A library already set up. */
+  library?: { repoUrl: string; branch: string; accountId?: string };
+  /** Saved items in the library, newest first. */
+  saved?: SavedItem[];
 }
 
 type Method = keyof Bridge;
@@ -133,6 +137,19 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     key: "on|none|none|https://blog.example.com/",
   });
   const main = clone(seed.entries ?? {});
+  let library: LibraryStatus | null = seed.library
+    ? { set: true, repoUrl: seed.library.repoUrl, branch: seed.library.branch, accountId: seed.library.accountId ?? "", lastSync: new Date().toISOString() }
+    : null;
+  let saved: SavedItem[] = clone(seed.saved ?? []);
+  let savedSeq = 0;
+  const needLibrary = () => {
+    if (!library) throw new Error("api: no library set up");
+  };
+  const savedItem = (id: string): SavedItem => {
+    const it = saved.find((x) => x.id === id);
+    if (!it) throw new Error(`saved item ${id}: not found`);
+    return it;
+  };
   const drafts: Record<string, Record<string, Draft>> = {};
   const failures = new Map<Method, { err: Error; times: number }>();
   const holds = new Map<Method, Promise<void>>();
@@ -658,6 +675,78 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     deployStatus: async (siteId, rev) => {
       site(siteId);
       return { rev: rev || mainRev, ...clone(seed.deploys?.[siteId] ?? { state: "none" as const, checks: [] }) };
+    },
+    getLibrary: async () => clone(library ?? { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" }),
+    setLibrary: async (repoUrl, branch, accountId) => {
+      library = { set: true, repoUrl, branch, accountId: accountId ?? "", lastSync: new Date().toISOString() };
+      saved = [];
+      return clone(library);
+    },
+    removeLibrary: async () => {
+      library = null;
+      saved = [];
+    },
+    syncLibrary: async () => {
+      needLibrary();
+      return clone(library!);
+    },
+    saveItem: async (input) => {
+      needLibrary();
+      const added = new Date().toISOString();
+      const hl = (input.highlights ?? []).map((t) => t.trim()).filter(Boolean).map((text) => ({ text, added }));
+      const hn = /^https?:\/\/news\.ycombinator\.com\/item\?id=(\d+)$/.exec(input.url);
+      const url = hn ? `https://example.com/hn-${hn[1]}` : input.url;
+      const existing = saved.find((x) => x.url === url);
+      if (existing) {
+        if (input.note?.trim()) existing.note = input.note.trim();
+        existing.highlightList = [...existing.highlightList, ...hl];
+        existing.highlights = existing.highlightList.length;
+        return clone(existing);
+      }
+      const title = hn ? `HN story ${hn[1]}` : `Saved ${url}`;
+      const it: SavedItem = {
+        id: `item${++savedSeq}`, url, title, site: new URL(url).hostname.replace(/^www\./, ""),
+        discussion: hn ? input.url : "", note: input.note?.trim() ?? "", saved: added, copy: "fetched",
+        highlights: hl.length, copyError: "", copyText: `The text of ${title}.\n\nA second paragraph.\n`, highlightList: hl,
+      };
+      saved = [it, ...saved];
+      return clone(it);
+    },
+    listSaved: async () => {
+      needLibrary();
+      return saved.map(({ copyError: _e, copyText: _t, highlightList: _h, ...rest }) => clone(rest));
+    },
+    getSaved: async (id) => {
+      needLibrary();
+      return clone(savedItem(id));
+    },
+    updateSaved: async (id, e) => {
+      needLibrary();
+      const it = savedItem(id);
+      if (e.note !== undefined) it.note = e.note.trim();
+      if (e.highlights) {
+        it.highlightList = clone(e.highlights);
+        it.highlights = it.highlightList.length;
+      }
+      if (e.copyText !== undefined) {
+        it.copyText = e.copyText;
+        it.copy = e.copyText === "" ? "none" : "pasted";
+        it.copyError = "";
+      }
+      return clone(it);
+    },
+    refetchCopy: async (id) => {
+      needLibrary();
+      const it = savedItem(id);
+      it.copyText = `The text of ${it.title}.\n`;
+      it.copy = "fetched";
+      it.copyError = "";
+      return clone(it);
+    },
+    deleteSaved: async (id) => {
+      needLibrary();
+      savedItem(id);
+      saved = saved.filter((x) => x.id !== id);
     },
     removeSite: async (siteId) => {
       site(siteId);
