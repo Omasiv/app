@@ -1,3 +1,4 @@
+import { createAnimations } from "@tamagui/animations-css/extras";
 import { createFont, createTamagui, createTokens } from "@tamagui/core";
 import { colors, fontSize, fonts, radius, size, space, states, type Scheme } from "./tokens";
 
@@ -56,7 +57,14 @@ const themes = {
   ),
 } as Record<"light" | "dark", ReturnType<typeof base>> & Record<string, ReturnType<typeof base>>;
 
+// Short, CSS-driven transitions (web). Mobile will swap in a native driver.
+const animations = createAnimations({
+  quick: "ease-out 120ms",
+  medium: "ease-in-out 200ms",
+});
+
 export const config = createTamagui({
+  animations,
   tokens,
   themes,
   fonts: { body: font(fonts.ui), heading: font(fonts.ui), reading: font(fonts.reading), mono: font(fonts.mono) },

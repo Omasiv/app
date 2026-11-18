@@ -126,6 +126,9 @@ importers:
       '@tamagui/portal':
         specifier: 3.3.1
         version: 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/toast':
+        specifier: 3.3.1
+        version: 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -168,6 +171,9 @@ importers:
 
   ui/theme:
     dependencies:
+      '@tamagui/animations-css':
+        specifier: 3.3.1
+        version: 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       '@tamagui/core':
         specifier: 3.3.1
         version: 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
@@ -601,11 +607,22 @@ packages:
   '@tamagui/animation-helpers@3.3.1':
     resolution: {integrity: sha512-agFV8Dqv1mnyp9oNo+KtJyENvfwdhpSgiHitUvFm337ghk8wr96TDH65fsTnPF2XAP05gFv5kxRTvWPAz4CbPQ==}
 
+  '@tamagui/animations-css@3.3.1':
+    resolution: {integrity: sha512-ix+QHwU0rpmRVZU3JKTN1RNnWArgnq4A/MwmD9DziIBhDkppdpL9i+D7tNDIAhRJnGEE1C5atDHn649ueZGIbQ==}
+    peerDependencies:
+      react: 19.3.1
+      react-dom: 19.3.1
+
   '@tamagui/animations-react-native@3.3.1':
     resolution: {integrity: sha512-tY0F0t5svF/jE8wGJRB/sOxZTcFAwpKHmCQhfsHV/qa56negUWMlCNtUtcaOoEhrxBWNBl9zWGBxrnBtxjLHdg==}
     peerDependencies:
       react: 19.3.1
       react-native-web: '*'
+
+  '@tamagui/collection@3.3.1':
+    resolution: {integrity: sha512-NshPzd3i2Ozj31zfgD2tXj9x1eTox3T1Kn2LX6dmonfj+FbOkd4TFXOIWBXcJkYm0zW2dlaLdNGP6y38fbZB1g==}
+    peerDependencies:
+      react: 19.3.1
 
   '@tamagui/compose-refs@3.3.1':
     resolution: {integrity: sha512-BKI6qfZ27mZGdSxLdeXfqeUDeNVQ1i7K0+x1JmdKRvx9EPwCR42oOTzjLS9QE52GOnzC2TGKRBbaKXTlzByWog==}
@@ -626,6 +643,9 @@ packages:
     resolution: {integrity: sha512-jI3rb1Gz+t3YYDT9b6nE5QMkptNYPnDKMq/kEtZew7xNkX4YKSFh1VFqjfA87D1Dwfb1A6Mt15/BV1s9HvLSmQ==}
     peerDependencies:
       react: 19.3.1
+
+  '@tamagui/cubic-bezier-animator@3.3.1':
+    resolution: {integrity: sha512-EOqsvqh4yK/BDrlwgi98SjBHFAdqpQLMFjul6PT00N/TsV9Gir4MQsx2AMPH0D1xsG7Hu+Z8v1dTD7JUTnQC1g==}
 
   '@tamagui/dialog@3.3.1':
     resolution: {integrity: sha512-q43hOEdSUseGWgSFTHlElZ5AcO6wYTJlX73ggELxd+GO/BBk81KvmDBXPdM8Cn6rA8YFoQpGyFnV0aIbbpbRyA==}
@@ -808,6 +828,11 @@ packages:
     peerDependencies:
       react: 19.3.1
 
+  '@tamagui/toast@3.3.1':
+    resolution: {integrity: sha512-4z3suw4ZX1CLbvNB1+yxBF0zwfF2oSokHoNykTIH6XLQBkCWDjQErUNey4pKM6sExR/3fF4E0G3e+k/stnd09w==}
+    peerDependencies:
+      react: 19.3.1
+
   '@tamagui/types@3.3.1':
     resolution: {integrity: sha512-bPqf2JgRuglhNUUeOETUkww3oPmU5TcZe73E47S5pvf+VvySSjC4Sxx/fZBEkgpS2M5FxRmAF3jrdLWvEsELjw==}
 
@@ -858,6 +883,11 @@ packages:
 
   '@tamagui/use-presence@3.3.1':
     resolution: {integrity: sha512-ag5ZclH48yIlWtnm48ABxEd8ZvoXO6XC+esbleG7RVkNSnJnP3OKhuKR/LI+KgkPIyvnmKaWGiw6JArch8rCnQ==}
+    peerDependencies:
+      react: 19.3.1
+
+  '@tamagui/visually-hidden@3.3.1':
+    resolution: {integrity: sha512-GAD5SfGI8OFtLRwhxlYhYNcOeTafaF2N8r7EcAa2mH2xUR4ZDjpw8rygTVev2mDeOvNn/P4Ky+3hPQMOF1Lu2w==}
     peerDependencies:
       react: 19.3.1
 
@@ -2597,6 +2627,28 @@ snapshots:
     dependencies:
       '@tamagui/style-grammar': 3.3.1
 
+  '@tamagui/animations-css@3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@tamagui/animation-helpers': 3.3.1
+      '@tamagui/constants': 3.3.1(react@19.3.1)
+      '@tamagui/cubic-bezier-animator': 3.3.1
+      '@tamagui/use-presence': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/web': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    transitivePeerDependencies:
+      - '@expo/ui'
+      - burnt
+      - one
+      - react-native
+      - react-native-gesture-handler
+      - react-native-keyboard-controller
+      - react-native-safe-area-context
+      - react-native-teleport
+      - react-native-web
+      - react-native-worklets-core
+      - zeego
+
   '@tamagui/animations-react-native@3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@tamagui/animation-helpers': 3.3.1
@@ -2615,6 +2667,30 @@ snapshots:
       - react-native-keyboard-controller
       - react-native-safe-area-context
       - react-native-teleport
+      - react-native-worklets-core
+      - zeego
+
+  '@tamagui/collection@3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@tamagui/compose-refs': 3.3.1(react@19.3.1)
+      '@tamagui/constants': 3.3.1(react@19.3.1)
+      '@tamagui/core': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/create-context': 3.3.1(react@19.3.1)
+      '@tamagui/polyfill-dev': 3.3.1
+      '@tamagui/stacks': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/use-controllable-state': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@expo/ui'
+      - burnt
+      - one
+      - react-dom
+      - react-native
+      - react-native-gesture-handler
+      - react-native-keyboard-controller
+      - react-native-safe-area-context
+      - react-native-teleport
+      - react-native-web
       - react-native-worklets-core
       - zeego
 
@@ -2654,6 +2730,8 @@ snapshots:
   '@tamagui/create-context@3.3.1(react@19.3.1)':
     dependencies:
       react: 19.3.1
+
+  '@tamagui/cubic-bezier-animator@3.3.1': {}
 
   '@tamagui/dialog@3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -3061,6 +3139,39 @@ snapshots:
       - react-native-worklets-core
       - zeego
 
+  '@tamagui/toast@3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@tamagui/animate-presence': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/collection': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/compose-refs': 3.3.1(react@19.3.1)
+      '@tamagui/constants': 3.3.1(react@19.3.1)
+      '@tamagui/core': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/create-context': 3.3.1(react@19.3.1)
+      '@tamagui/dismissable': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/helpers': 3.3.1(react@19.3.1)
+      '@tamagui/native': 3.3.1(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/polyfill-dev': 3.3.1
+      '@tamagui/portal': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/stacks': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/start-transition': 3.3.1(react@19.3.1)
+      '@tamagui/text': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/use-controllable-state': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      '@tamagui/visually-hidden': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@expo/ui'
+      - burnt
+      - one
+      - react-dom
+      - react-native
+      - react-native-gesture-handler
+      - react-native-keyboard-controller
+      - react-native-safe-area-context
+      - react-native-teleport
+      - react-native-web
+      - react-native-worklets-core
+      - zeego
+
   '@tamagui/types@3.3.1': {}
 
   '@tamagui/use-async@3.3.1(react@19.3.1)':
@@ -3120,6 +3231,25 @@ snapshots:
 
   '@tamagui/use-presence@3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)':
     dependencies:
+      '@tamagui/web': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@expo/ui'
+      - burnt
+      - one
+      - react-dom
+      - react-native
+      - react-native-gesture-handler
+      - react-native-keyboard-controller
+      - react-native-safe-area-context
+      - react-native-teleport
+      - react-native-web
+      - react-native-worklets-core
+      - zeego
+
+  '@tamagui/visually-hidden@3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@tamagui/constants': 3.3.1(react@19.3.1)
       '@tamagui/web': 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       react: 19.3.1
     transitivePeerDependencies:
