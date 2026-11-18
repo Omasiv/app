@@ -1335,6 +1335,23 @@ export class EntrySummary {
      */
     "pending"?: string;
 
+    /**
+     * Fields holds the entry's scalar and list values the collection's schema
+     * declares (not markdown, object or raw fields), strings cut at 200
+     * characters and lists at 20 items, for filtering the list.
+     */
+    "fields": { [_ in string]?: any };
+
+    /**
+     * words in the body
+     */
+    "words": number;
+
+    /**
+     * RFC 3339 time of the draft's last save; "" for an entry with no draft
+     */
+    "editedAt": string;
+
     /** Creates a new EntrySummary instance. */
     constructor($$source: Partial<EntrySummary> = {}) {
         if (!("ref" in $$source)) {
@@ -1355,6 +1372,15 @@ export class EntrySummary {
         if (!("draftOnly" in $$source)) {
             this["draftOnly"] = false;
         }
+        if (!("fields" in $$source)) {
+            this["fields"] = {};
+        }
+        if (!("words" in $$source)) {
+            this["words"] = 0;
+        }
+        if (!("editedAt" in $$source)) {
+            this["editedAt"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -1364,9 +1390,13 @@ export class EntrySummary {
      */
     static createFrom($$source: any = {}): EntrySummary {
         const $$createField0_0 = $$createType15;
+        const $$createField7_0 = $$createType17;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ref" in $$parsedSource) {
             $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
+        }
+        if ("fields" in $$parsedSource) {
+            $$parsedSource["fields"] = $$createField7_0($$parsedSource["fields"]);
         }
         return new EntrySummary($$parsedSource as Partial<EntrySummary>);
     }

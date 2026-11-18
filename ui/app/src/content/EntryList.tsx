@@ -1,8 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
-import type { Bridge, Collection, EntryList as List, EntryRef } from "@pressroom/bridge";
+import { timeAgo } from "../drafts/Drafts";
+import { errorText, type Bridge, type Collection, type DraftRef, type EntryList as List, type EntryRef, type EntrySummary } from "@pressroom/bridge";
+import { ConflictDialog } from "./ConflictDialog";
+import { PublishReview } from "./PublishReview";
+import { useCommands } from "@pressroom/commands";
+import { applyQuery, recallList, rememberList, useSelection, type Filters, type SortKey } from "./list";
+import { SelectionBar } from "./list/SelectionBar";
+import { DetailPanel } from "./list/DetailPanel";
+import { FilterBar } from "./list/FilterBar";
+import { BulkFlow, type BulkKind } from "./list/BulkFlow";
+import { PublishMany } from "./PublishMany";
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const PAGE = 200;
+const message = errorText;
 
 export interface EntryListProps {
   bridge: Bridge;
@@ -10,15 +21,34 @@ export interface EntryListProps {
   collection: Collection;
   onOpen(ref: EntryRef): void;
   onNew(): void;
-  /** Changes after each background sync: the list re-fetches in place (the filter stays). */
+  /** Changes after each background sync: the list re-fetches in place (the filters stay). */
   generation?: number;
+  /** The site's collections, for moving entries to another. */
+  collections?: Collection[];
 }
 
-/** A collection's entries, newest first, with a filter. */
-export function EntryList({ bridge, siteId, collection, onOpen, onNew, generation = 0 }: EntryListProps) {
+/** The tags shown on a row: the `tags` field, else the first list field. */
+const tagsOf = (e: EntrySummary): string[] => {
+  const v = e.fields.tags ?? Object.values(e.fields).find(Array.isArray);
+  return Array.isArray(v) ? [...new Set(v.map(String))].slice(0, 3) : [];
+};
+
+/** A collection's entries with filters, sort and a details panel. */
+export function EntryList({ bridge, siteId, collection, onOpen, onNew, generation = 0, collections = [collection] }: EntryListProps) {
+  const key = `${siteId}:${collection.name}`;
   const [list, setList] = useState<List | null>(null);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState("");
+  const [filters, setFilters] = useState<Filters>(() => recallList(key).filters);
+  const [sort, setSort] = useState<SortKey>(() => recallList(key).sort);
+  const [limit, setLimit] = useState(PAGE);
+  const [detail, setDetail] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState<DraftRef | null>(null);
+  const [resolving, setResolving] = useState<DraftRef | null>(null);
+  const [reload, setReload] = useState(0);
+  // Publish N: the selected rows' drafts, found when the button is pressed.
+  const notPublished = useRef<string[]>([]);
+  const [many, setMany] = useState<{ drafts: DraftRef[]; skipped: Array<{ title: string; reason: string }> } | null>(null);
+  const now = Date.now();
 
   useEffect(() => {
     let live = true;
@@ -27,14 +57,70 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
     return () => {
       live = false;
     };
-  }, [bridge, siteId, collection.name, generation]);
-  useEffect(() => setList(null), [siteId, collection.name]);
+  }, [bridge, siteId, collection.name, generation, reload]);
+  // Another collection: its own filters, from the top.
+  useEffect(() => {
+    const m = recallList(key);
+    setList(null);
+    setFilters(m.filters);
+    setSort(m.sort);
+    setLimit(PAGE);
+    setDetail(null);
+  }, [key]);
 
-  const shown = useMemo(() => {
-    const q = filter.trim().toLowerCase();
-    const all = list?.entries ?? [];
-    return q ? all.filter((e) => e.title.toLowerCase().includes(q) || e.slug.toLowerCase().includes(q)) : all;
-  }, [list, filter]);
+  const change = useCallback((f: Filters, s: SortKey) => {
+    setFilters(f);
+    setSort(s);
+    setLimit(PAGE);
+    rememberList(key, { filters: f, sort: s });
+  }, [key]);
+
+  const rows = list?.entries ?? [];
+  const shown = useMemo(() => applyQuery(rows, filters, sort), [rows, filters, sort]);
+  const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
+  // Rows picked for a bulk action; any change to what is shown starts the selection over.
+  const sel = useSelection(shown, JSON.stringify([key, filters, sort]));
+  const [bulk, setBulk] = useState<{ kind: BulkKind; rows: EntrySummary[] } | null>(null);
+  // While a dialog is open the list's own shortcuts stand aside, so they cannot change what it applies to.
+  const dialogOpen = !!bulk || !!many || !!reviewing || !!resolving;
+  const startBulk = (kind: BulkKind) => setBulk({ kind, rows: shown.filter((e) => sel.has(e.ref.path)) });
+  useCommands([
+    { id: "list.select-all", title: "Select all entries", keys: "$mod+a", group: "Edit", enabled: !dialogOpen, run: () => sel.selectAll() },
+    { id: "list.clear-selection", title: "Clear selection", keys: "Escape", group: "Edit", allowInInputs: true, enabled: sel.selected.size > 0 && !dialogOpen, run: () => sel.clear() },
+  ]);
+  const focused = detail ? rows.find((e) => e.ref.path === detail) : undefined;
+
+  // The draft behind a row, found when the user asks to review it.
+  const review = async (e: EntrySummary) => {
+    try {
+      const d = (await bridge.listDrafts(siteId)).find((x) => x.draft.entry.path === e.ref.path);
+      if (d) setReviewing(d.draft);
+      else setError("This entry has no draft to publish.");
+    } catch (err) {
+      setError(message(err));
+    }
+  };
+
+  const publishSelected = async () => {
+    const chosen = shown.filter((e) => sel.has(e.ref.path));
+    try {
+      const drafts = await bridge.listDrafts(siteId);
+      const found: DraftRef[] = [];
+      const skipped: Array<{ title: string; reason: string }> = [];
+      for (const e of chosen) {
+        const d = e.hasDraft ? drafts.find((x) => x.draft.entry.path === e.ref.path) : undefined;
+        if (d) found.push(d.draft);
+        else skipped.push({ title: e.title, reason: "no draft to publish" });
+      }
+      if (found.length === 0) setError("None of the selected entries has a draft to publish.");
+      else {
+        notPublished.current = [];
+        setMany({ drafts: found, skipped });
+      }
+    } catch (err) {
+      setError(message(err));
+    }
+  };
 
   const title = collection.label || collection.name;
   return (
@@ -44,9 +130,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
         info={list && <span className="pr-header-note">{list.entries.length.toLocaleString("en-US")} {list.entries.length === 1 ? "entry" : "entries"}</span>}
         actions={<button type="button" className="pr-primary" onClick={onNew}>New entry</button>}
       />
-      {error && (
-        <p role="alert" className="pr-error">{error}</p>
-      )}
+      {error && <p role="alert" className="pr-error">{error}</p>}
       {!list && !error && <p className="pr-status">Loading…</p>}
       {list && list.entries.length === 0 && (
         <div className="pr-empty">
@@ -55,29 +139,96 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
         </div>
       )}
       {list && list.entries.length > 0 && (
-        <>
-          <label className="pr-field">
-            <span>Filter entries</span>
-            <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} />
-          </label>
-          {list.truncated && (
-            <p className="pr-status">Showing the newest {list.entries.length.toLocaleString("en-US")} entries.</p>
+        <div className={focused ? "pr-list-layout pr-list-with-detail" : "pr-list-layout"}>
+          <div>
+            <FilterBar key={key} collection={collection} rows={rows} filters={filters} sort={sort} onFilters={(f) => change(f, sort)} onSort={(s) => change(filters, s)} />
+            {list.truncated && <p className="pr-status">Showing the newest {list.entries.length.toLocaleString("en-US")} entries.</p>}
+            {sel.selected.size > 0 && (
+              <SelectionBar
+                count={sel.selected.size} busy={!!bulk}
+                onTag={() => startBulk("tag")} onMove={() => startBulk("move")} onSetField={() => startBulk("set")}
+                onDelete={() => startBulk("delete")} onPublish={() => void publishSelected()} onClear={sel.clear}
+              />
+            )}
+            <ul className="pr-entries" aria-label="Entries">
+              {visible.map((e) => (
+                <li key={e.ref.path} className="pr-draft-row">
+                  <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
+                  <button type="button" onClick={() => onOpen(e.ref)}>
+                    <span className="pr-entry-title" data-title>{e.title}</span>
+                    {e.pending === "delete" ? <span className="pr-badge pr-badge-danger">Deleting</span>
+                      : e.pending === "move" ? <span className="pr-badge">Moving</span>
+                      : e.draftOnly ? <span className="pr-badge">New</span> : e.hasDraft ? <span className="pr-badge">Draft</span> : null}
+                    <span className="pr-entry-date">{e.date}</span>
+                    {tagsOf(e).map((t) => <span key={t} className="pr-badge">{t}</span>)}
+                    {e.editedAt && <span className="pr-entry-date">saved {timeAgo(e.editedAt, now)}</span>}
+                  </button>
+                  <span className="pr-row-actions">
+                    <button type="button" aria-pressed={detail === e.ref.path} onClick={() => setDetail(detail === e.ref.path ? null : e.ref.path)}>Details</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {shown.length === 0 && <p className="pr-status">No entries match.</p>}
+            {shown.length > limit && (
+              <button type="button" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, shown.length - limit)} more</button>
+            )}
+          </div>
+          {focused && (
+            <DetailPanel
+              entry={focused} collection={collection}
+              onOpen={() => onOpen(focused.ref)} onReview={() => void review(focused)} onClose={() => setDetail(null)}
+            />
           )}
-          <ul className="pr-entries" aria-label="Entries">
-            {shown.map((e) => (
-              <li key={e.ref.path}>
-                <button type="button" onClick={() => onOpen(e.ref)}>
-                  <span className="pr-entry-title">{e.title}</span>
-                  {e.pending === "delete" ? <span className="pr-badge pr-badge-danger">Deleting</span>
-                    : e.pending === "move" ? <span className="pr-badge">Moving</span>
-                    : e.draftOnly ? <span className="pr-badge">New</span> : e.hasDraft ? <span className="pr-badge">Draft</span> : null}
-                  <span className="pr-entry-date">{e.date}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {shown.length === 0 && <p className="pr-status">No entries match.</p>}
-        </>
+        </div>
+      )}
+      {many && (
+        <PublishMany
+          bridge={bridge} siteId={siteId} drafts={many.drafts} skipped={many.skipped}
+          onClose={() => {
+            setMany(null);
+            sel.keepOnly(notPublished.current);
+            setReload((n) => n + 1);
+          }}
+          onPublished={(failed) => {
+            notPublished.current = failed;
+            setReload((n) => n + 1);
+          }}
+        />
+      )}
+      {bulk && (
+        <BulkFlow
+          kind={bulk.kind} rows={bulk.rows} collection={collection} collections={collections}
+          bridge={bridge} siteId={siteId}
+          onClose={(failed) => {
+            setBulk(null);
+            if (failed) {
+              sel.keepOnly(failed);
+              setReload((n) => n + 1);
+            }
+          }}
+        />
+      )}
+      {reviewing && (
+        <PublishReview
+          bridge={bridge} siteId={siteId} draft={reviewing}
+          onClose={() => {
+            setReviewing(null);
+            setReload((n) => n + 1);
+          }}
+          onPublished={() => setReload((n) => n + 1)}
+          onConflict={() => setResolving(reviewing)}
+        />
+      )}
+      {resolving && (
+        <ConflictDialog
+          bridge={bridge} siteId={siteId} draft={resolving}
+          onCancel={() => setResolving(null)}
+          onResolved={() => {
+            setResolving(null);
+            setReload((n) => n + 1);
+          }}
+        />
       )}
     </section>
   );

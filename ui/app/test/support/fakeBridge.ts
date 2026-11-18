@@ -248,6 +248,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const summary = (e: Entry, d?: Draft, pending?: "delete" | "move"): EntrySummary => ({
     ref: clone(e.ref), slug: e.slug, title: String(e.fields.title ?? e.slug), date: String(e.fields.date ?? ""),
     hasDraft: !!d || !!pending, draftOnly: !!d?.isNew, ...(pending ? { pending } : {}),
+    fields: Object.fromEntries(Object.entries(e.fields).filter(([k, v]) => k !== "body" && (typeof v !== "object" || v === null || (Array.isArray(v) && v.every((x) => typeof x !== "object"))))),
+    words: e.body.split(/\s+/).filter(Boolean).length,
+    ...(d ? { editedAt: d.updatedAt } : {}),
   });
   /** The move draft that takes the entry at path away, if any. */
   const moveFrom = (siteId: string, path: string) => Object.values(draftsOf(siteId)).find((d) => d.action === "move" && d.from === path);

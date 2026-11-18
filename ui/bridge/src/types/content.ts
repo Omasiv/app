@@ -19,6 +19,12 @@ export interface EntrySummary {
   draftOnly: boolean;
   /** A draft deletes or moves the entry. */
   pending?: "delete" | "move";
+  /** The schema's scalar and list values (not markdown or objects); strings cut at 200 characters, lists at 20 items. */
+  fields: Record<string, unknown>;
+  /** Words in the body. */
+  words: number;
+  /** RFC 3339 time of the draft's last save; absent for an entry with no draft. */
+  editedAt?: string;
 }
 
 export interface EntryList {

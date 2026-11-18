@@ -95,6 +95,7 @@ const toRef = (r: { collection: string; path: string }): EntryRef => ({ collecti
 const toEntrySummary = (e: BoundEntrySummary): EntrySummary => ({
   ref: toRef(e.ref), slug: e.slug, title: e.title, date: e.date, hasDraft: e.hasDraft, draftOnly: e.draftOnly,
   ...(e.pending ? { pending: e.pending as "delete" | "move" } : {}),
+  fields: { ...(e.fields ?? {}) }, words: e.words, ...(e.editedAt ? { editedAt: e.editedAt } : {}),
 });
 
 const toEntry = (e: BoundEntry): Entry => ({

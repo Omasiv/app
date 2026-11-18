@@ -251,7 +251,7 @@ function Shell({ bridge }: { bridge: Bridge }) {
         {s.kind === "collection" && collection && (
           <EntryList
             key={refresh} generation={bg.generation}
-            bridge={bridge} siteId={s.siteId} collection={collection}
+            bridge={bridge} siteId={s.siteId} collection={collection} collections={collections}
             onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
             onNew={() => go({ kind: "new-entry", siteId: s.siteId, collection: collection.name })}
           />

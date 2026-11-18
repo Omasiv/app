@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "@tamagui/core";
 import { Button, Dialog, Kbd, Notice, Spinner } from "@pressroom/components";
 import { useCommands } from "@pressroom/commands";
-import { conflictOf, errorText, type Bridge, type DraftChanges, type DraftRef, type Entry, type PublishResult, type SiteSummary } from "@pressroom/bridge";
+import { conflictOf, errorText, type Bridge, type DraftRef, type PublishResult } from "@pressroom/bridge";
 import { useOnline } from "../sync";
 import { useDeployStatus } from "./DeployStatus";
-import { BodyDiffView, ChangeCard, FieldDiffView, formatSize, type CardKind } from "./ReviewCards";
-import { diffFields, diffLines } from "./review";
+import { ChangeCard, EntryChangeCard, formatSize } from "./ReviewCards";
+import { describeChange, loadChange, plural, repoOf, type Loaded } from "./review/change";
 
 export interface PublishReviewProps {
   bridge: Bridge;
@@ -25,17 +25,6 @@ export interface PublishReviewProps {
   onStale?(message: string): void;
 }
 
-interface Loaded {
-  entry: Entry;
-  published: Entry | null;
-  changes: DraftChanges;
-  site: SiteSummary | null;
-}
-
-const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
-const repoOf = (url: string) => url.replace(/^[a-z+]+:\/\/[^/]+\//i, "").replace(/\.git$/, "");
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 /** The step before publishing: what changes (fields, body, files), what to check, then the deploy. */
 export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, onClose, onPublished, onConflict, onStale }: PublishReviewProps) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -48,13 +37,8 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
   useEffect(() => {
     let live = true;
     (async () => {
-      const [entry, changes, published, sites] = await Promise.all([
-        bridge.getEntry(siteId, draft.entry),
-        bridge.getDraftChanges(siteId, draft),
-        bridge.getPublished(siteId, draft.entry).catch(() => null), // a new entry has no published version
-        bridge.listSites().catch(() => [] as SiteSummary[]),
-      ]);
-      if (live) setLoaded({ entry, changes, published, site: sites.find((s) => s.id === siteId) ?? null });
+      const l = await loadChange(bridge, siteId, draft);
+      if (live) setLoaded(l);
     })().catch((e) => {
       if (!live) return;
       // The draft was published or discarded elsewhere: the editor reloads instead of leaving a dead end here.
@@ -96,21 +80,7 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
   const ready = !!loaded && phase === "review" && online;
   useCommands([{ id: "publish-review.confirm", title: "Publish", keys: "$mod+Enter", group: "Publish", allowInInputs: true, enabled: ready, run: () => void go() }]);
 
-  const view = useMemo(() => {
-    if (!loaded) return null;
-    const { entry, published, changes } = loaded;
-    const kind: CardKind = entry.pending === "delete" ? "deleted" : published ? "changed" : "added";
-    const fields = kind === "deleted" ? [] : diffFields(published?.fields ?? {}, entry.fields, entry.keys);
-    const lines = kind === "deleted" ? [] : diffLines(published?.body ?? "", entry.body);
-    const delta = kind === "deleted" ? 0 : words(entry.body) - words(published?.body ?? "");
-    const summary = [
-      delta !== 0 && `${delta > 0 ? "+" : "−"}${plural(Math.abs(delta), "word")}`,
-      fields.length > 0 && plural(fields.length, "field"),
-    ].filter(Boolean).join(" · ");
-    const others = changes.files.filter((f) => f.path !== entry.ref.path);
-    const warnings = [...(entry.warnings ?? []), ...(changes.behind ? ["The published version changed since your draft began; publishing will ask you to choose a version."] : [])];
-    return { entry, kind, fields, lines, summary, others, warnings };
-  }, [loaded]);
+  const view = useMemo(() => (loaded ? describeChange(loaded) : null), [loaded]);
 
   const count = view ? 1 + view.others.length : 0;
   const siteName = loaded?.site?.name ?? "the site";
@@ -144,22 +114,7 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
         {view && view.warnings.length > 0 && (
           <Notice kind="warn" title={`${plural(view.warnings.length, "thing")} to check.`}>{view.warnings.join(" ")}</Notice>
         )}
-        {view && (
-          <ChangeCard
-            kind={view.kind} open
-            title={typeof view.entry.fields.title === "string" && view.entry.fields.title ? view.entry.fields.title : view.entry.slug}
-            path={view.entry.ref.path} summary={view.summary || undefined}
-          >
-            {view.kind === "deleted" ? (
-              <Text fontFamily="body" fontSize={12} color="$muted">This entry is deleted from the site when you publish.</Text>
-            ) : (
-              <>
-                <FieldDiffView fields={view.fields} />
-                <BodyDiffView lines={view.lines} />
-              </>
-            )}
-          </ChangeCard>
-        )}
+        {view && <EntryChangeCard view={view} open />}
         {view?.others.map((f) => (
           <ChangeCard
             key={f.path} kind={f.kind} title={f.path.split("/").pop() ?? f.path} path={f.path}
