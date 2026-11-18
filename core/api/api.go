@@ -59,6 +59,9 @@ type Service struct {
 	// suggest caches SuggestValues by site, publish-branch revision and
 	// collection; guarded by mu.
 	suggest map[string][]FieldValues
+
+	lib    *library // the library (saved items); nil = none set up. Guarded by mu.
+	hnBase string   // Hacker News API; "" = the real one
 }
 
 // Options configures a Service beyond its data folder and secrets store.
@@ -69,6 +72,8 @@ type Options struct {
 	// LookupTXT resolves atproto handles over DNS; nil = the system
 	// resolver. Tests pass a fake.
 	LookupTXT func(ctx context.Context, name string) ([]string, error)
+	// HNBase is the Hacker News API base URL; "" = the real one. Tests pass a fake.
+	HNBase string
 }
 
 // New returns a Service that keeps its clones and site list under dataDir,
@@ -95,6 +100,10 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	lib, err := loadLibrary(dataDir)
+	if err != nil {
+		return nil, err
+	}
 	now := opts.Now
 	if now == nil {
 		now = time.Now
@@ -109,6 +118,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
 		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},
+		lib: lib, hnBase: opts.HNBase,
 	}
 	return s, nil
 }
