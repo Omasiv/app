@@ -16,7 +16,8 @@
     "@pressroom/editor": "workspace:*",
     "@pressroom/bridge": "workspace:*",
     "@pressroom/app": "workspace:*",
-    "@pressroom/forms": "workspace:*"
+    "@pressroom/forms": "workspace:*",
+    "@pressroom/theme": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

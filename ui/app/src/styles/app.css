@@ -1,4 +1,4 @@
-/* App shell and screens. Uses only the tokens in tokens.css. */
+/* App shell and screens. Uses the variables from @pressroom/theme. */
 .pr-app { display: grid; grid-template-columns: 240px 1fr; height: 100vh; overflow: hidden; }
 .pr-app.pr-collapsed { grid-template-columns: 1fr; }
 .pr-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

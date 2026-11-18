@@ -8,7 +8,8 @@
   "dependencies": {
     "@pressroom/bridge": "workspace:*",
     "@pressroom/forms": "workspace:*",
-    "@pressroom/editor": "workspace:*"
+    "@pressroom/editor": "workspace:*",
+    "@pressroom/theme": "workspace:*"
   },
   "peerDependencies": {
     "react": "*"

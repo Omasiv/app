@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { colors, cssVariables, states, config } from "../src";
 
-// Every stylesheet but tokens.css (which the theme replaces), as text.
+// Every stylesheet, as text.
 const stylesheets = (): string[] => {
   const dirs = [...readdirSync("ui").map((p) => join("ui", p, "src", "styles")), "desktop/frontend/src"];
   return dirs.flatMap((d) => {
     try {
-      return readdirSync(d).filter((f) => f.endsWith(".css") && f !== "tokens.css").map((f) => readFileSync(join(d, f), "utf8"));
+      return readdirSync(d).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(d, f), "utf8"));
     } catch {
       return [];
     }

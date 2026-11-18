@@ -18,6 +18,9 @@ function ensureStyle() {
   document.head.appendChild(el);
 }
 
+// As soon as the module loads, before React renders anything.
+ensureStyle();
+
 const osDark = () => typeof window !== "undefined" && !!window.matchMedia?.(DARK).matches;
 
 export interface ThemeModeValue {

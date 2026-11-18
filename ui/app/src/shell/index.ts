@@ -3,3 +3,4 @@ export * from "./Header";
 export * from "./nav";
 export * from "./PageHeader";
 export * from "./Sidebar";
+export * from "./ThemeSwitch";
