@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts/Drafts";
 import { errorText, type Bridge, type Collection, type DraftRef, type EntryList as List, type EntryRef, type EntrySummary } from "@pressroom/bridge";
@@ -9,7 +9,7 @@ import { applyQuery, recallList, rememberList, useSelection, type Filters, type 
 import { SelectionBar } from "./list/SelectionBar";
 import { DetailPanel } from "./list/DetailPanel";
 import { FilterBar } from "./list/FilterBar";
-import { BulkFlow } from "./list/BulkFlow";
+import { BulkFlow, type BulkKind } from "./list/BulkFlow";
 import { PublishMany } from "./PublishMany";
 
 const PAGE = 200;
@@ -30,7 +30,7 @@ export interface EntryListProps {
 /** The tags shown on a row: the `tags` field, else the first list field. */
 const tagsOf = (e: EntrySummary): string[] => {
   const v = e.fields.tags ?? Object.values(e.fields).find(Array.isArray);
-  return Array.isArray(v) ? v.slice(0, 3).map(String) : [];
+  return Array.isArray(v) ? [...new Set(v.map(String))].slice(0, 3) : [];
 };
 
 /** A collection's entries with filters, sort and a details panel. */
@@ -46,6 +46,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
   const [resolving, setResolving] = useState<DraftRef | null>(null);
   const [reload, setReload] = useState(0);
   // Publish N: the selected rows' drafts, found when the button is pressed.
+  const notPublished = useRef<string[]>([]);
   const [many, setMany] = useState<{ drafts: DraftRef[]; skipped: Array<{ title: string; reason: string }> } | null>(null);
   const now = Date.now();
 
@@ -78,11 +79,14 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
   const shown = useMemo(() => applyQuery(rows, filters, sort), [rows, filters, sort]);
   const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
   // Rows picked for a bulk action; any change to what is shown starts the selection over.
-  const sel = useSelection(visible, JSON.stringify([key, filters, sort]));
-  const [bulk, setBulk] = useState<"" | "tag" | "move" | "set" | "delete">("");
+  const sel = useSelection(shown, JSON.stringify([key, filters, sort]));
+  const [bulk, setBulk] = useState<{ kind: BulkKind; rows: EntrySummary[] } | null>(null);
+  // While a dialog is open the list's own shortcuts stand aside, so they cannot change what it applies to.
+  const dialogOpen = !!bulk || !!many || !!reviewing || !!resolving;
+  const startBulk = (kind: BulkKind) => setBulk({ kind, rows: shown.filter((e) => sel.has(e.ref.path)) });
   useCommands([
-    { id: "list.select-all", title: "Select all entries", keys: "$mod+a", group: "Edit", run: () => sel.selectAll() },
-    { id: "list.clear-selection", title: "Clear selection", keys: "Escape", group: "Edit", allowInInputs: true, enabled: sel.selected.size > 0, run: () => sel.clear() },
+    { id: "list.select-all", title: "Select all entries", keys: "$mod+a", group: "Edit", enabled: !dialogOpen, run: () => sel.selectAll() },
+    { id: "list.clear-selection", title: "Clear selection", keys: "Escape", group: "Edit", allowInInputs: true, enabled: sel.selected.size > 0 && !dialogOpen, run: () => sel.clear() },
   ]);
   const focused = detail ? rows.find((e) => e.ref.path === detail) : undefined;
 
@@ -98,7 +102,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
   };
 
   const publishSelected = async () => {
-    const chosen = visible.filter((e) => sel.has(e.ref.path));
+    const chosen = shown.filter((e) => sel.has(e.ref.path));
     try {
       const drafts = await bridge.listDrafts(siteId);
       const found: DraftRef[] = [];
@@ -109,7 +113,10 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
         else skipped.push({ title: e.title, reason: "no draft to publish" });
       }
       if (found.length === 0) setError("None of the selected entries has a draft to publish.");
-      else setMany({ drafts: found, skipped });
+      else {
+        notPublished.current = [];
+        setMany({ drafts: found, skipped });
+      }
     } catch (err) {
       setError(message(err));
     }
@@ -134,13 +141,13 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
       {list && list.entries.length > 0 && (
         <div className={focused ? "pr-list-layout pr-list-with-detail" : "pr-list-layout"}>
           <div>
-            <FilterBar collection={collection} rows={rows} filters={filters} sort={sort} onFilters={(f) => change(f, sort)} onSort={(s) => change(filters, s)} />
+            <FilterBar key={key} collection={collection} rows={rows} filters={filters} sort={sort} onFilters={(f) => change(f, sort)} onSort={(s) => change(filters, s)} />
             {list.truncated && <p className="pr-status">Showing the newest {list.entries.length.toLocaleString("en-US")} entries.</p>}
             {sel.selected.size > 0 && (
               <SelectionBar
-                count={sel.selected.size} busy={bulk !== ""}
-                onTag={() => setBulk("tag")} onMove={() => setBulk("move")} onSetField={() => setBulk("set")}
-                onDelete={() => setBulk("delete")} onPublish={() => void publishSelected()} onClear={sel.clear}
+                count={sel.selected.size} busy={!!bulk}
+                onTag={() => startBulk("tag")} onMove={() => startBulk("move")} onSetField={() => startBulk("set")}
+                onDelete={() => startBulk("delete")} onPublish={() => void publishSelected()} onClear={sel.clear}
               />
             )}
             <ul className="pr-entries" aria-label="Entries">
@@ -180,18 +187,21 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
           bridge={bridge} siteId={siteId} drafts={many.drafts} skipped={many.skipped}
           onClose={() => {
             setMany(null);
-            sel.clear();
+            sel.keepOnly(notPublished.current);
             setReload((n) => n + 1);
           }}
-          onPublished={() => setReload((n) => n + 1)}
+          onPublished={(failed) => {
+            notPublished.current = failed;
+            setReload((n) => n + 1);
+          }}
         />
       )}
-      {bulk !== "" && (
+      {bulk && (
         <BulkFlow
-          kind={bulk} rows={visible.filter((e) => sel.has(e.ref.path))} collection={collection} collections={collections}
+          kind={bulk.kind} rows={bulk.rows} collection={collection} collections={collections}
           bridge={bridge} siteId={siteId}
           onClose={(failed) => {
-            setBulk("");
+            setBulk(null);
             if (failed) {
               sel.keepOnly(failed);
               setReload((n) => n + 1);

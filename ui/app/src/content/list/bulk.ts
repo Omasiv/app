@@ -61,7 +61,7 @@ async function one(bridge: Bridge, siteId: string, row: EntrySummary, action: Bu
   if (e.readOnly) return skip("read-only");
   switch (action.kind) {
     case "tag": {
-      const cur = e.fields[action.field];
+      const cur = e.fields[action.field] ?? undefined; // an empty YAML list reads back as null
       if (cur !== undefined && !Array.isArray(cur)) return skip(`${action.field} is not a list`);
       const list = (cur as unknown[] | undefined) ?? [];
       if (list.map(String).includes(action.value)) return skip("already had it");

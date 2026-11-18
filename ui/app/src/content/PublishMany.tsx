@@ -14,8 +14,8 @@ export interface PublishManyProps {
   /** Selected entries that cannot be published, shown with the reason. */
   skipped?: Array<{ title: string; reason: string }>;
   onClose(): void;
-  /** Every draft has been tried (some may have failed). */
-  onPublished(): void;
+  /** Every draft has been tried; `failed` lists the entry paths that were not published. */
+  onPublished(failed: string[]): void;
 }
 
 type Result = { state: "done" } | { state: "failed"; detail: string };
@@ -42,21 +42,30 @@ export function PublishMany({ bridge, siteId, drafts, skipped = [], onClose, onP
 
   const go = useCallback(async () => {
     setPhase("publishing");
+    const failed: string[] = [];
     for (const d of drafts) {
       let r: Result = { state: "done" };
+      if (typeof loaded[d.name] !== "object") {
+        // Its changes could not be read, so it is not published unseen.
+        setResults((cur) => ({ ...cur, [d.name]: { state: "failed", detail: "couldn't be read" } }));
+        failed.push(d.entry.path);
+        continue;
+      }
       try {
         await bridge.publish(siteId, d);
       } catch (e) {
         const kind = conflictOf(e)?.kind;
         r = { state: "failed", detail: kind === "path" ? "changed on the published site: open it to choose a version" : kind === "stale" ? "changed since it was opened: open it again" : errorText(e) };
       }
+      if (r.state === "failed") failed.push(d.entry.path);
       setResults((cur) => ({ ...cur, [d.name]: r }));
     }
     setPhase("done");
-    onPublished();
-  }, [bridge, siteId, drafts, onPublished]);
+    onPublished(failed);
+  }, [bridge, siteId, drafts, loaded, onPublished]);
 
-  const ready = phase === "review" && online && drafts.every((d) => typeof loaded[d.name] === "object");
+  // Ready once every draft has been read or has failed to be; those that failed are left out.
+  const ready = phase === "review" && online && drafts.every((d) => loaded[d.name] !== undefined) && drafts.some((d) => typeof loaded[d.name] === "object");
   useCommands([{ id: "publish-many.confirm", title: "Publish", keys: "$mod+Enter", group: "Publish", allowInInputs: true, enabled: ready, run: () => void go() }]);
 
   const site = useMemo(() => Object.values(loaded).find((l): l is Loaded => typeof l === "object")?.site ?? null, [loaded]);

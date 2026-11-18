@@ -334,5 +334,75 @@ describe("EntryList", () => {
       expect(b.calls.filter((c) => c.method === "publish")).toHaveLength(1);
       await vi.waitFor(() => expect(within(screen.getByRole("list", { name: /entries/i })).queryByText("Draft")).toBeNull());
     });
+
+    it("Escape in a bulk dialog keeps the selection", async () => {
+      const user = userEvent.setup();
+      renderScreen(<EntryList bridge={real()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      await pick(user, "Hello", "Older");
+      await user.click(screen.getByRole("button", { name: "Tag" }));
+      await screen.findByRole("dialog");
+      await user.keyboard("{Escape}");
+      await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toMatch(/2 selected/);
+    });
+
+    it("select-all behind an open dialog does not change what it applies to", async () => {
+      const user = userEvent.setup();
+      renderScreen(<EntryList bridge={real()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      await pick(user, "Hello");
+      await user.click(screen.getByRole("button", { name: "Tag" }));
+      await screen.findByRole("dialog", { name: "Tag 1 entry" });
+      await user.keyboard("{Control>}a{/Control}");
+      expect(screen.getByRole("dialog", { name: "Tag 1 entry" })).toBeTruthy();
+    });
+
+    it("select-all covers every filtered row, not just the page shown", async () => {
+      const user = userEvent.setup();
+      renderScreen(<EntryList bridge={withRows(Array.from({ length: 450 }, (_, i) => row(i)))} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      await screen.findByRole("list", { name: /entries/i });
+      await user.click(document.body);
+      await user.keyboard("{Control>}a{/Control}");
+      expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toMatch(/450 selected/);
+    });
+
+    it("entries that did not publish stay selected after Publish N closes", async () => {
+      const b = real();
+      for (const path of ["content/posts/hello.md", "content/posts/older.md"]) {
+        const e = await b.getEntry("site1", { collection: "posts", path });
+        await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: `${e.fields.title} v2` } });
+      }
+      b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Theirs" });
+      const user = userEvent.setup();
+      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      await pick(user, "Hello v2", "Older v2");
+      await user.click(screen.getByRole("button", { name: "Publish 2" }));
+      const dialog = await screen.findByRole("dialog", { name: /Publish 2 changes/ });
+      await vi.waitFor(() => expect(within(dialog).getByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", false));
+      await user.click(within(dialog).getByRole("button", { name: /^Publish/ }));
+      await within(dialog).findByText(/Not published/);
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+      expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toMatch(/1 selected/);
+    });
+  });
+
+  it("the date boxes follow the collection when it changes", async () => {
+    const user = userEvent.setup();
+    const b = tagged();
+    const view = renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await user.type(await screen.findByLabelText("From"), "2026-01-01");
+    view.rerender(<EntryList bridge={b} siteId="site1" collection={{ ...posts, name: "pages", label: "Pages" }} onOpen={() => {}} onNew={() => {}} />);
+    await screen.findByRole("list", { name: /entries/i });
+    expect((screen.getByLabelText("From") as HTMLInputElement).value).toBe("");
+  });
+
+  it("repeated tag values do not break the row", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      renderScreen(<EntryList bridge={withRows([row(1, { fields: { tags: ["a", "a"] } })])} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      await screen.findByRole("list", { name: /entries/i });
+      expect(spy.mock.calls.filter((c) => String(c[0]).includes("same key"))).toHaveLength(0);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

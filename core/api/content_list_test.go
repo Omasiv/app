@@ -58,3 +58,14 @@ func TestListEntriesDraftRowReadsTheDraft(t *testing.T) {
 		t.Fatalf("editedAt = %q: %v", row.EditedAt, err)
 	}
 }
+
+func TestCutValueLeavesEmptyValuesOut(t *testing.T) {
+	if _, ok := cutValue(nil); ok {
+		t.Fatal("an empty YAML value is listed")
+	}
+	got, ok := cutValue([]any{nil, "a", []any{"nested"}, "b"})
+	list, _ := got.([]any)
+	if !ok || len(list) != 2 || list[0] != "a" || list[1] != "b" {
+		t.Fatalf("cutValue(list with nil and nested) = %#v", got)
+	}
+}

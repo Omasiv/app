@@ -90,4 +90,29 @@ describe("PublishMany", () => {
     await user.click(await screen.findByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("one unreadable draft does not block the others", async () => {
+    const b = createFakeBridge(sampleSeed());
+    for (const [path, title] of [["content/posts/hello.md", "Hello again"], ["content/posts/older.md", "Older again"]]) {
+      const e = await b.getEntry("site1", { collection: "posts", path });
+      await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title } });
+    }
+    const drafts = (await b.listDrafts("site1")).map((d) => d.draft).sort((x, y) => x.name.localeCompare(y.name));
+    b.fail("getEntry", new Error("cannot read this one"), 1);
+    const onPublished = vi.fn();
+    const user = userEvent.setup();
+    renderScreen(<PublishMany bridge={b} siteId="site1" drafts={drafts} onClose={vi.fn()} onPublished={onPublished} />);
+    expect(await screen.findByText(/cannot read this one/)).toBeTruthy();
+    await publish(user);
+    await vi.waitFor(() => expect(onPublished).toHaveBeenCalledTimes(1));
+    expect(published(b)).toHaveLength(1);
+    expect(screen.getByText(/Not published: couldn't be read/)).toBeTruthy();
+  });
+
+  it("onPublished says which drafts did not publish", async () => {
+    const { b, user, onPublished } = await setup();
+    b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Theirs" });
+    await publish(user);
+    await vi.waitFor(() => expect(onPublished).toHaveBeenCalledWith(["content/posts/hello.md"]));
+  });
 });

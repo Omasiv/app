@@ -365,6 +365,8 @@ const (
 // scalars or lists of scalars are left out.
 func cutValue(v any) (any, bool) {
 	switch x := v.(type) {
+	case nil:
+		return nil, false // an empty YAML value
 	case string:
 		if r := []rune(x); len(r) > maxFieldText {
 			return string(r[:maxFieldText]), true
@@ -379,7 +381,7 @@ func cutValue(v any) (any, bool) {
 				break
 			}
 			c, ok := cutValue(it)
-			if _, nested := it.([]any); !ok || nested {
+			if _, nested := it.([]any); !ok || nested || it == nil {
 				continue
 			}
 			out = append(out, c)

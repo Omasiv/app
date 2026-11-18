@@ -111,4 +111,14 @@ describe("runBulk", () => {
     await runBulk(b, "site1", [...rows].reverse(), { kind: "delete" }, () => {});
     expect(spy.mock.calls.map((c) => c[1].path)).toEqual([...rows].reverse().map((r) => r.ref.path));
   });
+
+  it("tag treats an empty YAML list (null) as no tags yet", async () => {
+    const seed = sampleSeed();
+    seed.entries!.site1["content/posts/hello.md"].fields.tags = null;
+    const b = createFakeBridge(seed);
+    const rows = (await b.listEntries("site1", "posts")).entries;
+    const out = await runBulk(b, "site1", rows.filter((r) => r.slug === "hello"), { kind: "tag", field: "tags", value: "x" }, () => {});
+    expect(out[0].result).toBe("done");
+    expect((await b.getEntry("site1", rows.find((r) => r.slug === "hello")!.ref)).fields.tags).toEqual(["x"]);
+  });
 });
