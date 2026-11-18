@@ -6,6 +6,7 @@ import { EntryScreen } from "../../src/content/EntryScreen";
 import { Drafts } from "../../src/drafts/Drafts";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
+import { closeReview, publishThroughReview } from "../support/review";
 
 const posts = sampleSeed().schemas!.site1.collections[0];
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -29,12 +30,25 @@ describe("Publish from the entry screen", () => {
   it("publishes the draft the screen holds", async () => {
     const { b, user, onChanged, draft } = await withDraft();
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
     expect(await screen.findByText("Draft published")).toBeTruthy();
     expect(screen.getByText("Published")).toBeTruthy();
     expect(callsOf(b, "publish")).toEqual([{ name: draft.name, rev: draft.rev, entry: ref }]);
     expect(await b.listDrafts("site1")).toEqual([]);
     expect(onChanged).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
+  });
+
+  it("Publish opens the review and publishes nothing until it is confirmed", async () => {
+    const { b, user } = await withDraft();
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    const dialog = await screen.findByRole("dialog", { name: /Publish 1 change/ });
+    expect(within(dialog).getAllByText("Hello draft").length).toBeGreaterThan(0);
+    expect(callsOf(b, "publish")).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(callsOf(b, "publish")).toHaveLength(0);
+    expect(await b.listDrafts("site1")).toHaveLength(1);
   });
 
   it("is disabled while there are unsaved changes", async () => {
@@ -70,6 +84,7 @@ describe("Publish from the entry screen", () => {
     const { b, user } = await withDraft();
     b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
     const dialog = await screen.findByRole("alertdialog");
     expect(await within(dialog).findByText(/"Theirs"/)).toBeTruthy();
     expect(within(dialog).getByLabelText("Your draft").textContent).toMatch(/"Hello draft"/);
@@ -77,6 +92,7 @@ describe("Publish from the entry screen", () => {
     expect(await screen.findByText(/publish it now/i)).toBeTruthy();
     expect(callsOf(b, "restartDraft")).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
     expect(await screen.findByText("Published")).toBeTruthy();
     expect((await b.getEntry("site1", ref)).fields.title).toBe("Hello draft");
   });
@@ -85,6 +101,7 @@ describe("Publish from the entry screen", () => {
     const { b, user } = await withDraft();
     b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: /use the published version/i }));
     await vi.waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Theirs"));
@@ -95,6 +112,7 @@ describe("Publish from the entry screen", () => {
     const { b, user } = await withDraft();
     b.editDraftElsewhere("site1", ref.path, { title: "From the phone" });
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/changed since it was opened/);
     expect(alert.textContent).not.toMatch(/\[conflict:/);
@@ -140,10 +158,12 @@ describe("Drafts rows", () => {
     }
     const onChanged = vi.fn();
     const user = userEvent.setup();
-    render(<Drafts bridge={b} siteId="site1" onOpen={() => {}} onChanged={onChanged} />);
+    renderScreen(<Drafts bridge={b} siteId="site1" onOpen={() => {}} onChanged={onChanged} />);
     const list = await screen.findByRole("list", { name: /drafts/i });
     const row = within(list).getAllByRole("listitem").find((li) => li.textContent?.startsWith("H"))!;
     await user.click(within(row).getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
+    await closeReview(user);
     await vi.waitFor(() => expect(within(screen.getByRole("list", { name: /drafts/i })).getAllByRole("listitem")).toHaveLength(1));
     expect((callsOf(b, "publish")[0] as DraftRef).entry.path).toBe("content/posts/hello.md");
     const left = within(screen.getByRole("list", { name: /drafts/i })).getByRole("listitem");
@@ -158,6 +178,7 @@ describe("review fixes", () => {
     const { b, user } = await withDraft();
     b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
     const dialog = await screen.findByRole("alertdialog");
     await within(dialog).findByText(/"Theirs"/);
     b.editMainElsewhere("site1", ref.path, { title: "Theirs again" });
@@ -177,6 +198,7 @@ describe("review fixes", () => {
     await screen.findByText("Draft");
     const release = b.hold("publish");
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
     expect(onBusy).toHaveBeenLastCalledWith(true);
     unmount();
     expect(onBusy).toHaveBeenLastCalledWith(false);

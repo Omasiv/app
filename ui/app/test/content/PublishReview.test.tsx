@@ -125,6 +125,16 @@ describe("PublishReview", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("a stale draft is handed to onStale with the core's message, and closes", async () => {
+    const onStale = vi.fn();
+    const { b, user, onClose } = await open({ onStale });
+    b.editDraftElsewhere("site1", ref.path, { title: "From the phone" });
+    await user.click(await screen.findByRole("button", { name: /^Publish/ }));
+    await vi.waitFor(() => expect(onStale).toHaveBeenCalledTimes(1));
+    expect(onStale.mock.calls[0][0]).toMatch(/changed since it was opened/);
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it("after publishing: pushed, then deploying, then live", async () => {
     const s = sampleSeed();
     s.deploys = { site1: { state: "pending", checks: [] } };

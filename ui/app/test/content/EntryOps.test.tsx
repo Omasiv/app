@@ -6,6 +6,7 @@ import { DeployStatus } from "../../src/content/DeployStatus";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import type { EntryRef } from "@pressroom/bridge";
+import { closeReview, publishThroughReview } from "../support/review";
 
 const hello: EntryRef = { collection: "posts", path: "content/posts/hello.md" };
 
@@ -37,6 +38,8 @@ describe("Entry operations", () => {
     expect(list.entries.find((e) => e.ref.path === hello.path)?.pending).toBe("delete");
     expect((await b.listDrafts("site1"))[0].action).toBe("delete");
     await user.click(screen.getByRole("button", { name: "Publish the deletion" }));
+    await publishThroughReview(user);
+    await closeReview(user);
     await waitFor(() => expect(isGone()).toBe(true));
     expect((await b.listEntries("site1", "posts")).entries.map((e) => e.ref.path)).not.toContain(hello.path);
   });

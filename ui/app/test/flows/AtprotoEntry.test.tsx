@@ -5,6 +5,7 @@ import type { AtprotoSettings } from "@pressroom/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
+import { closeReview, publishThroughReview } from "../support/review";
 
 const posts = sampleSeed().schemas!.site1.collections[0];
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -31,6 +32,7 @@ describe("Atproto in the entry screen", () => {
   it("publishes the record with the entry and hides the app's key", async () => {
     const { user } = await openDraft("all");
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
     expect(await screen.findByText("Draft published and on atproto")).toBeTruthy();
     expect(await screen.findByText("On atproto")).toBeTruthy();
     expect(screen.queryByText("atproto")).toBeNull(); // not under "Other fields"
@@ -39,7 +41,9 @@ describe("Atproto in the entry screen", () => {
   it("offers Retry when the record write failed", async () => {
     const { user } = await openDraft("all", 1);
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
     expect(await screen.findByText(/atproto record is waiting/)).toBeTruthy();
+    await closeReview(user);
     await user.click(await screen.findByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Published on atproto")).toBeTruthy();
     expect(await screen.findByText("On atproto")).toBeTruthy();
@@ -47,8 +51,9 @@ describe("Atproto in the entry screen", () => {
 
   it("asks before publishing an entry of an explicit collection", async () => {
     const { b, user } = await openDraft("explicit");
-    await user.click(await screen.findByLabelText(/also publish to atproto/i));
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await user.click(await screen.findByLabelText(/also publish to atproto/i));
+    await publishThroughReview(user);
     expect(await screen.findByText("Draft published and on atproto")).toBeTruthy();
     expect(b.calls.find((c) => c.method === "publish")?.args[2]).toEqual({ atproto: true });
   });
@@ -56,6 +61,8 @@ describe("Atproto in the entry screen", () => {
   it("posts a published entry to Bluesky once", async () => {
     const { b, user } = await openDraft("all");
     await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
+    await closeReview(user);
     await user.click(await screen.findByRole("button", { name: /post to bluesky/i }));
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
     expect(screen.getByText(/whole entry fits/i)).toBeTruthy();

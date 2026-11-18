@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { conflictOf, errorText, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type SaveResult } from "@pressroom/bridge";
+import { conflictOf, errorText, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type PublishResult, type SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
@@ -9,6 +9,7 @@ import { ConflictDialog } from "./ConflictDialog";
 import { ChooseStorage } from "../settings/ChooseStorage";
 import { DeployStatus } from "./DeployStatus";
 import { EntryBanners } from "./EntryBanners";
+import { PublishReview } from "./PublishReview";
 import { keepMine } from "./resolveDraft";
 import { useOnline } from "../sync";
 import { EntryHistory } from "./EntryHistory";
@@ -82,6 +83,9 @@ export function EntryScreen({
   const [confirm, setConfirm] = useState<"" | "discard" | "direct" | "overwrite">("");
   // The published file changed since this draft began (core: DraftChanges.behind).
   const [behind, setBehind] = useState(false);
+  // The draft the publish review is open on (its tip when it opened), and whether the screen leaves when it closes.
+  const [reviewing, setReviewing] = useState<DraftRef | null>(null);
+  const goneOnClose = useRef(false);
   const online = useOnline();
   const [resolving, setResolving] = useState<DraftRef | null>(null);
   const [changedElsewhere, setChangedElsewhere] = useState(false);
@@ -167,8 +171,8 @@ export function EntryScreen({
   const atprotoNote = (o?: AtprotoOutcome) =>
     !o ? "" : o.state === "published" ? " and on atproto" : o.state === "deleted" ? "; its atproto document was deleted too" : o.state === "pending" ? "; the atproto record is waiting (Retry)" : "; sign in to atproto to publish the record";
   useEffect(() => {
-    onBusy?.(busy);
-  }, [busy, onBusy]);
+    onBusy?.(busy || !!reviewing);
+  }, [busy, reviewing, onBusy]);
   // Leaving mid-action must not keep background sync paused.
   useEffect(() => () => onBusy?.(false), [onBusy]);
   useEffect(() => () => {
@@ -360,20 +364,33 @@ export function EntryScreen({
     }
   };
 
-  const publish = () => {
+  // Publishing goes through the review: what changes, then the push and the deploy.
+  const openReview = () => {
     const d = draftRef();
     if (!d || dirty) return;
-    void run("Publish failed", async () => {
-      const r = await bridge.publish(siteId, d, alsoAtproto ? { atproto: true } : undefined);
-      setAlsoAtproto(false);
-      setDeployRev(r.mainRev);
-      if (entry?.pending === "delete") {
-        onGone?.();
-        return;
-      }
-      await load();
-      setStatus(`Draft published${atprotoNote(r.atproto)}`);
-    });
+    setError("");
+    setStatus("");
+    setReviewing(d);
+  };
+
+  const published = async (r: PublishResult) => {
+    setAlsoAtproto(false);
+    setDeployRev(r.mainRev);
+    onChanged?.();
+    if (entry?.pending === "delete") {
+      goneOnClose.current = true;
+      return;
+    }
+    await load();
+    setStatus(`Draft published${atprotoNote(r.atproto)}`);
+  };
+
+  const closeReview = () => {
+    setReviewing(null);
+    if (goneOnClose.current) {
+      goneOnClose.current = false;
+      onGone?.();
+    }
   };
 
   const discard = () => {
@@ -479,7 +496,7 @@ export function EntryScreen({
           entry.pending === "delete" && draftName ? (
             <>
               <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Keep the entry</button>
-              <button type="button" className="pr-danger" onClick={publish} disabled={busy}>Publish the deletion</button>
+              <button type="button" className="pr-danger" onClick={openReview} disabled={busy}>Publish the deletion</button>
             </>
           ) : !entry.readOnly && (
             <>
@@ -489,13 +506,8 @@ export function EntryScreen({
               <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving} title="Save draft (⌘S)">
                 {saving ? "Saving…" : "Save draft"}
               </button>
-              {entry.source === "draft" && draftName && atp?.enabled && atp.mode === "explicit" && !atp.optedIn && (
-                <label className="pr-header-note">
-                  <input type="checkbox" checked={alsoAtproto} onChange={(ev) => setAlsoAtproto(ev.target.checked)} /> Also publish to atproto
-                </label>
-              )}
               {entry.source === "draft" && draftName && (
-                <button type="button" className="pr-primary" onClick={publish} disabled={dirty || busy} title={dirty ? "Save first" : uploading ? "Wait for the images to upload" : "Publish this draft"}>
+                <button type="button" className="pr-primary" onClick={openReview} disabled={dirty || busy} title={dirty ? "Save first" : uploading ? "Wait for the images to upload" : "Publish this draft"}>
                   Publish
                 </button>
               )}
@@ -556,6 +568,19 @@ export function EntryScreen({
         onKeepEditing={() => (entry.source === "draft" ? setConfirm("overwrite") : void overwriteNewer())}
         onLoadNewer={() => void reload()}
       />
+      {reviewing && (
+        <PublishReview
+          bridge={bridge} siteId={siteId} draft={reviewing}
+          atproto={{ show: !!atp?.enabled && atp.mode === "explicit" && !atp.optedIn, checked: alsoAtproto, onChange: setAlsoAtproto }}
+          onClose={closeReview}
+          onPublished={(r) => void published(r)}
+          onConflict={() => setResolving(reviewing)}
+          onStale={(m) => {
+            setError(`Publish failed: ${m}`);
+            setConflict(true);
+          }}
+        />
+      )}
       {posting && (
         <BlueskyDialog
           bridge={bridge} siteId={siteId} entryRef={entry.ref}

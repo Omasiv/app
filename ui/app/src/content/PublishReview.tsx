@@ -20,6 +20,8 @@ export interface PublishReviewProps {
   onPublished(r: PublishResult): void;
   /** The published file changed under the draft: the conflict dialog takes over. */
   onConflict(): void;
+  /** The draft moved since the review opened (stale): the review closes and the screen offers a reload. Without it the error shows in the review. */
+  onStale?(message: string): void;
 }
 
 interface Loaded {
@@ -34,7 +36,7 @@ const repoOf = (url: string) => url.replace(/^[a-z+]+:\/\/[^/]+\//i, "").replace
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The step before publishing: what changes (fields, body, files), what to check, then the deploy. */
-export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, onClose, onPublished, onConflict }: PublishReviewProps) {
+export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, onClose, onPublished, onConflict, onStale }: PublishReviewProps) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState("");
   const [phase, setPhase] = useState<"review" | "publishing" | "published">("review");
@@ -66,15 +68,21 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
       setPhase("published");
       onPublished(r);
     } catch (e) {
-      if (conflictOf(e)?.kind === "path") {
+      const kind = conflictOf(e)?.kind;
+      if (kind === "path") {
         onConflict();
+        onClose();
+        return;
+      }
+      if (kind === "stale" && onStale) {
+        onStale(errorText(e));
         onClose();
         return;
       }
       setError(errorText(e));
       setPhase("review");
     }
-  }, [bridge, siteId, draft, atproto, onPublished, onConflict, onClose]);
+  }, [bridge, siteId, draft, atproto, onPublished, onConflict, onStale, onClose]);
 
   const ready = !!loaded && phase === "review";
   useCommands([{ id: "publish-review.confirm", title: "Publish", keys: "$mod+Enter", group: "Publish", allowInInputs: true, enabled: ready, run: () => void go() }]);
