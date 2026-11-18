@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { EntryEdit } from "@pressroom/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
@@ -89,6 +89,166 @@ describe("EntryScreen", () => {
     // Back to the original: nothing to save.
     expect(screen.getByRole("button", { name: /save draft/i })).toHaveProperty("disabled", true);
     expect(saves(b)).toHaveLength(0);
+  });
+});
+
+const setOnline = (v: boolean) => Object.defineProperty(navigator, "onLine", { value: v, configurable: true });
+
+/** An entry with a saved draft, opened in the screen; `behind` puts the published file ahead of the draft. */
+async function openDraft(opts: { behind?: boolean } = {}) {
+  const b = createFakeBridge(sampleSeed());
+  const e = await b.getEntry("site1", ref);
+  await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Mine" } });
+  if (opts.behind) b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
+  const user = userEvent.setup();
+  const view = renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={vi.fn()} onSaved={vi.fn()} />);
+  return { b, user, view };
+}
+
+describe("EntryScreen banners", () => {
+  it("a draft behind the published file shows the conflict banner; Compare opens the versions", async () => {
+    const { user } = await openDraft({ behind: true });
+    expect(await screen.findByText(/changed on the published site since your draft began/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Compare" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByLabelText("Published version").textContent).toMatch(/Theirs/);
+    expect(within(dialog).getByLabelText("Your draft").textContent).toMatch(/Mine/);
+  });
+
+  it("no banner for a draft that is not behind", async () => {
+    await openDraft();
+    await screen.findByDisplayValue("Mine");
+    expect(screen.queryByText(/changed on the published site/)).toBeNull();
+  });
+
+  it("a failing change report leaves the editor working without a banner", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.fail("getDraftChanges", new Error("boom"), 5);
+    const e = await b.getEntry("site1", ref);
+    await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Mine" } });
+    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={vi.fn()} onSaved={vi.fn()} />);
+    expect(await screen.findByDisplayValue("Mine")).toBeTruthy();
+    expect(screen.queryByText(/changed on the published site/)).toBeNull();
+  });
+
+  it("Keep mine restarts the draft on the published version and clears the banner", async () => {
+    const { b, user } = await openDraft({ behind: true });
+    await user.click(await screen.findByRole("button", { name: "Keep mine" }));
+    await vi.waitFor(() => expect(screen.queryByText(/changed on the published site/)).toBeNull());
+    expect(b.calls.some((c) => c.method === "restartDraft")).toBe(true);
+    expect(screen.getByDisplayValue("Mine")).toBeTruthy();
+  });
+
+  it("Start again from published discards the draft", async () => {
+    const { b, user } = await openDraft({ behind: true });
+    await user.click(await screen.findByRole("button", { name: "Start again from published" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /discard draft/i }));
+    await vi.waitFor(() => expect(screen.queryByText(/changed on the published site/)).toBeNull());
+    expect(b.calls.some((c) => c.method === "discardDraft")).toBe(true);
+    expect(await screen.findByDisplayValue("Theirs")).toBeTruthy();
+  });
+
+  it("offline: says so, and the form keeps what was typed", async () => {
+    setOnline(false);
+    try {
+      const { user } = open();
+      expect(await screen.findByText("You're offline.")).toBeTruthy();
+      await user.type(screen.getByLabelText(/^Title/), "!");
+      expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello!");
+    } finally {
+      setOnline(true);
+    }
+  });
+
+  it("read-only names the reason", async () => {
+    const seed = sampleSeed();
+    seed.entries!.site1[ref.path].readOnly = true;
+    seed.entries!.site1[ref.path].readOnlyReason = "MDX file";
+    open(seed);
+    expect(await screen.findByText(/can be read here but not edited \(MDX file\)/)).toBeTruthy();
+  });
+
+  /** Opens the draft, types a title, and lets another device save a newer draft; the next sync shows the banner. */
+  async function updatedElsewhere() {
+    const { b, user, view } = await openDraft();
+    const title = await screen.findByLabelText(/^Title/);
+    await user.clear(title);
+    await user.type(title, "Mine typed");
+    b.editDraftElsewhere("site1", ref.path, { title: "Theirs" });
+    view.rerender(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={vi.fn()} onSaved={vi.fn()} generation={1} />);
+    await screen.findByText("Updated from another device.");
+    return { b, user, view };
+  }
+
+  it("Load newer draft shows the other device's version and keeps your text to copy", async () => {
+    const { user } = await updatedElsewhere();
+    await user.click(screen.getByRole("button", { name: "Load newer draft" }));
+    expect(await screen.findByText(/your unsaved text/i)).toBeTruthy();
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Theirs");
+    expect(screen.queryByText("Updated from another device.")).toBeNull();
+  });
+
+  it("Keep editing this one asks first; Cancel changes nothing", async () => {
+    const { b, user } = await updatedElsewhere();
+    await user.click(screen.getByRole("button", { name: "Keep editing this one" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog.textContent).toMatch(/replace the newer version saved on another device/i);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Updated from another device.")).toBeTruthy();
+    expect(saves(b)).toHaveLength(1); // only the setup save
+  });
+
+  it("Start again from published asks before it discards the draft", async () => {
+    const { b, user } = await openDraft({ behind: true });
+    await user.click(await screen.findByRole("button", { name: "Start again from published" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(b.calls.some((c) => c.method === "discardDraft")).toBe(false);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(b.calls.some((c) => c.method === "discardDraft")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Start again from published" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /discard draft/i }));
+    await vi.waitFor(() => expect(b.calls.some((c) => c.method === "discardDraft")).toBe(true));
+  });
+
+  it("Keep editing this one asks even when the entry was open as published", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    const view = renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={vi.fn()} onSaved={vi.fn()} />);
+    const title = await screen.findByLabelText(/^Title/);
+    await user.type(title, " mine");
+    const e = await b.getEntry("site1", ref);
+    await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Theirs" } }); // another device starts a draft
+    view.rerender(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={vi.fn()} onSaved={vi.fn()} generation={1} />);
+    await user.click(await screen.findByRole("button", { name: "Keep editing this one" }));
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    expect(saves(b)).toHaveLength(1);
+  });
+
+  it("offline: Save draft is off, with the reason", async () => {
+    setOnline(false);
+    try {
+      const { user } = open();
+      await user.type(await screen.findByLabelText(/^Title/), "!");
+      const save = screen.getByRole("button", { name: /save draft/i });
+      expect(save).toHaveProperty("disabled", true);
+      expect(save.getAttribute("title")).toMatch(/offline/i);
+    } finally {
+      setOnline(true);
+    }
+  });
+
+  it("Keep editing this one, confirmed: the next save makes the draft equal to what you see", async () => {
+    const { b, user } = await updatedElsewhere();
+    await user.click(screen.getByRole("button", { name: "Keep editing this one" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Replace newer version" }));
+    await vi.waitFor(() => expect(screen.queryByText("Updated from another device.")).toBeNull());
+    await user.click(screen.getByRole("button", { name: /save draft/i }));
+    await screen.findByText(/saved to draft/i);
+    const theirs = await b.getEntry("site1", ref);
+    expect(theirs.fields.title).toBe("Mine typed");
+    const last = saves(b).at(-1)!;
+    expect(last.fields).toEqual({ title: "Mine typed" });
+    expect(last.base).not.toBe("rev1");
   });
 });
 

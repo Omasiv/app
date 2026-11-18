@@ -306,3 +306,24 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
+
+// DraftBehind reports whether the publish branch, as last fetched, changed
+// any path the draft touches since the draft began: publishing it would be a
+// ConflictPath. It never uses the network; a draft whose base commit this
+// clone does not hold is reported as not behind (Publish checks for real).
+func (r *Repo) DraftBehind(d DraftInfo) (bool, error) {
+	base := plumbing.NewHash(d.Base)
+	if _, err := r.r.CommitObject(base); err != nil {
+		return false, nil
+	}
+	tip, err := r.tracking(r.opts.Branch)
+	if err != nil {
+		return false, err
+	}
+	err = r.checkUnchanged(base, tip, d.Touched)
+	var ce *ConflictError
+	if errors.As(err, &ce) {
+		return true, nil
+	}
+	return false, err
+}

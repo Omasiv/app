@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "../content/ConflictDialog";
+import { PublishReview } from "../content/PublishReview";
 import { conflictOf, errorText, type Bridge, type DraftRef, type DraftSummary, type EntryRef } from "@pressroom/bridge";
 
 const message = errorText;
@@ -37,6 +38,8 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
   const [busy, setBusy] = useState("");
   const [discarding, setDiscarding] = useState<DraftRef | null>(null);
   const [resolving, setResolving] = useState<DraftRef | null>(null);
+  // The draft whose publish review is open.
+  const [reviewing, setReviewing] = useState<DraftRef | null>(null);
   const [reload, setReload] = useState(0);
   useEffect(() => {
     let live = true;
@@ -92,7 +95,12 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
                   <div className="pr-entry-static">{inner}</div>
                 )}
                 <span className="pr-row-actions">
-                  <button type="button" disabled={!!busy} onClick={() => void act(d.draft, () => bridge.publish(siteId, d.draft), d.file)}>Publish</button>
+                  <button
+                    type="button" disabled={!!busy}
+                    onClick={() => (d.collection ? setReviewing(d.draft) : void act(d.draft, () => bridge.publish(siteId, d.draft), d.file))}
+                  >
+                    Publish
+                  </button>
                   <button type="button" disabled={!!busy} onClick={() => setDiscarding(d.draft)}>Discard</button>
                 </span>
               </li>
@@ -106,6 +114,17 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
           <button type="button" onClick={() => setDiscarding(null)}>Cancel</button>
           <button type="button" className="pr-danger" onClick={() => void act(discarding, () => bridge.discardDraft(siteId, discarding))}>Discard</button>
         </div>
+      )}
+      {reviewing && (
+        <PublishReview
+          bridge={bridge} siteId={siteId} draft={reviewing}
+          onClose={() => {
+            setReviewing(null);
+            setReload((n) => n + 1);
+          }}
+          onPublished={() => onChanged?.()}
+          onConflict={() => setResolving(reviewing)}
+        />
       )}
       {resolving && (
         <ConflictDialog

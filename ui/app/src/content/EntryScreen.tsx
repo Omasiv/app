@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { conflictOf, errorText, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type SaveResult } from "@pressroom/bridge";
+import { conflictOf, errorText, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type PublishResult, type SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
@@ -8,6 +8,10 @@ import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
 import { ChooseStorage } from "../settings/ChooseStorage";
 import { DeployStatus } from "./DeployStatus";
+import { EntryBanners } from "./EntryBanners";
+import { PublishReview } from "./PublishReview";
+import { keepMine } from "./resolveDraft";
+import { useOnline } from "../sync";
 import { EntryHistory } from "./EntryHistory";
 import { EntryOps } from "./EntryOps";
 import { BlueskyDialog } from "./BlueskyDialog";
@@ -76,7 +80,13 @@ export function EntryScreen({
   // The body the editor was mounted with; saves do not remount it.
   const [loadedBody, setLoadedBody] = useState("");
   const [draftName, setDraftName] = useState("");
-  const [confirm, setConfirm] = useState<"" | "discard" | "direct">("");
+  const [confirm, setConfirm] = useState<"" | "discard" | "direct" | "overwrite">("");
+  // The published file changed since this draft began (core: DraftChanges.behind).
+  const [behind, setBehind] = useState(false);
+  // The draft the publish review is open on (its tip when it opened), and whether the screen leaves when it closes.
+  const [reviewing, setReviewing] = useState<DraftRef | null>(null);
+  const goneOnClose = useRef(false);
+  const online = useOnline();
   const [resolving, setResolving] = useState<DraftRef | null>(null);
   const [changedElsewhere, setChangedElsewhere] = useState(false);
   // An S3 media target with no storage identity on this device: the dialog
@@ -161,8 +171,8 @@ export function EntryScreen({
   const atprotoNote = (o?: AtprotoOutcome) =>
     !o ? "" : o.state === "published" ? " and on atproto" : o.state === "deleted" ? "; its atproto document was deleted too" : o.state === "pending" ? "; the atproto record is waiting (Retry)" : "; sign in to atproto to publish the record";
   useEffect(() => {
-    onBusy?.(busy);
-  }, [busy, onBusy]);
+    onBusy?.(busy || !!reviewing);
+  }, [busy, reviewing, onBusy]);
   // Leaving mid-action must not keep background sync paused.
   useEffect(() => () => onBusy?.(false), [onBusy]);
   useEffect(() => () => {
@@ -208,7 +218,7 @@ export function EntryScreen({
   }, [dirty, onDirty]);
 
   const save = useCallback(async () => {
-    if (!entry || !dirty || saving || entry.readOnly) return;
+    if (!entry || !dirty || saving || entry.readOnly || !online) return;
     setSaving(true);
     setError("");
     setStatus("");
@@ -241,7 +251,7 @@ export function EntryScreen({
     } finally {
       setSaving(false);
     }
-  }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
+  }, [bridge, siteId, entry, dirty, saving, online, diff, bodyChanged, body, values, onSaved, serial]);
 
   const askForStorage = useCallback((target: string): Promise<boolean> => {
     const waiting = storageWait.current.get(target);
@@ -319,6 +329,20 @@ export function EntryScreen({
 
   const draftRef = (): DraftRef | null => (entry && entry.source === "draft" && draftName ? { name: draftName, rev: entry.base, entry: entry.ref } : null);
 
+  // Whether the published file moved under this draft: checked after every load and sync.
+  useEffect(() => {
+    const d = draftRef();
+    if (!d) {
+      setBehind(false);
+      return;
+    }
+    let live = true;
+    bridge.getDraftChanges(siteId, d).then((c) => live && setBehind(c.behind), () => live && setBehind(false));
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, entry?.base, entry?.source, draftName, generation]);
+
   // Runs a publish-side action; a "path" conflict opens the dialog, "stale" offers Reload.
   const run = async (what: string, fn: () => Promise<void>) => {
     setSaving(true);
@@ -340,20 +364,33 @@ export function EntryScreen({
     }
   };
 
-  const publish = () => {
+  // Publishing goes through the review: what changes, then the push and the deploy.
+  const openReview = () => {
     const d = draftRef();
     if (!d || dirty) return;
-    void run("Publish failed", async () => {
-      const r = await bridge.publish(siteId, d, alsoAtproto ? { atproto: true } : undefined);
-      setAlsoAtproto(false);
-      setDeployRev(r.mainRev);
-      if (entry?.pending === "delete") {
-        onGone?.();
-        return;
-      }
-      await load();
-      setStatus(`Draft published${atprotoNote(r.atproto)}`);
-    });
+    setError("");
+    setStatus("");
+    setReviewing(d);
+  };
+
+  const published = async (r: PublishResult) => {
+    setAlsoAtproto(false);
+    setDeployRev(r.mainRev);
+    onChanged?.();
+    if (entry?.pending === "delete") {
+      goneOnClose.current = true;
+      return;
+    }
+    await load();
+    setStatus(`Draft published${atprotoNote(r.atproto)}`);
+  };
+
+  const closeReview = () => {
+    setReviewing(null);
+    if (goneOnClose.current) {
+      goneOnClose.current = false;
+      onGone?.();
+    }
   };
 
   const discard = () => {
@@ -394,6 +431,32 @@ export function EntryScreen({
 
   useCommands([{ id: "save", title: "Save draft", keys: "$mod+s", group: "Edit", allowInInputs: true, run: () => void save() }]);
 
+  const keepMineDraft = () => {
+    const d = draftRef();
+    if (!d || dirty) return;
+    void run("Keep mine failed", async () => {
+      await keepMine(bridge, siteId, d);
+      await load();
+      setStatus("Your draft is kept; publish it now");
+    });
+  };
+
+  // "Keep editing this one" after another device saved a newer draft, once confirmed: the
+  // next save makes the draft equal to what the user sees. Nothing is merged (ADR 0002).
+  const overwriteNewer = async () => {
+    setConfirm("");
+    try {
+      const newer = await bridge.getEntry(siteId, entryRef);
+      base.current = newer.base;
+      setEntry(newer);
+      // The body is sent when it differs from the newer one, touched or not.
+      if (body !== newer.body) setBodyTouched(true);
+      setChangedElsewhere(false);
+    } catch (e) {
+      setError(message(e));
+    }
+  };
+
   const reload = async () => {
     if (dirty) setKept({ fields: values, body });
     await load();
@@ -433,23 +496,18 @@ export function EntryScreen({
           entry.pending === "delete" && draftName ? (
             <>
               <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Keep the entry</button>
-              <button type="button" className="pr-danger" onClick={publish} disabled={busy}>Publish the deletion</button>
+              <button type="button" className="pr-danger" onClick={openReview} disabled={busy}>Publish the deletion</button>
             </>
           ) : !entry.readOnly && (
             <>
               {entry.source === "draft" && draftName && (
                 <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Discard draft</button>
               )}
-              <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving} title="Save draft (⌘S)">
+              <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving || !online} title={online ? "Save draft (⌘S)" : "You're offline: saving needs a connection"}>
                 {saving ? "Saving…" : "Save draft"}
               </button>
-              {entry.source === "draft" && draftName && atp?.enabled && atp.mode === "explicit" && !atp.optedIn && (
-                <label className="pr-header-note">
-                  <input type="checkbox" checked={alsoAtproto} onChange={(ev) => setAlsoAtproto(ev.target.checked)} /> Also publish to atproto
-                </label>
-              )}
               {entry.source === "draft" && draftName && (
-                <button type="button" className="pr-primary" onClick={publish} disabled={dirty || busy} title={dirty ? "Save first" : uploading ? "Wait for the images to upload" : "Publish this draft"}>
+                <button type="button" className="pr-primary" onClick={openReview} disabled={dirty || busy} title={dirty ? "Save first" : uploading ? "Wait for the images to upload" : "Publish this draft"}>
                   Publish
                 </button>
               )}
@@ -500,11 +558,27 @@ export function EntryScreen({
           {conflict && <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>}
         </div>
       )}
-      {changedElsewhere && !error && (
-        <div role="alert" className="pr-warning">
-          <p>This entry changed on another device. Your unsaved text is still here; saving it will be refused.</p>
-          <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>
-        </div>
+      <EntryBanners
+        entry={entry} behind={behind} offline={!online} changedElsewhere={changedElsewhere && !error}
+        busy={busy || dirty}
+        onCompare={() => setResolving(draftRef())}
+        onKeepMine={keepMineDraft}
+        onStartAgain={() => setConfirm("discard")}
+        onKeepEditing={() => setConfirm("overwrite")}
+        onLoadNewer={() => void reload()}
+      />
+      {reviewing && (
+        <PublishReview
+          bridge={bridge} siteId={siteId} draft={reviewing}
+          atproto={{ show: !!atp?.enabled && atp.mode === "explicit" && !atp.optedIn, checked: alsoAtproto, onChange: setAlsoAtproto }}
+          onClose={closeReview}
+          onPublished={(r) => void published(r)}
+          onConflict={() => setResolving(reviewing)}
+          onStale={(m) => {
+            setError(`Publish failed: ${m}`);
+            setConflict(true);
+          }}
+        />
       )}
       {posting && (
         <BlueskyDialog
@@ -534,6 +608,13 @@ export function EntryScreen({
           <button type="button" className="pr-danger" onClick={discard}>Discard draft</button>
         </div>
       )}
+      {confirm === "overwrite" && (
+        <div role="alertdialog" aria-labelledby="pr-overwrite-title" className="pr-dialog">
+          <p id="pr-overwrite-title">Your version will replace the newer version saved on another device the next time you save. Replace it?</p>
+          <button type="button" onClick={() => setConfirm("")}>Cancel</button>
+          <button type="button" className="pr-danger" onClick={() => void overwriteNewer()}>Replace newer version</button>
+        </div>
+      )}
       {confirm === "direct" && (
         <div role="alertdialog" aria-labelledby="pr-direct-title" className="pr-dialog">
           <p id="pr-direct-title">Save straight to the published site? Your changes go live without a draft.</p>
@@ -558,7 +639,6 @@ export function EntryScreen({
           }}
         />
       )}
-      {entry.readOnly && !entry.pending && <p className="pr-warning">This file can be read here but not edited (JSON frontmatter or MDX).</p>}
       {entry.warnings?.map((w) => <p key={w} className="pr-warning">{w}</p>)}
       {kept && (
         <details className="pr-kept" open>

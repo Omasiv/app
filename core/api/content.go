@@ -54,6 +54,8 @@ type Entry struct {
 	Source   string         `json:"source"` // "main" or "draft"
 	Base     string         `json:"base"`   // the revision read; pass it back to SaveDraft
 	ReadOnly bool           `json:"readOnly"`
+	// ReadOnlyReason says why when ReadOnly: "JSON front matter" or "MDX file".
+	ReadOnlyReason string `json:"readOnlyReason,omitempty"`
 	// Pending is "delete" or "move" when the entry's draft deletes or moves
 	// it; the entry is shown as on the publish branch, read-only.
 	Pending  string    `json:"pending,omitempty"`

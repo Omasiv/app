@@ -44,6 +44,8 @@ export interface Entry {
   base: string;
   /** JSON frontmatter and MDX can be read but not saved. */
   readOnly: boolean;
+  /** Why it is read-only, e.g. "MDX file"; set with readOnly. */
+  readOnlyReason?: string;
   warnings?: string[];
   /** The entry's draft deletes or moves it: shown as on the publish branch, read-only. */
   pending?: "delete" | "move";
@@ -95,6 +97,23 @@ export interface DeployStatus {
   url?: string;
   /** What the app may not read ("commit statuses", "checks"): give the GitHub App that read permission. */
   denied?: string[];
+}
+
+/** One file a draft changes. */
+export interface FileChange {
+  path: string;
+  kind: "added" | "changed" | "deleted";
+  /** Bytes after the change (the real size for a file in Git LFS); 0 when deleted. */
+  size: number;
+  lfs: boolean;
+}
+
+/** What publishing a draft would do. */
+export interface DraftChanges {
+  /** The publish branch changed a file the draft touches since it began: publishing is a path conflict. */
+  behind: boolean;
+  /** Sorted by path. */
+  files: FileChange[];
 }
 
 /** A save from the editor. Keys left out of fields are kept as they are. */

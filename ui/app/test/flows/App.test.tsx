@@ -166,7 +166,7 @@ describe("App", () => {
     await user.type(title, " mine");
     b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
     window.dispatchEvent(new Event("focus"));
-    expect(await screen.findByText(/changed on another device/i)).toBeTruthy();
+    expect(await screen.findByText(/updated from another device/i)).toBeTruthy();
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello mine");
   });
 
@@ -180,7 +180,7 @@ describe("App", () => {
     b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
     window.dispatchEvent(new Event("focus"));
     await vi.waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Changed elsewhere"));
-    expect(screen.queryByText(/changed on another device/i)).toBeNull();
+    expect(screen.queryByText(/updated from another device/i)).toBeNull();
   });
 
   it("another file changing on the publish branch does not flag the open entry", async () => {
@@ -196,7 +196,7 @@ describe("App", () => {
     window.dispatchEvent(new Event("focus"));
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "getEntry").length).toBeGreaterThan(before));
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByText(/changed on another device/i)).toBeNull();
+    expect(screen.queryByText(/updated from another device/i)).toBeNull();
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello mine");
   });
 });

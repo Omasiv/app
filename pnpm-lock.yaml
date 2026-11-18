@@ -106,6 +106,9 @@ importers:
       '@pressroom/commands':
         specifier: workspace:*
         version: link:../commands
+      '@pressroom/components':
+        specifier: workspace:*
+        version: link:../components
       '@pressroom/editor':
         specifier: workspace:*
         version: link:../editor
@@ -118,6 +121,9 @@ importers:
       '@pressroom/theme':
         specifier: workspace:*
         version: link:../theme
+      '@tamagui/core':
+        specifier: 3.3.1
+        version: 3.3.1(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1

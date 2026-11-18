@@ -772,6 +772,46 @@ export class DirectResult {
 }
 
 /**
+ * DraftChanges is what publishing a draft would do.
+ */
+export class DraftChanges {
+    /**
+     * Behind: the publish branch changed a file the draft touches since the
+     * draft began, so publishing is a path conflict until one version is chosen.
+     */
+    "behind": boolean;
+
+    /**
+     * sorted by path
+     */
+    "files": FileChange[];
+
+    /** Creates a new DraftChanges instance. */
+    constructor($$source: Partial<DraftChanges> = {}) {
+        if (!("behind" in $$source)) {
+            this["behind"] = false;
+        }
+        if (!("files" in $$source)) {
+            this["files"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DraftChanges instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DraftChanges {
+        const $$createField1_0 = $$createType14;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("files" in $$parsedSource) {
+            $$parsedSource["files"] = $$createField1_0($$parsedSource["files"]);
+        }
+        return new DraftChanges($$parsedSource as Partial<DraftChanges>);
+    }
+}
+
+/**
  * DraftRef names a draft and the entry it holds.
  */
 export class DraftRef {
@@ -805,7 +845,7 @@ export class DraftRef {
      * Creates a new DraftRef instance from a string or object.
      */
     static createFrom($$source: any = {}): DraftRef {
-        const $$createField2_0 = $$createType13;
+        const $$createField2_0 = $$createType15;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("entry" in $$parsedSource) {
             $$parsedSource["entry"] = $$createField2_0($$parsedSource["entry"]);
@@ -870,7 +910,7 @@ export class DraftSummary {
      * Creates a new DraftSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): DraftSummary {
-        const $$createField0_0 = $$createType14;
+        const $$createField0_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("draft" in $$parsedSource) {
             $$parsedSource["draft"] = $$createField0_0($$parsedSource["draft"]);
@@ -904,6 +944,11 @@ export class Entry {
      */
     "base": string;
     "readOnly": boolean;
+
+    /**
+     * ReadOnlyReason says why when ReadOnly: "JSON front matter" or "MDX file".
+     */
+    "readOnlyReason"?: string;
 
     /**
      * Pending is "delete" or "move" when the entry's draft deletes or moves
@@ -954,11 +999,11 @@ export class Entry {
      * Creates a new Entry instance from a string or object.
      */
     static createFrom($$source: any = {}): Entry {
-        const $$createField0_0 = $$createType13;
-        const $$createField2_0 = $$createType15;
+        const $$createField0_0 = $$createType15;
+        const $$createField2_0 = $$createType17;
         const $$createField3_0 = $$createType10;
-        const $$createField10_0 = $$createType16;
-        const $$createField11_0 = $$createType10;
+        const $$createField11_0 = $$createType18;
+        const $$createField12_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ref" in $$parsedSource) {
             $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
@@ -970,10 +1015,10 @@ export class Entry {
             $$parsedSource["keys"] = $$createField3_0($$parsedSource["keys"]);
         }
         if ("movedTo" in $$parsedSource) {
-            $$parsedSource["movedTo"] = $$createField10_0($$parsedSource["movedTo"]);
+            $$parsedSource["movedTo"] = $$createField11_0($$parsedSource["movedTo"]);
         }
         if ("warnings" in $$parsedSource) {
-            $$parsedSource["warnings"] = $$createField11_0($$parsedSource["warnings"]);
+            $$parsedSource["warnings"] = $$createField12_0($$parsedSource["warnings"]);
         }
         return new Entry($$parsedSource as Partial<Entry>);
     }
@@ -1137,8 +1182,8 @@ export class EntryEdit {
      * Creates a new EntryEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): EntryEdit {
-        const $$createField0_0 = $$createType13;
-        const $$createField4_0 = $$createType15;
+        const $$createField0_0 = $$createType15;
+        const $$createField4_0 = $$createType17;
         const $$createField5_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ref" in $$parsedSource) {
@@ -1181,7 +1226,7 @@ export class EntryHistory {
      * Creates a new EntryHistory instance from a string or object.
      */
     static createFrom($$source: any = {}): EntryHistory {
-        const $$createField0_0 = $$createType18;
+        const $$createField0_0 = $$createType20;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("commits" in $$parsedSource) {
             $$parsedSource["commits"] = $$createField0_0($$parsedSource["commits"]);
@@ -1224,7 +1269,7 @@ export class EntryList {
      * Creates a new EntryList instance from a string or object.
      */
     static createFrom($$source: any = {}): EntryList {
-        const $$createField0_0 = $$createType20;
+        const $$createField0_0 = $$createType22;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("entries" in $$parsedSource) {
             $$parsedSource["entries"] = $$createField0_0($$parsedSource["entries"]);
@@ -1318,7 +1363,7 @@ export class EntrySummary {
      * Creates a new EntrySummary instance from a string or object.
      */
     static createFrom($$source: any = {}): EntrySummary {
-        const $$createField0_0 = $$createType13;
+        const $$createField0_0 = $$createType15;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ref" in $$parsedSource) {
             $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
@@ -1351,8 +1396,8 @@ export class FeedEdit {
      * Creates a new FeedEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): FeedEdit {
-        const $$createField0_0 = $$createType21;
-        const $$createField1_0 = $$createType21;
+        const $$createField0_0 = $$createType23;
+        const $$createField1_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("seen" in $$parsedSource) {
             $$parsedSource["seen"] = $$createField0_0($$parsedSource["seen"]);
@@ -1401,6 +1446,51 @@ export class FieldValues {
 }
 
 /**
+ * FileChange is one file a draft changes, for the review before publishing.
+ */
+export class FileChange {
+    "path": string;
+
+    /**
+     * "added", "changed" or "deleted"
+     */
+    "kind": string;
+
+    /**
+     * Size is the file's size in bytes after the change (for a file in Git
+     * LFS, the real size its pointer records); 0 for a deleted file.
+     */
+    "size": number;
+    "lfs": boolean;
+
+    /** Creates a new FileChange instance. */
+    constructor($$source: Partial<FileChange> = {}) {
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("size" in $$source)) {
+            this["size"] = 0;
+        }
+        if (!("lfs" in $$source)) {
+            this["lfs"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FileChange instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FileChange {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FileChange($$parsedSource as Partial<FileChange>);
+    }
+}
+
+/**
  * FileEdit is a save from the file editor.
  */
 export class FileEdit {
@@ -1433,7 +1523,7 @@ export class FileEdit {
      * Creates a new FileEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): FileEdit {
-        const $$createField2_0 = $$createType15;
+        const $$createField2_0 = $$createType17;
         const $$createField3_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("fields" in $$parsedSource) {
@@ -1644,7 +1734,7 @@ export class MediaRef {
      * Creates a new MediaRef instance from a string or object.
      */
     static createFrom($$source: any = {}): MediaRef {
-        const $$createField2_0 = $$createType22;
+        const $$createField2_0 = $$createType24;
         const $$createField5_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("draft" in $$parsedSource) {
@@ -1776,7 +1866,7 @@ export class MediaUpload {
      * Creates a new MediaUpload instance from a string or object.
      */
     static createFrom($$source: any = {}): MediaUpload {
-        const $$createField0_0 = $$createType13;
+        const $$createField0_0 = $$createType15;
         const $$createField3_0 = $Create.ByteSlice;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("entry" in $$parsedSource) {
@@ -1877,7 +1967,7 @@ export class PublishResult {
      * Creates a new PublishResult instance from a string or object.
      */
     static createFrom($$source: any = {}): PublishResult {
-        const $$createField1_0 = $$createType13;
+        const $$createField1_0 = $$createType15;
         const $$createField2_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("entry" in $$parsedSource) {
@@ -2030,7 +2120,7 @@ export class RepositoryList {
      * Creates a new RepositoryList instance from a string or object.
      */
     static createFrom($$source: any = {}): RepositoryList {
-        const $$createField0_0 = $$createType24;
+        const $$createField0_0 = $$createType26;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("repositories" in $$parsedSource) {
             $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
@@ -2063,7 +2153,7 @@ export class SEOEdit {
      * Creates a new SEOEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SEOEdit {
-        const $$createField1_0 = $$createType25;
+        const $$createField1_0 = $$createType27;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("change" in $$parsedSource) {
             $$parsedSource["change"] = $$createField1_0($$parsedSource["change"]);
@@ -2138,7 +2228,7 @@ export class SaveResult {
      * Creates a new SaveResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SaveResult {
-        const $$createField0_0 = $$createType14;
+        const $$createField0_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("draft" in $$parsedSource) {
             $$parsedSource["draft"] = $$createField0_0($$parsedSource["draft"]);
@@ -2222,7 +2312,7 @@ export class SavedItem {
      * Creates a new SavedItem instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItem {
-        const $$createField11_0 = $$createType27;
+        const $$createField11_0 = $$createType29;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlightList" in $$parsedSource) {
             $$parsedSource["highlightList"] = $$createField11_0($$parsedSource["highlightList"]);
@@ -2259,7 +2349,7 @@ export class SavedItemEdit {
      * Creates a new SavedItemEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItemEdit {
-        const $$createField1_0 = $$createType28;
+        const $$createField1_0 = $$createType30;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlights" in $$parsedSource) {
             $$parsedSource["highlights"] = $$createField1_0($$parsedSource["highlights"]);
@@ -2480,7 +2570,7 @@ export class SiteFile {
      * Creates a new SiteFile instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteFile {
-        const $$createField2_0 = $$createType15;
+        const $$createField2_0 = $$createType17;
         const $$createField3_0 = $$createType10;
         const $$createField13_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
@@ -2556,7 +2646,7 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType29;
+        const $$createField7_0 = $$createType31;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
             $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
@@ -2703,7 +2793,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType30;
+        const $$createField0_0 = $$createType32;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -2726,21 +2816,23 @@ const $$createType9 = $Create.Array($$createType8);
 const $$createType10 = $Create.Array($Create.Any);
 const $$createType11 = AtprotoOutcome.createFrom;
 const $$createType12 = $Create.Nullable($$createType11);
-const $$createType13 = EntryRef.createFrom;
-const $$createType14 = DraftRef.createFrom;
-const $$createType15 = $Create.Map($Create.Any, $Create.Any);
-const $$createType16 = $Create.Nullable($$createType13);
-const $$createType17 = EntryCommit.createFrom;
-const $$createType18 = $Create.Array($$createType17);
-const $$createType19 = EntrySummary.createFrom;
+const $$createType13 = FileChange.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = EntryRef.createFrom;
+const $$createType16 = DraftRef.createFrom;
+const $$createType17 = $Create.Map($Create.Any, $Create.Any);
+const $$createType18 = $Create.Nullable($$createType15);
+const $$createType19 = EntryCommit.createFrom;
 const $$createType20 = $Create.Array($$createType19);
-const $$createType21 = feed$0.Settings.createFrom;
-const $$createType22 = $Create.Nullable($$createType14);
-const $$createType23 = Repository.createFrom;
-const $$createType24 = $Create.Array($$createType23);
-const $$createType25 = feed$0.SEOChange.createFrom;
-const $$createType26 = Highlight.createFrom;
-const $$createType27 = $Create.Array($$createType26);
-const $$createType28 = $Create.Nullable($$createType27);
-const $$createType29 = $Create.Map($Create.Any, $Create.Any);
-const $$createType30 = SiteSummary.createFrom;
+const $$createType21 = EntrySummary.createFrom;
+const $$createType22 = $Create.Array($$createType21);
+const $$createType23 = feed$0.Settings.createFrom;
+const $$createType24 = $Create.Nullable($$createType16);
+const $$createType25 = Repository.createFrom;
+const $$createType26 = $Create.Array($$createType25);
+const $$createType27 = feed$0.SEOChange.createFrom;
+const $$createType28 = Highlight.createFrom;
+const $$createType29 = $Create.Array($$createType28);
+const $$createType30 = $Create.Nullable($$createType29);
+const $$createType31 = $Create.Map($Create.Any, $Create.Any);
+const $$createType32 = SiteSummary.createFrom;

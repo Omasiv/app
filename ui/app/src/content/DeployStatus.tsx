@@ -8,18 +8,29 @@ const LABEL: Record<Status["state"], string> = {
   failure: "Deploy failed",
 };
 
+export interface DeployPoll {
+  status: Status | null;
+  error: string;
+  /** Polling is over: the deploy finished, nothing was ever reported, or it failed to ask. */
+  settled: boolean;
+}
+
 /**
- * What ran on a publish: polls the host until the checks finish (or give up
- * after ~10 minutes). GitHub sites only; elsewhere it shows nothing.
+ * Polls the host for what ran on a publish: until the checks finish, or give
+ * up after ~10 minutes. GitHub sites only. rev "" waits (nothing is asked).
  */
-export function DeployStatus({ bridge, siteId, rev, interval = 15_000 }: { bridge: Bridge; siteId: string; rev: string; interval?: number }) {
+export function useDeployStatus(bridge: Bridge, siteId: string, rev: string, interval = 15_000): DeployPoll {
   const [st, setSt] = useState<Status | null>(null);
   const [error, setError] = useState("");
-  const [open, setOpen] = useState(false);
+  const [settled, setSettled] = useState(false);
   useEffect(() => {
+    if (!rev) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let tries = 0;
+    setSt(null);
+    setError("");
+    setSettled(false);
     const poll = async () => {
       try {
         const s = await bridge.deployStatus(siteId, rev);
@@ -27,10 +38,14 @@ export function DeployStatus({ bridge, siteId, rev, interval = 15_000 }: { bridg
         setSt(s);
         setError("");
         // Nothing reported yet may mean the deploy hasn't started: keep asking a while.
-        const settled = s.state === "success" || s.state === "failure" || (s.state === "none" && tries >= 8);
-        if (!settled && ++tries < 40) timer = setTimeout(() => void poll(), interval);
+        const done = s.state === "success" || s.state === "failure" || (s.state === "none" && tries >= 8);
+        if (!done && ++tries < 40) timer = setTimeout(() => void poll(), interval);
+        else setSettled(true);
       } catch (e) {
-        if (live) setError(errorText(e));
+        if (live) {
+          setError(errorText(e));
+          setSettled(true);
+        }
       }
     };
     void poll();
@@ -39,6 +54,13 @@ export function DeployStatus({ bridge, siteId, rev, interval = 15_000 }: { bridg
       if (timer) clearTimeout(timer);
     };
   }, [bridge, siteId, rev, interval]);
+  return { status: st, error, settled };
+}
+
+/** What ran on a publish: a link that lists the host's checks. GitHub sites only; elsewhere it shows nothing. */
+export function DeployStatus({ bridge, siteId, rev, interval = 15_000 }: { bridge: Bridge; siteId: string; rev: string; interval?: number }) {
+  const { status: st, error } = useDeployStatus(bridge, siteId, rev, interval);
+  const [open, setOpen] = useState(false);
 
   if (error) return /needs a site on GitHub/.test(error) ? null : <span className="pr-header-note">Deploy status: {error}</span>;
   if (!st) return null;
