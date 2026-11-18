@@ -27,6 +27,8 @@ export const colors = {
     amberBg: "#fcefd2",
     red: "#b42318",
     redBg: "#fde8e6",
+    dangerInk: "#ffffff", // label on a red fill
+    scrim: "#1e1e1c47", // dim behind dialogs, 28%
   },
   dark: {
     win: "#121211",
@@ -51,6 +53,8 @@ export const colors = {
     amberBg: "#342912",
     red: "#ffa199",
     redBg: "#3d1c19",
+    dangerInk: "#2a0f0c",
+    scrim: "#00000080", // 50%
   },
 } as const satisfies Record<Scheme, Record<string, string>>;
 
@@ -81,7 +85,7 @@ export const shadows = {
 /** px. Pills 34 tall (radius 17), panels 14, inputs 8, chips 10. */
 export const radius = { input: 8, chip: 10, panel: 14, pill: 17, round: 999 } as const;
 
-export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32 } as const;
+export const space = { 1: 4, 2: 8, 2.5: 10, 3: 12, 4: 16, 5: 24, 6: 32 } as const;
 
 /** px. meta 11, label 11.5, body 13, toolbar title 15, page 18, display 26. */
 export const fontSize = { meta: 11, label: 11.5, body: 13, title: 15, page: 18, display: 26 } as const;
@@ -92,5 +96,5 @@ export const fonts = {
   mono: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
 } as const;
 
-/** Heights in px: toolbar pills, in-panel buttons, inputs, chips. */
-export const size = { pill: 34, button: 30, input: 30, chip: 20 } as const;
+/** Heights in px: toolbar pills, in-panel buttons (and small ones), inputs, nav rows, chips. */
+export const size = { pill: 34, button: 30, buttonSmall: 26, input: 30, row: 30, chip: 20 } as const;

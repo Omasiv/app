@@ -10,14 +10,15 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@pressroom/app": "workspace:*",
+    "@pressroom/bridge": "workspace:*",
+    "@pressroom/components": "workspace:*",
+    "@pressroom/editor": "workspace:*",
+    "@pressroom/forms": "workspace:*",
+    "@pressroom/theme": "workspace:*",
     "@wailsio/runtime": "3.1.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@pressroom/editor": "workspace:*",
-    "@pressroom/bridge": "workspace:*",
-    "@pressroom/app": "workspace:*",
-    "@pressroom/forms": "workspace:*",
-    "@pressroom/theme": "workspace:*"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

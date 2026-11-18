@@ -14,7 +14,11 @@ function ensureStyle() {
   el.dataset.prTheme = "";
   el.textContent =
     `:root, :root[data-theme="light"] {\n${cssVariables("light")}\ncolor-scheme: light;\n}\n` +
-    `:root[data-theme="dark"] {\n${cssVariables("dark")}\ncolor-scheme: dark;\n}\n`;
+    `:root[data-theme="dark"] {\n${cssVariables("dark")}\ncolor-scheme: dark;\n}\n` +
+    // Spinner (ui/components). Slower, not stopped, under reduced motion: it still has to read as busy.
+    `@keyframes pr-spin { to { transform: rotate(360deg); } }\n` +
+    `.pr-spin { animation: pr-spin 0.8s linear infinite; }\n` +
+    `@media (prefers-reduced-motion: reduce) { .pr-spin { animation-duration: 2.4s; } }\n`;
   document.head.appendChild(el);
 }
 
@@ -63,6 +67,7 @@ export function ThemeProvider({ store, children }: ThemeProviderProps) {
     ensureStyle();
     document.documentElement.dataset.theme = resolved;
   }, [resolved]);
+  useLayoutEffect(() => () => void delete document.documentElement.dataset.theme, []);
 
   const setMode = useCallback(
     (m: ThemeMode) => {

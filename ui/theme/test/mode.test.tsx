@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { useTheme } from "@tamagui/core";
-import { ThemeProvider, useThemeMode, parseMode, resolveMode, type PreferenceStore } from "../src";
+import { parseMode, resolveMode, type PreferenceStore } from "../src";
+import * as root from "../src";
+import { ThemeProvider, useThemeMode } from "../src/web";
 
 type Listener = (e: { matches: boolean }) => void;
 function mockDark(initial: boolean) {
@@ -101,5 +103,27 @@ describe("ThemeProvider", () => {
     render(<ThemeProvider store={memory({ theme: "dark" })}><Probe /></ThemeProvider>);
     const style = document.head.querySelector("style[data-pr-theme]");
     expect(style?.textContent).toContain("--color-bg: #121211;");
+  });
+  it("defines the spinner animation, still under reduced motion", () => {
+    mockDark(false);
+    render(<ThemeProvider store={memory()}><Probe /></ThemeProvider>);
+    const css = document.head.querySelector("style[data-pr-theme]")?.textContent ?? "";
+    expect(css).toContain("@keyframes pr-spin");
+    expect(css).toMatch(/\.pr-spin\s*\{[^}]*animation:/);
+    expect(css).toContain("prefers-reduced-motion");
+  });
+  it("clears data-theme when it unmounts", () => {
+    mockDark(false);
+    const { unmount } = render(<ThemeProvider store={memory({ theme: "dark" })}><Probe /></ThemeProvider>);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    unmount();
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+});
+
+describe("package entry points", () => {
+  it("the root entry is mobile-safe: no web provider", () => {
+    expect("ThemeProvider" in root).toBe(false);
+    expect("useThemeMode" in root).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { ThemeProvider, type PreferenceStore } from "@pressroom/theme";
+import type { PreferenceStore } from "@pressroom/theme";
+import { ThemeProvider } from "@pressroom/theme/web";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
 import { initialNav, navReducer, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext } from "./shell";
 import { Settings } from "./settings";

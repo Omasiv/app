@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { colors, cssVariables, states, config } from "../src";
+import { colors, cssVariables, states, config, type ThemeName } from "../src";
 
 // Every stylesheet, as text.
 const stylesheets = (): string[] => {
@@ -55,5 +55,20 @@ describe("first paint", () => {
     const html = readFileSync("desktop/frontend/index.html", "utf8");
     expect(html).toContain(`:root[data-theme="dark"]{background:${colors.dark.win};color-scheme:dark}`);
     expect(html).toContain(`:root[data-theme="light"]{background:${colors.light.win};color-scheme:light}`);
+  });
+  it("danger ink is readable on the danger colour in both schemes", () => {
+    const lum = (hex: string) => {
+      const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    for (const s of ["light", "dark"] as const) expect(ratio(colors[s].red, colors[s].dangerInk), s).toBeGreaterThanOrEqual(4.5);
+  });
+  it("theme names are typed", () => {
+    const ok: ThemeName[] = ["light", "dark_draft", "light_error"];
+    // @ts-expect-error a misspelt state is not a theme
+    const bad: ThemeName = "light_publishd";
+    expect(ok.every((n) => n in config.themes)).toBe(true);
+    expect(bad in config.themes).toBe(false);
   });
 });
