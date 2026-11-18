@@ -97,6 +97,30 @@ describe("Health", () => {
     await vi.waitFor(() => expect(checks(b)).toBe(2));
   });
 
+  it("keeps a failed discard on screen with its own title, and tells the app after a good one", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.setHealth(report());
+    const onChanged = vi.fn();
+    const user = userEvent.setup();
+    renderScreen(<Health bridge={b} siteId="site1" onOpen={() => {}} onChanged={onChanged} now={() => NOW} />);
+    await user.click(await screen.findByRole("tab", { name: "Old drafts" }));
+    b.discardDraft = vi.fn(async () => {
+      throw new Error("changed elsewhere");
+    });
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Discard" }));
+    await vi.waitFor(() => expect(checks(b)).toBe(2));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/Could not discard the draft/);
+    expect(alert.textContent).toMatch(/changed elsewhere/);
+    expect(onChanged).not.toHaveBeenCalled();
+    b.discardDraft = vi.fn(async () => {});
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Discard" }));
+    await vi.waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("cancelling the discard does nothing", async () => {
     const { b, user } = setup();
     await user.click(await screen.findByRole("tab", { name: "Old drafts" }));

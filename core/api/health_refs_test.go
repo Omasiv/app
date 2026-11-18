@@ -65,3 +65,17 @@ func TestScanImageRefs(t *testing.T) {
 		t.Errorf("UsedBy my pic.png = %d entries, want 1", n)
 	}
 }
+
+func TestImageRefsIgnoresNonImages(t *testing.T) {
+	c := postsCollection()
+	body := "![real](/img/real.png)\n" +
+		"```md\n![](example.png)\n```\n" +
+		"~~~\n![](tilde.png)\n~~~\n" +
+		"Use `![](inline.png)` like so. <!-- ![](old.png) -->\n" +
+		"<!--\n![](multi.png)\n-->\n" +
+		"![spaced](<my pic.png>) ![a](~/assets/x.png) ![b](@assets/y.png)\n"
+	want := []string{"/img/real.png", "my pic.png"}
+	if got := imageRefs(c, nil, body); !reflect.DeepEqual(got, want) {
+		t.Errorf("imageRefs = %v, want %v", got, want)
+	}
+}

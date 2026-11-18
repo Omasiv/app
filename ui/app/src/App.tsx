@@ -287,7 +287,7 @@ function Shell({ bridge }: { bridge: Bridge }) {
         )}
         {s.kind === "health" && (
           <Health
-            key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId}
+            key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId} onChanged={onSaved}
             onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
           />
         )}

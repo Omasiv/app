@@ -11,9 +11,22 @@ import (
 )
 
 var (
-	mdImageRef   = regexp.MustCompile(`!\[[^\]]*\]\(\s*<?([^)\s>]+)`)
+	mdImageRef   = regexp.MustCompile(`!\[[^\]]*\]\(\s*(?:<([^>]+)>|([^)\s>]+))`)
 	htmlImageRef = regexp.MustCompile(`(?i)<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']`)
+	// Text that shows an image's syntax without being an image.
+	codeFence   = regexp.MustCompile("(?s)```.*?(?:```|$)")
+	tildeFence  = regexp.MustCompile("(?s)~~~.*?(?:~~~|$)")
+	htmlComment = regexp.MustCompile(`(?s)<!--.*?(?:-->|$)`)
+	inlineCode  = regexp.MustCompile("`[^`\n]*`")
 )
+
+// visibleBody is body without code blocks, inline code and HTML comments.
+func visibleBody(body string) string {
+	for _, re := range []*regexp.Regexp{codeFence, tildeFence, htmlComment, inlineCode} {
+		body = re.ReplaceAllString(body, " ")
+	}
+	return body
+}
 
 // imageRefs lists the images an entry refers to, in order of appearance,
 // without duplicates: body images (markdown and <img>), then image fields.
@@ -23,7 +36,7 @@ func imageRefs(c schema.Collection, fields map[string]any, body string) []string
 	seen := map[string]bool{}
 	add := func(r string) {
 		r = strings.TrimSpace(r)
-		if r == "" || seen[r] || strings.ContainsAny(r, "$") || strings.Contains(r, "{{") || strings.Contains(r, "{%") {
+		if r == "" || seen[r] || strings.HasPrefix(r, "~/") || strings.HasPrefix(r, "@") || strings.ContainsAny(r, "$") || strings.Contains(r, "{{") || strings.Contains(r, "{%") {
 			return
 		}
 		seen[r] = true
@@ -34,9 +47,15 @@ func imageRefs(c schema.Collection, fields map[string]any, body string) []string
 		ref string
 	}
 	var hits []hit
+	body = visibleBody(body)
 	for _, re := range []*regexp.Regexp{mdImageRef, htmlImageRef} {
 		for _, m := range re.FindAllStringSubmatchIndex(body, -1) {
-			hits = append(hits, hit{m[0], body[m[2]:m[3]]})
+			for g := 2; g < len(m); g += 2 {
+				if m[g] >= 0 {
+					hits = append(hits, hit{m[0], body[m[g]:m[g+1]]})
+					break
+				}
+			}
 		}
 	}
 	for i := 1; i < len(hits); i++ { // insertion sort by position

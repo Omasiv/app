@@ -15,6 +15,8 @@ export interface HealthProps {
   bridge: Bridge;
   siteId: string;
   onOpen(ref: EntryRef): void;
+  /** Called after a draft was discarded here. */
+  onChanged?(): void;
   /** Changes after each background sync: the check runs again. */
   generation?: number;
   now?: () => number;
@@ -23,11 +25,12 @@ export interface HealthProps {
 const of = (r: HealthReport | null, check: HealthIssue["check"]) => (r?.issues ?? []).filter((i) => i.check === check);
 
 /** What needs attention on the site, from the last synced revision. */
-export function Health({ bridge, siteId, onOpen, generation = 0, now = Date.now }: HealthProps) {
+export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now = Date.now }: HealthProps) {
   const [report, setReport] = useState<HealthReport | null>(null);
   const [error, setError] = useState("");
   const [running, setRunning] = useState(true);
   const [tab, setTab] = useState<Tab | null>(null);
+  const [discardError, setDiscardError] = useState("");
   const [discarding, setDiscarding] = useState<DraftRef | null>(null);
   const [run, setRun] = useState(0);
 
@@ -60,13 +63,15 @@ export function Health({ bridge, siteId, onOpen, generation = 0, now = Date.now 
 
   const discard = useCallback(async (d: DraftRef) => {
     setDiscarding(null);
+    setDiscardError("");
     try {
       await bridge.discardDraft(siteId, d);
+      onChanged?.();
     } catch (e) {
-      setError(errorText(e));
+      setDiscardError(errorText(e));
     }
     setRun((n) => n + 1);
-  }, [bridge, siteId]);
+  }, [bridge, siteId, onChanged]);
 
   const tiles: { label: string; count: number; tab: Tab }[] = [
     { label: "Missing a description", count: seo.length, tab: "seo" },
@@ -105,6 +110,7 @@ export function Health({ bridge, siteId, onOpen, generation = 0, now = Date.now 
       />
       {running && <Spinner label="Checking the site" />}
       {error && <Notice kind="error" title="Could not check the site">{error}</Notice>}
+      {discardError && <Notice kind="error" title="Could not discard the draft">{discardError}</Notice>}
       {report?.truncated && <Notice kind="warn" title="Showing the first 500 issues of each check." />}
       {report && (
         <div role="group" aria-label="Summary" className="pr-row">
