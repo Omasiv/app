@@ -54,6 +54,9 @@ importers:
       '@pressroom/bridge':
         specifier: workspace:*
         version: link:../../ui/bridge
+      '@pressroom/components':
+        specifier: workspace:*
+        version: link:../../ui/components
       '@pressroom/editor':
         specifier: workspace:*
         version: link:../../ui/editor

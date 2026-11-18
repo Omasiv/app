@@ -1,0 +1,127 @@
+import { useState, type ReactNode } from "react";
+import { ThemeProvider, useThemeMode, type ThemeMode } from "@pressroom/theme";
+import {
+  Badge, Button, Card, Dialog, Kbd, NavItem, NavSection, Notice, Panel, Pill, Popover, SearchPill,
+  Sidebar, Spinner, ToastProvider, Toolbar, useToast,
+} from "@pressroom/components";
+
+/** Dev-only page showing every component (open /gallery.html under `pnpm dev`). */
+export function Gallery() {
+  return (
+    <ThemeProvider>
+      <ToastProvider>
+        <Page />
+      </ToastProvider>
+    </ThemeProvider>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <h2 style={{ margin: 0, fontSize: 13, color: "var(--faint)" }}>{title}</h2>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>{children}</div>
+    </section>
+  );
+}
+
+function Page() {
+  const { mode, setMode } = useThemeMode();
+  const { toast } = useToast();
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState("Field Notes");
+  const [dialog, setDialog] = useState<"" | "plain" | "alert">("");
+  return (
+    <div style={{ display: "flex", minHeight: "100vh", background: "var(--win)" }}>
+      <div style={{ width: 240 }}>
+        <Sidebar label="Sites">
+          <NavSection title="Library">
+            <NavItem label="Home" selected={sel === "Home"} onPress={() => setSel("Home")} />
+            <NavItem label="Saved" count={24} selected={sel === "Saved"} onPress={() => setSel("Saved")} />
+          </NavSection>
+          <NavSection title="Sites">
+            <NavItem label="Field Notes" count={12} selected={sel === "Field Notes"} onPress={() => setSel("Field Notes")} />
+            <NavItem label="Darkroom" selected={sel === "Darkroom"} onPress={() => setSel("Darkroom")} />
+          </NavSection>
+        </Sidebar>
+      </div>
+      <main style={{ flex: 1, display: "flex", flexDirection: "column", gap: 24, padding: 16 }}>
+        <Toolbar
+          title="Components"
+          trailing={
+            <select aria-label="Theme" value={mode} onChange={(e) => setMode(e.target.value as ThemeMode)}>
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          }
+        />
+        <Section title="Buttons">
+          <Button>Default</Button>
+          <Button variant="primary">Primary</Button>
+          <Button variant="danger">Delete</Button>
+          <Button variant="ghost">Ghost</Button>
+          <Button size="small">Small</Button>
+          <Button disabled>Disabled</Button>
+        </Section>
+        <Section title="Pills and search">
+          <Pill><Button variant="ghost" size="small">Back</Button><Button variant="ghost" size="small">Forward</Button></Pill>
+          <div style={{ width: 280 }}><SearchPill label="Search" value={q} onChange={setQ} shortcut="⌘K" /></div>
+          <Kbd>⌘S</Kbd>
+        </Section>
+        <Section title="Badges">
+          <Badge state="published">Published</Badge>
+          <Badge state="draft">Draft</Badge>
+          <Badge state="new">New</Badge>
+          <Badge state="warn">No copy</Badge>
+          <Badge state="error">Conflict</Badge>
+          <Badge state="neutral">Neutral</Badge>
+        </Section>
+        <Section title="Notices">
+          <div style={{ display: "grid", gap: 8, width: 420 }}>
+            <Notice kind="info" title="Fetching a fresh copy…" busy>The current copy stays until the new one arrives.</Notice>
+            <Notice kind="warn" title="No saved copy.">The site answered HTTP 403.</Notice>
+            <Notice kind="error" title="Push failed.">The remote has newer commits.</Notice>
+          </div>
+          <Spinner />
+        </Section>
+        <Section title="Surfaces">
+          <Card style={{ width: 220 }}>A card</Card>
+          <Panel floating style={{ width: 220 }}>A floating panel</Panel>
+        </Section>
+        <Section title="Overlays">
+          <Button onPress={() => setDialog("plain")}>Dialog</Button>
+          <Button onPress={() => setDialog("alert")}>Alert dialog</Button>
+          <Popover trigger={<Button>Popover</Button>}><div style={{ padding: 8 }}>Popover content</div></Popover>
+          <Popover dark trigger={<Button>Dark popover</Button>}>
+            <Button size="small" variant="primary">+ Add highlight</Button>
+            <Button size="small" variant="ghost">Copy as quote</Button>
+          </Popover>
+        </Section>
+        <Section title="Toasts">
+          <Button onPress={() => toast({ title: "Synced" })}>Info</Button>
+          <Button onPress={() => toast({ title: "Published", kind: "success", action: { label: "View", onPress: () => {} } })}>Success</Button>
+          <Button onPress={() => toast({ title: "Copy blocked", body: "HTTP 403", kind: "warn" })}>Warn</Button>
+          <Button onPress={() => toast({ title: "Push failed", body: "Stays until dismissed", kind: "error" })}>Error</Button>
+        </Section>
+        <Dialog
+          open={dialog === "plain"}
+          onOpenChange={(o) => !o && setDialog("")}
+          title="Rename entry"
+          description="The file moves on publish."
+          actions={<><Button onPress={() => setDialog("")}>Cancel</Button><Button variant="primary" onPress={() => setDialog("")}>Rename</Button></>}
+        >
+          <input aria-label="Name" defaultValue="hello-world" />
+        </Dialog>
+        <Dialog
+          alert
+          open={dialog === "alert"}
+          onOpenChange={(o) => !o && setDialog("")}
+          title="Delete “Small web, big feelings”?"
+          description="This removes it from your library on every device."
+          actions={<><Button onPress={() => setDialog("")}>Cancel</Button><Button variant="danger" onPress={() => setDialog("")}>Delete</Button></>}
+        />
+      </main>
+    </div>
+  );
+}

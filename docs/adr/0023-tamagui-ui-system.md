@@ -26,3 +26,5 @@ Options weighed:
 - About 62 KB (23 KB gzipped) more JavaScript on desktop, before components.
 - react-native-web comes in as a transitive dependency of Tamagui on the web.
 - The CodeMirror editor stays web-only; mobile needs its own editor.
+- `ui/components` (`@pressroom/components`) holds the base components. Overlays use `@tamagui/dialog`, `@tamagui/popover` and `@tamagui/toast` (3.3.1, MIT), and the config uses the CSS animation driver (`@tamagui/animations-css/extras`); mobile will need a native driver. A dev-only `desktop/frontend/gallery.html` shows them; it isn't in the build.
+- In Tamagui 3.3.1 colour tokens are written `$accent` but space, size, radius and font tokens without the `$` (`"pill"`, `"body"`), and pseudo states inline (`opacity: { default: 1, hover: 0.9 }`).
