@@ -109,6 +109,7 @@ function Page() {
             <Notice kind="info" title="Fetching a fresh copy…" busy>The current copy stays until the new one arrives.</Notice>
             <Notice kind="warn" title="No saved copy.">The site answered HTTP 403.</Notice>
             <Notice kind="error" title="Push failed.">The remote has newer commits.</Notice>
+            <Notice kind="warn" title="This post changed on the published site since your draft began." actions={<><Button size="small">Compare</Button><Button size="small" variant="primary">Keep mine</Button></>}>Choose which version to keep before publishing.</Notice>
           </div>
           <Spinner />
         </Section>
