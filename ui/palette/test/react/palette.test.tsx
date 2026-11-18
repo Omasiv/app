@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PreferenceStore } from "@pressroom/theme";
@@ -150,4 +150,38 @@ describe("palette", () => {
     await openPalette();
     expect(group("Go to")).toBeNull();
   });
+  it("a source that throws at once doesn't stop the others", async () => {
+    const thrower = () => { throw new Error("boom"); };
+    const errors: unknown[] = [];
+    const onErr = (e: ErrorEvent) => { errors.push(e.error); e.preventDefault(); };
+    window.addEventListener("error", onErr);
+    render(<Shell><Source source={{ id: "x", title: "Broken", items: thrower as never }} /><Source source={{ id: "later", title: "Later", items: async () => [item("Hello")] }} /></Shell>);
+    const user = await openPalette();
+    await user.type(input(), "hel");
+    await waitFor(() => expect(group("Later")).toBeTruthy());
+    window.removeEventListener("error", onErr);
+    expect(errors).toEqual([]);
+  });
+
+  it("rows from a replaced source don't stay behind", async () => {
+    function Swap() {
+      const [site, setSite] = useState("a");
+      const src = useMemo<PaletteSource>(() => ({ id: "entries", title: "Entries", items: site === "a" ? async () => [item("Hello old")] : () => new Promise<PaletteItem[]>(() => {}) }), [site]);
+      usePaletteSource(src);
+      usePaletteSource(useMemo(() => ({ id: "goto", title: "Go to", items: [item("Hello place", () => setSite("b"))] }), []));
+      return null;
+    }
+    render(<Shell><Swap /></Shell>);
+    const user = await openPalette();
+    await user.type(input(), "hello");
+    await waitFor(() => expect(group("Entries")?.textContent).toContain("Hello old"));
+    // Swap the source while the palette shows its rows.
+    act(() => within(group("Go to")!).getByRole("option").click());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await openPalette(user);
+    await user.type(input(), "hello");
+    await new Promise((r) => setTimeout(r, 150));
+    expect(group("Entries")).toBeNull();
+  });
 });
+

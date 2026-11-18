@@ -12,7 +12,7 @@ const DEBOUNCE = 80;
 export function useResults(query: string, sources: PaletteSource[]): ResultGroup[] {
   const { prefix, text } = useMemo(() => parseQuery(query), [query]);
   const active = useMemo(() => sources.filter((s) => wanted(s, prefix) && visibleWhenEmpty(s, text)), [sources, prefix, text]);
-  const [async, setAsync] = useState<{ key: string; bySource: Map<string, Ranked[]> }>({ key: "", bySource: new Map() });
+  const [async, setAsync] = useState<{ key: string; bySource: Map<string, { source: PaletteSource; rows: Ranked[] }> }>({ key: "", bySource: new Map() });
   const key = `${prefix ?? ""}\u0000${text}`;
 
   useEffect(() => {
@@ -22,12 +22,13 @@ export function useResults(query: string, sources: PaletteSource[]): ResultGroup
     const timer = setTimeout(() => {
       for (const s of remote) {
         const search = s.items as (q: string) => Promise<PaletteItem[]>;
-            search(text).then(
+            // A source that throws at once counts as a failed one.
+        new Promise<PaletteItem[]>((resolve) => resolve(search(text))).then(
           (items) => {
             if (!live) return; // a newer query took over
             setAsync((cur) => {
               const bySource = new Map(cur.key === key ? cur.bySource : []);
-              bySource.set(s.id, rank(items, text, s.limit ?? 5));
+              bySource.set(s.id, { source: s, rows: rank(items, text, s.limit ?? 5) });
               return { key, bySource };
             });
           },
@@ -44,9 +45,14 @@ export function useResults(query: string, sources: PaletteSource[]): ResultGroup
   }, [active, text, key]);
 
   return useMemo(() => {
+    // Rows kept only for this query and this very source (a replaced source, e.g. another site, starts empty).
+    const asyncRows = (s: PaletteSource) => {
+      const got = async.key === key ? async.bySource.get(s.id) : undefined;
+      return got?.source === s ? got.rows : [];
+    };
     const groups: ResultGroup[] = [];
     for (const s of active) {
-      const rows = typeof s.items === "function" ? (async.key === key ? async.bySource.get(s.id) : undefined) ?? [] : rank(s.items, text, s.limit ?? 5);
+      const rows = typeof s.items === "function" ? asyncRows(s) : rank(s.items, text, s.limit ?? 5);
       if (rows.length) groups.push({ source: s, rows });
     }
     return groups;
