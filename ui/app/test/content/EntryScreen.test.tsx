@@ -5,6 +5,7 @@ import type { EntryEdit } from "@pressroom/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { NewEntry } from "../../src/content/NewEntry";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
 
 const posts = sampleSeed().schemas!.site1.collections[0];
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -15,7 +16,7 @@ function open(seed = sampleSeed()) {
   const onDirty = vi.fn();
   const onSaved = vi.fn();
   const user = userEvent.setup();
-  render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={onDirty} onSaved={onSaved} />);
+  renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={onDirty} onSaved={onSaved} />);
   return { b, onDirty, onSaved, user };
 }
 
@@ -49,7 +50,7 @@ describe("EntryScreen", () => {
     const { b, user } = open();
     await user.click(await screen.findByRole("textbox", { name: /body/i }));
     await user.keyboard("{Control>}{End}{/Control}More.");
-    await user.keyboard("{Meta>}s{/Meta}");
+    await user.keyboard("{Control>}s{/Control}");
     await screen.findByText(/saved to draft/i);
     expect(saves(b)[0].body).toMatch(/More\.$/);
     await user.type(screen.getByLabelText(/^Title/), "?");

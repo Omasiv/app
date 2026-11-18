@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { PreferenceStore } from "@pressroom/theme";
 import { ThemeProvider } from "@pressroom/theme/web";
+import { CommandProvider, useCommands } from "@pressroom/commands";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
 import { initialNav, navReducer, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext } from "./shell";
 import { Settings } from "./settings";
@@ -32,7 +33,9 @@ export interface AppProps {
 export function App({ bridge, preferences }: AppProps) {
   return (
     <ThemeProvider store={preferences}>
-      <Shell bridge={bridge} />
+      <CommandProvider>
+        <Shell bridge={bridge} />
+      </CommandProvider>
     </ThemeProvider>
   );
 }
@@ -78,19 +81,11 @@ function Shell({ bridge }: { bridge: Bridge }) {
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
-      const keys: Record<string, () => void> = { "[": () => dispatch({ type: "back" }), "]": () => dispatch({ type: "forward" }), "\\": toggleSidebar };
-      const act = keys[e.key];
-      if (act) {
-        e.preventDefault();
-        act();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [toggleSidebar]);
+  useCommands([
+    { id: "back", title: "Back", keys: "$mod+[", group: "Navigation", run: () => dispatch({ type: "back" }) },
+    { id: "forward", title: "Forward", keys: "$mod+]", group: "Navigation", run: () => dispatch({ type: "forward" }) },
+    { id: "toggle-sidebar", title: "Show or hide the sidebar", keys: "$mod+\\", group: "View", allowInInputs: true, run: toggleSidebar },
+  ]);
 
   // Start: sites and accounts decide between onboarding and the first site.
   useEffect(() => {

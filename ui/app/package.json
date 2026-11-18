@@ -7,8 +7,9 @@
   "types": "src/index.ts",
   "dependencies": {
     "@pressroom/bridge": "workspace:*",
-    "@pressroom/forms": "workspace:*",
+    "@pressroom/commands": "workspace:*",
     "@pressroom/editor": "workspace:*",
+    "@pressroom/forms": "workspace:*",
     "@pressroom/theme": "workspace:*"
   },
   "peerDependencies": {

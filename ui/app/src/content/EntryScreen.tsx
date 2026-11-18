@@ -3,6 +3,7 @@ import { conflictOf, errorText, unboundMediaOf, type AtprotoOutcome, type Bridge
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
+import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
 import { ChooseStorage } from "../settings/ChooseStorage";
@@ -391,16 +392,7 @@ export function EntryScreen({
     });
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        void save();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [save]);
+  useCommands([{ id: "save", title: "Save draft", keys: "$mod+s", group: "Edit", allowInInputs: true, run: () => void save() }]);
 
   const reload = async () => {
     if (dirty) setKept({ fields: values, body });

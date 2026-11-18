@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AtprotoSettings } from "@pressroom/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
 
 const posts = sampleSeed().schemas!.site1.collections[0];
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -21,7 +22,7 @@ async function openDraft(publish: "all" | "explicit", failNext = 0) {
   const e = await b.getEntry("site1", ref);
   await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Hello draft" } });
   const user = userEvent.setup();
-  render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
+  renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
   await screen.findByText("Draft");
   return { b, user };
 }

@@ -93,9 +93,9 @@ describe("Header", () => {
     await screen.findByRole("banner");
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await within(header()).findByRole("heading", { level: 1, name: "Hello" });
-    await user.keyboard("{Meta>}[[{/Meta}");
+    await user.keyboard("{Control>}[[{/Control}");
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
-    await user.keyboard("{Meta>}\\{/Meta}");
+    await user.keyboard("{Control>}\\{/Control}");
     expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
   });
 });

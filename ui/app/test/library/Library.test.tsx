@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
 import { LibraryScreen } from "../../src/library/LibraryScreen";
 import { librarySource } from "../../src/library/source";
 import { EntryScreen } from "../../src/content/EntryScreen";
@@ -97,7 +98,7 @@ describe("EntryScreen references", () => {
     await b.saveItem({ url: "https://example.com/a" });
     const user = userEvent.setup();
     const posts = sampleSeed().schemas!.site1.collections[0];
-    render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={{ collection: "posts", path: "content/posts/hello.md" }} onDirty={() => {}} onSaved={() => {}} />);
+    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={{ collection: "posts", path: "content/posts/hello.md" }} onDirty={() => {}} onSaved={() => {}} />);
     await user.click(await screen.findByRole("button", { name: "Reference" }));
     expect(await screen.findByText("Saved https://example.com/a")).toBeTruthy();
   });
