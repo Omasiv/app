@@ -5,6 +5,7 @@ import type { DraftRef, EntryEdit } from "@pressroom/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { Drafts } from "../../src/drafts/Drafts";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
 
 const posts = sampleSeed().schemas!.site1.collections[0];
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -19,7 +20,7 @@ async function withDraft(props: Partial<Parameters<typeof EntryScreen>[0]> = {})
   const onChanged = vi.fn();
   const onGone = vi.fn();
   const user = userEvent.setup();
-  render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onChanged={onChanged} onGone={onGone} {...props} />);
+  renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onChanged={onChanged} onGone={onGone} {...props} />);
   await screen.findByText("Draft");
   return { b, user, onChanged, onGone, draft: saved.draft };
 }
@@ -59,7 +60,7 @@ describe("Publish from the entry screen", () => {
     const r = await b.saveDraft("site1", { ref: { collection: "posts", path: "" }, base: "", new: true, slug: "fresh", fields: { title: "Fresh" } });
     const onGone = vi.fn();
     const user = userEvent.setup();
-    render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={r.draft.entry} onDirty={() => {}} onSaved={() => {}} onGone={onGone} />);
+    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={r.draft.entry} onDirty={() => {}} onSaved={() => {}} onGone={onGone} />);
     await user.click(await screen.findByRole("button", { name: /discard draft/i }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /discard draft/i }));
     await vi.waitFor(() => expect(onGone).toHaveBeenCalled());
@@ -108,7 +109,7 @@ describe("Save & publish on a published entry", () => {
     const b = createFakeBridge(sampleSeed());
     const onDirectConfirmed = vi.fn();
     const user = userEvent.setup();
-    render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onDirectConfirmed={onDirectConfirmed} />);
+    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onDirectConfirmed={onDirectConfirmed} />);
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: /save & publish/i }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /save & publish/i }));
@@ -122,7 +123,7 @@ describe("Save & publish on a published entry", () => {
   it("skips the question once confirmed this session", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
-    render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} directConfirmed />);
+    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} directConfirmed />);
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: /save & publish/i }));
     await vi.waitFor(() => expect(callsOf(b, "saveDirect")).toHaveLength(1));
@@ -172,7 +173,7 @@ describe("review fixes", () => {
     await b.saveDraft("site1", { ref, base: e.base, fields: { title: "D" } });
     const onBusy = vi.fn();
     const user = userEvent.setup();
-    const { unmount } = render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onBusy={onBusy} />);
+    const { unmount } = renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onBusy={onBusy} />);
     await screen.findByText("Draft");
     const release = b.hold("publish");
     await user.click(screen.getByRole("button", { name: "Publish" }));

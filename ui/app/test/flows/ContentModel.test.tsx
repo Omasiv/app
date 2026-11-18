@@ -8,6 +8,7 @@ import { FileScreen } from "../../src/files/FileScreen";
 import { Drafts } from "../../src/drafts/Drafts";
 import { Seo } from "../../src/settings/Seo";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
 
 describe("Single files", () => {
   it("edits the site's settings as a draft and publishes them", async () => {
@@ -15,7 +16,7 @@ describe("Single files", () => {
     const b = createFakeBridge(s);
     const file = s.schemas!.site1.files[0];
     const user = userEvent.setup();
-    render(<FileScreen bridge={b} siteId="site1" file={file} onDirty={() => {}} />);
+    renderScreen(<FileScreen bridge={b} siteId="site1" file={file} onDirty={() => {}} />);
     const title = await screen.findByLabelText("Title");
     expect((title as HTMLInputElement).value).toBe("My blog");
     await user.clear(title);
@@ -34,7 +35,7 @@ describe("Single files", () => {
     const s = sampleSeed();
     const b = createFakeBridge(s);
     const user = userEvent.setup();
-    render(<FileScreen bridge={b} siteId="site1" file={s.schemas!.site1.files[1]} onDirty={() => {}} />);
+    renderScreen(<FileScreen bridge={b} siteId="site1" file={s.schemas!.site1.files[1]} onDirty={() => {}} />);
     expect(await screen.findByText(/saving creates it/)).toBeTruthy();
     await user.type(screen.getByLabelText("Title"), "About us");
     await user.click(screen.getByRole("button", { name: "Save draft" }));
@@ -123,7 +124,7 @@ describe("File draft conflicts", () => {
     await b.saveFile("site1", { name: "site", base: f.base, fields: { title: "Mine" } });
     b.editMainElsewhere("site1", "hugo.toml", { title: "Theirs" });
     const user = userEvent.setup();
-    render(<FileScreen bridge={b} siteId="site1" file={s.schemas!.site1.files[0]} onDirty={() => {}} />);
+    renderScreen(<FileScreen bridge={b} siteId="site1" file={s.schemas!.site1.files[0]} onDirty={() => {}} />);
     await user.click(await screen.findByRole("button", { name: "Publish" }));
     const dlg = await screen.findByRole("alertdialog");
     expect(dlg.textContent).toMatch(/changed on the published site/);

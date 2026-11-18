@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
 const jpeg = (name = "Cover.jpg") => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], name, { type: "image/jpeg" });
@@ -19,7 +20,7 @@ async function openEntry(seed = seedWithCover()) {
   const b = createFakeBridge(seed);
   const user = userEvent.setup();
   const posts = seed.schemas!.site1.collections[0];
-  render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
+  renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
   await screen.findByLabelText(/^Title/);
   await screen.findByRole("textbox", { name: /body/i });
   return { b, user };
@@ -126,7 +127,7 @@ describe("images", () => {
     const release = b.hold("addMedia");
     await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
     await user.type(screen.getByLabelText(/^Title/), "!");
-    await user.keyboard("{Meta>}s{/Meta}");
+    await user.keyboard("{Control>}s{/Control}");
     release();
     await screen.findByText(/saved to draft/i);
     // The title typed during the upload survived the field update.

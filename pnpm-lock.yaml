@@ -97,6 +97,9 @@ importers:
       '@pressroom/bridge':
         specifier: workspace:*
         version: link:../bridge
+      '@pressroom/commands':
+        specifier: workspace:*
+        version: link:../commands
       '@pressroom/editor':
         specifier: workspace:*
         version: link:../editor

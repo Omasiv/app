@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { DeployStatus } from "../../src/content/DeployStatus";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
 import type { EntryRef } from "@pressroom/bridge";
 
 const hello: EntryRef = { collection: "posts", path: "content/posts/hello.md" };
@@ -16,7 +17,7 @@ async function setup(ref = hello, before?: (b: ReturnType<typeof createFakeBridg
   const opened: EntryRef[] = [];
   let gone = false;
   const user = userEvent.setup();
-  const r = render(
+  const r = renderScreen(
     <EntryScreen
       bridge={b} siteId="site1" collection={collections[0]} entryRef={ref} collections={collections}
       onDirty={() => {}} onSaved={() => {}} onOpen={(x) => opened.push(x)} onGone={() => { gone = true; }}

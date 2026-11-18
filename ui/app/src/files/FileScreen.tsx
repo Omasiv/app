@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { conflictOf, errorText, type Bridge, type DraftRef, type SchemaFile, type SiteFile } from "@pressroom/bridge";
 import { EntryForm, formDiff } from "@pressroom/forms";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
+import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { DeployStatus } from "../content/DeployStatus";
 import { librarySource } from "../library/source";
@@ -119,16 +120,7 @@ export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generatio
     });
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        save();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  });
+  useCommands([{ id: "save", title: "Save", keys: "$mod+s", group: "Edit", allowInInputs: true, run: () => save() }]);
 
   if (!doc) return error ? <p role="alert" className="pr-error">{error}</p> : <p className="pr-status">Loading…</p>;
   const title = file.label || file.name;
