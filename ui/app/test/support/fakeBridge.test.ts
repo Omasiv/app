@@ -156,4 +156,13 @@ describe("fakeBridge library", () => {
     expect(it.discussion).toBe("https://news.ycombinator.com/item?id=42");
     expect(it.url).not.toBe(it.discussion);
   });
+
+  it("reports a draft's files and whether it is behind", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    const { draft } = await b.saveDraft("site1", { ref, base: e.base, fields: { title: "New" } });
+    expect(await b.getDraftChanges("site1", draft)).toEqual({ behind: false, files: [{ path: ref.path, kind: "changed", size: expect.any(Number), lfs: false }] });
+    b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
+    expect((await b.getDraftChanges("site1", draft)).behind).toBe(true);
+  });
 });

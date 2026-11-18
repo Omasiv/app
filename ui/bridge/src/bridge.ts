@@ -1,6 +1,6 @@
 import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, SignIn, StartSignInRequest, StorageIdentity, StorageUpdate } from "./types/accounts";
 import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
-import type { DeployStatus, DirectResult, DraftRef, DraftSummary, Entry, EntryEdit, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
+import type { DeployStatus, DirectResult, DraftChanges, DraftRef, DraftSummary, Entry, EntryEdit, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, MediaRef, MediaTarget, MediaUpload } from "./types/media";
@@ -111,6 +111,8 @@ export interface Bridge {
   getEntryAt(siteId: string, ref: EntryRef, rev: string): Promise<Entry>;
   /** Saves the entry as it was at rev to its draft; publish to restore. */
   restoreEntry(siteId: string, ref: EntryRef, rev: string, base: string): Promise<SaveResult>;
+  /** The files a draft changes and whether it is behind the publish branch. No network. */
+  getDraftChanges(siteId: string, draft: DraftRef): Promise<DraftChanges>;
   /** Deploys and checks on a publish-branch commit ("" = the newest synced). GitHub sites. */
   deployStatus(siteId: string, rev?: string): Promise<DeployStatus>;
   /** Forgets the site on this device (settings and local copy). Nothing on the host changes. */

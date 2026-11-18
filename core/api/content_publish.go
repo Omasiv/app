@@ -316,6 +316,12 @@ func readEntry(c schema.Collection, p string, src fs.FS, source, base string) (E
 		Format: entryFormat(doc.Format(), c.Format), Source: source, Base: base,
 		ReadOnly: doc.Format() == frontmatter.JSON || strings.EqualFold(path.Ext(p), ".mdx"),
 	}
+	switch {
+	case doc.Format() == frontmatter.JSON:
+		out.ReadOnlyReason = "JSON front matter"
+	case strings.EqualFold(path.Ext(p), ".mdx"):
+		out.ReadOnlyReason = "MDX file"
+	}
 	if out.Keys == nil {
 		out.Keys = []string{}
 	}

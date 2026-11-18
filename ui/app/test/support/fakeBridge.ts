@@ -5,7 +5,7 @@
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
-  StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, EntryRef,
+  StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem
 } from "@pressroom/bridge";
 
@@ -671,6 +671,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const cur = current(siteId, ref.path);
       const del = Object.keys(cur?.fields ?? {}).filter((k) => !(k in v.entry.fields));
       return impl.saveDraft(siteId, { ref, base, fields: clone(v.entry.fields), delete: del, body: v.entry.body });
+    },
+    getDraftChanges: async (siteId, draft) => {
+      site(siteId);
+      const [path, d] = draftNamed(siteId, draft.name);
+      const pub = main[siteId]?.[path];
+      const files: DraftChanges["files"] = [{ path, kind: d.action === "delete" ? "deleted" : d.isNew ? "added" : "changed", size: d.action === "delete" ? 0 : JSON.stringify(d.entry.fields).length + d.entry.body.length, lfs: false }];
+      for (const [p, im] of Object.entries(imagesOf(siteId))) if (im.draftOf === path) files.push({ path: p, kind: "added", size: Math.floor(im.data.length * 0.75), lfs: false });
+      return { behind: !!pub && pub.base !== d.mainBase, files: files.sort((a, b) => (a.path < b.path ? -1 : 1)) };
     },
     deployStatus: async (siteId, rev) => {
       site(siteId);

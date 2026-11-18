@@ -1,5 +1,5 @@
 import type {
-  DraftRef, DraftSummary, Entry, EntryEdit, EntryRef, EntrySummary,
+  DraftRef, DraftSummary, FileChange, Entry, EntryEdit, EntryRef, EntrySummary,
   Account, AtprotoIdentity, AtprotoOutcome, AtprotoState, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
@@ -99,7 +99,7 @@ const toEntrySummary = (e: BoundEntrySummary): EntrySummary => ({
 
 const toEntry = (e: BoundEntry): Entry => ({
   ref: toRef(e.ref), slug: e.slug, fields: { ...(e.fields ?? {}) }, keys: [...(e.keys ?? [])], body: e.body,
-  format: e.format as Format, source: e.source === "draft" || e.source === "history" ? e.source : "main", base: e.base, readOnly: e.readOnly,
+  format: e.format as Format, source: e.source === "draft" || e.source === "history" ? e.source : "main", base: e.base, readOnly: e.readOnly, ...(e.readOnlyReason ? { readOnlyReason: e.readOnlyReason } : {}),
   ...(e.pending ? { pending: e.pending as "delete" | "move" } : {}),
   ...(e.movedTo ? { movedTo: toRef(e.movedTo) } : {}),
   ...(e.warnings?.length ? { warnings: [...e.warnings] } : {}),
@@ -301,6 +301,10 @@ export const wailsBridge: Bridge = {
   restoreEntry: async (siteId, ref, rev, base) => {
     const r = await Service.RestoreEntry(siteId, new BoundEntryRef(ref), rev, base);
     return { draft: toDraftRef(r.draft), changed: r.changed };
+  },
+  getDraftChanges: async (siteId, draft) => {
+    const c = await Service.GetDraftChanges(siteId, toBoundDraft(draft));
+    return { behind: c.behind, files: (c.files ?? []).map((f) => ({ path: f.path, kind: f.kind as FileChange["kind"], size: f.size, lfs: f.lfs })) };
   },
   deployStatus: async (siteId, rev) => {
     const d = await Service.DeployStatus(siteId, rev ?? "");
