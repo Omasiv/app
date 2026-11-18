@@ -1,4 +1,4 @@
-/* Entry form. Uses the tokens from @pressroom/app's tokens.css. */
+/* Entry form. Uses the variables from @pressroom/theme. */
 .pf-form { display: flex; flex-direction: column; gap: var(--space-3); }
 .pf-field { display: flex; flex-direction: column; gap: var(--space-1); }
 .pf-field > label, .pf-label { font-size: var(--text-sm); color: var(--color-muted); }

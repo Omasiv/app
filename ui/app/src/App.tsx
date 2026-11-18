@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { ThemeProvider, type PreferenceStore } from "@pressroom/theme";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
 import { initialNav, navReducer, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext } from "./shell";
 import { Settings } from "./settings";
@@ -20,7 +21,22 @@ const readSidebar = () => {
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export function App({ bridge }: { bridge: Bridge }) {
+export interface AppProps {
+  bridge: Bridge;
+  /** Per-device preferences (theme); the shell's store. */
+  preferences?: PreferenceStore;
+}
+
+/** The whole app, themed. */
+export function App({ bridge, preferences }: AppProps) {
+  return (
+    <ThemeProvider store={preferences}>
+      <Shell bridge={bridge} />
+    </ThemeProvider>
+  );
+}
+
+function Shell({ bridge }: { bridge: Bridge }) {
   const [nav, dispatch] = useReducer(navReducer, initialNav);
   const [sites, setSites] = useState<SiteSummary[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);

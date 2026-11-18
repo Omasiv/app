@@ -1,0 +1,59 @@
+/// <reference types="node" />
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { colors, cssVariables, states, config } from "../src";
+
+// Every stylesheet, as text.
+const stylesheets = (): string[] => {
+  const dirs = [...readdirSync("ui").map((p) => join("ui", p, "src", "styles")), "desktop/frontend/src"];
+  return dirs.flatMap((d) => {
+    try {
+      return readdirSync(d).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(d, f), "utf8"));
+    } catch {
+      return [];
+    }
+  });
+};
+
+describe("theme tokens", () => {
+  it("light and dark have the same colour keys", () => {
+    expect(Object.keys(colors.dark).sort()).toEqual(Object.keys(colors.light).sort());
+  });
+
+  it("uses the Foundation board's accent", () => {
+    expect(colors.light.accent).toBe("#3451b2");
+    expect(colors.dark.accent).toBe("#8ea6f2");
+  });
+
+  it("gives every state a colour and a background in both schemes", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      for (const s of states) {
+        expect(colors[scheme][s.fg], `${scheme} ${s.name}`).toMatch(/^#/);
+        expect(colors[scheme][s.bg], `${scheme} ${s.name} bg`).toMatch(/^#/);
+      }
+    }
+  });
+
+  it("defines every CSS variable the stylesheets use", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const css = cssVariables(scheme);
+      const used = new Set(stylesheets().flatMap((s) => [...s.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1])));
+      expect(used.size).toBeGreaterThan(5);
+      for (const v of used) expect(css, `${scheme} ${v}`).toContain(`${v}:`);
+    }
+  });
+
+  it("makes Tamagui themes for each scheme and state", () => {
+    const names = Object.keys(config.themes);
+    for (const t of ["light", "dark", "light_draft", "dark_error", "light_published", "dark_new", "light_warn"]) expect(names).toContain(t);
+  });
+});
+
+describe("first paint", () => {
+  it("index.html paints the window colour of both schemes before the bundle runs", () => {
+    const html = readFileSync("desktop/frontend/index.html", "utf8");
+    expect(html).toContain(`:root[data-theme="dark"]{background:${colors.dark.win};color-scheme:dark}`);
+    expect(html).toContain(`:root[data-theme="light"]{background:${colors.light.win};color-scheme:light}`);
+  });
+});

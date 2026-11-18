@@ -5,6 +5,21 @@
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="stylesheet" href="/style.css" />
+    <style>
+      /* Window colour until the bundle adds the theme's variables (same as ui/theme tokens "win"). */
+      :root[data-theme="light"]{background:#ecebe8;color-scheme:light}
+      :root[data-theme="dark"]{background:#121211;color-scheme:dark}
+    </style>
+    <script>
+      // Set the theme before the first paint so dark mode doesn't flash light.
+      // Same key and values as @pressroom/theme (THEME_KEY) and App.tsx's store.
+      (function () {
+        var m = null;
+        try { m = localStorage.getItem("pressroom.theme"); } catch (e) {}
+        var dark = m === "dark" || (m !== "light" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
     <title>pressroom</title>
   </head>
   <body>

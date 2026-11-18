@@ -28,7 +28,7 @@ describe("Header", () => {
     render(<App bridge={b} />);
     await screen.findByRole("banner");
     expect(await within(header()).findByRole("button", { name: /new entry/i })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: /Hello/ }));
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
     const save = await within(header()).findByRole("button", { name: /save draft/i });
     expect(within(header()).getByText("Published")).toBeTruthy();
     expect(save).toHaveProperty("disabled", true);

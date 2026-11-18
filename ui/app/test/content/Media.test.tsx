@@ -21,6 +21,7 @@ async function openEntry(seed = seedWithCover()) {
   const posts = seed.schemas!.site1.collections[0];
   render(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
   await screen.findByLabelText(/^Title/);
+  await screen.findByRole("textbox", { name: /body/i });
   return { b, user };
 }
 
@@ -79,7 +80,7 @@ describe("images", () => {
     const { b, user } = await openEntry(seedWithCover("s3"));
     await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText(/label/i), "My R2");
+    await user.type(await within(dialog).findByLabelText(/label/i), "My R2");
     await user.type(within(dialog).getByLabelText(/endpoint/i), "https://acc.r2.example.com");
     await user.type(within(dialog).getByLabelText(/access key/i), "AKIA1234");
     await user.type(within(dialog).getByLabelText(/secret/i), "SECRET");
@@ -144,7 +145,7 @@ describe("images", () => {
     paste(jpeg("a.jpg"));
     paste(jpeg("b.jpg"));
     const dialog = await screen.findByRole("dialog");
-    await user.selectOptions(within(dialog).getByLabelText(/^storage/i), "st2");
+    await user.selectOptions(await within(dialog).findByLabelText(/^storage/i), "st2");
     await user.click(within(dialog).getByRole("button", { name: /use this storage/i }));
     await vi.waitFor(() => expect(body()).toContain("![b](https://img.example.com/b.jpg)"));
     expect(body()).toContain("![a](https://img.example.com/a.jpg)");
