@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/webxsid/pressroom/core/frontmatter"
+	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/schema"
 )
 
@@ -298,4 +299,28 @@ func (s *Service) EntryHeadings(siteID string, ref EntryRef) ([]string, error) {
 		return nil
 	})
 	return out, err
+}
+
+// linkInputs scans the site's last synced revision for links (offline).
+func (s *Service) linkInputs(siteID string) (linkScan, schema.Schema, string, error) {
+	var (
+		scan linkScan
+		sch  schema.Schema
+		rev  string
+	)
+	err := s.withSiteRepo(siteID, "check links", func(_ *gitsync.Repo, r string, site fs.FS) error {
+		var err error
+		if sch, err = schema.Load(site); err != nil {
+			return err
+		}
+		lists := make([]EntryList, len(sch.Collections))
+		for i, c := range sch.Collections {
+			if lists[i], err = listEntries(site, c, nil, maxEntries); err != nil {
+				return err
+			}
+		}
+		scan, rev = scanLinks(site, sch, lists), r
+		return nil
+	})
+	return scan, sch, rev, err
 }
