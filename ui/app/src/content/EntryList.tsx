@@ -211,6 +211,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
             setReload((n) => n + 1);
           }}
           onPublished={() => setReload((n) => n + 1)}
+          onQueued={() => setReload((n) => n + 1)}
           onConflict={() => setResolving(reviewing)}
         />
       )}

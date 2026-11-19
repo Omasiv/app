@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { conflictOf, errorText, type Bridge, type DraftRef, type SchemaFile, type SiteFile } from "@pressroom/bridge";
+import { explain } from "../sync/offline";
+import { conflictOf, errorText, isOffline, type Bridge, type DraftRef, type SchemaFile, type SiteFile } from "@pressroom/bridge";
 import { EntryForm, formDiff } from "@pressroom/forms";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { useCommands } from "@pressroom/commands";
@@ -72,7 +73,7 @@ export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generatio
 
   const draftRef = (): DraftRef | null => (doc?.source === "draft" && doc.draft ? { name: doc.draft, rev: doc.base, entry: { collection: "", path: doc.path } } : null);
 
-  const run = async (what: string, fn: () => Promise<void>) => {
+  const run = async (what: string, fn: () => Promise<void>, needs = "This") => {
     setBusy(true);
     setError("");
     setStatus("");
@@ -84,7 +85,7 @@ export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generatio
       const c = conflictOf(e);
       if (c?.kind === "path" && draftRef()) setDiverged(true);
       else {
-        setError(`${what}: ${errorText(e)}`);
+        setError(isOffline(e) ? explain(e, needs) : `${what}: ${errorText(e)}`);
         setStale(!!c);
       }
     } finally {
@@ -105,6 +106,10 @@ export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generatio
     if (!d || dirty) return;
     void run("Publish failed", async () => {
       const r = await bridge.publish(siteId, d);
+      if (r.queued) {
+        setStatus("Will publish when you're back online");
+        return;
+      }
       setDeployRev(r.mainRev);
       await load();
       setStatus("Published");
@@ -117,7 +122,7 @@ export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generatio
       await bridge.discardDraft(siteId, d);
       await load();
       setStatus("Draft discarded");
-    });
+    }, "Discarding a draft that is on your host");
   };
 
   useCommands([{ id: "save", title: "Save", keys: "$mod+s", group: "Edit", allowInInputs: true, run: () => save() }]);
