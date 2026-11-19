@@ -28,9 +28,16 @@ export function conflictOf(err: unknown): ConflictInfo | undefined {
   return m ? { kind: m[1] as ConflictKind, path: m[2] } : undefined;
 }
 
-/** An error's message for people: without the conflict or media tag. */
+const offlineTag = /\s*\[offline\]\s*$/;
+
+/** True if err is the core's "no connection to the host": a sync or publish that waits for the network. Saves never are. */
+export function isOffline(err: unknown): boolean {
+  return offlineTag.test(err instanceof Error ? err.message : String(err));
+}
+
+/** An error's message for people: without the conflict, media or offline tag. */
 export function errorText(err: unknown): string {
-  return (err instanceof Error ? err.message : String(err)).replace(conflictTag, "").replace(unboundTag, "");
+  return (err instanceof Error ? err.message : String(err)).replace(conflictTag, "").replace(unboundTag, "").replace(offlineTag, "");
 }
 
 /** True if err is the core's "no library set up". */

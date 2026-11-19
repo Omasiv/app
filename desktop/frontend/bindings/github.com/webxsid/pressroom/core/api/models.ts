@@ -982,6 +982,17 @@ export class DraftSummary {
      */
     "file"?: string;
 
+    /**
+     * Pending: the draft has saves on this device that are not on the host yet.
+     */
+    "pending"?: boolean;
+
+    /**
+     * Blocked says why those saves cannot be sent (changed, published or
+     * discarded on another device); "" if they can.
+     */
+    "blocked"?: string;
+
     /** Creates a new DraftSummary instance. */
     constructor($$source: Partial<DraftSummary> = {}) {
         if (!("draft" in $$source)) {
@@ -2760,6 +2771,13 @@ export class PublishResult {
      */
     "atproto"?: AtprotoOutcome | null;
 
+    /**
+     * Queued: there was no connection, so nothing was published yet. The
+     * request is kept and the next sync carries it out (ADR 0032); MainRev is
+     * empty.
+     */
+    "queued"?: boolean;
+
     /** Creates a new PublishResult instance. */
     constructor($$source: Partial<PublishResult> = {}) {
         if (!("mainRev" in $$source)) {
@@ -2786,6 +2804,118 @@ export class PublishResult {
             $$parsedSource["atproto"] = $$createField2_0($$parsedSource["atproto"]);
         }
         return new PublishResult($$parsedSource as Partial<PublishResult>);
+    }
+}
+
+/**
+ * QueueItem is one thing not on the host yet.
+ */
+export class QueueItem {
+    /**
+     * "save:<draft>" or "publish:<draft>"
+     */
+    "id": string;
+
+    /**
+     * "save": saves ahead of the host; "publish": a publish waiting for a connection
+     */
+    "kind": string;
+    "draft": string;
+    "entry": EntryRef;
+    "title": string;
+
+    /**
+     * "waiting", "blocked" or "failed"
+     */
+    "state": string;
+
+    /**
+     * blocked and failed: why
+     */
+    "reason"?: string;
+    "since": string;
+
+    /** Creates a new QueueItem instance. */
+    constructor($$source: Partial<QueueItem> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("draft" in $$source)) {
+            this["draft"] = "";
+        }
+        if (!("entry" in $$source)) {
+            this["entry"] = (new EntryRef());
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("state" in $$source)) {
+            this["state"] = "";
+        }
+        if (!("since" in $$source)) {
+            this["since"] = "0001-01-01T00:00:00.000Z";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new QueueItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): QueueItem {
+        const $$createField3_0 = $$createType17;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("entry" in $$parsedSource) {
+            $$parsedSource["entry"] = $$createField3_0($$parsedSource["entry"]);
+        }
+        return new QueueItem($$parsedSource as Partial<QueueItem>);
+    }
+}
+
+/**
+ * QueueStatus is what is waiting for the host, and how the last sync went.
+ */
+export class QueueStatus {
+    /**
+     * newest first; never null
+     */
+    "items": QueueItem[];
+    "offline": boolean;
+    "needsSignIn": boolean;
+
+    /**
+     * the last failed sync, for the user
+     */
+    "error"?: string;
+
+    /** Creates a new QueueStatus instance. */
+    constructor($$source: Partial<QueueStatus> = {}) {
+        if (!("items" in $$source)) {
+            this["items"] = [];
+        }
+        if (!("offline" in $$source)) {
+            this["offline"] = false;
+        }
+        if (!("needsSignIn" in $$source)) {
+            this["needsSignIn"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new QueueStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): QueueStatus {
+        const $$createField0_0 = $$createType37;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
+        }
+        return new QueueStatus($$parsedSource as Partial<QueueStatus>);
     }
 }
 
@@ -2929,7 +3059,7 @@ export class RepositoryList {
      * Creates a new RepositoryList instance from a string or object.
      */
     static createFrom($$source: any = {}): RepositoryList {
-        const $$createField0_0 = $$createType37;
+        const $$createField0_0 = $$createType39;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("repositories" in $$parsedSource) {
             $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
@@ -2962,7 +3092,7 @@ export class SEOEdit {
      * Creates a new SEOEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SEOEdit {
-        const $$createField1_0 = $$createType38;
+        const $$createField1_0 = $$createType40;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("change" in $$parsedSource) {
             $$parsedSource["change"] = $$createField1_0($$parsedSource["change"]);
@@ -3121,7 +3251,7 @@ export class SavedItem {
      * Creates a new SavedItem instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItem {
-        const $$createField11_0 = $$createType40;
+        const $$createField11_0 = $$createType42;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlightList" in $$parsedSource) {
             $$parsedSource["highlightList"] = $$createField11_0($$parsedSource["highlightList"]);
@@ -3158,7 +3288,7 @@ export class SavedItemEdit {
      * Creates a new SavedItemEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItemEdit {
-        const $$createField1_0 = $$createType41;
+        const $$createField1_0 = $$createType43;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlights" in $$parsedSource) {
             $$parsedSource["highlights"] = $$createField1_0($$parsedSource["highlights"]);
@@ -3427,6 +3557,14 @@ export class SiteSummary {
      */
     "root"?: string;
 
+    /**
+     * SaveHistory is how a draft's saves that are not on the host yet are
+     * kept: "each" (the default) sends every save as its own commit, so a
+     * file's history is kept; "squash" sends one commit per sync. This device
+     * only. See SetSaveHistory.
+     */
+    "saveHistory": string;
+
     /** Creates a new SiteSummary instance. */
     constructor($$source: Partial<SiteSummary> = {}) {
         if (!("id" in $$source)) {
@@ -3447,6 +3585,9 @@ export class SiteSummary {
         if (!("lastSync" in $$source)) {
             this["lastSync"] = "0001-01-01T00:00:00.000Z";
         }
+        if (!("saveHistory" in $$source)) {
+            this["saveHistory"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -3455,7 +3596,7 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType42;
+        const $$createField7_0 = $$createType44;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
             $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
@@ -3576,7 +3717,42 @@ export class StorageUpdate {
 }
 
 /**
- * SyncResult is what Sync found on the remote.
+ * SyncBlock is a draft Sync could not send.
+ */
+export class SyncBlock {
+    /**
+     * "<collection>/<slug>"
+     */
+    "draft": string;
+
+    /**
+     * why, for the user
+     */
+    "message": string;
+
+    /** Creates a new SyncBlock instance. */
+    constructor($$source: Partial<SyncBlock> = {}) {
+        if (!("draft" in $$source)) {
+            this["draft"] = "";
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SyncBlock instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SyncBlock {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SyncBlock($$parsedSource as Partial<SyncBlock>);
+    }
+}
+
+/**
+ * SyncResult is what Sync found on the remote and sent to it.
  */
 export class SyncResult {
     "site": SiteSummary;
@@ -3586,6 +3762,26 @@ export class SyncResult {
      */
     "mainRev": string;
 
+    /**
+     * Published names the drafts whose queued publish this sync carried out.
+     * never null
+     */
+    "published": string[];
+
+    /**
+     * Pushed names the drafts whose saves this sync sent to the host.
+     * never null
+     */
+    "pushed": string[];
+
+    /**
+     * Blocked lists drafts with saves on this device that were not sent: they
+     * changed on another device, or were published or discarded there. The
+     * work here is kept.
+     * never null
+     */
+    "blocked": SyncBlock[];
+
     /** Creates a new SyncResult instance. */
     constructor($$source: Partial<SyncResult> = {}) {
         if (!("site" in $$source)) {
@@ -3593,6 +3789,15 @@ export class SyncResult {
         }
         if (!("mainRev" in $$source)) {
             this["mainRev"] = "";
+        }
+        if (!("published" in $$source)) {
+            this["published"] = [];
+        }
+        if (!("pushed" in $$source)) {
+            this["pushed"] = [];
+        }
+        if (!("blocked" in $$source)) {
+            this["blocked"] = [];
         }
 
         Object.assign(this, $$source);
@@ -3602,10 +3807,22 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType43;
+        const $$createField0_0 = $$createType45;
+        const $$createField2_0 = $$createType10;
+        const $$createField3_0 = $$createType10;
+        const $$createField4_0 = $$createType47;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
+        }
+        if ("published" in $$parsedSource) {
+            $$parsedSource["published"] = $$createField2_0($$parsedSource["published"]);
+        }
+        if ("pushed" in $$parsedSource) {
+            $$parsedSource["pushed"] = $$createField3_0($$parsedSource["pushed"]);
+        }
+        if ("blocked" in $$parsedSource) {
+            $$parsedSource["blocked"] = $$createField4_0($$parsedSource["blocked"]);
         }
         return new SyncResult($$parsedSource as Partial<SyncResult>);
     }
@@ -3648,11 +3865,15 @@ const $$createType32 = PreviewNeed.createFrom;
 const $$createType33 = $Create.Array($$createType32);
 const $$createType34 = PreviewLimit.createFrom;
 const $$createType35 = $Create.Array($$createType34);
-const $$createType36 = Repository.createFrom;
+const $$createType36 = QueueItem.createFrom;
 const $$createType37 = $Create.Array($$createType36);
-const $$createType38 = feed$0.SEOChange.createFrom;
-const $$createType39 = Highlight.createFrom;
-const $$createType40 = $Create.Array($$createType39);
-const $$createType41 = $Create.Nullable($$createType40);
-const $$createType42 = $Create.Map($Create.Any, $Create.Any);
-const $$createType43 = SiteSummary.createFrom;
+const $$createType38 = Repository.createFrom;
+const $$createType39 = $Create.Array($$createType38);
+const $$createType40 = feed$0.SEOChange.createFrom;
+const $$createType41 = Highlight.createFrom;
+const $$createType42 = $Create.Array($$createType41);
+const $$createType43 = $Create.Nullable($$createType42);
+const $$createType44 = $Create.Map($Create.Any, $Create.Any);
+const $$createType45 = SiteSummary.createFrom;
+const $$createType46 = SyncBlock.createFrom;
+const $$createType47 = $Create.Array($$createType46);

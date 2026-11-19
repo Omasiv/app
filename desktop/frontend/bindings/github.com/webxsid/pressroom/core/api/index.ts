@@ -65,6 +65,8 @@ export {
     PreviewStatus,
     PublishOptions,
     PublishResult,
+    QueueItem,
+    QueueStatus,
     RemoteInfo,
     Repository,
     RepositoryList,
@@ -82,6 +84,7 @@ export {
     StartSignInRequest,
     StorageIdentity,
     StorageUpdate,
+    SyncBlock,
     SyncResult
 } from "./models.js";
 

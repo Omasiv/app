@@ -66,6 +66,9 @@ type Service struct {
 	linkStores      map[string]*linkStore // one per site, so writes from a pass, Ignore and Recheck do not lose each other; guarded by mu
 	waybackBase     string
 
+	queueMu  sync.Mutex             // serialises the publish-request files
+	syncErrs map[string]syncFailure // the last failed sync per site; guarded by mu
+
 	previewRunner PreviewRunner          // nil = this device cannot run a generator
 	previews      map[string]*previewRun // by site ID; guarded by mu
 
@@ -138,7 +141,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		linkc = newLinkClient(opts.AllowLocalLinks)
 	}
 	s := &Service{
-		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, previews: map[string]*previewRun{},
+		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{},
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
@@ -155,7 +158,13 @@ func (s *Service) Version() string { return "0.0.0-dev" }
 func (s *Service) ListSites() ([]SiteSummary, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return sortedSites(s.sites), nil
+	out := sortedSites(s.sites)
+	for i := range out {
+		if out[i].SaveHistory == "" {
+			out[i].SaveHistory = SaveHistoryEach // not stored until chosen
+		}
+	}
+	return out, nil
 }
 
 // AddSite clones repoURL into dataDir and saves the site. accountID names the
@@ -251,17 +260,44 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID, root 
 	return site, nil
 }
 
-// SyncResult is what Sync found on the remote.
+// SyncResult is what Sync found on the remote and sent to it.
 type SyncResult struct {
 	Site    SiteSummary `json:"site"`
 	MainRev string      `json:"mainRev"` // publish-branch revision after the fetch
+	// Published names the drafts whose queued publish this sync carried out.
+	Published []string `json:"published"` // never null
+	// Pushed names the drafts whose saves this sync sent to the host.
+	Pushed []string `json:"pushed"` // never null
+	// Blocked lists drafts with saves on this device that were not sent: they
+	// changed on another device, or were published or discarded there. The
+	// work here is kept.
+	Blocked []SyncBlock `json:"blocked"` // never null
 }
 
-// Sync fetches the site's publish branch and drafts.
-func (s *Service) Sync(ctx context.Context, siteID string) (SyncResult, error) {
+// SyncBlock is a draft Sync could not send.
+type SyncBlock struct {
+	Draft   string `json:"draft"`   // "<collection>/<slug>"
+	Message string `json:"message"` // why, for the user
+}
+
+// Sync fetches the site's publish branch and drafts, and sends the drafts
+// that have saves not yet on the host (ADR 0032): one fetch and at most one
+// push however many saves there are. With nothing to send it is one fetch.
+func (s *Service) Sync(ctx context.Context, siteID string) (res SyncResult, err error) {
+	defer func() {
+		if !errors.Is(err, ErrNotFound) {
+			s.noteSync(siteID, err)
+		}
+	}()
 	sr, err := s.openRepo(siteID)
 	if err != nil {
 		return SyncResult{}, err
+	}
+	// Publishes asked for with no connection go first: each builds from its
+	// draft, so the draft need not be pushed before it is published.
+	published, perr := s.runPublishRequests(ctx, siteID)
+	if perr != nil {
+		return SyncResult{}, fmt.Errorf("api: sync %s: %w", siteID, authErr(perr))
 	}
 
 	// Fetch under the site's own lock only, so other sites and ListSites stay responsive.
@@ -270,7 +306,18 @@ func (s *Service) Sync(ctx context.Context, siteID string) (SyncResult, error) {
 		sr.mu.Unlock()
 		return SyncResult{}, ErrNotFound
 	}
-	err = sr.repo.Fetch(ctx)
+	pushed := []string{}
+	blocked := []SyncBlock{}
+	if infos, lerr := sr.repo.ListDrafts(); lerr == nil && anyPending(infos) {
+		var pr gitsync.PushResult
+		pr, err = sr.repo.PushDrafts(ctx) // fetches first
+		pushed = append(pushed, pr.Pushed...)
+		for _, b := range pr.Blocked {
+			blocked = append(blocked, SyncBlock{Draft: b.Name, Message: b.Err.Error()})
+		}
+	} else {
+		err = sr.repo.Fetch(ctx)
+	}
 	var rev string
 	if err == nil {
 		rev, err = sr.repo.MainRev()
@@ -299,5 +346,14 @@ func (s *Service) Sync(ctx context.Context, siteID string) (SyncResult, error) {
 	if err := saveSites(s.dataDir, s.sites); err != nil {
 		return SyncResult{}, err
 	}
-	return SyncResult{Site: site, MainRev: rev}, nil
+	return SyncResult{Site: site, MainRev: rev, Published: published, Pushed: pushed, Blocked: blocked}, nil
+}
+
+func anyPending(infos []gitsync.DraftInfo) bool {
+	for _, d := range infos {
+		if d.Pending {
+			return true
+		}
+	}
+	return false
 }

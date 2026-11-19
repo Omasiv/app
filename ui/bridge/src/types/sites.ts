@@ -15,7 +15,10 @@ export interface SiteSummary {
   root?: string;
   /** The DID the site publishes to atproto as; absent when atproto is off. */
   atprotoDid?: string;
+  /** How unsynced saves are kept, on this device: "each" (default) sends every save as a commit; "squash" one commit per sync. */
+  saveHistory?: SaveHistory;
 }
+export type SaveHistory = "each" | "squash";
 export interface LiveCheck {
   ok: boolean;
   url: string;
@@ -25,6 +28,18 @@ export interface SyncResult {
   site: SiteSummary;
   /** Publish-branch revision after the fetch. */
   mainRev: string;
+  /** Drafts whose queued publish this sync carried out. */
+  published: string[];
+  /** Drafts whose saves this sync sent to the host. */
+  pushed: string[];
+  /** Drafts with saves on this device that were not sent (changed on another device, or published or discarded there). The work here is kept. */
+  blocked: SyncBlock[];
+}
+export interface SyncBlock {
+  /** "<collection>/<slug>". */
+  draft: string;
+  /** Why, for the user. */
+  message: string;
 }
 /** A repository a GitHub sign-in account can reach through the app. */
 export interface Repository {

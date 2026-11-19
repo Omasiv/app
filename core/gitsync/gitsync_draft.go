@@ -18,19 +18,21 @@ const (
 
 func (r *Repo) draftBranch(name string) string { return r.opts.DraftPrefix + "/drafts/" + name }
 
-// DraftRev is the last fetched revision of draft name, or ErrNotFound.
+// DraftRev is the tip of draft name as readers see it: the local tip when the
+// draft has unsynced saves, else the last fetched one. ErrNotFound if neither.
 func (r *Repo) DraftRev(name string) (string, error) {
-	h, err := r.tracking(r.draftBranch(name))
+	t, err := r.tips(name)
 	if err != nil {
 		return "", err
 	}
-	return h.String(), nil
+	return t.effective().String(), nil
 }
 
-// SaveDraft commits ch to draft name. With an empty ch.Base it starts a new
-// draft from the publish branch and fails with ErrConflict if the draft exists.
+// SaveDraft commits ch to draft name on this device only: no fetch, no push
+// (ADR 0032). PushDrafts sends it later. With an empty ch.Base it starts a new
+// draft from the publish branch as last fetched and fails with ErrConflict if
+// the draft exists (here, or on the host as last fetched).
 func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, error) {
-	branch := r.draftBranch(name)
 	ch = r.scope(ch)
 	blobs, err := r.writeBlobs(ch.Files)
 	if err != nil {
@@ -42,48 +44,70 @@ func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, e
 			checked = append(checked, p)
 		}
 	}
-	return r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
-		tip, err := r.tracking(branch)
-		exists := err == nil
-		if err != nil && !errors.Is(err, ErrNotFound) {
-			return plumbing.ZeroHash, nil, err
+	t, err := r.tips(name)
+	exists := err == nil
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return "", err
+	}
+	tip := t.effective()
+	var parent, base plumbing.Hash
+	touched := map[string]bool{}
+	switch {
+	case ch.Base == "" && exists:
+		return "", &ConflictError{Kind: ConflictExists, Msg: "draft " + name + " already exists"}
+	case ch.Base == "":
+		if parent, err = r.tracking(r.opts.Branch); err != nil {
+			return "", err
 		}
-		var parent, base plumbing.Hash
-		touched := map[string]bool{}
-		switch {
-		case ch.Base == "" && exists:
-			return plumbing.ZeroHash, nil, &ConflictError{Kind: ConflictExists, Msg: "draft " + name + " already exists"}
-		case ch.Base == "":
-			if parent, err = r.tracking(r.opts.Branch); err != nil {
-				return plumbing.ZeroHash, nil, err
-			}
-			base = parent
-			if ch.From != "" {
-				if err := r.checkUnchanged(plumbing.NewHash(ch.From), parent, checked); err != nil {
-					return plumbing.ZeroHash, nil, err
-				}
-			}
-		case !exists:
-			return plumbing.ZeroHash, nil, &ConflictError{Kind: ConflictStale, Msg: "draft " + name + " was published or discarded"}
-		default:
-			if err := r.checkUnchanged(plumbing.NewHash(ch.Base), tip, checked); err != nil {
-				return plumbing.ZeroHash, nil, err
-			}
-			parent = tip
-			if base, touched, err = r.draftMeta(tip); err != nil {
-				return plumbing.ZeroHash, nil, err
+		base = parent
+		if ch.From != "" {
+			if err := r.checkUnchanged(plumbing.NewHash(ch.From), parent, checked); err != nil {
+				return "", err
 			}
 		}
-		for _, p := range checked {
-			touched[p] = true
+	case !exists:
+		return "", &ConflictError{Kind: ConflictStale, Msg: "draft " + name + " was published or discarded"}
+	default:
+		if err := r.checkUnchanged(plumbing.NewHash(ch.Base), tip, checked); err != nil {
+			return "", err
 		}
-		c, err := r.commitOn(parent, blobs, draftMessage(ch.Message, base, touched), ch.Author)
-		old := plumbing.ZeroHash
-		if exists {
-			old = tip
+		parent = tip
+		if base, touched, err = r.draftMeta(tip); err != nil {
+			return "", err
 		}
-		return c, []pushRef{{branch, old, c}}, err
-	})
+	}
+	for _, p := range checked {
+		touched[p] = true
+	}
+	if r.opts.SquashSaves && t.hasLocal && ch.Base != "" {
+		// Replace the unsynced chain: the new commit sits on the host's tip (or
+		// on the publish branch it started from) and carries every file the chain
+		// touched, with this save's files over them.
+		prev, err := r.draftBlobs(tip, touched)
+		if err != nil {
+			return "", err
+		}
+		for p, h := range blobs {
+			prev[p] = h
+		}
+		blobs = prev
+		if t.hasRemote {
+			parent = t.remote
+		} else {
+			parent = base
+		}
+	}
+	c, err := r.commitOn(parent, blobs, draftMessage(ch.Message, base, touched), ch.Author)
+	if err != nil {
+		return "", err
+	}
+	if err := r.startLocal(name, t); err != nil {
+		return "", err
+	}
+	if err := r.setRef(r.localRef(name), c); err != nil {
+		return "", err
+	}
+	return c.String(), nil
 }
 
 // staleDraft is the conflict for a draft that moved since the caller saw rev.
@@ -91,16 +115,16 @@ func staleDraft(name string) error {
 	return &ConflictError{Kind: ConflictStale, Msg: "draft " + name + " changed since it was opened"}
 }
 
-// seenDraft returns the fetched tip of draft name, which must be rev.
-func (r *Repo) seenDraft(name, rev string) (plumbing.Hash, error) {
-	tip, err := r.tracking(r.draftBranch(name))
+// seenDraft returns the tips of draft name, whose effective tip must be rev.
+func (r *Repo) seenDraft(name, rev string) (draftTips, error) {
+	t, err := r.tips(name)
 	if err != nil {
-		return plumbing.ZeroHash, fmt.Errorf("draft %s: %w", name, err)
+		return t, fmt.Errorf("draft %s: %w", name, err)
 	}
-	if tip.String() != rev {
-		return plumbing.ZeroHash, staleDraft(name)
+	if t.effective().String() != rev {
+		return t, staleDraft(name)
 	}
-	return tip, nil
+	return t, nil
 }
 
 // draftBlobs returns the draft's touched paths as they are at its tip.
@@ -135,11 +159,12 @@ func (r *Repo) PublishWith(ctx context.Context, name, rev, message string, autho
 	if err != nil {
 		return "", err
 	}
-	return r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
-		draft, err := r.seenDraft(name, rev)
+	rev2, err := r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
+		dt, err := r.seenDraft(name, rev)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
 		}
+		draft := dt.effective()
 		tip, err := r.tracking(r.opts.Branch)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
@@ -166,22 +191,45 @@ func (r *Repo) PublishWith(ctx context.Context, name, rev, message string, autho
 			blobs[p] = h
 		}
 		c, err := r.commitOn(tip, blobs, message, author)
-		return c, []pushRef{{r.opts.Branch, tip, c}, {branch, draft, plumbing.ZeroHash}}, err
+		refs := []pushRef{{r.opts.Branch, tip, c}}
+		if dt.hasRemote { // a draft never pushed has no host branch to delete
+			refs = append(refs, pushRef{branch, dt.remote, plumbing.ZeroHash})
+		}
+		return c, refs, err
 	})
+	if err != nil {
+		return "", err
+	}
+	return rev2, r.dropLocal(name)
 }
 
-// DiscardDraft deletes draft name, leased on rev, the tip the caller saw. A
-// missing draft is ErrNotFound; one that moved is ErrConflict (ConflictStale).
+// DiscardDraft deletes draft name, leased on rev, the tip the caller saw: its
+// local work, and its branch on the host if it has one (that is a network
+// call; a draft that was never pushed needs none). A missing draft is
+// ErrNotFound; one that moved is ErrConflict (ConflictStale).
 func (r *Repo) DiscardDraft(ctx context.Context, name, rev string) error {
+	t, err := r.seenDraft(name, rev)
+	if err != nil {
+		return err
+	}
+	if !t.hasRemote {
+		return r.dropLocal(name)
+	}
 	branch := r.draftBranch(name)
-	_, err := r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
-		draft, err := r.seenDraft(name, rev)
+	_, err = r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
+		t, err := r.seenDraft(name, rev)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
 		}
-		return plumbing.ZeroHash, []pushRef{{branch, draft, plumbing.ZeroHash}}, nil
+		if !t.hasRemote { // gone from the host while we fetched: nothing left to delete there
+			return plumbing.ZeroHash, nil, errNoPush
+		}
+		return plumbing.ZeroHash, []pushRef{{branch, t.remote, plumbing.ZeroHash}}, nil
 	})
-	return err
+	if err != nil && !errors.Is(err, errNoPush) {
+		return err
+	}
+	return r.dropLocal(name)
 }
 
 // RestartDraft resolves a publish conflict by keeping the draft's version: it
@@ -194,11 +242,12 @@ func (r *Repo) DiscardDraft(ctx context.Context, name, rev string) error {
 // a host that protects draft branches against force pushes refuses it.
 func (r *Repo) RestartDraft(ctx context.Context, name, rev, seenMain, message string, author Author) (string, error) {
 	branch := r.draftBranch(name)
-	return r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
-		draft, err := r.seenDraft(name, rev)
+	out, err := r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
+		dt, err := r.seenDraft(name, rev)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
 		}
+		draft := dt.effective()
 		tip, err := r.tracking(r.opts.Branch)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
@@ -219,8 +268,16 @@ func (r *Repo) RestartDraft(ctx context.Context, name, rev, seenMain, message st
 			return plumbing.ZeroHash, nil, err
 		}
 		c, err := r.commitOn(tip, blobs, draftMessage(message, tip, touched), author)
-		return c, []pushRef{{branch, draft, c}}, err
+		old := plumbing.ZeroHash
+		if dt.hasRemote {
+			old = dt.remote
+		}
+		return c, []pushRef{{branch, old, c}}, err
 	})
+	if err != nil {
+		return "", err
+	}
+	return out, r.dropLocal(name)
 }
 
 func draftMessage(msg string, base plumbing.Hash, touched map[string]bool) string {
@@ -259,16 +316,25 @@ func (r *Repo) draftMeta(tip plumbing.Hash) (plumbing.Hash, map[string]bool, err
 	return base, touched, nil
 }
 
-// DraftInfo describes one draft as last fetched.
+// DraftInfo describes one draft.
 type DraftInfo struct {
 	Name    string    // e.g. "posts/hello"
-	Rev     string    // the draft's tip
+	Rev     string    // the tip readers see: the local one when the draft has unsynced saves
 	Base    string    // the publish-branch revision it started from
 	Touched []string  // paths the draft changed, sorted
 	When    time.Time // the tip's commit time
+	// Remote is the draft's tip on the host as last fetched; "" if the host
+	// does not have it. Pending: the draft has saves PushDrafts has not sent.
+	Remote  string
+	Pending bool
+	// Blocked says why PushDrafts will not send the draft's saves: the host's
+	// draft moved on another device, or was published or discarded there. "" if
+	// it can be sent (or has nothing to send). The local work is kept.
+	Blocked string
 }
 
-// ListDrafts lists the drafts as last fetched, sorted by name. It uses no
+// ListDrafts lists the drafts, sorted by name: those fetched from the host,
+// and those with local saves (which show their local tip). It uses no
 // network. A draft whose tip has no draft metadata is skipped.
 func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 	refs, err := r.r.References()
@@ -277,19 +343,41 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 	}
 	defer refs.Close()
 	prefix := plumbing.NewRemoteReferenceName(remoteName, r.draftBranch("")).String()
-	out := []DraftInfo{}
+	remotes := map[string]plumbing.Hash{}
 	err = refs.ForEach(func(ref *plumbing.Reference) error {
-		name, ok := strings.CutPrefix(ref.Name().String(), prefix)
-		if !ok || name == "" || ref.Type() != plumbing.HashReference {
-			return nil
+		if name, ok := strings.CutPrefix(ref.Name().String(), prefix); ok && name != "" && ref.Type() == plumbing.HashReference {
+			remotes[name] = ref.Hash()
 		}
-		base, touched, err := r.draftMeta(ref.Hash())
-		if err != nil {
-			return nil // not one of ours
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	locals, err := r.localDrafts()
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]bool{}
+	for n := range remotes {
+		names[n] = true
+	}
+	for n := range locals {
+		names[n] = true
+	}
+	out := []DraftInfo{}
+	for name := range names {
+		remote, hasRemote := remotes[name]
+		tip, hasLocal := locals[name]
+		if !hasLocal {
+			tip = remote
 		}
-		c, err := r.r.CommitObject(ref.Hash())
+		base, touched, err := r.draftMeta(tip)
 		if err != nil {
-			return err
+			continue // not one of ours
+		}
+		c, err := r.r.CommitObject(tip)
+		if err != nil {
+			return nil, err
 		}
 		var paths []string
 		for _, p := range keys(touched) {
@@ -297,11 +385,12 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 				paths = append(paths, lp)
 			}
 		}
-		out = append(out, DraftInfo{Name: name, Rev: ref.Hash().String(), Base: base.String(), Touched: paths, When: c.Committer.When})
-		return nil
-	})
-	if err != nil {
-		return nil, err
+		info := DraftInfo{Name: name, Rev: tip.String(), Base: base.String(), Touched: paths, When: c.Committer.When, Pending: hasLocal && (!hasRemote || remote != tip)}
+		if hasRemote {
+			info.Remote = remote.String()
+		}
+		info.Blocked = r.blockReason(name, draftTips{local: tip, remote: remote, hasLocal: hasLocal, hasRemote: hasRemote})
+		out = append(out, info)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil

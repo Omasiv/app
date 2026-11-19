@@ -149,10 +149,11 @@ func (s *Service) credentials(accountID string) gitsync.CredentialsFunc {
 	}
 }
 
-// authErr marks a gitsync authentication failure as ErrAuth, keeping the cause.
+// authErr marks a failed call to the host: an authentication failure as
+// ErrAuth, a network failure as ErrOffline, keeping the cause.
 func authErr(err error) error {
 	if err != nil && errors.Is(err, gitsync.ErrAuth) && !errors.Is(err, ErrAuth) {
 		return fmt.Errorf("%w: %w", ErrAuth, err)
 	}
-	return err
+	return offlineErr(err)
 }

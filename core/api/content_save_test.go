@@ -28,6 +28,20 @@ func onServer(t *testing.T, srv *testgit.Server, rev, path string) string {
 	return string(out)
 }
 
+// syncUp sends the site's unsynced saves to the host, as the background sync
+// does, and fails the test if any draft is blocked.
+func syncUp(t *testing.T, s *Service, siteID string) SyncResult {
+	t.Helper()
+	r, err := s.Sync(context.Background(), siteID)
+	if err != nil {
+		t.Fatalf("Sync: %v", err)
+	}
+	if len(r.Blocked) != 0 {
+		t.Fatalf("Sync blocked %+v", r.Blocked)
+	}
+	return r
+}
+
 func draftBranch(name string) string { return draftPrefix + "/drafts/" + name }
 
 func open(t *testing.T, s *Service, siteID, collection, path string) Entry {
@@ -68,6 +82,7 @@ func TestSaveDraftEditsOneField(t *testing.T) {
 		if !r.Changed || r.Draft.Entry != e.Ref || r.Draft.Rev == "" {
 			t.Fatalf("%s: result %+v", c.path, r)
 		}
+		syncUp(t, s, site.ID)
 		if got := onServer(t, srv, draftBranch(r.Draft.Name), c.path); got != c.want {
 			t.Errorf("%s on the draft branch:\n%q\nwant\n%q", c.path, got, c.want)
 		}
@@ -96,6 +111,7 @@ func TestSaveDraftBodyDatesUnknownAndDelete(t *testing.T) {
 		Delete: []string{"tags"},
 		Body:   strp("\nNew body.\n"),
 	})
+	syncUp(t, s, site.ID)
 	got := onServer(t, srv, draftBranch(r.Draft.Name), e.Ref.Path)
 	// date is a date field: unquoted. subtitle is not in the schema: a string, quoted.
 	// title, the comment and key order are kept; tags is gone.
@@ -105,6 +121,7 @@ func TestSaveDraftBodyDatesUnknownAndDelete(t *testing.T) {
 	}
 	page := open(t, s, site.ID, "pages", "content/pages/about.md")
 	r = save(t, s, site.ID, EntryEdit{Ref: page.Ref, Base: page.Base, Fields: map[string]any{"date": "2024-07-01"}})
+	syncUp(t, s, site.ID)
 	if got := onServer(t, srv, draftBranch(r.Draft.Name), page.Ref.Path); got != "+++\ntitle = \"About\"\ndate = 2024-07-01\n+++\nAbout us.\n" {
 		t.Fatalf("TOML date saved as %q, want a TOML date", got)
 	}
@@ -122,6 +139,7 @@ func TestSaveDraftTwiceUsesTheDraft(t *testing.T) {
 	if r2.Draft.Name != r1.Draft.Name || r2.Draft.Name != "posts/crlf" {
 		t.Fatalf("draft names %q, %q", r1.Draft.Name, r2.Draft.Name)
 	}
+	syncUp(t, s, site.ID)
 	if parent := cli(t, srv.Dir("site"), "rev-parse", draftBranch(r2.Draft.Name)+"^"); parent != r1.Draft.Rev {
 		t.Fatalf("second save's parent = %s, want the first save %s", parent, r1.Draft.Rev)
 	}
@@ -131,35 +149,38 @@ func TestSaveDraftConflict(t *testing.T) { // Review Focus 3
 	srv, url, s, site := contentSite(t)
 	e := open(t, s, site.ID, "posts", "content/posts/crlf.md")
 	r1 := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine 1"}})
+	syncUp(t, s, site.ID)
 	mine := open(t, s, site.ID, "posts", e.Ref.Path) // opened at r1
 
-	// Another device continues the same draft.
+	// Another device continues the same draft and pushes.
 	other := otherDevice(t, url)
+	if err := other.Fetch(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	theirs := "---\r\ntitle: Theirs\r\n---\r\n"
-	if _, err := other.SaveDraft(context.Background(), r1.Draft.Name, gitsync.Change{Base: r1.Draft.Rev, Message: "draft",
+	if _, err := savePushed(other, context.Background(), r1.Draft.Name, gitsync.Change{Base: r1.Draft.Rev, Message: "draft",
 		Files: map[string][]byte{e.Ref.Path: []byte(theirs)}}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: mine.Ref, Base: mine.Base, Fields: map[string]any{"title": "Mine 2"}})
-	if !errors.Is(err, ErrConflict) {
-		t.Fatalf("saving over another device's save = %v, want ErrConflict", err)
+	// This device does not know yet, so its next save is local and fine...
+	r2, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: mine.Ref, Base: mine.Base, Fields: map[string]any{"title": "Mine 2"}})
+	if err != nil || !r2.Changed {
+		t.Fatalf("a local save: %+v %v", r2, err)
+	}
+	// ...and the sync, which learns of the other device's save, does not overwrite it.
+	sr, err := s.Sync(context.Background(), site.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sr.Pushed) != 0 || len(sr.Blocked) != 1 || sr.Blocked[0].Draft != r1.Draft.Name || !strings.Contains(sr.Blocked[0].Message, "another device") {
+		t.Fatalf("sync = %+v", sr)
 	}
 	if got := onServer(t, srv, draftBranch(r1.Draft.Name), e.Ref.Path); got != theirs {
 		t.Fatalf("their save was lost: %q", got)
 	}
-	if _, err := s.Sync(context.Background(), site.ID); err != nil {
-		t.Fatal(err)
-	}
-	if again := open(t, s, site.ID, "posts", e.Ref.Path); again.Fields["title"] != "Theirs" {
-		t.Fatalf("after reloading: %v", again.Fields)
-	}
-
-	// Opened at an older draft tip that this device has since synced past: refused.
-	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: mine.Ref, Base: mine.Base, Fields: map[string]any{"title": "Mine 3"}}); !errors.Is(err, ErrConflict) {
-		t.Fatalf("saving at a draft tip synced past = %v, want ErrConflict", err)
-	}
-	if got := onServer(t, srv, draftBranch(r1.Draft.Name), e.Ref.Path); got != theirs {
-		t.Fatalf("their save was overwritten after syncing: %q", got)
+	// The work here is kept and still what this device shows.
+	if kept := open(t, s, site.ID, "posts", e.Ref.Path); kept.Fields["title"] != "Mine 2" {
+		t.Fatalf("local work: %v", kept.Fields)
 	}
 
 	// Main moved under an entry opened from main: refused too.
@@ -205,6 +226,7 @@ func TestSaveDraftNew(t *testing.T) {
 	if r.Draft.Entry.Path != p || r.Draft.Name != "posts/my-post" || !r.Changed {
 		t.Fatalf("new entry = %+v", r)
 	}
+	syncUp(t, s, site.ID)
 	if got := onServer(t, srv, draftBranch(r.Draft.Name), p); got != "---\ntitle: My Post\ndate: 2027-01-15\n---\nHello.\n" {
 		t.Fatalf("new file = %q", got)
 	}
@@ -227,6 +249,7 @@ func TestSaveDraftNew(t *testing.T) {
 	}
 	// A TOML collection creates TOML; a slug that exists on main is refused.
 	page := save(t, s, site.ID, EntryEdit{Ref: EntryRef{Collection: "pages"}, New: true, Slug: "contact", Fields: map[string]any{"title": "Contact"}})
+	syncUp(t, s, site.ID)
 	if got := onServer(t, srv, draftBranch(page.Draft.Name), "content/pages/contact.md"); got != "+++\ntitle = \"Contact\"\n+++\n" {
 		t.Fatalf("new TOML file = %q", got)
 	}
@@ -276,6 +299,7 @@ func TestCommitAuthorOverride(t *testing.T) {
 	}
 	e := open(t, w.s, site.ID, "posts", "content/posts/hello.md")
 	r := save(t, w.s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "By Sam"}})
+	syncUp(t, w.s, site.ID)
 	if got := cli(t, w.git.Dir("octocat/site"), "log", "-1", "--format=%an <%ae>", draftBranch(r.Draft.Name)); got != "Sam Writer <sam@example.com>" {
 		t.Fatalf("author = %q", got)
 	}
@@ -285,6 +309,7 @@ func TestCommitAuthorOverride(t *testing.T) {
 	}
 	e = open(t, w.s, site.ID, "posts", "content/posts/hello.md")
 	r = save(t, w.s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Default again"}})
+	syncUp(t, w.s, site.ID)
 	if got := cli(t, w.git.Dir("octocat/site"), "log", "-1", "--format=%an <%ae>", draftBranch(r.Draft.Name)); got != "octocat <42+octocat@users.noreply.github.com>" {
 		t.Fatalf("author after clearing = %q", got)
 	}
@@ -310,8 +335,12 @@ func TestSaveDraftWithGitHubSignIn(t *testing.T) {
 	e := open(t, w.s, site.ID, "posts", "content/posts/hello.md")
 	w.clock.Advance(7*time.Hour + 58*time.Minute) // the token needs a refresh first
 	r := save(t, w.s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Signed in"}})
-	if !r.Changed || refreshes(w) != 1 {
-		t.Fatalf("result %+v, %d refreshes", r, refreshes(w))
+	if !r.Changed || refreshes(w) != 0 {
+		t.Fatalf("a save needs no token: result %+v, %d refreshes", r, refreshes(w))
+	}
+	syncUp(t, w.s, site.ID) // the sync is what needs it
+	if refreshes(w) != 1 {
+		t.Fatalf("%d refreshes", refreshes(w))
 	}
 	author := cli(t, w.git.Dir("octocat/site"), "log", "-1", "--format=%an <%ae>", draftBranch(r.Draft.Name))
 	if author != "octocat <42+octocat@users.noreply.github.com>" {
@@ -331,7 +360,8 @@ func writeFile(t *testing.T, dir, p, content string) {
 	}
 }
 
-// Main changed on the server but this device has not synced: still refused.
+// Main changed on the server but this device has not synced. A save is local, so
+// it succeeds; the conflict shows when the draft is published (which fetches).
 func TestSaveDraftConflictUnsyncedMain(t *testing.T) {
 	srv, url, s, site := contentSite(t)
 	e := open(t, s, site.ID, "posts", "content/posts/nodate.md")
@@ -342,9 +372,12 @@ func TestSaveDraftConflictUnsyncedMain(t *testing.T) {
 	writeFile(t, w, "content/posts/nodate.md", theirs)
 	cli(t, w, "commit", "-am", "edit on main")
 	cli(t, w, "push", "origin", "HEAD:main")
-	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine"}}); !errors.Is(err, ErrConflict) {
-		t.Fatalf("saving over an unsynced main change = %v, want ErrConflict", err)
+	r, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine"}})
+	if err != nil {
+		t.Fatalf("a local save over an unsynced main change: %v", err)
 	}
+	_, err = s.Publish(context.Background(), site.ID, r.Draft, PublishOptions{})
+	wantConflict(t, err, ConflictPath)
 	if got := onServer(t, srv, "main", e.Ref.Path); got != theirs {
 		t.Fatalf("main = %q", got)
 	}
@@ -376,6 +409,7 @@ func TestSaveDraftFullFormOverJSON(t *testing.T) {
 		}
 		e.Fields["title"] = "Edited"
 		r = save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: e.Fields, Body: strp(e.Body)})
+		syncUp(t, s, site.ID)
 		want := contentFiles[p]
 		for _, old := range []string{`title = "Hugo"`, "title: Windows", "title: Big", "title: Hello"} {
 			want = strings.Replace(want, old, map[bool]string{true: `title = "Edited"`, false: "title: Edited"}[strings.HasPrefix(old, "title =")], 1)

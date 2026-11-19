@@ -33,7 +33,7 @@ func (s *Service) siteDir(id string) string {
 func (s *Service) gitOptions(site SiteSummary) gitsync.Options {
 	return gitsync.Options{
 		URL: site.RepoURL, Branch: site.Branch, DraftPrefix: siteDraftPrefix(site.Root), BlobLimit: blobLimit, Root: site.Root,
-		Credentials: s.credentials(site.AccountID),
+		Credentials: s.credentials(site.AccountID), SquashSaves: site.SaveHistory == SaveHistorySquash,
 	}
 }
 

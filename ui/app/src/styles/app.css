@@ -161,3 +161,4 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
 .pr-card-desc { color: var(--color-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .pr-card-foot { display: flex; gap: var(--space-1); align-items: center; flex-wrap: wrap; margin-top: auto; }
 .pr-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-3); }
+.pr-badge-queue { color: var(--color-text); background: var(--color-bg); }

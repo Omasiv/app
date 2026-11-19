@@ -21,7 +21,7 @@ func TestListDrafts(t *testing.T) {
 
 	// A draft from elsewhere touching a file outside every collection.
 	other := otherDevice(t, url)
-	if _, err := other.SaveDraft(context.Background(), "misc/config", gitsync.Change{Message: "draft",
+	if _, err := savePushed(other, context.Background(), "misc/config", gitsync.Change{Message: "draft",
 		Author: gitsync.Author{Name: "x", Email: "x@example.com", When: time.Unix(1_799_000_000, 0)},
 		Files:  map[string][]byte{"hugo.toml": []byte("title = 'x'\n")}}); err != nil {
 		t.Fatal(err)
@@ -54,7 +54,7 @@ func TestListDraftsWithBrokenConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := otherDevice(t, url).SaveDraft(context.Background(), "x/a", gitsync.Change{Message: "d", Files: map[string][]byte{"x/a.md": []byte("---\ntitle: B\n---\n")}}); err != nil {
+	if _, err := savePushed(otherDevice(t, url), context.Background(), "x/a", gitsync.Change{Message: "d", Files: map[string][]byte{"x/a.md": []byte("---\ntitle: B\n---\n")}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Sync(context.Background(), site.ID); err != nil {

@@ -331,3 +331,40 @@ describe("fakeBridge checkDraft", () => {
     await expect(b.checkDraft("site1", { ...draft, name: "posts/never" })).rejects.toThrow(/published or discarded/);
   });
 });
+
+describe("fakeBridge offline and the queue", () => {
+  it("a publish with no connection waits as a request and runs on the next sync", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    const { draft } = await b.saveDraft("site1", { ref, base: e.base, fields: { title: "New" } });
+    b.setOffline(true);
+    const r = await b.publish("site1", draft);
+    expect(r).toMatchObject({ queued: true, mainRev: "" });
+    expect(await b.queueCount("site1")).toBe(1);
+    const q = await b.listQueue("site1");
+    expect(q).toMatchObject({ offline: true, items: [{ kind: "publish", state: "waiting", draft: draft.name }] });
+    await expect(b.sync("site1")).rejects.toThrow(/offline/);
+    b.setOffline(false);
+    const s = await b.sync("site1");
+    expect(s.published).toEqual([draft.name]);
+    expect(await b.queueCount("site1")).toBe(0);
+  });
+  it("discards a queue item, and keeps the save-history choice", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.setQueue("site1", { items: [{ id: "save:posts/hello", kind: "save", draft: "posts/hello", entry: ref, title: "Hello", state: "blocked", reason: "changed on another device", since: "2026-11-19T10:00:00Z" }], offline: false, needsSignIn: false });
+    await b.resolveDraft("site1", "posts/hello", "theirs");
+    expect(await b.queueCount("site1")).toBe(0);
+    await b.setSaveHistory("site1", "squash");
+    expect((await b.listSites())[0].saveHistory).toBe("squash");
+  });
+});
+
+describe("offline errors", () => {
+  it("are recognised by the core's tag and shown without it", async () => {
+    const { isOffline, errorText } = await import("@pressroom/bridge");
+    const err = new Error("api: sync x: dial tcp: connection refused [offline]");
+    expect(isOffline(err)).toBe(true);
+    expect(errorText(err)).toBe("api: sync x: dial tcp: connection refused");
+    expect(isOffline(new Error("repository is busy"))).toBe(false);
+  });
+});

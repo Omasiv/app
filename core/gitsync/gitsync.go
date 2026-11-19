@@ -65,7 +65,17 @@ type Options struct {
 	Root string
 	// Credentials is asked at every network operation; nil = anonymous.
 	Credentials CredentialsFunc
+	// SquashSaves makes the saves of a draft that are not on the host yet
+	// replace each other: each new save takes the place of the unsynced chain,
+	// so a sync sends one commit however many saves there were. The default
+	// keeps every save as a commit, so a file's history is kept (ADR 0032).
+	// Saves already synced are never rewritten either way.
+	SquashSaves bool
 }
+
+// SetSquashSaves changes Options.SquashSaves for later saves. Call it under
+// whatever lock serialises the repo's writes.
+func (r *Repo) SetSquashSaves(on bool) { r.opts.SquashSaves = on }
 
 func (o Options) validate() error {
 	if o.Branch == "" || o.DraftPrefix == "" {

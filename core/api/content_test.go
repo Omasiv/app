@@ -197,24 +197,24 @@ func TestGetEntryMainAndDraft(t *testing.T) {
 
 	// Another device saves a draft of it, and a new entry; this device syncs.
 	other := otherDevice(t, url)
-	if _, err := other.SaveDraft(context.Background(), "posts/hello", gitsync.Change{Message: "draft", Files: map[string][]byte{
+	if _, err := savePushed(other, context.Background(), "posts/hello", gitsync.Change{Message: "draft", Files: map[string][]byte{
 		ref.Path: []byte("---\ntitle: Hello again\n---\nDraft body.\n"),
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := other.SaveDraft(context.Background(), "posts/new-one", gitsync.Change{Message: "draft", Files: map[string][]byte{
+	if _, err := savePushed(other, context.Background(), "posts/new-one", gitsync.Change{Message: "draft", Files: map[string][]byte{
 		"content/posts/new-one.md": []byte("---\ntitle: Brand new\ndate: 2027-01-01\n---\n"),
 	}}); err != nil {
 		t.Fatal(err)
 	}
 	// A draft that adds a file and then removes it again lists nothing for it.
-	gone, err := other.SaveDraft(context.Background(), "posts/gone", gitsync.Change{Message: "draft", Files: map[string][]byte{
+	gone, err := savePushed(other, context.Background(), "posts/gone", gitsync.Change{Message: "draft", Files: map[string][]byte{
 		"content/posts/gone.md": []byte("---\ntitle: Gone\n---\n"),
 	}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := other.SaveDraft(context.Background(), "posts/gone", gitsync.Change{Base: gone, Message: "draft", Files: map[string][]byte{
+	if _, err := savePushed(other, context.Background(), "posts/gone", gitsync.Change{Base: gone, Message: "draft", Files: map[string][]byte{
 		"content/posts/gone.md": nil,
 	}}); err != nil {
 		t.Fatal(err)
@@ -293,4 +293,17 @@ func TestContentNoNetwork(t *testing.T) {
 	if n := srv.Requests() - before; n != 0 {
 		t.Fatalf("%d network requests while reading content", n)
 	}
+}
+
+// savePushed is a save from another device that has reached the host: it
+// commits locally and pushes. ctx and the arguments are those of SaveDraft.
+func savePushed(r *gitsync.Repo, ctx context.Context, name string, ch gitsync.Change) (string, error) {
+	rev, err := r.SaveDraft(ctx, name, ch)
+	if err != nil {
+		return "", err
+	}
+	if _, err := r.PushDrafts(ctx); err != nil {
+		return "", err
+	}
+	return rev, nil
 }

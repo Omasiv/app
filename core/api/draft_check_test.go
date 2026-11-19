@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/webxsid/pressroom/core/internal/testgit"
 	"github.com/webxsid/pressroom/core/secrets"
 )
 
@@ -27,7 +28,14 @@ collections:
 
 func draftCheckSite(t *testing.T) (*Service, SiteSummary) {
 	t.Helper()
-	_, url := seedFiles(t, map[string]string{
+	_, s, site := draftCheckServer(t)
+	return s, site
+}
+
+// draftCheckServer is draftCheckSite that also hands back the git server.
+func draftCheckServer(t *testing.T) (*testgit.Server, *Service, SiteSummary) {
+	t.Helper()
+	srv, url := seedFiles(t, map[string]string{
 		"pressroom.yml":        draftCheckConfig,
 		"content/posts/a.md":   "---\ntitle: Alpha\ndescription: Fine\n---\nBody\n",
 		"content/posts/b.md":   "---\ntitle: Beta\n---\nA [broken](/posts/gone/) link in an entry nobody is publishing.\n",
@@ -41,7 +49,7 @@ func draftCheckSite(t *testing.T) (*Service, SiteSummary) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return s, site
+	return srv, s, site
 }
 
 func saveDraftOf(t *testing.T, s *Service, siteID, path string, fields map[string]any, body string) DraftRef {
