@@ -20,6 +20,12 @@ export interface MarkdownEditorProps {
   onUploadError?(message: string): void;
   /** Saved items to link or quote; adds a Reference button and Mod-Shift-k. */
   references?: ReferenceSource;
+  /**
+   * Moves the cursor to the start of a body line (1-based, counted in the text
+   * given to the editor), scrolls it into view and focuses the editor. A new
+   * object asks again, so the same line can be asked for twice.
+   */
+  revealLine?: { line: number };
 }
 
 let uploads = 0;
@@ -49,7 +55,7 @@ function startUploads(view: EditorView, files: File[], pos: number, upload: (f: 
 }
 
 /** CodeMirror 6 on the raw body text; it never rewrites what the user did not type. */
-export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploadError, references }: MarkdownEditorProps) {
+export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploadError, references, revealLine }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [picking, setPicking] = useState(false);
@@ -117,6 +123,16 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
     };
     // value is the starting text only; readOnly changes rebuild the editor.
   }, [readOnly]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!revealLine || !view) return;
+    const doc = view.state.doc;
+    const at = doc.line(Math.min(Math.max(1, Math.floor(revealLine.line)), doc.lines)).from;
+    view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
+    view.focus();
+    // readOnly rebuilds the editor, which must show the line again.
+  }, [revealLine, readOnly]);
 
   const insert = (text: string) => {
     let md = text;
