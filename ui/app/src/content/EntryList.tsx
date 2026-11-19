@@ -5,7 +5,7 @@ import { errorText, type Bridge, type Collection, type DraftRef, type EntryList 
 import { ConflictDialog } from "./ConflictDialog";
 import { PublishReview } from "./PublishReview";
 import { useCommands } from "@pressroom/commands";
-import { applyQuery, recallList, rememberList, useSelection, type Filters, type SortKey } from "./list";
+import { applyQuery, entryTags, recallList, rememberList, useSelection, type Filters, type SortKey } from "./list";
 import { SelectionBar } from "./list/SelectionBar";
 import { DetailPanel } from "./list/DetailPanel";
 import { FilterBar } from "./list/FilterBar";
@@ -26,12 +26,6 @@ export interface EntryListProps {
   /** The site's collections, for moving entries to another. */
   collections?: Collection[];
 }
-
-/** The tags shown on a row: the `tags` field, else the first list field. */
-const tagsOf = (e: EntrySummary): string[] => {
-  const v = e.fields.tags ?? Object.values(e.fields).find(Array.isArray);
-  return Array.isArray(v) ? [...new Set(v.map(String))].slice(0, 3) : [];
-};
 
 /** A collection's entries with filters, sort and a details panel. */
 export function EntryList({ bridge, siteId, collection, onOpen, onNew, generation = 0, collections = [collection] }: EntryListProps) {
@@ -160,7 +154,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
                       : e.pending === "move" ? <span className="pr-badge">Moving</span>
                       : e.draftOnly ? <span className="pr-badge">New</span> : e.hasDraft ? <span className="pr-badge">Draft</span> : null}
                     <span className="pr-entry-date">{e.date}</span>
-                    {tagsOf(e).map((t) => <span key={t} className="pr-badge">{t}</span>)}
+                    {entryTags(e).map((t) => <span key={t} className="pr-badge">{t}</span>)}
                     {e.editedAt && <span className="pr-entry-date">saved {timeAgo(e.editedAt, now)}</span>}
                   </button>
                   <span className="pr-row-actions">

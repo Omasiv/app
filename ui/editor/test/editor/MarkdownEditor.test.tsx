@@ -81,3 +81,31 @@ describe("Preview", () => {
     expect(container.innerHTML).not.toMatch(/onerror/);
   });
 });
+
+describe("MarkdownEditor revealLine", () => {
+  it("puts the cursor at the start of the line and focuses the editor", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<MarkdownEditor value={"a\nb\nc"} readOnly={false} onChange={onChange} revealLine={{ line: 2 }} />);
+    await user.keyboard("X");
+    expect(onChange).toHaveBeenLastCalledWith("a\nXb\nc");
+  });
+
+  it("moves again when asked for the same line with a new request", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<MarkdownEditor value={"a\nb\nc"} readOnly={false} onChange={onChange} revealLine={{ line: 3 }} />);
+    await user.keyboard("{ArrowUp}");
+    rerender(<MarkdownEditor value={"a\nb\nc"} readOnly={false} onChange={onChange} revealLine={{ line: 3 }} />);
+    await user.keyboard("Y");
+    expect(onChange).toHaveBeenLastCalledWith("a\nb\nYc");
+  });
+
+  it("clamps a line past the end to the last line", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<MarkdownEditor value={"a\nb"} readOnly={false} onChange={onChange} revealLine={{ line: 99 }} />);
+    await user.keyboard("Z");
+    expect(onChange).toHaveBeenLastCalledWith("a\nZb");
+  });
+});

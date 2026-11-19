@@ -108,7 +108,19 @@ func (s *Service) Publish(ctx context.Context, siteID string, d DraftRef, opts P
 			override = map[string][]byte{plan.path: plan.data}
 		}
 		gone := removedRecords(repo, site, d)
-		rev, err := repo.PublishWith(ctx, d.Name, d.Rev, "Publish "+d.Entry.Path, author, override)
+		msg := strings.TrimSpace(opts.Message)
+		if msg == "" {
+			touched := 1
+			if drafts, err := draftViews(repo); err == nil {
+				for _, dv := range drafts {
+					if dv.info.Name == d.Name {
+						touched = len(dv.info.Touched)
+					}
+				}
+			}
+			msg = defaultPublishMessage(d.Entry.Path, touched)
+		}
+		rev, err := repo.PublishWith(ctx, d.Name, d.Rev, msg, author, override)
 		if err != nil {
 			return draftErr(err, d)
 		}

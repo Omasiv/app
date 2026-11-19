@@ -313,7 +313,7 @@ export const wailsBridge: Bridge = {
   },
   getDraftChanges: async (siteId, draft) => {
     const c = await Service.GetDraftChanges(siteId, toBoundDraft(draft));
-    return { behind: c.behind, files: (c.files ?? []).map((f) => ({ path: f.path, kind: f.kind as FileChange["kind"], size: f.size, lfs: f.lfs })) };
+    return { behind: c.behind, message: c.message, files: (c.files ?? []).map((f) => ({ path: f.path, kind: f.kind as FileChange["kind"], size: f.size, lfs: f.lfs })) };
   },
   checkHealth: async (siteId) => {
     const r = await Service.CheckHealth(siteId);
@@ -381,7 +381,10 @@ export const wailsBridge: Bridge = {
   },
   listDrafts: async (siteId) => (await Service.ListDrafts(siteId)).map(toDraftSummary),
   publish: async (siteId, draft, opts) => {
-    const r = await Service.Publish(siteId, toBoundDraft(draft), opts?.atproto === undefined ? {} : { atproto: opts.atproto });
+    const r = await Service.Publish(siteId, toBoundDraft(draft), {
+      ...(opts?.atproto === undefined ? {} : { atproto: opts.atproto }),
+      ...(opts?.message ? { message: opts.message } : {}),
+    });
     return { mainRev: r.mainRev, entry: toRef(r.entry), ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}) };
   },
   getEntryAtproto: async (siteId, ref, rev) => {

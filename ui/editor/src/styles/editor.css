@@ -20,3 +20,9 @@
 .pe-refs-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .pe-refs-quote textarea { width: 100%; box-sizing: border-box; margin: 0.5rem 0; }
 .pe-refs-quote ul { padding-left: 1rem; }
+
+.pe-outline ul { list-style: none; margin: 0; padding: 0; }
+.pe-outline button { width: 100%; text-align: left; background: none; border: 0; padding: var(--space-1) var(--space-2); color: var(--color-text); cursor: pointer; border-radius: var(--radius-1); }
+.pe-outline button[aria-current="location"] { font-weight: 600; background: var(--color-bg); }
+.pe-outline-empty { color: var(--color-muted, inherit); margin: 0; padding: var(--space-1) var(--space-2); }
+.pe-status { margin: 0; font-size: var(--text-sm, 0.8125rem); color: var(--color-muted, inherit); }

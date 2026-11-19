@@ -38,6 +38,9 @@ type PublishOptions struct {
 	// Atproto opts an entry of an "explicit" collection in (true) or any
 	// entry out (false); nil keeps what the entry says.
 	Atproto *bool `json:"atproto,omitempty"`
+	// Message is the commit message. Empty (or only white space) uses the
+	// default, which GetDraftChanges suggests.
+	Message string `json:"message,omitempty"`
 }
 
 // AtprotoOutcome is what happened to an entry's document record.
