@@ -138,13 +138,23 @@ var (
 // slugs of its headings (repeats get -1, -2), explicit {#id}s and HTML id
 // attributes. Headings inside code fences are ignored.
 func headingAnchors(body string) map[string]bool {
-	vis := maskSpans(body, codeFence, tildeFence, htmlComment)
 	out := map[string]bool{}
+	for _, a := range headingList(body) {
+		out[a] = true
+	}
+	return out
+}
+
+// headingList is headingAnchors in order of appearance (headings first, then
+// HTML ids).
+func headingList(body string) []string {
+	vis := maskSpans(body, codeFence, tildeFence, htmlComment)
+	var out []string
 	seen := map[string]int{}
 	for _, m := range atxHeading.FindAllStringSubmatch(vis, -1) {
 		text := m[1]
 		if c := customID.FindStringSubmatch(text); c != nil {
-			out[c[1]] = true
+			out = append(out, c[1])
 			continue
 		}
 		slug := anchorSlug(mdLinkInTxt.ReplaceAllString(text, "$1"))
@@ -154,13 +164,13 @@ func headingAnchors(body string) map[string]bool {
 		n := seen[slug]
 		seen[slug]++
 		if n > 0 {
-			out[slug+"-"+strconv.Itoa(n)] = true
+			out = append(out, slug+"-"+strconv.Itoa(n))
 		} else {
-			out[slug] = true
+			out = append(out, slug)
 		}
 	}
 	for _, m := range htmlID.FindAllStringSubmatch(vis, -1) {
-		out[m[1]] = true
+		out = append(out, m[1])
 	}
 	return out
 }

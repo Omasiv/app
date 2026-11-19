@@ -1,6 +1,8 @@
 package api
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -47,6 +49,7 @@ func TestScanLinksInternal(t *testing.T) {
 		"[a](mailto:a@b.c)",      // 11 dropped
 		"[a](#top)",              // 12 ok
 		"[a]({{< ref \"x\" >}})", // 13 dropped: a template, not a link
+		"# Top",
 	}
 	got := scanTestSite(map[string]*fstest.MapFile{
 		"content/posts/hello.md":   entryFile("Hello", "", helloBody...),
@@ -128,5 +131,57 @@ func TestScanLinksNoRuleNeverBroken(t *testing.T) {
 	}
 	if fmt.Sprint(got.Unchecked) != "[posts pages]" {
 		t.Errorf("Unchecked = %v", got.Unchecked)
+	}
+}
+
+func TestScanLinksAnchors(t *testing.T) {
+	got := scanTestSite(map[string]*fstest.MapFile{
+		"content/posts/hello.md": entryFile("Hello", "", "# Own",
+			"[a](/posts/other/#setup)",   // ok
+			"[b](/posts/other/#nope)",    // anchor
+			"[c](#nope)",                 // anchor, own entry
+			"[d](#own)",                  // ok
+			"[e](/files/a.pdf#page=2)",   // file: fragment ignored
+			"[f](/posts/missing/#setup)", // broken, not anchor
+			"[g](other.md#nope)",         // relative entry file: anchor
+		),
+		"content/posts/other.md": entryFile("Other", "", "## Setup"),
+		"static/files/a.pdf":     {Data: []byte("pdf")},
+	}, "/posts/{slug}/")
+	want := map[string][2]string{
+		"/posts/other/#nope":    {"anchor", "Heading #nope not found"},
+		"#nope":                 {"anchor", "Heading #nope not found"},
+		"/posts/missing/#setup": {"broken", "Entry not found"},
+		"other.md#nope":         {"anchor", "Heading #nope not found"},
+	}
+	if len(got.Internal) != len(want) {
+		t.Fatalf("%+v", got.Internal)
+	}
+	for _, l := range got.Internal {
+		if w := want[l.URL]; l.Status != w[0] || l.Detail != w[1] {
+			t.Errorf("%s: %s %q, want %v", l.URL, l.Status, l.Detail, w)
+		}
+	}
+}
+
+func TestEntryHeadings(t *testing.T) {
+	files := map[string]string{}
+	for k, v := range contentFiles {
+		files[k] = v
+	}
+	files["content/posts/2026-01-05-hello.md"] = "---\ntitle: Hello\ndate: 2026-01-05\n---\n# Intro\n\n## Setup\ntext\n## Setup\n"
+	_, url := seedFiles(t, files)
+	s := newService(t, t.TempDir())
+	site, err := s.AddSite(context.Background(), url, "main", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.EntryHeadings(site.ID, EntryRef{Collection: "posts", Path: "content/posts/2026-01-05-hello.md"})
+	if err != nil || strings.Join(got, ",") != "intro,setup,setup-1" {
+		t.Errorf("headings = %v, %v", got, err)
+	}
+	_, err = s.EntryHeadings(site.ID, EntryRef{Collection: "posts", Path: "content/posts/nope.md"})
+	if !errors.Is(err, ErrNotFound) {
+		t.Errorf("missing entry: %v", err)
 	}
 }

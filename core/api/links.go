@@ -1,6 +1,8 @@
 package api
 
 import (
+	"errors"
+	"fmt"
 	"io/fs"
 	"path"
 	"sort"
@@ -55,6 +57,14 @@ type scanEntry struct {
 	body      string
 	startLine int
 	addresses []string
+	anchors   map[string]bool // headingAnchors(body), filled on first use
+}
+
+func (e *scanEntry) hasAnchor(frag string) bool {
+	if e.anchors == nil {
+		e.anchors = headingAnchors(e.body)
+	}
+	return e.anchors[frag]
 }
 
 // scanLinks indexes every link in the entries of lists (one list per
@@ -147,28 +157,43 @@ type resolver struct {
 	sections  map[string]bool
 }
 
-// resolve judges one internal link of entry e: a status and a detail.
+// resolve judges one internal link of entry e: a status and a detail. A link
+// that reaches an entry with a #fragment the entry has no heading for is "anchor".
 func (r resolver) resolve(e *scanEntry, u string) (status, detail string) {
 	p := u
 	if i := strings.IndexAny(p, "#?"); i >= 0 {
 		p = p[:i]
 	}
-	if p == "" { // "#fragment" or "?query": the entry itself
+	_, frag := normalizeAddress(u)
+	anchored := func(target *scanEntry) (string, string) {
+		if target != nil && frag != "" && !target.hasAnchor(frag) {
+			return "anchor", "Heading #" + frag + " not found"
+		}
 		return "ok", ""
+	}
+	if p == "" { // "#fragment" or "?query": the entry itself
+		return anchored(e)
 	}
 	addr, _ := normalizeAddress(p)
 	if addr == "/" {
 		return "ok", ""
 	}
-	if r.fileExists(e, p) {
-		return "ok", ""
+	if file, ok := r.fileExists(e, p); ok {
+		return anchored(r.byPath[file]) // nil for files that are not entries
 	}
-	if hit := r.byAddress[addr]; hit != nil || r.sections[addr] {
+	if hit := r.byAddress[addr]; hit != nil {
+		return anchored(hit)
+	}
+	if r.sections[addr] {
 		return "ok", ""
 	}
 	if !strings.HasPrefix(p, "/") { // relative to the page's own address
 		for _, ea := range e.addresses {
-			if a, _ := normalizeAddress(path.Join(ea, p)); r.byAddress[a] != nil || r.sections[a] {
+			a, _ := normalizeAddress(path.Join(ea, p))
+			if hit := r.byAddress[a]; hit != nil {
+				return anchored(hit)
+			}
+			if r.sections[a] {
 				return "ok", ""
 			}
 		}
@@ -187,11 +212,10 @@ func (r resolver) resolve(e *scanEntry, u string) (status, detail string) {
 	return "unknown", "Can't tell"
 }
 
-// fileExists reports whether p, as written in entry e, names a file of the
-// site: relative to the entry's folder, or under the root, static/ or public/.
-func (r resolver) fileExists(e *scanEntry, p string) bool {
+// fileExists reports the path of the file p, as written in entry e, names: relative to the entry's folder, or under the root, static/ or public/.
+func (r resolver) fileExists(e *scanEntry, p string) (string, bool) {
 	if strings.HasSuffix(p, "/") {
-		return false
+		return "", false
 	}
 	var cands []string
 	if strings.HasPrefix(p, "/") {
@@ -205,10 +229,10 @@ func (r resolver) fileExists(e *scanEntry, p string) bool {
 			continue
 		}
 		if st, err := fs.Stat(r.site, c); err == nil && !st.IsDir() {
-			return true
+			return c, true
 		}
 	}
-	return false
+	return "", false
 }
 
 // underSection reports whether addr is inside the page of a collection that has a rule.
@@ -244,4 +268,34 @@ func collectionLabel(c schema.Collection) string {
 		return ""
 	}
 	return strings.ToUpper(c.Name[:1]) + c.Name[1:]
+}
+
+// EntryHeadings lists the fragments (heading anchors) the published version of
+// an entry answers to, in order of appearance.
+func (s *Service) EntryHeadings(siteID string, ref EntryRef) ([]string, error) {
+	out := []string{}
+	err := s.withSiteFS(siteID, "list headings", func(site fs.FS) error {
+		c, err := findCollection(site, ref.Collection)
+		if err != nil {
+			return err
+		}
+		p, err := checkEntryPath(c, ref.Path)
+		if err != nil {
+			return err
+		}
+		data, err := fs.ReadFile(site, p)
+		if errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("entry %s: %w", p, ErrNotFound)
+		}
+		if err != nil {
+			return err
+		}
+		doc, err := frontmatter.Parse(data)
+		if err != nil {
+			return fmt.Errorf("entry %s: %w", p, err)
+		}
+		out = append(out, headingList(string(doc.Body()))...)
+		return nil
+	})
+	return out, err
 }
