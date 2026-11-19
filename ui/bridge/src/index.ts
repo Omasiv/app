@@ -14,3 +14,4 @@ export * from "./types/library";
 export * from "./errors";
 export * from "./bridge";
 export * from "./types/taxonomy";
+export * from "./types/overview";

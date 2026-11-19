@@ -1,3 +1,5 @@
+import { AddSiteRequest as BoundAddSiteRequest } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { CloneProgress } from "@pressroom/bridge";
 import { TermEdit as BoundTermEdit } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   DraftRef, DraftSummary, FileChange, HealthIssue, Entry, EntryEdit, EntryRef, EntrySummary,
@@ -9,7 +11,7 @@ import type {
 } from "@pressroom/bridge";
 import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
-import { Browser, Window } from "@wailsio/runtime";
+import { Browser, Events, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -229,6 +231,25 @@ const toBoundDraft = (d: DraftRef) => new BoundDraftRefModel({ name: d.name, rev
 
 export const wailsBridge: Bridge = {
   version: () => Service.Version(),
+  siteOverview: async (siteId) => {
+    const result = await Service.SiteOverview(siteId);
+    return { ...result,
+      health: result.health ? { ...result.health, checkedAt: String(result.health.checkedAt) } : null,
+      deploy: result.deploy ? { checkedAt: String(result.deploy.checkedAt), status: { ...result.deploy.status, state: result.deploy.status.state as DeployStatus["state"], checks: (result.deploy.status.checks ?? []).map((check) => ({ ...check, state: check.state as CheckState })), denied: result.deploy.status.denied ?? [] } } : null,
+    };
+  },
+  addSiteTracked: async (request, signal) => {
+    if (signal?.aborted) throw new DOMException("Adding site cancelled", "AbortError");
+    const pending = Service.AddSiteTracked(new BoundAddSiteRequest(request));
+    const abort = () => pending.cancel();
+    signal?.addEventListener("abort", abort, { once: true });
+    try { return toSite(await pending); }
+    finally { signal?.removeEventListener("abort", abort); }
+  },
+  onCloneProgress: (operationId, callback) => Events.On("clone-progress", (event) => {
+    const progress = event.data as CloneProgress;
+    if (progress.operationId === operationId) callback(progress);
+  }),
   listSites: async () => (await Service.ListSites()).map(toSite),
   addSite: async (repoUrl, branch, accountId, root) => toSite(await Service.AddSite(repoUrl, branch, accountId ?? "", root ?? "")),
   listRepositories: async (accountId) => {

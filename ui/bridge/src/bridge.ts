@@ -1,3 +1,4 @@
+import type { AddSiteRequest, CloneProgress, SiteOverview } from "./types/overview";
 import type { TermEdit, TermList } from "./types/taxonomy";
 import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, SignIn, StartSignInRequest, StorageIdentity, StorageUpdate } from "./types/accounts";
 import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
@@ -18,6 +19,9 @@ export interface Bridge {
   openUrl(url: string): Promise<void>;
   /** Enters or leaves full screen. A no-op where the shell has no windows. */
   toggleFullscreen(): Promise<void>;
+  siteOverview(siteId: string): Promise<SiteOverview>;
+  addSiteTracked(request: AddSiteRequest, signal?: AbortSignal): Promise<SiteSummary>;
+  onCloneProgress(operationId: string, callback: (progress: CloneProgress) => void): () => void;
   listSites(): Promise<SiteSummary[]>;
   /**
    * Rejects if the repo is already a site, the URL contains credentials, or the

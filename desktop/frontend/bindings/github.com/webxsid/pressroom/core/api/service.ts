@@ -65,6 +65,15 @@ export function AddSite(repoURL: string, branch: string, accountID: string, root
 }
 
 /**
+ * AddSiteTracked adds a site and reports progress through the configured reporter.
+ */
+export function AddSiteTracked(request: $models.AddSiteRequest): $CancellablePromise<$models.SiteSummary> {
+    return $Call.ByID(2344123471, request).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
+/**
  * AddStorage adds a storage identity; its keys go to the secrets store.
  */
 export function AddStorage(req: $models.AddStorageRequest): $CancellablePromise<$models.StorageIdentity> {
@@ -922,13 +931,22 @@ export function SetSaveHistory(siteID: string, mode: string): $CancellablePromis
 }
 
 /**
+ * SiteOverview returns site status without contacting the host.
+ */
+export function SiteOverview(siteID: string): $CancellablePromise<$models.SiteOverview> {
+    return $Call.ByID(1621102237, siteID).then(($result: any) => {
+        return $$createType54($result);
+    });
+}
+
+/**
  * StartAtprotoSignIn resolves the handle and starts OAuth. It returns the
  * URL to open in the browser; follow it with WaitAtprotoSignIn. The app
  * identifies itself with the development localhost client for now (ADR 0016).
  */
 export function StartAtprotoSignIn(handle: string): $CancellablePromise<$models.AtprotoSignIn> {
     return $Call.ByID(3514611874, handle).then(($result: any) => {
-        return $$createType54($result);
+        return $$createType55($result);
     });
 }
 
@@ -957,7 +975,7 @@ export function StartPreview(siteID: string): $CancellablePromise<void> {
  */
 export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromise<$models.SignIn> {
     return $Call.ByID(3152889365, req).then(($result: any) => {
-        return $$createType55($result);
+        return $$createType56($result);
     });
 }
 
@@ -982,7 +1000,7 @@ export function StopPreviews(): $CancellablePromise<void> {
  */
 export function SuggestValues(siteID: string, collection: string): $CancellablePromise<$models.FieldValues[]> {
     return $Call.ByID(1180425803, siteID, collection).then(($result: any) => {
-        return $$createType57($result);
+        return $$createType58($result);
     });
 }
 
@@ -1011,7 +1029,7 @@ export function SyncLibrary(): $CancellablePromise<$models.LibraryStatus> {
  */
 export function TestPattern(pattern: string, sample: string): $CancellablePromise<$models.PatternTest> {
     return $Call.ByID(838965337, pattern, sample).then(($result: any) => {
-        return $$createType58($result);
+        return $$createType59($result);
     });
 }
 
@@ -1070,7 +1088,7 @@ export function UpdateStorage(id: string, u: $models.StorageUpdate): $Cancellabl
  */
 export function ValidateEntry(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.FieldIssue[]> {
     return $Call.ByID(2476391429, siteID, e).then(($result: any) => {
-        return $$createType60($result);
+        return $$createType61($result);
     });
 }
 
@@ -1164,10 +1182,11 @@ const $$createType50 = $models.RemoteInfo.createFrom;
 const $$createType51 = $models.AtprotoOutcome.createFrom;
 const $$createType52 = $models.SyncResult.createFrom;
 const $$createType53 = $models.DirectResult.createFrom;
-const $$createType54 = $models.AtprotoSignIn.createFrom;
-const $$createType55 = $models.SignIn.createFrom;
-const $$createType56 = $models.FieldValues.createFrom;
-const $$createType57 = $Create.Array($$createType56);
-const $$createType58 = $models.PatternTest.createFrom;
-const $$createType59 = validate$0.Issue.createFrom;
-const $$createType60 = $Create.Array($$createType59);
+const $$createType54 = $models.SiteOverview.createFrom;
+const $$createType55 = $models.AtprotoSignIn.createFrom;
+const $$createType56 = $models.SignIn.createFrom;
+const $$createType57 = $models.FieldValues.createFrom;
+const $$createType58 = $Create.Array($$createType57);
+const $$createType59 = $models.PatternTest.createFrom;
+const $$createType60 = validate$0.Issue.createFrom;
+const $$createType61 = $Create.Array($$createType60);
