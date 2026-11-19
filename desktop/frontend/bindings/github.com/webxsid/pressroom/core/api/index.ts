@@ -42,6 +42,7 @@ export {
     ExternalCheckStatus,
     FeedEdit,
     FeedStatus,
+    FieldIssue,
     FieldValues,
     FileChange,
     FileEdit,

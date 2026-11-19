@@ -14,6 +14,9 @@ import * as hosts$0 from "../hosts/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as schema$0 from "../schema/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as validate$0 from "../validate/models.js";
 
 /**
  * Account is a saved sign-in for one git host. Its token is in the secrets
@@ -863,7 +866,7 @@ export class DraftCheck {
  */
 export class DraftIssue {
     /**
-     * "link", "description" or "relation"
+     * "link", "description", "relation" or "validation"
      */
     "check": string;
     "ref": EntryRef;
@@ -1638,6 +1641,16 @@ export const FeedStatus = feed$0.Status;
 export type FeedStatus = feed$0.Status;
 
 /**
+ * FieldIssue is a rule a field's value breaks (ADR 0033).
+ */
+export const FieldIssue = validate$0.Issue;
+
+/**
+ * FieldIssue is a rule a field's value breaks (ADR 0033).
+ */
+export type FieldIssue = validate$0.Issue;
+
+/**
  * FieldValues are values already used for one field across a collection,
  * most used first, for the editor to suggest (tags, categories, authors).
  */
@@ -1772,7 +1785,7 @@ export type Format = schema$0.Format;
  */
 export class HealthIssue {
     /**
-     * "draft", "seo", "largeImage", "missingImage" or "relation"
+     * "draft", "seo", "largeImage", "missingImage", "relation" or "validation"
      */
     "check": string;
     "ref"?: EntryRef | null;

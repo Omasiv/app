@@ -8,12 +8,13 @@ import { ExternalCheck } from "./ExternalCheck";
 import { LinksTab, linkKey } from "./LinksTab";
 import { PointTo, type PointChoice } from "./PointTo";
 
-type Tab = "links" | "seo" | "media" | "relations" | "drafts";
+type Tab = "links" | "seo" | "media" | "relations" | "validation" | "drafts";
 const TABS: { id: Tab; label: string }[] = [
   { id: "links", label: "Links" },
   { id: "seo", label: "SEO" },
   { id: "media", label: "Media" },
   { id: "relations", label: "Relations" },
+  { id: "validation", label: "Validation" },
   { id: "drafts", label: "Old drafts" },
 ];
 
@@ -167,10 +168,11 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   const large = useMemo(() => of(report, "largeImage"), [report]);
   const missing = useMemo(() => of(report, "missingImage"), [report]);
   const relations = useMemo(() => of(report, "relation"), [report]);
+  const validation = useMemo(() => of(report, "validation"), [report]);
   const old = useMemo(() => of(report, "draft"), [report]);
   const broken = useMemo(() => (links?.links ?? []).filter((l) => (l.status === "broken" || l.status === "anchor") && !l.ignored).length, [links]);
   const hasLinkRows = (links?.links ?? []).some((l) => !l.ignored) || (links?.unchecked.length ?? 0) > 0 || (links?.uncheckedExternal ?? 0) > 0;
-  const shown: Tab = tab ?? (hasLinkRows ? "links" : seo.length ? "seo" : large.length + missing.length ? "media" : relations.length ? "relations" : old.length ? "drafts" : "seo");
+  const shown: Tab = tab ?? (hasLinkRows ? "links" : seo.length ? "seo" : large.length + missing.length ? "media" : relations.length ? "relations" : validation.length ? "validation" : old.length ? "drafts" : "seo");
 
   const discard = useCallback(async (d: DraftRef) => {
     setDiscarding(null);
@@ -190,6 +192,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
     { label: "Images over 500 KB", count: large.length, tab: "media" },
     { label: "Missing images", count: missing.length, tab: "media" },
     { label: "Broken relations", count: relations.length, tab: "relations" },
+    { label: "Validation issues", count: validation.length, tab: "validation" },
     { label: "Drafts older than 30 days", count: old.length, tab: "drafts" },
   ];
   const arrow = (e: React.KeyboardEvent, from: Tab) => {
@@ -289,6 +292,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
                 </>
               )
             )}
+            {shown === "validation" && (validation.length ? <ul className="pr-entries" aria-label="Validation issues">{list(validation)}</ul> : empty(0))}
             {shown === "relations" && (relations.length ? <ul className="pr-entries" aria-label="Broken relations">{list(relations)}</ul> : empty(0))}
             {shown === "drafts" && (old.length ? <ul className="pr-entries" aria-label="Old drafts">{list(old)}</ul> : empty(0))}
           </div>

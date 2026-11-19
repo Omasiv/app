@@ -7,7 +7,7 @@ import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
-  DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, LinkReport
+  FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, LinkReport
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
@@ -66,6 +66,8 @@ export type FakeBridge = Bridge & {
   setOffline(on: boolean): void;
   /** Replaces the queue listQueue returns for a site (default: the publishes waiting, derived). */
   setQueue(siteId: string, queue: QueueStatus): void;
+  /** What validateEntry returns for an entry (by path); default: no issues. */
+  setValidation(path: string, issues: FieldIssue[]): void;
   /** What checkDraft returns for a draft's entry (default: nothing to fix). */
   setDraftCheck(ref: EntryRef, check: DraftCheck): void;
   /** Where startPreview leads for a site (default: ready at http://127.0.0.1:4321). */
@@ -189,6 +191,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const entryLinks: Record<string, EntryLinks> = {};
   const dataRefs: Record<string, Option[]> = {};
   const draftChecks: Record<string, DraftCheck> = {};
+  const validations: Record<string, FieldIssue[]> = {};
   const unsynced = new Set<string>(); // "<site>:<draft>": saved on this device, not sent to the host yet
   let offline = false;
   const queues: Record<string, QueueStatus> = {};
@@ -790,6 +793,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       saveHistory[siteId] = mode;
     },
+    validateEntry: async (siteId, edit) => {
+      site(siteId);
+      return clone(validations[edit.ref.path] ?? []);
+    },
     checkDraft: async (siteId, draft) => {
       site(siteId);
       if (!Object.values(draftsOf(siteId)).some((x) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name)) {
@@ -1232,6 +1239,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   bridge.setQueue = (siteId, q) => {
     queues[siteId] = clone(q);
+  };
+  bridge.setValidation = (path, issues) => {
+    validations[path] = clone(issues);
   };
   bridge.setDraftCheck = (ref, c) => {
     draftChecks[ref.path] = clone(c);
