@@ -19,6 +19,8 @@ export interface PublishReviewProps {
   onClose(): void;
   /** The publish succeeded; the dialog stays open to show the deploy. */
   onPublished(r: PublishResult): void;
+  /** There was no connection: the publish was queued and the next sync carries it out. Nothing is published yet. */
+  onQueued?(r: PublishResult): void;
   /** The published file changed under the draft: the conflict dialog takes over. */
   onConflict(): void;
   /** The draft moved since the review opened (stale): the review closes and the screen offers a reload. Without it the error shows in the review. */
@@ -26,10 +28,10 @@ export interface PublishReviewProps {
 }
 
 /** The step before publishing: what changes (fields, body, files), what to check, then the deploy. */
-export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, onClose, onPublished, onConflict, onStale }: PublishReviewProps) {
+export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, onClose, onPublished, onQueued, onConflict, onStale }: PublishReviewProps) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [phase, setPhase] = useState<"review" | "publishing" | "published">("review");
+  const [phase, setPhase] = useState<"review" | "publishing" | "published" | "queued">("review");
   const [error, setError] = useState("");
   const [result, setResult] = useState<PublishResult | null>(null);
   const online = useOnline();
@@ -58,6 +60,11 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
     try {
       const r = await bridge.publish(siteId, draft, atproto?.show && atproto.checked ? { atproto: true } : undefined);
       setResult(r);
+      if (r.queued) {
+        setPhase("queued");
+        onQueued?.(r);
+        return;
+      }
       setPhase("published");
       onPublished(r);
     } catch (e) {
@@ -75,9 +82,9 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
       setError(errorText(e));
       setPhase("review");
     }
-  }, [bridge, siteId, draft, atproto, onPublished, onConflict, onStale, onClose]);
+  }, [bridge, siteId, draft, atproto, onPublished, onQueued, onConflict, onStale, onClose]);
 
-  const ready = !!loaded && phase === "review" && online;
+  const ready = !!loaded && phase === "review"; // offline, a publish waits for a connection
   useCommands([{ id: "publish-review.confirm", title: "Publish", keys: "$mod+Enter", group: "Publish", allowInInputs: true, enabled: ready, run: () => void go() }]);
 
   const view = useMemo(() => (loaded ? describeChange(loaded) : null), [loaded]);
@@ -96,13 +103,13 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
         if (!o && phase !== "publishing") onClose();
       }}
       actions={
-        phase === "published" ? (
+        phase === "published" || phase === "queued" ? (
           <Button onPress={onClose}>Close</Button>
         ) : (
           <>
             <Button onPress={onClose} disabled={phase === "publishing"}>Cancel</Button>
             <Button variant="primary" onPress={() => void go()} disabled={!ready}>
-              Publish <Kbd>⌘↵</Kbd>
+              {online ? "Publish" : "Publish when online"} <Kbd>⌘↵</Kbd>
             </Button>
           </>
         )
@@ -121,9 +128,10 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
             summary={f.kind === "deleted" ? undefined : [formatSize(f.size), f.lfs && "Git LFS"].filter(Boolean).join(" · ")}
           />
         ))}
-        {!online && phase === "review" && <Notice kind="info" title="You're offline.">Publishing needs a connection.</Notice>}
+        {!online && phase === "review" && <Notice kind="info" title="You're offline.">Publishing will wait until you're back online. Your work stays on this device.</Notice>}
+        {phase === "queued" && <Notice kind="info" title="Waiting for a connection">It will publish when you're back online. Nothing has gone live yet.</Notice>}
         {error && <Notice kind="error" title="Publish failed.">{error}</Notice>}
-        {atproto?.show && phase !== "published" && (
+        {atproto?.show && phase !== "published" && phase !== "queued" && (
           <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
             <input type="checkbox" checked={atproto.checked} onChange={(e) => atproto.onChange(e.target.checked)} /> Also publish to atproto
           </label>

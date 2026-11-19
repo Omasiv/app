@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/webxsid/pressroom/core/internal/testgit"
 	"github.com/webxsid/pressroom/core/secrets"
 )
 
@@ -33,6 +34,13 @@ func jpegBytes(t *testing.T, w, h int) []byte {
 // mediaSite is the content site with a media section in its config and extra files.
 func mediaSite(t *testing.T, mediaYAML string, extra map[string]string) (*Service, SiteSummary, string, func(rev, path string) string) {
 	t.Helper()
+	_, s, site, url, read := mediaSiteServer(t, mediaYAML, extra)
+	return s, site, url, read
+}
+
+// mediaSiteServer is mediaSite that also hands back the git server.
+func mediaSiteServer(t *testing.T, mediaYAML string, extra map[string]string) (*testgit.Server, *Service, SiteSummary, string, func(rev, path string) string) {
+	t.Helper()
 	files := map[string]string{}
 	for k, v := range contentFiles {
 		files[k] = v
@@ -47,7 +55,7 @@ func mediaSite(t *testing.T, mediaYAML string, extra map[string]string) (*Servic
 	if err != nil {
 		t.Fatal(err)
 	}
-	return s, site, url, func(rev, path string) string { return onServer(t, srv, rev, path) }
+	return srv, s, site, url, func(rev, path string) string { return onServer(t, srv, rev, path) }
 }
 
 const repoMediaYAML = "media:\n  input: static/images\n  output: /images\n"

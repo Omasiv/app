@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { explain, OfflineNote, useOnline } from "../sync";
 import { conflictOf, errorText, type Bridge, type SEOChange, type SEOPart, type SEOStatus, type SiteSummary } from "@pressroom/bridge";
 
 const STATE: Record<SEOPart["state"], string> = {
@@ -18,6 +19,7 @@ export function Seo({ bridge, site, onSchemaChanged }: { bridge: Bridge; site: S
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
   const [saved, setSaved] = useState("");
+  const online = useOnline();
 
   const load = useCallback(async () => {
     setError("");
@@ -44,7 +46,7 @@ export function Seo({ bridge, site, onSchemaChanged }: { bridge: Bridge; site: S
       setSt(await bridge.saveSeo(site.id, st.key, change));
       setSaved(`${done}. It's live once ${site.branch} is deployed.`);
     } catch (e) {
-      setError(errorText(e));
+      setError(explain(e, "Changing the SEO setup"));
       setStale(conflictOf(e)?.kind === "stale");
     } finally {
       setBusy(false);
@@ -67,7 +69,7 @@ export function Seo({ bridge, site, onSchemaChanged }: { bridge: Bridge; site: S
       await load();
       setSaved(`Added ${missing.map((m) => m.label || m.name).join(" and ")} to ${collection}, in pressroom.yml.`);
     } catch (e) {
-      setError(errorText(e));
+      setError(explain(e, "Changing the SEO setup"));
     } finally {
       setBusy(false);
     }
@@ -94,6 +96,7 @@ export function Seo({ bridge, site, onSchemaChanged }: { bridge: Bridge; site: S
         </div>
       )}
       {saved && <p role="status">{saved}</p>}
+      <OfflineNote online={online} needs="Changing the SEO setup" />
       {st.generator === "" && <p>The app doesn't recognise this site's generator, so it can't tell how the site makes these.</p>}
 
       {part("Sitemap", st.sitemap, st.sitemap.can && (
@@ -101,18 +104,18 @@ export function Seo({ bridge, site, onSchemaChanged }: { bridge: Bridge; site: S
           {needsUrl && (
             <label>Site address <input value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://example.com/" /></label>
           )}
-          <button type="button" disabled={busy} onClick={() => void apply({ sitemap: !sitemapOn, ...(needsUrl ? { siteUrl } : {}) }, sitemapOn ? "The sitemap is off" : "The sitemap is on")}>
+          <button type="button" disabled={busy || !online} onClick={() => void apply({ sitemap: !sitemapOn, ...(needsUrl ? { siteUrl } : {}) }, sitemapOn ? "The sitemap is off" : "The sitemap is on")}>
             {sitemapOn ? "Turn off the sitemap" : "Turn on the sitemap"}
           </button>
         </>
       ))}
 
       {part("robots.txt", st.robots, st.robots.can && st.robots.state === "none" && (
-        <button type="button" disabled={busy} onClick={() => void apply({ robots: true }, "robots.txt added")}>Add robots.txt</button>
+        <button type="button" disabled={busy || !online} onClick={() => void apply({ robots: true }, "robots.txt added")}>Add robots.txt</button>
       ))}
 
       {part("Sharing tags (Open Graph)", st.social, st.social.can && st.social.state !== "on" && st.social.state !== "own" && (
-        <button type="button" disabled={busy} onClick={() => void apply({ social: true }, "Sharing tags added")}>Add sharing tags</button>
+        <button type="button" disabled={busy || !online} onClick={() => void apply({ social: true }, "Sharing tags added")}>Add sharing tags</button>
       ))}
 
       <section aria-label="SEO fields" className="pr-card">
@@ -127,7 +130,7 @@ export function Seo({ bridge, site, onSchemaChanged }: { bridge: Bridge; site: S
               {st.fields.map((f) => (
                 <li key={f.collection}>
                   {f.collection} has no {f.missing.map((m) => m.name).join(" or ")}{" "}
-                  <button type="button" disabled={busy} onClick={() => void addFields(f.collection)}>Add to {f.collection}</button>
+                  <button type="button" disabled={busy || !online} onClick={() => void addFields(f.collection)}>Add to {f.collection}</button>
                 </li>
               ))}
             </ul>

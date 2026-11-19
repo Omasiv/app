@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { errorText, type Bridge, type DeployStatus as Status } from "@pressroom/bridge";
+import { explain } from "../sync/offline";
+import { errorText, isOffline, type Bridge, type DeployStatus as Status } from "@pressroom/bridge";
 
 const LABEL: Record<Status["state"], string> = {
   none: "No deploy reported yet",
@@ -42,10 +43,15 @@ export function useDeployStatus(bridge: Bridge, siteId: string, rev: string, int
         if (!done && ++tries < 40) timer = setTimeout(() => void poll(), interval);
         else setSettled(true);
       } catch (e) {
-        if (live) {
-          setError(errorText(e));
-          setSettled(true);
+        if (!live) return;
+        if (isOffline(e) && ++tries < 40) {
+          // No connection: say so and keep asking, so it picks up when the network returns.
+          setError(explain(e, "Checking the deploy"));
+          timer = setTimeout(() => void poll(), interval);
+          return;
         }
+        setError(errorText(e));
+        setSettled(true);
       }
     };
     void poll();

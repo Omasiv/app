@@ -31,6 +31,24 @@ describe("Single files", () => {
     expect(await b.listDrafts("site1")).toHaveLength(0);
   });
 
+  it("offline: a file's publish waits for a connection and is not reported as published", async () => {
+    const s = sampleSeed();
+    const b = createFakeBridge(s);
+    const file = s.schemas!.site1.files[0];
+    const user = userEvent.setup();
+    renderScreen(<FileScreen bridge={b} siteId="site1" file={file} onDirty={() => {}} />);
+    const title = await screen.findByLabelText("Title");
+    await user.clear(title);
+    await user.type(title, "Offline blog");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Draft saved")).toBeTruthy();
+    b.setOffline(true);
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(screen.getByRole("status", { name: "" }).textContent).toBe("Will publish when you're back online"));
+    expect(await b.listDrafts("site1")).toHaveLength(1); // still a draft: nothing went live
+    expect(await b.queueCount("site1")).toBe(1);
+  });
+
   it("creates a page the site doesn't have yet", async () => {
     const s = sampleSeed();
     const b = createFakeBridge(s);

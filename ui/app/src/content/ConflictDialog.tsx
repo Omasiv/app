@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { explain, OfflineNote, useOnline } from "../sync";
 import { conflictOf, errorText, type Bridge, type DraftRef, type Entry } from "@pressroom/bridge";
 
 export interface ConflictDialogProps {
@@ -27,6 +28,7 @@ export function ConflictDialog({ bridge, siteId, draft, onResolved, onCancel }: 
   const [mine, setMine] = useState<Entry | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
   // Bumped to fetch both versions again (the published one moved while the dialog was open).
   const [tick, setTick] = useState(0);
 
@@ -65,7 +67,7 @@ export function ConflictDialog({ bridge, siteId, draft, onResolved, onCancel }: 
         setError("The published version changed again. Here it is; choose again.");
         setPublished(null);
         setTick((n) => n + 1);
-      } else setError(errorText(e));
+      } else setError(explain(e, "Choosing a version"));
       setBusy(false);
     }
   };
@@ -85,8 +87,9 @@ export function ConflictDialog({ bridge, siteId, draft, onResolved, onCancel }: 
         </figure>
       </div>
       <button type="button" onClick={onCancel} disabled={busy}>Cancel</button>
-      <button type="button" onClick={() => void act("discarded")} disabled={busy}>Use the published version</button>
-      <button type="button" className="pr-primary" onClick={() => void act("restarted")} disabled={busy || !published}>Keep my draft</button>
+      <OfflineNote online={online} needs="Choosing a version" />
+      <button type="button" onClick={() => void act("discarded")} disabled={busy || !online}>Use the published version</button>
+      <button type="button" className="pr-primary" onClick={() => void act("restarted")} disabled={busy || !published || !online}>Keep my draft</button>
     </div>
   );
 }
