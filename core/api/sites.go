@@ -87,9 +87,6 @@ func writeFileAtomic(dir, name string, data []byte, what string) error {
 func sortedSites(sites map[string]SiteSummary) []SiteSummary {
 	out := make([]SiteSummary, 0, len(sites))
 	for _, s := range sites {
-		if s.SaveHistory == "" {
-			s.SaveHistory = SaveHistoryEach
-		}
 		out = append(out, s)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })

@@ -4,7 +4,7 @@ import type {
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
   FileFormat, SEOPart, SEOPartState, SEOStatus,
-  CopyState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue,
+  CopyState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue, SaveHistory, QueueItem,
 } from "@pressroom/bridge";
 import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
@@ -39,6 +39,7 @@ const toSite = (s: BoundSite): SiteSummary => ({
   ...(s.accountId ? { accountId: s.accountId } : {}),
   ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
   ...(s.root ? { root: s.root } : {}),
+  saveHistory: (s.saveHistory === "squash" ? "squash" : "each") as SaveHistory,
   ...(s.storageBindings && Object.keys(s.storageBindings).length ? { storageBindings: { ...s.storageBindings } as Record<string, string> } : {}),
 });
 
@@ -131,6 +132,8 @@ const toDraftSummary = (d: BoundDraftSummary): DraftSummary => ({
   draft: toDraftRef(d.draft), title: d.title, collection: d.collection, updatedAt: String(d.updatedAt), new: d.new,
   action: (d.action || "edit") as DraftSummary["action"],
   ...(d.file ? { file: d.file } : {}),
+  ...(d.pending ? { pending: true } : {}),
+  ...(d.blocked ? { blocked: d.blocked } : {}),
 });
 
 const toFeed = (f: BoundFeedStatus): FeedStatus => ({
@@ -239,7 +242,7 @@ export const wailsBridge: Bridge = {
   },
   sync: async (siteId) => {
     const r = await Service.Sync(siteId);
-    return { site: toSite(r.site), mainRev: r.mainRev, pushed: [...(r.pushed ?? [])], blocked: (r.blocked ?? []).map((b) => ({ draft: b.draft, message: b.message })) };
+    return { site: toSite(r.site), mainRev: r.mainRev, published: [...(r.published ?? [])], pushed: [...(r.pushed ?? [])], blocked: (r.blocked ?? []).map((b) => ({ draft: b.draft, message: b.message })) };
   },
   listAccounts: async () => (await Service.ListAccounts()).map(toAccount),
   addAccount: async (req) => toAccount(await Service.AddAccount(new BoundAddAccount({ ...req, kind: req.kind as BoundKind | undefined }))),
@@ -351,6 +354,24 @@ export const wailsBridge: Bridge = {
       checkedAt: String(r.checkedAt), ...(r.externalAt ? { externalAt: String(r.externalAt) } : {}), rev: r.rev, truncated: r.truncated,
     };
   },
+  listQueue: async (siteId) => {
+    const q = await Service.ListQueue(siteId);
+    return {
+      offline: q.offline, needsSignIn: q.needsSignIn, ...(q.error ? { error: q.error } : {}),
+      items: (q.items ?? []).map((i): QueueItem => ({
+        id: i.id, kind: i.kind as QueueItem["kind"], draft: i.draft, entry: toRef(i.entry), title: i.title,
+        state: i.state as QueueItem["state"], ...(i.reason ? { reason: i.reason } : {}), since: String(i.since),
+      })),
+    };
+  },
+  queueCount: (siteId) => Service.QueueCount(siteId),
+  discardQueued: (siteId, id) => Service.DiscardQueued(siteId, id),
+  retryQueued: async (siteId, id) => {
+    const r = await Service.RetryQueued(siteId, id);
+    return { site: toSite(r.site), mainRev: r.mainRev, published: [...(r.published ?? [])], pushed: [...(r.pushed ?? [])], blocked: (r.blocked ?? []).map((b) => ({ draft: b.draft, message: b.message })) };
+  },
+  resolveDraft: (siteId, name, keep) => Service.ResolveDraft(siteId, name, keep),
+  setSaveHistory: (siteId, mode) => Service.SetSaveHistory(siteId, mode),
   checkDraft: async (siteId, draft) => {
     const r = await Service.CheckDraft(siteId, toBoundDraft(draft));
     return {
@@ -426,7 +447,7 @@ export const wailsBridge: Bridge = {
       ...(opts?.atproto === undefined ? {} : { atproto: opts.atproto }),
       ...(opts?.message ? { message: opts.message } : {}),
     });
-    return { mainRev: r.mainRev, entry: toRef(r.entry), ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}) };
+    return { mainRev: r.mainRev, entry: toRef(r.entry), ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}), ...(r.queued ? { queued: true } : {}) };
   },
   getEntryAtproto: async (siteId, ref, rev) => {
     const r = await Service.GetEntryAtproto(siteId, new BoundEntryRef(ref), rev ?? "");

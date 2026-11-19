@@ -7,8 +7,9 @@ import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemS
 import type { MediaData, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldValues, FileEdit, Option, Schema, SiteFile } from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
+import type { QueueStatus } from "./types/queue";
 import type { SEOChange, SEOStatus } from "./types/seo";
-import type { LiveCheck, RemoteInfo, RepositoryList, SiteSummary, SyncResult } from "./types/sites";
+import type { LiveCheck, RemoteInfo, RepositoryList, SaveHistory, SiteSummary, SyncResult } from "./types/sites";
 
 export interface Bridge {
   version(): Promise<string>;
@@ -138,6 +139,18 @@ export interface Bridge {
   waybackCopy(url: string): Promise<string>;
   /** The #fragments an entry's headings give, in order. */
   entryHeadings(siteId: string, ref: EntryRef): Promise<string[]>;
+  /** What is not on the host yet: drafts with saves ahead of it (or blocked) and publishes waiting for a connection. This device only; no network. */
+  listQueue(siteId: string): Promise<QueueStatus>;
+  /** How many things wait for the host, for a badge. */
+  queueCount(siteId: string): Promise<number>;
+  /** Drops a queue item: a waiting publish is forgotten (the draft stays); a draft's unsynced saves are thrown away. Ask the user first. */
+  discardQueued(siteId: string, id: string): Promise<void>;
+  /** Tries again now: a blocked or failed publish is made waiting again, then the site syncs. */
+  retryQueued(siteId: string, id: string): Promise<SyncResult>;
+  /** Settles a draft whose saves are blocked: "theirs" drops the saves on this device; "mine" keeps them on top of the host's version, and the next sync sends them. */
+  resolveDraft(siteId: string, name: string, keep: "mine" | "theirs"): Promise<void>;
+  /** How this device keeps a site's unsynced saves: "each" sends every save as a commit, "squash" one commit per sync. */
+  setSaveHistory(siteId: string, mode: SaveHistory): Promise<void>;
   /** Checks the entries a draft changes for what would be wrong once published: broken links (cached results for external ones), description, relations. No network. */
   checkDraft(siteId: string, draft: DraftRef): Promise<DraftCheck>;
   /** Where the site's live preview is (the site's own generator, run locally). Poll while it is starting. */

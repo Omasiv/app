@@ -7,7 +7,7 @@ import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
-  DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, Link, LinkReport
+  DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, LinkReport
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
@@ -62,6 +62,10 @@ export type FakeBridge = Bridge & {
   setExternalProgress(siteId: string, done: number, total: number): void;
   /** Ends the running external check; the report is replaced when one is given. */
   finishExternalCheck(report?: LinkReport): void;
+  /** No connection: sync rejects with an offline error and publish waits as a request. */
+  setOffline(on: boolean): void;
+  /** Replaces the queue listQueue returns for a site (default: the publishes waiting, derived). */
+  setQueue(siteId: string, queue: QueueStatus): void;
   /** What checkDraft returns for a draft's entry (default: nothing to fix). */
   setDraftCheck(ref: EntryRef, check: DraftCheck): void;
   /** Where startPreview leads for a site (default: ready at http://127.0.0.1:4321). */
@@ -185,6 +189,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const entryLinks: Record<string, EntryLinks> = {};
   const dataRefs: Record<string, Option[]> = {};
   const draftChecks: Record<string, DraftCheck> = {};
+  let offline = false;
+  const queues: Record<string, QueueStatus> = {};
+  const requests: Record<string, { draft: DraftRef; opts?: PublishOptions; title: string; at: string }[]> = {};
+  const saveHistory: Record<string, "each" | "squash"> = {};
   const stoppedPreview = (): PreviewStatus => ({ state: "stopped", needs: [], limits: [] });
   const previews: Record<string, PreviewStatus> = {};
   const previewOutcomes: Record<string, PreviewStatus> = {};
@@ -325,7 +333,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     version: async () => "fake",
     openUrl: async () => {},
     toggleFullscreen: async () => {},
-    listSites: async () => clone(sites),
+    listSites: async () => clone(sites).map((s) => ({ ...s, saveHistory: saveHistory[s.id] ?? s.saveHistory ?? "each" })),
     addSite: async (repoUrl, branch, accountId, rawRoot) => {
       const root = (rawRoot ?? "").trim().replace(/^\/+|\/+$/g, "");
       if (root.split("/").some((p) => p === ".." || p.startsWith("."))) throw new Error(`api: site folder "${root}" must be a relative path in the repository, like apps/blog`);
@@ -344,8 +352,15 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     sync: async (siteId) => {
       const s = site(siteId);
+      if (offline) throw new Error("no connection to the host [offline]");
+      const published: string[] = [];
+      for (const r of requests[siteId] ?? []) {
+        await bridge.publish(siteId, r.draft, r.opts);
+        published.push(r.draft.name);
+      }
+      delete requests[siteId];
       s.lastSync = now();
-      return { site: clone(s), mainRev, pushed: [], blocked: [] };
+      return { site: clone(s), mainRev, published, pushed: [], blocked: [] } satisfies SyncResult;
     },
     listAccounts: async () => clone(accounts),
     addAccount: async (req) => {
@@ -748,6 +763,31 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return { draft: { name: `${fix.ref.collection}/${fix.ref.path}`, rev: `fix${calls.length}`, entry: clone(fix.ref) }, changed: true };
     },
     waybackCopy: async (url) => `https://web.archive.org/web/2020/${url}`,
+    listQueue: async (siteId) => {
+      site(siteId);
+      if (queues[siteId]) return clone(queues[siteId]);
+      const items: QueueItem[] = (requests[siteId] ?? []).map((r) => ({
+        id: `publish:${r.draft.name}`, kind: "publish", draft: r.draft.name, entry: clone(r.draft.entry), title: r.title, state: "waiting", since: r.at,
+      }));
+      return { items, offline, needsSignIn: false };
+    },
+    queueCount: async (siteId) => (await bridge.listQueue(siteId)).items.length,
+    discardQueued: async (siteId, id) => {
+      site(siteId);
+      const q = queues[siteId];
+      if (q) q.items = q.items.filter((i) => i.id !== id);
+      requests[siteId] = (requests[siteId] ?? []).filter((r) => `publish:${r.draft.name}` !== id);
+    },
+    retryQueued: async (siteId) => bridge.sync(siteId),
+    resolveDraft: async (siteId, name) => {
+      site(siteId);
+      const q = queues[siteId];
+      if (q) q.items = q.items.filter((i) => i.draft !== name);
+    },
+    setSaveHistory: async (siteId, mode) => {
+      site(siteId);
+      saveHistory[siteId] = mode;
+    },
     checkDraft: async (siteId, draft) => {
       site(siteId);
       if (!Object.values(draftsOf(siteId)).some((x) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name)) {
@@ -958,6 +998,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     publish: async (siteId, ref, opts) => {
       site(siteId);
+      if (offline) {
+        const list = (requests[siteId] ??= []).filter((r) => r.draft.name !== ref.name);
+        list.push({ draft: clone(ref), opts: clone(opts ?? {}), title: ref.entry.path, at: now() });
+        requests[siteId] = list;
+        return { mainRev: "", entry: clone(ref.entry), queued: true };
+      }
       const [path, d] = seenDraft(siteId, ref);
       const pub = main[siteId]?.[path];
       if (pub && pub.base !== d.mainBase) throw conflict("path", path, `${path} changed on the publish branch`);
@@ -1177,6 +1223,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.finishExternalCheck = (r) => {
     if (r) linkReport = clone(r);
     for (const id of Object.keys(externalRuns)) externalRuns[id] = { ...externalRuns[id], running: false };
+  };
+  bridge.setOffline = (on) => {
+    offline = on;
+  };
+  bridge.setQueue = (siteId, q) => {
+    queues[siteId] = clone(q);
   };
   bridge.setDraftCheck = (ref, c) => {
     draftChecks[ref.path] = clone(c);

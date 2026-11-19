@@ -40,6 +40,14 @@ A new `ErrOffline` is returned when a network call fails for the network (dial, 
 - Hard rule 4 (always fetch and compare before pushing) stands for every push, which now happens at sync and publish.
 - `AGENTS.md` section 3's "drafts live on branches" is unchanged; a note is added that saves are local until a sync.
 
+## As built (2026-11-19)
+
+- `core/gitsync/gitsync_local.go`: local tips (`refs/pressroom/local/…`) and the remote tip they were built on (`refs/pressroom/synced/…`); `SaveDraft` is local; `PushDrafts` is one fetch plus one atomic fast-forward push for every draft that is ahead (none when nothing is pending); `DraftInfo.Pending/Remote/Blocked`; `ResetDraft`, `KeepMine`. `Publish` builds from the local tip and deletes the host branch only if it has one; `DiscardDraft` of a never-pushed draft needs no network.
+- `core/api`: `Sync` runs waiting publish requests, then `PushDrafts` (or a plain fetch); `SyncResult.Published/Pushed/Blocked`. `ErrOffline` (tag `[offline]`) from every host call. `Publish` offline returns `Queued` and stores a request in `<dataDir>/pending/<siteID>.json`; a request runs the draft check first and is `blocked` rather than pushed if it finds anything, or if the draft changed since it was asked for. `ListQueue`, `QueueCount`, `DiscardQueued`, `RetryQueued`, `ResolveDraft("mine"|"theirs")`. `DraftSummary.Pending/Blocked`.
+- **Setting (decided 2026-11-19):** `SetSaveHistory(site, "each"|"squash")`, per site on this device, `SiteSummary.saveHistory`, default `each`. `each` keeps every save as a commit (the fast-forward above). `squash` makes unsynced saves replace each other, so a sync sends one commit per draft; saves already synced are never rewritten. The Settings screen for it (item 20, "Sync and offline") is the later integration phase.
+- `ui/app/src/sync/`: `QueueList`, `QueueRow` (Retry; Keep mine / Use theirs for a save blocked by another device; Discard asks before throwing saves away), `QueueCount`.
+- Not done: queueing media uploads, renames, duplicates and restores (they stay online); the sync cadence (quiet period, blur, quit, `useOnline`) in `useBackgroundSync`, which is screen wiring.
+
 ## Left out
 
 Offline media uploads (an image pasted offline is refused with a clear message, as media goes to the host or storage straight away); renames, duplicates and restores (they need history from the host); settings writes (`SaveCollections`, `SaveFeed`, `SaveSeo`: they commit to the publish branch and stay immediate); a queue shared between devices; automatic merging of two devices' edits to one draft.
@@ -56,5 +64,5 @@ Offline media uploads (an image pasted offline is refused with a clear message, 
 ## Open questions
 
 1. **Cadence.** 30 s idle and at most once a minute is a proposal; the shell can tune it without changing core.
-2. ~~Squashing unsynced saves~~: decided against; saves are fast-forwarded so per-file history is kept.
+2. ~~Squashing unsynced saves~~: fast-forward is the default so per-file history is kept; squashing is a per-site setting.
 3. **Resolving "changed on another device"** offers mine or theirs only. A side-by-side merge of two versions of one entry is a later slice.

@@ -65,6 +65,8 @@ export {
     PreviewStatus,
     PublishOptions,
     PublishResult,
+    QueueItem,
+    QueueStatus,
     RemoteInfo,
     Repository,
     RepositoryList,

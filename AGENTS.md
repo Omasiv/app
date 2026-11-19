@@ -64,7 +64,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 ## 5. Hard rules
 
 1. **Keep `core/` cgo-free and OS-free.** Anything needing the OS becomes an interface in core, implemented in `desktop/` (later `mobile/`).
-2. **Git is the sync layer** (ADR 0002). Drafts live on `<prefix>/drafts/<collection>/<slug>` branches; publish = squash by tree construction + one push that also deletes the draft branch. No merge or rebase engines.
+2. **Git is the sync layer** (ADR 0002). Drafts live on `<prefix>/drafts/<collection>/<slug>` branches; publish = squash by tree construction + one push that also deletes the draft branch. No merge or rebase engines. **Saves are local** (ADR 0032): `SaveDraft` commits on a local tip and never touches the network; `Sync` (`PushDrafts`) fast-forwards the host's draft branches in one fetch + one push; `Publish` is the one write that goes to the host when asked (offline it becomes a request).
 3. **Worktree-less git** (ADR 0003): read from the object DB, write commits by building trees. Don't add code paths that require a checked-out worktree in core.
 4. **Always fetch and compare before pushing.** Don't rely on push errors (go-git reports stale pushes in shallow clones as `object not found`).
 5. **Never mangle user files.** Frontmatter edits patch only changed lines; unchanged files must stay byte-identical. Add a golden test for every frontmatter change.

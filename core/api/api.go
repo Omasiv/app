@@ -158,7 +158,13 @@ func (s *Service) Version() string { return "0.0.0-dev" }
 func (s *Service) ListSites() ([]SiteSummary, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return sortedSites(s.sites), nil
+	out := sortedSites(s.sites)
+	for i := range out {
+		if out[i].SaveHistory == "" {
+			out[i].SaveHistory = SaveHistoryEach // not stored until chosen
+		}
+	}
+	return out, nil
 }
 
 // AddSite clones repoURL into dataDir and saves the site. accountID names the

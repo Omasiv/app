@@ -197,6 +197,10 @@ export interface DraftSummary {
   action: "edit" | "create" | "delete" | "move";
   /** The single file the draft changes (getFile); absent for entries. */
   file?: string;
+  /** The draft has saves on this device that are not on the host yet. */
+  pending?: boolean;
+  /** Why those saves cannot be sent (changed, published or discarded on another device); absent if they can. */
+  blocked?: string;
 }
 
 export interface PublishResult {
@@ -205,6 +209,8 @@ export interface PublishResult {
   entry: EntryRef;
   /** The entry's document record; absent when the entry does not publish to atproto. */
   atproto?: AtprotoOutcome;
+  /** No connection: nothing was published yet. The request is kept and the next sync carries it out; mainRev is empty. */
+  queued?: boolean;
 }
 export interface PublishOptions {
   /** true opts the entry in (explicit collections), false opts it out; absent keeps the entry's own setting. */
