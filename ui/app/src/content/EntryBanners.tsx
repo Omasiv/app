@@ -41,7 +41,7 @@ export function EntryBanners({ entry, behind, offline, changedElsewhere, busy, o
       )}
       {offline && (
         <Notice kind="info" title="You're offline.">
-          Saving and publishing need a connection. What you've typed stays here until you're back.
+          Your saves are kept on this device and sent when you're back online. Publishing waits for a connection.
         </Notice>
       )}
       {changedElsewhere && (

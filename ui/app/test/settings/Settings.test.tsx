@@ -24,6 +24,7 @@ function seed(): FakeSeed {
 
 function Harness({ bridge, start, initial }: { bridge: Bridge; start: SettingsTab; initial: Account[] }) {
   const [tab, setTab] = useState(start);
+  const [cadence, setCadence] = useState<"frequent" | "balanced" | "relaxed" | "manual">("balanced");
   const [accounts, setAccounts] = useState(initial);
   const [sites, setSites] = useState<Awaited<ReturnType<Bridge["listSites"]>>>([]);
   if (!sites.length) void bridge.listSites().then(setSites);
@@ -31,6 +32,7 @@ function Harness({ bridge, start, initial }: { bridge: Bridge; start: SettingsTa
     <Settings
       bridge={bridge} site={sites[0]} accounts={accounts} tab={tab} onTab={setTab}
       onAccountsChanged={setAccounts} onSitesChanged={() => void bridge.listSites().then(setSites)} onAddGit={() => {}}
+      syncCadence={cadence} onSyncCadence={setCadence}
     />
   );
 }

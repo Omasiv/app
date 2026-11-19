@@ -11,7 +11,7 @@ export type Screen =
   | { kind: "file"; siteId: string; name: string }
   /** The account-wide library; siteId is the site the sidebar stays on. */
   | { kind: "library"; siteId: string; item?: string }
-  | { kind: "settings"; siteId: string; tab: "git" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" };
+  | { kind: "settings"; siteId: string; tab: "git" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" | "sync" };
 
 /** A move that leaves the current screen, held while the user decides about unsaved changes. */
 export type Move = { type: "go"; screen: Screen } | { type: "back" } | { type: "forward" };

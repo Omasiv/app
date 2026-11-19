@@ -224,14 +224,16 @@ describe("EntryScreen banners", () => {
     expect(saves(b)).toHaveLength(1);
   });
 
-  it("offline: Save draft is off, with the reason", async () => {
+  it("offline: saving still works, because a save is kept on this device", async () => {
     setOnline(false);
     try {
-      const { user } = open();
+      const { b, user } = open();
       await user.type(await screen.findByLabelText(/^Title/), "!");
       const save = screen.getByRole("button", { name: /save draft/i });
-      expect(save).toHaveProperty("disabled", true);
-      expect(save.getAttribute("title")).toMatch(/offline/i);
+      expect(save).toHaveProperty("disabled", false);
+      expect(save.getAttribute("title")).toMatch(/kept on this device/i);
+      await user.click(save);
+      await vi.waitFor(() => expect(saves(b)).toHaveLength(1));
     } finally {
       setOnline(true);
     }

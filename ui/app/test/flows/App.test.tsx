@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../../src/App";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
@@ -151,7 +151,7 @@ describe("App", () => {
     await screen.findByRole("button", { name: /Hello/ });
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync")).toHaveLength(1));
     const before = b.calls.filter((c) => c.method === "listEntries").length;
-    window.dispatchEvent(new Event("focus"));
+    fireEvent.click(await screen.findByRole("button", { name: "Sync" })); // a focus this soon after the first sync is skipped (15 s minimum gap)
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "listEntries").length).toBeGreaterThan(before));
     expect(await screen.findByText(/^Synced /)).toBeTruthy();
   });
@@ -165,7 +165,7 @@ describe("App", () => {
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
     await user.type(title, " mine");
     b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
-    window.dispatchEvent(new Event("focus"));
+    await user.click(await screen.findByRole("button", { name: "Sync" }));
     expect(await screen.findByText(/updated from another device/i)).toBeTruthy();
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello mine");
   });
@@ -178,7 +178,7 @@ describe("App", () => {
     await screen.findByLabelText(/^Title/);
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
     b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
-    window.dispatchEvent(new Event("focus"));
+    await user.click(await screen.findByRole("button", { name: "Sync" }));
     await vi.waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Changed elsewhere"));
     expect(screen.queryByText(/updated from another device/i)).toBeNull();
   });
@@ -193,7 +193,7 @@ describe("App", () => {
     await user.type(title, " mine");
     b.editMainElsewhere("site1", "content/posts/older.md", { title: "Other" });
     const before = b.calls.filter((c) => c.method === "getEntry").length;
-    window.dispatchEvent(new Event("focus"));
+    await user.click(await screen.findByRole("button", { name: "Sync" }));
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "getEntry").length).toBeGreaterThan(before));
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByText(/updated from another device/i)).toBeNull();
