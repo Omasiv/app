@@ -4,7 +4,7 @@ import type {
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
   FileFormat, SEOPart, SEOPartState, SEOStatus,
-  CopyState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit,
+  CopyState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue,
 } from "@pressroom/bridge";
 import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
@@ -349,6 +349,16 @@ export const wailsBridge: Bridge = {
     return {
       links: (r.links ?? []).map(toLink), total: r.total, unchecked: [...(r.unchecked ?? [])], uncheckedExternal: r.uncheckedExternal,
       checkedAt: String(r.checkedAt), ...(r.externalAt ? { externalAt: String(r.externalAt) } : {}), rev: r.rev, truncated: r.truncated,
+    };
+  },
+  checkDraft: async (siteId, draft) => {
+    const r = await Service.CheckDraft(siteId, toBoundDraft(draft));
+    return {
+      entries: r.entries,
+      issues: (r.issues ?? []).map((i) => ({
+        check: i.check as DraftIssue["check"], ref: toRef(i.ref), title: i.title, detail: i.detail,
+        ...(i.line ? { line: i.line } : {}), ...(i.url ? { url: i.url } : {}),
+      })),
     };
   },
   previewStatus: async (siteId) => toPreview(await Service.PreviewStatus(siteId)),

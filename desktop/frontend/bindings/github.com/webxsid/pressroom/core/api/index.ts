@@ -26,6 +26,8 @@ export {
     DeployStatus,
     DirectResult,
     DraftChanges,
+    DraftCheck,
+    DraftIssue,
     DraftRef,
     DraftSummary,
     Entry,

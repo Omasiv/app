@@ -220,3 +220,23 @@ export interface DirectResult {
   /** The entry's document record was rewritten. */
   atproto?: AtprotoOutcome;
 }
+
+/** One thing to fix in an entry before publishing a draft. */
+export interface DraftIssue {
+  check: "link" | "description" | "relation";
+  ref: EntryRef;
+  /** The entry's title. */
+  title: string;
+  detail: string;
+  /** link: the body line. */
+  line?: number;
+  /** link: as written. */
+  url?: string;
+}
+
+/** What checkDraft found in the entries a draft changes. */
+export interface DraftCheck {
+  issues: DraftIssue[];
+  /** Entries the draft changes, which were checked. */
+  entries: number;
+}
