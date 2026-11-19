@@ -1,6 +1,6 @@
 # 0032: Local-first saves; publishing is the one immediate git operation
 
-- Status: proposed (2026-11-19, reworked after review: "making changes only commits locally, syncing happens in the background, so we keep git API calls to a minimum")
+- Status: accepted (2026-11-19, reworked after review: "making changes only commits locally, syncing happens in the background, so we keep git API calls to a minimum")
 
 ## Context
 
@@ -12,11 +12,11 @@ Build list item 2 (`docs/plan.md` section 11) asked for an offline queue. Today 
 
 - **`SaveDraft` (and `SaveFile`) never touch the network.** They commit on the local clone and move a local draft ref. No fetch, no push, no offline failure. Conflict checks compare against what was last fetched, as `checkUnchanged` already does.
 - **Two tips per draft.** The remote tip is the fetched tracking ref (`refs/remotes/origin/<prefix>/drafts/<name>`, pruned by fetch as now). The local tip lives in a namespace fetch never prunes (`refs/pressroom/drafts/<prefix>/<name>`) and is always a descendant of the remote tip it started from. Readers (`GetEntry`, `ListEntries`, `ListDrafts`, `GetDraftChanges`, `CheckDraft`) use the local tip when there is one, else the remote one. `DraftRef.Rev` is the tip the caller saw, local or remote.
-- **Unsynced saves collapse into one commit.** While a draft is ahead of its remote, each save replaces the local commit (its parent stays the remote tip), so a sync pushes one commit per draft however many saves there were.
+- **Every save is its own commit, and sync fast-forwards.** Each save adds a commit on the local tip, exactly as a save adds one on the remote draft branch today, so a file's history keeps every save. A sync pushes the chain: the remote draft branch is fast-forwarded to the local tip, in one push however many saves there were. (Decided 2026-11-19: no squashing.)
 
 ### Sync is background and batched
 
-- **`Sync` does one fetch, then one push for every draft that is ahead** (the push already carries several refs atomically). Each ref is pushed with a lease on the remote tip the local work was built on. A site with nothing pending costs one fetch, as the background sync does now.
+- **`Sync` does one fetch, then one push for every draft that is ahead** (the push already carries several refs atomically). Each ref is pushed as a fast-forward with a lease on the remote tip the local work was built on. A site with nothing pending costs one fetch, as the background sync does now.
 - **When it runs** is the shell's choice, through the existing background sync: after a quiet period following a save (proposed: 30 s idle, at most once a minute), on a timer, when the window loses focus or the app quits (a flush), on "Sync now", and when the network comes back (`useOnline`). Offline, a sync fails with `ErrOffline` and the work simply stays ahead; nothing is lost and nothing is queued separately.
 - **Changes on another device are never overwritten.** If the remote draft moved while this device had local work, the draft is `blocked: changed on another device`. If it was published or discarded elsewhere (fetch pruned it), it is `blocked: published or discarded elsewhere`. The local work is kept either way. `ResolveDraft(name, "mine" | "theirs")` settles it: "mine" re-bases the local files onto the new remote tip (or recreates the draft) and pushes on the next sync; "theirs" drops the local commit.
 
@@ -49,12 +49,12 @@ Offline media uploads (an image pasted offline is refused with a clear message, 
 - Saves are instant and work offline, with no new queue to build or to lose; the draft is the durable record.
 - Another device sees a draft only after this one syncs (up to a minute or so after a quiet period). Publishing is not delayed by this: it builds from the local tip.
 - `SaveDraft`, `SaveFile`, `DeleteEntry`, `RenameEntry`, `DuplicateEntry` and `RestoreEntry` change to commit locally (the last three read history from the host, so they stay online-only for the reading part). Every gitsync caller that read a draft by its tracking ref now reads the effective tip.
-- A draft's remote history has one commit per sync instead of one per save.
+- A draft's remote history keeps one commit per save, as today; only the number of pushes drops.
 - Disk: local refs and a few commits per draft; nothing large.
 - Deleting a site on this device discards unsynced work; the screen warns first using `QueueCount`.
 
 ## Open questions
 
 1. **Cadence.** 30 s idle and at most once a minute is a proposal; the shell can tune it without changing core.
-2. **Squashing unsynced saves** loses the per-save history of a draft's unsynced part (the editor's own undo and the host's draft history only see the squashed commit). Proposed: accept it.
+2. ~~Squashing unsynced saves~~: decided against; saves are fast-forwarded so per-file history is kept.
 3. **Resolving "changed on another device"** offers mine or theirs only. A side-by-side merge of two versions of one entry is a later slice.
