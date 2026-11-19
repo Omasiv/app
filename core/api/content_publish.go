@@ -62,6 +62,10 @@ type PublishResult struct {
 	// Atproto is what happened to the entry's document record; nil when
 	// the entry does not publish to atproto.
 	Atproto *AtprotoOutcome `json:"atproto,omitempty"`
+	// Queued: there was no connection, so nothing was published yet. The
+	// request is kept and the next sync carries it out (ADR 0032); MainRev is
+	// empty.
+	Queued bool `json:"queued,omitempty"`
 }
 
 // DirectResult is what SaveDirect did.
@@ -84,7 +88,9 @@ func (s *Service) siteAuthor(siteID string) (gitsync.Author, bool) {
 	return commitAuthor(acc, s.now()), ok
 }
 
-// Publish squashes the draft onto the publish branch and deletes it. d.Rev is
+// Publish squashes the draft onto the publish branch and deletes it. With no
+// connection it is not an error: the request is kept and carried out by the
+// next Sync, and the result is Queued (ADR 0032). d.Rev is
 // the draft tip the user saw: if the draft moved since, it is a stale
 // ConflictError; if the publish branch changed a file the draft changes, a
 // path ConflictError naming it. Either way nothing changes.
@@ -93,6 +99,22 @@ func (s *Service) siteAuthor(siteID string) (gitsync.Author, bool) {
 // the draft first, then the record after the push (ADR 0016); a failed
 // record write is a pending outcome, not an error.
 func (s *Service) Publish(ctx context.Context, siteID string, d DraftRef, opts PublishOptions) (PublishResult, error) {
+	res, err := s.publishNow(ctx, siteID, d, opts)
+	switch {
+	case err == nil:
+		s.dropRequest(siteID, d.Name) // an old request for this draft is settled
+		return res, nil
+	case errors.Is(err, ErrOffline):
+		if qerr := s.queuePublish(siteID, d, opts); qerr != nil {
+			return PublishResult{}, qerr
+		}
+		return PublishResult{Entry: d.Entry, Queued: true}, nil
+	}
+	return res, err
+}
+
+// publishNow is Publish that goes to the network and fails when it cannot.
+func (s *Service) publishNow(ctx context.Context, siteID string, d DraftRef, opts PublishOptions) (PublishResult, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return PublishResult{}, ErrNotFound

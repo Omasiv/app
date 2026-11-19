@@ -20,6 +20,11 @@ type DraftSummary struct {
 	Action string `json:"action"`
 	// File names the single file the draft changes (GetFile); "" for entries.
 	File string `json:"file,omitempty"`
+	// Pending: the draft has saves on this device that are not on the host yet.
+	Pending bool `json:"pending,omitempty"`
+	// Blocked says why those saves cannot be sent (changed, published or
+	// discarded on another device); "" if they can.
+	Blocked string `json:"blocked,omitempty"`
 }
 
 // ListDrafts lists the site's drafts at the last sync, newest first. No network.
@@ -56,7 +61,7 @@ func draftSummaries(repo *gitsync.Repo, site fs.FS) ([]DraftSummary, error) {
 // summariseDraft names the draft by the first entry it changes, or by its
 // first changed file when it changes no entry.
 func summariseDraft(site fs.FS, cols []schema.Collection, files []schema.File, d draftView) DraftSummary {
-	out := DraftSummary{Draft: DraftRef{Name: d.info.Name, Rev: d.info.Rev}, UpdatedAt: d.info.When, Action: "edit"}
+	out := DraftSummary{Draft: DraftRef{Name: d.info.Name, Rev: d.info.Rev}, UpdatedAt: d.info.When, Action: "edit", Pending: d.info.Pending, Blocked: d.info.Blocked}
 	// A delete or move is named by the entry it removes, and points at the
 	// moved entry's new file.
 	for _, p := range d.info.Touched {

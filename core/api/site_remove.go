@@ -32,6 +32,7 @@ func (s *Service) RemoveSite(siteID string) error {
 	delete(s.sites, siteID)
 	delete(s.repos, siteID)
 	delete(s.previews, siteID)
+	delete(s.syncErrs, siteID)
 	if err := saveSites(s.dataDir, s.sites); err != nil {
 		s.sites[siteID] = site // keep memory and disk in step
 		if sr != nil {
@@ -47,6 +48,7 @@ func (s *Service) RemoveSite(siteID string) error {
 	// The clone holds no credentials (hard rule 6), so a folder left behind
 	// by a failed delete is only disk space; AddSite never reuses an ID.
 	_ = os.RemoveAll(s.previewDir(siteID))
+	s.dropAllRequests(siteID)
 	if err := os.RemoveAll(s.siteDir(siteID)); err != nil {
 		return fmt.Errorf("api: the site was removed, but its local copy could not be deleted: %w", err)
 	}
