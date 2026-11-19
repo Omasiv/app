@@ -174,6 +174,46 @@ describe("Settings validation", () => {
     expect((b.calls.filter((c) => c.method === "saveCollections")[1]?.args[2] as { was?: string }[])[0].was).toBe("posts");
   });
 
+  it("sets up relation and ref fields: a target collection, a data file and where its records are", async () => {
+    const { b, user } = await show("collections");
+    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await user.click(sec.getByRole("button", { name: /^edit posts/i }));
+    await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
+    const rel = within(sec.getByRole("group", { name: /^Field \d+$/ }));
+    await user.type(rel.getByLabelText(/^name/i), "series");
+    await user.selectOptions(rel.getByLabelText(/^type/i), "relation");
+    expect(Array.from((rel.getByLabelText(/^collection/i) as HTMLSelectElement).options).map((o) => o.value)).toEqual(["", "posts", "pages"]);
+    await user.selectOptions(rel.getByLabelText(/^collection/i), "pages");
+    await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
+    const ref = within(sec.getByRole("group", { name: /^Field \d+$/ }));
+    await user.type(ref.getByLabelText(/^name/i), "authors");
+    await user.selectOptions(ref.getByLabelText(/^type/i), "list");
+    await user.selectOptions(ref.getByLabelText(/^items/i), "ref");
+    await user.type(ref.getByLabelText(/^data file/i), "data/authors.yml");
+    await user.type(ref.getByLabelText(/^records under/i), "people");
+    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    expect(await sec.findByRole("status")).toBeTruthy();
+    const fields = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields;
+    expect(fields.find((f) => f.name === "series")).toMatchObject({ type: "relation", to: "pages" });
+    expect(fields.find((f) => f.name === "authors")).toMatchObject({ type: "list", of: "ref", file: "data/authors.yml", key: "people" });
+  });
+
+  it("drops a field's target when its type changes", async () => {
+    const { b, user } = await show("collections");
+    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await user.click(sec.getByRole("button", { name: /^edit posts/i }));
+    await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
+    const f = within(sec.getByRole("group", { name: /^Field \d+$/ }));
+    await user.type(f.getByLabelText(/^name/i), "x");
+    await user.selectOptions(f.getByLabelText(/^type/i), "relation");
+    await user.selectOptions(f.getByLabelText(/^collection/i), "pages");
+    await user.selectOptions(f.getByLabelText(/^type/i), "string");
+    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    expect(await sec.findByRole("status")).toBeTruthy();
+    const x = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields.find((g) => g.name === "x");
+    expect(x?.to).toBeUndefined();
+  });
+
   it("shows the guessed page address and saves one the user types", async () => {
     const { b, user } = await show("collections");
     const sec = within(await screen.findByRole("region", { name: "Collections" }));

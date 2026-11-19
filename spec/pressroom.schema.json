@@ -50,10 +50,13 @@
       "properties": {
         "name": { "type": "string" },
         "label": { "type": "string" },
-        "type": { "enum": ["string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "list", "image", "object", "raw"] },
+        "type": { "enum": ["string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "list", "image", "object", "raw", "relation", "ref"] },
         "required": { "type": "boolean" },
         "options": { "type": "array", "items": { "type": "string" } },
-        "of": { "enum": ["string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "image", "object", "raw"], "description": "Item type of a list. Defaults to string, or object when fields are given." },
+        "of": { "enum": ["string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "image", "object", "raw", "relation", "ref"], "description": "Item type of a list. Defaults to string, or object when fields are given." },
+        "to": { "type": "string", "description": "relation (or a list of them): the collection the entries are in. Stores the entry's repository path." },
+        "file": { "type": "string", "description": "ref (or a list of them): the data file. Stores a key in it." },
+        "key": { "type": "string", "description": "ref: the top-level key of the file that holds the records; absent = the file itself." },
         "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
       }
     },
