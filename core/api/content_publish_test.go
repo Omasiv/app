@@ -119,7 +119,7 @@ func TestSaveDirectRefusedWithDraft(t *testing.T) {
 	e := open(t, s, site.ID, "posts", helloPath)
 	// Another device's draft, under a different name, touches the same file.
 	other := otherDevice(t, url)
-	if _, err := other.SaveDraft(context.Background(), "posts/renamed", gitChange(helloPath, "---\ntitle: X\n---\n")); err != nil {
+	if _, err := savePushed(other, context.Background(), "posts/renamed", gitChange(helloPath, "---\ntitle: X\n---\n")); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Sync(context.Background(), site.ID); err != nil {

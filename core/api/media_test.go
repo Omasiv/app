@@ -70,6 +70,7 @@ func TestAddMediaThenSaveOneDraft(t *testing.T) {
 	if r.URL != "/images/my-photo.jpg" || r.Path != "static/images/my-photo.jpg" || r.Draft == nil || r.Width != 30 {
 		t.Fatalf("ref = %+v", r)
 	}
+	syncUp(t, s, site.ID)
 	if server(draftBranch(r.Draft.Name), r.Path) == "" || server("main", r.Path) != "" {
 		t.Fatal("image should be on the draft only")
 	}

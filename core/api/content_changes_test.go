@@ -12,7 +12,7 @@ func TestGetDraftChangesLists(t *testing.T) {
 	ctx := context.Background()
 	other := otherDevice(t, url)
 	lfs := "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 212000\n"
-	if _, err := other.SaveDraft(ctx, "posts/hello", gitsync.Change{Message: "d", From: mustMain(t, other), Files: map[string][]byte{
+	if _, err := savePushed(other, ctx, "posts/hello", gitsync.Change{Message: "d", From: mustMain(t, other), Files: map[string][]byte{
 		helloPath:                 []byte("---\ntitle: Changed\n---\nbody\n"),
 		"static/images/desk.jpg":  []byte(lfs),
 		"static/images/small.jpg": []byte("jpegbytes"),

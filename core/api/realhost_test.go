@@ -120,7 +120,7 @@ func realPublishCheck(ctx context.Context, t *testing.T, s *Service, siteID stri
 	file := ".pressroom-check/" + stamp + ".md"
 	draft := func(name string, content []byte) string {
 		t.Helper()
-		rev, err := repo.SaveDraft(ctx, name, gitsync.Change{Message: "check " + name, Author: author, Files: map[string][]byte{file: content}})
+		rev, err := savePushed(repo, ctx, name, gitsync.Change{Message: "check " + name, Author: author, Files: map[string][]byte{file: content}})
 		if err != nil {
 			t.Fatalf("SaveDraft %s: %v", name, err)
 		}
@@ -144,7 +144,7 @@ func realPublishCheck(ctx context.Context, t *testing.T, s *Service, siteID stri
 
 	// An image-only draft that claims the scratch file, discarded again.
 	img := ".pressroom-check/" + stamp + ".png"
-	rev, err = repo.SaveDraft(ctx, "check/"+stamp+"-image", gitsync.Change{
+	rev, err = savePushed(repo, ctx, "check/"+stamp+"-image", gitsync.Change{
 		Message: "check image", Author: author, From: mustMain(t, repo),
 		Files: map[string][]byte{img: []byte("\x89PNG\r\n\x1a\nnot really")}, Touch: []string{file},
 	})

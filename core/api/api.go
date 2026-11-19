@@ -251,13 +251,27 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID, root 
 	return site, nil
 }
 
-// SyncResult is what Sync found on the remote.
+// SyncResult is what Sync found on the remote and sent to it.
 type SyncResult struct {
 	Site    SiteSummary `json:"site"`
 	MainRev string      `json:"mainRev"` // publish-branch revision after the fetch
+	// Pushed names the drafts whose saves this sync sent to the host.
+	Pushed []string `json:"pushed"` // never null
+	// Blocked lists drafts with saves on this device that were not sent: they
+	// changed on another device, or were published or discarded there. The
+	// work here is kept.
+	Blocked []SyncBlock `json:"blocked"` // never null
 }
 
-// Sync fetches the site's publish branch and drafts.
+// SyncBlock is a draft Sync could not send.
+type SyncBlock struct {
+	Draft   string `json:"draft"`   // "<collection>/<slug>"
+	Message string `json:"message"` // why, for the user
+}
+
+// Sync fetches the site's publish branch and drafts, and sends the drafts
+// that have saves not yet on the host (ADR 0032): one fetch and at most one
+// push however many saves there are. With nothing to send it is one fetch.
 func (s *Service) Sync(ctx context.Context, siteID string) (SyncResult, error) {
 	sr, err := s.openRepo(siteID)
 	if err != nil {
@@ -270,7 +284,18 @@ func (s *Service) Sync(ctx context.Context, siteID string) (SyncResult, error) {
 		sr.mu.Unlock()
 		return SyncResult{}, ErrNotFound
 	}
-	err = sr.repo.Fetch(ctx)
+	pushed := []string{}
+	blocked := []SyncBlock{}
+	if infos, lerr := sr.repo.ListDrafts(); lerr == nil && anyPending(infos) {
+		var pr gitsync.PushResult
+		pr, err = sr.repo.PushDrafts(ctx) // fetches first
+		pushed = append(pushed, pr.Pushed...)
+		for _, b := range pr.Blocked {
+			blocked = append(blocked, SyncBlock{Draft: b.Name, Message: b.Err.Error()})
+		}
+	} else {
+		err = sr.repo.Fetch(ctx)
+	}
 	var rev string
 	if err == nil {
 		rev, err = sr.repo.MainRev()
@@ -299,5 +324,14 @@ func (s *Service) Sync(ctx context.Context, siteID string) (SyncResult, error) {
 	if err := saveSites(s.dataDir, s.sites); err != nil {
 		return SyncResult{}, err
 	}
-	return SyncResult{Site: site, MainRev: rev}, nil
+	return SyncResult{Site: site, MainRev: rev, Pushed: pushed, Blocked: blocked}, nil
+}
+
+func anyPending(infos []gitsync.DraftInfo) bool {
+	for _, d := range infos {
+		if d.Pending {
+			return true
+		}
+	}
+	return false
 }
