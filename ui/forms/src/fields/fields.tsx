@@ -1,6 +1,7 @@
 import { createContext, useContext, useId, useState } from "react";
 import type { Field } from "@pressroom/bridge";
 import { ImageField } from "../media/media";
+import { DataRefField, RelationField } from "./choices";
 
 export interface FieldProps {
   field: Field;
@@ -81,7 +82,13 @@ export function FieldControl({ field, value, readOnly, onChange }: FieldProps) {
           </select>
         </div>
       );
+    case "relation":
+      return <RelationField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
+    case "ref":
+      return <DataRefField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
     case "list":
+      if (field.of === "relation") return <RelationField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
+      if (field.of === "ref") return <DataRefField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
       return field.of === "object" ? (
         <ObjectList field={field} value={value} readOnly={readOnly} onChange={onChange} />
       ) : (
