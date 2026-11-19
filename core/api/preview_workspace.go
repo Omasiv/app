@@ -125,3 +125,22 @@ func writeWorkspaceFile(dir, p string, data []byte) error {
 	}
 	return os.WriteFile(target, data, 0o644)
 }
+
+// addToManifest records p as written by the sync, so a later sync removes it
+// when the site does not have it.
+func addToManifest(dir, p string) error {
+	var m struct{ Files []string }
+	name := filepath.Join(dir, workspaceManifest)
+	if b, err := os.ReadFile(name); err == nil {
+		_ = json.Unmarshal(b, &m)
+	}
+	for _, f := range m.Files {
+		if f == p {
+			return nil
+		}
+	}
+	m.Files = append(m.Files, p)
+	sort.Strings(m.Files)
+	b, _ := json.Marshal(m)
+	return os.WriteFile(name, b, 0o644)
+}
