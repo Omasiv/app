@@ -218,7 +218,7 @@ export function EntryScreen({
   }, [dirty, onDirty]);
 
   const save = useCallback(async () => {
-    if (!entry || !dirty || saving || entry.readOnly || !online) return;
+    if (!entry || !dirty || saving || entry.readOnly) return;
     setSaving(true);
     setError("");
     setStatus("");
@@ -251,7 +251,7 @@ export function EntryScreen({
     } finally {
       setSaving(false);
     }
-  }, [bridge, siteId, entry, dirty, saving, online, diff, bodyChanged, body, values, onSaved, serial]);
+  }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
 
   const askForStorage = useCallback((target: string): Promise<boolean> => {
     const waiting = storageWait.current.get(target);
@@ -503,7 +503,7 @@ export function EntryScreen({
               {entry.source === "draft" && draftName && (
                 <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Discard draft</button>
               )}
-              <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving || !online} title={online ? "Save draft (⌘S)" : "You're offline: saving needs a connection"}>
+              <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving} title={online ? "Save draft (⌘S)" : "Save draft (⌘S). You're offline: it is kept on this device and sent when you're back online"}>
                 {saving ? "Saving…" : "Save draft"}
               </button>
               {entry.source === "draft" && draftName && (

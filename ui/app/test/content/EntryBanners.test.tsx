@@ -43,10 +43,10 @@ describe("EntryBanners", () => {
     expect(screen.getByRole("button", { name: "Compare" })).toHaveProperty("disabled", false);
   });
 
-  it("offline: says saving and publishing need a connection", () => {
+  it("offline: says saves are kept on this device and publishing waits for a connection", () => {
     show({ offline: true });
     expect(screen.getByText("You're offline.")).toBeTruthy();
-    expect(screen.getByText(/Saving and publishing need a connection\. What you've typed stays here until you're back\./)).toBeTruthy();
+    expect(screen.getByText(/Your saves are kept on this device and sent when you're back online\. Publishing waits for a connection\./)).toBeTruthy();
   });
 
   it("updated elsewhere: keep editing or load the newer draft", async () => {

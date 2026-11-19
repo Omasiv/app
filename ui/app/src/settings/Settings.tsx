@@ -7,8 +7,10 @@ import { Seo } from "./Seo";
 import { AtprotoIdentities } from "./AtprotoIdentities";
 import { Collections } from "./Collections";
 import { Feed } from "./Feed";
+import { SyncSettings } from "./SyncSettings";
+import type { SyncCadenceId } from "../sync/cadence";
 
-export type SettingsTab = "git" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto";
+export type SettingsTab = "git" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" | "sync";
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: "git", label: "Git" },
@@ -18,6 +20,7 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: "feed", label: "Feed" },
   { id: "seo", label: "SEO" },
   { id: "atproto", label: "Atproto" },
+  { id: "sync", label: "Sync" },
 ];
 
 export interface SettingsProps {
@@ -35,6 +38,9 @@ export interface SettingsProps {
   onSiteRemoved?(siteId: string): void;
   /** Start the git sign-in flow. */
   onAddGit(): void;
+  /** How often the app syncs in the background, on this device. */
+  syncCadence: SyncCadenceId;
+  onSyncCadence(id: SyncCadenceId): void;
 }
 
 /** Identities: git sign-ins, object storage accounts, this site's choices, and Atproto (later). */
@@ -64,6 +70,7 @@ export function Settings(p: SettingsProps) {
         {p.tab === "feed" && (p.site ? <Feed bridge={p.bridge} site={p.site} /> : <p>Add a site first.</p>)}
         {p.tab === "seo" && (p.site ? <Seo bridge={p.bridge} site={p.site} onSchemaChanged={() => p.onSchemaChanged?.()} /> : <p>Add a site first.</p>)}
         {p.tab === "atproto" && <AtprotoIdentities bridge={p.bridge} />}
+        {p.tab === "sync" && <SyncSettings bridge={p.bridge} site={p.site} cadence={p.syncCadence} onCadence={p.onSyncCadence} onSitesChanged={p.onSitesChanged} />}
       </div>
     </section>
   );

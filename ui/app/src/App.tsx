@@ -12,7 +12,7 @@ import { EntryList, EntryScreen, NewEntry } from "./content";
 import { Drafts, timeAgo } from "./drafts";
 import { Health } from "./health";
 import { FileScreen } from "./files";
-import { useBackgroundSync } from "./sync";
+import { readCadence, useBackgroundSync, writeCadence, type SyncCadenceId } from "./sync";
 
 const SIDEBAR_KEY = "pressroom.sidebar";
 const readSidebar = () => {
@@ -36,13 +36,13 @@ export function App({ bridge, preferences }: AppProps) {
   return (
     <ThemeProvider store={preferences}>
       <CommandProvider>
-        <Shell bridge={bridge} />
+        <Shell bridge={bridge} preferences={preferences} />
       </CommandProvider>
     </ThemeProvider>
   );
 }
 
-function Shell({ bridge }: { bridge: Bridge }) {
+function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: PreferenceStore }) {
   const [nav, dispatch] = useReducer(navReducer, initialNav);
   const [sites, setSites] = useState<SiteSummary[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -144,8 +144,9 @@ function Shell({ bridge }: { bridge: Bridge }) {
     if (nav.dirty) setPendingSite(id);
     else setSiteId(id);
   }, [nav.dirty]);
+  const [cadence, setCadence] = useState<SyncCadenceId>(() => readCadence(preferences));
   const bg = useBackgroundSync({
-    bridge, siteId, paused: busy,
+    bridge, siteId, paused: busy, cadence,
     onSynced: (r) => {
       setSites((all) => all.map((s) => (s.id === r.site.id ? r.site : s)));
       void refreshSite(r.site.id, false);
@@ -163,7 +164,11 @@ function Shell({ bridge }: { bridge: Bridge }) {
   const collection =
     s.kind === "collection" || s.kind === "new-entry" ? collections.find((c) => c.name === s.collection)
     : s.kind === "entry" ? collections.find((c) => c.name === s.ref.collection) : undefined;
-  const onSaved = useCallback(() => void bridge.listDrafts(siteId).then((d) => setDraftCount(d.length), () => {}), [bridge, siteId]);
+  const { notifySaved } = bg;
+  const onSaved = useCallback(() => {
+    void bridge.listDrafts(siteId).then((d) => setDraftCount(d.length), () => {});
+    notifySaved(); // the save is on this device; the cadence decides when it goes to the host
+  }, [bridge, siteId, notifySaved]);
   const onChanged = useCallback(() => {
     onSaved();
     setRefresh((n) => n + 1);
@@ -319,6 +324,11 @@ function Shell({ bridge }: { bridge: Bridge }) {
               else setSiteId(rest[0].id);
             }}
             onAddGit={() => go({ kind: "onboarding", step: "sign-in", fromSettings: s.siteId })}
+            syncCadence={cadence}
+            onSyncCadence={(id) => {
+              setCadence(id);
+              writeCadence(preferences, id);
+            }}
           />
         )}
         {(nav.pending || pendingSite) && (
