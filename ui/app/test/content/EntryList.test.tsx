@@ -185,6 +185,22 @@ describe("EntryList", () => {
     expect(within(screen.getByRole("complementary", { name: "Entry details" })).queryByRole("button", { name: "Review & publish" })).toBeNull();
   });
 
+  it("an issue in the review's fix-first list opens that entry", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const ref = { collection: "posts", path: "content/posts/hello.md" };
+    const e = await b.getEntry("site1", ref);
+    await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: "Hello again" } });
+    b.setDraftCheck(ref, { entries: 1, issues: [{ check: "description", ref, title: "Hello again", detail: "No description" }] });
+    const onOpen = vi.fn();
+    const user = userEvent.setup();
+    renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={onOpen} onNew={() => {}} />);
+    await user.click(within((await screen.findByText("Hello again")).closest("li") as HTMLElement).getByRole("button", { name: "Details" }));
+    await user.click(within(screen.getByRole("complementary", { name: "Entry details" })).getByRole("button", { name: "Review & publish" }));
+    await user.click(await screen.findByRole("button", { name: "Open Hello again to fix the description" }));
+    expect(onOpen).toHaveBeenCalledWith(ref);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("says when nothing matches the filters", async () => {
     const user = userEvent.setup();
     renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);

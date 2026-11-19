@@ -265,6 +265,19 @@ describe("EntryScreen banners", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/Discard failed: You're offline\. Discarding a draft that is on your host needs a connection\./);
   });
 
+  it("a link in the publish review's fix-first list opens the editor at that line", async () => {
+    const { b, user } = open();
+    await user.type(await screen.findByLabelText(/^Title/), "!");
+    await user.click(screen.getByRole("button", { name: /save draft/i }));
+    await screen.findByText("Draft");
+    b.setDraftCheck(ref, { entries: 1, issues: [{ check: "link", ref, title: "Hello!", detail: "Entry not found", line: 2, url: "/posts/gone/" }] });
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    await user.click(await screen.findByRole("button", { name: "Open Hello! at line 2" }));
+    expect(screen.queryByRole("dialog")).toBeNull(); // the review closed
+    await user.keyboard("X");
+    expect(screen.getByRole("textbox", { name: /body/i }).textContent).toContain("XHello body.");
+  });
+
   it("Keep editing this one, confirmed: the next save makes the draft equal to what you see", async () => {
     const { b, user } = await updatedElsewhere();
     await user.click(screen.getByRole("button", { name: "Keep editing this one" }));

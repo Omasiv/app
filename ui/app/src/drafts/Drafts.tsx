@@ -130,6 +130,7 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
             setReviewing(null);
             setReload((n) => n + 1);
           }}
+          onOpenEntry={(r) => onOpen(r)}
           onPublished={() => onChanged?.()}
           onQueued={() => onChanged?.()}
           onConflict={() => setResolving(reviewing)}

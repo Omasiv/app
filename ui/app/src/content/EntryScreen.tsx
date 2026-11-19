@@ -78,6 +78,8 @@ export function EntryScreen({
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<"write" | "preview">("write");
+  // Moves the editor to a body line (from the publish review's fix-first list).
+  const [reveal, setReveal] = useState<{ line: number } | undefined>();
   // The body the editor was mounted with; saves do not remount it.
   const [loadedBody, setLoadedBody] = useState("");
   const [draftName, setDraftName] = useState("");
@@ -573,6 +575,11 @@ export function EntryScreen({
           bridge={bridge} siteId={siteId} draft={reviewing}
           atproto={{ show: !!atp?.enabled && atp.mode === "explicit" && !atp.optedIn, checked: alsoAtproto, onChange: setAlsoAtproto }}
           onClose={closeReview}
+          onOpenEntry={(r, line) => {
+            if (r.path !== entry.ref.path || !line) return;
+            setTab("write");
+            setReveal({ line });
+          }}
           onPublished={(r) => void published(r)}
           onConflict={() => setResolving(reviewing)}
           onStale={(m) => {
@@ -659,7 +666,7 @@ export function EntryScreen({
       </div>
       <div className={`pr-body pr-body-${tab}`}>
         <MarkdownEditor
-          key={editorKey} value={loadedBody} readOnly={entry.readOnly}
+          key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal}
           uploadImage={(f) => media.upload(f, bodyMedia)}
           references={references}
           onUploadError={(m) => setError(`Image not added: ${m}`)}

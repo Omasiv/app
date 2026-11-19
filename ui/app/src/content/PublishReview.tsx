@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "@tamagui/core";
-import { Button, Dialog, Kbd, Notice, Spinner } from "@pressroom/components";
+import { Button, Dialog, Kbd, MessageField, Notice, Spinner } from "@pressroom/components";
 import { useCommands } from "@pressroom/commands";
-import { conflictOf, errorText, type Bridge, type DraftRef, type PublishResult } from "@pressroom/bridge";
+import { conflictOf, errorText, type Bridge, type DraftCheck, type DraftRef, type EntryRef, type PublishResult } from "@pressroom/bridge";
 import { useOnline } from "../sync";
 import { useDeployStatus } from "./DeployStatus";
 import { ChangeCard, EntryChangeCard, formatSize } from "./ReviewCards";
 import { describeChange, loadChange, plural, repoOf, type Loaded } from "./review/change";
+import { FixFirstList } from "./review";
 
 export interface PublishReviewProps {
   bridge: Bridge;
@@ -23,24 +24,43 @@ export interface PublishReviewProps {
   onQueued?(r: PublishResult): void;
   /** The published file changed under the draft: the conflict dialog takes over. */
   onConflict(): void;
+  /** Opens an entry from the "fix first" list, at a body line when the issue has one. The review closes after. */
+  onOpenEntry?(ref: EntryRef, line?: number): void;
   /** The draft moved since the review opened (stale): the review closes and the screen offers a reload. Without it the error shows in the review. */
   onStale?(message: string): void;
 }
 
 /** The step before publishing: what changes (fields, body, files), what to check, then the deploy. */
-export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, onClose, onPublished, onQueued, onConflict, onStale }: PublishReviewProps) {
+export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, onClose, onPublished, onQueued, onConflict, onOpenEntry, onStale }: PublishReviewProps) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState("");
   const [phase, setPhase] = useState<"review" | "publishing" | "published" | "queued">("review");
   const [error, setError] = useState("");
   const [result, setResult] = useState<PublishResult | null>(null);
+  const [message, setMessage] = useState("");
+  const [check, setCheck] = useState<DraftCheck | null>(null);
+  const [checkError, setCheckError] = useState("");
   const online = useOnline();
+
+  // What to fix first: checked apart from the changes, so a failed check never blocks the review.
+  useEffect(() => {
+    let live = true;
+    setCheck(null);
+    setCheckError("");
+    bridge.checkDraft(siteId, draft).then((c) => live && setCheck(c), (e) => live && setCheckError(errorText(e)));
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, draft]);
 
   useEffect(() => {
     let live = true;
     (async () => {
       const l = await loadChange(bridge, siteId, draft);
-      if (live) setLoaded(l);
+      if (live) {
+        setLoaded(l);
+        setMessage(l.changes.message);
+      }
     })().catch((e) => {
       if (!live) return;
       // The draft was published or discarded elsewhere: the editor reloads instead of leaving a dead end here.
@@ -58,7 +78,12 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
     setPhase("publishing");
     setError("");
     try {
-      const r = await bridge.publish(siteId, draft, atproto?.show && atproto.checked ? { atproto: true } : undefined);
+      const typed = message.trim();
+      const opts = {
+        ...(atproto?.show && atproto.checked ? { atproto: true } : {}),
+        ...(typed && typed !== loaded?.changes.message ? { message: typed } : {}), // empty, or the suggestion as it was: the core's default
+      };
+      const r = await bridge.publish(siteId, draft, Object.keys(opts).length ? opts : undefined);
       setResult(r);
       if (r.queued) {
         setPhase("queued");
@@ -82,7 +107,7 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
       setError(errorText(e));
       setPhase("review");
     }
-  }, [bridge, siteId, draft, atproto, onPublished, onQueued, onConflict, onStale, onClose]);
+  }, [bridge, siteId, draft, atproto, message, loaded, onPublished, onQueued, onConflict, onStale, onClose]);
 
   const ready = !!loaded && phase === "review"; // offline, a publish waits for a connection
   useCommands([{ id: "publish-review.confirm", title: "Publish", keys: "$mod+Enter", group: "Publish", allowInInputs: true, enabled: ready, run: () => void go() }]);
@@ -121,6 +146,15 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
         {view && view.warnings.length > 0 && (
           <Notice kind="warn" title={`${plural(view.warnings.length, "thing")} to check.`}>{view.warnings.join(" ")}</Notice>
         )}
+        {(check || checkError) && phase !== "published" && phase !== "queued" && (
+          <FixFirstList
+            check={check} error={checkError}
+            onOpen={(r, line) => {
+              onOpenEntry?.(r, line);
+              onClose();
+            }}
+          />
+        )}
         {view && <EntryChangeCard view={view} open />}
         {view?.others.map((f) => (
           <ChangeCard
@@ -128,6 +162,7 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
             summary={f.kind === "deleted" ? undefined : [formatSize(f.size), f.lfs && "Git LFS"].filter(Boolean).join(" · ")}
           />
         ))}
+        {loaded && phase === "review" && <MessageField value={message} onChange={setMessage} suggested={loaded.changes.message} />}
         {!online && phase === "review" && <Notice kind="info" title="You're offline.">Publishing will wait until you're back online. Your work stays on this device.</Notice>}
         {phase === "queued" && <Notice kind="info" title="Waiting for a connection">It will publish when you're back online. Nothing has gone live yet.</Notice>}
         {error && <Notice kind="error" title="Publish failed.">{error}</Notice>}

@@ -100,6 +100,70 @@ describe("PublishReview", () => {
     expect(b.calls.find((c) => c.method === "publish")!.args[2]).toEqual({ atproto: true });
   });
 
+  it("starts the commit message from the suggested one, and sends one that was edited", async () => {
+    const { b, user } = await open();
+    const box = (await screen.findByRole("textbox", { name: "Commit message" })) as HTMLTextAreaElement;
+    expect(box.value).toBe("Publish content/posts/hello.md");
+    await user.clear(box);
+    await user.type(box, "Fix the title");
+    await user.click(screen.getByRole("button", { name: /^Publish/ }));
+    await vi.waitFor(() => expect(b.calls.some((c) => c.method === "publish")).toBe(true));
+    expect(b.calls.find((c) => c.method === "publish")!.args[2]).toEqual({ message: "Fix the title" });
+    expect((await b.entryHistory("site1", ref)).commits[0].message).toBe("Fix the title");
+  });
+
+  it("an emptied commit message falls back to the suggested one", async () => {
+    const { b, user } = await open();
+    const box = await screen.findByRole("textbox", { name: "Commit message" });
+    await user.clear(box);
+    expect(screen.getByText(/Leave it empty to use “Publish content\/posts\/hello\.md”/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Publish/ }));
+    await vi.waitFor(() => expect(b.calls.some((c) => c.method === "publish")).toBe(true));
+    expect(b.calls.find((c) => c.method === "publish")!.args[2]).toBeUndefined();
+  });
+
+  it("sends the message together with the atproto opt-in", async () => {
+    const { b, user } = await open({ atproto: { show: true, checked: true, onChange: () => {} } });
+    const box = await screen.findByRole("textbox", { name: "Commit message" });
+    await user.type(box, " now");
+    await user.click(screen.getByRole("button", { name: /^Publish/ }));
+    await vi.waitFor(() => expect(b.calls.some((c) => c.method === "publish")).toBe(true));
+    expect(b.calls.find((c) => c.method === "publish")!.args[2]).toEqual({ atproto: true, message: "Publish content/posts/hello.md now" });
+  });
+
+  it("lists what to fix first, still lets you publish, and opens the entry at the link's line", async () => {
+    const onOpenEntry = vi.fn();
+    const b = createFakeBridge(sampleSeed());
+    const draft = await draftOf(b);
+    b.setDraftCheck(ref, { entries: 1, issues: [
+      { check: "link", ref, title: "Hello again", detail: "Entry not found", line: 4, url: "/posts/gone/" },
+      { check: "description", ref, title: "Hello again", detail: "No description" },
+    ] });
+    const fns = { onClose: vi.fn(), onPublished: vi.fn(), onConflict: vi.fn() };
+    const user = userEvent.setup();
+    renderScreen(<PublishReview bridge={b} siteId="site1" draft={draft} deployInterval={5} onOpenEntry={onOpenEntry} {...fns} />);
+    expect(await screen.findByText("2 things to fix before publishing")).toBeTruthy();
+    expect(screen.getByText("/posts/gone/")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", false); // a warning, not a gate
+    await user.click(screen.getByRole("button", { name: "Open Hello again at line 4" }));
+    expect(onOpenEntry).toHaveBeenCalledWith(ref, 4);
+    expect(fns.onClose).toHaveBeenCalled();
+  });
+
+  it("says when there is nothing to fix", async () => {
+    await open();
+    expect((await screen.findByText(/Nothing to fix in 1 entry/)).textContent).toBeTruthy();
+  });
+
+  it("a check that fails shows why and does not block publishing", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const draft = await draftOf(b);
+    b.fail("checkDraft", new Error("repository is busy"));
+    renderScreen(<PublishReview bridge={b} siteId="site1" draft={draft} deployInterval={5} onClose={() => {}} onPublished={() => {}} onConflict={() => {}} />);
+    expect((await screen.findByText(/repository is busy/)).textContent).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", false);
+  });
+
   it("Cmd+Enter publishes", async () => {
     const { b, user } = await open();
     await screen.findByText("title");
