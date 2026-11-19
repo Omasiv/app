@@ -230,7 +230,7 @@ Sizes: S about a day, M a weekend, L more than a weekend. "ADR" = decision recor
 
 ### Decisions (2026-11-19)
 
-- **Offline queue:** a queued publish re-runs the draft check (item 4) before it is pushed. If the check fails, it stays queued with the reason shown.
+- **Offline and syncing (reworked 2026-11-19):** saves commit locally and a background sync pushes them in batches, so git calls stay few; publishing is the one explicit, immediate remote action and, offline, becomes a request. A publish request re-runs the draft check (item 4) before it is pushed; if the check fails it stays blocked with the reason shown. See ADR 0032.
 - **Live preview:** run the site's own generator locally; no CSS guessing. If the generator or a dependency is missing, the preview shows what is missing and a call to action (copy the install command, open the install page, check again). The app never installs anything silently.
 - **Reader:** reading only for the first slice (feeds and items). Reply, like, bookmark and quote come later.
 - **Relations:** store the target entry's repository path (what `relref`-style links use; unambiguous). A relation whose target no longer exists is reported by Health ("Broken relation"). Data-file references store the key inside the data file (an author id). Moves and renames do not rewrite relations; Health catches the break.
@@ -240,7 +240,7 @@ Sizes: S about a day, M a weekend, L more than a weekend. "ADR" = decision recor
 | # | Item | Services | Components | Size |
 |---|---|---|---|---|
 | 1 | Commit message on publish | `PublishOptions.Message`; default message built from the changed entries | `MessageField` | S |
-| 2 | Offline queue (ADR) | Device-local queue of saves, publishes and deletes: `ListQueue`, `RetryQueued`, `DiscardQueued`, status stream, "failed once" reason. Drains on reconnect and after sign-in-again. Retry runs item 4 first | `QueueList`, `QueueRow`, `QueueCount` | L |
+| 2 | Local-first saves and sync (ADR 0032) | Saves commit locally (local draft refs, unsynced saves squashed); `Sync` = one fetch + one push for all drafts that are ahead; `Publish` stays the one immediate remote action and becomes a request when offline; `ErrOffline`; `ResolveDraft`; derived `ListQueue`, `QueueCount`, `RetryQueued`, `DiscardQueued`. Retry of a publish runs item 4 first | `QueueList`, `QueueRow`, `QueueCount` | L |
 | 3 | Validation rules (ADR) | `min`/`max`, `pattern`, `unique` on schema fields, written to `pressroom.yml`; `ValidateEntry`; a Validation check in `CheckHealth` | `FieldError`, `ValidationList`, rule row for Settings | M |
 | 4 | Draft check for Publish review (built) | `CheckDraft(draft)`: links, description length, validation, relations, scoped to the changed entries (reuses the link scan and Health) | `FixFirstList` | M |
 | 5 | Image fix | Generalise `FixLink` to images (`FixImage`); needs item 14 for the picker | `PickFromMedia` | S |
