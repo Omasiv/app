@@ -15,7 +15,7 @@ const maxDescription = 160
 
 // DraftIssue is one thing to fix in an entry before publishing a draft.
 type DraftIssue struct {
-	Check  string   `json:"check"` // "link", "description" or "relation"
+	Check  string   `json:"check"` // "link", "description", "relation" or "validation"
 	Ref    EntryRef `json:"ref"`
 	Title  string   `json:"title"`
 	Detail string   `json:"detail"`
@@ -118,6 +118,12 @@ func (s *Service) CheckDraft(ctx context.Context, siteID string, d DraftRef) (Dr
 				}
 			}
 		}
+		for i, c := range sch.Collections {
+			issues, _ := collectionIssues(c, lists[i], func(p string) (map[string]any, bool) { return readValues(dv.fs, p) }, func(p string) bool { _, ok := changed[p]; return ok })
+			for _, is := range issues {
+				add(DraftIssue{Check: "validation", Ref: is.Ref, Detail: is.Issue.Message})
+			}
+		}
 		for _, is := range brokenRelations(sch, lists) {
 			if is.Ref != nil {
 				if _, ok := changed[is.Ref.Path]; ok {
@@ -127,7 +133,7 @@ func (s *Service) CheckDraft(ctx context.Context, siteID string, d DraftRef) (Dr
 		}
 		return nil
 	})
-	order := map[string]int{"link": 0, "description": 1, "relation": 2}
+	order := map[string]int{"link": 0, "description": 1, "relation": 2, "validation": 3}
 	sort.SliceStable(out.Issues, func(i, j int) bool {
 		a, b := out.Issues[i], out.Issues[j]
 		if a.Ref.Path != b.Ref.Path {
