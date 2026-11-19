@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Drafts, timeAgo } from "../../src/drafts/Drafts";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
 
 describe("Drafts", () => {
   it("lists drafts newest first and opens one", async () => {
@@ -62,6 +63,20 @@ describe("Drafts", () => {
     render(<Drafts bridge={b} siteId="site1" onOpen={() => {}} />);
     expect((await screen.findAllByRole("listitem")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Not synced yet")).toBeNull();
+  });
+
+  it("an issue in the review's fix-first list opens that entry", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const ref = { collection: "posts", path: "content/posts/hello.md" };
+    const e = await b.getEntry("site1", ref);
+    await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: "Edited" } });
+    b.setDraftCheck(ref, { entries: 1, issues: [{ check: "link", ref, title: "Edited", detail: "Entry not found", line: 3, url: "/x/" }] });
+    const onOpen = vi.fn();
+    const user = userEvent.setup();
+    renderScreen(<Drafts bridge={b} siteId="site1" onOpen={onOpen} />);
+    await user.click(await screen.findByRole("button", { name: "Publish" }));
+    await user.click(await screen.findByRole("button", { name: "Open Edited at line 3" }));
+    expect(onOpen).toHaveBeenCalledWith(ref);
   });
 
   it("a file draft published with no connection says it will wait, and is not marked published", async () => {
