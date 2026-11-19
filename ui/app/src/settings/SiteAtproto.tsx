@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { explain, OfflineNote, useOnline } from "../sync";
 import {
   errorText,
   type AtprotoCollection,
@@ -21,6 +22,7 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
   const [live, setLive] = useState<LiveCheck | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const online = useOnline();
 
   const show = useCallback((st: AtprotoSiteStatus) => {
     setStatus(st);
@@ -44,7 +46,7 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
     try {
       await fn();
     } catch (e) {
-      setError(errorText(e));
+      setError(explain(e, "Changing the atproto settings"));
     } finally {
       setBusy(false);
     }
@@ -57,10 +59,11 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
     <section aria-label="Atproto">
       <h2>Atproto</h2>
       {error && <p role="alert" className="pr-error">{error}</p>}
+      <OfflineNote online={online} needs="Changing the atproto settings" />
       {status.error && (
         <div className="pr-warning">
           <p>This site's atproto settings are invalid, so nothing is published to atproto: {status.error}</p>
-          <button type="button" disabled={busy} onClick={() => void run(async () => { await bridge.disableAtproto(site.id); show(await bridge.atprotoStatus(site.id)); onChanged(); })}>Remove the atproto settings</button>
+          <button type="button" disabled={busy || !online} onClick={() => void run(async () => { await bridge.disableAtproto(site.id); show(await bridge.atprotoStatus(site.id)); onChanged(); })}>Remove the atproto settings</button>
         </div>
       )}
       {on ? (
@@ -100,7 +103,7 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
               </div>
             ))}
           </fieldset>
-          <button type="submit" className="pr-primary" disabled={busy || (!on && !identityId)}>{on ? "Save atproto settings" : "Turn on atproto"}</button>
+          <button type="submit" className="pr-primary" disabled={busy || !online || (!on && !identityId)}>{on ? "Save atproto settings" : "Turn on atproto"}</button>
         </form>
       )}
       {on && (
@@ -111,10 +114,10 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
             Each entry page should also carry this tag in its <code>&lt;head&gt;</code>, using the entry's <code>{on.key}.uri</code> frontmatter value:
           </p>
           <pre>{`<link rel="site.standard.document" href="{{ .Params.${on.key}.uri }}">`}</pre>
-          <button type="button" disabled={busy} onClick={() => void run(async () => setLive(await bridge.checkAtprotoLive(site.id)))}>Check live site</button>
+          <button type="button" disabled={busy || !online} onClick={() => void run(async () => setLive(await bridge.checkAtprotoLive(site.id)))}>Check live site</button>
           {live && <p role="status">{live.ok ? "✓ " : "✗ "}{live.url}: {live.detail}</p>}
           <p>
-            <button type="button" disabled={busy} onClick={() => {
+            <button type="button" disabled={busy || !online} onClick={() => {
               if (!window.confirm("Stop publishing this site to atproto? The publication record is deleted; documents already published stay.")) return;
               void run(async () => { await bridge.disableAtproto(site.id); show(await bridge.atprotoStatus(site.id)); setLive(null); onChanged(); });
             }}>Turn off atproto</button>

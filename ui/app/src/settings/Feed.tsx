@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { explain, OfflineNote, useOnline } from "../sync";
 import {
   conflictOf, errorText,
   type Bridge, type Collection, type FeedSettings, type FeedSource, type FeedStatus, type LiveCheck, type SiteSummary,
@@ -47,6 +48,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
   const [stale, setStale] = useState(false);
   const [saved, setSaved] = useState("");
   const [live, setLive] = useState<LiveCheck | null>(null);
+  const online = useOnline();
 
   const show = (st: FeedStatus) => {
     setStatus(st);
@@ -82,7 +84,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
       show(st);
       setSaved(next.enabled ? `Saved. The feed changes once ${site.branch} is deployed.` : "The feed is off.");
     } catch (e) {
-      setError(errorText(e));
+      setError(explain(e, "Saving the feed"));
       setStale(conflictOf(e)?.kind === "stale");
     } finally {
       setBusy(false);
@@ -170,7 +172,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
             {(form.enabled || status.kind === "builtin") && fields}
             <p className="pr-row">
               <button type="button" disabled={!dirty || busy} onClick={() => setForm(structuredClone(status.settings))}>Discard changes</button>
-              <button type="submit" className="pr-primary" disabled={!dirty || busy}>{busy ? "Saving…" : "Save feed"}</button>
+              <button type="submit" className="pr-primary" disabled={!dirty || busy || !online}>{busy ? "Saving…" : "Save feed"}</button>
             </p>
           </form>
         </>
@@ -187,17 +189,18 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
           {fields}
           <p className="pr-row">
             <button type="button" disabled={busy} onClick={() => show(status)}>Cancel</button>
-            <button type="submit" className="pr-primary" disabled={busy}>{busy ? "Saving…" : "Add the feed"}</button>
+            <button type="submit" className="pr-primary" disabled={busy || !online}>{busy ? "Saving…" : "Add the feed"}</button>
           </p>
         </form>
       )}
 
+      <OfflineNote online={online} needs="Saving the feed and checking the live site" />
       {status.notes?.length ? <ul className="pr-muted">{status.notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
       {app && status.kind === "app" && <p className="pr-muted">Files: {status.files.join(", ")}</p>}
 
       {on && status.feedPath && (
         <p>
-          <button type="button" disabled={busy} onClick={() => void bridge.checkFeedLive(site.id).then(setLive, (e) => setError(errorText(e)))}>Check live site</button>
+          <button type="button" disabled={busy || !online} onClick={() => void bridge.checkFeedLive(site.id).then(setLive, (e) => setError(explain(e, "Checking the live site")))}>Check live site</button>
           {live && <span role="status"> {live.ok ? "✓" : "✗"} {live.url}: {live.detail}</span>}
         </p>
       )}

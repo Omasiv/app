@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { explain, OfflineNote, useOnline } from "../sync";
 import {
   conflictOf, errorText,
   type Bridge, type Collection, type CollectionEdit, type Field, type FieldType, type Format, type Schema, type SiteSummary,
@@ -136,6 +137,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
   const [status, setStatus] = useState("");
+  const online = useOnline();
 
   const load = useCallback(async () => {
     setError("");
@@ -169,7 +171,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
       setStatus("Collections saved to pressroom.yml");
       onChanged();
     } catch (e) {
-      setError(errorText(e));
+      setError(explain(e, "Saving the collections"));
       setStale(conflictOf(e)?.kind === "stale");
     } finally {
       setBusy(false);
@@ -234,8 +236,9 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
           setOpen(keyOf(fresh));
         }}>Add collection</button>
         <button type="button" disabled={!dirty || busy} onClick={() => void load()}>Discard changes</button>
-        <button type="button" className="pr-primary" disabled={!dirty || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save collections"}</button>
+        <button type="button" className="pr-primary" disabled={!dirty || busy || !online} onClick={() => void save()}>{busy ? "Saving…" : "Save collections"}</button>
       </p>
+      <OfflineNote online={online} needs="Saving the collections" />
       <p className="pr-muted">Saving commits pressroom.yml straight to {site.branch}. Removing a collection keeps its files.</p>
     </section>
   );
