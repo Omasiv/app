@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { errorText, type Bridge, type Entry, type EntryCommit } from "@pressroom/bridge";
+import { explain } from "../sync/offline";
+import { type Bridge, type Entry, type EntryCommit } from "@pressroom/bridge";
 
 /** The entry's changes on the publish branch; view one and restore it as a draft. */
 export function EntryHistory({ bridge, siteId, entry, onRestored, onClose }: {
@@ -11,7 +12,7 @@ export function EntryHistory({ bridge, siteId, entry, onRestored, onClose }: {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    void bridge.entryHistory(siteId, entry.ref).then((h) => { setCommits(h.commits); setMore(h.more); }, (e) => setError(errorText(e)));
+    void bridge.entryHistory(siteId, entry.ref).then((h) => { setCommits(h.commits); setMore(h.more); }, (e) => setError(explain(e, "Viewing the history")));
   }, [bridge, siteId, entry.ref]);
 
   const open = async (c: EntryCommit) => {
@@ -19,7 +20,7 @@ export function EntryHistory({ bridge, siteId, entry, onRestored, onClose }: {
     try {
       setViewing({ commit: c, entry: await bridge.getEntryAt(siteId, entry.ref, c.rev) });
     } catch (e) {
-      setError(errorText(e));
+      setError(explain(e, "Opening an older version"));
     }
   };
   const restore = async () => {
@@ -30,7 +31,7 @@ export function EntryHistory({ bridge, siteId, entry, onRestored, onClose }: {
       await bridge.restoreEntry(siteId, entry.ref, viewing.commit.rev, entry.base);
       onRestored();
     } catch (e) {
-      setError(errorText(e));
+      setError(explain(e, "Restoring an older version"));
     } finally {
       setBusy(false);
     }
