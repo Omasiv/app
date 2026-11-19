@@ -6,6 +6,7 @@ import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from 
 import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldValues, FileEdit, Option, Schema, SiteFile } from "./types/schema";
+import type { PreviewPage, PreviewStatus } from "./types/preview";
 import type { SEOChange, SEOStatus } from "./types/seo";
 import type { LiveCheck, RemoteInfo, RepositoryList, SiteSummary, SyncResult } from "./types/sites";
 
@@ -137,6 +138,17 @@ export interface Bridge {
   waybackCopy(url: string): Promise<string>;
   /** The #fragments an entry's headings give, in order. */
   entryHeadings(siteId: string, ref: EntryRef): Promise<string[]>;
+  /** Where the site's live preview is (the site's own generator, run locally). Poll while it is starting. */
+  previewStatus(siteId: string): Promise<PreviewStatus>;
+  /** Prepares the preview workspace and starts the generator in the background; when something is missing it says what, and calling it again checks again. */
+  startPreview(siteId: string): Promise<void>;
+  stopPreview(siteId: string): Promise<void>;
+  /** Writes the entry as the editor has it, saved or not, into the preview. Saves nothing. Rejects when the preview has not started. */
+  updatePreview(siteId: string, edit: EntryEdit): Promise<void>;
+  /** The address to show for an entry; rejects unless the preview is ready. */
+  previewPage(siteId: string, ref: EntryRef): Promise<PreviewPage>;
+  /** Fetches the files the clone left out and rebuilds the preview workspace; returns the new status. */
+  getCompleteSite(siteId: string): Promise<PreviewStatus>;
   /** The links in and to an entry, from the last synced revision. No network. */
   entryLinks(siteId: string, ref: EntryRef): Promise<EntryLinks>;
   /** Deploys and checks on a publish-branch commit ("" = the newest synced). GitHub sites. */
