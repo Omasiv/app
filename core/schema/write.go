@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -257,6 +258,27 @@ func fieldsNode(fs []Field) *yaml.Node {
 		if f.Required {
 			pair(m, "required", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
 		}
+		for _, kv := range []struct {
+			key string
+			v   *float64
+		}{{"min", f.Min}, {"max", f.Max}} {
+			if kv.v != nil {
+				tag := "!!float"
+				if *kv.v == float64(int64(*kv.v)) {
+					tag = "!!int"
+				}
+				pair(m, kv.key, &yaml.Node{Kind: yaml.ScalarNode, Tag: tag, Value: strconv.FormatFloat(*kv.v, 'f', -1, 64)})
+			}
+		}
+		if f.Pattern != "" {
+			pair(m, "pattern", scalar(f.Pattern))
+		}
+		if f.Unique {
+			pair(m, "unique", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
+		}
+		if f.Message != "" {
+			pair(m, "message", scalar(f.Message))
+		}
 		if len(f.Options) > 0 {
 			o := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
 			for _, v := range f.Options {
@@ -345,6 +367,11 @@ func FilesBlock(files []File) ([]byte, error) {
 		Label    string     `yaml:"label,omitempty"`
 		Type     FieldType  `yaml:"type"`
 		Required bool       `yaml:"required,omitempty"`
+		Min      *float64   `yaml:"min,omitempty"`
+		Max      *float64   `yaml:"max,omitempty"`
+		Pattern  string     `yaml:"pattern,omitempty"`
+		Unique   bool       `yaml:"unique,omitempty"`
+		Message  string     `yaml:"message,omitempty"`
 		Options  []string   `yaml:"options,omitempty"`
 		Of       FieldType  `yaml:"of,omitempty"`
 		Fields   []fieldOut `yaml:"fields,omitempty"`
@@ -357,7 +384,7 @@ func FilesBlock(files []File) ([]byte, error) {
 	conv = func(fs []Field) []fieldOut {
 		out := make([]fieldOut, len(fs))
 		for i, f := range fs {
-			out[i] = fieldOut{f.Name, f.Label, f.Type, f.Required, f.Options, f.Of, conv(f.Fields), f.Media, f.To, f.File, f.Key}
+			out[i] = fieldOut{f.Name, f.Label, f.Type, f.Required, f.Min, f.Max, f.Pattern, f.Unique, f.Message, f.Options, f.Of, conv(f.Fields), f.Media, f.To, f.File, f.Key}
 		}
 		return out
 	}

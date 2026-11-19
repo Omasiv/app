@@ -190,3 +190,16 @@ func seq(m *yaml.Node, key string) ([]*yaml.Node, error) {
 
 // isMap reports whether n is a mapping.
 func isMap(n *yaml.Node) bool { return n != nil && n.Kind == yaml.MappingNode }
+
+// number returns the number at key in m, or nil if absent.
+func number(m *yaml.Node, key string) (*float64, error) {
+	n := get(m, key)
+	if n == nil || n.ShortTag() == "!!null" {
+		return nil, nil
+	}
+	var v float64
+	if n.Kind != yaml.ScalarNode || (n.ShortTag() != "!!int" && n.ShortTag() != "!!float") || n.Decode(&v) != nil {
+		return nil, at(n, "%q must be a number", key)
+	}
+	return &v, nil
+}

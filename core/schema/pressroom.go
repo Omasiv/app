@@ -123,6 +123,21 @@ func pressroomFields(parent *yaml.Node, depth int, w *walk) ([]Field, error) {
 		if f.Required, err = boolean(n, "required", false); err != nil {
 			return nil, err
 		}
+		if f.Min, err = number(n, "min"); err != nil {
+			return nil, err
+		}
+		if f.Max, err = number(n, "max"); err != nil {
+			return nil, err
+		}
+		if f.Pattern, err = str(n, "pattern"); err != nil {
+			return nil, err
+		}
+		if f.Unique, err = boolean(n, "unique", false); err != nil {
+			return nil, err
+		}
+		if f.Message, err = str(n, "message"); err != nil {
+			return nil, err
+		}
 		options, err := seq(n, "options")
 		if err != nil {
 			return nil, err
