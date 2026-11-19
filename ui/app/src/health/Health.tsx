@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Notice, Spinner } from "@pressroom/components";
-import { errorText, type Bridge, type DraftRef, type EntryRef, type HealthIssue, type HealthReport } from "@pressroom/bridge";
+import { errorText, type Bridge, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
+import { LinksTab } from "./LinksTab";
 
-type Tab = "seo" | "media" | "drafts";
+type Tab = "links" | "seo" | "media" | "drafts";
 const TABS: { id: Tab; label: string }[] = [
+  { id: "links", label: "Links" },
   { id: "seo", label: "SEO" },
   { id: "media", label: "Media" },
   { id: "drafts", label: "Old drafts" },
@@ -17,6 +19,8 @@ export interface HealthProps {
   onOpen(ref: EntryRef): void;
   /** Called after a draft was discarded here. */
   onChanged?(): void;
+  /** Goes to Settings > Collections, to set a collection's page address. */
+  onSettings?(): void;
   /** Changes after each background sync: the check runs again. */
   generation?: number;
   now?: () => number;
@@ -25,8 +29,10 @@ export interface HealthProps {
 const of = (r: HealthReport | null, check: HealthIssue["check"]) => (r?.issues ?? []).filter((i) => i.check === check);
 
 /** What needs attention on the site, from the last synced revision. */
-export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now = Date.now }: HealthProps) {
+export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generation = 0, now = Date.now }: HealthProps) {
   const [report, setReport] = useState<HealthReport | null>(null);
+  const [links, setLinks] = useState<LinkReport | null>(null);
+  const [linkError, setLinkError] = useState("");
   const [error, setError] = useState("");
   const [running, setRunning] = useState(true);
   const [tab, setTab] = useState<Tab | null>(null);
@@ -38,23 +44,60 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
   useEffect(() => {
     let live = true;
     setRunning(true);
-    bridge.checkHealth(siteId).then(
+    const health = bridge.checkHealth(siteId).then(
       (r) => {
         if (!live) return;
         setReport(r);
         setError("");
-        setRunning(false);
       },
       (e) => {
         if (!live) return;
         setError(errorText(e));
-        setRunning(false);
       },
     );
+    const linked = bridge.checkLinks(siteId).then(
+      (r) => {
+        if (!live) return;
+        setLinks(r);
+        setLinkError("");
+      },
+      (e) => {
+        if (!live) return;
+        setLinkError(errorText(e));
+      },
+    );
+    void Promise.all([health, linked]).then(() => live && setRunning(false));
     return () => {
       live = false;
     };
   }, [bridge, siteId, generation, run]);
+
+  const reloadLinks = useCallback(async () => {
+    try {
+      setLinks(await bridge.checkLinks(siteId));
+      setLinkError("");
+    } catch (e) {
+      setLinkError(errorText(e));
+    }
+  }, [bridge, siteId]);
+
+  const ignoreLink = useCallback(async (url: string, ignore: boolean) => {
+    try {
+      await bridge.ignoreLink(siteId, url, ignore);
+    } catch (e) {
+      setLinkError(errorText(e));
+    }
+    await reloadLinks();
+  }, [bridge, siteId, reloadLinks]);
+
+  const recheckLink = useCallback(async (l: Link) => {
+    try {
+      if (l.kind === "external") await bridge.recheckLink(siteId, l.url);
+    } catch (e) {
+      setLinkError(errorText(e));
+    }
+    await reloadLinks();
+  }, [bridge, siteId, reloadLinks]);
 
   useEffect(() => {
     if (!focusTab) return;
@@ -66,7 +109,9 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
   const large = useMemo(() => of(report, "largeImage"), [report]);
   const missing = useMemo(() => of(report, "missingImage"), [report]);
   const old = useMemo(() => of(report, "draft"), [report]);
-  const shown: Tab = tab ?? (seo.length ? "seo" : large.length + missing.length ? "media" : old.length ? "drafts" : "seo");
+  const broken = useMemo(() => (links?.links ?? []).filter((l) => (l.status === "broken" || l.status === "anchor") && !l.ignored).length, [links]);
+  const hasLinkRows = (links?.links ?? []).some((l) => !l.ignored) || (links?.unchecked.length ?? 0) > 0 || (links?.uncheckedExternal ?? 0) > 0;
+  const shown: Tab = tab ?? (hasLinkRows ? "links" : seo.length ? "seo" : large.length + missing.length ? "media" : old.length ? "drafts" : "seo");
 
   const discard = useCallback(async (d: DraftRef) => {
     setDiscarding(null);
@@ -81,6 +126,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
   }, [bridge, siteId, onChanged]);
 
   const tiles: { label: string; count: number; tab: Tab }[] = [
+    { label: "Broken links", count: broken, tab: "links" },
     { label: "Missing a description", count: seo.length, tab: "seo" },
     { label: "Images over 500 KB", count: large.length, tab: "media" },
     { label: "Missing images", count: missing.length, tab: "media" },
@@ -144,6 +190,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
           Their images were not checked.
         </Notice>
       )}
+      {linkError && <Notice kind="error" title="Could not check links">{linkError}</Notice>}
       {report && (
         <div role="group" aria-label="Summary" className="pr-row">
           {tiles.map((t) => (
@@ -167,6 +214,9 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
             ))}
           </div>
           <div role="tabpanel" id="pr-health-panel" aria-labelledby={`pr-health-tab-${shown}`}>
+            {shown === "links" && links && (
+              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} now={now} />
+            )}
             {shown === "seo" && (seo.length ? <ul className="pr-entries" aria-label="Missing a description">{list(seo)}</ul> : empty(0))}
             {shown === "media" && (
               large.length + missing.length === 0 ? empty(0) : (
@@ -182,7 +232,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, generation = 0, now 
       )}
       {report && (
         <p className="pr-muted">
-          {`Checked ${timeAgo(report.checkedAt, now())} · ${report.entries} ${report.entries === 1 ? "entry" : "entries"}`}
+          {`Checked ${timeAgo(report.checkedAt, now())} · ${report.entries} ${report.entries === 1 ? "entry" : "entries"}${links && links.total > 0 ? ` · ${links.total.toLocaleString("en-US")} ${links.total === 1 ? "link" : "links"}` : ""}`}
         </p>
       )}
       {discarding && (

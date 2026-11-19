@@ -164,7 +164,7 @@ describe("Health", () => {
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("tab", { name: "Media" }).getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Media" }));
-    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    await user.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}"); // SEO, Links, then around to the last tab
     expect(screen.getByRole("tab", { name: "Old drafts" }).getAttribute("aria-selected")).toBe("true");
   });
 
