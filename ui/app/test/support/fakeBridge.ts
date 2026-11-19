@@ -793,6 +793,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       saveHistory[siteId] = mode;
     },
+    testPattern: async (pattern, sample) => {
+      try {
+        return { valid: true, matches: new RegExp(`^(?:${pattern})$`).test(sample) };
+      } catch (e) {
+        return { valid: false, matches: false, error: String(e) };
+      }
+    },
     validateEntry: async (siteId, edit) => {
       site(siteId);
       return clone(validations[edit.ref.path] ?? []);

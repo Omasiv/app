@@ -32,6 +32,12 @@ Facts that shape it:
 - **Components** (presentational, wiring later): `FieldError` (under an input, `aria-describedby`), `ValidationList` (issues grouped by entry with Open, used by Health and the review), and the rule row.
 - **Other tools' configs.** Decap and Pages CMS `pattern`, `min` and `max` are not read yet; `required` already is.
 
+## As built (2026-11-19)
+
+- `core/schema`: `Field.Min/Max/Pattern/Unique/Message`, parsed, written (`min`/`max` as numbers), checked by `validateRules` (whole numbers for lengths and counts, min not above max, patterns compile with RE2, unique on strings and numbers, a message needs a rule). `core/validate`: `Entry`, `Index`, `Issue`. `core/api`: `ValidateEntry`, `TestPattern`, `HealthIssue` check `validation`, `DraftIssue` check `validation`; values are read from the files.
+- UI: `FieldError` and `ValidationList` (`ui/forms`), `EntryForm` `issues` (under each field, `aria-invalid` and `aria-describedby`, nested objects by `seo.description` path), the entry screen asks `validateEntry` after a 400 ms pause and shows a summary with "Go to field", Health's Validation tab and tile, the fix-first list, and `FieldRules` in Settings > Collections (limits for the type, pattern with a tester, unique, message).
+- Not done: the new-entry screen (`NewEntry`) does not show rules yet; PublishMany does not run the check.
+
 ## Left out
 
 Rules on fields inside lists of objects; cross-field rules (end after start); case-insensitive uniqueness; a per-rule severity or "block publishing"; date ranges for `min` and `max`; reading the other tools' rules; custom code.

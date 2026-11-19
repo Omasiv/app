@@ -2542,6 +2542,42 @@ export class Option {
 }
 
 /**
+ * PatternTest is what TestPattern found.
+ */
+export class PatternTest {
+    /**
+     * the pattern compiles (Go's RE2 syntax)
+     */
+    "valid": boolean;
+
+    /**
+     * the sample matches it as a whole, as the pattern rule does
+     */
+    "matches": boolean;
+    "error"?: string;
+
+    /** Creates a new PatternTest instance. */
+    constructor($$source: Partial<PatternTest> = {}) {
+        if (!("valid" in $$source)) {
+            this["valid"] = false;
+        }
+        if (!("matches" in $$source)) {
+            this["matches"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PatternTest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PatternTest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PatternTest($$parsedSource as Partial<PatternTest>);
+    }
+}
+
+/**
  * PreviewLimit is something the preview lacks, in plain words.
  */
 export class PreviewLimit {

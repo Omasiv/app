@@ -962,6 +962,15 @@ export function SyncLibrary(): $CancellablePromise<$models.LibraryStatus> {
 }
 
 /**
+ * TestPattern is the service method behind the Settings pattern tester.
+ */
+export function TestPattern(pattern: string, sample: string): $CancellablePromise<$models.PatternTest> {
+    return $Call.ByID(838965337, pattern, sample).then(($result: any) => {
+        return $$createType56($result);
+    });
+}
+
+/**
  * UpdateAccount changes a git identity's label or commit author.
  */
 export function UpdateAccount(accountID: string, u: $models.AccountUpdate): $CancellablePromise<$models.Account> {
@@ -1016,7 +1025,7 @@ export function UpdateStorage(id: string, u: $models.StorageUpdate): $Cancellabl
  */
 export function ValidateEntry(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.FieldIssue[]> {
     return $Call.ByID(2476391429, siteID, e).then(($result: any) => {
-        return $$createType57($result);
+        return $$createType58($result);
     });
 }
 
@@ -1112,5 +1121,6 @@ const $$createType52 = $models.AtprotoSignIn.createFrom;
 const $$createType53 = $models.SignIn.createFrom;
 const $$createType54 = $models.FieldValues.createFrom;
 const $$createType55 = $Create.Array($$createType54);
-const $$createType56 = validate$0.Issue.createFrom;
-const $$createType57 = $Create.Array($$createType56);
+const $$createType56 = $models.PatternTest.createFrom;
+const $$createType57 = validate$0.Issue.createFrom;
+const $$createType58 = $Create.Array($$createType57);

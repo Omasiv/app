@@ -181,3 +181,22 @@ func TestCheckDraftReportsValidationOnlyForTheChangedEntries(t *testing.T) {
 		t.Errorf("validation = %s", joined)
 	}
 }
+
+func TestTestPattern(t *testing.T) {
+	for _, c := range []struct {
+		pattern, sample string
+		valid, matches  bool
+	}{
+		{"[a-z]+", "abc", true, true},
+		{"[a-z]+", "abc1", true, false}, // the whole value, as the rule treats it
+		{`^\d{4}$`, "2026", true, true},
+		{"[a-z]+", "", true, false},
+		{"[a-", "x", false, false},
+		{"(?<=a)b", "ab", false, false}, // not RE2
+	} {
+		got := TestPattern(c.pattern, c.sample)
+		if got.Valid != c.valid || got.Matches != c.matches || (!c.valid && got.Error == "") || (c.valid && got.Error != "") {
+			t.Errorf("TestPattern(%q, %q) = %+v", c.pattern, c.sample, got)
+		}
+	}
+}

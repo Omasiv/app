@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"io/fs"
+	"regexp"
 
 	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/schema"
@@ -160,4 +161,26 @@ func (s *Service) ValidateEntry(siteID string, e EntryEdit) ([]FieldIssue, error
 		return nil
 	})
 	return out, err
+}
+
+// PatternTest is what TestPattern found.
+type PatternTest struct {
+	Valid   bool   `json:"valid"`   // the pattern compiles (Go's RE2 syntax)
+	Matches bool   `json:"matches"` // the sample matches it as a whole, as the pattern rule does
+	Error   string `json:"error,omitempty"`
+}
+
+// TestPattern tries a pattern on a sample value with the engine the pattern
+// rule uses, so Settings can show what a rule will do before it is saved.
+func TestPattern(pattern, sample string) PatternTest {
+	re, err := regexp.Compile(`^(?:` + pattern + `)$`)
+	if err != nil {
+		return PatternTest{Error: err.Error()}
+	}
+	return PatternTest{Valid: true, Matches: re.MatchString(sample)}
+}
+
+// TestPattern is the service method behind the Settings pattern tester.
+func (s *Service) TestPattern(pattern, sample string) PatternTest {
+	return TestPattern(pattern, sample)
 }

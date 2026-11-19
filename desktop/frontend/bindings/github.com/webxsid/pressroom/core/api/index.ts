@@ -60,6 +60,7 @@ export {
     MediaUpload,
     MoveEntry,
     Option,
+    PatternTest,
     PreviewLimit,
     PreviewNeed,
     PreviewPage,

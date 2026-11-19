@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { FieldRules } from "./FieldRules";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
   conflictOf, errorText,
@@ -56,7 +57,7 @@ function OptionsInput({ options, onChange }: { options: string[]; onChange(o: st
 }
 
 /** Edit one list of fields; object fields and lists of objects nest. */
-function FieldsEditor({ fields, media, collections, onChange, path }: { fields: Field[]; media: string[]; collections: string[]; onChange(f: Field[]): void; path: string }) {
+function FieldsEditor({ bridge, fields, media, collections, onChange, path }: { bridge: Bridge; fields: Field[]; media: string[]; collections: string[]; onChange(f: Field[]): void; path: string }) {
   const set = (i: number, f: Field) => onChange(fields.map((x, k) => (k === i ? keep(x, f) : x)));
   return (
     <div className="pr-fields-editor">
@@ -109,6 +110,7 @@ function FieldsEditor({ fields, media, collections, onChange, path }: { fields: 
                 </select>
               </label>
             )}
+            <FieldRules bridge={bridge} field={f} onChange={(next) => set(i, next)} />
             <span className="pr-row">
               <button type="button" onClick={() => onChange(move(fields, i, -1))} disabled={i === 0} aria-label={`Move ${f.name || "field"} up`}>↑</button>
               <button type="button" onClick={() => onChange(move(fields, i, 1))} disabled={i === fields.length - 1} aria-label={`Move ${f.name || "field"} down`}>↓</button>
@@ -117,7 +119,7 @@ function FieldsEditor({ fields, media, collections, onChange, path }: { fields: 
             {nests && (
               <details open className="pr-nested">
                 <summary>Fields of {f.name || "this field"}</summary>
-                <FieldsEditor fields={f.fields ?? []} media={media} collections={collections} path={id} onChange={(sub) => set(i, { ...f, fields: sub })} />
+                <FieldsEditor bridge={bridge} fields={f.fields ?? []} media={media} collections={collections} path={id} onChange={(sub) => set(i, { ...f, fields: sub })} />
               </details>
             )}
           </fieldset>
@@ -222,7 +224,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
                   )}
                   <h3>Fields</h3>
                   <p className="pr-muted">A markdown field named <code>body</code> is the file's body.</p>
-                  <FieldsEditor fields={c.fields} media={media} collections={collections} path={`c${id}`} onChange={(fields) => setAt(i, { ...c, fields })} />
+                  <FieldsEditor bridge={bridge} fields={c.fields} media={media} collections={collections} path={`c${id}`} onChange={(fields) => setAt(i, { ...c, fields })} />
                 </div>
               )}
             </li>

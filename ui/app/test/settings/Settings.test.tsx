@@ -200,6 +200,61 @@ describe("Settings validation", () => {
     expect(fields.find((f) => f.name === "authors")).toMatchObject({ type: "list", of: "ref", file: "data/authors.yml", key: "people" });
   });
 
+  it("sets rules on a field: length, pattern with a tester, unique and a message, and saves them", async () => {
+    const { b, user } = await show("collections");
+    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await user.click(sec.getByRole("button", { name: /^edit posts/i }));
+    await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
+    const f = within(sec.getByRole("group", { name: /^Field \d+$/ }));
+    await user.type(f.getByLabelText(/^name/i), "slug");
+    expect(f.queryByLabelText(/^message/i)).toBeNull(); // nothing to explain yet
+    await user.type(f.getByLabelText(/^min length/i), "3");
+    await user.type(f.getByLabelText(/^max length/i), "40");
+    await user.click(f.getByLabelText(/^unique/i));
+    await user.click(f.getByLabelText(/^pattern/i));
+    await user.paste("[a-z0-9-]+");
+    await user.type(f.getByLabelText(/^try a value/i), "ok-slug");
+    expect((await f.findByRole("status")).textContent).toBe("Matches");
+    await user.clear(f.getByLabelText(/^try a value/i));
+    await user.type(f.getByLabelText(/^try a value/i), "No Good");
+    await waitFor(() => expect(f.getByRole("status").textContent).toBe("Doesn't match"));
+    await user.type(f.getByLabelText(/^message/i), "Lower-case letters, digits and dashes");
+    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    expect(await sec.findByRole("status", { name: "" })).toBeTruthy();
+    const saved = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields.find((x) => x.name === "slug");
+    expect(saved).toMatchObject({ type: "string", min: 3, max: 40, unique: true, pattern: "[a-z0-9-]+", message: "Lower-case letters, digits and dashes" });
+  });
+
+  it("shows the rules for the type: items for a list, a value for a number, nothing for a boolean", async () => {
+    const { user } = await show("collections");
+    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await user.click(sec.getByRole("button", { name: /^edit posts/i }));
+    await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
+    const f = within(sec.getByRole("group", { name: /^Field \d+$/ }));
+    await user.selectOptions(f.getByLabelText(/^type/i), "list");
+    expect(f.getByLabelText(/^min items/i)).toBeTruthy();
+    expect(f.queryByLabelText(/^pattern/i)).toBeNull();
+    expect(f.queryByLabelText(/^unique/i)).toBeNull();
+    await user.selectOptions(f.getByLabelText(/^type/i), "number");
+    expect(f.getByLabelText(/^min value/i)).toBeTruthy();
+    expect(f.getByLabelText(/^unique/i)).toBeTruthy();
+    await user.selectOptions(f.getByLabelText(/^type/i), "boolean");
+    expect(f.queryByLabelText(/^min/i)).toBeNull();
+    expect(f.queryByLabelText(/^unique/i)).toBeNull();
+  });
+
+  it("says when a pattern is not valid", async () => {
+    const { user } = await show("collections");
+    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await user.click(sec.getByRole("button", { name: /^edit posts/i }));
+    await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
+    const f = within(sec.getByRole("group", { name: /^Field \d+$/ }));
+    await user.click(f.getByLabelText(/^pattern/i));
+    await user.paste("[a-");
+    await user.type(f.getByLabelText(/^try a value/i), "x");
+    expect((await f.findByRole("status")).textContent).toMatch(/^Not a valid pattern/);
+  });
+
   it("drops a field's target when its type changes", async () => {
     const { b, user } = await show("collections");
     const sec = within(await screen.findByRole("region", { name: "Collections" }));

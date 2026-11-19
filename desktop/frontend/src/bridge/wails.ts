@@ -377,6 +377,10 @@ export const wailsBridge: Bridge = {
   },
   resolveDraft: (siteId, name, keep) => Service.ResolveDraft(siteId, name, keep),
   setSaveHistory: (siteId, mode) => Service.SetSaveHistory(siteId, mode),
+  testPattern: async (pattern, sample) => {
+    const r = await Service.TestPattern(pattern, sample);
+    return { valid: r.valid, matches: r.matches, ...(r.error ? { error: r.error } : {}) };
+  },
   validateEntry: async (siteId, edit) =>
     ((await Service.ValidateEntry(siteId, toBoundEdit(edit))) ?? []).map((i) => ({ field: i.field, rule: i.rule as FieldIssue["rule"], message: i.message })),
   checkDraft: async (siteId, draft) => {

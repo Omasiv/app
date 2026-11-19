@@ -37,6 +37,14 @@ export interface FieldIssue {
   rule: "required" | "min" | "max" | "pattern" | "unique";
   message: string;
 }
+/** What testPattern found. */
+export interface PatternTest {
+  /** The pattern compiles (Go's RE2 syntax). */
+  valid: boolean;
+  /** The sample matches it as a whole, as the pattern rule treats a value. */
+  matches: boolean;
+  error?: string;
+}
 /** One choice for a relation or ref field. */
 export interface Option {
   /** What is stored: an entry's path, or a key in a data file. */
