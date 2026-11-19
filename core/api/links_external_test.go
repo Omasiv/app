@@ -269,16 +269,16 @@ func TestExternalCheckParallelAcrossHostsUpToEight(t *testing.T) {
 }
 
 func TestExternalCheckCancel(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/slow" {
-			select {
-			case <-time.After(5 * time.Second):
-			case <-r.Context().Done():
-			}
+	fast := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer fast.Close()
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-time.After(5 * time.Second):
+		case <-r.Context().Done():
 		}
 	}))
-	defer srv.Close()
-	urls := []string{srv.URL + "/fast", srv.URL + "/slow", srv.URL + "/slow2"}
+	defer slow.Close()
+	urls := []string{fast.URL + "/fast", slow.URL + "/slow", slow.URL + "/slow2"}
 	s, site := linkSite(t, Options{LinkClient: plainClient(10 * time.Second), AllowLocalLinks: true}, urls)
 	base := runtime.NumGoroutine()
 	if err := s.StartExternalCheck(site.ID); err != nil {
@@ -286,13 +286,13 @@ func TestExternalCheckCancel(t *testing.T) {
 	}
 	for deadline := time.Now().Add(5 * time.Second); s.ExternalCheckStatus(site.ID).Done < 1; {
 		if time.Now().After(deadline) {
-			t.Fatal("first URL never finished")
+			t.Fatal("the fast URL never finished")
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
 	s.CancelExternalCheck(site.ID)
 	st := waitIdle(t, s, site.ID)
-	if !st.Cancelled {
+	if !st.Cancelled || st.Done != 1 || st.Total != 3 {
 		t.Errorf("status = %+v", st)
 	}
 	res, _, _ := openLinkStore(s.dataDir, site.ID).Results()
