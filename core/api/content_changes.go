@@ -26,6 +26,21 @@ type DraftChanges struct {
 	// draft began, so publishing is a path conflict until one version is chosen.
 	Behind bool         `json:"behind"`
 	Files  []FileChange `json:"files"` // sorted by path
+	// Message is the commit message Publish uses when it is given none.
+	Message string `json:"message"`
+}
+
+// defaultPublishMessage names the entry and how many other files the draft
+// changes with it, like "Publish content/posts/a.md and 2 other files".
+func defaultPublishMessage(entryPath string, files int) string {
+	msg := "Publish " + entryPath
+	switch {
+	case files == 2:
+		msg += " and 1 other file"
+	case files > 2:
+		msg += " and " + strconv.Itoa(files-1) + " other files"
+	}
+	return msg
 }
 
 // GetDraftChanges lists the files draft d changes against the publish branch
@@ -72,6 +87,7 @@ func (s *Service) GetDraftChanges(ctx context.Context, siteID string, d DraftRef
 			}
 			out.Files = append(out.Files, f)
 		}
+		out.Message = defaultPublishMessage(d.Entry.Path, len(dv.info.Touched))
 		return nil
 	})
 	return out, err

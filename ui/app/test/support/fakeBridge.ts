@@ -10,6 +10,10 @@ import type {
   ExternalCheckStatus, Link, LinkReport
 } from "@pressroom/bridge";
 
+/** The default commit message, as core/api builds it. */
+const publishMessage = (path: string, files: number) =>
+  `Publish ${path}` + (files === 2 ? " and 1 other file" : files > 2 ? ` and ${files - 1} other files` : "");
+
 /** The collection name single files' drafts and published copies are kept under. */
 const FILES = "_files";
 
@@ -742,7 +746,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const pub = main[siteId]?.[path];
       const files: DraftChanges["files"] = [{ path, kind: d.action === "delete" ? "deleted" : d.isNew ? "added" : "changed", size: d.action === "delete" ? 0 : JSON.stringify(d.entry.fields).length + d.entry.body.length, lfs: false }];
       for (const [p, im] of Object.entries(imagesOf(siteId))) if (im.draftOf === path) files.push({ path: p, kind: "added", size: Math.floor(im.data.length * 0.75), lfs: false });
-      return { behind: !!pub && pub.base !== d.mainBase, files: files.sort((a, b) => (a.path < b.path ? -1 : 1)) };
+      return { behind: !!pub && pub.base !== d.mainBase, files: files.sort((a, b) => (a.path < b.path ? -1 : 1)), message: publishMessage(path, files.length) };
     },
     deployStatus: async (siteId, rev) => {
       site(siteId);
@@ -896,7 +900,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const published = { ...clone(d.entry), source: "main" as const, base: nextRev() };
       const outcome = linkAtproto(siteId, published, opts?.atproto);
       (main[siteId] ??= {})[path] = published;
-      record(siteId, path, published, `Publish ${path}`);
+      const extra = Object.values(imagesOf(siteId)).filter((im) => im.draftOf === path).length;
+      record(siteId, path, published, opts?.message?.trim() || publishMessage(path, 1 + extra));
       delete draftsOf(siteId)[path];
       for (const im of Object.values(imagesOf(siteId))) if (im.draftOf === path) delete im.draftOf;
       bumpMain();

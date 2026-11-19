@@ -786,6 +786,11 @@ export class DraftChanges {
      */
     "files": FileChange[];
 
+    /**
+     * Message is the commit message Publish uses when it is given none.
+     */
+    "message": string;
+
     /** Creates a new DraftChanges instance. */
     constructor($$source: Partial<DraftChanges> = {}) {
         if (!("behind" in $$source)) {
@@ -793,6 +798,9 @@ export class DraftChanges {
         }
         if (!("files" in $$source)) {
             this["files"] = [];
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
         }
 
         Object.assign(this, $$source);
@@ -2343,6 +2351,12 @@ export class PublishOptions {
      * entry out (false); nil keeps what the entry says.
      */
     "atproto"?: boolean | null;
+
+    /**
+     * Message is the commit message. Empty (or only white space) uses the
+     * default, which GetDraftChanges suggests.
+     */
+    "message"?: string;
 
     /** Creates a new PublishOptions instance. */
     constructor($$source: Partial<PublishOptions> = {}) {

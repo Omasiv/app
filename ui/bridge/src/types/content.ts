@@ -120,6 +120,8 @@ export interface DraftChanges {
   behind: boolean;
   /** Sorted by path. */
   files: FileChange[];
+  /** The commit message publish uses when it is given none: what MessageField starts with. */
+  message: string;
 }
 
 /** One thing on the site that needs attention (Health). */
@@ -207,6 +209,8 @@ export interface PublishResult {
 export interface PublishOptions {
   /** true opts the entry in (explicit collections), false opts it out; absent keeps the entry's own setting. */
   atproto?: boolean;
+  /** The commit message; empty or absent uses DraftChanges.message. */
+  message?: string;
 }
 export interface DirectResult {
   /** The publish branch after the save: the entry's new base. */
