@@ -136,6 +136,15 @@ func pressroomFields(parent *yaml.Node, depth int, w *walk) ([]Field, error) {
 		if f.Media, err = str(n, "media"); err != nil {
 			return nil, err
 		}
+		if f.To, err = str(n, "to"); err != nil {
+			return nil, err
+		}
+		if f.File, err = str(n, "file"); err != nil {
+			return nil, err
+		}
+		if f.Key, err = str(n, "key"); err != nil {
+			return nil, err
+		}
 		of, err := str(n, "of")
 		if err != nil {
 			return nil, err

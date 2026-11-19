@@ -18,3 +18,4 @@
 .pf-image .pf-thumb { display: block; max-width: 240px; max-height: 160px; margin: 4px 0; border-radius: 4px; object-fit: contain; }
 .pf-image-actions { display: flex; gap: 8px; margin-top: 4px; }
 .pf-error { color: var(--color-danger, #b00020); }
+.pf-tags li[data-missing="true"] { border-style: dashed; color: var(--color-danger); }

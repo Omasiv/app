@@ -4,8 +4,8 @@ import {
   type Bridge, type Collection, type CollectionEdit, type Field, type FieldType, type Format, type Schema, type SiteSummary,
 } from "@pressroom/bridge";
 
-const TYPES: FieldType[] = ["string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "list", "image", "object", "raw"];
-const ITEM_TYPES: FieldType[] = ["string", "number", "date", "image", "select", "object"];
+const TYPES: FieldType[] = ["string", "text", "markdown", "number", "boolean", "date", "datetime", "select", "list", "image", "object", "raw", "relation", "ref"];
+const ITEM_TYPES: FieldType[] = ["string", "number", "date", "image", "select", "object", "relation", "ref"];
 const FORMATS: { id: Format; label: string }[] = [
   { id: "yaml-frontmatter", label: "YAML frontmatter" },
   { id: "toml-frontmatter", label: "TOML frontmatter" },
@@ -55,13 +55,14 @@ function OptionsInput({ options, onChange }: { options: string[]; onChange(o: st
 }
 
 /** Edit one list of fields; object fields and lists of objects nest. */
-function FieldsEditor({ fields, media, onChange, path }: { fields: Field[]; media: string[]; onChange(f: Field[]): void; path: string }) {
+function FieldsEditor({ fields, media, collections, onChange, path }: { fields: Field[]; media: string[]; collections: string[]; onChange(f: Field[]): void; path: string }) {
   const set = (i: number, f: Field) => onChange(fields.map((x, k) => (k === i ? keep(x, f) : x)));
   return (
     <div className="pr-fields-editor">
       {fields.map((f, i) => {
         const id = `${path}.${keyOf(f)}`;
         const nests = f.type === "object" || (f.type === "list" && f.of === "object");
+        const kind = f.type === "list" ? f.of : f.type;
         return (
           <fieldset key={id} className="pr-field-row" aria-label={`Field ${f.name || i + 1}`}>
             <label>Name <input value={f.name} onChange={(e) => set(i, { ...f, name: e.target.value })} spellCheck={false} /></label>
@@ -77,13 +78,27 @@ function FieldsEditor({ fields, media, onChange, path }: { fields: Field[]; medi
             <label><input type="checkbox" checked={!!f.required} onChange={(e) => set(i, { ...f, required: e.target.checked || undefined })} /> Required</label>
             {f.type === "list" && (
               <label>Items{" "}
-                <select value={f.of ?? "string"} onChange={(e) => set(i, { ...f, of: e.target.value as FieldType, ...(e.target.value === "object" ? { fields: f.fields ?? [] } : { fields: undefined }) })}>
+                <select value={f.of ?? "string"} onChange={(e) => set(i, { ...f, of: e.target.value as FieldType, to: undefined, file: undefined, key: undefined, ...(e.target.value === "object" ? { fields: f.fields ?? [] } : { fields: undefined }) })}>
                   {ITEM_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
               </label>
             )}
             {(f.type === "select" || (f.type === "list" && f.of === "select")) && (
               <OptionsInput options={f.options ?? []} onChange={(options) => set(i, { ...f, options })} />
+            )}
+            {kind === "relation" && (
+              <label>Collection{" "}
+                <select value={f.to ?? ""} onChange={(e) => set(i, { ...f, to: e.target.value || undefined })}>
+                  <option value="">choose…</option>
+                  {collections.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            )}
+            {kind === "ref" && (
+              <>
+                <label>Data file <input value={f.file ?? ""} placeholder="data/authors.yml" spellCheck={false} onChange={(e) => set(i, { ...f, file: e.target.value || undefined })} /></label>
+                <label>Records under <input value={f.key ?? ""} placeholder="(the whole file)" spellCheck={false} onChange={(e) => set(i, { ...f, key: e.target.value || undefined })} /></label>
+              </>
             )}
             {(f.type === "image" || f.type === "markdown") && media.length > 1 && (
               <label>Images go to{" "}
@@ -101,7 +116,7 @@ function FieldsEditor({ fields, media, onChange, path }: { fields: Field[]; medi
             {nests && (
               <details open className="pr-nested">
                 <summary>Fields of {f.name || "this field"}</summary>
-                <FieldsEditor fields={f.fields ?? []} media={media} path={id} onChange={(sub) => set(i, { ...f, fields: sub })} />
+                <FieldsEditor fields={f.fields ?? []} media={media} collections={collections} path={id} onChange={(sub) => set(i, { ...f, fields: sub })} />
               </details>
             )}
           </fieldset>
@@ -140,6 +155,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
   if (!schema) return error ? <p role="alert" className="pr-error">{error}</p> : <p>Loading…</p>;
   const dirty = JSON.stringify(list.map((e) => e.collection)) !== JSON.stringify(schema.collections) || list.some((e, i) => e.was !== schema.collections[i]?.name);
   const media = (schema.media ?? []).map((m) => m.name);
+  const collections = list.map((e) => e.collection.name.trim()).filter(Boolean);
   const setAt = (i: number, c: Collection) => setList(list.map((e, k) => (k === i ? keep(e, { ...e, collection: c }) : e)));
 
   const save = async () => {
@@ -204,7 +220,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
                   )}
                   <h3>Fields</h3>
                   <p className="pr-muted">A markdown field named <code>body</code> is the file's body.</p>
-                  <FieldsEditor fields={c.fields} media={media} path={`c${id}`} onChange={(fields) => setAt(i, { ...c, fields })} />
+                  <FieldsEditor fields={c.fields} media={media} collections={collections} path={`c${id}`} onChange={(fields) => setAt(i, { ...c, fields })} />
                 </div>
               )}
             </li>

@@ -54,6 +54,9 @@ type linkScan struct {
 	External  []Link   // every external link, Status "" (the cache fills it in)
 	Unchecked []string // collections with no page address rule; never nil
 	Total     int      // links indexed, mailto: and the like excluded
+	// Edges are the internal links that reach an entry (of any status, "anchor" included), in scan order.
+	Edges []Link
+	Paths map[string]bool // every entry scanned, by path
 }
 
 type scanEntry struct {
@@ -79,7 +82,7 @@ func (e *scanEntry) hasAnchor(frag string) bool {
 // collection of sch, in order) and resolves internal ones against the entries'
 // addresses and the files of site. It never touches the network.
 func scanLinks(site fs.FS, sch schema.Schema, lists []EntryList) linkScan {
-	out := linkScan{Internal: []Link{}, External: []Link{}, Unchecked: []string{}}
+	out := linkScan{Internal: []Link{}, External: []Link{}, Unchecked: []string{}, Edges: []Link{}, Paths: map[string]bool{}}
 	zola := isZola(site)
 	partial := map[string]bool{} // sections with an entry the rule gives no address
 	var entries []*scanEntry
@@ -115,6 +118,7 @@ func scanLinks(site fs.FS, sch schema.Schema, lists []EntryList) linkScan {
 				partial[sa] = true
 			}
 			entries = append(entries, e)
+			out.Paths[e.ref.Path] = true
 			byPath[e.ref.Path] = e
 			for _, a := range e.addresses {
 				if _, dup := byAddress[a]; !dup {
@@ -146,6 +150,7 @@ func scanLinks(site fs.FS, sch schema.Schema, lists []EntryList) linkScan {
 			if target != nil {
 				ref := target.ref
 				l.Target = &ref
+				out.Edges = append(out.Edges, l)
 			}
 			if l.Status != "ok" {
 				out.Internal = append(out.Internal, l)
@@ -188,7 +193,7 @@ func (r resolver) resolve(e *scanEntry, u string) (status, detail string, target
 		if t != nil && frag != "" && !t.hasAnchor(frag) {
 			return "anchor", "Heading #" + frag + " not found", t
 		}
-		return "ok", "", nil
+		return "ok", "", t
 	}
 	if p == "" { // "#fragment" or "?query": the entry itself
 		return anchored(e)

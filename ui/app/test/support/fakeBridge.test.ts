@@ -255,3 +255,30 @@ describe("fakeBridge links", () => {
     expect(await b.entryHeadings("site1", ref)).toEqual(["intro", "setup"]);
   });
 });
+
+describe("fakeBridge entryLinks", () => {
+  it("returns what was set for the entry, else nothing", async () => {
+    const b = createFakeBridge(sampleSeed());
+    expect(await b.entryLinks("site1", ref)).toEqual({ outgoing: [], incoming: [] });
+    const l = { ref, title: "Hello", line: 5, bodyLine: 1, col: 0, text: "t", url: "/x/", kind: "internal" as const, status: "ok" as const, detail: "" };
+    b.setEntryLinks(ref, { outgoing: [l], incoming: [] });
+    expect((await b.entryLinks("site1", ref)).outgoing).toEqual([l]);
+  });
+});
+
+describe("fakeBridge relation and data options", () => {
+  it("offers the published entries of a collection, by title", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const opts = await b.relationOptions("site1", "posts");
+    expect(opts.length).toBeGreaterThan(0);
+    expect(opts.map((o) => o.label)).toEqual([...opts.map((o) => o.label)].sort((a, c) => a.toLowerCase().localeCompare(c.toLowerCase())));
+    expect(opts.find((o) => o.value === ref.path)?.label).toBe("Hello");
+    await expect(b.relationOptions("site1", "nope")).rejects.toThrow(/not found/);
+  });
+  it("returns the records set for a data file", async () => {
+    const b = createFakeBridge(sampleSeed());
+    expect(await b.dataRefOptions("site1", "data/authors.yml")).toEqual([]);
+    b.setDataRefOptions("data/authors.yml", [{ value: "sid", label: "Sid" }]);
+    expect(await b.dataRefOptions("site1", "data/authors.yml", "people")).toEqual([{ value: "sid", label: "Sid" }]);
+  });
+});

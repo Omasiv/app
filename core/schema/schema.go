@@ -23,13 +23,15 @@ const (
 	Select   FieldType = "select" // one of Options
 	List     FieldType = "list"   // items of type Of
 	Image    FieldType = "image"
-	Object   FieldType = "object" // nested Fields
-	Raw      FieldType = "raw"    // not understood: edited as raw YAML
+	Object   FieldType = "object"   // nested Fields
+	Raw      FieldType = "raw"      // not understood: edited as raw YAML
+	Relation FieldType = "relation" // another entry, by its repository path; To names its collection
+	Ref      FieldType = "ref"      // a key in a data file: File, and Key for the top-level key that holds the records
 )
 
 var fieldTypes = map[FieldType]bool{
 	String: true, Text: true, Markdown: true, Number: true, Boolean: true, Date: true,
-	DateTime: true, Select: true, List: true, Image: true, Object: true, Raw: true,
+	DateTime: true, Select: true, List: true, Image: true, Object: true, Raw: true, Relation: true, Ref: true,
 }
 
 // Field is one editable value of an entry.
@@ -42,6 +44,9 @@ type Field struct {
 	Of       FieldType `json:"of,omitempty"`      // list: the item type
 	Fields   []Field   `json:"fields,omitempty"`  // object, or a list of objects
 	Media    string    `json:"media,omitempty"`   // image or markdown: the media target new images go to; "" = the default
+	To       string    `json:"to,omitempty"`      // relation (or a list of them): the collection the entries are in
+	File     string    `json:"file,omitempty"`    // ref (or a list of them): the data file, a path in the site
+	Key      string    `json:"key,omitempty"`     // ref: the top-level key of the file that holds the records; "" = the file itself
 }
 
 // Format is how a collection's files store their fields.
@@ -165,6 +170,23 @@ func (s Schema) Validate() error {
 			return fmt.Errorf("%w: collection %q: %v", ErrConfig, c.Name, err)
 		}
 	}
+	var checkTargets func(c string, fs []Field) error
+	checkTargets = func(c string, fs []Field) error {
+		for _, f := range fs {
+			if f.To != "" && !names[f.To] {
+				return fmt.Errorf("%w: collection %q: field %q: no collection named %q", ErrConfig, c, f.Name, f.To)
+			}
+			if err := checkTargets(c, f.Fields); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, c := range s.Collections {
+		if err := checkTargets(c.Name, c.Fields); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -189,6 +211,22 @@ func validateFields(fields []Field, depth int) error {
 		}
 		if f.Of != "" && (f.Type != List || !fieldTypes[f.Of]) {
 			return fmt.Errorf("field %q: \"of\" must be a known type and only on a list, got %q", f.Name, f.Of)
+		}
+		base := f.Type
+		if f.Type == List && f.Of != "" {
+			base = f.Of
+		}
+		switch {
+		case base == Relation && f.To == "":
+			return fmt.Errorf("field %q: a relation needs \"to\", the collection its entries are in", f.Name)
+		case base != Relation && f.To != "":
+			return fmt.Errorf("field %q: \"to\" is only for relations", f.Name)
+		case base == Ref && f.File == "":
+			return fmt.Errorf("field %q: a ref needs \"file\", the data file it points into", f.Name)
+		case base == Ref && (!fs.ValidPath(f.File) || strings.Contains(f.File, `\`)):
+			return fmt.Errorf("field %q: file %q must be a path inside the site, written with forward slashes", f.Name, f.File)
+		case base != Ref && (f.File != "" || f.Key != ""):
+			return fmt.Errorf("field %q: \"file\" and \"key\" are only for refs", f.Name)
 		}
 		if err := validateFields(f.Fields, depth+1); err != nil {
 			return fmt.Errorf("field %q: %v", f.Name, err)

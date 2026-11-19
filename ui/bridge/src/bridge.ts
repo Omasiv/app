@@ -2,10 +2,10 @@ import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, Sign
 import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
 import type { DeployStatus, DirectResult, DraftChanges, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
-import type { ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
+import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
 import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, MediaRef, MediaTarget, MediaUpload } from "./types/media";
-import type { Collection, CollectionEdit, FieldValues, FileEdit, Schema, SiteFile } from "./types/schema";
+import type { Collection, CollectionEdit, FieldValues, FileEdit, Option, Schema, SiteFile } from "./types/schema";
 import type { SEOChange, SEOStatus } from "./types/seo";
 import type { LiveCheck, RemoteInfo, RepositoryList, SiteSummary, SyncResult } from "./types/sites";
 
@@ -54,6 +54,10 @@ export interface Bridge {
   saveFile(siteId: string, edit: FileEdit): Promise<SaveResult>;
   /** Values the collection's entries already use, per field, for suggestions. */
   suggestValues(siteId: string, collection: string): Promise<FieldValues[]>;
+  /** The entries of a collection as choices for a relation field (value = path), by title. Published entries only. */
+  relationOptions(siteId: string, collection: string): Promise<Option[]>;
+  /** The records of a data file as choices for a ref field; key = the top-level key that holds them ("" = the file). */
+  dataRefOptions(siteId: string, file: string, key?: string): Promise<Option[]>;
   /** The site's sitemap, robots.txt and sharing tags. */
   getSeo(siteId: string): Promise<SEOStatus>;
   /** Sets up what change asks for, committed to the publish branch. seen: SEOStatus.key as opened. */
@@ -133,6 +137,8 @@ export interface Bridge {
   waybackCopy(url: string): Promise<string>;
   /** The #fragments an entry's headings give, in order. */
   entryHeadings(siteId: string, ref: EntryRef): Promise<string[]>;
+  /** The links in and to an entry, from the last synced revision. No network. */
+  entryLinks(siteId: string, ref: EntryRef): Promise<EntryLinks>;
   /** Deploys and checks on a publish-branch commit ("" = the newest synced). GitHub sites. */
   deployStatus(siteId: string, rev?: string): Promise<DeployStatus>;
   /** Forgets the site on this device (settings and local copy). Nothing on the host changes. */

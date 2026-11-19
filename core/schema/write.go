@@ -270,6 +270,11 @@ func fieldsNode(fs []Field) *yaml.Node {
 		if f.Media != "" {
 			pair(m, "media", scalar(f.Media))
 		}
+		for _, kv := range [][2]string{{"to", f.To}, {"file", f.File}, {"key", f.Key}} {
+			if kv[1] != "" {
+				pair(m, kv[0], scalar(kv[1]))
+			}
+		}
 		if len(f.Fields) > 0 {
 			pair(m, "fields", fieldsNode(f.Fields))
 		} else {
@@ -344,12 +349,15 @@ func FilesBlock(files []File) ([]byte, error) {
 		Of       FieldType  `yaml:"of,omitempty"`
 		Fields   []fieldOut `yaml:"fields,omitempty"`
 		Media    string     `yaml:"media,omitempty"`
+		To       string     `yaml:"to,omitempty"`
+		File     string     `yaml:"file,omitempty"`
+		Key      string     `yaml:"key,omitempty"`
 	}
 	var conv func([]Field) []fieldOut
 	conv = func(fs []Field) []fieldOut {
 		out := make([]fieldOut, len(fs))
 		for i, f := range fs {
-			out[i] = fieldOut{f.Name, f.Label, f.Type, f.Required, f.Options, f.Of, conv(f.Fields), f.Media}
+			out[i] = fieldOut{f.Name, f.Label, f.Type, f.Required, f.Options, f.Of, conv(f.Fields), f.Media, f.To, f.File, f.Key}
 		}
 		return out
 	}

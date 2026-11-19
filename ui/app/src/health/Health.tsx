@@ -7,11 +7,12 @@ import { ExternalCheck } from "./ExternalCheck";
 import { LinksTab, linkKey } from "./LinksTab";
 import { PointTo, type PointChoice } from "./PointTo";
 
-type Tab = "links" | "seo" | "media" | "drafts";
+type Tab = "links" | "seo" | "media" | "relations" | "drafts";
 const TABS: { id: Tab; label: string }[] = [
   { id: "links", label: "Links" },
   { id: "seo", label: "SEO" },
   { id: "media", label: "Media" },
+  { id: "relations", label: "Relations" },
   { id: "drafts", label: "Old drafts" },
 ];
 
@@ -163,10 +164,11 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   const seo = useMemo(() => of(report, "seo"), [report]);
   const large = useMemo(() => of(report, "largeImage"), [report]);
   const missing = useMemo(() => of(report, "missingImage"), [report]);
+  const relations = useMemo(() => of(report, "relation"), [report]);
   const old = useMemo(() => of(report, "draft"), [report]);
   const broken = useMemo(() => (links?.links ?? []).filter((l) => (l.status === "broken" || l.status === "anchor") && !l.ignored).length, [links]);
   const hasLinkRows = (links?.links ?? []).some((l) => !l.ignored) || (links?.unchecked.length ?? 0) > 0 || (links?.uncheckedExternal ?? 0) > 0;
-  const shown: Tab = tab ?? (hasLinkRows ? "links" : seo.length ? "seo" : large.length + missing.length ? "media" : old.length ? "drafts" : "seo");
+  const shown: Tab = tab ?? (hasLinkRows ? "links" : seo.length ? "seo" : large.length + missing.length ? "media" : relations.length ? "relations" : old.length ? "drafts" : "seo");
 
   const discard = useCallback(async (d: DraftRef) => {
     setDiscarding(null);
@@ -185,6 +187,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
     { label: "Missing a description", count: seo.length, tab: "seo" },
     { label: "Images over 500 KB", count: large.length, tab: "media" },
     { label: "Missing images", count: missing.length, tab: "media" },
+    { label: "Broken relations", count: relations.length, tab: "relations" },
     { label: "Drafts older than 30 days", count: old.length, tab: "drafts" },
   ];
   const arrow = (e: React.KeyboardEvent, from: Tab) => {
@@ -284,6 +287,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
                 </>
               )
             )}
+            {shown === "relations" && (relations.length ? <ul className="pr-entries" aria-label="Broken relations">{list(relations)}</ul> : empty(0))}
             {shown === "drafts" && (old.length ? <ul className="pr-entries" aria-label="Old drafts">{list(old)}</ul> : empty(0))}
           </div>
         </>
