@@ -120,6 +120,16 @@ export class Collection {
      * pattern for new files; tokens {slug} {year} {month} {day}
      */
     "filename": string;
+
+    /**
+     * page address rule, e.g. "/posts/{slug}/"; "" = none set
+     */
+    "url"?: string;
+
+    /**
+     * set by Load when URL is "" and a rule can be inferred; never written
+     */
+    "urlGuess"?: string;
     "format": Format;
     "fields": Field[];
 
@@ -148,10 +158,10 @@ export class Collection {
      * Creates a new Collection instance from a string or object.
      */
     static createFrom($$source: any = {}): Collection {
-        const $$createField5_0 = $$createType3;
+        const $$createField7_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("fields" in $$parsedSource) {
-            $$parsedSource["fields"] = $$createField5_0($$parsedSource["fields"]);
+            $$parsedSource["fields"] = $$createField7_0($$parsedSource["fields"]);
         }
         return new Collection($$parsedSource as Partial<Collection>);
     }

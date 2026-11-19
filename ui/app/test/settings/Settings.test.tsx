@@ -174,6 +174,22 @@ describe("Settings validation", () => {
     expect((b.calls.filter((c) => c.method === "saveCollections")[1]?.args[2] as { was?: string }[])[0].was).toBe("posts");
   });
 
+  it("shows the guessed page address and saves one the user types", async () => {
+    const { b, user } = await show("collections");
+    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await user.click(sec.getByRole("button", { name: /^edit posts/i }));
+    const card = within(sec.getByRole("group", { name: "Collection posts" }));
+    const input = card.getByLabelText(/^page address/i) as HTMLInputElement;
+    expect(input.value).toBe("");
+    expect(input.placeholder).toBe("/posts/{slug}/");
+    expect(card.getByText("guessed")).toBeTruthy();
+    await user.type(input, "/blog/{{slug}/");
+    expect(card.queryByText("guessed")).toBeNull();
+    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    expect(await sec.findByRole("status")).toBeTruthy();
+    expect((await b.getSchema("site1")).collections[0].url).toBe("/blog/{slug}/");
+  });
+
   it("refuses an author name with angle brackets", async () => {
     const b = createFakeBridge(seed());
     await expect(b.updateAccount("acc1", { authorName: "Sid <sid@example.com>" })).rejects.toThrow(/< >/);

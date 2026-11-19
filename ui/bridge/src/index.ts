@@ -3,6 +3,7 @@ export * from "./types/sites";
 export * from "./types/accounts";
 export * from "./types/schema";
 export * from "./types/content";
+export * from "./types/links";
 export * from "./types/media";
 export * from "./types/atproto";
 export * from "./types/feed";

@@ -1403,6 +1403,42 @@ export class EntrySummary {
 }
 
 /**
+ * ExternalCheckStatus is the progress of the external link pass.
+ */
+export class ExternalCheckStatus {
+    "running": boolean;
+    "done": number;
+    "total": number;
+    "cancelled": boolean;
+
+    /** Creates a new ExternalCheckStatus instance. */
+    constructor($$source: Partial<ExternalCheckStatus> = {}) {
+        if (!("running" in $$source)) {
+            this["running"] = false;
+        }
+        if (!("done" in $$source)) {
+            this["done"] = 0;
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("cancelled" in $$source)) {
+            this["cancelled"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ExternalCheckStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ExternalCheckStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ExternalCheckStatus($$parsedSource as Partial<ExternalCheckStatus>);
+    }
+}
+
+/**
  * FeedEdit is the feed form as saved. Seen is the settings it opened with:
  * if the site's feed changed since, the save is a stale conflict.
  */
@@ -1781,6 +1817,226 @@ export class LibraryStatus {
     static createFrom($$source: any = {}): LibraryStatus {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new LibraryStatus($$parsedSource as Partial<LibraryStatus>);
+    }
+}
+
+/**
+ * Link is one link in an entry's body and what is known about it.
+ */
+export class Link {
+    "ref": EntryRef;
+    "title": string;
+
+    /**
+     * 1-based file line
+     */
+    "line": number;
+
+    /**
+     * 1-based line in the body
+     */
+    "bodyLine": number;
+
+    /**
+     * byte offset of the URL in that line
+     */
+    "col": number;
+    "text": string;
+    "url": string;
+
+    /**
+     * "internal" | "external"
+     */
+    "kind": string;
+
+    /**
+     * ok | broken | anchor | moved | unreachable | unknown
+     */
+    "status": string;
+    "detail": string;
+    "to"?: string;
+
+    /**
+     * Target is the entry an "anchor" link points into, whose headings lack the fragment.
+     */
+    "target"?: EntryRef | null;
+    "ignored"?: boolean;
+    "stale"?: boolean;
+
+    /** Creates a new Link instance. */
+    constructor($$source: Partial<Link> = {}) {
+        if (!("ref" in $$source)) {
+            this["ref"] = (new EntryRef());
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("line" in $$source)) {
+            this["line"] = 0;
+        }
+        if (!("bodyLine" in $$source)) {
+            this["bodyLine"] = 0;
+        }
+        if (!("col" in $$source)) {
+            this["col"] = 0;
+        }
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("detail" in $$source)) {
+            this["detail"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Link instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Link {
+        const $$createField0_0 = $$createType15;
+        const $$createField11_0 = $$createType18;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ref" in $$parsedSource) {
+            $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
+        }
+        if ("target" in $$parsedSource) {
+            $$parsedSource["target"] = $$createField11_0($$parsedSource["target"]);
+        }
+        return new Link($$parsedSource as Partial<Link>);
+    }
+}
+
+/**
+ * LinkFix replaces one link in an entry's body. BodyLine and Col say where the
+ * link was when it was checked; Old is what was there.
+ */
+export class LinkFix {
+    "ref": EntryRef;
+    "bodyLine": number;
+    "col": number;
+    "old": string;
+
+    /**
+     * the replacement address, or
+     */
+    "new"?: string;
+
+    /**
+     * To is an entry to point at: its first address is written, keeping the
+     * "#fragment" of Old.
+     */
+    "to"?: EntryRef | null;
+
+    /** Creates a new LinkFix instance. */
+    constructor($$source: Partial<LinkFix> = {}) {
+        if (!("ref" in $$source)) {
+            this["ref"] = (new EntryRef());
+        }
+        if (!("bodyLine" in $$source)) {
+            this["bodyLine"] = 0;
+        }
+        if (!("col" in $$source)) {
+            this["col"] = 0;
+        }
+        if (!("old" in $$source)) {
+            this["old"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LinkFix instance from a string or object.
+     */
+    static createFrom($$source: any = {}): LinkFix {
+        const $$createField0_0 = $$createType15;
+        const $$createField5_0 = $$createType18;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ref" in $$parsedSource) {
+            $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
+        }
+        if ("to" in $$parsedSource) {
+            $$parsedSource["to"] = $$createField5_0($$parsedSource["to"]);
+        }
+        return new LinkFix($$parsedSource as Partial<LinkFix>);
+    }
+}
+
+/**
+ * LinkReport is what CheckLinks returns.
+ */
+export class LinkReport {
+    /**
+     * never null
+     */
+    "links": Link[];
+    "total": number;
+
+    /**
+     * collections with no URL rule, by name; never null
+     */
+    "unchecked": string[];
+    "uncheckedExternal": number;
+    "checkedAt": string;
+    "externalAt"?: string | null;
+    "rev": string;
+
+    /**
+     * a status hit maxLinksPerStatus; the rest are counted in Total only
+     */
+    "truncated": boolean;
+
+    /** Creates a new LinkReport instance. */
+    constructor($$source: Partial<LinkReport> = {}) {
+        if (!("links" in $$source)) {
+            this["links"] = [];
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("unchecked" in $$source)) {
+            this["unchecked"] = [];
+        }
+        if (!("uncheckedExternal" in $$source)) {
+            this["uncheckedExternal"] = 0;
+        }
+        if (!("checkedAt" in $$source)) {
+            this["checkedAt"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("rev" in $$source)) {
+            this["rev"] = "";
+        }
+        if (!("truncated" in $$source)) {
+            this["truncated"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LinkReport instance from a string or object.
+     */
+    static createFrom($$source: any = {}): LinkReport {
+        const $$createField0_0 = $$createType29;
+        const $$createField2_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("links" in $$parsedSource) {
+            $$parsedSource["links"] = $$createField0_0($$parsedSource["links"]);
+        }
+        if ("unchecked" in $$parsedSource) {
+            $$parsedSource["unchecked"] = $$createField2_0($$parsedSource["unchecked"]);
+        }
+        return new LinkReport($$parsedSource as Partial<LinkReport>);
     }
 }
 
@@ -2288,7 +2544,7 @@ export class RepositoryList {
      * Creates a new RepositoryList instance from a string or object.
      */
     static createFrom($$source: any = {}): RepositoryList {
-        const $$createField0_0 = $$createType29;
+        const $$createField0_0 = $$createType31;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("repositories" in $$parsedSource) {
             $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
@@ -2321,7 +2577,7 @@ export class SEOEdit {
      * Creates a new SEOEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SEOEdit {
-        const $$createField1_0 = $$createType30;
+        const $$createField1_0 = $$createType32;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("change" in $$parsedSource) {
             $$parsedSource["change"] = $$createField1_0($$parsedSource["change"]);
@@ -2480,7 +2736,7 @@ export class SavedItem {
      * Creates a new SavedItem instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItem {
-        const $$createField11_0 = $$createType32;
+        const $$createField11_0 = $$createType34;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlightList" in $$parsedSource) {
             $$parsedSource["highlightList"] = $$createField11_0($$parsedSource["highlightList"]);
@@ -2517,7 +2773,7 @@ export class SavedItemEdit {
      * Creates a new SavedItemEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItemEdit {
-        const $$createField1_0 = $$createType33;
+        const $$createField1_0 = $$createType35;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlights" in $$parsedSource) {
             $$parsedSource["highlights"] = $$createField1_0($$parsedSource["highlights"]);
@@ -2814,7 +3070,7 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType34;
+        const $$createField7_0 = $$createType36;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
             $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
@@ -2961,7 +3217,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType35;
+        const $$createField0_0 = $$createType37;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -2999,11 +3255,13 @@ const $$createType24 = $Create.Nullable($$createType16);
 const $$createType25 = $Create.Array($$createType15);
 const $$createType26 = HealthIssue.createFrom;
 const $$createType27 = $Create.Array($$createType26);
-const $$createType28 = Repository.createFrom;
+const $$createType28 = Link.createFrom;
 const $$createType29 = $Create.Array($$createType28);
-const $$createType30 = feed$0.SEOChange.createFrom;
-const $$createType31 = Highlight.createFrom;
-const $$createType32 = $Create.Array($$createType31);
-const $$createType33 = $Create.Nullable($$createType32);
-const $$createType34 = $Create.Map($Create.Any, $Create.Any);
-const $$createType35 = SiteSummary.createFrom;
+const $$createType30 = Repository.createFrom;
+const $$createType31 = $Create.Array($$createType30);
+const $$createType32 = feed$0.SEOChange.createFrom;
+const $$createType33 = Highlight.createFrom;
+const $$createType34 = $Create.Array($$createType33);
+const $$createType35 = $Create.Nullable($$createType34);
+const $$createType36 = $Create.Map($Create.Any, $Create.Any);
+const $$createType37 = SiteSummary.createFrom;

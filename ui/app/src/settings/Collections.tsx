@@ -192,6 +192,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
                   <label>Label <input value={c.label ?? ""} onChange={(ev) => setAt(i, { ...c, label: ev.target.value || undefined })} /></label>
                   <label>Folder <input value={c.path} onChange={(ev) => setAt(i, { ...c, path: ev.target.value })} placeholder="content/posts" spellCheck={false} /></label>
                   <label>New file names <input value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
+                  <label>Page address <input value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} />{!c.url && c.urlGuess && <span className="pr-muted"> guessed</span>}</label>
                   <label>Format{" "}
                     <select value={c.format} onChange={(ev) => setAt(i, { ...c, format: ev.target.value as Format })}>
                       {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}

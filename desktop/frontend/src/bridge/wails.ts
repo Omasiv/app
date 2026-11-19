@@ -4,7 +4,7 @@ import type {
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
   FileFormat, SEOPart, SEOPartState, SEOStatus,
-  CopyState, LibraryStatus, SavedItem, SavedItemSummary,
+  CopyState, LibraryStatus, SavedItem, SavedItemSummary, Link,
 } from "@pressroom/bridge";
 import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
@@ -13,6 +13,7 @@ import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { CollectionsEdit as BoundCollectionsEdit, MediaUpload as BoundMediaUpload } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { LinkFix as BoundLinkFix, type Link as BoundLink } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   DraftRef as BoundDraftRef, DraftSummary as BoundDraftSummary, Entry as BoundEntry, EntrySummary as BoundEntrySummary,
@@ -106,6 +107,11 @@ const toEntry = (e: BoundEntry): Entry => ({
   ...(e.warnings?.length ? { warnings: [...e.warnings] } : {}),
 });
 
+const toLink = (l: BoundLink): Link => ({
+  ref: toRef(l.ref), title: l.title, line: l.line, bodyLine: l.bodyLine, col: l.col, text: l.text, url: l.url,
+  kind: l.kind as Link["kind"], status: l.status as Link["status"], detail: l.detail,
+  ...(l.to ? { to: l.to } : {}), ...(l.target ? { target: toRef(l.target) } : {}), ...(l.ignored ? { ignored: true } : {}), ...(l.stale ? { stale: true } : {}),
+});
 const toDraftRef = (d: BoundDraftRef): DraftRef => ({ name: d.name, rev: d.rev, entry: toRef(d.entry) });
 
 const toDraftSummary = (d: BoundDraftSummary): DraftSummary => ({
@@ -159,6 +165,8 @@ const toCollection = (c: BoundCollection): Collection => ({
   ...(c.label ? { label: c.label } : {}),
   path: c.path,
   filename: c.filename,
+  ...(c.url ? { url: c.url } : {}),
+  ...(c.urlGuess ? { urlGuess: c.urlGuess } : {}),
   format: c.format as Format,
   fields: (c.fields ?? []).map(toField),
 });
@@ -320,6 +328,29 @@ export const wailsBridge: Bridge = {
       entries: r.entries, checkedAt: String(r.checkedAt), rev: r.rev, truncated: r.truncated, skipped: r.skipped,
     };
   },
+  checkLinks: async (siteId) => {
+    const r = await Service.CheckLinks(siteId);
+    return {
+      links: (r.links ?? []).map(toLink), total: r.total, unchecked: [...(r.unchecked ?? [])], uncheckedExternal: r.uncheckedExternal,
+      checkedAt: String(r.checkedAt), ...(r.externalAt ? { externalAt: String(r.externalAt) } : {}), rev: r.rev, truncated: r.truncated,
+    };
+  },
+  startExternalCheck: (siteId) => Service.StartExternalCheck(siteId),
+  externalCheckStatus: async (siteId) => {
+    const s = await Service.ExternalCheckStatus(siteId);
+    return { running: s.running, done: s.done, total: s.total, cancelled: s.cancelled };
+  },
+  cancelExternalCheck: (siteId) => Service.CancelExternalCheck(siteId),
+  ignoreLink: (siteId, url, ignore) => Service.IgnoreLink(siteId, url, ignore),
+  recheckLink: async (siteId, url) => toLink(await Service.RecheckLink(siteId, url)),
+  fixLink: async (siteId, fix) => {
+    const r = await Service.FixLink(siteId, new BoundLinkFix({
+      ref: fix.ref, bodyLine: fix.bodyLine, col: fix.col, old: fix.old, new: fix.new ?? "", to: fix.to ? new BoundEntryRef(fix.to) : null,
+    }));
+    return { draft: toDraftRef(r.draft), changed: r.changed };
+  },
+  waybackCopy: (url) => Service.WaybackCopy(url),
+  entryHeadings: async (siteId, ref) => [...((await Service.EntryHeadings(siteId, new BoundEntryRef(ref))) ?? [])],
   deployStatus: async (siteId, rev) => {
     const d = await Service.DeployStatus(siteId, rev ?? "");
     return {

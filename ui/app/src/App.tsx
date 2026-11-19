@@ -289,6 +289,7 @@ function Shell({ bridge }: { bridge: Bridge }) {
           <Health
             key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId} onChanged={onSaved}
             onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
+            onSettings={() => go({ kind: "settings", siteId: s.siteId, tab: "collections" })}
           />
         )}
         {s.kind === "file" && files.find((f) => f.name === s.name) && (

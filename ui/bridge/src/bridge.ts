@@ -2,6 +2,7 @@ import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, Sign
 import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
 import type { DeployStatus, DirectResult, DraftChanges, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
+import type { ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
 import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldValues, FileEdit, Schema, SiteFile } from "./types/schema";
@@ -115,6 +116,23 @@ export interface Bridge {
   getDraftChanges(siteId: string, draft: DraftRef): Promise<DraftChanges>;
   /** Old drafts, missing descriptions, large and missing images, from the last synced revision. No network. */
   checkHealth(siteId: string): Promise<HealthReport>;
+  /** Every link in the entries' bodies: broken internal links and missing headings now (offline), external ones from the last check. */
+  checkLinks(siteId: string): Promise<LinkReport>;
+  /** Checks external links in the background (the network); does nothing while one runs. */
+  startExternalCheck(siteId: string): Promise<void>;
+  externalCheckStatus(siteId: string): Promise<ExternalCheckStatus>;
+  /** Stops the running check; what finished is kept. */
+  cancelExternalCheck(siteId: string): Promise<void>;
+  /** Hides (or shows again) a URL on every entry; kept on this device. */
+  ignoreLink(siteId: string, url: string, ignore: boolean): Promise<void>;
+  /** Asks one external URL again now. */
+  recheckLink(siteId: string, url: string): Promise<Link>;
+  /** Replaces one link in the entry's draft body. Refused with a conflict when the line changed. */
+  fixLink(siteId: string, fix: LinkFix): Promise<SaveResult>;
+  /** The closest archive.org snapshot of an address (a third-party request); rejects when there is none. */
+  waybackCopy(url: string): Promise<string>;
+  /** The #fragments an entry's headings give, in order. */
+  entryHeadings(siteId: string, ref: EntryRef): Promise<string[]>;
   /** Deploys and checks on a publish-branch commit ("" = the newest synced). GitHub sites. */
   deployStatus(siteId: string, rev?: string): Promise<DeployStatus>;
   /** Forgets the site on this device (settings and local copy). Nothing on the host changes. */

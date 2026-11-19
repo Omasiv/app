@@ -60,6 +60,12 @@ type Service struct {
 	// collection; guarded by mu.
 	suggest map[string][]FieldValues
 
+	linkClient      *http.Client          // external link checks; no cookies, own redirect handling
+	allowLocalLinks bool                  // tests only: check loopback and private addresses too
+	linkRuns        map[string]*linkRun   // external checks by site ID; guarded by mu
+	linkStores      map[string]*linkStore // one per site, so writes from a pass, Ignore and Recheck do not lose each other; guarded by mu
+	waybackBase     string
+
 	lib    *library // the library (saved items); nil = none set up. Guarded by mu.
 	hnBase string   // Hacker News API; "" = the real one
 }
@@ -74,6 +80,15 @@ type Options struct {
 	LookupTXT func(ctx context.Context, name string) ([]string, error)
 	// HNBase is the Hacker News API base URL; "" = the real one. Tests pass a fake.
 	HNBase string
+	// LinkClient makes the external link check's requests; nil = a client with
+	// a 10 s timeout. Tests pass one for an httptest server.
+	LinkClient *http.Client
+	// AllowLocalLinks lets the external link check request loopback and private
+	// addresses. For tests only: the app never sets it.
+	AllowLocalLinks bool
+	// WaybackBase is the Internet Archive's base URL; "" = https://archive.org.
+	// Tests pass a fake.
+	WaybackBase string
 }
 
 // New returns a Service that keeps its clones and site list under dataDir,
@@ -112,7 +127,12 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if httpc == nil {
 		httpc = &http.Client{Timeout: 2 * time.Minute}
 	}
+	linkc := opts.LinkClient
+	if linkc == nil {
+		linkc = newLinkClient(opts.AllowLocalLinks)
+	}
 	s := &Service{
+		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{},
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},

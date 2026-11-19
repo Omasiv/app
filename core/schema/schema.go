@@ -57,8 +57,10 @@ const (
 type Collection struct {
 	Name     string  `json:"name"`
 	Label    string  `json:"label,omitempty"`
-	Path     string  `json:"path"`     // folder, slash-separated, no leading or trailing slash
-	Filename string  `json:"filename"` // pattern for new files; tokens {slug} {year} {month} {day}
+	Path     string  `json:"path"`               // folder, slash-separated, no leading or trailing slash
+	Filename string  `json:"filename"`           // pattern for new files; tokens {slug} {year} {month} {day}
+	URL      string  `json:"url,omitempty"`      // page address rule, e.g. "/posts/{slug}/"; "" = none set
+	URLGuess string  `json:"urlGuess,omitempty"` // set by Load when URL is "" and a rule can be inferred; never written
 	Format   Format  `json:"format"`
 	Fields   []Field `json:"fields"`
 }
@@ -255,4 +257,33 @@ func labelFor(name string) string {
 	}
 	flush()
 	return strings.Join(words, " ")
+}
+
+// guessURL infers a page address rule from the folder: content/<section>[/...]
+// gives /<section>[/...]/{slug}/. Anything else has no rule.
+func guessURL(c Collection) string {
+	rest, ok := strings.CutPrefix(c.Path, "content/")
+	if !ok || rest == "" {
+		return ""
+	}
+	return "/" + strings.Trim(rest, "/") + "/{slug}/"
+}
+
+// PageURL is the collection's page address rule: the one set, else the guess.
+func (c Collection) PageURL() string {
+	if c.URL != "" {
+		return c.URL
+	}
+	return c.URLGuess
+}
+
+// finishURLs fills URLGuess for every collection without a rule.
+func (s *Schema) finishURLs() {
+	for i := range s.Collections {
+		c := &s.Collections[i]
+		c.URLGuess = ""
+		if c.URL == "" {
+			c.URLGuess = guessURL(*c)
+		}
+	}
 }

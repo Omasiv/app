@@ -76,6 +76,10 @@ export interface Collection {
   path: string;
   /** Pattern for new files, e.g. "{slug}.md". */
   filename: string;
+  /** Page address rule, e.g. "/posts/{slug}/"; tokens {slug} {year} {month} {day}. */
+  url?: string;
+  /** Inferred rule shown while `url` is empty; never saved. */
+  urlGuess?: string;
   format: Format;
   fields: Field[];
 }

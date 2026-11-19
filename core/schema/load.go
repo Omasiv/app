@@ -47,6 +47,9 @@ func Load(site fs.FS) (Schema, error) {
 			return Schema{}, verr
 		}
 	}
+	if err == nil {
+		s.finishURLs()
+	}
 	if err == nil && len(s.Media) == 0 {
 		s.Media = guessMedia(site)
 	}

@@ -75,6 +75,7 @@ func canon(cs []Collection) []Collection {
 		if c.Fields == nil {
 			c.Fields = []Field{}
 		}
+		c.URLGuess = "" // a guess is never written, so never compared
 		out[i] = c
 	}
 	return out
@@ -229,6 +230,9 @@ func collectionsBlock(cs []Collection) ([]byte, error) {
 		pair(m, "path", scalar(c.Path))
 		if c.Filename != "{slug}.md" {
 			pair(m, "filename", scalar(c.Filename))
+		}
+		if c.URL != "" {
+			pair(m, "url", scalar(c.URL))
 		}
 		if c.Format != YAMLFrontmatter {
 			pair(m, "format", scalar(string(c.Format)))
