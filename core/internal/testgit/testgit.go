@@ -2,6 +2,7 @@ package testgit
 
 import (
 	"crypto/subtle"
+	"net"
 	"net/http"
 	"net/http/cgi"
 	"net/http/httptest"
@@ -19,6 +20,9 @@ type Server struct {
 	t    testing.TB
 	root string
 	srv  *httptest.Server
+	h    http.Handler
+	addr string // where srv listens, so Restart can listen there again
+	url  string
 
 	mu           sync.Mutex
 	user, pass   string // both empty = no sign-in needed
@@ -51,7 +55,7 @@ func New(t testing.TB) *Server {
 		Stderr: logWriter{t},
 	}
 	s := &Server{t: t, root: root}
-	s.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	s.h = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.allow(r) {
 			w.Header().Set("WWW-Authenticate", `Basic realm="testgit"`)
 			http.Error(w, "authentication required", http.StatusUnauthorized)
@@ -65,9 +69,49 @@ func New(t testing.TB) *Server {
 		// keep its view of every request the same.
 		r.Header.Del("Authorization")
 		h.ServeHTTP(w, r)
-	}))
-	t.Cleanup(s.srv.Close)
+	})
+	s.srv = httptest.NewServer(s.h)
+	s.addr = s.srv.Listener.Addr().String()
+	s.url = s.srv.URL
+	t.Cleanup(func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.srv != nil {
+			s.srv.Close()
+		}
+	})
 	return s
+}
+
+// Stop takes the server off the network: connections to it are refused, as
+// with no connection. Restart brings it back at the same address.
+func (s *Server) Stop() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.srv != nil {
+		s.srv.Close()
+		s.srv = nil
+	}
+}
+
+// Restart starts the server again after Stop, at the same address, with its
+// repositories as they were.
+func (s *Server) Restart() {
+	s.t.Helper()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.srv != nil {
+		return
+	}
+	l, err := net.Listen("tcp", s.addr)
+	if err != nil {
+		s.t.Fatalf("testgit: restart on %s: %v", s.addr, err)
+	}
+	srv := httptest.NewUnstartedServer(s.h)
+	srv.Listener.Close()
+	srv.Listener = l
+	srv.Start()
+	s.srv = srv
 }
 
 // RequireAuth makes the server refuse every request that does not carry this
@@ -144,7 +188,7 @@ func (s *Server) InitBare(name string) string {
 }
 
 // URL is the clone URL for repo name (which may not exist).
-func (s *Server) URL(name string) string { return s.srv.URL + "/" + name + ".git" }
+func (s *Server) URL(name string) string { return s.url + "/" + name + ".git" }
 
 // Dir is the on-disk path of bare repo name, for inspecting server state.
 func (s *Server) Dir(name string) string { return filepath.Join(s.root, name+".git") }
