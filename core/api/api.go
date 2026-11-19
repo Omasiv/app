@@ -66,7 +66,7 @@ type Service struct {
 	linkStores      map[string]*linkStore // one per site, so writes from a pass, Ignore and Recheck do not lose each other; guarded by mu
 	waybackBase     string
 
-	previewRunner PreviewRunner        // nil = this device cannot run a generator
+	previewRunner PreviewRunner          // nil = this device cannot run a generator
 	previews      map[string]*previewRun // by site ID; guarded by mu
 
 	lib    *library // the library (saved items); nil = none set up. Guarded by mu.

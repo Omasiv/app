@@ -318,3 +318,16 @@ describe("fakeBridge preview", () => {
     expect(st.limits.map((l) => l.kind)).toEqual(["submodule"]);
   });
 });
+
+describe("fakeBridge checkDraft", () => {
+  it("returns what was set for the draft's entry, else nothing to fix, and rejects a draft that is gone", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    const { draft } = await b.saveDraft("site1", { ref, base: e.base, fields: { title: "New" } });
+    expect(await b.checkDraft("site1", draft)).toEqual({ issues: [], entries: 1 });
+    const issue = { check: "link" as const, ref, title: "Hello", detail: "Entry not found", line: 3, url: "/x/" };
+    b.setDraftCheck(ref, { issues: [issue], entries: 1 });
+    expect((await b.checkDraft("site1", draft)).issues).toEqual([issue]);
+    await expect(b.checkDraft("site1", { ...draft, name: "posts/never" })).rejects.toThrow(/published or discarded/);
+  });
+});

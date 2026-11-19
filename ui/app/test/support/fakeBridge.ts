@@ -7,7 +7,7 @@ import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
-  EntryLinks, ExternalCheckStatus, Option, PreviewStatus, Link, LinkReport
+  DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, Link, LinkReport
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
@@ -62,6 +62,8 @@ export type FakeBridge = Bridge & {
   setExternalProgress(siteId: string, done: number, total: number): void;
   /** Ends the running external check; the report is replaced when one is given. */
   finishExternalCheck(report?: LinkReport): void;
+  /** What checkDraft returns for a draft's entry (default: nothing to fix). */
+  setDraftCheck(ref: EntryRef, check: DraftCheck): void;
   /** Where startPreview leads for a site (default: ready at http://127.0.0.1:4321). */
   setPreviewOutcome(siteId: string, status: PreviewStatus): void;
   /** The records dataRefOptions returns for a data file (any key). */
@@ -182,6 +184,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const headings: Record<string, string[]> = {};
   const entryLinks: Record<string, EntryLinks> = {};
   const dataRefs: Record<string, Option[]> = {};
+  const draftChecks: Record<string, DraftCheck> = {};
   const stoppedPreview = (): PreviewStatus => ({ state: "stopped", needs: [], limits: [] });
   const previews: Record<string, PreviewStatus> = {};
   const previewOutcomes: Record<string, PreviewStatus> = {};
@@ -745,6 +748,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return { draft: { name: `${fix.ref.collection}/${fix.ref.path}`, rev: `fix${calls.length}`, entry: clone(fix.ref) }, changed: true };
     },
     waybackCopy: async (url) => `https://web.archive.org/web/2020/${url}`,
+    checkDraft: async (siteId, draft) => {
+      site(siteId);
+      if (!Object.values(draftsOf(siteId)).some((x) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name)) {
+        throw conflict("stale", draft.entry.path, `draft ${draft.name} was published or discarded elsewhere; reload it`);
+      }
+      return clone(draftChecks[draft.entry.path] ?? { issues: [], entries: 1 });
+    },
     previewStatus: async (siteId) => {
       site(siteId);
       return clone(previews[siteId] ?? stoppedPreview());
@@ -1167,6 +1177,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.finishExternalCheck = (r) => {
     if (r) linkReport = clone(r);
     for (const id of Object.keys(externalRuns)) externalRuns[id] = { ...externalRuns[id], running: false };
+  };
+  bridge.setDraftCheck = (ref, c) => {
+    draftChecks[ref.path] = clone(c);
   };
   bridge.setPreviewOutcome = (siteId, st) => {
     previewOutcomes[siteId] = clone(st);

@@ -1,6 +1,6 @@
 import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, SignIn, StartSignInRequest, StorageIdentity, StorageUpdate } from "./types/accounts";
 import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
-import type { DeployStatus, DirectResult, DraftChanges, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
+import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
 import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
@@ -138,6 +138,8 @@ export interface Bridge {
   waybackCopy(url: string): Promise<string>;
   /** The #fragments an entry's headings give, in order. */
   entryHeadings(siteId: string, ref: EntryRef): Promise<string[]>;
+  /** Checks the entries a draft changes for what would be wrong once published: broken links (cached results for external ones), description, relations. No network. */
+  checkDraft(siteId: string, draft: DraftRef): Promise<DraftCheck>;
   /** Where the site's live preview is (the site's own generator, run locally). Poll while it is starting. */
   previewStatus(siteId: string): Promise<PreviewStatus>;
   /** Prepares the preview workspace and starts the generator in the background; when something is missing it says what, and calling it again checks again. */
