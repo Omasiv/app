@@ -16,6 +16,7 @@ func (s *Service) RemoveSite(siteID string) error {
 	}
 	sr := s.repos[siteID]
 	s.mu.Unlock()
+	s.StopPreview(siteID)
 	if sr != nil {
 		// Wait for anything running on the clone to finish.
 		sr.mu.Lock()
@@ -30,6 +31,7 @@ func (s *Service) RemoveSite(siteID string) error {
 	}
 	delete(s.sites, siteID)
 	delete(s.repos, siteID)
+	delete(s.previews, siteID)
 	if err := saveSites(s.dataDir, s.sites); err != nil {
 		s.sites[siteID] = site // keep memory and disk in step
 		if sr != nil {
@@ -44,6 +46,7 @@ func (s *Service) RemoveSite(siteID string) error {
 	s.mu.Unlock()
 	// The clone holds no credentials (hard rule 6), so a folder left behind
 	// by a failed delete is only disk space; AddSite never reuses an ID.
+	_ = os.RemoveAll(s.previewDir(siteID))
 	if err := os.RemoveAll(s.siteDir(siteID)); err != nil {
 		return fmt.Errorf("api: the site was removed, but its local copy could not be deleted: %w", err)
 	}

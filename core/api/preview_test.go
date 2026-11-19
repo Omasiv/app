@@ -356,3 +356,25 @@ func TestPreviewUnknownSite(t *testing.T) {
 		t.Errorf("%+v", st)
 	}
 }
+
+func TestRemoveSiteStopsAndDeletesItsPreview(t *testing.T) {
+	r := &fakeRunner{}
+	s, site := previewSite(t, r, nil)
+	if err := s.StartPreview(context.Background(), site.ID); err != nil {
+		t.Fatal(err)
+	}
+	waitPreview(t, s, site.ID, PreviewReady)
+	dir := filepath.Join(s.dataDir, "preview", site.ID)
+	if !exists(dir, "hugo.toml") {
+		t.Fatal("no workspace")
+	}
+	if err := s.RemoveSite(site.ID); err != nil {
+		t.Fatal(err)
+	}
+	if !r.procs[0].stopped || exists(dir, "hugo.toml") {
+		t.Errorf("stopped=%v, workspace left=%v", r.procs[0].stopped, exists(dir, "hugo.toml"))
+	}
+	if st := s.PreviewStatus(site.ID); st.State != PreviewStopped {
+		t.Errorf("%+v", st)
+	}
+}
