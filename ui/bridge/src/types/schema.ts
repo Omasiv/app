@@ -1,6 +1,6 @@
 export type FieldType =
   | "string" | "text" | "markdown" | "number" | "boolean" | "date"
-  | "datetime" | "select" | "list" | "image" | "object" | "raw";
+  | "datetime" | "select" | "list" | "image" | "object" | "raw" | "relation" | "ref";
 export interface Field {
   name: string;
   label?: string;
@@ -14,6 +14,18 @@ export interface Field {
   fields?: Field[];
   /** Image or markdown: the media target new images go to; absent = the default. */
   media?: string;
+  /** Relation (or a list of them): the collection the entries are in. The value stored is the entry's repository path. */
+  to?: string;
+  /** Ref (or a list of them): the data file, a path in the site. The value stored is a key in it. */
+  file?: string;
+  /** Ref: the top-level key of the file that holds the records; absent = the file itself. */
+  key?: string;
+}
+/** One choice for a relation or ref field. */
+export interface Option {
+  /** What is stored: an entry's path, or a key in a data file. */
+  value: string;
+  label: string;
 }
 export type Format = "yaml-frontmatter" | "toml-frontmatter" | "json-frontmatter";
 /** A single file's format: a page's frontmatter, or a data file's syntax. */

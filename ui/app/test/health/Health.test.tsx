@@ -71,6 +71,18 @@ describe("Health", () => {
     expect(within(huge).queryByRole("button", { name: "Open" })).toBeNull();
   });
 
+  it("lists relations to missing entries on their own tab, with a tile", async () => {
+    const issues = [{ check: "relation" as const, title: "Beta", detail: "Series: content/series/gone.md not found", ref: ref("content/posts/beta.md") }];
+    const { user, onOpen } = setup(report({ issues }));
+    const tile = await screen.findByRole("button", { name: /Broken relations/ });
+    expect(tile.textContent).toMatch(/1/);
+    expect(screen.getByRole("tab", { name: "Relations" }).getAttribute("aria-selected")).toBe("true"); // the first tab with something to fix
+    const panel = within(screen.getByRole("tabpanel"));
+    expect(panel.getByText("Series: content/series/gone.md not found")).toBeTruthy();
+    await user.click(panel.getByRole("button", { name: "Open" }));
+    expect(onOpen).toHaveBeenCalledWith(ref("content/posts/beta.md"));
+  });
+
   it("says when a tab has nothing to fix", async () => {
     setup(report({ issues: [] }));
     expect(await screen.findByText("Nothing to fix")).toBeTruthy();

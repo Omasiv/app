@@ -7,7 +7,7 @@ import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
-  EntryLinks, ExternalCheckStatus, Link, LinkReport
+  EntryLinks, ExternalCheckStatus, Option, Link, LinkReport
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
@@ -62,6 +62,8 @@ export type FakeBridge = Bridge & {
   setExternalProgress(siteId: string, done: number, total: number): void;
   /** Ends the running external check; the report is replaced when one is given. */
   finishExternalCheck(report?: LinkReport): void;
+  /** The records dataRefOptions returns for a data file (any key). */
+  setDataRefOptions(file: string, options: Option[]): void;
   /** What entryLinks returns for an entry. */
   setEntryLinks(ref: EntryRef, links: EntryLinks): void;
   /** What entryHeadings returns for an entry. */
@@ -177,6 +179,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const externalRuns: Record<string, ExternalCheckStatus> = {};
   const headings: Record<string, string[]> = {};
   const entryLinks: Record<string, EntryLinks> = {};
+  const dataRefs: Record<string, Option[]> = {};
   const imgs: Record<string, Record<string, { data: string; draftOf?: string }>> = {};
   const imagesOf = (siteId: string) => (imgs[siteId] ??= {});
   let storage: StorageIdentity[] = clone(seed.storage ?? []);
@@ -737,6 +740,19 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return { draft: { name: `${fix.ref.collection}/${fix.ref.path}`, rev: `fix${calls.length}`, entry: clone(fix.ref) }, changed: true };
     },
     waybackCopy: async (url) => `https://web.archive.org/web/2020/${url}`,
+    relationOptions: async (siteId, collection) => {
+      site(siteId);
+      const known = (await bridge.getSchema(siteId)).collections.some((c) => c.name === collection);
+      if (!known) throw new Error(`collection ${collection}: not found`);
+      return Object.entries(main[siteId] ?? {})
+        .filter(([, e]) => e.ref.collection === collection)
+        .map(([p, e]) => ({ value: p, label: String(e.fields.title ?? e.slug) }))
+        .sort((a, b) => a.label.toLowerCase().localeCompare(b.label.toLowerCase()));
+    },
+    dataRefOptions: async (siteId, file) => {
+      site(siteId);
+      return clone(dataRefs[file] ?? []);
+    },
     entryLinks: async (siteId, ref) => {
       site(siteId);
       return clone(entryLinks[ref.path] ?? { outgoing: [], incoming: [] });
@@ -1113,6 +1129,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.finishExternalCheck = (r) => {
     if (r) linkReport = clone(r);
     for (const id of Object.keys(externalRuns)) externalRuns[id] = { ...externalRuns[id], running: false };
+  };
+  bridge.setDataRefOptions = (file, o) => {
+    dataRefs[file] = clone(o);
   };
   bridge.setEntryLinks = (ref, l) => {
     entryLinks[ref.path] = clone(l);

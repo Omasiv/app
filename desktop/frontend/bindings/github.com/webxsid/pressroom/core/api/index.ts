@@ -56,6 +56,7 @@ export {
     MediaTarget,
     MediaUpload,
     MoveEntry,
+    Option,
     PublishOptions,
     PublishResult,
     RemoteInfo,

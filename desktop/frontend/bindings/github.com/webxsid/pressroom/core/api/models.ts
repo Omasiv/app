@@ -1669,7 +1669,7 @@ export type Format = schema$0.Format;
  */
 export class HealthIssue {
     /**
-     * "draft", "seo", "largeImage" or "missingImage"
+     * "draft", "seo", "largeImage", "missingImage" or "relation"
      */
     "check": string;
     "ref"?: EntryRef | null;
@@ -2387,6 +2387,41 @@ export class MoveEntry {
     static createFrom($$source: any = {}): MoveEntry {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new MoveEntry($$parsedSource as Partial<MoveEntry>);
+    }
+}
+
+/**
+ * Option is one choice for a relation or ref field.
+ */
+export class Option {
+    /**
+     * what is stored: an entry's path, or a key in a data file
+     */
+    "value": string;
+
+    /**
+     * what the editor shows
+     */
+    "label": string;
+
+    /** Creates a new Option instance. */
+    constructor($$source: Partial<Option> = {}) {
+        if (!("value" in $$source)) {
+            this["value"] = "";
+        }
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Option instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Option {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Option($$parsedSource as Partial<Option>);
     }
 }
 

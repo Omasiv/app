@@ -196,6 +196,21 @@ export class Field {
      */
     "media"?: string;
 
+    /**
+     * relation (or a list of them): the collection the entries are in
+     */
+    "to"?: string;
+
+    /**
+     * ref (or a list of them): the data file, a path in the site
+     */
+    "file"?: string;
+
+    /**
+     * ref: the top-level key of the file that holds the records; "" = the file itself
+     */
+    "key"?: string;
+
     /** Creates a new Field instance. */
     constructor($$source: Partial<Field> = {}) {
         if (!("name" in $$source)) {
@@ -270,6 +285,16 @@ export enum FieldType {
      * not understood: edited as raw YAML
      */
     Raw = "raw",
+
+    /**
+     * another entry, by its repository path; To names its collection
+     */
+    Relation = "relation",
+
+    /**
+     * a key in a data file: File, and Key for the top-level key that holds the records
+     */
+    Ref = "ref",
 };
 
 /**

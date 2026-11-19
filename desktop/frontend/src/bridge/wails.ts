@@ -158,6 +158,9 @@ const toField = (f: BoundField): Field => ({
   ...(f.of ? { of: f.of as FieldType } : {}),
   ...(f.fields?.length ? { fields: f.fields.map(toField) } : {}),
   ...(f.media ? { media: f.media } : {}),
+  ...(f.to ? { to: f.to } : {}),
+  ...(f.file ? { file: f.file } : {}),
+  ...(f.key ? { key: f.key } : {}),
 });
 
 const toCollection = (c: BoundCollection): Collection => ({
@@ -350,6 +353,8 @@ export const wailsBridge: Bridge = {
     return { draft: toDraftRef(r.draft), changed: r.changed };
   },
   waybackCopy: (url) => Service.WaybackCopy(url),
+  relationOptions: async (siteId, collection) => (await Service.RelationOptions(siteId, collection) ?? []).map((o) => ({ value: o.value, label: o.label })),
+  dataRefOptions: async (siteId, file, key) => (await Service.DataRefOptions(siteId, file, key ?? "") ?? []).map((o) => ({ value: o.value, label: o.label })),
   entryLinks: async (siteId, ref) => {
     const r = await Service.EntryLinks(siteId, new BoundEntryRef(ref));
     return { outgoing: (r.outgoing ?? []).map(toLink), incoming: (r.incoming ?? []).map(toLink) };
