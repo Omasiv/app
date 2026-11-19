@@ -1,8 +1,11 @@
 import type { EntryRef } from "./content";
 
 export type LinkKind = "internal" | "external";
-/** ok links are never listed. "anchor": the entry has no such heading. */
-export type LinkStatus = "ok" | "broken" | "anchor" | "moved" | "unreachable" | "unknown";
+/**
+ * ok links are not listed in a LinkReport. "anchor": the entry has no such heading.
+ * "unchecked" only appears in EntryLinks: an external link never checked on this device.
+ */
+export type LinkStatus = "ok" | "broken" | "anchor" | "moved" | "unreachable" | "unknown" | "unchecked";
 
 /** One link in an entry's body and what is known about it. */
 export interface Link {
@@ -68,4 +71,12 @@ export interface LinkFix {
   new?: string;
   /** Its first address is written; a #fragment on `old` is kept. */
   to?: EntryRef;
+}
+
+/** The links in and to one entry (as of the last synced revision). */
+export interface EntryLinks {
+  /** Every link in the entry's body, in file order. Internal links to an entry carry target. */
+  outgoing: Link[];
+  /** Links in other entries that reach this one; ref and title name the entry the link is in. */
+  incoming: Link[];
 }

@@ -2,7 +2,7 @@ import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, Sign
 import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
 import type { DeployStatus, DirectResult, DraftChanges, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
-import type { ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
+import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
 import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldValues, FileEdit, Schema, SiteFile } from "./types/schema";
@@ -133,6 +133,8 @@ export interface Bridge {
   waybackCopy(url: string): Promise<string>;
   /** The #fragments an entry's headings give, in order. */
   entryHeadings(siteId: string, ref: EntryRef): Promise<string[]>;
+  /** The links in and to an entry, from the last synced revision. No network. */
+  entryLinks(siteId: string, ref: EntryRef): Promise<EntryLinks>;
   /** Deploys and checks on a publish-branch commit ("" = the newest synced). GitHub sites. */
   deployStatus(siteId: string, rev?: string): Promise<DeployStatus>;
   /** Forgets the site on this device (settings and local copy). Nothing on the host changes. */

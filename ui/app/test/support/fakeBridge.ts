@@ -7,7 +7,7 @@ import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
-  ExternalCheckStatus, Link, LinkReport
+  EntryLinks, ExternalCheckStatus, Link, LinkReport
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
@@ -62,6 +62,8 @@ export type FakeBridge = Bridge & {
   setExternalProgress(siteId: string, done: number, total: number): void;
   /** Ends the running external check; the report is replaced when one is given. */
   finishExternalCheck(report?: LinkReport): void;
+  /** What entryLinks returns for an entry. */
+  setEntryLinks(ref: EntryRef, links: EntryLinks): void;
   /** What entryHeadings returns for an entry. */
   setHeadings(ref: EntryRef, headings: string[]): void;
   /** Images stored, by repo path (draft ones included). */
@@ -174,6 +176,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let linkReport: LinkReport | undefined;
   const externalRuns: Record<string, ExternalCheckStatus> = {};
   const headings: Record<string, string[]> = {};
+  const entryLinks: Record<string, EntryLinks> = {};
   const imgs: Record<string, Record<string, { data: string; draftOf?: string }>> = {};
   const imagesOf = (siteId: string) => (imgs[siteId] ??= {});
   let storage: StorageIdentity[] = clone(seed.storage ?? []);
@@ -734,6 +737,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return { draft: { name: `${fix.ref.collection}/${fix.ref.path}`, rev: `fix${calls.length}`, entry: clone(fix.ref) }, changed: true };
     },
     waybackCopy: async (url) => `https://web.archive.org/web/2020/${url}`,
+    entryLinks: async (siteId, ref) => {
+      site(siteId);
+      return clone(entryLinks[ref.path] ?? { outgoing: [], incoming: [] });
+    },
     entryHeadings: async (siteId, ref) => {
       site(siteId);
       return clone(headings[ref.path] ?? []);
@@ -1106,6 +1113,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.finishExternalCheck = (r) => {
     if (r) linkReport = clone(r);
     for (const id of Object.keys(externalRuns)) externalRuns[id] = { ...externalRuns[id], running: false };
+  };
+  bridge.setEntryLinks = (ref, l) => {
+    entryLinks[ref.path] = clone(l);
   };
   bridge.setHeadings = (ref, h) => {
     headings[ref.path] = [...h];

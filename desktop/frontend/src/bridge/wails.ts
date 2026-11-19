@@ -350,6 +350,10 @@ export const wailsBridge: Bridge = {
     return { draft: toDraftRef(r.draft), changed: r.changed };
   },
   waybackCopy: (url) => Service.WaybackCopy(url),
+  entryLinks: async (siteId, ref) => {
+    const r = await Service.EntryLinks(siteId, new BoundEntryRef(ref));
+    return { outgoing: (r.outgoing ?? []).map(toLink), incoming: (r.incoming ?? []).map(toLink) };
+  },
   entryHeadings: async (siteId, ref) => [...((await Service.EntryHeadings(siteId, new BoundEntryRef(ref))) ?? [])],
   deployStatus: async (siteId, rev) => {
     const d = await Service.DeployStatus(siteId, rev ?? "");
