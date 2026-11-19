@@ -9,6 +9,14 @@ export type { ReferencePickerProps } from "./references/ReferencePicker";
 export { formatLink, formatQuote } from "./references/references";
 export type { Reference, ReferenceSource } from "./references/references";
 export { renderMarkdown } from "./preview/render";
+export { outline } from "./outline/outline";
+export type { OutlineItem } from "./outline/outline";
+export { OutlinePanel } from "./outline/OutlinePanel";
+export type { OutlinePanelProps } from "./outline/OutlinePanel";
+export { readingStats, WORDS_PER_MINUTE } from "./status/stats";
+export type { ReadingStats } from "./status/stats";
+export { StatusLine } from "./status/StatusLine";
+export type { StatusLineProps } from "./status/StatusLine";
 
 export function VersionBadge({ bridge }: { bridge: Bridge }) {
   const [v, setV] = useState("…");
