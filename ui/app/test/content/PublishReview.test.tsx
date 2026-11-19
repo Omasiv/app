@@ -5,6 +5,7 @@ import type { DraftRef } from "@pressroom/bridge";
 import { PublishReview, type PublishReviewProps } from "../../src/content/PublishReview";
 import { createFakeBridge, sampleSeed, type FakeBridge } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
+import { setOnline } from "../support/online";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==";
@@ -150,16 +151,35 @@ describe("PublishReview", () => {
     expect(screen.getByText(/You can close this/)).toBeTruthy();
   });
 
-  it("offline: Publish is off and says why", async () => {
-    Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+  it("offline: Publish waits for a connection, says so, and queues the request", async () => {
+    setOnline(false);
     try {
-      await open();
-      const btn = await screen.findByRole("button", { name: /^Publish/ });
-      expect(btn).toHaveProperty("disabled", true);
+      const onQueued = vi.fn();
+      const { b, user, draft, onPublished } = await open({ onQueued });
+      b.setOffline(true);
+      const btn = await screen.findByRole("button", { name: /^Publish when online/ });
+      expect(btn).toHaveProperty("disabled", false);
       expect(screen.getByText(/You're offline/)).toBeTruthy();
+      expect(screen.getByText(/Publishing will wait until you're back online/)).toBeTruthy();
+      await user.click(btn);
+      expect(await screen.findByText("Waiting for a connection")).toBeTruthy();
+      expect(screen.getByText(/It will publish when you're back online/)).toBeTruthy();
+      expect(onQueued).toHaveBeenCalledWith(expect.objectContaining({ queued: true }));
+      expect(onPublished).not.toHaveBeenCalled();
+      expect(screen.queryByText(/Waiting for your host/)).toBeNull(); // no deploy steps: nothing was published
+      expect(await b.queueCount("site1")).toBe(1);
+      expect(draft.name).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
     } finally {
-      Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+      setOnline(true);
     }
+  });
+
+  it("online but the host cannot be reached: a queued result is shown the same way", async () => {
+    const { b, user } = await open();
+    b.setOffline(true); // the connection dropped after the review opened
+    await user.click(await screen.findByRole("button", { name: /^Publish/ }));
+    expect(await screen.findByText("Waiting for a connection")).toBeTruthy();
   });
 
   it("a draft that was published elsewhere hands over to onStale instead of a dead end", async () => {

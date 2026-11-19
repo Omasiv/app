@@ -5,6 +5,7 @@ import type { DraftRef } from "@pressroom/bridge";
 import { PublishMany, type PublishManyProps } from "../../src/content/PublishMany";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
+import { setOnline } from "../support/online";
 
 async function setup(over: Partial<PublishManyProps> = {}) {
   const b = createFakeBridge(sampleSeed());
@@ -65,14 +66,20 @@ describe("PublishMany", () => {
     expect(screen.getByText(/Plain text/).textContent).toMatch(/no draft to publish/);
   });
 
-  it("offline: Publish is off and says why", async () => {
-    Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+  it("offline: Publish waits for a connection, and each draft says so", async () => {
+    setOnline(false);
     try {
-      await setup();
-      expect(screen.getByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", true);
-      expect(screen.getByText(/You're offline/)).toBeTruthy();
+      const { b, user } = await setup();
+      b.setOffline(true);
+      expect(screen.getByText(/Publishing will wait until you're back online/)).toBeTruthy();
+      const btn = screen.getByRole("button", { name: /^Publish when online/ });
+      expect(btn).toHaveProperty("disabled", false);
+      await user.click(btn);
+      await vi.waitFor(() => expect(screen.getAllByText("Will publish when you're back online").length).toBeGreaterThan(0));
+      expect(screen.queryByText("Published")).toBeNull();
+      expect(await b.queueCount("site1")).toBeGreaterThan(0);
     } finally {
-      Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+      setOnline(true);
     }
   });
 

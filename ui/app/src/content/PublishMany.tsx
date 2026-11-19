@@ -18,7 +18,7 @@ export interface PublishManyProps {
   onPublished(failed: string[]): void;
 }
 
-type Result = { state: "done" } | { state: "failed"; detail: string };
+type Result = { state: "done" } | { state: "queued" } | { state: "failed"; detail: string };
 
 /** Publishes several drafts one after the other, after a review of each. */
 export function PublishMany({ bridge, siteId, drafts, skipped = [], onClose, onPublished }: PublishManyProps) {
@@ -52,7 +52,8 @@ export function PublishMany({ bridge, siteId, drafts, skipped = [], onClose, onP
         continue;
       }
       try {
-        await bridge.publish(siteId, d);
+        const pr = await bridge.publish(siteId, d);
+        if (pr.queued) r = { state: "queued" };
       } catch (e) {
         const kind = conflictOf(e)?.kind;
         r = { state: "failed", detail: kind === "path" ? "changed on the published site: open it to choose a version" : kind === "stale" ? "changed since it was opened: open it again" : errorText(e) };
@@ -65,7 +66,7 @@ export function PublishMany({ bridge, siteId, drafts, skipped = [], onClose, onP
   }, [bridge, siteId, drafts, loaded, onPublished]);
 
   // Ready once every draft has been read or has failed to be; those that failed are left out.
-  const ready = phase === "review" && online && drafts.every((d) => loaded[d.name] !== undefined) && drafts.some((d) => typeof loaded[d.name] === "object");
+  const ready = phase === "review" && drafts.every((d) => loaded[d.name] !== undefined) && drafts.some((d) => typeof loaded[d.name] === "object");
   useCommands([{ id: "publish-many.confirm", title: "Publish", keys: "$mod+Enter", group: "Publish", allowInInputs: true, enabled: ready, run: () => void go() }]);
 
   const site = useMemo(() => Object.values(loaded).find((l): l is Loaded => typeof l === "object")?.site ?? null, [loaded]);
@@ -82,13 +83,13 @@ export function PublishMany({ bridge, siteId, drafts, skipped = [], onClose, onP
         ) : (
           <>
             <Button onPress={onClose} disabled={phase === "publishing"}>Cancel</Button>
-            <Button variant="primary" onPress={() => void go()} disabled={!ready}>Publish <Kbd>⌘↵</Kbd></Button>
+            <Button variant="primary" onPress={() => void go()} disabled={!ready}>{online ? "Publish" : "Publish when online"} <Kbd>⌘↵</Kbd></Button>
           </>
         )
       }
     >
       <View gap="2.5" maxHeight={460} overflow="scroll">
-        {!online && phase === "review" && <Notice kind="info" title="You're offline.">Publishing needs a connection.</Notice>}
+        {!online && phase === "review" && <Notice kind="info" title="You're offline.">Publishing will wait until you're back online. Your work stays on this device.</Notice>}
         {drafts.map((d) => {
           const l = loaded[d.name];
           const r = results[d.name];
@@ -100,8 +101,8 @@ export function PublishMany({ bridge, siteId, drafts, skipped = [], onClose, onP
                 <EntryChangeCard view={describeChange(l)} />
               )}
               {phase !== "review" && (
-                <Text fontFamily="body" fontSize={12} color={r?.state === "failed" ? "$red" : r ? "$green" : "$muted"} role="status">
-                  {r ? (r.state === "done" ? "Published" : `Not published: ${r.detail}`) : "Waiting"}
+                <Text fontFamily="body" fontSize={12} color={r?.state === "failed" ? "$red" : r?.state === "done" ? "$green" : "$muted"} role="status">
+                  {r ? (r.state === "done" ? "Published" : r.state === "queued" ? "Will publish when you're back online" : `Not published: ${r.detail}`) : "Waiting"}
                 </Text>
               )}
             </View>
