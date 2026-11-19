@@ -1,6 +1,6 @@
 # 0033: Validation rules
 
-- Status: proposed (2026-11-19)
+- Status: accepted (2026-11-19)
 
 ## Context
 
@@ -36,11 +36,11 @@ Facts that shape it:
 
 Rules on fields inside lists of objects; cross-field rules (end after start); case-insensitive uniqueness; a per-rule severity or "block publishing"; date ranges for `min` and `max`; reading the other tools' rules; custom code.
 
-## Open questions
+## Decided with the proposal (2026-11-19)
 
-1. **Block or inform.** The proposal is to inform only. The alternative is a `strict` flag per field that stops Publish (not Save) until fixed, which suits sites with a hard requirement such as a required description.
-2. **Live feedback.** The proposal is a core call after a pause in typing (no second engine). The alternative is to evaluate `required`, `min`, `max` and `unique`-free rules in TypeScript for instant feedback and leave `pattern` and `unique` to the core, which is faster but means two implementations of each rule.
-3. **`unique` against drafts.** The proposal counts other entries' drafts as well as published entries in the form and in the review, and published entries only in Health. The alternative is published entries everywhere, which misses two drafts that claim the same slug.
+1. Rules inform; they do not block saving or publishing (a queued offline publish is still held by the draft check).
+2. The form gets live feedback from a core call after a pause in typing; there is no TypeScript evaluator.
+3. `unique` counts other entries' drafts as well as published entries in the form and the review, and published entries only in Health.
 
 ## Consequences
 
