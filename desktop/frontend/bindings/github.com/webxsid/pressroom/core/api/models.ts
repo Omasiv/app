@@ -1855,6 +1855,11 @@ export class Link {
     "status": string;
     "detail": string;
     "to"?: string;
+
+    /**
+     * Target is the entry an "anchor" link points into, whose headings lack the fragment.
+     */
+    "target"?: EntryRef | null;
     "ignored"?: boolean;
     "stale"?: boolean;
 
@@ -1899,9 +1904,13 @@ export class Link {
      */
     static createFrom($$source: any = {}): Link {
         const $$createField0_0 = $$createType15;
+        const $$createField11_0 = $$createType18;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ref" in $$parsedSource) {
             $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
+        }
+        if ("target" in $$parsedSource) {
+            $$parsedSource["target"] = $$createField11_0($$parsedSource["target"]);
         }
         return new Link($$parsedSource as Partial<Link>);
     }

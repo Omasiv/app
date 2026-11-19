@@ -158,9 +158,21 @@ func TestScanLinksAnchors(t *testing.T) {
 	if len(got.Internal) != len(want) {
 		t.Fatalf("%+v", got.Internal)
 	}
+	target := map[string]string{ // anchor links say which entry lacks the heading
+		"/posts/other/#nope": "content/posts/other.md",
+		"#nope":              "content/posts/hello.md",
+		"other.md#nope":      "content/posts/other.md",
+	}
 	for _, l := range got.Internal {
 		if w := want[l.URL]; l.Status != w[0] || l.Detail != w[1] {
 			t.Errorf("%s: %s %q, want %v", l.URL, l.Status, l.Detail, w)
+		}
+		if tp, ok := target[l.URL]; ok {
+			if l.Target == nil || l.Target.Path != tp || l.Target.Collection != "posts" {
+				t.Errorf("%s: Target = %+v, want %s", l.URL, l.Target, tp)
+			}
+		} else if l.Target != nil {
+			t.Errorf("%s: Target = %+v, want none", l.URL, l.Target)
 		}
 	}
 }

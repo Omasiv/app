@@ -26,6 +26,8 @@ export interface Link {
   detail: string;
   /** moved: the new address. */
   to?: string;
+  /** anchor links: the entry that lacks the heading. */
+  target?: EntryRef;
   ignored?: boolean;
   /** The cached result is over a week old. */
   stale?: boolean;

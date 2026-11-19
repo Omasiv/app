@@ -27,8 +27,10 @@ type Link struct {
 	Status   string   `json:"status"` // ok | broken | anchor | moved | unreachable | unknown
 	Detail   string   `json:"detail"`
 	To       string   `json:"to,omitempty"`
-	Ignored  bool     `json:"ignored,omitempty"`
-	Stale    bool     `json:"stale,omitempty"`
+	// Target is the entry an "anchor" link points into, whose headings lack the fragment.
+	Target  *EntryRef `json:"target,omitempty"`
+	Ignored bool      `json:"ignored,omitempty"`
+	Stale   bool      `json:"stale,omitempty"`
 }
 
 // LinkReport is what CheckLinks returns.
@@ -132,7 +134,12 @@ func scanLinks(site fs.FS, sch schema.Schema, lists []EntryList) linkScan {
 				continue
 			}
 			l.Kind = "internal"
-			l.Status, l.Detail = r.resolve(e, rl.URL)
+			var target *scanEntry
+			l.Status, l.Detail, target = r.resolve(e, rl.URL)
+			if target != nil {
+				ref := target.ref
+				l.Target = &ref
+			}
 			if l.Status != "ok" {
 				out.Internal = append(out.Internal, l)
 			}
@@ -163,24 +170,24 @@ type resolver struct {
 
 // resolve judges one internal link of entry e: a status and a detail. A link
 // that reaches an entry with a #fragment the entry has no heading for is "anchor".
-func (r resolver) resolve(e *scanEntry, u string) (status, detail string) {
+func (r resolver) resolve(e *scanEntry, u string) (status, detail string, target *scanEntry) {
 	p := u
 	if i := strings.IndexAny(p, "#?"); i >= 0 {
 		p = p[:i]
 	}
 	_, frag := normalizeAddress(u)
-	anchored := func(target *scanEntry) (string, string) {
-		if target != nil && frag != "" && !target.hasAnchor(frag) {
-			return "anchor", "Heading #" + frag + " not found"
+	anchored := func(t *scanEntry) (string, string, *scanEntry) {
+		if t != nil && frag != "" && !t.hasAnchor(frag) {
+			return "anchor", "Heading #" + frag + " not found", t
 		}
-		return "ok", ""
+		return "ok", "", nil
 	}
 	if p == "" { // "#fragment" or "?query": the entry itself
 		return anchored(e)
 	}
 	addr, _ := normalizeAddress(p)
 	if addr == "/" {
-		return "ok", ""
+		return "ok", "", nil
 	}
 	if file, ok := r.fileExists(e, p); ok {
 		return anchored(r.byPath[file]) // nil for files that are not entries
@@ -189,7 +196,7 @@ func (r resolver) resolve(e *scanEntry, u string) (status, detail string) {
 		return anchored(hit)
 	}
 	if r.sections[addr] {
-		return "ok", ""
+		return "ok", "", nil
 	}
 	if !strings.HasPrefix(p, "/") { // relative to the page's own address
 		for _, ea := range e.addresses {
@@ -198,7 +205,7 @@ func (r resolver) resolve(e *scanEntry, u string) (status, detail string) {
 				return anchored(hit)
 			}
 			if r.sections[a] {
-				return "ok", ""
+				return "ok", "", nil
 			}
 		}
 	}
@@ -206,14 +213,14 @@ func (r resolver) resolve(e *scanEntry, u string) (status, detail string) {
 	hasExt := ext != "" && ext != ".html" && ext != ".htm"
 	switch {
 	case hasExt:
-		return "broken", "File not found"
+		return "broken", "File not found", nil
 	case r.underSection(addr):
-		return "broken", "Entry not found"
+		return "broken", "Entry not found", nil
 	}
 	if c, ok := r.rulelessMatch(addr); ok {
-		return "unknown", "Can't check links to " + collectionLabel(c) + " yet"
+		return "unknown", "Can't check links to " + collectionLabel(c) + " yet", nil
 	}
-	return "unknown", "Can't tell"
+	return "unknown", "Can't tell", nil
 }
 
 // fileExists reports the path of the file p, as written in entry e, names: relative to the entry's folder, or under the root, static/ or public/.

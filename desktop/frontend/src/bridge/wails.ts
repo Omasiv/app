@@ -110,7 +110,7 @@ const toEntry = (e: BoundEntry): Entry => ({
 const toLink = (l: BoundLink): Link => ({
   ref: toRef(l.ref), title: l.title, line: l.line, bodyLine: l.bodyLine, col: l.col, text: l.text, url: l.url,
   kind: l.kind as Link["kind"], status: l.status as Link["status"], detail: l.detail,
-  ...(l.to ? { to: l.to } : {}), ...(l.ignored ? { ignored: true } : {}), ...(l.stale ? { stale: true } : {}),
+  ...(l.to ? { to: l.to } : {}), ...(l.target ? { target: toRef(l.target) } : {}), ...(l.ignored ? { ignored: true } : {}), ...(l.stale ? { stale: true } : {}),
 });
 const toDraftRef = (d: BoundDraftRef): DraftRef => ({ name: d.name, rev: d.rev, entry: toRef(d.entry) });
 
