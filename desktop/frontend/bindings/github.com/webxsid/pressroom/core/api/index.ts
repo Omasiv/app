@@ -33,6 +33,7 @@ export {
     EntryCommit,
     EntryEdit,
     EntryHistory,
+    EntryLinks,
     EntryList,
     EntryRef,
     EntrySummary,

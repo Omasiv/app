@@ -1244,6 +1244,54 @@ export class EntryHistory {
 }
 
 /**
+ * EntryLinks is the links around one entry, for the editor's side panel.
+ */
+export class EntryLinks {
+    /**
+     * Outgoing: every link in the entry's body, in file order. Internal links
+     * to an entry carry Target. External ones show the device's cached result,
+     * or status "unchecked" if the link was never checked.
+     * never null
+     */
+    "outgoing": Link[];
+
+    /**
+     * Incoming: links in other entries that reach this one (a link with a
+     * #fragment counts), by entry path then line. Ref and Title name the entry
+     * the link is in. Never null.
+     */
+    "incoming": Link[];
+
+    /** Creates a new EntryLinks instance. */
+    constructor($$source: Partial<EntryLinks> = {}) {
+        if (!("outgoing" in $$source)) {
+            this["outgoing"] = [];
+        }
+        if (!("incoming" in $$source)) {
+            this["incoming"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new EntryLinks instance from a string or object.
+     */
+    static createFrom($$source: any = {}): EntryLinks {
+        const $$createField0_0 = $$createType22;
+        const $$createField1_0 = $$createType22;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("outgoing" in $$parsedSource) {
+            $$parsedSource["outgoing"] = $$createField0_0($$parsedSource["outgoing"]);
+        }
+        if ("incoming" in $$parsedSource) {
+            $$parsedSource["incoming"] = $$createField1_0($$parsedSource["incoming"]);
+        }
+        return new EntryLinks($$parsedSource as Partial<EntryLinks>);
+    }
+}
+
+/**
  * EntryList is what ListEntries returns.
  */
 export class EntryList {
@@ -1277,7 +1325,7 @@ export class EntryList {
      * Creates a new EntryList instance from a string or object.
      */
     static createFrom($$source: any = {}): EntryList {
-        const $$createField0_0 = $$createType22;
+        const $$createField0_0 = $$createType24;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("entries" in $$parsedSource) {
             $$parsedSource["entries"] = $$createField0_0($$parsedSource["entries"]);
@@ -1470,8 +1518,8 @@ export class FeedEdit {
      * Creates a new FeedEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): FeedEdit {
-        const $$createField0_0 = $$createType23;
-        const $$createField1_0 = $$createType23;
+        const $$createField0_0 = $$createType25;
+        const $$createField1_0 = $$createType25;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("seen" in $$parsedSource) {
             $$parsedSource["seen"] = $$createField0_0($$parsedSource["seen"]);
@@ -1678,8 +1726,8 @@ export class HealthIssue {
      */
     static createFrom($$source: any = {}): HealthIssue {
         const $$createField1_0 = $$createType18;
-        const $$createField5_0 = $$createType24;
-        const $$createField8_0 = $$createType25;
+        const $$createField5_0 = $$createType26;
+        const $$createField8_0 = $$createType27;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ref" in $$parsedSource) {
             $$parsedSource["ref"] = $$createField1_0($$parsedSource["ref"]);
@@ -1745,7 +1793,7 @@ export class HealthReport {
      * Creates a new HealthReport instance from a string or object.
      */
     static createFrom($$source: any = {}): HealthReport {
-        const $$createField0_0 = $$createType27;
+        const $$createField0_0 = $$createType29;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("issues" in $$parsedSource) {
             $$parsedSource["issues"] = $$createField0_0($$parsedSource["issues"]);
@@ -2035,7 +2083,7 @@ export class LinkReport {
      * Creates a new LinkReport instance from a string or object.
      */
     static createFrom($$source: any = {}): LinkReport {
-        const $$createField0_0 = $$createType29;
+        const $$createField0_0 = $$createType22;
         const $$createField2_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("links" in $$parsedSource) {
@@ -2166,7 +2214,7 @@ export class MediaRef {
      * Creates a new MediaRef instance from a string or object.
      */
     static createFrom($$source: any = {}): MediaRef {
-        const $$createField2_0 = $$createType24;
+        const $$createField2_0 = $$createType26;
         const $$createField5_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("draft" in $$parsedSource) {
@@ -3262,14 +3310,14 @@ const $$createType17 = $Create.Map($Create.Any, $Create.Any);
 const $$createType18 = $Create.Nullable($$createType15);
 const $$createType19 = EntryCommit.createFrom;
 const $$createType20 = $Create.Array($$createType19);
-const $$createType21 = EntrySummary.createFrom;
+const $$createType21 = Link.createFrom;
 const $$createType22 = $Create.Array($$createType21);
-const $$createType23 = feed$0.Settings.createFrom;
-const $$createType24 = $Create.Nullable($$createType16);
-const $$createType25 = $Create.Array($$createType15);
-const $$createType26 = HealthIssue.createFrom;
-const $$createType27 = $Create.Array($$createType26);
-const $$createType28 = Link.createFrom;
+const $$createType23 = EntrySummary.createFrom;
+const $$createType24 = $Create.Array($$createType23);
+const $$createType25 = feed$0.Settings.createFrom;
+const $$createType26 = $Create.Nullable($$createType16);
+const $$createType27 = $Create.Array($$createType15);
+const $$createType28 = HealthIssue.createFrom;
 const $$createType29 = $Create.Array($$createType28);
 const $$createType30 = Repository.createFrom;
 const $$createType31 = $Create.Array($$createType30);
