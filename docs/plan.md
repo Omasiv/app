@@ -254,7 +254,7 @@ Sizes: S about a day, M a weekend, L more than a weekend. "ADR" = decision recor
 | 8 | Links and backlinks (built, ADR 0030) | `EntryLinks(ref)`: outgoing and incoming, from the link index | `LinksPanel` | M |
 | 9 | Relations and data-file references (built, ADR 0030) | Schema field types `relation` and `ref`; `RelationOptions`, `DataRefOptions`; written through the existing frontmatter patching; a "Broken relation" Health check | `RelationField`, `DataRefField`, chips | L |
 | 10 | Status line | Word count and reading time (shared pure function) | `StatusLine` | S |
-| 11 | Live preview (ADR) | `PreviewServer` interface in core (detect generator and command, report missing dependencies, start, stop, URL); the desktop runs the process. States: ready, starting, missing dependencies, failed | `PreviewFrame`, `PreviewMissing` (what is missing, CTA) | L |
+| 11 | Live preview (ADR 0031, accepted) | `PreviewServer` interface in core (detect generator and command, report missing dependencies, start, stop, URL); the desktop runs the process. States: ready, starting, missing dependencies, failed | `PreviewFrame`, `PreviewMissing` (what is missing, CTA) | L |
 
 ### Tier 3: site-level
 
