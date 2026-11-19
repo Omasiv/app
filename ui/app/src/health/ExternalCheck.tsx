@@ -21,14 +21,15 @@ export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps
   const live = useRef(true);
   const running = useRef(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (opened = false) => {
     try {
       const s = await bridge.externalCheckStatus(siteId);
       if (!live.current) return;
       const was = running.current;
       running.current = s.running;
       setStatus(s);
-      if (was && !s.running) finished.current();
+      // A pass that ended while this was not on screen: the report is out of date.
+      if ((was || opened) && !s.running && (was || s.total > 0)) finished.current();
     } catch (e) {
       if (live.current) setError(errorText(e));
     }
@@ -36,7 +37,7 @@ export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps
 
   useEffect(() => {
     live.current = true;
-    void refresh(); // a pass may already be running (the screen was left and opened again)
+    void refresh(true); // a pass may be running, or have ended, while this was not on screen
     return () => {
       live.current = false;
     };

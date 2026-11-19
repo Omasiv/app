@@ -181,7 +181,9 @@ func TestExternalCheckRunsOnce(t *testing.T) {
 	var inflight, maxInflight int
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
-		hits[r.URL.Path]++
+		if r.Method == http.MethodHead { // a HEAD 404 is confirmed with a GET: one check, two requests
+			hits[r.URL.Path]++
+		}
 		inflight++
 		maxInflight = max(maxInflight, inflight)
 		mu.Unlock()

@@ -74,7 +74,35 @@ describe("Check external links", () => {
   });
 });
 
+describe("Links tab after the pass ended while it was away", () => {
+  it("loads the links again when the tab is opened again", async () => {
+    const { b, user } = setup(report([], { uncheckedExternal: 3 }));
+    await user.click(await screen.findByRole("button", { name: "Check external links" }));
+    await screen.findByText("0 of 3");
+    await user.click(screen.getByRole("tab", { name: "SEO" })); // the Links tab, and its polling, are gone
+    b.finishExternalCheck(report([link({ kind: "external", url: "https://gone.test/", detail: "404" })]));
+    await user.click(screen.getByRole("tab", { name: "Links" }));
+    expect(await screen.findByText("https://gone.test/")).toBeTruthy();
+  });
+});
+
 describe("Link fixes", () => {
+  it("forgets what was fixed when a sync brings a new revision", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.setHealth(health);
+    b.setLinks(report([link()]));
+    const user = userEvent.setup();
+    const props = { bridge: b, siteId: "site1", onOpen: () => {}, now: () => NOW };
+    const view = renderScreen(<Health {...props} generation={0} />);
+    await user.click(within(await row(/\/posts\/gone\//)).getByRole("button", { name: "Point to…" }));
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    expect(await screen.findByText("Fixed in a draft. Publish to apply it.")).toBeTruthy();
+    b.setLinks(report([link()])); // the draft was discarded elsewhere: the link is listed again
+    view.rerender(<Health {...props} generation={1} />);
+    await vi.waitFor(() => expect(screen.queryByText("Fixed in a draft. Publish to apply it.")).toBeNull());
+    expect(within(await row(/\/posts\/gone\//)).getByRole("button", { name: "Point to…" })).toBeTruthy();
+  });
+
   it("points a broken internal link at an entry chosen from a filtered list", async () => {
     const { b, user, onChanged } = setup(report([link()]));
     await user.click(within(await row(/\/posts\/gone\//)).getByRole("button", { name: "Point to…" }));

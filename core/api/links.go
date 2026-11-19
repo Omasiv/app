@@ -65,11 +65,12 @@ type scanEntry struct {
 	startLine int
 	addresses []string
 	anchors   map[string]bool // headingAnchors(body), filled on first use
+	zola      bool            // anchor slugs follow Zola
 }
 
 func (e *scanEntry) hasAnchor(frag string) bool {
 	if e.anchors == nil {
-		e.anchors = headingAnchors(e.body)
+		e.anchors = headingAnchorsFor(e.body, e.zola)
 	}
 	return e.anchors[frag]
 }
@@ -79,6 +80,8 @@ func (e *scanEntry) hasAnchor(frag string) bool {
 // addresses and the files of site. It never touches the network.
 func scanLinks(site fs.FS, sch schema.Schema, lists []EntryList) linkScan {
 	out := linkScan{Internal: []Link{}, External: []Link{}, Unchecked: []string{}}
+	zola := isZola(site)
+	partial := map[string]bool{} // sections with an entry the rule gives no address
 	var entries []*scanEntry
 	byAddress := map[string]*scanEntry{}
 	byPath := map[string]*scanEntry{}
@@ -106,7 +109,10 @@ func scanLinks(site fs.FS, sch schema.Schema, lists []EntryList) linkScan {
 			e := &scanEntry{
 				ref: EntryRef{Collection: c.Name, Path: sum.Ref.Path}, title: sum.Title, col: c,
 				file: data, body: string(body), startLine: bodyStartLine(data, body),
-				addresses: entryAddresses(c, sum.Ref.Path, doc.Fields()),
+				addresses: entryAddresses(c, sum.Ref.Path, doc.Fields()), zola: zola,
+			}
+			if sa := sectionAddress(c); sa != "" && len(e.addresses) == 0 {
+				partial[sa] = true
 			}
 			entries = append(entries, e)
 			byPath[e.ref.Path] = e
@@ -118,7 +124,7 @@ func scanLinks(site fs.FS, sch schema.Schema, lists []EntryList) linkScan {
 		}
 	}
 
-	r := resolver{site: site, sch: sch, byAddress: byAddress, byPath: byPath, sections: sections}
+	r := resolver{site: site, sch: sch, byAddress: byAddress, byPath: byPath, sections: sections, partial: partial}
 	for _, e := range entries {
 		for _, rl := range extractLinks(e.body) {
 			if skipScheme(rl.URL) || strings.Contains(rl.URL, "{{") || strings.Contains(rl.URL, "{%") {
@@ -167,6 +173,7 @@ type resolver struct {
 	byAddress map[string]*scanEntry
 	byPath    map[string]*scanEntry
 	sections  map[string]bool
+	partial   map[string]bool // sections with entries that have no address
 }
 
 // resolve judges one internal link of entry e: a status and a detail. A link
@@ -229,6 +236,9 @@ func (r resolver) resolve(e *scanEntry, u string) (status, detail string, target
 	case hasExt:
 		return "broken", "File not found", nil
 	case r.underSection(addr):
+		if r.underPartial(addr) {
+			return "unknown", "Can't tell", nil // some entries there have no address, so this one may be among them
+		}
 		return "broken", "Entry not found", nil
 	}
 	if c, ok := r.rulelessMatch(addr); ok {
@@ -295,6 +305,26 @@ func generatedAddress(addr string) bool {
 	return base == "robots.txt" || base == "feed" || base == "feed.json"
 }
 
+// underPartial reports whether addr is inside a section that has an entry no address could be worked out for.
+func (r resolver) underPartial(addr string) bool {
+	for s := range r.partial {
+		if strings.HasPrefix(addr, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// isZola reports whether the site is built by Zola, whose heading slugs differ.
+func isZola(site fs.FS) bool {
+	for _, a := range schema.Adapters() {
+		if a.Name() == "zola" {
+			return a.Detect(site)
+		}
+	}
+	return false
+}
+
 // underSection reports whether addr is inside the page of a collection that has a rule.
 func (r resolver) underSection(addr string) bool {
 	for s := range r.sections {
@@ -354,7 +384,7 @@ func (s *Service) EntryHeadings(siteID string, ref EntryRef) ([]string, error) {
 		if err != nil {
 			return fmt.Errorf("entry %s: %w", p, err)
 		}
-		out = append(out, headingList(string(doc.Body()))...)
+		out = append(out, headingList(string(doc.Body()), isZola(site))...)
 		return nil
 	})
 	return out, err

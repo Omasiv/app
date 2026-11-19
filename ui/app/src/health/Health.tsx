@@ -77,6 +77,12 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
     };
   }, [bridge, siteId, generation, run]);
 
+  // A new revision or site: what was fixed is read from the branch again, so forget the local marks.
+  useEffect(() => {
+    setFixed(new Set());
+    setNotes({});
+  }, [siteId, generation]);
+
   const reloadLinks = useCallback(async () => {
     try {
       setLinks(await bridge.checkLinks(siteId));

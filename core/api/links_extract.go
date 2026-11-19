@@ -51,7 +51,7 @@ func maskSpans(s string, res ...*regexp.Regexp) string {
 // kept: markdown links, HTML anchors, autolinks, bare URLs and reference
 // definitions. Images, code blocks, inline code and HTML comments are left out.
 func extractLinks(body string) []rawLink {
-	vis := maskSpans(body, codeFence, tildeFence, htmlComment, inlineCodeDouble, inlineCode)
+	vis := maskIndentedCode(maskSpans(body, codeFence, tildeFence, htmlComment, inlineCodeDouble, inlineCode))
 	type hit struct {
 		at        int
 		url, text string
@@ -113,6 +113,34 @@ func extractLinks(body string) []rawLink {
 	return out
 }
 
+// maskIndentedCode blanks indented code blocks: lines indented four spaces or
+// a tab that follow a blank line or another such line. An indented line right
+// after a paragraph or list item is a continuation, not code. Lengths and
+// newlines are kept.
+func maskIndentedCode(s string) string {
+	lines := strings.SplitAfter(s, "\n")
+	prevOK := true // the start of the body counts as after a blank line
+	for i, ln := range lines {
+		trim := strings.TrimRight(ln, "\r\n")
+		switch {
+		case strings.TrimSpace(trim) == "":
+		case prevOK && (strings.HasPrefix(trim, "    ") || strings.HasPrefix(trim, "\t")):
+			b := []byte(ln)
+			for j := range b {
+				if b[j] != '\n' && b[j] != '\r' {
+					b[j] = ' '
+				}
+			}
+			lines[i] = string(b)
+		default:
+			prevOK = false
+			continue
+		}
+		prevOK = true
+	}
+	return strings.Join(lines, "")
+}
+
 func inside(spans [][2]int, at int) bool {
 	for _, s := range spans {
 		if at >= s[0] && at < s[1] {
@@ -130,36 +158,51 @@ func cutRunes(s string, n int) string {
 }
 
 var (
-	atxHeading  = regexp.MustCompile(`(?m)^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$`)
-	customID    = regexp.MustCompile(`[ \t]*\{#([^}\s]+)\}[ \t]*$`)
-	htmlID      = regexp.MustCompile(`(?i)\bid\s*=\s*["']([^"']+)["']`)
-	mdLinkInTxt = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
+	atxHeading    = regexp.MustCompile(`(?m)^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$`)
+	setextHeading = regexp.MustCompile("(?m)^ {0,3}([^\\s#>*+\\-=`|][^\\n]*)\\n {0,3}(?:=+|-+)[ \\t]*$")
+	customID      = regexp.MustCompile(`[ \t]*\{#([^}\s]+)\}[ \t]*$`)
+	htmlID        = regexp.MustCompile(`(?i)\bid\s*=\s*["']([^"']+)["']`)
+	mdLinkInTxt   = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
 )
 
 // headingAnchors lists the fragments a body answers to: GitHub/Goldmark-style
 // slugs of its headings (repeats get -1, -2), explicit {#id}s and HTML id
 // attributes. Headings inside code fences are ignored.
-func headingAnchors(body string) map[string]bool {
+func headingAnchors(body string) map[string]bool { return headingAnchorsFor(body, false) }
+
+func headingAnchorsFor(body string, zola bool) map[string]bool {
 	out := map[string]bool{}
-	for _, a := range headingList(body) {
+	for _, a := range headingList(body, zola) {
 		out[a] = true
 	}
 	return out
 }
 
 // headingList is headingAnchors in order of appearance (headings first, then
-// HTML ids).
-func headingList(body string) []string {
+// HTML ids). zola collapses runs of dashes in slugs, as Zola does.
+func headingList(body string, zola bool) []string {
 	vis := maskSpans(body, codeFence, tildeFence, htmlComment)
+	type head struct {
+		at   int
+		text string
+	}
+	var heads []head
+	for _, m := range atxHeading.FindAllStringSubmatchIndex(vis, -1) {
+		heads = append(heads, head{m[0], vis[m[2]:m[3]]})
+	}
+	for _, m := range setextHeading.FindAllStringSubmatchIndex(vis, -1) {
+		heads = append(heads, head{m[0], strings.TrimSpace(vis[m[2]:m[3]])})
+	}
+	sort.Slice(heads, func(i, j int) bool { return heads[i].at < heads[j].at })
 	var out []string
 	seen := map[string]int{}
-	for _, m := range atxHeading.FindAllStringSubmatch(vis, -1) {
-		text := m[1]
+	for _, h := range heads {
+		text := h.text
 		if c := customID.FindStringSubmatch(text); c != nil {
 			out = append(out, c[1])
 			continue
 		}
-		slug := anchorSlug(mdLinkInTxt.ReplaceAllString(text, "$1"))
+		slug := anchorSlug(mdLinkInTxt.ReplaceAllString(text, "$1"), zola)
 		if slug == "" {
 			continue
 		}
@@ -177,7 +220,7 @@ func headingList(body string) []string {
 	return out
 }
 
-func anchorSlug(s string) string {
+func anchorSlug(s string, zola bool) string {
 	var b strings.Builder
 	for _, r := range strings.ToLower(strings.TrimSpace(s)) {
 		switch {
@@ -187,7 +230,14 @@ func anchorSlug(s string) string {
 			b.WriteByte('-')
 		}
 	}
-	return b.String()
+	out := b.String()
+	if zola {
+		for strings.Contains(out, "--") {
+			out = strings.ReplaceAll(out, "--", "-")
+		}
+		out = strings.Trim(out, "-")
+	}
+	return out
 }
 
 // bodyStartLine is the 1-based line of file where body begins: 1 when the

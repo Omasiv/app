@@ -104,6 +104,7 @@ func checkURL(ctx context.Context, c *http.Client, raw string, allowLocal bool) 
 	defer stop()
 
 	permanent := false
+	frag := u.Fragment // kept on a moved link's new address
 	for hop := 0; ; hop++ {
 		u.User = nil
 		u.Fragment = ""
@@ -111,7 +112,7 @@ func checkURL(ctx context.Context, c *http.Client, raw string, allowLocal bool) 
 			return done("unknown", "Skipped: local address", "")
 		}
 		resp, err := doLinkRequest(ctx, &cc, http.MethodHead, u.String())
-		if err == nil && (resp.StatusCode == 405 || resp.StatusCode == 403 || resp.StatusCode == 501) {
+		if err == nil && (resp.StatusCode == 405 || resp.StatusCode == 403 || resp.StatusCode == 501 || resp.StatusCode == 404 || resp.StatusCode == 410) {
 			resp.Body.Close()
 			resp, err = doLinkRequest(ctx, &cc, http.MethodGet, u.String())
 		}
@@ -139,6 +140,9 @@ func checkURL(ctx context.Context, c *http.Client, raw string, allowLocal bool) 
 		case code >= 200 && code < 300:
 			if permanent {
 				u.User = nil
+				if frag != "" {
+					u.Fragment = frag
+				}
 				return done("moved", "Moved permanently", u.String())
 			}
 			return done("ok", "", "")
