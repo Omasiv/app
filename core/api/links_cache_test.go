@@ -56,12 +56,16 @@ func TestLinkStoreIgnore(t *testing.T) {
 	}
 }
 
-func TestLinkStoreCorruptFileReadsAsError(t *testing.T) {
+func TestLinkStoreCorruptFileReadsAsEmpty(t *testing.T) {
 	dir := t.TempDir()
 	os.MkdirAll(filepath.Join(dir, "linkcache"), 0o700)
 	os.WriteFile(filepath.Join(dir, "linkcache", "s.json"), []byte("{not json"), 0o600)
-	if _, _, err := openLinkStore(dir, "s").Results(); err == nil {
-		t.Fatal("want an error for a corrupt cache")
+	st := openLinkStore(dir, "s")
+	if res, _, err := st.Results(); err != nil || len(res) != 0 {
+		t.Fatalf("corrupt cache: %v %v", res, err)
+	}
+	if err := st.Put("https://a.test/", linkResult{Status: "ok"}); err != nil {
+		t.Fatalf("a corrupt cache must be writable again: %v", err)
 	}
 }
 

@@ -40,7 +40,10 @@ type LinkReport struct {
 	CheckedAt         time.Time  `json:"checkedAt"`
 	ExternalAt        *time.Time `json:"externalAt,omitempty"`
 	Rev               string     `json:"rev"`
+	Truncated         bool       `json:"truncated"` // a status hit maxLinksPerStatus; the rest are counted in Total only
 }
+
+const maxLinksPerStatus = 500
 
 // linkScan is the result of the offline pass.
 type linkScan struct {
@@ -323,4 +326,55 @@ func (s *Service) linkInputs(siteID string) (linkScan, schema.Schema, string, er
 		return nil
 	})
 	return scan, sch, rev, err
+}
+
+// CheckLinks indexes the links of the last synced revision: internal ones are
+// judged now (offline), external ones from the device's cached results. It
+// never touches the network.
+func (s *Service) CheckLinks(siteID string) (LinkReport, error) {
+	scan, _, rev, err := s.linkInputs(siteID)
+	if err != nil {
+		return LinkReport{}, err
+	}
+	results, ignored, err := openLinkStore(s.dataDir, siteID).Results()
+	if err != nil {
+		return LinkReport{}, err
+	}
+	now := s.now()
+	ext, unchecked := applyCache(scan.External, results, ignored, now)
+	rep := LinkReport{Links: []Link{}, Total: scan.Total, Unchecked: scan.Unchecked, UncheckedExternal: unchecked, CheckedAt: now, Rev: rev}
+	all := append(append([]Link{}, scan.Internal...), ext...)
+	for i := range all {
+		if ignored[all[i].URL] {
+			all[i].Ignored = true
+		}
+	}
+	sort.SliceStable(all, func(i, j int) bool { return linkLess(all[i], all[j]) })
+	perStatus := map[string]int{}
+	for _, l := range all {
+		if perStatus[l.Status]++; perStatus[l.Status] > maxLinksPerStatus {
+			rep.Truncated = true
+			continue
+		}
+		rep.Links = append(rep.Links, l)
+	}
+	for _, r := range results {
+		if rep.ExternalAt == nil || r.Checked.After(*rep.ExternalAt) {
+			at := r.Checked
+			rep.ExternalAt = &at
+		}
+	}
+	return rep, nil
+}
+
+// IgnoreLink hides (or shows again) a URL on every entry it appears in. The
+// choice is kept on this device only.
+func (s *Service) IgnoreLink(siteID, url string, ignore bool) error {
+	s.mu.Lock()
+	_, ok := s.sites[siteID]
+	s.mu.Unlock()
+	if !ok {
+		return ErrNotFound
+	}
+	return openLinkStore(s.dataDir, siteID).SetIgnored(url, ignore)
 }

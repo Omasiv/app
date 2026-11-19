@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/webxsid/pressroom/core/schema"
 )
@@ -183,5 +184,99 @@ func TestEntryHeadings(t *testing.T) {
 	_, err = s.EntryHeadings(site.ID, EntryRef{Collection: "posts", Path: "content/posts/nope.md"})
 	if !errors.Is(err, ErrNotFound) {
 		t.Errorf("missing entry: %v", err)
+	}
+}
+
+func TestCheckLinksService(t *testing.T) {
+	s, site := linkSite(t, Options{}, []string{"/posts/missing/", "https://ext.test/a"})
+	rep, err := s.CheckLinks(site.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Links) != 1 || rep.Links[0].URL != "/posts/missing/" || rep.Links[0].Status != "broken" {
+		t.Fatalf("links = %+v", rep.Links)
+	}
+	if rep.UncheckedExternal != 1 || rep.Total != 2 || rep.Rev == "" || rep.Unchecked == nil || rep.ExternalAt != nil || rep.CheckedAt.IsZero() {
+		t.Errorf("report = %+v", rep)
+	}
+	at := time.Now().Add(-time.Hour)
+	if err := openLinkStore(s.dataDir, site.ID).Put("https://ext.test/a", linkResult{Status: "broken", Detail: "404", Checked: at}); err != nil {
+		t.Fatal(err)
+	}
+	rep, err = s.CheckLinks(site.ID)
+	if err != nil || len(rep.Links) != 2 || rep.UncheckedExternal != 0 {
+		t.Fatalf("with cache: %+v %v", rep, err)
+	}
+	ext := rep.Links[1]
+	if ext.Kind != "external" || ext.Status != "broken" || ext.Title != "Post" || ext.Ref.Path != "content/posts/post.md" {
+		t.Errorf("external = %+v", ext)
+	}
+	if rep.ExternalAt == nil || !rep.ExternalAt.Equal(at) {
+		t.Errorf("ExternalAt = %v, want %v", rep.ExternalAt, at)
+	}
+	if _, err := s.CheckLinks("nope"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown site: %v", err)
+	}
+}
+
+func TestIgnoreLink(t *testing.T) {
+	s, site := linkSite(t, Options{}, []string{"/posts/missing/", "/posts/missing/", "/posts/other-missing/"})
+	if err := s.IgnoreLink(site.ID, "/posts/missing/", true); err != nil {
+		t.Fatal(err)
+	}
+	rep, _ := s.CheckLinks(site.ID)
+	got := map[string]int{}
+	for _, l := range rep.Links {
+		if l.Ignored {
+			got[l.URL]++
+		}
+	}
+	if len(rep.Links) != 3 || got["/posts/missing/"] != 2 || len(got) != 1 {
+		t.Fatalf("ignored = %v of %+v", got, rep.Links)
+	}
+	if err := s.IgnoreLink(site.ID, "/posts/missing/", false); err != nil {
+		t.Fatal(err)
+	}
+	rep, _ = s.CheckLinks(site.ID)
+	for _, l := range rep.Links {
+		if l.Ignored {
+			t.Errorf("still ignored: %+v", l)
+		}
+	}
+	if err := s.IgnoreLink("nope", "x", true); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown site: %v", err)
+	}
+}
+
+func TestCheckLinksCapsPerStatus(t *testing.T) {
+	var urls []string
+	for i := 0; i < 520; i++ {
+		urls = append(urls, fmt.Sprintf("/posts/missing-%d/", i))
+	}
+	urls = append(urls, "/nowhere/")
+	s, site := linkSite(t, Options{}, urls)
+	rep, err := s.CheckLinks(site.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := map[string]int{}
+	for _, l := range rep.Links {
+		n[l.Status]++
+	}
+	if n["broken"] != 500 || n["unknown"] != 1 || rep.Total != 521 || !rep.Truncated {
+		t.Errorf("per status %v, total %d, truncated %v", n, rep.Total, rep.Truncated)
+	}
+}
+
+func TestCheckLinksEmptySite(t *testing.T) {
+	_, url := seedFiles(t, map[string]string{"pressroom.yml": contentConfig})
+	s := newService(t, t.TempDir())
+	site, err := s.AddSite(context.Background(), url, "main", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, err := s.CheckLinks(site.ID)
+	if err != nil || rep.Total != 0 || rep.Links == nil || rep.Unchecked == nil || rep.Truncated {
+		t.Errorf("%+v %v", rep, err)
 	}
 }

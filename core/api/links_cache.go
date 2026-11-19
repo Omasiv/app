@@ -3,7 +3,6 @@ package api
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -50,7 +49,9 @@ func (l *linkStore) load() (linkFile, error) {
 		return f, err
 	}
 	if err := json.Unmarshal(data, &f); err != nil {
-		return linkFile{}, fmt.Errorf("link cache %s: %w", l.path, err)
+		// A cache is disposable: a damaged one reads as empty and is rewritten
+		// by the next check, instead of breaking the Health screen.
+		return linkFile{Version: 1, Results: map[string]linkResult{}}, nil
 	}
 	if f.Results == nil {
 		f.Results = map[string]linkResult{}
