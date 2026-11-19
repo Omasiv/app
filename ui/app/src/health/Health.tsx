@@ -3,6 +3,7 @@ import { Button, Notice, Spinner } from "@pressroom/components";
 import { errorText, type Bridge, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
+import { useOnline } from "../sync";
 import { ExternalCheck } from "./ExternalCheck";
 import { LinksTab, linkKey } from "./LinksTab";
 import { PointTo, type PointChoice } from "./PointTo";
@@ -46,6 +47,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   const [pointing, setPointing] = useState<Link | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [fixed, setFixed] = useState<Set<string>>(new Set());
+  const online = useOnline();
 
   useEffect(() => {
     let live = true;
@@ -157,7 +159,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
     if (l.kind === "internal" && (l.status === "broken" || (l.status === "anchor" && l.target))) {
       return <button type="button" onClick={() => setPointing(l)}>Point to…</button>;
     }
-    if (l.kind === "external" && l.status === "broken") return <button type="button" onClick={() => void wayback(l)}>Use Wayback copy</button>;
+    if (l.kind === "external" && l.status === "broken") return <button type="button" disabled={!online} title={online ? undefined : "Asking the Wayback Machine needs a connection"} onClick={() => void wayback(l)}>Use Wayback copy</button>;
     return null;
   };
 
@@ -274,7 +276,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
           </div>
           <div role="tabpanel" id="pr-health-panel" aria-labelledby={`pr-health-tab-${shown}`}>
             {shown === "links" && links && (
-              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} rowActions={rowActions} notes={notes} now={now}>
+              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} rowActions={rowActions} notes={notes} online={online} now={now}>
                 <ExternalCheck bridge={bridge} siteId={siteId} onFinished={() => void reloadLinks()} />
               </LinksTab>
             )}

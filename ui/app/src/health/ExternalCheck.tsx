@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Notice } from "@pressroom/components";
 import { errorText, type Bridge, type ExternalCheckStatus } from "@pressroom/bridge";
+import { OfflineNote, useOnline } from "../sync";
 
 const IDLE: ExternalCheckStatus = { running: false, done: 0, total: 0, cancelled: false };
 const POLL_MS = 500;
@@ -16,6 +17,7 @@ export interface ExternalCheckProps {
 export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps) {
   const [status, setStatus] = useState<ExternalCheckStatus>(IDLE);
   const [error, setError] = useState("");
+  const online = useOnline();
   const finished = useRef(onFinished);
   finished.current = onFinished;
   const live = useRef(true);
@@ -70,13 +72,14 @@ export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps
 
   return (
     <div className="pr-row">
-      <Button onPress={() => void start()} disabled={status.running}>Check external links</Button>
+      <Button onPress={() => void start()} disabled={status.running || !online}>Check external links</Button>
       {status.running && (
         <>
           <span role="status">{`${status.done} of ${status.total}`}</span>
           <Button onPress={() => void cancel()}>Cancel</Button>
         </>
       )}
+      <OfflineNote online={online} needs="Checking external links" />
       {error && <Notice kind="error" title="Could not check external links">{error}</Notice>}
     </div>
   );

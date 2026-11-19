@@ -21,6 +21,8 @@ export interface LinksTabProps {
   onOpen(ref: EntryRef): void;
   onIgnore(url: string, ignore: boolean): void;
   onRecheck(link: Link): void;
+  /** The device can reach the network: external rechecks need it. Default true. */
+  online?: boolean;
   onSettings(): void;
   /** Extra controls for each row, by link (fixes). */
   rowActions?(link: Link): ReactNode;
@@ -32,7 +34,7 @@ export interface LinksTabProps {
 }
 
 /** Links that are not ok, grouped by what is wrong with them. */
-export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowActions, notes, children, now = Date.now }: LinksTabProps) {
+export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowActions, notes, children, online = true, now = Date.now }: LinksTabProps) {
   const [showIgnored, setShowIgnored] = useState(false);
   const ignored = useMemo(() => report.links.filter((l) => l.ignored), [report]);
   const shown = report.links.filter((l) => showIgnored || !l.ignored);
@@ -70,7 +72,7 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
                     {l.stale && <span className="pr-entry-date">Out of date</span>}
                     <span className="pr-row-actions">
                       <button type="button" onClick={() => onOpen(l.ref)}>Open</button>
-                      <button type="button" onClick={() => onRecheck(l)}>Recheck</button>
+                      <button type="button" disabled={l.kind === "external" && !online} title={l.kind === "external" && !online ? "Checking an external link needs a connection" : undefined} onClick={() => onRecheck(l)}>Recheck</button>
                       {rowActions?.(l)}
                       <button type="button" onClick={() => onIgnore(l.url, !l.ignored)}>{l.ignored ? "Unignore" : "Ignore"}</button>
                     </span>
