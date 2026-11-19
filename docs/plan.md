@@ -221,3 +221,76 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 **Deferred:** scheduled publishing, entry templates, i18n, wider web publishing (WebSub, Mastodon, Webmention), newsletters, GitLab/Gitea sign-in (post-launch), create a site from a template.
 
 **Post-v1:** optional host connections (Netlify, Cloudflare Pages, Vercel and others), never required. A small `core/deploy` interface (`Status`, `Logs`, `Preview(branch)`, `Retry`) per host, tokens through `core/secrets`; without one the app falls back to GitHub statuses and the build marker. Previews of drafts first (each draft is already a branch), then build logs, retries and deploy history. Start with the host users use most.
+
+## 11. Build list: reconcile the code with the design (2026-11-19)
+
+Source: the "Pressroom app UI" design canvas compared with `main` after link checking (ADR 0029). Scope of this list is **services** (core, `core/api`, bridge, fake bridge) and **presentational components** (`ui/components`, per-feature pieces). Wiring them into screens (Home, Reader, the editor panel, the redesigned sidebar) is a later phase, after the components exist. Once the code matches the design as far as it can, the design is updated for what it lacks (entry operations, Site files, Settings screens, deploy failure, Validation, link-fix states).
+
+Sizes: S about a day, M a weekend, L more than a weekend. "ADR" = decision record first.
+
+### Decisions (2026-11-19)
+
+- **Offline queue:** a queued publish re-runs the draft check (item 4) before it is pushed. If the check fails, it stays queued with the reason shown.
+- **Live preview:** run the site's own generator locally; no CSS guessing. If the generator or a dependency is missing, the preview shows what is missing and a call to action (copy the install command, open the install page, check again). The app never installs anything silently.
+- **Reader:** reading only for the first slice (feeds and items). Reply, like, bookmark and quote come later.
+- **Relations:** store the target entry's repository path (what `relref`-style links use; unambiguous). A relation whose target no longer exists is reported by Health ("Broken relation"). Data-file references store the key inside the data file (an author id). Moves and renames do not rewrite relations; Health catches the break.
+
+### Tier 1: shared foundations
+
+| # | Item | Services | Components | Size |
+|---|---|---|---|---|
+| 1 | Commit message on publish | `PublishOptions.Message`; default message built from the changed entries | `MessageField` | S |
+| 2 | Offline queue (ADR) | Device-local queue of saves, publishes and deletes: `ListQueue`, `RetryQueued`, `DiscardQueued`, status stream, "failed once" reason. Drains on reconnect and after sign-in-again. Retry runs item 4 first | `QueueList`, `QueueRow`, `QueueCount` | L |
+| 3 | Validation rules (ADR) | `min`/`max`, `pattern`, `unique` on schema fields, written to `pressroom.yml`; `ValidateEntry`; a Validation check in `CheckHealth` | `FieldError`, `ValidationList`, rule row for Settings | M |
+| 4 | Draft check for Publish review | `CheckDraft(draft)`: links, description length, validation, relations, scoped to the changed entries (reuses the link scan and Health) | `FixFirstList` | M |
+| 5 | Image fix | Generalise `FixLink` to images (`FixImage`); needs item 14 for the picker | `PickFromMedia` | S |
+| 6 | Open at line | None (link rows carry `line`); editor API to scroll to a line | `MarkdownEditor.revealLine` | S |
+
+### Tier 2: editor side panel
+
+| # | Item | Services | Components | Size |
+|---|---|---|---|---|
+| 7 | Outline | `EntryHeadings` plus line and level | `OutlinePanel` | S |
+| 8 | Links and backlinks | `EntryLinks(ref)`: outgoing and incoming, from the link index | `LinksPanel` | M |
+| 9 | Relations and data-file references | Schema field types `relation` and `ref`; `RelationOptions`, `DataRefOptions`; written through the existing frontmatter patching; a "Broken relation" Health check | `RelationField`, `DataRefField`, chips | L |
+| 10 | Status line | Word count and reading time (shared pure function) | `StatusLine` | S |
+| 11 | Live preview (ADR) | `PreviewServer` interface in core (detect generator and command, report missing dependencies, start, stop, URL); the desktop runs the process. States: ready, starting, missing dependencies, failed | `PreviewFrame`, `PreviewMissing` (what is missing, CTA) | L |
+
+### Tier 3: site-level
+
+| # | Item | Services | Components | Size |
+|---|---|---|---|---|
+| 12 | Site overview | `SiteOverview`: drafts, conflicts, cached health count, last deploy, clone progress | `StatTile`, `OverviewCard` | M |
+| 13 | Taxonomies | `ListTerms(collection, field)` with counts; `RenameTerm`, `MergeTerms` as one draft touching many entries | `TermTable`, `MergeDialog` | M |
+| 14 | Media library | `ListMedia` (usage, unused, size, LFS), alt text, focal point, video and file kinds across repo, LFS and S3 | `MediaGrid`, `MediaDetail`, `AltTextEditor`, `FocalPointPicker` | L |
+| 15 | Content list: cards | None | `EntryCard`, `ViewToggle` | S |
+
+### Tier 4: account-level
+
+| # | Item | Services | Components | Size |
+|---|---|---|---|---|
+| 16 | Cross-site activity and counts | Device-local event log; `ListActivity`, `ListSitesWithStats`; clone-progress events for `AddSite` | `ActivityRow`, `SiteCard`, `CloneProgress` | M |
+| 17 | Global search | `SearchAll(query, scope)` over entries, tags, sites; device-local index | Palette groups (`#` tags, `@` sites, all sites) | M |
+| 18 | Reader, reading slice (ADR) | `core/reader`: OPML subscriptions synced through the library repo; fetcher for RSS, Atom, JSON Feed and atproto sources; item store; read state on the device. No reactions yet | `FeedTree`, `ItemList`, `ItemView` | L |
+| 19 | Library quick-save | Service exists; clipboard hook | Compact `SaveBar` / popover | S |
+| 20 | Settings pages | Appearance (store exists); Keyboard (registered commands plus persisted overrides); Sync and offline (interval, queue policy); Reader repository | `ShortcutRow`, `ShortcutRecorder`, `SettingRow` | M |
+
+### Tier 5: shell and onboarding components
+
+| # | Item | Components | Size |
+|---|---|---|---|
+| 21 | Spaces row and site tiles | `SpacesRow`, `SiteTile` (draft count, conflict dot, clone ring), `StatusCapsule` | M |
+| 22 | Onboarding redesign | `StepList` card; steps recomposed from existing pieces | M |
+| 23 | Phone layouts | Deferred until mobile starts | n/a |
+
+### Order
+
+1. Cheap and unblocking: 1, 6, 7, 10, 15.
+2. The three gaps: 2 (offline queue), 3 (validation), 4 (draft check). 4 comes before 2 because the queue runs it.
+3. Editor panel: 8, 9, then 11 (live preview, the riskiest).
+4. Site level: 14 (unlocks 5), then 13, then 12.
+5. Account level: 16, 17, 20, then 18 (Reader). 19 and 21 go in alongside.
+
+### Later (after the components exist)
+
+Wire everything into screens (Home A1, Reader A3, the editor's side panel, Accounts A7, the spaces row, redesigned onboarding); then update the design for what it lacks; then the from-scratch UI sprint (memory: ui-sprint-later). Reader reactions (reply, like, bookmark, quote) get their own slice after reading works.
