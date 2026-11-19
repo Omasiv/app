@@ -11,6 +11,9 @@ const GROUPS: { status: LinkStatus; title: string }[] = [
   { status: "unknown", title: "Can't tell" },
 ];
 
+/** Identifies one link in a report: where it is. */
+export const linkKey = (l: Link) => `${l.ref.path}:${l.bodyLine}:${l.col}:${l.url}`;
+
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 export interface LinksTabProps {
@@ -21,13 +24,15 @@ export interface LinksTabProps {
   onSettings(): void;
   /** Extra controls for each row, by link (fixes). */
   rowActions?(link: Link): ReactNode;
+  /** A line under a row, by linkKey (what a fix did). */
+  notes?: Record<string, string>;
   /** Shown above the notices (the check-external control). */
   children?: ReactNode;
   now?: () => number;
 }
 
 /** Links that are not ok, grouped by what is wrong with them. */
-export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowActions, children, now = Date.now }: LinksTabProps) {
+export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowActions, notes, children, now = Date.now }: LinksTabProps) {
   const [showIgnored, setShowIgnored] = useState(false);
   const ignored = useMemo(() => report.links.filter((l) => l.ignored), [report]);
   const shown = report.links.filter((l) => showIgnored || !l.ignored);
@@ -69,6 +74,7 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
                       {rowActions?.(l)}
                       <button type="button" onClick={() => onIgnore(l.url, !l.ignored)}>{l.ignored ? "Unignore" : "Ignore"}</button>
                     </span>
+                    {notes?.[linkKey(l)] && <span role="status" className="pr-muted">{notes[linkKey(l)]}</span>}
                   </li>
                 ))}
               </ul>

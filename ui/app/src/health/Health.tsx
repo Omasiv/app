@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Notice, Spinner } from "@pressroom/components";
-import { errorText, type Bridge, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
+import { conflictOf, errorText, type Bridge, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
-import { LinksTab } from "./LinksTab";
+import { ExternalCheck } from "./ExternalCheck";
+import { LinksTab, linkKey } from "./LinksTab";
+import { PointTo, type PointChoice } from "./PointTo";
 
 type Tab = "links" | "seo" | "media" | "drafts";
 const TABS: { id: Tab; label: string }[] = [
@@ -40,6 +42,9 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   const [discarding, setDiscarding] = useState<{ draft: DraftRef; title: string } | null>(null);
   const [focusTab, setFocusTab] = useState<Tab | null>(null);
   const [run, setRun] = useState(0);
+  const [pointing, setPointing] = useState<Link | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [fixed, setFixed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let live = true;
@@ -104,6 +109,50 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
     document.getElementById(`pr-health-tab-${focusTab}`)?.focus();
     setFocusTab(null);
   }, [focusTab]);
+
+  const fix = useCallback(async (l: Link, change: { to?: EntryRef; new?: string }) => {
+    const key = linkKey(l);
+    setNotes((n) => ({ ...n, [key]: "" }));
+    try {
+      await bridge.fixLink(siteId, { ref: l.ref, bodyLine: l.bodyLine, col: l.col, old: l.url, ...change });
+    } catch (e) {
+      setNotes((n) => ({ ...n, [key]: conflictOf(e) ? "The entry changed since the check. Run the check again." : errorText(e) }));
+      return;
+    }
+    setFixed((f) => new Set(f).add(key));
+    setNotes((n) => ({ ...n, [key]: "Fixed in a draft." }));
+    onChanged?.();
+    await reloadLinks();
+  }, [bridge, siteId, onChanged, reloadLinks]);
+
+  const wayback = useCallback(async (l: Link) => {
+    const key = linkKey(l);
+    let copy: string;
+    try {
+      copy = await bridge.waybackCopy(l.url);
+    } catch (e) {
+      setNotes((n) => ({ ...n, [key]: /not found/i.test(errorText(e)) ? "No archived copy found." : errorText(e) }));
+      return;
+    }
+    await fix(l, { new: copy });
+  }, [bridge, fix]);
+
+  const pick = useCallback((l: Link, c: PointChoice) => {
+    setPointing(null);
+    if ("to" in c) return void fix(l, { to: c.to });
+    const hash = l.url.indexOf("#");
+    void fix(l, { new: `${hash < 0 ? l.url : l.url.slice(0, hash)}#${c.heading}` });
+  }, [fix]);
+
+  const rowActions = (l: Link) => {
+    if (fixed.has(linkKey(l))) return null;
+    if (l.status === "moved" && l.to) return <button type="button" onClick={() => void fix(l, { new: l.to })}>{`Update to ${l.to}`}</button>;
+    if (l.kind === "internal" && (l.status === "broken" || (l.status === "anchor" && l.target))) {
+      return <button type="button" onClick={() => setPointing(l)}>Point to…</button>;
+    }
+    if (l.kind === "external" && l.status === "broken") return <button type="button" onClick={() => void wayback(l)}>Use Wayback copy</button>;
+    return null;
+  };
 
   const seo = useMemo(() => of(report, "seo"), [report]);
   const large = useMemo(() => of(report, "largeImage"), [report]);
@@ -190,6 +239,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
           Their images were not checked.
         </Notice>
       )}
+      {fixed.size > 0 && <Notice kind="info" title="Fixed in a draft. Publish to apply it." />}
       {linkError && <Notice kind="error" title="Could not check links">{linkError}</Notice>}
       {report && (
         <div role="group" aria-label="Summary" className="pr-row">
@@ -215,7 +265,9 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
           </div>
           <div role="tabpanel" id="pr-health-panel" aria-labelledby={`pr-health-tab-${shown}`}>
             {shown === "links" && links && (
-              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} now={now} />
+              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} rowActions={rowActions} notes={notes} now={now}>
+                <ExternalCheck bridge={bridge} siteId={siteId} onFinished={() => void reloadLinks()} />
+              </LinksTab>
             )}
             {shown === "seo" && (seo.length ? <ul className="pr-entries" aria-label="Missing a description">{list(seo)}</ul> : empty(0))}
             {shown === "media" && (
@@ -235,6 +287,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
           {`Checked ${timeAgo(report.checkedAt, now())} · ${report.entries} ${report.entries === 1 ? "entry" : "entries"}${links && links.total > 0 ? ` · ${links.total.toLocaleString("en-US")} ${links.total === 1 ? "link" : "links"}` : ""}`}
         </p>
       )}
+      {pointing && <PointTo bridge={bridge} siteId={siteId} link={pointing} onPick={(c) => pick(pointing, c)} onCancel={() => setPointing(null)} />}
       {discarding && (
         <div role="alertdialog" aria-labelledby="pr-health-discard" className="pr-dialog" onKeyDown={(e) => e.key === "Escape" && setDiscarding(null)}>
           <p id="pr-health-discard">Discard the draft {discarding.title}? Its changes are deleted for every device.</p>

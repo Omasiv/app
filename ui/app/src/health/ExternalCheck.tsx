@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Notice } from "@pressroom/components";
+import { errorText, type Bridge, type ExternalCheckStatus } from "@pressroom/bridge";
+
+const IDLE: ExternalCheckStatus = { running: false, done: 0, total: 0, cancelled: false };
+const POLL_MS = 500;
+
+export interface ExternalCheckProps {
+  bridge: Bridge;
+  siteId: string;
+  /** The pass ended (finished or cancelled): load the links again. */
+  onFinished(): void;
+}
+
+/** Starts the external link pass, shows its progress and can cancel it. */
+export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps) {
+  const [status, setStatus] = useState<ExternalCheckStatus>(IDLE);
+  const [error, setError] = useState("");
+  const finished = useRef(onFinished);
+  finished.current = onFinished;
+  const live = useRef(true);
+  const running = useRef(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const s = await bridge.externalCheckStatus(siteId);
+      if (!live.current) return;
+      const was = running.current;
+      running.current = s.running;
+      setStatus(s);
+      if (was && !s.running) finished.current();
+    } catch (e) {
+      if (live.current) setError(errorText(e));
+    }
+  }, [bridge, siteId]);
+
+  useEffect(() => {
+    live.current = true;
+    void refresh(); // a pass may already be running (the screen was left and opened again)
+    return () => {
+      live.current = false;
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!status.running) return;
+    const t = setInterval(() => void refresh(), POLL_MS);
+    return () => clearInterval(t);
+  }, [status.running, refresh]);
+
+  const start = async () => {
+    setError("");
+    try {
+      await bridge.startExternalCheck(siteId);
+      running.current = true;
+      await refresh();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  const cancel = async () => {
+    try {
+      await bridge.cancelExternalCheck(siteId);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    await refresh();
+  };
+
+  return (
+    <div className="pr-row">
+      <Button onPress={() => void start()} disabled={status.running}>Check external links</Button>
+      {status.running && (
+        <>
+          <span role="status">{`${status.done} of ${status.total}`}</span>
+          <Button onPress={() => void cancel()}>Cancel</Button>
+        </>
+      )}
+      {error && <Notice kind="error" title="Could not check external links">{error}</Notice>}
+    </div>
+  );
+}
