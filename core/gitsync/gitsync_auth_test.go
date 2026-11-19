@@ -138,11 +138,14 @@ func TestEveryNetworkOperationAsksAgain(t *testing.T) { // Review Focus 3
 		return err
 	})
 	step("CommitToMain", func() error { _, err := edit(t, r, "one\n"); return err })
-	step("SaveDraft", func() error {
-		_, err := r.SaveDraft(ctx, "posts/hello", gitsync.Change{
+	step("PushDrafts", func() error {
+		if _, err := r.SaveDraft(ctx, "posts/hello", gitsync.Change{
 			Message: "draft: hello", Author: who("desktop"),
 			Files: map[string][]byte{"content/posts/hello.md": []byte("hello\n")},
-		})
+		}); err != nil {
+			return err
+		}
+		_, err := r.PushDrafts(ctx)
 		return err
 	})
 	step("Publish", func() error {
@@ -329,6 +332,9 @@ func TestPublishFetchesTheDraftBaseWithCredentials(t *testing.T) {
 		Message: "draft", Author: who("desktop"),
 		Files: map[string][]byte{"content/posts/hello.md": []byte("hi\n")},
 	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.PushDrafts(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := b.CommitToMain(ctx, gitsync.Change{

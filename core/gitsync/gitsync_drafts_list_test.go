@@ -18,7 +18,17 @@ func saveDraft(t *testing.T, r *gitsync.Repo, name string, files map[string]stri
 	if err != nil {
 		t.Fatalf("SaveDraft %s: %v", name, err)
 	}
+	mustPush(t, r) // saved and synced: most tests want the draft on the host
 	return rev
+}
+
+// mustPush sends the repo's unsynced drafts and fails on any block.
+func mustPush(t *testing.T, r *gitsync.Repo) {
+	t.Helper()
+	res, err := r.PushDrafts(context.Background())
+	if err != nil || len(res.Blocked) != 0 {
+		t.Fatalf("PushDrafts: %+v, %v", res, err)
+	}
 }
 
 func TestListDraftsEmpty(t *testing.T) {

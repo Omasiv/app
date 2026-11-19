@@ -50,6 +50,7 @@ func TestPublishStaleDraft(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	mustPush(t, b)
 	mainBefore := serverRef(t, url, s, "main")
 	_, err = a.Publish(ctx, "posts/hello", seen, "Publish", who("desktop"))
 	conflictKind(t, err, gitsync.ConflictStale)
@@ -135,6 +136,7 @@ func TestDiscardStale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	mustPush(t, b)
 	conflictKind(t, a.DiscardDraft(ctx, "posts/hello", seen), gitsync.ConflictStale)
 	if serverRef(t, url, s, prefix+"/drafts/posts/hello") != newer {
 		t.Fatal("draft changed by a stale discard")
@@ -198,6 +200,7 @@ func TestRestartDraftStale(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	mustPush(t, b)
 	_, err := a.RestartDraft(ctx, "posts/hello", seen, mustRev(t)(a.MainRev()), "Keep", who("desktop"))
 	conflictKind(t, err, gitsync.ConflictStale)
 }
@@ -246,6 +249,7 @@ func TestSaveDraftTouch(t *testing.T) {
 	if len(ds) != 1 || strings.Join(ds[0].Touched, ",") != "content/posts/post-1.md,static/images/x.jpg" {
 		t.Fatalf("drafts = %+v", ds)
 	}
+	mustPush(t, a)
 	if serverFile(t, s, rev, "content/posts/post-1.md") != "---\ntitle: Post 1\n---\n\nBody 1" {
 		t.Fatal("touched path changed")
 	}

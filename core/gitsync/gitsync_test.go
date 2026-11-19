@@ -212,6 +212,7 @@ func TestDraftCoEditingAcrossDevices(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SaveDraft (new): %v", err)
 	}
+	mustPush(t, a)
 	if got := cli(t, s.Dir("site"), "rev-parse", branch); got != rev1 {
 		t.Fatalf("server draft = %s, want %s", got, rev1)
 	}
@@ -237,6 +238,7 @@ func TestDraftCoEditingAcrossDevices(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SaveDraft (continue): %v", err)
 	}
+	mustPush(t, b)
 	if got := cli(t, s.Dir("site"), "rev-parse", branch+"^"); got != rev1 {
 		t.Fatalf("draft parent = %s, want desktop's %s", got, rev1)
 	}
@@ -253,8 +255,14 @@ func TestNewDraftRejectedWhenBranchExists(t *testing.T) {
 	if _, err := a.SaveDraft(ctx, "posts/hello", ch); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.SaveDraft(ctx, "posts/hello", ch); !errors.Is(err, gitsync.ErrConflict) {
-		t.Fatalf("err = %v, want ErrConflict", err)
+	mustPush(t, a)
+	// b saves the same new draft without having seen a's: that is fine locally, and blocked at the push.
+	if _, err := b.SaveDraft(ctx, "posts/hello", ch); err != nil {
+		t.Fatal(err)
+	}
+	res, err := b.PushDrafts(ctx)
+	if err != nil || len(res.Pushed) != 0 || len(res.Blocked) != 1 || !errors.Is(res.Blocked[0].Err, gitsync.ErrConflict) {
+		t.Fatalf("PushDrafts = %+v, %v", res, err)
 	}
 }
 
@@ -355,6 +363,7 @@ func TestPublishFromDeviceThatNeverSawTheDraftBase(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	mustPush(t, a)
 	if _, err := b.CommitToMain(ctx, gitsync.Change{
 		Base: mustRev(t)(b.MainRev()), Message: "Edit", Author: who("phone"),
 		Files: map[string][]byte{"content/posts/post-2.md": []byte("phone\n")},
@@ -375,40 +384,43 @@ func TestPublishFromDeviceThatNeverSawTheDraftBase(t *testing.T) {
 func TestConcurrentNewDraftOneWins(t *testing.T) {
 	s, url := seed(t)
 	devices := []*gitsync.Repo{device(t, url), device(t, url)}
+	revs := make([]string, len(devices))
+	for i, d := range devices {
+		rev, err := d.SaveDraft(context.Background(), "posts/race", gitsync.Change{
+			Files:   map[string][]byte{"content/posts/race.md": []byte(fmt.Sprintf("device %d\n", i))},
+			Message: "start race draft",
+			Author:  who(fmt.Sprintf("device%d", i)),
+		})
+		if err != nil {
+			t.Fatalf("SaveDraft: %v", err)
+		}
+		revs[i] = rev
+	}
 	type result struct {
-		rev string
+		res gitsync.PushResult
 		err error
 	}
 	results := make(chan result, len(devices))
-	for i, d := range devices {
+	for _, d := range devices {
 		go func() {
-			rev, err := d.SaveDraft(context.Background(), "posts/race", gitsync.Change{
-				Files:   map[string][]byte{"content/posts/race.md": []byte(fmt.Sprintf("device %d\n", i))},
-				Message: "start race draft",
-				Author:  who(fmt.Sprintf("device%d", i)),
-			})
-			results <- result{rev, err}
+			res, err := d.PushDrafts(context.Background())
+			results <- result{res, err}
 		}()
 	}
-	var winner string
-	var conflicts int
+	pushed, blocked := 0, 0
 	for range devices {
-		switch r := <-results; {
-		case r.err == nil:
-			if winner != "" {
-				t.Fatal("both devices created the same new draft")
-			}
-			winner = r.rev
-		case errors.Is(r.err, gitsync.ErrConflict):
-			conflicts++
-		default:
-			t.Fatalf("SaveDraft: %v", r.err)
+		r := <-results
+		if r.err != nil {
+			t.Fatalf("PushDrafts: %v", r.err)
 		}
+		pushed += len(r.res.Pushed)
+		blocked += len(r.res.Blocked)
 	}
-	if winner == "" || conflicts != 1 {
-		t.Fatalf("winner %q, %d conflicts; want one of each", winner, conflicts)
+	if pushed != 1 || blocked != 1 {
+		t.Fatalf("%d pushed, %d blocked; want one of each", pushed, blocked)
 	}
-	if got := cli(t, s.Dir("site"), "rev-parse", prefix+"/drafts/posts/race"); got != winner {
-		t.Fatalf("draft on server = %s, want the winner %s", got, winner)
+	got := cli(t, s.Dir("site"), "rev-parse", prefix+"/drafts/posts/race")
+	if got != revs[0] && got != revs[1] {
+		t.Fatalf("draft on server = %s, want one of %v", got, revs)
 	}
 }
