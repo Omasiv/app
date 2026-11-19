@@ -45,6 +45,9 @@ func ParsePressroom(data []byte) (Schema, error) {
 		if c.Filename, err = str(n, "filename"); err != nil {
 			return Schema{}, err
 		}
+		if c.URL, err = str(n, "url"); err != nil {
+			return Schema{}, err
+		}
 		format, err := str(n, "format")
 		if err != nil {
 			return Schema{}, err

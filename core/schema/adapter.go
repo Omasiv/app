@@ -61,6 +61,7 @@ func InferWith(site fs.FS, adapters []Adapter) (Schema, error) {
 		s.Files = []File{}
 	}
 	s.finishFiles(site)
+	s.finishURLs()
 	if err := s.Validate(); err != nil {
 		// There is no config file here, so this is not an ErrConfig.
 		return Schema{}, fmt.Errorf("%w: %s adapter: %v", ErrInfer, s.Generator, err)

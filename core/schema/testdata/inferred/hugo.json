@@ -7,6 +7,7 @@
       "label": "Posts",
       "path": "content/posts",
       "filename": "{slug}.md",
+      "urlGuess": "/posts/{slug}/",
       "format": "yaml-frontmatter",
       "fields": [
         {

@@ -107,7 +107,7 @@ export function sampleSeed(): FakeSeed {
           { name: "about", label: "About", path: "content/about.md", format: "yaml-frontmatter", fields: [{ name: "title", label: "Title", type: "string" }, { name: "body", type: "markdown" }] },
         ],
         collections: [
-          { name: "posts", label: "Posts", path: "content/posts", filename: "{slug}.md", format: "yaml-frontmatter",
+          { name: "posts", label: "Posts", path: "content/posts", filename: "{slug}.md", urlGuess: "/posts/{slug}/", format: "yaml-frontmatter",
             fields: [{ name: "title", label: "Title", type: "string", required: true }, { name: "date", type: "date" }, { name: "body", type: "markdown" }] },
           { name: "pages", path: "content/pages", filename: "{slug}.md", format: "yaml-frontmatter", fields: [{ name: "title", type: "string" }] },
         ],
@@ -610,7 +610,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         };
         check(c.fields);
       }
-      schemas[siteId] = { ...cur, source: "pressroom.yml", sourcePath: "pressroom.yml", collections: clone(edits.map((e) => ({ ...e.collection, label: e.collection.label || e.collection.name, filename: e.collection.filename || "{slug}.md" }))) };
+      schemas[siteId] = { ...cur, source: "pressroom.yml", sourcePath: "pressroom.yml", collections: clone(edits.map((e) => ({ ...e.collection, label: e.collection.label || e.collection.name, filename: e.collection.filename || "{slug}.md", urlGuess: e.collection.url ? undefined : e.collection.urlGuess }))) };
       return clone(schemas[siteId]);
     },
     proposeSchema: async (siteId) => clone(schemas[siteId] ?? { source: "inferred", collections: [] }),

@@ -159,6 +159,8 @@ const toCollection = (c: BoundCollection): Collection => ({
   ...(c.label ? { label: c.label } : {}),
   path: c.path,
   filename: c.filename,
+  ...(c.url ? { url: c.url } : {}),
+  ...(c.urlGuess ? { urlGuess: c.urlGuess } : {}),
   format: c.format as Format,
   fields: (c.fields ?? []).map(toField),
 });

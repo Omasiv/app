@@ -7,6 +7,7 @@
       "label": "Blog",
       "path": "content/blog",
       "filename": "{slug}.md",
+      "urlGuess": "/blog/{slug}/",
       "format": "toml-frontmatter",
       "fields": [
         {
