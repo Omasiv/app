@@ -361,7 +361,7 @@ func (s *Service) uploadS3(ctx context.Context, siteID string, cfg schema.Media,
 	key := media.Key(cfg.S3.Prefix, file, s.now())
 	u, err := up.Put(ctx, key, img.Data, img.MIME)
 	if err != nil {
-		return err
+		return offlineErr(err) // an unreachable storage is "no connection", not a bug
 	}
 	out.URL = u
 	return nil

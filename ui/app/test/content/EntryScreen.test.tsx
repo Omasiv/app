@@ -239,6 +239,32 @@ describe("EntryScreen banners", () => {
     }
   });
 
+  it("offline: Save & publish is off, with the reason", async () => {
+    setOnline(false);
+    try {
+      const { user } = open();
+      await user.type(await screen.findByLabelText(/^Title/), "!");
+      const btn = screen.getByRole("button", { name: /save (&|and) publish/i });
+      expect(btn).toHaveProperty("disabled", true);
+      expect(btn.getAttribute("title")).toMatch(/needs a connection/i);
+    } finally {
+      setOnline(true);
+    }
+  });
+
+  it("discarding a draft that is on the host says it needs a connection", async () => {
+    const { b, user } = open();
+    await user.type(await screen.findByLabelText(/^Title/), "!");
+    await user.click(screen.getByRole("button", { name: /save draft/i }));
+    await screen.findByText("Draft");
+    b.discardDraft = async () => {
+      throw new Error("api: discard draft: dial tcp: connection refused [offline]");
+    };
+    await user.click(await screen.findByRole("button", { name: /discard draft/i }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /discard/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Discard failed: You're offline\. Discarding a draft that is on your host needs a connection\./);
+  });
+
   it("Keep editing this one, confirmed: the next save makes the draft equal to what you see", async () => {
     const { b, user } = await updatedElsewhere();
     await user.click(screen.getByRole("button", { name: "Keep editing this one" }));

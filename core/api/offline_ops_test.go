@@ -72,3 +72,19 @@ func TestWhatNeedsAConnectionSaysOffline(t *testing.T) {
 		t.Errorf("Publish offline = %+v, %v", res, err)
 	}
 }
+
+func TestAddMediaToObjectStorageSaysOfflineWhenItCannotBeReached(t *testing.T) {
+	var puts []string
+	srv := s3Server(t, &puts)
+	endpoint := srv.URL
+	s, site, _, _ := mediaSite(t, "media:\n  storage: s3\n  s3:\n    endpoint: "+endpoint+"\n    bucket: site\n    publicUrl: https://img.example.com\n", nil)
+	if _, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: endpoint, AccessKey: "AK", Secret: "s"}); err != nil {
+		t.Fatal(err)
+	}
+	e := open(t, s, site.ID, "posts", helloPath)
+	srv.Close() // the storage is unreachable
+	_, err := s.AddMedia(context.Background(), site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "Cover.jpg", Data: jpegBytes(t, 8, 8)})
+	if !errors.Is(err, ErrOffline) {
+		t.Fatalf("an unreachable storage = %v, want ErrOffline", err)
+	}
+}

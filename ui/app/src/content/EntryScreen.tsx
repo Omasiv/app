@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { conflictOf, errorText, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type PublishResult, type SaveResult } from "@pressroom/bridge";
+import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type PublishResult, type SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
@@ -11,13 +11,14 @@ import { DeployStatus } from "./DeployStatus";
 import { EntryBanners } from "./EntryBanners";
 import { PublishReview } from "./PublishReview";
 import { keepMine } from "./resolveDraft";
-import { useOnline } from "../sync";
+import { explain, useOnline } from "../sync";
 import { EntryHistory } from "./EntryHistory";
 import { EntryOps } from "./EntryOps";
 import { BlueskyDialog } from "./BlueskyDialog";
 import { librarySource } from "../library/source";
 
 const message = errorText;
+const offlineText = (e: unknown, needs: string) => (isOffline(e) ? explain(e, needs) : errorText(e));
 const sameContent = (a: Entry, b: Entry) =>
   a.body === b.body && JSON.stringify(a.fields) === JSON.stringify(b.fields) && JSON.stringify(a.keys) === JSON.stringify(b.keys);
 
@@ -291,7 +292,7 @@ export function EntryScreen({
           return r.url;
         });
       } catch (err) {
-        const msg = message(err);
+        const msg = isOffline(err) ? explain(err, "Uploading to object storage") : message(err);
         const unbound = unboundMediaOf(err);
         if (unbound !== null && !retried) {
           if (await askForStorage(unbound)) return upload(file, target, true);
@@ -344,7 +345,7 @@ export function EntryScreen({
   }, [bridge, siteId, entry?.base, entry?.source, draftName, generation]);
 
   // Runs a publish-side action; a "path" conflict opens the dialog, "stale" offers Reload.
-  const run = async (what: string, fn: () => Promise<void>) => {
+  const run = async (what: string, fn: () => Promise<void>, needs = "This") => {
     setSaving(true);
     setError("");
     setStatus("");
@@ -356,7 +357,7 @@ export function EntryScreen({
       const c = conflictOf(e);
       if (c?.kind === "path" && draftRef()) setResolving(draftRef());
       else {
-        setError(`${what}: ${message(e)}`);
+        setError(`${what}: ${offlineText(e, needs)}`);
         setConflict(!!c);
       }
     } finally {
@@ -399,7 +400,7 @@ export function EntryScreen({
     void run("Discard failed", async () => {
       await bridge.discardDraft(siteId, d);
       await afterDiscard();
-    });
+    }, "Discarding a draft that is on your host");
   };
 
   const afterDiscard = async () => {
@@ -426,7 +427,7 @@ export function EntryScreen({
       setDeployRev(r.mainRev);
       await load();
       setStatus(`Saved and published${atprotoNote(r.atproto)}`);
-    });
+    }, "Saving to the published site");
   };
 
   useCommands([{ id: "save", title: "Save draft", keys: "$mod+s", group: "Edit", allowInInputs: true, run: () => void save() }]);
@@ -482,7 +483,7 @@ export function EntryScreen({
             {atp?.enabled && (atp.state === "pending" || atp.state === "signed-out") && entry.source === "main" && (
               <span className="pr-header-note">
                 {atp.state === "pending" ? "Atproto record waiting" : "Sign in to atproto to publish the record"}{" "}
-                <button type="button" disabled={busy} onClick={() => void run("Atproto failed", async () => {
+                <button type="button" disabled={busy || !online} title={online ? undefined : "Needs a connection"} onClick={() => void run("Atproto failed", async () => {
                   const o = await bridge.retryAtproto(siteId, entry.ref);
                   await load();
                   setAtp(await bridge.getEntryAtproto(siteId, entry.ref));
@@ -512,10 +513,10 @@ export function EntryScreen({
                 </button>
               )}
               {entry.source === "main" && atp?.state === "published" && !atp.bluesky && !dirty && (
-                <button type="button" onClick={() => setPosting(true)} disabled={busy}>Post to Bluesky…</button>
+                <button type="button" onClick={() => setPosting(true)} disabled={busy || !online} title={online ? undefined : "Posting to Bluesky needs a connection"}>Post to Bluesky…</button>
               )}
               {entry.source === "main" && (
-                <button type="button" onClick={saveDirect} disabled={!dirty || busy} title="Save straight to the published site, without a draft">
+                <button type="button" onClick={saveDirect} disabled={!dirty || busy || !online} title={online ? "Save straight to the published site, without a draft" : "Saving straight to the published site needs a connection"}>
                   Save &amp; publish
                 </button>
               )}

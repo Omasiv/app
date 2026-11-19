@@ -67,6 +67,14 @@ describe("images", () => {
     expect(body()).not.toMatch(/Uploading|!\[/);
   });
 
+  it("an upload to object storage with no connection says so and removes its placeholder", async () => {
+    const { b } = await openEntry();
+    b.fail("addMedia", new Error("api: add image: media: upload failed: could not reach cdn.example.com: dial tcp: no such host [offline]"));
+    paste(jpeg());
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Image not added: You're offline\. Uploading to object storage needs a connection\./);
+    expect(body()).not.toMatch(/Uploading|!\[/);
+  });
+
   it("an upload to an entry changed elsewhere offers Reload", async () => {
     const { b, user } = await openEntry();
     const e = await b.getEntry("site1", ref);
