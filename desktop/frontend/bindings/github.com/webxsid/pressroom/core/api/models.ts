@@ -2426,6 +2426,202 @@ export class Option {
 }
 
 /**
+ * PreviewLimit is something the preview lacks, in plain words.
+ */
+export class PreviewLimit {
+    /**
+     * "large", "submodule" or "network"
+     */
+    "kind": string;
+    "text": string;
+    "count"?: number;
+
+    /**
+     * the first few
+     */
+    "paths"?: string[];
+
+    /**
+     * GetCompleteSite can fix it
+     */
+    "fetchable": boolean;
+
+    /** Creates a new PreviewLimit instance. */
+    constructor($$source: Partial<PreviewLimit> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("fetchable" in $$source)) {
+            this["fetchable"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PreviewLimit instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PreviewLimit {
+        const $$createField3_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("paths" in $$parsedSource) {
+            $$parsedSource["paths"] = $$createField3_0($$parsedSource["paths"]);
+        }
+        return new PreviewLimit($$parsedSource as Partial<PreviewLimit>);
+    }
+}
+
+/**
+ * PreviewNeed is something the generator needs before it can run, and how to
+ * get it. The app never runs the command; the user does.
+ */
+export class PreviewNeed {
+    /**
+     * "Hugo", "Packages"
+     */
+    "name": string;
+
+    /**
+     * a program that must be on the PATH
+     */
+    "program"?: string;
+
+    /**
+     * a file or folder that must exist in the workspace
+     */
+    "path"?: string;
+
+    /**
+     * what to run to get it, to copy
+     */
+    "command": string;
+
+    /**
+     * the install page
+     */
+    "url": string;
+
+    /** Creates a new PreviewNeed instance. */
+    constructor($$source: Partial<PreviewNeed> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("command" in $$source)) {
+            this["command"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PreviewNeed instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PreviewNeed {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PreviewNeed($$parsedSource as Partial<PreviewNeed>);
+    }
+}
+
+/**
+ * PreviewPage is where to point the preview frame for an entry.
+ */
+export class PreviewPage {
+    "url": string;
+
+    /**
+     * why it is the front page, not the entry's own page
+     */
+    "note"?: string;
+
+    /** Creates a new PreviewPage instance. */
+    constructor($$source: Partial<PreviewPage> = {}) {
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PreviewPage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PreviewPage {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PreviewPage($$parsedSource as Partial<PreviewPage>);
+    }
+}
+
+/**
+ * PreviewStatus is where a site's preview is.
+ */
+export class PreviewStatus {
+    "state": string;
+    "generator"?: string;
+
+    /**
+     * ready
+     */
+    "url"?: string;
+
+    /**
+     * unavailable and failed: why
+     */
+    "message"?: string;
+
+    /**
+     * failed: the end of the generator's output
+     */
+    "log"?: string;
+
+    /**
+     * missing: what to get; never null
+     */
+    "needs": PreviewNeed[];
+
+    /**
+     * never null
+     */
+    "limits": PreviewLimit[];
+
+    /** Creates a new PreviewStatus instance. */
+    constructor($$source: Partial<PreviewStatus> = {}) {
+        if (!("state" in $$source)) {
+            this["state"] = "";
+        }
+        if (!("needs" in $$source)) {
+            this["needs"] = [];
+        }
+        if (!("limits" in $$source)) {
+            this["limits"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PreviewStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PreviewStatus {
+        const $$createField5_0 = $$createType31;
+        const $$createField6_0 = $$createType33;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("needs" in $$parsedSource) {
+            $$parsedSource["needs"] = $$createField5_0($$parsedSource["needs"]);
+        }
+        if ("limits" in $$parsedSource) {
+            $$parsedSource["limits"] = $$createField6_0($$parsedSource["limits"]);
+        }
+        return new PreviewStatus($$parsedSource as Partial<PreviewStatus>);
+    }
+}
+
+/**
  * PublishOptions changes how an entry publishes.
  */
 export class PublishOptions {
@@ -2641,7 +2837,7 @@ export class RepositoryList {
      * Creates a new RepositoryList instance from a string or object.
      */
     static createFrom($$source: any = {}): RepositoryList {
-        const $$createField0_0 = $$createType31;
+        const $$createField0_0 = $$createType35;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("repositories" in $$parsedSource) {
             $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
@@ -2674,7 +2870,7 @@ export class SEOEdit {
      * Creates a new SEOEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SEOEdit {
-        const $$createField1_0 = $$createType32;
+        const $$createField1_0 = $$createType36;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("change" in $$parsedSource) {
             $$parsedSource["change"] = $$createField1_0($$parsedSource["change"]);
@@ -2833,7 +3029,7 @@ export class SavedItem {
      * Creates a new SavedItem instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItem {
-        const $$createField11_0 = $$createType34;
+        const $$createField11_0 = $$createType38;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlightList" in $$parsedSource) {
             $$parsedSource["highlightList"] = $$createField11_0($$parsedSource["highlightList"]);
@@ -2870,7 +3066,7 @@ export class SavedItemEdit {
      * Creates a new SavedItemEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItemEdit {
-        const $$createField1_0 = $$createType35;
+        const $$createField1_0 = $$createType39;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlights" in $$parsedSource) {
             $$parsedSource["highlights"] = $$createField1_0($$parsedSource["highlights"]);
@@ -3167,7 +3363,7 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType36;
+        const $$createField7_0 = $$createType40;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
             $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
@@ -3314,7 +3510,7 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType37;
+        const $$createField0_0 = $$createType41;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -3354,11 +3550,15 @@ const $$createType26 = $Create.Nullable($$createType16);
 const $$createType27 = $Create.Array($$createType15);
 const $$createType28 = HealthIssue.createFrom;
 const $$createType29 = $Create.Array($$createType28);
-const $$createType30 = Repository.createFrom;
+const $$createType30 = PreviewNeed.createFrom;
 const $$createType31 = $Create.Array($$createType30);
-const $$createType32 = feed$0.SEOChange.createFrom;
-const $$createType33 = Highlight.createFrom;
-const $$createType34 = $Create.Array($$createType33);
-const $$createType35 = $Create.Nullable($$createType34);
-const $$createType36 = $Create.Map($Create.Any, $Create.Any);
-const $$createType37 = SiteSummary.createFrom;
+const $$createType32 = PreviewLimit.createFrom;
+const $$createType33 = $Create.Array($$createType32);
+const $$createType34 = Repository.createFrom;
+const $$createType35 = $Create.Array($$createType34);
+const $$createType36 = feed$0.SEOChange.createFrom;
+const $$createType37 = Highlight.createFrom;
+const $$createType38 = $Create.Array($$createType37);
+const $$createType39 = $Create.Nullable($$createType38);
+const $$createType40 = $Create.Map($Create.Any, $Create.Any);
+const $$createType41 = SiteSummary.createFrom;
