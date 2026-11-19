@@ -82,6 +82,7 @@ export {
     StartSignInRequest,
     StorageIdentity,
     StorageUpdate,
+    SyncBlock,
     SyncResult
 } from "./models.js";
 

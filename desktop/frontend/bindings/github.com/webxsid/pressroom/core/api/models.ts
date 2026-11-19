@@ -3576,7 +3576,42 @@ export class StorageUpdate {
 }
 
 /**
- * SyncResult is what Sync found on the remote.
+ * SyncBlock is a draft Sync could not send.
+ */
+export class SyncBlock {
+    /**
+     * "<collection>/<slug>"
+     */
+    "draft": string;
+
+    /**
+     * why, for the user
+     */
+    "message": string;
+
+    /** Creates a new SyncBlock instance. */
+    constructor($$source: Partial<SyncBlock> = {}) {
+        if (!("draft" in $$source)) {
+            this["draft"] = "";
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SyncBlock instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SyncBlock {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SyncBlock($$parsedSource as Partial<SyncBlock>);
+    }
+}
+
+/**
+ * SyncResult is what Sync found on the remote and sent to it.
  */
 export class SyncResult {
     "site": SiteSummary;
@@ -3586,6 +3621,20 @@ export class SyncResult {
      */
     "mainRev": string;
 
+    /**
+     * Pushed names the drafts whose saves this sync sent to the host.
+     * never null
+     */
+    "pushed": string[];
+
+    /**
+     * Blocked lists drafts with saves on this device that were not sent: they
+     * changed on another device, or were published or discarded there. The
+     * work here is kept.
+     * never null
+     */
+    "blocked": SyncBlock[];
+
     /** Creates a new SyncResult instance. */
     constructor($$source: Partial<SyncResult> = {}) {
         if (!("site" in $$source)) {
@@ -3593,6 +3642,12 @@ export class SyncResult {
         }
         if (!("mainRev" in $$source)) {
             this["mainRev"] = "";
+        }
+        if (!("pushed" in $$source)) {
+            this["pushed"] = [];
+        }
+        if (!("blocked" in $$source)) {
+            this["blocked"] = [];
         }
 
         Object.assign(this, $$source);
@@ -3603,9 +3658,17 @@ export class SyncResult {
      */
     static createFrom($$source: any = {}): SyncResult {
         const $$createField0_0 = $$createType43;
+        const $$createField2_0 = $$createType10;
+        const $$createField3_0 = $$createType45;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
+        }
+        if ("pushed" in $$parsedSource) {
+            $$parsedSource["pushed"] = $$createField2_0($$parsedSource["pushed"]);
+        }
+        if ("blocked" in $$parsedSource) {
+            $$parsedSource["blocked"] = $$createField3_0($$parsedSource["blocked"]);
         }
         return new SyncResult($$parsedSource as Partial<SyncResult>);
     }
@@ -3656,3 +3719,5 @@ const $$createType40 = $Create.Array($$createType39);
 const $$createType41 = $Create.Nullable($$createType40);
 const $$createType42 = $Create.Map($Create.Any, $Create.Any);
 const $$createType43 = SiteSummary.createFrom;
+const $$createType44 = SyncBlock.createFrom;
+const $$createType45 = $Create.Array($$createType44);

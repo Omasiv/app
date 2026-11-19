@@ -345,7 +345,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     sync: async (siteId) => {
       const s = site(siteId);
       s.lastSync = now();
-      return { site: clone(s), mainRev };
+      return { site: clone(s), mainRev, pushed: [], blocked: [] };
     },
     listAccounts: async () => clone(accounts),
     addAccount: async (req) => {

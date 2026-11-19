@@ -239,7 +239,7 @@ export const wailsBridge: Bridge = {
   },
   sync: async (siteId) => {
     const r = await Service.Sync(siteId);
-    return { site: toSite(r.site), mainRev: r.mainRev };
+    return { site: toSite(r.site), mainRev: r.mainRev, pushed: [...(r.pushed ?? [])], blocked: (r.blocked ?? []).map((b) => ({ draft: b.draft, message: b.message })) };
   },
   listAccounts: async () => (await Service.ListAccounts()).map(toAccount),
   addAccount: async (req) => toAccount(await Service.AddAccount(new BoundAddAccount({ ...req, kind: req.kind as BoundKind | undefined }))),

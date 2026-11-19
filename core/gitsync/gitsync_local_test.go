@@ -323,3 +323,129 @@ func TestSaveDraftNewDraftRejectedWhenTheHostDraftIsKnown(t *testing.T) {
 		t.Fatalf("starting a draft that exists on the host: %v", err)
 	}
 }
+
+func blockedPair(t *testing.T) (a *gitsync.Repo, ra, rb string) {
+	t.Helper()
+	_, url := seed(t)
+	a, b := device(t, url), device(t, url)
+	ctx := context.Background()
+	r1 := saveLocal(t, a, "posts/hello", "", "v1\n", "draft 1")
+	mustPush(t, a)
+	if err := b.Fetch(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rb = saveLocal(t, b, "posts/hello", r1, "from b\n", "b edit")
+	mustPush(t, b)
+	ra = saveLocal(t, a, "posts/hello", r1, "from a\n", "a edit")
+	if err := a.Fetch(ctx); err != nil { // a learns what b did
+		t.Fatal(err)
+	}
+	return a, ra, rb
+}
+
+func TestListDraftsSaysWhyADraftIsBlockedWithoutTheNetwork(t *testing.T) {
+	a, ra, rb := blockedPair(t)
+	ds, err := a.ListDrafts()
+	if err != nil || len(ds) != 1 {
+		t.Fatalf("%+v %v", ds, err)
+	}
+	d := ds[0]
+	if d.Rev != ra || d.Remote != rb || !d.Pending || !strings.Contains(d.Blocked, "another device") {
+		t.Fatalf("draft = %+v", d)
+	}
+	// A draft that is simply ahead is not blocked.
+	_, url := seed(t)
+	c := device(t, url)
+	saveLocal(t, c, "posts/x", "", "v\n", "d")
+	if ds, _ := c.ListDrafts(); len(ds) != 1 || !ds[0].Pending || ds[0].Blocked != "" {
+		t.Fatalf("an ordinary pending draft: %+v", ds)
+	}
+}
+
+func TestResetDraftDropsLocalWorkBackToTheHost(t *testing.T) {
+	a, _, rb := blockedPair(t)
+	if err := a.ResetDraft("posts/hello"); err != nil {
+		t.Fatal(err)
+	}
+	ds, _ := a.ListDrafts()
+	if len(ds) != 1 || ds[0].Rev != rb || ds[0].Pending || ds[0].Blocked != "" {
+		t.Fatalf("after reset: %+v", ds)
+	}
+	if b, err := a.ReadFile(rb, "content/posts/hello.md"); err != nil || string(b) != "from b\n" {
+		t.Fatalf("theirs = %q %v", b, err)
+	}
+	// A draft that only exists locally is gone after a reset.
+	_, url := seed(t)
+	c := device(t, url)
+	saveLocal(t, c, "posts/x", "", "v\n", "d")
+	if err := c.ResetDraft("posts/x"); err != nil {
+		t.Fatal(err)
+	}
+	if ds, _ := c.ListDrafts(); len(ds) != 0 {
+		t.Fatalf("%+v", ds)
+	}
+	if err := c.ResetDraft("posts/x"); !errors.Is(err, gitsync.ErrNotFound) {
+		t.Errorf("resetting nothing: %v", err)
+	}
+}
+
+func TestKeepMineRebasesLocalWorkOnTheHostsDraftAndPushes(t *testing.T) {
+	a, ra, rb := blockedPair(t)
+	ctx := context.Background()
+	rev, err := a.KeepMine(ctx, "posts/hello", ra, "Keep my version", who("desktop"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ds, _ := a.ListDrafts()
+	if len(ds) != 1 || ds[0].Rev != rev || ds[0].Blocked != "" || !ds[0].Pending || ds[0].Remote != rb {
+		t.Fatalf("after keep mine: %+v", ds)
+	}
+	if b, _ := a.ReadFile(rev, "content/posts/hello.md"); string(b) != "from a\n" {
+		t.Fatalf("my version = %q", b)
+	}
+	res, err := a.PushDrafts(ctx)
+	if err != nil || len(res.Pushed) != 1 || len(res.Blocked) != 0 {
+		t.Fatalf("push after keep mine: %+v %v", res, err)
+	}
+	// The host's history keeps b's commit and adds mine on top.
+	if got, _ := a.DraftRev("posts/hello"); got != rev {
+		t.Fatalf("tip = %s", got)
+	}
+}
+
+func TestKeepMineRecreatesADraftPublishedElsewhere(t *testing.T) {
+	_, url := seed(t)
+	a, b := device(t, url), device(t, url)
+	ctx := context.Background()
+	r1 := saveLocal(t, a, "posts/hello", "", "v1\n", "draft 1")
+	mustPush(t, a)
+	_ = b.Fetch(ctx)
+	if _, err := b.Publish(ctx, "posts/hello", r1, "Publish", who("b")); err != nil {
+		t.Fatal(err)
+	}
+	ra := saveLocal(t, a, "posts/hello", r1, "from a\n", "a edit")
+	if err := a.Fetch(ctx); err != nil {
+		t.Fatal(err)
+	}
+	ds, _ := a.ListDrafts()
+	if len(ds) != 1 || !strings.Contains(ds[0].Blocked, "published or discarded") {
+		t.Fatalf("%+v", ds)
+	}
+	rev, err := a.KeepMine(ctx, "posts/hello", ra, "Keep my version", who("desktop"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustPush(t, a)
+	if ds, _ := a.ListDrafts(); len(ds) != 1 || ds[0].Rev != rev || ds[0].Pending || ds[0].Blocked != "" {
+		t.Fatalf("recreated draft: %+v", ds)
+	}
+}
+
+func TestKeepMineWithAStaleRevIsRefused(t *testing.T) {
+	a, _, _ := blockedPair(t)
+	_, err := a.KeepMine(context.Background(), "posts/hello", "0000000000000000000000000000000000000000", "x", who("d"))
+	var ce *gitsync.ConflictError
+	if !errors.As(err, &ce) || ce.Kind != gitsync.ConflictStale {
+		t.Fatalf("%v", err)
+	}
+}

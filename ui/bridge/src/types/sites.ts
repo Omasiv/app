@@ -25,6 +25,16 @@ export interface SyncResult {
   site: SiteSummary;
   /** Publish-branch revision after the fetch. */
   mainRev: string;
+  /** Drafts whose saves this sync sent to the host. */
+  pushed: string[];
+  /** Drafts with saves on this device that were not sent (changed on another device, or published or discarded there). The work here is kept. */
+  blocked: SyncBlock[];
+}
+export interface SyncBlock {
+  /** "<collection>/<slug>". */
+  draft: string;
+  /** Why, for the user. */
+  message: string;
 }
 /** A repository a GitHub sign-in account can reach through the app. */
 export interface Repository {

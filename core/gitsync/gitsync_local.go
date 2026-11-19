@@ -111,6 +111,101 @@ func (r *Repo) localDrafts() (map[string]plumbing.Hash, error) {
 	return out, err
 }
 
+// startedFrom returns the remote tip the draft's local chain was built on, and
+// whether the host had the draft then.
+func (r *Repo) startedFrom(name string) (plumbing.Hash, bool) {
+	if ref, err := r.r.Reference(r.syncedRef(name), true); err == nil {
+		return ref.Hash(), true
+	}
+	return plumbing.ZeroHash, false
+}
+
+// blockReason says why a draft with local saves cannot be pushed as it is, or
+// "" if it can: the host's draft moved, was started elsewhere too, or is gone.
+func (r *Repo) blockReason(name string, t draftTips) string {
+	if !t.hasLocal {
+		return ""
+	}
+	synced, started := r.startedFrom(name)
+	switch {
+	case t.hasRemote && !started:
+		return "was started on another device too; its work here is kept"
+	case t.hasRemote && t.remote != synced:
+		return "changed on another device since it was opened here; its work here is kept"
+	case !t.hasRemote && started:
+		return "was published or discarded elsewhere; its work here is kept"
+	}
+	return ""
+}
+
+// ResetDraft throws away a draft's local saves, so it is as the host has it (or
+// gone, if the host does not have it). ErrNotFound if it has neither.
+func (r *Repo) ResetDraft(name string) error {
+	if _, err := r.tips(name); err != nil {
+		return fmt.Errorf("draft %s: %w", name, err)
+	}
+	return r.dropLocal(name)
+}
+
+// KeepMine settles a blocked draft in favour of the local work: it commits the
+// files the local saves touched on top of the host's draft (or, if the host
+// no longer has it, of the publish branch), so the next PushDrafts is a
+// fast-forward. Nothing on the host is overwritten: its history stays. rev is
+// the local tip the caller saw.
+func (r *Repo) KeepMine(ctx context.Context, name, rev, message string, author Author) (string, error) {
+	t, err := r.seenDraft(name, rev)
+	if err != nil {
+		return "", err
+	}
+	if !t.hasLocal {
+		return "", fmt.Errorf("draft %s has no local saves to keep", name)
+	}
+	_, mine, err := r.draftMeta(t.local)
+	if err != nil {
+		return "", err
+	}
+	parent, base := plumbing.ZeroHash, plumbing.ZeroHash
+	touched := map[string]bool{}
+	for p := range mine {
+		touched[p] = true
+	}
+	if t.hasRemote {
+		parent = t.remote
+		var theirs map[string]bool
+		if base, theirs, err = r.draftMeta(t.remote); err != nil {
+			return "", err
+		}
+		for p := range theirs {
+			touched[p] = true
+		}
+	} else {
+		if parent, err = r.tracking(r.opts.Branch); err != nil {
+			return "", err
+		}
+		base = parent
+	}
+	blobs, err := r.draftBlobs(t.local, mine)
+	if err != nil {
+		return "", err
+	}
+	c, err := r.commitOn(parent, blobs, draftMessage(message, base, touched), author)
+	if err != nil {
+		return "", err
+	}
+	if t.hasRemote {
+		err = r.setRef(r.syncedRef(name), t.remote)
+	} else {
+		err = r.removeRef(r.syncedRef(name))
+	}
+	if err != nil {
+		return "", err
+	}
+	if err := r.setRef(r.localRef(name), c); err != nil {
+		return "", err
+	}
+	return c.String(), nil
+}
+
 // BlockedDraft is a draft PushDrafts did not push, and why. The local work is
 // kept.
 type BlockedDraft struct {
@@ -165,28 +260,16 @@ func (r *Repo) PushDrafts(ctx context.Context) (PushResult, error) {
 			if err != nil {
 				return plumbing.ZeroHash, nil, err
 			}
-			synced, startedFromHost := plumbing.ZeroHash, false
-			if ref, err := r.r.Reference(r.syncedRef(name), true); err == nil {
-				synced, startedFromHost = ref.Hash(), true
+			if reason := r.blockReason(name, t); reason != "" {
+				res.Blocked = append(res.Blocked, BlockedDraft{Name: name, Err: &ConflictError{Kind: ConflictStale, Msg: "draft " + name + " " + reason}})
+				continue
 			}
-			block := func(msg string) {
-				res.Blocked = append(res.Blocked, BlockedDraft{Name: name, Err: &ConflictError{Kind: ConflictStale, Msg: "draft " + name + " " + msg}})
+			old := plumbing.ZeroHash
+			if t.hasRemote {
+				old = t.remote
 			}
-			switch {
-			case t.hasRemote && !startedFromHost:
-				block("was started on another device too; its work here is kept")
-			case t.hasRemote && t.remote != synced:
-				block("changed on another device since it was opened here; its work here is kept")
-			case !t.hasRemote && startedFromHost:
-				block("was published or discarded elsewhere; its work here is kept")
-			default:
-				old := plumbing.ZeroHash
-				if t.hasRemote {
-					old = t.remote
-				}
-				refs = append(refs, pushRef{r.draftBranch(name), old, t.local})
-				pushed = append(pushed, name)
-			}
+			refs = append(refs, pushRef{r.draftBranch(name), old, t.local})
+			pushed = append(pushed, name)
 		}
 		if len(refs) == 0 {
 			return plumbing.ZeroHash, nil, errNoPush

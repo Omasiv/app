@@ -879,7 +879,9 @@ export function SuggestValues(siteID: string, collection: string): $CancellableP
 }
 
 /**
- * Sync fetches the site's publish branch and drafts.
+ * Sync fetches the site's publish branch and drafts, and sends the drafts
+ * that have saves not yet on the host (ADR 0032): one fetch and at most one
+ * push however many saves there are. With nothing to send it is one fetch.
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(990865354, siteID).then(($result: any) => {

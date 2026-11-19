@@ -309,6 +309,10 @@ type DraftInfo struct {
 	// does not have it. Pending: the draft has saves PushDrafts has not sent.
 	Remote  string
 	Pending bool
+	// Blocked says why PushDrafts will not send the draft's saves: the host's
+	// draft moved on another device, or was published or discarded there. "" if
+	// it can be sent (or has nothing to send). The local work is kept.
+	Blocked string
 }
 
 // ListDrafts lists the drafts, sorted by name: those fetched from the host,
@@ -367,6 +371,7 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 		if hasRemote {
 			info.Remote = remote.String()
 		}
+		info.Blocked = r.blockReason(name, draftTips{local: tip, remote: remote, hasLocal: hasLocal, hasRemote: hasRemote})
 		out = append(out, info)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
