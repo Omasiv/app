@@ -7,7 +7,7 @@ import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
-  EntryLinks, ExternalCheckStatus, Option, Link, LinkReport
+  EntryLinks, ExternalCheckStatus, Option, PreviewStatus, Link, LinkReport
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
@@ -62,6 +62,8 @@ export type FakeBridge = Bridge & {
   setExternalProgress(siteId: string, done: number, total: number): void;
   /** Ends the running external check; the report is replaced when one is given. */
   finishExternalCheck(report?: LinkReport): void;
+  /** Where startPreview leads for a site (default: ready at http://127.0.0.1:4321). */
+  setPreviewOutcome(siteId: string, status: PreviewStatus): void;
   /** The records dataRefOptions returns for a data file (any key). */
   setDataRefOptions(file: string, options: Option[]): void;
   /** What entryLinks returns for an entry. */
@@ -180,6 +182,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const headings: Record<string, string[]> = {};
   const entryLinks: Record<string, EntryLinks> = {};
   const dataRefs: Record<string, Option[]> = {};
+  const stoppedPreview = (): PreviewStatus => ({ state: "stopped", needs: [], limits: [] });
+  const previews: Record<string, PreviewStatus> = {};
+  const previewOutcomes: Record<string, PreviewStatus> = {};
   const imgs: Record<string, Record<string, { data: string; draftOf?: string }>> = {};
   const imagesOf = (siteId: string) => (imgs[siteId] ??= {});
   let storage: StorageIdentity[] = clone(seed.storage ?? []);
@@ -740,6 +745,39 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return { draft: { name: `${fix.ref.collection}/${fix.ref.path}`, rev: `fix${calls.length}`, entry: clone(fix.ref) }, changed: true };
     },
     waybackCopy: async (url) => `https://web.archive.org/web/2020/${url}`,
+    previewStatus: async (siteId) => {
+      site(siteId);
+      return clone(previews[siteId] ?? stoppedPreview());
+    },
+    startPreview: async (siteId) => {
+      site(siteId);
+      const cur = previews[siteId]?.state;
+      if (cur === "starting" || cur === "ready") return;
+      previews[siteId] = clone(previewOutcomes[siteId] ?? { state: "ready", generator: "hugo", url: "http://127.0.0.1:4321", needs: [], limits: [] });
+    },
+    stopPreview: async (siteId) => {
+      site(siteId);
+      if (previews[siteId]) previews[siteId] = stoppedPreview();
+    },
+    updatePreview: async (siteId) => {
+      site(siteId);
+      const st = previews[siteId]?.state;
+      if (st !== "ready" && st !== "starting") throw new Error("the preview has not started");
+    },
+    previewPage: async (siteId, ref) => {
+      site(siteId);
+      const p = previews[siteId];
+      if (p?.state !== "ready" || !p.url) throw new Error("the preview is not running");
+      const slug = main[siteId]?.[ref.path]?.slug ?? ref.path.split("/").pop()?.replace(/\.[^.]+$/, "") ?? "";
+      return { url: `${p.url}/${slug}/` };
+    },
+    getCompleteSite: async (siteId) => {
+      site(siteId);
+      const p = previews[siteId];
+      if (!p || p.state === "stopped") throw new Error("the preview has not started");
+      p.limits = p.limits.filter((l) => !l.fetchable);
+      return clone(p);
+    },
     relationOptions: async (siteId, collection) => {
       site(siteId);
       const known = (await bridge.getSchema(siteId)).collections.some((c) => c.name === collection);
@@ -1129,6 +1167,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.finishExternalCheck = (r) => {
     if (r) linkReport = clone(r);
     for (const id of Object.keys(externalRuns)) externalRuns[id] = { ...externalRuns[id], running: false };
+  };
+  bridge.setPreviewOutcome = (siteId, st) => {
+    previewOutcomes[siteId] = clone(st);
   };
   bridge.setDataRefOptions = (file, o) => {
     dataRefs[file] = clone(o);

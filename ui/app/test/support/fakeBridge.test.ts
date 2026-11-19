@@ -282,3 +282,39 @@ describe("fakeBridge relation and data options", () => {
     expect(await b.dataRefOptions("site1", "data/authors.yml", "people")).toEqual([{ value: "sid", label: "Sid" }]);
   });
 });
+
+describe("fakeBridge preview", () => {
+  it("is stopped until started, then follows the outcome set for the site", async () => {
+    const b = createFakeBridge(sampleSeed());
+    expect((await b.previewStatus("site1")).state).toBe("stopped");
+    await expect(b.updatePreview("site1", { ref, fields: {}, base: "x" })).rejects.toThrow(/not started/);
+    await expect(b.previewPage("site1", ref)).rejects.toThrow(/not running/);
+    await b.startPreview("site1");
+    const st = await b.previewStatus("site1");
+    expect(st).toMatchObject({ state: "ready", url: "http://127.0.0.1:4321" });
+    await b.updatePreview("site1", { ref, fields: {}, base: "x" });
+    expect((await b.previewPage("site1", ref)).url).toMatch(/^http:\/\/127\.0\.0\.1:4321\/.+\/$/);
+    await b.stopPreview("site1");
+    expect((await b.previewStatus("site1")).state).toBe("stopped");
+  });
+  it("can lead to missing dependencies, which are checked again on the next start", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const need = { name: "Hugo", program: "hugo", command: "brew install hugo", url: "https://gohugo.io/installation/" };
+    b.setPreviewOutcome("site1", { state: "missing", generator: "hugo", needs: [need], limits: [] });
+    await b.startPreview("site1");
+    expect((await b.previewStatus("site1")).needs).toEqual([need]);
+    b.setPreviewOutcome("site1", { state: "ready", generator: "hugo", url: "http://127.0.0.1:1", needs: [], limits: [] });
+    await b.startPreview("site1");
+    expect((await b.previewStatus("site1")).state).toBe("ready");
+  });
+  it("getCompleteSite drops the limits it can fix", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.setPreviewOutcome("site1", {
+      state: "ready", url: "http://127.0.0.1:1", needs: [],
+      limits: [{ kind: "large", text: "2 files over 1 MB", count: 2, fetchable: true }, { kind: "submodule", text: "themes/t", fetchable: false }],
+    });
+    await b.startPreview("site1");
+    const st = await b.getCompleteSite("site1");
+    expect(st.limits.map((l) => l.kind)).toEqual(["submodule"]);
+  });
+});

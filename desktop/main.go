@@ -39,7 +39,8 @@ func main() {
 		log.Fatal(err)
 	}
 	svc, err := api.New(filepath.Join(base, "pressroom"), platform.NewKeychain(), api.Options{
-		GitHub: hosts.GitHubConfig{ClientID: githubClientID, AppSlug: githubAppSlug},
+		GitHub:        hosts.GitHubConfig{ClientID: githubClientID, AppSlug: githubAppSlug},
+		PreviewRunner: platform.NewPreviewRunner(platform.PreviewOptions{}),
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -51,6 +52,8 @@ func main() {
 		Services: []application.Service{
 			application.NewService(svc),
 		},
+		// Generators started for the live preview end with the app.
+		OnShutdown: svc.StopPreviews,
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},

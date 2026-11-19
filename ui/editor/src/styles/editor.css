@@ -26,3 +26,10 @@
 .pe-outline button[aria-current="location"] { font-weight: 600; background: var(--color-bg); }
 .pe-outline-empty { color: var(--color-muted, inherit); margin: 0; padding: var(--space-1) var(--space-2); }
 .pe-status { margin: 0; font-size: var(--text-sm, 0.8125rem); color: var(--color-muted, inherit); }
+
+.pe-live-frame { width: 100%; min-height: 480px; border: 1px solid var(--color-border); border-radius: var(--radius-2); background: #fff; }
+.pe-live-note { color: var(--color-muted, inherit); margin: var(--space-1) 0; }
+.pe-live-missing li { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; padding: var(--space-1) 0; }
+.pe-live-missing code, .pe-live-paths code { font-family: var(--font-mono); }
+.pe-live-failed pre { max-height: 14rem; overflow: auto; background: var(--color-bg); padding: var(--space-2); border-radius: var(--radius-1); }
+.pe-live-limits ul { margin: var(--space-1) 0; padding-left: var(--space-4); }

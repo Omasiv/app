@@ -66,6 +66,9 @@ type Service struct {
 	linkStores      map[string]*linkStore // one per site, so writes from a pass, Ignore and Recheck do not lose each other; guarded by mu
 	waybackBase     string
 
+	previewRunner PreviewRunner        // nil = this device cannot run a generator
+	previews      map[string]*previewRun // by site ID; guarded by mu
+
 	lib    *library // the library (saved items); nil = none set up. Guarded by mu.
 	hnBase string   // Hacker News API; "" = the real one
 }
@@ -83,6 +86,9 @@ type Options struct {
 	// LinkClient makes the external link check's requests; nil = a client with
 	// a 10 s timeout. Tests pass one for an httptest server.
 	LinkClient *http.Client
+	// PreviewRunner runs a site's generator for the live preview (ADR 0031);
+	// nil = the preview is unavailable on this device.
+	PreviewRunner PreviewRunner
 	// AllowLocalLinks lets the external link check request loopback and private
 	// addresses. For tests only: the app never sets it.
 	AllowLocalLinks bool
@@ -132,7 +138,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		linkc = newLinkClient(opts.AllowLocalLinks)
 	}
 	s := &Service{
-		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{},
+		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, previews: map[string]*previewRun{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{},
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},

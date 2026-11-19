@@ -4,7 +4,7 @@ import type {
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
   FileFormat, SEOPart, SEOPartState, SEOStatus,
-  CopyState, LibraryStatus, SavedItem, SavedItemSummary, Link,
+  CopyState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit,
 } from "@pressroom/bridge";
 import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
@@ -13,6 +13,7 @@ import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { CollectionsEdit as BoundCollectionsEdit, MediaUpload as BoundMediaUpload } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { LinkFix as BoundLinkFix, type Link as BoundLink } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
@@ -111,6 +112,18 @@ const toLink = (l: BoundLink): Link => ({
   ref: toRef(l.ref), title: l.title, line: l.line, bodyLine: l.bodyLine, col: l.col, text: l.text, url: l.url,
   kind: l.kind as Link["kind"], status: l.status as Link["status"], detail: l.detail,
   ...(l.to ? { to: l.to } : {}), ...(l.target ? { target: toRef(l.target) } : {}), ...(l.ignored ? { ignored: true } : {}), ...(l.stale ? { stale: true } : {}),
+});
+const toPreview = (p: BoundPreviewStatus): PreviewStatus => ({
+  state: p.state as PreviewState,
+  ...(p.generator ? { generator: p.generator } : {}),
+  ...(p.url ? { url: p.url } : {}),
+  ...(p.message ? { message: p.message } : {}),
+  ...(p.log ? { log: p.log } : {}),
+  needs: (p.needs ?? []).map((n) => ({ name: n.name, ...(n.program ? { program: n.program } : {}), ...(n.path ? { path: n.path } : {}), command: n.command, url: n.url })),
+  limits: (p.limits ?? []).map((l) => ({
+    kind: l.kind as PreviewLimit["kind"], text: l.text, fetchable: l.fetchable,
+    ...(l.count ? { count: l.count } : {}), ...(l.paths?.length ? { paths: [...l.paths] } : {}),
+  })),
 });
 const toDraftRef = (d: BoundDraftRef): DraftRef => ({ name: d.name, rev: d.rev, entry: toRef(d.entry) });
 
@@ -338,6 +351,15 @@ export const wailsBridge: Bridge = {
       checkedAt: String(r.checkedAt), ...(r.externalAt ? { externalAt: String(r.externalAt) } : {}), rev: r.rev, truncated: r.truncated,
     };
   },
+  previewStatus: async (siteId) => toPreview(await Service.PreviewStatus(siteId)),
+  startPreview: (siteId) => Service.StartPreview(siteId),
+  stopPreview: (siteId) => Service.StopPreview(siteId),
+  updatePreview: (siteId, edit) => Service.UpdatePreview(siteId, toBoundEdit(edit)),
+  previewPage: async (siteId, ref) => {
+    const r = await Service.PreviewPage(siteId, new BoundEntryRef(ref));
+    return { url: r.url, ...(r.note ? { note: r.note } : {}) };
+  },
+  getCompleteSite: async (siteId) => toPreview(await Service.GetCompleteSite(siteId)),
   startExternalCheck: (siteId) => Service.StartExternalCheck(siteId),
   externalCheckStatus: async (siteId) => {
     const s = await Service.ExternalCheckStatus(siteId);
