@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type PublishResult, type SaveResult } from "@pressroom/bridge";
-import { EntryForm, formDiff, MediaContext, SuggestionsContext, type MediaHooks } from "@pressroom/forms";
+import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type FieldIssue, type PublishResult, type SaveResult } from "@pressroom/bridge";
+import { EntryForm, formDiff, MediaContext, SuggestionsContext, ValidationList, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { useCommands } from "@pressroom/commands";
@@ -153,6 +153,20 @@ export function EntryScreen({
   const bodyMedia = collection.fields.find((f) => f.name === "body" && f.type === "markdown")?.media;
   const diff = useMemo(() => (entry ? formDiff(entry.fields, values) : { fields: {}, delete: [] }), [entry, values]);
   const bodyChanged = !!entry && bodyTouched && body !== entry.body;
+  // The rules the entry breaks as it stands (ADR 0033): asked of the core, which owns them, after a pause in typing.
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
+  const asked = useRef(false);
+  const validationKey = entry ? JSON.stringify([entry.ref.path, entry.base, diff, bodyChanged ? body : null]) : "";
+  useEffect(() => {
+    if (!entry || entry.readOnly) return;
+    const e = entry;
+    const timer = setTimeout(() => {
+      bridge.validateEntry(siteId, { ref: e.ref, base: e.base, fields: diff.fields, delete: diff.delete, body: bodyChanged ? body : undefined }).then(setIssues, () => {});
+    }, asked.current ? 400 : 0);
+    asked.current = true;
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bridge, siteId, validationKey]);
   const dirty = Object.keys(diff.fields).length > 0 || diff.delete.length > 0 || bodyChanged;
 
   const busy = saving || uploading > 0;
@@ -657,7 +671,11 @@ export function EntryScreen({
       )}
       <MediaContext.Provider value={media}>
         <SuggestionsContext.Provider value={used}>
-          <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} />
+          <ValidationList
+            issues={issues}
+            onGoTo={(f) => document.querySelector<HTMLElement>(`[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`)?.focus()}
+          />
+          <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} issues={issues} />
         </SuggestionsContext.Provider>
       </MediaContext.Provider>
       <div className="pr-tabs" role="group" aria-label="Body view">

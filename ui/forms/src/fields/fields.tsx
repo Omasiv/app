@@ -50,7 +50,7 @@ export function FieldControl(props: FieldProps) {
   const messages = useContext(IssuesContext)[props.path ?? props.field.name] ?? [];
   if (messages.length === 0) return <Control {...props} />;
   return (
-    <div className="pf-has-error" data-invalid="true">
+    <div className="pf-has-error" data-invalid="true" data-field={props.path ?? props.field.name}>
       <Control {...props} errorId={errId} />
       <FieldError id={errId} messages={messages} />
     </div>
