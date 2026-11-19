@@ -44,3 +44,69 @@ export interface MediaTarget {
   /** S3: the storage identity used on this device; absent = none chosen yet. */
   boundTo?: string;
 }
+
+export interface MediaQuery {
+  target?: string;
+  kind?: string;
+  cursor?: string;
+  limit?: number;
+  bucketWideTargets?: string[];
+  disabledS3Targets?: string[];
+}
+
+export interface MediaVersion {
+  deleted?: boolean;
+  metadata?: MediaMetadata | null;
+  metadataBase?: string;
+  metadataOwner?: string;
+  rev: string;
+  draft?: string;
+}
+
+export interface MediaFocalPoint {
+  x: number;
+  y: number;
+}
+
+export interface MediaMetadata {
+  alt: string | null;
+  focal: MediaFocalPoint | null;
+}
+
+export interface MediaMetadataEdit {
+  id: string;
+  base: string;
+  owner?: string;
+  metadata: MediaMetadata;
+}
+
+export interface MediaItem {
+  id: string;
+  source: string;
+  path: string;
+  key?: string;
+  url?: string;
+  exists: boolean;
+  targets: string[];
+  kind: string;
+  size: number | null;
+  lfs?: string;
+  versions: MediaVersion[];
+  usage: { entry: EntryRef; version: MediaVersion }[];
+  metadata: MediaMetadata;
+  metadataBase: string;
+  metadataOwner?: string;
+}
+
+export interface MediaTargetStatus {
+  target: string;
+  complete: boolean;
+  reason?: string;
+}
+
+export interface MediaPage {
+  items: MediaItem[];
+  nextCursor?: string;
+  targetStatuses: MediaTargetStatus[];
+  usageIncomplete: boolean;
+}

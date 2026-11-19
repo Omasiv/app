@@ -7,7 +7,7 @@ import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
-  FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, LinkReport
+  FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, LinkReport, MediaItem
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
@@ -39,6 +39,7 @@ export interface FakeSeed {
   library?: { repoUrl: string; branch: string; accountId?: string };
   /** Saved items in the library, newest first. */
   saved?: SavedItem[];
+  mediaItems?: Record<string, MediaItem[]>;
 }
 
 type Method = keyof Bridge;
@@ -151,6 +152,7 @@ export function sampleSeed(): FakeSeed {
 }
 
 export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
+  const mediaItems = clone(seed.mediaItems ?? {});
   let sites = clone(seed.sites ?? []);
   let accounts = clone(seed.accounts ?? []);
   const schemas = clone(seed.schemas ?? {});
@@ -1177,6 +1179,33 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const im = imagesOf(siteId)[`${m.input}/${src.slice(m.output.length + 1)}`];
       if (!im) throw new Error(`image ${src}: not found`);
       return { mime: imageMime(im.data), data: im.data };
+    },
+    listMedia: async (siteId, query) => {
+      site(siteId);
+      let items = (mediaItems[siteId] ?? []).filter((item) =>
+        (!query.target || item.targets.includes(query.target)) && (!query.kind || item.kind === query.kind));
+      items.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+      if (query.cursor) {
+        const index = items.findIndex((item) => item.id === query.cursor);
+        if (index < 0) throw new Error("invalid media cursor, start again from the first page");
+        items = items.slice(index + 1);
+      }
+      const limit = Math.min(query.limit && query.limit > 0 ? query.limit : 50, 100);
+      return { items: clone(items.slice(0, limit)), usageIncomplete: false, targetStatuses: [],
+        ...(items.length > limit ? { nextCursor: items[limit - 1].id } : {}) };
+    },
+    saveMediaMetadata: async (siteId, edit) => {
+      site(siteId);
+      const item = mediaItems[siteId]?.find((item) => item.id === edit.id);
+      if (!item) throw new Error("media asset not found");
+      if (item.metadataBase !== edit.base) throw conflict("stale", item.path, "media metadata changed since it was opened");
+      const point = edit.metadata.focal;
+      if (point && ![point.x, point.y].every((value) => value >= 0 && value <= 1)) {
+        throw new Error("media focal point coordinates must be between 0 and 1");
+      }
+      item.metadata = clone(edit.metadata);
+      item.metadataBase = nextRev();
+      return { name: item.metadataOwner ?? `_media/${item.id}`, rev: item.metadataBase, entry: { collection: "", path: item.path } };
     },
     mediaStatus: async (siteId) => {
       const s = site(siteId);

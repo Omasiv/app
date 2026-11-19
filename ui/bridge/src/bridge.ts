@@ -4,7 +4,7 @@ import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, Dr
 import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
 import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
-import type { MediaData, MediaRef, MediaTarget, MediaUpload } from "./types/media";
+import type { MediaData, MediaMetadataEdit, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Option, PatternTest, Schema, SiteFile } from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
 import type { QueueStatus } from "./types/queue";
@@ -232,6 +232,8 @@ export interface Bridge {
   /** An image an entry refers to (src as written in the page), for previews. Rejects for external URLs. */
   getMedia(siteId: string, ref: EntryRef, src: string): Promise<MediaData>;
   /** The site's media targets, the default first; empty when it has none. */
+  listMedia(siteId: string, query: MediaQuery): Promise<MediaPage>;
+  saveMediaMetadata(siteId: string, edit: MediaMetadataEdit): Promise<DraftRef>;
   mediaStatus(siteId: string): Promise<MediaTarget[]>;
   /**
    * Chooses the storage identity for an S3 media target on this device; "" unbinds.

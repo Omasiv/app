@@ -12,7 +12,7 @@ import { Browser, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { CollectionsEdit as BoundCollectionsEdit, MediaUpload as BoundMediaUpload } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { CollectionsEdit as BoundCollectionsEdit, MediaUpload as BoundMediaUpload, MediaQuery as BoundMediaQuery, MediaMetadataEdit as BoundMediaMetadataEdit, MediaMetadata as BoundMediaMetadata } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { LinkFix as BoundLinkFix, type Link as BoundLink } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -501,6 +501,17 @@ export const wailsBridge: Bridge = {
     const r = await Service.GetMedia(siteId, new BoundEntryRef(ref), src);
     return { mime: r.mime, data: r.data };
   },
+  listMedia: async (siteId, query) => {
+    const page = await Service.ListMedia(siteId, new BoundMediaQuery(query));
+    return {
+      ...page,
+      items: (page.items ?? []).map((item) => ({ ...item, targets: item.targets ?? [], versions: item.versions ?? [], usage: item.usage ?? [] })),
+      targetStatuses: page.targetStatuses ?? [],
+    };
+  },
+  saveMediaMetadata: async (siteId, edit) => toDraftRef(await Service.SaveMediaMetadata(siteId, new BoundMediaMetadataEdit({
+    ...edit, metadata: new BoundMediaMetadata(edit.metadata),
+  }))),
   mediaStatus: async (siteId) => (await Service.MediaStatus(siteId) ?? []).map((t) => ({
     name: t.name, default: t.default, storage: t.storage === "s3" ? "s3" as const : "repo" as const,
     input: t.input, output: t.output, inferred: t.inferred,

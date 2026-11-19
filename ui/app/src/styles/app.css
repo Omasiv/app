@@ -162,3 +162,21 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
 .pr-card-foot { display: flex; gap: var(--space-1); align-items: center; flex-wrap: wrap; margin-top: auto; }
 .pr-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-3); }
 .pr-badge-queue { color: var(--color-text); background: var(--color-bg); }
+
+.pr-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+
+.pr-media-grid button {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  align-content: center;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
