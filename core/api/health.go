@@ -224,7 +224,19 @@ func (s *Service) CheckHealth(siteID string) (HealthReport, error) {
 		if err != nil {
 			return err
 		}
-		out, err = checkHealthIn(site, sch, rev, drafts, time.Now())
+		out, err = checkHealthIn(site, sch, rev, drafts, s.now())
+		if err == nil {
+			s.overviewMu.Lock()
+			defer s.overviewMu.Unlock()
+			cache, cacheErr := s.readOverviewCache(siteID)
+			if cacheErr != nil {
+				return cacheErr
+			}
+			cache.Health = &HealthSnapshot{Rev: out.Rev, CheckedAt: out.CheckedAt, Issues: len(out.Issues), Truncated: out.Truncated, Skipped: out.Skipped}
+			if err := s.writeOverviewCache(siteID, cache); err != nil {
+				return err
+			}
+		}
 		return err
 	})
 	return out, err

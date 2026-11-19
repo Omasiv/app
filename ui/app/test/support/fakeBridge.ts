@@ -7,7 +7,7 @@ import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
-  FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, LinkReport, MediaItem, TermCount, TermEdit
+  FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, SiteOverview, CloneProgress, LinkReport, MediaItem, TermCount, TermEdit
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
@@ -167,6 +167,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     recommended: [{ name: "description", label: "Description", type: "text" }, { name: "images", label: "Images", type: "list", of: "image" }],
     key: "on|none|none|https://blog.example.com/",
   });
+  const overviewCache: Record<string, Pick<SiteOverview, "health" | "deploy">> = {};
+  const cloneListeners = new Map<string, Set<(progress: CloneProgress) => void>>();
   const main = clone(seed.entries ?? {});
   let library: LibraryStatus | null = seed.library
     ? { set: true, repoUrl: seed.library.repoUrl, branch: seed.library.branch, accountId: seed.library.accountId ?? "", lastSync: new Date().toISOString() }
@@ -404,6 +406,30 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     version: async () => "fake",
     openUrl: async () => {},
     toggleFullscreen: async () => {},
+    siteOverview: async (siteId) => {
+      site(siteId);
+      const ordinary = Object.values(draftsOf(siteId));
+      const bulk = taxonomyFor(siteId);
+      return { rev: mainRev, draftCount: ordinary.length + bulk.length,
+        conflictCount: ordinary.filter((draft) => main[siteId]?.[draft.entry.ref.path]?.base !== draft.mainBase).length +
+          bulk.filter((draft) => draft.edits.some((entry) => main[siteId]?.[entry.ref.path]?.base !== entry.base)).length,
+        ...(overviewCache[siteId] ?? { health: null, deploy: null }) };
+    },
+    onCloneProgress: (id, callback) => {
+      const listeners = cloneListeners.get(id) ?? new Set();
+      listeners.add(callback); cloneListeners.set(id, listeners);
+      return () => { listeners.delete(callback); if (!listeners.size) cloneListeners.delete(id); };
+    },
+    addSiteTracked: async (request, signal) => {
+      if (signal?.aborted) throw new DOMException("Adding site cancelled", "AbortError");
+      const emit = (phase: string, siteId?: string) => cloneListeners.get(request.operationId)?.forEach((callback) => callback({ operationId: request.operationId, phase, siteId }));
+      emit("validating"); emit("cloning");
+      try {
+        const result = await bridge.addSite(request.repoUrl, request.branch, request.accountId, request.root);
+        emit("checking"); emit("registering"); emit("completed", result.id);
+        return result;
+      } catch (error) { emit("failed"); throw error; }
+    },
     listSites: async () => clone(sites).map((s) => ({ ...s, saveHistory: saveHistory[s.id] ?? s.saveHistory ?? "each" })),
     addSite: async (repoUrl, branch, accountId, rawRoot) => {
       const root = (rawRoot ?? "").trim().replace(/^\/+|\/+$/g, "");
@@ -801,7 +827,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     checkHealth: async (siteId) => {
       site(siteId);
-      return clone(health ?? { issues: [], entries: 0, checkedAt: now(), rev: "", truncated: false, skipped: 0 });
+      const result = clone(health ?? { issues: [], entries: 0, checkedAt: now(), rev: mainRev, truncated: false, skipped: 0 });
+      const cache = overviewCache[siteId] ??= { health: null, deploy: null };
+      cache.health = { rev: result.rev, checkedAt: result.checkedAt, issues: result.issues.length, truncated: result.truncated, skipped: result.skipped };
+      return result;
     },
     checkLinks: async (siteId) => {
       site(siteId);
@@ -962,7 +991,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     deployStatus: async (siteId, rev) => {
       site(siteId);
-      return { rev: rev || mainRev, ...clone(seed.deploys?.[siteId] ?? { state: "none" as const, checks: [] }) };
+      const result = { rev: rev || mainRev, ...clone(seed.deploys?.[siteId] ?? { state: "none" as const, checks: [] }) };
+      if (result.rev === mainRev) {
+        const cache = overviewCache[siteId] ??= { health: null, deploy: null };
+        cache.deploy = { status: clone(result), checkedAt: now() };
+      }
+      return result;
     },
     getLibrary: async () => clone(library ?? { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" }),
     setLibrary: async (repoUrl, branch, accountId) => {

@@ -49,6 +49,10 @@ func (s *Service) RemoveSite(siteID string) error {
 	// by a failed delete is only disk space; AddSite never reuses an ID.
 	_ = os.RemoveAll(s.previewDir(siteID))
 	s.dropAllRequests(siteID)
+	s.overviewMu.Lock()
+	_ = os.Remove(s.overviewCachePath(siteID))
+	delete(s.deployApplied, siteID)
+	s.overviewMu.Unlock()
 	if err := os.RemoveAll(s.siteDir(siteID)); err != nil {
 		return fmt.Errorf("api: the site was removed, but its local copy could not be deleted: %w", err)
 	}

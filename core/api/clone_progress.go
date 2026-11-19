@@ -1,0 +1,50 @@
+package api
+
+import "context"
+
+// AddSiteRequest identifies a clone operation before the site is registered.
+type AddSiteRequest struct {
+	OperationID string `json:"operationId"`
+	RepoURL     string `json:"repoUrl"`
+	Branch      string `json:"branch"`
+	AccountID   string `json:"accountId"`
+	Root        string `json:"root"`
+}
+
+// CloneProgress reports lifecycle phases without estimating percentages.
+type CloneProgress struct {
+	OperationID string `json:"operationId"`
+	Phase       string `json:"phase"`
+	SiteID      string `json:"siteId,omitempty"`
+}
+
+// AddSiteTracked adds a site and reports progress through the configured reporter.
+func (s *Service) AddSiteTracked(ctx context.Context, request AddSiteRequest) (SiteSummary, error) {
+	return s.AddSiteWithProgress(ctx, request, s.cloneProgress)
+}
+
+// AddSiteWithProgress adds a site with a request-scoped lifecycle reporter.
+//
+//wails:ignore
+func (s *Service) AddSiteWithProgress(ctx context.Context, request AddSiteRequest, reporter func(CloneProgress)) (out SiteSummary, err error) {
+	emit := func(phase string) {
+		if reporter != nil {
+			reporter(CloneProgress{OperationID: request.OperationID, Phase: phase, SiteID: out.ID})
+		}
+	}
+	emit("validating")
+	defer func() {
+		switch {
+		case ctx.Err() != nil && err != nil:
+			emit("cancelled")
+		case err != nil:
+			emit("failed")
+		default:
+			emit("completed")
+		}
+	}()
+	if err = ctx.Err(); err != nil {
+		return out, err
+	}
+	return s.addSite(ctx, request.RepoURL, request.Branch, request.AccountID, request.Root, emit)
+}

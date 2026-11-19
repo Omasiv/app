@@ -233,6 +233,10 @@ func (s *Service) RestoreEntry(ctx context.Context, siteID string, ref EntryRef,
 // DeployStatus reports what ran on the publish branch's commit rev ("" =
 // the newest synced): deploys, builds and checks the host knows about.
 func (s *Service) DeployStatus(ctx context.Context, siteID, rev string) (DeployStatus, error) {
+	s.overviewMu.Lock()
+	s.deploySequence++
+	sequence := s.deploySequence
+	s.overviewMu.Unlock()
 	if rev == "" {
 		if err := s.withSiteRepo(siteID, "deploy status", func(_ *gitsync.Repo, mainRev string, _ fs.FS) error {
 			rev = mainRev
@@ -258,5 +262,32 @@ func (s *Service) DeployStatus(ctx context.Context, siteID, rev string) (DeployS
 			out.State = c.State
 		}
 	}
+	err = s.withSiteRepo(siteID, "cache deploy status", func(_ *gitsync.Repo, current string, _ fs.FS) error {
+		if current != out.Rev {
+			return nil
+		}
+		s.overviewMu.Lock()
+		defer s.overviewMu.Unlock()
+		cache, err := s.readOverviewCache(siteID)
+		if err != nil {
+			return err
+		}
+		if s.deployApplied == nil {
+			s.deployApplied = map[string]uint64{}
+		}
+		if s.deployApplied[siteID] > sequence {
+			return nil
+		}
+		cache.Deploy = &DeploySnapshot{Status: out, CheckedAt: s.now()}
+		if err := s.writeOverviewCache(siteID, cache); err != nil {
+			return err
+		}
+		s.deployApplied[siteID] = sequence
+		return nil
+	})
+	if err != nil {
+		return DeployStatus{}, err
+	}
+
 	return out, nil
 }

@@ -32,8 +32,12 @@ var (
 // Sites, sync and schemas are real; methods whose milestone has not landed return
 // ErrNotImplemented (docs/plan.md).
 type Service struct {
-	dataDir string
-	store   secrets.Store // tokens; the only place they are kept
+	deploySequence uint64
+	deployApplied  map[string]uint64
+	overviewMu     sync.Mutex
+	cloneProgress  func(CloneProgress)
+	dataDir        string
+	store          secrets.Store // tokens; the only place they are kept
 
 	mu       sync.Mutex // guards sites, repos and accounts; shells may call methods concurrently
 	sites    map[string]SiteSummary
@@ -78,6 +82,9 @@ type Service struct {
 
 // Options configures a Service beyond its data folder and secrets store.
 type Options struct {
+	// CloneProgress receives transient lifecycle events for AddSiteTracked.
+	CloneProgress func(CloneProgress)
+
 	GitHub     hosts.GitHubConfig // ClientID "" = GitHub sign-in is off
 	HTTPClient *http.Client       // for sign-in and media upload requests; nil = a client with a 30 s timeout
 	Now        func() time.Time   // nil = time.Now
@@ -141,7 +148,8 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		linkc = newLinkClient(opts.AllowLocalLinks)
 	}
 	s := &Service{
-		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
+		cloneProgress: opts.CloneProgress,
+		linkClient:    linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{},
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
@@ -174,6 +182,10 @@ func (s *Service) ListSites() ([]SiteSummary, error) {
 // for monorepos: the site's config, content and media paths are relative to
 // it. It can't change later; remove and add the site again.
 func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID, root string) (SiteSummary, error) {
+	return s.AddSiteWithProgress(ctx, AddSiteRequest{RepoURL: repoURL, Branch: branch, AccountID: accountID, Root: root}, nil)
+}
+
+func (s *Service) addSite(ctx context.Context, repoURL, branch, accountID, root string, emit func(string)) (SiteSummary, error) {
 	if repoURL == "" || branch == "" {
 		return SiteSummary{}, errors.New("api: repo URL and branch are required")
 	}
@@ -214,11 +226,13 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID, root 
 
 	// Clone outside the lock: it is slow and touches only its own new folder.
 	dir := s.siteDir(id)
+	emit("cloning")
 	repo, err := gitsync.Clone(ctx, dir, s.gitOptions(site))
 	if err != nil {
 		_ = os.RemoveAll(dir)
 		return SiteSummary{}, s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: add site: %w", authErr(err)))
 	}
+	emit("checking")
 	if root != "" {
 		rev, err := repo.MainRev()
 		if err == nil {
@@ -235,10 +249,19 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID, root 
 		_ = os.RemoveAll(dir)
 		return SiteSummary{}, err
 	}
+	if err := ctx.Err(); err != nil {
+		_ = os.RemoveAll(dir)
+		return SiteSummary{}, err
+	}
+	emit("registering")
 	site.LastSync = time.Now()
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		_ = os.RemoveAll(dir)
+		return SiteSummary{}, err
+	}
 	// Check again: another AddSite for the same repo may have finished while we cloned.
 	if err := s.checkNewRepoLocked(repoURL, root); err != nil {
 		_ = os.RemoveAll(dir)

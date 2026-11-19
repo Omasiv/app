@@ -39,6 +39,11 @@ func main() {
 		log.Fatal(err)
 	}
 	svc, err := api.New(filepath.Join(base, "pressroom"), platform.NewKeychain(), api.Options{
+		CloneProgress: func(progress api.CloneProgress) {
+			if app := application.Get(); app != nil {
+				app.Event.Emit("clone-progress", progress)
+			}
+		},
 		GitHub:        hosts.GitHubConfig{ClientID: githubClientID, AppSlug: githubAppSlug},
 		PreviewRunner: platform.NewPreviewRunner(platform.PreviewOptions{}),
 	})
