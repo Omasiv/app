@@ -348,7 +348,7 @@ func summariseIn(site fs.FS, p string, schemaFields []schema.Field) EntrySummary
 // listable says whether a field's value is shown in list rows: scalars and lists of scalars.
 func listable(f schema.Field) bool {
 	switch f.Type {
-	case schema.String, schema.Text, schema.Number, schema.Boolean, schema.Date, schema.DateTime, schema.Select, schema.Image:
+	case schema.String, schema.Text, schema.Number, schema.Boolean, schema.Date, schema.DateTime, schema.Select, schema.Image, schema.Relation, schema.Ref:
 		return true
 	case schema.List:
 		return f.Of != schema.Object && f.Of != schema.Markdown && f.Of != schema.Raw && f.Of != schema.List
