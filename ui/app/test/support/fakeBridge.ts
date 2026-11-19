@@ -6,7 +6,8 @@
 import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
-  FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport
+  FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
+  ExternalCheckStatus, Link, LinkReport
 } from "@pressroom/bridge";
 
 /** The collection name single files' drafts and published copies are kept under. */
@@ -51,6 +52,14 @@ export type FakeBridge = Bridge & {
   editDraftElsewhere(siteId: string, path: string, fields: Record<string, unknown>): void;
   /** The report checkHealth returns next (default: nothing to fix). */
   setHealth(report: HealthReport): void;
+  /** The report checkLinks returns next (default: no links). */
+  setLinks(report: LinkReport): void;
+  /** Progress shown by externalCheckStatus while a check runs. */
+  setExternalProgress(siteId: string, done: number, total: number): void;
+  /** Ends the running external check; the report is replaced when one is given. */
+  finishExternalCheck(report?: LinkReport): void;
+  /** What entryHeadings returns for an entry. */
+  setHeadings(ref: EntryRef, headings: string[]): void;
   /** Images stored, by repo path (draft ones included). */
   images(siteId: string): Record<string, { data: string; draftOf?: string }>;
 };
@@ -158,6 +167,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const signIns = new Map<string, { resolve(a: Account): void; reject(e: Error): void; done?: Account | Error }>();
   const calls: FakeBridge["calls"] = [];
   let health: HealthReport | undefined;
+  let linkReport: LinkReport | undefined;
+  const externalRuns: Record<string, ExternalCheckStatus> = {};
+  const headings: Record<string, string[]> = {};
   const imgs: Record<string, Record<string, { data: string; draftOf?: string }>> = {};
   const imagesOf = (siteId: string) => (imgs[siteId] ??= {});
   let storage: StorageIdentity[] = clone(seed.storage ?? []);
@@ -682,6 +694,46 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       return clone(health ?? { issues: [], entries: 0, checkedAt: now(), rev: "", truncated: false, skipped: 0 });
     },
+    checkLinks: async (siteId) => {
+      site(siteId);
+      return clone(linkReport ?? { links: [], total: 0, unchecked: [], uncheckedExternal: 0, checkedAt: now(), rev: "", truncated: false });
+    },
+    startExternalCheck: async (siteId) => {
+      site(siteId);
+      if (externalRuns[siteId]?.running) return;
+      externalRuns[siteId] = { running: true, done: 0, total: linkReport?.uncheckedExternal ?? 0, cancelled: false };
+    },
+    externalCheckStatus: async (siteId) => {
+      site(siteId);
+      return clone(externalRuns[siteId] ?? { running: false, done: 0, total: 0, cancelled: false });
+    },
+    cancelExternalCheck: async (siteId) => {
+      site(siteId);
+      const r = externalRuns[siteId];
+      if (r?.running) externalRuns[siteId] = { ...r, running: false, cancelled: true };
+    },
+    ignoreLink: async (siteId, url, ignore) => {
+      site(siteId);
+      for (const l of linkReport?.links ?? []) if (l.url === url) l.ignored = ignore || undefined;
+    },
+    recheckLink: async (siteId, url) => {
+      site(siteId);
+      const hit = linkReport?.links.find((l) => l.url === url);
+      if (hit) return clone(hit);
+      return { ref: { collection: "", path: "" }, title: "", line: 0, bodyLine: 0, col: 0, text: "", url, kind: "external", status: "ok", detail: "" } satisfies Link;
+    },
+    fixLink: async (siteId, fix) => {
+      site(siteId);
+      const i = linkReport?.links.findIndex((l) => l.ref.path === fix.ref.path && l.bodyLine === fix.bodyLine && l.col === fix.col && l.url === fix.old) ?? -1;
+      if (!linkReport || i < 0) throw conflict("stale", fix.ref.path, "the link is no longer where it was; run the check again");
+      linkReport.links.splice(i, 1);
+      return { draft: { name: `${fix.ref.collection}/${fix.ref.path}`, rev: `fix${calls.length}`, entry: clone(fix.ref) }, changed: true };
+    },
+    waybackCopy: async (url) => `https://web.archive.org/web/2020/${url}`,
+    entryHeadings: async (siteId, ref) => {
+      site(siteId);
+      return clone(headings[ref.path] ?? []);
+    },
     getDraftChanges: async (siteId, draft) => {
       site(siteId);
       const hit = Object.entries(draftsOf(siteId)).find(([, x]) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name);
@@ -1039,6 +1091,19 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.calls = calls;
   bridge.setHealth = (r) => {
     health = clone(r);
+  };
+  bridge.setLinks = (r) => {
+    linkReport = clone(r);
+  };
+  bridge.setExternalProgress = (siteId, done, total) => {
+    externalRuns[siteId] = { running: true, done, total, cancelled: false };
+  };
+  bridge.finishExternalCheck = (r) => {
+    if (r) linkReport = clone(r);
+    for (const id of Object.keys(externalRuns)) externalRuns[id] = { ...externalRuns[id], running: false };
+  };
+  bridge.setHeadings = (ref, h) => {
+    headings[ref.path] = [...h];
   };
   bridge.fail = (method, err, times = 1) => failures.set(method, { err, times });
   bridge.hold = (method) => {

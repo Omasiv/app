@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { conflictOf, errorText, isNoLibrary } from "@pressroom/bridge";
+import type { Link, LinkReport } from "@pressroom/bridge";
 import { createFakeBridge, sampleSeed } from "./fakeBridge";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -178,5 +179,71 @@ describe("fakeBridge library", () => {
     const after = (await b.listEntries("site1", "posts")).entries.find((x) => x.ref.path === ref.path)!;
     expect(after.fields.title).toBe("New");
     expect(after.editedAt).toBeTruthy();
+  });
+});
+
+describe("fakeBridge links", () => {
+  const link = (over: Partial<Link> = {}): Link => ({
+    ref, title: "Hello", line: 12, bodyLine: 9, col: 4, text: "x", url: "/posts/gone/", kind: "internal",
+    status: "broken", detail: "Entry not found", ...over,
+  });
+  const report = (links: Link[]): LinkReport => ({
+    links, total: links.length + 3, unchecked: [], uncheckedExternal: 2, checkedAt: "2026-11-19T00:00:00Z", rev: "r1", truncated: false,
+  });
+
+  it("returns the set report and defaults to none", async () => {
+    const b = createFakeBridge(sampleSeed());
+    expect(await b.checkLinks("site1")).toMatchObject({ links: [], total: 0, unchecked: [], uncheckedExternal: 0 });
+    b.setLinks(report([link()]));
+    expect((await b.checkLinks("site1")).links).toHaveLength(1);
+  });
+
+  it("runs an external check until finished, or cancelled", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.setLinks(report([]));
+    expect(await b.externalCheckStatus("site1")).toMatchObject({ running: false });
+    await b.startExternalCheck("site1");
+    expect(await b.externalCheckStatus("site1")).toMatchObject({ running: true, done: 0, total: 2 });
+    b.setExternalProgress("site1", 1, 2);
+    expect(await b.externalCheckStatus("site1")).toMatchObject({ running: true, done: 1, total: 2 });
+    b.finishExternalCheck(report([link({ kind: "external", url: "https://x.test/" })]));
+    expect(await b.externalCheckStatus("site1")).toMatchObject({ running: false, cancelled: false });
+    expect((await b.checkLinks("site1")).links[0].url).toBe("https://x.test/");
+    await b.startExternalCheck("site1");
+    await b.cancelExternalCheck("site1");
+    expect(await b.externalCheckStatus("site1")).toMatchObject({ running: false, cancelled: true });
+  });
+
+  it("ignores every link with a URL", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.setLinks(report([link(), link({ bodyLine: 20 }), link({ url: "/other/" })]));
+    await b.ignoreLink("site1", "/posts/gone/", true);
+    expect((await b.checkLinks("site1")).links.map((l) => !!l.ignored)).toEqual([true, true, false]);
+    await b.ignoreLink("site1", "/posts/gone/", false);
+    expect((await b.checkLinks("site1")).links.some((l) => l.ignored)).toBe(false);
+  });
+
+  it("fixes a link: removes it from the report, or refuses when it is not there", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.setLinks(report([link(), link({ bodyLine: 20 })]));
+    const r = await b.fixLink("site1", { ref, bodyLine: 9, col: 4, old: "/posts/gone/", new: "/posts/here/" });
+    expect(r.changed).toBe(true);
+    expect((await b.checkLinks("site1")).links.map((l) => l.bodyLine)).toEqual([20]);
+    await expect(b.fixLink("site1", { ref, bodyLine: 9, col: 4, old: "/posts/gone/", new: "/x/" })).rejects.toThrow();
+    try {
+      await b.fixLink("site1", { ref, bodyLine: 9, col: 4, old: "/posts/gone/", new: "/x/" });
+    } catch (e) {
+      expect(conflictOf(e)?.kind).toBe("stale");
+    }
+  });
+
+  it("rechecks, finds a Wayback copy, lists headings", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.setLinks(report([link({ kind: "external", url: "https://x.test/", status: "broken", detail: "404" })]));
+    expect((await b.recheckLink("site1", "https://x.test/")).url).toBe("https://x.test/");
+    expect(await b.waybackCopy("https://x.test/")).toBe("https://web.archive.org/web/2020/https://x.test/");
+    expect(await b.entryHeadings("site1", ref)).toEqual([]);
+    b.setHeadings(ref, ["intro", "setup"]);
+    expect(await b.entryHeadings("site1", ref)).toEqual(["intro", "setup"]);
   });
 });
