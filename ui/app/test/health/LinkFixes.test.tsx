@@ -16,7 +16,7 @@ const link = (over: Partial<Link> = {}): Link => ({
 const report = (links: Link[], over: Partial<LinkReport> = {}): LinkReport => ({
   links, total: links.length, unchecked: [], uncheckedExternal: 0, checkedAt: "2026-11-18T11:59:50Z", rev: "r1", truncated: false, ...over,
 });
-const conflictError = () => new Error("the link is no longer where it was; run the check again [conflict:stale:content/posts/older.md]");
+const conflictError = () => new Error("The entry changed since the check. Run the check again. [conflict:stale:content/posts/older.md]");
 
 function setup(r: LinkReport, opts: { timers?: boolean } = {}) {
   const b = createFakeBridge(sampleSeed());

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Notice, Spinner } from "@pressroom/components";
-import { conflictOf, errorText, type Bridge, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
+import { errorText, type Bridge, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
 import { ExternalCheck } from "./ExternalCheck";
@@ -116,7 +116,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
     try {
       await bridge.fixLink(siteId, { ref: l.ref, bodyLine: l.bodyLine, col: l.col, old: l.url, ...change });
     } catch (e) {
-      setNotes((n) => ({ ...n, [key]: conflictOf(e) ? "The entry changed since the check. Run the check again." : errorText(e) }));
+      setNotes((n) => ({ ...n, [key]: errorText(e) }));
       return;
     }
     setFixed((f) => new Set(f).add(key));

@@ -54,17 +54,29 @@ func (s *Service) FixLink(ctx context.Context, siteID string, fix LinkFix) (Save
 	if entry.ReadOnly {
 		return SaveResult{}, fmt.Errorf("api: %s is being %sd in a draft: %w", fix.Ref.Path, entry.Pending, ErrConflict)
 	}
-	stale := &ConflictError{Kind: ConflictStale, Path: fix.Ref.Path, Msg: "the link is no longer where it was; run the check again"}
+	stale := &ConflictError{Kind: ConflictStale, Path: fix.Ref.Path, Msg: "The entry changed since the check. Run the check again."}
 	lines := strings.Split(entry.Body, "\n") // a "\r" stays at the end of its line
-	if fix.BodyLine < 1 || fix.BodyLine > len(lines) || fix.Old == "" || fix.Col < 0 {
+	at := -1                                 // byte offset of Old in entry.Body
+	if fix.BodyLine >= 1 && fix.BodyLine <= len(lines) && fix.Old != "" && fix.Col >= 0 {
+		if line := lines[fix.BodyLine-1]; fix.Col+len(fix.Old) <= len(line) && line[fix.Col:fix.Col+len(fix.Old)] == fix.Old {
+			at = len(strings.Join(lines[:fix.BodyLine-1], "\n")) + fix.Col
+			if fix.BodyLine > 1 {
+				at++ // the newline before the line
+			}
+		}
+	}
+	if at < 0 && entry.Source == "draft" && fix.Old != "" {
+		// The draft moved the link since the check, which read the published
+		// body. Take the one place the old text still is.
+		if strings.Count(entry.Body, fix.Old) != 1 {
+			return SaveResult{}, &ConflictError{Kind: ConflictStale, Path: fix.Ref.Path, Msg: "The link moved in the draft. Edit it in the entry."}
+		}
+		at = strings.Index(entry.Body, fix.Old)
+	}
+	if at < 0 {
 		return SaveResult{}, stale
 	}
-	line := lines[fix.BodyLine-1]
-	if fix.Col+len(fix.Old) > len(line) || line[fix.Col:fix.Col+len(fix.Old)] != fix.Old {
-		return SaveResult{}, stale
-	}
-	lines[fix.BodyLine-1] = line[:fix.Col] + repl + line[fix.Col+len(fix.Old):]
-	body := strings.Join(lines, "\n")
+	body := entry.Body[:at] + repl + entry.Body[at+len(fix.Old):]
 	return s.SaveDraft(ctx, siteID, EntryEdit{Ref: entry.Ref, Base: entry.Base, Body: &body})
 }
 

@@ -24,9 +24,11 @@ var (
 	mdImageSpan = regexp.MustCompile(`!\[[^\]]*\]\([^)]*\)`)
 	htmlAnchor  = regexp.MustCompile(`(?i)<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["']`)
 	autolinkRef = regexp.MustCompile(`<(https?://[^>\s]+)>`)
-	defLinkRef  = regexp.MustCompile(`(?m)^ {0,3}\[[^\]]+\]:[ \t]*(?:<([^>]+)>|(\S+))`)
+	defLinkRef  = regexp.MustCompile(`(?m)^ {0,3}\[[^\]^][^\]]*\]:[ \t]*(?:<([^>]+)>|(\S+))`)
 	bareLinkRef = regexp.MustCompile(`https?://(?:[^\s<>()\]"']|\([^\s<>()]*\))+`)
-	htmlTagSpan = regexp.MustCompile(`<[a-zA-Z/][^>]*>`)
+	// Inline code opened and closed by two backticks, which may hold single ones.
+	inlineCodeDouble = regexp.MustCompile("``(?:[^`]|`[^`])+``")
+	htmlTagSpan      = regexp.MustCompile(`<[a-zA-Z/][^>]*>`)
 )
 
 // maskSpans blanks the given regexps' matches in s with spaces, keeping
@@ -49,7 +51,7 @@ func maskSpans(s string, res ...*regexp.Regexp) string {
 // kept: markdown links, HTML anchors, autolinks, bare URLs and reference
 // definitions. Images, code blocks, inline code and HTML comments are left out.
 func extractLinks(body string) []rawLink {
-	vis := maskSpans(body, codeFence, tildeFence, htmlComment, inlineCode)
+	vis := maskSpans(body, codeFence, tildeFence, htmlComment, inlineCodeDouble, inlineCode)
 	type hit struct {
 		at        int
 		url, text string
@@ -99,7 +101,7 @@ func extractLinks(body string) []rawLink {
 		if inside(covered, m[0]) {
 			continue
 		}
-		u := strings.TrimRight(vis[m[0]:m[1]], ".,;:!?'\"")
+		u := strings.TrimRight(vis[m[0]:m[1]], ".,;:!?'\"*_~")
 		add(m[0], u, "")
 	}
 	sort.Slice(hits, func(i, j int) bool { return hits[i].at < hits[j].at })

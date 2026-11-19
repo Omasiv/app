@@ -160,3 +160,16 @@ func applyCache(ext []Link, results map[string]linkResult, ignored map[string]bo
 	}
 	return listed, unchecked
 }
+
+// linkStoreFor is the site's link store: always the same one, so its mutex
+// serialises every writer.
+func (s *Service) linkStoreFor(siteID string) *linkStore {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if st, ok := s.linkStores[siteID]; ok {
+		return st
+	}
+	st := openLinkStore(s.dataDir, siteID)
+	s.linkStores[siteID] = st
+	return st
+}

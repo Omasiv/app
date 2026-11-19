@@ -22,7 +22,7 @@ var (
 
 // visibleBody is body without code blocks, inline code and HTML comments.
 func visibleBody(body string) string {
-	for _, re := range []*regexp.Regexp{codeFence, tildeFence, htmlComment, inlineCode} {
+	for _, re := range []*regexp.Regexp{codeFence, tildeFence, htmlComment, inlineCodeDouble, inlineCode} {
 		body = re.ReplaceAllString(body, " ")
 	}
 	return body

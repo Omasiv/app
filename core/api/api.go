@@ -60,9 +60,10 @@ type Service struct {
 	// collection; guarded by mu.
 	suggest map[string][]FieldValues
 
-	linkClient      *http.Client        // external link checks; no cookies, own redirect handling
-	allowLocalLinks bool                // tests only: check loopback and private addresses too
-	linkRuns        map[string]*linkRun // external checks by site ID; guarded by mu
+	linkClient      *http.Client          // external link checks; no cookies, own redirect handling
+	allowLocalLinks bool                  // tests only: check loopback and private addresses too
+	linkRuns        map[string]*linkRun   // external checks by site ID; guarded by mu
+	linkStores      map[string]*linkStore // one per site, so writes from a pass, Ignore and Recheck do not lose each other; guarded by mu
 	waybackBase     string
 
 	lib    *library // the library (saved items); nil = none set up. Guarded by mu.
@@ -128,10 +129,10 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	}
 	linkc := opts.LinkClient
 	if linkc == nil {
-		linkc = &http.Client{Timeout: linkTimeout}
+		linkc = newLinkClient(opts.AllowLocalLinks)
 	}
 	s := &Service{
-		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{},
+		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{},
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},

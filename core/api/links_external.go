@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -42,6 +43,35 @@ func (r *linkRun) snapshot() ExternalCheckStatus {
 	return r.status
 }
 
+var errLocalAddress = errors.New("local address")
+
+func isLocalIP(ip net.IP) bool {
+	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified()
+}
+
+// rejectLocalDial is a net.Dialer Control hook: it refuses to connect to a
+// loopback, private or link-local address, whatever name led there.
+func rejectLocalDial(_, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return err
+	}
+	if ip := net.ParseIP(host); ip != nil && isLocalIP(ip) {
+		return errLocalAddress
+	}
+	return nil
+}
+
+// newLinkClient is the client for external checks. Unless allowLocal, its
+// connections to local addresses are refused at dial time.
+func newLinkClient(allowLocal bool) *http.Client {
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	if !allowLocal {
+		tr.DialContext = (&net.Dialer{Timeout: linkTimeout, KeepAlive: 30 * time.Second, Control: rejectLocalDial}).DialContext
+	}
+	return &http.Client{Timeout: linkTimeout, Transport: tr}
+}
+
 // isLocalHost reports hosts that must not be requested: localhost names and
 // private, loopback, link-local and unspecified addresses.
 func isLocalHost(host string) bool {
@@ -50,7 +80,7 @@ func isLocalHost(host string) bool {
 		return true
 	}
 	ip := net.ParseIP(h)
-	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified())
+	return ip != nil && isLocalIP(ip)
 }
 
 // checkURL asks one URL whether it is alive: HEAD (GET when HEAD is refused),
@@ -138,6 +168,8 @@ func failedLink(ctx context.Context, err error) linkResult {
 	var ne net.Error
 	var dns *net.DNSError
 	switch {
+	case errors.Is(err, errLocalAddress):
+		return res("unknown", "Skipped: local address")
 	case errors.Is(ctx.Err(), context.Canceled):
 		return res("cancelled", "")
 	case errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &ne) && ne.Timeout()):
@@ -160,7 +192,7 @@ func (s *Service) StartExternalCheck(siteID string) error {
 	if err != nil {
 		return err
 	}
-	store := openLinkStore(s.dataDir, siteID)
+	store := s.linkStoreFor(siteID)
 	results, ignored, err := store.Results()
 	if err != nil {
 		return err
@@ -331,7 +363,7 @@ func (s *Service) RecheckLink(siteID, raw string) (Link, error) {
 		return Link{}, ErrNotFound
 	}
 	r := checkURL(context.Background(), s.linkClient, raw, s.allowLocalLinks)
-	if err := openLinkStore(s.dataDir, siteID).Put(raw, r); err != nil {
+	if err := s.linkStoreFor(siteID).Put(raw, r); err != nil {
 		return Link{}, err
 	}
 	return Link{URL: raw, Kind: "external", Status: r.Status, Detail: r.Detail, To: r.To}, nil

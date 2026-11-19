@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -189,6 +190,16 @@ func (r resolver) resolve(e *scanEntry, u string) (status, detail string, target
 	if addr == "/" {
 		return "ok", "", nil
 	}
+	if rest, ok := strings.CutPrefix(p, "@/"); ok { // Zola: a path under content/
+		rel := path.Clean("content/" + rest)
+		if hit := r.byPath[rel]; hit != nil {
+			return anchored(hit)
+		}
+		if st, err := fs.Stat(r.site, rel); err == nil && !st.IsDir() && fs.ValidPath(rel) {
+			return "ok", "", nil
+		}
+		return "broken", "File not found", nil
+	}
 	if file, ok := r.fileExists(e, p); ok {
 		return anchored(r.byPath[file]) // nil for files that are not entries
 	}
@@ -208,6 +219,9 @@ func (r resolver) resolve(e *scanEntry, u string) (status, detail string, target
 				return "ok", "", nil
 			}
 		}
+	}
+	if r.bundleFile(p) || generatedAddress(addr) {
+		return "ok", "", nil
 	}
 	ext := strings.ToLower(path.Ext(strings.TrimSuffix(p, "/")))
 	hasExt := ext != "" && ext != ".html" && ext != ".htm"
@@ -244,6 +258,41 @@ func (r resolver) fileExists(e *scanEntry, p string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// bundleFile reports whether the root-relative address p names a file kept in
+// an entry's own folder (a page bundle): /posts/bundle/diagram.pdf.
+func (r resolver) bundleFile(p string) bool {
+	if !strings.HasPrefix(p, "/") || strings.HasSuffix(p, "/") {
+		return false
+	}
+	dir, _ := normalizeAddress(path.Dir(p))
+	hit := r.byAddress[dir]
+	if hit == nil {
+		return false
+	}
+	f := path.Join(path.Dir(hit.ref.Path), path.Base(p))
+	st, err := fs.Stat(r.site, f)
+	return err == nil && !st.IsDir()
+}
+
+var paginationAddr = regexp.MustCompile(`/page/\d+/$`)
+
+// generatedAddress reports addresses the site build makes (feeds, sitemaps,
+// robots.txt, pagination): they are not files in the repository, and
+// calling them broken would be a false alarm.
+func generatedAddress(addr string) bool {
+	if paginationAddr.MatchString(addr) {
+		return true
+	}
+	a := strings.TrimSuffix(addr, "/")
+	for _, ext := range []string{".xml", ".rss", ".atom"} {
+		if strings.HasSuffix(a, ext) {
+			return true
+		}
+	}
+	base := path.Base(a)
+	return base == "robots.txt" || base == "feed" || base == "feed.json"
 }
 
 // underSection reports whether addr is inside the page of a collection that has a rule.
@@ -343,7 +392,7 @@ func (s *Service) CheckLinks(siteID string) (LinkReport, error) {
 	if err != nil {
 		return LinkReport{}, err
 	}
-	results, ignored, err := openLinkStore(s.dataDir, siteID).Results()
+	results, ignored, err := s.linkStoreFor(siteID).Results()
 	if err != nil {
 		return LinkReport{}, err
 	}
@@ -383,5 +432,5 @@ func (s *Service) IgnoreLink(siteID, url string, ignore bool) error {
 	if !ok {
 		return ErrNotFound
 	}
-	return openLinkStore(s.dataDir, siteID).SetIgnored(url, ignore)
+	return s.linkStoreFor(siteID).SetIgnored(url, ignore)
 }
