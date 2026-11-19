@@ -29,10 +29,12 @@ export function ConflictDialog({ bridge, siteId, draft, onResolved, onCancel }: 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const online = useOnline();
+  const taxonomy = draft.name.startsWith("_taxonomies/");
   // Bumped to fetch both versions again (the published one moved while the dialog was open).
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
+    if (taxonomy) return;
     let live = true;
     Promise.all([bridge.getPublished(siteId, draft.entry), bridge.getEntry(siteId, draft.entry)]).then(
       ([p, m]) => {
@@ -45,7 +47,7 @@ export function ConflictDialog({ bridge, siteId, draft, onResolved, onCancel }: 
     return () => {
       live = false;
     };
-  }, [bridge, siteId, draft, tick]);
+  }, [bridge, siteId, draft, tick, taxonomy]);
 
   const act = async (kind: "restarted" | "discarded") => {
     setBusy(true);
@@ -74,9 +76,11 @@ export function ConflictDialog({ bridge, siteId, draft, onResolved, onCancel }: 
 
   return (
     <div role="alertdialog" aria-labelledby="pr-conflict-title" className="pr-dialog pr-conflict">
-      <p id="pr-conflict-title"><strong>{draft.entry.path}</strong> changed on the published site after your draft started. Keep one version.</p>
+      <p id="pr-conflict-title">{taxonomy
+        ? "An entry in this taxonomy draft changed on the published site. Discard the draft and run the term edit again."
+        : <><strong>{draft.entry.path}</strong> changed on the published site after your draft started. Keep one version.</>}</p>
       {error && <p role="alert" className="pr-error">{error}</p>}
-      <div className="pr-conflict-versions">
+      {!taxonomy && <div className="pr-conflict-versions">
         <figure>
           <figcaption>Published version</figcaption>
           <pre aria-label="Published version">{published ? entryText(published) : "Loading…"}</pre>
@@ -85,11 +89,11 @@ export function ConflictDialog({ bridge, siteId, draft, onResolved, onCancel }: 
           <figcaption>Your draft</figcaption>
           <pre aria-label="Your draft">{mine ? entryText(mine) : "Loading…"}</pre>
         </figure>
-      </div>
+      </div>}
       <button type="button" onClick={onCancel} disabled={busy}>Cancel</button>
       <OfflineNote online={online} needs="Choosing a version" />
-      <button type="button" onClick={() => void act("discarded")} disabled={busy || !online}>Use the published version</button>
-      <button type="button" className="pr-primary" onClick={() => void act("restarted")} disabled={busy || !published || !online}>Keep my draft</button>
+      <button type="button" onClick={() => void act("discarded")} disabled={busy || !online}>{taxonomy ? "Discard taxonomy draft" : "Use the published version"}</button>
+      {!taxonomy && <button type="button" className="pr-primary" onClick={() => void act("restarted")} disabled={busy || !published || !online}>Keep my draft</button>}
     </div>
   );
 }

@@ -341,6 +341,9 @@ func (s *Service) RetryQueued(ctx context.Context, siteID, id string) (SyncResul
 // committed on top of the host's version (nothing there is overwritten), and
 // the next sync sends them.
 func (s *Service) ResolveDraft(ctx context.Context, siteID, name, keep string) error {
+	if keep == "mine" && strings.HasPrefix(name, taxonomyDraftPrefix) {
+		return fmt.Errorf("taxonomy draft changed elsewhere; discard the local edits and run the term edit again")
+	}
 	if keep != "mine" && keep != "theirs" {
 		return fmt.Errorf("keep %q: choose \"mine\" or \"theirs\"", keep)
 	}

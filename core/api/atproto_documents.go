@@ -299,6 +299,9 @@ func (s *Service) putDocument(ctx context.Context, plan *docPlan) *AtprotoOutcom
 
 // planForDraft plans the document for the entry a draft publishes.
 func planForDraft(repo *gitsync.Repo, site fs.FS, d DraftRef, opt *bool, now time.Time, tids *atproto.TIDClock) (*docPlan, error) {
+	if strings.HasPrefix(d.Name, taxonomyDraftPrefix) {
+		return nil, nil
+	}
 	sc, err := schema.Load(site)
 	if err != nil || sc.Atproto == nil {
 		return nil, nil // a broken config does not block publishing

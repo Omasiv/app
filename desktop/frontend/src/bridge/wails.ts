@@ -1,3 +1,4 @@
+import { TermEdit as BoundTermEdit } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   DraftRef, DraftSummary, FileChange, HealthIssue, Entry, EntryEdit, EntryRef, EntrySummary,
   Account, AtprotoIdentity, AtprotoOutcome, AtprotoState, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
@@ -272,6 +273,12 @@ export const wailsBridge: Bridge = {
     const r = await Service.SaveFile(siteId, BoundFileEdit.createFrom({ name: e.name, base: e.base, fields: { ...e.fields }, delete: [...(e.delete ?? [])], body: e.body ?? null }));
     return { draft: toDraftRef(r.draft), changed: r.changed };
   },
+  listTerms: async (siteId, collection, field) => {
+    const result = await Service.ListTerms(siteId, collection, field);
+    return { ...result, unreadable: result.unreadable ?? [], terms: (result.terms ?? []).map((term) => ({ ...term, entries: term.entries ?? [], blocked: term.blocked ?? [] })) };
+  },
+  renameTerm: async (siteId, edit) => toDraftRef(await Service.RenameTerm(siteId, new BoundTermEdit(edit))),
+  mergeTerms: async (siteId, edit) => toDraftRef(await Service.MergeTerms(siteId, new BoundTermEdit(edit))),
   suggestValues: async (siteId, collection) => (await Service.SuggestValues(siteId, collection)).map((v) => ({ field: v.field, values: [...(v.values ?? [])] })),
   getSeo: async (siteId) => toSeo(await Service.GetSEO(siteId)),
   saveSeo: async (siteId, seen, change) => toSeo(await Service.SaveSEO(siteId, BoundSEOEdit.createFrom({ seen, change: { ...change } }))),

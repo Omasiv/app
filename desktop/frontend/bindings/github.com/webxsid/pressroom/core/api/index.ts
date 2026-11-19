@@ -96,7 +96,10 @@ export {
     StorageIdentity,
     StorageUpdate,
     SyncBlock,
-    SyncResult
+    SyncResult,
+    TermCount,
+    TermEdit,
+    TermList
 } from "./models.js";
 
 export type {

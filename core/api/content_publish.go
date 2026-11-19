@@ -174,6 +174,9 @@ func (s *Service) DiscardDraft(ctx context.Context, siteID string, d DraftRef) e
 // shown (GetPublished); if the file moved again since, it is a path conflict:
 // show the versions again. Publish the returned draft to finish.
 func (s *Service) RestartDraft(ctx context.Context, siteID string, d DraftRef, seenMain string) (DraftRef, error) {
+	if strings.HasPrefix(d.Name, taxonomyDraftPrefix) {
+		return DraftRef{}, fmt.Errorf("taxonomy draft changed on the published branch; discard it and run the term edit again")
+	}
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return DraftRef{}, ErrNotFound

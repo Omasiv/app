@@ -1,3 +1,4 @@
+import type { TermEdit, TermList } from "./types/taxonomy";
 import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, SignIn, StartSignInRequest, StorageIdentity, StorageUpdate } from "./types/accounts";
 import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
 import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
@@ -55,6 +56,9 @@ export interface Bridge {
   /** Saves to the file's draft (publish it with publish()). Stale saves reject with a "changed elsewhere" message. */
   saveFile(siteId: string, edit: FileEdit): Promise<SaveResult>;
   /** Values the collection's entries already use, per field, for suggestions. */
+  listTerms(siteId: string, collection: string, field: string): Promise<TermList>;
+  renameTerm(siteId: string, edit: TermEdit): Promise<DraftRef>;
+  mergeTerms(siteId: string, edit: TermEdit): Promise<DraftRef>;
   suggestValues(siteId: string, collection: string): Promise<FieldValues[]>;
   /** The entries of a collection as choices for a relation field (value = path), by title. Published entries only. */
   relationOptions(siteId: string, collection: string): Promise<Option[]>;
