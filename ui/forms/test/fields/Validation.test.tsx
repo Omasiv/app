@@ -25,7 +25,7 @@ describe("field errors in the form", () => {
     form();
     const title = screen.getByLabelText(/^Title/).closest(".pf-has-error") as HTMLElement;
     expect(within(title).getByText("Title is required")).toBeTruthy();
-    const tags = screen.getByRole("group", { name: "tags" });
+    const tags = screen.getByRole("group", { name: "tags" }).closest(".pf-has-error") as HTMLElement;
     expect(within(tags).getByText("tags has 3 items; at most 2")).toBeTruthy();
     const seo = screen.getByRole("group", { name: "seo" });
     expect(within(seo).getByText("Description is 14 characters; at most 10")).toBeTruthy();
