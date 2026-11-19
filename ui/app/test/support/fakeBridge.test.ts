@@ -162,9 +162,17 @@ describe("fakeBridge library", () => {
     const b = createFakeBridge(sampleSeed());
     const e = await b.getEntry("site1", ref);
     const { draft } = await b.saveDraft("site1", { ref, base: e.base, fields: { title: "New" } });
-    expect(await b.getDraftChanges("site1", draft)).toEqual({ behind: false, files: [{ path: ref.path, kind: "changed", size: expect.any(Number), lfs: false }] });
+    expect(await b.getDraftChanges("site1", draft)).toEqual({ behind: false, message: `Publish ${ref.path}`, files: [{ path: ref.path, kind: "changed", size: expect.any(Number), lfs: false }] });
     b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
     expect((await b.getDraftChanges("site1", draft)).behind).toBe(true);
+  });
+
+  it("publishes with the given message, else the suggested one", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const e = await b.getEntry("site1", ref);
+    const { draft } = await b.saveDraft("site1", { ref, base: e.base, fields: { title: "New" } });
+    await b.publish("site1", draft, { message: " Fix title " });
+    expect((await b.entryHistory("site1", ref)).commits[0].message).toBe("Fix title");
   });
 
   it("list rows carry fields, words and the draft's edit time", async () => {

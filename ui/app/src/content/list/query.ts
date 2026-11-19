@@ -58,3 +58,9 @@ export function fieldValues(rows: EntrySummary[], name: string): string[] {
   }
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k);
 }
+
+/** The tags shown for an entry: the `tags` field, else the first list field; at most three. */
+export const entryTags = (e: EntrySummary): string[] => {
+  const v = e.fields.tags ?? Object.values(e.fields).find(Array.isArray);
+  return Array.isArray(v) ? [...new Set(v.map(String))].slice(0, 3) : [];
+};
