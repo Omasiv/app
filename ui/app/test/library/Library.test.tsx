@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
+import { setOnline } from "../support/online";
 import { LibraryScreen } from "../../src/library/LibraryScreen";
 import { librarySource } from "../../src/library/source";
 import { EntryScreen } from "../../src/content/EntryScreen";
@@ -26,6 +27,18 @@ describe("LibraryScreen", () => {
     await user.click(screen.getByRole("button", { name: "Use as library" }));
     expect(await screen.findByRole("heading", { name: "Library" })).toBeTruthy();
     expect((await b.getLibrary()).repoUrl).toBe("https://github.com/octocat/library.git");
+  });
+
+  it("offline: Save is off and says saving a link needs a connection", async () => {
+    setOnline(false);
+    try {
+      const { user } = open(withLibrary());
+      await user.type(await screen.findByLabelText("Link"), "https://example.com/a");
+      expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
+      expect(screen.getByRole("note").textContent).toBe("You're offline. Saving a link needs a connection.");
+    } finally {
+      setOnline(true);
+    }
   });
 
   it("saves a link with a note and shows it first", async () => {

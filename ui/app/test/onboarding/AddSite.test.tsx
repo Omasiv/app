@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { Repository } from "@pressroom/bridge";
 import { AddSite } from "../../src/onboarding/AddSite";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { setOnline } from "../support/online";
 
 const repo = (fullName: string, extra: Partial<Repository> = {}): Repository => ({
   fullName, cloneUrl: `https://github.com/${fullName}.git`, htmlUrl: `https://github.com/${fullName}`,
@@ -23,6 +24,20 @@ function setup(truncated = false) {
   render(<AddSite bridge={b} accounts={seed.accounts!} onAdded={onAdded} onSignIn={() => {}} />);
   return { b, onAdded, user };
 }
+
+describe("AddSite offline", () => {
+  it("adding a site needs a connection, and says so", async () => {
+    setOnline(false);
+    try {
+      const { user } = setup();
+      await user.click(await screen.findByRole("button", { name: /octocat\/blog/ }));
+      expect(screen.getByRole("button", { name: "Add site" })).toHaveProperty("disabled", true);
+      expect(screen.getByRole("note").textContent).toBe("You're offline. Adding a site needs a connection.");
+    } finally {
+      setOnline(true);
+    }
+  });
+});
 
 describe("AddSite", () => {
   it("lists repositories with their state", async () => {

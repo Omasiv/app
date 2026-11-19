@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Account, Bridge, RepositoryList, SiteSummary } from "@pressroom/bridge";
+import { isOffline, type Account, type Bridge, type RepositoryList, type SiteSummary } from "@pressroom/bridge";
+import { explain, OfflineNote, useOnline } from "../sync";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -23,6 +24,7 @@ export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
   const github = accounts.find((a) => a.auth === "github-app");
   const [repos, setRepos] = useState<RepositoryList | null>(null);
   const [root, setRoot] = useState("");
+  const online = useOnline();
   const [filter, setFilter] = useState("");
   const [choice, setChoice] = useState<Choice | null>(null);
   const [error, setError] = useState("");
@@ -81,7 +83,7 @@ export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
     try {
       onAdded(await bridge.addSite(choice.cloneUrl, choice.branch, choice.accountId, root.trim() || undefined));
     } catch (e) {
-      setError(message(e));
+      setError(isOffline(e) ? explain(e, "Adding a site") : message(e));
     } finally {
       setBusy(false);
     }
@@ -114,8 +116,9 @@ export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
           </label>
           <div className="pr-row">
             <button type="button" onClick={() => { setChoice(null); setRoot(""); }} disabled={busy}>Back</button>
-            <button type="button" className="pr-primary" onClick={add} disabled={busy}>{busy ? "Adding…" : "Add site"}</button>
+            <button type="button" className="pr-primary" onClick={add} disabled={busy || !online}>{busy ? "Adding…" : "Add site"}</button>
           </div>
+          <OfflineNote online={online} needs="Adding a site" />
         </div>
       ) : (
         <>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { explain, OfflineNote, useOnline } from "../sync";
 import { errorText, type Account, type Bridge, type LibraryStatus, type SavedItem, type SavedItemSummary } from "@pressroom/bridge";
 import { LibrarySetup } from "./LibrarySetup";
 import { SavedItemView } from "./SavedItemView";
@@ -14,6 +15,7 @@ export interface LibraryScreenProps {
 
 /** Saved links: save one, browse them, open one. Account-wide, not per site. */
 export function LibraryScreen({ bridge, accounts, itemId, onOpen }: LibraryScreenProps) {
+  const online = useOnline();
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [items, setItems] = useState<SavedItemSummary[] | null>(null);
   const [item, setItem] = useState<SavedItem | null>(null);
@@ -69,7 +71,7 @@ export function LibraryScreen({ bridge, accounts, itemId, onOpen }: LibraryScree
       setNote("");
       await reload();
     } catch (e) {
-      setError(errorText(e));
+      setError(explain(e, "Saving a link"));
     } finally {
       setSaving(false);
     }
@@ -88,7 +90,8 @@ export function LibraryScreen({ bridge, accounts, itemId, onOpen }: LibraryScree
           <span>Note (optional)</span>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why it caught your eye" />
         </label>
-        <button type="submit" className="pr-primary" disabled={saving || !url.trim()}>{saving ? "Saving…" : "Save"}</button>
+        <button type="submit" className="pr-primary" disabled={saving || !url.trim() || !online}>{saving ? "Saving…" : "Save"}</button>
+        <OfflineNote online={online} needs="Saving a link" />
       </form>
 
       {items === null ? (
