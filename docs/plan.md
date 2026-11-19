@@ -262,7 +262,7 @@ Sizes: S about a day, M a weekend, L more than a weekend. "ADR" = decision recor
 |---|---|---|---|---|
 | 12 | Site overview | `SiteOverview`: drafts, conflicts, cached health count, last deploy, clone progress | `StatTile`, `OverviewCard` | M |
 | 13 | Taxonomies | `ListTerms(collection, field)` with counts; `RenameTerm`, `MergeTerms` as one draft touching many entries | `TermTable`, `MergeDialog` | M |
-| 14 | Media library | `ListMedia` (usage, unused, size, LFS), alt text, focal point, video and file kinds across repo, LFS and S3 | `MediaGrid`, `MediaDetail`, `AltTextEditor`, `FocalPointPicker` | L |
+| 14 | Media library (services and components built, ADR 0034) | `ListMedia` (usage, unused, size, LFS), alt text, focal point, video and file kinds across repo, LFS and S3 | `MediaGrid`, `MediaDetail`, `AltTextEditor`, `FocalPointPicker` | L |
 | 15 | Content list: cards | None | `EntryCard`, `ViewToggle` | S |
 
 ### Tier 4: account-level

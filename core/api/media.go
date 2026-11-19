@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"path"
 	"strings"
 
@@ -469,6 +470,11 @@ func mediaPaths(ms []schema.Media, entryPath, src string) []string {
 	if src == "" || strings.Contains(src, "://") || strings.HasPrefix(src, "//") || strings.HasPrefix(src, "data:") {
 		return nil
 	}
+	decoded, err := url.PathUnescape(src)
+	if err != nil {
+		return nil
+	}
+	src = decoded
 	var out []string
 	add := func(p string) {
 		p = strings.TrimPrefix(path.Clean("/"+p), "/")

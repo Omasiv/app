@@ -2281,6 +2281,262 @@ export class MediaData {
 }
 
 /**
+ * MediaFocalPoint is a normalized position measured from the top left.
+ */
+export class MediaFocalPoint {
+    "x": number;
+    "y": number;
+
+    /** Creates a new MediaFocalPoint instance. */
+    constructor($$source: Partial<MediaFocalPoint> = {}) {
+        if (!("x" in $$source)) {
+            this["x"] = 0;
+        }
+        if (!("y" in $$source)) {
+            this["y"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaFocalPoint instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaFocalPoint {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MediaFocalPoint($$parsedSource as Partial<MediaFocalPoint>);
+    }
+}
+
+/**
+ * MediaItem describes an asset without loading its payload.
+ */
+export class MediaItem {
+    "metadata": MediaMetadata;
+    "metadataBase": string;
+    "metadataOwner"?: string;
+    "source": string;
+    "key"?: string;
+    "url"?: string;
+    "exists": boolean;
+    "usage": MediaUsage[];
+    "id": string;
+    "path": string;
+    "targets": string[];
+    "kind": string;
+    "size": number | null;
+    "lfs"?: string;
+    "versions": MediaVersion[];
+
+    /** Creates a new MediaItem instance. */
+    constructor($$source: Partial<MediaItem> = {}) {
+        if (!("metadata" in $$source)) {
+            this["metadata"] = (new MediaMetadata());
+        }
+        if (!("metadataBase" in $$source)) {
+            this["metadataBase"] = "";
+        }
+        if (!("source" in $$source)) {
+            this["source"] = "";
+        }
+        if (!("exists" in $$source)) {
+            this["exists"] = false;
+        }
+        if (!("usage" in $$source)) {
+            this["usage"] = [];
+        }
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("targets" in $$source)) {
+            this["targets"] = [];
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("size" in $$source)) {
+            this["size"] = null;
+        }
+        if (!("versions" in $$source)) {
+            this["versions"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaItem {
+        const $$createField0_0 = $$createType32;
+        const $$createField7_0 = $$createType34;
+        const $$createField10_0 = $$createType10;
+        const $$createField14_0 = $$createType36;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("metadata" in $$parsedSource) {
+            $$parsedSource["metadata"] = $$createField0_0($$parsedSource["metadata"]);
+        }
+        if ("usage" in $$parsedSource) {
+            $$parsedSource["usage"] = $$createField7_0($$parsedSource["usage"]);
+        }
+        if ("targets" in $$parsedSource) {
+            $$parsedSource["targets"] = $$createField10_0($$parsedSource["targets"]);
+        }
+        if ("versions" in $$parsedSource) {
+            $$parsedSource["versions"] = $$createField14_0($$parsedSource["versions"]);
+        }
+        return new MediaItem($$parsedSource as Partial<MediaItem>);
+    }
+}
+
+/**
+ * MediaMetadata contains defaults for inserting and previewing an asset.
+ */
+export class MediaMetadata {
+    "alt": string | null;
+    "focal": MediaFocalPoint | null;
+
+    /** Creates a new MediaMetadata instance. */
+    constructor($$source: Partial<MediaMetadata> = {}) {
+        if (!("alt" in $$source)) {
+            this["alt"] = null;
+        }
+        if (!("focal" in $$source)) {
+            this["focal"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaMetadata instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaMetadata {
+        const $$createField1_0 = $$createType38;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("focal" in $$parsedSource) {
+            $$parsedSource["focal"] = $$createField1_0($$parsedSource["focal"]);
+        }
+        return new MediaMetadata($$parsedSource as Partial<MediaMetadata>);
+    }
+}
+
+/**
+ * MediaMetadataEdit replaces the defaults for an asset at the observed base.
+ */
+export class MediaMetadataEdit {
+    "id": string;
+    "base": string;
+    "owner"?: string;
+    "metadata": MediaMetadata;
+
+    /** Creates a new MediaMetadataEdit instance. */
+    constructor($$source: Partial<MediaMetadataEdit> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("base" in $$source)) {
+            this["base"] = "";
+        }
+        if (!("metadata" in $$source)) {
+            this["metadata"] = (new MediaMetadata());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaMetadataEdit instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaMetadataEdit {
+        const $$createField3_0 = $$createType32;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("metadata" in $$parsedSource) {
+            $$parsedSource["metadata"] = $$createField3_0($$parsedSource["metadata"]);
+        }
+        return new MediaMetadataEdit($$parsedSource as Partial<MediaMetadataEdit>);
+    }
+}
+
+/**
+ * MediaPage contains a page of site assets.
+ */
+export class MediaPage {
+    "targetStatuses": MediaTargetStatus[];
+    "usageIncomplete": boolean;
+    "items": MediaItem[];
+    "nextCursor"?: string;
+
+    /** Creates a new MediaPage instance. */
+    constructor($$source: Partial<MediaPage> = {}) {
+        if (!("targetStatuses" in $$source)) {
+            this["targetStatuses"] = [];
+        }
+        if (!("usageIncomplete" in $$source)) {
+            this["usageIncomplete"] = false;
+        }
+        if (!("items" in $$source)) {
+            this["items"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaPage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaPage {
+        const $$createField0_0 = $$createType40;
+        const $$createField2_0 = $$createType42;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("targetStatuses" in $$parsedSource) {
+            $$parsedSource["targetStatuses"] = $$createField0_0($$parsedSource["targetStatuses"]);
+        }
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField2_0($$parsedSource["items"]);
+        }
+        return new MediaPage($$parsedSource as Partial<MediaPage>);
+    }
+}
+
+/**
+ * MediaQuery filters and pages the site inventory.
+ */
+export class MediaQuery {
+    "bucketWideTargets"?: string[];
+    "disabledS3Targets"?: string[];
+    "target"?: string;
+    "kind"?: string;
+    "cursor"?: string;
+    "limit"?: number;
+
+    /** Creates a new MediaQuery instance. */
+    constructor($$source: Partial<MediaQuery> = {}) {
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaQuery instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaQuery {
+        const $$createField0_0 = $$createType10;
+        const $$createField1_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("bucketWideTargets" in $$parsedSource) {
+            $$parsedSource["bucketWideTargets"] = $$createField0_0($$parsedSource["bucketWideTargets"]);
+        }
+        if ("disabledS3Targets" in $$parsedSource) {
+            $$parsedSource["disabledS3Targets"] = $$createField1_0($$parsedSource["disabledS3Targets"]);
+        }
+        return new MediaQuery($$parsedSource as Partial<MediaQuery>);
+    }
+}
+
+/**
  * MediaRef is an added image.
  */
 export class MediaRef {
@@ -2415,6 +2671,35 @@ export class MediaTarget {
 }
 
 /**
+ * MediaTargetStatus describes the completeness of a storage inventory.
+ */
+export class MediaTargetStatus {
+    "target": string;
+    "complete": boolean;
+    "reason"?: string;
+
+    /** Creates a new MediaTargetStatus instance. */
+    constructor($$source: Partial<MediaTargetStatus> = {}) {
+        if (!("target" in $$source)) {
+            this["target"] = "";
+        }
+        if (!("complete" in $$source)) {
+            this["complete"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaTargetStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaTargetStatus {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MediaTargetStatus($$parsedSource as Partial<MediaTargetStatus>);
+    }
+}
+
+/**
  * MediaUpload is an image to add to an entry.
  */
 export class MediaUpload {
@@ -2472,6 +2757,75 @@ export class MediaUpload {
             $$parsedSource["data"] = $$createField3_0($$parsedSource["data"]);
         }
         return new MediaUpload($$parsedSource as Partial<MediaUpload>);
+    }
+}
+
+/**
+ * MediaUsage records an entry that references an asset in one revision.
+ */
+export class MediaUsage {
+    "entry": EntryRef;
+    "version": MediaVersion;
+
+    /** Creates a new MediaUsage instance. */
+    constructor($$source: Partial<MediaUsage> = {}) {
+        if (!("entry" in $$source)) {
+            this["entry"] = (new EntryRef());
+        }
+        if (!("version" in $$source)) {
+            this["version"] = (new MediaVersion());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaUsage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaUsage {
+        const $$createField0_0 = $$createType17;
+        const $$createField1_0 = $$createType35;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("entry" in $$parsedSource) {
+            $$parsedSource["entry"] = $$createField0_0($$parsedSource["entry"]);
+        }
+        if ("version" in $$parsedSource) {
+            $$parsedSource["version"] = $$createField1_0($$parsedSource["version"]);
+        }
+        return new MediaUsage($$parsedSource as Partial<MediaUsage>);
+    }
+}
+
+/**
+ * MediaVersion identifies a published or draft copy of an asset.
+ */
+export class MediaVersion {
+    "deleted"?: boolean;
+    "metadata"?: MediaMetadata | null;
+    "metadataBase"?: string;
+    "metadataOwner"?: string;
+    "rev": string;
+    "draft"?: string;
+
+    /** Creates a new MediaVersion instance. */
+    constructor($$source: Partial<MediaVersion> = {}) {
+        if (!("rev" in $$source)) {
+            this["rev"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaVersion instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaVersion {
+        const $$createField1_0 = $$createType43;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("metadata" in $$parsedSource) {
+            $$parsedSource["metadata"] = $$createField1_0($$parsedSource["metadata"]);
+        }
+        return new MediaVersion($$parsedSource as Partial<MediaVersion>);
     }
 }
 
@@ -2760,8 +3114,8 @@ export class PreviewStatus {
      * Creates a new PreviewStatus instance from a string or object.
      */
     static createFrom($$source: any = {}): PreviewStatus {
-        const $$createField5_0 = $$createType33;
-        const $$createField6_0 = $$createType35;
+        const $$createField5_0 = $$createType45;
+        const $$createField6_0 = $$createType47;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("needs" in $$parsedSource) {
             $$parsedSource["needs"] = $$createField5_0($$parsedSource["needs"]);
@@ -2959,7 +3313,7 @@ export class QueueStatus {
      * Creates a new QueueStatus instance from a string or object.
      */
     static createFrom($$source: any = {}): QueueStatus {
-        const $$createField0_0 = $$createType37;
+        const $$createField0_0 = $$createType49;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
@@ -3108,7 +3462,7 @@ export class RepositoryList {
      * Creates a new RepositoryList instance from a string or object.
      */
     static createFrom($$source: any = {}): RepositoryList {
-        const $$createField0_0 = $$createType39;
+        const $$createField0_0 = $$createType51;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("repositories" in $$parsedSource) {
             $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
@@ -3141,7 +3495,7 @@ export class SEOEdit {
      * Creates a new SEOEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SEOEdit {
-        const $$createField1_0 = $$createType40;
+        const $$createField1_0 = $$createType52;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("change" in $$parsedSource) {
             $$parsedSource["change"] = $$createField1_0($$parsedSource["change"]);
@@ -3300,7 +3654,7 @@ export class SavedItem {
      * Creates a new SavedItem instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItem {
-        const $$createField11_0 = $$createType42;
+        const $$createField11_0 = $$createType54;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlightList" in $$parsedSource) {
             $$parsedSource["highlightList"] = $$createField11_0($$parsedSource["highlightList"]);
@@ -3337,7 +3691,7 @@ export class SavedItemEdit {
      * Creates a new SavedItemEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItemEdit {
-        const $$createField1_0 = $$createType43;
+        const $$createField1_0 = $$createType55;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlights" in $$parsedSource) {
             $$parsedSource["highlights"] = $$createField1_0($$parsedSource["highlights"]);
@@ -3645,7 +3999,7 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType44;
+        const $$createField7_0 = $$createType56;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
             $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
@@ -3856,10 +4210,10 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType45;
+        const $$createField0_0 = $$createType57;
         const $$createField2_0 = $$createType10;
         const $$createField3_0 = $$createType10;
-        const $$createField4_0 = $$createType47;
+        const $$createField4_0 = $$createType59;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -3910,19 +4264,31 @@ const $$createType28 = $Create.Nullable($$createType18);
 const $$createType29 = $Create.Array($$createType17);
 const $$createType30 = HealthIssue.createFrom;
 const $$createType31 = $Create.Array($$createType30);
-const $$createType32 = PreviewNeed.createFrom;
-const $$createType33 = $Create.Array($$createType32);
-const $$createType34 = PreviewLimit.createFrom;
-const $$createType35 = $Create.Array($$createType34);
-const $$createType36 = QueueItem.createFrom;
-const $$createType37 = $Create.Array($$createType36);
-const $$createType38 = Repository.createFrom;
-const $$createType39 = $Create.Array($$createType38);
-const $$createType40 = feed$0.SEOChange.createFrom;
-const $$createType41 = Highlight.createFrom;
+const $$createType32 = MediaMetadata.createFrom;
+const $$createType33 = MediaUsage.createFrom;
+const $$createType34 = $Create.Array($$createType33);
+const $$createType35 = MediaVersion.createFrom;
+const $$createType36 = $Create.Array($$createType35);
+const $$createType37 = MediaFocalPoint.createFrom;
+const $$createType38 = $Create.Nullable($$createType37);
+const $$createType39 = MediaTargetStatus.createFrom;
+const $$createType40 = $Create.Array($$createType39);
+const $$createType41 = MediaItem.createFrom;
 const $$createType42 = $Create.Array($$createType41);
-const $$createType43 = $Create.Nullable($$createType42);
-const $$createType44 = $Create.Map($Create.Any, $Create.Any);
-const $$createType45 = SiteSummary.createFrom;
-const $$createType46 = SyncBlock.createFrom;
+const $$createType43 = $Create.Nullable($$createType32);
+const $$createType44 = PreviewNeed.createFrom;
+const $$createType45 = $Create.Array($$createType44);
+const $$createType46 = PreviewLimit.createFrom;
 const $$createType47 = $Create.Array($$createType46);
+const $$createType48 = QueueItem.createFrom;
+const $$createType49 = $Create.Array($$createType48);
+const $$createType50 = Repository.createFrom;
+const $$createType51 = $Create.Array($$createType50);
+const $$createType52 = feed$0.SEOChange.createFrom;
+const $$createType53 = Highlight.createFrom;
+const $$createType54 = $Create.Array($$createType53);
+const $$createType55 = $Create.Nullable($$createType54);
+const $$createType56 = $Create.Map($Create.Any, $Create.Any);
+const $$createType57 = SiteSummary.createFrom;
+const $$createType58 = SyncBlock.createFrom;
+const $$createType59 = $Create.Array($$createType58);
