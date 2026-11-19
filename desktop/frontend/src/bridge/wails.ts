@@ -4,7 +4,7 @@ import type {
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
   FileFormat, SEOPart, SEOPartState, SEOStatus,
-  CopyState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue, SaveHistory, QueueItem,
+  CopyState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue, FieldIssue, SaveHistory, QueueItem,
 } from "@pressroom/bridge";
 import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
@@ -174,6 +174,11 @@ const toField = (f: BoundField): Field => ({
   ...(f.of ? { of: f.of as FieldType } : {}),
   ...(f.fields?.length ? { fields: f.fields.map(toField) } : {}),
   ...(f.media ? { media: f.media } : {}),
+  ...(f.min !== undefined && f.min !== null ? { min: f.min } : {}),
+  ...(f.max !== undefined && f.max !== null ? { max: f.max } : {}),
+  ...(f.pattern ? { pattern: f.pattern } : {}),
+  ...(f.unique ? { unique: true } : {}),
+  ...(f.message ? { message: f.message } : {}),
   ...(f.to ? { to: f.to } : {}),
   ...(f.file ? { file: f.file } : {}),
   ...(f.key ? { key: f.key } : {}),
@@ -372,6 +377,12 @@ export const wailsBridge: Bridge = {
   },
   resolveDraft: (siteId, name, keep) => Service.ResolveDraft(siteId, name, keep),
   setSaveHistory: (siteId, mode) => Service.SetSaveHistory(siteId, mode),
+  testPattern: async (pattern, sample) => {
+    const r = await Service.TestPattern(pattern, sample);
+    return { valid: r.valid, matches: r.matches, ...(r.error ? { error: r.error } : {}) };
+  },
+  validateEntry: async (siteId, edit) =>
+    ((await Service.ValidateEntry(siteId, toBoundEdit(edit))) ?? []).map((i) => ({ field: i.field, rule: i.rule as FieldIssue["rule"], message: i.message })),
   checkDraft: async (siteId, draft) => {
     const r = await Service.CheckDraft(siteId, toBoundDraft(draft));
     return {

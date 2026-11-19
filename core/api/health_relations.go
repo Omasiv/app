@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"io/fs"
 	"strings"
 
 	"github.com/webxsid/pressroom/core/schema"
@@ -66,6 +67,23 @@ func relationValues(v any) []string {
 		}
 	} else {
 		add(v)
+	}
+	return out
+}
+
+// validationIssues reports values that break their field's rules (ADR 0033),
+// read from the entries' files, one issue per broken rule.
+func validationIssues(site fs.FS, sch schema.Schema, lists []EntryList) []HealthIssue {
+	out := []HealthIssue{}
+	for i, c := range sch.Collections {
+		if i >= len(lists) {
+			break
+		}
+		issues, _ := collectionIssues(c, lists[i], func(p string) (map[string]any, bool) { return readValues(site, p) }, nil)
+		for _, is := range issues {
+			ref := is.Ref
+			out = append(out, HealthIssue{Check: "validation", Ref: &ref, Title: is.Title, Detail: is.Issue.Message})
+		}
 	}
 	return out
 }

@@ -21,7 +21,7 @@ const (
 
 // HealthIssue is one thing on the site that needs attention.
 type HealthIssue struct {
-	Check  string    `json:"check"` // "draft", "seo", "largeImage", "missingImage" or "relation"
+	Check  string    `json:"check"` // "draft", "seo", "largeImage", "missingImage", "relation" or "validation"
 	Ref    *EntryRef `json:"ref,omitempty"`
 	File   string    `json:"file,omitempty"` // a media file's path
 	Title  string    `json:"title"`
@@ -204,12 +204,14 @@ func checkHealthIn(site fs.FS, sch schema.Schema, rev string, drafts []DraftSumm
 	rep.Issues = append(rep.Issues, capped(largeImages(site, sch.Media, scan.UsedBy))...)
 	rep.Issues = append(rep.Issues, capped(scan.Missing)...)
 	rep.Issues = append(rep.Issues, capped(brokenRelations(sch, lists))...)
+	rep.Issues = append(rep.Issues, capped(validationIssues(site, sch, lists))...)
 	return rep, nil
 }
 
 // CheckHealth looks for things on the site that need attention: drafts left
 // for over 30 days, entries with no description, images over 500 KB, images
-// that are not on the site and relations to entries that are gone. It reads the last synced revision;
+// that are not on the site, relations to entries that are gone and values that
+// break their field's rules. It reads the last synced revision;
 // no network.
 func (s *Service) CheckHealth(siteID string) (HealthReport, error) {
 	var out HealthReport

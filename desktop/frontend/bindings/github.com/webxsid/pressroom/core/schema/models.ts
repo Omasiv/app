@@ -177,6 +177,32 @@ export class Field {
     "required"?: boolean;
 
     /**
+     * Rules (ADR 0033). An empty or missing value passes all of them but Required.
+     * string, text: at least this many characters; number: at least this; list: at least this many items
+     */
+    "min"?: number | null;
+
+    /**
+     * as Min, at most
+     */
+    "max"?: number | null;
+
+    /**
+     * string: a Go (RE2) expression the whole value must match
+     */
+    "pattern"?: string;
+
+    /**
+     * string, number: no other entry of the collection has the same value
+     */
+    "unique"?: boolean;
+
+    /**
+     * replaces the default wording of this field's rules
+     */
+    "message"?: string;
+
+    /**
      * select
      */
     "options"?: string[];
@@ -227,14 +253,14 @@ export class Field {
      * Creates a new Field instance from a string or object.
      */
     static createFrom($$source: any = {}): Field {
-        const $$createField4_0 = $$createType4;
-        const $$createField6_0 = $$createType3;
+        const $$createField9_0 = $$createType4;
+        const $$createField11_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
-            $$parsedSource["options"] = $$createField4_0($$parsedSource["options"]);
+            $$parsedSource["options"] = $$createField9_0($$parsedSource["options"]);
         }
         if ("fields" in $$parsedSource) {
-            $$parsedSource["fields"] = $$createField6_0($$parsedSource["fields"]);
+            $$parsedSource["fields"] = $$createField11_0($$parsedSource["fields"]);
         }
         return new Field($$parsedSource as Partial<Field>);
     }

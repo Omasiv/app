@@ -22,6 +22,13 @@ describe("FixFirstList", () => {
     expect(alpha.getByText("Entry not found")).toBeTruthy();
     expect(within(screen.getByRole("group", { name: "Beta" })).getByText("Series: x.md not found")).toBeTruthy();
   });
+  it("lists a rule an entry breaks, and opens the entry to fix its fields", async () => {
+    const onOpen = vi.fn();
+    render(<FixFirstList check={check([issue({ check: "validation", detail: "Title is required", line: undefined, url: undefined })])} onOpen={onOpen} />);
+    expect(screen.getByText("Title is required")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Open Alpha to fix the fields" }));
+    expect(onOpen).toHaveBeenCalledWith(ref("a"), undefined);
+  });
   it("uses the singular for one thing", () => {
     render(<FixFirstList check={check([issue({})])} onOpen={() => {}} />);
     expect(screen.getByText("1 thing to fix before publishing")).toBeTruthy();

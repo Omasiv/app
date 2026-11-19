@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"regexp"
 	"strings"
 	"unicode"
 )
@@ -40,13 +41,19 @@ type Field struct {
 	Label    string    `json:"label,omitempty"`
 	Type     FieldType `json:"type"`
 	Required bool      `json:"required,omitempty"`
-	Options  []string  `json:"options,omitempty"` // select
-	Of       FieldType `json:"of,omitempty"`      // list: the item type
-	Fields   []Field   `json:"fields,omitempty"`  // object, or a list of objects
-	Media    string    `json:"media,omitempty"`   // image or markdown: the media target new images go to; "" = the default
-	To       string    `json:"to,omitempty"`      // relation (or a list of them): the collection the entries are in
-	File     string    `json:"file,omitempty"`    // ref (or a list of them): the data file, a path in the site
-	Key      string    `json:"key,omitempty"`     // ref: the top-level key of the file that holds the records; "" = the file itself
+	// Rules (ADR 0033). An empty or missing value passes all of them but Required.
+	Min     *float64  `json:"min,omitempty"`     // string, text: at least this many characters; number: at least this; list: at least this many items
+	Max     *float64  `json:"max,omitempty"`     // as Min, at most
+	Pattern string    `json:"pattern,omitempty"` // string: a Go (RE2) expression the whole value must match
+	Unique  bool      `json:"unique,omitempty"`  // string, number: no other entry of the collection has the same value
+	Message string    `json:"message,omitempty"` // replaces the default wording of this field's rules
+	Options []string  `json:"options,omitempty"` // select
+	Of      FieldType `json:"of,omitempty"`      // list: the item type
+	Fields  []Field   `json:"fields,omitempty"`  // object, or a list of objects
+	Media   string    `json:"media,omitempty"`   // image or markdown: the media target new images go to; "" = the default
+	To      string    `json:"to,omitempty"`      // relation (or a list of them): the collection the entries are in
+	File    string    `json:"file,omitempty"`    // ref (or a list of them): the data file, a path in the site
+	Key     string    `json:"key,omitempty"`     // ref: the top-level key of the file that holds the records; "" = the file itself
 }
 
 // Format is how a collection's files store their fields.
@@ -212,6 +219,9 @@ func validateFields(fields []Field, depth int) error {
 		if f.Of != "" && (f.Type != List || !fieldTypes[f.Of]) {
 			return fmt.Errorf("field %q: \"of\" must be a known type and only on a list, got %q", f.Name, f.Of)
 		}
+		if err := validateRules(f); err != nil {
+			return err
+		}
 		base := f.Type
 		if f.Type == List && f.Of != "" {
 			base = f.Of
@@ -324,4 +334,40 @@ func (s *Schema) finishURLs() {
 			c.URLGuess = guessURL(*c)
 		}
 	}
+}
+
+// validateRules checks a field's rules make sense for its type (ADR 0033).
+func validateRules(f Field) error {
+	whole := func(v float64) bool { return v >= 0 && v == float64(int64(v)) }
+	switch f.Type {
+	case String, Text, List:
+		for _, v := range []*float64{f.Min, f.Max} {
+			if v != nil && !whole(*v) {
+				return fmt.Errorf("field %q: min and max count characters or items, so they must be whole numbers, 0 or more", f.Name)
+			}
+		}
+	case Number:
+	default:
+		if f.Min != nil || f.Max != nil {
+			return fmt.Errorf("field %q: min and max are for strings, numbers and lists, not %s", f.Name, f.Type)
+		}
+	}
+	if f.Min != nil && f.Max != nil && *f.Min > *f.Max {
+		return fmt.Errorf("field %q: min is above max", f.Name)
+	}
+	if f.Pattern != "" {
+		if f.Type != String {
+			return fmt.Errorf("field %q: a pattern is for strings, not %s", f.Name, f.Type)
+		}
+		if _, err := regexp.Compile(f.Pattern); err != nil {
+			return fmt.Errorf("field %q: the pattern is not valid: %v", f.Name, err)
+		}
+	}
+	if f.Unique && f.Type != String && f.Type != Number {
+		return fmt.Errorf("field %q: unique is for strings and numbers, not %s", f.Name, f.Type)
+	}
+	if f.Message != "" && !f.Required && f.Min == nil && f.Max == nil && f.Pattern == "" && !f.Unique {
+		return fmt.Errorf("field %q: a message needs a rule to explain", f.Name)
+	}
+	return nil
 }

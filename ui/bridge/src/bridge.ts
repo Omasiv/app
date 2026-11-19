@@ -5,7 +5,7 @@ import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
 import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, MediaRef, MediaTarget, MediaUpload } from "./types/media";
-import type { Collection, CollectionEdit, FieldValues, FileEdit, Option, Schema, SiteFile } from "./types/schema";
+import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Option, PatternTest, Schema, SiteFile } from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
 import type { QueueStatus } from "./types/queue";
 import type { SEOChange, SEOStatus } from "./types/seo";
@@ -151,6 +151,10 @@ export interface Bridge {
   resolveDraft(siteId: string, name: string, keep: "mine" | "theirs"): Promise<void>;
   /** How this device keeps a site's unsynced saves: "each" sends every save as a commit, "squash" one commit per sync. */
   setSaveHistory(siteId: string, mode: SaveHistory): Promise<void>;
+  /** The rules the entry's fields break as it would be after the edit; nothing is saved. Local; no network. The unique rule counts other entries' drafts. */
+  validateEntry(siteId: string, edit: EntryEdit): Promise<FieldIssue[]>;
+  /** Tries a pattern rule on a sample with the engine the rule uses (Settings > Collections). */
+  testPattern(pattern: string, sample: string): Promise<PatternTest>;
   /** Checks the entries a draft changes for what would be wrong once published: broken links (cached results for external ones), description, relations. No network. */
   checkDraft(siteId: string, draft: DraftRef): Promise<DraftCheck>;
   /** Where the site's live preview is (the site's own generator, run locally). Poll while it is starting. */

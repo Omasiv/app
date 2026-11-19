@@ -16,10 +16,34 @@ export interface Field {
   media?: string;
   /** Relation (or a list of them): the collection the entries are in. The value stored is the entry's repository path. */
   to?: string;
+  /** Rules (ADR 0033). Empty values pass all but required. string/text: characters; number: value; list: items. */
+  min?: number;
+  max?: number;
+  /** string: a Go (RE2) expression the whole value must match. */
+  pattern?: string;
+  /** string or number: no other entry of the collection has the same value. */
+  unique?: boolean;
+  /** Replaces the default wording of this field's rules. */
+  message?: string;
   /** Ref (or a list of them): the data file, a path in the site. The value stored is a key in it. */
   file?: string;
   /** Ref: the top-level key of the file that holds the records; absent = the file itself. */
   key?: string;
+}
+/** A rule a field's value breaks. */
+export interface FieldIssue {
+  /** The field's name; "seo.description" inside an object. */
+  field: string;
+  rule: "required" | "min" | "max" | "pattern" | "unique";
+  message: string;
+}
+/** What testPattern found. */
+export interface PatternTest {
+  /** The pattern compiles (Go's RE2 syntax). */
+  valid: boolean;
+  /** The sample matches it as a whole, as the pattern rule treats a value. */
+  matches: boolean;
+  error?: string;
 }
 /** One choice for a relation or ref field. */
 export interface Option {

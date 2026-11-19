@@ -126,7 +126,7 @@ export interface DraftChanges {
 
 /** One thing on the site that needs attention (Health). */
 export interface HealthIssue {
-  check: "draft" | "seo" | "largeImage" | "missingImage" | "relation";
+  check: "draft" | "seo" | "largeImage" | "missingImage" | "relation" | "validation";
   ref?: EntryRef;
   /** A media file's path. */
   file?: string;
@@ -229,7 +229,7 @@ export interface DirectResult {
 
 /** One thing to fix in an entry before publishing a draft. */
 export interface DraftIssue {
-  check: "link" | "description" | "relation";
+  check: "link" | "description" | "relation" | "validation";
   ref: EntryRef;
   /** The entry's title. */
   title: string;

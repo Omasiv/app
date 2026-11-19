@@ -83,6 +83,22 @@ describe("Health", () => {
     expect(onOpen).toHaveBeenCalledWith(ref("content/posts/beta.md"));
   });
 
+  it("lists values that break their field's rules on the Validation tab", async () => {
+    const issues = [
+      { check: "validation" as const, title: "Beta", detail: "Title is 29 characters; at most 20", ref: ref("content/posts/beta.md") },
+      { check: "validation" as const, title: "Beta", detail: "Slug is already used by content/posts/a.md", ref: ref("content/posts/beta.md") },
+    ];
+    const { user, onOpen } = setup(report({ issues }));
+    const tile = await screen.findByRole("button", { name: /Validation issues/ });
+    expect(tile.textContent).toMatch(/2/);
+    expect(screen.getByRole("tab", { name: "Validation" }).getAttribute("aria-selected")).toBe("true");
+    const panel = within(screen.getByRole("tabpanel"));
+    expect(panel.getByText("Title is 29 characters; at most 20")).toBeTruthy();
+    expect(panel.getByText(/already used by content\/posts\/a\.md/)).toBeTruthy();
+    await user.click(panel.getAllByRole("button", { name: "Open" })[0]);
+    expect(onOpen).toHaveBeenCalledWith(ref("content/posts/beta.md"));
+  });
+
   it("says when a tab has nothing to fix", async () => {
     setup(report({ issues: [] }));
     expect(await screen.findByText("Nothing to fix")).toBeTruthy();

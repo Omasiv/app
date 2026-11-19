@@ -278,6 +278,43 @@ describe("EntryScreen banners", () => {
     expect(screen.getByRole("textbox", { name: /body/i }).textContent).toContain("XHello body.");
   });
 
+  it("shows the rules the entry breaks, under their fields and in a summary, and goes to a field", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.setValidation(ref.path, [{ field: "title", rule: "max", message: "Title is 5 characters; at most 3" }, { field: "date", rule: "required", message: "date is required" }]);
+    const user = userEvent.setup();
+    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
+    expect(await screen.findByText("2 things to fix in this entry")).toBeTruthy();
+    const title = screen.getByLabelText(/^Title/);
+    expect(title.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getAllByText("Title is 5 characters; at most 3").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "Go to title" }));
+    expect(document.activeElement).toBe(title);
+  });
+
+  it("asks again after a pause in typing, with what was typed, and updates the messages", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.setValidation(ref.path, [{ field: "title", rule: "max", message: "Title is too long" }]);
+    const user = userEvent.setup();
+    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
+    await screen.findAllByText("Title is too long");
+    const asked = () => b.calls.filter((c) => c.method === "validateEntry").length;
+    const before = asked();
+    b.setValidation(ref.path, []);
+    await user.type(screen.getByLabelText(/^Title/), "!");
+    expect(asked()).toBe(before); // not on every keystroke
+    await vi.waitFor(() => expect(screen.queryByText("Title is too long")).toBeNull(), { timeout: 2000 });
+    const last = b.calls.filter((c) => c.method === "validateEntry").at(-1)!.args[1] as { fields: Record<string, unknown> };
+    expect(last.fields).toEqual({ title: "Hello!" });
+  });
+
+  it("a validation call that fails leaves the screen as it was", async () => {
+    const b = createFakeBridge(sampleSeed());
+    b.fail("validateEntry", new Error("repository is busy"), 5);
+    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
+    expect(await screen.findByLabelText(/^Title/)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("Keep editing this one, confirmed: the next save makes the draft equal to what you see", async () => {
     const { b, user } = await updatedElsewhere();
     await user.click(screen.getByRole("button", { name: "Keep editing this one" }));

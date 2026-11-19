@@ -1,5 +1,6 @@
 import { createContext, useContext, useId, useState } from "react";
-import type { Field } from "@pressroom/bridge";
+import type { Field, FieldIssue } from "@pressroom/bridge";
+import { FieldError } from "./FieldError";
 import { ImageField } from "../media/media";
 import { DataRefField, RelationField } from "./choices";
 
@@ -8,7 +9,21 @@ export interface FieldProps {
   value: unknown;
   readOnly: boolean;
   onChange(value: unknown): void;
+  /** Where the field is: "title", or "seo.description" inside an object. Defaults to its name. */
+  path?: string;
+  /** The id of the message under the field, when it has one. */
+  errorId?: string;
 }
+
+/** What is wrong with each field, by field path (set by EntryForm from its `issues`). */
+export const IssuesContext = createContext<Record<string, string[]>>({});
+
+/** Groups issues by the field they are about. */
+export const issuesByField = (issues: FieldIssue[] = []): Record<string, string[]> => {
+  const out: Record<string, string[]> = {};
+  for (const i of issues) (out[i.field] ??= []).push(i.message);
+  return out;
+};
 
 /** Values already used per field name (tags, categories, authors), most used first. */
 export const SuggestionsContext = createContext<Record<string, string[]>>({});
@@ -29,10 +44,22 @@ function Label({ id, field }: { id: string; field: Field }) {
   );
 }
 
-/** One field, by its type. */
-export function FieldControl({ field, value, readOnly, onChange }: FieldProps) {
+/** One field, by its type, with what is wrong with its value under it. */
+export function FieldControl(props: FieldProps) {
+  const errId = useId();
+  const messages = useContext(IssuesContext)[props.path ?? props.field.name] ?? [];
+  if (messages.length === 0) return <Control {...props} />;
+  return (
+    <div className="pf-has-error" data-invalid="true" data-field={props.path ?? props.field.name}>
+      <Control {...props} errorId={errId} />
+      <FieldError id={errId} messages={messages} />
+    </div>
+  );
+}
+
+function Control({ field, value, readOnly, onChange, path, errorId }: FieldProps) {
   const id = useId();
-  const common = { id, disabled: readOnly, "aria-required": field.required || undefined };
+  const common = { id, disabled: readOnly, "aria-required": field.required || undefined, "aria-invalid": errorId ? true : undefined, "aria-describedby": errorId };
   switch (field.type) {
     case "boolean":
       return (
@@ -98,7 +125,7 @@ export function FieldControl({ field, value, readOnly, onChange }: FieldProps) {
       return (
         <fieldset className="pf-group" disabled={readOnly}>
           <legend>{label(field)}</legend>
-          <SubFields fields={field.fields ?? []} value={value} readOnly={readOnly} onChange={onChange} />
+          <SubFields fields={field.fields ?? []} value={value} readOnly={readOnly} onChange={onChange} prefix={`${path ?? field.name}.`} />
         </fieldset>
       );
     case "image":
@@ -112,22 +139,22 @@ export function FieldControl({ field, value, readOnly, onChange }: FieldProps) {
         </div>
       );
     default: // string, datetime
-      return <TextField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
+      return <TextField field={field} value={value} readOnly={readOnly} onChange={onChange} errorId={errorId} />;
   }
 }
 
-function SubFields({ fields, value, readOnly, onChange }: { fields: Field[]; value: unknown; readOnly: boolean; onChange(v: unknown): void }) {
+function SubFields({ fields, value, readOnly, onChange, prefix = "" }: { fields: Field[]; value: unknown; readOnly: boolean; onChange(v: unknown): void; prefix?: string }) {
   const obj = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   return (
     <>
       {fields.map((f) => (
-        <FieldControl key={f.name} field={f} value={obj[f.name]} readOnly={readOnly} onChange={(v) => onChange({ ...obj, [f.name]: v })} />
+        <FieldControl key={f.name} field={f} value={obj[f.name]} readOnly={readOnly} path={`${prefix}${f.name}`} onChange={(v) => onChange({ ...obj, [f.name]: v })} />
       ))}
     </>
   );
 }
 
-function TextField({ field, value, readOnly, onChange }: FieldProps) {
+function TextField({ field, value, readOnly, onChange, errorId }: FieldProps) {
   const id = useId();
   const used = useContext(SuggestionsContext)[field.name] ?? [];
   const listId = `${id}-used`;
@@ -135,7 +162,7 @@ function TextField({ field, value, readOnly, onChange }: FieldProps) {
     <div className="pf-field">
       <Label id={id} field={field} />
       <input
-        type="text" id={id} disabled={readOnly} aria-required={field.required || undefined} value={text(value)}
+        type="text" id={id} disabled={readOnly} aria-required={field.required || undefined} aria-invalid={errorId ? true : undefined} aria-describedby={errorId} value={text(value)}
         list={used.length && field.type === "string" ? listId : undefined}
         onChange={(e) => onChange(e.target.value === "" && value === undefined ? undefined : e.target.value)}
       />

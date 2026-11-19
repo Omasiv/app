@@ -8,7 +8,7 @@ export interface FixFirstListProps {
   onOpen(ref: EntryRef, line?: number): void;
 }
 
-const WHAT: Record<DraftIssue["check"], string> = { link: "link", description: "description", relation: "relation" };
+const WHAT: Record<DraftIssue["check"], string> = { link: "link", description: "description", relation: "relation", validation: "fields" };
 
 /** What to fix in the entries a draft changes, before publishing it. */
 export function FixFirstList({ check, error, onOpen }: FixFirstListProps) {

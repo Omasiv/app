@@ -18,6 +18,9 @@ import * as feed$0 from "../feed/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as schema$0 from "../schema/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as validate$0 from "../validate/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -148,7 +151,8 @@ export function CheckFeedLive(siteID: string): $CancellablePromise<$models.LiveC
 /**
  * CheckHealth looks for things on the site that need attention: drafts left
  * for over 30 days, entries with no description, images over 500 KB, images
- * that are not on the site and relations to entries that are gone. It reads the last synced revision;
+ * that are not on the site, relations to entries that are gone and values that
+ * break their field's rules. It reads the last synced revision;
  * no network.
  */
 export function CheckHealth(siteID: string): $CancellablePromise<$models.HealthReport> {
@@ -958,6 +962,15 @@ export function SyncLibrary(): $CancellablePromise<$models.LibraryStatus> {
 }
 
 /**
+ * TestPattern is the service method behind the Settings pattern tester.
+ */
+export function TestPattern(pattern: string, sample: string): $CancellablePromise<$models.PatternTest> {
+    return $Call.ByID(838965337, pattern, sample).then(($result: any) => {
+        return $$createType56($result);
+    });
+}
+
+/**
  * UpdateAccount changes a git identity's label or commit author.
  */
 export function UpdateAccount(accountID: string, u: $models.AccountUpdate): $CancellablePromise<$models.Account> {
@@ -1000,6 +1013,19 @@ export function UpdateSaved(id: string, e: $models.SavedItemEdit): $CancellableP
 export function UpdateStorage(id: string, u: $models.StorageUpdate): $CancellablePromise<$models.StorageIdentity> {
     return $Call.ByID(4173854333, id, u).then(($result: any) => {
         return $$createType3($result);
+    });
+}
+
+/**
+ * ValidateEntry checks an entry as it would be after the edit, against the
+ * rules of its fields, without saving anything. The unique rule compares the
+ * collection's other entries, drafts included. No network. The edit applies to
+ * the entry's draft if it has one, else its published file; a new entry is
+ * checked as the file it would be.
+ */
+export function ValidateEntry(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.FieldIssue[]> {
+    return $Call.ByID(2476391429, siteID, e).then(($result: any) => {
+        return $$createType58($result);
     });
 }
 
@@ -1095,3 +1121,6 @@ const $$createType52 = $models.AtprotoSignIn.createFrom;
 const $$createType53 = $models.SignIn.createFrom;
 const $$createType54 = $models.FieldValues.createFrom;
 const $$createType55 = $Create.Array($$createType54);
+const $$createType56 = $models.PatternTest.createFrom;
+const $$createType57 = validate$0.Issue.createFrom;
+const $$createType58 = $Create.Array($$createType57);
