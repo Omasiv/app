@@ -374,3 +374,40 @@ func (s *Service) dropAllRequests(siteID string) {
 	dir, name := s.requestsPath(siteID)
 	_ = os.Remove(filepath.Join(dir, name))
 }
+
+// SetSaveHistory chooses how a site's unsynced saves are kept (ADR 0032):
+// "each" sends every save as a commit, "squash" one commit per sync. It
+// applies to later saves; saves already synced are never rewritten. The
+// choice is kept on this device.
+func (s *Service) SetSaveHistory(siteID, mode string) error {
+	if mode != SaveHistoryEach && mode != SaveHistorySquash {
+		return fmt.Errorf("save history %q: choose %q or %q", mode, SaveHistoryEach, SaveHistorySquash)
+	}
+	sr, err := s.openRepo(siteID)
+	if err != nil {
+		return err
+	}
+	sr.mu.Lock()
+	defer sr.mu.Unlock()
+	if sr.removed {
+		return ErrNotFound
+	}
+	s.mu.Lock()
+	site, ok := s.sites[siteID]
+	if !ok {
+		s.mu.Unlock()
+		return ErrNotFound
+	}
+	prev := site.SaveHistory
+	site.SaveHistory = mode
+	s.sites[siteID] = site
+	if err := saveSites(s.dataDir, s.sites); err != nil {
+		site.SaveHistory = prev
+		s.sites[siteID] = site
+		s.mu.Unlock()
+		return fmt.Errorf("api: save history: %w", err)
+	}
+	s.mu.Unlock()
+	sr.repo.SetSquashSaves(mode == SaveHistorySquash)
+	return nil
+}

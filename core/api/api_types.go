@@ -25,7 +25,18 @@ type SiteSummary struct {
 	AtprotoDID string `json:"atprotoDid,omitempty"`
 	// Root is the site's folder in the repository; "" = the whole repository.
 	Root string `json:"root,omitempty"`
+	// SaveHistory is how a draft's saves that are not on the host yet are
+	// kept: "each" (the default) sends every save as its own commit, so a
+	// file's history is kept; "squash" sends one commit per sync. This device
+	// only. See SetSaveHistory.
+	SaveHistory string `json:"saveHistory"`
 }
+
+// Save history modes.
+const (
+	SaveHistoryEach   = "each"
+	SaveHistorySquash = "squash"
+)
 
 // HostKind is the kind of git host an account is for.
 type HostKind = hosts.Kind

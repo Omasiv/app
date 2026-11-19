@@ -79,6 +79,24 @@ func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, e
 	for _, p := range checked {
 		touched[p] = true
 	}
+	if r.opts.SquashSaves && t.hasLocal && ch.Base != "" {
+		// Replace the unsynced chain: the new commit sits on the host's tip (or
+		// on the publish branch it started from) and carries every file the chain
+		// touched, with this save's files over them.
+		prev, err := r.draftBlobs(tip, touched)
+		if err != nil {
+			return "", err
+		}
+		for p, h := range blobs {
+			prev[p] = h
+		}
+		blobs = prev
+		if t.hasRemote {
+			parent = t.remote
+		} else {
+			parent = base
+		}
+	}
 	c, err := r.commitOn(parent, blobs, draftMessage(ch.Message, base, touched), ch.Author)
 	if err != nil {
 		return "", err

@@ -449,3 +449,94 @@ func TestKeepMineWithAStaleRevIsRefused(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestSquashSavesKeepsOneCommitPerSync(t *testing.T) {
+	s, url := seed(t)
+	a := device(t, url)
+	a.SetSquashSaves(true)
+	ctx := context.Background()
+	save := func(base string, files map[string]string, msg string) string {
+		ch := gitsync.Change{Base: base, Message: msg, Author: who("desktop"), Files: map[string][]byte{}}
+		for p, c := range files {
+			ch.Files[p] = []byte(c)
+		}
+		rev, err := a.SaveDraft(ctx, "posts/hello", ch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rev
+	}
+	r1 := save("", map[string]string{"content/posts/hello.md": "v1\n"}, "draft 1")
+	r2 := save(r1, map[string]string{"static/images/a.jpg": "img"}, "draft 2") // another file: the first must survive
+	r3 := save(r2, map[string]string{"content/posts/hello.md": "v3\n"}, "draft 3")
+	if r1 == r2 || r2 == r3 {
+		t.Fatal("a save returned the tip it was given")
+	}
+	mustPush(t, a)
+	branch := prefix + "/drafts/posts/hello"
+	if got := cli(t, s.Dir("site"), "rev-parse", branch); got != r3 {
+		t.Fatalf("tip = %s, want %s", got, r3)
+	}
+	if got := cli(t, s.Dir("site"), "rev-list", "--count", branch, "^main"); got != "1" {
+		t.Fatalf("commits ahead of main = %s, want 1 (squashed)", got)
+	}
+	if got := serverFile(t, s, r3, "content/posts/hello.md"); got != "v3" {
+		t.Fatalf("hello.md = %q", got)
+	}
+	if got := serverFile(t, s, r3, "static/images/a.jpg"); got != "img" {
+		t.Fatalf("an earlier save's file was lost: %q", got)
+	}
+	ds, _ := a.ListDrafts()
+	if len(ds) != 1 || strings.Join(ds[0].Touched, ",") != "content/posts/hello.md,static/images/a.jpg" {
+		t.Fatalf("touched = %+v", ds)
+	}
+
+	// After a push the next save adds one commit on top of the host's: only unsynced saves are squashed.
+	r4 := save(r3, map[string]string{"content/posts/hello.md": "v4\n"}, "draft 4")
+	r5 := save(r4, map[string]string{"content/posts/hello.md": "v5\n"}, "draft 5")
+	mustPush(t, a)
+	if got := cli(t, s.Dir("site"), "rev-list", "--count", branch, "^main"); got != "2" {
+		t.Fatalf("commits ahead of main = %s, want 2", got)
+	}
+	if got := cli(t, s.Dir("site"), "rev-parse", branch+"~1"); got != r3 {
+		t.Fatalf("the synced commit was rewritten: parent %s, want %s", got, r3)
+	}
+	_ = r5
+}
+
+func TestSquashOffKeepsEverySaveAndCanBeTurnedOnLater(t *testing.T) {
+	_, url := seed(t)
+	a := device(t, url)
+	r1 := saveLocal(t, a, "posts/hello", "", "v1\n", "d1")
+	r2 := saveLocal(t, a, "posts/hello", r1, "v2\n", "d2")
+	a.SetSquashSaves(true)
+	r3 := saveLocal(t, a, "posts/hello", r2, "v3\n", "d3")
+	ds, _ := a.ListDrafts()
+	if len(ds) != 1 || ds[0].Rev != r3 {
+		t.Fatalf("%+v", ds)
+	}
+	// Turning it on squashes the unsynced chain from the next save on.
+	mustPush(t, a)
+}
+
+func TestSquashSavesKeepsADeletion(t *testing.T) {
+	s, url := seed(t)
+	a := device(t, url)
+	a.SetSquashSaves(true)
+	ctx := context.Background()
+	r1, err := a.SaveDraft(ctx, "posts/x", gitsync.Change{Message: "d1", Author: who("a"), Files: map[string][]byte{"content/posts/post-3.md": nil}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r2, err := a.SaveDraft(ctx, "posts/x", gitsync.Change{Base: r1, Message: "d2", Author: who("a"), Files: map[string][]byte{"content/posts/new.md": []byte("n\n")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustPush(t, a)
+	if serverHasPath(t, s, r2, "content/posts/post-3.md") {
+		t.Fatal("the deletion was lost by the squash")
+	}
+	if got := serverFile(t, s, r2, "content/posts/new.md"); got != "n" {
+		t.Fatalf("new.md = %q", got)
+	}
+}
