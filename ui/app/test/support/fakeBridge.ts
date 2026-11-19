@@ -189,6 +189,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const entryLinks: Record<string, EntryLinks> = {};
   const dataRefs: Record<string, Option[]> = {};
   const draftChecks: Record<string, DraftCheck> = {};
+  const unsynced = new Set<string>(); // "<site>:<draft>": saved on this device, not sent to the host yet
   let offline = false;
   const queues: Record<string, QueueStatus> = {};
   const requests: Record<string, { draft: DraftRef; opts?: PublishOptions; title: string; at: string }[]> = {};
@@ -360,6 +361,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       delete requests[siteId];
       s.lastSync = now();
+      for (const k of [...unsynced]) if (k.startsWith(`${siteId}:`)) unsynced.delete(k);
       return { site: clone(s), mainRev, published, pushed: [], blocked: [] } satisfies SyncResult;
     },
     listAccounts: async () => clone(accounts),
@@ -989,6 +991,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         draft: { name: `${d.entry.ref.collection}/${d.entry.slug}`, rev: d.entry.base, entry: clone(d.entry.ref) },
         title: String(d.entry.fields.title ?? d.entry.slug), collection: d.entry.ref.collection, updatedAt: d.updatedAt,
         new: d.isNew && d.action !== "move", action: d.action ?? (d.isNew ? "create" as const : "edit" as const),
+        ...(unsynced.has(`${siteId}:${d.entry.ref.collection}/${d.entry.slug}`) ? { pending: true } : {}),
         ...(d.file ? {
           file: d.file, title: schemas[siteId]?.files?.find((x) => x.name === d.file)?.label ?? d.file, collection: "",
           draft: { name: `${FILES}/${d.entry.slug}`, rev: d.entry.base, entry: { collection: "", path: d.entry.ref.path } },
@@ -1278,6 +1281,15 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     d.entry = { ...d.entry, fields: { ...d.entry.fields, ...clone(fields) }, base: nextRev() };
     d.updatedAt = now();
   };
+  // A save is local: the draft waits for the next sync.
+  for (const m of ["saveDraft", "saveFile"] as const) {
+    const orig = bridge[m] as (...a: unknown[]) => Promise<{ draft: { name: string } }>;
+    (bridge as unknown as Record<string, unknown>)[m] = async (...a: unknown[]) => {
+      const r = await orig(...a);
+      unsynced.add(`${a[0]}:${r.draft.name}`);
+      return r;
+    };
+  }
   return bridge;
 }
 

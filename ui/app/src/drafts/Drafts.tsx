@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "../content/ConflictDialog";
 import { PublishReview } from "../content/PublishReview";
+import { explain } from "../sync/offline";
 import { conflictOf, errorText, type Bridge, type DraftRef, type DraftSummary, type EntryRef } from "@pressroom/bridge";
 
 const message = errorText;
@@ -35,6 +36,7 @@ export interface DraftsProps {
 export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generation = 0, now = Date.now }: DraftsProps) {
   const [drafts, setDrafts] = useState<DraftSummary[] | null>(null);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState("");
   const [discarding, setDiscarding] = useState<DraftRef | null>(null);
   const [resolving, setResolving] = useState<DraftRef | null>(null);
@@ -49,9 +51,10 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
     };
   }, [bridge, siteId, reload, generation]);
 
-  const act = useCallback(async (d: DraftRef, fn: () => Promise<unknown>, file?: string) => {
+  const act = useCallback(async (d: DraftRef, fn: () => Promise<unknown>, file?: string, needs = "This") => {
     setBusy(d.name);
     setError("");
+    setNote("");
     setDiscarding(null);
     try {
       await fn();
@@ -60,7 +63,7 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
       // A file's draft is resolved on its own screen, which knows the file.
       if (conflictOf(e)?.kind === "path" && file && onOpenFile) onOpenFile(file);
       else if (conflictOf(e)?.kind === "path") setResolving(d);
-      else setError(message(e));
+      else setError(explain(e, needs));
     } finally {
       setBusy("");
       setReload((n) => n + 1);
@@ -71,6 +74,7 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
     <section aria-label="Drafts">
       <PageHeader title="Drafts" />
       {error && <p role="alert" className="pr-error">{error}</p>}
+      {note && <p role="status" className="pr-status">{note}</p>}
       {drafts && drafts.length === 0 && <p className="pr-empty">No drafts. Edits you save appear here until they are published.</p>}
       {drafts && drafts.length > 0 && (
         <ul className="pr-entries" aria-label="Drafts">
@@ -81,6 +85,7 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
                 {d.action === "create" && <span className="pr-badge">New</span>}
                 {d.action === "delete" && <span className="pr-badge pr-badge-danger">Delete</span>}
                 {d.action === "move" && <span className="pr-badge">Move</span>}
+                {d.blocked ? <span className="pr-badge pr-badge-danger">{`Can't sync: ${d.blocked}`}</span> : d.pending ? <span className="pr-muted">Not synced yet</span> : null}
                 <span className="pr-entry-date">{d.collection || (d.file ? "Site file" : "Other file")}</span>
                 <span className="pr-entry-date">{timeAgo(d.updatedAt, now())}</span>
               </>
@@ -97,7 +102,10 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
                 <span className="pr-row-actions">
                   <button
                     type="button" disabled={!!busy}
-                    onClick={() => (d.collection ? setReviewing(d.draft) : void act(d.draft, () => bridge.publish(siteId, d.draft), d.file))}
+                    onClick={() => (d.collection ? setReviewing(d.draft) : void act(d.draft, async () => {
+                      const r = await bridge.publish(siteId, d.draft);
+                      if (r.queued) setNote("Will publish when you're back online.");
+                    }, d.file, "Publishing"))}
                   >
                     Publish
                   </button>
@@ -112,7 +120,7 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
         <div role="alertdialog" aria-labelledby="pr-discard-row-title" className="pr-dialog">
           <p id="pr-discard-row-title">Discard the draft {discarding.name}? Its changes are deleted for every device.</p>
           <button type="button" onClick={() => setDiscarding(null)}>Cancel</button>
-          <button type="button" className="pr-danger" onClick={() => void act(discarding, () => bridge.discardDraft(siteId, discarding))}>Discard</button>
+          <button type="button" className="pr-danger" onClick={() => void act(discarding, () => bridge.discardDraft(siteId, discarding), undefined, "Discarding a draft that is on your host")}>Discard</button>
         </div>
       )}
       {reviewing && (
@@ -123,6 +131,7 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
             setReload((n) => n + 1);
           }}
           onPublished={() => onChanged?.()}
+          onQueued={() => onChanged?.()}
           onConflict={() => setResolving(reviewing)}
         />
       )}
