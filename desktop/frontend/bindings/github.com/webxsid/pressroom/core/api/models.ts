@@ -4231,6 +4231,138 @@ export class SyncResult {
     }
 }
 
+/**
+ * TermCount is one exact term and the entries that use it.
+ */
+export class TermCount {
+    "value": string;
+    "count": number;
+    "entries": string[];
+    "blocked": string[];
+
+    /** Creates a new TermCount instance. */
+    constructor($$source: Partial<TermCount> = {}) {
+        if (!("value" in $$source)) {
+            this["value"] = "";
+        }
+        if (!("count" in $$source)) {
+            this["count"] = 0;
+        }
+        if (!("entries" in $$source)) {
+            this["entries"] = [];
+        }
+        if (!("blocked" in $$source)) {
+            this["blocked"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TermCount instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TermCount {
+        const $$createField2_0 = $$createType10;
+        const $$createField3_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("entries" in $$parsedSource) {
+            $$parsedSource["entries"] = $$createField2_0($$parsedSource["entries"]);
+        }
+        if ("blocked" in $$parsedSource) {
+            $$parsedSource["blocked"] = $$createField3_0($$parsedSource["blocked"]);
+        }
+        return new TermCount($$parsedSource as Partial<TermCount>);
+    }
+}
+
+/**
+ * TermEdit describes a bulk change confirmed against a published revision.
+ */
+export class TermEdit {
+    "collection": string;
+    "field": string;
+    "base": string;
+    "sources": string[];
+    "target": string;
+
+    /** Creates a new TermEdit instance. */
+    constructor($$source: Partial<TermEdit> = {}) {
+        if (!("collection" in $$source)) {
+            this["collection"] = "";
+        }
+        if (!("field" in $$source)) {
+            this["field"] = "";
+        }
+        if (!("base" in $$source)) {
+            this["base"] = "";
+        }
+        if (!("sources" in $$source)) {
+            this["sources"] = [];
+        }
+        if (!("target" in $$source)) {
+            this["target"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TermEdit instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TermEdit {
+        const $$createField3_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("sources" in $$parsedSource) {
+            $$parsedSource["sources"] = $$createField3_0($$parsedSource["sources"]);
+        }
+        return new TermEdit($$parsedSource as Partial<TermEdit>);
+    }
+}
+
+/**
+ * TermList is the published taxonomy at the specified revision.
+ */
+export class TermList {
+    "rev": string;
+    "terms": TermCount[];
+    "incomplete": boolean;
+    "unreadable": string[];
+
+    /** Creates a new TermList instance. */
+    constructor($$source: Partial<TermList> = {}) {
+        if (!("rev" in $$source)) {
+            this["rev"] = "";
+        }
+        if (!("terms" in $$source)) {
+            this["terms"] = [];
+        }
+        if (!("incomplete" in $$source)) {
+            this["incomplete"] = false;
+        }
+        if (!("unreadable" in $$source)) {
+            this["unreadable"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TermList instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TermList {
+        const $$createField1_0 = $$createType61;
+        const $$createField3_0 = $$createType10;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("terms" in $$parsedSource) {
+            $$parsedSource["terms"] = $$createField1_0($$parsedSource["terms"]);
+        }
+        if ("unreadable" in $$parsedSource) {
+            $$parsedSource["unreadable"] = $$createField3_0($$parsedSource["unreadable"]);
+        }
+        return new TermList($$parsedSource as Partial<TermList>);
+    }
+}
+
 // Private type creation functions
 const $$createType0 = schema$0.AtprotoCollection.createFrom;
 const $$createType1 = $Create.Map($Create.Any, $$createType0);
@@ -4292,3 +4424,5 @@ const $$createType56 = $Create.Map($Create.Any, $Create.Any);
 const $$createType57 = SiteSummary.createFrom;
 const $$createType58 = SyncBlock.createFrom;
 const $$createType59 = $Create.Array($$createType58);
+const $$createType60 = TermCount.createFrom;
+const $$createType61 = $Create.Array($$createType60);

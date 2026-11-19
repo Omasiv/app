@@ -62,6 +62,15 @@ func codecFor(f Format) codec {
 // file without frontmatter gets a YAML block. On any error the document is
 // unchanged.
 func (d *Doc) Set(key string, value any) error {
+	return d.set(key, value, false)
+}
+
+// SetPreservingComments refuses multiline values that may contain comments.
+func (d *Doc) SetPreservingComments(key string, value any) error {
+	return d.set(key, value, true)
+}
+
+func (d *Doc) set(key string, value any, preserveComments bool) error {
 	if d.p.format == JSON {
 		return ErrReadOnly
 	}
@@ -100,6 +109,9 @@ func (d *Doc) Set(key string, value any) error {
 		}
 		start, end = s.start, s.end
 		old = bytes.Join(lines[start:end], nil)
+		if preserveComments && end-start > 1 && bytes.ContainsRune(old, '#') {
+			return fmt.Errorf("%w: %q has a multiline value that may contain comments", ErrUnsupported, key)
+		}
 		break
 	}
 	if start < 0 {

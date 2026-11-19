@@ -7,7 +7,7 @@ import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
-  FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, LinkReport, MediaItem
+  FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, LinkReport, MediaItem, TermCount, TermEdit
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
@@ -266,6 +266,71 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const now = () => new Date((clock += 60_000)).toISOString();
 
   const draftsOf = (siteId: string) => (drafts[siteId] ??= {});
+  const taxonomyDrafts: Record<string, { ref: DraftRef; edits: Entry[]; updatedAt: string }> = {};
+  const taxonomyKey = (siteId: string, name: string) => JSON.stringify([siteId, name]);
+  const taxonomyFor = (siteId: string) => Object.entries(taxonomyDrafts)
+    .filter(([key]) => JSON.parse(key)[0] === siteId).map(([, draft]) => draft);
+  const taxonomyEntry = (siteId: string, path: string): Draft | undefined => {
+    for (const bulk of taxonomyFor(siteId)) {
+      const entry = bulk.edits.find((item) => item.ref.path === path);
+      if (entry) return { entry: { ...entry, source: "draft", base: bulk.ref.rev }, updatedAt: bulk.updatedAt, isNew: false, mainBase: entry.base };
+    }
+  };
+  const listTerms = (siteId: string, collection: string, field: string) => {
+    site(siteId);
+    const spec = schemas[siteId]?.collections.find((item) => item.name === collection)?.fields.find((item) => item.name === field);
+    if (!spec || (spec.type !== "string" && (spec.type !== "list" || (spec.of ?? "string") !== "string"))) {
+      throw new Error("field is not a string or list of strings");
+    }
+    const terms = new Map<string, TermCount>();
+    for (const entry of Object.values(main[siteId] ?? {})) {
+      if (entry.ref.collection !== collection) continue;
+      const value = entry.fields[field];
+      for (const term of new Set(Array.isArray(value) ? value : [value])) {
+        if (typeof term !== "string" || !term.trim()) continue;
+        const row = terms.get(term) ?? { value: term, count: 0, entries: [], blocked: [] };
+        row.count++;
+        row.entries.push(entry.ref.path);
+        if (entry.readOnly || draftsOf(siteId)[entry.ref.path] || taxonomyFor(siteId).some((draft) => draft.edits.some((edit) => edit.ref.path === entry.ref.path))) {
+          row.blocked.push(entry.ref.path);
+        }
+        terms.set(term, row);
+      }
+    }
+    return { rev: mainRev, terms: [...terms.values()].sort((a, b) => a.value.localeCompare(b.value)), incomplete: false, unreadable: [] };
+  };
+  const changeTerms = (siteId: string, edit: TermEdit, merge: boolean): DraftRef => {
+    const { rev, terms } = listTerms(siteId, edit.collection, edit.field);
+    if (rev !== edit.base) throw conflict("stale", "", "published terms changed");
+    const sources = new Set(edit.sources);
+    const matches = terms.filter((term) => sources.has(term.value));
+    if (!edit.target.trim() || sources.has(edit.target) || sources.size !== edit.sources.length ||
+      !sources.size || (!merge && sources.size !== 1) || matches.length !== sources.size ||
+      terms.some((term) => term.value === edit.target) !== merge) throw new Error("invalid taxonomy edit");
+    const blocked = matches.flatMap((term) => term.blocked);
+    if (blocked.length) throw conflict("has-draft", blocked[0], "taxonomy edit is blocked");
+    const edits = [...new Set(matches.flatMap((term) => term.entries))].map((path) => {
+      const entry = clone(main[siteId][path]);
+      const original = entry.fields[edit.field];
+      if (Array.isArray(original)) {
+        const hasTarget = original.includes(edit.target);
+        let inserted = false;
+        entry.fields[edit.field] = original.flatMap((item) => {
+          if (typeof item !== "string" || (item !== edit.target && !sources.has(item))) return [item];
+          if (inserted || (hasTarget && item !== edit.target)) return [];
+          inserted = true;
+          return [edit.target];
+        });
+      } else {
+        entry.fields[edit.field] = edit.target;
+      }
+      return entry;
+    });
+    const tip = nextRev();
+    const ref = { name: `_taxonomies/${tip}`, rev: tip, entry: clone(edits[0].ref) };
+    taxonomyDrafts[taxonomyKey(siteId, ref.name)] = { ref, edits, updatedAt: now() };
+    return clone(ref);
+  };
   const draftNamed = (siteId: string, name: string): [string, Draft] => {
     const hit = Object.entries(draftsOf(siteId)).find(([, d]) => `${d.entry.ref.collection}/${d.entry.slug}` === name);
     if (!hit) throw new Error(`draft ${name}: not found`);
@@ -455,6 +520,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       ds[f.path] = { entry: next, updatedAt: now(), isNew: !pub, mainBase: pub?.base ?? "", file: edit.name };
       return { draft: { name, rev: next.base, entry: { collection: "", path: f.path } }, changed: true };
     },
+    listTerms: async (siteId, collection, field) => listTerms(siteId, collection, field),
+    renameTerm: async (siteId, edit) => changeTerms(siteId, edit, false),
+    mergeTerms: async (siteId, edit) => changeTerms(siteId, edit, true),
     suggestValues: async (siteId, collection) => {
       site(siteId);
       const col = schemas[siteId]?.collections.find((c) => c.name === collection);
@@ -673,7 +741,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       for (const [p, e] of Object.entries(main[siteId] ?? {})) {
         if (e.ref.collection !== collection) continue;
         const pending = ds[p]?.action === "delete" ? "delete" : moveFrom(siteId, p) ? "move" : undefined;
-        rows.push(summary(pending ? e : ds[p]?.entry ?? e, ds[p], pending));
+        const draft = ds[p] ?? taxonomyEntry(siteId, p);
+        rows.push(summary(pending ? e : draft?.entry ?? e, draft, pending));
       }
       for (const [p, d] of Object.entries(ds)) if (d.isNew && d.entry.ref.collection === collection && !main[siteId]?.[p]) rows.push(summary(d.entry, d));
       rows.sort((a, b) => (a.date === b.date ? a.title.localeCompare(b.title) : a.date < b.date ? 1 : -1));
@@ -688,7 +757,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         const base = d?.action === "delete" ? d.entry.base : mv!.entry.base;
         return { ...clone(pub), source: "draft", base, readOnly: true, pending: mv ? "move" : "delete", ...(mv ? { movedTo: clone(mv.entry.ref) } : {}) };
       }
-      const e = current(siteId, ref.path);
+      const e = taxonomyEntry(siteId, ref.path)?.entry ?? current(siteId, ref.path);
       if (!e || e.ref.collection !== ref.collection) throw new Error(`entry ${ref.path}: not found`);
       return clone(e);
     },
@@ -808,6 +877,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     checkDraft: async (siteId, draft) => {
       site(siteId);
+      const bulk = taxonomyDrafts[taxonomyKey(siteId, draft.name)];
+      if (bulk) {
+        if (bulk.ref.rev !== draft.rev) throw conflict("stale", draft.entry.path, "taxonomy draft changed");
+        return { issues: [], entries: bulk.edits.length };
+      }
       if (!Object.values(draftsOf(siteId)).some((x) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name)) {
         throw conflict("stale", draft.entry.path, `draft ${draft.name} was published or discarded elsewhere; reload it`);
       }
@@ -869,6 +943,15 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     getDraftChanges: async (siteId, draft) => {
       site(siteId);
+      const bulk = taxonomyDrafts[taxonomyKey(siteId, draft.name)];
+      if (bulk) {
+        if (bulk.ref.rev !== draft.rev) throw conflict("stale", draft.entry.path, "taxonomy draft changed");
+        const files = bulk.edits.map((entry) => ({
+          path: entry.ref.path, kind: "changed" as const, size: JSON.stringify(entry.fields).length + entry.body.length, lfs: false,
+        }));
+        const behind = bulk.edits.some((entry) => main[siteId]?.[entry.ref.path]?.base !== entry.base);
+        return { behind, files, message: publishMessage(draft.entry.path, files.length) };
+      }
       const hit = Object.entries(draftsOf(siteId)).find(([, x]) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name);
       if (!hit) throw conflict("stale", draft.entry.path, `draft ${draft.name} was published or discarded elsewhere; reload it`);
       const [path, d] = hit;
@@ -1013,6 +1096,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           draft: { name: `${FILES}/${d.entry.slug}`, rev: d.entry.base, entry: { collection: "", path: d.entry.ref.path } },
         } : {}),
       }));
+      for (const draft of taxonomyFor(siteId)) {
+        out.push({ draft: clone(draft.ref), title: "Update taxonomy terms", collection: draft.ref.entry.collection, updatedAt: draft.updatedAt, new: false, action: "edit" });
+      }
       return out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
     },
     publish: async (siteId, ref, opts) => {
@@ -1022,6 +1108,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         list.push({ draft: clone(ref), opts: clone(opts ?? {}), title: ref.entry.path, at: now() });
         requests[siteId] = list;
         return { mainRev: "", entry: clone(ref.entry), queued: true };
+      }
+      const bulk = taxonomyDrafts[taxonomyKey(siteId, ref.name)];
+      if (bulk) {
+        if (bulk.ref.rev !== ref.rev) throw conflict("stale", ref.entry.path, "taxonomy draft changed");
+        for (const edit of bulk.edits) {
+          if (main[siteId]?.[edit.ref.path]?.base !== edit.base) throw conflict("path", edit.ref.path, "entry changed on the publish branch");
+        }
+        for (const edit of bulk.edits) main[siteId][edit.ref.path] = { ...edit, base: nextRev() };
+        delete taxonomyDrafts[taxonomyKey(siteId, ref.name)];
+        bumpMain();
+        return { mainRev, entry: clone(ref.entry) };
       }
       const [path, d] = seenDraft(siteId, ref);
       const pub = main[siteId]?.[path];
@@ -1094,6 +1191,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     discardDraft: async (siteId, ref) => {
       site(siteId);
+      const key = taxonomyKey(siteId, ref.name);
+      const bulk = taxonomyDrafts[key];
+      if (bulk) {
+        if (bulk.ref.rev !== ref.rev) throw conflict("stale", ref.entry.path, "taxonomy draft changed");
+        delete taxonomyDrafts[key];
+        return;
+      }
       const [path] = seenDraft(siteId, ref);
       delete draftsOf(siteId)[path];
       const ims = imagesOf(siteId);
