@@ -3351,3 +3351,22 @@ button.pr-link-title { color: var(--accent); }
 .ss-inline-form { border-top: 1px solid var(--hair); padding: 8px 14px 12px; }
 .ss-inline-pair { display: flex; gap: 8px; }
 .ss-inline-pair .ss-inp { flex: 1; }
+.ss-coll + .ss-coll { border-top: 1px solid var(--hair); }
+.ss-coll .ss-rw + .ss-rw { border-top: 0; }
+.ss-coll-edit { border-top: 1px solid var(--hair); padding-bottom: 8px; }
+.ss-fieldrow { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ss-move { display: inline-flex; flex-direction: column; gap: 0; }
+.ss-move button { height: 12px !important; min-height: 0; padding: 0 !important; border: 0; background: none; font-size: 9px; line-height: 1; color: var(--faint); }
+.ss-ft { grid-template-columns: 22px 1.1fr 1.1fr 1fr 64px 56px 28px; }
+.ss-ft > .ss-cb { justify-self: start; }
+.ss-opt { display: inline-flex; align-items: center; gap: 6px; }
+.ss-opt .ss-inp { width: auto; min-width: 120px; height: 26px; }
+.ss-pad { padding: 0 14px 8px; }
+.ss-add-field { padding: 8px 14px 4px; }
+.ss-hint { margin: 0; padding: 0 14px 4px; color: var(--muted); font-size: 12px; }
+.ss-sec > .ss-hint { padding: 0; }
+.ss-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ss-coll-edit .pr-nested { margin: 0 14px 6px; border: 0; padding: 0; }
+.ss-edit { background: var(--panel); border: 1px solid var(--line); color: var(--text); font-weight: 500; }
+.ss-edit[aria-expanded="true"] { background: var(--accent-weak); border-color: transparent; color: var(--accent); }
+.ss-coll .ss-rw > button { flex: none; }

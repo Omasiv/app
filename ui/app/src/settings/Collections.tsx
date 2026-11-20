@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { FieldRules } from "./FieldRules";
+import { Card, Chip, Note, Row, Sec, SaveContext, useHeaderSave } from "./ss";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
   conflictOf, errorText,
@@ -49,83 +50,96 @@ function OptionsInput({ options, onChange }: { options: string[]; onChange(o: st
   // Discard or a reload changed the options from outside: show them.
   if (parsed.join("\u0000") !== options.join("\u0000")) setText(options.join(", "));
   return (
-    <label>Options <input value={text} placeholder="draft, live" onChange={(e) => {
+    <label className="ss-opt">Options <input className="ss-inp" value={text} placeholder="draft, live" onChange={(e) => {
       setText(e.target.value);
       onChange(e.target.value.split(",").map((o) => o.trim()).filter(Boolean));
     }} /></label>
   );
 }
 
-/** Edit one list of fields; object fields and lists of objects nest. */
-function FieldsEditor({ bridge, fields, media, collections, onChange, path }: { bridge: Bridge; fields: Field[]; media: string[]; collections: string[]; onChange(f: Field[]): void; path: string }) {
+/** Edit one list of fields as a table; object fields and lists of objects nest. */
+function FieldsEditor({ bridge, fields, media, collections, onChange, path, sub }: { bridge: Bridge; fields: Field[]; media: string[]; collections: string[]; onChange(f: Field[]): void; path: string; sub?: boolean }) {
   const set = (i: number, f: Field) => onChange(fields.map((x, k) => (k === i ? keep(x, f) : x)));
   return (
     <div className="pr-fields-editor">
+      {!sub && (
+        <div className="ss-ft h" aria-hidden="true"><span></span><span>NAME</span><span>LABEL</span><span>TYPE</span><span>REQUIRED</span><span>UNIQUE</span><span></span></div>
+      )}
       {fields.map((f, i) => {
         const id = `${path}.${keyOf(f)}`;
         const nests = f.type === "object" || (f.type === "list" && f.of === "object");
         const kind = f.type === "list" ? f.of : f.type;
+        const canUnique = f.type === "string" || f.type === "number";
         return (
-          <fieldset key={id} className="pr-field-row" aria-label={`Field ${f.name || i + 1}`}>
-            <label>Name <input value={f.name} onChange={(e) => set(i, { ...f, name: e.target.value })} spellCheck={false} /></label>
-            <label>Label <input value={f.label ?? ""} onChange={(e) => set(i, { ...f, label: e.target.value || undefined })} /></label>
-            <label>Type{" "}
-              <select value={f.type} onChange={(e) => {
+          <fieldset key={id} className="ss-fieldrow" aria-label={`Field ${f.name || i + 1}`}>
+            <div className={`ss-ft${sub ? " sub" : ""}`}>
+              <span className="ss-move">
+                <button type="button" onClick={() => onChange(move(fields, i, -1))} disabled={i === 0} aria-label={`Move ${f.name || "field"} up`}>↑</button>
+                <button type="button" onClick={() => onChange(move(fields, i, 1))} disabled={i === fields.length - 1} aria-label={`Move ${f.name || "field"} down`}>↓</button>
+              </span>
+              <input className="ss-inp m" aria-label="Name" value={f.name} onChange={(e) => set(i, { ...f, name: e.target.value })} spellCheck={false} />
+              <input className="ss-inp" aria-label="Label" value={f.label ?? ""} onChange={(e) => set(i, { ...f, label: e.target.value || undefined })} />
+              <select className="ss-inp" aria-label="Type" value={f.type} onChange={(e) => {
                 const type = e.target.value as FieldType;
                 set(i, { name: f.name, ...(f.label ? { label: f.label } : {}), type, ...(f.required ? { required: true } : {}), ...(type === "list" ? { of: "string" as FieldType } : {}) });
               }}>
                 {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
-            </label>
-            <label><input type="checkbox" checked={!!f.required} onChange={(e) => set(i, { ...f, required: e.target.checked || undefined })} /> Required</label>
-            {f.type === "list" && (
-              <label>Items{" "}
-                <select value={f.of ?? "string"} onChange={(e) => set(i, { ...f, of: e.target.value as FieldType, to: undefined, file: undefined, key: undefined, ...(e.target.value === "object" ? { fields: f.fields ?? [] } : { fields: undefined }) })}>
-                  {ITEM_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </label>
-            )}
-            {(f.type === "select" || (f.type === "list" && f.of === "select")) && (
-              <OptionsInput options={f.options ?? []} onChange={(options) => set(i, { ...f, options })} />
-            )}
-            {kind === "relation" && (
-              <label>Collection{" "}
-                <select value={f.to ?? ""} onChange={(e) => set(i, { ...f, to: e.target.value || undefined })}>
-                  <option value="">choose…</option>
-                  {collections.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </label>
-            )}
-            {kind === "ref" && (
-              <>
-                <label>Data file <input value={f.file ?? ""} placeholder="data/authors.yml" spellCheck={false} onChange={(e) => set(i, { ...f, file: e.target.value || undefined })} /></label>
-                <label>Records under <input value={f.key ?? ""} placeholder="(the whole file)" spellCheck={false} onChange={(e) => set(i, { ...f, key: e.target.value || undefined })} /></label>
-              </>
-            )}
-            {(f.type === "image" || f.type === "markdown") && media.length > 1 && (
-              <label>Images go to{" "}
-                <select value={f.media ?? ""} onChange={(e) => set(i, { ...f, media: e.target.value || undefined })}>
-                  <option value="">default</option>
-                  {media.map((m) => <option key={m} value={m}>{m}</option>)}
-                </select>
-              </label>
+              <input type="checkbox" className="ss-cb" aria-label="Required" checked={!!f.required} onChange={(e) => set(i, { ...f, required: e.target.checked || undefined })} />
+              {canUnique
+                ? <input type="checkbox" className="ss-cb" aria-label="Unique: no other entry has the same value" checked={!!f.unique} onChange={(e) => set(i, { ...f, unique: e.target.checked || undefined })} />
+                : <span />}
+              <button type="button" className="ss-ghost" onClick={() => onChange(fields.filter((_, k) => k !== i))} aria-label={`Remove field ${f.name || i + 1}`}>×</button>
+            </div>
+            {(f.type === "list" || f.type === "select" || kind === "relation" || kind === "ref" || ((f.type === "image" || f.type === "markdown") && media.length > 1)) && (
+              <div className="ss-opts">
+                {f.type === "list" && (
+                  <label className="ss-opt">Items{" "}
+                    <select className="ss-inp" value={f.of ?? "string"} onChange={(e) => set(i, { ...f, of: e.target.value as FieldType, to: undefined, file: undefined, key: undefined, ...(e.target.value === "object" ? { fields: f.fields ?? [] } : { fields: undefined }) })}>
+                      {ITEM_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </label>
+                )}
+                {(f.type === "select" || (f.type === "list" && f.of === "select")) && (
+                  <OptionsInput options={f.options ?? []} onChange={(options) => set(i, { ...f, options })} />
+                )}
+                {kind === "relation" && (
+                  <label className="ss-opt">Collection{" "}
+                    <select className="ss-inp" value={f.to ?? ""} onChange={(e) => set(i, { ...f, to: e.target.value || undefined })}>
+                      <option value="">choose…</option>
+                      {collections.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </label>
+                )}
+                {kind === "ref" && (
+                  <>
+                    <label className="ss-opt">Data file <input className="ss-inp m" value={f.file ?? ""} placeholder="data/authors.yml" spellCheck={false} onChange={(e) => set(i, { ...f, file: e.target.value || undefined })} /></label>
+                    <label className="ss-opt">Records under <input className="ss-inp m" value={f.key ?? ""} placeholder="(the whole file)" spellCheck={false} onChange={(e) => set(i, { ...f, key: e.target.value || undefined })} /></label>
+                  </>
+                )}
+                {(f.type === "image" || f.type === "markdown") && media.length > 1 && (
+                  <label className="ss-opt">Images go to{" "}
+                    <select className="ss-inp" value={f.media ?? ""} onChange={(e) => set(i, { ...f, media: e.target.value || undefined })}>
+                      <option value="">default</option>
+                      {media.map((m) => <option key={m} value={m}>{m}</option>)}
+                    </select>
+                  </label>
+                )}
+              </div>
             )}
             <FieldRules bridge={bridge} field={f} onChange={(next) => set(i, next)} />
-            <span className="pr-row">
-              <button type="button" onClick={() => onChange(move(fields, i, -1))} disabled={i === 0} aria-label={`Move ${f.name || "field"} up`}>↑</button>
-              <button type="button" onClick={() => onChange(move(fields, i, 1))} disabled={i === fields.length - 1} aria-label={`Move ${f.name || "field"} down`}>↓</button>
-              <button type="button" onClick={() => onChange(fields.filter((_, k) => k !== i))} aria-label={`Remove field ${f.name || i + 1}`}>Remove</button>
-            </span>
             {nests && (
               <details open className="pr-nested">
                 <summary>Fields of {f.name || "this field"}</summary>
-                <FieldsEditor bridge={bridge} fields={f.fields ?? []} media={media} collections={collections} path={id} onChange={(sub) => set(i, { ...f, fields: sub })} />
+                <FieldsEditor bridge={bridge} fields={f.fields ?? []} media={media} collections={collections} path={id} sub onChange={(sub) => set(i, { ...f, fields: sub })} />
               </details>
             )}
           </fieldset>
         );
       })}
-      <button type="button" onClick={() => onChange([...fields, { name: "", type: "string" }])}>Add field</button>
+      <div className="ss-add-field">
+        <button type="button" onClick={() => onChange([...fields, { name: "", type: "string" }])}>Add field</button>
+      </div>
     </div>
   );
 }
@@ -140,6 +154,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
   const [stale, setStale] = useState(false);
   const [status, setStatus] = useState("");
   const online = useOnline();
+  const inShell = useContext(SaveContext) !== null;
 
   const load = useCallback(async () => {
     setError("");
@@ -156,13 +171,11 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
     void load();
   }, [load]);
 
-  if (!schema) return error ? <p role="alert" className="pr-error">{error}</p> : <p>Loading…</p>;
-  const dirty = JSON.stringify(list.map((e) => e.collection)) !== JSON.stringify(schema.collections) || list.some((e, i) => e.was !== schema.collections[i]?.name);
-  const media = (schema.media ?? []).map((m) => m.name);
-  const collections = list.map((e) => e.collection.name.trim()).filter(Boolean);
+  const dirty = !!schema && (JSON.stringify(list.map((e) => e.collection)) !== JSON.stringify(schema.collections) || list.some((e, i) => e.was !== schema.collections[i]?.name));
   const setAt = (i: number, c: Collection) => setList(list.map((e, k) => (k === i ? keep(e, { ...e, collection: c }) : e)));
 
   const save = async () => {
+    if (!schema) return;
     setBusy(true);
     setError("");
     setStatus("");
@@ -180,68 +193,70 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
     }
   };
 
+  useHeaderSave({ dirty: dirty && online, busy, save });
+  if (!schema) return error ? <Note tone="r" role="alert">{error}</Note> : <p className="pr-muted">Loading…</p>;
+  const media = (schema.media ?? []).map((m) => m.name);
+  const collections = list.map((e) => e.collection.name.trim()).filter(Boolean);
   return (
-    <section aria-label="Collections">
-      {SOURCE_NOTE[schema.source] && <p className="pr-muted">{SOURCE_NOTE[schema.source]}</p>}
+    <Sec title="Collections" desc="Folders of entries and the fields their front matter has.">
+      {SOURCE_NOTE[schema.source] && <Note>{SOURCE_NOTE[schema.source]}</Note>}
       {error && (
-        <div role="alert" className="pr-error">
-          <p>{error}</p>
-          {stale && <button type="button" onClick={() => void load()}>Reload (discards these edits)</button>}
-        </div>
+        <Note tone="r" role="alert" action={stale ? <button type="button" onClick={() => void load()}>Reload (discards these edits)</button> : undefined}>{error}</Note>
       )}
-      {status && <p role="status">{status}</p>}
-      <ul className="pr-identity-list">
+      {status && <Note tone="g" role="status">{status}</Note>}
+      <Card>
         {list.map((e, i) => {
           const c = e.collection;
           const id = keyOf(e);
+          const nField = c.fields.length;
           return (
-            <li key={id}>
-              <span>
-                <strong>{c.label || c.name || "New collection"}</strong> <span className="pr-muted">{c.path}</span>
-                {e.was && e.was !== c.name && <span className="pr-muted"> (was {e.was})</span>}
-              </span>
-              <span className="pr-row">
-                <button type="button" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id}>{open === id ? "Close" : "Edit"} {c.name}</button>
-                <button type="button" onClick={() => setList(move(list, i, -1))} disabled={i === 0} aria-label={`Move ${c.name} up`}>↑</button>
-                <button type="button" onClick={() => setList(move(list, i, 1))} disabled={i === list.length - 1} aria-label={`Move ${c.name} down`}>↓</button>
-                <button type="button" onClick={() => { setList(list.filter((_, k) => k !== i)); setOpen(null); }} aria-label={`Remove collection ${c.name}`}>Remove</button>
-              </span>
+            <div key={id} className="ss-coll">
+              <Row sub={<span className="ss-mono">{c.path}{e.was && e.was !== c.name ? ` (was ${e.was})` : ""}</span>}
+                action={<>
+                  <Chip>{nField} {nField === 1 ? "field" : "fields"}</Chip>
+                  <button type="button" className="ss-edit" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id}>{open === id ? "Close" : "Edit"} {c.name}</button>
+                  <button type="button" className="ss-ghost" onClick={() => setList(move(list, i, -1))} disabled={i === 0} aria-label={`Move ${c.name} up`}>↑</button>
+                  <button type="button" className="ss-ghost" onClick={() => setList(move(list, i, 1))} disabled={i === list.length - 1} aria-label={`Move ${c.name} down`}>↓</button>
+                  <button type="button" className="ss-ghost ss-btn-red" onClick={() => { setList(list.filter((_, k) => k !== i)); setOpen(null); }} aria-label={`Remove collection ${c.name}`}>Remove</button>
+                </>}
+              ><b>{c.label || c.name || "New collection"}</b></Row>
               {open === id && (
-                <div className="pr-card" aria-label={`Collection ${c.name || "(new)"}`} role="group">
-                  <label>Name <input value={c.name} onChange={(ev) => setAt(i, { ...c, name: ev.target.value })} spellCheck={false} /></label>
-                  <label>Label <input value={c.label ?? ""} onChange={(ev) => setAt(i, { ...c, label: ev.target.value || undefined })} /></label>
-                  <label>Folder <input value={c.path} onChange={(ev) => setAt(i, { ...c, path: ev.target.value })} placeholder="content/posts" spellCheck={false} /></label>
-                  <label>New file names <input value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
-                  <label>Page address <input value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} />{!c.url && c.urlGuess && <span className="pr-muted"> guessed</span>}</label>
-                  <label>Format{" "}
-                    <select value={c.format} onChange={(ev) => setAt(i, { ...c, format: ev.target.value as Format })}>
-                      {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-                      {!FORMATS.some((f) => f.id === c.format) && <option value={c.format}>{c.format}</option>}
-                    </select>
-                  </label>
+                <div className="ss-coll-edit" aria-label={`Collection ${c.name || "(new)"}`} role="group">
+                  <div className="ss-grid2">
+                    <label>Label<input className="ss-inp" value={c.label ?? ""} onChange={(ev) => setAt(i, { ...c, label: ev.target.value || undefined })} /></label>
+                    <label>Name<input className="ss-inp m" value={c.name} onChange={(ev) => setAt(i, { ...c, name: ev.target.value })} spellCheck={false} /></label>
+                    <label>Folder<input className={`ss-inp m${e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path ? " f" : ""}`} value={c.path} onChange={(ev) => setAt(i, { ...c, path: ev.target.value })} placeholder="content/posts" spellCheck={false} /></label>
+                    <label>New file names<input className="ss-inp m" value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
+                    <label>Page address{!c.url && c.urlGuess && <span className="pr-muted"> guessed</span>}<input className="ss-inp m" value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} /></label>
+                    <label>Format
+                      <select className="ss-inp" value={c.format} onChange={(ev) => setAt(i, { ...c, format: ev.target.value as Format })}>
+                        {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                        {!FORMATS.some((f) => f.id === c.format) && <option value={c.format}>{c.format}</option>}
+                      </select>
+                    </label>
+                  </div>
                   {e.was && (e.was !== c.name || c.path !== schema.collections.find((x) => x.name === e.was)?.path) && (
-                    <p className="pr-warning">Renaming or moving a collection doesn't move its files; move them in the repository yourself.</p>
+                    <div className="ss-pad"><Note tone="a">Renaming or moving a collection doesn't move its files; move them in the repository yourself.</Note></div>
                   )}
-                  <h3>Fields</h3>
-                  <p className="pr-muted">A markdown field named <code>body</code> is the file's body.</p>
                   <FieldsEditor bridge={bridge} fields={c.fields} media={media} collections={collections} path={`c${id}`} onChange={(fields) => setAt(i, { ...c, fields })} />
+                  <p className="ss-hint">A markdown field named <code>body</code> is the file's body.</p>
                 </div>
               )}
-            </li>
+            </div>
           );
         })}
-      </ul>
-      <p className="pr-row">
-        <button type="button" onClick={() => {
+      </Card>
+      <div className="ss-actions">
+        <button type="button" className="ss-dash" onClick={() => {
           const fresh: CollectionEdit = { collection: { name: "", path: "", filename: "{slug}.md", format: "yaml-frontmatter", fields: [{ name: "title", type: "string" }, { name: "body", type: "markdown" }] } };
           setList([...list, fresh]);
           setOpen(keyOf(fresh));
         }}>Add collection</button>
-        <button type="button" disabled={!dirty || busy} onClick={() => void load()}>Discard changes</button>
-        <button type="button" className="pr-primary" disabled={!dirty || busy || !online} onClick={() => void save()}>{busy ? "Saving…" : "Save collections"}</button>
-      </p>
+        <button type="button" className="ss-ghost" disabled={!dirty || busy} onClick={() => void load()}>Discard changes</button>
+        {!inShell && <button type="button" className="pr-primary" disabled={!dirty || busy || !online} onClick={() => void save()}>{busy ? "Saving…" : "Save collections"}</button>}
+      </div>
       <OfflineNote online={online} needs="Saving the collections" />
-      <p className="pr-muted">Saving commits pressroom.yml straight to {site.branch}. Removing a collection keeps its files.</p>
-    </section>
+      <p className="ss-hint">Saving commits pressroom.yml straight to {site.branch}. Removing a collection keeps its files.</p>
+    </Sec>
   );
 }

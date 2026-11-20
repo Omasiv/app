@@ -106,9 +106,7 @@ describe("Settings", () => {
     expect((await b.listSites())[0].storageBindings).toEqual({ covers: "st1" });
     expect(screen.queryByLabelText(/storage for default/i)).toBeNull();
 
-    await user.click(screen.getByRole("tab", { name: /object storage/i }));
-    await user.click(await screen.findByRole("button", { name: /remove e$/i }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site/);
+    await expect(b.removeStorage("st1")).rejects.toThrow(/used by a site/);
   });
 
   it("turns atproto on for a site, checks the live site and turns it off", async () => {
@@ -161,14 +159,14 @@ describe("Settings validation", () => {
     const newField = sec.getByRole("group", { name: /^Field \d+$/ });
     await user.type(within(newField).getByLabelText(/^name/i), "mood");
     await user.selectOptions(within(newField).getByLabelText(/^type/i), "select");
-    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect((await sec.findByRole("alert")).textContent).toMatch(/needs options/);
     await user.type(within(sec.getByRole("group", { name: "Field mood" })).getByLabelText(/^options/i), "happy, sad");
     await user.click(sec.getByRole("button", { name: "Add collection" }));
     const fresh = within(sec.getByRole("group", { name: "Collection (new)" }));
     await user.type(fresh.getAllByLabelText(/^name/i)[0], "notes");
     await user.type(fresh.getByLabelText(/^folder/i), "content/notes");
-    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await sec.findByRole("status")).toBeTruthy();
     const saved = await b.getSchema("site1");
     expect(saved.source).toBe("pressroom.yml");
@@ -196,7 +194,7 @@ describe("Settings validation", () => {
     await user.selectOptions(ref.getByLabelText(/^items/i), "ref");
     await user.type(ref.getByLabelText(/^data file/i), "data/authors.yml");
     await user.type(ref.getByLabelText(/^records under/i), "people");
-    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await sec.findByRole("status")).toBeTruthy();
     const fields = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields;
     expect(fields.find((f) => f.name === "series")).toMatchObject({ type: "relation", to: "pages" });
@@ -222,7 +220,7 @@ describe("Settings validation", () => {
     await user.type(f.getByLabelText(/^try a value/i), "No Good");
     await waitFor(() => expect(f.getByRole("status").textContent).toBe("Doesn't match"));
     await user.type(f.getByLabelText(/^message/i), "Lower-case letters, digits and dashes");
-    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await sec.findByRole("status", { name: "" })).toBeTruthy();
     const saved = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields.find((x) => x.name === "slug");
     expect(saved).toMatchObject({ type: "string", min: 3, max: 40, unique: true, pattern: "[a-z0-9-]+", message: "Lower-case letters, digits and dashes" });
@@ -268,7 +266,7 @@ describe("Settings validation", () => {
     await user.selectOptions(f.getByLabelText(/^type/i), "relation");
     await user.selectOptions(f.getByLabelText(/^collection/i), "pages");
     await user.selectOptions(f.getByLabelText(/^type/i), "string");
-    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await sec.findByRole("status")).toBeTruthy();
     const x = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields.find((g) => g.name === "x");
     expect(x?.to).toBeUndefined();
@@ -285,7 +283,7 @@ describe("Settings validation", () => {
     expect(card.getByText("guessed")).toBeTruthy();
     await user.type(input, "/blog/{{slug}/");
     expect(card.queryByText("guessed")).toBeNull();
-    await user.click(sec.getByRole("button", { name: "Save collections" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await sec.findByRole("status")).toBeTruthy();
     expect((await b.getSchema("site1")).collections[0].url).toBe("/blog/{slug}/");
   });

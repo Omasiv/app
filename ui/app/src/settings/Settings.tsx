@@ -68,26 +68,28 @@ function SiteSettingsPage(p: SettingsProps) {
     if (id === "site" || id === "collections" || id === "feed" || id === "seo") p.onTab(id);
   };
   const count = (id: SitePane) => (id === "collections" ? counts.collections : id === "atproto" ? counts.atproto : undefined);
+  const tabBar = (
+    <div role="tablist" aria-label="Settings sections" className="pr-hl-tabs pr-ss-tabs">
+      {SITE_PANES.map((t) => (
+        <button key={t.id} type="button" role="tab" id={`pr-tab-${t.id}`} aria-selected={pane === t.id} aria-controls="pr-settings-panel" onClick={() => go(t.id)}>
+          {t.label}
+          {count(t.id) ? <span className="pr-hl-count" aria-hidden="true">{count(t.id)}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <SaveContext.Provider value={setSave}>
       <section className="pr-settings pr-ss-page">
         <PageHeader
-          title="Site settings"
-          info={site && <span className="pr-header-note">{site.name}</span>}
+          title={<>Site settings{site && <span className="pr-header-note"> {site.name}</span>}</>}
+          info={tabBar}
           actions={save && (
             <button type="button" className="pr-primary" aria-disabled={!save.dirty || save.busy} disabled={!save.dirty || save.busy} onClick={() => void save.save()}>
               {save.busy ? "Saving…" : "Save changes"}
             </button>
           )}
         />
-        <div role="tablist" aria-label="Settings sections" className="pr-hl-tabs pr-ss-tabs">
-          {SITE_PANES.map((t) => (
-            <button key={t.id} type="button" role="tab" id={`pr-tab-${t.id}`} aria-selected={pane === t.id} aria-controls="pr-settings-panel" onClick={() => go(t.id)}>
-              {t.label}
-              {count(t.id) ? <span className="pr-hl-count" aria-hidden="true">{count(t.id)}</span> : null}
-            </button>
-          ))}
-        </div>
         <div role="tabpanel" id="pr-settings-panel" aria-labelledby={`pr-tab-${pane}`} className="pr-ss-col">
           {!site && <p>Add a site first.</p>}
           {site && pane === "site" && <SiteSettings bridge={bridge} site={site} accounts={p.accounts} onChanged={p.onSitesChanged} onRemoved={p.onSiteRemoved} />}
@@ -104,7 +106,7 @@ function SiteSettingsPage(p: SettingsProps) {
 
 /** Identities: git sign-ins, object storage accounts, this site's choices, and Atproto (later). */
 export function Settings(p: SettingsProps) {
-  if (p.only === "site") return <SiteSettingsPage {...p} />;
+  if (p.only === "site" || (["site", "collections", "feed", "seo"] as string[]).includes(p.tab)) return <SiteSettingsPage {...p} />;
   return (
     <section className="pr-settings">
       <PageHeader title={p.only === "site" ? "Site settings" : "Settings"} />
