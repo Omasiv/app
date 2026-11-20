@@ -16,3 +16,4 @@ export * from "./bridge";
 export * from "./types/taxonomy";
 export * from "./types/overview";
 export * from "./types/search";
+export * from "./types/image";

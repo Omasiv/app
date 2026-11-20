@@ -1,3 +1,4 @@
+import { ImageFix as BoundImageFix } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { ActivityQuery as BoundActivityQuery, SearchQuery as BoundSearchQuery } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { SearchHit } from "@pressroom/bridge";
 import { AddSiteRequest as BoundAddSiteRequest } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -456,6 +457,11 @@ export const wailsBridge: Bridge = {
   cancelExternalCheck: (siteId) => Service.CancelExternalCheck(siteId),
   ignoreLink: (siteId, url, ignore) => Service.IgnoreLink(siteId, url, ignore),
   recheckLink: async (siteId, url) => toLink(await Service.RecheckLink(siteId, url)),
+  entryImages: async (siteId, ref) => (await Service.EntryImages(siteId, new BoundEntryRef(ref)) ?? []).map((item) => ({ ...item, ref: toRef(item.ref) })),
+  fixImage: async (siteId, fix) => {
+    const result = await Service.FixImage(siteId, new BoundImageFix({ ...fix, ref: new BoundEntryRef(fix.ref) }));
+    return { draft: toDraftRef(result.draft), changed: result.changed };
+  },
   fixLink: async (siteId, fix) => {
     const r = await Service.FixLink(siteId, new BoundLinkFix({
       ref: fix.ref, bodyLine: fix.bodyLine, col: fix.col, old: fix.old, new: fix.new ?? "", to: fix.to ? new BoundEntryRef(fix.to) : null,

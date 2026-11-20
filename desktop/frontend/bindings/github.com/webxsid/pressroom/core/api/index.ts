@@ -55,6 +55,8 @@ export {
     HealthReport,
     HealthSnapshot,
     Highlight,
+    ImageFix,
+    ImageLocation,
     LibraryStatus,
     Link,
     LinkFix,

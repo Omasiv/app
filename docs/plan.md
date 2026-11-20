@@ -243,7 +243,7 @@ Sizes: S about a day, M a weekend, L more than a weekend. "ADR" = decision recor
 | 2 | Local-first saves and sync (ADR 0032, built) | Saves commit locally (local draft refs, unsynced saves squashed); `Sync` = one fetch + one push for all drafts that are ahead; `Publish` stays the one immediate remote action and becomes a request when offline; `ErrOffline`; `ResolveDraft`; derived `ListQueue`, `QueueCount`, `RetryQueued`, `DiscardQueued`. Retry of a publish runs item 4 first | `QueueList`, `QueueRow`, `QueueCount` | L |
 | 3 | Validation rules (ADR 0033, built) | `min`/`max`, `pattern`, `unique` on schema fields, written to `pressroom.yml`; `ValidateEntry`; a Validation check in `CheckHealth` | `FieldError`, `ValidationList`, rule row for Settings | M |
 | 4 | Draft check for Publish review (built, in the publish review) | `CheckDraft(draft)`: links, description length, validation, relations, scoped to the changed entries (reuses the link scan and Health) | `FixFirstList` | M |
-| 5 | Image fix | Generalise `FixLink` to images (`FixImage`); needs item 14 for the picker | `PickFromMedia` | S |
+| 5 | Image fix (built) | Generalise `FixLink` to images (`FixImage`); needs item 14 for the picker | `PickFromMedia` | S |
 | 6 | Open at line | None (link rows carry `line`); editor API to scroll to a line | `MarkdownEditor.revealLine` | S |
 
 ### Tier 2: editor side panel
