@@ -181,10 +181,12 @@ type bskyFeed struct {
 				DisplayName string `json:"displayName"`
 			} `json:"author"`
 			Record struct {
-				Text      string `json:"text"`
-				CreatedAt string `json:"createdAt"`
+				Text      string      `json:"text"`
+				CreatedAt string      `json:"createdAt"`
+				Facets    []bskyFacet `json:"facets"`
 			} `json:"record"`
-			IndexedAt string `json:"indexedAt"`
+			Embed     json.RawMessage `json:"embed"`
+			IndexedAt string          `json:"indexedAt"`
 		} `json:"post"`
 		Reason json.RawMessage `json:"reason"`
 	} `json:"feed"`
@@ -222,9 +224,15 @@ func (f *Fetcher) bluesky(ctx context.Context, s Source) (Result, error) {
 		_, _, rkey := splitURI(p.URI)
 		text := strings.TrimSpace(p.Record.Text)
 		published := parseTime(firstNonEmpty(p.Record.CreatedAt, p.IndexedAt))
+		postURL := "https://bsky.app/profile/" + p.Author.Handle + "/post/" + rkey
+		embed := bskyEmbedMarkdown(p.Embed, postURL)
+		title := snippet(firstLine(text), 90)
+		if title == "" && embed != "" {
+			title = "Post with media"
+		}
 		items = append(items, Item{
-			ID: p.URI, Title: snippet(firstLine(text), 90), Content: text, Summary: snippet(text, 280),
-			URL:    "https://bsky.app/profile/" + p.Author.Handle + "/post/" + rkey,
+			ID: p.URI, Title: title, Content: strings.TrimSpace(richText(p.Record.Text, p.Record.Facets) + embed), Summary: snippet(text, 280),
+			URL:    postURL,
 			Author: firstNonEmpty(p.Author.DisplayName, p.Author.Handle), Published: published,
 		})
 	}
