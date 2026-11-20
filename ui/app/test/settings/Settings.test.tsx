@@ -80,6 +80,7 @@ describe("Settings", () => {
 
     await user.click(screen.getByRole("button", { name: /edit my r2/i }));
     const form = screen.getByRole("form", { name: /edit my r2/i });
+    await user.click(within(form).getByRole("button", { name: "Replace" }));
     await user.type(within(form).getByLabelText(/new access key/i), "AKIA9999");
     await user.click(within(form).getByRole("button", { name: /save/i }));
     // A key without a secret is refused.
