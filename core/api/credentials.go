@@ -20,8 +20,8 @@ const refreshBefore = 5 * time.Minute
 type AuthKind string
 
 const (
-	AuthToken     AuthKind = "token"      // a token the user entered; never refreshed
-	AuthGitHubApp AuthKind = "github-app" // GitHub App user token from the device flow; refreshed
+	AuthToken     AuthKind = "token"        // a token the user entered; never refreshed
+	AuthGitHubApp AuthKind = "github-app"   // GitHub App user token from the device flow; refreshed
 	AuthGitLab    AuthKind = "gitlab-oauth" // GitLab OAuth token from the device flow; refreshed (ADR 0051)
 )
 
