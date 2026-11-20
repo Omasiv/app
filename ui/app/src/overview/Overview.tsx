@@ -49,9 +49,16 @@ export function Overview({ bridge, site, generation = 0, onOpenDrafts, onOpenHea
 
   return (
     <section aria-labelledby="pr-overview-title" className="pr-home">
-      <PageHeader title={<span id="pr-overview-title">Overview</span>} info={<span className="pr-header-note">{site.name}</span>} />
+      <PageHeader
+        title={<span id="pr-overview-title">Overview</span>}
+        actions={
+          <button type="button" className="pr-icon" aria-label="Refresh status" title="Refresh status" disabled={loading} onClick={load}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-refresh-icon"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10" /></svg>
+          </button>
+        }
+      />
       <OverviewCard
-        overview={overview} loading={loading} error={error} onRefresh={load}
+        overview={overview} loading={loading} error={error}
         onOpenDrafts={onOpenDrafts} onOpenConflicts={onOpenDrafts} onOpenHealth={onOpenHealth}
       />
       <ActivityCard title={`Activity in ${site.name}`} items={activity} onOpen={onOpenActivity} />

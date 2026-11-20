@@ -472,3 +472,4 @@ html, body, #root { min-width: 760px; }
 /* The scroll area clips what sticks out of it, so the current site's ring needs room inside. */
 .pr-sidebar-scroll { padding-top: 8px; padding-bottom: 4px; }
 .pr-sidebar-rail .pr-sidebar-scroll { padding-top: 8px; }
+.pr-refresh-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
