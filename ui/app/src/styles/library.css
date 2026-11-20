@@ -134,3 +134,9 @@
 .lib-hpop button { height: 26px; border: 0; border-radius: 13px; padding: 0 10px; background: transparent; color: inherit; font-weight: 600; font-size: 11.5px; display: inline-flex; align-items: center; gap: 6px; }
 .lib-hpop button.go { background: var(--accent); color: var(--accent-ink); }
 .lib-hpop kbd { font: inherit; font-size: 10.5px; opacity: .75; }
+
+/* Quick save: the small popover opened by ⌘⇧L */
+.qs-scrim { align-items: flex-start; padding-top: 14vh; }
+.qs { width: min(420px, 100%); max-width: none; }
+.qs-f input { width: 100%; box-sizing: border-box; height: 34px; }
+.qs-hint { margin: 0; font-size: 12px; }

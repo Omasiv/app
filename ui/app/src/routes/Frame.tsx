@@ -5,6 +5,7 @@ import { PaletteProvider } from "@pressroom/palette";
 import { Header, HeaderSlotsContext, PaletteSources, Sidebar, useDirty, type Crumb } from "../shell";
 import { isAccountTab } from "../settings/settingsTabs";
 import { LibraryCountsProvider } from "../library/counts";
+import { QuickSave } from "../library/QuickSave";
 import { ReaderSourcesProvider } from "../reader/sources";
 import { useShell } from "../shell/ShellContext";
 
@@ -53,6 +54,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
     <LibraryCountsProvider>
     <ReaderSourcesProvider>
     <PaletteProvider scope={c.site?.name}>
+      <QuickSave bridge={c.bridge} />
       <PaletteSources bridge={c.bridge} sites={c.sites} siteId={c.siteId} collections={c.collections} syncedAt={c.syncedAt} go={c.go} selectSite={c.selectSite} />
       <div className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}`}>
         <Sidebar
