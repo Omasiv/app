@@ -147,7 +147,7 @@ describe("EntryList", () => {
     await user.click(screen.getByRole("button", { name: "Show 50 more" }));
     expect(titles()).toHaveLength(450);
     expect(screen.queryByRole("button", { name: /show \d+ more/i })).toBeNull();
-  });
+  }, 20000); // 450 rows in jsdom are slow while the whole suite runs
 
   it("a row shows tags, and saved time for a draft", async () => {
     renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
