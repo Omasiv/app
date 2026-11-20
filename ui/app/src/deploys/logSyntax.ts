@@ -67,3 +67,11 @@ export function highlightLine(raw: string): LogLine {
   if (at < line.length) pieces.push({ text: line.slice(at), kinds });
   return { pieces: pieces.filter((p) => p.text), ...(tone ? { tone } : {}) };
 }
+
+/** The first line a reader should look at: the first error line, with its position. */
+export function firstError(lines: string[]): { index: number; text: string } | null {
+  for (let i = 0; i < lines.length; i++) {
+    if (highlightLine(lines[i]!).tone === "err") return { index: i, text: lines[i]!.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, "").trim() };
+  }
+  return null;
+}

@@ -72,7 +72,7 @@ function BuildLog({ bridge, siteId, id }: { bridge: Bridge; siteId: string; id: 
   if (!log) return <> <button type="button" className="pr-link" onClick={() => bridge.deployLog(siteId, id).then(setLog, (e) => setErr(errorText(e)))}>Show build log</button></>;
   if (log.lines.length === 0) return <span className="pr-muted"> Cloudflare returned no build log.</span>;
   return (
-    <LogView lines={log.lines} truncatedNote={log.truncated ? `… ${log.total - log.lines.length} earlier lines` : undefined} onOpenUrl={(u) => void bridge.openUrl(u)} />
+    <LogView compact lines={log.lines} firstLine={log.total - log.lines.length + 1} truncatedNote={log.truncated ? `… ${log.total - log.lines.length} earlier lines` : undefined} onOpenUrl={(u) => void bridge.openUrl(u)} />
   );
 }
 
