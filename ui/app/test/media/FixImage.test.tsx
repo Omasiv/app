@@ -50,3 +50,18 @@ test("the footer has no repair button when every image resolves", async () => {
  await pick(user,"More actions","Repair image…"); // still in the menu
  expect(await screen.findByText(/No image references found/)).toBeTruthy();
 });
+
+test("opening and closing the repair dialog leaves the editor in place", async () => {
+ const bridge=createFakeBridge(sampleSeed());
+ const { App } = await import("../../src/App");
+ const user=userEvent.setup();
+ await renderApp(<App bridge={bridge} />);
+ await user.click(await screen.findByRole("button",{name:/Hello/}));
+ await screen.findByLabelText(/^Title/);
+ await pick(user,"More actions","Repair image…");
+ await screen.findByText(/No image references found/);
+ await user.click(screen.getByRole("button",{name:"Close"}));
+ expect(screen.queryByText(/No image references found/)).toBeNull();
+ expect(screen.getByLabelText(/^Title/)).toBeTruthy();
+ expect(screen.queryByText(/could not be fully listed/)).toBeNull();
+});
