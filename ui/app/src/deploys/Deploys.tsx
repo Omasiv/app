@@ -46,7 +46,9 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
 
   return (
     <div className="dp-page">
-      <PageHeader title="Deploys" actions={h?.linked ? <button type="button" className="pr-link" disabled={busy} onClick={() => void load()}>Refresh</button> : undefined} />
+      <PageHeader title="Deploys" actions={h?.linked ? <button type="button" className="pr-icon" aria-label="Refresh deploys" title="Refresh deploys" disabled={busy} onClick={() => void load()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-refresh-icon"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.5H14M5.5 21v-4.5H10" /></svg>
+          </button> : undefined} />
       {error && <Notice kind="error" title="Could not read the deploys">{error}</Notice>}
       {!h && !error && <Spinner />}
       {h && !h.linked && (
