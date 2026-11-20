@@ -81,7 +81,8 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                       {r.url && <button type="button" className="pr-link" onClick={() => void bridge.openUrl(r.url!)}>Open in Cloudflare</button>}
                       {!log && <Spinner />}
                       {typeof log === "string" && <span className="pr-muted">{log}</span>}
-                      {log && typeof log !== "string" && (
+                      {log && typeof log !== "string" && log.lines.length === 0 && <span className="pr-muted">Cloudflare returned no build log for this deployment. Open it in Cloudflare to see its output.</span>}
+                      {log && typeof log !== "string" && log.lines.length > 0 && (
                         <pre className="pr-deploy-log" aria-label="Build log">{log.truncated ? `… ${log.total - log.lines.length} earlier lines\n` : ""}{log.lines.join("\n")}</pre>
                       )}
                     </div>

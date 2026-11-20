@@ -234,13 +234,7 @@ func (c *CloudflareClient) Deployments(ctx context.Context, token, accountID, pr
 func (c *CloudflareClient) Logs(ctx context.Context, token, accountID, project, deploymentID string, tail int) ([]CFLogLine, int, error) {
 	var out struct {
 		cfEnvelope
-		Result struct {
-			Data []struct {
-				Line string    `json:"line"`
-				TS   time.Time `json:"ts"`
-			} `json:"data"`
-			Total int `json:"total"`
-		} `json:"result"`
+		Result json.RawMessage `json:"result"`
 	}
 	if err := c.get(ctx, token, deploymentsPath(accountID, project)+"/"+url.PathEscape(deploymentID)+"/history/logs", nil, &out); err != nil {
 		return nil, 0, fmt.Errorf("hosts: Cloudflare Pages build log: %w", err)
@@ -248,14 +242,16 @@ func (c *CloudflareClient) Logs(ctx context.Context, token, accountID, project, 
 	if err := out.err(); err != nil {
 		return nil, 0, fmt.Errorf("hosts: Cloudflare Pages build log: %w", err)
 	}
-	data := out.Result.Data
-	total := max(out.Result.Total, len(data))
-	if tail > 0 && len(data) > tail {
-		data = data[len(data)-tail:]
+	lines := parseLogLines(out.Result) // tolerant: "data", "lines", plain strings...
+	total := len(lines)
+	var meta struct {
+		Total int `json:"total"`
 	}
-	lines := make([]CFLogLine, 0, len(data))
-	for _, d := range data {
-		lines = append(lines, CFLogLine{Line: d.Line, Time: d.TS})
+	if json.Unmarshal(out.Result, &meta) == nil && meta.Total > total {
+		total = meta.Total
+	}
+	if tail > 0 && len(lines) > tail {
+		lines = lines[len(lines)-tail:]
 	}
 	return lines, total, nil
 }
