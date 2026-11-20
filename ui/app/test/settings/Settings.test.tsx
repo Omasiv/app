@@ -203,6 +203,19 @@ describe("Settings validation", () => {
     expect(fields.find((f) => f.name === "authors")).toMatchObject({ type: "list", of: "ref", file: "data/authors.yml", key: "people" });
   });
 
+  it("refuses a file name pattern without {slug} and opens that collection", async () => {
+    const { user } = await show("collections");
+    await screen.findByRole("region", { name: "Collections" });
+    await user.click(screen.getByRole("button", { name: /^edit posts/i }));
+    const pattern = screen.getByLabelText(/^new file names/i);
+    await user.clear(pattern);
+    await user.type(pattern, "posts.md");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/must contain \{slug\}/);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
   it("sets rules on a field: length, pattern with a tester, unique and a message, and saves them", async () => {
     const { b, user } = await show("collections");
     await screen.findByRole("region", { name: "Collections" });

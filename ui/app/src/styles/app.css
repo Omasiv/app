@@ -3401,3 +3401,4 @@ button.pr-link-title { color: var(--accent); }
 .pr-settings .ss-tg.on { background: var(--accent); }
 .pr-settings .ss-seg button { height: 24px; border-radius: 12px; padding: 0 12px; }
 .pr-settings .ss-move button { height: 12px; padding: 0; border-radius: 0; }
+.ss-bad-hint { color: var(--red); font-weight: 400; }
