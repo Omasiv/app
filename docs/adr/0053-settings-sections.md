@@ -7,11 +7,11 @@ The site's Settings > Site tab had grown into a grab bag: repository, git identi
 
 ## Decision
 Tabs by what they are about (`ui/app/src/settings/settingsTabs.ts`):
-- **Accounts** (account-wide, one scrolling page): Git hosts, Git identities, Object storage, atproto, **Deploy hosts** (new: connect a hosting provider with a read-only token), Library, Reader.
-- **App** (this device): Appearance, Keyboard, Sync & offline (the background cadence only).
-- **Site** (the open site): **General** (was "Site": repository, git identity, **live site address**, **how saves are kept**, remove), Collections, **Media** (sources, plus the storage chosen for each S3 target), **Deploy** (hosting project link, build marker), **Publishing** (publish to atproto; newsletters would go here), Feed, SEO.
+- **Accounts** (sidebar group "Accounts & identities"; each tab is a page that stacks related sections, no second tab strip): **Git** (host accounts, identities), **Services** (object storage, atproto, **deploy hosts**: connect a hosting provider with a read-only token), **Library & Reader** (the two repositories).
+- **App** (this device): **Preferences** (theme, keyboard, sync cadence and the offline note).
+- **Site** (the open site, tab strip in the header): **General** (was "Site": repository, git identity, **live site address**, **how saves are kept**, remove), Collections, **Media** (sources, plus the storage chosen for each S3 target), **Deploy** (hosting project link, build marker), **Publishing** (publish to atproto; newsletters would go here), Feed, SEO.
 
-Principle: credentials and connections that belong to the person are accounts; choices about one site are site settings, and a site binds to an account the way object storage already worked. `/settings/site` is now `/settings/general`; new addresses: `deploy-hosts`, `deploy`, `publishing`. `GetDeployHost("")` lists hosts without a site, for the account page. Components: `DeployHostAccounts`, `DeployHost` (link only), `LiveAddress`, `BuildMarkerCard` (`DeployCheck.tsx`), `SaveHistory`, `MediaBindings`.
+Principle: credentials and connections that belong to the person are accounts; choices about one site are site settings, and a site binds to an account the way object storage already worked. `/settings/site` is now `/settings/general`; new addresses: `deploy`, `publishing`, `services`, `preferences`; `identities`, `reader`, `storage`, `atproto`, `deploy-hosts`, `keyboard`, `appearance` and `sync` are gone (merged into `git`, `library`, `services`, `preferences`). `GetDeployHost("")` lists hosts without a site, for the account page. Components: `DeployHostAccounts`, `DeployHost` (link only), `LiveAddress`, `BuildMarkerCard` (`DeployCheck.tsx`), `SaveHistory`, `MediaBindings`.
 
 ## Not done
 No data moved: all settings keep their storage (device-local or `pressroom.yml`), only where they are shown changed.
