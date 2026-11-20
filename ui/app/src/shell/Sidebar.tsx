@@ -44,7 +44,7 @@ export function Sidebar(p: SidebarProps) {
   );
   const inCollection = (name: string) =>
     (s.kind === "collection" && s.collection === name) || (s.kind === "new-entry" && s.collection === name) || (s.kind === "entry" && s.ref.collection === name);
-  const person = p.account?.label || p.account?.username || "";
+  const person = p.account?.username || p.account?.label || "";
   const settings: Screen = { kind: "settings", siteId: p.siteId, tab: "git" };
 
   return (
@@ -97,7 +97,7 @@ export function Sidebar(p: SidebarProps) {
               <span className="pr-avatar pr-avatar-lg" aria-hidden="true">{(person || "?").slice(0, 1).toUpperCase()}</span>
               <span className="pr-sidebar-site-text">
                 <span className="pr-site-name">{person || "Accounts"}</span>
-                <span className="pr-path">{p.accountCount ?? 0} {p.accountCount === 1 ? "account" : "accounts"}</span>
+                <span className="pr-sub-plain">{p.accountCount ?? 0} {p.accountCount === 1 ? "account" : "accounts"}</span>
               </span>
             </div>
           )}

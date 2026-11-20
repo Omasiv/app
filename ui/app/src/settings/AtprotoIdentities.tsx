@@ -50,29 +50,29 @@ export function AtprotoIdentities({ bridge }: { bridge: Bridge }) {
   };
 
   return (
-    <div>
-      {error && <p role="alert" className="pr-error">{error}</p>}
-      {list.length === 0 && <p>No atproto accounts yet. Sign in to publish sites to Standard.site and post to Bluesky.</p>}
+    <div className="pr-module pr-rows">
+      {error && <p role="alert" className="pr-error pr-row-note">{error}</p>}
+      {list.length === 0 && <p className="pr-row-note pr-muted">No atproto accounts yet. Sign in to publish sites to Standard.site and post to Bluesky.</p>}
       <ul className="pr-identity-list">
         {list.map((x) => (
           <li key={x.id}>
-            <span className="pr-avatar" aria-hidden="true">@</span>
-            <span><strong>@{x.handle}</strong> <span className="pr-muted">{x.did}</span></span>
+            <span className="pr-avatar pr-avatar-md pr-avatar-at" aria-hidden="true">@</span>
+            <span className="pr-row-main"><strong>@{x.handle}</strong><span className="pr-sub">{x.did}</span></span>
             <button type="button" onClick={() => void remove(x.id)} aria-label={`Remove @${x.handle}`}>Remove</button>
           </li>
         ))}
       </ul>
       {waiting ? (
-        <p>
+        <p className="pr-row-note">
           Finish signing in in your browser.{" "}
           <button type="button" onClick={() => void bridge.openUrl(waiting.authUrl).catch(() => {})}>Open again</button>{" "}
           <button type="button" onClick={() => void bridge.cancelAtprotoSignIn(waiting.id)}>Cancel</button>
         </p>
       ) : (
-        <form onSubmit={(ev) => { ev.preventDefault(); void signIn(); }} aria-label="Sign in with atproto">
+        <form className="pr-row-form pr-inline-form" onSubmit={(ev) => { ev.preventDefault(); void signIn(); }} aria-label="Sign in with atproto">
           <label>Handle <input value={handle} onChange={(ev) => setHandle(ev.target.value)} placeholder="alice.bsky.social" autoComplete="username" /></label>
           <button type="submit" className="pr-primary" disabled={busy || !handle.trim()}>Sign in</button>
-          <p className="pr-muted">Uses a development sign-in for now, so you may need to sign in again more often.</p>
+          <p className="pr-muted pr-form-wide">Uses a development sign-in for now, so you may need to sign in again more often.</p>
         </form>
       )}
     </div>

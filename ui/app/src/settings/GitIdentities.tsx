@@ -42,21 +42,22 @@ export function GitIdentities({ bridge, accounts, onChanged, onAdd, identitiesOn
   };
 
   return (
-    <div>
-      {error && <p role="alert" className="pr-error">{error}</p>}
-      {accounts.length === 0 && <p>No git sign-ins yet.</p>}
+    <div className="pr-module pr-rows">
+      {error && <p role="alert" className="pr-error pr-row-note">{error}</p>}
+      {accounts.length === 0 && <p className="pr-row-note pr-muted">No git sign-ins yet.</p>}
       <ul className="pr-identity-list">
         {accounts.map((a) => (
           <li key={a.id}>
             {a.avatarUrl
               ? <img className="pr-avatar" src={a.avatarUrl} alt="" width={32} height={32} />
               : <span className="pr-avatar" aria-hidden="true">{initials(a.username || a.label)}</span>}
-            <span>
-              <strong>{a.label}</strong> <span className="pr-muted">{a.username ? `${a.username} on ` : ""}{a.host}</span>
-              {(a.authorName || a.authorEmail) && <span className="pr-muted"> · commits as {a.authorName} {a.authorEmail && `<${a.authorEmail}>`}</span>}
+            <span className="pr-row-main">
+              <strong>{a.label}</strong>
+              <span className="pr-sub">{a.username ? `${a.username} on ` : ""}{a.host}</span>
+              {(a.authorName || a.authorEmail) && <span className="pr-sub">commits as {a.authorName} {a.authorEmail && `<${a.authorEmail}>`}</span>}
             </span>
             {editing === a.id ? (
-              <form onSubmit={(ev) => { ev.preventDefault(); void save(a.id); }} aria-label={`Edit ${a.label}`}>
+              <form className="pr-row-form" onSubmit={(ev) => { ev.preventDefault(); void save(a.id); }} aria-label={`Edit ${a.label}`}>
                 <label>Label <input value={form.label} onChange={(ev) => setForm((f) => ({ ...f, label: ev.target.value }))} /></label>
                 <label>Commit author name <input value={form.authorName} onChange={(ev) => setForm((f) => ({ ...f, authorName: ev.target.value }))} placeholder="host default" /></label>
                 <label>Commit author email <input value={form.authorEmail} onChange={(ev) => setForm((f) => ({ ...f, authorEmail: ev.target.value }))} placeholder="host default" /></label>
@@ -72,7 +73,7 @@ export function GitIdentities({ bridge, accounts, onChanged, onAdd, identitiesOn
           </li>
         ))}
       </ul>
-      {!identitiesOnly && <button type="button" onClick={onAdd}>Add git sign-in…</button>}
+      {!identitiesOnly && <button type="button" className="pr-add-row" onClick={onAdd}>+ Add git sign-in…</button>}
     </div>
   );
 }

@@ -74,11 +74,11 @@ export function AccountSettings(p: AccountSettingsProps) {
   const body = (tab: SettingsTab) => {
     switch (tab) {
       case "git": return <GithubAccounts bridge={p.bridge} accounts={p.accounts} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} />;
-      case "identities": return <div className="pr-module pr-set-card"><GitIdentities bridge={p.bridge} accounts={p.accounts} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} identitiesOnly /></div>;
+      case "identities": return <GitIdentities bridge={p.bridge} accounts={p.accounts} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} identitiesOnly />;
       case "storage": return <StorageIdentities bridge={p.bridge} />;
       case "atproto": return <AtprotoIdentities bridge={p.bridge} />;
       case "appearance": return <div className="pr-module pr-set-card">{p.appearance ?? <p>The theme control is part of the app.</p>}</div>;
-      default: return <SyncSettings bridge={p.bridge} site={p.site} cadence={p.syncCadence} onCadence={p.onSyncCadence} onSitesChanged={p.onSitesChanged} />;
+      default: return <div className="pr-module pr-set-card"><SyncSettings bridge={p.bridge} site={p.site} cadence={p.syncCadence} onCadence={p.onSyncCadence} onSitesChanged={p.onSitesChanged} /></div>;
     }
   };
 

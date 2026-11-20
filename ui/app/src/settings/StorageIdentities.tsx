@@ -44,17 +44,18 @@ export function StorageIdentities({ bridge }: { bridge: Bridge }) {
   const field = (k: keyof typeof form) => (ev: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: ev.target.value }));
 
   return (
-    <div>
-      {error && <p role="alert" className="pr-error">{error}</p>}
-      {list.length === 0 && !adding && <p>No object storage yet. Sites can still keep images in their repository.</p>}
+    <div className="pr-module pr-rows">
+      {error && <p role="alert" className="pr-error pr-row-note">{error}</p>}
+      {list.length === 0 && !adding && <p className="pr-row-note pr-muted">No object storage yet. Sites can still keep images in their repository.</p>}
       <ul className="pr-identity-list">
         {list.map((x) => (
           <li key={x.id}>
-            <span>
-              <strong>{x.label}</strong> <span className="pr-muted">{x.endpoint}{x.accessKeyHint && ` · key …${x.accessKeyHint}`}</span>
+            <span className="pr-row-main">
+              <strong>{x.label}</strong>
+              <span className="pr-sub">{x.endpoint}{x.accessKeyHint && ` · key …${x.accessKeyHint}`}</span>
             </span>
             {editing === x.id ? (
-              <form onSubmit={(ev) => { ev.preventDefault(); void save(x.id); }} aria-label={`Edit ${x.label}`}>
+              <form className="pr-row-form" onSubmit={(ev) => { ev.preventDefault(); void save(x.id); }} aria-label={`Edit ${x.label}`}>
                 <label>Label <input value={form.label} onChange={field("label")} /></label>
                 <label>Endpoint <input value={form.endpoint} onChange={field("endpoint")} /></label>
                 <label>Region <input value={form.region} onChange={field("region")} /></label>
@@ -74,7 +75,7 @@ export function StorageIdentities({ bridge }: { bridge: Bridge }) {
       </ul>
       {adding
         ? <StorageForm bridge={bridge} onAdded={(x) => { setList((l) => [...l, x]); setAdding(false); }} onCancel={() => setAdding(false)} />
-        : <button type="button" onClick={() => setAdding(true)}>Add object storage…</button>}
+        : <button type="button" className="pr-add-row" onClick={() => setAdding(true)}>+ Add object storage…</button>}
     </div>
   );
 }
