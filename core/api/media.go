@@ -219,7 +219,13 @@ func (s *Service) bindLocked(siteID string, cfg schema.Media, storageID string) 
 }
 
 func sameEndpoint(a, b string) bool {
-	return strings.EqualFold(strings.TrimSuffix(a, "/"), strings.TrimSuffix(b, "/"))
+	if strings.EqualFold(strings.TrimSuffix(a, "/"), strings.TrimSuffix(b, "/")) {
+		return true
+	}
+	// An endpoint written path-style ("https://host/bucket") is the same storage as "https://host".
+	ua, errA := url.Parse(a)
+	ub, errB := url.Parse(b)
+	return errA == nil && errB == nil && ua.Host != "" && strings.EqualFold(ua.Scheme, ub.Scheme) && strings.EqualFold(ua.Host, ub.Host)
 }
 
 func endpointsAgree(cfg schema.Media, x StorageIdentity) error {

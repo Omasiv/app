@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { errorText, type Bridge, type Media, type MediaItem, type MediaRef } from "@pressroom/bridge";
+import { errorText, type Bridge, type StorageIdentity, type Media, type MediaItem, type MediaRef } from "@pressroom/bridge";
 import { formatSize } from "./mediaFacts";
 
 export const isImageFile = (f: File) => f.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|avif|svg|heic)$/i.test(f.name);
@@ -110,11 +110,14 @@ export interface UploadRow {
   file: File;
   state: "waiting" | "working" | "done" | "failed";
   message?: string;
+  /** The media source that has no storage chosen on this device. */
+  unbound?: string;
   ref?: MediaRef;
 }
 
 /** One line per file: waiting, adding, added (with what became of it) or failed (with a retry). */
-export function UploadProgress({ rows, onRetry, onDismiss }: { rows: UploadRow[]; onRetry(row: UploadRow): void; onDismiss(): void }) {
+export function UploadProgress({ rows, identities, onRetry, onBind, onDismiss }: { rows: UploadRow[]; identities: StorageIdentity[]; onRetry(row: UploadRow): void; onBind(row: UploadRow, storageId: string): void; onDismiss(): void }) {
+  const [pick, setPick] = useState("");
   const left = rows.filter((r) => r.state === "waiting" || r.state === "working").length;
   const failed = rows.filter((r) => r.state === "failed").length;
   return (
@@ -129,8 +132,17 @@ export function UploadProgress({ rows, onRetry, onDismiss }: { rows: UploadRow[]
           <span className="bar" aria-hidden="true"><i /></span>
           <span className="s">
             {r.state === "waiting" ? "Waiting" : r.state === "working" ? "Adding…" : r.state === "done" ? `Added · ${r.ref?.width}×${r.ref?.height}` : r.message}
-            {r.state === "failed" && <button type="button" className="md-link" onClick={() => onRetry(r)}>Retry</button>}
+            {r.state === "failed" && !r.unbound && <button type="button" className="md-link" onClick={() => onRetry(r)}>Retry</button>}
           </span>
+          {r.state === "failed" && r.unbound && (
+            <span className="md-bindrow">
+              <select aria-label={`Storage for ${r.unbound}`} value={pick} onChange={(e) => setPick(e.target.value)}>
+                <option value="">{identities.length === 0 ? "No saved storage. Add one in Settings > Object storage" : "Choose the storage to use"}</option>
+                {identities.map((x) => <option key={x.id} value={x.id}>{x.label} · {x.endpoint}</option>)}
+              </select>
+              <button type="button" disabled={!pick} onClick={() => onBind(r, pick)}>Use it and retry</button>
+            </span>
+          )}
           {r.state === "done" && r.ref?.warnings?.map((w) => <small key={w} className="md-hint w">{w}</small>)}
         </div>
       ))}

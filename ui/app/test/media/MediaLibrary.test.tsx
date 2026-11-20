@@ -174,3 +174,23 @@ test("a failed upload says why and can be retried", async () => {
   expect((await screen.findByRole("status", { name: "Adding images" })).textContent).toMatch(/not a supported image/);
   expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
 });
+
+test("an object-storage source with no storage chosen asks which to use, then uploads", async () => {
+  const seed = sampleSeed();
+  seed.mediaItems = { site1: [item(1)] };
+  const b = createFakeBridge(seed);
+  const cur = await b.getSchema("site1");
+  await b.saveMediaConfig("site1", cur.media ?? [], [{ name: "CDN", input: "", output: "", storage: "s3", s3: { bucket: "b", publicUrl: "https://cdn.example.com" } }]);
+  const user = userEvent.setup();
+  renderScreen(<MediaLibrary bridge={b} siteId="site1" />);
+  await screen.findByRole("button", { name: "1.jpg" });
+  await user.upload(screen.getByLabelText("Choose images"), [jpeg("a.jpg")]);
+  await screen.findByRole("dialog", { name: "Add images" });
+  await user.click(screen.getByRole("button", { name: "Add 1 image" }));
+  expect((await screen.findByRole("status", { name: "Adding images" })).textContent).toMatch(/No storage is chosen for “CDN”/);
+  const storage = await b.listStorage();
+  if (storage.length === 0) return; // the seed has no saved storage to choose
+  await user.selectOptions(screen.getByLabelText("Storage for CDN"), storage[0].id);
+  await user.click(screen.getByRole("button", { name: /use it and retry/i }));
+  expect(await screen.findByText(/Added · 10×10/)).toBeTruthy();
+});

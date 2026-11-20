@@ -340,3 +340,19 @@ func TestUploadMediaCommitsToMain(t *testing.T) {
 		t.Fatal("a text file was accepted as an image")
 	}
 }
+
+func TestSameEndpointIgnoresAPathOnEither(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{
+		{"https://x.r2.cloudflarestorage.com", "https://x.r2.cloudflarestorage.com/personal-site", true},
+		{"https://x.r2.cloudflarestorage.com/", "https://X.r2.cloudflarestorage.com", true},
+		{"https://x.example.com", "https://y.example.com", false},
+		{"https://x.example.com", "http://x.example.com", false},
+	} {
+		if got := sameEndpoint(c.a, c.b); got != c.want {
+			t.Errorf("sameEndpoint(%q, %q) = %v, want %v", c.a, c.b, got, c.want)
+		}
+	}
+}

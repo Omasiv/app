@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { errorText, type Bridge, type EntryRef, type MediaItem, type MediaMetadata, type MediaPage } from "@pressroom/bridge";
+import { errorText, unboundMediaOf, type Bridge, type StorageIdentity, type EntryRef, type MediaItem, type MediaMetadata, type MediaPage } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { MediaDetail } from "./MediaDetail";
 import { AddImagesDialog, isImageFile, toBase64, UploadProgress, type UploadOptions, type UploadRow } from "./UploadFlow";
@@ -39,6 +39,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
   const [adding, setAdding] = useState<File[] | null>(null); // files waiting for a target and folder
   const [rows, setRows] = useState<UploadRow[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [identities, setIdentities] = useState<StorageIdentity[]>([]);
   const picker = useRef<HTMLInputElement>(null);
   const nextRow = useRef(0);
   const last = useRef<UploadOptions>({ media: "", folder: "" });
@@ -84,7 +85,9 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
         if (ref.path) created = `git:${ref.path}`;
         setRows((all) => all.map((r) => (r.id === row.id ? { ...r, state: "done", ref } : r)));
       } catch (e) {
-        setRows((all) => all.map((r) => (r.id === row.id ? { ...r, state: "failed", message: errorText(e) } : r)));
+        const unbound = unboundMediaOf(e);
+        if (unbound) bridge.listStorage().then(setIdentities, () => undefined);
+        setRows((all) => all.map((r) => (r.id === row.id ? { ...r, state: "failed", message: unbound ? `No storage is chosen for “${unbound}” on this device.` : errorText(e), unbound: unbound ?? undefined } : r)));
       }
     }
     setReload((n) => n + 1);
@@ -101,6 +104,14 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
     const again = { ...row, state: "waiting" as const, message: undefined };
     setRows((all) => all.map((r) => (r.id === row.id ? again : r)));
     void run([again], last.current);
+  };
+  const bindAndRetry = async (row: UploadRow, storageId: string) => {
+    try {
+      await bridge.bindStorage(siteId, row.unbound ?? last.current.media, storageId);
+      retry({ ...row, unbound: undefined });
+    } catch (e) {
+      setRows((all) => all.map((r) => (r.id === row.id ? { ...r, message: errorText(e) } : r)));
+    }
   };
   const offer = (files: File[]) => { if (files.some(isImageFile)) setAdding(files); };
 
@@ -147,7 +158,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
         </>}
       />
       {adding && <AddImagesDialog bridge={bridge} siteId={siteId} files={adding} items={items} onCancel={() => setAdding(null)} onStart={start} />}
-      {rows.length > 0 && <UploadProgress rows={rows} onRetry={retry} onDismiss={() => setRows([])} />}
+      {rows.length > 0 && <UploadProgress rows={rows} identities={identities} onRetry={retry} onBind={(row, id) => void bindAndRetry(row, id)} onDismiss={() => setRows([])} />}
       {dragging && <div className="md-dropnote" aria-hidden="true">Drop images to add them</div>}
       {error && <p role="alert" className="pr-error">{error}</p>}
       {!page && !error && (

@@ -1441,6 +1441,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const m = up.media ? all.find((t) => t.name === up.media) : all[0];
       if (!m) throw new Error(`media "${up.media}": no such media target`);
       if (!imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
+      if (m.storage === "s3") {
+        const s = site(siteId);
+        if (!boundOf(s, m.name)) throw new Error(`media "${m.name}": no storage identity is chosen for this media on this device [media-unbound:${m.name}]`);
+        return { url: `${m.s3?.publicUrl ?? "https://img.example.com"}/${up.name}`, path: "", width: 10, height: 10 };
+      }
       if (up.folder?.includes("..")) throw new Error(`the folder "${up.folder}" must be a path inside the media folder, like 2026/travel`);
       const stem = up.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "image";
       const dir = [m.input, up.folder?.replace(/^\/|\/$/g, "")].filter(Boolean).join("/");
