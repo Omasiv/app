@@ -712,3 +712,18 @@ func TestEditObjectStorageImageSavesCopy(t *testing.T) {
 		t.Fatal("expected a new object")
 	}
 }
+
+func TestPreviewImageDataEditsAFileBeforeItIsUploaded(t *testing.T) {
+	s, _, _, _ := mediaSite(t, repoMediaYAML, nil)
+	src := jpegBytes(t, 120, 80)
+	p, err := s.PreviewImageData(context.Background(), src, media.Edit{
+		Format: media.FormatWebP, Quality: 60, Width: 60, CanvasW: 80, CanvasH: 80,
+		Gradient: &media.Gradient{Kind: media.GradientMesh, Colors: []string{"#112233", "#445566", "#778899", "#aabbcc"}},
+	})
+	if err != nil || p.MIME != "image/webp" || p.Ext != ".webp" || p.Width != 80 || p.Height != 80 || p.OriginalSize != len(src) || len(p.Data) == 0 {
+		t.Fatalf("preview = %+v, %v", p, err)
+	}
+	if _, err := s.PreviewImageData(context.Background(), []byte("not an image"), media.Edit{Format: media.FormatPNG}); err == nil {
+		t.Fatal("a file that is not an image was edited")
+	}
+}

@@ -3,5 +3,7 @@
 
 export {
     Edit,
-    Rect
+    Gradient,
+    Rect,
+    Stop
 } from "./models.js";

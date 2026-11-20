@@ -29,6 +29,7 @@ type ImageEdit struct {
 // ImagePreview is what an edit would produce, for showing before saving.
 type ImagePreview struct {
 	MIME         string `json:"mime"`
+	Ext          string `json:"ext"`  // ".webp", ".jpg" and so on, for naming the result
 	Data         []byte `json:"data"` // base64 over JSON
 	Width        int    `json:"width"`
 	Height       int    `json:"height"`
@@ -74,6 +75,12 @@ func (s *Service) PreviewImageEdit(ctx context.Context, siteID string, e ImageEd
 		return err
 	})
 	return out, err
+}
+
+// PreviewImageData applies an edit to an image that is not stored yet (a file about to be uploaded) and
+// returns the result. Nothing is saved and no site is involved; the UI uploads the result like any file.
+func (s *Service) PreviewImageData(_ context.Context, data []byte, edit media.Edit) (ImagePreview, error) {
+	return applyImagePreview(data, edit)
 }
 
 // SaveImageEdit applies an edit and saves the result next to the original,
@@ -158,7 +165,7 @@ func applyImagePreview(data []byte, edit media.Edit) (ImagePreview, error) {
 	if err != nil {
 		return ImagePreview{}, err
 	}
-	return ImagePreview{MIME: result.MIME, Data: result.Data, Width: result.Width, Height: result.Height, Size: len(result.Data), OriginalSize: len(data)}, nil
+	return ImagePreview{MIME: result.MIME, Ext: result.Ext, Data: result.Data, Width: result.Width, Height: result.Height, Size: len(result.Data), OriginalSize: len(data)}, nil
 }
 
 func (s *Service) storageImageSource(ctx context.Context, siteID string, edit ImageEdit) (schema.Media, []byte, error) {

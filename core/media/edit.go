@@ -47,7 +47,9 @@ type Edit struct {
 	CanvasH int `json:"canvasH,omitempty"`
 	// Background is a #rrggbb colour put behind the image: it fills transparent areas and any canvas padding. "" leaves transparency (padding is then transparent too).
 	Background string `json:"background,omitempty"`
-	Format     string `json:"format"`
+	// Gradient is a background that is not one flat colour; it replaces Background (setting both is an error).
+	Gradient *Gradient `json:"gradient,omitempty"`
+	Format   string    `json:"format"`
 	// Quality is 1-100 for JPEG, WebP and AVIF (0 = a good default). PNG ignores it.
 	Quality  int  `json:"quality,omitempty"`
 	Lossless bool `json:"lossless,omitempty"` // WebP and AVIF
@@ -116,13 +118,21 @@ func Apply(data []byte, e Edit) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	var bg *color.NRGBA
+	if e.Background != "" && e.Gradient != nil {
+		return Result{}, fmt.Errorf("%w: choose a background colour or a gradient, not both", ErrEdit)
+	}
+	var bg func(w, h int) (image.Image, error)
 	if e.Background != "" {
 		c, err := ParseColor(e.Background)
 		if err != nil {
 			return Result{}, err
 		}
-		bg = &c
+		bg = func(w, h int) (image.Image, error) { return image.NewUniform(c), nil }
+	} else if e.Gradient != nil {
+		if _, _, err := e.Gradient.parsed(); err != nil {
+			return Result{}, err
+		}
+		bg = func(w, h int) (image.Image, error) { return e.Gradient.render(w, h) }
 	}
 	switch e.Rotate {
 	case 0, 90, 180, 270:
@@ -148,9 +158,13 @@ func Apply(data []byte, e Edit) (Result, error) {
 		return Result{}, fmt.Errorf("%w: the canvas is limited to 8000 pixels a side", ErrEdit)
 	}
 	if e.CanvasW > 0 {
-		img = onCanvas(img, e.CanvasW, e.CanvasH, bg)
+		img, err = onCanvas(img, e.CanvasW, e.CanvasH, bg)
 	} else if bg != nil {
-		img = flatten(img, *bg)
+		b := img.Bounds()
+		img, err = flatten(img, bg, b.Dx(), b.Dy())
+	}
+	if err != nil {
+		return Result{}, err
 	}
 	return encode(img, e)
 }
@@ -198,17 +212,21 @@ func crop(src image.Image, r image.Rectangle) image.Image {
 	return dst
 }
 
-// flatten puts img on a solid colour.
-func flatten(img image.Image, c color.NRGBA) image.Image {
+// flatten puts img on a w×h background (a flat colour or a gradient).
+func flatten(img image.Image, bg func(w, h int) (image.Image, error), w, h int) (image.Image, error) {
+	fill, err := bg(w, h)
+	if err != nil {
+		return nil, err
+	}
 	b := img.Bounds()
-	dst := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-	draw.Draw(dst, dst.Bounds(), image.NewUniform(c), image.Point{}, draw.Src)
+	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
+	draw.Draw(dst, dst.Bounds(), fill, image.Point{}, draw.Src)
 	draw.Draw(dst, dst.Bounds(), img, b.Min, draw.Over)
-	return dst
+	return dst, nil
 }
 
 // onCanvas centres img on a w×h canvas, scaled down to fit (never up).
-func onCanvas(img image.Image, w, h int, bg *color.NRGBA) image.Image {
+func onCanvas(img image.Image, w, h int, bg func(w, h int) (image.Image, error)) (image.Image, error) {
 	b := img.Bounds()
 	iw, ih := b.Dx(), b.Dy()
 	if iw > w || ih > h {
@@ -220,11 +238,15 @@ func onCanvas(img image.Image, w, h int, bg *color.NRGBA) image.Image {
 	}
 	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
 	if bg != nil {
-		draw.Draw(dst, dst.Bounds(), image.NewUniform(*bg), image.Point{}, draw.Src)
+		fill, err := bg(w, h)
+		if err != nil {
+			return nil, err
+		}
+		draw.Draw(dst, dst.Bounds(), fill, image.Point{}, draw.Src)
 	}
 	at := image.Pt((w-iw)/2, (h-ih)/2)
 	draw.Draw(dst, image.Rectangle{Min: at, Max: at.Add(image.Pt(iw, ih))}, img, b.Min, draw.Over)
-	return dst
+	return dst, nil
 }
 
 func hasAlpha(img image.Image) bool {
@@ -250,7 +272,12 @@ func encode(img image.Image, e Edit) (Result, error) {
 		}
 		// JPEG has no transparency: what is left goes onto white.
 		if hasAlpha(img) {
-			img = flatten(img, color.NRGBA{255, 255, 255, 255})
+			white := color.NRGBA{255, 255, 255, 255}
+			b := img.Bounds()
+			img, err = flatten(img, func(int, int) (image.Image, error) { return image.NewUniform(white), nil }, b.Dx(), b.Dy())
+			if err != nil {
+				return Result{}, err
+			}
 		}
 		err = jpeg.Encode(&out, img, &jpeg.Options{Quality: q})
 	case FormatPNG:

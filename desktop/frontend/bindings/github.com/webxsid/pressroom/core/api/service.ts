@@ -17,6 +17,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 import * as feed$0 from "../feed/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as media$0 from "../media/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as schema$0 from "../schema/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -869,6 +872,16 @@ export function PostToBluesky(siteID: string, ref: $models.EntryRef, $in: $model
 export function PreviewBlueskyPost(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.BlueskyPreview> {
     return $Call.ByID(3300279362, siteID, ref).then(($result: any) => {
         return $$createType63($result);
+    });
+}
+
+/**
+ * PreviewImageData applies an edit to an image that is not stored yet (a file about to be uploaded) and
+ * returns the result. Nothing is saved and no site is involved; the UI uploads the result like any file.
+ */
+export function PreviewImageData(data: string, edit: media$0.Edit): $CancellablePromise<$models.ImagePreview> {
+    return $Call.ByID(2435510884, data, edit).then(($result: any) => {
+        return $$createType64($result);
     });
 }
 

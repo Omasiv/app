@@ -33,6 +33,11 @@ export class Edit {
      * Background is a #rrggbb colour put behind the image: it fills transparent areas and any canvas padding. "" leaves transparency (padding is then transparent too).
      */
     "background"?: string;
+
+    /**
+     * Gradient is a background that is not one flat colour; it replaces Background (setting both is an error).
+     */
+    "gradient"?: Gradient | null;
     "format": string;
 
     /**
@@ -59,11 +64,71 @@ export class Edit {
      */
     static createFrom($$source: any = {}): Edit {
         const $$createField3_0 = $$createType1;
+        const $$createField8_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("crop" in $$parsedSource) {
             $$parsedSource["crop"] = $$createField3_0($$parsedSource["crop"]);
         }
+        if ("gradient" in $$parsedSource) {
+            $$parsedSource["gradient"] = $$createField8_0($$parsedSource["gradient"]);
+        }
         return new Edit($$parsedSource as Partial<Edit>);
+    }
+}
+
+/**
+ * Gradient is a background that is not one flat colour. Like Edit.Background it fills transparent
+ * areas and any canvas padding.
+ */
+export class Gradient {
+    /**
+     * linear, radial or mesh
+     */
+    "kind": string;
+
+    /**
+     * Angle is for linear, in degrees as in CSS: 0 runs bottom to top, 90 left to right, 180 top to bottom.
+     */
+    "angle"?: number;
+
+    /**
+     * Stops (2 to 8) are for linear and radial.
+     */
+    "stops"?: Stop[];
+
+    /**
+     * Center is for radial: "middle" (the default), "top" or "corner" (top left). The circle reaches the farthest corner.
+     */
+    "center"?: string;
+
+    /**
+     * Colors is for mesh: four #rrggbb corners, top left, top right, bottom left, bottom right, blended smoothly.
+     */
+    "colors"?: string[];
+
+    /** Creates a new Gradient instance. */
+    constructor($$source: Partial<Gradient> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Gradient instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Gradient {
+        const $$createField2_0 = $$createType5;
+        const $$createField4_0 = $$createType6;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("stops" in $$parsedSource) {
+            $$parsedSource["stops"] = $$createField2_0($$parsedSource["stops"]);
+        }
+        if ("colors" in $$parsedSource) {
+            $$parsedSource["colors"] = $$createField4_0($$parsedSource["colors"]);
+        }
+        return new Gradient($$parsedSource as Partial<Gradient>);
     }
 }
 
@@ -103,6 +168,42 @@ export class Rect {
     }
 }
 
+/**
+ * Stop is one colour of a linear or radial gradient, Pos percent (0 to 100) along it.
+ */
+export class Stop {
+    /**
+     * #rrggbb
+     */
+    "color": string;
+    "pos": number;
+
+    /** Creates a new Stop instance. */
+    constructor($$source: Partial<Stop> = {}) {
+        if (!("color" in $$source)) {
+            this["color"] = "";
+        }
+        if (!("pos" in $$source)) {
+            this["pos"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Stop instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Stop {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Stop($$parsedSource as Partial<Stop>);
+    }
+}
+
 // Private type creation functions
 const $$createType0 = Rect.createFrom;
 const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = Gradient.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = Stop.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = $Create.Array($Create.Any);

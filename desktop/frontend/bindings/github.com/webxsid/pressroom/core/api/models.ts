@@ -2900,6 +2900,11 @@ export class ImagePreview {
     "mime": string;
 
     /**
+     * ".webp", ".jpg" and so on, for naming the result
+     */
+    "ext": string;
+
+    /**
      * base64 over JSON
      */
     "data": string;
@@ -2920,6 +2925,9 @@ export class ImagePreview {
     constructor($$source: Partial<ImagePreview> = {}) {
         if (!("mime" in $$source)) {
             this["mime"] = "";
+        }
+        if (!("ext" in $$source)) {
+            this["ext"] = "";
         }
         if (!("data" in $$source)) {
             this["data"] = "";
@@ -2944,10 +2952,10 @@ export class ImagePreview {
      * Creates a new ImagePreview instance from a string or object.
      */
     static createFrom($$source: any = {}): ImagePreview {
-        const $$createField1_0 = $Create.ByteSlice;
+        const $$createField2_0 = $Create.ByteSlice;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("data" in $$parsedSource) {
-            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
+            $$parsedSource["data"] = $$createField2_0($$parsedSource["data"]);
         }
         return new ImagePreview($$parsedSource as Partial<ImagePreview>);
     }

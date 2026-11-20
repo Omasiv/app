@@ -1666,7 +1666,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const q = e.edit.quality ?? 80;
       const factor = e.edit.format === "png" ? 1.4 : e.edit.format === "webp" ? 0.55 : e.edit.format === "avif" ? 0.4 : 0.8;
       const size = Math.max(100, Math.round(original * factor * (q / 100) * (e.edit.width ? 0.5 : 1)));
-      return { mime: `image/${e.edit.format}`, data: "/9j/4AAQSkZJRg==", width: e.edit.width ?? 100, height: 60, size, originalSize: original };
+      return { mime: `image/${e.edit.format}`, ext: e.edit.format === "jpeg" ? ".jpg" : `.${e.edit.format}`, data: "/9j/4AAQSkZJRg==", width: e.edit.width ?? 100, height: 60, size, originalSize: original };
+    },
+    previewImageData: async (data, edit) => {
+      if (!["jpeg", "png", "webp", "avif"].includes(edit.format)) throw new Error("media: cannot apply this edit: the format must be jpeg, png, webp or avif");
+      if (edit.background && edit.gradient) throw new Error("media: cannot apply this edit: choose a background colour or a gradient, not both");
+      const original = Math.floor((data.length * 3) / 4);
+      const q = edit.quality ?? 80;
+      const factor = edit.format === "png" ? 1.4 : edit.format === "webp" ? 0.55 : edit.format === "avif" ? 0.4 : 0.8;
+      const size = Math.max(100, Math.round(original * factor * (q / 100) * (edit.width ? 0.5 : 1)));
+      return { mime: `image/${edit.format}`, ext: edit.format === "jpeg" ? ".jpg" : `.${edit.format}`, data: "/9j/4AAQSkZJRg==", width: edit.canvasW ?? edit.width ?? 100, height: edit.canvasH ?? 60, size, originalSize: original };
     },
     saveImageEdit: async (siteId, e) => {
       site(siteId);

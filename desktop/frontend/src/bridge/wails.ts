@@ -18,6 +18,7 @@ import { Browser, Events, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { Edit as BoundMediaEdit } from "../../bindings/github.com/webxsid/pressroom/core/media";
 import { CollectionsEdit as BoundCollectionsEdit, MediaConfigEdit as BoundMediaConfigEdit, MediaUpload as BoundMediaUpload, MediaFileUpload as BoundMediaFileUpload, MediaReplace as BoundMediaReplace, ImageEdit as BoundImageEdit, MediaQuery as BoundMediaQuery, MediaMetadataEdit as BoundMediaMetadataEdit, MediaMetadata as BoundMediaMetadata } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { LinkFix as BoundLinkFix, type Link as BoundLink } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -625,7 +626,11 @@ export const wailsBridge: Bridge = {
   },
   previewImageEdit: async (siteId, e) => {
     const r = await Service.PreviewImageEdit(siteId, BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))));
-    return { mime: r.mime, data: r.data, width: r.width, height: r.height, size: r.size, originalSize: r.originalSize };
+    return { mime: r.mime, ext: r.ext, data: r.data, width: r.width, height: r.height, size: r.size, originalSize: r.originalSize };
+  },
+  previewImageData: async (data, edit) => {
+    const r = await Service.PreviewImageData(data, BoundMediaEdit.createFrom(JSON.parse(JSON.stringify(edit))));
+    return { mime: r.mime, ext: r.ext, data: r.data, width: r.width, height: r.height, size: r.size, originalSize: r.originalSize };
   },
   saveImageEdit: async (siteId, e) => {
     const r = await Service.SaveImageEdit(siteId, BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))));

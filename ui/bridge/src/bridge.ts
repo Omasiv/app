@@ -9,7 +9,7 @@ import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
 import type { ReactionState, ReplyResult, ExploreList, ExplorePage, ExploreSource, FeedCandidate, FeedItem, FeedItemDetail, FeedItemQuery, FeedRefresh, Subscription, SubscribeInput } from "./types/reader";
 import type { LibraryStatus, ReaderRepoStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
-import type { MediaData, ConvertResult, ImageEdit, ImagePreview, MediaFileUpload, MediaMetadataEdit, MediaReplace, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
+import type { MediaData, ConvertResult, ImageEdit, ImageEditOps, ImagePreview, MediaFileUpload, MediaMetadataEdit, MediaReplace, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Media, Option, PatternTest, Schema, SiteFile } from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
 import type { QueueStatus } from "./types/queue";
@@ -318,6 +318,8 @@ export interface Bridge {
   deleteStorageMedia(siteId: string, target: string, keys: string[]): Promise<void>;
   /** Applies an edit in memory and returns the result with its size beside the original's. Nothing is saved. */
   previewImageEdit(siteId: string, edit: ImageEdit): Promise<ImagePreview>;
+  /** Edits a picture that is not stored yet (base64 bytes of a file about to be uploaded). Nothing is saved. */
+  previewImageData(data: string, edit: ImageEditOps): Promise<ImagePreview>;
   /** Applies an edit and saves the result next to the original (which is kept), straight to the publish branch. */
   saveImageEdit(siteId: string, edit: ImageEdit): Promise<MediaRef>;
   /** Saves the edited copy, then starts a draft for each published entry using the original that points it at the copy. */

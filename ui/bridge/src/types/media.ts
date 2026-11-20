@@ -33,6 +33,14 @@ export interface MediaReplace {
   data: string;
 }
 
+/** A background that is not one flat colour (fills transparency and canvas padding). */
+export type ImageGradient =
+  /** angle in degrees as in CSS: 0 is bottom to top, 90 left to right. */
+  | { kind: "linear"; angle: number; stops: { color: string; pos: number }[] }
+  | { kind: "radial"; center?: "middle" | "top" | "corner"; stops: { color: string; pos: number }[] }
+  /** four #rrggbb corners: top left, top right, bottom left, bottom right. */
+  | { kind: "mesh"; colors: [string, string, string, string] };
+
 export type ImageFormat = "jpeg" | "png" | "webp" | "avif";
 
 /** What to do to an image: rotate, flip, crop, resize, put it on a canvas, fill a background, then encode. */
@@ -50,6 +58,8 @@ export interface ImageEditOps {
   canvasH?: number;
   /** #rrggbb: fills transparency and canvas padding. */
   background?: string;
+  /** Replaces `background`; set one or the other. */
+  gradient?: ImageGradient;
   format: ImageFormat;
   /** 1-100 for JPEG, WebP and AVIF. */
   quality?: number;
@@ -68,6 +78,8 @@ export interface ImageEdit {
 /** What an edit would produce. */
 export interface ImagePreview {
   mime: string;
+  /** ".webp", ".jpg" and so on, for naming the result. */
+  ext: string;
   /** base64 */
   data: string;
   width: number;
