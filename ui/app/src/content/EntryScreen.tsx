@@ -516,6 +516,8 @@ export function EntryScreen({
   }
   const crlf = loadedBody.includes("\r\n");
   const title = typeof values.title === "string" && values.title ? values.title : entry.slug;
+  const atpKey = atp?.key;
+  const hasFields = collection.fields.some((f) => !(f.name === "body" && f.type === "markdown") && f.name !== atpKey) || entry.keys.some((k) => k !== "body" && !collection.fields.some((f) => f.name === k) && k !== atpKey);
   return (
     <section className="pr-entry" aria-label={title}>
       <PageHeader
@@ -711,7 +713,8 @@ export function EntryScreen({
         </details>
       )}
       <div className={`pr-work${focusMode ? " pr-focus" : ""}${showInspector ? "" : " pr-no-inspector"}`}>
-        <section className="pr-module pr-fields" aria-label="Fields">
+        {/* A file with no front matter fields (a raw collection, like notes) has nothing to put here. */}
+        {(hasFields || issues.length > 0) && <section className="pr-module pr-fields" aria-label="Fields">
           <MediaContext.Provider value={media}>
             <SuggestionsContext.Provider value={used}>
               <ValidationList
@@ -722,7 +725,7 @@ export function EntryScreen({
             </SuggestionsContext.Provider>
           </MediaContext.Provider>
           <p className="pr-path pr-fields-file">{entry.ref.path}</p>
-        </section>
+        </section>}
         <section className="pr-module pr-body-module" aria-label="Body">
           <MarkdownEditor
             key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal} onCursor={setCursorLine}
