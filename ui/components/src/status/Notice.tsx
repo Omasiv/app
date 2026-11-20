@@ -7,13 +7,13 @@ const Frame = styled(View, {
   flexDirection: "row",
   alignItems: "center",
   flexWrap: "wrap",
-  gap: "2",
-  paddingVertical: 9,
-  paddingHorizontal: 10,
-  borderRadius: 12,
+  paddingVertical: 10,
+  paddingHorizontal: 14,
+  borderRadius: 14,
+  gap: 10,
   variants: {
     kind: {
-      info: { backgroundColor: "$blueBg" },
+      info: { backgroundColor: "$panel", borderWidth: 1, borderColor: "$hair" },
       warn: { backgroundColor: "$amberBg" },
       error: { backgroundColor: "$redBg" },
     },
@@ -28,7 +28,7 @@ const Body = styled(Text, {
   flex: 1,
   minWidth: 200,
   variants: {
-    kind: { info: { color: "$blue" }, warn: { color: "$amber" }, error: { color: "$red" } },
+    kind: { info: { color: "$muted" }, warn: { color: "$amber" }, error: { color: "$red" } },
   } as const,
 });
 
@@ -48,7 +48,7 @@ export function Notice({ kind, title, children, busy, actions }: NoticeProps) {
     <Frame kind={kind} role={kind === "error" ? "alert" : "status"}>
       {busy && <Spinner />}
       <Body kind={kind}>
-        <Text fontWeight="600">{title}</Text>
+        <Text fontWeight="600" color={kind === "info" ? "$text" : undefined}>{title}</Text>
         {children != null && <> {children}</>}
       </Body>
       {actions != null && <Actions>{actions}</Actions>}
