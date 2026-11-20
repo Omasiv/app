@@ -3439,3 +3439,12 @@ button.pr-link-title { color: var(--accent); }
 .pr-hl-tabs button:hover { color: var(--text); }
 .pr-hl-tabs button[aria-selected="true"] { background: var(--accent-weak); color: var(--accent); font-weight: 650; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 .pr-hl-tabs button[aria-selected="true"] .pr-hl-count { color: var(--accent); }
+
+/* The highlight travels between tabs; each tab only changes its text. */
+.pr-hl-tabs { position: relative; }
+.pr-hl-tabs::before { content: ""; position: absolute; left: 0; top: 50%; height: 28px; margin-top: -14px; width: var(--ind-w, 0px); transform: translateX(var(--ind-x, 0px)); border-radius: 14px; background: var(--accent-weak); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); pointer-events: none; opacity: 0; }
+.pr-hl-tabs[style*="--ind-w"]::before { opacity: 1; }
+.pr-hl-tabs[data-ind="ready"]::before { transition: transform 260ms cubic-bezier(.3, .8, .25, 1), width 260ms cubic-bezier(.3, .8, .25, 1); }
+.pr-hl-tabs button { position: relative; z-index: 1; }
+.pr-hl-tabs button[aria-selected="true"] { background: transparent; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .pr-hl-tabs::before { transition: none !important; } }

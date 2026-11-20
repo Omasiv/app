@@ -11,6 +11,7 @@ import { Feed } from "./Feed";
 import { SyncSettings } from "./SyncSettings";
 import type { SyncCadenceId } from "../sync/cadence";
 import { SETTINGS_TABS, type SettingsTab } from "./settingsTabs";
+import { useTabIndicator } from "../shell/useTabIndicator";
 import { SaveContext, type SaveState } from "./ss";
 export { SETTINGS_TABS, settingsLabel, isAccountTab } from "./settingsTabs";
 export type { SettingsTab } from "./settingsTabs";
@@ -57,6 +58,7 @@ function SiteSettingsPage(p: SettingsProps) {
   const [save, setSave] = useState<SaveState | null>(null);
   const [counts, setCounts] = useState<{ collections?: number; atproto?: number }>({});
   const { bridge, site } = p;
+  const tabsRef = useTabIndicator<HTMLDivElement>(pane);
   useEffect(() => {
     if (!site) return;
     let live = true;
@@ -71,7 +73,7 @@ function SiteSettingsPage(p: SettingsProps) {
   };
   const count = (id: SitePane) => (id === "collections" ? counts.collections : id === "atproto" ? counts.atproto : undefined);
   const tabBar = (
-    <div role="tablist" aria-label="Settings sections" className="pr-hl-tabs pr-ss-tabs">
+    <div ref={tabsRef} role="tablist" aria-label="Settings sections" className="pr-hl-tabs pr-ss-tabs">
       {SITE_PANES.map((t) => (
         <button key={t.id} type="button" role="tab" id={`pr-tab-${t.id}`} aria-selected={pane === t.id} aria-controls="pr-settings-panel" onClick={() => go(t.id)}>
           {t.label}

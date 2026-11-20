@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Notice, Spinner } from "@pressroom/components";
 import { errorText, type Bridge, type EntrySummary, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
+import { useTabIndicator } from "../shell/useTabIndicator";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
 import { useOnline } from "../sync";
@@ -311,8 +312,9 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   );
   const empty = (n: number) => n === 0 && report && <Notice kind="info" title="Nothing to fix" />;
 
+  const tabsRef = useTabIndicator<HTMLDivElement>(shown);
   const tabBar = report && (
-<div role="tablist" aria-label="Checks" className="pr-hl-tabs">
+<div ref={tabsRef} role="tablist" aria-label="Checks" className="pr-hl-tabs">
   {TABS.map((t) => (
     <button
       key={t.id} type="button" role="tab" id={`pr-health-tab-${t.id}`} aria-controls="pr-health-panel"
