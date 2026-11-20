@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
-import type { Bridge, Collection, EntryRef } from "@pressroom/bridge";
+import { useEffect, useRef, useState } from "react";
+import { isOffline, type Bridge, type Collection, type DraftRef, type EntryRef } from "@pressroom/bridge";
 import { EntryForm, SuggestionsContext } from "@pressroom/forms";
 import { MarkdownEditor, Preview, StatusLine } from "@pressroom/editor";
 import { PageHeader } from "../shell/PageHeader";
+import { explain } from "../sync";
+import { fileToBase64 } from "./media";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */
@@ -26,6 +28,11 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // The first pasted image needs a draft to belong to: it is created then, and the screen hands over to the open entry once the image is in the text.
+  const draft = useRef<Promise<DraftRef> | null>(null);
+  const tail = useRef<Promise<unknown>>(Promise.resolve());
+  const [handoff, setHandoff] = useState<{ ref: EntryRef; base: string; url: string } | null>(null);
+  const handedOff = useRef(false);
   const [cursorLine, setCursorLine] = useState(1);
   const [focusMode, setFocusMode] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
@@ -39,17 +46,65 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
       live = false;
     };
   }, [bridge, siteId, collection.name]);
+  const latest = useRef({ values, body: "", slug: "" });
   const shownSlug = slugEdited ? slug : slugOf(typeof values.title === "string" ? values.title : "");
+  latest.current = { values, body, slug: slugOf(shownSlug) };
   const dirty = Object.values(values).some((v) => v !== undefined && v !== "") || (slugEdited && slug !== "") || body !== "";
   useEffect(() => {
     onDirty?.(dirty);
   }, [dirty, onDirty]);
+
+  const bodyMedia = collection.fields.find((f) => f.name === "body" && f.type === "markdown")?.media;
+  const uploadImage = (file: File): Promise<string> => {
+    const run = async (): Promise<string> => {
+      const data = await fileToBase64(file);
+      const { values: v, body: b, slug: sl } = latest.current;
+      if (!draft.current) {
+        if (!sl) throw new Error("Give the entry a title or a slug first, then add the image: the image needs a draft to belong to.");
+        const fields = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined));
+        draft.current = bridge.saveDraft(siteId, { ref: { collection: collection.name, path: "" }, base: "", new: true, slug: sl, fields, body: b }).then((r) => r.draft);
+        draft.current.catch(() => { draft.current = null; });
+      }
+      const d = await draft.current;
+      try {
+        const r = await bridge.addMedia(siteId, { entry: d.entry, base: d.rev, name: file.name, data, ...(bodyMedia ? { media: bodyMedia } : {}) });
+        if (r.draft) draft.current = Promise.resolve(r.draft);
+        const rev = (r.draft ?? d).rev;
+        setHandoff({ ref: d.entry, base: rev, url: r.url });
+        return r.url;
+      } catch (e) {
+        throw new Error(isOffline(e) ? explain(e, "Uploading to object storage") : message(e));
+      }
+    };
+    // One at a time: each upload continues the draft the last one made.
+    const next = tail.current.then(run, run);
+    tail.current = next.catch(() => {});
+    return next;
+  };
+  // Once the image's Markdown is in the body, save the body to the draft and open it as an entry.
+  useEffect(() => {
+    if (!handoff || handedOff.current || !body.includes(handoff.url)) return;
+    handedOff.current = true;
+    const fields = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
+    bridge.saveDraft(siteId, { ref: handoff.ref, base: handoff.base, fields, body }).then(
+      () => { onDirty?.(false); onCreated(handoff.ref); },
+      (e) => { handedOff.current = false; setError(message(e)); },
+    );
+  }, [handoff, body, values, bridge, siteId, onCreated, onDirty]);
 
   const create = async () => {
     setError("");
     setBusy(true);
     const fields = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
     try {
+      if (draft.current) {
+        // An image already made the draft: this saves to it instead of making another.
+        const d = await draft.current;
+        await bridge.saveDraft(siteId, { ref: d.entry, base: d.rev, fields, body });
+        onDirty?.(false);
+        onCreated(d.entry);
+        return;
+      }
       const r = await bridge.saveDraft(siteId, { ref: { collection: collection.name, path: "" }, base: "", new: true, slug: slugOf(shownSlug), fields, body });
       onDirty?.(false);
       onCreated(r.draft.entry);
@@ -89,7 +144,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
           </label>
         </section>
         <section className="pr-module pr-body-module" aria-label="Body">
-          <MarkdownEditor value="" readOnly={false} onChange={setBody} onCursor={setCursorLine} revealLine={focusBody} />
+          <MarkdownEditor value="" readOnly={false} onChange={setBody} onCursor={setCursorLine} revealLine={focusBody} uploadImage={uploadImage} onUploadError={(m) => setError(`Image not added: ${m}`)} />
           <div className="pr-foot">
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>

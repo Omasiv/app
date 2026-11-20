@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { pick } from "../support/menu";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { EntryEdit } from "@pressroom/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
@@ -353,6 +353,32 @@ describe("NewEntry", () => {
     await user.keyboard("# Hello world");
     expect(await screen.findByRole("heading", { name: "Hello world" })).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "Preview" })).toBeTruthy();
+  });
+
+  it("the first pasted image makes the draft, then opens it with the image in the body", async () => {
+    const seed = sampleSeed();
+    seed.schemas!.site1.media = [{ name: "default", input: "static/images", output: "/images", storage: "repo" }];
+    const b = createFakeBridge(seed);
+    const onCreated = vi.fn();
+    const user = userEvent.setup();
+    render(<NewEntry bridge={b} siteId="site1" collection={posts} onCreated={onCreated} />);
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], "Shot 1.jpg", { type: "image/jpeg" });
+    const paste = () => {
+      const ev = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, "clipboardData", { value: { files: [file], types: ["Files"], getData: () => "" } });
+      fireEvent(screen.getByRole("textbox", { name: /body/i }), ev);
+    };
+    // No title or slug yet: there is no file name to give the draft.
+    paste();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Image not added: Give the entry a title or a slug/);
+    expect(saves(b)).toHaveLength(0);
+    await user.type(screen.getByLabelText(/^Title/), "Pictures");
+    paste();
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/pictures.md" }));
+    expect(saves(b).filter((e) => e.new)).toHaveLength(1);
+    const entry = await b.getEntry("site1", { collection: "posts", path: "content/posts/pictures.md" });
+    expect(entry.body).toContain("![Shot 1](/images/shot-1.jpg)");
+    expect(entry.fields.title).toBe("Pictures");
   });
 
   it("shows an existing name inline", async () => {
