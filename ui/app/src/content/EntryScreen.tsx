@@ -79,6 +79,10 @@ export function EntryScreen({
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
   const [inspector, setInspector] = useState<InspectorTab>("preview");
+  const [cursorLine, setCursorLine] = useState(1);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
+  const [showInspector, setShowInspector] = useState(true);
   const [links, setLinks] = useState<EntryLinks | null>(null);
   const [linksError, setLinksError] = useState("");
   // Moves the editor to a body line (from the publish review's fix-first list).
@@ -262,6 +266,7 @@ export function EntryScreen({
         return out;
       });
       setStatus(r.changed ? "Saved to draft" : "No changes");
+      if (r.changed) setSavedAt(new Date());
       if (r.changed) setDraftName(r.draft.name);
       setKept(null);
       setEntry((e) => e && {
@@ -535,6 +540,8 @@ export function EntryScreen({
             </>
           ) : !entry.readOnly && (
             <>
+              <button type="button" aria-pressed={focusMode} onClick={() => setFocusMode(!focusMode)} title="Focus mode: just the body">Focus</button>
+              <button type="button" aria-pressed={showInspector} onClick={() => setShowInspector(!showInspector)} title="Show or hide the inspector">Inspector</button>
               {entry.source === "draft" && draftName && (
                 <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Discard draft</button>
               )}
@@ -684,7 +691,7 @@ export function EntryScreen({
           <pre>{kept.body}</pre>
         </details>
       )}
-      <div className="pr-work">
+      <div className={`pr-work${focusMode ? " pr-focus" : ""}${showInspector ? "" : " pr-no-inspector"}`}>
         <section className="pr-module pr-fields" aria-label="Fields">
           <MediaContext.Provider value={media}>
             <SuggestionsContext.Provider value={used}>
@@ -698,7 +705,7 @@ export function EntryScreen({
         </section>
         <section className="pr-module pr-body-module" aria-label="Body">
           <MarkdownEditor
-            key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal}
+            key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal} onCursor={setCursorLine}
             uploadImage={(f) => media.upload(f, bodyMedia)}
             references={references}
             onUploadError={(m) => setError(`Image not added: ${m}`)}
@@ -708,11 +715,16 @@ export function EntryScreen({
               setBodyTouched(true);
             }}
           />
-          <div className="pr-foot"><StatusLine body={body} /></div>
+          <div className="pr-foot">
+            <StatusLine body={body} />
+            <span className="pr-foot-item">Ln {cursorLine}</span>
+            <span className="pr-spacer" />
+            {(dirty || savedAt) && <span className="pr-foot-item">{dirty ? "Not saved yet" : `Saved ${savedAt!.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}</span>}
+          </div>
         </section>
-        <aside className="pr-module pr-inspector" aria-label="Inspector">
+        <aside className="pr-module pr-inspector" aria-label="Inspector" hidden={!showInspector}>
           <Inspector
-            tab={inspector} onTab={setInspector} body={body} links={links} linksError={linksError}
+            tab={inspector} onTab={setInspector} body={body} currentLine={cursorLine} links={links} linksError={linksError}
             onReveal={(line) => setReveal({ line })}
             onOpenEntry={(r, line) => { if (line && r.path === entry.ref.path) setReveal({ line }); else onOpen?.(r); }}
             relations={<RelationsPanel bridge={bridge} siteId={siteId} fields={collection.fields} values={values} onOpen={(r) => onOpen?.(r)} />}

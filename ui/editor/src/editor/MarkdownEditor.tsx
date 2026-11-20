@@ -5,6 +5,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { ReferencePicker } from "../references/ReferencePicker";
 import type { ReferenceSource } from "../references/references";
+import { insertLink, toggleLinePrefix, toggleWrap } from "./format";
 
 export interface MarkdownEditorProps {
   /** The text to start from. The editor is uncontrolled after mount; change `key` to reset it. */
@@ -26,6 +27,8 @@ export interface MarkdownEditorProps {
    * object asks again, so the same line can be asked for twice.
    */
   revealLine?: { line: number };
+  /** The line the cursor is on (1-based), whenever it moves. */
+  onCursor?(line: number): void;
 }
 
 let uploads = 0;
@@ -55,7 +58,7 @@ function startUploads(view: EditorView, files: File[], pos: number, upload: (f: 
 }
 
 /** CodeMirror 6 on the raw body text; it never rewrites what the user did not type. */
-export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploadError, references, revealLine }: MarkdownEditorProps) {
+export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploadError, references, revealLine, onCursor }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [picking, setPicking] = useState(false);
@@ -65,6 +68,8 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
   changed.current = onChange;
   const upload = useRef(uploadImage);
   upload.current = uploadImage;
+  const cursor = useRef(onCursor);
+  cursor.current = onCursor;
   const failed = useRef(onUploadError);
   failed.current = onUploadError;
 
@@ -85,6 +90,8 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
                 return true;
               },
             },
+            { key: "Mod-b", run: (v) => (readOnly ? false : (toggleWrap(v, "**"), true)) },
+            { key: "Mod-i", run: (v) => (readOnly ? false : (toggleWrap(v, "*"), true)) },
             ...defaultKeymap,
             ...historyKeymap,
           ]),
@@ -112,6 +119,7 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
           }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) changed.current(u.state.doc.toString());
+            if (u.docChanged || u.selectionSet) cursor.current?.(u.state.doc.lineAt(u.state.selection.main.head).number);
           }),
         ],
       }),
@@ -151,9 +159,16 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
 
   return (
     <div className="pe-editor-wrap">
-      {references && !readOnly && (
-        <div className="pe-toolbar">
-          <button type="button" onClick={() => setPicking(true)} aria-keyshortcuts="Meta+Shift+K Control+Shift+K">Reference</button>
+      {!readOnly && (
+        <div className="pe-toolbar" role="toolbar" aria-label="Formatting">
+          <button type="button" aria-label="Bold" aria-keyshortcuts="Meta+B Control+B" onClick={() => viewRef.current && toggleWrap(viewRef.current, "**")}><b>B</b></button>
+          <button type="button" aria-label="Italic" aria-keyshortcuts="Meta+I Control+I" onClick={() => viewRef.current && toggleWrap(viewRef.current, "*")}><i>I</i></button>
+          <button type="button" aria-label="Heading" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "## ")}>H</button>
+          <button type="button" aria-label="Link" onClick={() => viewRef.current && insertLink(viewRef.current)}>Link</button>
+          <button type="button" aria-label="List" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "- ")}>List</button>
+          <button type="button" aria-label="Block quote" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "> ")}>Quote</button>
+          <button type="button" aria-label="Code" onClick={() => viewRef.current && toggleWrap(viewRef.current, "`")}>Code</button>
+          {references && <button type="button" onClick={() => setPicking(true)} aria-keyshortcuts="Meta+Shift+K Control+Shift+K">Reference</button>}
         </div>
       )}
       <div className="pe-editor" ref={host} />

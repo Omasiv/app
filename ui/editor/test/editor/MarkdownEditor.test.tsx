@@ -109,3 +109,45 @@ describe("MarkdownEditor revealLine", () => {
     expect(onChange).toHaveBeenLastCalledWith("a\nZb");
   });
 });
+
+describe("MarkdownEditor formatting", () => {
+  it("wraps the selection in bold and takes it off again", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<MarkdownEditor value="Hi" readOnly={false} onChange={onChange} />);
+    await user.click(screen.getByRole("textbox", { name: /body/i }));
+    await user.keyboard("{Control>}a{/Control}");
+    await user.click(screen.getByRole("button", { name: "Bold" }));
+    expect(onChange).toHaveBeenLastCalledWith("**Hi**");
+    await user.click(screen.getByRole("button", { name: "Bold" }));
+    expect(onChange).toHaveBeenLastCalledWith("Hi");
+  });
+
+  it("toggles a heading prefix on the line and makes links", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<MarkdownEditor value="Title" readOnly={false} onChange={onChange} />);
+    await user.click(screen.getByRole("textbox", { name: /body/i }));
+    await user.click(screen.getByRole("button", { name: "Heading" }));
+    expect(onChange).toHaveBeenLastCalledWith("## Title");
+    await user.click(screen.getByRole("button", { name: "Heading" }));
+    expect(onChange).toHaveBeenLastCalledWith("Title");
+    await user.keyboard("{Control>}a{/Control}");
+    await user.click(screen.getByRole("button", { name: "Link" }));
+    expect(onChange).toHaveBeenLastCalledWith("[Title](url)");
+  });
+
+  it("has no formatting toolbar when read-only", () => {
+    render(<MarkdownEditor value="Hi" readOnly onChange={() => {}} />);
+    expect(screen.queryByRole("toolbar", { name: "Formatting" })).toBeNull();
+  });
+
+  it("reports the cursor line", async () => {
+    const onCursor = vi.fn();
+    const user = userEvent.setup();
+    render(<MarkdownEditor value={"one\ntwo\nthree"} readOnly={false} onChange={() => {}} onCursor={onCursor} />);
+    await user.click(screen.getByRole("textbox", { name: /body/i }));
+    await user.keyboard("{Control>}{End}{/Control}");
+    expect(onCursor).toHaveBeenLastCalledWith(3);
+  });
+});
