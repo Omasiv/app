@@ -28,8 +28,10 @@ describe.each([
     expect((await status(b)).set).toBe(true);
 
     await user.click(screen.getByRole("button", { name: "Sync with a repository…" }));
-    await user.click(await screen.findByRole("button", { name: /octocat\/notes/ }));
-    await user.click(screen.getByRole("button", { name: "Sync" }));
+    const dialog = await screen.findByRole("dialog", { name: "Pick a repository" });
+    await user.click(await within(dialog).findByRole("button", { name: /octocat\/notes/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Sync" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await screen.findByText("github.com/octocat/notes")).toBeTruthy();
     expect((await status(b)).repoUrl).toBe("https://github.com/octocat/notes.git");
     expect(screen.queryByText("On this device only")).toBeNull();

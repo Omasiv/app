@@ -145,26 +145,28 @@ export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge;
       </section>
 
       {picking && (
-        <aside className="ctl-panel rp-pick" aria-label="Pick a repository">
-          <div className="rp-ph">
-            <h3>Pick a repository</h3>
-            <button type="button" className="ctl-btn sm icon" aria-label="Close" onClick={() => setPicking(null)}><Icon name="close" /></button>
+        <div className="rp-scrim" onMouseDown={(e) => e.target === e.currentTarget && setPicking(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="rp-pt" className="rp-dialog rp-pick" onKeyDown={(e) => e.key === "Escape" && setPicking(null)}>
+            <div className="rp-ph">
+              <h3 id="rp-pt">Pick a repository</h3>
+              <button type="button" className="ctl-btn sm icon" aria-label="Close" onClick={() => setPicking(null)}><Icon name="close" /></button>
+            </div>
+            <p className="ctl-muted" style={{ margin: 0 }}>
+              {picking === "attach"
+                ? `An empty repository is fine; we add the files. Your ${w.lc} is added to it; nothing else in it changes.`
+                : `Pick the repository that already holds your ${w.lc}, with at least one commit. It replaces what is on this device.`}
+            </p>
+            <RepositoryPicker
+              bridge={bridge} accounts={accounts}
+              confirmLabel={picking === "attach" ? "Sync" : "Use this repository"} busyLabel="Working…"
+              onConfirm={async (c) => {
+                setStatus(picking === "attach" ? await api.attach(c.url, c.branch, c.accountId) : await api.set(c.url, c.branch, c.accountId));
+                setPicking(null);
+              }}
+              onCancel={() => setPicking(null)}
+            />
           </div>
-          <p className="ctl-muted" style={{ margin: 0 }}>
-            {picking === "attach"
-              ? `An empty repository is fine; we add the files. Your ${w.lc} is added to it; nothing else in it changes.`
-              : `Pick the repository that already holds your ${w.lc}, with at least one commit. It replaces what is on this device.`}
-          </p>
-          <RepositoryPicker
-            bridge={bridge} accounts={accounts}
-            confirmLabel={picking === "attach" ? "Sync" : "Use this repository"} busyLabel="Working…"
-            onConfirm={async (c) => {
-              setStatus(picking === "attach" ? await api.attach(c.url, c.branch, c.accountId) : await api.set(c.url, c.branch, c.accountId));
-              setPicking(null);
-            }}
-            onCancel={() => setPicking(null)}
-          />
-        </aside>
+        </div>
       )}
 
       {confirm && status && (() => {
