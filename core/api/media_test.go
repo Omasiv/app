@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/webxsid/pressroom/core/media"
 	"github.com/webxsid/pressroom/core/secrets"
 )
 
@@ -402,5 +403,44 @@ func TestDeleteAndReplaceMedia(t *testing.T) {
 	}
 	if err := s.DeleteMedia(ctx, site.ID, []string{a.Path}); err == nil {
 		t.Fatal("removing a missing file succeeded")
+	}
+}
+
+func TestImageEditKeepsTheOriginal(t *testing.T) {
+	s, site, _, server := mediaSite(t, repoMediaYAML, nil)
+	ctx := context.Background()
+	up, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "photo.jpg", Data: jpegBytes(t, 120, 80)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.PreviewImageEdit(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatWebP, Quality: 60, Width: 60}})
+	if err != nil || p.MIME != "image/webp" || p.Width != 60 || p.OriginalSize == 0 || p.Size == 0 {
+		t.Fatalf("preview = %+v, %v", p, err)
+	}
+	// Converting saves a new file beside the original.
+	w, err := s.SaveImageEdit(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatWebP, Quality: 60}})
+	if err != nil || w.Path != "static/images/photo.webp" || w.URL != "/images/photo.webp" {
+		t.Fatalf("webp = %+v, %v", w, err)
+	}
+	// Same format: "-edited", then a number.
+	e1, err := s.SaveImageEdit(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatJPEG, Rotate: 90}})
+	if err != nil || e1.Path != "static/images/photo-edited.jpg" {
+		t.Fatalf("edited = %+v, %v", e1, err)
+	}
+	e2, err := s.SaveImageEdit(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatJPEG, Rotate: 180}})
+	if err != nil || e2.Path == e1.Path {
+		t.Fatalf("second edit = %+v, %v", e2, err)
+	}
+	syncUp(t, s, site.ID)
+	for _, f := range []string{up.Path, w.Path, e1.Path, e2.Path} {
+		if server("main", f) == "" {
+			t.Errorf("%s is not on main", f)
+		}
+	}
+	if _, err := s.PreviewImageEdit(ctx, site.ID, ImageEdit{Path: helloPath, Edit: media.Edit{Format: media.FormatPNG}}); err == nil {
+		t.Fatal("an entry was edited as an image")
+	}
+	if _, err := s.PreviewImageEdit(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: "bmp"}}); err == nil {
+		t.Fatal("unknown format accepted")
 	}
 }

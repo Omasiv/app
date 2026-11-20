@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorText, unboundMediaOf, type Bridge, type StorageIdentity, type EntryRef, type MediaItem, type MediaMetadata, type MediaPage } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { useOnline } from "../sync";
+import { ImageEditor } from "./ImageEditor";
 import { copyText, pathToCopy, RemoveDialog, SelectionBar } from "./MediaActions";
 import { MediaDetail } from "./MediaDetail";
 import { AddImagesDialog, isImageFile, toBase64, UploadProgress, type UploadOptions, type UploadRow } from "./UploadFlow";
@@ -39,6 +40,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
   const [loadingMore, setLoadingMore] = useState(false);
   const [reload, setReload] = useState(0);
   const [picked, setPicked] = useState<string[]>([]); // ids picked for a bulk action
+  const [editing, setEditing] = useState<MediaItem | null>(null);
   const [removing, setRemoving] = useState<MediaItem[] | null>(null);
   const [desc, setDesc] = useState(false);
   const [toast, setToast] = useState("");
@@ -278,7 +280,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
               <MediaPanel
                 key={selected.id} bridge={bridge} siteId={siteId} item={selected} page={page}
                 onOpenEntry={onOpenEntry} online={online} offTip={offTip}
-                onCopy={(i) => void copy([i])} onRemove={(i) => setRemoving([i])}
+                onCopy={(i) => void copy([i])} onRemove={(i) => setRemoving([i])} onEdit={(i) => setEditing(i)}
                 onReplaced={() => { setReload((n) => n + 1); onChanged?.(); say("File replaced"); }}
                 onSaved={(next) => {
                   setItems((all) => all.map((i) => (i.id === next.id ? next : i)));
@@ -289,6 +291,12 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
             )}
           </div>
           {picked.length > 0 && <SelectionBar count={picked.length} offline={!online} onCopy={() => void copy(pickedItems)} onRemove={() => setRemoving(pickedItems)} onClear={() => setPicked([])} />}
+          {editing && (
+            <ImageEditor
+              bridge={bridge} siteId={siteId} item={editing} online={online} onClose={() => setEditing(null)}
+              onSaved={(ref) => { setEditing(null); setReload((n) => n + 1); onChanged?.(); if (ref.path) setSelectedId(`git:${ref.path}`); say("Saved as a copy"); }}
+            />
+          )}
           {removing && (
             <RemoveDialog
               bridge={bridge} siteId={siteId} items={removing} onCancel={() => setRemoving(null)}
@@ -362,12 +370,12 @@ function Row({ bridge, siteId, item, on, chosen, onPick, onToggle }: {
   );
 }
 
-function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, onCopy, onRemove, onReplaced, onSaved, onClose }: {
+function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, onCopy, onRemove, onEdit, onReplaced, onSaved, onClose }: {
   bridge: Bridge; siteId: string; item: MediaItem;
   page: Pick<MediaPage, "targetStatuses" | "usageIncomplete">;
   onOpenEntry?(ref: EntryRef): void;
   online: boolean; offTip?: string;
-  onCopy(item: MediaItem): void; onRemove(item: MediaItem): void; onReplaced(): void;
+  onCopy(item: MediaItem): void; onRemove(item: MediaItem): void; onEdit(item: MediaItem): void; onReplaced(): void;
   onSaved(next: MediaItem): void; onClose(): void;
 }) {
   const [menu, setMenu] = useState(false);
@@ -445,6 +453,7 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, o
           {menu && (
             <div className="md-menu" role="menu" onMouseLeave={() => setMenu(false)}>
               <button type="button" role="menuitem" onClick={() => { setMenu(false); onCopy(item); }}>Copy path</button>
+              {inRepo && item.kind === "image" && item.source === "repo" && !/\.(svg|gif)$/i.test(item.path) && <button type="button" role="menuitem" disabled={!online} title={offTip} onClick={() => { setMenu(false); onEdit(item); }}>Edit image…</button>}
               {inRepo && <button type="button" role="menuitem" disabled={!online || replacing} title={offTip} onClick={() => { setMenu(false); replaceInput.current?.click(); }}>Replace file…</button>}
               {inRepo && <button type="button" role="menuitem" className="d" disabled={!online} title={offTip} onClick={() => { setMenu(false); onRemove(item); }}>Remove from site…</button>}
             </div>

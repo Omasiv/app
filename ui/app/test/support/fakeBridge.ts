@@ -1456,6 +1456,32 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       items.push({ id: `git:${path}`, path, source: "repo", targets: [m.name], kind: "image", size: up.data.length, exists: true, versions: [{ rev: nextRev() }], usage: [], metadata: { alt: null, focal: null }, metadataBase: nextRev() });
       return { url: `${m.output}/${path.slice(m.input.length + 1)}`, path, width: 10, height: 10 };
     },
+    previewImageEdit: async (siteId, e) => {
+      site(siteId);
+      const item = mediaItems[siteId]?.find((i) => i.path === e.path && i.source === "repo");
+      if (!item) throw new Error(`${e.path}: not found`);
+      if (!["jpeg", "png", "webp", "avif"].includes(e.edit.format)) throw new Error("media: cannot apply this edit: the format must be jpeg, png, webp or avif");
+      const original = item.size ?? 1000;
+      const q = e.edit.quality ?? 80;
+      const factor = e.edit.format === "png" ? 1.4 : e.edit.format === "webp" ? 0.55 : e.edit.format === "avif" ? 0.4 : 0.8;
+      const size = Math.max(100, Math.round(original * factor * (q / 100) * (e.edit.width ? 0.5 : 1)));
+      return { mime: `image/${e.edit.format}`, data: "/9j/4AAQSkZJRg==", width: e.edit.width ?? 100, height: 60, size, originalSize: original };
+    },
+    saveImageEdit: async (siteId, e) => {
+      site(siteId);
+      const items = (mediaItems[siteId] ??= []);
+      const item = items.find((i) => i.path === e.path && i.source === "repo");
+      if (!item) throw new Error(`${e.path}: not found`);
+      const ext = e.edit.format === "jpeg" ? ".jpg" : `.${e.edit.format}`;
+      const dir = e.path.split("/").slice(0, -1).join("/");
+      const stem = e.path.split("/").at(-1)!.replace(/\.[^.]*$/, "");
+      const same = e.path.toLowerCase().endsWith(ext);
+      let file = `${stem}${same ? "-edited" : ""}${ext}`;
+      for (let n = 2; items.some((i) => i.path === `${dir}/${file}`); n++) file = `${stem}${same ? "-edited" : ""}-${n}${ext}`;
+      const path = `${dir}/${file}`;
+      items.push({ ...item, id: `git:${path}`, path, versions: [{ rev: nextRev() }], usage: [], size: Math.round((item.size ?? 1000) * 0.6) });
+      return { url: `/${path}`, path, width: e.edit.width ?? 100, height: 60 };
+    },
     deleteMedia: async (siteId, paths) => {
       site(siteId);
       const items = mediaItems[siteId] ?? [];

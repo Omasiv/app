@@ -31,6 +31,47 @@ export interface MediaReplace {
   data: string;
 }
 
+export type ImageFormat = "jpeg" | "png" | "webp" | "avif";
+
+/** What to do to an image: rotate, flip, crop, resize, put it on a canvas, fill a background, then encode. */
+export interface ImageEditOps {
+  /** Clockwise degrees. */
+  rotate?: 0 | 90 | 180 | 270;
+  flipH?: boolean;
+  flipV?: boolean;
+  /** In pixels of the image after rotating and flipping. */
+  crop?: { x: number; y: number; w: number; h: number };
+  /** Resize to this width, keeping the aspect; never larger than the original. */
+  width?: number;
+  /** Both set: centre the image on a canvas this size (scaled down to fit). */
+  canvasW?: number;
+  canvasH?: number;
+  /** #rrggbb: fills transparency and canvas padding. */
+  background?: string;
+  format: ImageFormat;
+  /** 1-100 for JPEG, WebP and AVIF. */
+  quality?: number;
+  lossless?: boolean;
+}
+
+export interface ImageEdit {
+  /** A repository media path. */
+  path: string;
+  edit: ImageEditOps;
+}
+
+/** What an edit would produce. */
+export interface ImagePreview {
+  mime: string;
+  /** base64 */
+  data: string;
+  width: number;
+  height: number;
+  /** Bytes of the result and of the file being edited. */
+  size: number;
+  originalSize: number;
+}
+
 export interface MediaRef {
   /** What to put in the page: a public path or an S3 URL. */
   url: string;

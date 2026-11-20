@@ -1,0 +1,279 @@
+package media
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/jpeg"
+	"image/png"
+	"strconv"
+	"strings"
+
+	"github.com/gen2brain/avif"
+	"github.com/gen2brain/webp"
+	xdraw "golang.org/x/image/draw"
+)
+
+// Output formats the editor can write.
+const (
+	FormatJPEG = "jpeg"
+	FormatPNG  = "png"
+	FormatWebP = "webp"
+	FormatAVIF = "avif"
+)
+
+// Rect is a crop box in pixels of the image after rotating and flipping.
+type Rect struct {
+	X int `json:"x"`
+	Y int `json:"y"`
+	W int `json:"w"`
+	H int `json:"h"`
+}
+
+// Edit says how to change an image. Steps run in this order: rotate, flip,
+// crop, resize, canvas (padding), background, then encode.
+type Edit struct {
+	Rotate int   `json:"rotate,omitempty"` // clockwise degrees: 0, 90, 180 or 270
+	FlipH  bool  `json:"flipH,omitempty"`
+	FlipV  bool  `json:"flipV,omitempty"`
+	Crop   *Rect `json:"crop,omitempty"`
+	// Width resizes to this many pixels wide, keeping the aspect (never larger than the original); 0 keeps the size.
+	Width int `json:"width,omitempty"`
+	// CanvasW and CanvasH, both set, put the image centred on a canvas that size (scaled down to fit, never up).
+	CanvasW int `json:"canvasW,omitempty"`
+	CanvasH int `json:"canvasH,omitempty"`
+	// Background is a #rrggbb colour put behind the image: it fills transparent areas and any canvas padding. "" leaves transparency (padding is then transparent too).
+	Background string `json:"background,omitempty"`
+	Format     string `json:"format"`
+	// Quality is 1-100 for JPEG, WebP and AVIF (0 = a good default). PNG ignores it.
+	Quality  int  `json:"quality,omitempty"`
+	Lossless bool `json:"lossless,omitempty"` // WebP and AVIF
+}
+
+// ErrEdit is returned for an edit that cannot be applied.
+var ErrEdit = errors.New("media: cannot apply this edit")
+
+// MaxEditPixels caps what the editor will decode, to keep memory bounded.
+const MaxEditPixels = 40_000_000
+
+// Decode reads any image the editor accepts (JPEG, PNG, GIF's first frame,
+// WebP, AVIF), turned upright if a JPEG says it is rotated.
+func Decode(data []byte) (image.Image, string, error) {
+	if len(data) > MaxInput {
+		return nil, "", ErrTooLarge
+	}
+	kind := Sniff(data)
+	var img image.Image
+	var err error
+	switch kind {
+	case "jpeg":
+		img, err = jpeg.Decode(bytes.NewReader(data))
+		if err == nil {
+			img = orient(img, jpegOrientation(data))
+		}
+	case "png":
+		img, err = png.Decode(bytes.NewReader(data))
+	case "gif":
+		img, _, err = image.Decode(bytes.NewReader(data))
+	case "webp":
+		img, err = webp.Decode(bytes.NewReader(data))
+	case "avif":
+		img, err = avif.Decode(bytes.NewReader(data))
+	default:
+		return nil, "", ErrUnsupported
+	}
+	if err != nil {
+		return nil, "", fmt.Errorf("%w: %v", ErrUnsupported, err)
+	}
+	if b := img.Bounds(); b.Dx()*b.Dy() > MaxEditPixels {
+		return nil, "", fmt.Errorf("media: the image is %d×%d pixels, too big to edit", b.Dx(), b.Dy())
+	}
+	return img, kind, nil
+}
+
+// ParseColor reads #rgb or #rrggbb.
+func ParseColor(s string) (color.NRGBA, error) {
+	s = strings.TrimPrefix(strings.TrimSpace(s), "#")
+	if len(s) == 3 {
+		s = string([]byte{s[0], s[0], s[1], s[1], s[2], s[2]})
+	}
+	if len(s) != 6 {
+		return color.NRGBA{}, fmt.Errorf("%w: %q is not a colour like #ffffff", ErrEdit, s)
+	}
+	v, err := strconv.ParseUint(s, 16, 32)
+	if err != nil {
+		return color.NRGBA{}, fmt.Errorf("%w: %q is not a colour like #ffffff", ErrEdit, s)
+	}
+	return color.NRGBA{R: uint8(v >> 16), G: uint8(v >> 8), B: uint8(v), A: 255}, nil
+}
+
+// Apply edits data and encodes the result. It never changes data.
+func Apply(data []byte, e Edit) (Result, error) {
+	img, _, err := Decode(data)
+	if err != nil {
+		return Result{}, err
+	}
+	var bg *color.NRGBA
+	if e.Background != "" {
+		c, err := ParseColor(e.Background)
+		if err != nil {
+			return Result{}, err
+		}
+		bg = &c
+	}
+	switch e.Rotate {
+	case 0, 90, 180, 270:
+	default:
+		return Result{}, fmt.Errorf("%w: rotate must be 0, 90, 180 or 270", ErrEdit)
+	}
+	img = transform(img, e.Rotate, e.FlipH, e.FlipV)
+	if e.Crop != nil {
+		b := img.Bounds()
+		c := image.Rect(e.Crop.X, e.Crop.Y, e.Crop.X+e.Crop.W, e.Crop.Y+e.Crop.H).Intersect(image.Rect(0, 0, b.Dx(), b.Dy()))
+		if c.Empty() {
+			return Result{}, fmt.Errorf("%w: the crop is outside the image", ErrEdit)
+		}
+		img = crop(img, c.Add(b.Min))
+	}
+	if e.Width < 0 || e.CanvasW < 0 || e.CanvasH < 0 || (e.CanvasW > 0) != (e.CanvasH > 0) {
+		return Result{}, fmt.Errorf("%w: width and canvas sizes must be positive, and the canvas needs both sides", ErrEdit)
+	}
+	if e.Width > 0 {
+		img = shrink(img, e.Width)
+	}
+	if e.CanvasW > 8000 || e.CanvasH > 8000 {
+		return Result{}, fmt.Errorf("%w: the canvas is limited to 8000 pixels a side", ErrEdit)
+	}
+	if e.CanvasW > 0 {
+		img = onCanvas(img, e.CanvasW, e.CanvasH, bg)
+	} else if bg != nil {
+		img = flatten(img, *bg)
+	}
+	return encode(img, e)
+}
+
+// transform rotates clockwise by r degrees, then flips.
+func transform(src image.Image, r int, flipH, flipV bool) image.Image {
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if r == 0 && !flipH && !flipV {
+		return src
+	}
+	dw, dh := w, h
+	if r == 90 || r == 270 {
+		dw, dh = h, w
+	}
+	dst := image.NewNRGBA(image.Rect(0, 0, dw, dh))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			var nx, ny int
+			switch r {
+			case 90:
+				nx, ny = h-1-y, x
+			case 180:
+				nx, ny = w-1-x, h-1-y
+			case 270:
+				nx, ny = y, w-1-x
+			default:
+				nx, ny = x, y
+			}
+			if flipH {
+				nx = dw - 1 - nx
+			}
+			if flipV {
+				ny = dh - 1 - ny
+			}
+			dst.Set(nx, ny, src.At(b.Min.X+x, b.Min.Y+y))
+		}
+	}
+	return dst
+}
+
+func crop(src image.Image, r image.Rectangle) image.Image {
+	dst := image.NewNRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
+	draw.Draw(dst, dst.Bounds(), src, r.Min, draw.Src)
+	return dst
+}
+
+// flatten puts img on a solid colour.
+func flatten(img image.Image, c color.NRGBA) image.Image {
+	b := img.Bounds()
+	dst := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	draw.Draw(dst, dst.Bounds(), image.NewUniform(c), image.Point{}, draw.Src)
+	draw.Draw(dst, dst.Bounds(), img, b.Min, draw.Over)
+	return dst
+}
+
+// onCanvas centres img on a w×h canvas, scaled down to fit (never up).
+func onCanvas(img image.Image, w, h int, bg *color.NRGBA) image.Image {
+	b := img.Bounds()
+	iw, ih := b.Dx(), b.Dy()
+	if iw > w || ih > h {
+		scale := min(float64(w)/float64(iw), float64(h)/float64(ih))
+		iw, ih = max(1, int(float64(iw)*scale)), max(1, int(float64(ih)*scale))
+		scaled := image.NewNRGBA(image.Rect(0, 0, iw, ih))
+		xdraw.CatmullRom.Scale(scaled, scaled.Bounds(), img, b, xdraw.Src, nil)
+		img, b = scaled, scaled.Bounds()
+	}
+	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
+	if bg != nil {
+		draw.Draw(dst, dst.Bounds(), image.NewUniform(*bg), image.Point{}, draw.Src)
+	}
+	at := image.Pt((w-iw)/2, (h-ih)/2)
+	draw.Draw(dst, image.Rectangle{Min: at, Max: at.Add(image.Pt(iw, ih))}, img, b.Min, draw.Over)
+	return dst
+}
+
+func hasAlpha(img image.Image) bool {
+	if o, ok := img.(interface{ Opaque() bool }); ok {
+		return !o.Opaque()
+	}
+	return true
+}
+
+func encode(img image.Image, e Edit) (Result, error) {
+	var out bytes.Buffer
+	var err error
+	q := e.Quality
+	if q < 0 || q > 100 {
+		return Result{}, fmt.Errorf("%w: quality must be 1 to 100", ErrEdit)
+	}
+	var ext, mime string
+	switch e.Format {
+	case FormatJPEG:
+		ext, mime = ".jpg", "image/jpeg"
+		if q == 0 {
+			q = 85
+		}
+		// JPEG has no transparency: what is left goes onto white.
+		if hasAlpha(img) {
+			img = flatten(img, color.NRGBA{255, 255, 255, 255})
+		}
+		err = jpeg.Encode(&out, img, &jpeg.Options{Quality: q})
+	case FormatPNG:
+		ext, mime = ".png", "image/png"
+		err = (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(&out, img)
+	case FormatWebP:
+		ext, mime = ".webp", "image/webp"
+		if q == 0 {
+			q = 80
+		}
+		err = webp.Encode(&out, img, webp.Options{Quality: q, Lossless: e.Lossless, Method: 4})
+	case FormatAVIF:
+		ext, mime = ".avif", "image/avif"
+		if q == 0 {
+			q = 60
+		}
+		err = avif.Encode(&out, img, avif.Options{Quality: q, QualityAlpha: q, Speed: 8, Lossless: e.Lossless, ChromaSubsampling: image.YCbCrSubsampleRatio420})
+	default:
+		return Result{}, fmt.Errorf("%w: the format must be jpeg, png, webp or avif", ErrEdit)
+	}
+	if err != nil {
+		return Result{}, fmt.Errorf("media: encode %s: %w", e.Format, err)
+	}
+	b := img.Bounds()
+	return Result{Data: out.Bytes(), Ext: ext, MIME: mime, Width: b.Dx(), Height: b.Dy(), Changed: true}, nil
+}

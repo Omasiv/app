@@ -18,7 +18,7 @@ import { Browser, Events, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { CollectionsEdit as BoundCollectionsEdit, MediaConfigEdit as BoundMediaConfigEdit, MediaUpload as BoundMediaUpload, MediaFileUpload as BoundMediaFileUpload, MediaReplace as BoundMediaReplace, MediaQuery as BoundMediaQuery, MediaMetadataEdit as BoundMediaMetadataEdit, MediaMetadata as BoundMediaMetadata } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { CollectionsEdit as BoundCollectionsEdit, MediaConfigEdit as BoundMediaConfigEdit, MediaUpload as BoundMediaUpload, MediaFileUpload as BoundMediaFileUpload, MediaReplace as BoundMediaReplace, ImageEdit as BoundImageEdit, MediaQuery as BoundMediaQuery, MediaMetadataEdit as BoundMediaMetadataEdit, MediaMetadata as BoundMediaMetadata } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { LinkFix as BoundLinkFix, type Link as BoundLink } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -559,6 +559,14 @@ export const wailsBridge: Bridge = {
   uploadMedia: async (siteId, up) => {
     const r = await Service.UploadMedia(siteId, new BoundMediaFileUpload({ name: up.name, data: up.data, media: up.media ?? "", folder: up.folder ?? "" }));
     return { url: r.url, path: r.path, width: r.width, height: r.height, ...(r.warnings?.length ? { warnings: [...r.warnings] } : {}) };
+  },
+  previewImageEdit: async (siteId, e) => {
+    const r = await Service.PreviewImageEdit(siteId, BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))));
+    return { mime: r.mime, data: r.data, width: r.width, height: r.height, size: r.size, originalSize: r.originalSize };
+  },
+  saveImageEdit: async (siteId, e) => {
+    const r = await Service.SaveImageEdit(siteId, BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))));
+    return { url: r.url, path: r.path, width: r.width, height: r.height };
   },
   deleteMedia: async (siteId, paths) => {
     await Service.DeleteMedia(siteId, paths);

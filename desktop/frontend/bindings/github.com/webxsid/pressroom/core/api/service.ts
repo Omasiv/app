@@ -659,13 +659,23 @@ export function PreviewBlueskyPost(siteID: string, ref: $models.EntryRef): $Canc
 }
 
 /**
+ * PreviewImageEdit applies an edit in memory and returns the result, with its
+ * size next to the original's. Nothing is saved.
+ */
+export function PreviewImageEdit(siteID: string, e: $models.ImageEdit): $CancellablePromise<$models.ImagePreview> {
+    return $Call.ByID(2619741672, siteID, e).then(($result: any) => {
+        return $$createType51($result);
+    });
+}
+
+/**
  * PreviewPage is the address to show for an entry: the preview's address plus
  * the entry's page address (ADR 0029). An entry with no address, or whose
  * collection has no page address rule, opens the front page and says why.
  */
 export function PreviewPage(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.PreviewPage> {
     return $Call.ByID(48246284, siteID, ref).then(($result: any) => {
-        return $$createType51($result);
+        return $$createType52($result);
     });
 }
 
@@ -702,7 +712,7 @@ export function ProposeSchema(siteID: string): $CancellablePromise<$models.Schem
  */
 export function Publish(siteID: string, d: $models.DraftRef, opts: $models.PublishOptions): $CancellablePromise<$models.PublishResult> {
     return $Call.ByID(3775873272, siteID, d, opts).then(($result: any) => {
-        return $$createType52($result);
+        return $$createType53($result);
     });
 }
 
@@ -719,7 +729,7 @@ export function QueueCount(siteID: string): $CancellablePromise<number> {
  */
 export function RecheckLink(siteID: string, raw: string): $CancellablePromise<$models.Link> {
     return $Call.ByID(1352803848, siteID, raw).then(($result: any) => {
-        return $$createType53($result);
+        return $$createType54($result);
     });
 }
 
@@ -752,7 +762,7 @@ export function RelationOptions(siteID: string, collection: string): $Cancellabl
  */
 export function RemoteInfo(repoURL: string, accountID: string): $CancellablePromise<$models.RemoteInfo> {
     return $Call.ByID(104583287, repoURL, accountID).then(($result: any) => {
-        return $$createType54($result);
+        return $$createType55($result);
     });
 }
 
@@ -869,7 +879,7 @@ export function RestoreEntry(siteID: string, ref: $models.EntryRef, rev: string,
  */
 export function RetryAtproto(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.AtprotoOutcome> {
     return $Call.ByID(1069433402, siteID, ref).then(($result: any) => {
-        return $$createType55($result);
+        return $$createType56($result);
     });
 }
 
@@ -879,7 +889,7 @@ export function RetryAtproto(siteID: string, ref: $models.EntryRef): $Cancellabl
  */
 export function RetryQueued(siteID: string, id: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(3879468896, siteID, id).then(($result: any) => {
-        return $$createType56($result);
+        return $$createType57($result);
     });
 }
 
@@ -903,7 +913,7 @@ export function SaveCollections(siteID: string, e: $models.CollectionsEdit): $Ca
  */
 export function SaveDirect(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.DirectResult> {
     return $Call.ByID(458939465, siteID, e).then(($result: any) => {
-        return $$createType57($result);
+        return $$createType58($result);
     });
 }
 
@@ -938,6 +948,18 @@ export function SaveFeed(siteID: string, e: $models.FeedEdit): $CancellablePromi
 export function SaveFile(siteID: string, e: $models.FileEdit): $CancellablePromise<$models.SaveResult> {
     return $Call.ByID(3279490670, siteID, e).then(($result: any) => {
         return $$createType19($result);
+    });
+}
+
+/**
+ * SaveImageEdit applies an edit and saves the result next to the original,
+ * which is kept: the new file gets the original's name with the new extension,
+ * or "-edited" added when the extension is the same, and a number if that
+ * name is taken. It goes straight to the publish branch, like an upload.
+ */
+export function SaveImageEdit(siteID: string, e: $models.ImageEdit): $CancellablePromise<$models.MediaRef> {
+    return $Call.ByID(3705303409, siteID, e).then(($result: any) => {
+        return $$createType1($result);
     });
 }
 
@@ -987,7 +1009,7 @@ export function SaveSEO(siteID: string, e: $models.SEOEdit): $CancellablePromise
  */
 export function SearchAll(query: $models.SearchQuery): $CancellablePromise<$models.SearchPage> {
     return $Call.ByID(98672448, query).then(($result: any) => {
-        return $$createType58($result);
+        return $$createType59($result);
     });
 }
 
@@ -1025,7 +1047,7 @@ export function SetSaveHistory(siteID: string, mode: string): $CancellablePromis
  */
 export function SiteOverview(siteID: string): $CancellablePromise<$models.SiteOverview> {
     return $Call.ByID(1621102237, siteID).then(($result: any) => {
-        return $$createType59($result);
+        return $$createType60($result);
     });
 }
 
@@ -1036,7 +1058,7 @@ export function SiteOverview(siteID: string): $CancellablePromise<$models.SiteOv
  */
 export function StartAtprotoSignIn(handle: string): $CancellablePromise<$models.AtprotoSignIn> {
     return $Call.ByID(3514611874, handle).then(($result: any) => {
-        return $$createType60($result);
+        return $$createType61($result);
     });
 }
 
@@ -1065,7 +1087,7 @@ export function StartPreview(siteID: string): $CancellablePromise<void> {
  */
 export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromise<$models.SignIn> {
     return $Call.ByID(3152889365, req).then(($result: any) => {
-        return $$createType61($result);
+        return $$createType62($result);
     });
 }
 
@@ -1090,7 +1112,7 @@ export function StopPreviews(): $CancellablePromise<void> {
  */
 export function SuggestValues(siteID: string, collection: string): $CancellablePromise<$models.FieldValues[]> {
     return $Call.ByID(1180425803, siteID, collection).then(($result: any) => {
-        return $$createType63($result);
+        return $$createType64($result);
     });
 }
 
@@ -1101,7 +1123,7 @@ export function SuggestValues(siteID: string, collection: string): $CancellableP
  */
 export function Sync(siteID: string): $CancellablePromise<$models.SyncResult> {
     return $Call.ByID(990865354, siteID).then(($result: any) => {
-        return $$createType56($result);
+        return $$createType57($result);
     });
 }
 
@@ -1119,7 +1141,7 @@ export function SyncLibrary(): $CancellablePromise<$models.LibraryStatus> {
  */
 export function TestPattern(pattern: string, sample: string): $CancellablePromise<$models.PatternTest> {
     return $Call.ByID(838965337, pattern, sample).then(($result: any) => {
-        return $$createType64($result);
+        return $$createType65($result);
     });
 }
 
@@ -1190,7 +1212,7 @@ export function UploadMedia(siteID: string, m: $models.MediaFileUpload): $Cancel
  */
 export function ValidateEntry(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.FieldIssue[]> {
     return $Call.ByID(2476391429, siteID, e).then(($result: any) => {
-        return $$createType66($result);
+        return $$createType67($result);
     });
 }
 
@@ -1281,19 +1303,20 @@ const $$createType47 = $models.MediaTarget.createFrom;
 const $$createType48 = $Create.Array($$createType47);
 const $$createType49 = $models.BlueskyPost.createFrom;
 const $$createType50 = $models.BlueskyPreview.createFrom;
-const $$createType51 = $models.PreviewPage.createFrom;
-const $$createType52 = $models.PublishResult.createFrom;
-const $$createType53 = $models.Link.createFrom;
-const $$createType54 = $models.RemoteInfo.createFrom;
-const $$createType55 = $models.AtprotoOutcome.createFrom;
-const $$createType56 = $models.SyncResult.createFrom;
-const $$createType57 = $models.DirectResult.createFrom;
-const $$createType58 = $models.SearchPage.createFrom;
-const $$createType59 = $models.SiteOverview.createFrom;
-const $$createType60 = $models.AtprotoSignIn.createFrom;
-const $$createType61 = $models.SignIn.createFrom;
-const $$createType62 = $models.FieldValues.createFrom;
-const $$createType63 = $Create.Array($$createType62);
-const $$createType64 = $models.PatternTest.createFrom;
-const $$createType65 = validate$0.Issue.createFrom;
-const $$createType66 = $Create.Array($$createType65);
+const $$createType51 = $models.ImagePreview.createFrom;
+const $$createType52 = $models.PreviewPage.createFrom;
+const $$createType53 = $models.PublishResult.createFrom;
+const $$createType54 = $models.Link.createFrom;
+const $$createType55 = $models.RemoteInfo.createFrom;
+const $$createType56 = $models.AtprotoOutcome.createFrom;
+const $$createType57 = $models.SyncResult.createFrom;
+const $$createType58 = $models.DirectResult.createFrom;
+const $$createType59 = $models.SearchPage.createFrom;
+const $$createType60 = $models.SiteOverview.createFrom;
+const $$createType61 = $models.AtprotoSignIn.createFrom;
+const $$createType62 = $models.SignIn.createFrom;
+const $$createType63 = $models.FieldValues.createFrom;
+const $$createType64 = $Create.Array($$createType63);
+const $$createType65 = $models.PatternTest.createFrom;
+const $$createType66 = validate$0.Issue.createFrom;
+const $$createType67 = $Create.Array($$createType66);

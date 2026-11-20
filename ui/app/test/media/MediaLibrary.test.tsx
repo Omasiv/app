@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { MediaItem } from "@pressroom/bridge";
@@ -228,4 +228,17 @@ test("sorting by name can be reversed", async () => {
   await user.click(screen.getByRole("button", { name: /switch to descending/i }));
   const names = screen.getAllByRole("button", { name: /^\d\.jpg$/ }).map((b) => b.getAttribute("aria-label"));
   expect(names).toEqual(["2.jpg", "1.jpg"]);
+});
+
+test("an image can be converted in the editor and saved as a copy", async () => {
+  const { b, user } = library([item(1)]);
+  await user.click(await screen.findByRole("button", { name: "1.jpg" }));
+  await user.click(screen.getByRole("button", { name: "More" }));
+  await user.click(screen.getByRole("menuitem", { name: /edit image/i }));
+  const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
+  await user.click(within(dialog).getByRole("radio", { name: "AVIF" }));
+  await vi.waitFor(() => expect(b.calls.some((c) => c.method === "previewImageEdit" && (c.args[1] as { edit: { format: string } }).edit.format === "avif")).toBe(true));
+  await user.click(await within(dialog).findByRole("button", { name: "Save as a copy" }));
+  await vi.waitFor(() => expect(b.calls.find((c) => c.method === "saveImageEdit")).toBeTruthy());
+  expect(await screen.findByText("Saved as a copy")).toBeTruthy();
 });
