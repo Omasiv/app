@@ -22,14 +22,16 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
       id: "goto",
       title: "Go to",
       emptyQuery: true,
-      items: siteId
+      items: [
+        { id: "library", title: "Library", run: () => go({ kind: "library" }) },
+        ...(siteId
         ? [
             { id: "drafts", title: "Drafts", run: () => go({ kind: "drafts", siteId }) },
             { id: "health", title: "Health", run: () => go({ kind: "health", siteId }) },
-            { id: "library", title: "Library", run: () => go({ kind: "library", siteId }) },
             { id: "settings", title: "Settings", run: () => go({ kind: "settings", siteId, tab: "site" }) },
           ]
-        : [],
+        : []),
+      ],
     }),
     [siteId, go],
   );

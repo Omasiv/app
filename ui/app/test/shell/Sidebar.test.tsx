@@ -27,12 +27,12 @@ test("spaces row: Home, Library, then a tile per site; Library is a place, not a
   const spaces = within(screen.getByRole("list", { name: "Spaces" }));
   expect(spaces.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Home", "Library", "Field Notes, 3 drafts", "Darkroom, 1 drafts, conflict", "Add site"]);
   await user.click(spaces.getByRole("button", { name: "Library" }));
-  expect(onGo).toHaveBeenCalledWith({ kind: "library", siteId: "s1" });
+  expect(onGo).toHaveBeenCalledWith({ kind: "library" });
   expect(within(screen.getByRole("navigation", { name: "Site" })).queryByRole("button", { name: "Library" })).toBe(spaces.getByRole("button", { name: "Library" }));
 });
 
 test("marks the current place: Home and Library are filled, a site is the current page", () => {
-  show({}, { kind: "library", siteId: "s1" });
+  show({}, { kind: "library" });
   expect(screen.getByRole("button", { name: "Library" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("button", { name: /^Field Notes/ }).getAttribute("aria-current")).toBeNull();
 });

@@ -16,8 +16,8 @@ const screens: Screen[] = [
   { kind: "drafts", siteId: "s1" },
   { kind: "health", siteId: "s1" },
   { kind: "file", siteId: "s1", name: "site" },
-  { kind: "library", siteId: "s1" },
-  { kind: "library", siteId: "s1", item: "https://x.test/a?b=1" },
+  { kind: "library" },
+  { kind: "library", item: "https://x.test/a?b=1" },
   { kind: "settings", siteId: "s/1", tab: "collections" },
   { kind: "settings", siteId: "s1", tab: "appearance" },
 ];

@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { errorText, type Account, type Bridge, type LibraryStatus, type RepositoryList } from "@pressroom/bridge";
+import { useState } from "react";
+import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
+import { PageHeader } from "../shell/PageHeader";
+import { RepositoryPicker } from "./RepositoryPicker";
 
 export interface LibrarySetupProps {
   bridge: Bridge;
@@ -7,36 +9,17 @@ export interface LibrarySetupProps {
   onSet(status: LibraryStatus): void;
 }
 
-/** Picks the repository that holds saved items on every device. */
+/** First run: start a library on this device, or use a repository that already holds one. */
 export function LibrarySetup({ bridge, accounts, onSet }: LibrarySetupProps) {
-  const github = accounts.find((a) => a.auth === "github-app");
-  const [repos, setRepos] = useState<RepositoryList | null>(null);
-  const [filter, setFilter] = useState("");
-  const [picked, setPicked] = useState<{ label: string; url: string; branch: string; accountId?: string } | null>(null);
-  const [url, setUrl] = useState("");
-  const [error, setError] = useState("");
+  const [existing, setExisting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!github) return;
-    let live = true;
-    bridge.listRepositories(github.id).then((r) => live && setRepos(r), (e) => live && setError(errorText(e)));
-    return () => {
-      live = false;
-    };
-  }, [bridge, github]);
-
-  const shown = useMemo(() => {
-    const q = filter.trim().toLowerCase();
-    return (repos?.repositories ?? []).filter((r) => !r.archived && r.canPush && r.fullName.toLowerCase().includes(q));
-  }, [repos, filter]);
-
-  const use = async () => {
-    if (!picked) return;
+  const start = async () => {
     setError("");
     setBusy(true);
     try {
-      onSet(await bridge.setLibrary(picked.url, picked.branch.trim() || "main", picked.accountId));
+      onSet(await bridge.createLibrary());
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -45,50 +28,26 @@ export function LibrarySetup({ bridge, accounts, onSet }: LibrarySetupProps) {
   };
 
   return (
-    <section aria-labelledby="pr-libsetup-title">
-      <h1 id="pr-libsetup-title">Set up your library</h1>
+    <section aria-labelledby="pr-libsetup-title" className="lib-setup">
+      <PageHeader title="Library" />
+      <h2 id="pr-libsetup-title">Set up your library</h2>
       <p className="pr-muted">
-        Saved links and their copies live in a repository of their own, so they are on every device. Pick one with at least one commit (a README is enough).
+        Save links now, sync later. The library starts on this device as a git repository of its own; connect a GitHub repository whenever you want it on your other devices.
       </p>
       {error && <p role="alert" className="pr-error">{error}</p>}
-      {picked ? (
-        <div className="pr-card">
-          <p><strong>{picked.label}</strong></p>
-          <label className="pr-field">
-            <span>Branch</span>
-            <input value={picked.branch} onChange={(e) => setPicked({ ...picked, branch: e.target.value })} spellCheck={false} />
-          </label>
-          <div className="pr-row">
-            <button type="button" onClick={() => setPicked(null)} disabled={busy}>Back</button>
-            <button type="button" className="pr-primary" onClick={use} disabled={busy}>{busy ? "Setting up…" : "Use as library"}</button>
-          </div>
-        </div>
-      ) : (
+      <div className="lib-row-btns">
+        <button type="button" className="lib-btn primary" onClick={() => void start()} disabled={busy}>{busy ? "Starting…" : "Start a library on this device"}</button>
+        {!existing && <button type="button" className="lib-btn" onClick={() => setExisting(true)}>Use a repository I already have</button>}
+      </div>
+      {existing && (
         <>
-          {github && (
-            <>
-              <label className="pr-field">
-                <span>Filter repositories</span>
-                <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} />
-              </label>
-              {!repos && !error && <p className="pr-status">Loading repositories…</p>}
-              <ul className="pr-repos" aria-label="Repositories">
-                {shown.map((r) => (
-                  <li key={r.fullName}>
-                    <button type="button" onClick={() => setPicked({ label: r.fullName, url: r.cloneUrl, branch: r.defaultBranch || "main", accountId: github.id })}>
-                      <span>{r.fullName}</span>
-                      {r.private && <span className="pr-badge">Private</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <label className="pr-field">
-            <span>Or a repository URL</span>
-            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/you/library.git" spellCheck={false} />
-          </label>
-          <button type="button" disabled={!url.trim()} onClick={() => setPicked({ label: url.trim(), url: url.trim(), branch: "main" })}>Next</button>
+          <h3 className="lib-setup-sub">Use an existing library</h3>
+          <p className="pr-muted">Pick the repository that already holds your saved items, with at least one commit (a README is enough).</p>
+          <RepositoryPicker
+            bridge={bridge} accounts={accounts} confirmLabel="Use as library" busyLabel="Setting up…"
+            onConfirm={async (c) => onSet(await bridge.setLibrary(c.url, c.branch, c.accountId))}
+            onCancel={() => setExisting(false)}
+          />
         </>
       )}
     </section>

@@ -170,11 +170,11 @@ export function FileRoute() {
 export function LibraryRoute() {
   const { bridge, accounts, dispatch } = useShell();
   const [query] = useSearchParams();
-  const s = { siteId: useSiteId(), item: query.get("item") ?? undefined };
+  const s = { item: query.get("item") ?? undefined };
   return (
     <LibraryScreen
       bridge={bridge} accounts={accounts} itemId={s.item}
-      onOpen={(item) => dispatch({ type: "replace", screen: item ? { kind: "library", siteId: s.siteId, item } : { kind: "library", siteId: s.siteId } })}
+      onOpen={(item) => dispatch({ type: "replace", screen: item ? { kind: "library", item } : { kind: "library" } })}
     />
   );
 }

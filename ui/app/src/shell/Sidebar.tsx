@@ -89,8 +89,8 @@ export function Sidebar(p: SidebarProps) {
       {away && !compact ? (
         <>
           <NavSection>
-            {item("Home", "home", { kind: "home" }, { on: true })}
-            {item("Library", "library", { kind: "library", siteId: p.siteId })}
+            {item("Home", "home", { kind: "home" }, { on: s.kind === "home" })}
+            {item("Library", "library", { kind: "library" }, { on: s.kind === "library" })}
           </NavSection>
           <NavSection title="Sites">
             {p.sites.map((x) => {
@@ -111,7 +111,7 @@ export function Sidebar(p: SidebarProps) {
           ...(adding && adding.job.status === "running" ? [{ id: ADDING, name: adding.job.label, cloning: true, status: ADD_STEPS.find((x) => x.id === adding.job.phase)?.label.toLowerCase() }] : []),
         ]}
         currentId={p.siteId} homeCurrent={s.kind === "home"} libraryCurrent={s.kind === "library"}
-        onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library", siteId: p.siteId || p.sites[0]?.id || "" })}
+        onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library" })}
         onSite={(id) => (id === ADDING ? adding?.open() : p.onSite(id))} onAdd={p.onAddSite}
       />
       )}
