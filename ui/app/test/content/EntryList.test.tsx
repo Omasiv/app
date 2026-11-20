@@ -476,3 +476,28 @@ describe("row details", () => {
     expect(screen.getByText(/2 of 2/)).toBeTruthy();
   });
 });
+
+describe("row interaction", () => {
+  const some = [row(1, { title: "First", date: "2026-03-01" }), row(2, { title: "Second" })];
+  it("clicking a row shows its details, clicking the title opens the entry", async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    renderScreen(<EntryList bridge={withRows(some)} siteId="site1" collection={posts} onOpen={onOpen} onNew={() => {}} />);
+    const li = (await screen.findByText("First")).closest("li") as HTMLElement;
+    await user.click(within(li).getByText("2026-03-01"));
+    expect(screen.getByRole("complementary", { name: "Entry details" })).toBeTruthy();
+    expect(onOpen).not.toHaveBeenCalled();
+    await user.click(within(li).getByText("First"));
+    expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p1.md" });
+  });
+
+  it("the Detail panel button opens the panel on the first row and closes it", async () => {
+    const user = userEvent.setup();
+    renderScreen(<EntryList bridge={withRows(some)} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await screen.findByText("First");
+    await user.click(screen.getByRole("button", { name: "Detail panel" }));
+    expect(screen.getByRole("complementary", { name: "Entry details" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Detail panel" }));
+    expect(screen.queryByRole("complementary", { name: "Entry details" })).toBeNull();
+  });
+});

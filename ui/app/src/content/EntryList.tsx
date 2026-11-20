@@ -139,7 +139,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
       <PageHeader
         title={title}
         info={list && <span className="pr-header-note">{list.entries.length.toLocaleString("en-US")} {list.entries.length === 1 ? "entry" : "entries"}</span>}
-        actions={<><ViewToggle value={view} onChange={changeView} /><button type="button" className="pr-primary" onClick={onNew}>New entry</button></>}
+        actions={<><ViewToggle value={view} onChange={changeView} /><button type="button" aria-pressed={!!focused} disabled={visible.length === 0} title="Show or hide the detail panel" onClick={() => setDetail(focused ? null : visible[0]?.ref.path ?? null)}>Detail panel</button><button type="button" className="pr-primary" onClick={onNew}>New entry</button></>}
       />
       {error && <p role="alert" className="pr-error">{error}</p>}
       {!list && !error && <p className="pr-status">Loading…</p>}
@@ -178,9 +178,17 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
             ) : (
               <ul className="pr-entries" aria-label="Entries">
                 {visible.map((e, i) => (
-                  <li key={e.ref.path} className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}`}>
+                  <li
+                    key={e.ref.path}
+                    className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}${detail === e.ref.path ? " pr-focus-row" : ""}`}
+                    onClick={(ev) => {
+                      // A click on the row, not on its checkbox or title, shows its details.
+                      if ((ev.target as HTMLElement).closest("input, .pr-row-open")) return;
+                      setDetail(detail === e.ref.path ? null : e.ref.path);
+                    }}
+                  >
                     <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
-                    <button type="button" onClick={() => onOpen(e.ref)}>
+                    <button type="button" className="pr-row-open" onClick={() => onOpen(e.ref)}>
                       <span className="pr-entry-main">
                         <span className="pr-entry-title" data-title>
                           {e.title}
@@ -190,16 +198,17 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
                         </span>
                         <span className="pr-path">{e.slug}</span>
                       </span>
+                    </button>
+                    <span className="pr-row-state">
                       {e.pending === "delete" ? <Badge state="error">Deleting</Badge>
                         : e.pending === "move" ? <Badge state="warn">Moving</Badge>
                         : e.draftOnly ? <Badge state="new">New</Badge> : e.hasDraft ? <Badge state="draft">Draft</Badge> : null}
-                      <span className="pr-entry-date">{e.date}</span>
-                      {entryTags(e).map((t) => <span key={t} className="pr-badge">{t}</span>)}
-                      {e.editedAt && <span className="pr-entry-date">saved {timeAgo(e.editedAt, now)}</span>}
-                    </button>
-                    <span className="pr-row-actions">
-                      <button type="button" aria-pressed={detail === e.ref.path} onClick={() => setDetail(detail === e.ref.path ? null : e.ref.path)}>Details</button>
                     </span>
+                    <span className="pr-entry-date pr-row-date">{e.date}</span>
+                    <span className="pr-row-tags">{entryTags(e).map((t) => <span key={t} className="pr-badge">{t}</span>)}</span>
+                    <span className="pr-entry-date pr-row-saved">{e.editedAt ? `saved ${timeAgo(e.editedAt, now)}` : ""}</span>
+                    {/* Reachable by keyboard; a mouse user clicks the row instead. */}
+                    <button type="button" className="pr-row-kb" aria-pressed={detail === e.ref.path} onClick={() => setDetail(detail === e.ref.path ? null : e.ref.path)}>Details</button>
                   </li>
                 ))}
               </ul>

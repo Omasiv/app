@@ -251,3 +251,20 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
 .pr-entries .pr-draft-row.pr-sel-only { border-radius: 9px; }
 .pr-entries .pr-draft-row.pr-sel-top { border-radius: 9px 9px 0 0; }
 .pr-entries .pr-draft-row.pr-sel-bot { border-radius: 0 0 9px 9px; }
+
+/* Compact rows: one line each, columns line up. */
+.pr-entries .pr-draft-row { cursor: pointer; }
+.pr-entries .pr-draft-row.pr-focus-row { box-shadow: inset 2px 0 0 var(--accent); }
+.pr-entries .pr-draft-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 84px 92px 140px 130px; align-items: center; column-gap: var(--space-2); }
+.pr-entries .pr-draft-row > input[type="checkbox"] { margin: 0 0 0 var(--space-3); }
+.pr-row-open { min-width: 0; text-align: left; }
+.pr-row-state { display: flex; }
+.pr-row-date { white-space: nowrap; }
+.pr-row-tags { display: flex; gap: 4px; overflow: hidden; }
+.pr-row-saved { text-align: right; white-space: nowrap; padding-right: var(--space-3); }
+.pr-entries .pr-row-kb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; border: 0; }
+.pr-entries .pr-row-kb:focus-visible { position: static; width: auto; height: auto; clip: auto; margin: 0 var(--space-2); padding: 2px var(--space-2); border: 1px solid var(--color-border); border-radius: 13px; }
+@media (max-width: 900px) {
+  .pr-entries .pr-draft-row { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .pr-row-date, .pr-row-tags, .pr-row-saved { display: none; }
+}
