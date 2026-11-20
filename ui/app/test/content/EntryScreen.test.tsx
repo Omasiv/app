@@ -35,7 +35,7 @@ describe("EntryScreen", () => {
     await user.type(await screen.findByLabelText(/^Title/), "!");
     expect(onDirty).toHaveBeenLastCalledWith(true);
     await user.click(screen.getByRole("button", { name: /save draft/i }));
-    expect(await screen.findByRole("status")).toHaveProperty("textContent", expect.stringMatching(/saved to draft/i));
+    expect(await screen.findByText(/saved to draft/i)).toHaveProperty("textContent", expect.stringMatching(/saved to draft/i));
     const [edit] = saves(b);
     expect(edit.body).toBeUndefined();
     expect(edit.fields).toEqual({ title: "Hello!" });

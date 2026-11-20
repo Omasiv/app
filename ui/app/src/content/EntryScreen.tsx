@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type FieldIssue, type PublishResult, type SaveResult } from "@pressroom/bridge";
+import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryLinks, type EntryRef, type FieldIssue, type PublishResult, type SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, ValidationList, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
-import { MarkdownEditor, Preview } from "@pressroom/editor";
+import { MarkdownEditor, Preview, StatusLine } from "@pressroom/editor";
+import { Inspector, RelationsPanel, type InspectorTab } from "./panel";
 import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
@@ -54,7 +55,6 @@ export function EntryScreen({
   generation = 0, onBusy, collections = [], onOpen,
 }: EntryScreenProps) {
   const references = useMemo(() => librarySource(bridge), [bridge]);
-  const [showHistory, setShowHistory] = useState(false);
   // Values other entries of the collection use, for suggestions; none if they can't be read.
   const [used, setUsed] = useState<Record<string, string[]>>({});
   useEffect(() => {
@@ -78,7 +78,13 @@ export function EntryScreen({
   const [kept, setKept] = useState<{ fields: Record<string, unknown>; body: string } | null>(null);
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<"write" | "preview">("write");
+  const [inspector, setInspector] = useState<InspectorTab>("preview");
+  const [cursorLine, setCursorLine] = useState(1);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
+  const [showInspector, setShowInspector] = useState(true);
+  const [links, setLinks] = useState<EntryLinks | null>(null);
+  const [linksError, setLinksError] = useState("");
   // Moves the editor to a body line (from the publish review's fix-first list).
   const [reveal, setReveal] = useState<{ line: number } | undefined>();
   // The body the editor was mounted with; saves do not remount it.
@@ -260,6 +266,7 @@ export function EntryScreen({
         return out;
       });
       setStatus(r.changed ? "Saved to draft" : "No changes");
+      if (r.changed) setSavedAt(new Date());
       if (r.changed) setDraftName(r.draft.name);
       setKept(null);
       setEntry((e) => e && {
@@ -479,6 +486,17 @@ export function EntryScreen({
     }
   };
 
+  useEffect(() => {
+    if (inspector !== "links" || !entry) return;
+    let live = true;
+    setLinks(null);
+    setLinksError("");
+    bridge.entryLinks(siteId, entry.ref).then((l) => live && setLinks(l), (e) => live && setLinksError(e instanceof Error ? e.message : String(e)));
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, entry?.ref.path, inspector]);
+
   const reload = async () => {
     if (dirty) setKept({ fields: values, body });
     await load();
@@ -522,6 +540,8 @@ export function EntryScreen({
             </>
           ) : !entry.readOnly && (
             <>
+              <button type="button" aria-pressed={focusMode} onClick={() => setFocusMode(!focusMode)} title="Focus mode: just the body">Focus</button>
+              <button type="button" aria-pressed={showInspector} onClick={() => setShowInspector(!showInspector)} title="Show or hide the inspector">Inspector</button>
               {entry.source === "draft" && draftName && (
                 <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Discard draft</button>
               )}
@@ -564,21 +584,11 @@ export function EntryScreen({
       {!entry.pending && (
         <EntryOps
           bridge={bridge} siteId={siteId} entry={entry} collections={collections} disabled={busy || dirty}
-          onHistory={() => setShowHistory(!showHistory)}
+          onHistory={() => setInspector("history")}
           onDone={(d, op) => {
             onChanged?.();
             if (op === "delete") void load().then(() => setStatus("Deletion saved as a draft; publish it to delete the entry"));
             else onOpen?.(d.entry);
-          }}
-        />
-      )}
-      {showHistory && (
-        <EntryHistory
-          bridge={bridge} siteId={siteId} entry={entry} onClose={() => setShowHistory(false)}
-          onRestored={() => {
-            setShowHistory(false);
-            onChanged?.();
-            void load().then(() => setStatus("Old version restored as a draft; publish it to make it live"));
           }}
         />
       )}
@@ -604,7 +614,6 @@ export function EntryScreen({
           onClose={closeReview}
           onOpenEntry={(r, line) => {
             if (r.path !== entry.ref.path || !line) return;
-            setTab("write");
             setReveal({ line });
           }}
           onPublished={(r) => void published(r)}
@@ -682,32 +691,56 @@ export function EntryScreen({
           <pre>{kept.body}</pre>
         </details>
       )}
-      <MediaContext.Provider value={media}>
-        <SuggestionsContext.Provider value={used}>
-          <ValidationList
-            issues={issues}
-            onGoTo={(f) => document.querySelector<HTMLElement>(`[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`)?.focus()}
+      <div className={`pr-work${focusMode ? " pr-focus" : ""}${showInspector ? "" : " pr-no-inspector"}`}>
+        <section className="pr-module pr-fields" aria-label="Fields">
+          <MediaContext.Provider value={media}>
+            <SuggestionsContext.Provider value={used}>
+              <ValidationList
+                issues={issues}
+                onGoTo={(f) => document.querySelector<HTMLElement>(`[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`)?.focus()}
+              />
+              <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} issues={issues} />
+            </SuggestionsContext.Provider>
+          </MediaContext.Provider>
+        </section>
+        <section className="pr-module pr-body-module" aria-label="Body">
+          <MarkdownEditor
+            key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal} onCursor={setCursorLine}
+            uploadImage={(f) => media.upload(f, bodyMedia)}
+            references={references}
+            onUploadError={(m) => setError(`Image not added: ${m}`)}
+            onChange={(v) => {
+              // The editor joins lines with "\n"; a CRLF file keeps CRLF.
+              setBody(crlf ? v.replace(/\r?\n/g, "\r\n") : v);
+              setBodyTouched(true);
+            }}
           />
-          <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} issues={issues} />
-        </SuggestionsContext.Provider>
-      </MediaContext.Provider>
-      <div className="pr-tabs" role="group" aria-label="Body view">
-        <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}>Write</button>
-        <button type="button" aria-pressed={tab === "preview"} onClick={() => setTab("preview")}>Preview</button>
-      </div>
-      <div className={`pr-body pr-body-${tab}`}>
-        <MarkdownEditor
-          key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal}
-          uploadImage={(f) => media.upload(f, bodyMedia)}
-          references={references}
-          onUploadError={(m) => setError(`Image not added: ${m}`)}
-          onChange={(v) => {
-            // The editor joins lines with "\n"; a CRLF file keeps CRLF.
-            setBody(crlf ? v.replace(/\r?\n/g, "\r\n") : v);
-            setBodyTouched(true);
-          }}
-        />
-        <Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} resolveImage={media.resolve} />
+          <div className="pr-foot">
+            <StatusLine body={body} />
+            <span className="pr-foot-item">Ln {cursorLine}</span>
+            <span className="pr-spacer" />
+            {(dirty || savedAt) && <span className="pr-foot-item">{dirty ? "Not saved yet" : `Saved ${savedAt!.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}</span>}
+          </div>
+        </section>
+        <aside className="pr-module pr-inspector" aria-label="Inspector" hidden={!showInspector}>
+          <Inspector
+            tab={inspector} onTab={setInspector} body={body} currentLine={cursorLine} links={links} linksError={linksError}
+            onReveal={(line) => setReveal({ line })}
+            onOpenEntry={(r, line) => { if (line && r.path === entry.ref.path) setReveal({ line }); else onOpen?.(r); }}
+            relations={<RelationsPanel bridge={bridge} siteId={siteId} fields={collection.fields} values={values} onOpen={(r) => onOpen?.(r)} />}
+            history={
+              <EntryHistory
+                bridge={bridge} siteId={siteId} entry={entry}
+                onRestored={() => {
+                  setInspector("preview");
+                  onChanged?.();
+                  void load().then(() => setStatus("Old version restored as a draft; publish it to make it live"));
+                }}
+              />
+            }
+            preview={<Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} resolveImage={media.resolve} />}
+          />
+        </aside>
       </div>
     </section>
   );
