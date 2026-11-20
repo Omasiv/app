@@ -52,3 +52,47 @@ describe("command palette in the app", () => {
     expect(screen.getByRole("option", { name: /Back/ })).toBeTruthy();
   });
 });
+
+it("opens a global result using the destination site's schema", async () => {
+  const seed = sampleSeed();
+  const original = seed.sites![0];
+  seed.sites!.push({ ...original, id: "site2", name: "second/site", repoUrl: "https://github.com/second/site.git" });
+  seed.schemas!.site2 = { ...seed.schemas!.site1, collections: [{ name:"notes", label:"Notes", path:"content/notes", filename:"{slug}.md", format:"yaml-frontmatter", fields:[{name:"title",label:"Title",type:"string"}] }] };
+  seed.entries!.site2 = { "content/notes/far.md": { ref:{collection:"notes",path:"content/notes/far.md"}, slug:"far", fields:{title:"Faraway"}, keys:["title"], body:"Elsewhere", format:"yaml-frontmatter", source:"main", base:"rev1", readOnly:false } };
+  const user=userEvent.setup();
+  render(<App bridge={createFakeBridge(seed)} />);
+  await screen.findByRole("button", {name:/Hello/});
+  await openPalette();
+  await user.type(input(),"Faraway");
+  await screen.findByRole("option",{name:/Faraway/});
+  await user.keyboard("{Enter}");
+  const title=await screen.findByLabelText(/^Title/);
+  expect((title as HTMLInputElement).value).toBe("Faraway");
+  expect(screen.getByRole("button",{name:/second\/site/})).toBeTruthy();
+});
+
+it("asks before leaving a dirty entry for a result on another site", async () => {
+  const seed = sampleSeed();
+  seed.sites!.push({ ...seed.sites![0], id: "site2", name: "second/site", repoUrl: "https://github.com/second/site.git" });
+  seed.schemas!.site2 = { ...seed.schemas!.site1, collections: [{ name: "notes", path: "content/notes", filename: "{slug}.md", format: "yaml-frontmatter", fields: [{ name: "title", label: "Title", type: "string" }] }] };
+  seed.entries!.site2 = { "content/notes/far.md": { ref: { collection: "notes", path: "content/notes/far.md" }, slug: "far", fields: { title: "Faraway" }, keys: ["title"], body: "Other", format: "yaml-frontmatter", source: "main", base: "rev1", readOnly: false } };
+  const user = userEvent.setup();
+  render(<App bridge={createFakeBridge(seed)} />);
+  await user.click(await screen.findByRole("button", { name: /Hello/ }));
+  const title = await screen.findByLabelText(/^Title/);
+  await user.clear(title);
+  await user.type(title, "Unsaved");
+  await openPalette();
+  await user.type(input(), "Faraway");
+  await screen.findByRole("option", { name: /Faraway/ });
+  await user.keyboard("{Enter}");
+  const prompt = await screen.findByRole("alertdialog");
+  await user.click(within(prompt).getByRole("button", { name: "Cancel" }));
+  expect((await screen.findByLabelText(/^Title/) as HTMLInputElement).value).toBe("Unsaved");
+  await openPalette();
+  await user.type(input(), "Faraway");
+  await screen.findByRole("option", { name: /Faraway/ });
+  await user.keyboard("{Enter}");
+  await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" }));
+  await waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Faraway"));
+});

@@ -185,3 +185,14 @@ describe("palette", () => {
   });
 });
 
+
+it("shows incomplete search as a nonselectable status", async () => {
+  const source: PaletteSource = { id: "entries", title: "Entries", ranked: true, items: async () => [
+    { id: "coverage", title: "Some sites could not be fully searched", status: true, run: () => {} },
+  ] };
+  render(<Shell><Source source={source} /></Shell>);
+  const user = await openPalette();
+  await user.type(input(), "missing");
+  expect((await screen.findByRole("status")).textContent).toContain("Some sites could not be fully searched");
+  expect(within(group("Entries")!).queryAllByRole("option")).toHaveLength(0);
+});

@@ -120,7 +120,16 @@ func (s *Service) publishNow(ctx context.Context, siteID string, d DraftRef, opt
 		return PublishResult{}, ErrNotFound
 	}
 	var out PublishResult
+	files := 0
 	err := s.withSiteRepo(siteID, "publish", func(repo *gitsync.Repo, _ string, site fs.FS) error {
+		if drafts, err := repo.ListDrafts(); err == nil {
+			for _, draft := range drafts {
+				if draft.Name == d.Name {
+					files = len(draft.Touched)
+					break
+				}
+			}
+		}
 		plan, err := planForDraft(repo, site, d, opts.Atproto, s.now(), &s.tids)
 		if err != nil {
 			return err
@@ -155,6 +164,9 @@ func (s *Service) publishNow(ctx context.Context, siteID string, d DraftRef, opt
 		}
 		return nil
 	})
+	if err == nil {
+		s.recordActivity(siteID, "publish", &d.Entry, d.Name, files)
+	}
 	return out, err
 }
 
@@ -163,9 +175,22 @@ func (s *Service) DiscardDraft(ctx context.Context, siteID string, d DraftRef) e
 	if _, ok := s.siteAuthor(siteID); !ok {
 		return ErrNotFound
 	}
-	return s.withSiteRepo(siteID, "discard draft", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+	files := 0
+	err := s.withSiteRepo(siteID, "discard draft", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+		if drafts, err := repo.ListDrafts(); err == nil {
+			for _, draft := range drafts {
+				if draft.Name == d.Name {
+					files = len(draft.Touched)
+					break
+				}
+			}
+		}
 		return draftErrFor(repo.DiscardDraft(ctx, d.Name, d.Rev), d, false)
 	})
+	if err == nil {
+		s.recordActivity(siteID, "discard", &d.Entry, d.Name, files)
+	}
+	return err
 }
 
 // RestartDraft resolves a path conflict by keeping the draft's version: the
@@ -292,6 +317,9 @@ func (s *Service) SaveDirect(ctx context.Context, siteID string, e EntryEdit) (D
 		}
 		return nil
 	})
+	if err == nil && out.Changed {
+		s.recordActivity(siteID, "save", &e.Ref, "", 1)
+	}
 	return out, err
 }
 

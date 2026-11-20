@@ -269,8 +269,8 @@ Sizes: S about a day, M a weekend, L more than a weekend. "ADR" = decision recor
 
 | # | Item | Services | Components | Size |
 |---|---|---|---|---|
-| 16 | Cross-site activity and counts | Device-local event log; `ListActivity`, `ListSitesWithStats`; clone-progress events for `AddSite` | `ActivityRow`, `SiteCard`, `CloneProgress` | M |
-| 17 | Global search | `SearchAll(query, scope)` over entries, tags, sites; device-local index | Palette groups (`#` tags, `@` sites, all sites) | M |
+| 16 | Cross-site activity and counts (built, ADR 0037) | Device-local event log; `ListActivity`, `ListSitesWithStats`; clone-progress events for `AddSite` | `ActivityRow`, `SiteCard`, `CloneProgress` | M |
+| 17 | Global search (built, ADR 0037) | `SearchAll(query, scope)` over entries, tags, sites; device-local index | Palette groups (`#` tags, `@` sites, all sites) | M |
 | 18 | Reader, reading slice (ADR) | `core/reader`: OPML subscriptions synced through the library repo; fetcher for RSS, Atom, JSON Feed and atproto sources; item store; read state on the device. No reactions yet | `FeedTree`, `ItemList`, `ItemView` | L |
 | 19 | Library quick-save | Service exists; clipboard hook | Compact `SaveBar` / popover | S |
 | 20 | Settings pages | Appearance (store exists); Keyboard (registered commands plus persisted overrides); Sync and offline (interval, queue policy); Reader repository | `ShortcutRow`, `ShortcutRecorder`, `SettingRow` | M |
