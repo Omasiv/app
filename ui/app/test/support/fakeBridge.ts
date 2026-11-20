@@ -1659,7 +1659,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     previewImageEdit: async (siteId, e) => {
       site(siteId);
-      const item = mediaItems[siteId]?.find((i) => i.path === e.path && i.source === "repo");
+      const item = mediaItems[siteId]?.find((i) => e.target ? i.source === "s3" && i.key === e.key && i.targets.includes(e.target) : i.path === e.path && i.source === "repo");
       if (!item) throw new Error(`${e.path}: not found`);
       if (!["jpeg", "png", "webp", "avif"].includes(e.edit.format)) throw new Error("media: cannot apply this edit: the format must be jpeg, png, webp or avif");
       const original = item.size ?? 1000;
@@ -1671,9 +1671,15 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     saveImageEdit: async (siteId, e) => {
       site(siteId);
       const items = (mediaItems[siteId] ??= []);
-      const item = items.find((i) => i.path === e.path && i.source === "repo");
+      const item = items.find((i) => e.target ? i.source === "s3" && i.key === e.key && i.targets.includes(e.target) : i.path === e.path && i.source === "repo");
       if (!item) throw new Error(`${e.path}: not found`);
       const ext = e.edit.format === "jpeg" ? ".jpg" : `.${e.edit.format}`;
+      if (e.target && item.key) {
+        const key = item.key.replace(/\.[^.]*$/, "") + "-edited" + ext;
+        const url = item.url?.replace(/\.[^.]*$/, "") + "-edited" + ext;
+        items.push({ ...item, id: `s3:${e.target}:${key}`, key, url, usage: [] });
+        return { url, path: "", width: e.edit.width ?? 100, height: 60 };
+      }
       const dir = e.path.split("/").slice(0, -1).join("/");
       const stem = e.path.split("/").at(-1)!.replace(/\.[^.]*$/, "");
       const same = e.path.toLowerCase().endsWith(ext);

@@ -2764,9 +2764,20 @@ export class Highlight {
 export type HostKind = hosts$0.Kind;
 
 /**
- * ImageEdit is an edit of one image in a repository media folder.
+ * ImageEdit identifies an image in a repository or a named object storage target.
  */
 export class ImageEdit {
+    /**
+     * Target and Key identify an object in a configured storage target.
+     */
+    "target"?: string;
+    "key"?: string;
+
+    /**
+     * Original requests the source bytes for the editor canvas.
+     */
+    "original"?: boolean;
+
     /**
      * Path is the image's repository path.
      */
@@ -2789,10 +2800,10 @@ export class ImageEdit {
      * Creates a new ImageEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): ImageEdit {
-        const $$createField1_0 = $$createType42;
+        const $$createField4_0 = $$createType42;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("edit" in $$parsedSource) {
-            $$parsedSource["edit"] = $$createField1_0($$parsedSource["edit"]);
+            $$parsedSource["edit"] = $$createField4_0($$parsedSource["edit"]);
         }
         return new ImageEdit($$parsedSource as Partial<ImageEdit>);
     }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/webxsid/pressroom/core/gitsync"
@@ -13,8 +14,13 @@ import (
 	"github.com/webxsid/pressroom/core/schema"
 )
 
-// ImageEdit is an edit of one image in a repository media folder.
+// ImageEdit identifies an image in a repository or a named object storage target.
 type ImageEdit struct {
+	// Target and Key identify an object in a configured storage target.
+	Target string `json:"target,omitempty"`
+	Key    string `json:"key,omitempty"`
+	// Original requests the source bytes for the editor canvas.
+	Original bool `json:"original,omitempty"`
 	// Path is the image's repository path.
 	Path string     `json:"path"`
 	Edit media.Edit `json:"edit"`
@@ -51,14 +57,21 @@ func (s *Service) editSource(siteID string, p string, fn func(repo *gitsync.Repo
 // PreviewImageEdit applies an edit in memory and returns the result, with its
 // size next to the original's. Nothing is saved.
 func (s *Service) PreviewImageEdit(ctx context.Context, siteID string, e ImageEdit) (ImagePreview, error) {
+	if e.Target != "" {
+		_, data, err := s.storageImageSource(ctx, siteID, e)
+		if err != nil {
+			return ImagePreview{}, err
+		}
+		if e.Original {
+			return ImagePreview{MIME: media.MIMEOf(data), Data: data, Size: len(data), OriginalSize: len(data)}, nil
+		}
+		return applyImagePreview(data, e.Edit)
+	}
 	var out ImagePreview
 	err := s.editSource(siteID, e.Path, func(_ *gitsync.Repo, _ string, _ fs.FS, _ string, data []byte) error {
-		r, err := media.Apply(data, e.Edit)
-		if err != nil {
-			return err
-		}
-		out = ImagePreview{MIME: r.MIME, Data: r.Data, Width: r.Width, Height: r.Height, Size: len(r.Data), OriginalSize: len(data)}
-		return nil
+		var err error
+		out, err = applyImagePreview(data, e.Edit)
+		return err
 	})
 	return out, err
 }
@@ -68,6 +81,20 @@ func (s *Service) PreviewImageEdit(ctx context.Context, siteID string, e ImageEd
 // or "-edited" added when the extension is the same, and a number if that
 // name is taken. It goes straight to the publish branch, like an upload.
 func (s *Service) SaveImageEdit(ctx context.Context, siteID string, e ImageEdit) (MediaRef, error) {
+	if e.Target != "" {
+		cfg, data, err := s.storageImageSource(ctx, siteID, e)
+		if err != nil {
+			return MediaRef{}, err
+		}
+		result, err := media.Apply(data, e.Edit)
+		if err != nil {
+			return MediaRef{}, err
+		}
+		name := strings.TrimSuffix(path.Base(e.Key), path.Ext(e.Key)) + "-edited"
+		out := MediaRef{Width: result.Width, Height: result.Height}
+		err = s.uploadS3(ctx, siteID, cfg, name, result, &out)
+		return out, err
+	}
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return MediaRef{}, ErrNotFound
@@ -124,4 +151,38 @@ func (s *Service) SaveImageEdit(ctx context.Context, siteID string, e ImageEdit)
 	})
 	s.noteMediaTime(siteID, out.Path, err)
 	return out, err
+}
+
+func applyImagePreview(data []byte, edit media.Edit) (ImagePreview, error) {
+	result, err := media.Apply(data, edit)
+	if err != nil {
+		return ImagePreview{}, err
+	}
+	return ImagePreview{MIME: result.MIME, Data: result.Data, Width: result.Width, Height: result.Height, Size: len(result.Data), OriginalSize: len(data)}, nil
+}
+
+func (s *Service) storageImageSource(ctx context.Context, siteID string, edit ImageEdit) (schema.Media, []byte, error) {
+	if !fs.ValidPath(edit.Key) || strings.Contains(edit.Key, `\`) {
+		return schema.Media{}, nil, ErrNotFound
+	}
+	var cfg schema.Media
+	err := s.withSiteRepo(siteID, "find object storage image", func(_ *gitsync.Repo, _ string, site fs.FS) error {
+		sch, err := schema.Load(site)
+		if err != nil {
+			return err
+		}
+		cfg, err = mediaTarget(sch, edit.Target)
+		return err
+	})
+	if err != nil {
+		return cfg, nil, err
+	}
+	data, err := s.readStoragePreview(ctx, siteID, cfg, edit.Key)
+	if err != nil {
+		return cfg, nil, err
+	}
+	if !slices.Contains([]string{"jpeg", "png", "webp", "avif"}, media.Sniff(data)) {
+		return cfg, nil, fmt.Errorf("choose a JPEG, PNG, WebP, or AVIF image")
+	}
+	return cfg, data, nil
 }

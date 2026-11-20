@@ -20,7 +20,11 @@ const rotated = (w: number, h: number, r: number) => (r === 90 || r === 270 ? { 
 export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: {
   bridge: Bridge; siteId: string; item: MediaItem; online: boolean; onClose(): void; onSaved(ref: MediaRef, result?: ConvertResult): void;
 }) {
-  const { box, src } = useThumb(bridge, siteId, item);
+  const { box, src: thumb } = useThumb(bridge, siteId, item);
+  const target = item.source === "s3" ? item.targets[0] : undefined;
+  const key = item.key;
+  const [original, setOriginal] = useState<string>();
+  const src = original ?? thumb;
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
   const [format, setFormat] = useState<ImageFormat>(() => (formatOfItem(item) === "png" ? "webp" : formatOfItem(item) === "jpeg" ? "webp" : "jpeg"));
   const [quality, setQuality] = useState(80);
@@ -38,6 +42,16 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!target || !online) return;
+    let live = true;
+    void bridge.previewImageEdit(siteId, { path: "", target, key, original: true, edit: { format: "png" } }).then(
+      (p) => { if (live) setOriginal(`data:${p.mime};base64,${p.data}`); },
+      () => { /* The edit request reports storage errors. */ },
+    );
+    return () => { live = false; };
+  }, [bridge, siteId, target, key, online]);
 
   useEffect(() => {
     if (!src) return;
@@ -69,13 +83,13 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
     const mine = ++tick.current;
     setBusy(true);
     const t = setTimeout(() => {
-      bridge.previewImageEdit(siteId, { path: item.path, edit: ops }).then(
+      bridge.previewImageEdit(siteId, { path: item.path, target, key, edit: ops }).then(
         (p) => { if (mine === tick.current) { setPreview(p); setError(""); setBusy(false); } },
         (e) => { if (mine === tick.current) { setError(errorText(e)); setBusy(false); } },
       );
     }, 280);
     return () => clearTimeout(t);
-  }, [bridge, siteId, item.path, ops]);
+  }, [bridge, siteId, item.path, target, key, ops]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !saving) onClose(); };
@@ -90,9 +104,9 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
     setError("");
     try {
       if (andUpdate) {
-        const r = await bridge.convertImage(siteId, { path: item.path, edit: ops });
+        const r = await bridge.convertImage(siteId, { path: item.path, target, key, edit: ops });
         onSaved(r.media, r);
-      } else onSaved(await bridge.saveImageEdit(siteId, { path: item.path, edit: ops }));
+      } else onSaved(await bridge.saveImageEdit(siteId, { path: item.path, target, key, edit: ops }));
     } catch (e) {
       setError(errorText(e));
       setSaving(false);
@@ -187,7 +201,7 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
           <span style={{ flex: 1 }} />
           <button type="button" onClick={reset} disabled={saving}>Reset</button>
           <button type="button" onClick={onClose} disabled={saving}>Cancel</button>
-          {users > 0 && <button type="button" disabled={!preview || busy || saving || !online || !!error} title="Saves the copy, and starts a draft for each entry that uses this image, pointing it at the copy. The original stays until you remove it." onClick={() => void save(true)}>Save and update {users} {users === 1 ? "entry" : "entries"}</button>}
+          {!target && users > 0 && <button type="button" disabled={!preview || busy || saving || !online || !!error} title="Saves the copy, and starts a draft for each entry that uses this image, pointing it at the copy. The original stays until you remove it." onClick={() => void save(true)}>Save and update {users} {users === 1 ? "entry" : "entries"}</button>}
           <button type="button" className="md-primary" disabled={!preview || busy || saving || !online || !!error} title={online ? "The original is kept" : "You're offline. This comes back when you reconnect."} onClick={() => void save()}>{saving ? "Saving…" : "Save as a copy"}</button>
         </div>
       </div>

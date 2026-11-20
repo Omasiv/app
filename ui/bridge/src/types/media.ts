@@ -57,6 +57,9 @@ export interface ImageEditOps {
 }
 
 export interface ImageEdit {
+  target?: string;
+  key?: string;
+  original?: boolean;
   /** A repository media path. */
   path: string;
   edit: ImageEditOps;

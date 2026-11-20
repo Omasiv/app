@@ -665,3 +665,50 @@ func TestPDFThumbnailReadsPrivateStorage(t *testing.T) {
 		t.Fatalf("preview = %+v, %v", got, err)
 	}
 }
+
+func TestEditObjectStorageImageSavesCopy(t *testing.T) {
+	original := jpegBytes(t, 30, 20)
+	puts := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/site/images/photo.jpg":
+			w.Write(original)
+		case r.Method == http.MethodPut && r.URL.Path != "/site/images/photo.jpg":
+			puts <- r.URL.Path
+			w.WriteHeader(http.StatusOK)
+		default:
+			http.Error(w, "unexpected object request", http.StatusBadRequest)
+		}
+	}))
+	t.Cleanup(server.Close)
+	cfg := "media:\n  storage: s3\n  s3:\n    endpoint: " + server.URL + "\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: images\n"
+	s, site, _, _ := mediaSite(t, cfg, nil)
+	id, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: server.URL, AccessKey: "AKTEST", Secret: "secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.BindStorage(site.ID, "default", id.ID); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	edit := ImageEdit{Target: "default", Key: "images/photo.jpg", Edit: media.Edit{Format: "png", Width: 15}}
+	preview, err := s.PreviewImageEdit(ctx, site.ID, edit)
+	if err != nil || preview.MIME != "image/png" || preview.Width != 15 {
+		t.Fatalf("preview = %+v, %v", preview, err)
+	}
+	if len(puts) != 0 {
+		t.Fatal("preview wrote to storage")
+	}
+	copy, err := s.SaveImageEdit(ctx, site.ID, edit)
+	if err != nil || !strings.HasPrefix(copy.URL, "https://img.example.com/images/photo-edited-") || copy.Width != 15 {
+		t.Fatalf("copy = %+v, %v", copy, err)
+	}
+	select {
+	case key := <-puts:
+		if !strings.HasSuffix(key, ".png") || key == "/site/images/photo.jpg" {
+			t.Fatalf("unexpected output key %q", key)
+		}
+	default:
+		t.Fatal("expected a new object")
+	}
+}

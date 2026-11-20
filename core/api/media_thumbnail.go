@@ -56,7 +56,7 @@ func (s *Service) PDFThumbnail(ctx context.Context, siteID, target, name, revisi
 		return MediaData{}, err
 	}
 	if target != "" {
-		data, err = s.readStoragePDF(ctx, siteID, storage, name)
+		data, err = s.readStoragePreview(ctx, siteID, storage, name)
 		if err != nil {
 			return MediaData{}, err
 		}
@@ -71,7 +71,7 @@ func (s *Service) PDFThumbnail(ctx context.Context, siteID, target, name, revisi
 	return MediaData{MIME: "image/png", Data: png}, nil
 }
 
-func (s *Service) readStoragePDF(ctx context.Context, siteID string, cfg schema.Media, key string) ([]byte, error) {
+func (s *Service) readStoragePreview(ctx context.Context, siteID string, cfg schema.Media, key string) ([]byte, error) {
 	if cfg.Storage != schema.StorageS3 || cfg.S3 == nil || !matchesS3Prefix(cfg.S3.Prefix, key) {
 		return nil, ErrNotFound
 	}

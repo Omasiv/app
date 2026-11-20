@@ -384,7 +384,9 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, o
   const replaceInput = useRef<HTMLInputElement>(null);
   const inRepo = item.source === "repo" && item.exists;
   const removable = isRemovable(item);
-  const editable = inRepo && item.kind === "image" && !/\.(svg|gif)$/i.test(item.path);
+  const editable = item.exists && item.kind === "image" && (item.source === "s3"
+    ? !!item.key && !!item.targets[0] && /\.(jpe?g|png|webp|avif)$/i.test(item.key)
+    : inRepo && !/\.(svg|gif)$/i.test(item.path));
   const replace = async (file: File) => {
     setReplacing(true);
     setError("");

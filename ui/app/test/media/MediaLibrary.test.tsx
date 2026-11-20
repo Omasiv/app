@@ -348,3 +348,21 @@ test("uses the PDF thumbnail for the published version of a file", async () => {
   await vi.waitFor(() => expect(tile.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,cG5n"));
   expect(pdfThumbnail).toHaveBeenCalledWith("site1", "", pdf.path, "published");
 });
+
+test("edits an object storage image and saves a separate copy", async () => {
+  const source = item(1, {
+    id: "s3:default:images/photo.jpg", path: "", key: "images/photo.jpg", source: "s3",
+    url: "https://img.example.com/images/photo.jpg",
+  });
+  const { b, user } = library([source]);
+  await user.click(await screen.findByRole("button", { name: "photo.jpg" }));
+  await user.click(screen.getByRole("button", { name: "Edit image" }));
+  const dialog = screen.getByRole("dialog", { name: "Edit photo.jpg" });
+  const save = within(dialog).getByRole("button", { name: "Save as a copy" }) as HTMLButtonElement;
+  await vi.waitFor(() => expect(save.disabled).toBe(false));
+  await user.click(save);
+  await vi.waitFor(async () => {
+    const { items } = await b.listMedia("site1", {});
+    expect(items.map((asset) => asset.key)).toEqual(["images/photo-edited.webp", "images/photo.jpg"]);
+  });
+});
