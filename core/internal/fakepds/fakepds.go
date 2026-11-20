@@ -307,6 +307,11 @@ func (s *Server) xrpc(w http.ResponseWriter, r *http.Request, nsid string) {
 		writeJSON(w, 502, map[string]string{"error": "UpstreamFailure", "message": "fake failure"})
 		return
 	}
+	// Public reads need no session, as on a real PDS and AppView.
+	if r.Header.Get("Authorization") == "" && (nsid == "com.atproto.repo.getRecord" || nsid == "app.bsky.feed.getPosts") {
+		s.publicRead(w, r, nsid)
+		return
+	}
 	if !s.dpopOK(w, r, true) {
 		return
 	}
@@ -375,4 +380,27 @@ func decodeSegment(seg string) map[string]any {
 	var m map[string]any
 	_ = json.Unmarshal(b, &m)
 	return m
+}
+
+// publicRead answers the unauthenticated reads: a record, or posts by URI (the AppView's getPosts,
+// built from the stored app.bsky.feed.post records).
+func (s *Server) publicRead(w http.ResponseWriter, r *http.Request, nsid string) {
+	q := r.URL.Query()
+	if nsid == "com.atproto.repo.getRecord" {
+		uri := "at://" + q.Get("repo") + "/" + q.Get("collection") + "/" + q.Get("rkey")
+		rec, ok := s.records[uri]
+		if !ok {
+			writeJSON(w, 400, map[string]string{"error": "RecordNotFound", "message": "not found"})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"uri": uri, "cid": rec.cid, "value": rec.value})
+		return
+	}
+	posts := []map[string]any{}
+	for _, uri := range q["uris"] {
+		if rec, ok := s.records[uri]; ok {
+			posts = append(posts, map[string]any{"uri": uri, "cid": rec.cid, "record": rec.value})
+		}
+	}
+	writeJSON(w, 200, map[string]any{"posts": posts})
 }

@@ -96,6 +96,13 @@ func (s *Service) fetcher() *reader.Fetcher {
 type identityResolver struct{ s *Service }
 
 func (r identityResolver) Resolve(ctx context.Context, handleOrDID string) (string, string, error) {
+	if strings.HasPrefix(handleOrDID, "did:") {
+		id, err := r.s.atprotoClient().ResolveDID(ctx, handleOrDID)
+		if err != nil {
+			return "", "", err
+		}
+		return id.DID, id.PDS, nil
+	}
 	id, err := r.s.atprotoClient().ResolveIdentity(ctx, handleOrDID)
 	if err != nil {
 		return "", "", err

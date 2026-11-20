@@ -45,6 +45,23 @@ func (c *Client) ResolveIdentity(
 	return c.identity.resolve(ctx, handle)
 }
 
+// ResolveDID finds the PDS of an account known by its DID. The handle is left empty: nothing here
+// needs it, and a DID document's claim of one is not verified.
+func (c *Client) ResolveDID(ctx context.Context, did string) (Identity, error) {
+	if !isSupportedDID(did) {
+		return Identity{}, fmt.Errorf("unsupported DID %q", did)
+	}
+	document, err := c.identity.resolveDID(ctx, did)
+	if err != nil {
+		return Identity{}, fmt.Errorf("failed to resolve DID: %w", err)
+	}
+	pds, err := findPDS(document)
+	if err != nil {
+		return Identity{}, fmt.Errorf("failed to find PDS: %w", err)
+	}
+	return Identity{DID: did, PDS: pds}, nil
+}
+
 func (c *Client) DiscoverAuthorizationServer(
 	ctx context.Context,
 	identity Identity,
