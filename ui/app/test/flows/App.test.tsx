@@ -145,9 +145,21 @@ describe("App", () => {
     await user.click(screen.getByRole("button", { name: /add site/i }));
     const sheet = await screen.findByRole("dialog", { name: "Add site" });
     expect(within(sheet).getByRole("heading", { name: /which repository/i })).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: /^back to hello|^back to .*/i }).textContent).not.toMatch(/the app/);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Add site" })).toBeNull();
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("HelloKeep");
+  });
+
+  it("the sheet's way back names where you are: Home on Home", async () => {
+    const user = userEvent.setup();
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
+    await screen.findByRole("button", { name: /Hello/ });
+    await user.click(screen.getByRole("button", { name: "Home" }));
+    await screen.findByRole("heading", { name: "Sites", level: 1 });
+    await user.click(screen.getAllByRole("button", { name: /add site/i })[0]);
+    const sheet = await screen.findByRole("dialog", { name: "Add site" });
+    expect(within(sheet).getByRole("button", { name: "Back to Home" })).toBeTruthy();
   });
 
   it("a copy keeps running after the sheet is closed: capsule, then Open", async () => {

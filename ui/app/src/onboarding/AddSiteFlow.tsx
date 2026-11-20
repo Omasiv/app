@@ -28,10 +28,12 @@ export interface AddSiteFlowProps {
   onOpen(site: SiteSummary): void;
   /** Leave without adding; only when there is somewhere to go back to. */
   onClose?(): void;
+  /** Where Close leads back to, as the person sees it: "Home", or the site on screen. */
+  backTo?: string;
 }
 
 /** Add a site: sign in, pick the repository, set it up, wait for the copy, confirm what was found. */
-export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSignedIn, onAdded, onRemoved, onOpen, onClose }: AddSiteFlowProps) {
+export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSignedIn, onAdded, onRemoved, onOpen, onClose, backTo }: AddSiteFlowProps) {
   // Adding the first site must not turn "first run" into "from the app" halfway through.
   const [entry] = useState(entryNow);
   const [signed, setSigned] = useState<Account | null>(null);
@@ -99,7 +101,7 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
     >
       <header className="as-top">
         {entry === "app" && onClose && step !== "found" ? (
-          <button type="button" className="pr-link as-close" onClick={onClose}>Back to {sites[0]?.name ?? "the app"}</button>
+          <button type="button" className="pr-link as-close" onClick={onClose}>Back to {backTo ?? "the app"}</button>
         ) : (
           <span className="as-brand">{APP_NAME}</span>
         )}
