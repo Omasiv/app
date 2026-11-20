@@ -66,10 +66,9 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
     if (!quiet) setLogs((m) => ({ ...m, [id]: "loading" }));
     bridge.deployLog(siteId, id).then((l) => setLogs((m) => ({ ...m, [id]: l })), (e) => !quiet && setLogs((m) => ({ ...m, [id]: { error: errorText(e) } })));
   };
-  const toggle = (r: DeployRun) => {
-    const next = open === r.id ? "" : r.id;
-    setOpen(next);
-    if (next && !logs[r.id]) fetchLog(r.id);
+  const select = (r: DeployRun) => {
+    setOpen(r.id);
+    if (!logs[r.id]) fetchLog(r.id);
   };
   const copy = (id: string, log: DeployLog) => {
     void navigator.clipboard?.writeText(log.lines.join("\n")).then(() => { setCopied(id); setTimeout(() => setCopied(""), 1500); }, () => undefined);
@@ -117,61 +116,74 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
           <p>{h.link?.project} is linked, but Cloudflare has no builds for it. Publish something, or push to the main branch, and the build appears here.</p>
         </section>
       )}
-      {h?.linked && h.runs.length > 0 && (
-        <ul className="dp-module dp-list" aria-label="Builds, newest first">
-          {h.runs.map((r) => {
-            const log = logs[r.id];
-            const isOpen = open === r.id;
-            const loaded = log && typeof log === "object" && "lines" in log ? log : null;
-            const err = loaded ? firstError(loaded.lines) : null;
-            const first = loaded ? loaded.total - loaded.lines.length + 1 : 1;
-            return (
-              <li key={r.id}>
-                <button type="button" className="dp-row" aria-expanded={isOpen} aria-controls={`dp-${r.id}`} onClick={() => toggle(r)}>
-                  <span className={`dp-st dp-s-${r.state}`}><Mark state={r.state} /><span className="dp-w">{WORD[r.state]}</span></span>
-                  <span className="dp-msg">
-                    <b>{r.message || `No commit message${r.trigger ? ` (${r.trigger})` : ""}`}</b>
-                    <span className="dp-meta">
-                      <span>{r.detail}</span>{r.trigger && <><span>·</span><span>{r.trigger}</span></>}{r.branch && <><span>·</span><span>{r.branch}</span></>}
-                      {r.commit && <span className="dp-mono">{r.commit.slice(0, 7)}</span>}<span className="dp-tm">· {timeAgo(r.created, now())}</span>
+      {h?.linked && h.runs.length > 0 && (() => {
+        const sel = h.runs.find((r) => r.id === open);
+        const log = sel ? logs[sel.id] : undefined;
+        const loaded = log && typeof log === "object" && "lines" in log ? log : null;
+        const err = loaded ? firstError(loaded.lines) : null;
+        const first = loaded ? loaded.total - loaded.lines.length + 1 : 1;
+        return (
+          <div className={`dp-split${sel ? " dp-split-on" : ""}`}>
+            <ul className="dp-module dp-list" aria-label="Builds, newest first">
+              {h.runs.map((r) => (
+                <li key={r.id}>
+                  <button type="button" className="dp-row" aria-current={r.id === open ? "true" : undefined} onClick={() => select(r)}>
+                    <span className={`dp-st dp-s-${r.state}`}><Mark state={r.state} /><span className="dp-w">{WORD[r.state]}</span></span>
+                    <span className="dp-msg">
+                      <b>{r.message || `No commit message${r.trigger ? ` (${r.trigger})` : ""}`}</b>
+                      <span className="dp-meta">
+                        <span>{r.detail}</span>{r.trigger && <><span>·</span><span>{r.trigger}</span></>}{r.branch && <><span>·</span><span>{r.branch}</span></>}
+                        {r.commit && <span className="dp-mono">{r.commit.slice(0, 7)}</span>}<span className="dp-tm">· {timeAgo(r.created, now())}</span>
+                      </span>
                     </span>
+                    <time className="dp-t" dateTime={r.created}>{timeAgo(r.created, now())}</time>
+                    <svg viewBox="0 0 24 24" className="dp-ico dp-chev" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {sel && (
+              <section className="dp-module dp-pane" aria-label={`Build ${sel.commit ? sel.commit.slice(0, 7) : sel.id}`}>
+                <header className="dp-phead">
+                  <button type="button" className="dp-btn dp-back" onClick={() => setOpen("")}>← Builds</button>
+                  <span className={`dp-st dp-s-${sel.state}`}><Mark state={sel.state} /><span>{WORD[sel.state]}</span></span>
+                  <span className="dp-msg">
+                    <b>{sel.message || `No commit message${sel.trigger ? ` (${sel.trigger})` : ""}`}</b>
+                    <span className="dp-meta"><span>{sel.detail}</span>{sel.commit && <span className="dp-mono">{sel.commit.slice(0, 7)}</span>}<span>· {timeAgo(sel.created, now())}</span></span>
                   </span>
-                  <time className="dp-t" dateTime={r.created}>{timeAgo(r.created, now())}</time>
-                  <svg viewBox="0 0 24 24" className="dp-ico dp-chev" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-                </button>
-                {isOpen && (
-                  <div className="dp-det" id={`dp-${r.id}`}>
-                    <div className="dp-tools">
-                      {r.url && <button type="button" className="pr-link" onClick={() => void bridge.openUrl(r.url!)}>View this build in Cloudflare</button>}
-                      <span className="dp-spacer" />
-                      {loaded && loaded.lines.length > 0 && (
-                        <>
-                          {err && <button type="button" className="dp-btn" onClick={jump}>Jump to error</button>}
-                          <button type="button" className="dp-btn" aria-pressed={wrap} onClick={() => setWrap(!wrap)}>Wrap lines</button>
-                          <button type="button" className="dp-btn" onClick={() => copy(r.id, loaded)}>{copied === r.id ? "Copied" : "Copy log"}</button>
-                        </>
-                      )}
-                    </div>
-                    {r.state === "pending" && <div className="dp-why" role="status"><span className="dp-ring dp-blue" aria-hidden="true" />Building. The log updates with each check.</div>}
-                    {err && <div className="dp-why dp-bad">{WARN}Line {first + err.index}: {err.text.length > 160 ? `${err.text.slice(0, 160)}…` : err.text}</div>}
-                    {log === "loading" && (
-                      <div className="dp-skel" aria-busy="true" aria-label="Build log, loading"><span style={{ width: "80%" }} /><span style={{ width: "64%" }} /><span style={{ width: "72%" }} /><em>Loading the log from Cloudflare…</em></div>
-                    )}
-                    {log && typeof log === "object" && "error" in log && (
-                      <div className="dp-notice" role="alert">{WARN}<div className="dp-grow"><b>The log didn't load.</b> {log.error} The build itself is unaffected.</div><button type="button" className="dp-btn" onClick={() => fetchLog(r.id)}>Load again</button></div>
-                    )}
-                    {loaded && loaded.lines.length === 0 && <div className="dp-emptylog" aria-label="Build log">Cloudflare returned no build log for this deployment.</div>}
-                    {loaded && loaded.lines.length > 0 && (
-                      <LogView ref={logRef} numbered wrap={wrap} lines={loaded.lines} firstLine={first} label={`Build log for ${r.commit ? r.commit.slice(0, 7) : r.id}, ${loaded.total} lines`}
-                        truncatedNote={loaded.truncated ? `… ${loaded.total - loaded.lines.length} earlier lines` : undefined} onOpenUrl={(u) => void bridge.openUrl(u)} />
-                    )}
-                  </div>
+                  <button type="button" className="dp-btn dp-close" aria-label="Close the log" title="Close the log" onClick={() => setOpen("")}>
+                    <svg viewBox="0 0 24 24" className="dp-ico dp-ico-xs" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </header>
+                <div className="dp-tools">
+                  {sel.url && <button type="button" className="pr-link" onClick={() => void bridge.openUrl(sel.url!)}>View this build in Cloudflare</button>}
+                  <span className="dp-spacer" />
+                  {loaded && loaded.lines.length > 0 && (
+                    <>
+                      {err && <button type="button" className="dp-btn" onClick={jump}>Jump to error</button>}
+                      <button type="button" className="dp-btn" aria-pressed={wrap} onClick={() => setWrap(!wrap)}>Wrap lines</button>
+                      <button type="button" className="dp-btn" onClick={() => copy(sel.id, loaded)}>{copied === sel.id ? "Copied" : "Copy log"}</button>
+                    </>
+                  )}
+                </div>
+                {sel.state === "pending" && <div className="dp-why" role="status"><span className="dp-ring dp-blue" aria-hidden="true" />Building. The log updates with each check.</div>}
+                {err && <div className="dp-why dp-bad">{WARN}Line {first + err.index}: {err.text.length > 160 ? `${err.text.slice(0, 160)}…` : err.text}</div>}
+                {log === "loading" && (
+                  <div className="dp-skel" aria-busy="true" aria-label="Build log, loading"><span style={{ width: "80%" }} /><span style={{ width: "64%" }} /><span style={{ width: "72%" }} /><em>Loading the log from Cloudflare…</em></div>
                 )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                {log && typeof log === "object" && "error" in log && (
+                  <div className="dp-notice" role="alert">{WARN}<div className="dp-grow"><b>The log didn't load.</b> {log.error} The build itself is unaffected.</div><button type="button" className="dp-btn" onClick={() => fetchLog(sel.id)}>Load again</button></div>
+                )}
+                {loaded && loaded.lines.length === 0 && <div className="dp-emptylog" aria-label="Build log">Cloudflare returned no build log for this deployment.</div>}
+                {loaded && loaded.lines.length > 0 && (
+                  <LogView ref={logRef} numbered wrap={wrap} lines={loaded.lines} firstLine={first} label={`Build log for ${sel.commit ? sel.commit.slice(0, 7) : sel.id}, ${loaded.total} lines`}
+                    truncatedNote={loaded.truncated ? `… ${loaded.total - loaded.lines.length} earlier lines` : undefined} onOpenUrl={(u) => void bridge.openUrl(u)} />
+                )}
+              </section>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }

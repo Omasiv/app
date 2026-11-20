@@ -21,5 +21,8 @@ A site screen at `/sites/:id/deploys` (sidebar "Deploys", palette "Deploys") lis
 ## Status on Home and the Overview (added 2026-11-21)
 The saved deploy status (the Home "Deploy failed" pill, the Overview Deploy tile) used to change only when an entry's deploy panel asked. `RefreshDeployStatus(siteID)` ("" = every site with a hosting project) runs `DeployStatus` for the published tip, which stores the snapshot. Home and the Overview call it when they open and after each sync, and every 20 s while a build is pending (`useDeployRefresh`), then read their data again. Sites without a hosting project are skipped, so GitHub-only sites cost no extra API calls.
 
+## Deploys layout (2026-11-21)
+Follows the Deploys boards. The page itself doesn't scroll: the builds list scrolls, and the selected build's log opens in a pane beside it (list left, log right, the log filling the pane's height) instead of expanding inline, so there is no nested scrolling. Under 900 px the pane replaces the list, with a "← Builds" button. The log has line numbers, wrap, copy, jump to the first error and syntax highlighting (`logSyntax.ts`).
+
 ## Not done
 Retry, rollback, previews, other hosts (Netlify, Vercel), live-follow of a running log. Not tried against real Cloudflare: the log response shape is from the API reference.
