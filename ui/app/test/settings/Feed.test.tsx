@@ -92,3 +92,17 @@ describe("Feed", () => {
     expect((await screen.findByText(/serves the feed/)).textContent).toContain("https://a.example/rss.xml");
   });
 });
+
+describe("Feed with a live site address", () => {
+  it("offers the live address when the feed has none", async () => {
+    const s = sampleSeed();
+    s.siteFeeds = { site1: astro };
+    const b = createFakeBridge(s);
+    await b.setLiveUrl("site1", "https://live.example.com/");
+    render(<Harness bridge={b} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Set up a feed" }));
+    await user.click(await screen.findByRole("button", { name: "Use the live site address" }));
+    expect((screen.getByLabelText(/Site address/) as HTMLInputElement).value).toBe("https://live.example.com/");
+  });
+});

@@ -4,7 +4,7 @@ import { Card, Chip, Note, Row, Sec } from "./ss";
 import { errorText, type Bridge, type BuildMarker, type SiteSummary } from "@pressroom/bridge";
 
 /** Settings > Site > Deploy check: a file every publish rewrites that the live site serves, so the app can see the deploy land on any host (ADR 0050). */
-export function DeployCheck({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
+export function DeployCheck({ bridge, site, onChanged }: { bridge: Bridge; site: SiteSummary; onChanged?(): void }) {
   const [m, setM] = useState<BuildMarker | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +33,7 @@ export function DeployCheck({ bridge, site }: { bridge: Bridge; site: SiteSummar
       setAddress(value.trim());
       setKept(value.trim());
       setSavedAddress(true);
+      onChanged?.(); // the SEO and feed settings offer this address too
     } catch (e) {
       setError(errorText(e));
     } finally {

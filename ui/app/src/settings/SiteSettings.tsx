@@ -62,7 +62,7 @@ export function SiteSettings({ bridge, site, accounts, onChanged, onRemoved }: {
             : <Row><span className="pr-muted">No sign-in: a public or local repository.</span></Row>}
         </Card>
       </Sec>
-      <DeployCheck bridge={bridge} site={site} />
+      <DeployCheck bridge={bridge} site={site} onChanged={onChanged} />
       <Sec title="Media" desc="Where images and uploads go, from the site's config.">
         <Card>
           {targets === null && <Row><span className="pr-muted">Loading…</span></Row>}

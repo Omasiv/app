@@ -100,7 +100,7 @@ export function Seo({ bridge, site, onSchemaChanged }: { bridge: Bridge; site: S
           {part("Sitemap", st.sitemap, st.sitemap.can && (
             <>
               {needsUrl && (
-                <label className="ss-field-col ss-wide">Site address<input className="ss-inp m" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://example.com/" /></label>
+                <label className="ss-field-col ss-wide">Site address<input className="ss-inp m" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder={site.liveUrl || "https://example.com/"} />{!siteUrl && site.liveUrl && <button type="button" className="ss-self" onClick={() => setSiteUrl(site.liveUrl!)}>Use the live site address</button>}</label>
               )}
               <button type="button" className="ss-self" disabled={busy || !online} onClick={() => void apply({ sitemap: !sitemapOn, ...(needsUrl ? { siteUrl } : {}) }, sitemapOn ? "The sitemap is off" : "The sitemap is on")}>
                 {sitemapOn ? "Turn off the sitemap" : "Turn on the sitemap"}

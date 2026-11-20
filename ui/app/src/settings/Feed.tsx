@@ -117,7 +117,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
           <label className="ss-full">Description<input className="ss-inp" value={form.description} disabled={!can.description} onChange={(e) => set({ description: e.target.value })} /></label>
         )}
         {(can.siteUrl || form.siteUrl) && (
-          <label className="ss-full">Site address<input className="ss-inp m" value={form.siteUrl} disabled={!can.siteUrl} onChange={(e) => set({ siteUrl: e.target.value })} placeholder="https://example.com" /></label>
+          <label className="ss-full">Site address<input className="ss-inp m" value={form.siteUrl} disabled={!can.siteUrl} onChange={(e) => set({ siteUrl: e.target.value })} placeholder={site.liveUrl || "https://example.com"} />{can.siteUrl && !form.siteUrl && site.liveUrl && <button type="button" className="ss-self" onClick={() => set({ siteUrl: site.liveUrl! })}>Use the live site address</button>}</label>
         )}
         {can.collections && (
           <fieldset className="ss-full ss-checks">
