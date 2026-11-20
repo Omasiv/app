@@ -1,0 +1,14 @@
+/* Deploys page: the hosting project's recent builds. */
+.dp-page { padding: 4px 0 24px; max-width: 860px; }
+.dp-sub { margin: 0 0 12px; color: var(--color-text-muted, inherit); }
+.dp-empty { margin: 8px 0; }
+.dp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dp-run { border: 1px solid var(--color-border, rgba(128, 128, 128, 0.3)); border-radius: 8px; overflow: hidden; }
+.dp-head { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 10px 12px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dp-mark { width: 1.2em; text-align: center; font-weight: 700; }
+.dp-success .dp-mark { color: var(--color-success, #2e9d5b); }
+.dp-failure .dp-mark { color: var(--color-danger, #d9534f); }
+.dp-pending .dp-mark { color: var(--color-warning, #d9a43a); }
+.dp-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dp-when { white-space: nowrap; }
+.dp-log { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 6px; }

@@ -13,7 +13,7 @@ import type { MediaData, ConvertResult, ImageEdit, ImageEditOps, ImagePreview, M
 import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Media, Option, PatternTest, Schema, SiteFile } from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
 import type { QueueStatus } from "./types/queue";
-import type { DeployHostInfo, DeployHostLink, DeployHostProject, DeployLog } from "./types/deployHost";
+import type { DeployHostInfo, DeployHostLink, DeployHistory, DeployHostProject, DeployLog } from "./types/deployHost";
 import type { BuildMarker, SEOChange, SEOStatus } from "./types/seo";
 import type { LiveCheck, RemoteInfo, RepositoryList, SaveHistory, SiteSummary, SyncResult } from "./types/sites";
 
@@ -210,6 +210,8 @@ export interface Bridge {
   listDeployHostProjects(): Promise<DeployHostProject[]>;
   linkDeployHost(siteId: string, link: DeployHostLink): Promise<void>;
   unlinkDeployHost(siteId: string): Promise<void>;
+  /** The newest builds of the site's linked hosting project, whoever started them. */
+  getDeployHistory(siteId: string): Promise<DeployHistory>;
   /** The tail of a deployment's build log. */
   deployLog(siteId: string, deploymentId: string): Promise<DeployLog>;
   /** Turns the marker on (committing the file) or off (removing it). */

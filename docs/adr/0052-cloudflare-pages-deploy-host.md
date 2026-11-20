@@ -15,5 +15,8 @@ Commit statuses (ADR 0020) only exist for GitHub and GitLab, and only when the h
 ## Workers Builds (added 2026-11-21)
 Sites served as Workers static assets are built by Workers Builds, not Pages. A link has a `kind` ("pages" or "worker") and, for a Worker, its tag. `ListDeployHostProjects` also lists Worker scripts (`/workers/scripts`; skipped silently if the token can't read them). Status reads `/accounts/{id}/builds/workers/{tag}/builds` (matched by `build_trigger_metadata.commit_hash`), logs `/accounts/{id}/builds/builds/{uuid}/logs`, parsed tolerantly because the docs don't show the shape. The token also needs Workers Scripts: Read and Workers Builds Configuration: Read. Unverified against a real account: the script `tag` field (falls back to the script name) and the log shape.
 
+## Deploys page (added 2026-11-21)
+A site screen at `/sites/:id/deploys` (sidebar "Deploys", palette "Deploys") lists the linked project's newest builds whoever started them (`GetDeployHistory`: message, push/direct upload/deploy hook, branch, commit, state), refreshes every 15 s while one is running, and opens a build's log on click (`DeployLog`). Not linked: it says so and links to Settings > Site. Settings keeps only the connection.
+
 ## Not done
 Retry, rollback, previews, other hosts (Netlify, Vercel), live-follow of a running log. Not tried against real Cloudflare: the log response shape is from the API reference.

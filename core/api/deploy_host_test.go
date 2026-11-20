@@ -113,3 +113,28 @@ func TestCloudflareWorkerBuilds(t *testing.T) {
 		t.Fatalf("log = %+v, %v", lg, err)
 	}
 }
+
+func TestDeployHistoryListsRuns(t *testing.T) {
+	s, site, shas := historySite(t, false)
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []any{
+			map[string]any{"id": "d2", "created_on": "2026-11-21T10:00:00Z", "deployment_trigger": map[string]any{"type": "github:push", "metadata": map[string]any{"commit_hash": shas[0], "commit_message": "Publish\n\nbody"}}, "latest_stage": map[string]any{"name": "build", "status": "failure"}},
+			map[string]any{"id": "d1", "created_on": "2026-11-20T10:00:00Z", "deployment_trigger": map[string]any{"type": "ad_hoc", "metadata": map[string]any{}}, "latest_stage": map[string]any{"name": "deploy", "status": "success"}},
+		}})
+	}))
+	t.Cleanup(api.Close)
+	s.cf = hosts.NewCloudflare(api.URL, nil)
+	ctx := context.Background()
+	if h, err := s.GetDeployHistory(ctx, site.ID); err != nil || h.Linked || len(h.Runs) != 0 {
+		t.Fatalf("unlinked = %+v, %v", h, err)
+	}
+	s.store.Set(deployHostTokenKey, "tok")
+	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "acc", Project: "blog"}); err != nil {
+		t.Fatal(err)
+	}
+	h, err := s.GetDeployHistory(ctx, site.ID)
+	if err != nil || len(h.Runs) != 2 || h.Runs[0].State != "failure" || h.Runs[0].Message != "Publish" || h.Runs[0].Trigger != "push" || h.Runs[1].State != "success" || h.Runs[1].Trigger != "direct upload" {
+		t.Fatalf("history = %+v, %v", h, err)
+	}
+}

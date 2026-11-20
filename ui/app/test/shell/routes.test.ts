@@ -15,6 +15,7 @@ const screens: Screen[] = [
   { kind: "taxonomies", siteId: "s1" },
   { kind: "drafts", siteId: "s1" },
   { kind: "health", siteId: "s1" },
+  { kind: "deploys", siteId: "s1" },
   { kind: "file", siteId: "s1", name: "site" },
   { kind: "library" },
   { kind: "library", item: "https://x.test/a?b=1" },

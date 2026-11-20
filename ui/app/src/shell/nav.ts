@@ -16,6 +16,7 @@ export type Screen =
   | { kind: "taxonomies"; siteId: string }
   | { kind: "drafts"; siteId: string }
   | { kind: "health"; siteId: string }
+  | { kind: "deploys"; siteId: string }
   | { kind: "file"; siteId: string; name: string }
   /** The account-wide library: not inside any site. */
   | { kind: "library"; item?: string; filter?: LibraryFilter }

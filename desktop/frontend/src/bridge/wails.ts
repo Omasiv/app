@@ -519,6 +519,13 @@ export const wailsBridge: Bridge = {
   listDeployHostProjects: async () => (await Service.ListDeployHostProjects()).map((p) => ({ ...p, kind: (p.kind === "worker" ? "worker" : "pages") as "pages" | "worker" })),
   linkDeployHost: (siteId, link) => Service.LinkDeployHost(siteId, new BoundDeployHostLink(link)),
   unlinkDeployHost: (siteId) => Service.UnlinkDeployHost(siteId),
+  getDeployHistory: async (siteId) => {
+    const h = await Service.GetDeployHistory(siteId);
+    return {
+      linked: h.linked, runs: (h.runs ?? []).map((r) => ({ ...r, state: r.state as "success" | "failure" | "pending" | "neutral", created: String(r.created) })),
+      ...(h.link ? { link: { ...h.link, host: "cloudflare-pages" as const, kind: (h.link.kind === "worker" ? "worker" : "pages") as "pages" | "worker" } } : {}), ...(h.url ? { url: h.url } : {}),
+    };
+  },
   deployLog: async (siteId, id) => ({ ...(await Service.DeployLog(siteId, id)) }),
   getBuildMarker: async (siteId) => ({ ...(await Service.GetBuildMarker(siteId)) }),
   saveBuildMarker: async (siteId, on) => ({ ...(await Service.SaveBuildMarker(siteId, on)) }),

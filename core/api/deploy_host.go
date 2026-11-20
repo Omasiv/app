@@ -349,3 +349,75 @@ func stageName(s string) string {
 	}
 	return s
 }
+
+// DeployRun is one build or deployment on the linked hosting project.
+type DeployRun struct {
+	ID      string    `json:"id"`
+	State   string    `json:"state"`  // success, failure, pending, neutral
+	Detail  string    `json:"detail"` // "Live", "Failed at the build step"...
+	Branch  string    `json:"branch,omitempty"`
+	Commit  string    `json:"commit,omitempty"`
+	Message string    `json:"message,omitempty"`
+	Trigger string    `json:"trigger,omitempty"` // push, direct upload, deploy hook...
+	Created time.Time `json:"created"`
+	URL     string    `json:"url,omitempty"` // its page on the host's dashboard
+}
+
+// DeployHistory is the linked project's newest deploys, newest first, whoever started them. Linked is
+// false when the site has no hosting project (or no token on this device).
+type DeployHistory struct {
+	Linked bool            `json:"linked"`
+	Link   *DeployHostLink `json:"link,omitempty"`
+	Runs   []DeployRun     `json:"runs"`
+	URL    string          `json:"url,omitempty"` // the project's page on the dashboard
+}
+
+// GetDeployHistory lists the newest deploys of the site's linked hosting project. Read one's log with DeployLog.
+func (s *Service) GetDeployHistory(ctx context.Context, siteID string) (DeployHistory, error) {
+	link, token, ok := s.siteDeployHost(siteID)
+	if !ok {
+		return DeployHistory{Runs: []DeployRun{}}, nil
+	}
+	out := DeployHistory{Linked: true, Link: &link, Runs: []DeployRun{}, URL: dashboardURL(link, "")}
+	var ds []hosts.CFDeployment
+	var err error
+	if link.Kind == "worker" {
+		ds, err = s.cf.WorkerBuilds(ctx, token, link.AccountID, link.Tag)
+	} else {
+		ds, err = s.cf.Deployments(ctx, token, link.AccountID, link.Project, 30)
+	}
+	if err != nil {
+		return DeployHistory{}, cfErr(err)
+	}
+	for _, d := range ds {
+		r := DeployRun{ID: d.ID, Branch: d.Branch, Commit: d.CommitHash, Message: firstLine(d.Message), Created: d.Created, URL: dashboardURL(link, d.ID)}
+		switch d.Trigger {
+		case "ad_hoc":
+			r.Trigger = "direct upload"
+		case "deploy_hook":
+			r.Trigger = "deploy hook"
+		case "":
+		default:
+			r.Trigger = "push"
+		}
+		switch {
+		case d.Skipped:
+			r.State, r.Detail = "neutral", "Skipped"
+		case d.Status == "success" && d.Stage == "deploy":
+			r.State, r.Detail = "success", "Live"
+		case d.Status == "failure":
+			r.State, r.Detail = "failure", "Failed at the "+stageName(d.Stage)+" step"
+		case d.Status == "canceled":
+			r.State, r.Detail = "neutral", "Cancelled"
+		default:
+			r.State, r.Detail = "pending", "At the "+stageName(d.Stage)+" step"
+		}
+		out.Runs = append(out.Runs, r)
+	}
+	return out, nil
+}
+
+func firstLine(s string) string {
+	s, _, _ = strings.Cut(strings.TrimSpace(s), "\n")
+	return s
+}

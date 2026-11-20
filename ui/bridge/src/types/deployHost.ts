@@ -34,3 +34,23 @@ export interface DeployLog {
   truncated: boolean;
   url?: string;
 }
+
+/** One build or deployment on the linked hosting project. */
+export interface DeployRun {
+  id: string;
+  state: "success" | "failure" | "pending" | "neutral";
+  detail: string;
+  branch?: string;
+  commit?: string;
+  message?: string;
+  trigger?: string;
+  created: string;
+  url?: string;
+}
+
+export interface DeployHistory {
+  linked: boolean;
+  link?: DeployHostLink;
+  runs: DeployRun[];
+  url?: string;
+}

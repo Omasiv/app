@@ -705,6 +705,15 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       delete deployLinks[siteId];
     },
+    getDeployHistory: async (siteId) => {
+      site(siteId);
+      const l = deployLinks[siteId];
+      if (!l) return { linked: false, runs: [] };
+      return { linked: true, link: clone(l), url: "https://dash.cloudflare.com/acc1/pages/view/blog", runs: [
+        { id: "d2", state: "failure", detail: "Failed at the build step", branch: "main", commit: "abc1234def", message: "Publish: Hello", trigger: "push", created: "2026-11-21T10:00:00Z" },
+        { id: "d1", state: "success", detail: "Live", branch: "main", commit: "9999999aaa", message: "Earlier", trigger: "direct upload", created: "2026-11-20T10:00:00Z" },
+      ] };
+    },
     deployLog: async () => ({ lines: ["npm run build", "Error: build failed"], total: 2, truncated: false, url: "https://dash.cloudflare.com/acc1/pages/view/blog/d1" }),
     getBuildMarker: async (siteId) => {
       site(siteId);

@@ -11,6 +11,7 @@ import { EntryList, EntryScreen, NewEntry } from "../content";
 const noop = () => {};
 import { Drafts } from "../drafts";
 import { Health } from "../health";
+import { Deploys } from "../deploys";
 import { FileScreen } from "../files";
 import { Overview } from "../overview";
 import { MediaLibrary } from "../media";
@@ -158,6 +159,12 @@ export function HealthRoute() {
       onSettings={(collection) => go({ kind: "settings", siteId: s.siteId, tab: "collections", edit: collection })}
     />
   );
+}
+
+export function DeploysRoute() {
+  const { bridge, generation, go } = useShell();
+  const siteId = useSiteId();
+  return <Deploys bridge={bridge} siteId={siteId} generation={generation} onSettings={() => go({ kind: "settings", siteId, tab: "site" })} />;
 }
 
 export function FileRoute() {

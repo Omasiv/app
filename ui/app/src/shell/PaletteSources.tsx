@@ -30,6 +30,7 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
         ? [
             { id: "drafts", title: "Drafts", run: () => go({ kind: "drafts", siteId }) },
             { id: "health", title: "Health", run: () => go({ kind: "health", siteId }) },
+            { id: "deploys", title: "Deploys", run: () => go({ kind: "deploys", siteId }) },
             { id: "settings", title: "Settings", run: () => go({ kind: "settings", siteId, tab: "site" }) },
           ]
         : []),

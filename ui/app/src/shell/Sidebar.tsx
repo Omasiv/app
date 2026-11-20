@@ -227,6 +227,7 @@ export function Sidebar(p: SidebarProps) {
             {item("Media", "media", { kind: "media", siteId: p.siteId })}
             {item("Drafts", "drafts", { kind: "drafts", siteId: p.siteId }, { count: p.draftCount })}
             {item("Health", "health", { kind: "health", siteId: p.siteId }, { alert: p.healthIssues })}
+            {item("Deploys", "sync", { kind: "deploys", siteId: p.siteId })}
             {item("Taxonomies", "tag", { kind: "taxonomies", siteId: p.siteId })}
             {item("Settings", "settings", { kind: "settings", siteId: p.siteId, tab: "site" }, { on: s.kind === "settings" && !isAccountTab(s.tab) })}
           </NavSection>
