@@ -2,7 +2,6 @@ import { createContext, useContext } from "react";
 import type { PreferenceStore } from "@pressroom/theme";
 import type { Account, Bridge, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
 import type { SyncCadenceId } from "../sync";
-import type { Crumb } from "./Header";
 import type { Screen } from "./nav";
 import type { NavAction, NavState } from "./useNav";
 
@@ -24,6 +23,8 @@ export interface ShellValue {
   collections: Collection[];
   /** The collection the screen is about, once the site's schema has loaded. */
   collection?: Collection;
+  /** The site the loaded schema (collections, files) belongs to. */
+  schemaSite: string;
   files: SchemaFile[];
   draftCount: number;
   counts: Record<string, { drafts: number; conflicts: number; health: number }>;
@@ -54,7 +55,6 @@ export interface ShellValue {
   syncedAt: number;
   pendingSite: string;
   setPendingSite(id: string): void;
-  crumbs: Crumb[];
 }
 
 export const ShellContext = createContext<ShellValue | null>(null);

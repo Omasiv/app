@@ -4,7 +4,7 @@ import type { PreferenceStore } from "@pressroom/theme";
 import { ThemeProvider } from "@pressroom/theme/web";
 import { CommandProvider, useCommands } from "@pressroom/commands";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile } from "@pressroom/bridge";
-import { useNav, ShellContext, type ShellValue, type Screen, type Crumb } from "./shell";
+import { useNav, ShellContext, type ShellValue, type Screen } from "./shell";
 import { timeAgo } from "./drafts";
 import { appRoutes } from "./routes";
 import { readCadence, useBackgroundSync, type SyncCadenceId } from "./sync";
@@ -243,23 +243,12 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     setRefresh((n) => n + 1);
   }, [onSaved]);
   const site = sites.find((x) => x.id === siteId);
-  const crumbs: Crumb[] = [];
-  const inEditor = (s.kind === "entry" || s.kind === "new-entry") && !!collection;
-  // In the editor the site is on the rail already: the trail is just the way back to the collection.
-  if (site && !inEditor && s.kind !== "home") {
-    const first = collections[0];
-    crumbs.push({ label: site.name, onClick: first ? () => go({ kind: "collection", siteId, collection: first.name }) : undefined });
-  }
-  if ((s.kind === "entry" || s.kind === "new-entry") && collection) {
-    crumbs.push({ label: collection.label || collection.name, back: true, onClick: () => go({ kind: "collection", siteId, collection: collection.name }) });
-  }
-
   const value: ShellValue = {
     bridge, preferences, nav, screen: s, dispatch, go, sites, setSites, accounts, setAccounts, siteId, setSiteId, site,
-    collections, collection, files, draftCount, counts, entryCounts, onCount, refresh, generation: bg.generation,
+    collections, collection, schemaSite, files, draftCount, counts, entryCounts, onCount, refresh, generation: bg.generation,
     error, schemaError, refreshSite, selectSite, onSaved, onChanged, setDirty, setBusy, directConfirmed, setDirectConfirmed,
     cadence, setCadence, sidebarShown, toggleSidebar, editing, syncing: bg.syncing, sync: () => void sync(), status, syncedAt,
-    pendingSite, setPendingSite, crumbs,
+    pendingSite, setPendingSite,
   };
   return (
     <ShellContext.Provider value={value}>

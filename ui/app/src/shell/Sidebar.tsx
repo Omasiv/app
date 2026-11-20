@@ -16,6 +16,8 @@ export interface SidebarProps {
   healthIssues?: number;
   account?: Account;
   screen: Screen;
+  /** Home lists the sites; a site lists its own places. */
+  mode: "home" | "site";
   /** The icon strip: icons only. */
   collapsed?: boolean;
   onSite(siteId: string): void;
@@ -27,7 +29,7 @@ const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The side navigation: spaces (Home, Library, sites), the current site's places, and who is signed in. */
 export function Sidebar(p: SidebarProps) {
-  const away = p.screen.kind === "home"; // Home is not inside a site: no site card or site places
+  const away = p.mode === "home"; // Home is not inside a site: no site card or site places
   const site = away ? undefined : p.sites.find((x) => x.id === p.siteId);
   const s = p.screen;
   const compact = !!p.collapsed;

@@ -1,12 +1,29 @@
 import { useState } from "react";
 import { Outlet } from "react-router";
 import { PaletteProvider } from "@pressroom/palette";
-import { Header, HeaderSlotsContext, PaletteSources, Sidebar } from "../shell";
+import { Header, HeaderSlotsContext, PaletteSources, Sidebar, type Crumb } from "../shell";
 import { useShell } from "../shell/ShellContext";
 
 /** The window around every Home and site page: sidebar, header, the page, and the leave-unsaved prompt. */
-export function Frame() {
+export type FrameMode = "home" | "site";
+
+/** Where you are, as a trail: Home has none; a site starts at the site; an entry is just the way back out. */
+function useCrumbs(mode: FrameMode): Crumb[] {
   const c = useShell();
+  if (mode === "home" || !c.site) return [];
+  const s = c.screen;
+  const editing = (s.kind === "entry" || s.kind === "new-entry") && !!c.collection;
+  if (editing && c.collection) {
+    const col = c.collection;
+    return [{ label: col.label || col.name, back: true, onClick: () => c.go({ kind: "collection", siteId: c.siteId, collection: col.name }) }];
+  }
+  const first = c.collections[0];
+  return [{ label: c.site.name, onClick: first ? () => c.go({ kind: "collection", siteId: c.siteId, collection: first.name }) : undefined }];
+}
+
+export function Frame({ mode }: { mode: FrameMode }) {
+  const c = useShell();
+  const crumbs = useCrumbs(mode);
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
@@ -16,7 +33,7 @@ export function Frame() {
       <PaletteSources bridge={c.bridge} sites={c.sites} siteId={c.siteId} collections={c.collections} syncedAt={c.syncedAt} go={c.go} selectSite={c.selectSite} />
       <div className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}`}>
         <Sidebar
-          collapsed={!c.sidebarShown}
+          mode={mode} collapsed={!c.sidebarShown}
           sites={c.sites} siteId={c.siteId} collections={c.collections} files={c.files} draftCount={c.draftCount} counts={c.counts}
           entryCounts={c.entryCounts} healthIssues={c.counts[c.siteId]?.health} account={c.accounts[0]} screen={c.screen}
           onSite={(id) => {
@@ -33,7 +50,7 @@ export function Frame() {
             onBack={() => dispatch({ type: "back" })} onForward={() => dispatch({ type: "forward" })}
             sidebarOpen={c.sidebarShown} onToggleSidebar={c.toggleSidebar}
             onFullscreen={() => void c.bridge.toggleFullscreen().catch(() => {})}
-            crumbs={c.crumbs} syncing={c.syncing} onSync={c.sync} status={c.status}
+            crumbs={crumbs} syncing={c.syncing} onSync={c.sync} status={c.status}
             titleRef={setTitleSlot} infoRef={setInfoSlot} actionsRef={setActionsSlot}
           />
           <HeaderSlotsContext.Provider value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}>

@@ -17,10 +17,10 @@ export const appRoutes = (root: RouteObject["element"]): RouteObject[] => [
     children: [
       { path: "loading", element: <Loading /> },
       { path: "welcome/:step", element: <Welcome /> },
+      { element: <Frame mode="home" />, children: [{ path: "home", element: <HomeRoute /> }] },
       {
-        element: <Frame />,
+        element: <Frame mode="site" />,
         children: [
-          { path: "home", element: <HomeRoute /> },
           {
             path: "sites/:siteId",
             element: <SiteLayout />,

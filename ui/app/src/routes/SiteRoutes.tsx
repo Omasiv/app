@@ -1,4 +1,6 @@
-import { Outlet } from "react-router";
+import { useMemo } from "react";
+import { Outlet, useParams, useSearchParams } from "react-router";
+import type { EntryRef } from "@pressroom/bridge";
 import { Settings, } from "../settings";
 import { LibraryScreen } from "../library";
 import { EntryList, EntryScreen, NewEntry } from "../content";
@@ -8,6 +10,7 @@ import { FileScreen } from "../files";
 import { Overview } from "../overview";
 import { MediaLibrary } from "../media";
 import { Taxonomies } from "../taxonomy";
+import type { Screen } from "../shell";
 import { writeCadence } from "../sync";
 import { useShell } from "../shell/ShellContext";
 
@@ -27,9 +30,24 @@ export function SiteLayout() {
   );
 }
 
+/** The site the address names. */
+function useSiteId(): string {
+  return useParams().siteId ?? "";
+}
+
+/** The collection the address names, once the schema of its site has loaded. */
+function useCollectionParam() {
+  const { collection: name } = useParams();
+  const { collections, schemaSite } = useShell();
+  const siteId = useSiteId();
+  return schemaSite === siteId ? collections.find((c) => c.name === name) : undefined;
+}
+
 export function OverviewRoute() {
-  const { screen: s, bridge, site, generation, refresh, go } = useShell();
-  if (s.kind !== "overview" || !site) return null;
+  const { bridge, site, generation, refresh, go } = useShell();
+  const siteId = useSiteId();
+  if (!site || site.id !== siteId) return null;
+  const s = { siteId };
   return (
     <Overview
       bridge={bridge} site={site} generation={generation + refresh}
@@ -41,20 +59,25 @@ export function OverviewRoute() {
 }
 
 export function TaxonomiesRoute() {
-  const { screen: s, bridge, collections, generation, refresh, onSaved, go } = useShell();
-  if (s.kind !== "taxonomies") return null;
+  const { bridge, collections, generation, refresh, onSaved, go } = useShell();
+  const s = { siteId: useSiteId() };
   return <Taxonomies key={s.siteId} bridge={bridge} siteId={s.siteId} collections={collections} generation={generation + refresh} onChanged={onSaved} onOpenDrafts={() => go({ kind: "drafts", siteId: s.siteId })} />;
 }
 
 export function MediaRoute() {
-  const { screen: s, bridge, generation, refresh, onSaved } = useShell();
-  if (s.kind !== "media") return null;
+  const { bridge, generation, refresh, onSaved } = useShell();
+  const s = { siteId: useSiteId() };
   return <MediaLibrary key={s.siteId} bridge={bridge} siteId={s.siteId} generation={generation + refresh} onChanged={onSaved} />;
 }
 
 export function CollectionRoute() {
-  const { screen: s, bridge, collection, collections, generation, refresh, onCount, go } = useShell();
-  if (s.kind !== "collection" || !collection) return null;
+  const { bridge, collections, generation, refresh, onCount, go } = useShell();
+  const collection = useCollectionParam();
+  const [query] = useSearchParams();
+  const field = query.get("field"), value = query.get("value");
+  const term = useMemo(() => (field && value ? { field, value } : undefined), [field, value]);
+  const s = { siteId: useSiteId(), term };
+  if (!collection) return null;
   return (
     <EntryList
       key={refresh} generation={generation}
@@ -67,8 +90,15 @@ export function CollectionRoute() {
 
 export function EntryRoute() {
   const c = useShell();
-  const { screen: s, collection } = c;
-  if (s.kind !== "entry" || !collection) return null;
+  const [query] = useSearchParams();
+  const collection = c.collections.find((x) => x.name === query.get("c") && c.schemaSite === c.siteId);
+  const path = query.get("p");
+  const siteId = useSiteId();
+  // The screen reads the ref by identity: keep it the same while the address is.
+  const cname = collection?.name;
+  const ref = useMemo<EntryRef | undefined>(() => (cname && path ? { collection: cname, path } : undefined), [cname, path]);
+  if (!collection || !ref) return null;
+  const s: { siteId: string; ref: EntryRef } = { siteId, ref };
   return (
     <EntryScreen
       key={s.ref.path} bridge={c.bridge} siteId={s.siteId} collection={collection} entryRef={s.ref} onDirty={c.setDirty} onSaved={c.onSaved}
@@ -85,8 +115,10 @@ export function EntryRoute() {
 }
 
 export function NewEntryRoute() {
-  const { screen: s, bridge, collection, setDirty, onSaved, dispatch } = useShell();
-  if (s.kind !== "new-entry" || !collection) return null;
+  const { bridge, setDirty, onSaved, dispatch } = useShell();
+  const collection = useCollectionParam();
+  const s = { siteId: useSiteId() };
+  if (!collection) return null;
   return (
     <NewEntry
       bridge={bridge} siteId={s.siteId} collection={collection} onDirty={setDirty}
@@ -99,8 +131,8 @@ export function NewEntryRoute() {
 }
 
 export function DraftsRoute() {
-  const { screen: s, bridge, generation, refresh, onSaved, go } = useShell();
-  if (s.kind !== "drafts") return null;
+  const { bridge, generation, refresh, onSaved, go } = useShell();
+  const s = { siteId: useSiteId() };
   return (
     <Drafts
       key={refresh} generation={generation} bridge={bridge} siteId={s.siteId} onChanged={onSaved}
@@ -110,8 +142,8 @@ export function DraftsRoute() {
 }
 
 export function HealthRoute() {
-  const { screen: s, bridge, generation, refresh, onSaved, go } = useShell();
-  if (s.kind !== "health") return null;
+  const { bridge, generation, refresh, onSaved, go } = useShell();
+  const s = { siteId: useSiteId() };
   return (
     <Health
       key={refresh} generation={generation} bridge={bridge} siteId={s.siteId} onChanged={onSaved}
@@ -122,15 +154,18 @@ export function HealthRoute() {
 }
 
 export function FileRoute() {
-  const { screen: s, bridge, files, setDirty, onSaved, generation, setBusy } = useShell();
-  const file = s.kind === "file" ? files.find((f) => f.name === s.name) : undefined;
-  if (s.kind !== "file" || !file) return null;
+  const { bridge, files, setDirty, onSaved, generation, setBusy } = useShell();
+  const { name } = useParams();
+  const s = { siteId: useSiteId(), name: name ?? "" };
+  const file = files.find((f) => f.name === s.name);
+  if (!file) return null;
   return <FileScreen key={s.name} bridge={bridge} siteId={s.siteId} file={file} onDirty={setDirty} onChanged={onSaved} generation={generation} onBusy={setBusy} />;
 }
 
 export function LibraryRoute() {
-  const { screen: s, bridge, accounts, dispatch } = useShell();
-  if (s.kind !== "library") return null;
+  const { bridge, accounts, dispatch } = useShell();
+  const [query] = useSearchParams();
+  const s = { siteId: useSiteId(), item: query.get("item") ?? undefined };
   return (
     <LibraryScreen
       bridge={bridge} accounts={accounts} itemId={s.item}
@@ -141,12 +176,12 @@ export function LibraryRoute() {
 
 export function SettingsRoute() {
   const c = useShell();
-  const { screen: s } = c;
-  if (s.kind !== "settings") return null;
+  const { tab } = useParams();
+  const s = { siteId: useSiteId(), tab: tab as Extract<Screen, { kind: "settings" }>["tab"] };
   return (
     <Settings
       bridge={c.bridge} site={c.sites.find((x) => x.id === s.siteId)} accounts={c.accounts} tab={s.tab}
-      onTab={(tab) => c.dispatch({ type: "replace", screen: { ...s, tab } })}
+      onTab={(tab) => c.dispatch({ type: "replace", screen: { kind: "settings", siteId: s.siteId, tab } })}
       onAccountsChanged={c.setAccounts}
       onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}
       onSchemaChanged={() => void c.refreshSite(s.siteId, false)}
