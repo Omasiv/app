@@ -8,3 +8,4 @@ export * from "./PaletteSources";
 export * from "./Sidebar";
 export * from "./ThemeSwitch";
 export * from "./ShellContext";
+export * from "./SyncFab";

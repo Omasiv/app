@@ -337,3 +337,14 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 .pr-sidebar-toggle:hover { background: var(--hair); color: var(--text); }
 .pr-sidebar-toggle svg { width: 16px; height: 16px; }
 .pr-sidebar-rail .pr-sidebar-toggle { position: static; flex: none; }
+
+/* Sync: a round button bottom right, with the last result beside it. */
+.pr-fab { position: fixed; right: 18px; bottom: 18px; z-index: 20; display: flex; align-items: center; gap: 10px; }
+.pr-fab-status { font-size: 12px; color: var(--muted); background: var(--panel); border-radius: 14px; padding: 5px 12px; box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
+.pr-fab-button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: var(--accent); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--float, var(--shadow)); }
+.pr-fab-button svg { width: 20px; height: 20px; }
+.pr-fab-button:disabled { opacity: 0.8; }
+.pr-fab-spin svg { animation: pr-spin 1s linear infinite; }
+@keyframes pr-spin { to { transform: rotate(360deg); } }
+.pr-appearance { border: 0; padding: 0; margin: 0 0 var(--space-4); }
+.pr-appearance legend { font-weight: 600; padding: 0; margin-bottom: var(--space-2); }

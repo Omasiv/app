@@ -83,8 +83,10 @@ describe("Header", () => {
     expect(screen.getByRole("navigation", { name: "Site" })).toBeTruthy();
     await user.click(within(header()).getByRole("button", { name: /full screen/i }));
     expect(b.calls.some((c) => c.method === "toggleFullscreen")).toBe(true);
-    await user.click(within(header()).getByRole("button", { name: /^sync$/i }));
-    expect(await within(header()).findByText(/synced/i)).toBeTruthy();
+    expect(within(header()).queryByRole("button", { name: /^sync$/i })).toBeNull(); // Sync is the round button, bottom right
+    expect(within(header()).queryByRole("combobox", { name: "Theme" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^sync$/i }));
+    expect(await screen.findByText(/synced/i)).toBeTruthy();
   });
 
   it("keyboard: Cmd-[ goes back, Cmd-\\ toggles the sidebar", async () => {

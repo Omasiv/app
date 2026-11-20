@@ -12,7 +12,9 @@ describe("theme switch", () => {
     const store: PreferenceStore = { get: (k) => data[k] ?? null, set: (k, v) => void (data[k] = v) };
     const user = userEvent.setup();
     await renderApp(<App bridge={createFakeBridge(sampleSeed())} preferences={store} />);
-    const select = (await within(await screen.findByRole("banner")).findByRole("combobox", { name: "Theme" })) as HTMLSelectElement;
+    // Theme lives in Settings > Accounts now.
+    await user.click(await screen.findByRole("button", { name: "Settings" }));
+    const select = (await screen.findByRole("combobox", { name: "Theme" })) as HTMLSelectElement;
     expect(select.value).toBe("system");
     expect([...select.options].map((o) => o.textContent)).toEqual(["System", "Light", "Dark"]);
     await user.selectOptions(select, "dark");

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Outlet } from "react-router";
 import { PaletteProvider } from "@pressroom/palette";
-import { Header, HeaderSlotsContext, PaletteSources, Sidebar, type Crumb } from "../shell";
+import { Header, HeaderSlotsContext, PaletteSources, Sidebar, SyncFab, type Crumb } from "../shell";
 import { useShell } from "../shell/ShellContext";
 
 /** The window around every Home and site page: sidebar, header, the page, and the leave-unsaved prompt. */
@@ -48,7 +48,7 @@ export function Frame({ mode }: { mode: FrameMode }) {
         <div className="pr-pane">
           <Header
             onFullscreen={() => void c.bridge.toggleFullscreen().catch(() => {})}
-            crumbs={crumbs} syncing={c.syncing} onSync={c.sync} status={c.status}
+            crumbs={crumbs}
             titleRef={setTitleSlot} infoRef={setInfoSlot} actionsRef={setActionsSlot}
           />
           <HeaderSlotsContext.Provider value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}>
@@ -86,6 +86,7 @@ export function Frame({ mode }: { mode: FrameMode }) {
             </main>
           </HeaderSlotsContext.Provider>
         </div>
+        <SyncFab syncing={c.syncing} status={c.status} onSync={c.sync} />
       </div>
     </PaletteProvider>
   );

@@ -13,6 +13,7 @@ import { Taxonomies } from "../taxonomy";
 import type { Screen } from "../shell";
 import { writeCadence } from "../sync";
 import { useShell } from "../shell/ShellContext";
+import { ThemeSwitch } from "../shell/ThemeSwitch";
 
 /** Everything under /sites/:siteId: a broken config is shown once, above whichever page is open. */
 export function SiteLayout() {
@@ -180,7 +181,7 @@ export function SettingsRoute() {
   const s = { siteId: useSiteId(), tab: tab as Extract<Screen, { kind: "settings" }>["tab"] };
   return (
     <Settings
-      bridge={c.bridge} site={c.sites.find((x) => x.id === s.siteId)} accounts={c.accounts} tab={s.tab}
+      bridge={c.bridge} appearance={<ThemeSwitch />} site={c.sites.find((x) => x.id === s.siteId)} accounts={c.accounts} tab={s.tab}
       onTab={(tab) => c.dispatch({ type: "replace", screen: { kind: "settings", siteId: s.siteId, tab } })}
       onAccountsChanged={c.setAccounts}
       onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}
