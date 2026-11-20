@@ -26,6 +26,8 @@ const screens: Screen[] = [
   { kind: "reader", folder: "Dev", all: true, item: "1" },
   { kind: "settings", siteId: "s/1", tab: "collections" },
   { kind: "settings", siteId: "s1", tab: "appearance" },
+  { kind: "settings", siteId: "", tab: "library" },
+  { kind: "settings", siteId: "", tab: "git" },
 ];
 
 describe("routes", () => {

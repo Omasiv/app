@@ -17,7 +17,7 @@ export const appRoutes = (root: RouteObject["element"]): RouteObject[] => [
     children: [
       { path: "loading", element: <Loading /> },
       { path: "welcome/:step", element: <Welcome /> },
-      { element: <Frame mode="home" />, children: [{ path: "home", element: <HomeRoute /> }, { path: "library", element: <LibraryRoute /> }, { path: "reader", element: <ReaderRoute /> }] },
+      { element: <Frame mode="home" />, children: [{ path: "home", element: <HomeRoute /> }, { path: "library", element: <LibraryRoute /> }, { path: "reader", element: <ReaderRoute /> }, { path: "settings/:tab", element: <SettingsRoute /> }] },
       {
         element: <Frame mode="site" />,
         children: [

@@ -30,7 +30,8 @@ export function screenPath(s: Screen): string {
     case "file": return `/sites/${enc(s.siteId)}/files/${enc(s.name)}`;
     case "library": return `/library${q({ item: s.item, filter: s.filter })}`;
     case "reader": return `/reader${q({ source: s.source, folder: s.folder, item: s.item, all: s.all ? "1" : undefined })}`;
-    case "settings": return `/sites/${enc(s.siteId)}/settings/${s.tab}${q({ edit: s.edit })}`;
+    // No site selected (Home, Library, Reader): the account settings have an address of their own.
+    case "settings": return `${s.siteId ? `/sites/${enc(s.siteId)}` : ""}/settings/${s.tab}${q({ edit: s.edit })}`;
   }
 }
 
@@ -52,6 +53,9 @@ export function parseScreen(pathname: string, search = ""): Screen {
       ...(params.get("source") ? { source: params.get("source")! } : {}), ...(params.get("folder") ? { folder: params.get("folder")! } : {}),
       ...(params.get("item") ? { item: params.get("item")! } : {}), ...(params.get("all") === "1" ? { all: true } : {}),
     };
+  }
+  if (parts[0] === "settings") {
+    return (TABS as readonly string[]).includes(parts[1] ?? "") ? { kind: "settings", siteId: "", tab: parts[1] as (typeof TABS)[number], ...(params.get("edit") ? { edit: params.get("edit")! } : {}) } : loading;
   }
   if (parts[0] === "welcome" && (parts[1] === "sign-in" || parts[1] === "add-site")) {
     return { kind: "onboarding", step: parts[1], ...(params.get("from") ? { fromSettings: params.get("from")! } : {}) };
