@@ -1,3 +1,4 @@
+import { fileName } from "./fileName";
 import type { ReactNode } from "react";
 import type { EntrySummary } from "@pressroom/bridge";
 import { Badge } from "@pressroom/components";
@@ -27,7 +28,7 @@ export function EntryCard({ entry, onOpen, selected, image, hasDescription = fal
           {warning && <svg className="pr-warn-icon" viewBox="0 0 24 24" role="img" aria-label={warning}><path d="M12 3l10 18H2z" /><path d="M12 10v4M12 17.5v.5" /></svg>}
         </span>
       </span>
-      <span className="pr-path">{entry.slug}</span>
+      <span className="pr-path">{fileName(entry)}</span>
       <span className="pr-card-meta">
         {entry.pending === "delete" ? <Badge state="error">Deleting</Badge>
           : entry.pending === "move" ? <Badge state="warn">Moving</Badge>

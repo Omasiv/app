@@ -15,7 +15,7 @@ describe("EntryCard", () => {
     render(<EntryCard entry={entry({ editedAt: new Date(Date.now() - 4 * 60000).toISOString() })} onOpen={() => {}} />);
     const card = screen.getByRole("button", { name: /Alpha/ });
     expect(card.textContent).toMatch(/2026-11-01/);
-    expect(screen.getByText("a")).toBeTruthy(); // the slug
+    expect(screen.getByText("a.md")).toBeTruthy(); // the file name
     expect(card.textContent).toMatch(/saved 4 minutes ago/);
     expect(card.textContent).toMatch(/go/);
     expect(card.textContent).not.toMatch(/About alpha|words/);

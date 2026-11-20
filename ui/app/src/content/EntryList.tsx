@@ -1,3 +1,4 @@
+import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts/Drafts";
@@ -185,7 +186,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
                             <svg className="pr-warn-icon" viewBox="0 0 24 24" role="img" aria-label={entryWarning(e, hasDescription)}><path d="M12 3l10 18H2z" /><path d="M12 10v4M12 17.5v.5" /></svg>
                           )}
                         </span>
-                        <span className="pr-path">{e.slug}</span>
+                        <span className="pr-path">{fileName(e)}</span>
                       </span>
                     </button>
                     <span className="pr-row-state">

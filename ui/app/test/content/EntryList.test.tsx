@@ -434,11 +434,11 @@ describe("row details", () => {
     expect(selectionRuns(["a", "b", "c", "d", "e"], (p) => picked.has(p))).toEqual(["top", "mid", "bot", "", "only"]);
   });
 
-  it("shows the slug, the warning icon and how many of the entries are listed", async () => {
+  it("shows the file name, the warning icon and how many of the entries are listed", async () => {
     const b = withRows([row(1, { title: "Long one", fields: { description: "x".repeat(200) } }), row(2)]);
     renderScreen(<EntryList bridge={b} siteId="site1" collection={{ ...posts, fields: [...posts.fields, { name: "description", type: "text" }] }} onOpen={() => {}} onNew={() => {}} />);
     expect(await screen.findByRole("img", { name: /longer than 160/ })).toBeTruthy();
-    expect(screen.getByText("p1")).toBeTruthy();
+    expect(screen.getByText("p1.md")).toBeTruthy();
     expect(screen.getByText(/2 of 2/)).toBeTruthy();
   });
 });
