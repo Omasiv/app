@@ -103,24 +103,3 @@
   font-size: var(--text-sm);
   white-space: nowrap;
 }
-
-/* Sites on the left, activity beside them, so a growing list of sites never pushes the activity off screen. */
-.pr-home-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.pr-home-side {
-  position: sticky;
-  top: 0;
-  max-height: calc(100vh - 96px);
-  overflow: auto;
-  min-width: 0;
-}
-
-@media (max-width: 900px) {
-  .pr-home-body { grid-template-columns: minmax(0, 1fr); }
-  .pr-home-side { position: static; max-height: none; }
-}
