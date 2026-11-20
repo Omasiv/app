@@ -135,8 +135,10 @@
 .lib-hpop button.go { background: var(--accent); color: var(--accent-ink); }
 .lib-hpop kbd { font: inherit; font-size: 10.5px; opacity: .75; }
 
-/* Quick save: the small popover opened by ⌘⇧L */
-.qs-scrim { align-items: flex-start; padding-top: 14vh; }
-.qs { width: min(420px, 100%); max-width: none; }
-.qs-f input { width: 100%; box-sizing: border-box; height: 34px; }
-.qs-hint { margin: 0; font-size: 12px; }
+/* Quick save: the small popover opened by ⌘⇧L (boards QS_*) */
+.qs-scrim { position: fixed; inset: 0; background: rgba(30, 30, 28, .16); display: flex; justify-content: center; align-items: flex-start; padding: 120px 16px 0; z-index: 60; }
+.qs { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--hair); border-radius: 16px; box-shadow: var(--float); padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+.qs-h { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.qs-h kbd { margin-left: auto; }
+.qs-f { display: flex; gap: 6px; align-items: center; }
+.qs-f .grow { flex: 1; font-size: 12px; }

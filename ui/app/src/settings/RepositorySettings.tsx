@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
 import { RepositoryPicker } from "../library/RepositoryPicker";
 import { timeAgo } from "../drafts";
+import { Icon } from "../reader/icons";
 
 /** What one of the account-level repositories can do; the Library's and the Reader's differ only in these calls. */
 interface RepoApi {
@@ -12,20 +13,33 @@ interface RepoApi {
   unlink(): Promise<LibraryStatus>;
   remove(): Promise<void>;
   sync(): Promise<LibraryStatus>;
+  /** What is in it, for the warning before it is removed for good. */
+  count(): Promise<string>;
 }
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 const apis = (b: Bridge): Record<"library" | "reader", RepoApi> => ({
-  library: { get: () => b.getLibrary(), create: () => b.createLibrary(), set: (u, br, a) => b.setLibrary(u, br, a), attach: (u, br, a) => b.attachLibrary(u, br, a), unlink: () => b.unlinkLibrary(), remove: () => b.removeLibrary(), sync: () => b.syncLibrary() },
-  reader: { get: () => b.getReaderRepo(), create: () => b.createReaderRepo(), set: (u, br, a) => b.setReaderRepo(u, br, a), attach: (u, br, a) => b.attachReaderRepo(u, br, a), unlink: () => b.unlinkReaderRepo(), remove: () => b.removeReaderRepo(), sync: () => b.syncReaderRepo() },
+  library: {
+    get: () => b.getLibrary(), create: () => b.createLibrary(), set: (u, br, a) => b.setLibrary(u, br, a), attach: (u, br, a) => b.attachLibrary(u, br, a),
+    unlink: () => b.unlinkLibrary(), remove: () => b.removeLibrary(), sync: () => b.syncLibrary(),
+    count: async () => `${plural((await b.listSaved()).length, "saved link")}, their notes and highlights`,
+  },
+  reader: {
+    get: () => b.getReaderRepo(), create: () => b.createReaderRepo(), set: (u, br, a) => b.setReaderRepo(u, br, a), attach: (u, br, a) => b.attachReaderRepo(u, br, a),
+    unlink: () => b.unlinkReaderRepo(), remove: () => b.removeReaderRepo(), sync: () => b.syncReaderRepo(),
+    count: async () => `${plural((await b.listFeedSources()).length, "feed")}, their folders and your read marks`,
+  },
 });
 
 const WORDS = {
-  library: { noun: "library", what: "saved links", badge: "L" },
-  reader: { noun: "Reader repository", what: "feed subscriptions", badge: "R" },
-} as const;
+  library: { name: "Library", noun: "Library", lc: "library", icon: "library" as const },
+  reader: { name: "Reader", noun: "Reader", lc: "reader", icon: "rss" as const },
+};
 
 const UNSET: LibraryStatus = { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" };
 const short = (u: string) => u.replace(/^https?:\/\//, "").replace(/\.git$/, "");
+const hostName = (u: string) => (/github\.com/.test(u) ? "GitHub" : /gitlab/.test(u) ? "GitLab" : short(u).split("/")[0] ?? "");
 
 /**
  * One account-level repository: where it is, connect or unlink a host, forget it on this device.
@@ -37,6 +51,8 @@ export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge;
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [picking, setPicking] = useState<"attach" | "set" | null>(null);
   const [confirm, setConfirm] = useState<"unlink" | "remove" | null>(null);
+  const [contents, setContents] = useState("");
+  const [understood, setUnderstood] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -54,61 +70,90 @@ export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge;
     try {
       const s = await f();
       if (s) setStatus(s);
+      setConfirm(null);
     } catch (e) {
       setError(errorText(e));
+      setConfirm(null);
     } finally {
       setBusy(false);
-      setConfirm(null);
     }
+  };
+  const ask = (what: "unlink" | "remove") => {
+    setUnderstood(false);
+    setConfirm(what);
+    if (what === "remove") void api.count().then(setContents, () => setContents(""));
   };
 
   const linked = !!status?.set && !!status.repoUrl;
+  const device = !!status?.set && !status.repoUrl;
+  const lede = !status?.set
+    ? `Where your ${w.lc} is kept. Pick once; you can change it later.`
+    : linked ? "Kept in a git repository and synced to this Mac." : "Kept on this Mac. Nothing is backed up yet.";
+
   return (
-    <div className="pr-module pr-rows">
-      {error && <p role="alert" className="pr-error pr-row-note">{error}</p>}
-      {!status && !error && <p className="pr-row-note pr-muted">Loading…</p>}
-
-      {status && !status.set && !picking && (
-        <div className="pr-row-item">
-          <span className="pr-row-main">
-            <b>Not set up on this device</b>
-            <span className="pr-sub-plain">Your {w.what} stay on this device until you connect a repository.</span>
-          </span>
-          <button type="button" className="pr-primary" disabled={busy} onClick={() => void run(() => api.create())}>Start on this device</button>
-          <button type="button" disabled={busy} onClick={() => setPicking("set")}>Use a repository I already have</button>
+    <div className="rp">
+      <section className="ctl-panel rp-card" aria-label={`${w.noun} repository`}>
+        <div className="rp-head">
+          <span className="rp-emark"><Icon name={w.icon} /></span>
+          <div><h2>{w.noun} repository</h2><p>{lede}</p></div>
         </div>
-      )}
+        {error && (
+          <div role="alert" className="ctl-notice err">
+            <Icon name="warn" />
+            <div className="grow"><b>{linked || device ? "That didn't work." : "Download failed."}</b> {error} Nothing was changed on this device.</div>
+            <button type="button" className="ctl-btn sm" onClick={() => setError("")}>Dismiss</button>
+          </div>
+        )}
+        {!status && !error && <p className="ctl-muted">Loading…</p>}
 
-      {status?.set && !picking && (
-        <div className="pr-row-item">
-          <span className="pr-avatar pr-avatar-md pr-avatar-reader" aria-hidden="true">{w.badge}</span>
-          <span className="pr-row-main">
-            <b>{linked ? short(status.repoUrl) : "On this device only"}</b>
-            <span className="pr-sub-plain">
-              {linked
-                ? `Branch ${status.branch}${status.lastSync ? ` · synced ${timeAgo(status.lastSync, Date.now())}` : ""}`
-                : `Your ${w.what} are not on any host yet.`}
-            </span>
-          </span>
-          {linked ? (
-            <>
-              <button type="button" disabled={busy} onClick={() => void run(() => api.sync())}>Sync now</button>
-              <button type="button" disabled={busy} onClick={() => setConfirm("unlink")}>Unlink</button>
-              <button type="button" disabled={busy} onClick={() => setPicking("set")}>Use another…</button>
-            </>
-          ) : (
-            <button type="button" className="pr-primary" disabled={busy} onClick={() => setPicking("attach")}>Sync with a repository…</button>
-          )}
-          <button type="button" className="pr-ghost" disabled={busy} onClick={() => setConfirm("remove")}>Remove from this device</button>
-        </div>
-      )}
+        {status && !status.set && !picking && (
+          <div className="rp-choices">
+            <button type="button" className="rp-choice" disabled={busy} onClick={() => void run(() => api.create())}>
+              <b>Start on this device</b><span>Keep it in a folder on this Mac. You can sync it with a repository later.</span>
+            </button>
+            <button type="button" className="rp-choice" disabled={busy} onClick={() => setPicking("set")}>
+              <b>Use a repository I already have</b><span>Pick one from a connected account. We download it and keep it in sync.</span>
+            </button>
+          </div>
+        )}
+
+        {device && (
+          <div className="rp-state">
+            <div className="rp-kv"><span className="rp-pin"><span className="rp-ok" /><b>On this device only</b></span><span className="ctl-muted">Your {w.lc} is saved here and keeps working without a host.</span></div>
+            <div className="rp-acts">
+              <button type="button" className="ctl-cta" disabled={busy} onClick={() => setPicking("attach")}>Sync with a repository…</button>
+              <button type="button" className="ctl-btn danger" disabled={busy} onClick={() => ask("remove")}>Remove from this device</button>
+            </div>
+          </div>
+        )}
+
+        {linked && status && (
+          <div className="rp-state">
+            <div className="rp-kv">
+              <span className="rp-pin"><span className="rp-ok" /><b>{short(status.repoUrl)}</b><span className="ctl-mono">{status.branch}</span></span>
+              <span className="ctl-muted">{hostName(status.repoUrl)}{status.lastSync ? ` · Synced ${timeAgo(status.lastSync, Date.now())}` : ""}</span>
+            </div>
+            <div className="rp-acts">
+              <button type="button" className="ctl-btn" disabled={busy} onClick={() => void run(() => api.sync())}>Sync now</button>
+              <button type="button" className="ctl-btn" disabled={busy} onClick={() => setPicking("set")}>Use another…</button>
+              <span className="sp" />
+              <button type="button" className="ctl-btn" disabled={busy} onClick={() => ask("unlink")}>Unlink</button>
+              <button type="button" className="ctl-btn danger" disabled={busy} onClick={() => ask("remove")}>Remove from this device</button>
+            </div>
+          </div>
+        )}
+      </section>
 
       {picking && (
-        <div className="pr-set-card">
-          <p className="pr-muted">
+        <aside className="ctl-panel rp-pick" aria-label="Pick a repository">
+          <div className="rp-ph">
+            <h3>Pick a repository</h3>
+            <button type="button" className="ctl-btn sm icon" aria-label="Close" onClick={() => setPicking(null)}><Icon name="close" /></button>
+          </div>
+          <p className="ctl-muted" style={{ margin: 0 }}>
             {picking === "attach"
-              ? `Pick an empty repository, or one that doesn't hold these files yet. Your ${w.what} are added to it; nothing else in it changes.`
-              : `Pick the repository that already holds your ${w.what}, with at least one commit. It replaces what is on this device.`}
+              ? `An empty repository is fine; we add the files. Your ${w.lc} is added to it; nothing else in it changes.`
+              : `Pick the repository that already holds your ${w.lc}, with at least one commit. It replaces what is on this device.`}
           </p>
           <RepositoryPicker
             bridge={bridge} accounts={accounts}
@@ -119,32 +164,42 @@ export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge;
             }}
             onCancel={() => setPicking(null)}
           />
-        </div>
+        </aside>
       )}
 
-      {confirm && status && (
-        <div className="lib-scrim">
-          <div role="alertdialog" aria-labelledby="pr-repo-confirm" className="lib-dialog" onKeyDown={(e) => e.key === "Escape" && setConfirm(null)}>
-            <b id="pr-repo-confirm">{confirm === "unlink" ? `Unlink ${short(status.repoUrl)}?` : `Remove the ${w.noun} from this device?`}</b>
-            <span className="pr-muted">
-              {confirm === "unlink"
-                ? `Your ${w.what} stay on this device and nothing on the host is deleted. They just stop syncing, and you can connect a repository again later.`
-                : linked
-                  ? `This deletes the copy on this device. Everything on ${short(status.repoUrl)} stays, and you can set it up again from there.`
-                  : `This deletes your ${w.what} from this device, and there is no copy anywhere else. This can't be undone.`}
-            </span>
-            <div className="lib-row-btns end">
-              <button type="button" className="lib-btn" autoFocus onClick={() => setConfirm(null)}>Cancel</button>
-              <button
-                type="button" className={confirm === "remove" && !linked ? "lib-btn danger-fill" : "lib-btn primary"} disabled={busy}
-                onClick={() => void run(confirm === "unlink" ? () => api.unlink() : async () => { await api.remove(); return UNSET; })}
-              >
-                {confirm === "unlink" ? "Unlink" : "Remove"}
-              </button>
+      {confirm && status && (() => {
+        const strong = confirm === "remove" && !linked;
+        return (
+          <div className="rp-scrim">
+            <div role="alertdialog" aria-labelledby="rp-dt" className="rp-dialog" onKeyDown={(e) => e.key === "Escape" && setConfirm(null)}>
+              <h3 id="rp-dt">{confirm === "unlink" ? `Unlink ${short(status.repoUrl)}?` : `Remove the ${w.noun} from this device?`}</h3>
+              <p>
+                {confirm === "unlink"
+                  ? `Your ${w.noun} stays on this device and keeps working. It stops syncing. Nothing on ${hostName(status.repoUrl)} is deleted.`
+                  : linked
+                    ? `The copy on this Mac is deleted. ${short(status.repoUrl)} on ${hostName(status.repoUrl)} is not touched, so you can download it again later.`
+                    : `This ${w.noun} is only on this Mac.`}
+              </p>
+              {strong && (
+                <>
+                  <div className="ctl-notice err"><Icon name="warn" /><div className="grow"><b>There is no copy anywhere else.</b> {contents ? contents.charAt(0).toUpperCase() + contents.slice(1) : `Your ${w.lc}`} will be gone for good.</div></div>
+                  <label className="ck"><input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />I understand this can't be undone</label>
+                </>
+              )}
+              <div className="foot">
+                <button type="button" className="ctl-btn" autoFocus onClick={() => setConfirm(null)}>Cancel</button>
+                <button
+                  type="button" className={`ctl-btn ${confirm === "unlink" ? "" : "dangerf"}`} disabled={busy || (strong && !understood)}
+                  style={confirm === "unlink" ? { background: "var(--accent)", borderColor: "var(--accent)", color: "var(--accent-ink)" } : undefined}
+                  onClick={() => void run(confirm === "unlink" ? () => api.unlink() : async () => { await api.remove(); return UNSET; })}
+                >
+                  {confirm === "unlink" ? "Unlink" : strong ? "Remove for good" : "Remove from this device"}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

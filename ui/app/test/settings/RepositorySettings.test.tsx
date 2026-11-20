@@ -23,7 +23,7 @@ describe.each([
 
   it("starts on this device, then syncs with a repository", async () => {
     const { b, user } = show(kind);
-    await user.click(await screen.findByRole("button", { name: "Start on this device" }));
+    await user.click(await screen.findByRole("button", { name: /Start on this device/ }));
     expect(await screen.findByText("On this device only")).toBeTruthy();
     expect((await status(b)).set).toBe(true);
 
@@ -39,7 +39,7 @@ describe.each([
     const { b, user } = show(kind, linked());
     await user.click(await screen.findByRole("button", { name: "Unlink" }));
     const dialog = screen.getByRole("alertdialog");
-    expect(dialog.textContent).toMatch(/stay on this device and nothing on the host is deleted/);
+    expect(dialog.textContent).toMatch(/stays on this device and keeps working.*Nothing on GitHub is deleted/);
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect((await status(b)).repoUrl).not.toBe("");
 
@@ -52,18 +52,22 @@ describe.each([
   it("removes it from this device after asking, and offers to start again", async () => {
     const { b, user } = show(kind, linked());
     await user.click(await screen.findByRole("button", { name: "Remove from this device" }));
-    expect(screen.getByRole("alertdialog").textContent).toMatch(/Everything on github\.com\/octocat\/notes stays/);
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove" }));
-    expect(await screen.findByRole("button", { name: "Start on this device" })).toBeTruthy();
+    expect(screen.getByRole("alertdialog").textContent).toMatch(/github\.com\/octocat\/notes on GitHub is not touched/);
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove from this device" }));
+    expect(await screen.findByRole("button", { name: /Start on this device/ })).toBeTruthy();
     expect((await status(b)).set).toBe(false);
   });
 
   it("warns that removing a device-only repository has no other copy", async () => {
     const { user } = show(kind);
-    await user.click(await screen.findByRole("button", { name: "Start on this device" }));
+    await user.click(await screen.findByRole("button", { name: /Start on this device/ }));
     await user.click(await screen.findByRole("button", { name: "Remove from this device" }));
-    expect(screen.getByRole("alertdialog").textContent).toMatch(new RegExp(`no copy anywhere else`));
-    expect(screen.getByRole("alertdialog").textContent).toContain(noun === "library" ? "saved links" : "feed subscriptions");
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog.textContent).toMatch(/no copy anywhere else/);
+    const gone = within(dialog).getByRole("button", { name: "Remove for good" }) as HTMLButtonElement;
+    expect(gone.disabled).toBe(true);
+    await user.click(within(dialog).getByRole("checkbox"));
+    expect(gone.disabled).toBe(false);
   });
 
   it("says why an unlink failed and stays linked", async () => {
@@ -80,7 +84,7 @@ describe.each([
 describe("the two repositories are separate", () => {
   it("setting up the library does not set up the Reader's", async () => {
     const { b, user } = show("library");
-    await user.click(await screen.findByRole("button", { name: "Start on this device" }));
+    await user.click(await screen.findByRole("button", { name: /Start on this device/ }));
     await screen.findByText("On this device only");
     expect((await b.getLibrary()).set).toBe(true);
     expect((await b.getReaderRepo()).set).toBe(false);

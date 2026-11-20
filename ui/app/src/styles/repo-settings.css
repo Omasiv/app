@@ -1,0 +1,28 @@
+/* ===== Library / Reader repository settings (boards RS_*) ===== */
+.rp { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.rp-card { flex: 1 1 520px; max-width: 720px; padding: 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rp-head { display: flex; gap: 12px; align-items: flex-start; }
+.rp-head h2 { margin: 0 0 2px; font-size: 15px; }
+.rp-head p { margin: 0; font-size: 12.5px; color: var(--muted); }
+.rp-emark { width: 44px; height: 44px; border-radius: 14px; background: var(--accent-weak); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
+.rp-emark .ctl-svg { width: 20px; height: 20px; }
+.rp-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.rp-choice { min-height: 64px; text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font: inherit; color: var(--text); cursor: pointer; height: auto; }
+.rp-choice:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-weak); }
+.rp-choice span { font-size: 12px; line-height: 1.45; color: var(--muted); }
+.rp-state { display: flex; flex-direction: column; gap: 12px; }
+.rp-kv { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--sunk); }
+.rp-kv .ctl-mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.rp-pin { display: flex; gap: 8px; align-items: center; }
+.rp-ok { width: 7px; height: 7px; border-radius: 4px; background: var(--green); flex: none; display: inline-block; }
+.rp-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.rp-acts .sp { flex: 1; }
+.rp-pick { flex: 0 1 360px; min-width: 280px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.rp-ph { display: flex; align-items: center; justify-content: space-between; }
+.rp-ph h3 { margin: 0; font-size: 14px; }
+.rp-scrim { position: fixed; inset: 0; background: rgba(30, 30, 28, .22); display: flex; align-items: flex-start; justify-content: center; padding: 120px 14px 0; z-index: 50; }
+.rp-dialog { width: min(380px, 100%); background: var(--panel); border: 1px solid var(--hair); border-radius: 16px; box-shadow: var(--float); padding: 18px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
+.rp-dialog h3 { margin: 0; font-size: 15px; }
+.rp-dialog p { margin: 0; color: var(--muted); line-height: 1.5; }
+.rp-dialog .foot { display: flex; gap: 6px; justify-content: flex-end; }
+.rp-dialog label.ck { display: flex; gap: 8px; align-items: center; }
