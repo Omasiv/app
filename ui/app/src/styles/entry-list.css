@@ -1,0 +1,225 @@
+/* Entry list, as the canvas: icon view switch, pill filters, one module for the rows. */
+.pr-view-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pr-view-icons button {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 13px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pr-view-icons button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.pr-view-icons svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pr-filterbar {
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0 12px;
+}
+
+.pr-fp {
+  height: 28px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+  width: auto;
+}
+
+.pr-fp-set,
+.pr-chips button.pr-fp[aria-pressed="true"] {
+  background: var(--accent-weak);
+  border-color: transparent;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.pr-chips {
+  gap: 6px;
+}
+
+.pr-fp-add {
+  border-style: dashed;
+  background: transparent;
+}
+
+.pr-fp-text {
+  width: 180px;
+}
+
+.pr-fp-date {
+  width: 150px;
+}
+
+.pr-fp-set button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.pr-list-module {
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.pr-list-module .pr-list-line {
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pr-list-module .pr-entries {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 6px;
+}
+
+.pr-list-module .pr-entries .pr-draft-row {
+  border-bottom: 0;
+  border-radius: 9px;
+  padding: 8px 4px;
+  grid-template-columns: 22px minmax(0, 1fr) 92px 96px minmax(0, 150px) 84px;
+  column-gap: 10px;
+}
+
+.pr-list-module .pr-entries .pr-draft-row:hover {
+  background: var(--sunk);
+}
+
+.pr-list-module .pr-entries .pr-draft-row.pr-sel {
+  background: var(--accent-weak);
+}
+
+.pr-list-module .pr-entries .pr-draft-row>input[type="checkbox"] {
+  margin: 0 0 0 8px;
+}
+
+.pr-list-module .pr-entries .pr-row-open {
+  padding: 0;
+  border: 0;
+}
+
+.pr-list-module .pr-row-tags {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.pr-list-module .pr-row-tags .pr-badge {
+  background: var(--sunk);
+  border: 0;
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.pr-list-module .pr-row-saved {
+  padding-right: 8px;
+  font-size: 12px;
+}
+
+.pr-list-cards .pr-list-line {
+  padding: 0 4px 8px;
+}
+
+.pr-fp-pop {
+  flex-basis: 100%;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.pr-fp-set svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.pr-fp-add {
+  cursor: pointer;
+}
+
+.pr-sort-icon {
+  position: relative;
+  width: 28px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pr-sort-icon:hover {
+  background: var(--hair);
+}
+
+.pr-sort-icon svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pr-sort-icon select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+
+.pr-plus {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  margin-right: 4px;
+}

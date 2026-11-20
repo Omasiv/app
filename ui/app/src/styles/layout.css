@@ -1,0 +1,348 @@
+/* Width-aware: the app never gets narrower than this; the sidebar folds when it is narrow. */
+html,
+body,
+#root {
+  min-width: 760px;
+}
+
+.pr-sidebar-site {
+  margin-top: 12px;
+}
+
+.pr-sidebar-site-text .pr-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.pr-tip {
+  position: fixed;
+  transform: translateY(-50%);
+  z-index: 60;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-radius: 8px;
+  padding: 5px 10px;
+  box-shadow: 0 0 0 1px var(--hair), var(--float);
+}
+
+/* The top (toggle) and bottom (account) stay put; only the middle scrolls. */
+.pr-sidebar {
+  display: flex;
+  flex-direction: column;
+}
+
+.pr-sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+
+.pr-sidebar-rail .pr-sidebar-scroll {
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.pr-sidebar-foot {
+  flex: none;
+}
+
+/* Narrow: the columns that fold away give their room to the title. */
+@media (max-width: 900px) {
+  .pr-list-module .pr-entries .pr-draft-row {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+}
+
+/* The scroll area clips what sticks out of it, so the current site's ring needs room inside. */
+.pr-sidebar-scroll {
+  padding-top: 8px;
+  padding-bottom: 4px;
+}
+
+.pr-sidebar-rail .pr-sidebar-scroll {
+  padding-top: 8px;
+}
+
+.pr-refresh-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Nav icons sit on the text's centre line. */
+.pr-sidebar li>button>span:first-child {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.pr-sidebar li>button svg {
+  display: block;
+}
+
+/* Rows: the slug is a caption, and only the row itself reacts to the pointer. */
+.pr-list-module .pr-entries .pr-row-open,
+.pr-list-module .pr-entries .pr-row-open:hover {
+  background: none;
+}
+
+.pr-list-module .pr-entry-main .pr-path {
+  font-size: 10.5px;
+  color: var(--faint);
+  padding: 0;
+}
+
+/* Cards: an even grid, every card as tall as its row, the checkbox clear of the title, tags above the size line. */
+.pr-list-cards .pr-cards {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.pr-list-cards .pr-card-cell {
+  display: flex;
+}
+
+.pr-list-cards .pr-card-cell .pr-card {
+  flex: 1;
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 14px;
+  gap: 6px;
+  color: inherit;
+}
+
+.pr-list-cards .pr-card-cell .pr-card:hover {
+  background: var(--sunk);
+}
+
+.pr-list-cards .pr-card-head {
+  padding-right: 26px;
+}
+
+.pr-list-cards .pr-card-desc {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.pr-list-cards .pr-card-foot {
+  margin-top: auto;
+  padding-top: 4px;
+  gap: 4px;
+}
+
+.pr-list-cards .pr-card-foot .pr-badge {
+  background: var(--sunk);
+  border: 0;
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 0 6px;
+}
+
+.pr-list-cards .pr-card-foot .pr-entry-date {
+  flex-basis: 100%;
+  order: 2;
+  font-size: 11px;
+  color: var(--faint);
+  margin-top: 2px;
+}
+
+.pr-list-cards .pr-card-cell>input[type="checkbox"] {
+  top: 14px;
+  right: 14px;
+}
+
+.pr-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pr-list-cards .pr-card .pr-path {
+  font-size: 10.5px;
+  color: var(--faint);
+  padding: 0;
+}
+
+/* Neighbouring selected rows join up: only the ends of a run are rounded. */
+.pr-list-module .pr-entries .pr-draft-row.pr-sel-mid {
+  border-radius: 0;
+}
+
+.pr-list-module .pr-entries .pr-draft-row.pr-sel-top {
+  border-radius: 9px 9px 0 0;
+}
+
+.pr-list-module .pr-entries .pr-draft-row.pr-sel-bot {
+  border-radius: 0 0 9px 9px;
+}
+
+.pr-list-module .pr-entries .pr-draft-row.pr-sel-only {
+  border-radius: 9px;
+}
+
+/* Editor: the toolbar is one pill, and the text area fills what is left and scrolls inside it. */
+.pr-body-module .pe-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pr-body-module .pe-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  flex: none;
+  align-self: flex-start;
+  gap: 2px;
+  margin: 10px 12px 4px;
+  padding: 3px;
+  border-radius: 17px;
+  background: var(--sunk);
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+}
+
+.pr-body-module .pe-toolbar button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  height: 28px;
+  min-width: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+
+.pr-body-module .pe-toolbar button:hover {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.pr-body-module .pe-editor {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pr-body-module .pe-editor .cm-editor {
+  height: 100%;
+  min-height: 0;
+}
+
+.pr-body-module .pe-editor .cm-scroller {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* The file path and the entry's actions share one quiet line. */
+.pr-entry-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  flex: none;
+}
+
+.pr-entry-bar>.pr-path {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.pr-entry-bar .pr-entry-ops {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0;
+  padding: 2px;
+  border-radius: 15px;
+  background: var(--sunk);
+}
+
+.pr-entry-bar>section[aria-label="Image references"] {
+  display: contents;
+}
+
+.pr-entry-bar .pr-entry-ops>button,
+.pr-entry-bar>section[aria-label="Image references"]>button {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pr-entry-bar .pr-entry-ops>button:hover:not(:disabled),
+.pr-entry-bar>section[aria-label="Image references"]>button:hover:not(:disabled) {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.pr-entry-bar .pr-entry-ops>button:nth-child(3):hover:not(:disabled) {
+  color: var(--red);
+}
+
+.pr-entry-bar>section[aria-label="Image references"]>button:first-child {
+  background: var(--sunk);
+}
+
+.pr-entry-bar>section[aria-label="Image references"]> :not(button) {
+  flex-basis: 100%;
+}
+
+/* The title pill keeps its width and the search takes what is left; tabs never wrap onto a second row. */
+.pr-header {
+  grid-template-columns: minmax(0, max-content) minmax(140px, 360px) minmax(0, max-content);
+  justify-content: space-between;
+}
+
+.pr-seg {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pr-seg::-webkit-scrollbar {
+  display: none;
+}
+
+.pr-seg button {
+  white-space: nowrap;
+  flex: none;
+}
+
+.pr-entry-bar button,
+.pr-header button {
+  user-select: none;
+  -webkit-user-select: none;
+}

@@ -1,0 +1,236 @@
+/* The entry editor: fields, body and inspector as three modules. */
+.pr-work {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.pr-module {
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.pr-fields {
+  flex: 0 0 282px;
+  padding: 14px;
+}
+
+.pr-body-module {
+  flex: 1 1 400px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pr-body-module .pe-editor {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  flex: 1;
+}
+
+.pr-foot {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  border-top: 1px solid var(--hair);
+}
+
+.pr-foot-item,
+.pr-foot .pe-status {
+  height: 24px;
+  border-radius: 12px;
+  background: var(--sunk);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.pr-focus .pr-fields,
+.pr-focus .pr-inspector {
+  display: none;
+}
+
+.pr-no-inspector .pr-inspector {
+  display: none;
+}
+
+.pe-toolbar {
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px 10px;
+}
+
+.pe-toolbar button {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 13px;
+  font-size: 12px;
+}
+
+.pr-inspector {
+  flex: 0 1 360px;
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pr-inspector-in {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  min-height: 0;
+  flex: 1;
+}
+
+.pr-inspector-body {
+  overflow: auto;
+  min-height: 240px;
+}
+
+.pr-inspector-body .pe-preview {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+.pr-header-group button[aria-pressed="true"] {
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.pr-seg {
+  display: inline-flex;
+  align-self: flex-start;
+  flex-wrap: wrap;
+  padding: 2px;
+  border-radius: 15px;
+  background: var(--sunk);
+}
+
+.pr-seg button {
+  border: 0;
+  background: none;
+  padding: 4px 10px;
+  border-radius: 13px;
+  font-size: 12px;
+  color: var(--muted);
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.pr-seg button[aria-selected="true"] {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.pr-seg-count {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--red);
+  background: var(--red-bg);
+  border-radius: 7px;
+  padding: 0 5px;
+}
+
+@media (max-width: 900px) {
+
+  .pr-fields,
+  .pr-inspector {
+    flex-basis: 100%;
+  }
+}
+
+/* The editor fills the window; each module scrolls on its own, so the body and the preview never push the form away. */
+.pr-main-editor {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+}
+
+.pr-main-editor .pr-entry {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.pr-main-editor .pr-entry>*:not(.pr-work) {
+  flex: none;
+}
+
+.pr-main-editor .pr-path {
+  padding: 0 4px;
+}
+
+.pr-main-editor .pr-work {
+  flex: 1;
+  min-height: 0;
+  flex-wrap: nowrap;
+}
+
+.pr-main-editor .pr-module {
+  max-height: 100%;
+  min-height: 0;
+}
+
+.pr-main-editor .pr-fields {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pr-main-editor .pr-body-module {
+  overflow: hidden;
+}
+
+.pr-main-editor .pr-body-module .pe-editor {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.pr-main-editor .pr-body-module .cm-editor {
+  height: 100%;
+}
+
+.pr-main-editor .pr-body-module .cm-scroller {
+  overflow: auto;
+}
+
+.pr-main-editor .pr-inspector-in {
+  min-height: 0;
+}
+
+.pr-main-editor .pr-inspector-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 900px) {
+  .pr-main-editor {
+    overflow-y: auto;
+  }
+
+  .pr-main-editor .pr-work {
+    flex-wrap: wrap;
+  }
+}

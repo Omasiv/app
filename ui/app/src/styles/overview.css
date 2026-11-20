@@ -1,0 +1,113 @@
+/* Overview: the numbers as tiles. */
+.pr-overview-stat {
+  display: grid;
+  grid-template-columns: 96px minmax(0, auto) 1fr;
+  align-items: baseline;
+  column-gap: 16px;
+  padding: 12px 16px;
+}
+
+.pr-overview-stat+.pr-overview-stat {
+  border-top: 1px solid var(--line);
+}
+
+.pr-ov-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.pr-ov-value {
+  font-size: 15px;
+  font-weight: 650;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--accent);
+}
+
+strong.pr-ov-value {
+  color: var(--text);
+}
+
+.pr-ov-note {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+section[aria-label="Site overview"] {
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+section[aria-label="Site overview"]>p {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.pr-kbd {
+  margin-left: 6px;
+  font: 10.5px var(--font-mono);
+  opacity: 0.6;
+}
+
+.pr-badge-draft,
+.pr-badge-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  border: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pr-badge-draft {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.pr-badge-live {
+  background: var(--green-bg, var(--sunk));
+  color: var(--green);
+}
+
+.pr-badge-draft::before,
+.pr-badge-live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.pr-header-actions .pr-icon {
+  width: 26px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.pr-site-cards-list {
+  grid-template-columns: 1fr;
+}
+
+.pr-count-pill {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted);
+  background: var(--sunk);
+  border-radius: 10px;
+  padding: 1px 8px;
+}
+
+.pr-header-actions .pr-seg {
+  align-self: center;
+}

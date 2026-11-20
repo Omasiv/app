@@ -1,0 +1,94 @@
+/* ===== Motion: answers to what you did, kept short ===== */
+@keyframes ss-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ss-slide-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes ss-slide-out { to { opacity: 0; transform: translateX(28px); } }
+@keyframes ss-pop { from { opacity: 0; transform: scale(.97) translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* A section's content eases in when its tab is chosen. */
+.pr-ss-col { animation: ss-in 200ms cubic-bezier(.2, .7, .2, 1); }
+/* The collection editor comes from the right edge, and goes back to it. */
+.ss-panel { animation: ss-slide-in 240ms cubic-bezier(.2, .8, .2, 1); }
+.ss-panel.out { animation: ss-slide-out 160ms cubic-bezier(.4, 0, 1, 1) forwards; pointer-events: none; }
+/* Notices and dialogs arrive instead of snapping in. */
+.ss-note, .pr-ss-col .pr-error { animation: ss-in 180ms ease-out; }
+.pr-dialog { animation: ss-pop 160ms cubic-bezier(.2, .8, .2, 1); }
+
+/* Controls respond to touch. */
+.ss-tg, .ss-tg::after, .ss-seg button, .ss-edit, .ss-ghost, .ss-chip, .ss-inp, .pr-hl-tabs button, .ss-rw, .ss-coll { transition: background-color 140ms ease, box-shadow 140ms ease, border-color 140ms ease, color 140ms ease, left 160ms cubic-bezier(.3, .7, .3, 1); }
+.ss-tg:active::after { width: 19px; }
+.ss-tg.on:active::after { left: 13px; }
+.pr-settings button:not(:disabled):active, .ss-panel button:not(:disabled):active { transform: scale(.97); }
+.pr-settings button, .ss-panel button { transition: background-color 140ms ease, transform 90ms ease, box-shadow 140ms ease, color 140ms ease, border-color 140ms ease; }
+.ss-rw:hover { background: color-mix(in srgb, var(--sunk) 55%, transparent); }
+.ss-coll.sel .ss-rw:hover { background: transparent; }
+.pr-hl-count { transition: opacity 140ms ease; }
+.ss-details[open] > .ss-pre { animation: ss-in 160ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-ss-col, .ss-panel, .ss-panel.out, .ss-note, .pr-dialog, .ss-details[open] > .ss-pre { animation: none !important; }
+  .ss-tg, .ss-tg::after, .pr-settings button, .ss-panel button, .ss-rw, .ss-coll { transition: none !important; }
+}
+
+/* The chosen tab must read at a glance, in both themes. */
+.pr-hl-tabs button { color: var(--muted); }
+.pr-hl-tabs button:hover { color: var(--text); }
+.pr-hl-tabs button[aria-selected="true"] { background: var(--accent-weak); color: var(--accent); font-weight: 650; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.pr-hl-tabs button[aria-selected="true"] .pr-hl-count { color: var(--accent); }
+
+/* The highlight travels between tabs; each tab only changes its text. */
+.pr-hl-tabs { position: relative; }
+.pr-hl-tabs::before { content: ""; position: absolute; left: 0; top: 50%; height: 28px; margin-top: -14px; width: var(--ind-w, 0px); transform: translateX(var(--ind-x, 0px)); border-radius: 14px; background: var(--accent-weak); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); pointer-events: none; opacity: 0; }
+.pr-hl-tabs[style*="--ind-w"]::before { opacity: 1; }
+.pr-hl-tabs[data-ind="ready"]::before { transition: transform 260ms cubic-bezier(.3, .8, .25, 1), width 260ms cubic-bezier(.3, .8, .25, 1); }
+.pr-hl-tabs button { position: relative; z-index: 1; }
+.pr-hl-tabs button[aria-selected="true"] { background: transparent; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .pr-hl-tabs::before { transition: none !important; } }
+.ss-cell { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ss-guess { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: auto; min-height: 0; padding: 2px 8px; border: 0; border-radius: 10px; background: var(--sunk); color: var(--muted); font-size: 11.5px; font-weight: 400; text-align: left; flex-wrap: wrap; }
+.ss-guess code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; color: var(--text); }
+.ss-guess span { color: var(--accent); font-weight: 600; }
+.ss-guess:hover { background: var(--accent-weak); }
+
+/* The guess drops down under the field while it is focused. */
+.ss-cell { position: relative; }
+.ss-guess-menu { position: absolute; left: 0; right: 0; top: calc(100% - 2px); z-index: 5; display: none; padding-top: 4px; }
+.ss-cell:focus-within .ss-guess-menu { display: block; animation: ss-pop 140ms cubic-bezier(.2, .8, .2, 1); transform-origin: top; }
+.ss-guess { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; height: auto; padding: 8px 10px; border: 1px solid var(--hair); border-radius: 10px; background: var(--panel); box-shadow: var(--float); text-align: left; }
+.ss-guess small { color: var(--faint); font-size: 11px; font-weight: 400; }
+.ss-guess-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ss-guess:hover { background: var(--accent-weak); }
+.ss-guess .ss-guess-row { color: var(--text); font-weight: 400; }
+.ss-guess .ss-guess-row > span { color: var(--accent); font-weight: 600; }
+
+/* The field table in the panel: columns wide enough for their headings. */
+.ss-panel { width: 560px; }
+.ss-panel .ss-ft { grid-template-columns: 22px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 62px 52px 28px; }
+.ss-ft.h span { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.ss-inp[type="number"] { appearance: textfield; -moz-appearance: textfield; background-image: none; padding-right: 10px; }
+.ss-inp[type="number"]::-webkit-inner-spin-button, .ss-inp[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Dialogs are centred with a transform, so their entrance must keep it. */
+@keyframes pr-dlg-pop { from { opacity: 0; transform: translate(-50%, calc(-50% + 6px)) scale(.97); } to { opacity: 1; transform: translate(-50%, -50%); } }
+.pr-dialog { animation: pr-dlg-pop 160ms cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .pr-dialog { animation: none !important; } }
+
+/* Point to: a bounded dialog whose list scrolls, instead of a page-tall column. */
+.pr-pointto { flex-direction: column; align-items: stretch; justify-content: flex-start; flex-wrap: nowrap; width: min(560px, 92vw); max-width: 92vw; max-height: 80vh; overflow: hidden; }
+.pr-pointto > p { margin: 0 0 4px; font-weight: 600; }
+.pr-pointto > button { align-self: flex-end; flex: none; }
+.pr-pointto > label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.pr-pointto > label input { width: 100%; }
+.pr-pointto ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; border: 1px solid var(--hair); border-radius: 10px; }
+.pr-pointto li + li { border-top: 1px solid var(--hair); }
+.pr-pointto li button { width: 100%; height: auto; min-height: 34px; padding: 6px 12px; border: 0; border-radius: 0; background: transparent; text-align: left; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.pr-pointto li button:hover { background: var(--accent-weak); }
+.pr-pointto li button .pr-muted { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; overflow-wrap: anywhere; }
+
+/* The search always sits at the right, just left of the page's actions. */
+.pr-header { grid-template-columns: minmax(0, 1fr) auto auto; }
+.pr-search { width: 300px; justify-self: end; }
+.pr-search > span { flex: 1; }
+@media (max-width: 1180px) {
+  .pr-header { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .pr-search { width: auto; }
+}

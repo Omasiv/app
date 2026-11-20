@@ -29,6 +29,7 @@ Read in this order when you need depth: `docs/plan.md` (repo plan, API, mileston
 | `ui/palette` | Command palette (`$mod+k`): `usePaletteSource` adds a result group while mounted; actions come from `ui/commands` (ADR 0025) |
 | `ui/app` routing | `react-router` memory router; every screen has an address in `src/shell/routes.ts`; navigate with `go`/`dispatch` from `useNav` (ADR 0038) |
 | `ui/*` | Shared React/TS packages. **Never import Wails or `@wailsio/runtime` here**; talk to the core only through `@pressroom/bridge`. Code in `src/`, grouped by feature (one folder per feature, each with an `index.ts`); tests only in `test/`, mirroring `src/` (cross-screen tests in `ui/app/test/flows/`, the fake bridge in `ui/app/test/support/`) |
+| `ui/app/src/styles/` | `app.css` is only an index of `@import`s in cascade order; put new rules in the file for their feature (or a new one, added to the index), never in `app.css` |
 | `spec/` | `pressroom.schema.json` and test fixture sites |
 | `mobile/` | Placeholder. Don't add code until asked |
 | `core/datafile/` | Edits YAML/TOML/JSON data and config files (or one section) without mangling them |

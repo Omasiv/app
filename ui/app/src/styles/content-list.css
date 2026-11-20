@@ -1,0 +1,206 @@
+/* Content list (functional; the UI sprint restyles it) */
+.pr-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+  margin-bottom: var(--space-3);
+}
+
+.pr-chips {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.pr-chips button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.pr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0 var(--space-2);
+}
+
+.pr-chip button {
+  border: 0;
+  background: none;
+  padding: 0 var(--space-1);
+}
+
+.pr-addfilter {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.pr-list-layout {
+  display: block;
+}
+
+/* Bulk actions float over the list, bottom centre. */
+.pr-selection {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
+  padding: 5px 6px 5px 14px;
+  border-radius: 22px;
+  background: var(--text);
+  color: var(--win);
+  box-shadow: var(--float);
+  max-width: calc(100vw - 32px);
+}
+
+.pr-selection strong {
+  margin-right: 8px;
+}
+
+.pr-selection button {
+  height: 30px;
+  border-radius: 15px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0 10px;
+  font-weight: 500;
+}
+
+.pr-selection button:hover:not(:disabled) {
+  background: rgba(127, 127, 127, 0.25);
+}
+
+.pr-selection button.pr-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.pr-selection kbd {
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+.pr-card-cell {
+  position: relative;
+}
+
+.pr-card-cell>input[type="checkbox"] {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  margin: 0;
+}
+
+.pr-draft-row>input[type="checkbox"] {
+  margin: 0 var(--space-2) 0 var(--space-3);
+  align-self: center;
+}
+
+.pr-bulk-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pr-bulk-results {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+  max-height: 240px;
+  overflow: auto;
+}
+
+.pr-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  text-align: left;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  background: var(--color-surface);
+  color: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.pr-card[aria-pressed="true"] {
+  border-color: var(--color-focus);
+}
+
+.pr-card-image {
+  display: block;
+  margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) var(--space-1);
+}
+
+.pr-card-image img {
+  display: block;
+  width: 100%;
+  max-height: 10rem;
+  object-fit: cover;
+  border-radius: var(--radius-2) var(--radius-2) 0 0;
+}
+
+.pr-card-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.pr-card-desc {
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pr-card-foot {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.pr-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3);
+}
+
+.pr-badge-queue {
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.pr-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+
+.pr-media-grid button {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  align-content: center;
+  overflow-wrap: anywhere;
+  text-align: start;
+}

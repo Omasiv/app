@@ -1,0 +1,137 @@
+/* Settings (functional; the UI sprint restyles it) */
+.pr-settings-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pr-settings-tabs button[aria-selected="true"] {
+  font-weight: 600;
+  border-bottom: 2px solid var(--color-accent);
+}
+
+.pr-identity-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pr-identity-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.pr-identity-list form,
+.pr-storage-form {
+  display: grid;
+  gap: var(--space-2);
+  flex-basis: 100%;
+}
+
+.pr-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-border);
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pr-muted {
+  color: var(--color-muted);
+}
+
+.pr-dialog .pr-storage-form {
+  min-width: 280px;
+}
+
+.pr-feed-facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+}
+
+.pr-feed-facts>div {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: var(--space-2);
+}
+
+.pr-feed-facts dt {
+  color: var(--color-muted, inherit);
+}
+
+.pr-feed-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pr-feed-preview {
+  max-height: 20rem;
+  overflow: auto;
+  font-size: 0.85em;
+  white-space: pre;
+}
+
+.pr-badge-danger {
+  color: var(--color-danger);
+  border-color: currentColor;
+}
+
+.pr-entry-ops {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.pr-deploy {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pr-deploy-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.9em;
+}
+
+.pr-deploy-success {
+  color: var(--color-success);
+}
+
+.pr-deploy-failure {
+  color: var(--color-danger);
+}
+
+.pr-history-list {
+  padding-left: 1.25rem;
+}
+
+.pr-history-fields,
+.pr-history-body {
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.pr-library .pr-saved-list {
+  list-style: none;
+  padding: 0;
+}
+
+.pr-library .pr-saved-list button {
+  width: 100%;
+  text-align: left;
+}
+
+.pr-saved .pr-copy {
+  width: 100%;
+  box-sizing: border-box;
+  font: var(--text-md) / 1.6 var(--font-mono);
+}

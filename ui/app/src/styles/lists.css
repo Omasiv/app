@@ -1,0 +1,158 @@
+/* Preview tab */
+.pr-preview-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pr-preview-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.pr-seg button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.pr-preview-stage {
+  width: 100%;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.pr-preview-stage .pe-live-frame {
+  min-height: 420px;
+}
+
+/* Segmented switches: view, preview mode. */
+.pr-tabs {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 15px;
+  background: var(--sunk);
+}
+
+.pr-tabs button {
+  border: 0;
+  background: none;
+  padding: 4px 10px;
+  border-radius: 13px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pr-tabs button[aria-pressed="true"] {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+/* Content list rows: slug under the title, selected runs joined, warning icon. */
+.pr-list-line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.pr-list-line .pr-path {
+  font-size: 11px;
+}
+
+.pr-entry-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pr-entry-main .pr-entry-title {
+  flex: none;
+}
+
+.pr-warn-icon {
+  width: 13px;
+  height: 13px;
+  margin-left: 6px;
+  vertical-align: -1px;
+  stroke: var(--amber);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pr-entries .pr-draft-row.pr-sel {
+  background: var(--accent-weak);
+  border-bottom-color: transparent;
+}
+
+.pr-entries .pr-draft-row.pr-sel-only {
+  border-radius: 9px;
+}
+
+.pr-entries .pr-draft-row.pr-sel-top {
+  border-radius: 9px 9px 0 0;
+}
+
+.pr-entries .pr-draft-row.pr-sel-bot {
+  border-radius: 0 0 9px 9px;
+}
+
+/* Compact rows: one line each, columns line up. */
+.pr-entries .pr-draft-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 84px 92px 140px 130px;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+
+.pr-entries .pr-draft-row>input[type="checkbox"] {
+  margin: 0 0 0 var(--space-3);
+}
+
+.pr-row-open {
+  min-width: 0;
+  text-align: left;
+}
+
+.pr-row-state {
+  display: flex;
+}
+
+.pr-row-date {
+  white-space: nowrap;
+}
+
+.pr-row-tags {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.pr-row-saved {
+  text-align: right;
+  white-space: nowrap;
+  padding-right: var(--space-3);
+}
+
+@media (max-width: 900px) {
+  .pr-entries .pr-draft-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+  }
+
+  .pr-row-date,
+  .pr-row-tags,
+  .pr-row-saved {
+    display: none;
+  }
+}
