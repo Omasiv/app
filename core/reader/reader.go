@@ -1,0 +1,84 @@
+// Package reader follows feeds: subscriptions (OPML, kept in the library
+// repository), a fetcher for RSS, Atom, JSON Feed and atproto sources, and a
+// device store for items and read state (ADR 0042). Pure Go; the caller passes
+// the HTTP client and the directory.
+package reader
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"strings"
+	"time"
+)
+
+// Kind is how a source is fetched.
+type Kind string
+
+const (
+	KindFeed     Kind = "feed"          // RSS, Atom or JSON Feed over HTTP
+	KindBluesky  Kind = "bluesky"       // an account's posts
+	KindStandard Kind = "standard-site" // a Standard.site publication's documents
+)
+
+// Source is one subscription.
+type Source struct {
+	ID    string `json:"id"`
+	Kind  Kind   `json:"kind"`
+	URL   string `json:"url"` // the feed URL, or the at:// / handle address of an atproto source
+	Title string `json:"title"`
+	// SiteURL is the page the feed belongs to; "" when unknown.
+	SiteURL string `json:"siteURL,omitempty"`
+	// Folder groups sources in the sidebar; "" = none.
+	Folder string `json:"folder,omitempty"`
+}
+
+// Item is one post, as the device keeps it.
+type Item struct {
+	ID        string    `json:"id"`
+	SourceID  string    `json:"sourceID"`
+	Title     string    `json:"title"`
+	URL       string    `json:"url"`
+	Author    string    `json:"author,omitempty"`
+	Published time.Time `json:"published"`
+	// Summary is plain text; Content is Markdown. Either may be empty.
+	Summary string `json:"summary,omitempty"`
+	Content string `json:"content,omitempty"`
+}
+
+// SourceID is the id of a subscription: a hash of its kind and address, so every device agrees.
+func SourceID(kind Kind, address string) string {
+	return hash(string(kind) + "\x00" + normalize(address))
+}
+
+// itemID is stable for a feed's own id (GUID) or, failing that, the link.
+func itemID(sourceID, guid, link, title string) string {
+	key := guid
+	if key == "" {
+		key = link
+	}
+	if key == "" {
+		key = title
+	}
+	return hash(sourceID + "\x00" + key)
+}
+
+func hash(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:8])
+}
+
+func normalize(s string) string { return strings.TrimRight(strings.TrimSpace(s), "/") }
+
+// NewSource fills a source's id.
+func NewSource(kind Kind, address, title string) Source {
+	address = strings.TrimSpace(address)
+	return Source{ID: SourceID(kind, address), Kind: kind, URL: address, Title: title}
+}
+
+var (
+	// ErrNotAFeed: the body is not RSS, Atom or JSON Feed.
+	ErrNotAFeed = errors.New("reader: not a feed")
+	// ErrNoFeed: no feed was found at an address.
+	ErrNoFeed = errors.New("reader: no feed found")
+)

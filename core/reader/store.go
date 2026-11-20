@@ -1,0 +1,289 @@
+package reader
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"sync"
+	"time"
+)
+
+// SourceState is what the device knows about a source's last fetch.
+type SourceState struct {
+	Validators
+	LastFetch time.Time `json:"lastFetch,omitempty"`
+	// LastError is why the last fetch failed; "" = it worked. ErrorStatus is the HTTP status when there was one.
+	LastError   string `json:"lastError,omitempty"`
+	ErrorStatus int    `json:"errorStatus,omitempty"`
+}
+
+// ReadState is a source's read marks (ADR 0042): published at or before UpTo = read unless in Unread;
+// later = unread unless in Read.
+type ReadState struct {
+	UpTo   time.Time `json:"upTo,omitempty"`
+	Read   []string  `json:"read,omitempty"`
+	Unread []string  `json:"unread,omitempty"`
+}
+
+// IsRead reports whether an item is read.
+func (r ReadState) IsRead(it Item) bool {
+	if contains(r.Read, it.ID) {
+		return true
+	}
+	if contains(r.Unread, it.ID) {
+		return false
+	}
+	return !r.UpTo.IsZero() && !it.Published.After(r.UpTo)
+}
+
+func contains(ids []string, id string) bool {
+	for _, x := range ids {
+		if x == id {
+			return true
+		}
+	}
+	return false
+}
+
+func without(ids []string, id string) []string {
+	out := ids[:0:0]
+	for _, x := range ids {
+		if x != id {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// Store is the reader's data on this device, under dir. Safe for concurrent use.
+type Store struct {
+	dir string
+	mu  sync.Mutex
+}
+
+// NewStore keeps its files under dir (created when first written).
+func NewStore(dir string) *Store { return &Store{dir: dir} }
+
+func (s *Store) itemsPath(id string) string { return filepath.Join(s.dir, "items", id+".json") }
+func (s *Store) statePath() string          { return filepath.Join(s.dir, "state.json") }
+func (s *Store) readPath() string           { return filepath.Join(s.dir, "read.json") }
+
+func readJSON(path string, out any) error {
+	b, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("reader: read %s: %w", filepath.Base(path), err)
+	}
+	if err := json.Unmarshal(b, out); err != nil {
+		return fmt.Errorf("reader: parse %s: %w", filepath.Base(path), err)
+	}
+	return nil
+}
+
+func writeJSON(path string, v any) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("reader: %w", err)
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")
+	if err != nil {
+		return fmt.Errorf("reader: %w", err)
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(b); err != nil {
+		tmp.Close()
+		return fmt.Errorf("reader: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("reader: %w", err)
+	}
+	return os.Rename(tmp.Name(), path)
+}
+
+func sortNewest(items []Item) {
+	sort.SliceStable(items, func(i, j int) bool { return items[i].Published.After(items[j].Published) })
+}
+
+// Items returns a source's stored items, newest first.
+func (s *Store) Items(sourceID string) ([]Item, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.items(sourceID)
+}
+
+func (s *Store) items(sourceID string) ([]Item, error) {
+	var items []Item
+	err := readJSON(s.itemsPath(sourceID), &items)
+	return items, err
+}
+
+// Merge adds fetched items to a source's stored ones (by id; a refetched item replaces its old copy),
+// keeps the newest maxItems and returns how many were not stored before.
+func (s *Store) Merge(sourceID string, fetched []Item) (added int, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	have, err := s.items(sourceID)
+	if err != nil {
+		return 0, err
+	}
+	byID := make(map[string]Item, len(have)+len(fetched))
+	for _, it := range have {
+		byID[it.ID] = it
+	}
+	for _, it := range fetched {
+		if _, ok := byID[it.ID]; !ok {
+			added++
+		}
+		byID[it.ID] = it
+	}
+	all := make([]Item, 0, len(byID))
+	for _, it := range byID {
+		all = append(all, it)
+	}
+	sort.Slice(all, func(i, j int) bool {
+		if !all[i].Published.Equal(all[j].Published) {
+			return all[i].Published.After(all[j].Published)
+		}
+		return all[i].ID < all[j].ID
+	})
+	if len(all) > maxItems {
+		all = all[:maxItems]
+	}
+	return added, writeJSON(s.itemsPath(sourceID), all)
+}
+
+// Forget removes everything stored for a source (when it is unsubscribed).
+func (s *Store) Forget(sourceID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := os.Remove(s.itemsPath(sourceID)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("reader: %w", err)
+	}
+	var st map[string]SourceState
+	if err := readJSON(s.statePath(), &st); err != nil {
+		return err
+	}
+	var rd map[string]ReadState
+	if err := readJSON(s.readPath(), &rd); err != nil {
+		return err
+	}
+	delete(st, sourceID)
+	delete(rd, sourceID)
+	if err := writeJSON(s.statePath(), st); err != nil {
+		return err
+	}
+	return writeJSON(s.readPath(), rd)
+}
+
+// State returns what is known about a source's last fetch.
+func (s *Store) State(sourceID string) (SourceState, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var all map[string]SourceState
+	err := readJSON(s.statePath(), &all)
+	return all[sourceID], err
+}
+
+// SetState records a source's last fetch.
+func (s *Store) SetState(sourceID string, st SourceState) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var all map[string]SourceState
+	if err := readJSON(s.statePath(), &all); err != nil {
+		return err
+	}
+	if all == nil {
+		all = map[string]SourceState{}
+	}
+	all[sourceID] = st
+	return writeJSON(s.statePath(), all)
+}
+
+// Read returns a source's read marks.
+func (s *Store) Read(sourceID string) (ReadState, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var all map[string]ReadState
+	err := readJSON(s.readPath(), &all)
+	return all[sourceID], err
+}
+
+func (s *Store) updateRead(sourceID string, fn func(*ReadState)) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var all map[string]ReadState
+	if err := readJSON(s.readPath(), &all); err != nil {
+		return err
+	}
+	if all == nil {
+		all = map[string]ReadState{}
+	}
+	r := all[sourceID]
+	fn(&r)
+	all[sourceID] = r
+	return writeJSON(s.readPath(), all)
+}
+
+// MarkRead marks one item read.
+func (s *Store) MarkRead(it Item) error {
+	return s.updateRead(it.SourceID, func(r *ReadState) {
+		r.Unread = without(r.Unread, it.ID)
+		if !(!r.UpTo.IsZero() && !it.Published.After(r.UpTo)) && !contains(r.Read, it.ID) {
+			r.Read = append(r.Read, it.ID)
+		}
+	})
+}
+
+// MarkUnread marks one item unread.
+func (s *Store) MarkUnread(it Item) error {
+	return s.updateRead(it.SourceID, func(r *ReadState) {
+		r.Read = without(r.Read, it.ID)
+		if !r.UpTo.IsZero() && !it.Published.After(r.UpTo) && !contains(r.Unread, it.ID) {
+			r.Unread = append(r.Unread, it.ID)
+		}
+	})
+}
+
+// MarkAllRead reads everything published up to now or to the newest stored item, whichever is later,
+// and clears the exceptions, so the state stays small.
+func (s *Store) MarkAllRead(sourceID string, now time.Time) error {
+	items, err := s.Items(sourceID)
+	if err != nil {
+		return err
+	}
+	upTo := now
+	for _, it := range items {
+		if it.Published.After(upTo) {
+			upTo = it.Published
+		}
+	}
+	return s.updateRead(sourceID, func(r *ReadState) { *r = ReadState{UpTo: upTo} })
+}
+
+// Unread counts a source's unread items.
+func (s *Store) Unread(sourceID string) (int, error) {
+	items, err := s.Items(sourceID)
+	if err != nil {
+		return 0, err
+	}
+	r, err := s.Read(sourceID)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, it := range items {
+		if !r.IsRead(it) {
+			n++
+		}
+	}
+	return n, nil
+}
