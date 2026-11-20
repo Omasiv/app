@@ -39,6 +39,8 @@ export interface FakeSeed {
   feeds?: Record<string, { kind?: "feed" | "bluesky" | "standard-site"; title: string; siteUrl?: string; items: { id: string; title: string; url?: string; author?: string; published: string; summary?: string; content?: string }[] }>;
   /** Subscriptions already followed (their feeds must be in `feeds`). */
   subscriptions?: { url: string; folder?: string; title?: string }[];
+  /** Explore: curated lists, by source id, and the directory's pages (the first is "", the others are keyed by cursor). */
+  explore?: { sources?: { id: string; title: string; description?: string; group?: string; stale?: boolean; feeds: { title: string; url: string; siteUrl?: string; category?: string }[] }[]; directory?: Record<string, { publications: { name: string; description?: string; siteUrl: string; address: string }[]; next?: string }> };
   /** A Reader repository already set up. */
   readerRepo?: { repoUrl: string; branch: string; accountId?: string };
   /** A library already set up. */
@@ -1241,6 +1243,29 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           followFake(m[1]);
           n++;
         }
+      }
+      return n;
+    },
+    listExploreSources: async () => (seed.explore?.sources ?? []).map((x) => ({ id: x.id, title: x.title, description: x.description ?? "", group: x.group ?? "Topics", license: "" })),
+    getExploreSource: async (id) => {
+      const x = seed.explore?.sources?.find((s) => s.id === id);
+      if (!x) throw new Error("api: explore: no list");
+      return {
+        source: { id: x.id, title: x.title, description: x.description ?? "", group: x.group ?? "Topics", license: "" },
+        feeds: x.feeds.map((f) => ({ id: `ex-${f.url}`, kind: "feed" as const, url: f.url, title: f.title, siteUrl: f.siteUrl ?? "", category: f.category ?? "", followed: fakeSubs.some((s) => s.url === f.url) })),
+        fetchedAt: new Date().toISOString(), stale: !!x.stale,
+      };
+    },
+    exploreDirectory: async (cursor) => {
+      const p = seed.explore?.directory?.[cursor ?? ""] ?? { publications: [] };
+      return { next: p.next ?? "", publications: p.publications.map((x) => ({ id: `pub-${x.address}`, name: x.name, description: x.description ?? "", siteUrl: x.siteUrl, address: x.address, followed: fakeSubs.some((s) => s.url === x.address) })) };
+    },
+    followFeeds: async (items, folder) => {
+      let n = 0;
+      for (const i of items) {
+        if (fakeSubs.some((s) => s.url === i.url)) continue;
+        fakeSubs.push({ id: `src-${fakeSubs.length + 1}`, kind: i.kind, url: i.url, title: i.title ?? i.url, siteUrl: "", folder: folder || i.folder || "", unread: 0, lastFetch: "", error: "", errorStatus: 0 });
+        n++;
       }
       return n;
     },

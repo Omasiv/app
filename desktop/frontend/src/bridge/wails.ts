@@ -526,6 +526,20 @@ export const wailsBridge: Bridge = {
   updateSubscription: (sourceId, title, folder) => Service.UpdateSubscription(sourceId, title, folder),
   exportSubscriptions: () => Service.ExportSubscriptions(),
   importSubscriptions: (opml) => Service.ImportSubscriptions(opml),
+  listExploreSources: async () => ((await Service.ListExploreSources()) ?? []).map((x) => ({ id: x.id, title: x.title, description: x.description, group: x.group, license: x.license })),
+  getExploreSource: async (id, refresh) => {
+    const l = await Service.GetExploreSource(id, refresh ?? false);
+    return {
+      source: { id: l.source.id, title: l.source.title, description: l.source.description, group: l.source.group, license: l.source.license },
+      feeds: (l.feeds ?? []).map((f) => ({ id: f.id, kind: f.kind as SubscriptionKind, url: f.url, title: f.title, siteUrl: f.siteURL, category: f.category, followed: f.followed })),
+      fetchedAt: String(l.fetchedAt), stale: l.stale,
+    };
+  },
+  exploreDirectory: async (cursor) => {
+    const p = await Service.ExploreDirectory(cursor ?? "");
+    return { next: p.next, publications: (p.publications ?? []).map((x) => ({ id: x.id, name: x.name, description: x.description, siteUrl: x.siteURL, address: x.address, followed: x.followed })) };
+  },
+  followFeeds: (items, folder) => Service.FollowFeeds(items.map((i) => new BoundSubscribeInput({ kind: i.kind, url: i.url, title: i.title ?? "", folder: i.folder ?? "" })), folder),
   refreshFeeds: async (sourceIds) => ((await Service.RefreshFeeds(sourceIds ?? [])) ?? []).map((r) => ({ sourceId: r.sourceID, added: r.added, error: r.error })),
   listFeedItems: async (q) => ((await Service.ListFeedItems(new BoundFeedItemQuery({ sourceID: q?.sourceId ?? "", folder: q?.folder ?? "", unreadOnly: q?.unreadOnly ?? false, limit: q?.limit ?? 0 })) ) ?? []).map(toFeedItem),
   getFeedItem: async (sourceId, itemId) => {

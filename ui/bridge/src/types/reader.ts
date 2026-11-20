@@ -66,3 +66,50 @@ export interface FeedRefresh {
   /** "" = it worked. */
   error: string;
 }
+
+/** A curated list in Explore, before it is opened. */
+export interface ExploreSource {
+  id: string;
+  title: string;
+  description: string;
+  /** Lists are shown under their group, e.g. "Topics". */
+  group: string;
+  license: string;
+}
+
+/** One feed in a curated list. */
+export interface ExploreFeed {
+  id: string;
+  kind: SubscriptionKind;
+  url: string;
+  title: string;
+  siteUrl: string;
+  /** The list's own grouping; "" = none. */
+  category: string;
+  followed: boolean;
+}
+
+/** An opened list. `stale`: the network failed and `fetchedAt` is an older copy. */
+export interface ExploreList {
+  source: ExploreSource;
+  feeds: ExploreFeed[];
+  fetchedAt: string;
+  stale: boolean;
+}
+
+/** A Standard.site publication that opted in to discovery. */
+export interface ExplorePublication {
+  id: string;
+  name: string;
+  description: string;
+  siteUrl: string;
+  /** What to follow: at://<did>/site.standard.publication/<rkey>. */
+  address: string;
+  followed: boolean;
+}
+
+/** One page of the directory; `next` is "" at the end. */
+export interface ExplorePage {
+  publications: ExplorePublication[];
+  next: string;
+}

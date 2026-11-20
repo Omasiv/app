@@ -7,7 +7,7 @@ import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSign
 import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
-import type { FeedCandidate, FeedItem, FeedItemDetail, FeedItemQuery, FeedRefresh, Subscription, SubscribeInput } from "./types/reader";
+import type { ExploreList, ExplorePage, ExploreSource, FeedCandidate, FeedItem, FeedItemDetail, FeedItemQuery, FeedRefresh, Subscription, SubscribeInput } from "./types/reader";
 import type { LibraryStatus, ReaderRepoStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, ConvertResult, ImageEdit, ImagePreview, MediaFileUpload, MediaMetadataEdit, MediaReplace, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Media, Option, PatternTest, Schema, SiteFile } from "./types/schema";
@@ -231,6 +231,14 @@ export interface Bridge {
   exportSubscriptions(): Promise<string>;
   /** Adds an OPML file's feeds that are not followed yet, without fetching; returns how many. */
   importSubscriptions(opml: string): Promise<number>;
+  /** Explore: the curated lists. Nothing is fetched. */
+  listExploreSources(): Promise<ExploreSource[]>;
+  /** Opens a list; `refresh` skips the cache. Offline with a cached copy says `stale`. */
+  getExploreSource(id: string, refresh?: boolean): Promise<ExploreList>;
+  /** A page of Standard.site publications open to discovery ("" = the first). */
+  exploreDirectory(cursor?: string): Promise<ExplorePage>;
+  /** Follows several feeds at once without fetching them; returns how many were new. `folder` "" keeps each one's own. */
+  followFeeds(items: SubscribeInput[], folder: string): Promise<number>;
   /** Fetches the named subscriptions, or all when none are named. A failing feed never stops the others. */
   refreshFeeds(sourceIds?: string[]): Promise<FeedRefresh[]>;
   /** Newest first. */
