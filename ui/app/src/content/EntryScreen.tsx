@@ -3,7 +3,7 @@ import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, 
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, ValidationList, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview, StatusLine } from "@pressroom/editor";
-import { Inspector, RelationsPanel, type InspectorTab } from "./panel";
+import { Inspector, LivePreviewPane, PreviewTab, RelationsPanel, type InspectorTab } from "./panel";
 import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
@@ -497,6 +497,8 @@ export function EntryScreen({
     };
   }, [bridge, siteId, entry?.ref.path, inspector]);
 
+  const liveEdit = useMemo(() => ({ base: entry?.base ?? "", fields: values, body }), [entry?.base, values, body]);
+
   const reload = async () => {
     if (dirty) setKept({ fields: values, body });
     await load();
@@ -738,7 +740,12 @@ export function EntryScreen({
                 }}
               />
             }
-            preview={<Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} resolveImage={media.resolve} />}
+            preview={
+              <PreviewTab
+                clean={<Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} resolveImage={media.resolve} />}
+                site={<LivePreviewPane bridge={bridge} siteId={siteId} entryRef={entry.ref} edit={liveEdit} />}
+              />
+            }
           />
         </aside>
       </div>
