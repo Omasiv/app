@@ -121,7 +121,7 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
           EditorView.lineWrapping,
           EditorState.readOnly.of(readOnly),
           EditorView.editable.of(!readOnly),
-          EditorView.contentAttributes.of({ "aria-label": "Body", "aria-multiline": "true", role: "textbox" }),
+          EditorView.contentAttributes.of({ "aria-label": "Body", "aria-multiline": "true", role: "textbox", spellcheck: "true" }),
           EditorView.domEventHandlers({
             paste(e, view) {
               const files = imageFiles(e.clipboardData?.files);
