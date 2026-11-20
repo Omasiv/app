@@ -21,7 +21,7 @@
 
 .pr-main {
   flex: 1;
-  padding: var(--space-4) var(--space-6) var(--space-6);
+  padding: var(--space-4) 10px var(--space-6) 12px; /* the header pill's sides, so both line up */
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
