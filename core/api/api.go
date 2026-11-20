@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/webxsid/pressroom/core/explore"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -82,10 +83,12 @@ type Service struct {
 	previewRunner PreviewRunner          // nil = this device cannot run a generator
 	previews      map[string]*previewRun // by site ID; guarded by mu
 
-	lib         *library // the library (saved items); nil = none set up. Guarded by mu.
-	appViewBase string   // Bluesky AppView for the Reader; "" = the real one
-	rdr         *library // the Reader repository (subscriptions); nil = none set up. Guarded by mu.
-	hnBase      string   // Hacker News API; "" = the real one
+	lib            *library         // the library (saved items); nil = none set up. Guarded by mu.
+	appViewBase    string           // Bluesky AppView for the Reader; "" = the real one
+	exploreSources []explore.Source // nil = the built-in lists
+	exploreRelay   string           // "" = the real relay
+	rdr            *library         // the Reader repository (subscriptions); nil = none set up. Guarded by mu.
+	hnBase         string           // Hacker News API; "" = the real one
 }
 
 // Options configures a Service beyond its data folder and secrets store.
@@ -103,6 +106,9 @@ type Options struct {
 	HNBase string
 	// AppViewBase is the Bluesky AppView base URL the Reader uses; "" = the real one. Tests pass a fake.
 	AppViewBase string
+	// ExploreSources and ExploreRelay replace the built-in Explore lists and the atproto relay. Tests pass fakes.
+	ExploreSources []explore.Source
+	ExploreRelay   string
 	// LinkClient makes the external link check's requests; nil = a client with
 	// a 10 s timeout. Tests pass one for an httptest server.
 	LinkClient *http.Client
@@ -169,7 +175,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
 		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},
-		lib: lib, rdr: rdr, hnBase: opts.HNBase, appViewBase: opts.AppViewBase,
+		lib: lib, rdr: rdr, hnBase: opts.HNBase, appViewBase: opts.AppViewBase, exploreSources: opts.ExploreSources, exploreRelay: opts.ExploreRelay,
 	}
 	return s, nil
 }
