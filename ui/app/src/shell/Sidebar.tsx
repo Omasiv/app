@@ -18,6 +18,12 @@ export function Sidebar(p: SidebarProps) {
   const at = (s: Screen) => JSON.stringify(s) === JSON.stringify(p.screen);
   return (
     <nav className="pr-sidebar" aria-label="Site">
+      {site && (
+        <div className="pr-sidebar-site">
+          <span className="pr-site-tile" aria-hidden="true">{site.name.slice(0, 2)}</span>
+          {p.sites.length <= 1 && <span className="pr-site-name">{site.name}</span>}
+        </div>
+      )}
       {p.sites.length > 1 ? (
         <label className="pr-field">
           <span className="pr-visually-hidden">Site</span>
@@ -27,9 +33,7 @@ export function Sidebar(p: SidebarProps) {
             ))}
           </select>
         </label>
-      ) : (
-        <div className="pr-site-name">{site?.name}</div>
-      )}
+      ) : null}
       <div className="pr-sidebar-row">
         <button type="button" onClick={p.onAddSite}>Add site</button>
       </div>

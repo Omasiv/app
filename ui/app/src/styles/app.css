@@ -1,18 +1,22 @@
 /* App shell and screens. Uses the variables from @pressroom/theme. */
-.pr-app { display: grid; grid-template-columns: 240px 1fr; height: 100vh; overflow: hidden; }
+.pr-app { background: var(--win); display: grid; grid-template-columns: 252px 1fr; height: 100vh; overflow: hidden; }
 .pr-app.pr-collapsed { grid-template-columns: 1fr; }
 .pr-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .pr-main { flex: 1; padding: var(--space-4) var(--space-6) var(--space-6); min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .pr-main h1, .pr-onboarding h1 { font-size: var(--text-xl); margin: 0 0 var(--space-4); }
 
-.pr-sidebar { overflow-y: auto; overscroll-behavior: contain; background: var(--color-surface); border-right: 1px solid var(--color-border); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
-.pr-site-name { font-weight: 600; overflow-wrap: anywhere; }
+.pr-sidebar { overflow-y: auto; overscroll-behavior: contain; background: var(--glass); border: 1px solid var(--hair); border-radius: var(--radius-panel); box-shadow: var(--shadow); margin: 8px 0 8px 8px; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.pr-sidebar-site { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-2); }
+.pr-site-name { font-weight: 650; font-size: 15px; overflow-wrap: anywhere; }
+.pr-sidebar-site + .pr-field { margin: 0; }
+.pr-sidebar-site + .pr-field select { width: 100%; }
 .pr-sidebar-row { display: flex; gap: var(--space-2); }
-.pr-sidebar-heading { font-size: var(--text-sm); color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: var(--space-3) 0 0; }
-.pr-sidebar-list { list-style: none; margin: 0; padding: 0; }
-.pr-sidebar-list button { width: 100%; text-align: left; background: none; border: 0; padding: var(--space-2); border-radius: var(--radius-1); color: inherit; }
-.pr-sidebar-list button:hover { background: var(--color-bg); }
-.pr-sidebar-list button[aria-current="page"] { background: var(--color-bg); font-weight: 600; }
+.pr-sidebar-row button { flex: 1; border-radius: var(--radius-pill); }
+.pr-sidebar-heading { font-size: 11px; font-weight: 600; color: var(--faint); margin: var(--space-2) 0 0; padding: 0 var(--space-2); }
+.pr-sidebar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.pr-sidebar-list button { width: 100%; text-align: left; background: none; border: 0; padding: 6px var(--space-2); border-radius: 8px; color: inherit; }
+.pr-sidebar-list button:hover { background: var(--hair); }
+.pr-sidebar-list button[aria-current="page"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-1); padding: var(--space-1) var(--space-3); cursor: pointer; }
@@ -33,7 +37,7 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
 @media (max-width: 700px) {
   .pr-app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .pr-sidebar { max-height: 40vh; }
-  .pr-sidebar { border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .pr-sidebar { margin: 8px 8px 0; }
   .pr-main { padding: var(--space-4); }
 }
 
