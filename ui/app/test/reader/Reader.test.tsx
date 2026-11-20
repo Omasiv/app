@@ -97,3 +97,45 @@ describe("Reader", () => {
     expect((await b.listFeedSources())).toHaveLength(1);
   });
 });
+
+describe("Manage feeds", () => {
+  const manage = async () => {
+    const r = show();
+    await screen.findByRole("heading", { name: "On owning your words" });
+    await r.user.click(screen.getByRole("button", { name: "Manage" }));
+    return r;
+  };
+
+  it("renames a feed and moves it to a folder", async () => {
+    const { b, user } = await manage();
+    const name = screen.getByLabelText("Name of Hugo blog");
+    await user.clear(name);
+    await user.type(name, "Hugo news");
+    await user.clear(screen.getByLabelText("Folder of Hugo blog"));
+    await user.click(screen.getByRole("button", { name: "Save Hugo blog" }));
+    await waitFor(async () => expect((await b.listFeedSources()).find((s) => s.url.includes("hugo"))).toMatchObject({ title: "Hugo news", folder: "" }));
+    expect(await screen.findByLabelText("Name of Hugo news")).toBeTruthy();
+  });
+
+  it("unfollows only after asking", async () => {
+    const { b, user } = await manage();
+    await user.click(screen.getByRole("button", { name: "Unfollow Hugo blog" }));
+    await user.click(screen.getByRole("button", { name: "Keep" }));
+    expect(await b.listFeedSources()).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Unfollow Hugo blog" }));
+    await user.click(screen.getByRole("button", { name: "Confirm unfollow Hugo blog" }));
+    await waitFor(async () => expect(await b.listFeedSources()).toHaveLength(1));
+    expect(screen.queryByLabelText("Name of Hugo blog")).toBeNull();
+  });
+
+  it("imports pasted OPML and exports the subscriptions", async () => {
+    const { b, user } = await manage();
+    await user.click(screen.getByRole("button", { name: "Export…" }));
+    expect((await screen.findByLabelText("Exported OPML") as HTMLTextAreaElement).value).toContain("fn.example/feed");
+    await user.click(screen.getByLabelText("Paste OPML"));
+    await user.paste('<opml><outline xmlUrl="https://fn.example/feed"/></opml>');
+    await user.click(screen.getByRole("button", { name: "Import pasted OPML" }));
+    expect(await screen.findByText(/already follow these/)).toBeTruthy();
+    expect(await b.listFeedSources()).toHaveLength(2);
+  });
+});

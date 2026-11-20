@@ -5,6 +5,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { whenText } from "../library/badges";
 import { usePublishReaderSources } from "./sources";
 import { AddFeed } from "./AddFeed";
+import { ManageFeeds } from "./ManageFeeds";
 
 export interface ReaderScreenProps {
   bridge: Bridge;
@@ -25,6 +26,7 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, onOpen, onVi
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [detail, setDetail] = useState<FeedItemDetail | null>(null);
   const [adding, setAdding] = useState(false);
+  const [managing, setManaging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -140,6 +142,7 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, onOpen, onVi
             </span>
             <button type="button" disabled={busy} onClick={() => void markAllRead()}>Mark all read</button>
             <button type="button" disabled={busy} onClick={() => void refresh()} aria-label="Refresh">Refresh</button>
+            <button type="button" onClick={() => setManaging((v) => !v)} aria-pressed={managing}>Manage</button>
             <button type="button" className="pr-primary" onClick={() => setAdding((v) => !v)}>Add feed</button>
           </>
         }
@@ -149,6 +152,9 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, onOpen, onVi
       {message && <p role="status" className="lib-msg ok">{message}</p>}
       {current?.error && <p role="alert" className="pr-error">Last fetch of {current.title} failed{current.errorStatus ? ` (${current.errorStatus})` : ""}: {current.error}</p>}
 
+      {managing ? (
+        <ManageFeeds bridge={bridge} sources={sources} onClose={() => setManaging(false)} onChanged={() => { void loadSources(); void loadItems(); }} />
+      ) : (
       <div className="lib-split">
         <div className="lib-panel lib-list">
           {items === null ? (
@@ -192,6 +198,7 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, onOpen, onVi
           )}
         </div>
       </div>
+      )}
     </section>
   );
 }
