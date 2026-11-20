@@ -444,3 +444,37 @@ func TestImageEditKeepsTheOriginal(t *testing.T) {
 		t.Fatal("unknown format accepted")
 	}
 }
+
+func TestConvertImageRewritesEntriesAsDrafts(t *testing.T) {
+	s, site, _, _ := mediaSite(t, repoMediaYAML, nil)
+	ctx := context.Background()
+	up, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "photo.jpg", Data: jpegBytes(t, 120, 80)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := EntryRef{Collection: "posts", Path: helloPath}
+	cur, err := s.GetEntry(site.ID, ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := "See ![x](" + up.URL + ") and ![y](" + up.URL + "x).\n"
+	if _, err := s.SaveDirect(ctx, site.ID, EntryEdit{Ref: ref, Base: cur.Base, Body: &body}); err != nil {
+		t.Fatal(err)
+	}
+	res, err := s.ConvertImage(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatWebP, Quality: 60}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Media.Path != "static/images/photo.webp" || len(res.Drafts) != 1 || len(res.Skipped) != 0 {
+		t.Fatalf("result = %+v", res)
+	}
+	d := open(t, s, site.ID, "posts", helloPath)
+	if !strings.Contains(d.Body, "![x](/images/photo.webp)") || !strings.Contains(d.Body, "![y]("+up.URL+"x)") {
+		t.Fatalf("draft body = %q", d.Body)
+	}
+	// A second run finds the entry already has a draft: skipped, not overwritten.
+	again, err := s.ConvertImage(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatPNG}})
+	if err != nil || len(again.Drafts) != 0 || len(again.Skipped) != 1 {
+		t.Fatalf("again = %+v, %v", again, err)
+	}
+}

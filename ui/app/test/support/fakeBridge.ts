@@ -1482,6 +1482,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       items.push({ ...item, id: `git:${path}`, path, versions: [{ rev: nextRev() }], usage: [], size: Math.round((item.size ?? 1000) * 0.6) });
       return { url: `/${path}`, path, width: e.edit.width ?? 100, height: 60 };
     },
+    convertImage: async (siteId, e) => {
+      const media = await bridge.saveImageEdit(siteId, e);
+      const item = mediaItems[siteId]?.find((i) => i.path === e.path);
+      const drafts = (item?.usage ?? []).filter((u) => !u.version.draft).map((u) => ({ name: `${u.entry.collection}/converted`, rev: nextRev(), entry: u.entry }));
+      return { media, drafts, skipped: [] };
+    },
     deleteMedia: async (siteId, paths) => {
       site(siteId);
       const items = mediaItems[siteId] ?? [];

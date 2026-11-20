@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { errorText, type Bridge, type ImageEditOps, type ImageFormat, type ImagePreview, type MediaItem, type MediaRef } from "@pressroom/bridge";
+import { errorText, type Bridge, type ConvertResult, type ImageEditOps, type ImageFormat, type ImagePreview, type MediaItem, type MediaRef } from "@pressroom/bridge";
 import { formatSize, mediaName } from "./mediaFacts";
 import { useThumb } from "./Thumb";
 
@@ -18,7 +18,7 @@ const rotated = (w: number, h: number, r: number) => (r === 90 || r === 270 ? { 
 
 /** Edit an image and save the result next to the original: rotate, flip, crop, resize, canvas, background and format. */
 export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: {
-  bridge: Bridge; siteId: string; item: MediaItem; online: boolean; onClose(): void; onSaved(ref: MediaRef): void;
+  bridge: Bridge; siteId: string; item: MediaItem; online: boolean; onClose(): void; onSaved(ref: MediaRef, result?: ConvertResult): void;
 }) {
   const { box, src } = useThumb(bridge, siteId, item);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
@@ -83,11 +83,16 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, saving]);
 
-  const save = async () => {
+  // Entries that use the original on the publish branch: converting can point them at the copy.
+  const users = new Set(item.usage.filter((u) => !u.version.draft).map((u) => u.entry.path)).size;
+  const save = async (andUpdate = false) => {
     setSaving(true);
     setError("");
     try {
-      onSaved(await bridge.saveImageEdit(siteId, { path: item.path, edit: ops }));
+      if (andUpdate) {
+        const r = await bridge.convertImage(siteId, { path: item.path, edit: ops });
+        onSaved(r.media, r);
+      } else onSaved(await bridge.saveImageEdit(siteId, { path: item.path, edit: ops }));
     } catch (e) {
       setError(errorText(e));
       setSaving(false);
@@ -182,6 +187,7 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
           <span style={{ flex: 1 }} />
           <button type="button" onClick={reset} disabled={saving}>Reset</button>
           <button type="button" onClick={onClose} disabled={saving}>Cancel</button>
+          {users > 0 && <button type="button" disabled={!preview || busy || saving || !online || !!error} title="Saves the copy, and starts a draft for each entry that uses this image, pointing it at the copy. The original stays until you remove it." onClick={() => void save(true)}>Save and update {users} {users === 1 ? "entry" : "entries"}</button>}
           <button type="button" className="md-primary" disabled={!preview || busy || saving || !online || !!error} title={online ? "The original is kept" : "You're offline. This comes back when you reconnect."} onClick={() => void save()}>{saving ? "Saving…" : "Save as a copy"}</button>
         </div>
       </div>

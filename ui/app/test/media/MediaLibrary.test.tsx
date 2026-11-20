@@ -241,3 +241,15 @@ test("an image can be converted in the editor and saved as a copy", async () => 
   await vi.waitFor(() => expect(b.calls.find((c) => c.method === "saveImageEdit")).toBeTruthy());
   expect(await screen.findByText("Saved as a copy")).toBeTruthy();
 });
+
+test("converting can update the entries that use the image, as drafts", async () => {
+  const used = item(1, { usage: [{ entry: { collection: "posts", path: "content/posts/a.md" }, version: { rev: "tip" } }] });
+  const { b, user } = library([used]);
+  await user.click(await screen.findByRole("button", { name: "1.jpg" }));
+  await user.click(screen.getByRole("button", { name: "Edit image" }));
+  const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
+  await vi.waitFor(() => expect(within(dialog).getByRole("status").textContent).toMatch(/→/));
+  await user.click(within(dialog).getByRole("button", { name: "Save and update 1 entry" }));
+  await vi.waitFor(() => expect(b.calls.find((c) => c.method === "convertImage")).toBeTruthy());
+  expect(await screen.findByText(/1 entry is a draft now/)).toBeTruthy();
+});

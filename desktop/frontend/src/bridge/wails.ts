@@ -568,6 +568,10 @@ export const wailsBridge: Bridge = {
     const r = await Service.SaveImageEdit(siteId, BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))));
     return { url: r.url, path: r.path, width: r.width, height: r.height };
   },
+  convertImage: async (siteId, e) => {
+    const r = await Service.ConvertImage(siteId, BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))));
+    return JSON.parse(JSON.stringify(r));
+  },
   deleteMedia: async (siteId, paths) => {
     await Service.DeleteMedia(siteId, paths);
   },

@@ -72,6 +72,16 @@ export interface ImagePreview {
   originalSize: number;
 }
 
+/** What converting an image and updating its entries did. */
+export interface ConvertResult {
+  /** The new file, saved next to the original (which is kept). */
+  media: MediaRef;
+  /** Entries now pointing at the new file, each as a draft to publish. */
+  drafts: DraftRef[];
+  /** Entries that use the original but already have a draft, so were left alone. */
+  skipped: EntryRef[];
+}
+
 export interface MediaRef {
   /** What to put in the page: a public path or an S3 URL. */
   url: string;

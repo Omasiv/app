@@ -8,7 +8,7 @@ import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, Dr
 import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
 import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
-import type { MediaData, ImageEdit, ImagePreview, MediaFileUpload, MediaMetadataEdit, MediaReplace, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
+import type { MediaData, ConvertResult, ImageEdit, ImagePreview, MediaFileUpload, MediaMetadataEdit, MediaReplace, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Media, Option, PatternTest, Schema, SiteFile } from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
 import type { QueueStatus } from "./types/queue";
@@ -258,6 +258,8 @@ export interface Bridge {
   previewImageEdit(siteId: string, edit: ImageEdit): Promise<ImagePreview>;
   /** Applies an edit and saves the result next to the original (which is kept), straight to the publish branch. */
   saveImageEdit(siteId: string, edit: ImageEdit): Promise<MediaRef>;
+  /** Saves the edited copy, then starts a draft for each published entry using the original that points it at the copy. */
+  convertImage(siteId: string, edit: ImageEdit): Promise<ConvertResult>;
   /** Overwrites a repository media file in place, keeping its path; it must be the same kind of image. */
   replaceMedia(siteId: string, replace: MediaReplace): Promise<MediaRef>;
   /** The site's media targets, the default first; empty when it has none. */

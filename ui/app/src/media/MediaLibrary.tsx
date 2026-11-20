@@ -294,7 +294,10 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
           {editing && (
             <ImageEditor
               bridge={bridge} siteId={siteId} item={editing} online={online} onClose={() => setEditing(null)}
-              onSaved={(ref) => { setEditing(null); setReload((n) => n + 1); onChanged?.(); if (ref.path) setSelectedId(`git:${ref.path}`); say("Saved as a copy"); }}
+              onSaved={(ref, r) => {
+                setEditing(null); setReload((n) => n + 1); onChanged?.(); if (ref.path) setSelectedId(`git:${ref.path}`);
+                say(!r ? "Saved as a copy" : r.drafts.length === 0 ? "Saved as a copy" : `Saved. ${r.drafts.length} ${r.drafts.length === 1 ? "entry is" : "entries are"} a draft now${r.skipped.length ? `, ${r.skipped.length} skipped (already drafts)` : ""}`);
+              }}
             />
           )}
           {removing && (
