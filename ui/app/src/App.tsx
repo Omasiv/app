@@ -254,7 +254,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   const crumbs: Crumb[] = [];
   const inEditor = (s.kind === "entry" || s.kind === "new-entry") && !!collection;
   // In the editor the site is on the rail already: the trail is just the way back to the collection.
-  if (site && !inEditor) {
+  if (site && !inEditor && s.kind !== "home") {
     const first = collections[0];
     crumbs.push({ label: site.name, onClick: first ? () => go({ kind: "collection", siteId, collection: first.name }) : undefined });
   }

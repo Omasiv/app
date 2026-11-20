@@ -318,3 +318,6 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 .pr-badge-live { background: var(--green-bg, var(--sunk)); color: var(--green); }
 .pr-badge-draft::before, .pr-badge-live::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: currentColor; }
 .pr-header-actions .pr-icon { width: 26px; padding: 0; background: none; border: 0; }
+.pr-site-cards-list { grid-template-columns: 1fr; }
+.pr-count-pill { font-size: 11px; font-weight: 650; color: var(--muted); background: var(--sunk); border-radius: 10px; padding: 1px 8px; }
+.pr-header-actions .pr-seg { align-self: center; }
