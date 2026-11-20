@@ -8,6 +8,7 @@ import { AddingStep } from "./AddingStep";
 import { FoundStep } from "./FoundStep";
 import { StepDots } from "./StepDots";
 import { useAddJob } from "./addJob";
+import { useAddSite } from "./AddSiteProvider";
 
 type Step = "welcome" | "signin" | "repository" | "setup" | "adding" | "found";
 const DOT: Record<Step, number> = { welcome: -1, signin: 0, repository: 1, setup: 2, adding: 3, found: 3 };
@@ -35,12 +36,15 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
   const [entry] = useState(entryNow);
   const [signed, setSigned] = useState<Account | null>(null);
   const github = accounts.find((a) => a.auth === "github-app") ?? signed ?? undefined;
-  const [step, setStep] = useState<Step>(github ? "repository" : "welcome");
+  const shared = useAddSite();
+  const local = useAddJob(bridge);
+  const { job, start, cancel, reset, retry } = shared ?? local;
+  // Reopened while a copy is running, failed or ready: pick up where it is.
+  const [step, setStep] = useState<Step>(job.status === "done" && job.site ? "found" : job.status !== "idle" ? "adding" : github ? "repository" : "welcome");
   const [otherHost, setOtherHost] = useState(false);
   const [choice, setChoice] = useState<RepoChoice | null>(null);
   const [values, setValues] = useState<SetupValues | undefined>();
-  const [added, setAdded] = useState<SiteSummary | null>(null);
-  const { job, start, cancel, reset } = useAddJob(bridge);
+  const [added, setAdded] = useState<SiteSummary | null>(job.site ?? null);
   const root = useRef<HTMLDivElement>(null);
 
   // Focus moves to each step's heading on arrival.
@@ -49,6 +53,13 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
   }, [step]);
 
   const go = (s: Step) => setStep(s);
+  // A copy that finishes while this is open on another screen of the flow (reopened from the capsule).
+  useEffect(() => {
+    if (step === "adding" && job.status === "done" && job.site) {
+      setAdded(job.site);
+      setStep("found");
+    }
+  }, [step, job.status, job.site]);
   const add = async (v: SetupValues) => {
     if (!choice) return;
     setValues(v);
@@ -71,7 +82,7 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
       if (job.status === "running") cancel();
       else {
         reset();
-        go("setup");
+        go(choice ? "setup" : "repository");
       }
     } else if (step === "signin") go("welcome");
     else if (step === "welcome") onClose?.();
@@ -147,9 +158,16 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
             onCancel={cancel}
             onBack={() => {
               reset();
-              go("setup");
+              go(choice ? "setup" : "repository");
             }}
-            onRetry={() => values && void add(values)}
+            onRetry={() => void retry().then((site) => {
+              if (site) {
+                setAdded(site);
+                onAdded(site);
+                go("found");
+              }
+            })}
+            onBackground={entry === "app" ? onClose : undefined}
           />
         )}
         {step === "found" && added && (

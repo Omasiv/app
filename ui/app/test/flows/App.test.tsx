@@ -118,7 +118,7 @@ describe("App", () => {
     expect(((await screen.findByLabelText(/^Title/)) as HTMLInputElement).value).toBe("Hello!");
   });
 
-  it("dirty guard covers new entries, drafts, add site and site switch", async () => {
+  it("dirty guard covers new entries, drafts and site switch", async () => {
     const seed = sampleSeed();
     seed.sites!.push({ ...seed.sites![0], id: "site2", name: "octocat/other", repoUrl: "https://github.com/octocat/other.git" });
     seed.schemas!.site2 = seed.schemas!.site1;
@@ -128,7 +128,6 @@ describe("App", () => {
     await user.type(await screen.findByLabelText(/^Title/), "Draft title");
     for (const leave of [
       () => user.click(screen.getByRole("button", { name: /^drafts$/i })),
-      () => user.click(screen.getByRole("button", { name: /add site/i })),
       () => user.click(within(screen.getByRole("navigation", { name: "Sidebar, collapsed" })).getByRole("button", { name: /octocat\/other/ })),
     ]) {
       await leave();
@@ -136,6 +135,40 @@ describe("App", () => {
       await user.click(screen.getByRole("button", { name: /cancel/i }));
       expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Draft title");
     }
+  });
+
+  it("Add site opens as a sheet over the app, leaving unsaved work alone, and Esc closes it", async () => {
+    const user = userEvent.setup();
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    await user.type(await screen.findByLabelText(/^Title/), "Keep");
+    await user.click(screen.getByRole("button", { name: /add site/i }));
+    const sheet = await screen.findByRole("dialog", { name: "Add site" });
+    expect(within(sheet).getByRole("heading", { name: /which repository/i })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Add site" })).toBeNull();
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("HelloKeep");
+  });
+
+  it("a copy keeps running after the sheet is closed: capsule, then Open", async () => {
+    const seed = sampleSeed();
+    seed.repositories = { repositories: [{ fullName: "octocat/other", cloneUrl: "https://github.com/octocat/other.git", htmlUrl: "", defaultBranch: "main", private: false, archived: false, canPush: true, added: false }], installUrl: "", truncated: false };
+    const b = createFakeBridge(seed);
+    const release = b.hold("addSite");
+    const user = userEvent.setup();
+    await renderApp(<App bridge={b} />);
+    await screen.findByRole("button", { name: /Hello/ });
+    await user.click(screen.getByRole("button", { name: /add site/i }));
+    await user.click(await screen.findByRole("button", { name: /octocat\/other/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Add site" });
+    await user.click(await within(sheet).findByRole("button", { name: /^add site/i }));
+    await user.click(await screen.findByRole("button", { name: /keep using the app/i }));
+    const capsule = await screen.findByText(/^Adding/, { selector: ".as-capsule-text" });
+    expect(capsule.textContent).toMatch(/Adding other/);
+    release();
+    const open = await screen.findByRole("button", { name: "Open" });
+    await user.click(open);
+    expect(screen.queryByText(/is ready/)).toBeNull();
   });
 
   it("a slow schema for the previous site does not replace the current one", async () => {

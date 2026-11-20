@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAddSite } from "../onboarding";
 import { collectionIcon } from "./collectionIcon";
 import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } from "@pressroom/components";
 import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
@@ -36,7 +37,10 @@ export interface SidebarProps {
 const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The side navigation: spaces (Home, Library, sites), the current site's places, and who is signed in. */
+const ADDING = "__adding";
+
 export function Sidebar(p: SidebarProps) {
+  const adding = useAddSite();
   const away = p.mode === "home"; // Home is not inside a site: no site card or site places
   const site = away ? undefined : p.sites.find((x) => x.id === p.siteId);
   const s = p.screen;
@@ -101,10 +105,13 @@ export function Sidebar(p: SidebarProps) {
       ) : (
       <SpacesRow
         rail={compact}
-        sites={p.sites.map((x) => ({ id: x.id, name: x.name, drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts, conflicts: p.counts?.[x.id]?.conflicts }))}
+        sites={[
+          ...p.sites.map((x) => ({ id: x.id, name: x.name, drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts, conflicts: p.counts?.[x.id]?.conflicts })),
+          ...(adding && adding.job.status === "running" ? [{ id: ADDING, name: adding.job.label, cloning: true }] : []),
+        ]}
         currentId={p.siteId} homeCurrent={s.kind === "home"} libraryCurrent={s.kind === "library"}
         onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library", siteId: p.siteId })}
-        onSite={p.onSite} onAdd={p.onAddSite}
+        onSite={(id) => (id === ADDING ? adding?.open() : p.onSite(id))} onAdd={p.onAddSite}
       />
       )}
       {site && !compact && p.mode !== "settings" && (

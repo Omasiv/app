@@ -4,6 +4,7 @@ import { errorText, type Bridge, type Collection, type Schema, type SiteSummary 
 const GENERATORS: Record<string, string> = { hugo: "Hugo", zola: "Zola", jekyll: "Jekyll", astro: "Astro", eleventy: "Eleventy" };
 
 interface Found {
+  feed: string;
   schema: Schema;
   counts: Record<string, number | undefined>;
 }
@@ -27,6 +28,8 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
       try {
         const schema = await bridge.getSchema(site.id);
         const counts: Found["counts"] = {};
+        // The feed is a bonus: not finding one is not an error.
+        const feed = await bridge.getFeed(site.id).then((f) => (f.kind === "builtin" || f.kind === "app" || f.kind === "custom" ? f.feedPath || "feed" : ""), () => "");
         await Promise.all(schema.collections.map(async (c) => {
           try {
             counts[c.name] = (await bridge.listEntries(site.id, c.name)).entries.length;
@@ -34,7 +37,7 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
             counts[c.name] = undefined;
           }
         }));
-        if (live) setFound({ schema, counts });
+        if (live) setFound({ feed, schema, counts });
       } catch (e) {
         if (live) setError(errorText(e));
       }
@@ -56,7 +59,7 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
   }
   if (!found) return <p className="pr-status as-step" role="status"><span className="as-bar" aria-hidden="true" />Looking through {site.name}…</p>;
 
-  const { schema, counts } = found;
+  const { schema, counts, feed } = found;
   const gen = schema.generator ? GENERATORS[schema.generator.toLowerCase()] ?? schema.generator : "";
   const cols = schema.collections;
   const media = schema.media?.[0];
@@ -94,11 +97,12 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
                 </ul>
               </>
             )}
-            {media && (
+            {(media || feed) && (
               <>
-                <h2>Media</h2>
-                <ul aria-label="Media">
-                  <li><strong>Images</strong><code>{media.input || "object storage"}</code></li>
+                <h2>Media and feed</h2>
+                <ul aria-label="Media and feed">
+                  {media && <li><strong>Images</strong><code>{media.input || "object storage"}</code></li>}
+                  {feed && <li><strong>RSS feed</strong><code>{feed}</code></li>}
                 </ul>
               </>
             )}

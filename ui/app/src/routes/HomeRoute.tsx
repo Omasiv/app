@@ -1,7 +1,9 @@
 import { Home } from "../home";
+import { useAddSite } from "../onboarding";
 import { useShell } from "../shell/ShellContext";
 
 export function HomeRoute() {
+  const addSite = useAddSite();
   const { bridge, generation, refresh, siteId, refreshSite, selectSite, go } = useShell();
   return (
     <Home
@@ -14,7 +16,7 @@ export function HomeRoute() {
         if (item.entry) go({ kind: "entry", siteId: item.siteId, ref: item.entry });
         else go({ kind: "drafts", siteId: item.siteId });
       }}
-      onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
+      onAddSite={() => addSite?.open()}
     />
   );
 }

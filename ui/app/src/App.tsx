@@ -4,6 +4,7 @@ import type { PreferenceStore } from "@pressroom/theme";
 import { ThemeProvider } from "@pressroom/theme/web";
 import { CommandProvider, useCommands } from "@pressroom/commands";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile } from "@pressroom/bridge";
+import { AddSiteProvider } from "./onboarding";
 import { useNav, DirtyProvider, WindowCloseGuard, ShellContext, type ShellValue, type Screen } from "./shell";
 import { timeAgo } from "./drafts";
 import { appRoutes } from "./routes";
@@ -261,7 +262,9 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     <DirtyProvider onChange={setDirty}>
       <ShellContext.Provider value={value}>
         <WindowCloseGuard bridge={bridge} />
-        <Outlet />
+        <AddSiteProvider bridge={bridge}>
+          <Outlet />
+        </AddSiteProvider>
       </ShellContext.Provider>
     </DirtyProvider>
   );

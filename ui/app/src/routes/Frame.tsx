@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAddSite } from "../onboarding";
 import { Outlet } from "react-router";
 import { PaletteProvider } from "@pressroom/palette";
 import { Header, HeaderSlotsContext, PaletteSources, Sidebar, useDirty, type Crumb } from "../shell";
@@ -24,6 +25,7 @@ function useCrumbs(mode: FrameMode): Crumb[] {
 
 export function Frame({ mode: layout }: { mode: FrameMode }) {
   const c = useShell();
+  const addSite = useAddSite();
   // Settings has its own sidebar (sections) and no trail: the section is the title.
   const mode: FrameMode | "settings" = c.screen.kind === "settings" && isAccountTab(c.screen.tab) ? "settings" : layout;
   const crumbs = useCrumbs(mode === "settings" ? "home" : mode);
@@ -59,7 +61,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
             else c.selectSite(id);
           }}
           onGo={c.go}
-          onAddSite={() => c.go({ kind: "onboarding", step: "add-site" })}
+          onAddSite={() => addSite?.open()}
           onToggle={c.toggleSidebar}
         />
         <div className="pr-pane">

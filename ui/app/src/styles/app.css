@@ -3953,3 +3953,17 @@ button.pr-link-title { color: var(--accent); }
   .as-bar { animation: none; background: var(--accent); opacity: .5; width: 32px; }
   .as-rows [data-state="done"] .as-mark { animation: none; }
 }
+
+/* Add site as a sheet over the app, and the capsule that follows it while the copy runs. */
+.as-sheet { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; align-items: flex-start; padding: 6vh 16px; overflow-y: auto; }
+.as-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); }
+.as-sheet .as-flow { position: relative; min-height: 0; padding: 0; background: transparent; width: min(560px, 100%); }
+.as-sheet .as-top { margin-bottom: 10px; }
+.as-sheet .as-close, .as-sheet .as-dots { color: #fff; }
+.as-capsule { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: var(--panel); border: 1px solid var(--hair); border-radius: 999px; box-shadow: var(--float); font-size: 13px; max-width: calc(100vw - 36px); animation: as-in 180ms ease-out; }
+.as-capsule button { border-radius: 999px; padding: 3px 12px; }
+.as-capsule[data-state="failed"] { border-color: var(--red); }
+.as-capsule-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-spin { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: pr-spin 1s linear infinite; }
+.as-tile-busy { opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .as-capsule { animation: none; } .as-spin { animation: none; border-top-color: var(--accent); border-right-color: var(--accent); } }

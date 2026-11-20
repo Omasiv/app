@@ -299,3 +299,20 @@ describe("Add site: what we found", () => {
     expect(b.calls.some((c) => c.method === "removeSite")).toBe(true);
   });
 });
+
+describe("Add site: feed", () => {
+  it("shows the feed the site already has", async () => {
+    const seed = sampleSeed();
+    seed.sites = [];
+    seed.repositories = { repositories: [repo("octocat/blog")], installUrl: "", truncated: false };
+    const b = createFakeBridge(seed);
+    const real = b.getFeed;
+    b.getFeed = async (id: string) => ({ ...(await real(id)), kind: "builtin", feedPath: "index.xml" });
+    const user = userEvent.setup();
+    render(<Host bridge={b} accounts={seed.accounts!} first={false} handlers={{}} />);
+    await choose(user, /octocat\/blog/);
+    await user.click(await screen.findByRole("button", { name: /^add site/i }));
+    const list = await screen.findByRole("list", { name: "Media and feed" });
+    expect(within(list).getByText("index.xml")).toBeTruthy();
+  });
+});

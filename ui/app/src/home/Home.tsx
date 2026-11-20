@@ -3,6 +3,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { Badge, Card } from "@pressroom/components";
 import type { ActivityItem, Bridge, SiteStats } from "@pressroom/bridge";
 import { ActivityCard } from "./ActivityCard";
+import { useAddSite } from "../onboarding";
 
 export interface HomeProps {
   bridge: Bridge;
@@ -17,6 +18,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** The account-wide start: every site with its counts, then what happened across them. */
 export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAddSite }: HomeProps) {
+  const adding = useAddSite();
   const [stats, setStats] = useState<SiteStats[] | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [error, setError] = useState("");
@@ -62,6 +64,24 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
       {stats === null && !error && <p role="status" className="pr-status">Loading sites…</p>}
       {stats && (
         <ul className={`pr-site-cards${view === "list" ? " pr-site-cards-list" : ""}`}>
+          {adding && adding.job.status !== "idle" && adding.job.status !== "cancelled" && adding.job.status !== "done" && (
+            <li key="adding">
+              <Card>
+                <button type="button" className="pr-site-open" onClick={adding.open}>
+                  <span className="pr-site-tile as-tile-busy" aria-hidden="true">{adding.job.label.slice(0, 2)}</span>
+                  <span className="pr-site-title">{adding.job.label}</span>
+                </button>
+                {adding.job.status === "running" ? (
+                  <p className="pr-status" role="status"><span className="as-bar" aria-hidden="true" /> {adding.job.phase === "validating" ? "Checking access" : adding.job.phase === "cloning" ? "Downloading a copy" : adding.job.phase === "checking" ? "Checking the site" : "Adding it to the app"}</p>
+                ) : (
+                  <p role="alert" className="pr-status">{adding.job.failure?.title ?? "Couldn't add the site"}</p>
+                )}
+                <div className="pr-row">
+                  {adding.job.status === "running" ? <button type="button" onClick={adding.cancel}>Cancel</button> : <button type="button" onClick={adding.reset}>Dismiss</button>}
+                </div>
+              </Card>
+            </li>
+          )}
           {stats.map(({ site, overview, unavailable }) => (
             <li key={site.id}>
               <Card>

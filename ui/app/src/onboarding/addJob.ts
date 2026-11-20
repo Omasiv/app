@@ -46,10 +46,13 @@ export interface AddJob {
 const idle: AddJob = { status: "idle", phase: "", label: "" };
 
 /** Adding a site: runs the clone, follows its steps and can be cancelled. One at a time. */
-export function useAddJob(bridge: Bridge) {
+export function useAddJob(bridge: Bridge, onAdded?: (site: SiteSummary) => void) {
   const [job, setJob] = useState<AddJob>(idle);
   const abort = useRef<AbortController | null>(null);
   const alive = useRef(true);
+  const last = useRef<{ request: AddSiteRequest; label: string; usedToken: boolean } | null>(null);
+  const added = useRef(onAdded);
+  added.current = onAdded;
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -59,6 +62,7 @@ export function useAddJob(bridge: Bridge) {
 
   const start = useCallback(
     async (request: AddSiteRequest, label: string, usedToken = false): Promise<SiteSummary | null> => {
+      last.current = { request, label, usedToken };
       const ctl = new AbortController();
       abort.current = ctl;
       const set = (patch: Partial<AddJob>) => alive.current && abort.current === ctl && setJob((j) => ({ ...j, ...patch }));
@@ -67,6 +71,7 @@ export function useAddJob(bridge: Bridge) {
       try {
         const site = await bridge.addSiteTracked(request, ctl.signal);
         set({ status: "done", phase: "completed", site });
+        added.current?.(site);
         return site;
       } catch (e) {
         if (ctl.signal.aborted) set({ status: "cancelled", phase: "cancelled" });
@@ -78,10 +83,15 @@ export function useAddJob(bridge: Bridge) {
     },
     [bridge],
   );
+  /** Try the same add again. */
+  const retry = useCallback(() => {
+    const l = last.current;
+    return l ? start({ ...l.request, operationId: crypto.randomUUID() }, l.label, l.usedToken) : Promise.resolve(null);
+  }, [start]);
   const cancel = useCallback(() => abort.current?.abort(), []);
   const reset = useCallback(() => {
     abort.current = null;
     setJob(idle);
   }, []);
-  return { job, start, cancel, reset };
+  return { job, start, cancel, reset, retry };
 }
