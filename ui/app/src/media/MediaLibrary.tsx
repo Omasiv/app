@@ -189,7 +189,6 @@ function Tile({ bridge, siteId, item, on, onPick }: { bridge: Bridge; siteId: st
             ? <Thumb bridge={bridge} siteId={siteId} item={item} fallback={<FileGlyph item={item} />} />
             : <FileGlyph item={item} />}
           <span className="md-ov"><Badges item={item} /></span>
-          {isImage && item.exists && item.metadata.alt === null && <span className="md-bd al" title="No default alt text">!</span>}
         </span>
         <span className="md-tn"><span className="a">{stem}</span><span className="b">{ext}</span></span>
         <span className="md-tm">{formatSize(item.size)}</span>
@@ -208,7 +207,7 @@ function Row({ bridge, siteId, item, on, onPick }: { bridge: Bridge; siteId: str
       <span>{formatSize(item.size)}</span>
       <span>{splitName(name).ext.slice(1).toUpperCase()}</span>
       <span>{item.usage.length === 0 ? "Unused" : `${item.usage.length} ${item.usage.length === 1 ? "entry" : "entries"}`}</span>
-      <span className={alt === "ok" ? "ok" : alt === "none" ? "warn" : ""}>{alt === "ok" ? "✓" : alt === "none" ? "Missing" : ""}</span>
+      <span className={alt === "ok" ? "ok" : ""}>{alt === "ok" ? "✓" : alt === "none" ? "—" : ""}</span>
     </button>
   );
 }
