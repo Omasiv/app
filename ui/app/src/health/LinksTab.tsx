@@ -40,16 +40,18 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
   const shown = report.links.filter((l) => showIgnored || !l.ignored);
   return (
     <div className="pr-hl-links">
-      {children}
+      <div className="pr-hl-toolbar">
+        {children}
+        {report.externalAt && <span className="pr-hl-when">{`External links checked ${timeAgo(report.externalAt, now())}`}</span>}
+      </div>
       {report.unchecked.length > 0 && (
-        <Notice kind="info" title={`Can't check links to ${report.unchecked.map(cap).join(", ")} yet`}>
-          Their page addresses aren't set, so links to them can't be judged. <Button onPress={onSettings}>Set page address</Button>
+        <Notice kind="info" title={`Can't check links to ${report.unchecked.map(cap).join(", ")} yet`} actions={<Button onPress={onSettings}>Set page address</Button>}>
+          Their page addresses aren't set, so links to them can't be judged.
         </Notice>
       )}
       {report.uncheckedExternal > 0 && (
         <Notice kind="info" title={`${report.uncheckedExternal} external ${report.uncheckedExternal === 1 ? "link hasn't" : "links haven't"} been checked yet.`} />
       )}
-      {report.externalAt && <p className="pr-hl-cap">{`External links checked ${timeAgo(report.externalAt, now())}`}</p>}
       {report.truncated && <Notice kind="warn" title="Some links are not listed.">Links shows at most 500 per kind of problem.</Notice>}
       {ignored.length > 0 && (
         <button type="button" aria-pressed={showIgnored} onClick={() => setShowIgnored((v) => !v)}>{`Ignored (${ignored.length})`}</button>
