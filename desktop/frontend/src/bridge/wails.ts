@@ -30,7 +30,7 @@ import type { AtprotoIdentity as BoundAtproto, AtprotoSiteStatus as BoundAtproto
 import type { Atproto as BoundAtprotoSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
 import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { AccountUpdate as BoundAccountUpdate, AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { FeedItemQuery as BoundFeedItemQuery, SubscribeInput as BoundSubscribeInput, SaveItemInput as BoundSaveItemInput, SavedItemEdit as BoundSavedItemEdit, Highlight as BoundHighlight } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { FeedItemQuery as BoundFeedItemQuery, FeedItemRef as BoundFeedItemRef, SubscribeInput as BoundSubscribeInput, SaveItemInput as BoundSaveItemInput, SavedItemEdit as BoundSavedItemEdit, Highlight as BoundHighlight } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { FeedItem as BoundFeedItem, FeedSource as BoundFeedSource, LibraryStatus as BoundLibrary, SavedItem as BoundSavedItem, SavedItemSummary as BoundSavedSummary } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Account as BoundAccount, SiteSummary as BoundSite } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Kind as BoundKind } from "../../bindings/github.com/webxsid/pressroom/core/hosts";
@@ -547,6 +547,7 @@ export const wailsBridge: Bridge = {
     return { ...toFeedItem(x), content: x.content };
   },
   markFeedItem: (sourceId, itemId, read) => Service.MarkFeedItem(sourceId, itemId, read),
+  markFeedItems: (items, read) => Service.MarkFeedItems(items.map((i) => new BoundFeedItemRef({ sourceID: i.sourceId, itemID: i.itemId })), read),
   markFeedsRead: (sourceId, folder) => Service.MarkFeedsRead(sourceId, folder),
   syncLibrary: async () => toLibrary(await Service.SyncLibrary()),
   saveItem: async (input) => toSaved(await Service.SaveItem(new BoundSaveItemInput({

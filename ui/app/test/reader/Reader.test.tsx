@@ -60,13 +60,29 @@ describe("Reader", () => {
     expect(screen.queryByRole("button", { name: /Weeknotes/ })).toBeNull();
   });
 
-  it("marks everything read, then shows All", async () => {
-    const { user } = show();
+  it("selects posts for a bulk action instead of marking everything read", async () => {
+    const { b, user } = show();
     await screen.findByRole("heading", { name: "On owning your words" });
-    await user.click(screen.getByRole("button", { name: "Mark all read" }));
-    expect(await screen.findByText("All caught up")).toBeTruthy();
-    await user.click(screen.getByRole("radio", { name: "All" }));
-    expect(await screen.findByRole("button", { name: /Weeknotes 46/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mark all read" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "All" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Select" }));
+    // A click picks instead of opening.
+    await user.click(screen.getByRole("checkbox", { name: /Hugo 0.140 released/ }));
+    expect(screen.getByRole("heading", { name: "On owning your words" })).toBeTruthy();
+    expect(screen.getByText("1 selected")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    expect(screen.getByText("3 selected")).toBeTruthy();
+    await user.click(within(screen.getByRole("group", { name: "Selected posts" })).getByRole("button", { name: "Mark read" }));
+    await waitFor(async () => expect((await b.listFeedSources()).map((x) => x.unread)).toEqual([0, 0]));
+    expect(await screen.findByText(/Marked 3 posts read/)).toBeTruthy();
+    // Nothing unread is left; show everything and mark one unread again.
+    await user.click(await screen.findByRole("button", { name: "Show all items" }));
+    await user.click(await screen.findByRole("button", { name: "Select" }));
+    await user.click(await screen.findByRole("checkbox", { name: /Weeknotes 46/ }));
+    await user.click(within(screen.getByRole("group", { name: "Selected posts" })).getByRole("button", { name: "Mark unread" }));
+    await waitFor(async () => expect((await b.listFeedSources()).map((x) => x.unread)).toEqual([1, 0]));
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("group", { name: "Selected posts" })).toBeNull();
   });
 
   it("saves the open post to the Library and opens the original", async () => {

@@ -494,6 +494,29 @@ func (s *Service) MarkFeedItem(sourceID, itemID string, read bool) error {
 	return s.feedStore().MarkUnread(it)
 }
 
+// FeedItemRef names one post.
+type FeedItemRef struct {
+	SourceID string `json:"sourceID"`
+	ItemID   string `json:"itemID"`
+}
+
+// MarkFeedItems marks several posts read or unread at once (one write per feed). A post that is
+// no longer stored is skipped.
+func (s *Service) MarkFeedItems(refs []FeedItemRef, read bool) error {
+	var items []reader.Item
+	for _, r := range refs {
+		_, it, _, err := s.findFeedItem(r.SourceID, r.ItemID)
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		items = append(items, it)
+	}
+	return s.feedStore().MarkItems(items, read)
+}
+
 // MarkFeedsRead marks everything read in one subscription, one folder, or (both empty) everywhere.
 func (s *Service) MarkFeedsRead(sourceID, folder string) error {
 	srcs, err := s.subscriptions()

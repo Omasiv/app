@@ -233,3 +233,29 @@ func TestSubscriptionsReachAnAttachedRepository(t *testing.T) {
 		t.Fatalf("a later subscription did not reach the host: %q", got)
 	}
 }
+
+func TestMarkFeedItemsInBulk(t *testing.T) {
+	s, web := feedService(t)
+	ctx := context.Background()
+	src, err := s.Subscribe(ctx, SubscribeInput{Kind: "feed", URL: web + "/feed.xml"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, _ := s.ListFeedItems(FeedItemQuery{SourceID: src.ID})
+	if len(items) != 2 {
+		t.Fatalf("items = %d", len(items))
+	}
+	refs := []FeedItemRef{{SourceID: src.ID, ItemID: items[0].ID}, {SourceID: src.ID, ItemID: items[1].ID}, {SourceID: src.ID, ItemID: "gone"}}
+	if err := s.MarkFeedItems(refs, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.ListFeedItems(FeedItemQuery{SourceID: src.ID, UnreadOnly: true}); len(got) != 0 {
+		t.Fatalf("still unread: %d", len(got))
+	}
+	if err := s.MarkFeedItems(refs[:1], false); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.ListFeedItems(FeedItemQuery{SourceID: src.ID, UnreadOnly: true}); len(got) != 1 || got[0].ID != items[0].ID {
+		t.Fatalf("unread after marking one unread: %+v", got)
+	}
+}

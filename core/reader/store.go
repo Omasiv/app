@@ -234,23 +234,44 @@ func (s *Store) updateRead(sourceID string, fn func(*ReadState)) error {
 }
 
 // MarkRead marks one item read.
-func (s *Store) MarkRead(it Item) error {
-	return s.updateRead(it.SourceID, func(r *ReadState) {
-		r.Unread = without(r.Unread, it.ID)
-		if !(!r.UpTo.IsZero() && !it.Published.After(r.UpTo)) && !contains(r.Read, it.ID) {
-			r.Read = append(r.Read, it.ID)
-		}
-	})
-}
+func (s *Store) MarkRead(it Item) error { return s.MarkItems([]Item{it}, true) }
 
 // MarkUnread marks one item unread.
-func (s *Store) MarkUnread(it Item) error {
-	return s.updateRead(it.SourceID, func(r *ReadState) {
-		r.Read = without(r.Read, it.ID)
-		if !r.UpTo.IsZero() && !it.Published.After(r.UpTo) && !contains(r.Unread, it.ID) {
-			r.Unread = append(r.Unread, it.ID)
+func (s *Store) MarkUnread(it Item) error { return s.MarkItems([]Item{it}, false) }
+
+// MarkItems marks items read or unread, one write per source however many items it has.
+func (s *Store) MarkItems(items []Item, read bool) error {
+	bySource := map[string][]Item{}
+	var order []string
+	for _, it := range items {
+		if _, ok := bySource[it.SourceID]; !ok {
+			order = append(order, it.SourceID)
 		}
-	})
+		bySource[it.SourceID] = append(bySource[it.SourceID], it)
+	}
+	for _, id := range order {
+		group := bySource[id]
+		err := s.updateRead(id, func(r *ReadState) {
+			for _, it := range group {
+				covered := !r.UpTo.IsZero() && !it.Published.After(r.UpTo)
+				if read {
+					r.Unread = without(r.Unread, it.ID)
+					if !covered && !contains(r.Read, it.ID) {
+						r.Read = append(r.Read, it.ID)
+					}
+				} else {
+					r.Read = without(r.Read, it.ID)
+					if covered && !contains(r.Unread, it.ID) {
+						r.Unread = append(r.Unread, it.ID)
+					}
+				}
+			}
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // MarkAllRead reads everything published up to now or to the newest stored item, whichever is later,

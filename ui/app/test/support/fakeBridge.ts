@@ -1285,6 +1285,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     markFeedItem: async (sourceId, itemId, read) => {
       fakeItem(sourceId, itemId).i.read = read;
     },
+    markFeedItems: async (items, read) => {
+      for (const x of items) fakeItem(x.sourceId, x.itemId).i.read = read;
+    },
     markFeedsRead: async (sourceId, folder) => {
       for (const s of fakeSubs) {
         if ((sourceId && s.id !== sourceId) || (folder && s.folder !== folder)) continue;

@@ -1,8 +1,5 @@
 /* ===== Reader (boards RD_*): posts, the open post, add feed, manage ===== */
 .rd { display: flex; flex-direction: column; gap: 10px; min-height: 0; height: 100%; }
-.rd-seg { display: inline-flex; gap: 2px; }
-.rd-seg button { height: 26px; border: 0; border-radius: 13px; background: transparent; color: var(--text); font: inherit; font-weight: 500; padding: 0 10px; }
-.rd-seg button[aria-checked="true"] { background: var(--panel); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
 .rd-panes { display: flex; gap: 10px; flex: 1; min-height: 0; }
 .rd-plist { flex: 0 1 340px; min-width: 280px; display: flex; flex-direction: column; overflow: hidden; }
 .rd-lh { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px 6px; font-size: 12px; color: var(--muted); }
@@ -85,3 +82,11 @@
 .rd-repo-dot { width: 7px; height: 7px; border-radius: 4px; background: var(--green); flex: none; }
 .rd-repo-branch { color: var(--muted); font: 11px var(--font-mono, monospace); }
 .rd-repo-sub { color: var(--muted); }
+
+/* Selecting posts for a bulk action. */
+.rd-bulk { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 12px 8px; border-bottom: 1px solid var(--hair); }
+.rd-bulkn { flex: 1; font-size: 12px; color: var(--muted); min-width: 70px; }
+.rd-post.sel { background: var(--accent-weak); }
+.rd-cb { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--faint); background: var(--panel); display: inline-flex; align-items: center; justify-content: center; flex: none; margin-top: 3px; box-sizing: border-box; }
+.rd-cb svg { width: 12px; height: 12px; stroke-width: 3; }
+.rd-post.sel .rd-cb { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

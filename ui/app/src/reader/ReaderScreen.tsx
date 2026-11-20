@@ -50,6 +50,9 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
   const [note, setNote] = useState<Note | null>(null);
   const [error, setError] = useState("");
   const [repo, setRepo] = useState<LibraryStatus | null>(null);
+  // Selecting posts for a bulk action; a pick is "<source>/<post>".
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const loadSources = useCallback(() => bridge.listFeedSources().then(setSources, (e) => setError(errorText(e))), [bridge]);
   const loadItems = useCallback(
@@ -121,9 +124,28 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
       } else setNote({ kind: "ok", text: added ? posts : "Up to date." });
       await Promise.all([loadSources(), loadItems()]);
     });
-  const markAllRead = () =>
+  const keyOf = (x: FeedItem) => `${x.sourceId}/${x.id}`;
+  const stopSelecting = () => {
+    setSelecting(false);
+    setPicked(new Set());
+  };
+  const togglePick = (x: FeedItem) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (!n.delete(keyOf(x))) n.add(keyOf(x));
+      return n;
+    });
+  // An empty list has nothing to select.
+  useEffect(() => {
+    if (items && items.length === 0) stopSelecting();
+  }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allPicked = !!items && items.length > 0 && items.every((x) => picked.has(keyOf(x)));
+  const bulk = (read: boolean) =>
     run(async () => {
-      await bridge.markFeedsRead(source ?? "", folder ?? "");
+      const chosen = (items ?? []).filter((x) => picked.has(keyOf(x)));
+      await bridge.markFeedItems(chosen.map((x) => ({ sourceId: x.sourceId, itemId: x.id })), read);
+      setNote({ kind: "ok", text: `Marked ${chosen.length} ${chosen.length === 1 ? "post" : "posts"} ${read ? "read" : "unread"}.` });
+      setPicked(new Set());
       await Promise.all([loadSources(), loadItems()]);
     });
   const toggleRead = (d: FeedItemDetail) =>
@@ -167,11 +189,6 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
         <>
           {!managing && sources.length > 0 && (
             <>
-              <span className="rd-seg" role="radiogroup" aria-label="Show">
-                <button type="button" role="radio" aria-checked={!all} onClick={() => onView(false)}>Unread</button>
-                <button type="button" role="radio" aria-checked={all} onClick={() => onView(true)}>All</button>
-              </span>
-              <button type="button" disabled={busy} onClick={() => void markAllRead()}><Icon name="check" /> Mark all read</button>
               <button type="button" disabled={busy} onClick={() => void refresh()} aria-label="Refresh"><Icon name="refresh" /></button>
             </>
           )}
@@ -246,7 +263,18 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
       ) : (
         <div className="rd-panes">
           <section className="ctl-panel rd-plist" aria-label="Posts">
-            <div className="rd-lh"><span>{all ? "All" : "Unread"}{items ? ` · ${items.length} shown` : ""}</span><span>Newest first</span></div>
+            <div className="rd-lh">
+              <span>{all ? "All" : "Unread"}{items ? ` · ${items.length} shown` : ""}</span>
+              <button type="button" className="ctl-btn sm" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? "Done" : "Select"}</button>
+            </div>
+            {selecting && (
+              <div className="rd-bulk" role="group" aria-label="Selected posts">
+                <button type="button" className="ctl-btn sm" onClick={() => setPicked(allPicked ? new Set() : new Set((items ?? []).map(keyOf)))}>{allPicked ? "Select none" : "Select all"}</button>
+                <span className="rd-bulkn" aria-live="polite">{picked.size} selected</span>
+                <button type="button" className="ctl-btn sm" disabled={picked.size === 0 || busy} onClick={() => void bulk(true)}>Mark read</button>
+                <button type="button" className="ctl-btn sm" disabled={picked.size === 0 || busy} onClick={() => void bulk(false)}>Mark unread</button>
+              </div>
+            )}
             {items === null ? (
               <ul className="rd-posts" aria-busy="true" aria-label="Loading posts">
                 {[1, 2, 3, 4, 5, 6].map((k) => (
@@ -259,7 +287,12 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
                   const on = !!open && x.id === open.id && x.sourceId === open.sourceId;
                   return (
                     <li key={`${x.sourceId}/${x.id}`}>
-                      <button type="button" className={`rd-post${x.read ? " read" : ""}${on ? " on" : ""}`} onClick={() => onOpen(x.id)} aria-current={on ? "true" : undefined}>
+                      <button
+                        type="button" className={`rd-post${x.read ? " read" : ""}${on && !selecting ? " on" : ""}${selecting && picked.has(keyOf(x)) ? " sel" : ""}`}
+                        role={selecting ? "checkbox" : undefined} aria-checked={selecting ? picked.has(keyOf(x)) : undefined}
+                        onClick={() => (selecting ? togglePick(x) : onOpen(x.id))} aria-current={on && !selecting ? "true" : undefined}
+                      >
+                        {selecting && <span className="rd-cb" aria-hidden="true">{picked.has(keyOf(x)) && <Icon name="check" />}</span>}
                         <span className={`rd-ud${x.read ? " r" : ""}`} role={x.read ? undefined : "img"} aria-label={x.read ? undefined : "Unread"} />
                         <span className="rd-pb">
                           <span className="rd-t">{x.title}</span>

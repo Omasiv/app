@@ -246,6 +246,8 @@ export interface Bridge {
   /** One post with its body; does not mark it read. */
   getFeedItem(sourceId: string, itemId: string): Promise<FeedItemDetail>;
   markFeedItem(sourceId: string, itemId: string, read: boolean): Promise<void>;
+  /** Marks several posts read or unread at once. */
+  markFeedItems(items: { sourceId: string; itemId: string }[], read: boolean): Promise<void>;
   /** Marks everything read in a subscription, a folder, or (both empty) everywhere. */
   markFeedsRead(sourceId: string, folder: string): Promise<void>;
   syncLibrary(): Promise<LibraryStatus>;
