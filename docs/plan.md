@@ -196,17 +196,13 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 
 ## 10. Feature backlog (brainstorm, 2026-11-17)
 
-**Yes, next:**
-- Live preview with the site's own look (its CSS, or the generator run locally where installed).
-- Link checking (missing entries, images, anchors), plus a site health view (drafts, broken links, missing SEO fields, large images).
-- Relations (an entry picks other entries) and references to data files (an author from `data/authors.yml`).
-- Bulk actions (tag, move, delete, publish many entries as one draft).
-- Validation rules (lengths, patterns, unique).
-- Taxonomy manager (rename or merge a tag everywhere).
-- Media library, alt text and focal point, video and file attachments, across LFS and object storage.
-- Offline queue (save offline, push when back online).
-- Global search across entries.
-- Deploy status without a host integration: a build marker. The app sets up, per generator (like the feed and SEO), a small generated file such as `/.well-known/<app>.json` holding the built commit hash, and polls the live site until it matches the published commit. Used when no commit status or check run reports to GitHub (ADR 0020).
+**Status of the "Yes, next" list (checked against the code, 2026-11-21):**
+- **Done:** live preview with the site's own generator (ADR 0031, `core/api/preview.go`); link checking and the health view (ADR 0028, 0029); relations and data-file references (ADR 0030, `RelationOptions`, `DataRefOptions`); bulk actions in the entry list (tag, set field, move, delete; ADR 0027); validation rules (ADR 0033, `ValidateEntry`, `TestPattern`); taxonomy rename and merge (ADR 0035); the media library with alt text, focal point, attachments, LFS check and object storage (ADR 0034, 0046); the offline queue (`core/api/queue.go`: `ListQueue`, `RetryQueued`, `DiscardQueued`; ADR 0032); global search (`SearchAll`; ADR 0037); outline panel, word count and reading time.
+- **Partly done:** deploy status. It reads GitHub commits and checks (`DeployStatus`); sites on other hosts get `ErrNoHostAPI`. The build marker below is not built. Bulk actions do not include "publish many as one draft" (each entry stays its own draft, ADR 0027).
+- **Not built:**
+  - Deploy status through a build marker, for sites without a host integration. The app sets up, per generator (like the feed and SEO), a small generated file such as `/.well-known/<app>.json` holding the built commit hash, and polls the live site until it matches the published commit. Used when no commit status or check is available.
+  - Focus mode (writing aid; word count, reading time and outline exist).
+- Not verified in the running app: the offline queue's retry behaviour with real network loss, and bulk "set field" on very large lists.
 - RSS reader, backed by git. First slice done (ADR 0022): saved items with a saved copy and highlights in a library repository, Hacker News links resolved, and link/quote references in the editor. Still to come: feeds, ADR for the rest. Makes the app a "personal social media" hub, with the user's sites as the outbox. Decided so far:
   - It belongs to the account, not a site. The user picks an existing repository for it, or the app creates one.
   - Replies, likes and bookmarks become posts on the user's site, and through the atproto setup (ADR 0016) also atproto records.
