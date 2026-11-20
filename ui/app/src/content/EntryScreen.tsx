@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryRef, type FieldIssue, type PublishResult, type SaveResult } from "@pressroom/bridge";
+import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryLinks, type EntryRef, type FieldIssue, type PublishResult, type SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, ValidationList, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
-import { MarkdownEditor, Preview } from "@pressroom/editor";
+import { MarkdownEditor, Preview, StatusLine } from "@pressroom/editor";
+import { Inspector, type InspectorTab } from "./panel";
 import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
@@ -78,7 +79,9 @@ export function EntryScreen({
   const [kept, setKept] = useState<{ fields: Record<string, unknown>; body: string } | null>(null);
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<"write" | "preview">("write");
+  const [inspector, setInspector] = useState<InspectorTab>("preview");
+  const [links, setLinks] = useState<EntryLinks | null>(null);
+  const [linksError, setLinksError] = useState("");
   // Moves the editor to a body line (from the publish review's fix-first list).
   const [reveal, setReveal] = useState<{ line: number } | undefined>();
   // The body the editor was mounted with; saves do not remount it.
@@ -479,6 +482,17 @@ export function EntryScreen({
     }
   };
 
+  useEffect(() => {
+    if (inspector !== "links" || !entry) return;
+    let live = true;
+    setLinks(null);
+    setLinksError("");
+    bridge.entryLinks(siteId, entry.ref).then((l) => live && setLinks(l), (e) => live && setLinksError(e instanceof Error ? e.message : String(e)));
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, entry?.ref.path, inspector]);
+
   const reload = async () => {
     if (dirty) setKept({ fields: values, body });
     await load();
@@ -604,7 +618,6 @@ export function EntryScreen({
           onClose={closeReview}
           onOpenEntry={(r, line) => {
             if (r.path !== entry.ref.path || !line) return;
-            setTab("write");
             setReveal({ line });
           }}
           onPublished={(r) => void published(r)}
@@ -682,32 +695,40 @@ export function EntryScreen({
           <pre>{kept.body}</pre>
         </details>
       )}
-      <MediaContext.Provider value={media}>
-        <SuggestionsContext.Provider value={used}>
-          <ValidationList
-            issues={issues}
-            onGoTo={(f) => document.querySelector<HTMLElement>(`[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`)?.focus()}
+      <div className="pr-work">
+        <section className="pr-module pr-fields" aria-label="Fields">
+          <MediaContext.Provider value={media}>
+            <SuggestionsContext.Provider value={used}>
+              <ValidationList
+                issues={issues}
+                onGoTo={(f) => document.querySelector<HTMLElement>(`[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`)?.focus()}
+              />
+              <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} issues={issues} />
+            </SuggestionsContext.Provider>
+          </MediaContext.Provider>
+        </section>
+        <section className="pr-module pr-body-module" aria-label="Body">
+          <MarkdownEditor
+            key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal}
+            uploadImage={(f) => media.upload(f, bodyMedia)}
+            references={references}
+            onUploadError={(m) => setError(`Image not added: ${m}`)}
+            onChange={(v) => {
+              // The editor joins lines with "\n"; a CRLF file keeps CRLF.
+              setBody(crlf ? v.replace(/\r?\n/g, "\r\n") : v);
+              setBodyTouched(true);
+            }}
           />
-          <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} issues={issues} />
-        </SuggestionsContext.Provider>
-      </MediaContext.Provider>
-      <div className="pr-tabs" role="group" aria-label="Body view">
-        <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}>Write</button>
-        <button type="button" aria-pressed={tab === "preview"} onClick={() => setTab("preview")}>Preview</button>
-      </div>
-      <div className={`pr-body pr-body-${tab}`}>
-        <MarkdownEditor
-          key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal}
-          uploadImage={(f) => media.upload(f, bodyMedia)}
-          references={references}
-          onUploadError={(m) => setError(`Image not added: ${m}`)}
-          onChange={(v) => {
-            // The editor joins lines with "\n"; a CRLF file keeps CRLF.
-            setBody(crlf ? v.replace(/\r?\n/g, "\r\n") : v);
-            setBodyTouched(true);
-          }}
-        />
-        <Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} resolveImage={media.resolve} />
+          <div className="pr-foot"><StatusLine body={body} /></div>
+        </section>
+        <aside className="pr-module pr-inspector" aria-label="Inspector">
+          <Inspector
+            tab={inspector} onTab={setInspector} body={body} links={links} linksError={linksError}
+            onReveal={(line) => setReveal({ line })}
+            onOpenEntry={(r, line) => { if (line && r.path === entry.ref.path) setReveal({ line }); else onOpen?.(r); }}
+            preview={<Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} resolveImage={media.resolve} />}
+          />
+        </aside>
       </div>
     </section>
   );
