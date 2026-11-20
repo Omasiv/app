@@ -31,7 +31,6 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
         setNote("");
         setError("");
         setDone("");
-        void navigator.clipboard?.readText?.().then((t) => looksLikeLink(t) && setUrl(t.trim()), () => {});
         void bridge.listSaved().then(setSaved, () => setSaved([]));
       },
     },
@@ -40,6 +39,8 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
     if (open) input.current?.focus();
   }, [open]);
 
+  // Only on a click: reading the clipboard on open makes the webview pop its own "Paste" menu first.
+  const pasteLink = () => void navigator.clipboard?.readText?.().then((t) => looksLikeLink(t) && (setUrl(t.trim()), setError("")), () => {});
   const existing = looksLikeLink(url) ? saved.find((x) => sameLink(x.url, url)) : undefined;
   useEffect(() => {
     if (existing && !note) setNote(existing.note);
@@ -80,6 +81,7 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
             <Icon name="link" />
             <input ref={input} type="url" value={url} onChange={(e) => { setUrl(e.target.value); setError(""); }} placeholder="Paste a link" spellCheck={false} aria-label="Link" aria-invalid={!!error} />
           </label>
+          <button type="button" className="ss-self" onClick={pasteLink}>Paste from clipboard</button>
         </div>
         {existing && <p className="ctl-msg warn"><Icon name="warn" />Already saved{savedOn ? ` on ${savedOn}` : ""}. This updates it.</p>}
         <div>

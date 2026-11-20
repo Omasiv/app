@@ -3,7 +3,8 @@ import { useState } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Account, Bridge } from "@pressroom/bridge";
-import { Settings, type SettingsTab } from "../../src/settings/Settings";
+import { Settings, isAccountTab, type SettingsTab } from "../../src/settings/Settings";
+import { AccountSettings } from "../../src/settings/AccountSettings";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 
 const account: Account = {
@@ -28,6 +29,15 @@ function Harness({ bridge, start, initial }: { bridge: Bridge; start: SettingsTa
   const [accounts, setAccounts] = useState(initial);
   const [sites, setSites] = useState<Awaited<ReturnType<Bridge["listSites"]>>>([]);
   if (!sites.length) void bridge.listSites().then(setSites);
+  if (isAccountTab(tab)) {
+    return (
+      <AccountSettings
+        bridge={bridge} site={sites[0]} sites={sites} accounts={accounts} tab={tab} onTab={setTab}
+        onAccountsChanged={setAccounts} onSitesChanged={() => void bridge.listSites().then(setSites)} onAddGit={() => {}}
+        syncCadence={cadence} onSyncCadence={setCadence}
+      />
+    );
+  }
   return (
     <Settings
       bridge={bridge} site={sites[0]} accounts={accounts} tab={tab} onTab={setTab}
@@ -62,13 +72,13 @@ describe("Settings", () => {
 
   it("refuses to remove a git identity a site uses, naming the site", async () => {
     const { user } = await show("git");
-    await user.click(screen.getByRole("button", { name: /remove octocat/i }));
+    await user.click(screen.getByRole("button", { name: /sign out octocat/i }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site: .+/);
     expect(screen.getByText("octocat@github.com")).toBeTruthy();
   });
 
   it("adds, edits and removes object storage", async () => {
-    const { b, user } = await show("storage");
+    const { b, user } = await show("services");
     await user.click(await screen.findByRole("button", { name: /add object storage/i }));
     await user.type(screen.getByLabelText(/^label/i), "My R2");
     await user.type(screen.getByLabelText(/^endpoint/i), "https://acc.r2.example.com");
@@ -131,7 +141,7 @@ describe("Settings", () => {
   it("signs in with atproto and refuses removing an identity a site uses", async () => {
     const s = seed();
     s.sites![0].atprotoDid = "did:plc:alicebskysocial";
-    const { b, user } = await show("atproto", s);
+    const { b, user } = await show("services", s);
     await user.type(screen.getByLabelText(/^handle/i), "@alice.bsky.social");
     await user.click(screen.getByRole("button", { name: /^sign in$/i }));
     expect(await screen.findByText("@alice.bsky.social")).toBeTruthy();

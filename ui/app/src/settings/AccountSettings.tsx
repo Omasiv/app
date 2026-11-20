@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
-import { TabStrip } from "../shell/TabStrip";
 import type { SyncCadenceId } from "../sync/cadence";
 import { GithubAccounts } from "./GithubAccounts";
 import { GitIdentities } from "./GitIdentities";
@@ -16,7 +15,7 @@ import { settingsLabel, type SettingsTab } from "./settingsTabs";
 export interface AccountSettingsProps {
   bridge: Bridge;
   tab: SettingsTab;
-  /** Called when another tab is chosen. */
+  /** Kept for the caller; the sidebar changes the tab. */
   onTab(tab: SettingsTab): void;
   accounts: Account[];
   onAccountsChanged(accounts: Account[]): void;
@@ -30,18 +29,27 @@ export interface AccountSettingsProps {
   onSitesChanged(): void;
 }
 
-const SECTIONS: { tab: SettingsTab; title: string; help?: string; words?: string }[] = [
-  { tab: "git", title: "Git host accounts", help: "GitHub and GitLab sign-ins, used to clone, push and read deploy status (GitHub).", words: "sign in sign out token" },
-  { tab: "identities", title: "Git identities", help: "The name and email on commits the app makes.", words: "author commit email name" },
-  { tab: "storage", title: "Object storage", help: "S3-compatible buckets for large media. Secrets stay in the system keychain.", words: "s3 r2 bucket media keys" },
-  { tab: "atproto", title: "atproto", help: "Accounts for Standard.site documents and Bluesky posts.", words: "bluesky standard.site handle did" },
-  { tab: "deploy-hosts", title: "Deploy hosts", help: "Hosting providers (Cloudflare) the app reads build status and logs from. Each site picks its project in its own Settings > Deploy.", words: "cloudflare pages workers netlify vercel token builds logs" },
-  { tab: "library", title: "Library repository", help: "Where saved links are kept: on this device, and on a repository if you connect one.", words: "library saved links unlink remove" },
-  { tab: "reader", title: "Reader repository", help: "Where your feed subscriptions are kept: on this device, and on a repository if you connect one.", words: "reader feeds subscriptions rss unlink remove" },
-  { tab: "appearance", title: "Theme", help: "Light, dark, or follow the system. Kept on this device.", words: "appearance dark light" },
-  { tab: "keyboard", title: "Keyboard", help: "The shortcuts in effect on this screen.", words: "shortcuts keys" },
-  { tab: "sync", title: "Sync & offline", help: "How often saves go to the host, kept on this device.", words: "background offline history commits" },
-];
+type Part = "git" | "identities" | "storage" | "atproto" | "deploy-hosts" | "library" | "reader" | "appearance" | "keyboard" | "sync";
+const PAGES: Record<string, { part: Part; title: string; help?: string }[]> = {
+  git: [
+    { part: "git", title: "Git host accounts", help: "GitHub and GitLab sign-ins, used to clone, push and read deploy status." },
+    { part: "identities", title: "Git identities", help: "The name and email on commits the app makes." },
+  ],
+  services: [
+    { part: "storage", title: "Object storage", help: "S3-compatible buckets for large media. Secrets stay in the system keychain." },
+    { part: "atproto", title: "atproto", help: "Accounts for Standard.site documents and Bluesky posts." },
+    { part: "deploy-hosts", title: "Deploy hosts", help: "Hosting providers (Cloudflare) the app reads build status and logs from. Each site picks its project in its own Settings > Deploy." },
+  ],
+  library: [
+    { part: "library", title: "Library repository", help: "Where saved links are kept: on this device, and on a repository if you connect one." },
+    { part: "reader", title: "Reader repository", help: "Where your feed subscriptions are kept: on this device, and on a repository if you connect one." },
+  ],
+  preferences: [
+    { part: "appearance", title: "Theme", help: "Light, dark, or follow the system. Kept on this device." },
+    { part: "keyboard", title: "Keyboard", help: "The shortcuts in effect on this screen." },
+    { part: "sync", title: "Sync & offline", help: "How often saves go to the host, kept on this device." },
+  ],
+};
 
 /** The account and app settings: a strip of tabs, one section shown at a time. */
 export function AccountSettings(p: AccountSettingsProps) {
@@ -55,7 +63,7 @@ export function AccountSettings(p: AccountSettingsProps) {
       window.removeEventListener("offline", off);
     };
   }, []);
-  const body = (tab: SettingsTab) => {
+  const body = (tab: Part) => {
     switch (tab) {
       case "git": return <GithubAccounts bridge={p.bridge} accounts={p.accounts} sites={p.sites} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} />;
       case "identities": return <GitIdentities bridge={p.bridge} accounts={p.accounts} sites={p.sites} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} identitiesOnly />;
@@ -70,24 +78,17 @@ export function AccountSettings(p: AccountSettingsProps) {
     }
   };
 
-  const section = SECTIONS.find((x) => x.tab === p.tab) ?? SECTIONS[0]!;
-  const tabBar = (
-    <TabStrip label="Account and app settings" choice={section.tab} className="pr-ss-tabs">
-      {SECTIONS.map((t) => (
-        <button key={t.tab} type="button" role="tab" id={`pr-tab-${t.tab}`} aria-selected={section.tab === t.tab} aria-controls="pr-settings-panel" onClick={() => p.onTab(t.tab)}>
-          {settingsLabel(t.tab)}
-        </button>
-      ))}
-    </TabStrip>
-  );
+  const parts = PAGES[p.tab] ?? PAGES.git!;
   return (
     <section className="pr-settings pr-account-settings" aria-label="Accounts and settings">
-      <PageHeader title="Settings" info={tabBar} />
-      <section id="pr-settings-panel" role="tabpanel" aria-labelledby={`pr-tab-${section.tab}`} data-tab={section.tab} className="pr-set-section" aria-label={section.title}>
-        <h2>{section.title}</h2>
-        {section.help && <p>{section.help}</p>}
-        {body(section.tab)}
-      </section>
+      <PageHeader title={settingsLabel(p.tab)} />
+      {parts.map((x) => (
+        <section key={x.part} id={`pr-set-${x.part}`} className="pr-set-section" aria-label={x.title}>
+          <h2>{x.title}</h2>
+          {x.help && <p>{x.help}</p>}
+          {body(x.part)}
+        </section>
+      ))}
       <div className="pr-status-pill"><span className={online ? "pr-ok-dot" : "pr-bad-dot"} aria-hidden="true" />{online ? "Online" : "Offline"}<span>Secrets in system keychain</span></div>
     </section>
   );

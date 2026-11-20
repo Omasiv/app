@@ -1,19 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
-import { GitIdentities } from "./GitIdentities";
-import { StorageIdentities } from "./StorageIdentities";
 import { SiteSettings } from "./SiteSettings";
 import { Seo } from "./Seo";
-import { AtprotoIdentities } from "./AtprotoIdentities";
 import { Collections } from "./Collections";
 import { MediaSettings } from "./MediaSettings";
 import { MediaBindings } from "./MediaBindings";
-import { DeployHost, DeployHostAccounts } from "./DeployHost";
+import { DeployHost } from "./DeployHost";
 import { BuildMarkerCard } from "./DeployCheck";
 import { SiteAtproto } from "./SiteAtproto";
 import { Feed } from "./Feed";
-import { SyncSettings } from "./SyncSettings";
 import type { SyncCadenceId } from "../sync/cadence";
 import { SETTINGS_TABS, type SettingsTab } from "./settingsTabs";
 import { TabStrip } from "../shell/TabStrip";
@@ -119,36 +115,7 @@ function SiteSettingsPage(p: SettingsProps) {
   );
 }
 
-/** Identities: git sign-ins, object storage accounts, this site's choices, and Atproto (later). */
+/** A site's own settings (account and app settings are AccountSettings). */
 export function Settings(p: SettingsProps) {
-  if (p.only === "site" || isSitePane(p.tab)) return <SiteSettingsPage {...p} />;
-  return (
-    <section className="pr-settings">
-      <PageHeader title={p.only === "site" ? "Site settings" : "Settings"} />
-      <div role="tablist" aria-label="Settings" className="pr-settings-tabs">
-        {SETTINGS_TABS.filter((t) => (p.only ? t.group === p.only : t.id !== "library" && t.id !== "reader" && t.id !== "keyboard")).map((t) => (
-          <button
-            key={t.id} type="button" role="tab" id={`pr-tab-${t.id}`} aria-selected={p.tab === t.id} aria-controls="pr-settings-panel"
-            onClick={() => p.onTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id="pr-settings-panel" aria-labelledby={`pr-tab-${p.tab}`}>
-        {p.tab === "appearance" && (
-          <section className="pr-set-section">
-            <h2>Theme</h2>
-            <p>Light, dark, or follow the system. Kept on this device.</p>
-            <div className="pr-module pr-set-card">{p.appearance ?? <p>The theme control is part of the app.</p>}</div>
-          </section>
-        )}
-        {p.tab === "git" && <GitIdentities bridge={p.bridge} accounts={p.accounts} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} />}
-        {p.tab === "storage" && <StorageIdentities bridge={p.bridge} />}
-        {p.tab === "deploy-hosts" && <DeployHostAccounts bridge={p.bridge} />}
-        {p.tab === "atproto" && <AtprotoIdentities bridge={p.bridge} />}
-        {p.tab === "sync" && <SyncSettings cadence={p.syncCadence} onCadence={p.onSyncCadence} />}
-      </div>
-    </section>
-  );
+  return <SiteSettingsPage {...p} />;
 }

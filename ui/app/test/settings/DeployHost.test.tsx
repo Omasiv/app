@@ -37,7 +37,8 @@ describe("DeployHost (a site's Settings > Deploy)", () => {
     await bridge.saveDeployHostToken("cloudflare-pages", "good-token");
     render(<DeployHost bridge={bridge} site={site} onOpenAccounts={() => {}} />);
     const u = userEvent.setup();
-    await u.selectOptions(await screen.findByLabelText("Project"), "pages/acc1/blog");
+    await screen.findByRole("option", { name: /blog/ }); // the projects load after the host is known
+    await u.selectOptions(screen.getByLabelText("Project"), "pages/acc1/blog");
     await u.click(screen.getByRole("button", { name: "Link" }));
     expect(await screen.findByText("blog")).toBeTruthy();
     expect((await bridge.getDeployHost(site.id)).link?.project).toBe("blog");

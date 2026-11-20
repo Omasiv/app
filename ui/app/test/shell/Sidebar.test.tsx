@@ -93,14 +93,14 @@ test("in the Reader and Library the sidebar leaves out the sites", () => {
 });
 
 test("in Settings the sidebar lists the sections in two groups and marks the open one", async () => {
-  const { onGo, user } = show({ accounts: [account, { ...(account as object), id: "b", authorEmail: "x@y.z" } as never] }, { kind: "settings", siteId: "s1", tab: "storage" });
+  const { onGo, user } = show({ accounts: [account, { ...(account as object), id: "b", authorEmail: "x@y.z" } as never] }, { kind: "settings", siteId: "s1", tab: "services" });
   const nav = within(screen.getByRole("navigation", { name: "Site" }));
   expect(nav.queryByRole("heading", { name: "Content" })).toBeNull();
   for (const g of ["Accounts & identities", "App"]) expect(nav.getByRole("heading", { name: g })).toBeTruthy();
   expect(nav.getByText("2 accounts · 2 identities")).toBeTruthy();
-  expect(nav.getByRole("button", { name: "Object storage" }).getAttribute("aria-current")).toBe("page");
-  await user.click(nav.getByRole("button", { name: "Appearance" }));
-  expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "s1", tab: "appearance" });
+  expect(nav.getByRole("button", { name: "Services" }).getAttribute("aria-current")).toBe("page");
+  await user.click(nav.getByRole("button", { name: "Preferences" }));
+  expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "s1", tab: "preferences" });
 });
 
 test("collapsed: hovering an icon shows its name beside it at once", async () => {
@@ -155,9 +155,9 @@ test("on the Reader the sidebar names where the subscriptions are kept", () => {
 
 test("account settings list their sections even when no site is selected", async () => {
   const { onGo, user } = show({ siteId: "" }, { kind: "settings", siteId: "", tab: "library" });
-  expect(screen.getByRole("button", { name: "Library repository" }).getAttribute("aria-current")).toBe("page");
-  await user.click(screen.getByRole("button", { name: "Reader repository" }));
-  expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "", tab: "reader" });
+  expect(screen.getByRole("button", { name: "Library & Reader" }).getAttribute("aria-current")).toBe("page");
+  await user.click(screen.getByRole("button", { name: "Services" }));
+  expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "", tab: "services" });
 });
 
 test("the Reader's sidebar has an Explore row that opens it", async () => {

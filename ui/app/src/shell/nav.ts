@@ -23,4 +23,4 @@ export type Screen =
   /** The Reader: account-wide. `all` shows read items too; `source` or `folder` narrows the list. */
   | { kind: "explore"; source?: string }
   | { kind: "reader"; source?: string; folder?: string; item?: string; all?: boolean }
-  | { kind: "settings"; siteId: string; tab: "git" | "identities" | "library" | "reader" | "keyboard" | "appearance" | "storage" | "deploy-hosts" | "general" | "collections" | "media" | "deploy" | "publishing" | "feed" | "seo" | "atproto" | "sync"; edit?: string };
+  | { kind: "settings"; siteId: string; tab: "git" | "services" | "library" | "preferences" | "general" | "collections" | "media" | "deploy" | "publishing" | "feed" | "seo"; edit?: string };

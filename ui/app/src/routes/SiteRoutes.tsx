@@ -197,7 +197,7 @@ export function ReaderRoute() {
   return (
     <ReaderScreen
       bridge={bridge} source={s.source} folder={s.folder} itemId={s.item} all={!!s.all} generation={feedGeneration}
-      onOpenSettings={() => dispatch({ type: "go", screen: { kind: "settings", siteId: "", tab: "atproto" } })}
+      onOpenSettings={() => dispatch({ type: "go", screen: { kind: "settings", siteId: "", tab: "services" } })}
       onOpen={(item) => dispatch({ type: "replace", screen: { kind: "reader", ...(s.source ? { source: s.source } : {}), ...(s.folder ? { folder: s.folder } : {}), ...(s.all ? { all: true } : {}), ...(item ? { item } : {}) } })}
       onView={(all) => dispatch({ type: "replace", screen: { kind: "reader", ...(s.source ? { source: s.source } : {}), ...(s.folder ? { folder: s.folder } : {}), ...(all ? { all: true } : {}) } })}
     />
@@ -239,7 +239,7 @@ export function SettingsRoute() {
       only="site" openCollection={query.get("edit") ?? undefined} bridge={c.bridge} site={site} accounts={c.accounts} tab={s.tab}
       onTab={(tab) => c.dispatch({ type: "replace", screen: { kind: "settings", siteId: s.siteId, tab } })}
       onAccountsChanged={c.setAccounts}
-      onOpenAccounts={() => c.go({ kind: "settings", siteId: "", tab: "deploy-hosts" })}
+      onOpenAccounts={() => c.go({ kind: "settings", siteId: "", tab: "services" })}
       onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}
       onSchemaChanged={() => void c.refreshSite(s.siteId, false)}
       onSiteRemoved={(id) => {

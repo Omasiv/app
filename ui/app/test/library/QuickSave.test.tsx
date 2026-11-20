@@ -13,9 +13,13 @@ const saved = (): FakeSeed => ({
 const start = async (seed: FakeSeed, clipboard = "") => {
   const b = createFakeBridge(seed);
   const user = userEvent.setup();
-  Object.defineProperty(navigator, "clipboard", { value: { readText: () => Promise.resolve(clipboard) }, configurable: true });
+  const readText = vi.fn(() => Promise.resolve(clipboard));
+  Object.defineProperty(navigator, "clipboard", { value: { readText }, configurable: true });
   renderScreen(<QuickSave bridge={b} />);
   await user.keyboard("{Control>}{Shift>}L{/Shift}{/Control}");
+  await screen.findByLabelText("Link");
+  expect(readText).not.toHaveBeenCalled(); // reading on open would pop the webview's own Paste menu
+  if (clipboard) await user.click(screen.getByRole("button", { name: "Paste from clipboard" }));
   return { b, user };
 };
 
