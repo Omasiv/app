@@ -104,7 +104,7 @@ test("the screen filters to media nothing refers to", async () => {
   const used = item(1, { usage: [{ entry: { collection: "posts", path: "content/posts/a.md" }, version: { rev: "tip" } }] });
   const { user } = library([used, item(2)]);
   await screen.findByRole("button", { name: "1.jpg" });
-  await user.click(screen.getByRole("checkbox", { name: /not used anywhere/i }));
+  await user.click(screen.getByRole("button", { name: /not used anywhere/i }));
   expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull();
   expect(screen.getByRole("button", { name: "2.jpg" })).toBeTruthy();
 });
@@ -117,4 +117,26 @@ test("selecting an asset lets you set its alt text, saved as a draft", async () 
   await user.click(screen.getByRole("button", { name: "Save as draft" }));
   await vi.waitFor(() => expect(changed).toHaveBeenCalled());
   expect(b.calls.find((c) => c.method === "saveMediaMetadata")?.args[1]).toMatchObject({ id: "git:static/img/1.jpg", base: "m1", metadata: { alt: "A desk" } });
+});
+
+test("dotfiles are hidden until asked for, and missing files get a banner that filters to them", async () => {
+  const { user } = library([item(1), item(2, { path: "static/img/.gitkeep", id: "git:static/img/.gitkeep", kind: "other" }), item(3, { exists: false })]);
+  await screen.findByRole("button", { name: "1.jpg" });
+  expect(screen.queryByRole("button", { name: ".gitkeep" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: /hide dotfiles/i }));
+  expect(screen.getByRole("button", { name: ".gitkeep" })).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toMatch(/1 file is missing/);
+  await user.click(screen.getByRole("button", { name: /show it/i }));
+  expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull();
+  expect(screen.getByRole("button", { name: "3.jpg" })).toBeTruthy();
+});
+
+test("the kind tabs filter the grid and the list view shows a row per file", async () => {
+  const { user } = library([item(1), item(2, { kind: "document", path: "static/a.pdf", id: "git:static/a.pdf" })]);
+  await screen.findByRole("button", { name: "1.jpg" });
+  await user.click(screen.getByRole("tab", { name: /documents/i }));
+  expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull();
+  await user.click(screen.getByRole("tab", { name: /^all/i }));
+  await user.click(screen.getByRole("button", { name: "List" }));
+  expect(screen.getAllByRole("row")).toHaveLength(3); // header + 2 files
 });

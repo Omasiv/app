@@ -66,9 +66,9 @@ export function TaxonomiesRoute() {
 }
 
 export function MediaRoute() {
-  const { bridge, generation, refresh, onSaved } = useShell();
+  const { bridge, generation, refresh, onSaved, go } = useShell();
   const s = { siteId: useSiteId() };
-  return <MediaLibrary key={s.siteId} bridge={bridge} siteId={s.siteId} generation={generation + refresh} onChanged={onSaved} />;
+  return <MediaLibrary key={s.siteId} bridge={bridge} siteId={s.siteId} generation={generation + refresh} onChanged={onSaved} onOpenEntry={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} />;
 }
 
 export function CollectionRoute() {

@@ -1,0 +1,49 @@
+import type { MediaItem } from "@pressroom/bridge";
+
+/** The file's name as written ("harbour.jpg"). */
+export function mediaName(item: MediaItem): string {
+  return (item.path || item.key || item.id).split("/").at(-1) ?? item.id;
+}
+
+/** Name split so the extension always stays visible when the stem is cut short. */
+export function splitName(name: string): { stem: string; ext: string } {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? { stem: name.slice(0, dot), ext: name.slice(dot) } : { stem: name, ext: "" };
+}
+
+export const isDotfile = (item: MediaItem) => mediaName(item).startsWith(".");
+
+export function formatSize(bytes: number | null): string {
+  if (bytes === null) return "Size unknown";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;
+  return `${(bytes / 1048576).toFixed(1)} MB`;
+}
+
+export function formatOf(item: MediaItem): string {
+  const ext = splitName(mediaName(item)).ext.slice(1).toUpperCase();
+  return ext === "JPG" ? "JPEG" : ext || "File";
+}
+
+export const folderOf = (item: MediaItem) => (item.path || item.key || "").split("/").slice(0, -1).join("/");
+
+export type KindTab = "all" | "image" | "video" | "document" | "other";
+export const KIND_TABS: Array<[KindTab, string]> = [["all", "All"], ["image", "Images"], ["video", "Video"], ["document", "Documents"], ["other", "Other"]];
+
+export function kindTab(item: MediaItem): Exclude<KindTab, "all"> {
+  if (item.kind === "image" || item.kind === "video") return item.kind;
+  if (item.kind === "document" || item.kind === "pdf") return "document";
+  return "other";
+}
+
+export type SortKey = "name" | "size" | "used" | "listed";
+export const SORTS: Array<[SortKey, string]> = [["listed", "Default"], ["name", "Name"], ["size", "Size"], ["used", "Most used"]];
+
+export function sortItems(items: MediaItem[], by: SortKey): MediaItem[] {
+  if (by === "listed") return items;
+  const out = [...items];
+  if (by === "name") out.sort((a, b) => mediaName(a).localeCompare(mediaName(b)));
+  if (by === "size") out.sort((a, b) => (b.size ?? -1) - (a.size ?? -1));
+  if (by === "used") out.sort((a, b) => b.usage.length - a.usage.length);
+  return out;
+}
