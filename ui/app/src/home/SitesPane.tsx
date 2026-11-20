@@ -21,6 +21,7 @@ function Badges({ s }: { s: SiteStats }) {
     <>
       {o.conflictCount > 0 && <span className="hm-b b-red">Conflict</span>}
       {o.deploy?.status.state === "failure" && <span className="hm-b b-red">Deploy failed</span>}
+      {o.conflictCount === 0 && o.deploy?.status.state !== "failure" && (o.health?.issues ?? 0) > 0 && <span className="hm-b b-amb">Health needs attention</span>}
       {o.draftCount > 0 && <span className="hm-b b-grey">{o.draftCount} {o.draftCount === 1 ? "draft" : "drafts"}</span>}
     </>
   );

@@ -99,5 +99,6 @@
 .rd-compose-foot { display: flex; align-items: center; gap: 8px; }
 .rd-count { font-size: 12px; color: var(--muted); }
 .rd-count.over { color: var(--red); font-weight: 600; }
-.rd-kind { display: inline-flex; align-items: center; color: var(--faint); }
-.rd-kind .ctl-svg { width: 13px; height: 13px; }
+.rd-kind { display: inline-flex; align-items: center; justify-content: center; color: currentColor; }
+.rd-kind .ctl-svg { width: 16px; height: 16px; stroke-width: 2.25; }
+.pr-sidebar [aria-current="page"] .rd-kind { color: var(--accent); background: var(--accent-ink); border-radius: 4px; width: 20px; height: 20px; }

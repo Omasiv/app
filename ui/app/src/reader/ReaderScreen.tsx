@@ -207,6 +207,12 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
       info={managing ? undefined : <span className="pr-header-note">{totalUnread}</span>}
       actions={
         <>
+          {!managing && source && (
+            <span className="rd-view-switch pr-seg" role="group" aria-label="Post filter">
+              <button type="button" aria-pressed={!all} onClick={() => onView(false)}>Unread</button>
+              <button type="button" aria-pressed={all} onClick={() => onView(true)}>All</button>
+            </span>
+          )}
           {!managing && sources.length > 0 && (
             <>
               <button type="button" disabled={busy} onClick={() => void refresh()} aria-label="Refresh"><Icon name="refresh" /></button>

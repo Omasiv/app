@@ -123,8 +123,7 @@
 .hm-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
 .hm-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); height: 100%; box-sizing: border-box; }
 .hm-card:hover { border-color: var(--faint); }
-.hm-card.att { border-color: transparent; box-shadow: inset 3px 0 0 var(--amber), 0 0 0 1px var(--line); }
-.hm-card.att.r { box-shadow: inset 3px 0 0 var(--red), 0 0 0 1px var(--line); }
+.hm-card.att, .hm-card.att.r { border-color: var(--line); box-shadow: none; }
 .hm-open, .hm-rowopen { display: flex; align-items: center; gap: 10px; min-width: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; }
 .hm-open { width: 100%; padding-right: 28px; }
 .hm-open:focus-visible, .hm-rowopen:focus-visible, .hm-pin:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--accent-weak); border-radius: 8px; }

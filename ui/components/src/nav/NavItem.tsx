@@ -30,7 +30,7 @@ const Label = styled(Text, {
   whiteSpace: "nowrap",
 });
 
-const Tag = styled(Text, { display: "inline-flex", alignItems: "center", opacity: 0.8 });
+const Tag = styled(Text, { display: "inline-flex", alignItems: "center", opacity: 1 });
 
 const Count = styled(Text, { fontFamily: "body", fontSize: "meta", color: "$faint" });
 
@@ -75,7 +75,7 @@ export function NavItem({ label, icon, count, alert, selected, compact, tag, onP
       >
         {icon && <Text color={ink}>{icon}</Text>}
         {!compact && <Label color={selected ? "$accentInk" : "$text"}>{label}</Label>}
-        {!compact && tag ? <Tag color={selected ? "$accentInk" : "$faint"}>{tag}</Tag> : null}
+        {!compact && tag ? <Tag color={selected ? "$accentInk" : "$muted"}>{tag}</Tag> : null}
         {!compact && alert ? <Alert id={detail} color={selected ? "$accent" : "$red"} backgroundColor={selected ? "$accentInk" : "$redBg"}>{alert}</Alert> : null}
         {!compact && !alert && count != null ? <Count id={detail} color={selected ? "$accentInk" : "$faint"}>{count}</Count> : null}
         {compact && !!alert && <Dot aria-hidden />}
