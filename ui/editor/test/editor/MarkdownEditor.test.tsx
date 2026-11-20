@@ -12,6 +12,14 @@ describe("MarkdownEditor", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("highlights the Markdown: marked-up spans, and plain text stays unmarked", () => {
+    render(<MarkdownEditor value={"## Heading\n\nplain and **bold** and [a link](https://x.example)"} readOnly={false} onChange={() => {}} />);
+    const spans = Array.from(document.querySelectorAll(".cm-line span")).map((e) => e.textContent);
+    expect(spans).toEqual(expect.arrayContaining(["##", " Heading", "**", "bold"]));
+    expect(spans).toContain("https://x.example");
+    expect(spans).not.toContain("plain and ");
+  });
+
   it("reports typing", async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();

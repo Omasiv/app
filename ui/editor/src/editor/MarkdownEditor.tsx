@@ -5,6 +5,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { ReferencePicker } from "../references/ReferencePicker";
 import type { ReferenceSource } from "../references/references";
+import { markdownHighlight } from "./highlight";
 import { insertLink, toggleLinePrefix, toggleWrap } from "./format";
 
 export interface MarkdownEditorProps {
@@ -96,6 +97,7 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
             ...historyKeymap,
           ]),
           markdown(),
+          markdownHighlight,
           EditorView.lineWrapping,
           EditorState.readOnly.of(readOnly),
           EditorView.editable.of(!readOnly),
