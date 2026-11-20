@@ -14,6 +14,7 @@ import (
 	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/hosts"
 	"github.com/webxsid/pressroom/core/internal/testgit"
+	"github.com/webxsid/pressroom/core/schema"
 )
 
 // onServer is the file at rev ("" = missing) on the remote.
