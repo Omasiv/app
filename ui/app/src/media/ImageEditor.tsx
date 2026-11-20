@@ -2,11 +2,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { errorText, type Bridge, type ConvertResult, type ImageEditOps, type ImageFormat, type ImagePreview, type MediaItem, type MediaRef } from "@pressroom/bridge";
 import { formatSize, mediaName } from "./mediaFacts";
 import { useThumb } from "./Thumb";
+import { BackgroundControl } from "./BackgroundControl";
+import { CANVASES, fillOps, type Fill } from "./fills";
 
 type Frac = { x: number; y: number; w: number; h: number };
 const FORMATS: Array<[ImageFormat, string]> = [["jpeg", "JPEG"], ["webp", "WebP"], ["avif", "AVIF"], ["png", "PNG"]];
 const RATIOS: Array<[string, number | null]> = [["Free", null], ["1:1", 1], ["16:9", 16 / 9], ["4:3", 4 / 3], ["4:5", 4 / 5]];
-const SWATCHES = ["#ffffff", "#000000", "#f5f1e8", "#1f2937"];
 
 const formatOfItem = (item: MediaItem): ImageFormat => {
   const ext = mediaName(item).split(".").pop()?.toLowerCase();
@@ -35,8 +36,8 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
   const [crop, setCrop] = useState<Frac | null>(null);
   const [ratio, setRatio] = useState<number | null>(null);
   const [width, setWidth] = useState<number | "">("");
-  const [canvasRatio, setCanvasRatio] = useState<number | null>(null);
-  const [background, setBackground] = useState("");
+  const [canvasSize, setCanvasSize] = useState<{ w: number; h: number } | null>(null);
+  const [fill, setFill] = useState<Fill>({ mode: "none" });
   const [view, setView] = useState<"edit" | "result">("edit");
   const [preview, setPreview] = useState<ImagePreview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,12 +62,9 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
   }, [src]);
 
   const rot = nat ? rotated(nat.w, nat.h, rotate) : null;
-  // The size after crop and resize, from which a canvas ratio is worked out.
+  // The size after cropping, shown as the width box's placeholder.
   const afterCrop = rot && { w: Math.round(rot.w * (crop?.w ?? 1)), h: Math.round(rot.h * (crop?.h ?? 1)) };
-  const afterResize = afterCrop && { w: width ? Math.min(Number(width), afterCrop.w) : afterCrop.w, h: width ? Math.max(1, Math.round((afterCrop.h * Math.min(Number(width), afterCrop.w)) / afterCrop.w)) : afterCrop.h };
-  const canvas = afterResize && canvasRatio
-    ? afterResize.w / afterResize.h >= canvasRatio ? { w: afterResize.w, h: Math.round(afterResize.w / canvasRatio) } : { w: Math.round(afterResize.h * canvasRatio), h: afterResize.h }
-    : null;
+  const canvas = canvasSize;
 
   const ops = useMemo<ImageEditOps>(() => ({
     format, quality: format === "png" ? undefined : quality, lossless: format === "webp" || format === "avif" ? lossless : undefined,
@@ -74,8 +72,8 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
     crop: crop && rot ? { x: Math.round(crop.x * rot.w), y: Math.round(crop.y * rot.h), w: Math.max(1, Math.round(crop.w * rot.w)), h: Math.max(1, Math.round(crop.h * rot.h)) } : undefined,
     width: width ? Number(width) : undefined,
     canvasW: canvas?.w, canvasH: canvas?.h,
-    background: background || undefined,
-  }), [format, quality, lossless, rotate, flipH, flipV, crop, rot?.w, rot?.h, width, canvas?.w, canvas?.h, background]);
+    ...fillOps(fill),
+  }), [format, quality, lossless, rotate, flipH, flipV, crop, rot?.w, rot?.h, width, canvas?.w, canvas?.h, fill]);
 
   // The result is worked out by the core, a moment after the last change.
   const tick = useRef(0);
@@ -124,7 +122,7 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
     } else if (r === null && crop === null) setCrop(null);
   };
   const turn = (d: 90 | -90) => { setCrop(null); setRatio(null); setRotate((((rotate + d + 360) % 360) as 0 | 90 | 180 | 270)); };
-  const reset = () => { setRotate(0); setFlipH(false); setFlipV(false); setCrop(null); setRatio(null); setWidth(""); setCanvasRatio(null); setBackground(""); setLossless(false); setQuality(80); };
+  const reset = () => { setRotate(0); setFlipH(false); setFlipV(false); setCrop(null); setRatio(null); setWidth(""); setCanvasSize(null); setFill({ mode: "none" }); setLossless(false); setQuality(80); };
 
   const delta = preview ? Math.round((1 - preview.size / Math.max(1, preview.originalSize)) * 100) : null;
 
@@ -177,20 +175,23 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
               </div>
               <p className="md-hint">Drag the box on the picture to move it, and its corner to resize.</p>
             </section>
-            <section aria-label="Canvas and background">
-              <h4>Canvas and background</h4>
-              <div className="md-folders" role="group" aria-label="Pad to">
-                {[["None", null], ["1:1", 1], ["16:9", 16 / 9], ["4:3", 4 / 3], ["4:5", 4 / 5]].map(([label, r]) => (
-                  <button key={String(label)} type="button" aria-pressed={canvasRatio === r} onClick={() => setCanvasRatio(r as number | null)}>{label as string}</button>
-                ))}
+            <section aria-label="Canvas">
+              <h4>Canvas <span className="md-muted">{canvas ? `${canvas.w} × ${canvas.h}` : "original size"}</span></h4>
+              <div className="md-pres" role="radiogroup" aria-label="Canvas presets">
+                {CANVASES.map((c) => {
+                  const on = c.size ? canvas?.w === c.size.w && canvas?.h === c.size.h : canvas === null;
+                  return <button key={c.name} type="button" role="radio" aria-checked={on} className={on ? "on" : ""} aria-label={c.name} onClick={() => setCanvasSize(c.size)}><b>{c.name}</b><span>{c.hint}</span></button>;
+                })}
               </div>
-              <div className="md-bg">
-                <button type="button" aria-pressed={background === ""} onClick={() => setBackground("")}>Transparent</button>
-                {SWATCHES.map((c) => <button key={c} type="button" className="sw" aria-label={`Background ${c}`} aria-pressed={background === c} style={{ background: c }} onClick={() => setBackground(c)} />)}
-                <input type="color" aria-label="Background colour" value={background || "#ffffff"} onChange={(e) => setBackground(e.target.value)} />
+              <div className="md-angle">
+                <input type="number" min={1} max={8000} aria-label="Canvas width" value={canvas?.w ?? ""} placeholder={nat ? String(nat.w) : ""} onChange={(e) => setCanvasSize(e.target.value || canvas ? { w: Math.min(8000, Number(e.target.value) || 1), h: canvas?.h ?? nat?.h ?? 1000 } : null)} />
+                <span className="md-muted">×</span>
+                <input type="number" min={1} max={8000} aria-label="Canvas height" value={canvas?.h ?? ""} placeholder={nat ? String(nat.h) : ""} onChange={(e) => setCanvasSize(e.target.value || canvas ? { w: canvas?.w ?? nat?.w ?? 1000, h: Math.min(8000, Number(e.target.value) || 1) } : null)} />
+                <span className="md-muted">px, up to 8000</span>
               </div>
-              <p className="md-hint">{canvas ? `Padded to ${canvas.w}×${canvas.h}. ` : ""}A background fills transparent areas{canvasRatio ? " and the padding" : ""}. JPEG has no transparency, so it goes on white.</p>
+              <p className="md-hint">Centres the image on a canvas this size. Never scaled up; typing a size switches to custom.</p>
             </section>
+            <BackgroundControl fill={fill} onChange={setFill} />
           </div>
         </div>
         {error && <p role="alert" className="pr-error">{error}</p>}

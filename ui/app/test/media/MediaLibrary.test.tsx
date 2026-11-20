@@ -366,3 +366,29 @@ test("edits an object storage image and saves a separate copy", async () => {
     expect(items.map((asset) => asset.key)).toEqual(["images/photo-edited.webp", "images/photo.jpg"]);
   });
 });
+
+test("the editor puts a gradient behind the picture and a canvas size around it", async () => {
+  const { b, user } = library([item(1)]);
+  await user.click(await screen.findByRole("button", { name: "1.jpg" }));
+  await user.click(screen.getByRole("button", { name: "Edit image" }));
+  const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
+  const lastEdit = () => (b.calls.filter((c) => c.method === "previewImageEdit").at(-1)!.args[1] as { edit: Record<string, unknown> }).edit;
+
+  await user.click(within(dialog).getByRole("radio", { name: "Link card" }));
+  await user.click(within(dialog).getByRole("radio", { name: "Mesh" }));
+  await vi.waitFor(() => expect(lastEdit().gradient).toMatchObject({ kind: "mesh", colors: ["#7ef2c8", "#5b6cf0", "#c38bff", "#1d2a6b"] }));
+  expect(lastEdit()).toMatchObject({ canvasW: 1200, canvasH: 630 });
+  expect(lastEdit().background).toBeUndefined();
+
+  await user.click(within(dialog).getByRole("radio", { name: "Linear" }));
+  await user.click(within(dialog).getByRole("radio", { name: "Sea" }));
+  await vi.waitFor(() => expect(lastEdit().gradient).toMatchObject({ kind: "linear", angle: 135, stops: [{ color: "#9fe2d6", pos: 0 }, { color: "#2f6f8e", pos: 100 }] }));
+  await user.click(within(dialog).getByRole("button", { name: "+ Stop" }));
+  await vi.waitFor(() => expect((lastEdit().gradient as { stops: unknown[] }).stops).toHaveLength(3));
+
+  await user.click(within(dialog).getByRole("radio", { name: "Solid" }));
+  await vi.waitFor(() => expect(lastEdit()).toMatchObject({ background: "#ffffff" }));
+  expect(lastEdit().gradient).toBeUndefined();
+  await user.click(within(dialog).getByRole("radio", { name: "None" }));
+  await vi.waitFor(() => expect(lastEdit().background).toBeUndefined());
+});

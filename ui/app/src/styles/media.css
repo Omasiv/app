@@ -305,3 +305,27 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Image editor: canvas presets and backgrounds (design: IE_* boards). */
+.md-pres { display: flex; flex-wrap: wrap; gap: 6px; }
+.md-pres button { display: flex; flex-direction: column; align-items: flex-start; gap: 0; height: auto; padding: 5px 10px; border-radius: 10px; border: 1px solid var(--hair); background: transparent; color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.md-pres button span { font-size: 10.5px; color: var(--faint); }
+.md-pres button[aria-checked="true"] { background: var(--accent-weak); border-color: var(--accent); }
+.md-gpre { display: flex; flex-wrap: wrap; gap: 6px; }
+.md-gpre button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--hair); padding: 0; cursor: pointer; }
+.md-gpre button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+.md-gname { font-size: 11.5px; color: var(--muted); }
+.md-stops { position: relative; height: 14px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--hair); margin: 6px 6px 2px; }
+.md-stops i { position: absolute; top: -3px; width: 0; }
+.md-stops em { position: absolute; left: -6px; width: 12px; height: 20px; border-radius: 4px; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--faint); }
+.md-stoplist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.md-stoplist li { display: flex; align-items: center; gap: 8px; }
+.md-stopc { display: inline-flex; align-items: center; gap: 6px; }
+.md-stopc input[type="color"] { width: 28px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.md-hex { width: 82px; height: 26px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--hair); background: var(--sunk); color: var(--text); font: inherit; font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
+.md-pos { width: 56px; height: 26px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--hair); background: var(--sunk); color: var(--text); font: inherit; font-size: 12px; }
+.md-angle { display: flex; align-items: center; gap: 6px; }
+.md-angle input[type="number"] { width: 76px; height: 26px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--hair); background: var(--sunk); color: var(--text); font: inherit; font-size: 12px; }
+.md-dial { position: relative; width: 26px; height: 26px; border-radius: 13px; border: 1.5px solid var(--faint); flex: none; }
+.md-dial i { position: absolute; left: 50%; top: 50%; width: 2px; height: 10px; margin-left: -1px; margin-top: -10px; background: var(--accent); transform-origin: 50% 100%; transform: rotate(var(--a, 0deg)); }
+.md-muted { font-size: 11.5px; color: var(--faint); font-weight: 400; }
