@@ -3261,3 +3261,9 @@ button.pr-link-title { color: var(--accent); }
 .pr-hl-headbar { flex-wrap: nowrap; }
 .pr-hl-head-actions { flex: none; padding: 0; justify-content: flex-end; flex-wrap: nowrap; }
 .pr-hl-head-actions .pr-hl-when { flex: none; white-space: nowrap; }
+
+/* Checks inside the title pill: no pill of their own, and they scroll instead of running under the search. */
+.pr-header-info:has(.pr-hl-tabs) { min-width: 0; flex: 0 1 auto; }
+.pr-header-info .pr-hl-tabs { border: 0; box-shadow: none; background: none; padding: 0; height: auto; -webkit-backdrop-filter: none; backdrop-filter: none; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.pr-header-info .pr-hl-tabs::-webkit-scrollbar { display: none; }
+.pr-header-info .pr-hl-tabs button { flex: none; height: 26px; }
