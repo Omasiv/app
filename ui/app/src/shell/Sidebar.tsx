@@ -1,5 +1,7 @@
 import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } from "@pressroom/components";
 import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
+import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
+import { identityCount } from "../settings/uses";
 import type { Screen } from "./nav";
 
 export interface SidebarProps {
@@ -17,12 +19,14 @@ export interface SidebarProps {
   account?: Account;
   screen: Screen;
   /** Home lists the sites; a site lists its own places. */
-  mode: "home" | "site";
+  mode: "home" | "site" | "settings";
   /** The icon strip: icons only. */
   collapsed?: boolean;
   onSite(siteId: string): void;
   onGo(screen: Screen): void;
   onAddSite(): void;
+  /** The accounts signed in (the Settings card shows how many, and how many identities). */
+  accounts?: Account[];
   /** Opens or closes the sidebar (⌘\). */
   onToggle(): void;
 }
@@ -41,7 +45,7 @@ export function Sidebar(p: SidebarProps) {
   );
   const inCollection = (name: string) =>
     (s.kind === "collection" && s.collection === name) || (s.kind === "new-entry" && s.collection === name) || (s.kind === "entry" && s.ref.collection === name);
-  const person = p.account?.label || p.account?.username || "";
+  const person = p.account?.username || p.account?.label || "";
   const settings: Screen = { kind: "settings", siteId: p.siteId, tab: "git" };
 
   return (
@@ -78,7 +82,7 @@ export function Sidebar(p: SidebarProps) {
         onSite={p.onSite} onAdd={p.onAddSite}
       />
       )}
-      {site && !compact && (
+      {site && !compact && p.mode !== "settings" && (
         <div className="pr-sidebar-site">
           <SiteTile name={site.name} />
           <span className="pr-sidebar-site-text">
@@ -87,7 +91,32 @@ export function Sidebar(p: SidebarProps) {
           </span>
         </div>
       )}
-      {site && (
+      {site && p.mode === "settings" && (
+        <>
+          {!compact && (
+            <div className="pr-sidebar-me">
+              <span className="pr-avatar pr-avatar-lg" aria-hidden="true">{(person || "?").slice(0, 1).toUpperCase()}</span>
+              <span className="pr-sidebar-site-text">
+                <span className="pr-site-name">{person || "Accounts"}</span>
+                <span className="pr-sub-plain">{(p.accounts ?? []).length} {(p.accounts ?? []).length === 1 ? "account" : "accounts"} · {identityCount(p.accounts ?? [])} {identityCount(p.accounts ?? []) === 1 ? "identity" : "identities"}</span>
+              </span>
+            </div>
+          )}
+          {(["accounts", "app"] as const).map((g) => (
+            <NavSection key={g} title={compact ? undefined : g === "accounts" ? "Accounts & identities" : "App"}>
+              {SETTINGS_TABS.filter((t) => t.group === g).map((t) => (
+                <NavItem
+                  key={t.id} label={t.label} compact={compact}
+                  icon={<span className="pr-set-ic" style={{ background: t.color }}><NavIcon name={t.icon} /></span>}
+                  selected={s.kind === "settings" && s.tab === t.id}
+                  onPress={() => p.onGo({ kind: "settings", siteId: p.siteId, tab: t.id })}
+                />
+              ))}
+            </NavSection>
+          ))}
+        </>
+      )}
+      {site && p.mode !== "settings" && (
         <>
           <NavSection>{item("Overview", "overview", { kind: "overview", siteId: p.siteId })}</NavSection>
           <NavSection title={compact ? undefined : "Content"}>
@@ -99,11 +128,11 @@ export function Sidebar(p: SidebarProps) {
             {item("Drafts", "drafts", { kind: "drafts", siteId: p.siteId }, { count: p.draftCount })}
             {item("Health", "health", { kind: "health", siteId: p.siteId }, { alert: p.healthIssues })}
             {item("Taxonomies", "tag", { kind: "taxonomies", siteId: p.siteId })}
-            {item("Settings", "settings", settings, { on: s.kind === "settings" })}
+            {item("Settings", "settings", { kind: "settings", siteId: p.siteId, tab: "site" }, { on: s.kind === "settings" && !isAccountTab(s.tab) })}
           </NavSection>
         </>
       )}
-      <button type="button" className="pr-sidebar-foot" aria-label={compact ? "Accounts and identities" : undefined} title={compact ? "Accounts and identities" : undefined} onClick={() => p.onGo(settings)}>
+      <button type="button" className="pr-sidebar-foot" hidden={p.mode === "settings" && !compact} aria-label={compact ? "Accounts and identities" : undefined} title={compact ? "Accounts and identities" : undefined} onClick={() => p.onGo(settings)}>
         <span className="pr-avatar" aria-hidden="true">{(person || "?").slice(0, 1).toUpperCase()}</span>
         {!compact && <><span className="pr-sidebar-foot-name">{person || "Accounts"}</span><NavIcon name="settings" /></>}
       </button>

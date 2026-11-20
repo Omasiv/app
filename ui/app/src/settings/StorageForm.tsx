@@ -28,16 +28,18 @@ export function StorageForm({ bridge, endpoint = "", onAdded, onCancel }: {
   };
 
   return (
-    <fieldset className="pr-storage-form">
+    <fieldset className="pr-storage-form pr-row-form">
       <legend>New object storage</legend>
       <label>Label <input value={req.label} onChange={set("label")} placeholder="My R2 account" /></label>
       <label>Endpoint <input value={req.endpoint} onChange={set("endpoint")} placeholder="https://<account>.r2.cloudflarestorage.com" /></label>
       <label>Region <input value={req.region} onChange={set("region")} placeholder="auto, us-east-1…" /></label>
       <label>Access key <input value={req.accessKey} onChange={set("accessKey")} autoComplete="off" /></label>
       <label>Secret <input type="password" value={req.secret} onChange={set("secret")} autoComplete="off" /></label>
-      {error && <p role="alert" className="pr-error">{error}</p>}
-      {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
-      <button type="button" className="pr-primary" disabled={!ready || busy} onClick={() => void submit()}>Add storage</button>
+      {error && <p role="alert" className="pr-error pr-form-wide">{error}</p>}
+      <div className="pr-form-actions">
+        {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
+        <button type="button" className="pr-primary" disabled={!ready || busy} onClick={() => void submit()}>Add storage</button>
+      </div>
     </fieldset>
   );
 }

@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { Outlet, useParams, useSearchParams } from "react-router";
 import type { EntryRef } from "@pressroom/bridge";
-import { Settings, } from "../settings";
+import { Settings, AccountSettings, isAccountTab, type SettingsTab } from "../settings";
+import type { SyncCadenceId } from "../sync";
 import { LibraryScreen } from "../library";
 import { EntryList, EntryScreen, NewEntry } from "../content";
 import { Drafts } from "../drafts";
@@ -10,7 +11,6 @@ import { FileScreen } from "../files";
 import { Overview } from "../overview";
 import { MediaLibrary } from "../media";
 import { Taxonomies } from "../taxonomy";
-import type { Screen } from "../shell";
 import { writeCadence } from "../sync";
 import { useShell } from "../shell/ShellContext";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
@@ -178,10 +178,27 @@ export function LibraryRoute() {
 export function SettingsRoute() {
   const c = useShell();
   const { tab } = useParams();
-  const s = { siteId: useSiteId(), tab: tab as Extract<Screen, { kind: "settings" }>["tab"] };
+  const s = { siteId: useSiteId(), tab: tab as SettingsTab };
+  const site = c.sites.find((x) => x.id === s.siteId);
+  const onCadence = (id: SyncCadenceId) => {
+    c.setCadence(id);
+    writeCadence(c.preferences, id);
+  };
+  if (isAccountTab(s.tab)) {
+    return (
+      <AccountSettings
+        bridge={c.bridge} tab={s.tab} appearance={<ThemeSwitch />} site={site} sites={c.sites} accounts={c.accounts}
+        onTab={(t) => c.dispatch({ type: "replace", screen: { kind: "settings", siteId: s.siteId, tab: t } })}
+        onAccountsChanged={c.setAccounts}
+        onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}
+        onAddGit={() => c.go({ kind: "onboarding", step: "sign-in", fromSettings: s.siteId })}
+        syncCadence={c.cadence} onSyncCadence={onCadence}
+      />
+    );
+  }
   return (
     <Settings
-      bridge={c.bridge} appearance={<ThemeSwitch />} site={c.sites.find((x) => x.id === s.siteId)} accounts={c.accounts} tab={s.tab}
+      only="site" bridge={c.bridge} site={site} accounts={c.accounts} tab={s.tab}
       onTab={(tab) => c.dispatch({ type: "replace", screen: { kind: "settings", siteId: s.siteId, tab } })}
       onAccountsChanged={c.setAccounts}
       onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}
@@ -194,11 +211,7 @@ export function SettingsRoute() {
         else c.setSiteId(rest[0].id);
       }}
       onAddGit={() => c.go({ kind: "onboarding", step: "sign-in", fromSettings: s.siteId })}
-      syncCadence={c.cadence}
-      onSyncCadence={(id) => {
-        c.setCadence(id);
-        writeCadence(c.preferences, id);
-      }}
+      syncCadence={c.cadence} onSyncCadence={onCadence}
     />
   );
 }

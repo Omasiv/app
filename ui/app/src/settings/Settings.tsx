@@ -10,24 +10,16 @@ import { Collections } from "./Collections";
 import { Feed } from "./Feed";
 import { SyncSettings } from "./SyncSettings";
 import type { SyncCadenceId } from "../sync/cadence";
-
-export type SettingsTab = "git" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" | "sync";
-
-const TABS: { id: SettingsTab; label: string }[] = [
-  { id: "git", label: "Git" },
-  { id: "storage", label: "Object storage" },
-  { id: "site", label: "This site" },
-  { id: "collections", label: "Collections" },
-  { id: "feed", label: "Feed" },
-  { id: "seo", label: "SEO" },
-  { id: "atproto", label: "Atproto" },
-  { id: "sync", label: "Sync" },
-];
+import { SETTINGS_TABS, type SettingsTab } from "./settingsTabs";
+export { SETTINGS_TABS, settingsLabel, isAccountTab } from "./settingsTabs";
+export type { SettingsTab } from "./settingsTabs";
 
 export interface SettingsProps {
   bridge: Bridge;
-  /** The theme control, shown under Accounts (it lives in the app shell). */
+  /** The theme control (it lives in the app shell). */
   appearance?: ReactNode;
+  /** Show only this group of sections (the app shows the site's own; account sections are AccountSettings). */
+  only?: "site";
   site?: SiteSummary;
   accounts: Account[];
   tab: SettingsTab;
@@ -50,9 +42,9 @@ export interface SettingsProps {
 export function Settings(p: SettingsProps) {
   return (
     <section className="pr-settings">
-      <PageHeader title="Settings" />
+      <PageHeader title={p.only === "site" ? "Site settings" : "Settings"} />
       <div role="tablist" aria-label="Settings" className="pr-settings-tabs">
-        {TABS.map((t) => (
+        {SETTINGS_TABS.filter((t) => (p.only ? t.group === p.only : t.id !== "reader" && t.id !== "keyboard")).map((t) => (
           <button
             key={t.id} type="button" role="tab" id={`pr-tab-${t.id}`} aria-selected={p.tab === t.id} aria-controls="pr-settings-panel"
             onClick={() => p.onTab(t.id)}
@@ -62,11 +54,12 @@ export function Settings(p: SettingsProps) {
         ))}
       </div>
       <div role="tabpanel" id="pr-settings-panel" aria-labelledby={`pr-tab-${p.tab}`}>
-        {p.tab === "git" && p.appearance && (
-          <fieldset className="pr-appearance">
-            <legend>Appearance</legend>
-            <label className="pr-field"><span>Theme</span>{p.appearance}</label>
-          </fieldset>
+        {p.tab === "appearance" && (
+          <section className="pr-set-section">
+            <h2>Theme</h2>
+            <p>Light, dark, or follow the system. Kept on this device.</p>
+            <div className="pr-module pr-set-card">{p.appearance ?? <p>The theme control is part of the app.</p>}</div>
+          </section>
         )}
         {p.tab === "git" && <GitIdentities bridge={p.bridge} accounts={p.accounts} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} />}
         {p.tab === "storage" && <StorageIdentities bridge={p.bridge} />}

@@ -16,4 +16,4 @@ export type Screen =
   | { kind: "file"; siteId: string; name: string }
   /** The account-wide library; siteId is the site the sidebar stays on. */
   | { kind: "library"; siteId: string; item?: string }
-  | { kind: "settings"; siteId: string; tab: "git" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" | "sync" };
+  | { kind: "settings"; siteId: string; tab: "git" | "identities" | "reader" | "keyboard" | "appearance" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" | "sync" };

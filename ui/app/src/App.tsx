@@ -190,6 +190,9 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     const err = await bg.syncNow();
     if (err) setError(err);
   };
+  useCommands([
+    { id: "sync", title: "Sync now", keys: "$mod+Shift+s", group: "Sync", allowInInputs: true, run: () => void sync() },
+  ]);
   const status = bg.error ? "Offline — will retry" : bg.lastSync ? `Synced ${timeAgo(bg.lastSync, Date.now())}` : "";
 
   // Drafts and conflicts for every site, for the sidebar's site list.

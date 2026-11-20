@@ -82,9 +82,9 @@ describe("Header", () => {
     await user.click(screen.getByRole("button", { name: /show sidebar/i }));
     expect(screen.getByRole("navigation", { name: "Site" })).toBeTruthy();
     expect(within(header()).queryByRole("button", { name: /full screen/i })).toBeNull();
-    expect(within(header()).queryByRole("button", { name: /^sync$/i })).toBeNull(); // Sync is the round button, bottom right
+    expect(within(header()).queryByRole("button", { name: /^sync$/i })).toBeNull();
     expect(within(header()).queryByRole("combobox", { name: "Theme" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: /^sync$/i }));
+    fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
     expect(await screen.findByText(/synced/i)).toBeTruthy();
   });
 

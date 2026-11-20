@@ -182,6 +182,18 @@ export function CheckLinks(siteID: string): $CancellablePromise<$models.LinkRepo
 }
 
 /**
+ * CheckStorage tries a storage identity against a bucket: it lists the bucket
+ * and writes a small test object, and reports what happened. A failure is the
+ * answer, not an error: OK is false and Detail says why. The keys never appear
+ * in the result.
+ */
+export function CheckStorage(id: string, bucket: string): $CancellablePromise<$models.LiveCheck> {
+    return $Call.ByID(1667032972, id, bucket).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
  * DataRefOptions lists the records of a data file as choices for a ref field.
  * key is the top-level key that holds the records, or "" for the file itself.
  * Records are either a mapping (each key is a record, in file order when they

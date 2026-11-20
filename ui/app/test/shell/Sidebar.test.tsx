@@ -16,7 +16,7 @@ function show(over: Partial<Parameters<typeof Sidebar>[0]> = {}, screenNow: Scre
     <Sidebar
       sites={[site("s1", "Field Notes"), site("s2", "Darkroom")]} siteId="s1" collections={[posts]} draftCount={3}
       counts={{ s2: { drafts: 1, conflicts: 1 } }} entryCounts={{ posts: 142 }} healthIssues={12} account={account}
-      screen={screenNow} mode={screenNow.kind === "home" ? "home" : "site"} onSite={() => {}} onGo={onGo} onAddSite={() => {}} onToggle={() => {}} {...over}
+      screen={screenNow} mode={screenNow.kind === "home" ? "home" : screenNow.kind === "settings" ? "settings" : "site"} onSite={() => {}} onGo={onGo} onAddSite={() => {}} onToggle={() => {}} {...over}
     />,
   );
   return { onGo, user: userEvent.setup() };
@@ -78,4 +78,15 @@ test("on Home the sidebar is a labelled list: Home, Library, Sites, Add site", a
   await user.click(nav.getByRole("button", { name: "Darkroom" }));
   expect(nav.getByRole("button", { name: "Add site" })).toBeTruthy();
   void onGo;
+});
+
+test("in Settings the sidebar lists the sections in two groups and marks the open one", async () => {
+  const { onGo, user } = show({ accounts: [account, { ...(account as object), id: "b", authorEmail: "x@y.z" } as never] }, { kind: "settings", siteId: "s1", tab: "storage" });
+  const nav = within(screen.getByRole("navigation", { name: "Site" }));
+  expect(nav.queryByRole("heading", { name: "Content" })).toBeNull();
+  for (const g of ["Accounts & identities", "App"]) expect(nav.getByRole("heading", { name: g })).toBeTruthy();
+  expect(nav.getByText("2 accounts · 2 identities")).toBeTruthy();
+  expect(nav.getByRole("button", { name: "Object storage" }).getAttribute("aria-current")).toBe("page");
+  await user.click(nav.getByRole("button", { name: "Appearance" }));
+  expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "s1", tab: "appearance" });
 });

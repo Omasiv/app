@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Outlet } from "react-router";
 import { PaletteProvider } from "@pressroom/palette";
-import { Header, HeaderSlotsContext, PaletteSources, Sidebar, SyncFab, type Crumb } from "../shell";
+import { Header, HeaderSlotsContext, PaletteSources, Sidebar, type Crumb } from "../shell";
+import { isAccountTab } from "../settings/settingsTabs";
 import { useShell } from "../shell/ShellContext";
 
 /** The window around every Home and site page: sidebar, header, the page, and the leave-unsaved prompt. */
@@ -21,9 +22,11 @@ function useCrumbs(mode: FrameMode): Crumb[] {
   return [{ label: c.site.name, onClick: first ? () => c.go({ kind: "collection", siteId: c.siteId, collection: first.name }) : undefined }];
 }
 
-export function Frame({ mode }: { mode: FrameMode }) {
+export function Frame({ mode: layout }: { mode: FrameMode }) {
   const c = useShell();
-  const crumbs = useCrumbs(mode);
+  // Settings has its own sidebar (sections) and no trail: the section is the title.
+  const mode: FrameMode | "settings" = c.screen.kind === "settings" && isAccountTab(c.screen.tab) ? "settings" : layout;
+  const crumbs = useCrumbs(mode === "settings" ? "home" : mode);
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
@@ -33,7 +36,7 @@ export function Frame({ mode }: { mode: FrameMode }) {
       <PaletteSources bridge={c.bridge} sites={c.sites} siteId={c.siteId} collections={c.collections} syncedAt={c.syncedAt} go={c.go} selectSite={c.selectSite} />
       <div className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}`}>
         <Sidebar
-          mode={mode} collapsed={!c.sidebarShown}
+          mode={mode} accounts={c.accounts} collapsed={!c.sidebarShown}
           sites={c.sites} siteId={c.siteId} collections={c.collections} files={c.files} draftCount={c.draftCount} counts={c.counts}
           entryCounts={c.entryCounts} healthIssues={c.counts[c.siteId]?.health} account={c.accounts[0]} screen={c.screen}
           onSite={(id) => {
@@ -84,8 +87,8 @@ export function Frame({ mode }: { mode: FrameMode }) {
               )}
             </main>
           </HeaderSlotsContext.Provider>
+          {c.status && <span role="status" className="pr-fab-status pr-sync-status">{c.status}</span>}
         </div>
-        <SyncFab syncing={c.syncing} status={c.status} onSync={c.sync} />
       </div>
     </PaletteProvider>
   );
