@@ -4,7 +4,7 @@ import { ThemeProvider } from "@pressroom/theme/web";
 import { CommandProvider, useCommands } from "@pressroom/commands";
 import { PaletteProvider } from "@pressroom/palette";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
-import { initialNav, navReducer, type Screen, Sidebar, SidebarStrip, APP_NAME, Header, type Crumb, HeaderSlotsContext, PaletteSources } from "./shell";
+import { initialNav, navReducer, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext, PaletteSources } from "./shell";
 import { Settings } from "./settings";
 import { SignIn, AddSite } from "./onboarding";
 import { LibraryScreen } from "./library";
@@ -186,15 +186,15 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   const status = bg.error ? "Offline — will retry" : bg.lastSync ? `Synced ${timeAgo(bg.lastSync, Date.now())}` : "";
 
   // Drafts and conflicts for every site, for the sidebar's site list.
-  const [counts, setCounts] = useState<Record<string, { drafts: number; conflicts: number }>>({});
+  const [counts, setCounts] = useState<Record<string, { drafts: number; conflicts: number; health: number }>>({});
   useEffect(() => {
     if (sites.length === 0) return;
     let live = true;
     bridge.listSitesWithStats().then(
       (page) => {
         if (!live) return;
-        const next: Record<string, { drafts: number; conflicts: number }> = {};
-        for (const x of page.sites) if (x.overview) next[x.site.id] = { drafts: x.overview.draftCount, conflicts: x.overview.conflictCount };
+        const next: Record<string, { drafts: number; conflicts: number; health: number }> = {};
+        for (const x of page.sites) if (x.overview) next[x.site.id] = { drafts: x.overview.draftCount, conflicts: x.overview.conflictCount, health: x.overview.health?.issues ?? 0 };
         setCounts(next);
       },
       () => {},
@@ -203,6 +203,24 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
       live = false;
     };
   }, [bridge, sites, bg.generation, refresh, draftCount]);
+
+  // How many entries each collection of the current site has, for the sidebar.
+  const collectionKey = collections.map((c) => c.name).join("|");
+  const [entryCounts, setEntryCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!siteId || schemaSite !== siteId || collections.length === 0) return;
+    let live = true;
+    Promise.all(collections.map(async (c) => [c.name, (await bridge.listEntries(siteId, c.name)).entries.length] as const)).then(
+      (all) => live && setEntryCounts(Object.fromEntries(all)),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+    // Once per site: the open collection keeps its own count current (onCount).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bridge, siteId, schemaSite, collectionKey]);
+  const onCount = useCallback((collection: string, n: number) => setEntryCounts((all) => (all[collection] === n ? all : { ...all, [collection]: n })), []);
 
   const s = nav.screen;
   const collection = schemaSite !== siteId || ("siteId" in s && s.siteId !== siteId) ? undefined :
@@ -269,26 +287,17 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     <PaletteProvider scope={site?.name}>
     <PaletteSources bridge={bridge} sites={sites} siteId={siteId} collections={collections} syncedAt={syncedAt} go={go} selectSite={selectSite} />
     <div className={`pr-app${sidebarOpen ? "" : " pr-collapsed"}`}>
-      {!sidebarOpen && (
-        <SidebarStrip
-          sites={sites} siteId={siteId} counts={counts} screen={s}
-          onSite={(id) => {
-            if (nav.dirty) setPendingSite(id);
-            else setSiteId(id);
-          }}
-        />
-      )}
-      {sidebarOpen && (
-        <Sidebar
-          sites={sites} siteId={siteId} collections={collections} files={files} draftCount={draftCount} counts={counts} screen={s}
-          onSite={(id) => {
-            if (nav.dirty) setPendingSite(id);
-            else setSiteId(id);
-          }}
-          onGo={go}
-          onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
-        />
-      )}
+      <Sidebar
+        collapsed={!sidebarOpen}
+        sites={sites} siteId={siteId} collections={collections} files={files} draftCount={draftCount} counts={counts}
+        entryCounts={entryCounts} healthIssues={counts[siteId]?.health} account={accounts[0]} screen={s}
+        onSite={(id) => {
+          if (nav.dirty) setPendingSite(id);
+          else setSiteId(id);
+        }}
+        onGo={go}
+        onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
+      />
       <div className="pr-pane">
       <Header
         canBack={nav.back.length > 0} canForward={nav.forward.length > 0}
@@ -325,7 +334,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
           <EntryList
             key={refresh} generation={bg.generation}
             bridge={bridge} siteId={s.siteId} collection={collection} collections={collections} term={s.term}
-            onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
+            onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onCount={(n) => onCount(collection.name, n)}
             onNew={() => go({ kind: "new-entry", siteId: s.siteId, collection: collection.name })}
           />
         )}

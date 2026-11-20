@@ -1,4 +1,5 @@
 import { styled, Text, View } from "@tamagui/core";
+import { NavIcon } from "./NavIcon";
 import { SiteTile } from "./SiteTile";
 
 const Row = styled(View, {
@@ -11,6 +12,7 @@ const Row = styled(View, {
   margin: 0,
   padding: 0,
   listStyleType: "none",
+  variants: { rail: { true: { flexDirection: "column", flexWrap: "nowrap" } } } as const,
 });
 
 const Space = styled(View, {
@@ -26,6 +28,8 @@ const Space = styled(View, {
   cursor: "pointer",
   variants: {
     current: { true: { boxShadow: "0 0 0 2px var(--glass), 0 0 0 4px var(--accent)" } },
+    // Home and the Library are places, not sites: the current one is filled.
+    filled: { true: { backgroundColor: "$accent" } },
   } as const,
 });
 
@@ -46,7 +50,10 @@ const Count = styled(Text, {
   backgroundColor: "$text",
 });
 
-const Divider = styled(View, { width: 1, height: 20, backgroundColor: "$line", marginHorizontal: 2 });
+const Divider = styled(View, {
+  width: 1, height: 20, backgroundColor: "$line", marginHorizontal: 2,
+  variants: { rail: { true: { width: 26, height: 1, marginHorizontal: 0, marginVertical: 4 } } } as const,
+});
 
 export interface SpaceSite {
   id: string;
@@ -62,45 +69,45 @@ export interface SpacesRowProps {
   /** The site on screen; none while Home is. */
   currentId?: string;
   homeCurrent?: boolean;
+  libraryCurrent?: boolean;
   onHome(): void;
+  /** The Library is an account-wide space, next to Home and before the sites. */
+  onLibrary(): void;
   onSite(id: string): void;
   onAdd(): void;
+  /** The collapsed sidebar: one column. */
+  rail?: boolean;
 }
-
-const HomeIcon = () => (
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" />
-  </svg>
-);
-const PlusIcon = () => (
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M12 5v14M5 12h14" />
-  </svg>
-);
 
 const label = (s: SpaceSite) =>
   [s.name, s.drafts ? `${s.drafts} drafts` : "", s.conflicts ? "conflict" : "", s.cloning ? "getting ready" : ""].filter(Boolean).join(", ");
 
 /** Home, then a tile per site (current ringed, drafts counted, conflicts dotted), then Add. */
-export function SpacesRow({ sites, currentId, homeCurrent, onHome, onSite, onAdd }: SpacesRowProps) {
+export function SpacesRow({ sites, currentId, homeCurrent, libraryCurrent, onHome, onLibrary, onSite, onAdd, rail }: SpacesRowProps) {
+  const atSite = (id: string) => id === currentId && !homeCurrent && !libraryCurrent;
   return (
-    <Row aria-label="Spaces">
+    <Row aria-label="Spaces" rail={!!rail}>
       <View render="li">
-        <Space render={<button type="button" />} current={!!homeCurrent} onPress={onHome} aria-label="Home" aria-current={homeCurrent ? "page" : undefined}>
-          <HomeIcon />
+        <Space render={<button type="button" />} filled={!!homeCurrent} onPress={onHome} aria-label="Home" aria-current={homeCurrent ? "page" : undefined}>
+          <Text color={homeCurrent ? "$accentInk" : "$muted"}><NavIcon name="home" /></Text>
         </Space>
       </View>
-      <Divider render="li" aria-hidden />
+      <View render="li">
+        <Space render={<button type="button" />} filled={!!libraryCurrent} onPress={onLibrary} aria-label="Library" aria-current={libraryCurrent ? "page" : undefined}>
+          <Text color={libraryCurrent ? "$accentInk" : "$muted"}><NavIcon name="library" /></Text>
+        </Space>
+      </View>
+      <Divider render="li" aria-hidden rail={!!rail} />
       {sites.map((s) => (
         <View render="li" key={s.id}>
-          <Space render={<button type="button" title={s.name} />} current={s.id === currentId && !homeCurrent} onPress={() => onSite(s.id)} aria-label={label(s)} aria-current={s.id === currentId && !homeCurrent ? "page" : undefined}>
+          <Space render={<button type="button" title={s.name} />} current={atSite(s.id)} onPress={() => onSite(s.id)} aria-label={label(s)} aria-current={atSite(s.id) ? "page" : undefined}>
             <SiteTile name={s.name} conflict={!!s.conflicts} busy={s.cloning} dim={s.cloning} />
             {!!s.drafts && <Count aria-hidden>{s.drafts}</Count>}
           </Space>
         </View>
       ))}
       <View render="li">
-        <Space render={<button type="button" />} onPress={onAdd} aria-label="Add site"><PlusIcon /></Space>
+        <Space render={<button type="button" />} onPress={onAdd} aria-label="Add site"><Text color="$muted"><NavIcon name="plus" /></Text></Space>
       </View>
     </Row>
   );

@@ -13,11 +13,11 @@ const Heading = styled(Text, {
 
 const List = styled(View, { render: "ul", margin: 0, padding: 0, gap: 1, listStyleType: "none" });
 
-/** A titled group of nav items. */
-export function NavSection({ title, children }: { title: string; children: ReactNode }) {
+/** A group of nav items, with a title when it has one. */
+export function NavSection({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <View render="section" gap="1">
-      <Heading>{title}</Heading>
+      {title && <Heading>{title}</Heading>}
       <List>{children}</List>
     </View>
   );

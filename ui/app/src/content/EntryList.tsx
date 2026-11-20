@@ -22,6 +22,8 @@ export interface EntryListProps {
   collection: Collection;
   onOpen(ref: EntryRef): void;
   onNew(): void;
+  /** How many entries the collection has, whenever the list loads (the sidebar shows it). */
+  onCount?(n: number): void;
   /** Changes after each background sync: the list re-fetches in place (the filters stay). */
   generation?: number;
   term?: { field: string; value: string };
@@ -30,7 +32,7 @@ export interface EntryListProps {
 }
 
 /** A collection's entries with filters, sort and a details panel. */
-export function EntryList({ bridge, siteId, collection, onOpen, onNew, generation = 0, collections = [collection], term }: EntryListProps) {
+export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, generation = 0, collections = [collection], term }: EntryListProps) {
   const key = `${siteId}:${collection.name}`;
   const [list, setList] = useState<List | null>(null);
   const [error, setError] = useState("");
@@ -50,7 +52,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
   useEffect(() => {
     let live = true;
     setError("");
-    bridge.listEntries(siteId, collection.name).then((l) => live && setList(l), (e) => live && setError(message(e)));
+    bridge.listEntries(siteId, collection.name).then((l) => { if (!live) return; setList(l); onCount?.(l.entries.length); }, (e) => live && setError(message(e)));
     return () => {
       live = false;
     };
