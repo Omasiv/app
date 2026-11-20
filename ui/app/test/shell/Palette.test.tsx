@@ -69,7 +69,7 @@ it("opens a global result using the destination site's schema", async () => {
   await user.keyboard("{Enter}");
   const title=await screen.findByLabelText(/^Title/);
   expect((title as HTMLInputElement).value).toBe("Faraway");
-  expect(screen.getByRole("button",{name:/second\/site/})).toBeTruthy();
+  expect(screen.getAllByRole("button",{name:/second\/site/})[0]).toBeTruthy();
 });
 
 it("asks before leaving a dirty entry for a result on another site", async () => {

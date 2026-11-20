@@ -1,6 +1,8 @@
 /* App shell and screens. Uses the variables from @pressroom/theme. */
 .pr-app { background: var(--win); display: grid; grid-template-columns: 252px 1fr; height: 100vh; overflow: hidden; }
-.pr-app.pr-collapsed { grid-template-columns: 1fr; }
+.pr-app.pr-collapsed { grid-template-columns: 56px 1fr; }
+.pr-sidebar-strip { padding: var(--space-2); align-items: center; }
+.pr-sidebar-strip .pr-sidebar-list { align-items: center; }
 .pr-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .pr-main { flex: 1; padding: var(--space-4) var(--space-6) var(--space-6); min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .pr-main h1, .pr-onboarding h1 { font-size: var(--text-xl); margin: 0 0 var(--space-4); }

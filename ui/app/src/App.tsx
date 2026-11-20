@@ -4,7 +4,7 @@ import { ThemeProvider } from "@pressroom/theme/web";
 import { CommandProvider, useCommands } from "@pressroom/commands";
 import { PaletteProvider } from "@pressroom/palette";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
-import { initialNav, navReducer, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext, PaletteSources } from "./shell";
+import { initialNav, navReducer, type Screen, Sidebar, SidebarStrip, APP_NAME, Header, type Crumb, HeaderSlotsContext, PaletteSources } from "./shell";
 import { Settings } from "./settings";
 import { SignIn, AddSite } from "./onboarding";
 import { LibraryScreen } from "./library";
@@ -185,6 +185,25 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   };
   const status = bg.error ? "Offline — will retry" : bg.lastSync ? `Synced ${timeAgo(bg.lastSync, Date.now())}` : "";
 
+  // Drafts and conflicts for every site, for the sidebar's site list.
+  const [counts, setCounts] = useState<Record<string, { drafts: number; conflicts: number }>>({});
+  useEffect(() => {
+    if (sites.length === 0) return;
+    let live = true;
+    bridge.listSitesWithStats().then(
+      (page) => {
+        if (!live) return;
+        const next: Record<string, { drafts: number; conflicts: number }> = {};
+        for (const x of page.sites) if (x.overview) next[x.site.id] = { drafts: x.overview.draftCount, conflicts: x.overview.conflictCount };
+        setCounts(next);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, sites, bg.generation, refresh, draftCount]);
+
   const s = nav.screen;
   const collection = schemaSite !== siteId || ("siteId" in s && s.siteId !== siteId) ? undefined :
     s.kind === "collection" || s.kind === "new-entry" ? collections.find((c) => c.name === s.collection)
@@ -250,9 +269,18 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     <PaletteProvider scope={site?.name}>
     <PaletteSources bridge={bridge} sites={sites} siteId={siteId} collections={collections} syncedAt={syncedAt} go={go} selectSite={selectSite} />
     <div className={`pr-app${sidebarOpen ? "" : " pr-collapsed"}`}>
+      {!sidebarOpen && (
+        <SidebarStrip
+          sites={sites} siteId={siteId} counts={counts} screen={s}
+          onSite={(id) => {
+            if (nav.dirty) setPendingSite(id);
+            else setSiteId(id);
+          }}
+        />
+      )}
       {sidebarOpen && (
         <Sidebar
-          sites={sites} siteId={siteId} collections={collections} files={files} draftCount={draftCount} screen={s}
+          sites={sites} siteId={siteId} collections={collections} files={files} draftCount={draftCount} counts={counts} screen={s}
           onSite={(id) => {
             if (nav.dirty) setPendingSite(id);
             else setSiteId(id);

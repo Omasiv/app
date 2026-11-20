@@ -79,7 +79,7 @@ describe("App", () => {
     for (const leave of [
       () => user.click(screen.getByRole("button", { name: /drafts \(/i })),
       () => user.click(screen.getByRole("button", { name: /add site/i })),
-      () => user.selectOptions(screen.getByRole("combobox", { name: /site/i }), "site2"),
+      () => user.click(within(screen.getByRole("navigation", { name: "Site" })).getByRole("button", { name: /octocat\/other/ })),
     ]) {
       await leave();
       expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
@@ -96,7 +96,7 @@ describe("App", () => {
     const release = b.hold("getSchema");
     const user = userEvent.setup();
     await renderApp(<App bridge={b} />);
-    await user.selectOptions(await screen.findByRole("combobox", { name: /site/i }), "site2");
+    await user.click(await within(await screen.findByRole("navigation", { name: "Site" })).findByRole("button", { name: /octocat\/other/ }));
     expect(await screen.findByRole("button", { name: "notes" })).toBeTruthy();
     release();
     await new Promise((r) => setTimeout(r, 20));
