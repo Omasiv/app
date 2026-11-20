@@ -7,6 +7,7 @@ import { whenText } from "../library/badges";
 import { usePublishReaderSources } from "./sources";
 import { AddFeed } from "./AddFeed";
 import { ManageFeeds } from "./ManageFeeds";
+import { Reactions } from "./Reactions";
 import { FeedTile } from "./FeedTile";
 import { Icon } from "./icons";
 
@@ -23,6 +24,8 @@ export interface ReaderScreenProps {
   generation?: number;
   onOpen(itemId: string | undefined): void;
   onView(all: boolean): void;
+  /** Opens the atproto accounts, for reacting without one signed in. */
+  onOpenSettings?(): void;
 }
 
 interface Note {
@@ -40,7 +43,7 @@ const host = (u: string) => {
 };
 
 /** Posts from the feeds you follow: a list and the open post. Account-wide, not per site. */
-export function ReaderScreen({ bridge, source, folder, itemId, all, generation = 0, onOpen, onView }: ReaderScreenProps) {
+export function ReaderScreen({ bridge, source, folder, itemId, all, generation = 0, onOpen, onView, onOpenSettings }: ReaderScreenProps) {
   const [sources, setSources] = useState<Subscription[] | null>(null);
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [detail, setDetail] = useState<FeedItemDetail | null>(null);
@@ -348,16 +351,12 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
                     )}
                   </div>
                 </div>
+                {sub && sub.kind !== "feed" && <Reactions key={`${detail.sourceId}/${detail.id}`} bridge={bridge} sourceId={detail.sourceId} itemId={detail.id} onOpenSettings={onOpenSettings} />}
                 <div className="rd-abar" role="toolbar" aria-label="Post actions">
                   {detail.url && <button type="button" className="ctl-btn" onClick={() => void bridge.openUrl(detail.url).catch(() => {})}><Icon name="open" /> Open original</button>}
                   {detail.url && <button type="button" className="ctl-btn" disabled={busy} onClick={() => void saveToLibrary(detail)}><Icon name="star" /> Save to Library</button>}
                   <button type="button" className="ctl-btn" disabled={busy} onClick={() => void toggleRead(detail)}><Icon name="check" /> {detail.read ? "Mark unread" : "Mark read"}</button>
                   <kbd className="rd-keys" aria-hidden="true">J K next · M read · S save</kbd>
-                  <div className="rd-later" role="group" aria-label="Coming later">
-                    {(["reply", "like", "bookmark", "quote"] as const).map((n) => (
-                      <button key={n} type="button" className="ctl-btn icon" disabled aria-label={`${n[0]!.toUpperCase()}${n.slice(1)}, coming later`} title={`${n[0]!.toUpperCase()}${n.slice(1)}, coming later`}><Icon name={n} /></button>
-                    ))}
-                  </div>
                 </div>
               </>
             ) : (

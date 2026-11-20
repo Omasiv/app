@@ -10,7 +10,7 @@ import type {
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
   FileFormat, SEOPart, SEOPartState, SEOStatus,
-  CopyState, FeedItem, Subscription, SubscriptionKind, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue, FieldIssue, SaveHistory, QueueItem,
+  CopyState, FeedItem, Subscription, SubscriptionKind, ReactionState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue, FieldIssue, SaveHistory, QueueItem,
 } from "@pressroom/bridge";
 import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
@@ -71,12 +71,15 @@ const toSaved = (x: BoundSavedItem): SavedItem => ({
   highlightList: (x.highlightList ?? []).map((h) => ({ text: h.text, added: String(h.added) })),
 });
 
-const toAtproto = (x: BoundAtproto): AtprotoIdentity => ({ id: x.id, handle: x.handle, did: x.did, pds: x.pds, createdAt: String(x.createdAt) });
+const toAtproto = (x: BoundAtproto): AtprotoIdentity => ({ id: x.id, handle: x.handle, did: x.did, pds: x.pds, createdAt: String(x.createdAt), canReact: x.canReact });
 
 const toOutcome = (o: { state: string; uri?: string; detail?: string }): AtprotoOutcome => ({
   state: o.state as AtprotoState, ...(o.uri ? { uri: o.uri } : {}), ...(o.detail ? { detail: o.detail } : {}),
 });
 
+const toReactions = (r: { available: boolean; reason: string; liked: boolean; canReact: boolean; identities: BoundAtproto[] | null }): ReactionState => ({
+  available: r.available, reason: r.reason, liked: r.liked, canReact: r.canReact, identities: (r.identities ?? []).map(toAtproto),
+});
 const toAtprotoSettings = (a: BoundAtprotoSettings): AtprotoSettings => ({
   did: a.did, publication: a.publication, url: a.url, key: a.key, wellKnown: a.wellKnown,
   collections: Object.fromEntries(Object.entries(a.collections ?? {}).map(([k, c]) => [k, { publish: c?.publish === "explicit" ? "explicit" : "all", url: c?.url ?? "" }])),
@@ -547,6 +550,12 @@ export const wailsBridge: Bridge = {
     return { ...toFeedItem(x), content: x.content };
   },
   markFeedItem: (sourceId, itemId, read) => Service.MarkFeedItem(sourceId, itemId, read),
+  getReactions: async (sourceId, itemId) => toReactions(await Service.GetReactions(sourceId, itemId)),
+  likeFeedItem: async (sourceId, itemId, identityId, like) => toReactions(await Service.LikeFeedItem(sourceId, itemId, identityId, like)),
+  replyToFeedItem: async (sourceId, itemId, identityId, text) => {
+    const r = await Service.ReplyToFeedItem(sourceId, itemId, identityId, text);
+    return { uri: r.uri, url: r.url };
+  },
   markFeedItems: (items, read) => Service.MarkFeedItems(items.map((i) => new BoundFeedItemRef({ sourceID: i.sourceId, itemID: i.itemId })), read),
   markFeedsRead: (sourceId, folder) => Service.MarkFeedsRead(sourceId, folder),
   syncLibrary: async () => toLibrary(await Service.SyncLibrary()),

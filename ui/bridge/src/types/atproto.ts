@@ -5,6 +5,8 @@ export interface AtprotoIdentity {
   did: string;
   pds: string;
   createdAt: string;
+  /** This device's session may write likes. false: sign in again to allow likes and replies. */
+  canReact?: boolean;
 }
 /** How one collection publishes to atproto. */
 export interface AtprotoCollection {

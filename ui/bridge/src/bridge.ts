@@ -7,7 +7,7 @@ import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSign
 import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
-import type { ExploreList, ExplorePage, ExploreSource, FeedCandidate, FeedItem, FeedItemDetail, FeedItemQuery, FeedRefresh, Subscription, SubscribeInput } from "./types/reader";
+import type { ReactionState, ReplyResult, ExploreList, ExplorePage, ExploreSource, FeedCandidate, FeedItem, FeedItemDetail, FeedItemQuery, FeedRefresh, Subscription, SubscribeInput } from "./types/reader";
 import type { LibraryStatus, ReaderRepoStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, ConvertResult, ImageEdit, ImagePreview, MediaFileUpload, MediaMetadataEdit, MediaReplace, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Media, Option, PatternTest, Schema, SiteFile } from "./types/schema";
@@ -246,6 +246,12 @@ export interface Bridge {
   /** One post with its body; does not mark it read. */
   getFeedItem(sourceId: string, itemId: string): Promise<FeedItemDetail>;
   markFeedItem(sourceId: string, itemId: string, read: boolean): Promise<void>;
+  /** Whether a post can be liked and replied to, and whether this device liked it. Never throws for "not possible": see `reason`. */
+  getReactions(sourceId: string, itemId: string): Promise<ReactionState>;
+  /** Likes or unlikes a post as an atproto account ("" = the only one). */
+  likeFeedItem(sourceId: string, itemId: string, identityId: string, like: boolean): Promise<ReactionState>;
+  /** Replies to a post as an atproto account ("" = the only one); up to 300 characters. */
+  replyToFeedItem(sourceId: string, itemId: string, identityId: string, text: string): Promise<ReplyResult>;
   /** Marks several posts read or unread at once. */
   markFeedItems(items: { sourceId: string; itemId: string }[], read: boolean): Promise<void>;
   /** Marks everything read in a subscription, a folder, or (both empty) everywhere. */

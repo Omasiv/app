@@ -1,3 +1,5 @@
+import type { AtprotoIdentity } from "./atproto";
+
 /** How a subscription is fetched. */
 export type SubscriptionKind = "feed" | "bluesky" | "standard-site";
 
@@ -112,4 +114,24 @@ export interface ExplorePublication {
 export interface ExplorePage {
   publications: ExplorePublication[];
   next: string;
+}
+
+/** What the Reader shows for one post's reactions (Bluesky and Standard.site posts only). */
+export interface ReactionState {
+  /** The post can be liked and replied to. When not, `reason` says why. */
+  available: boolean;
+  reason: string;
+  /** This device liked it. */
+  liked: boolean;
+  /** At least one signed-in atproto account may write likes. */
+  canReact: boolean;
+  /** The signed-in atproto accounts. */
+  identities: AtprotoIdentity[];
+}
+
+/** A posted comment. */
+export interface ReplyResult {
+  uri: string;
+  /** Opens it on bsky.app. */
+  url: string;
 }

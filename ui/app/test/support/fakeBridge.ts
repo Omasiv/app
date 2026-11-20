@@ -3,7 +3,7 @@
 // drafts per entry, stale bases refused, no-op saves reported. As in the core,
 // an entry read from the publish branch has the branch's revision as its base
 // (any commit to it changes every entry's base); conflicts compare the file.
-import type {
+import type { ReactionState,
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, Subscription, FeedItem, SavedItem, HealthReport,
@@ -41,6 +41,10 @@ export interface FakeSeed {
   subscriptions?: { url: string; folder?: string; title?: string }[];
   /** Explore: curated lists, by source id, and the directory's pages (the first is "", the others are keyed by cursor). */
   explore?: { sources?: { id: string; title: string; description?: string; group?: string; stale?: boolean; feeds: { title: string; url: string; siteUrl?: string; category?: string }[] }[]; directory?: Record<string, { publications: { name: string; description?: string; siteUrl: string; address: string }[]; next?: string }> };
+  /** Reactions: posts (by item id) the device already liked, and the text a reply to refuse. */
+  likedPosts?: string[];
+  /** Posts with no Bluesky post behind them (a Standard.site document without a link), by item id. */
+  unlinkedPosts?: string[];
   /** A Reader repository already set up. */
   readerRepo?: { repoUrl: string; branch: string; accountId?: string };
   /** A library already set up. */
@@ -199,6 +203,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     fakeSubs.push(sub);
     fakeItems.set(id, feed.items.map((i) => ({ ...i, read: false })));
     return sub;
+  };
+  const likedPosts = new Set(seed.likedPosts ?? []);
+  const replies: string[] = [];
+  const reactionsFor = (sourceId: string, itemId: string): ReactionState => {
+    const sub = fakeSubs.find((x) => x.id === sourceId);
+    if (!sub) throw new Error("not found");
+    const identities = clone(atproto).map((x) => ({ ...x, canReact: x.canReact ?? true }));
+    const base = { liked: likedPosts.has(itemId), canReact: identities.some((x) => x.canReact), identities };
+    if (sub.kind === "feed") return { ...base, available: false, reason: "Likes and replies work on Bluesky and Standard.site posts." };
+    if (seed.unlinkedPosts?.includes(itemId)) return { ...base, available: false, reason: "This post has no Bluesky post to like or reply to." };
+    return { ...base, available: true, reason: "" };
   };
   for (const s of seed.subscriptions ?? []) followFake(s.url, s.folder, s.title);
   const withUnread = (s: Subscription): Subscription => ({ ...s, unread: (fakeItems.get(s.id) ?? []).filter((i) => !i.read).length });
@@ -1284,6 +1299,22 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     markFeedItem: async (sourceId, itemId, read) => {
       fakeItem(sourceId, itemId).i.read = read;
+    },
+    getReactions: async (sourceId, itemId) => reactionsFor(sourceId, itemId),
+    likeFeedItem: async (sourceId, itemId, identityId, like) => {
+      const st = reactionsFor(sourceId, itemId);
+      if (!st.available) throw new Error(st.reason);
+      if (!st.identities.some((x) => x.canReact !== false && (!identityId || x.id === identityId))) throw new Error("this account needs to allow likes and replies: sign in again");
+      if (like) likedPosts.add(itemId);
+      else likedPosts.delete(itemId);
+      return reactionsFor(sourceId, itemId);
+    },
+    replyToFeedItem: async (sourceId, itemId, _identityId, text) => {
+      const st = reactionsFor(sourceId, itemId);
+      if (!st.available) throw new Error(st.reason);
+      if (!text.trim()) throw new Error("write something to reply");
+      if ([...text.trim()].length > 300) throw new Error("the reply is too long: up to 300 characters");
+      return { uri: `at://did:plc:me/app.bsky.feed.post/${replies.push(text)}`, url: `https://bsky.app/profile/did:plc:me/post/${replies.length}` };
     },
     markFeedItems: async (items, read) => {
       for (const x of items) fakeItem(x.sourceId, x.itemId).i.read = read;

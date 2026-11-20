@@ -190,6 +190,7 @@ export function ReaderRoute() {
   return (
     <ReaderScreen
       bridge={bridge} source={s.source} folder={s.folder} itemId={s.item} all={!!s.all} generation={feedGeneration}
+      onOpenSettings={() => dispatch({ type: "go", screen: { kind: "settings", siteId: "", tab: "atproto" } })}
       onOpen={(item) => dispatch({ type: "replace", screen: { kind: "reader", ...(s.source ? { source: s.source } : {}), ...(s.folder ? { folder: s.folder } : {}), ...(s.all ? { all: true } : {}), ...(item ? { item } : {}) } })}
       onView={(all) => dispatch({ type: "replace", screen: { kind: "reader", ...(s.source ? { source: s.source } : {}), ...(s.folder ? { folder: s.folder } : {}), ...(all ? { all: true } : {}) } })}
     />
