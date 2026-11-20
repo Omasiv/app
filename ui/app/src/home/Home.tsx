@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Card } from "@pressroom/components";
 import type { ActivityItem, Bridge, SiteStats } from "@pressroom/bridge";
-import { timeAgo } from "../drafts";
+import { ActivityCard } from "./ActivityCard";
 
 export interface HomeProps {
   bridge: Bridge;
@@ -11,10 +11,6 @@ export interface HomeProps {
   onOpenActivity(item: ActivityItem): void;
   onAddSite(): void;
 }
-
-const activityLabels: Record<string, string> = {
-  "site-added": "Added site", save: "Saved draft", publish: "Published", discard: "Discarded draft", sync: "Synced",
-};
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -78,24 +74,7 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
           ))}
         </ul>
       )}
-      <Card>
-        <h2 className="pr-home-heading">Activity across sites</h2>
-        {activity.length === 0 ? (
-          <p className="pr-status">Nothing yet. Saves and publishes show up here.</p>
-        ) : (
-          <ul className="pr-activity">
-            {activity.map((item) => (
-              <li key={item.id}>
-                <button type="button" onClick={() => onOpenActivity(item)}>
-                  <b>{item.entry?.path ?? activityLabels[item.kind] ?? item.kind}</b>
-                  <span className="pr-status"> {activityLabels[item.kind] ?? item.kind} on {nameOf(item.siteId)}</span>
-                  <time dateTime={item.at}>{timeAgo(item.at, Date.now())}</time>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <ActivityCard title="Activity across sites" items={activity} siteName={nameOf} onOpen={onOpenActivity} />
     </section>
   );
 }

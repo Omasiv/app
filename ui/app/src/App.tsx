@@ -12,6 +12,7 @@ import { EntryList, EntryScreen, NewEntry } from "./content";
 import { Drafts, timeAgo } from "./drafts";
 import { Health } from "./health";
 import { Home } from "./home";
+import { Overview } from "./overview";
 import { FileScreen } from "./files";
 import { readCadence, useBackgroundSync, writeCadence, type SyncCadenceId } from "./sync";
 
@@ -328,6 +329,14 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
               else go({ kind: "drafts", siteId: item.siteId });
             }}
             onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
+          />
+        )}
+        {s.kind === "overview" && site && (
+          <Overview
+            bridge={bridge} site={site} generation={bg.generation + refresh}
+            onOpenDrafts={() => go({ kind: "drafts", siteId: s.siteId })}
+            onOpenHealth={() => go({ kind: "health", siteId: s.siteId })}
+            onOpenActivity={(item) => (item.entry ? go({ kind: "entry", siteId: item.siteId, ref: item.entry }) : go({ kind: "drafts", siteId: item.siteId }))}
           />
         )}
         {s.kind === "collection" && collection && (

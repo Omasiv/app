@@ -273,3 +273,10 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
   .pr-entries .pr-draft-row { grid-template-columns: 28px minmax(0, 1fr) auto; }
   .pr-row-date, .pr-row-tags, .pr-row-saved { display: none; }
 }
+
+/* Overview: the numbers as tiles. */
+.pr-overview-stat { display: flex; flex-direction: column; gap: 2px; background: var(--sunk); border-radius: 10px; padding: 8px 12px; min-width: 120px; }
+.pr-overview-stat > span { font-size: 11px; color: var(--muted); }
+.pr-overview-stat strong, .pr-overview-stat button { font-size: 16px; font-weight: 650; background: none; border: 0; padding: 0; text-align: left; color: var(--accent); }
+section[aria-label="Site overview"] { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; background: var(--panel); border: 1px solid var(--hair); border-radius: var(--radius-panel); box-shadow: var(--shadow); padding: var(--space-3); }
+section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: var(--text-sm); }

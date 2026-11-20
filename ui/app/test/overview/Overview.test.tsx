@@ -17,3 +17,18 @@ test("reports indeterminate clone status", () => {
  render(<OverviewCard progress={{ operationId:"a", phase:"cloning" }} />);
  expect(screen.getByRole("status").textContent).toContain("Cloning");
 });
+
+import { Overview } from "../../src/overview";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
+
+test("the Overview screen shows the site's numbers and opens drafts and health", async () => {
+  const b = createFakeBridge(sampleSeed());
+  const site = (await b.listSites())[0];
+  const drafts = vi.fn(), health = vi.fn();
+  renderScreen(<Overview bridge={b} site={site} onOpenDrafts={drafts} onOpenHealth={health} onOpenActivity={() => {}} />);
+  const user = userEvent.setup();
+  await user.click((await screen.findAllByRole("button", { name: /^\d+$/ }))[0]); // the Drafts number
+  expect(drafts).toHaveBeenCalled();
+  expect(screen.getByText(`Activity in ${site.name}`)).toBeTruthy();
+});

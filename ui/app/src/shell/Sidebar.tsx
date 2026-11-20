@@ -59,6 +59,7 @@ export function Sidebar(p: SidebarProps) {
       )}
       {site && (
         <>
+          <NavSection>{item("Overview", "overview", { kind: "overview", siteId: p.siteId })}</NavSection>
           <NavSection title={compact ? undefined : "Content"}>
             {p.collections.map((c) => item(c.label || c.name, "doc", { kind: "collection", siteId: p.siteId, collection: c.name }, { count: p.entryCounts?.[c.name], on: inCollection(c.name) }))}
           </NavSection>

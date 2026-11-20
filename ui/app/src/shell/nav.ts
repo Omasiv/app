@@ -8,6 +8,7 @@ export type Screen =
   | { kind: "collection"; siteId: string; collection: string; term?: { field: string; value: string } }
   | { kind: "entry"; siteId: string; ref: EntryRef }
   | { kind: "new-entry"; siteId: string; collection: string }
+  | { kind: "overview"; siteId: string }
   | { kind: "drafts"; siteId: string }
   | { kind: "health"; siteId: string }
   | { kind: "file"; siteId: string; name: string }
