@@ -106,7 +106,6 @@ describe("App", () => {
 
   it("sync refreshes the list on screen", async () => {
     const b = createFakeBridge(sampleSeed());
-    const user = userEvent.setup();
     await renderApp(<App bridge={b} />);
     await screen.findByRole("button", { name: /Hello/ });
     // The sidebar's per-collection counts load once; wait for them so only the sync is counted.

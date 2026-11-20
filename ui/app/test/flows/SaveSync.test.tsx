@@ -1,6 +1,6 @@
 import { renderApp } from "../support/renderApp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../../src/App";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";

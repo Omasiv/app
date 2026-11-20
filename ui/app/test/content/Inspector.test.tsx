@@ -4,7 +4,7 @@ import { expect, test, vi } from "vitest";
 import { Inspector } from "../../src/content/panel";
 
 const body = "# Intro\n\ntext\n\n## Details\n";
-const base = { body, links: null, onReveal: vi.fn(), onOpenEntry: vi.fn(), preview: <p>rendered</p> };
+const base = { body, links: null, onReveal: vi.fn(), onOpenEntry: vi.fn(), preview: <p>rendered</p>, relations: null, history: null };
 
 test("shows the tab it is given and offers the others", async () => {
   const onTab = vi.fn();
