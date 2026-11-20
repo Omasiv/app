@@ -469,3 +469,6 @@ html, body, #root { min-width: 760px; }
 @media (max-width: 900px) {
   .pr-list-module .pr-entries .pr-draft-row { grid-template-columns: 22px minmax(0, 1fr) auto; }
 }
+/* The scroll area clips what sticks out of it, so the current site's ring needs room inside. */
+.pr-sidebar-scroll { padding-top: 8px; padding-bottom: 4px; }
+.pr-sidebar-rail .pr-sidebar-scroll { padding-top: 8px; }
