@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { expect, test, vi }
-import userEvent from "@testing-library/user-event"; from "vitest";
+import { expect, test, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { OverviewCard } from "../../src/overview";
 
 test("shows checked zero health separately from an unknown deploy", async () => {
