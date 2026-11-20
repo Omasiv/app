@@ -257,7 +257,14 @@ export function Collections({ bridge, site, onChanged, openCollection }: { bridg
   <label>Name<input className="ss-inp m" value={c.name} onChange={(ev) => setAt(i, { ...c, name: ev.target.value })} spellCheck={false} /></label>
   <label>Folder<input className={`ss-inp m${e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path ? " f" : ""}`} value={c.path} onChange={(ev) => setAt(i, { ...c, path: ev.target.value })} placeholder="content/posts" spellCheck={false} /></label>
   <label>New file names{!hasToken(c.filename) && <span className="ss-bad-hint"> needs a token like {"{slug}"}</span>}<input className={`ss-inp m${hasToken(c.filename) ? "" : " bad"}`} value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
-  <label>Page address{!c.url && c.urlGuess && <span className="pr-muted"> guessed</span>}<input className="ss-inp m" autoFocus={focusUrl} value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} /></label>
+  <div className="ss-cell">
+                      <label>Page address<input className="ss-inp m" autoFocus={focusUrl} value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} /></label>
+                      {!c.url && c.urlGuess && (
+                        <button type="button" className="ss-guess" onClick={() => setAt(i, { ...c, url: c.urlGuess })} title="Use this address">
+                          Guessed from the folder: <code>{c.urlGuess}</code> <span>Use it</span>
+                        </button>
+                      )}
+                    </div>
   <label>Format
     <select className="ss-inp" value={c.format} onChange={(ev) => setAt(i, { ...c, format: ev.target.value as Format })}>
       {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}

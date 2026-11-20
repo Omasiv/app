@@ -300,9 +300,12 @@ describe("Settings validation", () => {
     const input = card.getByLabelText(/^page address/i) as HTMLInputElement;
     expect(input.value).toBe("");
     expect(input.placeholder).toBe("/posts/{slug}/");
-    expect(card.getByText("guessed")).toBeTruthy();
+    // The guess sits under the field and fills it when clicked.
+    await user.click(card.getByRole("button", { name: /guessed from the folder/i }));
+    expect(input.value).toBe("/posts/{slug}/");
+    expect(card.queryByRole("button", { name: /guessed from the folder/i })).toBeNull();
+    await user.clear(input);
     await user.type(input, "/blog/{{slug}/");
-    expect(card.queryByText("guessed")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await sec.findByRole("status")).toBeTruthy();
     expect((await b.getSchema("site1")).collections[0].url).toBe("/blog/{slug}/");
