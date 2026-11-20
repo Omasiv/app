@@ -458,3 +458,11 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 .pr-list-cards .pr-list-line { padding: 0 4px 8px; }
 .pr-list-with-detail { grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; }
 .pr-detail { background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--shadow); padding: 14px; }
+.pr-fp-pop { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.pr-fp-set svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pr-fp-add { cursor: pointer; }
+.pr-sort-icon { position: relative; width: 28px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 13px; color: var(--muted); cursor: pointer; }
+.pr-sort-icon:hover { background: var(--hair); }
+.pr-sort-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.pr-sort-icon select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.pr-plus { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; margin-right: 4px; }

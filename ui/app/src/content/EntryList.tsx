@@ -140,8 +140,19 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
     <section aria-label={title}>
       <PageHeader
         title={title}
-        info={list && <span className="pr-header-note">{list.entries.length.toLocaleString("en-US")} {list.entries.length === 1 ? "entry" : "entries"}</span>}
-        actions={<><ViewToggle value={view} onChange={changeView} /><button type="button" className="pr-primary" onClick={onNew}>New entry</button></>}
+        info={list && <span className="pr-header-note" aria-label={`${list.entries.length} ${list.entries.length === 1 ? "entry" : "entries"}`}>{list.entries.length.toLocaleString("en-US")}</span>}
+        actions={<>
+          <ViewToggle value={view} onChange={changeView} />
+          <label className="pr-sort-icon" title="Sort">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg>
+            <select aria-label="Sort by" value={sort} onChange={(e) => change(filters, e.target.value as SortKey)}>
+              <option value="date">Sort: Date</option>
+              <option value="title">Sort: Title</option>
+              <option value="state">Sort: State</option>
+            </select>
+          </label>
+          <button type="button" className="pr-primary" onClick={onNew}><svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus"><path d="M12 5v14M5 12h14" /></svg>New entry</button>
+        </>}
       />
       {error && <p role="alert" className="pr-error">{error}</p>}
       {!list && !error && <p className="pr-status">Loading…</p>}
@@ -154,7 +165,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
       {list && list.entries.length > 0 && (
         <div className={focused ? "pr-list-layout pr-list-with-detail" : "pr-list-layout"}>
           <div>
-            <FilterBar key={key} collection={collection} rows={rows} filters={filters} sort={sort} onFilters={(f) => change(f, sort)} onSort={(s) => change(filters, s)} />
+            <FilterBar key={key} collection={collection} rows={rows} filters={filters} onFilters={(f) => change(f, sort)} />
             {list.truncated && <p className="pr-status">Showing the newest {list.entries.length.toLocaleString("en-US")} entries.</p>}
             {sel.selected.size > 0 && (
               <SelectionBar

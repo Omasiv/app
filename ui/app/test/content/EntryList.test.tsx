@@ -39,6 +39,7 @@ describe("EntryList", () => {
     const user = userEvent.setup();
     renderScreen(<EntryList bridge={withRows(rows, true)} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
     expect(await screen.findByText(/showing the newest 5,000 entries/i)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "+ Text" }));
     await user.type(screen.getByRole("searchbox", { name: /filter/i }), "NEEDLE");
     expect(within(screen.getByRole("list", { name: /entries/i })).getAllByRole("listitem")).toHaveLength(1);
     await user.clear(screen.getByRole("searchbox", { name: /filter/i }));
@@ -88,6 +89,7 @@ describe("EntryList", () => {
   const titles = () => within(screen.getByRole("list", { name: /entries/i })).getAllByRole("listitem").map((li) => li.querySelector("[data-title]")?.textContent);
 
   async function addFilter(user: ReturnType<typeof userEvent.setup>, field: string, value: string) {
+    await user.click(await screen.findByRole("button", { name: "+ Field" }));
     await user.selectOptions(await screen.findByLabelText("Filter field"), field);
     await user.selectOptions(screen.getByLabelText("Filter value"), value);
     await user.click(screen.getByRole("button", { name: "Add filter" }));
@@ -106,6 +108,7 @@ describe("EntryList", () => {
   it("state chips toggle", async () => {
     const user = userEvent.setup();
     renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await user.click(await screen.findByRole("button", { name: "+ State" }));
     await user.click(await screen.findByRole("button", { name: "Draft" }));
     expect(titles()).toEqual(["Why git"]);
     expect(screen.getByRole("button", { name: "Draft" }).getAttribute("aria-pressed")).toBe("true");
@@ -123,6 +126,7 @@ describe("EntryList", () => {
   it("date range keeps only dated entries inside it", async () => {
     const user = userEvent.setup();
     renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await user.click(await screen.findByRole("button", { name: "+ Date" }));
     await user.type(await screen.findByLabelText("From"), "2026-01-01");
     expect(titles()).toEqual(["Plain text", "Why git"]);
   });
@@ -204,6 +208,7 @@ describe("EntryList", () => {
   it("says when nothing matches the filters", async () => {
     const user = userEvent.setup();
     renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await user.click(await screen.findByRole("button", { name: "+ Text" }));
     await user.type(await screen.findByRole("searchbox", { name: /filter/i }), "zzzz");
     expect(screen.getByText(/no entries match/i)).toBeTruthy();
   });
@@ -240,6 +245,7 @@ describe("EntryList", () => {
     await user.click(check("Archive"));
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "+ State" }));
     await user.click(screen.getByRole("button", { name: "Draft" }));
     await user.click(document.body);
     await user.keyboard("{Control>}a{/Control}");
@@ -251,6 +257,7 @@ describe("EntryList", () => {
     renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
     await screen.findByRole("list", { name: /entries/i });
     await user.click(check("Archive"));
+    await user.click(screen.getByRole("button", { name: "+ State" }));
     await user.click(screen.getByRole("button", { name: "Published" }));
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
   });
@@ -405,9 +412,11 @@ describe("EntryList", () => {
     const user = userEvent.setup();
     const b = tagged();
     const view = renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await user.click(await screen.findByRole("button", { name: "+ Date" }));
     await user.type(await screen.findByLabelText("From"), "2026-01-01");
     view.rerender(<EntryList bridge={b} siteId="site1" collection={{ ...posts, name: "pages", label: "Pages" }} onOpen={() => {}} onNew={() => {}} />);
     await screen.findByRole("list", { name: /entries/i });
+    await user.click(await screen.findByRole("button", { name: "+ Date" }));
     expect((screen.getByLabelText("From") as HTMLInputElement).value).toBe("");
   });
 
