@@ -127,15 +127,15 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
 }
 
 /* Header bar above the main pane. */
-.pr-header { display: flex; align-items: center; gap: 10px; height: 56px; flex: none; padding: 8px 10px 0 12px; box-sizing: border-box; background: none; min-width: 0; }
+.pr-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px) minmax(0, 1fr); align-items: center; gap: 10px; height: 56px; flex: none; padding: 8px 10px 0 12px; box-sizing: border-box; background: none; min-width: 0; }
 /* Floating pills, as on the canvas: where you are, search, what you can do. */
-.pr-header-where { display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
+.pr-header-where { justify-self: start; max-width: 100%; display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
 .pr-header-where .pr-crumbs { margin-left: 0; }
-.pr-header-actions { height: 36px; padding: 0 6px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
+.pr-header-actions { justify-self: end; height: 36px; padding: 0 6px; border-radius: 18px; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
 .pr-header-actions:empty { display: none; }
 .pr-header-actions button { height: 26px; border-radius: 13px; font-size: 12.5px; }
 .pr-header-actions .pr-primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 650; }
-.pr-search { display: flex; align-items: center; gap: 8px; width: min(100%, 360px); flex: 0 1 360px; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair), var(--shadow); border: 0; color: var(--muted); font-size: 13px; text-align: left; }
+.pr-search { display: flex; align-items: center; gap: 8px; width: 100%; grid-column: 2; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--hair), var(--shadow); border: 0; color: var(--muted); font-size: 13px; text-align: left; }
 .pr-search svg { width: 14px; height: 14px; flex: none; }
 .pr-search span { flex: 1; }
 .pr-search kbd { font: 11px var(--font-mono); color: var(--faint); }
@@ -324,7 +324,7 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 .pr-count-pill { font-size: 11px; font-weight: 650; color: var(--muted); background: var(--sunk); border-radius: 10px; padding: 1px 8px; }
 .pr-header-actions .pr-seg { align-self: center; }
 /* Theme, Sync and full screen: one quiet pill instead of three bordered controls. */
-.pr-header-tools { height: 36px; padding: 0 6px; gap: 2px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
+.pr-header-tools { height: 36px; padding: 0 6px; gap: 2px; border-radius: 18px; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
 .pr-header-tools select, .pr-header-tools button { height: 26px; border: 0; background: none; border-radius: 13px; font-size: 12.5px; color: var(--text); padding: 0 10px; }
 .pr-header-tools select { appearance: none; padding-right: 10px; color: var(--muted); }
 .pr-header-tools select:hover, .pr-header-tools button:hover:not(:disabled) { background: var(--hair); }
@@ -418,7 +418,6 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 .pr-avatar-reader { background: #b45309; }
 .pr-group-title { font-size: 11px; font-weight: 600; color: var(--faint); padding-bottom: 0; }
 .pr-kbd-badge { font: 11px var(--font-mono, ui-monospace, monospace); background: var(--sunk); border-radius: 6px; padding: 2px 8px; color: var(--muted); }
-.pr-settings-search { height: 28px; width: 220px; border: 0; background: none; font: inherit; color: var(--text); padding: 0 10px; }
 .pr-status-pill { position: fixed; right: 18px; bottom: 74px; z-index: 19; display: inline-flex; align-items: center; gap: 12px; height: 30px; border-radius: 15px; background: var(--glass); box-shadow: 0 0 0 1px var(--hair), var(--shadow); padding: 0 12px; font-size: 11.5px; color: var(--muted); }
 .pr-status-pill span:last-child { color: var(--faint); }
 .pr-ok-dot, .pr-bad-dot { width: 7px; height: 7px; border-radius: 4px; display: inline-block; margin-right: -6px; }

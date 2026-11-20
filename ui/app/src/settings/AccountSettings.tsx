@@ -41,9 +41,7 @@ const SECTIONS: { tab: SettingsTab; title: string; help?: string; words?: string
 
 /** The account-level settings as one scrolling page: the sidebar jumps to a section, scrolling updates the sidebar. */
 export function AccountSettings(p: AccountSettingsProps) {
-  const [query, setQuery] = useState("");
-  const q = query.trim().toLowerCase();
-  const shown = SECTIONS.filter((x) => !q || `${x.title} ${x.help ?? ""} ${x.words ?? ""} ${settingsLabel(x.tab)}`.toLowerCase().includes(q));
+  const shown = SECTIONS;
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false);
@@ -105,13 +103,7 @@ export function AccountSettings(p: AccountSettingsProps) {
 
   return (
     <section ref={root} className="pr-settings pr-account-settings" aria-label="Accounts and settings">
-      <PageHeader
-        title={settingsLabel(p.tab)}
-        actions={
-          <input type="search" className="pr-settings-search" placeholder="Search settings" aria-label="Search settings" value={query} onChange={(e) => setQuery(e.target.value)} />
-        }
-      />
-      {shown.length === 0 && <p className="pr-empty">No setting matches “{query}”.</p>}
+      <PageHeader title={settingsLabel(p.tab)} />
       {shown.map((s) => (
         <section key={s.tab} id={`pr-set-${s.tab}`} data-tab={s.tab} className="pr-set-section" aria-label={s.title}>
           <h2>{s.title}</h2>

@@ -33,12 +33,10 @@ export function Header(p: HeaderProps) {
       </nav>
       <div ref={p.infoRef} className="pr-header-info" />
       </div>
-      <span className="pr-spacer" />
       <button type="button" className="pr-search pr-no-drag" aria-label="Search" title="Search or run a command (⌘K)" onClick={() => palette.open()}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" /><path d="m10.5 10.5 3 3" stroke="currentColor" /></svg>
         <span>Search</span><kbd aria-hidden="true">⌘K</kbd>
       </button>
-      <span className="pr-spacer" />
       <div ref={p.actionsRef} className="pr-header-group pr-header-actions pr-no-drag" />
     </header>
   );
