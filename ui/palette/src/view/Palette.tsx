@@ -82,6 +82,7 @@ export function Palette({ open, query, onQuery, groups, scope, onClose, onClosed
         {groups.map((g) => (
           <View key={g.source.id} role="group" aria-label={g.source.title}>
             <GroupTitle aria-hidden>{g.source.title}</GroupTitle>
+            {g.notice && <Text role="status">{g.notice}</Text>}
             {g.rows.map((r) => {
               index++;
               const i = index;
@@ -95,6 +96,7 @@ export function Palette({ open, query, onQuery, groups, scope, onClose, onClosed
         <Hint><Kbd>↵</Kbd> open</Hint>
         <Hint><Kbd>&gt;</Kbd> actions</Hint>
         <Hint><Kbd>@</Kbd> sites</Hint>
+        <Hint><Kbd>#</Kbd> tags</Hint>
       </Foot>
     </Dialog>
   );

@@ -20,7 +20,11 @@ type CloneProgress struct {
 
 // AddSiteTracked adds a site and reports progress through the configured reporter.
 func (s *Service) AddSiteTracked(ctx context.Context, request AddSiteRequest) (SiteSummary, error) {
-	return s.AddSiteWithProgress(ctx, request, s.cloneProgress)
+	site, err := s.AddSiteWithProgress(ctx, request, s.cloneProgress)
+	if err == nil {
+		s.recordActivity(site.ID, "site-added", nil, "", 0)
+	}
+	return site, err
 }
 
 // AddSiteWithProgress adds a site with a request-scoped lifecycle reporter.

@@ -49,6 +49,10 @@ func (s *Service) RemoveSite(siteID string) error {
 	// by a failed delete is only disk space; AddSite never reuses an ID.
 	_ = os.RemoveAll(s.previewDir(siteID))
 	s.dropAllRequests(siteID)
+	s.forgetSiteActivity(siteID)
+	s.searchMu.Lock()
+	delete(s.searchIndexes, siteID)
+	s.searchMu.Unlock()
 	s.overviewMu.Lock()
 	_ = os.Remove(s.overviewCachePath(siteID))
 	delete(s.deployApplied, siteID)

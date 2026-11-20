@@ -32,12 +32,16 @@ var (
 // Sites, sync and schemas are real; methods whose milestone has not landed return
 // ErrNotImplemented (docs/plan.md).
 type Service struct {
-	deploySequence uint64
-	deployApplied  map[string]uint64
-	overviewMu     sync.Mutex
-	cloneProgress  func(CloneProgress)
-	dataDir        string
-	store          secrets.Store // tokens; the only place they are kept
+	searchMu            sync.Mutex
+	searchIndexes       map[string]searchIndex
+	activityMu          sync.Mutex
+	activityUnavailable bool
+	deploySequence      uint64
+	deployApplied       map[string]uint64
+	overviewMu          sync.Mutex
+	cloneProgress       func(CloneProgress)
+	dataDir             string
+	store               secrets.Store // tokens; the only place they are kept
 
 	mu       sync.Mutex // guards sites, repos and accounts; shells may call methods concurrently
 	sites    map[string]SiteSummary
@@ -182,7 +186,11 @@ func (s *Service) ListSites() ([]SiteSummary, error) {
 // for monorepos: the site's config, content and media paths are relative to
 // it. It can't change later; remove and add the site again.
 func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID, root string) (SiteSummary, error) {
-	return s.AddSiteWithProgress(ctx, AddSiteRequest{RepoURL: repoURL, Branch: branch, AccountID: accountID, Root: root}, nil)
+	site, err := s.AddSiteWithProgress(ctx, AddSiteRequest{RepoURL: repoURL, Branch: branch, AccountID: accountID, Root: root}, nil)
+	if err == nil {
+		s.recordActivity(site.ID, "site-added", nil, "", 0)
+	}
+	return site, err
 }
 
 func (s *Service) addSite(ctx context.Context, repoURL, branch, accountID, root string, emit func(string)) (SiteSummary, error) {
@@ -307,9 +315,13 @@ type SyncBlock struct {
 // that have saves not yet on the host (ADR 0032): one fetch and at most one
 // push however many saves there are. With nothing to send it is one fetch.
 func (s *Service) Sync(ctx context.Context, siteID string) (res SyncResult, err error) {
+	changed := false
 	defer func() {
 		if !errors.Is(err, ErrNotFound) {
 			s.noteSync(siteID, err)
+		}
+		if err == nil && (changed || len(res.Published) > 0 || len(res.Pushed) > 0) {
+			s.recordActivity(siteID, "sync", nil, "", len(res.Published)+len(res.Pushed))
 		}
 	}()
 	sr, err := s.openRepo(siteID)
@@ -329,6 +341,8 @@ func (s *Service) Sync(ctx context.Context, siteID string) (res SyncResult, err 
 		sr.mu.Unlock()
 		return SyncResult{}, ErrNotFound
 	}
+	beforeRev, beforeErr := sr.repo.MainRev()
+	beforeDrafts, beforeDraftErr := sr.repo.ListDrafts()
 	pushed := []string{}
 	blocked := []SyncBlock{}
 	if infos, lerr := sr.repo.ListDrafts(); lerr == nil && anyPending(infos) {
@@ -344,6 +358,19 @@ func (s *Service) Sync(ctx context.Context, siteID string) (res SyncResult, err 
 	var rev string
 	if err == nil {
 		rev, err = sr.repo.MainRev()
+		afterDrafts, afterErr := sr.repo.ListDrafts()
+		if beforeErr == nil && beforeDraftErr == nil && afterErr == nil {
+			before := make(map[string]string, len(beforeDrafts))
+			for _, draft := range beforeDrafts {
+				before[draft.Name] = draft.Rev
+			}
+			changed = beforeRev != rev || len(beforeDrafts) != len(afterDrafts)
+			for _, draft := range afterDrafts {
+				if before[draft.Name] != draft.Rev {
+					changed = true
+				}
+			}
+		}
 	}
 	sr.mu.Unlock()
 	if err != nil {

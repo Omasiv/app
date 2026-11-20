@@ -1,3 +1,5 @@
+import { ActivityQuery as BoundActivityQuery, SearchQuery as BoundSearchQuery } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { SearchHit } from "@pressroom/bridge";
 import { AddSiteRequest as BoundAddSiteRequest } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { CloneProgress } from "@pressroom/bridge";
 import { TermEdit as BoundTermEdit } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -250,6 +252,22 @@ export const wailsBridge: Bridge = {
     const progress = event.data as CloneProgress;
     if (progress.operationId === operationId) callback(progress);
   }),
+  listActivity: async (query) => {
+    const page = await Service.ListActivity(new BoundActivityQuery(query));
+    return { ...page, items: (page.items ?? []).map((item) => ({ ...item, at: String(item.at), entry: item.entry ?? undefined })) };
+  },
+  listSitesWithStats: async () => {
+    const page = await Service.ListSitesWithStats();
+    return { sites: (page.sites ?? []).map((item) => ({ site: toSite(item.site), overview: item.overview ? {
+      ...item.overview,
+      health: item.overview.health ? { ...item.overview.health, checkedAt: String(item.overview.health.checkedAt) } : null,
+      deploy: item.overview.deploy ? { checkedAt: String(item.overview.deploy.checkedAt), status: { ...item.overview.deploy.status, state: item.overview.deploy.status.state as DeployStatus["state"], checks: (item.overview.deploy.status.checks ?? []).map((check) => ({ ...check, state: check.state as CheckState })), denied: item.overview.deploy.status.denied ?? [] } } : null,
+    } : null, unavailable: item.unavailable })) };
+  },
+  searchAll: async (query) => {
+    const page = await Service.SearchAll(new BoundSearchQuery(query));
+    return { hits: (page.hits ?? []).map((hit) => ({ ...hit, kind: hit.kind as SearchHit["kind"], entry: hit.entry ?? undefined })), coverage: page.coverage ?? [] };
+  },
   listSites: async () => (await Service.ListSites()).map(toSite),
   addSite: async (repoUrl, branch, accountId, root) => toSite(await Service.AddSite(repoUrl, branch, accountId ?? "", root ?? "")),
   listRepositories: async (accountId) => {

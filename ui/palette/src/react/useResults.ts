@@ -4,6 +4,7 @@ import { parseQuery, rank, visibleWhenEmpty, wanted, type PaletteItem, type Pale
 export interface ResultGroup {
   source: PaletteSource;
   rows: Ranked[];
+  notice?: string;
 }
 
 const DEBOUNCE = 80;
@@ -12,7 +13,7 @@ const DEBOUNCE = 80;
 export function useResults(query: string, sources: PaletteSource[]): ResultGroup[] {
   const { prefix, text } = useMemo(() => parseQuery(query), [query]);
   const active = useMemo(() => sources.filter((s) => wanted(s, prefix) && visibleWhenEmpty(s, text)), [sources, prefix, text]);
-  const [async, setAsync] = useState<{ key: string; bySource: Map<string, { source: PaletteSource; rows: Ranked[] }> }>({ key: "", bySource: new Map() });
+  const [async, setAsync] = useState<{ key: string; bySource: Map<string, { source: PaletteSource; rows: Ranked[]; notice?: string }> }>({ key: "", bySource: new Map() });
   const key = `${prefix ?? ""}\u0000${text}`;
 
   useEffect(() => {
@@ -28,12 +29,19 @@ export function useResults(query: string, sources: PaletteSource[]): ResultGroup
             if (!live) return; // a newer query took over
             setAsync((cur) => {
               const bySource = new Map(cur.key === key ? cur.bySource : []);
-              bySource.set(s.id, { source: s, rows: rank(items, text, s.limit ?? 5) });
+              const notice = items.find((item) => item.status)?.title;
+              const selectable = items.filter((item) => !item.status);
+              bySource.set(s.id, { source: s, notice, rows: s.ranked ? selectable.slice(0, s.limit ?? 5).map((item) => ({ item, highlight: [] })) : rank(selectable, text, s.limit ?? 5) });
               return { key, bySource };
             });
           },
           () => {
-            // A failing source shows nothing; the others still answer.
+            if (!live || !s.ranked) return;
+            setAsync((cur) => {
+              const bySource = new Map(cur.key === key ? cur.bySource : []);
+              bySource.set(s.id, { source: s, rows: [], notice: "Search unavailable. Try again." });
+              return { key, bySource };
+            });
           },
         );
       }
@@ -53,7 +61,9 @@ export function useResults(query: string, sources: PaletteSource[]): ResultGroup
     const groups: ResultGroup[] = [];
     for (const s of active) {
       const rows = typeof s.items === "function" ? asyncRows(s) : rank(s.items, text, s.limit ?? 5);
-      if (rows.length) groups.push({ source: s, rows });
+      const got = async.key === key ? async.bySource.get(s.id) : undefined;
+      const notice = got?.source === s ? got.notice : undefined;
+      if (rows.length || notice) groups.push({ source: s, rows, notice });
     }
     return groups;
   }, [active, async, key, text]);

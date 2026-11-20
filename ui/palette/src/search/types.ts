@@ -9,6 +9,8 @@ export interface PaletteItem {
   /** Shortcut (tinykeys syntax), shown as a hint. */
   keys?: string;
   run(): void;
+  /** Informational status displayed outside selectable results. */
+  status?: boolean;
 }
 
 /** A result group a context adds, e.g. the current site's entries. */
@@ -16,16 +18,18 @@ export interface PaletteSource {
   id: string;
   title: string;
   /** "@": shown alone when the query starts with @ (sites). */
-  prefix?: "@" | ">";
+  prefix?: "@" | ">" | "#";
   /** Fixed items (matched here), or a search the source does itself. */
   items: PaletteItem[] | ((query: string) => Promise<PaletteItem[]>);
   /** Rows shown at most; default 5. */
   limit?: number;
+  /** Preserve the ordering and matches returned by an async source. */
+  ranked?: boolean;
   /** Shown before anything is typed. */
   emptyQuery?: boolean;
 }
 
-export type Prefix = "@" | ">" | null;
+export type Prefix = "@" | ">" | "#" | null;
 
 export interface Ranked {
   item: PaletteItem;

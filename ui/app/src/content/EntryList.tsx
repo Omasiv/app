@@ -23,12 +23,13 @@ export interface EntryListProps {
   onNew(): void;
   /** Changes after each background sync: the list re-fetches in place (the filters stay). */
   generation?: number;
+  term?: { field: string; value: string };
   /** The site's collections, for moving entries to another. */
   collections?: Collection[];
 }
 
 /** A collection's entries with filters, sort and a details panel. */
-export function EntryList({ bridge, siteId, collection, onOpen, onNew, generation = 0, collections = [collection] }: EntryListProps) {
+export function EntryList({ bridge, siteId, collection, onOpen, onNew, generation = 0, collections = [collection], term }: EntryListProps) {
   const key = `${siteId}:${collection.name}`;
   const [list, setList] = useState<List | null>(null);
   const [error, setError] = useState("");
@@ -61,6 +62,12 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
     setLimit(PAGE);
     setDetail(null);
   }, [key]);
+
+  useEffect(() => {
+    if (!term) return;
+    setFilters({ text: "", states: [], fields: [{ name: term.field, value: term.value }] });
+    setLimit(PAGE);
+  }, [key, term?.field, term?.value]);
 
   const change = useCallback((f: Filters, s: SortKey) => {
     setFilters(f);

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import type { Bridge, Collection, SiteSummary } from "@pressroom/bridge";
-import { usePaletteSource, type PaletteItem, type PaletteSource } from "@pressroom/palette";
+import { usePaletteSource, type PaletteSource } from "@pressroom/palette";
+import { globalSearchSources } from "../activity";
 import type { Screen } from "./nav";
 
 export interface PaletteSourcesProps {
@@ -15,39 +16,7 @@ export interface PaletteSourcesProps {
 }
 
 /** The app's palette groups: entries of the current site, places, sites. */
-export function PaletteSources({ bridge, sites, siteId, collections, syncedAt, go, selectSite }: PaletteSourcesProps) {
-  // Entry titles, read the first time they're searched and kept until a sync or site change.
-  const cache = useRef<Promise<PaletteItem[]> | null>(null);
-  useEffect(() => {
-    cache.current = null;
-  }, [bridge, siteId, collections, syncedAt]);
-
-  const entries = useMemo<PaletteSource>(
-    () => ({
-      id: "entries",
-      title: "Entries",
-      limit: 6,
-      items: () => {
-        cache.current ??= Promise.all(
-          collections.map((c) =>
-            bridge.listEntries(siteId, c.name).then(
-              (list) =>
-                list.entries.map<PaletteItem>((e) => ({
-                  id: `${c.name}/${e.ref.path}`,
-                  title: e.title || e.slug,
-                  subtitle: c.label || c.name,
-                  badge: e.hasDraft ? { state: "draft", label: "Draft" } : { state: "published", label: "Published" },
-                  run: () => go({ kind: "entry", siteId, ref: e.ref }),
-                })),
-              () => [],
-            ),
-          ),
-        ).then((all) => all.flat());
-        return cache.current;
-      },
-    }),
-    [bridge, siteId, collections, go],
-  );
+export function PaletteSources({ bridge, sites, siteId, go, selectSite }: PaletteSourcesProps) {
   const places = useMemo<PaletteSource>(
     () => ({
       id: "goto",
@@ -76,7 +45,13 @@ export function PaletteSources({ bridge, sites, siteId, collections, syncedAt, g
     [sites, siteId, selectSite],
   );
 
-  usePaletteSource(entries);
+  const global = useMemo(() => globalSearchSources(bridge, {
+    openEntry: (id, ref) => go({ kind: "entry", siteId: id, ref }),
+    openSite: selectSite,
+    openTag: (id, collection, field, value) => go({ kind: "collection", siteId: id, collection, term: { field, value } }),
+  }), [bridge, go, selectSite]);
+  usePaletteSource(global[0]);
+  usePaletteSource(global[1]);
   usePaletteSource(places);
   usePaletteSource(siteList);
   return null;

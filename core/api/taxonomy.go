@@ -166,6 +166,7 @@ func (s *Service) changeTerms(ctx context.Context, siteID string, edit TermEdit,
 		return DraftRef{}, fmt.Errorf("source and destination terms are required")
 	}
 	var out DraftRef
+	changedFiles := 0
 	err := s.withSiteRepo(siteID, "edit taxonomy", func(repo *gitsync.Repo, rev string, site fs.FS) error {
 		if rev != edit.Base {
 			return &ConflictError{Kind: ConflictStale, Msg: "published terms changed since they were listed; reload them"}
@@ -252,8 +253,12 @@ func (s *Service) changeTerms(ctx context.Context, siteID string, edit TermEdit,
 			return conflictErr(err, first.Path)
 		}
 		out = DraftRef{Name: name, Rev: tip, Entry: first}
+		changedFiles = len(files)
 		return nil
 	})
+	if err == nil {
+		s.recordActivity(siteID, "save", &out.Entry, out.Name, changedFiles)
+	}
 	return out, err
 }
 

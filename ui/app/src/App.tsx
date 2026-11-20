@@ -48,6 +48,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [siteId, setSiteId] = useState("");
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [schemaSite, setSchemaSite] = useState("");
   const [files, setFiles] = useState<SchemaFile[]>([]);
   const [draftCount, setDraftCount] = useState(0);
   const [error, setError] = useState("");
@@ -118,6 +119,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
       const open = navRef.current.screen;
       const keep = !land && navRef.current.dirty && open.kind === "entry" && !schema.collections.some((c) => c.name === open.ref.collection);
       if (!keep) setCollections(schema.collections);
+      setSchemaSite(id);
       setFiles(schema.files ?? []);
       if (land) {
         const first = schema.collections[0];
@@ -128,6 +130,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
       // After a sync, a broken config shows its error but keeps what is open.
       if (land) {
         setCollections([]);
+        setSchemaSite("");
         setFiles([]);
       }
       setSchemaError(message(e));
@@ -136,8 +139,21 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   }, [bridge]);
 
   useEffect(() => {
-    if (siteId) void refreshSite(siteId, true);
+    if (siteId) {
+      const current = navRef.current.screen;
+      const matchesDestination = "siteId" in current && current.siteId === siteId;
+      void refreshSite(siteId, !matchesDestination);
+    }
   }, [siteId, refreshSite]);
+
+  // Navigation history and global search can select a screen on another site.
+  // This follows committed navigation, so the dirty-screen guard runs first.
+  useEffect(() => {
+    const current = nav.screen;
+    if ("siteId" in current && current.siteId && current.siteId !== siteId) {
+      setSiteId(current.siteId);
+    }
+  }, [nav.screen]);
 
   const [syncedAt, setSyncedAt] = useState(0);
   const selectSite = useCallback((id: string) => {
@@ -161,7 +177,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   const status = bg.error ? "Offline — will retry" : bg.lastSync ? `Synced ${timeAgo(bg.lastSync, Date.now())}` : "";
 
   const s = nav.screen;
-  const collection =
+  const collection = schemaSite !== siteId || ("siteId" in s && s.siteId !== siteId) ? undefined :
     s.kind === "collection" || s.kind === "new-entry" ? collections.find((c) => c.name === s.collection)
     : s.kind === "entry" ? collections.find((c) => c.name === s.ref.collection) : undefined;
   const { notifySaved } = bg;
@@ -257,7 +273,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
         {s.kind === "collection" && collection && (
           <EntryList
             key={refresh} generation={bg.generation}
-            bridge={bridge} siteId={s.siteId} collection={collection} collections={collections}
+            bridge={bridge} siteId={s.siteId} collection={collection} collections={collections} term={s.term}
             onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
             onNew={() => go({ kind: "new-entry", siteId: s.siteId, collection: collection.name })}
           />

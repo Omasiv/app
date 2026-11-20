@@ -1,3 +1,4 @@
+import type { ActivityPage, ActivityQuery, SearchPage, SearchQuery, SiteStatsPage } from "./types/search";
 import type { AddSiteRequest, CloneProgress, SiteOverview } from "./types/overview";
 import type { TermEdit, TermList } from "./types/taxonomy";
 import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, SignIn, StartSignInRequest, StorageIdentity, StorageUpdate } from "./types/accounts";
@@ -22,6 +23,9 @@ export interface Bridge {
   siteOverview(siteId: string): Promise<SiteOverview>;
   addSiteTracked(request: AddSiteRequest, signal?: AbortSignal): Promise<SiteSummary>;
   onCloneProgress(operationId: string, callback: (progress: CloneProgress) => void): () => void;
+  listActivity(query: ActivityQuery): Promise<ActivityPage>;
+  listSitesWithStats(): Promise<SiteStatsPage>;
+  searchAll(query: SearchQuery): Promise<SearchPage>;
   listSites(): Promise<SiteSummary[]>;
   /**
    * Rejects if the repo is already a site, the URL contains credentials, or the

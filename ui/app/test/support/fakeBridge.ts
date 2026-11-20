@@ -7,7 +7,7 @@ import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
-  FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, SiteOverview, CloneProgress, LinkReport, MediaItem, TermCount, TermEdit
+  FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, SiteOverview, CloneProgress, SearchHit, LinkReport, MediaItem, TermCount, TermEdit
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
@@ -169,6 +169,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   });
   const overviewCache: Record<string, Pick<SiteOverview, "health" | "deploy">> = {};
   const cloneListeners = new Map<string, Set<(progress: CloneProgress) => void>>();
+  const activity: import("@pressroom/bridge").ActivityItem[] = [];
   const main = clone(seed.entries ?? {});
   let library: LibraryStatus | null = seed.library
     ? { set: true, repoUrl: seed.library.repoUrl, branch: seed.library.branch, accountId: seed.library.accountId ?? "", lastSync: new Date().toISOString() }
@@ -429,6 +430,63 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         emit("checking"); emit("registering"); emit("completed", result.id);
         return result;
       } catch (error) { emit("failed"); throw error; }
+    },
+    listActivity: async (query) => {
+      let items = activity.filter((item) => (!query.siteId || item.siteId === query.siteId) && sites.some((site) => site.id === item.siteId)).slice().reverse();
+      if (query.cursor) {
+        let cursor: { site: string; id: string };
+        try { cursor = JSON.parse(atob(query.cursor)); } catch { throw new Error("invalid activity cursor"); }
+        if (cursor.site !== (query.siteId ?? "")) throw new Error("invalid activity cursor");
+        const index = items.findIndex((item) => item.id === cursor.id);
+        if (index < 0) throw new Error("activity cursor expired");
+        items = items.slice(index + 1);
+      }
+      const limit = Math.min(query.limit && query.limit > 0 ? query.limit : 30, 100);
+      return { items: clone(items.slice(0, limit)), available: true, ...(items.length > limit ? { nextCursor: btoa(JSON.stringify({ site: query.siteId ?? "", id: items[limit - 1].id })) } : {}) };
+    },
+    listSitesWithStats: async () => ({ sites: await Promise.all(sites.map(async (item) => {
+      try { return { site: clone(item), overview: await bridge.siteOverview(item.id) }; }
+      catch { return { site: clone(item), overview: null, unavailable: "site status unavailable" }; }
+    })) }),
+    searchAll: async (query) => {
+      const needle = query.text.trim().toLowerCase();
+      const hits: (SearchHit & { score: number })[] = [];
+      const seenTags = new Set<string>();
+      if (!needle) return { hits: [], coverage: [] };
+      if ([...query.text.trim()].length > 200) throw new Error("search query is too long");
+      if (query.kinds?.some((kind) => !["site", "entry", "tag"].includes(kind))) throw new Error("unknown search kind");
+      if (query.siteId && !sites.some((item) => item.id === query.siteId)) throw new Error("site not found");
+      const include = (kind: "site" | "entry" | "tag") => !query.kinds?.length || query.kinds.includes(kind);
+      for (const item of sites) {
+        if (query.siteId && query.siteId !== item.id) continue;
+        if (include("site") && item.name.toLowerCase().includes(needle)) hits.push({ siteId: item.id, kind: "site", title: item.name, score: 2 });
+        const paths = new Set([...Object.keys(main[item.id] ?? {}), ...Object.keys(draftsOf(item.id))]);
+        for (const path of paths) {
+          const draft = draftsOf(item.id)[path];
+          if (draft?.action === "delete" || moveFrom(item.id, path)) continue;
+          const value = taxonomyEntry(item.id, path)?.entry ?? draft?.entry ?? main[item.id]?.[path];
+          if (!value) continue;
+          const title = String(value.fields.title ?? value.slug);
+          const lower = title.toLowerCase();
+          const score = lower === needle ? 5 : lower.startsWith(needle) ? 4 : lower.includes(needle) ? 3 : value.body.toLowerCase().includes(needle) ? 1 : 0;
+          if (include("entry") && score) hits.push({ siteId: item.id, kind: "entry", title, entry: value.ref, draft: !!draft || !!taxonomyEntry(item.id, path), snippet: value.body.slice(0, 180), score });
+          if (include("tag")) {
+            const collection = schemas[item.id]?.collections.find((col) => col.name === value.ref.collection);
+            for (const field of collection?.fields ?? []) {
+              if (field.type !== "list" || (field.of ?? "string") !== "string") continue;
+              const raw = value.fields[field.name];
+              for (const tag of new Set(Array.isArray(raw) ? raw : [raw])) {
+                if (typeof tag === "string" && tag.toLowerCase().includes(needle)) {
+                  const id = JSON.stringify([item.id, value.ref.collection, field.name, tag]);
+                  if (!seenTags.has(id)) { seenTags.add(id); hits.push({ siteId: item.id, kind: "tag", title: tag, entry: value.ref, collection: value.ref.collection, field: field.name, score: 2 }); }
+                }
+              }
+            }
+          }
+        }
+      }
+      hits.sort((a, b) => b.score - a.score || a.siteId.localeCompare(b.siteId) || (a.entry?.path ?? "").localeCompare(b.entry?.path ?? "") || a.kind.localeCompare(b.kind));
+      return { hits: hits.slice(0, Math.min(query.limit && query.limit > 0 ? query.limit : 30, 100)).map(({ score: _, ...hit }) => hit), coverage: sites.filter((item) => !query.siteId || query.siteId === item.id).map((item) => ({ siteId: item.id, complete: true, skipped: 0 })) };
     },
     listSites: async () => clone(sites).map((s) => ({ ...s, saveHistory: saveHistory[s.id] ?? s.saveHistory ?? "each" })),
     addSite: async (repoUrl, branch, accountId, rawRoot) => {
@@ -1391,7 +1449,20 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         f.times--;
         throw f.err;
       }
-      return (impl[m] as (...a: unknown[]) => Promise<unknown>)(...args);
+      const result = await (impl[m] as (...a: unknown[]) => Promise<unknown>)(...args);
+      const siteId = String(args[0] ?? "");
+      let event: import("@pressroom/bridge").ActivityItem | undefined;
+      if (m === "addSite") { const added = result as SiteSummary; event = { id: nextRev(), siteId: added.id, at: now(), kind: "site-added" }; }
+      if (m === "saveDraft" && (result as { changed: boolean }).changed) { const draft = (result as { draft: DraftRef }).draft; event = { id: nextRev(), siteId, at: now(), kind: "save", entry: draft.entry, draft: draft.name, files: 1 }; }
+      if (m === "saveDirect" && (result as { changed: boolean }).changed) { const edit = args[1] as EntryEdit; event = { id: nextRev(), siteId, at: now(), kind: "save", entry: edit.ref, files: 1 }; }
+      if (m === "saveFile" && (result as { changed: boolean }).changed) { const draft = (result as { draft: DraftRef }).draft; event = { id: nextRev(), siteId, at: now(), kind: "save", entry: draft.entry, draft: draft.name, files: 1 }; }
+      if (m === "sync") { const synced = result as SyncResult; if (synced.pushed.length || synced.published.length) event = { id: nextRev(), siteId, at: now(), kind: "sync", files: synced.pushed.length + synced.published.length }; }
+      if (m === "publish" && !(result as { queued?: boolean }).queued) { const draft = args[1] as DraftRef; event = { id: nextRev(), siteId, at: now(), kind: "publish", entry: draft.entry, draft: draft.name }; }
+      if (m === "discardDraft") { const draft = args[1] as DraftRef; event = { id: nextRev(), siteId, at: now(), kind: "discard", entry: draft.entry, draft: draft.name }; }
+      if (m === "renameTerm" || m === "mergeTerms") { const draft = result as DraftRef; event = { id: nextRev(), siteId, at: now(), kind: "save", entry: draft.entry, draft: draft.name, files: taxonomyDrafts[taxonomyKey(siteId, draft.name)]?.edits.length }; }
+      if (event) { activity.push(event); if (activity.length > 1000) activity.shift(); }
+      if (m === "removeSite") { for (let i = activity.length - 1; i >= 0; i--) if (activity[i].siteId === siteId) activity.splice(i, 1); }
+      return result;
     };
   }
   bridge.calls = calls;

@@ -213,6 +213,9 @@ func (s *Service) SaveFile(ctx context.Context, siteID string, e FileEdit) (Save
 		out.Draft.Rev, out.Changed = rev, true
 		return nil
 	})
+	if err == nil && out.Changed {
+		s.recordActivity(siteID, "save", &out.Draft.Entry, out.Draft.Name, 1)
+	}
 	return out, err
 }
 
