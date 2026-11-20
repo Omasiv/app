@@ -82,7 +82,7 @@ function SiteSettingsPage(p: SettingsProps) {
     <SaveContext.Provider value={setSave}>
       <section className="pr-settings pr-ss-page">
         <PageHeader
-          title={<>Site settings{site && <span className="pr-header-note"> {site.name}</span>}</>}
+          title="Site settings"
           info={tabBar}
           actions={save && (
             <button type="button" className="pr-primary" aria-disabled={!save.dirty || save.busy} disabled={!save.dirty || save.busy} onClick={() => void save.save()}>

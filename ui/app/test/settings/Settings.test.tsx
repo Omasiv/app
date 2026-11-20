@@ -145,7 +145,8 @@ describe("Settings", () => {
 describe("Settings validation", () => {
   it("adds a field and a collection, renames one, and saves to pressroom.yml", async () => {
     const { b, user } = await show("collections");
-    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await screen.findByRole("region", { name: "Collections" });
+    const sec = screen;
     await user.click(sec.getByRole("button", { name: /^edit posts/i }));
     const card = within(sec.getByRole("group", { name: "Collection posts" }));
     const name = card.getAllByLabelText(/^name/i)[0] as HTMLInputElement;
@@ -179,7 +180,8 @@ describe("Settings validation", () => {
 
   it("sets up relation and ref fields: a target collection, a data file and where its records are", async () => {
     const { b, user } = await show("collections");
-    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await screen.findByRole("region", { name: "Collections" });
+    const sec = screen;
     await user.click(sec.getByRole("button", { name: /^edit posts/i }));
     await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
     const rel = within(sec.getByRole("group", { name: /^Field \d+$/ }));
@@ -203,7 +205,8 @@ describe("Settings validation", () => {
 
   it("sets rules on a field: length, pattern with a tester, unique and a message, and saves them", async () => {
     const { b, user } = await show("collections");
-    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await screen.findByRole("region", { name: "Collections" });
+    const sec = screen;
     await user.click(sec.getByRole("button", { name: /^edit posts/i }));
     await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
     const f = within(sec.getByRole("group", { name: /^Field \d+$/ }));
@@ -228,7 +231,8 @@ describe("Settings validation", () => {
 
   it("shows the rules for the type: items for a list, a value for a number, nothing for a boolean", async () => {
     const { user } = await show("collections");
-    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await screen.findByRole("region", { name: "Collections" });
+    const sec = screen;
     await user.click(sec.getByRole("button", { name: /^edit posts/i }));
     await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
     const f = within(sec.getByRole("group", { name: /^Field \d+$/ }));
@@ -246,7 +250,8 @@ describe("Settings validation", () => {
 
   it("says when a pattern is not valid", async () => {
     const { user } = await show("collections");
-    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await screen.findByRole("region", { name: "Collections" });
+    const sec = screen;
     await user.click(sec.getByRole("button", { name: /^edit posts/i }));
     await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
     const f = within(sec.getByRole("group", { name: /^Field \d+$/ }));
@@ -258,7 +263,8 @@ describe("Settings validation", () => {
 
   it("drops a field's target when its type changes", async () => {
     const { b, user } = await show("collections");
-    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await screen.findByRole("region", { name: "Collections" });
+    const sec = screen;
     await user.click(sec.getByRole("button", { name: /^edit posts/i }));
     await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
     const f = within(sec.getByRole("group", { name: /^Field \d+$/ }));
@@ -274,7 +280,8 @@ describe("Settings validation", () => {
 
   it("shows the guessed page address and saves one the user types", async () => {
     const { b, user } = await show("collections");
-    const sec = within(await screen.findByRole("region", { name: "Collections" }));
+    await screen.findByRole("region", { name: "Collections" });
+    const sec = screen;
     await user.click(sec.getByRole("button", { name: /^edit posts/i }));
     const card = within(sec.getByRole("group", { name: "Collection posts" }));
     const input = card.getByLabelText(/^page address/i) as HTMLInputElement;

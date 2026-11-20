@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { FieldRules } from "./FieldRules";
 import { Card, Chip, Note, Row, Sec, SaveContext, useHeaderSave } from "./ss";
 import { explain, OfflineNote, useOnline } from "../sync";
@@ -149,6 +150,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
   const [schema, setSchema] = useState<Schema | null>(null);
   const [list, setList] = useState<CollectionEdit[]>([]);
   const [open, setOpen] = useState<number | null>(null); // row id
+  const [snapshot, setSnapshot] = useState<CollectionEdit | null>(null); // the row as it was when its panel opened; null for a new one
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
@@ -197,6 +199,58 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
   if (!schema) return error ? <Note tone="r" role="alert">{error}</Note> : <p className="pr-muted">Loading…</p>;
   const media = (schema.media ?? []).map((m) => m.name);
   const collections = list.map((e) => e.collection.name.trim()).filter(Boolean);
+
+  const openIdx = list.findIndex((e) => keyOf(e) === open);
+  const closePanel = (cancel: boolean) => {
+    if (cancel) {
+      if (snapshot === null) setList((l) => l.filter((e) => keyOf(e) !== open));
+      else setList((l) => l.map((e) => (keyOf(e) === open ? keep(e, snapshot) : e)));
+    }
+    setOpen(null);
+    setSnapshot(null);
+  };
+  const panel = openIdx >= 0 && (() => {
+    const e = list[openIdx];
+    const i = openIdx;
+    const c = e.collection;
+    const id = keyOf(e);
+    return createPortal(
+      <aside className="ss-panel" role="dialog" aria-labelledby="ss-panel-h" onKeyDown={(ev) => ev.key === "Escape" && closePanel(true)}>
+        <div className="ss-panel-head">
+          <div><b id="ss-panel-h">{snapshot === null ? "New collection" : `Edit ${c.label || c.name}`}</b><small>{snapshot === null ? "A folder of entries with the same fields" : c.path}</small></div>
+          <button type="button" className="ss-ghost" aria-label="Close" onClick={() => closePanel(true)}>✕</button>
+        </div>
+        <div className="ss-panel-body" aria-label={`Collection ${c.name || "(new)"}`} role="group">
+  <div className="ss-grid2">
+  <label>Label<input className="ss-inp" value={c.label ?? ""} onChange={(ev) => setAt(i, { ...c, label: ev.target.value || undefined })} /></label>
+  <label>Name<input className="ss-inp m" value={c.name} onChange={(ev) => setAt(i, { ...c, name: ev.target.value })} spellCheck={false} /></label>
+  <label>Folder<input className={`ss-inp m${e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path ? " f" : ""}`} value={c.path} onChange={(ev) => setAt(i, { ...c, path: ev.target.value })} placeholder="content/posts" spellCheck={false} /></label>
+  <label>New file names<input className="ss-inp m" value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
+  <label>Page address{!c.url && c.urlGuess && <span className="pr-muted"> guessed</span>}<input className="ss-inp m" value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} /></label>
+  <label>Format
+    <select className="ss-inp" value={c.format} onChange={(ev) => setAt(i, { ...c, format: ev.target.value as Format })}>
+      {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+      {!FORMATS.some((f) => f.id === c.format) && <option value={c.format}>{c.format}</option>}
+    </select>
+  </label>
+</div>
+{e.was && (e.was !== c.name || c.path !== schema.collections.find((x) => x.name === e.was)?.path) && (
+  <div className="ss-pad"><Note tone="a">Renaming or moving a collection doesn't move its files; move them in the repository yourself.</Note></div>
+)}
+<FieldsEditor bridge={bridge} fields={c.fields} media={media} collections={collections} path={`c${id}`} onChange={(fields) => setAt(i, { ...c, fields })} />
+<p className="ss-hint">A markdown field named <code>body</code> is the file's body.</p>
+
+        </div>
+        <div className="ss-panel-foot">
+          <span className="ss-hint">Saving commits pressroom.yml straight to {site.branch}.</span>
+          <button type="button" onClick={() => closePanel(true)}>Cancel</button>
+          <button type="button" className="pr-primary" onClick={() => closePanel(false)}>{snapshot === null ? "Add collection" : "Done"}</button>
+        </div>
+      </aside>,
+      document.body,
+    );
+  })();
+
   return (
     <Sec title="Collections" desc="Folders of entries and the fields their front matter has.">
       {SOURCE_NOTE[schema.source] && <Note>{SOURCE_NOTE[schema.source]}</Note>}
@@ -210,38 +264,16 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
           const id = keyOf(e);
           const nField = c.fields.length;
           return (
-            <div key={id} className="ss-coll">
+            <div key={id} className={`ss-coll${open === id ? " sel" : ""}`}>
               <Row sub={<span className="ss-mono">{c.path}{e.was && e.was !== c.name ? ` (was ${e.was})` : ""}</span>}
                 action={<>
                   <Chip>{nField} {nField === 1 ? "field" : "fields"}</Chip>
-                  <button type="button" className="ss-edit" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id}>{open === id ? "Close" : "Edit"} {c.name}</button>
+                  <button type="button" className="ss-edit" onClick={() => { setSnapshot(e); setOpen(id); }} aria-expanded={open === id}>Edit {c.name}</button>
                   <button type="button" className="ss-ghost" onClick={() => setList(move(list, i, -1))} disabled={i === 0} aria-label={`Move ${c.name} up`}>↑</button>
                   <button type="button" className="ss-ghost" onClick={() => setList(move(list, i, 1))} disabled={i === list.length - 1} aria-label={`Move ${c.name} down`}>↓</button>
                   <button type="button" className="ss-ghost ss-btn-red" onClick={() => { setList(list.filter((_, k) => k !== i)); setOpen(null); }} aria-label={`Remove collection ${c.name}`}>Remove</button>
                 </>}
               ><b>{c.label || c.name || "New collection"}</b></Row>
-              {open === id && (
-                <div className="ss-coll-edit" aria-label={`Collection ${c.name || "(new)"}`} role="group">
-                  <div className="ss-grid2">
-                    <label>Label<input className="ss-inp" value={c.label ?? ""} onChange={(ev) => setAt(i, { ...c, label: ev.target.value || undefined })} /></label>
-                    <label>Name<input className="ss-inp m" value={c.name} onChange={(ev) => setAt(i, { ...c, name: ev.target.value })} spellCheck={false} /></label>
-                    <label>Folder<input className={`ss-inp m${e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path ? " f" : ""}`} value={c.path} onChange={(ev) => setAt(i, { ...c, path: ev.target.value })} placeholder="content/posts" spellCheck={false} /></label>
-                    <label>New file names<input className="ss-inp m" value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
-                    <label>Page address{!c.url && c.urlGuess && <span className="pr-muted"> guessed</span>}<input className="ss-inp m" value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} /></label>
-                    <label>Format
-                      <select className="ss-inp" value={c.format} onChange={(ev) => setAt(i, { ...c, format: ev.target.value as Format })}>
-                        {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-                        {!FORMATS.some((f) => f.id === c.format) && <option value={c.format}>{c.format}</option>}
-                      </select>
-                    </label>
-                  </div>
-                  {e.was && (e.was !== c.name || c.path !== schema.collections.find((x) => x.name === e.was)?.path) && (
-                    <div className="ss-pad"><Note tone="a">Renaming or moving a collection doesn't move its files; move them in the repository yourself.</Note></div>
-                  )}
-                  <FieldsEditor bridge={bridge} fields={c.fields} media={media} collections={collections} path={`c${id}`} onChange={(fields) => setAt(i, { ...c, fields })} />
-                  <p className="ss-hint">A markdown field named <code>body</code> is the file's body.</p>
-                </div>
-              )}
             </div>
           );
         })}
@@ -250,6 +282,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
         <button type="button" className="ss-dash" onClick={() => {
           const fresh: CollectionEdit = { collection: { name: "", path: "", filename: "{slug}.md", format: "yaml-frontmatter", fields: [{ name: "title", type: "string" }, { name: "body", type: "markdown" }] } };
           setList([...list, fresh]);
+          setSnapshot(null);
           setOpen(keyOf(fresh));
         }}>Add collection</button>
         <button type="button" className="ss-ghost" disabled={!dirty || busy} onClick={() => void load()}>Discard changes</button>
@@ -257,6 +290,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
       </div>
       <OfflineNote online={online} needs="Saving the collections" />
       <p className="ss-hint">Saving commits pressroom.yml straight to {site.branch}. Removing a collection keeps its files.</p>
+      {panel}
     </Sec>
   );
 }
