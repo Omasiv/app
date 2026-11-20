@@ -27,7 +27,8 @@ const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The side navigation: spaces (Home, Library, sites), the current site's places, and who is signed in. */
 export function Sidebar(p: SidebarProps) {
-  const site = p.sites.find((x) => x.id === p.siteId);
+  const away = p.screen.kind === "home"; // Home is not inside a site: no site card or site places
+  const site = away ? undefined : p.sites.find((x) => x.id === p.siteId);
   const s = p.screen;
   const compact = !!p.collapsed;
   const item = (label: string, icon: NavIconName, to: Screen, extra: { count?: number; alert?: number; on?: boolean } = {}) => (
