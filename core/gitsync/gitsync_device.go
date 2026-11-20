@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"sort"
 
 	git "github.com/go-git/go-git/v6"
@@ -201,12 +202,51 @@ func (r *Repo) treeFiles(commit plumbing.Hash) (map[string]plumbing.Hash, error)
 		return nil, err
 	}
 	out := map[string]plumbing.Hash{}
-	err = t.Files().ForEach(func(f *object.File) error {
-		out[f.Name] = f.Hash
-		return nil
-	})
-	return out, err
+	w := object.NewTreeWalker(t, true, nil) // entries only: no blob is opened, so a partial clone's missing ones are fine
+	defer w.Close()
+	for {
+		name, e, err := w.Next()
+		if errors.Is(err, io.EOF) {
+			return out, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if e.Mode.IsFile() {
+			out[name] = e.Hash
+		}
+	}
 }
 
 // HasRemote reports whether the repository has an origin to sync with.
 func (r *Repo) HasRemote() bool { return r.opts.URL != "" }
+
+// DetachRemote unlinks the repository from its origin and makes it device-only again, keeping every
+// file and the history it has. Files the partial clone left on the server are downloaded first, so
+// nothing becomes unreadable; if that fails (offline) the repository is left as it was.
+func (r *Repo) DetachRemote(ctx context.Context) error {
+	if r.opts.URL == "" {
+		return errors.New("gitsync: no remote to unlink")
+	}
+	tip, err := r.tracking(r.opts.Branch)
+	if err != nil {
+		return err
+	}
+	files, err := r.treeFiles(tip)
+	if err != nil {
+		return err
+	}
+	for p, h := range files {
+		if _, err := r.r.Storer.EncodedObject(plumbing.BlobObject, h); err == nil {
+			continue
+		}
+		if err := r.fetchObject(ctx, h); err != nil {
+			return fmt.Errorf("gitsync: download %s before unlinking: %w", p, err)
+		}
+	}
+	if err := r.r.DeleteRemote(remoteName); err != nil {
+		return fmt.Errorf("gitsync: unlink: %w", err)
+	}
+	r.opts.URL, r.opts.Credentials = "", nil
+	return nil
+}

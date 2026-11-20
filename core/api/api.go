@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -82,6 +83,7 @@ type Service struct {
 	previews      map[string]*previewRun // by site ID; guarded by mu
 
 	lib    *library // the library (saved items); nil = none set up. Guarded by mu.
+	rdr    *library // the Reader repository (subscriptions); nil = none set up. Guarded by mu.
 	hnBase string   // Hacker News API; "" = the real one
 }
 
@@ -140,6 +142,10 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	rdr, err := loadRepoState(filepath.Join(dataDir, "reader"), readerRepoFile)
+	if err != nil {
+		return nil, err
+	}
 	now := opts.Now
 	if now == nil {
 		now = time.Now
@@ -160,7 +166,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
 		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},
-		lib: lib, hnBase: opts.HNBase,
+		lib: lib, rdr: rdr, hnBase: opts.HNBase,
 	}
 	return s, nil
 }

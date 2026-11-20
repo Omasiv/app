@@ -123,3 +123,44 @@ func TestAttachRemoteRefusesDifferentContentAtTheSamePath(t *testing.T) {
 	}
 	_ = s
 }
+
+func TestDetachRemoteKeepsEverythingReadable(t *testing.T) {
+	s, url := seed(t) // big.jpg is over the blob limit, so a clone leaves it on the server
+	r := device(t, url)
+	if _, err := r.ReadFile(mustRev(t)(r.MainRev()), "static/images/big.jpg"); !errors.Is(err, gitsync.ErrBlobNotLocal) {
+		t.Fatalf("setup: big.jpg is local (%v); the test needs a partial clone", err)
+	}
+	if err := r.DetachRemote(context.Background()); err != nil {
+		t.Fatalf("DetachRemote: %v", err)
+	}
+	if r.HasRemote() {
+		t.Fatal("still has a remote")
+	}
+	rev := mustRev(t)(r.MainRev())
+	if got, err := r.ReadFile(rev, "static/images/big.jpg"); err != nil || len(got) == 0 {
+		t.Fatalf("a file that was on the server is unreadable after unlinking: %v", err)
+	}
+	// It works offline from now on, and can be attached again.
+	addLocal(t, r, "saved/a/item.yml", "url: x\n")
+	if err := r.Fetch(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.AttachRemote(context.Background(), url, "", nil, "Add", who("me")); err != nil {
+		t.Fatalf("re-attach: %v", err)
+	}
+	if got := serverFile(t, s, "main", "saved/a/item.yml"); got != "url: x" {
+		t.Fatalf("remote file = %q", got)
+	}
+}
+
+func TestDetachRemoteFailsOfflineAndChangesNothing(t *testing.T) {
+	s, url := seed(t)
+	r := device(t, url)
+	s.Stop()
+	if err := r.DetachRemote(context.Background()); err == nil {
+		t.Fatal("unlinking offline succeeded though a file was still on the server")
+	}
+	if !r.HasRemote() {
+		t.Fatal("a failed unlink dropped the remote")
+	}
+}

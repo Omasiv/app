@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -88,5 +89,119 @@ func TestAttachLibrarySendsSavedItemsToAnEmptyRepository(t *testing.T) {
 	}
 	if _, err := s.AttachLibrary(ctx, url, "", ""); err == nil {
 		t.Fatal("attaching twice succeeded")
+	}
+}
+
+func TestUnlinkLibraryKeepsItemsAndGoesDeviceOnly(t *testing.T) {
+	s, web := localLibService(t)
+	ctx := context.Background()
+	it, err := s.SaveItem(ctx, SaveItemInput{URL: web + "/article"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := testgit.New(t)
+	url := srv.InitBare("library")
+	if _, err := s.UnlinkLibrary(ctx); err == nil {
+		t.Fatal("unlinking a device-only library succeeded")
+	}
+	if _, err := s.AttachLibrary(ctx, url, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	st, err := s.UnlinkLibrary(ctx)
+	if err != nil {
+		t.Fatalf("UnlinkLibrary: %v", err)
+	}
+	if !st.Set || st.RepoURL != "" || st.AccountID != "" {
+		t.Fatalf("status = %+v", st)
+	}
+	// Still there, still saving, and no longer talking to the host.
+	if got, err := s.GetSaved(it.ID); err != nil || got.Copy != CopyFetched || got.CopyText == "" {
+		t.Fatalf("GetSaved after unlink = %+v, %v", got, err)
+	}
+	if _, err := s.SaveItem(ctx, SaveItemInput{URL: web + "/article", Note: "after"}); err != nil {
+		t.Fatalf("SaveItem after unlink: %v", err)
+	}
+	if got, _ := remoteFile(t, url, "saved/"+it.ID+"/item.yml"); strings.Contains(got, "after") {
+		t.Fatal("a save after unlinking reached the host")
+	}
+	// It survives a restart as device-only, and can be attached again.
+	again, err := New(s.dataDir, secrets.NewMemory(), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := again.GetLibrary(); !st.Set || st.RepoURL != "" {
+		t.Fatalf("after restart: %+v", st)
+	}
+	if _, err := again.ListSaved(); err != nil {
+		t.Fatalf("ListSaved after restart: %v", err)
+	}
+}
+
+func TestReaderRepositoryLifecycle(t *testing.T) {
+	dir := t.TempDir()
+	s, err := New(dir, secrets.NewMemory(), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if st, _ := s.GetReaderRepo(); st.Set {
+		t.Fatalf("a new device has a reader repository: %+v", st)
+	}
+	if _, err := s.SyncReaderRepo(ctx); !errors.Is(err, ErrNoReaderRepo) {
+		t.Fatalf("SyncReaderRepo = %v, want ErrNoReaderRepo", err)
+	}
+	st, err := s.CreateReaderRepo()
+	if err != nil || !st.Set || st.RepoURL != "" {
+		t.Fatalf("CreateReaderRepo = %+v, %v", st, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "reader", readerRepoFile)); err != nil {
+		t.Fatal(err)
+	}
+	// It starts with an empty subscriptions file, and is independent of the library.
+	if lib, _ := s.GetLibrary(); lib.Set {
+		t.Fatal("creating the reader repository set up the library")
+	}
+	var opml []byte
+	if err := s.slotWith(s.readerSlot(), func(lib *library) error {
+		rev, err := lib.repo.MainRev()
+		if err != nil {
+			return err
+		}
+		opml, err = lib.repo.ReadFile(rev, SubscriptionsPath)
+		return err
+	}); err != nil || !strings.Contains(string(opml), "<opml") {
+		t.Fatalf("subscriptions.opml = %q, %v", opml, err)
+	}
+
+	srv := testgit.New(t)
+	url := srv.InitBare("reader")
+	st, err = s.AttachReaderRepo(ctx, url, "", "")
+	if err != nil || st.RepoURL != url {
+		t.Fatalf("AttachReaderRepo = %+v, %v", st, err)
+	}
+	if got, ok := remoteFile(t, url, SubscriptionsPath); !ok || !strings.Contains(got, "<opml") {
+		t.Fatalf("the subscriptions did not reach the host: %q %v", got, ok)
+	}
+	again, err := New(dir, secrets.NewMemory(), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := again.GetReaderRepo(); st.RepoURL != url {
+		t.Fatalf("after restart: %+v", st)
+	}
+	if _, err := again.SyncReaderRepo(ctx); err != nil {
+		t.Fatalf("SyncReaderRepo: %v", err)
+	}
+	if st, err := again.UnlinkReaderRepo(ctx); err != nil || st.RepoURL != "" || !st.Set {
+		t.Fatalf("UnlinkReaderRepo = %+v, %v", st, err)
+	}
+	if err := again.RemoveReaderRepo(); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := again.GetReaderRepo(); st.Set {
+		t.Fatalf("after remove: %+v", st)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "reader", "repo")); !os.IsNotExist(err) {
+		t.Fatalf("the clone remains: %v", err)
 	}
 }

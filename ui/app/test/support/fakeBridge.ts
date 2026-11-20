@@ -35,6 +35,8 @@ export interface FakeSeed {
   feeds?: Record<string, FeedStatus>;
   /** siteId → path → entry as on the publish branch. */
   entries?: Record<string, Record<string, Entry>>;
+  /** A Reader repository already set up. */
+  readerRepo?: { repoUrl: string; branch: string; accountId?: string };
   /** A library already set up. */
   library?: { repoUrl: string; branch: string; accountId?: string };
   /** Saved items in the library, newest first. */
@@ -174,6 +176,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let library: LibraryStatus | null = seed.library
     ? { set: true, repoUrl: seed.library.repoUrl, branch: seed.library.branch, accountId: seed.library.accountId ?? "", lastSync: new Date().toISOString() }
     : null;
+  let readerRepo: LibraryStatus | null = seed.readerRepo
+    ? { set: true, repoUrl: seed.readerRepo.repoUrl, branch: seed.readerRepo.branch, accountId: seed.readerRepo.accountId ?? "", lastSync: new Date().toISOString() }
+    : null;
+  const needReaderRepo = () => {
+    if (!readerRepo) throw new Error("api: no reader repository set up");
+  };
   let saved: SavedItem[] = clone(seed.saved ?? []);
   let savedSeq = 0;
   const needLibrary = () => {
@@ -1140,6 +1148,40 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (library!.repoUrl) throw new Error("api: the library already has a repository");
       library = { set: true, repoUrl, branch: branch || "main", accountId: accountId ?? "", lastSync: new Date().toISOString() };
       return clone(library);
+    },
+    unlinkLibrary: async () => {
+      needLibrary();
+      if (!library!.repoUrl) throw new Error("api: the library has no repository to unlink");
+      library = { ...library!, repoUrl: "", accountId: "", lastSync: "" };
+      return clone(library);
+    },
+    getReaderRepo: async () => clone(readerRepo ?? { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" }),
+    createReaderRepo: async () => {
+      readerRepo = { set: true, repoUrl: "", branch: "main", accountId: "", lastSync: "" };
+      return clone(readerRepo);
+    },
+    setReaderRepo: async (repoUrl, branch, accountId) => {
+      readerRepo = { set: true, repoUrl, branch, accountId: accountId ?? "", lastSync: new Date().toISOString() };
+      return clone(readerRepo);
+    },
+    attachReaderRepo: async (repoUrl, branch, accountId) => {
+      needReaderRepo();
+      if (readerRepo!.repoUrl) throw new Error("api: the reader repository already has a repository; unlink it first");
+      readerRepo = { set: true, repoUrl, branch: branch || "main", accountId: accountId ?? "", lastSync: new Date().toISOString() };
+      return clone(readerRepo);
+    },
+    unlinkReaderRepo: async () => {
+      needReaderRepo();
+      if (!readerRepo!.repoUrl) throw new Error("api: the reader repository has no repository to unlink");
+      readerRepo = { ...readerRepo!, repoUrl: "", accountId: "", lastSync: "" };
+      return clone(readerRepo);
+    },
+    removeReaderRepo: async () => {
+      readerRepo = null;
+    },
+    syncReaderRepo: async () => {
+      needReaderRepo();
+      return clone(readerRepo!);
     },
     removeLibrary: async () => {
       library = null;

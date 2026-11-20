@@ -92,6 +92,7 @@ export {
     PublishResult,
     QueueItem,
     QueueStatus,
+    ReaderRepoStatus,
     RemoteInfo,
     Repository,
     RepositoryList,

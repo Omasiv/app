@@ -95,12 +95,21 @@ export function AtprotoStatus(siteID: string): $CancellablePromise<$models.Atpro
 /**
  * AttachLibrary connects a device-only library to the repository at repoURL and
  * sends what it holds there. An empty repository takes the history as it is; one that
- * has commits gets one commit adding the library's files (ErrRemoteNotEmpty-style
- * failures leave the library device-only). branch "" uses the repository's default
+ * has commits gets one commit adding the library's files, and a path that already holds
+ * other content refuses and changes nothing. branch "" uses the repository's default
  * branch, or "main" for an empty one. accountID's token is used; "" = anonymous.
  */
 export function AttachLibrary(repoURL: string, branch: string, accountID: string): $CancellablePromise<$models.LibraryStatus> {
     return $Call.ByID(1607196927, repoURL, branch, accountID).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
+ * AttachReaderRepo connects a device-only Reader repository to repoURL, like AttachLibrary.
+ */
+export function AttachReaderRepo(repoURL: string, branch: string, accountID: string): $CancellablePromise<$models.ReaderRepoStatus> {
+    return $Call.ByID(3772131271, repoURL, branch, accountID).then(($result: any) => {
         return $$createType5($result);
     });
 }
@@ -222,10 +231,19 @@ export function ConvertImage(siteID: string, e: $models.ImageEdit): $Cancellable
 /**
  * CreateLibrary starts a library on this device with no repository behind it,
  * replacing any library set up before. Saves are local commits; AttachLibrary
- * connects a repository later. The device's own git identity signs the first commit.
+ * connects a repository later.
  */
 export function CreateLibrary(): $CancellablePromise<$models.LibraryStatus> {
     return $Call.ByID(1813918616).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
+ * CreateReaderRepo starts the Reader repository on this device with no host behind it.
+ */
+export function CreateReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> {
+    return $Call.ByID(2818167874).then(($result: any) => {
         return $$createType5($result);
     });
 }
@@ -509,6 +527,15 @@ export function GetMedia(siteID: string, ref: $models.EntryRef, src: string): $C
 export function GetPublished(siteID: string, ref: $models.EntryRef): $CancellablePromise<$models.Entry> {
     return $Call.ByID(285260111, siteID, ref).then(($result: any) => {
         return $$createType24($result);
+    });
+}
+
+/**
+ * GetReaderRepo returns the Reader repository setting; Set is false when there is none.
+ */
+export function GetReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> {
+    return $Call.ByID(2407233076).then(($result: any) => {
+        return $$createType5($result);
     });
 }
 
@@ -840,6 +867,13 @@ export function RemoveLibrary(): $CancellablePromise<void> {
 }
 
 /**
+ * RemoveReaderRepo forgets the Reader repository on this device (setting and clone); the host is untouched.
+ */
+export function RemoveReaderRepo(): $CancellablePromise<void> {
+    return $Call.ByID(3444754210);
+}
+
+/**
  * RemoveSite forgets a site on this device: its settings and its local
  * clone. Nothing on the host changes: drafts stay on their branches, and
  * adding the site again picks them up.
@@ -1082,6 +1116,16 @@ export function SetLibrary(repoURL: string, branch: string, accountID: string): 
 }
 
 /**
+ * SetReaderRepo clones repoURL (its branch must have a commit) as the Reader repository,
+ * replacing any set up before.
+ */
+export function SetReaderRepo(repoURL: string, branch: string, accountID: string): $CancellablePromise<$models.ReaderRepoStatus> {
+    return $Call.ByID(4059803720, repoURL, branch, accountID).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
  * SetSaveHistory chooses how a site's unsynced saves are kept (ADR 0032):
  * "each" sends every save as a commit, "squash" one commit per sync. It
  * applies to later saves; saves already synced are never rewritten. The
@@ -1186,11 +1230,39 @@ export function SyncLibrary(): $CancellablePromise<$models.LibraryStatus> {
 }
 
 /**
+ * SyncReaderRepo fetches the Reader repository from its host.
+ */
+export function SyncReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> {
+    return $Call.ByID(786094365).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
  * TestPattern is the service method behind the Settings pattern tester.
  */
 export function TestPattern(pattern: string, sample: string): $CancellablePromise<$models.PatternTest> {
     return $Call.ByID(838965337, pattern, sample).then(($result: any) => {
         return $$createType66($result);
+    });
+}
+
+/**
+ * UnlinkLibrary disconnects the library from its repository and keeps every item on
+ * this device; the library is device-only again and can be attached to a repository later.
+ */
+export function UnlinkLibrary(): $CancellablePromise<$models.LibraryStatus> {
+    return $Call.ByID(1563438853).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
+ * UnlinkReaderRepo disconnects the Reader repository from its host and keeps the subscriptions on this device.
+ */
+export function UnlinkReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> {
+    return $Call.ByID(1536370245).then(($result: any) => {
+        return $$createType5($result);
     });
 }
 

@@ -8,6 +8,9 @@ export interface LibraryStatus {
   lastSync: string;
 }
 
+/** The Reader's repository (subscriptions): the same shape; repoUrl "" = device-only. */
+export type ReaderRepoStatus = LibraryStatus;
+
 /** A passage kept from a saved item. */
 export interface Highlight {
   text: string;

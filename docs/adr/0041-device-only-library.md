@@ -17,6 +17,9 @@ The library (ADR 0022) was set up by cloning a repository that already had a com
   - on any failure the library stays device-only and its history is untouched.
 - **After attaching, the library behaves as before** (`SetLibrary`'s clone path is still how a second device joins an existing library): saves fetch and push through `CommitToMain`. Making library saves local-first with batched sync, as drafts are in ADR 0032, is a separate change.
 
+- **Unlinking** (`UnlinkLibrary`, `gitsync.Repo.DetachRemote`, 2026-11-20) is the way back: it downloads any file the partial clone left on the server, drops `origin`, and the library is device-only again with every item and its history intact. Nothing on the host changes. It fails, changing nothing, if a download fails (offline). "Remove from this device" (`RemoveLibrary`) is separate and deletes the local copy.
+- **The Reader's repository uses the same mechanism** (ADR 0042); both are settings pages with Unlink and Remove.
+
 ## Consequences
 
 - No account, repository or network is needed to start saving links.

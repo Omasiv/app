@@ -7,7 +7,7 @@ import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSign
 import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
-import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
+import type { LibraryStatus, ReaderRepoStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, ConvertResult, ImageEdit, ImagePreview, MediaFileUpload, MediaMetadataEdit, MediaReplace, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Media, Option, PatternTest, Schema, SiteFile } from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
@@ -206,7 +206,17 @@ export interface Bridge {
   createLibrary(): Promise<LibraryStatus>;
   /** Connects a device-only library to a repository and sends its items there. branch "" = the repository's default. Rejects when that repository already holds different content at the same paths. */
   attachLibrary(repoUrl: string, branch: string, accountId?: string): Promise<LibraryStatus>;
+  /** Disconnects the library from its repository; every item stays on this device and the library is device-only again. Rejects when there is no repository, or offline while files are still on the server. */
+  unlinkLibrary(): Promise<LibraryStatus>;
   removeLibrary(): Promise<void>;
+  /** The Reader's own repository (subscriptions), set up like the library: device-only first, a host later. */
+  getReaderRepo(): Promise<ReaderRepoStatus>;
+  createReaderRepo(): Promise<ReaderRepoStatus>;
+  setReaderRepo(repoUrl: string, branch: string, accountId?: string): Promise<ReaderRepoStatus>;
+  attachReaderRepo(repoUrl: string, branch: string, accountId?: string): Promise<ReaderRepoStatus>;
+  unlinkReaderRepo(): Promise<ReaderRepoStatus>;
+  removeReaderRepo(): Promise<void>;
+  syncReaderRepo(): Promise<ReaderRepoStatus>;
   syncLibrary(): Promise<LibraryStatus>;
   /** Saves a link (fetching a copy when it can); a link already saved gets the note and highlights added. */
   saveItem(input: SaveItemInput): Promise<SavedItem>;

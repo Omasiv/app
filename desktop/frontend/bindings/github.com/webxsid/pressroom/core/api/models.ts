@@ -2406,8 +2406,9 @@ export class ImagePreview {
 }
 
 /**
- * LibraryStatus is the library repository set up on this device: the
- * account-wide repository that holds saved items.
+ * LibraryStatus is a repository set up on this device: the account-wide library
+ * (saved items) or the Reader's (subscriptions). An empty RepoURL means
+ * device-only: it has no remote yet (ADR 0041).
  */
 export class LibraryStatus {
     "set": boolean;
@@ -3909,6 +3910,16 @@ export class QueueStatus {
         return new QueueStatus($$parsedSource as Partial<QueueStatus>);
     }
 }
+
+/**
+ * ReaderRepoStatus is the Reader's repository; the same shape as the library's.
+ */
+export const ReaderRepoStatus = LibraryStatus;
+
+/**
+ * ReaderRepoStatus is the Reader's repository; the same shape as the library's.
+ */
+export type ReaderRepoStatus = LibraryStatus;
 
 /**
  * RemoteInfo is what a repository advertises before it is added as a site.

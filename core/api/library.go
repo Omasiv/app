@@ -18,11 +18,15 @@ import (
 // ErrNoLibrary: no library repository is set up on this device.
 var ErrNoLibrary = errors.New("no library set up")
 
+// ErrNoReaderRepo: no Reader repository is set up on this device.
+var ErrNoReaderRepo = errors.New("no reader repository set up")
+
 // libraryFile holds the library setting inside dataDir.
 const libraryFile = "library.json"
 
-// LibraryStatus is the library repository set up on this device: the
-// account-wide repository that holds saved items.
+// LibraryStatus is a repository set up on this device: the account-wide library
+// (saved items) or the Reader's (subscriptions). An empty RepoURL means
+// device-only: it has no remote yet (ADR 0041).
 type LibraryStatus struct {
 	Set       bool      `json:"set"`
 	RepoURL   string    `json:"repoURL"`
@@ -31,7 +35,10 @@ type LibraryStatus struct {
 	LastSync  time.Time `json:"lastSync"`
 }
 
-// library is the open library clone. mu serialises work on the clone.
+// ReaderRepoStatus is the Reader's repository; the same shape as the library's.
+type ReaderRepoStatus = LibraryStatus
+
+// library is an open repository. mu serialises work on the clone.
 type library struct {
 	mu      sync.Mutex
 	cfg     LibraryStatus
@@ -39,59 +46,107 @@ type library struct {
 	removed bool
 }
 
+// repoSlot is one of the app's account-level repositories: where its setting and clone live, and
+// the Service field that holds it. The library and the Reader's repository are both slots, so
+// creating, cloning, attaching, unlinking and removing are written once.
+type repoSlot struct {
+	name     string // for messages: "library", "reader repository"
+	cfgDir   string // the setting file's folder
+	cfgFile  string
+	cloneDir string
+	cur      **library // the Service field; guarded by Service.mu
+	none     error
+	// seed is what a new device-only repository starts with.
+	seed func() (files map[string][]byte, msg string, err error)
+}
+
+func (s *Service) libSlot() repoSlot {
+	return repoSlot{
+		name: "library", cfgDir: s.dataDir, cfgFile: libraryFile, cloneDir: s.libraryDir(), cur: &s.lib, none: ErrNoLibrary,
+		seed: func() (map[string][]byte, string, error) {
+			readme := []byte("# Library\n\nLinks saved with pressroom: one folder per item under `saved/`, with its note, highlights and saved copy.\n")
+			return map[string][]byte{"README.md": readme}, "Start the library", nil
+		},
+	}
+}
+
 func (s *Service) libraryDir() string { return filepath.Join(s.dataDir, "library") }
 
-func (s *Service) libraryOptions(cfg LibraryStatus) gitsync.Options {
+func (s *Service) options(cfg LibraryStatus) gitsync.Options {
 	return gitsync.Options{
 		URL: cfg.RepoURL, Branch: cfg.Branch, DraftPrefix: draftPrefix, BlobLimit: blobLimit,
 		Credentials: s.credentials(cfg.AccountID),
 	}
 }
 
-func loadLibrary(dir string) (*library, error) {
-	b, err := os.ReadFile(filepath.Join(dir, libraryFile))
+func (s *Service) libraryOptions(cfg LibraryStatus) gitsync.Options { return s.options(cfg) }
+
+func loadRepoState(dir, file string) (*library, error) {
+	b, err := os.ReadFile(filepath.Join(dir, file))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("api: read library setting: %w", err)
+		return nil, fmt.Errorf("api: read %s: %w", file, err)
 	}
 	var cfg LibraryStatus
 	if err := json.Unmarshal(b, &cfg); err != nil {
-		return nil, fmt.Errorf("api: parse %s: %w", libraryFile, err)
+		return nil, fmt.Errorf("api: parse %s: %w", file, err)
 	}
 	cfg.Set = true
 	return &library{cfg: cfg}, nil
 }
 
-func saveLibrary(dir string, cfg LibraryStatus) error {
+func saveRepoState(dir, file string, cfg LibraryStatus) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("api: create data dir: %w", err)
 	}
 	b, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
-		return fmt.Errorf("api: encode library setting: %w", err)
+		return fmt.Errorf("api: encode %s: %w", file, err)
 	}
-	return writeFileAtomic(dir, libraryFile, append(b, '\n'), "library setting")
+	return writeFileAtomic(dir, file, append(b, '\n'), file)
 }
 
-// GetLibrary returns the library setting; Set is false when there is none.
-func (s *Service) GetLibrary() (LibraryStatus, error) {
+func loadLibrary(dir string) (*library, error) { return loadRepoState(dir, libraryFile) }
+
+func saveLibrary(dir string, cfg LibraryStatus) error { return saveRepoState(dir, libraryFile, cfg) }
+
+// status returns the slot's setting; Set is false when there is none.
+func (s *Service) slotStatus(sl repoSlot) LibraryStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.lib == nil {
-		return LibraryStatus{}, nil
+	if *sl.cur == nil {
+		return LibraryStatus{}
 	}
-	return s.lib.cfg, nil
+	return (*sl.cur).cfg
 }
 
-// A library with an empty RepoURL is device-only (CreateLibrary): it has no
-// remote until AttachLibrary.
+// slotWith runs fn with the repository locked and opened.
+func (s *Service) slotWith(sl repoSlot, fn func(lib *library) error) error {
+	s.mu.Lock()
+	lib := *sl.cur
+	s.mu.Unlock()
+	if lib == nil {
+		return sl.none
+	}
+	lib.mu.Lock()
+	defer lib.mu.Unlock()
+	if lib.removed {
+		return sl.none
+	}
+	if lib.repo == nil {
+		repo, err := gitsync.Open(sl.cloneDir, s.options(lib.cfg))
+		if err != nil {
+			return fmt.Errorf("api: open %s: %w", sl.name, err)
+		}
+		lib.repo = repo
+	}
+	return fn(lib)
+}
 
-// SetLibrary clones repoURL (branch must have at least one commit) as the
-// library, replacing any library set up before. accountID's token is used
-// for it; "" = anonymous.
-func (s *Service) SetLibrary(ctx context.Context, repoURL, branch, accountID string) (LibraryStatus, error) {
+// slotSet clones repoURL (its branch must have a commit) as the slot's repository, replacing any set up before.
+func (s *Service) slotSet(ctx context.Context, sl repoSlot, repoURL, branch, accountID string) (LibraryStatus, error) {
 	repoURL = strings.TrimSpace(repoURL)
 	if repoURL == "" || branch == "" {
 		return LibraryStatus{}, errors.New("api: repo URL and branch are required")
@@ -104,104 +159,91 @@ func (s *Service) SetLibrary(ctx context.Context, repoURL, branch, accountID str
 		return LibraryStatus{}, err
 	}
 	cfg := LibraryStatus{Set: true, RepoURL: repoURL, Branch: branch, AccountID: accountID}
-	// Clone next to the current library; it is swapped in only once it works.
-	if err := os.MkdirAll(s.dataDir, 0o700); err != nil {
-		return LibraryStatus{}, fmt.Errorf("api: set library: %w", err)
-	}
-	dir, err := os.MkdirTemp(s.dataDir, "library-new-")
+	// Clone next to the current repository; it is swapped in only once it works.
+	dir, err := s.tempCloneDir(sl)
 	if err != nil {
-		return LibraryStatus{}, fmt.Errorf("api: set library: %w", err)
+		return LibraryStatus{}, err
 	}
-	if err := os.Remove(dir); err != nil { // Clone wants to create it
-		return LibraryStatus{}, fmt.Errorf("api: set library: %w", err)
-	}
-	repo, err := gitsync.Clone(ctx, dir, s.libraryOptions(cfg))
+	repo, err := gitsync.Clone(ctx, dir, s.options(cfg))
 	if err != nil {
 		_ = os.RemoveAll(dir)
-		return LibraryStatus{}, s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: set library: %w", authErr(err)))
+		return LibraryStatus{}, s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: set %s: %w", sl.name, authErr(err)))
 	}
 	if _, err := repo.MainRev(); err != nil {
 		_ = os.RemoveAll(dir)
-		return LibraryStatus{}, fmt.Errorf("api: set library: branch %s has no commits yet; add one (a README) first: %w", branch, err)
+		return LibraryStatus{}, fmt.Errorf("api: set %s: branch %s has no commits yet; add one (a README) first: %w", sl.name, branch, err)
 	}
 	if err := s.requireInstalled(ctx, acc, repoURL); err != nil {
 		_ = os.RemoveAll(dir)
 		return LibraryStatus{}, err
 	}
-	_ = repo // reopened from its final folder
 	cfg.LastSync = s.now()
-	if err := s.RemoveLibrary(); err != nil {
-		_ = os.RemoveAll(dir)
-		return LibraryStatus{}, err
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.lib != nil { // another SetLibrary finished first; this one wins
-		s.lib.removed = true
-		s.lib = nil
-		_ = os.RemoveAll(s.libraryDir())
-	}
-	if err := os.Rename(dir, s.libraryDir()); err != nil {
-		_ = os.RemoveAll(dir)
-		return LibraryStatus{}, fmt.Errorf("api: set library: %w", err)
-	}
-	if err := saveLibrary(s.dataDir, cfg); err != nil {
-		_ = os.RemoveAll(s.libraryDir())
-		return LibraryStatus{}, err
-	}
-	s.lib = &library{cfg: cfg} // opened lazily from libraryDir
-	return cfg, nil
+	return s.swapIn(sl, dir, cfg)
 }
 
-// CreateLibrary starts a library on this device with no repository behind it,
-// replacing any library set up before. Saves are local commits; AttachLibrary
-// connects a repository later. The device's own git identity signs the first commit.
-func (s *Service) CreateLibrary() (LibraryStatus, error) {
-	cfg := LibraryStatus{Set: true, Branch: "main"}
-	if err := os.MkdirAll(s.dataDir, 0o700); err != nil {
-		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+func (s *Service) tempCloneDir(sl repoSlot) (string, error) {
+	parent := filepath.Dir(sl.cloneDir)
+	if err := os.MkdirAll(parent, 0o700); err != nil {
+		return "", fmt.Errorf("api: %s: %w", sl.name, err)
 	}
-	dir, err := os.MkdirTemp(s.dataDir, "library-new-")
+	dir, err := os.MkdirTemp(parent, filepath.Base(sl.cloneDir)+"-new-")
 	if err != nil {
-		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+		return "", fmt.Errorf("api: %s: %w", sl.name, err)
 	}
-	if err := os.Remove(dir); err != nil {
-		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+	if err := os.Remove(dir); err != nil { // Clone and Init want to create it
+		return "", fmt.Errorf("api: %s: %w", sl.name, err)
 	}
-	author := commitAuthor(nil, s.now())
-	readme := []byte("# Library\n\nLinks saved with pressroom: one folder per item under `saved/`, with its note, highlights and saved copy.\n")
-	if _, err := gitsync.Init(dir, s.libraryOptions(cfg), map[string][]byte{"README.md": readme}, "Start the library", author); err != nil {
-		_ = os.RemoveAll(dir)
-		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
-	}
-	if err := s.RemoveLibrary(); err != nil {
+	return dir, nil
+}
+
+// swapIn replaces the slot's repository with the one in dir.
+func (s *Service) swapIn(sl repoSlot, dir string, cfg LibraryStatus) (LibraryStatus, error) {
+	if err := s.slotRemove(sl); err != nil {
 		_ = os.RemoveAll(dir)
 		return LibraryStatus{}, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := os.RemoveAll(s.libraryDir()); err != nil {
-		_ = os.RemoveAll(dir)
-		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+	if *sl.cur != nil { // another call finished first; this one wins
+		(*sl.cur).removed = true
+		*sl.cur = nil
 	}
-	if err := os.Rename(dir, s.libraryDir()); err != nil {
+	if err := os.RemoveAll(sl.cloneDir); err != nil {
 		_ = os.RemoveAll(dir)
-		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+		return LibraryStatus{}, fmt.Errorf("api: %s: %w", sl.name, err)
 	}
-	if err := saveLibrary(s.dataDir, cfg); err != nil {
-		_ = os.RemoveAll(s.libraryDir())
+	if err := os.Rename(dir, sl.cloneDir); err != nil {
+		_ = os.RemoveAll(dir)
+		return LibraryStatus{}, fmt.Errorf("api: %s: %w", sl.name, err)
+	}
+	if err := saveRepoState(sl.cfgDir, sl.cfgFile, cfg); err != nil {
+		_ = os.RemoveAll(sl.cloneDir)
 		return LibraryStatus{}, err
 	}
-	s.lib = &library{cfg: cfg}
+	*sl.cur = &library{cfg: cfg} // opened lazily from cloneDir
 	return cfg, nil
 }
 
-// AttachLibrary connects a device-only library to the repository at repoURL and
-// sends what it holds there. An empty repository takes the history as it is; one that
-// has commits gets one commit adding the library's files (ErrRemoteNotEmpty-style
-// failures leave the library device-only). branch "" uses the repository's default
-// branch, or "main" for an empty one. accountID's token is used; "" = anonymous.
-func (s *Service) AttachLibrary(ctx context.Context, repoURL, branch, accountID string) (LibraryStatus, error) {
+// slotCreate starts a device-only repository with the slot's seed files (ADR 0041).
+func (s *Service) slotCreate(sl repoSlot) (LibraryStatus, error) {
+	cfg := LibraryStatus{Set: true, Branch: "main"}
+	dir, err := s.tempCloneDir(sl)
+	if err != nil {
+		return LibraryStatus{}, err
+	}
+	files, msg, err := sl.seed()
+	if err != nil {
+		return LibraryStatus{}, err
+	}
+	if _, err := gitsync.Init(dir, s.options(cfg), files, msg, commitAuthor(nil, s.now())); err != nil {
+		_ = os.RemoveAll(dir)
+		return LibraryStatus{}, fmt.Errorf("api: create %s: %w", sl.name, err)
+	}
+	return s.swapIn(sl, dir, cfg)
+}
+
+// slotAttach connects a device-only repository to repoURL and sends what it holds there.
+func (s *Service) slotAttach(ctx context.Context, sl repoSlot, repoURL, branch, accountID string) (LibraryStatus, error) {
 	repoURL = strings.TrimSpace(repoURL)
 	if repoURL == "" {
 		return LibraryStatus{}, errors.New("api: repo URL is required")
@@ -214,15 +256,15 @@ func (s *Service) AttachLibrary(ctx context.Context, repoURL, branch, accountID 
 		return LibraryStatus{}, err
 	}
 	var st LibraryStatus
-	err = s.withLibrary(func(lib *library) error {
+	err = s.slotWith(sl, func(lib *library) error {
 		if lib.cfg.RepoURL != "" {
-			return errors.New("api: the library already has a repository")
+			return fmt.Errorf("api: the %s already has a repository; unlink it first", sl.name)
 		}
 		creds := s.credentials(accountID)
 		if branch == "" {
 			info, err := gitsync.ListRemote(ctx, repoURL, creds)
 			if err != nil {
-				return s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: attach library: %w", authErr(err)))
+				return s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: attach %s: %w", sl.name, authErr(err)))
 			}
 			if branch = info.DefaultBranch; branch == "" {
 				branch = "main"
@@ -231,14 +273,14 @@ func (s *Service) AttachLibrary(ctx context.Context, repoURL, branch, accountID 
 		if err := s.requireInstalled(ctx, acc, repoURL); err != nil {
 			return err
 		}
-		if err := lib.repo.AttachRemote(ctx, repoURL, branch, creds, "Add the library from this device", s.libraryAuthor(lib)); err != nil {
-			return s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: attach library: %w", authErr(err)))
+		if err := lib.repo.AttachRemote(ctx, repoURL, branch, creds, "Add the "+sl.name+" from this device", s.slotAuthor(lib)); err != nil {
+			return s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: attach %s: %w", sl.name, authErr(err)))
 		}
 		cfg := lib.cfg
 		cfg.RepoURL, cfg.Branch, cfg.AccountID, cfg.LastSync = repoURL, branch, accountID, s.now()
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		if err := saveLibrary(s.dataDir, cfg); err != nil {
+		if err := saveRepoState(sl.cfgDir, sl.cfgFile, cfg); err != nil {
 			return err
 		}
 		lib.cfg = cfg
@@ -248,11 +290,36 @@ func (s *Service) AttachLibrary(ctx context.Context, repoURL, branch, accountID 
 	return st, err
 }
 
-// RemoveLibrary forgets the library on this device: its setting and clone.
-// Nothing on the host changes.
-func (s *Service) RemoveLibrary() error {
+// slotUnlink disconnects the repository from its host and keeps everything on this device: the
+// files and history stay, saving carries on locally, and a repository can be attached again.
+// Nothing on the host changes. It needs a connection if files were still left on the server.
+func (s *Service) slotUnlink(ctx context.Context, sl repoSlot) (LibraryStatus, error) {
+	var st LibraryStatus
+	err := s.slotWith(sl, func(lib *library) error {
+		if lib.cfg.RepoURL == "" {
+			return fmt.Errorf("api: the %s has no repository to unlink", sl.name)
+		}
+		if err := lib.repo.DetachRemote(ctx); err != nil {
+			return fmt.Errorf("api: unlink %s: %w", sl.name, authErr(err))
+		}
+		cfg := lib.cfg
+		cfg.RepoURL, cfg.AccountID, cfg.LastSync = "", "", time.Time{}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if err := saveRepoState(sl.cfgDir, sl.cfgFile, cfg); err != nil {
+			return err
+		}
+		lib.cfg = cfg
+		st = cfg
+		return nil
+	})
+	return st, err
+}
+
+// slotRemove forgets the repository on this device: its setting and clone. Nothing on the host changes.
+func (s *Service) slotRemove(sl repoSlot) error {
 	s.mu.Lock()
-	lib := s.lib
+	lib := *sl.cur
 	s.mu.Unlock()
 	if lib == nil {
 		return nil
@@ -261,66 +328,101 @@ func (s *Service) RemoveLibrary() error {
 	defer lib.mu.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := os.Remove(filepath.Join(s.dataDir, libraryFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("api: remove library: %w", err)
+	if err := os.Remove(filepath.Join(sl.cfgDir, sl.cfgFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("api: remove %s: %w", sl.name, err)
 	}
-	s.lib = nil
+	*sl.cur = nil
 	lib.removed = true
-	if err := os.RemoveAll(s.libraryDir()); err != nil {
-		return fmt.Errorf("api: remove library clone: %w", err)
+	if err := os.RemoveAll(sl.cloneDir); err != nil {
+		return fmt.Errorf("api: remove %s clone: %w", sl.name, err)
 	}
 	return nil
 }
 
-// withLibrary runs fn with the library clone locked and opened.
-func (s *Service) withLibrary(fn func(lib *library) error) error {
-	s.mu.Lock()
-	lib := s.lib
-	s.mu.Unlock()
-	if lib == nil {
-		return ErrNoLibrary
-	}
-	lib.mu.Lock()
-	defer lib.mu.Unlock()
-	if lib.removed {
-		return ErrNoLibrary
-	}
-	if lib.repo == nil {
-		repo, err := gitsync.Open(s.libraryDir(), s.libraryOptions(lib.cfg))
-		if err != nil {
-			return fmt.Errorf("api: open library: %w", err)
-		}
-		lib.repo = repo
-	}
-	return fn(lib)
-}
-
-// fetchLibrary fetches the library and records the sync time. Callers hold lib.mu.
-func (s *Service) fetchLibrary(ctx context.Context, lib *library) error {
+// slotFetch fetches the repository and records the sync time. Callers hold lib.mu.
+func (s *Service) slotFetch(ctx context.Context, sl repoSlot, lib *library) error {
 	if lib.cfg.RepoURL == "" {
 		return nil // device-only: nothing to fetch
 	}
 	if err := lib.repo.Fetch(ctx); err != nil {
-		return fmt.Errorf("api: sync library: %w", authErr(err))
+		return fmt.Errorf("api: sync %s: %w", sl.name, authErr(err))
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	lib.cfg.LastSync = s.now()
-	if s.lib == lib {
-		return saveLibrary(s.dataDir, lib.cfg)
+	if *sl.cur == lib {
+		return saveRepoState(sl.cfgDir, sl.cfgFile, lib.cfg)
 	}
 	return nil
 }
 
-// SyncLibrary fetches the library from its host.
-func (s *Service) SyncLibrary(ctx context.Context) (LibraryStatus, error) {
+func (s *Service) slotAuthor(lib *library) gitsync.Author {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var acc *Account
+	if a, ok := s.accounts[lib.cfg.AccountID]; ok {
+		acc = &a
+	}
+	return commitAuthor(acc, s.now())
+}
+
+func (s *Service) slotSync(ctx context.Context, sl repoSlot) (LibraryStatus, error) {
 	var st LibraryStatus
-	err := s.withLibrary(func(lib *library) error {
-		if err := s.fetchLibrary(ctx, lib); err != nil {
+	err := s.slotWith(sl, func(lib *library) error {
+		if err := s.slotFetch(ctx, sl, lib); err != nil {
 			return err
 		}
 		st = lib.cfg
 		return nil
 	})
 	return st, err
+}
+
+// --- The library (saved items)
+
+// GetLibrary returns the library setting; Set is false when there is none.
+func (s *Service) GetLibrary() (LibraryStatus, error) { return s.slotStatus(s.libSlot()), nil }
+
+// SetLibrary clones repoURL (branch must have at least one commit) as the
+// library, replacing any library set up before. accountID's token is used
+// for it; "" = anonymous.
+func (s *Service) SetLibrary(ctx context.Context, repoURL, branch, accountID string) (LibraryStatus, error) {
+	return s.slotSet(ctx, s.libSlot(), repoURL, branch, accountID)
+}
+
+// CreateLibrary starts a library on this device with no repository behind it,
+// replacing any library set up before. Saves are local commits; AttachLibrary
+// connects a repository later.
+func (s *Service) CreateLibrary() (LibraryStatus, error) { return s.slotCreate(s.libSlot()) }
+
+// AttachLibrary connects a device-only library to the repository at repoURL and
+// sends what it holds there. An empty repository takes the history as it is; one that
+// has commits gets one commit adding the library's files, and a path that already holds
+// other content refuses and changes nothing. branch "" uses the repository's default
+// branch, or "main" for an empty one. accountID's token is used; "" = anonymous.
+func (s *Service) AttachLibrary(ctx context.Context, repoURL, branch, accountID string) (LibraryStatus, error) {
+	return s.slotAttach(ctx, s.libSlot(), repoURL, branch, accountID)
+}
+
+// UnlinkLibrary disconnects the library from its repository and keeps every item on
+// this device; the library is device-only again and can be attached to a repository later.
+func (s *Service) UnlinkLibrary(ctx context.Context) (LibraryStatus, error) {
+	return s.slotUnlink(ctx, s.libSlot())
+}
+
+// RemoveLibrary forgets the library on this device: its setting and clone.
+// Nothing on the host changes.
+func (s *Service) RemoveLibrary() error { return s.slotRemove(s.libSlot()) }
+
+// withLibrary runs fn with the library clone locked and opened.
+func (s *Service) withLibrary(fn func(lib *library) error) error { return s.slotWith(s.libSlot(), fn) }
+
+// fetchLibrary fetches the library and records the sync time. Callers hold lib.mu.
+func (s *Service) fetchLibrary(ctx context.Context, lib *library) error {
+	return s.slotFetch(ctx, s.libSlot(), lib)
+}
+
+// SyncLibrary fetches the library from its host.
+func (s *Service) SyncLibrary(ctx context.Context) (LibraryStatus, error) {
+	return s.slotSync(ctx, s.libSlot())
 }

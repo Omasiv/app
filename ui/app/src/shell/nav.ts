@@ -19,4 +19,4 @@ export type Screen =
   | { kind: "file"; siteId: string; name: string }
   /** The account-wide library: not inside any site. */
   | { kind: "library"; item?: string; filter?: LibraryFilter }
-  | { kind: "settings"; siteId: string; tab: "git" | "identities" | "reader" | "keyboard" | "appearance" | "storage" | "site" | "collections" | "media" | "feed" | "seo" | "atproto" | "sync"; edit?: string };
+  | { kind: "settings"; siteId: string; tab: "git" | "identities" | "library" | "reader" | "keyboard" | "appearance" | "storage" | "site" | "collections" | "media" | "feed" | "seo" | "atproto" | "sync"; edit?: string };

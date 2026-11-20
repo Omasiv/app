@@ -117,7 +117,7 @@ export function Settings(p: SettingsProps) {
     <section className="pr-settings">
       <PageHeader title={p.only === "site" ? "Site settings" : "Settings"} />
       <div role="tablist" aria-label="Settings" className="pr-settings-tabs">
-        {SETTINGS_TABS.filter((t) => (p.only ? t.group === p.only : t.id !== "reader" && t.id !== "keyboard")).map((t) => (
+        {SETTINGS_TABS.filter((t) => (p.only ? t.group === p.only : t.id !== "library" && t.id !== "reader" && t.id !== "keyboard")).map((t) => (
           <button
             key={t.id} type="button" role="tab" id={`pr-tab-${t.id}`} aria-selected={p.tab === t.id} aria-controls="pr-settings-panel"
             onClick={() => p.onTab(t.id)}

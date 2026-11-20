@@ -7,7 +7,7 @@ import { GitIdentities } from "./GitIdentities";
 import { StorageIdentities } from "./StorageIdentities";
 import { AtprotoIdentities } from "./AtprotoIdentities";
 import { SyncSettings } from "./SyncSettings";
-import { ReaderRepository } from "./ReaderRepository";
+import { RepositorySettings } from "./RepositorySettings";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { settingsLabel, type SettingsTab } from "./settingsTabs";
 
@@ -33,7 +33,8 @@ const SECTIONS: { tab: SettingsTab; title: string; help?: string; words?: string
   { tab: "identities", title: "Git identities", help: "The name and email on commits the app makes.", words: "author commit email name" },
   { tab: "storage", title: "Object storage", help: "S3-compatible buckets for large media. Secrets stay in the system keychain.", words: "s3 r2 bucket media keys" },
   { tab: "atproto", title: "atproto", help: "Accounts for Standard.site documents and Bluesky posts.", words: "bluesky standard.site handle did" },
-  { tab: "reader", title: "Reader repository", help: "The repository that keeps saved items on every device.", words: "library saved links" },
+  { tab: "library", title: "Library repository", help: "Where saved links are kept: on this device, and on a repository if you connect one.", words: "library saved links unlink remove" },
+  { tab: "reader", title: "Reader repository", help: "Where your feed subscriptions are kept: on this device, and on a repository if you connect one.", words: "reader feeds subscriptions rss unlink remove" },
   { tab: "appearance", title: "Theme", help: "Light, dark, or follow the system. Kept on this device.", words: "appearance dark light" },
   { tab: "keyboard", title: "Keyboard", help: "The shortcuts in effect on this screen.", words: "shortcuts keys" },
   { tab: "sync", title: "Sync & offline", help: "How often saves go to the host, kept on this device.", words: "background offline history commits" },
@@ -94,7 +95,8 @@ export function AccountSettings(p: AccountSettingsProps) {
       case "identities": return <GitIdentities bridge={p.bridge} accounts={p.accounts} sites={p.sites} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} identitiesOnly />;
       case "storage": return <StorageIdentities bridge={p.bridge} sites={p.sites} />;
       case "atproto": return <AtprotoIdentities bridge={p.bridge} sites={p.sites} />;
-      case "reader": return <ReaderRepository bridge={p.bridge} accounts={p.accounts} />;
+      case "library": return <RepositorySettings bridge={p.bridge} accounts={p.accounts} kind="library" />;
+      case "reader": return <RepositorySettings bridge={p.bridge} accounts={p.accounts} kind="reader" />;
       case "keyboard": return <KeyboardShortcuts />;
       case "appearance": return <div className="pr-module pr-set-card">{p.appearance ?? <p>The theme control is part of the app.</p>}</div>;
       default: return <div className="pr-module pr-set-card"><SyncSettings bridge={p.bridge} site={p.site} cadence={p.syncCadence} onCadence={p.onSyncCadence} onSitesChanged={p.onSitesChanged} /></div>;
