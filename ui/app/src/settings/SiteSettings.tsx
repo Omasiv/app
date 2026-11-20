@@ -44,15 +44,26 @@ export function SiteSettings({ bridge, site, accounts, onChanged, onRemoved }: {
 
   const account = accounts.find((a) => a.id === site.accountId);
   return (
-    <div>
+    <div className="pr-site-settings">
       {error && <p role="alert" className="pr-error">{error}</p>}
-      <h2>Repository</h2>
-      <p>{site.repoUrl} on {site.branch}{site.root ? <>, folder <code>{site.root}</code></> : ", whole repository"}</p>
-      <h2>Git identity</h2>
-      <p>{account ? `${account.label} (${account.host})` : "No sign-in: a public or local repository."}</p>
+      <section className="pr-set-section">
+        <h2>Repository</h2>
+        <p>Where this site's content lives.</p>
+        <div className="pr-module pr-set-card pr-set-facts">
+          <span className="pr-path">{site.repoUrl}</span>
+          <span>on {site.branch}{site.root ? <>, folder <code>{site.root}</code></> : ", whole repository"}</span>
+        </div>
+      </section>
+      <section className="pr-set-section">
+        <h2>Git identity</h2>
+        <p>Who signs in for this site's pushes.</p>
+        <div className="pr-module pr-set-card">{account ? `${account.label} (${account.host})` : "No sign-in: a public or local repository."}</div>
+      </section>
+      <section className="pr-set-section">
       <h2>Media</h2>
+      <p>Where uploaded images go.</p>
       {targets === null && <p>Loading…</p>}
-      {targets?.length === 0 && <p>This site's config names no media folder.</p>}
+      {targets?.length === 0 && <div className="pr-module pr-set-card">This site's config names no media folder.</div>}
       <ul className="pr-identity-list">
         {targets?.map((t) => (
           <li key={t.name}>
@@ -88,8 +99,9 @@ export function SiteSettings({ bridge, site, accounts, onChanged, onRemoved }: {
           </li>
         ))}
       </ul>
+      </section>
       <SiteAtproto bridge={bridge} site={site} onChanged={onChanged} />
-      <section aria-label="Remove site">
+      <section aria-label="Remove site" className="pr-module pr-set-card pr-set-danger">
         <h3>Remove this site</h3>
         <p className="pr-muted">Forgets the site on this device: its settings and local copy. The repository, its drafts and everything published stay as they are; add the site again to get it back.</p>
         {removeError && <p role="alert" className="pr-error">{removeError}</p>}

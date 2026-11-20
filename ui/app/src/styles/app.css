@@ -3217,3 +3217,20 @@ button.pr-link-title { color: var(--accent); }
 .pr-hl-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pr-hl-toolbar > .pr-row { display: flex; align-items: center; gap: 8px; }
 .pr-hl-when { font-size: 12px; color: var(--faint); }
+
+/* Settings, the site's own sections: a pill of tabs, sections as titled modules. */
+.pr-settings-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; margin-bottom: 14px; border: 1px solid var(--hair); border-radius: 17px; background: var(--glass); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.pr-settings-tabs button { height: 28px; min-height: 0; border: 0; border-radius: 14px; background: transparent; padding: 0 12px; font-weight: 500; }
+.pr-settings-tabs button:hover { background: var(--hair); }
+.pr-settings-tabs button[aria-selected="true"] { background: var(--panel); box-shadow: 0 1px 2px rgba(0,0,0,.12); border-bottom: 0; font-weight: 600; }
+.pr-site-settings { display: flex; flex-direction: column; gap: 16px; }
+.pr-set-facts { display: flex; flex-direction: column; gap: 2px; }
+.pr-set-danger h3 { margin: 0 0 4px; font-size: 13px; }
+.pr-set-danger p { margin: 0 0 8px; }
+.pr-settings .pr-feed-facts { margin: 0; }
+.pr-settings .pr-feed-preview { background: var(--sunk); border-radius: 8px; padding: 10px; font-size: 11px; overflow: auto; }
+.pr-settings .pr-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pr-settings .pr-field-row, .pr-settings .pr-nested { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 6px 0; background: none; }
+.pr-settings .pr-field-row label, .pr-settings .pr-card label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.pr-settings .pr-card { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.pr-settings .pr-warning { color: var(--amber); font-size: 12px; }
