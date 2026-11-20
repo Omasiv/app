@@ -3666,3 +3666,6 @@ button.pr-link-title { color: var(--accent); }
 .md-upl.done .s { color: var(--green); }
 .md-upl.failed .s { color: var(--red); }
 .md-upl .md-hint.w { grid-column: 1 / -1; color: var(--amber); }
+.md-folders { display: flex; flex-wrap: wrap; gap: 4px; }
+.md-folders button { height: 24px; border-radius: 12px; padding: 0 9px; font: 11px "JetBrains Mono", ui-monospace, monospace; background: var(--sunk); border: 1px solid transparent; color: var(--muted); }
+.md-folders button[aria-pressed="true"] { background: var(--accent-weak); color: var(--accent); border-color: transparent; box-shadow: inset 0 0 0 1px var(--accent); }

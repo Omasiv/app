@@ -70,17 +70,24 @@ export function AddImagesDialog({ bridge, siteId, files, items, onCancel, onStar
         {skipped > 0 && <p className="md-hint">{skipped} {skipped === 1 ? "file is" : "files are"} not {skipped === 1 ? "an image and was" : "images and were"} left out.</p>}
         {targets && targets.length > 0 && (
           <>
-            {targets.length > 1 && (
-              <label className="md-field">Media source
+            {(
+              <label className="md-field">Save to
                 <select value={media} onChange={(e) => setMedia(e.target.value)} aria-label="Media source">
                   {targets.map((t) => <option key={t.name} value={t.name}>{t.name} · {t.storage === "s3" ? "object storage" : t.input}</option>)}
                 </select>
+                {targets.length === 1 && <small className="md-hint">Only one media source is set up. Add more in Settings &gt; Media.</small>}
               </label>
             )}
             {target?.storage === "repo" ? (
               <label className="md-field">Folder
                 <input list="md-folders" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="Optional, like 2026/travel" spellCheck={false} aria-label="Folder" />
                 <datalist id="md-folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
+                {folders.length > 0 && (
+                  <span className="md-folders" role="group" aria-label="Existing folders">
+                    <button type="button" aria-pressed={folder === ""} onClick={() => setFolder("")}>{target.input}</button>
+                    {folders.slice(0, 12).map((f) => <button key={f} type="button" aria-pressed={folder === f} onClick={() => setFolder(f)}>{f}</button>)}
+                  </span>
+                )}
                 <small className="md-hint">Saved in <span className="md-mono">{dir}/</span>. Large images are resized to {target.maxWidth || 2000}px wide and stripped of location data.</small>
               </label>
             ) : (
