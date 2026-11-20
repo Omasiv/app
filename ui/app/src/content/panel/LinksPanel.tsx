@@ -24,13 +24,17 @@ export function LinksPanel({ links, error, onOpen, onReveal }: LinksPanelProps) 
         {links.outgoing.length === 0 ? <p className="pr-muted">No links in this entry</p> : (
           <ul>
             {links.outgoing.map((l) => (
-              <li key={`${l.bodyLine}:${l.col}`} data-status={l.status}>
-                {l.target
-                  ? <button type="button" aria-label={`Open ${label(l)}`} onClick={() => onOpen(l.target!)}>{label(l)}</button>
-                  : <span>{label(l)}</span>}
-                {l.text && <span className="pr-path">{l.url}</span>}
-                {note(l) && <span className={l.status === "unchecked" ? "pr-muted" : "pr-badge pr-badge-danger"}>{note(l)}</span>}
-                <button type="button" onClick={() => onReveal(l.bodyLine)}>Line {l.bodyLine}</button>
+              <li key={`${l.bodyLine}:${l.col}`} data-status={l.status} className="pr-link-row">
+                <span className="pr-link-main">
+                  {l.target
+                    ? <button type="button" className="pr-link-title" aria-label={`Open ${label(l)}`} onClick={() => onOpen(l.target!)}>{label(l)}</button>
+                    : <span className="pr-link-title">{label(l)}</span>}
+                  {l.text && <span className="pr-path pr-link-url">{l.url}</span>}
+                </span>
+                <span className="pr-link-side">
+                  {note(l) && <span className={l.status === "unchecked" ? "pr-link-note" : "pr-chip pr-chip-bad"}>{note(l)}</span>}
+                  <button type="button" className="pr-line-pill" onClick={() => onReveal(l.bodyLine)}>Line {l.bodyLine}</button>
+                </span>
               </li>
             ))}
           </ul>
@@ -41,10 +45,12 @@ export function LinksPanel({ links, error, onOpen, onReveal }: LinksPanelProps) 
         {links.incoming.length === 0 ? <p className="pr-muted">No other entry links here</p> : (
           <ul>
             {links.incoming.map((l) => (
-              <li key={`${l.ref.path}:${l.bodyLine}:${l.col}`}>
-                <button type="button" onClick={() => onOpen(l.ref, l.bodyLine)}>{l.title}</button>
-                {l.text && <span className="pr-muted">“{l.text}”</span>}
-                <span className="pr-muted">Line {l.bodyLine}</span>
+              <li key={`${l.ref.path}:${l.bodyLine}:${l.col}`} className="pr-link-row">
+                <span className="pr-link-main">
+                  <button type="button" className="pr-link-title" onClick={() => onOpen(l.ref, l.bodyLine)}>{l.title}</button>
+                  {l.text && <span className="pr-link-url">“{l.text}”</span>}
+                </span>
+                <span className="pr-link-side"><span className="pr-link-note">Line {l.bodyLine}</span></span>
               </li>
             ))}
           </ul>

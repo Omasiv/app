@@ -6,6 +6,7 @@ import { markdown } from "@codemirror/lang-markdown";
 import { ReferencePicker } from "../references/ReferencePicker";
 import type { ReferenceSource } from "../references/references";
 import { markdownHighlight } from "./highlight";
+import { flashLine, lineFlash } from "./flash";
 import { insertLink, toggleLinePrefix, toggleWrap } from "./format";
 
 export interface MarkdownEditorProps {
@@ -98,6 +99,7 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
           ]),
           markdown(),
           markdownHighlight,
+          lineFlash,
           EditorView.lineWrapping,
           EditorState.readOnly.of(readOnly),
           EditorView.editable.of(!readOnly),
@@ -141,6 +143,7 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
     const at = doc.line(Math.min(Math.max(1, Math.floor(revealLine.line)), doc.lines)).from;
     view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
     view.focus();
+    flashLine(view, at);
     // readOnly rebuilds the editor, which must show the line again.
   }, [revealLine, readOnly]);
 

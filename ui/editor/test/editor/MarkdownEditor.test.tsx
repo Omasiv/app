@@ -20,6 +20,13 @@ describe("MarkdownEditor", () => {
     expect(spans).not.toContain("plain and ");
   });
 
+  it("the line it jumps to glows for a moment", () => {
+    const { rerender } = render(<MarkdownEditor value={"one\ntwo\nthree"} readOnly={false} onChange={() => {}} />);
+    expect(document.querySelector(".pe-flash")).toBeNull();
+    rerender(<MarkdownEditor value={"one\ntwo\nthree"} readOnly={false} onChange={() => {}} revealLine={{ line: 2 }} />);
+    expect(document.querySelector(".pe-flash")?.textContent).toBe("two");
+  });
+
   it("reports typing", async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
