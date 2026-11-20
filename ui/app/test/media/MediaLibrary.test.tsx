@@ -76,3 +76,45 @@ test("uses metadata from the destination draft's copy", async () => {
   await userEvent.setup().click(screen.getByRole("button", { name: "a.jpg" }));
   expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ alt: "Second", url: "/media/a.jpg" }));
 });
+
+import { MediaLibrary } from "../../src/media";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
+
+const item = (n: number, extra: Partial<MediaItem> = {}): MediaItem => ({
+  id: `git:static/img/${n}.jpg`, path: `static/img/${n}.jpg`, source: "repo", targets: ["default"], kind: "image", size: 10,
+  exists: true, versions: [{ rev: "tip" }], usage: [], metadata: { alt: null, focal: null }, metadataBase: "m1", ...extra,
+});
+
+function library(items: MediaItem[]) {
+  const seed = sampleSeed();
+  seed.mediaItems = { site1: items };
+  const b = createFakeBridge(seed);
+  const changed = vi.fn();
+  renderScreen(<MediaLibrary bridge={b} siteId="site1" onChanged={changed} />);
+  return { b, changed, user: userEvent.setup() };
+}
+
+test("the screen lists the site's media and says when there is none", async () => {
+  const { } = library([]);
+  expect(await screen.findByText(/no media yet/i)).toBeTruthy();
+});
+
+test("the screen filters to media nothing refers to", async () => {
+  const used = item(1, { usage: [{ entry: { collection: "posts", path: "content/posts/a.md" }, version: { rev: "tip" } }] });
+  const { user } = library([used, item(2)]);
+  await screen.findByRole("button", { name: "1.jpg" });
+  await user.click(screen.getByRole("checkbox", { name: /not used anywhere/i }));
+  expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull();
+  expect(screen.getByRole("button", { name: "2.jpg" })).toBeTruthy();
+});
+
+test("selecting an asset lets you set its alt text, saved as a draft", async () => {
+  const { b, changed, user } = library([item(1)]);
+  await user.click(await screen.findByRole("button", { name: "1.jpg" }));
+  await user.click(screen.getByRole("checkbox", { name: "Use default alt text" }));
+  await user.type(screen.getByLabelText("Default alt text"), "A desk");
+  await user.click(screen.getByRole("button", { name: "Save as draft" }));
+  await vi.waitFor(() => expect(changed).toHaveBeenCalled());
+  expect(b.calls.find((c) => c.method === "saveMediaMetadata")?.args[1]).toMatchObject({ id: "git:static/img/1.jpg", base: "m1", metadata: { alt: "A desk" } });
+});

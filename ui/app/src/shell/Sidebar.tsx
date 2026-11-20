@@ -65,6 +65,7 @@ export function Sidebar(p: SidebarProps) {
           </NavSection>
           <NavSection title={compact ? undefined : "Site"}>
             {p.files?.map((f) => item(f.label || f.name, "folder", { kind: "file", siteId: p.siteId, name: f.name }))}
+            {item("Media", "media", { kind: "media", siteId: p.siteId })}
             {item("Drafts", "drafts", { kind: "drafts", siteId: p.siteId }, { count: p.draftCount })}
             {item("Health", "health", { kind: "health", siteId: p.siteId }, { alert: p.healthIssues })}
             {item("Settings", "settings", settings, { on: s.kind === "settings" })}

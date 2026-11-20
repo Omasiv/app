@@ -44,6 +44,7 @@ test("lists the site's places with counts as descriptions and a health badge", (
   expect(nav.getByText("142")).toBeTruthy();
   expect(nav.getByRole("button", { name: "Drafts" }).getAttribute("aria-describedby")).toBeTruthy();
   expect(nav.getByText("12")).toBeTruthy();
+  for (const name of ["Overview", "Media", "Settings"]) expect(nav.getByRole("button", { name })).toBeTruthy();
   expect(nav.getByRole("heading", { name: "Content" })).toBeTruthy();
   expect(nav.getByRole("heading", { name: "Site" })).toBeTruthy();
 });
