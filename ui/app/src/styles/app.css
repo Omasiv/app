@@ -3174,3 +3174,38 @@ button.pr-link-title { color: var(--accent); }
 .pr-terms-search { width: 200px; border-radius: 14px; min-height: 28px; background: var(--panel); }
 /* The rename/merge card follows the scroll, so it is always in reach while terms are picked. */
 .pr-term-action { position: sticky; bottom: 12px; z-index: 15; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--hair), var(--float); }
+
+/* Health: summary tiles, a pill of checks, and grouped issue modules. */
+.pr-health { display: flex; flex-direction: column; gap: 12px; }
+.pr-hl-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.pr-hl-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; height: auto; border-radius: 14px; background: var(--panel); border: 1px solid var(--hair); box-shadow: var(--shadow); text-align: left; }
+.pr-hl-tile:hover { background: var(--panel); }
+.pr-hl-tile[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.pr-hl-tile strong { font-size: 24px; font-weight: 650; line-height: 1.1; }
+.pr-hl-tile span { font-size: 12px; color: var(--muted); font-weight: 400; }
+.pr-hl-tile[data-tone="bad"] strong { color: var(--red); }
+.pr-hl-tile[data-tone="warn"] strong { color: var(--amber); }
+.pr-hl-tile[data-tone="ok"] strong { color: var(--green); }
+.pr-hl-tabs { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: 17px; background: var(--glass); border: 1px solid var(--hair); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); flex-wrap: wrap; }
+.pr-hl-tabs button { height: 28px; border: 0; border-radius: 14px; background: transparent; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; font-weight: 500; }
+.pr-hl-tabs button:hover { background: var(--hair); }
+.pr-hl-tabs button[aria-selected="true"] { background: var(--panel); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.pr-hl-count { font-size: 10.5px; color: var(--faint); }
+.pr-hl-group, .pr-hl-list.pr-module { overflow: hidden; margin-bottom: 12px; }
+.pr-hl-head { margin: 0; padding: 12px 14px 6px; font-size: 13px; font-weight: 600; }
+.pr-hl-head span { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.pr-hl-list { list-style: none; margin: 0; padding: 0 6px 6px; display: flex; flex-direction: column; }
+.pr-hl-list.pr-module { padding: 6px; }
+.pr-hl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 8px; border-radius: 10px; }
+.pr-hl-row:hover { background: var(--sunk); }
+.pr-hl-main { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pr-hl-title { font-weight: 550; overflow-wrap: anywhere; }
+.pr-hl-target { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.pr-hl-target s { color: var(--red); text-decoration-thickness: 1px; }
+.pr-hl-target b { font-family: inherit; font-weight: 500; color: var(--text); }
+.pr-hl-detail { font-size: 12px; color: var(--muted); }
+.pr-hl-note { flex-basis: 100%; color: var(--green); }
+.pr-hl-row .pr-row-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.pr-hl-row button { height: 28px; padding: 0 11px; border-radius: 14px; font-size: 12px; }
+.pr-hl-row .pr-row-actions button:last-child:not(:first-child) { border-color: transparent; background: transparent; color: var(--muted); }
+.pr-hl-cap { align-self: flex-end; margin: 0; padding: 5px 12px; border-radius: 15px; background: var(--glass); border: 1px solid var(--hair); box-shadow: var(--shadow); font-size: 11.5px; color: var(--muted); }

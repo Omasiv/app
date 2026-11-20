@@ -49,7 +49,7 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
       {report.uncheckedExternal > 0 && (
         <Notice kind="info" title={`${report.uncheckedExternal} external ${report.uncheckedExternal === 1 ? "link hasn't" : "links haven't"} been checked yet.`} />
       )}
-      {report.externalAt && <p className="pr-muted">{`External links checked ${timeAgo(report.externalAt, now())}`}</p>}
+      {report.externalAt && <p className="pr-hl-cap">{`External links checked ${timeAgo(report.externalAt, now())}`}</p>}
       {report.truncated && <Notice kind="warn" title="Some links are not listed.">Links shows at most 500 per kind of problem.</Notice>}
       {ignored.length > 0 && (
         <button type="button" aria-pressed={showIgnored} onClick={() => setShowIgnored((v) => !v)}>{`Ignored (${ignored.length})`}</button>
@@ -59,24 +59,24 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
         const rows = shown.filter((l) => l.status === g.status);
         return (
           rows.length > 0 && (
-            <section key={g.status}>
-              <h2 className="pr-sidebar-heading">{g.title}</h2>
-              <ul className="pr-entries" aria-label={g.title}>
+            <section key={g.status} className="pr-module pr-hl-group">
+              <h2 className="pr-hl-head">{g.title} <span aria-hidden="true">{rows.length}</span></h2>
+              <ul className="pr-hl-list" aria-label={g.title}>
                 {rows.map((l, n) => (
-                  <li key={`${l.ref.path}-${l.bodyLine}-${l.col}-${n}`} className="pr-draft-row">
-                    <span className="pr-entry-title">{l.title}</span>
-                    <span className="pr-entry-date">{`Line ${l.line}`}</span>
-                    {l.text && <span>{l.text}</span>}
-                    <span className="pr-muted">{l.url}</span>
-                    <span className="pr-entry-date">{l.detail}</span>
-                    {l.stale && <span className="pr-entry-date">Out of date</span>}
+                  <li key={`${l.ref.path}-${l.bodyLine}-${l.col}-${n}`} className="pr-hl-row">
+                    <span className="pr-hl-main">
+                      <span className="pr-hl-title">{l.title}</span>
+                      <span className="pr-hl-target"><span>{`Line ${l.line}`}</span> → {l.text && <b>{l.text}</b>} <s>{l.url}</s></span>
+                      {l.detail && <span className="pr-hl-detail">{l.detail}</span>}
+                      {l.stale && <span className="pr-hl-detail">Out of date</span>}
+                    </span>
                     <span className="pr-row-actions">
                       <button type="button" onClick={() => onOpen(l.ref)}>Open</button>
                       <button type="button" disabled={l.kind === "external" && !online} title={l.kind === "external" && !online ? "Checking an external link needs a connection" : undefined} onClick={() => onRecheck(l)}>Recheck</button>
                       {rowActions?.(l)}
                       <button type="button" onClick={() => onIgnore(l.url, !l.ignored)}>{l.ignored ? "Unignore" : "Ignore"}</button>
                     </span>
-                    {notes?.[linkKey(l)] && <span role="status" className="pr-muted">{notes[linkKey(l)]}</span>}
+                    {notes?.[linkKey(l)] && <span role="status" className="pr-hl-detail pr-hl-note">{notes[linkKey(l)]}</span>}
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Notice, Spinner } from "@pressroom/components";
+import { Notice, Spinner } from "@pressroom/components";
 import { errorText, type Bridge, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
@@ -195,6 +195,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
     { label: "Validation issues", count: validation.length, tab: "validation" },
     { label: "Drafts older than 30 days", count: old.length, tab: "drafts" },
   ];
+  const tabCount: Record<Tab, number> = { links: broken, seo: seo.length, media: large.length + missing.length, relations: relations.length, validation: validation.length, drafts: old.length };
   const arrow = (e: React.KeyboardEvent, from: Tab) => {
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!step) return;
@@ -206,9 +207,11 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   const open = (i: HealthIssue) => i.ref && <button type="button" onClick={() => onOpen(i.ref!)}>Open</button>;
   const list = (issues: HealthIssue[], extra?: (i: HealthIssue) => React.ReactNode) =>
     issues.map((i, n) => (
-      <li key={`${i.check}-${i.file ?? i.ref?.path ?? i.draft?.name}-${n}`} className="pr-draft-row">
-        <span className="pr-entry-title">{i.title}</span>
-        <span className="pr-entry-date">{i.detail}</span>
+      <li key={`${i.check}-${i.file ?? i.ref?.path ?? i.draft?.name}-${n}`} className="pr-hl-row">
+        <span className="pr-hl-main">
+          <span className="pr-hl-title">{i.title}</span>
+          <span className="pr-hl-detail">{i.detail}</span>
+        </span>
         {extra?.(i)}
         <span className="pr-row-actions">
           {open(i)}
@@ -219,8 +222,10 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   const group = (title: string, issues: HealthIssue[], extra?: (i: HealthIssue) => React.ReactNode) =>
     issues.length > 0 && (
       <>
-        <h2 className="pr-sidebar-heading">{title}</h2>
-        <ul className="pr-entries" aria-label={title}>{list(issues, extra)}</ul>
+        <section className="pr-module pr-hl-group">
+          <h2 className="pr-hl-head">{title} <span aria-hidden="true">{issues.length}</span></h2>
+          <ul className="pr-hl-list" aria-label={title}>{list(issues, extra)}</ul>
+        </section>
       </>
     );
   const used = (i: HealthIssue) => {
@@ -228,7 +233,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
     const n = i.usedByCount ?? i.usedBy.length;
     return (
       <>
-        <span className="pr-entry-date">{`Used in ${n} ${n === 1 ? "entry" : "entries"}`}</span>
+        <span className="pr-hl-detail">{`Used in ${n} ${n === 1 ? "entry" : "entries"}`}</span>
         {i.usedBy.map((r) => {
           const name = r.path.split("/").pop() ?? r.path;
           return <button key={r.path} type="button" onClick={() => onOpen(r)}>{`Open ${name}`}</button>;
@@ -239,10 +244,10 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   const empty = (n: number) => n === 0 && report && <Notice kind="info" title="Nothing to fix" />;
 
   return (
-    <section aria-label="Health">
+    <section aria-label="Health" className="pr-health">
       <PageHeader
         title="Health"
-        actions={<Button onPress={() => setRun((n) => n + 1)} disabled={running}>Run check</Button>}
+        actions={<button type="button" className="pr-primary" onClick={() => setRun((n) => n + 1)} disabled={running}>Run check</button>}
       />
       {running && <Spinner label="Checking the site" />}
       {error && <Notice kind="error" title="Could not check the site">{error}</Notice>}
@@ -256,9 +261,9 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
       {fixed.size > 0 && <Notice kind="info" title="Fixed in a draft. Publish to apply it." />}
       {linkError && <Notice kind="error" title="Could not check links">{linkError}</Notice>}
       {report && (
-        <div role="group" aria-label="Summary" className="pr-row">
+        <div role="group" aria-label="Summary" className="pr-hl-sum">
           {tiles.map((t) => (
-            <button key={t.label} type="button" aria-pressed={shown === t.tab} onClick={() => setTab(t.tab)}>
+            <button key={t.label} type="button" className="pr-hl-tile" data-tone={t.count === 0 ? "ok" : t.tab === "drafts" ? "plain" : /Broken|Validation|Missing images/.test(t.label) ? "bad" : "warn"} aria-pressed={shown === t.tab} onClick={() => setTab(t.tab)}>
               <strong>{t.count}</strong> <span>{t.label}</span>
             </button>
           ))}
@@ -266,7 +271,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
       )}
       {report && (
         <>
-          <div role="tablist" aria-label="Checks" className="pr-settings-tabs">
+          <div role="tablist" aria-label="Checks" className="pr-hl-tabs">
             {TABS.map((t) => (
               <button
                 key={t.id} type="button" role="tab" id={`pr-health-tab-${t.id}`} aria-controls="pr-health-panel"
@@ -274,6 +279,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
                 onClick={() => setTab(t.id)} onKeyDown={(e) => arrow(e, t.id)}
               >
                 {t.label}
+                {tabCount[t.id] > 0 && <span className="pr-hl-count" aria-hidden="true">{tabCount[t.id]}</span>}
               </button>
             ))}
           </div>
@@ -283,7 +289,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
                 <ExternalCheck bridge={bridge} siteId={siteId} onFinished={() => void reloadLinks()} />
               </LinksTab>
             )}
-            {shown === "seo" && (seo.length ? <ul className="pr-entries" aria-label="Missing a description">{list(seo)}</ul> : empty(0))}
+            {shown === "seo" && (seo.length ? <ul className="pr-hl-list pr-module" aria-label="Missing a description">{list(seo)}</ul> : empty(0))}
             {shown === "media" && (
               large.length + missing.length === 0 ? empty(0) : (
                 <>
@@ -292,14 +298,14 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
                 </>
               )
             )}
-            {shown === "validation" && (validation.length ? <ul className="pr-entries" aria-label="Validation issues">{list(validation)}</ul> : empty(0))}
-            {shown === "relations" && (relations.length ? <ul className="pr-entries" aria-label="Broken relations">{list(relations)}</ul> : empty(0))}
-            {shown === "drafts" && (old.length ? <ul className="pr-entries" aria-label="Old drafts">{list(old)}</ul> : empty(0))}
+            {shown === "validation" && (validation.length ? <ul className="pr-hl-list pr-module" aria-label="Validation issues">{list(validation)}</ul> : empty(0))}
+            {shown === "relations" && (relations.length ? <ul className="pr-hl-list pr-module" aria-label="Broken relations">{list(relations)}</ul> : empty(0))}
+            {shown === "drafts" && (old.length ? <ul className="pr-hl-list pr-module" aria-label="Old drafts">{list(old)}</ul> : empty(0))}
           </div>
         </>
       )}
       {report && (
-        <p className="pr-muted">
+        <p className="pr-hl-cap">
           {`Checked ${timeAgo(report.checkedAt, now())} · ${report.entries} ${report.entries === 1 ? "entry" : "entries"}${links && links.total > 0 ? ` · ${links.total.toLocaleString("en-US")} ${links.total === 1 ? "link" : "links"}` : ""}`}
         </p>
       )}
