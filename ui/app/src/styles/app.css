@@ -125,7 +125,7 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
 }
 
 /* Header bar above the main pane. */
-.pr-header { display: flex; align-items: center; gap: 10px; height: 56px; flex: none; padding: 8px 10px 0 8px; box-sizing: border-box; background: none; min-width: 0; }
+.pr-header { display: flex; align-items: center; gap: 10px; height: 56px; flex: none; padding: 8px 10px 0 12px; box-sizing: border-box; background: none; min-width: 0; }
 /* Floating pills, as on the canvas: where you are, search, what you can do. */
 .pr-header-where { display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
 .pr-header-where .pr-crumbs { margin-left: 0; }
@@ -333,12 +333,3 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 .pr-header-tools select:hover, .pr-header-tools button:hover:not(:disabled) { background: var(--hair); }
 .pr-header-tools .pr-icon { width: 26px; padding: 0; }
 .pr-header-status { white-space: nowrap; }
-
-/* The first pill: window buttons, a hairline, then sidebar and history controls at an even rhythm. */
-.pr-header-nav { gap: 2px; }
-.pr-header-nav .pr-icon { width: 28px; height: 28px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; color: var(--muted); }
-.pr-header-nav .pr-icon:hover:not(:disabled) { background: var(--hair); color: var(--text); }
-.pr-header-nav .pr-icon:disabled { opacity: 0.35; }
-.pr-header-nav .pr-icon svg { width: 16px; height: 16px; }
-:root[data-platform="mac"] .pr-header-nav { padding-left: 84px; position: relative; }
-:root[data-platform="mac"] .pr-header-nav::before { content: ""; position: absolute; left: 76px; top: 9px; bottom: 9px; width: 1px; background: var(--hair); }
