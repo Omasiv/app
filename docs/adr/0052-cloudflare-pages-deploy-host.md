@@ -18,5 +18,8 @@ Sites served as Workers static assets are built by Workers Builds, not Pages. A 
 ## Deploys page (added 2026-11-21)
 A site screen at `/sites/:id/deploys` (sidebar "Deploys", palette "Deploys") lists the linked project's newest builds whoever started them (`GetDeployHistory`: message, push/direct upload/deploy hook, branch, commit, state), refreshes every 15 s while one is running, and opens a build's log on click (`DeployLog`). Not linked: it says so and links to Settings > Site. Settings keeps only the connection.
 
+## Status on Home and the Overview (added 2026-11-21)
+The saved deploy status (the Home "Deploy failed" pill, the Overview Deploy tile) used to change only when an entry's deploy panel asked. `RefreshDeployStatus(siteID)` ("" = every site with a hosting project) runs `DeployStatus` for the published tip, which stores the snapshot. Home and the Overview call it when they open and after each sync, and every 20 s while a build is pending (`useDeployRefresh`), then read their data again. Sites without a hosting project are skipped, so GitHub-only sites cost no extra API calls.
+
 ## Not done
 Retry, rollback, previews, other hosts (Netlify, Vercel), live-follow of a running log. Not tried against real Cloudflare: the log response shape is from the API reference.

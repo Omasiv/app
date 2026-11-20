@@ -705,6 +705,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       delete deployLinks[siteId];
     },
+    refreshDeployStatus: async (siteId) => (siteId ? !!deployLinks[siteId] : Object.keys(deployLinks).length > 0),
     getDeployHistory: async (siteId) => {
       site(siteId);
       const l = deployLinks[siteId];

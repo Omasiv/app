@@ -519,6 +519,7 @@ export const wailsBridge: Bridge = {
   listDeployHostProjects: async () => (await Service.ListDeployHostProjects()).map((p) => ({ ...p, kind: (p.kind === "worker" ? "worker" : "pages") as "pages" | "worker" })),
   linkDeployHost: (siteId, link) => Service.LinkDeployHost(siteId, new BoundDeployHostLink(link)),
   unlinkDeployHost: (siteId) => Service.UnlinkDeployHost(siteId),
+  refreshDeployStatus: (siteId) => Service.RefreshDeployStatus(siteId),
   getDeployHistory: async (siteId) => {
     const h = await Service.GetDeployHistory(siteId);
     return {

@@ -1,3 +1,4 @@
+import { useDeployRefresh } from "../deploys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import type { ActivityItem, Bridge, SiteStats } from "@pressroom/bridge";
@@ -47,6 +48,12 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
       live = false;
     };
   }, [bridge, generation]);
+
+  // Hosting projects know more than the saved status: ask them, then read the stats again.
+  const anyPending = stats?.some((s) => s.overview?.deploy?.status.state === "pending") ?? false;
+  useDeployRefresh(bridge, "", generation, anyPending, () => {
+    bridge.listSitesWithStats().then((s) => setStats(s.sites), () => undefined);
+  });
 
   const count = stats?.length ?? 0;
   // Up to 12 sites show as cards, more as rows, until someone picks.

@@ -210,6 +210,8 @@ export interface Bridge {
   listDeployHostProjects(): Promise<DeployHostProject[]>;
   linkDeployHost(siteId: string, link: DeployHostLink): Promise<void>;
   unlinkDeployHost(siteId: string): Promise<void>;
+  /** Asks the hosting project for the published tip's status and stores it, for Home and the Overview. "" = every site with a hosting project. Resolves to whether any site was checked. */
+  refreshDeployStatus(siteId: string): Promise<boolean>;
   /** The newest builds of the site's linked hosting project, whoever started them. */
   getDeployHistory(siteId: string): Promise<DeployHistory>;
   /** The tail of a deployment's build log. */

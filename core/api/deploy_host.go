@@ -421,3 +421,37 @@ func firstLine(s string) string {
 	s, _, _ = strings.Cut(strings.TrimSpace(s), "\n")
 	return s
 }
+
+// RefreshDeployStatus asks the linked hosting project for the published tip's status and stores it, so
+// Home and the Overview show it without opening an entry. siteID "" does it for every site with a hosting
+// project. It reports whether any site was checked; one site's failure doesn't stop the others.
+func (s *Service) RefreshDeployStatus(ctx context.Context, siteID string) (bool, error) {
+	var ids []string
+	if siteID != "" {
+		ids = []string{siteID}
+	} else {
+		s.mu.Lock()
+		for id, st := range s.sites {
+			if st.DeployHost != nil {
+				ids = append(ids, id)
+			}
+		}
+		s.mu.Unlock()
+		sort.Strings(ids)
+	}
+	var first error
+	checked := false
+	for _, id := range ids {
+		if _, _, ok := s.siteDeployHost(id); !ok {
+			continue
+		}
+		if _, err := s.DeployStatus(ctx, id, ""); err != nil {
+			if first == nil {
+				first = err
+			}
+			continue
+		}
+		checked = true
+	}
+	return checked, first
+}

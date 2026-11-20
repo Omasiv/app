@@ -1023,6 +1023,15 @@ export function RefetchCopy(id: string): $CancellablePromise<$models.SavedItem> 
 }
 
 /**
+ * RefreshDeployStatus asks the linked hosting project for the published tip's status and stores it, so
+ * Home and the Overview show it without opening an entry. siteID "" does it for every site with a hosting
+ * project. It reports whether any site was checked; one site's failure doesn't stop the others.
+ */
+export function RefreshDeployStatus(siteID: string): $CancellablePromise<boolean> {
+    return $Call.ByID(406146577, siteID);
+}
+
+/**
  * RefreshFeeds fetches subscriptions (none named = all). One failing feed never stops the others;
  * each result says what was added or why it failed, and the error is also kept for ListFeedSources.
  */

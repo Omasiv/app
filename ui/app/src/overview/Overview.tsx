@@ -1,3 +1,4 @@
+import { useDeployRefresh } from "../deploys";
 import { useCallback, useEffect, useState } from "react";
 import type { ActivityItem, Bridge, SiteOverview, SiteSummary } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
@@ -46,6 +47,8 @@ export function Overview({ bridge, site, generation = 0, onOpenDrafts, onOpenHea
       live = false;
     };
   }, [bridge, site.id, generation, reload]);
+
+  useDeployRefresh(bridge, site.id, generation, overview?.deploy?.status.state === "pending", load);
 
   return (
     <section aria-labelledby="pr-overview-title" className="pr-home">

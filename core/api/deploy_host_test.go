@@ -138,3 +138,31 @@ func TestDeployHistoryListsRuns(t *testing.T) {
 		t.Fatalf("history = %+v, %v", h, err)
 	}
 }
+
+func TestRefreshDeployStatusFeedsTheOverview(t *testing.T) {
+	s, site, shas := historySite(t, false)
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []any{map[string]any{
+			"id": "d1", "environment": "production", "created_on": "2026-11-21T10:00:00Z",
+			"deployment_trigger": map[string]any{"type": "github:push", "metadata": map[string]any{"commit_hash": shas[0]}},
+			"latest_stage":       map[string]any{"name": "build", "status": "failure"}}}})
+	}))
+	t.Cleanup(api.Close)
+	s.cf = hosts.NewCloudflare(api.URL, nil)
+	ctx := context.Background()
+	if ok, err := s.RefreshDeployStatus(ctx, ""); ok || err != nil {
+		t.Fatalf("unlinked refresh = %v, %v", ok, err)
+	}
+	s.store.Set(deployHostTokenKey, "tok")
+	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "acc", Project: "blog"}); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := s.RefreshDeployStatus(ctx, ""); !ok || err != nil {
+		t.Fatalf("refresh = %v, %v", ok, err)
+	}
+	o, err := s.SiteOverview(site.ID)
+	if err != nil || o.Deploy == nil || o.Deploy.Status.State != "failure" {
+		t.Fatalf("overview deploy = %+v, %v", o.Deploy, err)
+	}
+}
