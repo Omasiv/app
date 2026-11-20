@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { Card, Chip, Note, Row, Sec, Seg, SaveContext, useHeaderSave } from "./ss";
-import { conflictOf, errorText, type Bridge, type Media, type Schema, type SiteSummary } from "@pressroom/bridge";
+import { conflictOf, errorText, type Bridge, type Media, type Schema, type SiteSummary, type StorageIdentity } from "@pressroom/bridge";
 
 const SOURCE_NOTE: Record<string, string> = {
   "pressroom.yml": "",
@@ -24,6 +24,10 @@ export function MediaSettings({ bridge, site, onChanged }: { bridge: Bridge; sit
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
   const [status, setStatus] = useState("");
+  const [identities, setIdentities] = useState<StorageIdentity[]>([]);
+  useEffect(() => {
+    bridge.listStorage().then(setIdentities, () => undefined);
+  }, [bridge]);
   const [open, setOpen] = useState<number | null>(null);
   const [snapshot, setSnapshot] = useState<Media | null>(null); // the source as it was when editing began; null for a new one
   const online = useOnline();
@@ -120,6 +124,13 @@ export function MediaSettings({ bridge, site, onChanged }: { bridge: Bridge; sit
                     </>
                   ) : (
                     <>
+                      <label className="ss-full">Saved object storage
+                        <select className="ss-inp" aria-label={label("Saved object storage")} value={identities.find((x) => x.endpoint === s3.endpoint)?.id ?? ""} onChange={(e) => { const id = identities.find((x) => x.id === e.target.value); set({ s3: { ...s3, endpoint: id ? id.endpoint : undefined } }); }}>
+                          <option value="">{identities.length === 0 ? "None saved yet" : "Choose one, or enter an endpoint below"}</option>
+                          {identities.map((x) => <option key={x.id} value={x.id}>{x.label} · {x.endpoint}</option>)}
+                        </select>
+                        {identities.length === 0 && <small className="md-hint">Add one in Settings &gt; Object storage; its keys stay on this device.</small>}
+                      </label>
                       <label>Bucket<input className="ss-inp m" aria-label={label("Bucket")} value={s3.bucket} onChange={(e) => set({ s3: { ...s3, bucket: e.target.value } })} spellCheck={false} /></label>
                       <label>Public URL<input className="ss-inp m" aria-label={label("Public URL")} value={s3.publicUrl} onChange={(e) => set({ s3: { ...s3, publicUrl: e.target.value } })} placeholder="https://cdn.example.com" spellCheck={false} /></label>
                       <label>Endpoint<input className="ss-inp m" aria-label={label("Endpoint")} value={s3.endpoint ?? ""} onChange={(e) => set({ s3: { ...s3, endpoint: e.target.value || undefined } })} placeholder="Optional" spellCheck={false} /></label>
