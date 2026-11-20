@@ -480,3 +480,6 @@ html, body, #root { min-width: 760px; }
 /* Nav icons sit on the text's centre line. */
 .pr-sidebar li > button > span:first-child { display: inline-flex; align-items: center; line-height: 0; }
 .pr-sidebar li > button svg { display: block; }
+/* Rows: the slug is a caption, and only the row itself reacts to the pointer. */
+.pr-list-module .pr-entries .pr-row-open, .pr-list-module .pr-entries .pr-row-open:hover { background: none; }
+.pr-list-module .pr-entry-main .pr-path { font-size: 10.5px; color: var(--faint); padding: 0; }

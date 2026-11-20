@@ -46,14 +46,10 @@ const Dot = styled(View, { position: "absolute", top: 4, right: 4, width: 9, hei
 
 export interface NavItemProps {
   label: string;
-  /** An icon, usually a `NavIcon`; it takes the accent colour, or the ink colour when selected. */
   icon?: ReactNode;
-  /** A quiet count after the label (entries, drafts). Read out as part of the name's description. */
   count?: number;
-  /** Something needs fixing: a red badge with the number (health issues). */
   alert?: number;
   selected?: boolean;
-  /** Icon strip: just the icon; the label stays as the accessible name and tooltip. */
   compact?: boolean;
   onPress(): void;
 }
