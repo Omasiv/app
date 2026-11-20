@@ -62,7 +62,7 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
         return (
           rows.length > 0 && (
             <section key={g.status} className="pr-module pr-hl-group">
-              <h2 className="pr-hl-head">{g.title} <span aria-hidden="true">{rows.length}</span></h2>
+              <h2 className="pr-hl-head"><span className="pr-hl-chip" data-tone={g.status === "broken" || g.status === "anchor" ? "bad" : "warn"} aria-hidden="true">!</span>{g.title} <span aria-hidden="true">{rows.length}</span></h2>
               <ul className="pr-hl-list" aria-label={g.title}>
                 {rows.map((l, n) => (
                   <li key={`${l.ref.path}-${l.bodyLine}-${l.col}-${n}`} className="pr-hl-row">

@@ -223,7 +223,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
     issues.length > 0 && (
       <>
         <section className="pr-module pr-hl-group">
-          <h2 className="pr-hl-head">{title} <span aria-hidden="true">{issues.length}</span></h2>
+          <h2 className="pr-hl-head"><span className="pr-hl-chip" data-tone={title.includes("Missing") ? "bad" : "warn"} aria-hidden="true">!</span>{title} <span aria-hidden="true">{issues.length}</span></h2>
           <ul className="pr-hl-list" aria-label={title}>{list(issues, extra)}</ul>
         </section>
       </>
@@ -243,10 +243,26 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   };
   const empty = (n: number) => n === 0 && report && <Notice kind="info" title="Nothing to fix" />;
 
+  const tabBar = report && (
+<div role="tablist" aria-label="Checks" className="pr-hl-tabs">
+  {TABS.map((t) => (
+    <button
+      key={t.id} type="button" role="tab" id={`pr-health-tab-${t.id}`} aria-controls="pr-health-panel"
+      aria-selected={shown === t.id} tabIndex={shown === t.id ? 0 : -1}
+      onClick={() => setTab(t.id)} onKeyDown={(e) => arrow(e, t.id)}
+    >
+      {t.label}
+      {tabCount[t.id] > 0 && <span className="pr-hl-count" aria-hidden="true">{tabCount[t.id]}</span>}
+    </button>
+  ))}
+</div>
+  );
+
   return (
     <section aria-label="Health" className="pr-health">
       <PageHeader
         title="Health"
+        info={tabBar}
         actions={<button type="button" className="pr-primary" onClick={() => setRun((n) => n + 1)} disabled={running}>Run check</button>}
       />
       {running && <Spinner label="Checking the site" />}
@@ -262,7 +278,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
       {linkError && <Notice kind="error" title="Could not check links">{linkError}</Notice>}
       {report && (
         <div role="group" aria-label="Summary" className="pr-hl-sum">
-          {tiles.map((t) => (
+          {tiles.filter((t) => t.count > 0 || ["Broken links", "Missing a description", "Images over 500 KB", "Drafts older than 30 days"].includes(t.label)).map((t) => (
             <button key={t.label} type="button" className="pr-hl-tile" data-tone={t.count === 0 ? "ok" : t.tab === "drafts" ? "plain" : /Broken|Validation|Missing images/.test(t.label) ? "bad" : "warn"} aria-pressed={shown === t.tab} onClick={() => setTab(t.tab)}>
               <strong>{t.count}</strong> <span>{t.label}</span>
             </button>
@@ -271,18 +287,6 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
       )}
       {report && (
         <>
-          <div role="tablist" aria-label="Checks" className="pr-hl-tabs">
-            {TABS.map((t) => (
-              <button
-                key={t.id} type="button" role="tab" id={`pr-health-tab-${t.id}`} aria-controls="pr-health-panel"
-                aria-selected={shown === t.id} tabIndex={shown === t.id ? 0 : -1}
-                onClick={() => setTab(t.id)} onKeyDown={(e) => arrow(e, t.id)}
-              >
-                {t.label}
-                {tabCount[t.id] > 0 && <span className="pr-hl-count" aria-hidden="true">{tabCount[t.id]}</span>}
-              </button>
-            ))}
-          </div>
           <div role="tabpanel" id="pr-health-panel" aria-labelledby={`pr-health-tab-${shown}`}>
             {shown === "links" && links && (
               <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} rowActions={rowActions} notes={notes} online={online} now={now}>
