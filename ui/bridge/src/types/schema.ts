@@ -109,6 +109,8 @@ export interface FieldValues {
 export interface Collection {
   name: string;
   label?: string;
+  /** The sidebar icon (one of COLLECTION_ICONS); absent = chosen from the name. */
+  icon?: string;
   path: string;
   /** Pattern for new files, e.g. "{slug}.md". */
   filename: string;

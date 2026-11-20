@@ -193,6 +193,7 @@ const toField = (f: BoundField): Field => ({
 const toCollection = (c: BoundCollection): Collection => ({
   name: c.name,
   ...(c.label ? { label: c.label } : {}),
+  ...(c.icon ? { icon: c.icon } : {}),
   path: c.path,
   filename: c.filename,
   ...(c.url ? { url: c.url } : {}),

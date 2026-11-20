@@ -36,7 +36,8 @@ func TestWritePressroomKeepsOtherLines(t *testing.T) {
 	}
 	cs := s.Collections
 	cs[0].Fields = append(cs[0].Fields, Field{Name: "tags", Type: List}, Field{Name: "kind", Type: Select, Options: []string{"note", "yes"}, Required: true})
-	cs = append(cs, Collection{Name: "pages", Label: "Site pages", Path: "content/pages", Format: TOMLFrontmatter, Filename: "{slug}/index.md", Fields: []Field{
+	cs[0].Icon = "pen"
+	cs = append(cs, Collection{Name: "pages", Label: "Site pages", Icon: "book", Path: "content/pages", Format: TOMLFrontmatter, Filename: "{slug}/index.md", Fields: []Field{
 		{Name: "title", Type: String},
 		{Name: "hero", Type: Object, Fields: []Field{{Name: "image", Type: Image}, {Name: "alt", Type: Text}}},
 		{Name: "links", Type: List, Fields: []Field{{Name: "url", Type: String}}},
@@ -56,6 +57,7 @@ media:
 # Content
 collections:
   - name: posts
+    icon: pen
     path: content/posts
     fields:
       - {name: title, type: string}
@@ -64,6 +66,7 @@ collections:
       - {name: kind, type: select, required: true, options: [note, yes]}
   - name: pages
     label: Site pages
+    icon: book
     path: content/pages
     filename: '{slug}/index.md'
     format: toml-frontmatter

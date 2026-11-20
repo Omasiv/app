@@ -71,6 +71,7 @@
       "properties": {
         "name": { "type": "string" },
         "label": { "type": "string" },
+        "icon": { "enum": ["doc", "pen", "folder", "briefcase", "note", "clock", "library", "link", "person", "calendar", "book", "media", "code", "quote", "tag", "feed", "site"], "description": "The icon in the sidebar. Absent: chosen from the collection's name." },
         "path": { "type": "string" },
         "filename": { "type": "string" },
         "format": { "enum": ["yaml-frontmatter", "toml-frontmatter", "json-frontmatter"] },

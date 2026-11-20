@@ -234,6 +234,9 @@ func collectionsBlock(cs []Collection) ([]byte, error) {
 		if c.Label != labelFor(c.Name) {
 			pair(m, "label", scalar(c.Label))
 		}
+		if c.Icon != "" {
+			pair(m, "icon", scalar(c.Icon))
+		}
 		pair(m, "path", scalar(c.Path))
 		if c.Filename != "{slug}.md" {
 			pair(m, "filename", scalar(c.Filename))

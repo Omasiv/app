@@ -112,6 +112,11 @@ export class Collection {
     "label"?: string;
 
     /**
+     * sidebar icon name; "" = chosen from the name. Unknown names are ignored by the interface
+     */
+    "icon"?: string;
+
+    /**
      * folder, slash-separated, no leading or trailing slash
      */
     "path": string;
@@ -158,10 +163,10 @@ export class Collection {
      * Creates a new Collection instance from a string or object.
      */
     static createFrom($$source: any = {}): Collection {
-        const $$createField7_0 = $$createType3;
+        const $$createField8_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("fields" in $$parsedSource) {
-            $$parsedSource["fields"] = $$createField7_0($$parsedSource["fields"]);
+            $$parsedSource["fields"] = $$createField8_0($$parsedSource["fields"]);
         }
         return new Collection($$parsedSource as Partial<Collection>);
     }

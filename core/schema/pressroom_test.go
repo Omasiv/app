@@ -87,3 +87,13 @@ func TestParsePressroomErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestPressroomReadsACollectionIcon(t *testing.T) {
+	s, err := ParsePressroom([]byte("version: 1\ncollections:\n  - name: notes\n    icon: note\n    path: content/notes\n    fields:\n      - {name: title, type: string}\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Collections[0].Icon != "note" || s.Collections[1].Icon != "" {
+		t.Fatalf("icons = %q, %q", s.Collections[0].Icon, s.Collections[1].Icon)
+	}
+}

@@ -1,5 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { NavIcon } from "@pressroom/components";
+import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
 import { FieldRules } from "./FieldRules";
 import { Card, Chip, Note, Row, Sec, SaveContext, useHeaderSave } from "./ss";
 import { explain, OfflineNote, useOnline } from "../sync";
@@ -257,6 +259,11 @@ export function Collections({ bridge, site, onChanged, openCollection }: { bridg
   <label>Name<input className="ss-inp m" value={c.name} onChange={(ev) => setAt(i, { ...c, name: ev.target.value })} spellCheck={false} /></label>
   <label>Folder<input className={`ss-inp m${e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path ? " f" : ""}`} value={c.path} onChange={(ev) => setAt(i, { ...c, path: ev.target.value })} placeholder="content/posts" spellCheck={false} /></label>
   <label>New file names{!hasToken(c.filename) && <span className="ss-bad-hint"> needs a token like {"{slug}"}</span>}<input className={`ss-inp m${hasToken(c.filename) ? "" : " bad"}`} value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
+  <fieldset className="ss-icons" role="radiogroup" aria-label="Icon">
+    <legend>Icon <small>in the sidebar</small></legend>
+    <button type="button" role="radio" aria-checked={!c.icon} aria-label={`Automatic (${collectionIcon({ ...c, icon: undefined })})`} title={`Automatic: ${collectionIcon({ ...c, icon: undefined })}, from the name`} className="ss-icon auto" onClick={() => setAt(i, { ...c, icon: undefined })}>Auto</button>
+    {COLLECTION_ICONS.map((n) => <button key={n} type="button" role="radio" aria-checked={c.icon === n} aria-label={`Icon: ${n}`} title={n} className="ss-icon" onClick={() => setAt(i, { ...c, icon: n })}><NavIcon name={n} /></button>)}
+  </fieldset>
   <div className="ss-cell">
                       <label>Page address<input className="ss-inp m" autoFocus={focusUrl} value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ? "Not set" : "/posts/{slug}/"} spellCheck={false} /></label>
                       {!c.url && c.urlGuess && (

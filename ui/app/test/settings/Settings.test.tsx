@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -176,6 +176,28 @@ describe("Settings validation", () => {
     const mood = saved.collections.find((c) => c.name === "articles")!.fields.find((f) => f.name === "mood");
     expect(mood).toMatchObject({ type: "select", options: ["happy", "sad"] });
     expect((b.calls.filter((c) => c.method === "saveCollections")[1]?.args[2] as { was?: string }[])[0].was).toBe("posts");
+  });
+
+  it("picks a sidebar icon for a collection, or goes back to automatic", async () => {
+    const { b, user } = await show("collections");
+    await screen.findByRole("region", { name: "Collections" });
+    await user.click(screen.getByRole("button", { name: /^edit posts/i }));
+    const card = within(screen.getByRole("group", { name: "Collection posts" }));
+    const icons = card.getByRole("radiogroup", { name: "Icon" });
+    // Nothing chosen: automatic, which says what the name gives.
+    expect(within(icons).getByRole("radio", { name: /^Automatic \(pen\)$/ }).getAttribute("aria-checked")).toBe("true");
+    await user.click(within(icons).getByRole("radio", { name: "Icon: briefcase" }));
+    expect(within(icons).getByRole("radio", { name: "Icon: briefcase" }).getAttribute("aria-checked")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await screen.findByRole("status");
+    expect((await b.getSchema("site1")).collections.find((c) => c.name === "posts")?.icon).toBe("briefcase");
+    // Saving closed the panel: open it again to go back to automatic.
+    await user.click(screen.getByRole("button", { name: /^edit posts/i }));
+    const again = within(screen.getByRole("group", { name: "Collection posts" })).getByRole("radiogroup", { name: "Icon" });
+    expect(within(again).getByRole("radio", { name: "Icon: briefcase" }).getAttribute("aria-checked")).toBe("true");
+    await user.click(within(again).getByRole("radio", { name: /^Automatic/ }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await vi.waitFor(async () => expect((await b.getSchema("site1")).collections.find((c) => c.name === "posts")?.icon).toBeUndefined());
   });
 
   it("sets up relation and ref fields: a target collection, a data file and where its records are", async () => {

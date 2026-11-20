@@ -39,6 +39,9 @@ func ParsePressroom(data []byte) (Schema, error) {
 		if c.Label, err = str(n, "label"); err != nil {
 			return Schema{}, err
 		}
+		if c.Icon, err = str(n, "icon"); err != nil {
+			return Schema{}, err
+		}
 		if c.Path, err = str(n, "path"); err != nil {
 			return Schema{}, err
 		}

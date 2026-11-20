@@ -24,11 +24,15 @@ const stem = (w: string) => (w.length > 3 && w.endsWith("ies") ? `${w.slice(0, -
 
 const words = (s: string) => s.toLowerCase().split(/[^a-z]+/).filter(Boolean).map(stem);
 
+/** The icons a collection can be given in pressroom.yml, in the order the editor shows them. */
+export const COLLECTION_ICONS: NavIconName[] = ["doc", "pen", "folder", "briefcase", "note", "clock", "library", "link", "person", "calendar", "book", "media", "code", "quote", "tag", "feed", "site"];
+
 /**
- * An icon for a collection, from what it is called and, failing that, what its
+ * An icon for a collection: the one it names, else one from what it is called and, failing that, what its
  * entries are made of: dated ones read as writing, image-led ones as pictures.
  */
-export function collectionIcon(c: Pick<Collection, "name" | "label" | "fields">): NavIconName {
+export function collectionIcon(c: Pick<Collection, "name" | "label" | "fields"> & { icon?: string }): NavIconName {
+  if (c.icon && (COLLECTION_ICONS as string[]).includes(c.icon)) return c.icon as NavIconName;
   const have = new Set([...words(c.name), ...words(c.label ?? "")]);
   for (const [icon, list] of BY_WORD) {
     if (list.some((w) => have.has(stem(w)))) return icon;

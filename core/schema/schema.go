@@ -69,6 +69,7 @@ const (
 type Collection struct {
 	Name     string  `json:"name"`
 	Label    string  `json:"label,omitempty"`
+	Icon     string  `json:"icon,omitempty"`     // sidebar icon name; "" = chosen from the name. Unknown names are ignored by the interface
 	Path     string  `json:"path"`               // folder, slash-separated, no leading or trailing slash
 	Filename string  `json:"filename"`           // pattern for new files; tokens {slug} {year} {month} {day}
 	URL      string  `json:"url,omitempty"`      // page address rule, e.g. "/posts/{slug}/"; "" = none set
