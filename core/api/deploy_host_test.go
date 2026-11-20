@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/webxsid/pressroom/core/hosts"
 	"github.com/webxsid/pressroom/core/secrets"
@@ -39,16 +40,16 @@ func TestCloudflareDeployHost(t *testing.T) {
 		}
 	}))
 	t.Cleanup(api.Close)
-	s.cf = hosts.NewCloudflare(api.URL, nil)
+	s.deployProviders = newDeployProviders(hosts.NewCloudflare(api.URL, nil))
 	ctx := context.Background()
 
-	if err := s.SaveDeployHostToken(ctx, "bad", ""); err == nil {
+	if err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "bad", ""); err == nil {
 		t.Fatal("bad token accepted")
 	}
-	if err := s.SaveDeployHostToken(ctx, "tok", ""); err != nil {
+	if err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok", ""); err != nil {
 		t.Fatal(err)
 	}
-	ps, err := s.ListDeployHostProjects(ctx)
+	ps, err := s.ListDeployHostProjects(ctx, DeployHostCloudflare)
 	if err != nil || len(ps) != 1 || ps[0].Project != "blog" {
 		t.Fatalf("projects = %+v, %v", ps, err)
 	}
@@ -70,7 +71,7 @@ func TestCloudflareDeployHost(t *testing.T) {
 		t.Fatalf("log = %+v, %v", lg, err)
 	}
 	info, _ := s.GetDeployHost(site.ID)
-	if !info.HasToken || info.Link == nil {
+	if len(info.Hosts) != 1 || !info.Hosts[0].HasToken || info.Link == nil {
 		t.Fatalf("info = %+v", info)
 	}
 	if err := s.UnlinkDeployHost(site.ID); err != nil {
@@ -98,8 +99,8 @@ func TestCloudflareWorkerBuilds(t *testing.T) {
 		}
 	}))
 	t.Cleanup(api.Close)
-	s.cf = hosts.NewCloudflare(api.URL, nil)
-	s.store.Set(deployHostTokenKey, "tok")
+	s.deployProviders = newDeployProviders(hosts.NewCloudflare(api.URL, nil))
+	s.store.Set(deployTokenKey(DeployHostCloudflare), "tok")
 	ctx := context.Background()
 	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "acc", Project: "w", Kind: "worker", Tag: "tag1"}); err != nil {
 		t.Fatal(err)
@@ -124,12 +125,12 @@ func TestDeployHistoryListsRuns(t *testing.T) {
 		}})
 	}))
 	t.Cleanup(api.Close)
-	s.cf = hosts.NewCloudflare(api.URL, nil)
+	s.deployProviders = newDeployProviders(hosts.NewCloudflare(api.URL, nil))
 	ctx := context.Background()
 	if h, err := s.GetDeployHistory(ctx, site.ID); err != nil || h.Linked || len(h.Runs) != 0 {
 		t.Fatalf("unlinked = %+v, %v", h, err)
 	}
-	s.store.Set(deployHostTokenKey, "tok")
+	s.store.Set(deployTokenKey(DeployHostCloudflare), "tok")
 	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "acc", Project: "blog"}); err != nil {
 		t.Fatal(err)
 	}
@@ -149,12 +150,12 @@ func TestRefreshDeployStatusFeedsTheOverview(t *testing.T) {
 			"latest_stage":       map[string]any{"name": "build", "status": "failure"}}}})
 	}))
 	t.Cleanup(api.Close)
-	s.cf = hosts.NewCloudflare(api.URL, nil)
+	s.deployProviders = newDeployProviders(hosts.NewCloudflare(api.URL, nil))
 	ctx := context.Background()
 	if ok, err := s.RefreshDeployStatus(ctx, ""); ok || err != nil {
 		t.Fatalf("unlinked refresh = %v, %v", ok, err)
 	}
-	s.store.Set(deployHostTokenKey, "tok")
+	s.store.Set(deployTokenKey(DeployHostCloudflare), "tok")
 	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "acc", Project: "blog"}); err != nil {
 		t.Fatal(err)
 	}
@@ -164,5 +165,79 @@ func TestRefreshDeployStatusFeedsTheOverview(t *testing.T) {
 	o, err := s.SiteOverview(site.ID)
 	if err != nil || o.Deploy == nil || o.Deploy.Status.State != "failure" {
 		t.Fatalf("overview deploy = %+v, %v", o.Deploy, err)
+	}
+}
+
+// stubProvider is a second host: it shows that a new adapter is all a host needs.
+type stubProvider struct{ builds []hosts.DeployBuild }
+
+func (stubProvider) ID() string           { return "stub" }
+func (stubProvider) Name() string         { return "Stub" }
+func (stubProvider) AccountLabel() string { return "" }
+func (stubProvider) AccountHelp() string  { return "" }
+func (stubProvider) TokenHelp() string    { return "any" }
+func (stubProvider) Verify(_ context.Context, token, _ string) error {
+	if token != "ok" {
+		return ErrAuth
+	}
+	return nil
+}
+func (stubProvider) Accounts(context.Context, string, string) ([]deployAccount, error) {
+	return []deployAccount{{ID: "a", Name: "A"}}, nil
+}
+func (stubProvider) Projects(_ context.Context, _ string, a deployAccount) ([]DeployHostProject, error) {
+	return []DeployHostProject{{AccountID: a.ID, AccountName: a.Name, Project: "site", Kind: "site"}}, nil
+}
+func (stubProvider) Normalize(l *DeployHostLink) error { return nil }
+func (p stubProvider) Builds(context.Context, string, DeployHostLink) ([]hosts.DeployBuild, error) {
+	return p.builds, nil
+}
+func (stubProvider) Log(context.Context, string, DeployHostLink, string, int) ([]string, int, error) {
+	return []string{"hello"}, 1, nil
+}
+func (stubProvider) CheckName(DeployHostLink) string       { return "Stub deploys" }
+func (stubProvider) Label(DeployHostLink) string           { return "Stub site" }
+func (stubProvider) URL(_ DeployHostLink, b string) string { return "https://stub.example/" + b }
+func (stubProvider) Err(err error) error                   { return err }
+
+func TestAnotherDeployHostNeedsOnlyAnAdapter(t *testing.T) {
+	s, site, shas := historySite(t, false)
+	s.deployProviders["stub"] = stubProvider{builds: []hosts.DeployBuild{{ID: "b1", Environment: "production", CommitHash: shas[0], Stage: "deploy", Status: "success", Trigger: "push", Created: time.Now()}}}
+	ctx := context.Background()
+	info, _ := s.GetDeployHost(site.ID)
+	if len(info.Hosts) != 2 || info.Hosts[1].ID != "stub" {
+		t.Fatalf("hosts = %+v", info.Hosts)
+	}
+	if err := s.SaveDeployHostToken(ctx, "stub", "bad", ""); err == nil {
+		t.Fatal("bad token accepted")
+	}
+	if err := s.SaveDeployHostToken(ctx, "stub", "ok", ""); err != nil {
+		t.Fatal(err)
+	}
+	if ps, err := s.ListDeployHostProjects(ctx, "stub"); err != nil || len(ps) != 1 {
+		t.Fatalf("projects = %+v, %v", ps, err)
+	}
+	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: "stub", AccountID: "a", Project: "site"}); err != nil {
+		t.Fatal(err)
+	}
+	st, err := s.DeployStatus(ctx, site.ID, shas[0])
+	var found bool
+	for _, c := range st.Checks {
+		if c.Name == "Stub deploys" && c.State == "success" && c.LogsID == "b1" {
+			found = true
+		}
+	}
+	if err != nil || !found {
+		t.Fatalf("status = %+v, %v", st, err)
+	}
+	h, _ := s.GetDeployHistory(ctx, site.ID)
+	if !h.Linked || h.HostName != "Stub" || h.Label != "Stub site" || len(h.Runs) != 1 || h.Runs[0].State != "success" || h.Runs[0].Trigger != "push" {
+		t.Fatalf("history = %+v", h)
+	}
+	if lg, err := s.DeployLog(ctx, site.ID, "b1"); err != nil || lg.Lines[0] != "hello" {
+		t.Fatalf("log = %+v, %v", lg, err)
+	}
+	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: "nope", Project: "x"}); err == nil {
+		t.Fatal("unknown host linked")
 	}
 }

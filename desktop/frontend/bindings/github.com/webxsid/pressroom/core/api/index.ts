@@ -32,6 +32,7 @@ export {
     DeployHistory,
     DeployHostInfo,
     DeployHostLink,
+    DeployHostOption,
     DeployHostProject,
     DeployLog,
     DeployRun,

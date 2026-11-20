@@ -687,13 +687,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     getDeployHost: async (siteId) => {
       site(siteId);
       const l = deployLinks[siteId];
-      return { hasToken: !!deployToken, ...(l ? { link: clone(l) } : {}) };
+      return { hosts: [{ id: "cloudflare-pages", name: "Cloudflare", hasToken: !!deployToken, tokenHelp: "The token needs Pages: Read.", accountLabel: "Account ID", accountHelp: "A token with only Pages: Read can't list accounts." }], ...(l ? { link: clone(l) } : {}) };
     },
-    saveDeployHostToken: async (token, _accountId) => {
+    saveDeployHostToken: async (_host, token, _account) => {
       if (token && token !== "good-token") throw new Error("Cloudflare refused the token; check it and its Pages permission");
       deployToken = token;
     },
-    listDeployHostProjects: async () => {
+    listDeployHostProjects: async (_host) => {
       if (!deployToken) throw new Error("no Cloudflare token is saved");
       return [{ accountId: "acc1", accountName: "Me", project: "blog", domain: "blog.pages.dev", source: "github", kind: "pages" }, { accountId: "acc1", accountName: "Me", project: "site-worker", tag: "t1", domain: "", source: "", kind: "worker" }];
     },
@@ -710,7 +710,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const l = deployLinks[siteId];
       if (!l) return { linked: false, runs: [] };
-      return { linked: true, link: clone(l), url: "https://dash.cloudflare.com/acc1/pages/view/blog", runs: [
+      return { linked: true, link: clone(l), hostName: "Cloudflare", label: l.kind === "worker" ? "Cloudflare Worker" : "Cloudflare Pages", url: "https://dash.cloudflare.com/acc1/pages/view/blog", runs: [
         { id: "d2", state: "failure", detail: "Failed at the build step", branch: "main", commit: "abc1234def", message: "Publish: Hello", trigger: "push", created: "2026-11-21T10:00:00Z" },
         { id: "d1", state: "success", detail: "Live", branch: "main", commit: "9999999aaa", message: "Earlier", trigger: "direct upload", created: "2026-11-20T10:00:00Z" },
       ] };

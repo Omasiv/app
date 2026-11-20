@@ -10,14 +10,14 @@ test("says how to link a host when none is linked", async () => {
   const site = (await b.listSites())[0]!;
   const onSettings = vi.fn();
   renderScreen(<Deploys bridge={b} siteId={site.id} onSettings={onSettings} />);
-  await userEvent.click(await screen.findByRole("button", { name: /Link Cloudflare in Settings/ }));
+  await userEvent.click(await screen.findByRole("button", { name: /Link a host in Settings/ }));
   expect(onSettings).toHaveBeenCalled();
 });
 
 test("lists builds and shows a build log when one is opened", async () => {
   const b = createFakeBridge(sampleSeed());
   const site = (await b.listSites())[0]!;
-  await b.saveDeployHostToken("good-token");
+  await b.saveDeployHostToken("cloudflare-pages", "good-token");
   await b.linkDeployHost(site.id, { host: "cloudflare-pages", accountId: "acc1", project: "blog" });
   renderScreen(<Deploys bridge={b} siteId={site.id} onSettings={() => {}} now={() => Date.parse("2026-11-21T11:00:00Z")} />);
   expect(await screen.findByText("Publish: Hello")).toBeTruthy();
@@ -32,7 +32,7 @@ test("lists builds and shows a build log when one is opened", async () => {
 test("a log that fails to load can be loaded again, and the build is unaffected", async () => {
   const b = createFakeBridge(sampleSeed());
   const site = (await b.listSites())[0]!;
-  await b.saveDeployHostToken("good-token");
+  await b.saveDeployHostToken("cloudflare-pages", "good-token");
   await b.linkDeployHost(site.id, { host: "cloudflare-pages", accountId: "acc1", project: "blog" });
   const real = b.deployLog.bind(b);
   const spy = vi.spyOn(b, "deployLog").mockRejectedValueOnce(new Error("timed out"));

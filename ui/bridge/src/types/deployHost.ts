@@ -1,18 +1,31 @@
 /** The hosting project a site deploys to, for build status and logs (this device only). */
 export interface DeployHostLink {
-  host: "cloudflare-pages";
+  /** A host's ID (see DeployHostOption). */
+  host: string;
   accountId: string;
   accountName?: string;
   project: string;
   /** "pages" (default) or "worker" (Workers Builds). */
-  kind?: "pages" | "worker";
+  /** What sort of project it is, for hosts with more than one ("pages" or "worker" on Cloudflare). */
+  kind?: string;
   tag?: string;
   domain?: string;
 }
 
-export interface DeployHostInfo {
+/** A hosting company the app can read builds from. */
+export interface DeployHostOption {
+  id: string;
+  name: string;
   /** A token is saved on this device (one for all sites). */
   hasToken: boolean;
+  tokenHelp?: string;
+  /** What the optional account field is called; absent = the host has none. */
+  accountLabel?: string;
+  accountHelp?: string;
+}
+
+export interface DeployHostInfo {
+  hosts: DeployHostOption[];
   link?: DeployHostLink;
 }
 
@@ -23,7 +36,7 @@ export interface DeployHostProject {
   domain: string;
   /** "github", "gitlab", or "" for direct upload. */
   source: string;
-  kind: "pages" | "worker";
+  kind: string;
   tag?: string;
 }
 
@@ -51,6 +64,10 @@ export interface DeployRun {
 export interface DeployHistory {
   linked: boolean;
   link?: DeployHostLink;
+  /** "Cloudflare" */
+  hostName?: string;
+  /** "Cloudflare Worker" */
+  label?: string;
   runs: DeployRun[];
   url?: string;
 }

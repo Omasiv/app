@@ -306,7 +306,7 @@ export function DeleteStorageMedia(siteID: string, target: string, keys: string[
 }
 
 /**
- * DeployLog reads the tail of a deployment's build log from the linked hosting project.
+ * DeployLog reads the tail of a build's log from the linked hosting project.
  */
 export function DeployLog(siteID: string, deploymentID: string): $CancellablePromise<$models.DeployLog> {
     return $Call.ByID(801043716, siteID, deploymentID).then(($result: any) => {
@@ -492,7 +492,7 @@ export function GetCompleteSite(siteID: string): $CancellablePromise<$models.Pre
 }
 
 /**
- * GetDeployHistory lists the newest deploys of the site's linked hosting project. Read one's log with DeployLog.
+ * GetDeployHistory lists the newest builds of the site's linked hosting project. Read one's log with DeployLog.
  */
 export function GetDeployHistory(siteID: string): $CancellablePromise<$models.DeployHistory> {
     return $Call.ByID(3310166268, siteID).then(($result: any) => {
@@ -501,7 +501,8 @@ export function GetDeployHistory(siteID: string): $CancellablePromise<$models.De
 }
 
 /**
- * GetDeployHost reports whether a Cloudflare token is saved and which project the site is linked to.
+ * GetDeployHost lists the hosts the app can connect to (with whether a token is saved for each) and which
+ * project the site is linked to.
  */
 export function GetDeployHost(siteID: string): $CancellablePromise<$models.DeployHostInfo> {
     return $Call.ByID(4084829662, siteID).then(($result: any) => {
@@ -732,10 +733,10 @@ export function ListAtproto(): $CancellablePromise<$models.AtprotoIdentity[]> {
 }
 
 /**
- * ListDeployHostProjects lists the Pages projects of every account the saved token can see.
+ * ListDeployHostProjects lists the projects the host's saved token can see.
  */
-export function ListDeployHostProjects(): $CancellablePromise<$models.DeployHostProject[]> {
-    return $Call.ByID(981671438).then(($result: any) => {
+export function ListDeployHostProjects(host: string): $CancellablePromise<$models.DeployHostProject[]> {
+    return $Call.ByID(981671438, host).then(($result: any) => {
         return $$createType47($result);
     });
 }
@@ -1230,11 +1231,11 @@ export function SaveCollections(siteID: string, e: $models.CollectionsEdit): $Ca
 }
 
 /**
- * SaveDeployHostToken saves a Cloudflare API token (Pages Read) in the keychain after checking that it
- * works; "" removes it. It is never returned by any call.
+ * SaveDeployHostToken saves a host's API token in the keychain after checking that it works; "" removes it.
+ * account is the host's optional account field. A token is never returned by any call.
  */
-export function SaveDeployHostToken(token: string, accountID: string): $CancellablePromise<void> {
-    return $Call.ByID(3514547586, token, accountID);
+export function SaveDeployHostToken(host: string, token: string, account: string): $CancellablePromise<void> {
+    return $Call.ByID(3514547586, host, token, account);
 }
 
 /**

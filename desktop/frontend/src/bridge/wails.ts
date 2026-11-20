@@ -513,10 +513,10 @@ export const wailsBridge: Bridge = {
   },
   getDeployHost: async (siteId) => {
     const d = await Service.GetDeployHost(siteId);
-    return { hasToken: d.hasToken, ...(d.link ? { link: { ...d.link, host: "cloudflare-pages" as const, kind: (d.link.kind === "worker" ? "worker" : "pages") as "pages" | "worker" } } : {}) };
+    return { hosts: (d.hosts ?? []).map((h) => ({ ...h })), ...(d.link ? { link: { ...d.link } } : {}) };
   },
-  saveDeployHostToken: (token, accountId) => Service.SaveDeployHostToken(token, accountId ?? ""),
-  listDeployHostProjects: async () => (await Service.ListDeployHostProjects()).map((p) => ({ ...p, kind: (p.kind === "worker" ? "worker" : "pages") as "pages" | "worker" })),
+  saveDeployHostToken: (host, token, account) => Service.SaveDeployHostToken(host, token, account ?? ""),
+  listDeployHostProjects: async (host) => (await Service.ListDeployHostProjects(host)).map((p) => ({ ...p })),
   linkDeployHost: (siteId, link) => Service.LinkDeployHost(siteId, new BoundDeployHostLink(link)),
   unlinkDeployHost: (siteId) => Service.UnlinkDeployHost(siteId),
   refreshDeployStatus: (siteId) => Service.RefreshDeployStatus(siteId),
@@ -524,7 +524,7 @@ export const wailsBridge: Bridge = {
     const h = await Service.GetDeployHistory(siteId);
     return {
       linked: h.linked, runs: (h.runs ?? []).map((r) => ({ ...r, state: r.state as "success" | "failure" | "pending" | "neutral", created: String(r.created) })),
-      ...(h.link ? { link: { ...h.link, host: "cloudflare-pages" as const, kind: (h.link.kind === "worker" ? "worker" : "pages") as "pages" | "worker" } } : {}), ...(h.url ? { url: h.url } : {}),
+      ...(h.link ? { link: { ...h.link } } : {}), ...(h.url ? { url: h.url } : {}), ...(h.hostName ? { hostName: h.hostName } : {}), ...(h.label ? { label: h.label } : {}),
     };
   },
   deployLog: async (siteId, id) => ({ ...(await Service.DeployLog(siteId, id)) }),

@@ -37,23 +37,6 @@ type CFProject struct {
 	Source                            string // "github", "gitlab" or "" for direct upload
 }
 
-// CFDeployment is one deployment of a Pages project.
-type CFDeployment struct {
-	ID, ShortID, Environment, URL string
-	Created                       time.Time
-	Trigger                       string // "github:push", "ad_hoc", "deploy_hook"...
-	Branch, CommitHash, Message   string
-	Stage                         string // the stage it is in: queued, initialize, clone_repo, build, deploy
-	Status                        string // that stage's status: idle, active, success, failure, canceled
-	Skipped                       bool
-}
-
-// CFLogLine is one line of a build log.
-type CFLogLine struct {
-	Line string
-	Time time.Time
-}
-
 func (c *CloudflareClient) get(ctx context.Context, token, path string, q url.Values, out any) error {
 	u := c.api + path
 	if len(q) > 0 {
@@ -183,7 +166,7 @@ func deploymentsPath(accountID, project string) string {
 }
 
 // Deployments lists a project's newest deployments, newest first, up to limit (at most 100).
-func (c *CloudflareClient) Deployments(ctx context.Context, token, accountID, project string, limit int) ([]CFDeployment, error) {
+func (c *CloudflareClient) Deployments(ctx context.Context, token, accountID, project string, limit int) ([]DeployBuild, error) {
 	if limit <= 0 || limit > 100 {
 		limit = 100
 	}
@@ -219,9 +202,9 @@ func (c *CloudflareClient) Deployments(ctx context.Context, token, accountID, pr
 	if err := out.err(); err != nil {
 		return nil, fmt.Errorf("hosts: Cloudflare Pages deployments: %w", err)
 	}
-	ds := make([]CFDeployment, 0, len(out.Result))
+	ds := make([]DeployBuild, 0, len(out.Result))
 	for _, r := range out.Result {
-		ds = append(ds, CFDeployment{
+		ds = append(ds, DeployBuild{
 			ID: r.ID, ShortID: r.ShortID, Environment: r.Environment, URL: r.URL, Created: r.CreatedOn, Skipped: r.IsSkipped,
 			Trigger: r.Trigger.Type, Branch: r.Trigger.Metadata.Branch, CommitHash: r.Trigger.Metadata.CommitHash, Message: r.Trigger.Metadata.CommitMessage,
 			Stage: r.LatestStage.Name, Status: r.LatestStage.Status,
@@ -231,7 +214,7 @@ func (c *CloudflareClient) Deployments(ctx context.Context, token, accountID, pr
 }
 
 // Logs reads a deployment's build log: the last tail lines (all of them when tail <= 0) and how many there are in all.
-func (c *CloudflareClient) Logs(ctx context.Context, token, accountID, project, deploymentID string, tail int) ([]CFLogLine, int, error) {
+func (c *CloudflareClient) Logs(ctx context.Context, token, accountID, project, deploymentID string, tail int) ([]DeployLogLine, int, error) {
 	var out struct {
 		cfEnvelope
 		Result json.RawMessage `json:"result"`
@@ -287,7 +270,7 @@ func (c *CloudflareClient) Workers(ctx context.Context, token, accountID string)
 
 // WorkerBuilds lists a Worker's newest builds (Workers Builds), newest first, as deployments: Stage is
 // "build" while running or failed and "deploy" once it succeeded. Needs "Workers Builds Configuration: Read".
-func (c *CloudflareClient) WorkerBuilds(ctx context.Context, token, accountID, workerTag string) ([]CFDeployment, error) {
+func (c *CloudflareClient) WorkerBuilds(ctx context.Context, token, accountID, workerTag string) ([]DeployBuild, error) {
 	var out struct {
 		cfEnvelope
 		Result []struct {
@@ -310,9 +293,9 @@ func (c *CloudflareClient) WorkerBuilds(ctx context.Context, token, accountID, w
 	if err := out.err(); err != nil {
 		return nil, fmt.Errorf("hosts: Cloudflare Workers Builds: %w", err)
 	}
-	ds := make([]CFDeployment, 0, len(out.Result))
+	ds := make([]DeployBuild, 0, len(out.Result))
 	for _, r := range out.Result {
-		d := CFDeployment{
+		d := DeployBuild{
 			ID: r.UUID, Environment: "production", Created: r.CreatedOn, Trigger: r.Trigger.Source,
 			Branch: r.Trigger.Branch, CommitHash: r.Trigger.CommitHash, Message: r.Trigger.CommitMessage, Stage: "build", Status: "active",
 		}
@@ -342,7 +325,7 @@ func (c *CloudflareClient) WorkerBuilds(ctx context.Context, token, accountID, w
 
 // WorkerBuildLogs reads a build's log: the last tail lines. The response shape is read tolerantly (a list of
 // lines, or an object holding one; each line a string or an object with line, message or text).
-func (c *CloudflareClient) WorkerBuildLogs(ctx context.Context, token, accountID, buildUUID string, tail int) ([]CFLogLine, int, error) {
+func (c *CloudflareClient) WorkerBuildLogs(ctx context.Context, token, accountID, buildUUID string, tail int) ([]DeployLogLine, int, error) {
 	var out struct {
 		cfEnvelope
 		Result json.RawMessage `json:"result"`
@@ -362,7 +345,7 @@ func (c *CloudflareClient) WorkerBuildLogs(ctx context.Context, token, accountID
 	return lines, total, nil
 }
 
-func parseLogLines(raw json.RawMessage) []CFLogLine {
+func parseLogLines(raw json.RawMessage) []DeployLogLine {
 	var list []json.RawMessage
 	if json.Unmarshal(raw, &list) != nil {
 		var obj map[string]json.RawMessage
@@ -375,16 +358,16 @@ func parseLogLines(raw json.RawMessage) []CFLogLine {
 			}
 		}
 	}
-	var out []CFLogLine
+	var out []DeployLogLine
 	for _, item := range list {
 		var s string
 		if json.Unmarshal(item, &s) == nil {
-			out = append(out, CFLogLine{Line: s})
+			out = append(out, DeployLogLine{Line: s})
 			continue
 		}
 		var pair []any // [timestamp, "text"]
 		if json.Unmarshal(item, &pair) == nil {
-			l := CFLogLine{}
+			l := DeployLogLine{}
 			for _, v := range pair {
 				switch v := v.(type) {
 				case string:
@@ -418,7 +401,7 @@ func parseLogLines(raw json.RawMessage) []CFLogLine {
 				break
 			}
 		}
-		out = append(out, CFLogLine{Line: o.Line, Time: o.TS})
+		out = append(out, DeployLogLine{Line: o.Line, Time: o.TS})
 	}
 	return out
 }

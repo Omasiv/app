@@ -63,13 +63,14 @@ type Service struct {
 	// while holding it.
 	refreshMu map[string]*sync.Mutex
 
-	gh      *hosts.GitHubClient
-	gl      *hosts.GitLabClient
-	cf      *hosts.CloudflareClient
-	httpc   *http.Client // media uploads
-	now     func() time.Time
-	sleep   func(ctx context.Context, d time.Duration) error // how WaitSignIn waits between polls
-	signIns map[string]*signIn                               // sign-ins in progress, by ID; guarded by mu
+	gh *hosts.GitHubClient
+	gl *hosts.GitLabClient
+	// deployProviders are the hosting companies the app can read build status and logs from (deploy_provider.go).
+	deployProviders map[string]deployProvider
+	httpc           *http.Client // media uploads
+	now             func() time.Time
+	sleep           func(ctx context.Context, d time.Duration) error // how WaitSignIn waits between polls
+	signIns         map[string]*signIn                               // sign-ins in progress, by ID; guarded by mu
 	// suggest caches SuggestValues by site, publish-branch revision and
 	// collection; guarded by mu.
 	suggest map[string][]FieldValues
@@ -182,7 +183,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{},
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
-		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), gl: hosts.NewGitLab(opts.GitLab, opts.HTTPClient), cf: hosts.NewCloudflare(opts.CloudflareAPI, opts.HTTPClient), now: now,
+		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), gl: hosts.NewGitLab(opts.GitLab, opts.HTTPClient), deployProviders: newDeployProviders(hosts.NewCloudflare(opts.CloudflareAPI, opts.HTTPClient)), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},
 		lib: lib, rdr: rdr, hnBase: opts.HNBase, appViewBase: opts.AppViewBase, exploreSources: opts.ExploreSources, exploreRelay: opts.ExploreRelay,
 	}

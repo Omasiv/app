@@ -88,8 +88,8 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
       />
       {h?.linked && (
         <div className="dp-sum">
-          {CLOUD}<span>{h.link?.kind === "worker" ? "Cloudflare Worker" : "Cloudflare Pages"}</span><b>{h.link?.project}</b>
-          {h.url && <><span>·</span><button type="button" className="pr-link" onClick={() => void bridge.openUrl(h.url!)}>Open the project in Cloudflare</button></>}
+          {CLOUD}<span>{h.label ?? h.hostName ?? "Hosting"}</span><b>{h.link?.project}</b>
+          {h.url && <><span>·</span><button type="button" className="pr-link" onClick={() => void bridge.openUrl(h.url!)}>Open the project in {h.hostName ?? "the host"}</button></>}
           {running && <span className="dp-sum-r">Checking every 15 s while a build runs</span>}
         </div>
       )}
@@ -105,15 +105,15 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
         <section className="dp-module dp-center">
           <div className="dp-emark">{CLOUD}</div>
           <h2>No hosting project linked</h2>
-          <p>This site isn't linked to a Cloudflare Pages project or Worker on this device, so there are no builds to show. Linking is per device and only reads build status.</p>
-          <button type="button" className="dp-cta" onClick={onSettings}>Link Cloudflare in Settings</button>
+          <p>This site isn't linked to a hosting project on this device, so there are no builds to show. Linking is per device and only reads build status.</p>
+          <button type="button" className="dp-cta" onClick={onSettings}>Link a host in Settings</button>
         </section>
       )}
       {h?.linked && h.runs.length === 0 && (
         <section className="dp-module dp-center">
           <div className="dp-emark"><svg viewBox="0 0 24 24" className="dp-ico" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg></div>
           <h2>Nothing built yet</h2>
-          <p>{h.link?.project} is linked, but Cloudflare has no builds for it. Publish something, or push to the main branch, and the build appears here.</p>
+          <p>{h.link?.project} is linked, but The host has no builds for it. Publish something, or push to the main branch, and the build appears here.</p>
         </section>
       )}
       {h?.linked && h.runs.length > 0 && (() => {
@@ -156,7 +156,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                   </button>
                 </header>
                 <div className="dp-tools">
-                  {sel.url && <button type="button" className="pr-link" onClick={() => void bridge.openUrl(sel.url!)}>View this build in Cloudflare</button>}
+                  {sel.url && <button type="button" className="pr-link" onClick={() => void bridge.openUrl(sel.url!)}>View this build in {h?.hostName ?? "the host"}</button>}
                   <span className="dp-spacer" />
                   {loaded && loaded.lines.length > 0 && (
                     <>
@@ -169,12 +169,12 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                 {sel.state === "pending" && <div className="dp-why" role="status"><span className="dp-ring dp-blue" aria-hidden="true" />Building. The log updates with each check.</div>}
                 {err && <div className="dp-why dp-bad">{WARN}Line {first + err.index}: {err.text.length > 160 ? `${err.text.slice(0, 160)}…` : err.text}</div>}
                 {log === "loading" && (
-                  <div className="dp-skel" aria-busy="true" aria-label="Build log, loading"><span style={{ width: "80%" }} /><span style={{ width: "64%" }} /><span style={{ width: "72%" }} /><em>Loading the log from Cloudflare…</em></div>
+                  <div className="dp-skel" aria-busy="true" aria-label="Build log, loading"><span style={{ width: "80%" }} /><span style={{ width: "64%" }} /><span style={{ width: "72%" }} /><em>Loading the log…</em></div>
                 )}
                 {log && typeof log === "object" && "error" in log && (
                   <div className="dp-notice" role="alert">{WARN}<div className="dp-grow"><b>The log didn't load.</b> {log.error} The build itself is unaffected.</div><button type="button" className="dp-btn" onClick={() => fetchLog(sel.id)}>Load again</button></div>
                 )}
-                {loaded && loaded.lines.length === 0 && <div className="dp-emptylog" aria-label="Build log">Cloudflare returned no build log for this deployment.</div>}
+                {loaded && loaded.lines.length === 0 && <div className="dp-emptylog" aria-label="Build log">The host returned no build log for this deployment.</div>}
                 {loaded && loaded.lines.length > 0 && (
                   <LogView ref={logRef} numbered wrap={wrap} lines={loaded.lines} firstLine={first} label={`Build log for ${sel.commit ? sel.commit.slice(0, 7) : sel.id}, ${loaded.total} lines`}
                     truncatedNote={loaded.truncated ? `… ${loaded.total - loaded.lines.length} earlier lines` : undefined} onOpenUrl={(u) => void bridge.openUrl(u)} />
