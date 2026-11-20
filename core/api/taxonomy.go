@@ -76,6 +76,7 @@ func readTaxonomy(site fs.FS, collection schema.Collection, field string, drafts
 			continue
 		}
 		fields := doc.Fields()
+		fields["body"] = string(doc.Body()) // a markdown "body" field is the file body; the rules read it from here
 		e := taxonomyEntry{ref: row.Ref, data: data, fields: fields}
 		_, e.blocked = draftFor(drafts, row.Ref.Path)
 		e.blocked = e.blocked || doc.Format() == frontmatter.JSON || strings.EqualFold(path.Ext(row.Ref.Path), ".mdx")

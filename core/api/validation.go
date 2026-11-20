@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"github.com/webxsid/pressroom/core/frontmatter"
 	"io/fs"
 	"regexp"
 
@@ -41,11 +42,27 @@ func readValues(fsys fs.FS, p string) (map[string]any, bool) {
 	if err != nil {
 		return nil, false
 	}
-	vals, err := frontmatterFields(data)
+	vals, err := validationValues(data)
 	if err != nil {
 		return nil, false
 	}
 	return vals, true
+}
+
+// validationValues are the values the rules check: the front matter, plus the
+// file body under "body", because a markdown field named "body" is the file's
+// body and not a front matter key (so it must not be reported as missing).
+func validationValues(data []byte) (map[string]any, error) {
+	doc, err := frontmatter.Parse(data)
+	if err != nil {
+		return nil, err
+	}
+	vals := make(map[string]any, len(doc.Fields())+1)
+	for k, v := range doc.Fields() {
+		vals[k] = v
+	}
+	vals["body"] = string(doc.Body())
+	return vals, nil
 }
 
 // entryIssue is an issue with the entry it is in.
@@ -133,7 +150,7 @@ func (s *Service) ValidateEntry(siteID string, e EntryEdit) ([]FieldIssue, error
 		if err != nil {
 			return err
 		}
-		vals, err := frontmatterFields(data)
+		vals, err := validationValues(data)
 		if err != nil {
 			return err
 		}

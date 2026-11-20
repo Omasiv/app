@@ -200,3 +200,16 @@ func TestTestPattern(t *testing.T) {
 		}
 	}
 }
+
+// A markdown field named "body" is the file body: a required one is satisfied
+// by the text under the front matter, and missing only when that is empty.
+func TestValidationValuesCountTheFileBody(t *testing.T) {
+	with, err := validationValues([]byte("---\ntitle: A\n---\nHello\n"))
+	if err != nil || with["body"] != "Hello\n" {
+		t.Fatalf("with body = %v, %v", with, err)
+	}
+	without, err := validationValues([]byte("---\ntitle: A\n---\n"))
+	if err != nil || without["body"] != "" || without["title"] != "A" {
+		t.Fatalf("without body = %v, %v", without, err)
+	}
+}

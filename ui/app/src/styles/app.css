@@ -175,11 +175,19 @@ textarea {
 }
 
 button {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-1);
-  padding: var(--space-1) var(--space-3);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
   cursor: pointer;
+}
+
+:where(button:hover:not(:disabled)) {
+  background: var(--sunk);
 }
 
 button:disabled {
@@ -188,22 +196,42 @@ button:disabled {
 }
 
 button.pr-primary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
 }
 
 button.pr-danger {
-  color: var(--color-danger);
+  color: var(--red);
 }
 
 input,
 select,
 textarea {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-1);
-  padding: var(--space-1) var(--space-2);
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  min-height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+
+textarea {
+  padding: 7px 10px;
+  line-height: 1.45;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--faint);
+}
+
+:where(input, select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-weak);
 }
 
 .pr-error {
@@ -3095,3 +3123,24 @@ button.pr-link-title { color: var(--accent); }
 .pr-line-pill { height: 22px; padding: 0 9px; border: 0; border-radius: 11px; background: var(--sunk); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .pr-line-pill:hover { background: var(--accent-weak); color: var(--accent); }
 .pr-links-panel h3 { font-size: 15px; margin: 4px 0 6px; }
+
+/* Fields pane: quiet labels over calm inputs, and a short callout for what needs fixing. */
+.pr-fields .pf-form { gap: 14px; }
+.pr-fields .pf-field { gap: 5px; }
+.pr-fields .pf-field > label, .pr-fields .pf-label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.pr-fields .pf-check { gap: 8px; }
+.pr-fields .pf-group { border: 1px solid var(--line); border-radius: 10px; background: none; padding: 10px; }
+.pr-fields .pf-group legend { font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 0 4px; }
+.pr-fields .pf-item { border: 1px dashed var(--line); border-radius: 8px; }
+.pr-fields .pf-tags li { background: var(--sunk); border: 0; border-radius: 6px; font-size: 12px; padding: 0 0 0 8px; }
+.pr-fields .pf-tags button { border: 0; background: none; min-height: 0; height: 22px; padding: 0 6px; color: var(--muted); }
+.pr-fields .pf-hint { font-size: 11.5px; color: var(--faint); }
+.pr-fields .pf-has-error { border-left: 0; padding-left: 0; }
+.pr-fields .pf-has-error input, .pr-fields .pf-has-error textarea, .pr-fields .pf-has-error select { border-color: var(--red); }
+.pr-fields .pf-error { color: var(--red); font-size: 11.5px; }
+.pf-validation { border: 0; border-radius: 10px; background: var(--red-bg); color: var(--red); padding: 9px 11px; margin-bottom: 4px; }
+.pf-validation > p { margin: 0 0 4px; font-size: 12px; font-weight: 700; }
+.pf-validation ul { display: flex; flex-direction: column; gap: 2px; }
+.pf-validation li { justify-content: space-between; font-size: 12px; color: var(--text); }
+.pf-validation li button { min-height: 0; height: 22px; padding: 0 9px; border: 0; border-radius: 11px; background: var(--panel); color: var(--red); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.pr-fields input[type="checkbox"], .pr-fields input[type="radio"] { min-height: 0; accent-color: var(--accent); }
