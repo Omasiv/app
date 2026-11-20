@@ -4,7 +4,6 @@ import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts/Drafts";
 import { errorText, type Bridge, type Collection, type DraftRef, type EntryList as List, type EntryRef, type EntrySummary } from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
-import { Badge } from "@pressroom/components";
 import { applyQuery, EntryCard, entryTags, entryWarning, selectionRuns, recallList, rememberList, useSelection, ViewToggle, type EntryView, type Filters, type SortKey } from "./list";
 import { SelectionBar } from "./list/SelectionBar";
 import { FilterBar } from "./list/FilterBar";
@@ -190,9 +189,9 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
                       </span>
                     </button>
                     <span className="pr-row-state">
-                      {e.pending === "delete" ? <Badge state="error">Deleting</Badge>
-                        : e.pending === "move" ? <Badge state="warn">Moving</Badge>
-                        : e.draftOnly ? <Badge state="new">New</Badge> : e.hasDraft ? <Badge state="draft">Draft</Badge> : null}
+                      {e.pending === "delete" ? <span className="pr-row-chip pr-row-chip-delete">Deleting</span>
+                        : e.pending === "move" ? <span className="pr-row-chip pr-row-chip-move">Moving</span>
+                        : e.draftOnly ? <span className="pr-row-chip pr-row-chip-new">New</span> : e.hasDraft ? <span className="pr-row-chip">Draft</span> : null}
                     </span>
                     <span className="pr-entry-date pr-row-date">{e.date}</span>
                     <span className="pr-row-tags">{entryTags(e).map((t) => <span key={t} className="pr-badge">{t}</span>)}</span>

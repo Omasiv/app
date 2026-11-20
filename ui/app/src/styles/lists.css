@@ -109,7 +109,7 @@
 }
 
 /* Compact rows: one line each, columns line up. */
-.pr-entries .pr-draft-row {
+.pr-list-module .pr-entries .pr-draft-row {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 84px 92px 140px 130px;
   align-items: center;
@@ -146,13 +146,8 @@
 }
 
 @media (max-width: 900px) {
-  .pr-entries .pr-draft-row {
-    grid-template-columns: 28px minmax(0, 1fr) auto;
-  }
-
   .pr-row-date,
-  .pr-row-tags,
-  .pr-row-saved {
+  .pr-row-tags {
     display: none;
   }
 }

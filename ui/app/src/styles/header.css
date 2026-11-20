@@ -222,6 +222,37 @@
   border-bottom: 0;
 }
 
+.pr-drafts-list .pr-draft-row {
+  flex-wrap: wrap;
+  padding-block: var(--space-1);
+}
+
+.pr-drafts-list .pr-draft-row > :is(button, .pr-entry-static) {
+  flex: 1 1 16rem;
+  width: auto;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.pr-drafts-list .pr-entry-title {
+  flex-basis: 8rem;
+  min-width: 0;
+}
+
+.pr-drafts-list :is(.pr-muted, .pr-entry-date, .pr-row-actions) {
+  white-space: nowrap;
+}
+
+.pr-drafts-list .pr-badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pr-drafts-list .pr-row-actions {
+  margin-inline-start: auto;
+}
+
 .pr-row-actions {
   display: flex;
   gap: var(--space-2);

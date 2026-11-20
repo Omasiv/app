@@ -115,7 +115,7 @@
   border-bottom: 0;
   border-radius: 9px;
   padding: 8px 4px;
-  grid-template-columns: 22px minmax(0, 1fr) 92px 96px minmax(0, 150px) 84px;
+  grid-template-columns: 22px minmax(0, 1fr) max-content 96px minmax(0, 150px) max-content;
   column-gap: 10px;
 }
 
@@ -149,6 +149,24 @@
   padding: 0 6px;
   white-space: nowrap;
 }
+
+.pr-row-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding-inline: 7px;
+  border-radius: 9px;
+  background: var(--blue-bg);
+  color: var(--blue);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pr-row-chip-delete { background: var(--red-bg); color: var(--red); }
+.pr-row-chip-move { background: var(--amber-bg); color: var(--amber); }
+.pr-row-chip-new { background: var(--green-bg); color: var(--green); }
 
 .pr-list-module .pr-row-saved {
   padding-right: 8px;

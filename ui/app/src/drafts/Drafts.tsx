@@ -77,7 +77,7 @@ export function Drafts({ bridge, siteId, onOpen, onOpenFile, onChanged, generati
       {note && <p role="status" className="pr-status">{note}</p>}
       {drafts && drafts.length === 0 && <p className="pr-empty">No drafts. Edits you save appear here until they are published.</p>}
       {drafts && drafts.length > 0 && (
-        <ul className="pr-entries" aria-label="Drafts">
+        <ul className="pr-entries pr-drafts-list" aria-label="Drafts">
           {drafts.map((d) => {
             const inner = (
               <>
