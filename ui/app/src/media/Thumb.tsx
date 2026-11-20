@@ -8,7 +8,7 @@ const cache = new Map<string, string | null>();
 export function useThumb(bridge: Bridge, siteId: string, item: MediaItem) {
   const key = `${siteId}:${item.id}`;
   const box = useRef<HTMLElement>(null);
-  const [src, setSrc] = useState<string | null | undefined>(() => (item.url && item.kind === "image" ? item.url : cache.get(key)));
+  const [src, setSrc] = useState<string | null | undefined>(() => (item.url && item.kind === "image" && /^https?:\/\//.test(item.url) ? item.url : cache.get(key)));
   useEffect(() => {
     if (src !== undefined || item.kind !== "image" || !item.exists || !box.current) return;
     let live = true;
