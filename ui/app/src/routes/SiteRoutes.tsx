@@ -150,7 +150,7 @@ export function HealthRoute() {
     <Health
       key={refresh} generation={generation} bridge={bridge} siteId={s.siteId} onChanged={onSaved}
       onOpen={(ref, line) => go({ kind: "entry", siteId: s.siteId, ref, line })}
-      onSettings={() => go({ kind: "settings", siteId: s.siteId, tab: "collections" })}
+      onSettings={(collection) => go({ kind: "settings", siteId: s.siteId, tab: "collections", edit: collection })}
     />
   );
 }
@@ -179,6 +179,7 @@ export function LibraryRoute() {
 export function SettingsRoute() {
   const c = useShell();
   const { tab } = useParams();
+  const [query] = useSearchParams();
   const s = { siteId: useSiteId(), tab: tab as SettingsTab };
   const site = c.sites.find((x) => x.id === s.siteId);
   const onCadence = (id: SyncCadenceId) => {
@@ -199,7 +200,7 @@ export function SettingsRoute() {
   }
   return (
     <Settings
-      only="site" bridge={c.bridge} site={site} accounts={c.accounts} tab={s.tab}
+      only="site" openCollection={query.get("edit") ?? undefined} bridge={c.bridge} site={site} accounts={c.accounts} tab={s.tab}
       onTab={(tab) => c.dispatch({ type: "replace", screen: { kind: "settings", siteId: s.siteId, tab } })}
       onAccountsChanged={c.setAccounts}
       onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}

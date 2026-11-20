@@ -27,7 +27,7 @@ export function screenPath(s: Screen): string {
     case "health": return `/sites/${enc(s.siteId)}/health`;
     case "file": return `/sites/${enc(s.siteId)}/files/${enc(s.name)}`;
     case "library": return `/sites/${enc(s.siteId)}/library${q({ item: s.item })}`;
-    case "settings": return `/sites/${enc(s.siteId)}/settings/${s.tab}`;
+    case "settings": return `/sites/${enc(s.siteId)}/settings/${s.tab}${q({ edit: s.edit })}`;
   }
 }
 
@@ -61,7 +61,7 @@ export function parseScreen(pathname: string, search = ""): Screen {
     case "health": return { kind: "health", siteId };
     case "files": return a ? { kind: "file", siteId, name: a } : loading;
     case "library": return { kind: "library", siteId, ...(params.get("item") ? { item: params.get("item")! } : {}) };
-    case "settings": return (TABS as readonly string[]).includes(a) ? { kind: "settings", siteId, tab: a as (typeof TABS)[number] } : loading;
+    case "settings": return (TABS as readonly string[]).includes(a) ? { kind: "settings", siteId, tab: a as (typeof TABS)[number], ...(params.get("edit") ? { edit: params.get("edit")! } : {}) } : loading;
     default: return loading;
   }
 }

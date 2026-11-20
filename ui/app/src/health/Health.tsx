@@ -25,7 +25,7 @@ export interface HealthProps {
   /** Called after a draft was discarded here. */
   onChanged?(): void;
   /** Goes to Settings > Collections, to set a collection's page address. */
-  onSettings?(): void;
+  onSettings?(collection?: string): void;
   /** Changes after each background sync: the check runs again. */
   generation?: number;
   now?: () => number;
@@ -357,7 +357,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
         <>
           <div role="tabpanel" id="pr-health-panel" aria-labelledby={`pr-health-tab-${shown}`}>
             {shown === "links" && links && (
-              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} rowActions={rowActions} notes={notes} online={online} now={now} aside={missingGroup}>
+              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={(c) => onSettings?.(c)} rowActions={rowActions} notes={notes} online={online} now={now} aside={missingGroup}>
                 <ExternalCheck bridge={bridge} siteId={siteId} onFinished={() => void reloadLinks()} />
               </LinksTab>
             )}

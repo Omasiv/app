@@ -146,7 +146,7 @@ function FieldsEditor({ bridge, fields, media, collections, onChange, path, sub 
 }
 
 /** Settings > Collections: the site's content model, written to pressroom.yml. */
-export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site: SiteSummary; onChanged(): void }) {
+export function Collections({ bridge, site, onChanged, openCollection }: { bridge: Bridge; site: SiteSummary; onChanged(): void; openCollection?: string }) {
   const [schema, setSchema] = useState<Schema | null>(null);
   const [list, setList] = useState<CollectionEdit[]>([]);
   const [open, setOpen] = useState<number | null>(null); // row id
@@ -156,6 +156,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
   const [stale, setStale] = useState(false);
   const [status, setStatus] = useState("");
   const online = useOnline();
+  const [focusUrl, setFocusUrl] = useState(false);
   const inShell = useContext(SaveContext) !== null;
 
   const load = useCallback(async () => {
@@ -172,6 +173,17 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
   useEffect(() => {
     void load();
   }, [load]);
+  // Arriving from Health ("Set page address"): open that collection with its page address in reach.
+  const [arrived, setArrived] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!openCollection || !schema || arrived === openCollection) return;
+    const e = list.find((x) => x.collection.name === openCollection);
+    if (!e) return;
+    setArrived(openCollection);
+    setSnapshot(e);
+    setFocusUrl(true);
+    setOpen(keyOf(e));
+  }, [openCollection, schema, list, arrived]);
 
   const dirty = !!schema && (JSON.stringify(list.map((e) => e.collection)) !== JSON.stringify(schema.collections) || list.some((e, i) => e.was !== schema.collections[i]?.name));
   const setAt = (i: number, c: Collection) => setList(list.map((e, k) => (k === i ? keep(e, { ...e, collection: c }) : e)));
@@ -226,7 +238,7 @@ export function Collections({ bridge, site, onChanged }: { bridge: Bridge; site:
   <label>Name<input className="ss-inp m" value={c.name} onChange={(ev) => setAt(i, { ...c, name: ev.target.value })} spellCheck={false} /></label>
   <label>Folder<input className={`ss-inp m${e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path ? " f" : ""}`} value={c.path} onChange={(ev) => setAt(i, { ...c, path: ev.target.value })} placeholder="content/posts" spellCheck={false} /></label>
   <label>New file names<input className="ss-inp m" value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
-  <label>Page address{!c.url && c.urlGuess && <span className="pr-muted"> guessed</span>}<input className="ss-inp m" value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} /></label>
+  <label>Page address{!c.url && c.urlGuess && <span className="pr-muted"> guessed</span>}<input className="ss-inp m" autoFocus={focusUrl} value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} /></label>
   <label>Format
     <select className="ss-inp" value={c.format} onChange={(ev) => setAt(i, { ...c, format: ev.target.value as Format })}>
       {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}

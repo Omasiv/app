@@ -32,6 +32,14 @@ describe("settings that write to the published site need a connection", () => {
     expect(screen.getByRole("button", { name: "Save collections" })).toHaveProperty("disabled", true); // changed, but offline
   });
 
+  it("Collections: opened from Health, the collection's editor is open with its page address focused", async () => {
+    const b = createFakeBridge(sampleSeed());
+    renderScreen(<Collections bridge={b} site={await siteOf(b)} openCollection="posts" onChanged={() => {}} />);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toMatch(/Edit/);
+    expect(document.activeElement).toBe(screen.getByLabelText(/^page address/i));
+  });
+
   it("Collections: online, the same change can be saved", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();

@@ -21,6 +21,8 @@ export interface SettingsProps {
   appearance?: ReactNode;
   /** Show only this group of sections (the app shows the site's own; account sections are AccountSettings). */
   only?: "site";
+  /** Opens this collection's editor on the Collections tab (from Health: set its page address). */
+  openCollection?: string;
   site?: SiteSummary;
   accounts: Account[];
   tab: SettingsTab;
@@ -93,7 +95,7 @@ function SiteSettingsPage(p: SettingsProps) {
         <div role="tabpanel" id="pr-settings-panel" aria-labelledby={`pr-tab-${pane}`} className="pr-ss-col">
           {!site && <p>Add a site first.</p>}
           {site && pane === "site" && <SiteSettings bridge={bridge} site={site} accounts={p.accounts} onChanged={p.onSitesChanged} onRemoved={p.onSiteRemoved} />}
-          {site && pane === "collections" && <Collections bridge={bridge} site={site} onChanged={() => p.onSchemaChanged?.()} />}
+          {site && pane === "collections" && <Collections bridge={bridge} site={site} openCollection={p.openCollection} onChanged={() => p.onSchemaChanged?.()} />}
           {site && pane === "feed" && <Feed bridge={bridge} site={site} />}
           {site && pane === "seo" && <Seo bridge={bridge} site={site} onSchemaChanged={() => p.onSchemaChanged?.()} />}
           {site && pane === "atproto" && <AtprotoIdentities bridge={bridge} />}
