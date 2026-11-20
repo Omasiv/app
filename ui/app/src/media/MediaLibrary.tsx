@@ -36,6 +36,16 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reload, setReload] = useState(0);
+  // Object-storage sources with no fixed folder are only listed once you say so (the whole bucket is read).
+  const bucketKey = `pressroom.media.bucket.${siteId}`;
+  const [bucketWide, setBucketWide] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem(bucketKey) ?? "[]") as string[]; } catch { return []; }
+  });
+  const listBucket = (target: string) => {
+    const next = [...new Set([...bucketWide, target])];
+    setBucketWide(next);
+    try { localStorage.setItem(bucketKey, JSON.stringify(next)); } catch { /* not remembered */ }
+  };
   const [adding, setAdding] = useState<File[] | null>(null); // files waiting for a target and folder
   const [rows, setRows] = useState<UploadRow[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -48,7 +58,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
     let live = true;
     setError("");
     setPage(null);
-    bridge.listMedia(siteId, { limit: PAGE }).then(
+    bridge.listMedia(siteId, { limit: PAGE, bucketWideTargets: bucketWide }).then(
       (p) => {
         if (!live) return;
         setItems(p.items);
@@ -59,13 +69,13 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
     return () => {
       live = false;
     };
-  }, [bridge, siteId, generation, reload]);
+  }, [bridge, siteId, generation, reload, bucketWide]);
 
   const more = async () => {
     if (!page?.nextCursor) return;
     setLoadingMore(true);
     try {
-      const p = await bridge.listMedia(siteId, { limit: PAGE, cursor: page.nextCursor });
+      const p = await bridge.listMedia(siteId, { limit: PAGE, cursor: page.nextCursor, bucketWideTargets: bucketWide });
       setItems((all) => [...all, ...p.items]);
       setPage(p);
     } catch (e) {
@@ -168,6 +178,14 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
       )}
       {page && (
         <>
+          {page.targetStatuses.filter((t) => !t.complete).map((t) => (
+            <div key={t.target} className="md-banner info" role="status">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.5" /></svg>
+              {t.reason === "bucket-wide listing requires opt-in"
+                ? <><span><b>“{t.target}” isn't listed yet.</b> It has no fixed folder, so showing its files means reading the whole bucket.</span><button type="button" onClick={() => listBucket(t.target)}>List the bucket</button></>
+                : <span><b>“{t.target}” could not be listed:</b> {t.reason}.</span>}
+            </div>
+          ))}
           {missing > 0 && !missingOnly && (
             <div className="md-banner" role="status">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" /><path d="M12 10v4M12 17.5v.5" /></svg>
