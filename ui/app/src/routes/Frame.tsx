@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Outlet } from "react-router";
 import { PaletteProvider } from "@pressroom/palette";
-import { Header, HeaderSlotsContext, PaletteSources, Sidebar, SyncFab, type Crumb } from "../shell";
+import { Header, HeaderSlotsContext, PaletteSources, Sidebar, type Crumb } from "../shell";
 import { isAccountTab } from "../settings/settingsTabs";
 import { useShell } from "../shell/ShellContext";
 
@@ -87,8 +87,8 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
               )}
             </main>
           </HeaderSlotsContext.Provider>
+          {c.status && <span role="status" className="pr-fab-status pr-sync-status">{c.status}</span>}
         </div>
-        <SyncFab syncing={c.syncing} status={c.status} onSync={c.sync} />
       </div>
     </PaletteProvider>
   );

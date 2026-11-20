@@ -113,7 +113,7 @@ describe("App", () => {
     const nav = screen.getByRole("navigation", { name: "Site" });
     await vi.waitFor(() => expect(within(nav).getAllByText(/^\d+$/).length).toBeGreaterThan(1));
     const before = b.calls.filter((c) => c.method === "listEntries").length;
-    await user.click(screen.getByRole("button", { name: /^sync$/i }));
+    fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
     await screen.findByRole("status");
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "listEntries").length).toBe(before + 1));
   });
@@ -121,11 +121,12 @@ describe("App", () => {
   it("syncs and reports the result", async () => {
     const b = createFakeBridge(sampleSeed());
     await renderApp(<App bridge={b} />);
-    await userEvent.click(await screen.findByRole("button", { name: /^sync$/i }));
+    await screen.findByRole("banner");
+    fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
     expect(await screen.findByRole("status")).toHaveProperty("textContent", expect.stringMatching(/synced/i));
     expect(b.calls.some((c) => c.method === "sync" && c.args[0] === "site1")).toBe(true);
     b.fail("sync", new Error("could not reach github.com"));
-    await userEvent.click(screen.getByRole("button", { name: /^sync$/i }));
+    fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/could not reach github.com/));
   });
 
@@ -155,7 +156,7 @@ describe("App", () => {
     await screen.findByRole("button", { name: /Hello/ });
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync")).toHaveLength(1));
     const before = b.calls.filter((c) => c.method === "listEntries").length;
-    fireEvent.click(await screen.findByRole("button", { name: "Sync" })); // a focus this soon after the first sync is skipped (15 s minimum gap)
+    fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true }); // a focus this soon after the first sync is skipped (15 s minimum gap)
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "listEntries").length).toBeGreaterThan(before));
     expect(await screen.findByText(/^Synced /)).toBeTruthy();
   });
@@ -169,7 +170,7 @@ describe("App", () => {
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
     await user.type(title, " mine");
     b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
-    await user.click(await screen.findByRole("button", { name: "Sync" }));
+    fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
     expect(await screen.findByText(/updated from another device/i)).toBeTruthy();
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello mine");
   });
@@ -182,7 +183,7 @@ describe("App", () => {
     await screen.findByLabelText(/^Title/);
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
     b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
-    await user.click(await screen.findByRole("button", { name: "Sync" }));
+    fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
     await vi.waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Changed elsewhere"));
     expect(screen.queryByText(/updated from another device/i)).toBeNull();
   });
@@ -197,7 +198,7 @@ describe("App", () => {
     await user.type(title, " mine");
     b.editMainElsewhere("site1", "content/posts/older.md", { title: "Other" });
     const before = b.calls.filter((c) => c.method === "getEntry").length;
-    await user.click(await screen.findByRole("button", { name: "Sync" }));
+    fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "getEntry").length).toBeGreaterThan(before));
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByText(/updated from another device/i)).toBeNull();
