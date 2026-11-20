@@ -11,6 +11,10 @@ export function splitName(name: string): { stem: string; ext: string } {
   return dot > 0 ? { stem: name.slice(0, dot), ext: name.slice(dot) } : { stem: name, ext: "" };
 }
 
+/** Health flags images over this (500 KB) too: they slow pages down. */
+export const LARGE_BYTES = 500 * 1024;
+export const isLarge = (item: MediaItem) => item.kind === "image" && item.size !== null && item.size > LARGE_BYTES;
+
 export const isDotfile = (item: MediaItem) => mediaName(item).startsWith(".");
 
 export function formatSize(bytes: number | null): string {

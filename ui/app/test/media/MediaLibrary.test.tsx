@@ -140,3 +140,12 @@ test("the kind tabs filter the grid and the list view shows a row per file", asy
   await user.click(screen.getByRole("button", { name: "List" }));
   expect(screen.getAllByRole("row")).toHaveLength(3); // header + 2 files
 });
+
+test("images over 500 KB are flagged, with a banner and a filter", async () => {
+  const { user } = library([item(1, { size: 734 * 1024 }), item(2)]);
+  await screen.findByRole("button", { name: "1.jpg" });
+  expect(screen.getByRole("status").textContent).toMatch(/1 image is over 500 KB/);
+  await user.click(screen.getByRole("button", { name: /show it/i }));
+  expect(screen.queryByRole("button", { name: "2.jpg" })).toBeNull();
+  expect(screen.getByRole("button", { name: "1.jpg" })).toBeTruthy();
+});

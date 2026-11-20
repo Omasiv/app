@@ -4,7 +4,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { MediaDetail } from "./MediaDetail";
 import { AltTextEditor, FocalPointPicker } from "./MediaMetadataFields";
 import { FileGlyph, Thumb, useThumb } from "./Thumb";
-import { folderOf, formatSize, isDotfile, KIND_TABS, kindTab, mediaName, SORTS, sortItems, splitName, type KindTab, type SortKey } from "./mediaFacts";
+import { folderOf, formatSize, isDotfile, isLarge, KIND_TABS, kindTab, mediaName, SORTS, sortItems, splitName, type KindTab, type SortKey } from "./mediaFacts";
 
 export interface MediaLibraryProps {
   bridge: Bridge;
@@ -28,6 +28,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
   const [tab, setTab] = useState<KindTab>("all");
   const [unusedOnly, setUnusedOnly] = useState(false);
   const [missingOnly, setMissingOnly] = useState(false);
+  const [largeOnly, setLargeOnly] = useState(false);
   const [hideDot, setHideDot] = useState(true);
   const [sort, setSort] = useState<SortKey>("listed");
   const [view, setView] = useState<View>("grid");
@@ -73,12 +74,14 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
   }, [base]);
   const unused = base.filter((i) => i.usage.length === 0 && i.exists).length;
   const missing = base.filter((i) => !i.exists).length;
+  const large = base.filter(isLarge).length;
   const shown = useMemo(() => {
     let out = tab === "all" ? base : base.filter((i) => kindTab(i) === tab);
     if (unusedOnly) out = out.filter((i) => i.usage.length === 0);
     if (missingOnly) out = out.filter((i) => !i.exists);
+    if (largeOnly) out = out.filter(isLarge);
     return sortItems(out, sort);
-  }, [base, tab, unusedOnly, missingOnly, sort]);
+  }, [base, tab, unusedOnly, missingOnly, largeOnly, sort]);
   const selected = items.find((i) => i.id === selectedId) ?? null;
   const pick = (item: MediaItem) => setSelectedId(item.id === selectedId ? null : item.id);
 
@@ -113,6 +116,13 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
               <button type="button" onClick={() => setMissingOnly(true)}>Show {missing === 1 ? "it" : "them"}</button>
             </div>
           )}
+          {large > 0 && !largeOnly && (
+            <div className="md-banner" role="status">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z" /><path d="M12 10v4M12 17.5v.5" /></svg>
+              <span><b>{large} {large === 1 ? "image is" : "images are"} over 500 KB.</b> Big images slow pages down; resize or compress {large === 1 ? "it" : "them"}.</span>
+              <button type="button" onClick={() => setLargeOnly(true)}>Show {large === 1 ? "it" : "them"}</button>
+            </div>
+          )}
           <div className="md-bar">
             <div className="md-seg" role="tablist" aria-label="Kind">
               {KIND_TABS.filter(([k]) => k === "all" || counts[k] > 0).map(([k, label]) => (
@@ -123,6 +133,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
             </div>
             <button type="button" className="md-chip-btn" aria-pressed={unusedOnly} onClick={() => setUnusedOnly(!unusedOnly)}>Not used anywhere <span className="c">{unused}</span></button>
             {missing > 0 && <button type="button" className="md-chip-btn r" aria-pressed={missingOnly} onClick={() => setMissingOnly(!missingOnly)}>Missing <span className="c">{missing}</span></button>}
+            {large > 0 && <button type="button" className="md-chip-btn w" aria-pressed={largeOnly} onClick={() => setLargeOnly(!largeOnly)}>Too large <span className="c">{large}</span></button>}
             <button type="button" className="md-chip-btn" aria-pressed={hideDot} onClick={() => setHideDot(!hideDot)}><span className={`md-cb${hideDot ? " on" : ""}`} aria-hidden="true" />Hide dotfiles</button>
             <label className="md-sort">
               <span>Sort</span>
@@ -172,6 +183,7 @@ function Badges({ item }: { item: MediaItem }) {
     <>
       {item.usage.length > 0 && <span className="md-bd" title={`Used in ${item.usage.length} ${item.usage.length === 1 ? "entry" : "entries"}`}>{item.usage.length}</span>}
       {item.usage.length === 0 && item.exists && <span className="md-bd u">Unused</span>}
+      {isLarge(item) && <span className="md-bd big" title="Over 500 KB">Large</span>}
       {item.lfs && <span className="md-bd l">LFS</span>}
     </>
   );
@@ -204,7 +216,7 @@ function Row({ bridge, siteId, item, on, onPick }: { bridge: Bridge; siteId: str
     <button type="button" role="row" className={`md-tr${on ? " on" : ""}`} aria-label={name} aria-pressed={on} onClick={() => onPick(item)}>
       <span className="md-th sm">{item.kind === "image" && item.exists ? <Thumb bridge={bridge} siteId={siteId} item={item} fallback={<FileGlyph item={item} />} /> : <FileGlyph item={item} />}</span>
       <span><b>{name}</b><small>{folderOf(item)}</small></span>
-      <span>{formatSize(item.size)}</span>
+      <span className={isLarge(item) ? "warn" : ""}>{formatSize(item.size)}</span>
       <span>{splitName(name).ext.slice(1).toUpperCase()}</span>
       <span>{item.usage.length === 0 ? "Unused" : `${item.usage.length} ${item.usage.length === 1 ? "entry" : "entries"}`}</span>
       <span className={alt === "ok" ? "ok" : ""}>{alt === "ok" ? "✓" : alt === "none" ? "—" : ""}</span>
@@ -263,6 +275,7 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, onSaved, onClose 
             {meta.focal && <span className="md-fdot" style={{ left: `${meta.focal.x * 100}%`, top: `${meta.focal.y * 100}%` }} />}
           </span>
         )}
+        {isLarge(item) && <p className="md-note warn">This image is {formatSize(item.size)}, over the 500 KB Health allows. Resize or compress it before publishing.</p>}
         <MediaDetail item={item} targetStatuses={page.targetStatuses} usageIncomplete={page.usageIncomplete} onOpenEntry={onOpenEntry} />
         {isImage && <AltTextEditor value={meta.alt} onChange={(alt) => setMeta({ ...meta, alt })} />}
         {isImage && <FocalPointPicker value={meta.focal} onChange={(focal) => setMeta({ ...meta, focal })} src={src} />}

@@ -3612,3 +3612,6 @@ button.pr-link-title { color: var(--accent); }
 @media (max-width: 1000px) { .md-body.has-panel { flex-direction: column; } .md-panel { width: 100%; position: static; max-height: none; } }
 @media (prefers-reduced-motion: reduce) { .md-panel, .md-shim { animation: none !important; } .md-tile { transition: none; } }
 .md-clear { align-self: flex-start; padding-left: 0; }
+.md-bd.big { background: var(--red-bg); color: var(--red); }
+.md-chip-btn.w { color: var(--amber); }
+.md-tm.big { color: var(--red); }
