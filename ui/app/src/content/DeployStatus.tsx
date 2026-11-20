@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
-import { errorText, isOffline, type Bridge, type DeployStatus as Status } from "@pressroom/bridge";
+import { errorText, isOffline, type Bridge, type DeployLog, type DeployStatus as Status } from "@pressroom/bridge";
 
 const LABEL: Record<Status["state"], string> = {
   none: "No deploy reported yet",
@@ -63,6 +63,19 @@ export function useDeployStatus(bridge: Bridge, siteId: string, rev: string, int
   return { status: st, error, settled };
 }
 
+/** A deployment's build log, read from the hosting provider when asked for. */
+function BuildLog({ bridge, siteId, id }: { bridge: Bridge; siteId: string; id: string }) {
+  const [log, setLog] = useState<DeployLog | null>(null);
+  const [err, setErr] = useState("");
+  if (err) return <span className="pr-muted"> {err}</span>;
+  if (!log) return <> <button type="button" className="pr-link" onClick={() => bridge.deployLog(siteId, id).then(setLog, (e) => setErr(errorText(e)))}>Show build log</button></>;
+  return (
+    <pre className="pr-deploy-log" aria-label="Build log">
+      {log.truncated ? `… ${log.total - log.lines.length} earlier lines\n` : ""}{log.lines.join("\n")}
+    </pre>
+  );
+}
+
 /** What ran on a publish: a link that lists the host's checks. GitHub and GitLab sites, and any site with a build marker; elsewhere it shows nothing. */
 export function DeployStatus({ bridge, siteId, rev, interval = 15_000 }: { bridge: Bridge; siteId: string; rev: string; interval?: number }) {
   const { status: st, error } = useDeployStatus(bridge, siteId, rev, interval);
@@ -83,6 +96,7 @@ export function DeployStatus({ bridge, siteId, rev, interval = 15_000 }: { bridg
               {c.state === "success" ? "✓" : c.state === "failure" ? "✗" : c.state === "pending" ? "…" : "–"}{" "}
               {c.url ? <button type="button" className="pr-link" onClick={() => void bridge.openUrl(c.url!)}>{c.name}</button> : c.name}
               {c.detail && <span className="pr-muted"> {c.detail}</span>}
+              {c.logsId && c.state !== "success" && <BuildLog bridge={bridge} siteId={siteId} id={c.logsId} />}
             </span>
           ))}
           {st.denied?.length ? <span className="pr-muted">The app can't read {st.denied.join(" or ")}: give its GitHub App read access to them.</span> : null}

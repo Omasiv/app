@@ -1,0 +1,299 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/webxsid/pressroom/core/secrets"
+)
+
+// Deploy host connection (ADR 0052): the hosting provider's own API as a source of build status and logs.
+// Cloudflare Pages is the first.
+
+// DeployHostCloudflare names the Cloudflare Pages connection.
+const DeployHostCloudflare = "cloudflare-pages"
+
+const (
+	deployHostTokenKey = "deployhost:cloudflare-pages"
+	// deployLogTail is how many lines of a build log DeployLog returns.
+	deployLogTail = 200
+)
+
+// DeployHostLink is the hosting project a site deploys to.
+type DeployHostLink struct {
+	Host        string `json:"host"` // DeployHostCloudflare
+	AccountID   string `json:"accountId"`
+	AccountName string `json:"accountName,omitempty"`
+	Project     string `json:"project"`
+	Domain      string `json:"domain,omitempty"` // the project's pages.dev address, for display
+}
+
+// DeployHostInfo is what the app knows of a site's deploy host connection.
+type DeployHostInfo struct {
+	// HasToken: a token is saved on this device (one for all sites).
+	HasToken bool            `json:"hasToken"`
+	Link     *DeployHostLink `json:"link,omitempty"`
+}
+
+// DeployHostProject is a project the token can read.
+type DeployHostProject struct {
+	AccountID   string `json:"accountId"`
+	AccountName string `json:"accountName"`
+	Project     string `json:"project"`
+	Domain      string `json:"domain"`
+	Source      string `json:"source"` // "github", "gitlab", or "" for direct upload
+}
+
+// DeployLog is the tail of a deployment's build log.
+type DeployLog struct {
+	Lines     []string `json:"lines"`
+	Total     int      `json:"total"`
+	Truncated bool     `json:"truncated"` // earlier lines were left out
+	URL       string   `json:"url,omitempty"`
+}
+
+func cfErr(err error) error {
+	switch {
+	case errors.Is(err, hosts.ErrUnauthorized):
+		return fmt.Errorf("%w: Cloudflare refused the token; check it and its Pages permission", ErrAuth)
+	case errors.Is(err, hosts.ErrForbidden):
+		return errors.New("Cloudflare doesn't let this token read Pages; give it the Pages Read permission")
+	case errors.Is(err, hosts.ErrRateLimited):
+		return errors.New("Cloudflare's API limit is used up for now; try again in a while")
+	case errors.Is(err, hosts.ErrNotFound):
+		return fmt.Errorf("%w: Cloudflare doesn't show that project or deployment to this token", ErrNotFound)
+	}
+	return err
+}
+
+func (s *Service) deployHostToken() (string, bool) {
+	t, err := s.store.Get(deployHostTokenKey)
+	if err != nil || t == "" {
+		return "", false
+	}
+	return t, true
+}
+
+// GetDeployHost reports whether a Cloudflare token is saved and which project the site is linked to.
+func (s *Service) GetDeployHost(siteID string) (DeployHostInfo, error) {
+	s.mu.Lock()
+	site, ok := s.sites[siteID]
+	s.mu.Unlock()
+	if !ok {
+		return DeployHostInfo{}, ErrNotFound
+	}
+	_, has := s.deployHostToken()
+	info := DeployHostInfo{HasToken: has}
+	if site.DeployHost != nil {
+		l := *site.DeployHost
+		info.Link = &l
+	}
+	return info, nil
+}
+
+// SaveDeployHostToken saves a Cloudflare API token (Pages Read) in the keychain after checking that it
+// works; "" removes it. It is never returned by any call.
+func (s *Service) SaveDeployHostToken(ctx context.Context, token string) error {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		if err := s.store.Delete(deployHostTokenKey); err != nil && !errors.Is(err, secrets.ErrNotFound) {
+			return fmt.Errorf("api: remove the Cloudflare token: %w", err)
+		}
+		return nil
+	}
+	if _, err := s.cf.Accounts(ctx, token); err != nil {
+		return cfErr(err)
+	}
+	if err := s.store.Set(deployHostTokenKey, token); err != nil {
+		return fmt.Errorf("api: save the Cloudflare token: %w", err)
+	}
+	return nil
+}
+
+// ListDeployHostProjects lists the Pages projects of every account the saved token can see.
+func (s *Service) ListDeployHostProjects(ctx context.Context) ([]DeployHostProject, error) {
+	token, ok := s.deployHostToken()
+	if !ok {
+		return nil, fmt.Errorf("%w: no Cloudflare token is saved", ErrAuth)
+	}
+	accounts, err := s.cf.Accounts(ctx, token)
+	if err != nil {
+		return nil, cfErr(err)
+	}
+	out := []DeployHostProject{}
+	for _, a := range accounts {
+		ps, err := s.cf.Projects(ctx, token, a.ID)
+		if err != nil {
+			return nil, cfErr(err)
+		}
+		for _, p := range ps {
+			out = append(out, DeployHostProject{AccountID: a.ID, AccountName: a.Name, Project: p.Name, Domain: p.Subdomain, Source: p.Source})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		return strings.ToLower(out[i].AccountName+"/"+out[i].Project) < strings.ToLower(out[j].AccountName+"/"+out[j].Project)
+	})
+	return out, nil
+}
+
+func (s *Service) setDeployHost(siteID string, link *DeployHostLink) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	site, ok := s.sites[siteID]
+	if !ok {
+		return ErrNotFound
+	}
+	prev := site.DeployHost
+	site.DeployHost = link
+	s.sites[siteID] = site
+	if err := saveSites(s.dataDir, s.sites); err != nil {
+		site.DeployHost = prev
+		s.sites[siteID] = site
+		return fmt.Errorf("api: deploy host: %w", err)
+	}
+	return nil
+}
+
+// LinkDeployHost links the site to a hosting project, on this device.
+func (s *Service) LinkDeployHost(siteID string, link DeployHostLink) error {
+	if link.Host != DeployHostCloudflare || link.AccountID == "" || link.Project == "" {
+		return errors.New("api: link deploy host: choose a Cloudflare Pages project")
+	}
+	return s.setDeployHost(siteID, &link)
+}
+
+// UnlinkDeployHost removes the site's link; the saved token stays for other sites.
+func (s *Service) UnlinkDeployHost(siteID string) error { return s.setDeployHost(siteID, nil) }
+
+func dashboardURL(l DeployHostLink, deploymentID string) string {
+	u := "https://dash.cloudflare.com/" + l.AccountID + "/pages/view/" + l.Project
+	if deploymentID != "" {
+		u += "/" + deploymentID
+	}
+	return u
+}
+
+func (s *Service) siteDeployHost(siteID string) (DeployHostLink, string, bool) {
+	s.mu.Lock()
+	site, ok := s.sites[siteID]
+	s.mu.Unlock()
+	if !ok || site.DeployHost == nil {
+		return DeployHostLink{}, "", false
+	}
+	token, has := s.deployHostToken()
+	if !has {
+		return DeployHostLink{}, "", false
+	}
+	return *site.DeployHost, token, true
+}
+
+// DeployLog reads the tail of a deployment's build log from the linked hosting project.
+func (s *Service) DeployLog(ctx context.Context, siteID, deploymentID string) (DeployLog, error) {
+	link, token, ok := s.siteDeployHost(siteID)
+	if !ok {
+		return DeployLog{}, fmt.Errorf("%w: this site isn't linked to a hosting project", ErrNotFound)
+	}
+	lines, total, err := s.cf.Logs(ctx, token, link.AccountID, link.Project, deploymentID, deployLogTail)
+	if err != nil {
+		return DeployLog{}, cfErr(err)
+	}
+	out := DeployLog{Lines: make([]string, 0, len(lines)), Total: total, Truncated: total > len(lines), URL: dashboardURL(link, deploymentID)}
+	for _, l := range lines {
+		out.Lines = append(out.Lines, l.Line)
+	}
+	return out, nil
+}
+
+// directFallback is how long after a commit a direct upload (which carries no commit) still counts as its deploy.
+const directFallback = 3 * time.Hour
+
+// deployHostCheck compares the commit rev with the linked project's deployments. It matches by commit
+// hash; a project that is deployed by direct upload has none, so the newest upload after the commit counts.
+// ok is false when the site has no connection, or nothing can be said (an old commit with no deployment).
+func (s *Service) deployHostCheck(ctx context.Context, siteID, rev string) (c DeployCheck, ok bool) {
+	link, token, linked := s.siteDeployHost(siteID)
+	if !linked {
+		return c, false
+	}
+	var committed time.Time
+	_ = s.withSiteRepo(siteID, "read commit time", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+		committed, _ = repo.CommitTime(rev)
+		return nil
+	})
+	ds, err := s.cf.Deployments(ctx, token, link.AccountID, link.Project, 30)
+	c = DeployCheck{Name: "Cloudflare Pages"}
+	if err != nil {
+		c.State, c.Detail = "neutral", "Couldn't ask Cloudflare: "+cfErr(err).Error()
+		return c, true
+	}
+	var match *hosts.CFDeployment
+	for i := range ds {
+		d := &ds[i]
+		if d.CommitHash != "" && (strings.HasPrefix(rev, d.CommitHash) || strings.HasPrefix(d.CommitHash, rev)) {
+			match = d
+			break
+		}
+	}
+	if match == nil && !committed.IsZero() {
+		for i := range ds {
+			d := &ds[i]
+			if d.CommitHash == "" && d.Environment == "production" && !d.Created.Before(committed.Add(-time.Minute)) && d.Created.Before(committed.Add(directFallback)) {
+				match = d
+			}
+		}
+	}
+	if match == nil {
+		if !committed.IsZero() && time.Since(committed) > 24*time.Hour {
+			return c, false // too old to still be building
+		}
+		c.State, c.Detail = "pending", "Waiting for Cloudflare to build this commit."
+		c.URL = dashboardURL(link, "")
+		return c, true
+	}
+	c.URL, c.LogsID = dashboardURL(link, match.ID), match.ID
+	switch match.Status {
+	case "success":
+		c.State = "success"
+		if match.Stage == "deploy" {
+			c.Detail = "Live on Cloudflare Pages."
+		} else {
+			c.State, c.Detail = "pending", "Cloudflare is at the "+stageName(match.Stage)+" step."
+		}
+	case "failure":
+		c.State, c.Detail = "failure", "The "+stageName(match.Stage)+" step failed."
+	case "canceled":
+		c.State, c.Detail = "neutral", "The deployment was cancelled."
+	default:
+		c.State, c.Detail = "pending", "Cloudflare is at the "+stageName(match.Stage)+" step."
+	}
+	if match.Skipped {
+		c.State, c.Detail = "neutral", "Cloudflare skipped this build."
+	}
+	return c, true
+}
+
+func stageName(s string) string {
+	switch s {
+	case "queued":
+		return "queue"
+	case "initialize":
+		return "start-up"
+	case "clone_repo":
+		return "clone"
+	case "build":
+		return "build"
+	case "deploy":
+		return "deploy"
+	}
+	if s == "" {
+		return "first"
+	}
+	return s
+}

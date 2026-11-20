@@ -1,0 +1,16 @@
+# 0052: Cloudflare Pages deploy host
+
+Status: accepted (2026-11-21). Design: `docs/superpowers/specs/2026-11-21-cloudflare-pages-deploy-host-design.md`. M6.
+
+## Context
+Commit statuses (ADR 0020) only exist for GitHub and GitLab, and only when the host posts them. A build started elsewhere, a direct upload, or a site on another git host shows nothing, and a failed build shows no reason.
+
+## Decision
+- `core/hosts.CloudflareClient` reads Pages: accounts, projects, deployments and build logs (`/history/logs`). Read-only; the token needs Pages: Read.
+- One token per device in the keychain (`deployhost:cloudflare-pages`), checked on save. The project link (`SiteSummary.deployHost`) is per site and device-local, never committed.
+- `DeployStatus` adds a "Cloudflare Pages" check beside GitHub/GitLab checks and the build marker; the worst state wins. A deployment is matched by commit hash; a direct upload has none, so the newest production upload within 3 hours after the commit counts. No match: pending for a day, then nothing.
+- `DeployLog(siteID, deploymentID)` returns the last 200 lines. The UI shows "Show build log" for a check that has a `logsId` and isn't successful.
+- API: `GetDeployHost`, `SaveDeployHostToken`, `ListDeployHostProjects`, `LinkDeployHost`, `UnlinkDeployHost`, `DeployLog`. UI: Settings > Site > Deploy host.
+
+## Not done
+Retry, rollback, previews, other hosts (Netlify, Vercel), live-follow of a running log. Not tried against real Cloudflare: the log response shape is from the API reference.

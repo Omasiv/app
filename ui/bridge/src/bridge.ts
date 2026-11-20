@@ -13,6 +13,7 @@ import type { MediaData, ConvertResult, ImageEdit, ImageEditOps, ImagePreview, M
 import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Media, Option, PatternTest, Schema, SiteFile } from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
 import type { QueueStatus } from "./types/queue";
+import type { DeployHostInfo, DeployHostLink, DeployHostProject, DeployLog } from "./types/deployHost";
 import type { BuildMarker, SEOChange, SEOStatus } from "./types/seo";
 import type { LiveCheck, RemoteInfo, RepositoryList, SaveHistory, SiteSummary, SyncResult } from "./types/sites";
 
@@ -202,6 +203,15 @@ export interface Bridge {
   deployStatus(siteId: string, rev?: string): Promise<DeployStatus>;
   /** The site's build marker: a file every publish rewrites, which the live site serves, so the app can see a deploy land on any host. */
   getBuildMarker(siteId: string): Promise<BuildMarker>;
+  /** Whether a hosting token is saved and which project the site is linked to (ADR 0052). */
+  getDeployHost(siteId: string): Promise<DeployHostInfo>;
+  /** Saves a Cloudflare API token (Pages Read) in the keychain after checking it; "" removes it. */
+  saveDeployHostToken(token: string): Promise<void>;
+  listDeployHostProjects(): Promise<DeployHostProject[]>;
+  linkDeployHost(siteId: string, link: DeployHostLink): Promise<void>;
+  unlinkDeployHost(siteId: string): Promise<void>;
+  /** The tail of a deployment's build log. */
+  deployLog(siteId: string, deploymentId: string): Promise<DeployLog>;
   /** Turns the marker on (committing the file) or off (removing it). */
   saveBuildMarker(siteId: string, on: boolean): Promise<BuildMarker>;
   /** Forgets the site on this device (settings and local copy). Nothing on the host changes. */

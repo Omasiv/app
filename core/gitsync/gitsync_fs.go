@@ -57,6 +57,18 @@ func (r *Repo) FS(rev string) (fs.FS, error) {
 	return f, nil
 }
 
+// CommitTime is when revision rev was committed.
+func (r *Repo) CommitTime(rev string) (time.Time, error) {
+	if !isHash(rev) {
+		return time.Time{}, fmt.Errorf("gitsync: revision %q: %w", rev, ErrNotFound)
+	}
+	c, err := r.r.CommitObject(plumbing.NewHash(rev))
+	if err != nil {
+		return time.Time{}, fmt.Errorf("gitsync: revision %q: %w", rev, ErrNotFound)
+	}
+	return c.Committer.When, nil
+}
+
 // isHash reports whether s is a full SHA-1 or SHA-256 object name.
 func isHash(s string) bool {
 	if len(s) != 40 && len(s) != 64 {

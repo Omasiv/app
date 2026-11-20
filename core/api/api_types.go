@@ -34,6 +34,9 @@ type SiteSummary struct {
 	// deploy check (ADR 0050); "" = use the address in the site's config. This
 	// device only. See SetLiveURL.
 	LiveURL string `json:"liveUrl,omitempty"`
+	// DeployHost is the hosting project this site deploys to, for build status and logs (ADR 0052).
+	// This device only. See LinkDeployHost.
+	DeployHost *DeployHostLink `json:"deployHost,omitempty"`
 }
 
 // Save history modes.

@@ -135,3 +135,5 @@
   box-sizing: border-box;
   font: var(--text-md) / 1.6 var(--font-mono);
 }
+
+.pr-deploy-log { display: block; margin: 4px 0 0; padding: 8px; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.4 ui-monospace, monospace; border: 1px solid var(--line, #ddd); border-radius: 6px; }

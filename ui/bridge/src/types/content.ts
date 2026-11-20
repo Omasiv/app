@@ -91,6 +91,8 @@ export interface DeployCheck {
   state: CheckState;
   url?: string;
   detail?: string;
+  /** A deployment whose build log `deployLog` can read. */
+  logsId?: string;
 }
 
 /** What ran on a publish-branch commit: deploys, builds, checks. */

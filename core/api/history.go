@@ -45,6 +45,8 @@ type DeployCheck struct {
 	State  string `json:"state"` // pending, success, failure, neutral
 	URL    string `json:"url,omitempty"`
 	Detail string `json:"detail,omitempty"`
+	// LogsID names a deployment whose build log can be read with DeployLog.
+	LogsID string `json:"logsId,omitempty"`
 }
 
 // DeployStatus sums up what ran on a commit of the publish branch.
@@ -305,9 +307,14 @@ func (s *Service) DeployStatus(ctx context.Context, siteID, rev string) (DeployS
 	default:
 		return DeployStatus{}, err
 	}
+	hostChecked := false
+	if c, ok := s.deployHostCheck(ctx, siteID, rev); ok {
+		add(c)
+		hostChecked = true
+	}
 	if c, ok := s.markerCheck(ctx, siteID, rev); ok {
 		add(c)
-	} else if err != nil {
+	} else if err != nil && !hostChecked {
 		return DeployStatus{}, err
 	}
 	err = s.withSiteRepo(siteID, "cache deploy status", func(_ *gitsync.Repo, current string, _ fs.FS) error {

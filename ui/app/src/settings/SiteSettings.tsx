@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { DeployHost } from "./DeployHost";
 import { DeployCheck } from "./DeployCheck";
 import { errorText, type Account, type Bridge, type MediaTarget, type SiteSummary, type StorageIdentity } from "@pressroom/bridge";
 import { StorageForm } from "./StorageForm";
@@ -62,6 +63,7 @@ export function SiteSettings({ bridge, site, accounts, onChanged, onRemoved }: {
             : <Row><span className="pr-muted">No sign-in: a public or local repository.</span></Row>}
         </Card>
       </Sec>
+      <DeployHost bridge={bridge} site={site} />
       <DeployCheck bridge={bridge} site={site} onChanged={onChanged} />
       <Sec title="Media" desc="Where images and uploads go, from the site's config.">
         <Card>

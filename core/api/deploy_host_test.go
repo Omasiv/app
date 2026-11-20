@@ -1,0 +1,83 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/webxsid/pressroom/core/hosts"
+	"github.com/webxsid/pressroom/core/secrets"
+)
+
+func TestCloudflareDeployHost(t *testing.T) {
+	s, site, shas := historySite(t, false)
+	status := "failure"
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Header.Get("Authorization") != "Bearer tok" {
+			w.WriteHeader(401)
+			w.Write([]byte(`{"success":false}`))
+			return
+		}
+		switch r.URL.Path {
+		case "/accounts":
+			w.Write([]byte(`{"success":true,"result":[{"id":"acc","name":"Me"}]}`))
+		case "/accounts/acc/pages/projects":
+			w.Write([]byte(`{"success":true,"result":[{"name":"blog","subdomain":"blog.pages.dev"}]}`))
+		case "/accounts/acc/pages/projects/blog/deployments":
+			json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []any{map[string]any{
+				"id": "d1", "environment": "production", "created_on": "2026-11-21T10:00:00Z",
+				"deployment_trigger": map[string]any{"type": "github:push", "metadata": map[string]any{"commit_hash": shas[0]}},
+				"latest_stage":       map[string]any{"name": "build", "status": status}}}})
+		case "/accounts/acc/pages/projects/blog/deployments/d1/history/logs":
+			w.Write([]byte(`{"success":true,"result":{"total":2,"data":[{"line":"a"},{"line":"Error: boom"}]}}`))
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	t.Cleanup(api.Close)
+	s.cf = hosts.NewCloudflare(api.URL, nil)
+	ctx := context.Background()
+
+	if err := s.SaveDeployHostToken(ctx, "bad"); err == nil {
+		t.Fatal("bad token accepted")
+	}
+	if err := s.SaveDeployHostToken(ctx, "tok"); err != nil {
+		t.Fatal(err)
+	}
+	ps, err := s.ListDeployHostProjects(ctx)
+	if err != nil || len(ps) != 1 || ps[0].Project != "blog" {
+		t.Fatalf("projects = %+v, %v", ps, err)
+	}
+	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "acc", Project: "blog"}); err != nil {
+		t.Fatal(err)
+	}
+	st, err := s.DeployStatus(ctx, site.ID, shas[0])
+	var cf *DeployCheck
+	for i := range st.Checks {
+		if st.Checks[i].Name == "Cloudflare Pages" {
+			cf = &st.Checks[i]
+		}
+	}
+	if err != nil || cf == nil || cf.State != "failure" || cf.LogsID != "d1" || st.State != "failure" {
+		t.Fatalf("status = %+v, %v", st, err)
+	}
+	lg, err := s.DeployLog(ctx, site.ID, "d1")
+	if err != nil || len(lg.Lines) != 2 || !strings.Contains(lg.Lines[1], "boom") {
+		t.Fatalf("log = %+v, %v", lg, err)
+	}
+	info, _ := s.GetDeployHost(site.ID)
+	if !info.HasToken || info.Link == nil {
+		t.Fatalf("info = %+v", info)
+	}
+	if err := s.UnlinkDeployHost(site.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.DeployLog(ctx, site.ID, "d1"); err == nil {
+		t.Fatal("log after unlink")
+	}
+	_ = secrets.ErrNotFound
+}

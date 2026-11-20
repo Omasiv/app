@@ -171,6 +171,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const feeds = clone(seed.siteFeeds ?? {});
   const seo = clone(seed.seo ?? {});
   const liveUrls: Record<string, string> = {};
+  const deployLinks: Record<string, import("@pressroom/bridge").DeployHostLink> = {};
+  let deployToken = "";
   const buildMarkers: Record<string, import("@pressroom/bridge").BuildMarker> = {};
   const defaultSeo = (): SEOStatus => ({
     generator: "hugo", siteUrl: "https://blog.example.com/",
@@ -682,6 +684,28 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       return out;
     },
+    getDeployHost: async (siteId) => {
+      site(siteId);
+      const l = deployLinks[siteId];
+      return { hasToken: !!deployToken, ...(l ? { link: clone(l) } : {}) };
+    },
+    saveDeployHostToken: async (token) => {
+      if (token && token !== "good-token") throw new Error("Cloudflare refused the token; check it and its Pages permission");
+      deployToken = token;
+    },
+    listDeployHostProjects: async () => {
+      if (!deployToken) throw new Error("no Cloudflare token is saved");
+      return [{ accountId: "acc1", accountName: "Me", project: "blog", domain: "blog.pages.dev", source: "github" }];
+    },
+    linkDeployHost: async (siteId, link) => {
+      site(siteId);
+      deployLinks[siteId] = clone(link);
+    },
+    unlinkDeployHost: async (siteId) => {
+      site(siteId);
+      delete deployLinks[siteId];
+    },
+    deployLog: async () => ({ lines: ["npm run build", "Error: build failed"], total: 2, truncated: false, url: "https://dash.cloudflare.com/acc1/pages/view/blog/d1" }),
     getBuildMarker: async (siteId) => {
       site(siteId);
       const m = (buildMarkers[siteId] ??= { generator: "hugo", supported: true, file: "static/pressroom-build.json", path: "/pressroom-build.json", on: false, siteUrl: "", configUrl: "https://example.org/" });

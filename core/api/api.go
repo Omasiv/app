@@ -65,6 +65,7 @@ type Service struct {
 
 	gh      *hosts.GitHubClient
 	gl      *hosts.GitLabClient
+	cf      *hosts.CloudflareClient
 	httpc   *http.Client // media uploads
 	now     func() time.Time
 	sleep   func(ctx context.Context, d time.Duration) error // how WaitSignIn waits between polls
@@ -99,10 +100,12 @@ type Options struct {
 	// CloneProgress receives transient lifecycle events for AddSiteTracked.
 	CloneProgress func(CloneProgress)
 
-	GitHub     hosts.GitHubConfig // ClientID "" = GitHub sign-in is off
-	GitLab     hosts.GitLabConfig // ClientID "" = GitLab sign-in is off
-	HTTPClient *http.Client       // for sign-in and media upload requests; nil = a client with a 30 s timeout
-	Now        func() time.Time   // nil = time.Now
+	GitHub hosts.GitHubConfig // ClientID "" = GitHub sign-in is off
+	GitLab hosts.GitLabConfig // ClientID "" = GitLab sign-in is off
+	// CloudflareAPI is the Cloudflare API address; "" = the real one (tests point it at a fake).
+	CloudflareAPI string
+	HTTPClient    *http.Client     // for sign-in and media upload requests; nil = a client with a 30 s timeout
+	Now           func() time.Time // nil = time.Now
 	// LookupTXT resolves atproto handles over DNS; nil = the system
 	// resolver. Tests pass a fake.
 	LookupTXT func(ctx context.Context, name string) ([]string, error)
@@ -179,7 +182,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{},
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
-		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), gl: hosts.NewGitLab(opts.GitLab, opts.HTTPClient), now: now,
+		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), gl: hosts.NewGitLab(opts.GitLab, opts.HTTPClient), cf: hosts.NewCloudflare(opts.CloudflareAPI, opts.HTTPClient), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},
 		lib: lib, rdr: rdr, hnBase: opts.HNBase, appViewBase: opts.AppViewBase, exploreSources: opts.ExploreSources, exploreRelay: opts.ExploreRelay,
 	}

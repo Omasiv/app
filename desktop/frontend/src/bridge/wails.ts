@@ -22,7 +22,7 @@ import { Edit as BoundMediaEdit } from "../../bindings/github.com/webxsid/pressr
 import { CollectionsEdit as BoundCollectionsEdit, MediaConfigEdit as BoundMediaConfigEdit, MediaUpload as BoundMediaUpload, MediaFileUpload as BoundMediaFileUpload, MediaReplace as BoundMediaReplace, ImageEdit as BoundImageEdit, MediaQuery as BoundMediaQuery, MediaMetadataEdit as BoundMediaMetadataEdit, MediaMetadata as BoundMediaMetadata } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { LinkFix as BoundLinkFix, type Link as BoundLink } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { DeployHostLink as BoundDeployHostLink, DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   DraftRef as BoundDraftRef, DraftSummary as BoundDraftSummary, Entry as BoundEntry, EntrySummary as BoundEntrySummary,
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -507,10 +507,19 @@ export const wailsBridge: Bridge = {
     const d = await Service.DeployStatus(siteId, rev ?? "");
     return {
       rev: d.rev, state: d.state as DeployStatus["state"],
-      checks: (d.checks ?? []).map((c) => ({ name: c.name, state: c.state as CheckState, ...(c.url ? { url: c.url } : {}), ...(c.detail ? { detail: c.detail } : {}) })),
+      checks: (d.checks ?? []).map((c) => ({ name: c.name, state: c.state as CheckState, ...(c.url ? { url: c.url } : {}), ...(c.detail ? { detail: c.detail } : {}), ...(c.logsId ? { logsId: c.logsId } : {}) })),
       ...(d.url ? { url: d.url } : {}), ...(d.denied?.length ? { denied: [...d.denied] } : {}),
     };
   },
+  getDeployHost: async (siteId) => {
+    const d = await Service.GetDeployHost(siteId);
+    return { hasToken: d.hasToken, ...(d.link ? { link: { ...d.link, host: "cloudflare-pages" as const } } : {}) };
+  },
+  saveDeployHostToken: (token) => Service.SaveDeployHostToken(token),
+  listDeployHostProjects: async () => (await Service.ListDeployHostProjects()).map((p) => ({ ...p })),
+  linkDeployHost: (siteId, link) => Service.LinkDeployHost(siteId, new BoundDeployHostLink(link)),
+  unlinkDeployHost: (siteId) => Service.UnlinkDeployHost(siteId),
+  deployLog: async (siteId, id) => ({ ...(await Service.DeployLog(siteId, id)) }),
   getBuildMarker: async (siteId) => ({ ...(await Service.GetBuildMarker(siteId)) }),
   saveBuildMarker: async (siteId, on) => ({ ...(await Service.SaveBuildMarker(siteId, on)) }),
   removeSite: (siteId) => Service.RemoveSite(siteId),
