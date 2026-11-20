@@ -3397,3 +3397,7 @@ button.pr-link-title { color: var(--accent); }
 .ss-panel-foot .ss-hint { flex: 1; padding: 0; }
 .ss-panel .ss-ft { grid-template-columns: 22px 1.1fr 1fr 1fr 28px 28px 28px; }
 @media (max-width: 900px) { .ss-panel { left: 12px; width: auto; } }
+.pr-settings .ss-tg, .ss-card .ss-tg { width: 34px; height: 20px; min-height: 0; padding: 0; border-radius: 10px; border: 0; }
+.pr-settings .ss-tg.on { background: var(--accent); }
+.pr-settings .ss-seg button { height: 24px; border-radius: 12px; padding: 0 12px; }
+.pr-settings .ss-move button { height: 12px; padding: 0; border-radius: 0; }
