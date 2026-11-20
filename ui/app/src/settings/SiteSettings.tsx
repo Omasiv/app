@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
-import { DeployHost } from "./DeployHost";
-import { DeployCheck } from "./DeployCheck";
-import { errorText, type Account, type Bridge, type MediaTarget, type SiteSummary, type StorageIdentity } from "@pressroom/bridge";
-import { StorageForm } from "./StorageForm";
-import { SiteAtproto } from "./SiteAtproto";
+import { useState } from "react";
+import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
+import { LiveAddress } from "./DeployCheck";
+import { SaveHistory } from "./SaveHistory";
 import { Card, Chip, Note, Row, Sec } from "./ss";
 
-/** This site on this device: its git identity, and the storage each S3 media target uses. */
+/** Settings > General: where this site lives, who syncs it, its live address and save history, and removing it. */
 export function SiteSettings({ bridge, site, accounts, onChanged, onRemoved }: {
   bridge: Bridge;
   site: SiteSummary;
@@ -16,39 +14,9 @@ export function SiteSettings({ bridge, site, accounts, onChanged, onRemoved }: {
 }) {
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState("");
-  const [targets, setTargets] = useState<MediaTarget[] | null>(null);
-  const [storage, setStorage] = useState<StorageIdentity[]>([]);
-  const [adding, setAdding] = useState<string | null>(null);
-  const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const [t, s] = await Promise.all([bridge.mediaStatus(site.id), bridge.listStorage()]);
-      setTargets(t);
-      setStorage(s);
-    } catch (e) {
-      setError(errorText(e));
-    }
-  }, [bridge, site.id]);
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const bind = async (media: string, id: string) => {
-    setError("");
-    try {
-      await bridge.bindStorage(site.id, media, id);
-      await load();
-      onChanged();
-    } catch (e) {
-      setError(errorText(e));
-    }
-  };
-
   const account = accounts.find((a) => a.id === site.accountId);
   return (
     <>
-      {error && <Note tone="r" role="alert">{error}</Note>}
       <Sec title="Repository" desc="Where this site lives. Set when the site was added.">
         <Card>
           <Row k="Repository" action={<Chip>Read only</Chip>}><span className="ss-mono">{site.repoUrl}</span></Row>
@@ -63,39 +31,8 @@ export function SiteSettings({ bridge, site, accounts, onChanged, onRemoved }: {
             : <Row><span className="pr-muted">No sign-in: a public or local repository.</span></Row>}
         </Card>
       </Sec>
-      <DeployHost bridge={bridge} site={site} />
-      <DeployCheck bridge={bridge} site={site} onChanged={onChanged} />
-      <Sec title="Media" desc="Where images and uploads go, from the site's config.">
-        <Card>
-          {targets === null && <Row><span className="pr-muted">Loading…</span></Row>}
-          {targets?.length === 0 && <Row><span className="pr-muted">This site's config names no media folder.</span></Row>}
-          {targets?.map((t) => (
-            <div key={t.name}>
-              <Row
-                sub={t.storage === "repo" ? <>Repository folder <span className="ss-mono">{t.input}</span></> : <>S3 bucket <span className="ss-mono">{t.bucket}</span>{t.endpoint && <> on <span className="ss-mono">{t.endpoint}</span></>}</>}
-                action={t.storage === "s3" && (
-                  <label className="ss-field-col">
-                    Storage for {t.name}
-                    <select className="ss-inp" value={t.boundTo ?? ""} onChange={(ev) => { if (ev.target.value === "+") setAdding(t.name); else void bind(t.name, ev.target.value); }}>
-                      <option value="">Not chosen</option>
-                      {storage.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-                      <option value="+">Add new…</option>
-                    </select>
-                  </label>
-                )}
-              >
-                <b>{t.name}</b> {t.default && <Chip tone="b">Default</Chip>} {t.storage === "repo" && t.inferred && <Chip tone="a">Guessed</Chip>}
-              </Row>
-              {adding === t.name && (
-                <div className="ss-inline-form">
-                  <StorageForm bridge={bridge} endpoint={t.endpoint ?? ""} onAdded={(x) => { setAdding(null); void bind(t.name, x.id); }} onCancel={() => setAdding(null)} />
-                </div>
-              )}
-            </div>
-          ))}
-        </Card>
-      </Sec>
-      <SiteAtproto bridge={bridge} site={site} onChanged={onChanged} />
+      <LiveAddress bridge={bridge} site={site} onChanged={onChanged} />
+      <SaveHistory bridge={bridge} site={site} onChanged={onChanged} />
       <Sec title="Remove this site" desc="Forget it on this device.">
         <Card danger>
           <Row action={<button type="button" className="ss-btn-red" onClick={() => setRemoving(true)}>Remove this site…</button>}>

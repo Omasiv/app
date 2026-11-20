@@ -685,7 +685,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return out;
     },
     getDeployHost: async (siteId) => {
-      site(siteId);
+      if (siteId) site(siteId);
       const l = deployLinks[siteId];
       return { hosts: [{ id: "cloudflare-pages", name: "Cloudflare", hasToken: !!deployToken, tokenHelp: "The token needs Pages: Read.", accountLabel: "Account ID", accountHelp: "A token with only Pages: Read can't list accounts." }], ...(l ? { link: clone(l) } : {}) };
     },

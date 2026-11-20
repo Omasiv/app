@@ -164,7 +164,7 @@ export function HealthRoute() {
 export function DeploysRoute() {
   const { bridge, generation, go } = useShell();
   const siteId = useSiteId();
-  return <Deploys bridge={bridge} siteId={siteId} generation={generation} onSettings={() => go({ kind: "settings", siteId, tab: "site" })} />;
+  return <Deploys bridge={bridge} siteId={siteId} generation={generation} onSettings={() => go({ kind: "settings", siteId, tab: "deploy" })} />;
 }
 
 export function FileRoute() {
@@ -239,6 +239,7 @@ export function SettingsRoute() {
       only="site" openCollection={query.get("edit") ?? undefined} bridge={c.bridge} site={site} accounts={c.accounts} tab={s.tab}
       onTab={(tab) => c.dispatch({ type: "replace", screen: { kind: "settings", siteId: s.siteId, tab } })}
       onAccountsChanged={c.setAccounts}
+      onOpenAccounts={() => c.go({ kind: "settings", siteId: "", tab: "deploy-hosts" })}
       onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}
       onSchemaChanged={() => void c.refreshSite(s.siteId, false)}
       onSiteRemoved={(id) => {

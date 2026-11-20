@@ -98,8 +98,7 @@ describe("Settings", () => {
   it("binds a site's S3 target and refuses removing storage in use", async () => {
     const s = seed();
     s.storage = [{ id: "st1", label: "E", kind: "s3", endpoint: "https://e.example.com", accessKeyHint: "1234", createdAt: "2026-11-17T00:00:00Z" }];
-    const { b, user } = await show("site", s);
-    expect(await screen.findByText(/octocat@github.com/)).toBeTruthy();
+    const { b, user } = await show("media", s);
     const select = await screen.findByLabelText(/storage for covers/i);
     await user.selectOptions(select, "st1");
     await screen.findByDisplayValue("E");
@@ -112,7 +111,7 @@ describe("Settings", () => {
   it("turns atproto on for a site, checks the live site and turns it off", async () => {
     const s = seed();
     s.atproto = [{ id: "at1", handle: "alice.bsky.social", did: "did:plc:alice", pds: "https://bsky.social", createdAt: "2026-11-17T00:00:00Z" }];
-    const { b, user } = await show("site", s);
+    const { b, user } = await show("publishing", s);
     const sec = within(await screen.findByRole("region", { name: "Publish to atproto" }));
     await user.click(await sec.findByRole("switch", { name: "Publish to atproto" }));
     await user.type(await sec.findByLabelText(/site address/i), "https://blog.example.com");
@@ -341,7 +340,7 @@ describe("Settings validation", () => {
 
 describe("Remove site", () => {
   it("removes the site from this device", async () => {
-    const { b, user } = await show("site");
+    const { b, user } = await show("general");
     await user.click(await screen.findByRole("button", { name: /remove this site/i }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove site" }));
     await waitFor(async () => expect(await b.listSites()).toHaveLength(0));
@@ -373,7 +372,8 @@ describe("Remove site", () => {
     await user.clear(screen.getByLabelText("Folder (default)"));
     await user.type(screen.getByLabelText("Folder (default)"), "elsewhere");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByText(/static\/images/)).toBeTruthy();
+    expect(screen.queryByText(/elsewhere/)).toBeNull();
+    expect(screen.getAllByText(/static\/images/).length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: "Add media source" }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("button", { name: /Edit media2/ })).toBeNull();

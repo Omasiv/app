@@ -124,7 +124,7 @@ func (s *Service) CheckFeedLive(ctx context.Context, siteID string) (LiveCheck, 
 	}
 	base, err := url.Parse(address)
 	if err != nil || base.Host == "" || (base.Scheme != "https" && base.Scheme != "http") {
-		return LiveCheck{}, errors.New("the site's address isn't known, so the feed can't be checked: set the live site address in Settings > Site")
+		return LiveCheck{}, errors.New("the site's address isn't known, so the feed can't be checked: set the live site address in Settings > General")
 	}
 	u := base.JoinPath(st.FeedPath)
 	if strings.HasSuffix(base.Path, "/") || base.Path == "" {

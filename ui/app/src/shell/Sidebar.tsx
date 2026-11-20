@@ -229,7 +229,7 @@ export function Sidebar(p: SidebarProps) {
             {item("Health", "health", { kind: "health", siteId: p.siteId }, { alert: p.healthIssues })}
             {item("Deploys", "sync", { kind: "deploys", siteId: p.siteId })}
             {item("Taxonomies", "tag", { kind: "taxonomies", siteId: p.siteId })}
-            {item("Settings", "settings", { kind: "settings", siteId: p.siteId, tab: "site" }, { on: s.kind === "settings" && !isAccountTab(s.tab) })}
+            {item("Settings", "settings", { kind: "settings", siteId: p.siteId, tab: "general" }, { on: s.kind === "settings" && !isAccountTab(s.tab) })}
           </NavSection>
         </>
       )}

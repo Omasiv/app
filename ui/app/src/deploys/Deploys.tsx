@@ -22,7 +22,7 @@ export interface DeploysProps {
   siteId: string;
   /** Changes after each background sync: the list is read again. */
   generation?: number;
-  /** Goes to Settings > Site, where a hosting project is linked. */
+  /** Goes to Settings > Deploy, where a hosting project is linked. */
   onSettings(): void;
   now?: () => number;
 }

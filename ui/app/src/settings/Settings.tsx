@@ -8,6 +8,10 @@ import { Seo } from "./Seo";
 import { AtprotoIdentities } from "./AtprotoIdentities";
 import { Collections } from "./Collections";
 import { MediaSettings } from "./MediaSettings";
+import { MediaBindings } from "./MediaBindings";
+import { DeployHost, DeployHostAccounts } from "./DeployHost";
+import { BuildMarkerCard } from "./DeployCheck";
+import { SiteAtproto } from "./SiteAtproto";
 import { Feed } from "./Feed";
 import { SyncSettings } from "./SyncSettings";
 import type { SyncCadenceId } from "../sync/cadence";
@@ -38,41 +42,36 @@ export interface SettingsProps {
   onSiteRemoved?(siteId: string): void;
   /** Start the git sign-in flow. */
   onAddGit(): void;
+  /** Opens the account settings' Deploy hosts section (connect a hosting provider). */
+  onOpenAccounts?(): void;
   /** How often the app syncs in the background, on this device. */
   syncCadence: SyncCadenceId;
   onSyncCadence(id: SyncCadenceId): void;
 }
 
-type SitePane = "site" | "collections" | "media" | "feed" | "seo" | "atproto" | "sync";
-const SITE_PANES: { id: SitePane; label: string }[] = [
-  { id: "site", label: "Site" },
-  { id: "collections", label: "Collections" },
-  { id: "media", label: "Media" },
-  { id: "feed", label: "Feed" },
-  { id: "seo", label: "SEO" },
-  { id: "atproto", label: "atproto" },
-  { id: "sync", label: "Sync & offline" },
-];
+type SitePane = "general" | "collections" | "media" | "deploy" | "publishing" | "feed" | "seo";
+const SITE_PANES: { id: SitePane; label: string }[] = SETTINGS_TABS.filter((t) => t.group === "site").map((t) => ({ id: t.id as SitePane, label: t.label }));
+const isSitePane = (tab: string): tab is SitePane => SITE_PANES.some((t) => t.id === tab);
 
 /** The site's own settings, as the canvas: a header with Save changes, a pill of sections, and a column of cards. */
 function SiteSettingsPage(p: SettingsProps) {
-  const [pane, setPane] = useState<SitePane>((["site", "collections", "media", "feed", "seo"] as string[]).includes(p.tab) ? (p.tab as SitePane) : "site");
+  const [pane, setPane] = useState<SitePane>(isSitePane(p.tab) ? p.tab : "general");
   const [save, setSave] = useState<SaveState | null>(null);
-  const [counts, setCounts] = useState<{ collections?: number; atproto?: number }>({});
+  const [counts, setCounts] = useState<{ collections?: number }>({});
   const { bridge, site } = p;
   useEffect(() => {
     if (!site) return;
     let live = true;
-    void Promise.all([bridge.getSchema(site.id).catch(() => null), bridge.listAtproto().catch(() => null)]).then(([sc, at]) => {
-      if (live) setCounts({ collections: sc?.collections.length, atproto: at?.length });
+    void bridge.getSchema(site.id).catch(() => null).then((sc) => {
+      if (live) setCounts({ collections: sc?.collections.length });
     });
     return () => { live = false; };
   }, [bridge, site?.id]);
   const go = (id: SitePane) => {
     setPane(id);
-    if (id === "site" || id === "collections" || id === "media" || id === "feed" || id === "seo") p.onTab(id);
+    p.onTab(id);
   };
-  const count = (id: SitePane) => (id === "collections" ? counts.collections : id === "atproto" ? counts.atproto : undefined);
+  const count = (id: SitePane) => (id === "collections" ? counts.collections : undefined);
   const tabBar = (
     <TabStrip label="Settings sections" choice={pane} className="pr-ss-tabs">
       {SITE_PANES.map((t) => (
@@ -97,13 +96,23 @@ function SiteSettingsPage(p: SettingsProps) {
         />
         <div role="tabpanel" id="pr-settings-panel" aria-labelledby={`pr-tab-${pane}`} className="pr-ss-col" key={pane}>
           {!site && <p>Add a site first.</p>}
-          {site && pane === "site" && <SiteSettings bridge={bridge} site={site} accounts={p.accounts} onChanged={p.onSitesChanged} onRemoved={p.onSiteRemoved} />}
+          {site && pane === "general" && <SiteSettings bridge={bridge} site={site} accounts={p.accounts} onChanged={p.onSitesChanged} onRemoved={p.onSiteRemoved} />}
           {site && pane === "collections" && <Collections bridge={bridge} site={site} openCollection={p.openCollection} onChanged={() => p.onSchemaChanged?.()} />}
-          {site && pane === "media" && <MediaSettings bridge={bridge} site={site} onChanged={() => p.onSchemaChanged?.()} />}
+          {site && pane === "media" && (
+            <>
+              <MediaSettings bridge={bridge} site={site} onChanged={() => p.onSchemaChanged?.()} />
+              <MediaBindings bridge={bridge} site={site} onChanged={p.onSitesChanged} />
+            </>
+          )}
+          {site && pane === "deploy" && (
+            <>
+              <DeployHost bridge={bridge} site={site} onOpenAccounts={p.onOpenAccounts ?? (() => undefined)} />
+              <BuildMarkerCard bridge={bridge} site={site} />
+            </>
+          )}
+          {site && pane === "publishing" && <SiteAtproto bridge={bridge} site={site} onChanged={p.onSitesChanged} />}
           {site && pane === "feed" && <Feed bridge={bridge} site={site} />}
           {site && pane === "seo" && <Seo bridge={bridge} site={site} onSchemaChanged={() => p.onSchemaChanged?.()} />}
-          {site && pane === "atproto" && <AtprotoIdentities bridge={bridge} />}
-          {site && pane === "sync" && <SyncSettings bridge={bridge} site={site} cadence={p.syncCadence} onCadence={p.onSyncCadence} onSitesChanged={p.onSitesChanged} />}
         </div>
       </section>
     </SaveContext.Provider>
@@ -112,7 +121,7 @@ function SiteSettingsPage(p: SettingsProps) {
 
 /** Identities: git sign-ins, object storage accounts, this site's choices, and Atproto (later). */
 export function Settings(p: SettingsProps) {
-  if (p.only === "site" || (["site", "collections", "media", "feed", "seo"] as string[]).includes(p.tab)) return <SiteSettingsPage {...p} />;
+  if (p.only === "site" || isSitePane(p.tab)) return <SiteSettingsPage {...p} />;
   return (
     <section className="pr-settings">
       <PageHeader title={p.only === "site" ? "Site settings" : "Settings"} />
@@ -136,16 +145,9 @@ export function Settings(p: SettingsProps) {
         )}
         {p.tab === "git" && <GitIdentities bridge={p.bridge} accounts={p.accounts} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} />}
         {p.tab === "storage" && <StorageIdentities bridge={p.bridge} />}
-        {p.tab === "site" && (p.site
-          ? <SiteSettings bridge={p.bridge} site={p.site} accounts={p.accounts} onChanged={p.onSitesChanged} onRemoved={p.onSiteRemoved} />
-          : <p>Add a site first.</p>)}
-        {p.tab === "collections" && (p.site
-          ? <Collections bridge={p.bridge} site={p.site} onChanged={() => p.onSchemaChanged?.()} />
-          : <p>Add a site first.</p>)}
-        {p.tab === "feed" && (p.site ? <Feed bridge={p.bridge} site={p.site} /> : <p>Add a site first.</p>)}
-        {p.tab === "seo" && (p.site ? <Seo bridge={p.bridge} site={p.site} onSchemaChanged={() => p.onSchemaChanged?.()} /> : <p>Add a site first.</p>)}
+        {p.tab === "deploy-hosts" && <DeployHostAccounts bridge={p.bridge} />}
         {p.tab === "atproto" && <AtprotoIdentities bridge={p.bridge} />}
-        {p.tab === "sync" && <SyncSettings bridge={p.bridge} site={p.site} cadence={p.syncCadence} onCadence={p.onSyncCadence} onSitesChanged={p.onSitesChanged} />}
+        {p.tab === "sync" && <SyncSettings cadence={p.syncCadence} onCadence={p.onSyncCadence} />}
       </div>
     </section>
   );

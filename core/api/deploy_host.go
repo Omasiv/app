@@ -80,13 +80,17 @@ func (s *Service) deployToken(host string) (string, bool) {
 }
 
 // GetDeployHost lists the hosts the app can connect to (with whether a token is saved for each) and which
-// project the site is linked to.
+// project the site is linked to. siteID "" lists the hosts only.
 func (s *Service) GetDeployHost(siteID string) (DeployHostInfo, error) {
-	s.mu.Lock()
-	site, ok := s.sites[siteID]
-	s.mu.Unlock()
-	if !ok {
-		return DeployHostInfo{}, ErrNotFound
+	var site SiteSummary
+	if siteID != "" { // "" = the hosts only, for the account settings
+		s.mu.Lock()
+		var ok bool
+		site, ok = s.sites[siteID]
+		s.mu.Unlock()
+		if !ok {
+			return DeployHostInfo{}, ErrNotFound
+		}
 	}
 	info := DeployHostInfo{Hosts: []DeployHostOption{}}
 	for _, id := range s.deployProviderIDs() {

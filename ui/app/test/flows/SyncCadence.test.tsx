@@ -35,8 +35,8 @@ describe("sync settings in the app", () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     await renderApp(<App bridge={b} preferences={makeStore({})} />);
-    await openSyncSettings(user);
-    await user.click(screen.getByRole("radio", { name: /One commit per sync/ }));
+    await user.click(await screen.findByRole("button", { name: "Settings" })); // the site's own settings: General
+    await user.click(await screen.findByRole("radio", { name: /One commit per sync/ }));
     await screen.findByRole("radio", { name: /One commit per sync/ });
     expect(b.calls.find((c) => c.method === "setSaveHistory")?.args).toEqual(["site1", "squash"]);
     expect((screen.getByRole("radio", { name: /One commit per sync/ }) as HTMLInputElement).checked).toBe(true);
