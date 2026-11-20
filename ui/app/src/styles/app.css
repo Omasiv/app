@@ -511,3 +511,14 @@ html, body, #root { min-width: 760px; }
 .pr-body-module .pe-editor { flex: 1; min-height: 0; overflow: hidden; }
 .pr-body-module .pe-editor .cm-editor { height: 100%; min-height: 0; }
 .pr-body-module .pe-editor .cm-scroller { overflow: auto; overscroll-behavior: contain; }
+
+/* The file path and the entry's actions share one quiet line. */
+.pr-entry-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; flex: none; }
+.pr-entry-bar > .pr-path { flex: 1 1 240px; min-width: 0; font-size: 11px; color: var(--faint); }
+.pr-entry-bar .pr-entry-ops { display: inline-flex; gap: 2px; margin: 0; padding: 2px; border-radius: 15px; background: var(--sunk); }
+.pr-entry-bar > section[aria-label="Image references"] { display: contents; }
+.pr-entry-bar button { height: 26px; padding: 0 10px; border: 0; border-radius: 13px; background: none; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.pr-entry-bar button:hover:not(:disabled) { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.pr-entry-bar .pr-entry-ops button:nth-child(3):hover:not(:disabled) { color: var(--red); }
+.pr-entry-bar > section[aria-label="Image references"] > button:first-child { background: var(--sunk); }
+.pr-entry-bar > section[aria-label="Image references"] > :not(button) { flex-basis: 100%; }

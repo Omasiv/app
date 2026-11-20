@@ -571,14 +571,27 @@ export function EntryScreen({
           )
         }
       />
-      <p className="pr-path">{entry.ref.path}</p>
-      {!entry.readOnly && <RepairImages bridge={bridge} siteId={siteId} entry={entry.ref} draft={draftName || undefined} disabled={dirty || busy}
-        onFixed={(result) => {
-          ownRevs.current.add(result.draft.rev);
-          setDraftName(result.draft.name);
-          onSaved(result);
-          void load(true);
-        }} />}
+      <div className="pr-entry-bar">
+        <p className="pr-path">{entry.ref.path}</p>
+        {!entry.readOnly && <RepairImages bridge={bridge} siteId={siteId} entry={entry.ref} draft={draftName || undefined} disabled={dirty || busy}
+          onFixed={(result) => {
+            ownRevs.current.add(result.draft.rev);
+            setDraftName(result.draft.name);
+            onSaved(result);
+            void load(true);
+          }} />}
+        {!entry.pending && (
+          <EntryOps
+            bridge={bridge} siteId={siteId} entry={entry} collections={collections} disabled={busy || dirty}
+            onHistory={() => setInspector("history")}
+            onDone={(d, op) => {
+              onChanged?.();
+              if (op === "delete") void load().then(() => setStatus("Deletion saved as a draft; publish it to delete the entry"));
+              else onOpen?.(d.entry);
+            }}
+          />
+        )}
+      </div>
 
       {entry.pending === "delete" && <p className="pr-warning">This entry is deleted from the site when you publish this draft{entry.ref.path.endsWith("/index.md") ? ", with every file in its folder" : ""}.</p>}
       {entry.pending === "move" && (
@@ -586,17 +599,6 @@ export function EntryScreen({
           A draft moves this entry to <code>{entry.movedTo?.path}</code>. Publish or discard it there.{" "}
           {entry.movedTo && onOpen && <button type="button" className="pr-link" onClick={() => onOpen(entry.movedTo!)}>Open the moved entry</button>}
         </p>
-      )}
-      {!entry.pending && (
-        <EntryOps
-          bridge={bridge} siteId={siteId} entry={entry} collections={collections} disabled={busy || dirty}
-          onHistory={() => setInspector("history")}
-          onDone={(d, op) => {
-            onChanged?.();
-            if (op === "delete") void load().then(() => setStatus("Deletion saved as a draft; publish it to delete the entry"));
-            else onOpen?.(d.entry);
-          }}
-        />
       )}
       {error && (
         <div role="alert" className="pr-error">
