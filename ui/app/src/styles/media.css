@@ -342,3 +342,18 @@
 .md-ed-guard > div { width: 420px; max-width: calc(100% - 32px); background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; padding: 16px; box-shadow: var(--float); }
 .md-ed-guard h3 { margin: 0 0 6px; }
 .md-ed-guard p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.md-ed-scrim { z-index: 80; }
+.md-ed-scrim .md-ed { z-index: 81; position: fixed; inset: 3vh 3vw; box-shadow: var(--float); }
+.md-ed-head { flex-wrap: nowrap; }
+.md-ed-head .md-seg { flex: none; }
+/* Compare slider over the edited picture. */
+.md-stage .md-cmp-a { pointer-events: none; }
+.md-cmp-bar { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); cursor: ew-resize; touch-action: none; }
+.md-cmp-bar span { position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 14px; background: #fff; color: #222; font-size: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.md-cmp-bar:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--accent); }
+.md-cmp-lab { position: absolute; top: 8px; padding: 2px 8px; border-radius: 10px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px; font-weight: 600; pointer-events: none; }
+.md-cropbtn { align-self: flex-start; }
+.md-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+.md-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-weak); }
+.md-opt small { display: block; color: var(--muted); font-size: 12px; }
+.md-ed-guard .md-dfoot { margin-top: 12px; }

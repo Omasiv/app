@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { errorText, type Bridge, type ConvertResult, type ImageEditOps, type ImageFormat, type ImagePreview, type MediaItem, type MediaRef } from "@pressroom/bridge";
 import { formatSize, mediaName } from "./mediaFacts";
 import { useThumb } from "./Thumb";
@@ -64,7 +65,7 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
   const [width, setWidth] = useState<number | "">("");
   const [canvasSize, setCanvasSize] = useState<{ w: number; h: number } | null>(null);
   const [fill, setFill] = useState<Fill>({ mode: "none" });
-  const [view, setView] = useState<"edit" | "result">("edit");
+  const [view, setView] = useState<"edit" | "result">("result");
   const [preview, setPreview] = useState<ImagePreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -143,6 +144,7 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
 
   const pickRatio = (r: number | null) => {
     setRatio(r);
+    if (r) setView("edit");
     if (r && rot) {
       // The biggest box of that shape, centred.
       const imgR = rot.w / rot.h;
@@ -156,6 +158,8 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
 
   const dirty = rotate !== 0 || flipH || flipV || !!crop || width !== "" || !!canvasSize || fill.mode !== "none" || lossless || quality !== 80 || format !== startFormat.current;
   const [guard, setGuard] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [update, setUpdate] = useState(false);
   const close = () => { if (dirty && !saving) setGuard(true); else onClose(); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !saving) { if (guard) setGuard(false); else close(); } };
@@ -164,22 +168,19 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
   });
   const delta = preview ? Math.round((1 - preview.size / Math.max(1, preview.originalSize)) * 100) : null;
 
-  return (
-    <div className="md-scrim">
+  // At the top of the page, so a dialog it was opened from does not trap and shrink it.
+  return createPortal(
+    <div className="md-scrim md-ed-scrim">
       <div className="md-ed" role="dialog" aria-label={`Edit ${name}`}>
         <div className="md-ed-head">
           <span className="md-ed-title"><b>Edit {name}</b><small>{nat ? `${nat.w}×${nat.h}` : ""}{file ? ` · ${formatSize(file.size)}` : ""}</small></span>
           <span className="md-sizes md-sizes-head" role="status">
             {preview ? <><b>{formatSize(preview.originalSize)}</b> → <b>{formatSize(preview.size)}</b> <span className={delta !== null && delta > 0 ? "good" : "bad"}>{delta !== null && delta > 0 ? `${delta}% smaller` : delta !== null ? `${-delta}% bigger` : ""}</span> · {preview.width}×{preview.height}</> : busy ? "Working it out…" : ""}
           </span>
-          <span className="md-seg" role="tablist" aria-label="Show">
-            <button type="button" role="tab" aria-selected={view === "edit"} onClick={() => setView("edit")}>Original</button>
-            <button type="button" role="tab" aria-selected={view === "result"} onClick={() => setView("result")}>Result</button>
-          </span>
           <button type="button" className="md-x" aria-label="Close" onClick={close} disabled={saving}>✕</button>
         </div>
         <div className="md-ed-body">
-          <Stage boxRef={box as React.RefObject<HTMLElement>} src={src} preview={view === "result" ? preview : null} rot={rot} rotate={rotate} flipH={flipH} flipV={flipV} crop={view === "edit" ? crop : null} ratio={ratio} onCrop={setCrop} busy={busy} />
+          <Stage boxRef={box as React.RefObject<HTMLElement>} src={src} preview={view === "result" ? preview : null} rot={view === "result" && preview ? { w: preview.width, h: preview.height } : rot} rotate={rotate} flipH={flipH} flipV={flipV} crop={view === "edit" ? crop : null} ratio={ratio} onCrop={setCrop} busy={busy} />
           <div className="md-ed-side">
             <section aria-label="Format">
               <h4>Format</h4>
@@ -214,7 +215,8 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
               <div className="md-folders" role="group" aria-label="Crop shape">
                 {RATIOS.map(([label, r]) => <button key={label} type="button" aria-pressed={ratio === r && (r !== null || crop !== null)} onClick={() => pickRatio(r)}>{label}</button>)}
               </div>
-              <p className="md-hint">Drag the box on the picture to move it, and its corner to resize.</p>
+              <button type="button" className="ctl-btn sm md-cropbtn" aria-pressed={view === "edit"} onClick={() => { if (view === "edit") setView("result"); else { setView("edit"); if (!crop && rot) setCrop({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 }); } }}>{view === "edit" ? "Done cropping" : "Crop on the picture"}</button>
+              <p className="md-hint">{view === "edit" ? "Drag the box on the picture to move it, and its corner to resize." : "Drag the divider on the picture to compare with the original."}</p>
             </section>
             <section aria-label="Canvas">
               <h4>Canvas <span className="md-muted">{canvas ? `${canvas.w} × ${canvas.h}` : "original size"}</span></h4>
@@ -246,11 +248,26 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
             <button type="button" className="md-primary" disabled={!preview || busy || !!error} title="The edited image replaces this file in the upload" onClick={use}>Use edited image</button>
           ) : (
             <>
-              {!target && users > 0 && <button type="button" disabled={!preview || busy || saving || !online || !!error} title="Saves the copy, and starts a draft for each entry that uses this image, pointing it at the copy. The original stays until you remove it." onClick={() => void save(true)}>Save and update {users} {users === 1 ? "entry" : "entries"}</button>}
-              <button type="button" className="md-primary" disabled={!preview || busy || saving || !online || !!error} title={online ? "The original is kept" : "You're offline. This comes back when you reconnect."} onClick={() => void save()}>{saving ? "Saving…" : "Save as a copy"}</button>
+              <button type="button" className="md-primary" disabled={!preview || busy || saving || !online || !!error} title={online ? "The original is kept" : "You're offline. This comes back when you reconnect."} onClick={() => { setUpdate(false); setSheet(true); }}>Save…</button>
             </>
           )}
         </div>
+        {sheet && (
+          <div className="md-ed-guard" role="dialog" aria-label="Save the edited image">
+            <div>
+              <h3>Save the edited image</h3>
+              <p>Saves a copy{preview ? <> as <span className="md-mono">{name.replace(/\.[^.]*$/, "")}{preview.ext}</span> (or with “-edited” added)</> : null} next to the original{target ? " in the same storage" : ", committed to the publish branch like an upload"}. The name is chosen for you; a number is added if it's taken.</p>
+              <label className="md-opt"><input type="radio" name="save-how" checked={!update} onChange={() => setUpdate(false)} /><span><b>Save a copy only</b><small>Entries keep using the original.</small></span></label>
+              {!target && users > 0 && (
+                <label className="md-opt"><input type="radio" name="save-how" checked={update} onChange={() => setUpdate(true)} /><span><b>Save a copy and update {users} {users === 1 ? "entry" : "entries"} that {users === 1 ? "uses" : "use"} it</b><small>Each entry gets a draft pointing at the copy. Nothing is published, and the original is kept.</small></span></label>
+              )}
+              <div className="md-dfoot">
+                <button type="button" onClick={() => setSheet(false)} disabled={saving}>Cancel</button>
+                <button type="button" className="md-primary" disabled={saving} onClick={() => void save(update)}>{saving ? "Saving…" : "Save"}</button>
+              </div>
+            </div>
+          </div>
+        )}
         {guard && (
           <div className="md-ed-guard" role="alertdialog" aria-label="Discard this edit?">
             <div>
@@ -264,7 +281,8 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -274,6 +292,8 @@ function Stage({ boxRef, src, preview, rot, rotate, flipH, flipV, crop, ratio, o
   rotate: number; flipH: boolean; flipV: boolean; crop: Frac | null; ratio: number | null; onCrop(c: Frac): void; busy: boolean;
 }) {
   const area = useRef<HTMLDivElement>(null);
+  const [split, setSplit] = useState(50);
+  const cmp = useRef(false);
   const [fit, setFit] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     const el = area.current;
@@ -320,7 +340,23 @@ function Stage({ boxRef, src, preview, rot, rotate, flipH, flipV, crop, ratio, o
     <div className="md-stage-area" ref={area}>
       <span ref={boxRef} className="md-stage" style={{ width: fit.w, height: fit.h }} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
         {preview ? (
-          <img className="md-stage-img" src={`data:${preview.mime};base64,${preview.data}`} alt="The result" style={{ width: "100%", height: "100%", objectFit: "contain", background: "repeating-conic-gradient(var(--sunk) 0% 25%, var(--panel) 0% 50%) 0 0 / 14px 14px" }} />
+          <>
+            <img className="md-stage-img" src={`data:${preview.mime};base64,${preview.data}`} alt="The result" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+            {src && <img className="md-stage-img md-cmp-a" src={src} alt="The original" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", clipPath: `inset(0 ${100 - split}% 0 0)` }} />}
+            {src && (
+              <>
+                <span className="md-cmp-lab" style={{ left: 8 }}>Original</span>
+                <span className="md-cmp-lab" style={{ right: 8 }}>Edited</span>
+                <span
+                  className="md-cmp-bar" role="slider" tabIndex={0} aria-label="Compare the original and the edited image" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(split)} style={{ left: `${split}%` }}
+                  onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); cmp.current = true; }}
+                  onPointerMove={(e) => { if (!cmp.current) return; const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect(); setSplit(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))); }}
+                  onPointerUp={() => { cmp.current = false; }}
+                  onKeyDown={(e) => { if (e.key === "ArrowLeft") { e.preventDefault(); setSplit((v) => Math.max(0, v - (e.shiftKey ? 10 : 2))); } else if (e.key === "ArrowRight") { e.preventDefault(); setSplit((v) => Math.min(100, v + (e.shiftKey ? 10 : 2))); } }}
+                ><span aria-hidden="true">⇔</span></span>
+              </>
+            )}
+          </>
         ) : src ? (
           <>
             <img className="md-stage-img" src={src} alt="The original" style={{ position: "absolute", left: "50%", top: "50%", width: sideways ? fit.h : fit.w, height: sideways ? fit.w : fit.h, transform: `translate(-50%, -50%) scale(${flipH ? -1 : 1}, ${flipV ? -1 : 1}) rotate(${rotate}deg)` }} />

@@ -273,7 +273,10 @@ test("an image can be converted in the editor and saved as a copy", async () => 
   const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
   await user.click(within(dialog).getByRole("radio", { name: "AVIF" }));
   await vi.waitFor(() => expect(b.calls.some((c) => c.method === "previewImageEdit" && (c.args[1] as { edit: { format: string } }).edit.format === "avif")).toBe(true));
-  await user.click(await within(dialog).findByRole("button", { name: "Save as a copy" }));
+  const savePreview = await within(dialog).findByRole("button", { name: "Save…" });
+  await vi.waitFor(() => expect((savePreview as HTMLButtonElement).disabled).toBe(false));
+  await user.click(savePreview);
+  await user.click(within(await screen.findByRole("dialog", { name: "Save the edited image" })).getByRole("button", { name: "Save" }));
   await vi.waitFor(() => expect(b.calls.find((c) => c.method === "saveImageEdit")).toBeTruthy());
   expect(await screen.findByText("Saved as a copy")).toBeTruthy();
 });
@@ -285,7 +288,12 @@ test("converting can update the entries that use the image, as drafts", async ()
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
   await vi.waitFor(() => expect(within(dialog).getByRole("status").textContent).toMatch(/→/));
-  await user.click(within(dialog).getByRole("button", { name: "Save and update 1 entry" }));
+  const saveBtn = within(dialog).getByRole("button", { name: "Save…" }) as HTMLButtonElement;
+  await vi.waitFor(() => expect(saveBtn.disabled).toBe(false));
+  await user.click(saveBtn);
+  const sheet = await screen.findByRole("dialog", { name: "Save the edited image" });
+  await user.click(within(sheet).getByRole("radio", { name: /update 1 entry/ }));
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
   await vi.waitFor(() => expect(b.calls.find((c) => c.method === "convertImage")).toBeTruthy());
   expect(await screen.findByText(/1 entry is a draft now/)).toBeTruthy();
 });
@@ -358,9 +366,10 @@ test("edits an object storage image and saves a separate copy", async () => {
   await user.click(await screen.findByRole("button", { name: "photo.jpg" }));
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   const dialog = screen.getByRole("dialog", { name: "Edit photo.jpg" });
-  const save = within(dialog).getByRole("button", { name: "Save as a copy" }) as HTMLButtonElement;
+  const save = within(dialog).getByRole("button", { name: "Save…" }) as HTMLButtonElement;
   await vi.waitFor(() => expect(save.disabled).toBe(false));
   await user.click(save);
+  await user.click(within(await screen.findByRole("dialog", { name: "Save the edited image" })).getByRole("button", { name: "Save" }));
   await vi.waitFor(async () => {
     const { items } = await b.listMedia("site1", {});
     expect(items.map((asset) => asset.key)).toEqual(["images/photo-edited.webp", "images/photo.jpg"]);
