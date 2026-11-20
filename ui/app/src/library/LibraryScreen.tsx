@@ -39,6 +39,8 @@ const countsOf = (items: SavedItemSummary[]): LibraryCounts => ({
 });
 
 /** True when the text is plausibly a web link; the core does the real check. */
+/** A modal takes focus when it opens, so Escape reaches it. */
+const focusDialog = (el: HTMLElement | null) => el?.focus();
 const looksLikeLink = (s: string) => /^https?:\/\/\S+\.\S+/i.test(s.trim());
 
 /** Saved links: save one, browse them, open one. Account-wide, not per site. */
@@ -165,13 +167,19 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
         </p>
       )}
       {!status.repoUrl && attaching && (
-        <div className="lib-attach">
-          <p className="pr-muted">Pick an empty repository, or one without a <code>saved/</code> folder. Your saved items are added to it; nothing else in it changes.</p>
-          <RepositoryPicker
-            bridge={bridge} accounts={accounts} confirmLabel="Sync library" busyLabel="Syncing…"
-            onConfirm={async (c) => { setStatus(await bridge.attachLibrary(c.url, c.branch, c.accountId)); setAttaching(false); }}
-            onCancel={() => setAttaching(false)}
-          />
+        <div className="rp-scrim" onMouseDown={(e) => e.target === e.currentTarget && setAttaching(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="lib-attach-t" className="rp-dialog rp-pick" tabIndex={-1} ref={focusDialog} onKeyDown={(e) => e.key === "Escape" && setAttaching(false)}>
+            <div className="rp-ph">
+              <h3 id="lib-attach-t">Pick a repository</h3>
+              <button type="button" className="ctl-btn sm icon" aria-label="Close" onClick={() => setAttaching(false)}>×</button>
+            </div>
+            <p className="pr-muted" style={{ margin: 0 }}>An empty repository is fine, or one without a <code>saved/</code> folder. Your saved items are added to it; nothing else in it changes.</p>
+            <RepositoryPicker
+              bridge={bridge} accounts={accounts} confirmLabel="Sync library" busyLabel="Syncing…"
+              onConfirm={async (c) => { setStatus(await bridge.attachLibrary(c.url, c.branch, c.accountId)); setAttaching(false); }}
+              onCancel={() => setAttaching(false)}
+            />
+          </div>
         </div>
       )}
 

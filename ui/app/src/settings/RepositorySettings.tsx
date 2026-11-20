@@ -37,6 +37,9 @@ const WORDS = {
   reader: { name: "Reader", noun: "Reader", lc: "reader", icon: "rss" as const },
 };
 
+/** A modal takes focus when it opens, so Escape reaches it. */
+const focusDialog = (el: HTMLElement | null) => el?.focus();
+
 const UNSET: LibraryStatus = { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" };
 const short = (u: string) => u.replace(/^https?:\/\//, "").replace(/\.git$/, "");
 const hostName = (u: string) => (/github\.com/.test(u) ? "GitHub" : /gitlab/.test(u) ? "GitLab" : short(u).split("/")[0] ?? "");
@@ -146,7 +149,7 @@ export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge;
 
       {picking && (
         <div className="rp-scrim" onMouseDown={(e) => e.target === e.currentTarget && setPicking(null)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="rp-pt" className="rp-dialog rp-pick" onKeyDown={(e) => e.key === "Escape" && setPicking(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="rp-pt" className="rp-dialog rp-pick" tabIndex={-1} ref={focusDialog} onKeyDown={(e) => e.key === "Escape" && setPicking(null)}>
             <div className="rp-ph">
               <h3 id="rp-pt">Pick a repository</h3>
               <button type="button" className="ctl-btn sm icon" aria-label="Close" onClick={() => setPicking(null)}><Icon name="close" /></button>

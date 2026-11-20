@@ -141,6 +141,16 @@ describe("a library on this device", () => {
     expect(await b.listSaved()).toHaveLength(1);
   });
 
+  it("opens the repository picker as a modal that Escape closes", async () => {
+    const { user } = open({ ...sampleSeed(), repositories: repos });
+    await user.click(await screen.findByRole("button", { name: "Start a library on this device" }));
+    await user.click(await screen.findByRole("button", { name: "Sync with a repository…" }));
+    expect(await screen.findByRole("dialog", { name: "Pick a repository" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Sync with a repository…" })).toBeTruthy();
+  });
+
   it("says why attaching failed and stays device-only", async () => {
     const { b, user } = open({ ...sampleSeed(), repositories: repos });
     await user.click(await screen.findByRole("button", { name: "Start a library on this device" }));
