@@ -3464,3 +3464,10 @@ button.pr-link-title { color: var(--accent); }
 .ss-guess:hover { background: var(--accent-weak); }
 .ss-guess .ss-guess-row { color: var(--text); font-weight: 400; }
 .ss-guess .ss-guess-row > span { color: var(--accent); font-weight: 600; }
+
+/* The field table in the panel: columns wide enough for their headings. */
+.ss-panel { width: 560px; }
+.ss-panel .ss-ft { grid-template-columns: 22px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 62px 52px 28px; }
+.ss-ft.h span { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.ss-inp[type="number"] { appearance: textfield; -moz-appearance: textfield; background-image: none; padding-right: 10px; }
+.ss-inp[type="number"]::-webkit-inner-spin-button, .ss-inp[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
