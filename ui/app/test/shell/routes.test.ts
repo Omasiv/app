@@ -26,7 +26,6 @@ const screens: Screen[] = [
   { kind: "reader", folder: "Dev", all: true, item: "1" },
   { kind: "explore" },
   { kind: "explore", source: "topic-photography" },
-  { kind: "explore", source: "directory" },
   { kind: "settings", siteId: "s/1", tab: "collections" },
   { kind: "settings", siteId: "s1", tab: "appearance" },
   { kind: "settings", siteId: "", tab: "library" },

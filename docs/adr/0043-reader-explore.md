@@ -13,3 +13,6 @@ Following feeds needs finding them. Design and plan: `docs/superpowers/specs/202
 
 ## Consequences
 Needs a connection the first time. A moved source shows as unavailable. Kagi's licence is unconfirmed, so its list is never committed to the repo. The relay is a single configured host (`explore.DefaultRelay`).
+
+## Update (2026-11-20)
+The screen shows RSS lists only. The Standard.site directory stays in `core/explore` and the API (`ExploreDirectory`) but has no UI for now.

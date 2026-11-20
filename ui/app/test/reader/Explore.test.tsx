@@ -18,10 +18,6 @@ const seed = (over: Partial<NonNullable<FakeSeed["explore"]>> = {}): FakeSeed =>
         { title: "Street Daily", url: "https://c.example/rss", category: "Street" },
       ] },
     ],
-    directory: {
-      "": { publications: [{ name: "Leaf Journal", description: "Notes on plants", siteUrl: "https://leaf.example", address: "at://did:a/site.standard.publication/1" }], next: "p2" },
-      p2: { publications: [{ name: "Second Page", siteUrl: "https://two.example", address: "at://did:b/site.standard.publication/2" }] },
-    },
     ...over,
   },
 });
@@ -40,7 +36,7 @@ describe("Explore", () => {
   it("lists the sources by group and opens the first one", async () => {
     show();
     expect(await screen.findByRole("button", { name: /Small Web/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Standard.site/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Photography/ })).toBeTruthy();
     expect(await screen.findByText("Tiny Blog")).toBeTruthy();
   });
 
@@ -92,18 +88,6 @@ describe("Explore", () => {
     s.explore!.sources![1]!.stale = true;
     show(s, "photo");
     expect((await screen.findByRole("status")).textContent).toMatch(/Can't reach the list/);
-  });
-
-  it("browses Standard.site publications, page by page, and follows one", async () => {
-    const { b, user } = show(seed(), "directory");
-    expect(await screen.findByText("Leaf Journal")).toBeTruthy();
-    expect(screen.getByText("Notes on plants")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Load more publications" }));
-    expect(await screen.findByText("Second Page")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Load more publications" })).toBeNull();
-    await user.click(screen.getByRole("checkbox", { name: "Select Second Page" }));
-    await user.click(screen.getByRole("button", { name: "Follow 1 selected" }));
-    await waitFor(async () => expect((await b.listFeedSources()).some((x) => x.kind === "standard-site")).toBe(true));
   });
 
   it("reports a list that cannot be opened", async () => {

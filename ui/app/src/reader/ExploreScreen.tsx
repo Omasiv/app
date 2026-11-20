@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Bridge, ExploreFeed, ExploreList, ExplorePublication, ExploreSource, Subscription, SubscriptionKind } from "@pressroom/bridge";
+import type { Bridge, ExploreFeed, ExploreList, ExploreSource, Subscription, SubscriptionKind } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { whenText } from "../library/badges";
 import { usePublishReaderSources } from "./sources";
 import { FeedTile } from "./FeedTile";
 import { Icon } from "./icons";
 
-export const DIRECTORY = "directory";
 const SHOWN = 100;
 const FOLLOW_ALL_MAX = 200;
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -25,16 +24,15 @@ interface Row {
 }
 
 const fromFeed = (f: ExploreFeed): Row => ({ id: f.id, kind: f.kind, url: f.url, title: f.title || host(f.url), site: host(f.siteUrl || f.url), category: f.category, followed: f.followed });
-const fromPublication = (p: ExplorePublication): Row => ({ id: p.id, kind: "standard-site", url: p.address, title: p.name, site: host(p.siteUrl), note: p.description, followed: p.followed });
 
 export interface ExploreScreenProps {
   bridge: Bridge;
-  /** An id from `listExploreSources`, or `DIRECTORY`; none = the first list. */
+  /** An id from `listExploreSources`; none = the first list. */
   source?: string;
   onSource(id: string): void;
 }
 
-/** Explore: curated lists of feeds and the Standard.site directory, fetched when opened (ADR 0043). */
+/** Explore: curated lists of feeds, fetched when opened (ADR 0043). */
 export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) {
   const [sources, setSources] = useState<ExploreSource[] | null>(null);
   const [error, setError] = useState("");
@@ -54,16 +52,13 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
     for (const s of sources ?? []) g.set(s.group, [...(g.get(s.group) ?? []), s]);
     return [...g];
   }, [sources]);
-  const current = source ?? sources?.[0]?.id ?? DIRECTORY;
+  const current = source ?? sources?.[0]?.id ?? "";
 
   return (
     <div className="ex">
       <PageHeader title="Explore" />
       <div className="ex-panes">
         <nav className="ex-sources ctl-panel" aria-label="Lists">
-          <button type="button" className="ex-src" aria-current={current === DIRECTORY ? "page" : undefined} onClick={() => onSource(DIRECTORY)}>
-            <b>Standard.site</b><span>Publications on the atproto network</span>
-          </button>
           {groups.map(([group, list]) => (
             <section key={group}>
               <h3 className="ex-group">{group}</h3>
@@ -78,7 +73,6 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
         </nav>
         <div className="ex-main ctl-panel">
           {!sources ? <p className="pr-status">Loading…</p>
-            : current === DIRECTORY ? <Directory bridge={bridge} onFollowed={reloadSubs} />
             : <Collection key={current} bridge={bridge} id={current} onFollowed={reloadSubs} />}
         </div>
       </div>
@@ -117,38 +111,6 @@ function Collection({ bridge, id, onFollowed }: { bridge: Bridge; id: string; on
   );
 }
 
-function Directory({ bridge, onFollowed }: { bridge: Bridge; onFollowed(): void }) {
-  const [pubs, setPubs] = useState<ExplorePublication[] | null>(null);
-  const [next, setNext] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const more = useCallback((cursor: string) => {
-    setLoading(true);
-    setError("");
-    bridge.exploreDirectory(cursor).then(
-      (p) => { setPubs((all) => [...(all ?? []), ...p.publications]); setNext(p.next); },
-      (e) => { setError(message(e)); setPubs((all) => all ?? []); },
-    ).finally(() => setLoading(false));
-  }, [bridge]);
-  useEffect(() => more(""), [more]);
-
-  const rows = useMemo(() => (pubs ?? []).map(fromPublication), [pubs]);
-  return (
-    <>
-      <p className="ex-about"><b>Standard.site</b> Publications on the atproto network that chose to be listed. Following one reads its posts straight from its author's server.</p>
-      {error && <p role="alert" className="ctl-notice err">{error} <button type="button" className="ctl-btn sm" onClick={() => more(next)}>Try again</button></p>}
-      {!pubs && !error && <p className="pr-status">Loading publications…</p>}
-      {pubs && (
-        <Browse
-          rows={rows} bridge={bridge} what="publications" loading={loading}
-          onFollowed={(urls) => { setPubs((all) => (all ?? []).map((p) => (urls.includes(p.address) ? { ...p, followed: true } : p))); onFollowed(); }}
-          footer={next ? <button type="button" className="ctl-btn" disabled={loading} onClick={() => more(next)}>{loading ? "Loading…" : "Load more publications"}</button> : null}
-        />
-      )}
-    </>
-  );
-}
-
 interface BrowseProps {
   rows: Row[];
   bridge: Bridge;
@@ -157,11 +119,10 @@ interface BrowseProps {
   onRefresh?(): void;
   /** Called with the addresses just followed. */
   onFollowed(urls: string[]): void;
-  footer?: React.ReactNode;
 }
 
 /** Search, category chips, rows with Follow, and following a selection. */
-function Browse({ rows, bridge, what, loading, onRefresh, onFollowed, footer }: BrowseProps) {
+function Browse({ rows, bridge, what, loading, onRefresh, onFollowed }: BrowseProps) {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -247,7 +208,6 @@ function Browse({ rows, bridge, what, loading, onRefresh, onFollowed, footer }: 
         </ul>
       )}
       {shown.length > limit && <button type="button" className="ctl-btn" onClick={() => setLimit((n) => n + SHOWN)}>Show more ({(shown.length - limit).toLocaleString()} left)</button>}
-      {footer}
       {chosen.length > 0 && (
         <div className="ex-bar" role="group" aria-label="Follow selected">
           <input className="ctl-inp" aria-label="Folder" placeholder="Folder (optional)" value={folder} onChange={(e) => setFolder(e.target.value)} />
