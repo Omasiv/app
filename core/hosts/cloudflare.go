@@ -75,6 +75,9 @@ func (c *CloudflareClient) get(ctx context.Context, token, path string, q url.Va
 	case status == http.StatusNotFound:
 		return fmt.Errorf("%w (HTTP 404)", ErrNotFound)
 	case status != http.StatusOK:
+		if e, ok := out.(interface{ err() error }); ok && e.err() != nil {
+			return fmt.Errorf("%w (HTTP %d)", e.err(), status)
+		}
 		return fmt.Errorf("unexpected answer (HTTP %d)", status)
 	}
 	return nil
@@ -83,8 +86,12 @@ func (c *CloudflareClient) get(ctx context.Context, token, path string, q url.Va
 type cfEnvelope struct {
 	Success bool `json:"success"`
 	Errors  []struct {
-		Code int `json:"code"`
+		Code    int    `json:"code"`
+		Message string `json:"message"`
 	} `json:"errors"`
+	ResultInfo struct {
+		TotalPages int `json:"total_pages"`
+	} `json:"result_info"`
 }
 
 func (e cfEnvelope) err() error {
@@ -92,7 +99,7 @@ func (e cfEnvelope) err() error {
 		return nil
 	}
 	if len(e.Errors) > 0 {
-		return fmt.Errorf("Cloudflare answered error %d", e.Errors[0].Code)
+		return fmt.Errorf("Cloudflare says: %s (error %d)", e.Errors[0].Message, e.Errors[0].Code)
 	}
 	return errors.New("Cloudflare reported a failure")
 }
@@ -132,21 +139,40 @@ func (c *CloudflareClient) Projects(ctx context.Context, token, accountID string
 			} `json:"source"`
 		} `json:"result"`
 	}
-	if err := c.get(ctx, token, "/accounts/"+url.PathEscape(accountID)+"/pages/projects", url.Values{"per_page": {"100"}}, &out); err != nil {
-		return nil, fmt.Errorf("hosts: Cloudflare Pages projects: %w", err)
+	// No per_page: Pages accepts only small page sizes, so take the default and walk the pages.
+	projects := []CFProject{}
+	for page := 1; page <= 20; page++ {
+		out.Result = nil
+		if err := c.get(ctx, token, "/accounts/"+url.PathEscape(accountID)+"/pages/projects", url.Values{"page": {strconv.Itoa(page)}}, &out); err != nil {
+			return nil, fmt.Errorf("hosts: Cloudflare Pages projects: %w", err)
+		}
+		if err := out.err(); err != nil {
+			return nil, fmt.Errorf("hosts: Cloudflare Pages projects: %w", err)
+		}
+		projects = appendCFProjects(projects, out.Result)
+		if page >= out.ResultInfo.TotalPages || len(out.Result) == 0 {
+			break
+		}
 	}
-	if err := out.err(); err != nil {
-		return nil, fmt.Errorf("hosts: Cloudflare Pages projects: %w", err)
-	}
-	projects := make([]CFProject, 0, len(out.Result))
-	for _, p := range out.Result {
+	return projects, nil
+}
+
+func appendCFProjects(projects []CFProject, result []struct {
+	Name             string `json:"name"`
+	Subdomain        string `json:"subdomain"`
+	ProductionBranch string `json:"production_branch"`
+	Source           *struct {
+		Type string `json:"type"`
+	} `json:"source"`
+}) []CFProject {
+	for _, p := range result {
 		cp := CFProject{Name: p.Name, Subdomain: p.Subdomain, ProductionBranch: p.ProductionBranch}
 		if p.Source != nil {
 			cp.Source = p.Source.Type
 		}
 		projects = append(projects, cp)
 	}
-	return projects, nil
+	return projects
 }
 
 func deploymentsPath(accountID, project string) string {
@@ -181,7 +207,9 @@ func (c *CloudflareClient) Deployments(ctx context.Context, token, accountID, pr
 			} `json:"latest_stage"`
 		} `json:"result"`
 	}
-	q := url.Values{"per_page": {strconv.Itoa(limit)}, "sort_by": {"created_on"}, "sort_order": {"desc"}}
+	// Defaults only (newest first, a small page): extra query parameters risk a 400 on this API.
+	_ = limit
+	var q url.Values
 	if err := c.get(ctx, token, deploymentsPath(accountID, project), q, &out); err != nil {
 		return nil, fmt.Errorf("hosts: Cloudflare Pages deployments: %w", err)
 	}
