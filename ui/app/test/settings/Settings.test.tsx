@@ -99,7 +99,7 @@ describe("Settings", () => {
     const s = seed();
     s.storage = [{ id: "st1", label: "E", kind: "s3", endpoint: "https://e.example.com", accessKeyHint: "1234", createdAt: "2026-11-17T00:00:00Z" }];
     const { b, user } = await show("site", s);
-    expect(await screen.findByText(/octocat@github.com \(github.com\)/)).toBeTruthy();
+    expect(await screen.findByText(/octocat@github.com/)).toBeTruthy();
     const select = await screen.findByLabelText(/storage for covers/i);
     await user.selectOptions(select, "st1");
     await screen.findByDisplayValue("E");
@@ -115,18 +115,19 @@ describe("Settings", () => {
     const s = seed();
     s.atproto = [{ id: "at1", handle: "alice.bsky.social", did: "did:plc:alice", pds: "https://bsky.social", createdAt: "2026-11-17T00:00:00Z" }];
     const { b, user } = await show("site", s);
-    const sec = within(await screen.findByRole("region", { name: "Atproto" }));
+    const sec = within(await screen.findByRole("region", { name: "Publish to atproto" }));
+    await user.click(await sec.findByRole("switch", { name: "Publish to atproto" }));
     await user.type(await sec.findByLabelText(/site address/i), "https://blog.example.com");
     await user.click(sec.getByRole("button", { name: /turn on atproto/i }));
-    expect(await sec.findByText("@alice.bsky.social")).toBeTruthy();
+    expect(await sec.findByText(/as @alice.bsky.social/)).toBeTruthy();
     expect((await b.listSites())[0].atprotoDid).toBe("did:plc:alice");
     // Saving again keeps the publication's name rather than resetting it.
     expect((sec.getByLabelText(/^name/i) as HTMLInputElement).value).toBe("octocat/site");
     await user.click(sec.getByRole("button", { name: /check live site/i }));
     expect((await sec.findByRole("status")).textContent).toMatch(/404/);
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    await user.click(sec.getByRole("button", { name: /turn off atproto/i }));
-    expect(await sec.findByRole("button", { name: /turn on atproto/i })).toBeTruthy();
+    await user.click(sec.getByRole("switch", { name: "Publish to atproto" }));
+    await waitFor(() => expect(sec.getByRole("switch", { name: "Publish to atproto" }).getAttribute("aria-checked")).toBe("false"));
     expect((await b.listSites())[0].atprotoDid).toBeUndefined();
   });
 

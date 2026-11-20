@@ -68,7 +68,7 @@ describe("settings that write to the published site need a connection", () => {
     const b = createFakeBridge(seed);
     renderScreen(<SiteAtproto bridge={b} site={await siteOf(b)} onChanged={() => {}} />);
     expect((await screen.findByRole("note")).textContent).toBe("You're offline. Changing the atproto settings needs a connection.");
-    expect(screen.getByRole("button", { name: /turn on atproto|save atproto settings/i })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("switch", { name: "Publish to atproto" })).toHaveProperty("disabled", true);
   });
 
   it("an offline failure that slipped through reads as a connection problem", async () => {
