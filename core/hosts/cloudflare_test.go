@@ -74,3 +74,19 @@ func TestCloudflarePages(t *testing.T) {
 		t.Fatalf("missing project = %v", err)
 	}
 }
+
+func TestParseLogLinesShapes(t *testing.T) {
+	for name, raw := range map[string]string{
+		"pairs":   `{"lines":[[1700000000000,"a"],[1700000001000,"Error: b"]],"truncated":false}`,
+		"objects": `[{"line":"a"},{"message":"Error: b"}]`,
+		"strings": `{"data":["a","Error: b"]}`,
+	} {
+		got := parseLogLines([]byte(raw))
+		if len(got) != 2 || got[1].Line != "Error: b" {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+	if l := parseLogLines([]byte(`{"lines":[[1700000000000,"a"]]}`)); l[0].Time.IsZero() {
+		t.Error("pair timestamp lost")
+	}
+}

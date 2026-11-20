@@ -382,6 +382,26 @@ func parseLogLines(raw json.RawMessage) []CFLogLine {
 			out = append(out, CFLogLine{Line: s})
 			continue
 		}
+		var pair []any // [timestamp, "text"]
+		if json.Unmarshal(item, &pair) == nil {
+			l := CFLogLine{}
+			for _, v := range pair {
+				switch v := v.(type) {
+				case string:
+					l.Line = v
+				case float64:
+					if v > 1e11 {
+						l.Time = time.UnixMilli(int64(v))
+					} else {
+						l.Time = time.Unix(int64(v), 0)
+					}
+				}
+			}
+			if l.Line != "" {
+				out = append(out, l)
+			}
+			continue
+		}
 		var o struct {
 			Line, Message, Text, Msg string
 			TS                       time.Time `json:"ts"`
