@@ -1,3 +1,4 @@
+import { renderApp } from "../support/renderApp";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -10,7 +11,7 @@ const groups = () => screen.getAllByRole("group").map((g) => g.getAttribute("ari
 
 async function start() {
   const user = userEvent.setup();
-  render(<App bridge={createFakeBridge(sampleSeed())} />);
+  await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
   await screen.findByRole("button", { name: /Hello/ });
   return user;
 }
@@ -60,7 +61,7 @@ it("opens a global result using the destination site's schema", async () => {
   seed.schemas!.site2 = { ...seed.schemas!.site1, collections: [{ name:"notes", label:"Notes", path:"content/notes", filename:"{slug}.md", format:"yaml-frontmatter", fields:[{name:"title",label:"Title",type:"string"}] }] };
   seed.entries!.site2 = { "content/notes/far.md": { ref:{collection:"notes",path:"content/notes/far.md"}, slug:"far", fields:{title:"Faraway"}, keys:["title"], body:"Elsewhere", format:"yaml-frontmatter", source:"main", base:"rev1", readOnly:false } };
   const user=userEvent.setup();
-  render(<App bridge={createFakeBridge(seed)} />);
+  await renderApp(<App bridge={createFakeBridge(seed)} />);
   await screen.findByRole("button", {name:/Hello/});
   await openPalette();
   await user.type(input(),"Faraway");
@@ -77,7 +78,7 @@ it("asks before leaving a dirty entry for a result on another site", async () =>
   seed.schemas!.site2 = { ...seed.schemas!.site1, collections: [{ name: "notes", path: "content/notes", filename: "{slug}.md", format: "yaml-frontmatter", fields: [{ name: "title", label: "Title", type: "string" }] }] };
   seed.entries!.site2 = { "content/notes/far.md": { ref: { collection: "notes", path: "content/notes/far.md" }, slug: "far", fields: { title: "Faraway" }, keys: ["title"], body: "Other", format: "yaml-frontmatter", source: "main", base: "rev1", readOnly: false } };
   const user = userEvent.setup();
-  render(<App bridge={createFakeBridge(seed)} />);
+  await renderApp(<App bridge={createFakeBridge(seed)} />);
   await user.click(await screen.findByRole("button", { name: /Hello/ }));
   const title = await screen.findByLabelText(/^Title/);
   await user.clear(title);

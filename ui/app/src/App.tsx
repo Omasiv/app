@@ -64,6 +64,8 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
 
   // The site the screen is for; answers for any other site are dropped.
   const currentSite = useRef("");
+  // The first site load keeps the Home screen the app starts on.
+  const startOnHome = useRef(false);
   currentSite.current = siteId;
   const [refresh, setRefresh] = useState(0);
   const navRef = useRef(nav);
@@ -100,7 +102,11 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
         setSites(s);
         setAccounts(a);
         if (s.length === 0) dispatch({ type: "replace", screen: { kind: "onboarding", step: a.some((x) => x.auth === "github-app") ? "add-site" : "sign-in" } });
-        else setSiteId(s[0].id);
+        else {
+          startOnHome.current = true;
+          dispatch({ type: "replace", screen: { kind: "home" } });
+          setSiteId(s[0].id);
+        }
       })
       .catch((e) => live && setError(message(e)));
     return () => {
@@ -143,7 +149,9 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     if (siteId) {
       const current = navRef.current.screen;
       const matchesDestination = "siteId" in current && current.siteId === siteId;
-      void refreshSite(siteId, !matchesDestination);
+      const land = !matchesDestination && !startOnHome.current;
+      startOnHome.current = false;
+      void refreshSite(siteId, land);
     }
   }, [siteId, refreshSite]);
 

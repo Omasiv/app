@@ -1,3 +1,4 @@
+import { renderApp } from "../support/renderApp";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -10,7 +11,7 @@ const press = (el: Element, key: string, code: string) => fireEvent.keyDown(el, 
 async function openHello() {
   const b = createFakeBridge(sampleSeed());
   const user = userEvent.setup();
-  render(<App bridge={b} />);
+  await renderApp(<App bridge={b} />);
   await user.click(await screen.findByRole("button", { name: /Hello/ }));
   await screen.findByLabelText(/^Title/);
   return { b, user };

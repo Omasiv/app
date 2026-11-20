@@ -1,3 +1,4 @@
+import { renderApp } from "../support/renderApp";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -16,7 +17,7 @@ describe("sync settings in the app", () => {
   it("starts on balanced, remembers the choice on this device, and shows it next time", async () => {
     const data: Record<string, string> = {};
     const user = userEvent.setup();
-    const first = render(<App bridge={createFakeBridge(sampleSeed())} preferences={makeStore(data)} />);
+    const first = await renderApp(<App bridge={createFakeBridge(sampleSeed())} preferences={makeStore(data)} />);
     await openSyncSettings(user);
     expect((screen.getByRole("radio", { name: /Balanced/ }) as HTMLInputElement).checked).toBe(true);
     await user.click(screen.getByRole("radio", { name: /Relaxed/ }));
@@ -24,7 +25,7 @@ describe("sync settings in the app", () => {
     expect((screen.getByRole("radio", { name: /Relaxed/ }) as HTMLInputElement).checked).toBe(true);
     first.unmount();
 
-    render(<App bridge={createFakeBridge(sampleSeed())} preferences={makeStore(data)} />);
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} preferences={makeStore(data)} />);
     await openSyncSettings(user);
     expect((screen.getByRole("radio", { name: /Relaxed/ }) as HTMLInputElement).checked).toBe(true);
   });
@@ -32,7 +33,7 @@ describe("sync settings in the app", () => {
   it("changes how this site keeps its saves", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
-    render(<App bridge={b} preferences={makeStore({})} />);
+    await renderApp(<App bridge={b} preferences={makeStore({})} />);
     await openSyncSettings(user);
     await user.click(screen.getByRole("radio", { name: /One commit per sync/ }));
     await screen.findByRole("radio", { name: /One commit per sync/ });

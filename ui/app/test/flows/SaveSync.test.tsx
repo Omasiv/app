@@ -1,3 +1,4 @@
+import { renderApp } from "../support/renderApp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -13,7 +14,7 @@ describe("a save reaches the host through the background sync", () => {
   it("sends the save after the quiet period, not at once", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: /save draft/i }));
