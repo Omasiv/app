@@ -48,12 +48,14 @@ export interface EntryScreenProps {
   collections?: Collection[];
   /** Open another entry (a copy, a moved entry). */
   onOpen?(ref: EntryRef): void;
+  /** Opens with this body line revealed (from Health). */
+  initialLine?: number;
 }
 
 /** Edit one entry: the form, the body and its preview, Save draft. */
 export function EntryScreen({
   bridge, siteId, collection, entryRef, onDirty, onSaved, onChanged, onGone, directConfirmed = false, onDirectConfirmed,
-  generation = 0, onBusy, collections = [], onOpen,
+  generation = 0, onBusy, collections = [], onOpen, initialLine,
 }: EntryScreenProps) {
   const references = useMemo(() => librarySource(bridge), [bridge]);
   // Values other entries of the collection use, for suggestions; none if they can't be read.
@@ -91,7 +93,7 @@ export function EntryScreen({
   const [links, setLinks] = useState<EntryLinks | null>(null);
   const [linksError, setLinksError] = useState("");
   // Moves the editor to a body line (from the publish review's fix-first list).
-  const [reveal, setReveal] = useState<{ line: number } | undefined>();
+  const [reveal, setReveal] = useState<{ line: number } | undefined>(initialLine ? { line: initialLine } : undefined);
   // The body the editor was mounted with; saves do not remount it.
   const [loadedBody, setLoadedBody] = useState("");
   const [draftName, setDraftName] = useState("");

@@ -51,13 +51,13 @@ describe("Links tab", () => {
   it("groups rows by status and shows entry, line, text, URL and detail", async () => {
     const { user, onOpen } = setup();
     const panel = within(await screen.findByRole("tabpanel"));
-    for (const h of ["Broken", "Heading missing", "Moved", "Unreachable", "Can't tell"]) {
+    for (const h of ["Links to entries that don't exist", "External links failing"]) {
       expect(panel.getByRole("heading", { name: h })).toBeTruthy();
     }
     const row = panel.getAllByRole("listitem").find((r) => /\/posts\/gone\//.test(r.textContent ?? ""))!;
     for (const t of ["Alpha", "Line 12", "the guide", "/posts/gone/", "Entry not found"]) expect(within(row).getByText(t)).toBeTruthy();
-    await user.click(within(row).getByRole("button", { name: "Open" }));
-    expect(onOpen).toHaveBeenCalledWith(ref("content/posts/alpha.md"));
+    await user.click(within(row).getByRole("button", { name: "Open at line" }));
+    expect(onOpen.mock.calls[0][0]).toEqual(ref("content/posts/alpha.md"));
   });
 
   it("hides an ignored link, and shows it again from the Ignored toggle", async () => {
@@ -99,12 +99,12 @@ describe("Links tab", () => {
   it("counts external links not checked yet, and says when they were last checked", async () => {
     setup(linkReport([], { uncheckedExternal: 12 }));
     expect(await screen.findByText("12 external links haven't been checked yet.")).toBeTruthy();
-    expect(screen.queryByText(/External links checked/)).toBeNull();
+    expect(screen.queryByText(/minutes ago/)).toBeNull();
   });
 
   it("shows when external links were last checked", async () => {
     setup(linkReport([link()], { externalAt: "2026-11-18T11:50:00Z" }));
-    expect(await screen.findByText("External links checked 10 minutes ago")).toBeTruthy();
+    expect(await screen.findByText("10 minutes ago")).toBeTruthy();
   });
 
   it("puts the link count in the footer", async () => {

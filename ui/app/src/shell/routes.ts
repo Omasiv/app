@@ -19,7 +19,7 @@ export function screenPath(s: Screen): string {
     case "onboarding": return `/welcome/${s.step}${q({ from: s.fromSettings })}`;
     case "collection": return `/sites/${enc(s.siteId)}/collections/${enc(s.collection)}${q({ field: s.term?.field, value: s.term?.value })}`;
     case "new-entry": return `/sites/${enc(s.siteId)}/collections/${enc(s.collection)}/new`;
-    case "entry": return `/sites/${enc(s.siteId)}/entry${q({ c: s.ref.collection, p: s.ref.path })}`;
+    case "entry": return `/sites/${enc(s.siteId)}/entry${q({ c: s.ref.collection, p: s.ref.path, ...(s.line ? { l: String(s.line) } : {}) })}`;
     case "overview": return `/sites/${enc(s.siteId)}/overview`;
     case "media": return `/sites/${enc(s.siteId)}/media`;
     case "taxonomies": return `/sites/${enc(s.siteId)}/taxonomies`;
@@ -52,7 +52,7 @@ export function parseScreen(pathname: string, search = ""): Screen {
       return { kind: "collection", siteId, collection: a, ...(params.get("field") && params.get("value") ? { term: { field: params.get("field")!, value: params.get("value")! } } : {}) };
     case "entry": {
       const c = params.get("c"), p = params.get("p");
-      return c && p ? { kind: "entry", siteId, ref: { collection: c, path: p } } : loading;
+      return c && p ? { kind: "entry", siteId, ref: { collection: c, path: p }, ...(Number(params.get("l")) > 0 ? { line: Number(params.get("l")) } : {}) } : loading;
     }
     case "overview": return { kind: "overview", siteId };
     case "media": return { kind: "media", siteId };

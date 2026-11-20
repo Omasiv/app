@@ -94,6 +94,7 @@ export function EntryRoute() {
   const [query] = useSearchParams();
   const collection = c.collections.find((x) => x.name === query.get("c") && c.schemaSite === c.siteId);
   const path = query.get("p");
+  const line = Number(query.get("l")) || undefined;
   const siteId = useSiteId();
   // The screen reads the ref by identity: keep it the same while the address is.
   const cname = collection?.name;
@@ -102,7 +103,7 @@ export function EntryRoute() {
   const s: { siteId: string; ref: EntryRef } = { siteId, ref };
   return (
     <EntryScreen
-      key={s.ref.path} bridge={c.bridge} siteId={s.siteId} collection={collection} entryRef={s.ref} onDirty={c.setDirty} onSaved={c.onSaved}
+      key={s.ref.path} bridge={c.bridge} siteId={s.siteId} collection={collection} entryRef={s.ref} initialLine={line} onDirty={c.setDirty} onSaved={c.onSaved}
       onChanged={c.onChanged}
       onGone={() => {
         c.onChanged();
@@ -148,7 +149,7 @@ export function HealthRoute() {
   return (
     <Health
       key={refresh} generation={generation} bridge={bridge} siteId={s.siteId} onChanged={onSaved}
-      onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
+      onOpen={(ref, line) => go({ kind: "entry", siteId: s.siteId, ref, line })}
       onSettings={() => go({ kind: "settings", siteId: s.siteId, tab: "collections" })}
     />
   );

@@ -32,7 +32,7 @@ describe("Health flow", () => {
     expect((await screen.findByRole("tab", { name: "Links" })).getAttribute("aria-selected")).toBe("true");
     const panel = within(await screen.findByRole("tabpanel"));
     expect(panel.getByText("/nope/")).toBeTruthy();
-    await user.click(panel.getByRole("button", { name: "Open" }));
+    await user.click(panel.getByRole("button", { name: "Open at line" }));
     expect(await within(screen.getByRole("banner")).findByRole("heading", { level: 1, name: "Hello" })).toBeTruthy();
   });
 

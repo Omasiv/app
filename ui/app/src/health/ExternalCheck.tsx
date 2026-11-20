@@ -72,7 +72,9 @@ export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps
 
   return (
     <div className="pr-row">
-      <Button onPress={() => void start()} disabled={status.running || !online}>Check external links</Button>
+      <button type="button" className="pr-icon-btn" aria-label="Check external links" title={online ? "Check external links" : "Checking external links needs a connection"} disabled={status.running || !online} onClick={() => void start()}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" /></svg>
+      </button>
       {status.running && (
         <>
           <span role="status">{`${status.done} of ${status.total}`}</span>

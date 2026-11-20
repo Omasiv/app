@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Notice, Spinner } from "@pressroom/components";
-import { errorText, type Bridge, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
+import { errorText, type Bridge, type EntrySummary, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
 import { useOnline } from "../sync";
@@ -21,7 +21,7 @@ const TABS: { id: Tab; label: string }[] = [
 export interface HealthProps {
   bridge: Bridge;
   siteId: string;
-  onOpen(ref: EntryRef): void;
+  onOpen(ref: EntryRef, line?: number): void;
   /** Called after a draft was discarded here. */
   onChanged?(): void;
   /** Goes to Settings > Collections, to set a collection's page address. */
@@ -29,6 +29,37 @@ export interface HealthProps {
   /** Changes after each background sync: the check runs again. */
   generation?: number;
   now?: () => number;
+}
+
+const slugWords = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const overlap = (a: string[], b: string[]) => {
+  const sb = new Set(b);
+  const shared = a.filter((w) => sb.has(w)).length;
+  return shared / (new Set([...a, ...b]).size || 1);
+};
+
+/** The likeliest place a broken link meant to go: an entry with a near slug, or the closest heading. */
+export function suggestion(l: Link, entries: EntrySummary[], headingsOf: Record<string, string[]>): { label: string; choice: PointChoice } | null {
+  if (l.status === "anchor" && l.target) {
+    const want = slugWords(l.url.split("#")[1] ?? "");
+    let best: { h: string; score: number } | null = null;
+    for (const h of headingsOf[l.target.path] ?? []) {
+      const score = overlap(want, slugWords(h));
+      if (score > (best?.score ?? 0.34)) best = { h, score };
+    }
+    return best ? { label: `Use #${best.h}`, choice: { heading: best.h } } : null;
+  }
+  if (l.kind !== "internal" || l.status !== "broken") return null;
+  const last = l.url.replace(/[#?].*$/, "").split("/").filter(Boolean).pop() ?? "";
+  const want = slugWords(last);
+  if (want.length === 0) return null;
+  let best: { e: EntrySummary; score: number } | null = null;
+  for (const e of entries) {
+    if (e.ref.path === l.ref.path) continue;
+    const score = overlap(want, slugWords(e.slug));
+    if (score > (best?.score ?? 0.49)) best = { e, score };
+  }
+  return best ? { label: `Point to ${best.e.slug}`, choice: { to: best.e.ref } } : null;
 }
 
 const of = (r: HealthReport | null, check: HealthIssue["check"]) => (r?.issues ?? []).filter((i) => i.check === check);
@@ -49,6 +80,9 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [fixed, setFixed] = useState<Set<string>>(new Set());
   const online = useOnline();
+  // Entries and headings, to suggest where a broken link most likely meant to go.
+  const [entries, setEntries] = useState<EntrySummary[]>([]);
+  const [headingsOf, setHeadingsOf] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     let live = true;
@@ -154,11 +188,39 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
     void fix(l, { new: `${hash < 0 ? l.url : l.url.slice(0, hash)}#${c.heading}` });
   }, [fix]);
 
+  const needsEntries = (links?.links ?? []).some((l) => l.kind === "internal" && l.status === "broken" && !l.ignored);
+  useEffect(() => {
+    if (!needsEntries) return;
+    let live = true;
+    bridge.getSchema(siteId).then(async (sc) => {
+      const lists = await Promise.all(sc.collections.map((c) => bridge.listEntries(siteId, c.name)));
+      if (live) setEntries(lists.flatMap((l, i) => l.entries.map((e) => ({ ...e, ref: { ...e.ref, collection: sc.collections[i].name } }))));
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [bridge, siteId, needsEntries, links]);
+  const anchorTargets = useMemo(() => Array.from(new Set((links?.links ?? []).filter((l) => l.status === "anchor" && l.target && !l.ignored).map((l) => l.target!.path))), [links]);
+  useEffect(() => {
+    let live = true;
+    for (const path of anchorTargets) {
+      const l = links?.links.find((x) => x.target?.path === path);
+      if (!l?.target || headingsOf[path]) continue;
+      bridge.entryHeadings(siteId, l.target).then((h) => live && setHeadingsOf((m) => ({ ...m, [path]: h })), () => {});
+    }
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bridge, siteId, anchorTargets]);
+
   const rowActions = (l: Link) => {
     if (fixed.has(linkKey(l))) return null;
     if (l.status === "moved" && l.to) return <button type="button" onClick={() => void fix(l, { new: l.to })}>{`Update to ${l.to}`}</button>;
     if (l.kind === "internal" && (l.status === "broken" || (l.status === "anchor" && l.target))) {
-      return <button type="button" onClick={() => setPointing(l)}>Point to…</button>;
+      const hint = suggestion(l, entries, headingsOf);
+      return (
+        <>
+          {hint && <button type="button" className="pr-suggest" onClick={() => pick(l, hint.choice)}>{hint.label}</button>}
+          <button type="button" onClick={() => setPointing(l)}>Point to…</button>
+        </>
+      );
     }
     if (l.kind === "external" && l.status === "broken") return <button type="button" disabled={!online} title={online ? undefined : "Asking the Wayback Machine needs a connection"} onClick={() => void wayback(l)}>Use Wayback copy</button>;
     return null;
@@ -241,6 +303,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
       </>
     );
   };
+  const missingGroup = group("Missing images", missing);
   const empty = (n: number) => n === 0 && report && <Notice kind="info" title="Nothing to fix" />;
 
   const tabBar = report && (
@@ -289,7 +352,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
         <>
           <div role="tabpanel" id="pr-health-panel" aria-labelledby={`pr-health-tab-${shown}`}>
             {shown === "links" && links && (
-              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} rowActions={rowActions} notes={notes} online={online} now={now}>
+              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} rowActions={rowActions} notes={notes} online={online} now={now} aside={missing.length > 0 ? missingGroup : undefined}>
                 <ExternalCheck bridge={bridge} siteId={siteId} onFinished={() => void reloadLinks()} />
               </LinksTab>
             )}

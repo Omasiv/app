@@ -6,7 +6,7 @@ export type Screen =
   | { kind: "home" }
   | { kind: "onboarding"; step: "sign-in" | "add-site"; /** Started from Settings: go back there after signing in. */ fromSettings?: string }
   | { kind: "collection"; siteId: string; collection: string; term?: { field: string; value: string } }
-  | { kind: "entry"; siteId: string; ref: EntryRef }
+  | { kind: "entry"; siteId: string; ref: EntryRef; line?: number }
   | { kind: "new-entry"; siteId: string; collection: string }
   | { kind: "overview"; siteId: string }
   | { kind: "media"; siteId: string }
