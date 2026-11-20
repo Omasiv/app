@@ -52,7 +52,7 @@ export function PointTo({ bridge, siteId, link, onPick, onCancel }: PointToProps
   const shownEntries = entries.filter((e) => !q || `${e.title} ${e.ref.path}`.toLowerCase().includes(q));
   const shownHeadings = headings.filter((h) => !q || h.toLowerCase().includes(q));
   return (
-    <div role="dialog" aria-label={headingMode ? "Point to a heading" : "Point to an entry"} className="pr-dialog" onKeyDown={(e) => e.key === "Escape" && onCancel()}>
+    <div role="dialog" aria-label={headingMode ? "Point to a heading" : "Point to an entry"} className="pr-dialog pr-pointto" onKeyDown={(e) => e.key === "Escape" && onCancel()}>
       <p>{headingMode ? `Which heading should ${link.url} point to?` : `Where should ${link.url} point to?`}</p>
       <label>
         {headingMode ? "Find a heading" : "Find an entry"}{" "}

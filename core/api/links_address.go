@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/url"
+	"path"
 	"strings"
 	"time"
 
@@ -54,22 +55,31 @@ func entryAddresses(c schema.Collection, entryPath string, fields map[string]any
 		add(u)
 	} else if rule := c.PageURL(); rule != "" {
 		slug, _ := fields["slug"].(string)
+		explicit := strings.TrimSpace(slug) != ""
 		if slug = strings.Trim(strings.TrimSpace(slug), "/"); slug == "" {
 			slug = entrySlug(entryPath)
 		}
-		addr := strings.ReplaceAll(rule, "{slug}", slug)
-		ok := true
-		if strings.ContainsAny(addr, "{}") {
+		fill := func(slug string) (string, bool) {
+			addr := strings.ReplaceAll(rule, "{slug}", slug)
+			if !strings.ContainsAny(addr, "{}") {
+				return addr, true
+			}
 			t, found := entryDate(fields)
 			if !found {
-				ok = false
-			} else {
-				addr = strings.NewReplacer("{year}", t.Format("2006"), "{month}", t.Format("01"), "{day}", t.Format("02")).Replace(addr)
-				ok = !strings.ContainsAny(addr, "{}")
+				return "", false
 			}
+			addr = strings.NewReplacer("{year}", t.Format("2006"), "{month}", t.Format("01"), "{day}", t.Format("02")).Replace(addr)
+			return addr, !strings.ContainsAny(addr, "{}")
 		}
-		if ok {
+		if addr, ok := fill(slug); ok {
 			add(addr)
+		}
+		// Some generators (Astro) use the whole file name as the slug, date and all; others drop a leading
+		// date. Either address reaches the entry, so a link written one way is not reported as missing.
+		if stem := fileStem(entryPath); !explicit && stem != slug {
+			if addr, ok := fill(stem); ok {
+				add(addr)
+			}
 		}
 	}
 	switch v := fields["aliases"].(type) {
@@ -113,4 +123,13 @@ func sectionAddress(c schema.Collection) string {
 		return a
 	}
 	return ""
+}
+
+// fileStem is an entry's file name without its extension (its folder's name for a bundle), as written.
+func fileStem(p string) string {
+	name := path.Base(p)
+	if bundleIndex[name] {
+		return slugify(path.Base(path.Dir(p)))
+	}
+	return slugify(strings.TrimSuffix(name, path.Ext(name)))
 }

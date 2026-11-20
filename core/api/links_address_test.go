@@ -65,3 +65,14 @@ func TestSectionAddress(t *testing.T) {
 		}
 	}
 }
+
+// Astro names an entry by its whole file name, a leading date included: a link written that way
+// reaches it, as does the undated slug.
+func TestEntryAddressesAcceptTheDatedFileName(t *testing.T) {
+	c := schema.Collection{Name: "notes", Path: "src/content/notes", URLGuess: "/notes/{slug}/"}
+	got := entryAddresses(c, "src/content/notes/2026-10-18-221554.md", map[string]any{})
+	want := []string{"/notes/221554/", "/notes/2026-10-18-221554/"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
