@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { errorText, type Bridge, type ConvertResult, type ImageEditOps, type ImageFormat, type ImagePreview, type MediaItem, type MediaRef } from "@pressroom/bridge";
 import { formatSize, mediaName } from "./mediaFacts";
 import { useThumb } from "./Thumb";
+import { fileToBase64 as toBase64 } from "../content/media";
 import { BackgroundControl } from "./BackgroundControl";
 import { CANVASES, fillOps, type Fill } from "./fills";
 
@@ -17,17 +18,41 @@ const formatOfItem = (item: MediaItem): ImageFormat => {
 /** The picture's size once rotated: 90 and 270 swap the sides. */
 const rotated = (w: number, h: number, r: number) => (r === 90 || r === 270 ? { w: h, h: w } : { w, h });
 
-/** Edit an image and save the result next to the original: rotate, flip, crop, resize, canvas, background and format. */
-export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: {
-  bridge: Bridge; siteId: string; item: MediaItem; online: boolean; onClose(): void; onSaved(ref: MediaRef, result?: ConvertResult): void;
-}) {
+/** A stand-in for the thumbnail hook while a file that is not stored yet is edited. */
+const NO_ITEM = { id: "", path: "", source: "repo", targets: [], kind: "image", exists: false, versions: [], usage: [], metadata: { alt: null, focal: null } } as unknown as MediaItem;
+
+const fileFormat = (f: File): ImageFormat => (f.type === "image/png" || /\.png$/i.test(f.name) ? "png" : f.type === "image/webp" || /\.webp$/i.test(f.name) ? "webp" : f.type === "image/avif" || /\.avif$/i.test(f.name) ? "avif" : "jpeg");
+
+interface EditorProps {
+  bridge: Bridge; siteId: string; online: boolean; onClose(): void;
+  /** A stored image: the edit is saved next to it. */
+  item?: MediaItem; onSaved?(ref: MediaRef, result?: ConvertResult): void;
+  /** A file about to be uploaded: the edited file replaces it. */
+  file?: File; onUse?(file: File): void;
+}
+
+/** Edit an image: rotate, flip, crop, resize, canvas, background and format. A stored image is saved as a copy; a file about to be uploaded is replaced by the edited one. */
+export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onSaved, file, onUse }: EditorProps) {
+  const item = stored ?? NO_ITEM;
   const { box, src: thumb } = useThumb(bridge, siteId, item);
   const target = item.source === "s3" ? item.targets[0] : undefined;
   const key = item.key;
   const [original, setOriginal] = useState<string>();
-  const src = original ?? thumb;
+  const [fileData, setFileData] = useState<string>();
+  const [fileUrl, setFileUrl] = useState<string>();
+  const name = file ? file.name : mediaName(item);
+  useEffect(() => {
+    if (!file) return;
+    let live = true;
+    toBase64(file).then(
+      (b64) => { if (!live) return; setFileData(b64); setFileUrl(`data:${file.type || "image/jpeg"};base64,${b64}`); },
+      (e) => live && setError(errorText(e)),
+    );
+    return () => { live = false; };
+  }, [file]);
+  const src = file ? fileUrl : original ?? thumb;
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
-  const [format, setFormat] = useState<ImageFormat>(() => (formatOfItem(item) === "png" ? "webp" : formatOfItem(item) === "jpeg" ? "webp" : "jpeg"));
+  const [format, setFormat] = useState<ImageFormat>(() => { const f = file ? fileFormat(file) : formatOfItem(item); return f === "png" || f === "jpeg" ? "webp" : "jpeg"; });
   const [quality, setQuality] = useState(80);
   const [lossless, setLossless] = useState(false);
   const [rotate, setRotate] = useState<0 | 90 | 180 | 270>(0);
@@ -45,14 +70,14 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!target || !online) return;
+    if (file || !target || !online) return;
     let live = true;
     void bridge.previewImageEdit(siteId, { path: "", target, key, original: true, edit: { format: "png" } }).then(
       (p) => { if (live) setOriginal(`data:${p.mime};base64,${p.data}`); },
       () => { /* The edit request reports storage errors. */ },
     );
     return () => { live = false; };
-  }, [bridge, siteId, target, key, online]);
+  }, [bridge, siteId, target, key, online, file]);
 
   useEffect(() => {
     if (!src) return;
@@ -80,14 +105,15 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
   useEffect(() => {
     const mine = ++tick.current;
     setBusy(true);
+    if (file && fileData === undefined) return;
     const t = setTimeout(() => {
-      bridge.previewImageEdit(siteId, { path: item.path, target, key, edit: ops }).then(
+      (file ? bridge.previewImageData(fileData!, ops) : bridge.previewImageEdit(siteId, { path: item.path, target, key, edit: ops })).then(
         (p) => { if (mine === tick.current) { setPreview(p); setError(""); setBusy(false); } },
         (e) => { if (mine === tick.current) { setError(errorText(e)); setBusy(false); } },
       );
     }, 280);
     return () => clearTimeout(t);
-  }, [bridge, siteId, item.path, target, key, ops]);
+  }, [bridge, siteId, item.path, target, key, ops, file, fileData]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !saving) onClose(); };
@@ -97,14 +123,22 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
 
   // Entries that use the original on the publish branch: converting can point them at the copy.
   const users = new Set(item.usage.filter((u) => !u.version.draft).map((u) => u.entry.path)).size;
+  const use = () => {
+    if (!file || !preview || !onUse) return;
+    const bin = atob(preview.data);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const stem = file.name.replace(/\.[^.]*$/, "");
+    onUse(new File([bytes], `${stem}${preview.ext || ""}`, { type: preview.mime, lastModified: Date.now() }));
+  };
   const save = async (andUpdate = false) => {
     setSaving(true);
     setError("");
     try {
       if (andUpdate) {
         const r = await bridge.convertImage(siteId, { path: item.path, target, key, edit: ops });
-        onSaved(r.media, r);
-      } else onSaved(await bridge.saveImageEdit(siteId, { path: item.path, target, key, edit: ops }));
+        onSaved?.(r.media, r);
+      } else onSaved?.(await bridge.saveImageEdit(siteId, { path: item.path, target, key, edit: ops }));
     } catch (e) {
       setError(errorText(e));
       setSaving(false);
@@ -128,9 +162,9 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
 
   return (
     <div className="md-scrim">
-      <div className="md-ed" role="dialog" aria-label={`Edit ${mediaName(item)}`}>
+      <div className="md-ed" role="dialog" aria-label={`Edit ${name}`}>
         <div className="md-ed-head">
-          <b>Edit {mediaName(item)}</b>
+          <b>Edit {name}</b>
           <span className="md-seg" role="tablist" aria-label="Show">
             <button type="button" role="tab" aria-selected={view === "edit"} onClick={() => setView("edit")}>Original</button>
             <button type="button" role="tab" aria-selected={view === "result"} onClick={() => setView("result")}>Result</button>
@@ -202,8 +236,14 @@ export function ImageEditor({ bridge, siteId, item, online, onClose, onSaved }: 
           <span style={{ flex: 1 }} />
           <button type="button" onClick={reset} disabled={saving}>Reset</button>
           <button type="button" onClick={onClose} disabled={saving}>Cancel</button>
-          {!target && users > 0 && <button type="button" disabled={!preview || busy || saving || !online || !!error} title="Saves the copy, and starts a draft for each entry that uses this image, pointing it at the copy. The original stays until you remove it." onClick={() => void save(true)}>Save and update {users} {users === 1 ? "entry" : "entries"}</button>}
-          <button type="button" className="md-primary" disabled={!preview || busy || saving || !online || !!error} title={online ? "The original is kept" : "You're offline. This comes back when you reconnect."} onClick={() => void save()}>{saving ? "Saving…" : "Save as a copy"}</button>
+          {file ? (
+            <button type="button" className="md-primary" disabled={!preview || busy || !!error} title="The edited image replaces this file in the upload" onClick={use}>Use edited image</button>
+          ) : (
+            <>
+              {!target && users > 0 && <button type="button" disabled={!preview || busy || saving || !online || !!error} title="Saves the copy, and starts a draft for each entry that uses this image, pointing it at the copy. The original stays until you remove it." onClick={() => void save(true)}>Save and update {users} {users === 1 ? "entry" : "entries"}</button>}
+              <button type="button" className="md-primary" disabled={!preview || busy || saving || !online || !!error} title={online ? "The original is kept" : "You're offline. This comes back when you reconnect."} onClick={() => void save()}>{saving ? "Saving…" : "Save as a copy"}</button>
+            </>
+          )}
         </div>
       </div>
     </div>

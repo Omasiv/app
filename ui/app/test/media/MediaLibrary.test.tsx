@@ -392,3 +392,33 @@ test("the editor puts a gradient behind the picture and a canvas size around it"
   await user.click(within(dialog).getByRole("radio", { name: "None" }));
   await vi.waitFor(() => expect(lastEdit().background).toBeUndefined());
 });
+
+test("an image can be edited before it is uploaded, and the edited file is what is added", async () => {
+  const { b, user } = library([item(1)]);
+  await screen.findByRole("button", { name: "1.jpg" });
+  await user.upload(screen.getByLabelText("Choose media"), [jpeg("Harbour Dawn.jpg"), new File(["%PDF-1.7\nexample"], "report.pdf", { type: "application/pdf" })]);
+  const add = await screen.findByRole("dialog", { name: "Add media" });
+  // Only images can be edited.
+  expect(within(add).queryByRole("button", { name: "Edit report.pdf" })).toBeNull();
+  await user.click(within(add).getByRole("button", { name: "Edit Harbour Dawn.jpg" }));
+  const editor = await screen.findByRole("dialog", { name: "Edit Harbour Dawn.jpg" });
+  await user.click(within(editor).getByRole("radio", { name: "WebP" }));
+  await vi.waitFor(() => expect(b.calls.some((c) => c.method === "previewImageData" && (c.args[1] as { format: string }).format === "webp")).toBe(true));
+  expect(b.calls.some((c) => c.method === "previewImageEdit")).toBe(false); // nothing stored is touched
+  const useFirst = within(editor).getByRole("button", { name: "Use edited image" }) as HTMLButtonElement;
+  await vi.waitFor(() => expect(useFirst.disabled).toBe(false));
+  await user.click(useFirst);
+  expect(screen.queryByRole("dialog", { name: /^Edit / })).toBeNull();
+  // The list now holds the edited file, with its sizes, and can be put back.
+  expect(within(add).getByText("Harbour Dawn.webp")).toBeTruthy();
+  expect(within(add).getByText(/ → /)).toBeTruthy();
+  await user.click(within(add).getByRole("button", { name: "Undo edit of Harbour Dawn.webp" }));
+  expect(within(add).getByText("Harbour Dawn.jpg")).toBeTruthy();
+  await user.click(within(add).getByRole("button", { name: "Edit Harbour Dawn.jpg" }));
+  await user.click(within(await screen.findByRole("dialog", { name: "Edit Harbour Dawn.jpg" })).getByRole("radio", { name: "AVIF" }));
+  const use = within(screen.getByRole("dialog", { name: "Edit Harbour Dawn.jpg" })).getByRole("button", { name: "Use edited image" }) as HTMLButtonElement;
+  await vi.waitFor(() => expect(use.disabled).toBe(false));
+  await user.click(use);
+  await user.click(within(add).getByRole("button", { name: "Add 2 files" }));
+  await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "uploadMedia").map((c) => (c.args[1] as { name: string }).name)).toContain("Harbour Dawn.avif"));
+});

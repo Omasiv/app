@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { errorText, type Bridge, type StorageIdentity, type Media, type MediaItem, type MediaRef } from "@pressroom/bridge";
 import { formatSize } from "./mediaFacts";
+import { ImageEditor } from "./ImageEditor";
 
 export const isImageFile = (f: File) => f.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|avif|svg|heic)$/i.test(f.name);
 
@@ -12,10 +13,14 @@ export interface UploadOptions {
 }
 
 /** Choose where a batch of files goes: the media source and, for a repository folder, a subfolder. */
-export function AddMediaDialog({ bridge, siteId, files, items, onCancel, onStart }: {
+export function AddMediaDialog({ bridge, siteId, files: given, items, onCancel, onStart }: {
   bridge: Bridge; siteId: string; files: File[]; items: MediaItem[];
   onCancel(): void; onStart(files: File[], options: UploadOptions): void;
 }) {
+  // The files to add; an image edited here replaces its original in this list.
+  const [files, setFiles] = useState<File[]>(given);
+  const [originals, setOriginals] = useState<Map<File, File>>(new Map());
+  const [editing, setEditing] = useState<number | null>(null);
   const [targets, setTargets] = useState<Media[] | null>(null);
   const [error, setError] = useState("");
   const [media, setMedia] = useState("");
@@ -29,10 +34,10 @@ export function AddMediaDialog({ bridge, siteId, files, items, onCancel, onStart
     return () => { live = false; };
   }, [bridge, siteId]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && editing === null) onCancel(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
+  }, [onCancel, editing]);
 
   const target = targets?.find((t) => t.name === media);
   const folders = useMemo(() => {
@@ -54,7 +59,17 @@ export function AddMediaDialog({ bridge, siteId, files, items, onCancel, onStart
         {error && <p role="alert" className="pr-error">{error}</p>}
         {targets && targets.length === 0 && <p className="md-note warn">This site has no media source yet. Add one in Settings &gt; Media first.</p>}
         <ul className="md-files" aria-label="Files to add">
-          {files.map((f, i) => <li key={`${f.name}${i}`}><span>{f.name}</span><small>{formatSize(f.size)}</small></li>)}
+          {files.map((f, i) => {
+            const was = originals.get(f);
+            return (
+              <li key={`${f.name}${i}`}>
+                <span>{f.name}{was && <em className="md-edited"> edited</em>}</span>
+                <small>{was ? `${formatSize(was.size)} → ${formatSize(f.size)}` : formatSize(f.size)}</small>
+                {isImageFile(f) && f.type !== "image/svg+xml" && !/\.svg$/i.test(f.name) && <button type="button" className="md-link" aria-label={`Edit ${f.name}`} onClick={() => setEditing(i)}>Edit</button>}
+                {was && <button type="button" className="md-link" aria-label={`Undo edit of ${f.name}`} onClick={() => { setFiles((l) => l.map((x, j) => (j === i ? was : x))); setOriginals((m) => { const n = new Map(m); n.delete(f); return n; }); }}>Undo</button>}
+              </li>
+            );
+          })}
         </ul>
         {targets && targets.length > 0 && (
           <>
@@ -83,6 +98,18 @@ export function AddMediaDialog({ bridge, siteId, files, items, onCancel, onStart
             )}
             {target?.storage === "repo" && <p className="md-hint">Repository uploads are saved to {`the publish branch`} straight away; they are not held in a draft.</p>}
           </>
+        )}
+        {editing !== null && files[editing] && (
+          <ImageEditor
+            bridge={bridge} siteId={siteId} online file={files[editing]} onClose={() => setEditing(null)}
+            onUse={(edited) => {
+              const old = files[editing]!;
+              const first = originals.get(old) ?? old;
+              setFiles((l) => l.map((x, j) => (j === editing ? edited : x)));
+              setOriginals((m) => { const n = new Map(m); n.delete(old); n.set(edited, first); return n; });
+              setEditing(null);
+            }}
+          />
         )}
         <div className="md-dfoot">
           <button type="button" onClick={onCancel}>Cancel</button>
