@@ -6,7 +6,7 @@
 .pr-main { flex: 1; padding: var(--space-4) var(--space-6) var(--space-6); min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .pr-main h1, .pr-onboarding h1 { font-size: var(--text-xl); margin: 0 0 var(--space-4); }
 
-.pr-sidebar { overflow-y: auto; overscroll-behavior: contain; background: var(--glass); border: 1px solid var(--hair); border-radius: var(--radius-panel); box-shadow: var(--shadow); margin: 8px 0 8px 8px; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; }
+.pr-sidebar { overflow: hidden; overscroll-behavior: contain; background: var(--glass); border: 1px solid var(--hair); border-radius: var(--radius-panel); box-shadow: var(--shadow); margin: 8px 0 8px 8px; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; }
 /* On macOS the window buttons sit inside the panel, top left. */
 :root[data-platform="mac"] .pr-sidebar { padding-top: 40px; }
 .pr-sidebar ul { list-style: none; margin: 0; padding: 0; }
@@ -459,3 +459,9 @@ html, body, #root { min-width: 760px; }
 .pr-sidebar-site { margin-top: 12px; }
 .pr-sidebar-site-text .pr-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .pr-tip { position: fixed; transform: translateY(-50%); z-index: 60; pointer-events: none; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--text); background: var(--glass); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-radius: 8px; padding: 5px 10px; box-shadow: 0 0 0 1px var(--hair), var(--float); }
+
+/* The top (toggle) and bottom (account) stay put; only the middle scrolls. */
+.pr-sidebar { display: flex; flex-direction: column; }
+.pr-sidebar-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; margin: 0 -6px; padding: 0 6px; }
+.pr-sidebar-rail .pr-sidebar-scroll { align-items: center; margin: 0; padding: 0; width: 100%; }
+.pr-sidebar-foot { flex: none; }

@@ -79,6 +79,7 @@ export function Sidebar(p: SidebarProps) {
       >
         <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" /><line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" /></svg>
       </button>
+      <div className="pr-sidebar-scroll">
       {away && !compact ? (
         <>
           <NavSection>
@@ -155,6 +156,7 @@ export function Sidebar(p: SidebarProps) {
           </NavSection>
         </>
       )}
+      </div>
       <button type="button" className="pr-sidebar-foot" hidden={p.mode === "settings" && !compact} aria-label={compact ? "Accounts and identities" : undefined} title={compact ? "Accounts and identities" : undefined} onClick={() => p.onGo(settings)}>
         <span className="pr-avatar" aria-hidden="true">{(person || "?").slice(0, 1).toUpperCase()}</span>
         {!compact && <><span className="pr-sidebar-foot-name">{person || "Accounts"}</span><NavIcon name="settings" /></>}
