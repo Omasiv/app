@@ -24,6 +24,10 @@ func Open(dir string, opts Options) (*Repo, error) {
 		return nil, fmt.Errorf("gitsync: open %s: %w", dir, err)
 	}
 
+	if opts.URL == "" { // a device-only repository has no origin yet (see Init)
+		return newRepo(r, opts), nil
+	}
+
 	remote, err := r.Remote(remoteName)
 	if err != nil {
 		return nil, fmt.Errorf("gitsync: origin remote: %w", err)

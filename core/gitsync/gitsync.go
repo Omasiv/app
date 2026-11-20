@@ -168,6 +168,9 @@ func filter(limit uint64) packp.Filter {
 
 // Fetch updates the publish branch and all drafts (pruning drafts deleted remotely).
 func (r *Repo) Fetch(ctx context.Context) error {
+	if r.opts.URL == "" {
+		return nil // device-only: nothing to fetch from
+	}
 	drafts := r.opts.DraftPrefix + "/drafts/*"
 	auth, err := r.opts.clientOptions(ctx)
 	if err != nil {

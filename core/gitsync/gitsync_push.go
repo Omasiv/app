@@ -66,6 +66,9 @@ func (r *Repo) pushLoopRaw(ctx context.Context, build func() (plumbing.Hash, []p
 // fast-forward walk, which is wrong in shallow clones; the lease makes it
 // unnecessary.
 func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
+	if r.opts.URL == "" {
+		return r.pushLocal(refs)
+	}
 	remote, err := r.r.Remote(remoteName)
 	if err != nil {
 		return fmt.Errorf("gitsync: %w", err)

@@ -202,6 +202,10 @@ export interface Bridge {
   getLibrary(): Promise<LibraryStatus>;
   /** Clones repoUrl as the library, replacing any library set up before. */
   setLibrary(repoUrl: string, branch: string, accountId?: string): Promise<LibraryStatus>;
+  /** Starts a library on this device with no repository (status.repoUrl is ""); saves are local until attachLibrary. */
+  createLibrary(): Promise<LibraryStatus>;
+  /** Connects a device-only library to a repository and sends its items there. branch "" = the repository's default. Rejects when that repository already holds different content at the same paths. */
+  attachLibrary(repoUrl: string, branch: string, accountId?: string): Promise<LibraryStatus>;
   removeLibrary(): Promise<void>;
   syncLibrary(): Promise<LibraryStatus>;
   /** Saves a link (fetching a copy when it can); a link already saved gets the note and highlights added. */

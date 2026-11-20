@@ -1,6 +1,7 @@
 /** The account-wide library: the repository that holds saved items on this device. */
 export interface LibraryStatus {
   set: boolean;
+  /** "" = device-only: no repository yet, saves stay on this device. */
   repoUrl: string;
   branch: string;
   accountId: string;

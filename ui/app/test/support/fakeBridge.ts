@@ -1130,6 +1130,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       saved = [];
       return clone(library);
     },
+    createLibrary: async () => {
+      library = { set: true, repoUrl: "", branch: "main", accountId: "", lastSync: "" };
+      saved = [];
+      return clone(library);
+    },
+    attachLibrary: async (repoUrl, branch, accountId) => {
+      needLibrary();
+      if (library!.repoUrl) throw new Error("api: the library already has a repository");
+      library = { set: true, repoUrl, branch: branch || "main", accountId: accountId ?? "", lastSync: new Date().toISOString() };
+      return clone(library);
+    },
     removeLibrary: async () => {
       library = null;
       saved = [];

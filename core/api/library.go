@@ -85,6 +85,9 @@ func (s *Service) GetLibrary() (LibraryStatus, error) {
 	return s.lib.cfg, nil
 }
 
+// A library with an empty RepoURL is device-only (CreateLibrary): it has no
+// remote until AttachLibrary.
+
 // SetLibrary clones repoURL (branch must have at least one commit) as the
 // library, replacing any library set up before. accountID's token is used
 // for it; "" = anonymous.
@@ -150,6 +153,101 @@ func (s *Service) SetLibrary(ctx context.Context, repoURL, branch, accountID str
 	return cfg, nil
 }
 
+// CreateLibrary starts a library on this device with no repository behind it,
+// replacing any library set up before. Saves are local commits; AttachLibrary
+// connects a repository later. The device's own git identity signs the first commit.
+func (s *Service) CreateLibrary() (LibraryStatus, error) {
+	cfg := LibraryStatus{Set: true, Branch: "main"}
+	if err := os.MkdirAll(s.dataDir, 0o700); err != nil {
+		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+	}
+	dir, err := os.MkdirTemp(s.dataDir, "library-new-")
+	if err != nil {
+		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+	}
+	if err := os.Remove(dir); err != nil {
+		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+	}
+	author := commitAuthor(nil, s.now())
+	readme := []byte("# Library\n\nLinks saved with pressroom: one folder per item under `saved/`, with its note, highlights and saved copy.\n")
+	if _, err := gitsync.Init(dir, s.libraryOptions(cfg), map[string][]byte{"README.md": readme}, "Start the library", author); err != nil {
+		_ = os.RemoveAll(dir)
+		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+	}
+	if err := s.RemoveLibrary(); err != nil {
+		_ = os.RemoveAll(dir)
+		return LibraryStatus{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := os.RemoveAll(s.libraryDir()); err != nil {
+		_ = os.RemoveAll(dir)
+		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+	}
+	if err := os.Rename(dir, s.libraryDir()); err != nil {
+		_ = os.RemoveAll(dir)
+		return LibraryStatus{}, fmt.Errorf("api: create library: %w", err)
+	}
+	if err := saveLibrary(s.dataDir, cfg); err != nil {
+		_ = os.RemoveAll(s.libraryDir())
+		return LibraryStatus{}, err
+	}
+	s.lib = &library{cfg: cfg}
+	return cfg, nil
+}
+
+// AttachLibrary connects a device-only library to the repository at repoURL and
+// sends what it holds there. An empty repository takes the history as it is; one that
+// has commits gets one commit adding the library's files (ErrRemoteNotEmpty-style
+// failures leave the library device-only). branch "" uses the repository's default
+// branch, or "main" for an empty one. accountID's token is used; "" = anonymous.
+func (s *Service) AttachLibrary(ctx context.Context, repoURL, branch, accountID string) (LibraryStatus, error) {
+	repoURL = strings.TrimSpace(repoURL)
+	if repoURL == "" {
+		return LibraryStatus{}, errors.New("api: repo URL is required")
+	}
+	if parseRepoURL(repoURL).secret {
+		return LibraryStatus{}, ErrCredentialsInURL
+	}
+	acc, err := s.checkAccountURL(repoURL, accountID)
+	if err != nil {
+		return LibraryStatus{}, err
+	}
+	var st LibraryStatus
+	err = s.withLibrary(func(lib *library) error {
+		if lib.cfg.RepoURL != "" {
+			return errors.New("api: the library already has a repository")
+		}
+		creds := s.credentials(accountID)
+		if branch == "" {
+			info, err := gitsync.ListRemote(ctx, repoURL, creds)
+			if err != nil {
+				return s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: attach library: %w", authErr(err)))
+			}
+			if branch = info.DefaultBranch; branch == "" {
+				branch = "main"
+			}
+		}
+		if err := s.requireInstalled(ctx, acc, repoURL); err != nil {
+			return err
+		}
+		if err := lib.repo.AttachRemote(ctx, repoURL, branch, creds, "Add the library from this device", s.libraryAuthor(lib)); err != nil {
+			return s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: attach library: %w", authErr(err)))
+		}
+		cfg := lib.cfg
+		cfg.RepoURL, cfg.Branch, cfg.AccountID, cfg.LastSync = repoURL, branch, accountID, s.now()
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if err := saveLibrary(s.dataDir, cfg); err != nil {
+			return err
+		}
+		lib.cfg = cfg
+		st = cfg
+		return nil
+	})
+	return st, err
+}
+
 // RemoveLibrary forgets the library on this device: its setting and clone.
 // Nothing on the host changes.
 func (s *Service) RemoveLibrary() error {
@@ -199,6 +297,9 @@ func (s *Service) withLibrary(fn func(lib *library) error) error {
 
 // fetchLibrary fetches the library and records the sync time. Callers hold lib.mu.
 func (s *Service) fetchLibrary(ctx context.Context, lib *library) error {
+	if lib.cfg.RepoURL == "" {
+		return nil // device-only: nothing to fetch
+	}
 	if err := lib.repo.Fetch(ctx); err != nil {
 		return fmt.Errorf("api: sync library: %w", authErr(err))
 	}
