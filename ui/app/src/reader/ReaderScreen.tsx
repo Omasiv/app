@@ -8,7 +8,7 @@ import { usePublishReaderSources } from "./sources";
 import { AddFeed } from "./AddFeed";
 import { ManageFeeds } from "./ManageFeeds";
 import { Reactions } from "./Reactions";
-import { FeedTile } from "./FeedTile";
+import { FeedTile, KindIcon } from "./FeedTile";
 import { Icon } from "./icons";
 
 export interface ReaderScreenProps {
@@ -334,7 +334,7 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
                   )}
                   <header className="rd-ahead">
                     <div className="rd-src">
-                      <FeedTile title={detail.sourceTitle} /><b>{detail.sourceTitle}</b>
+                      <FeedTile title={detail.sourceTitle} /><b>{detail.sourceTitle}</b>{sub && <KindIcon kind={sub.kind} />}
                       {detail.author && <><span aria-hidden="true">·</span><span>{detail.author}</span></>}
                       {detail.published && <><span aria-hidden="true">·</span><time dateTime={detail.published}>{whenText(detail.published)}</time></>}
                       {!detail.content && <span className="rd-badge">Summary only</span>}

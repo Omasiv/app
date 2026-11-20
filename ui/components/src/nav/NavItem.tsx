@@ -30,6 +30,8 @@ const Label = styled(Text, {
   whiteSpace: "nowrap",
 });
 
+const Tag = styled(Text, { display: "inline-flex", alignItems: "center", opacity: 0.8 });
+
 const Count = styled(Text, { fontFamily: "body", fontSize: "meta", color: "$faint" });
 
 const Alert = styled(Text, {
@@ -51,11 +53,13 @@ export interface NavItemProps {
   alert?: number;
   selected?: boolean;
   compact?: boolean;
+  /** A small label after the name, such as where a feed comes from. */
+  tag?: ReactNode;
   onPress(): void;
 }
 
 /** One row of the side navigation. The current item is a solid accent. */
-export function NavItem({ label, icon, count, alert, selected, compact, onPress }: NavItemProps) {
+export function NavItem({ label, icon, count, alert, selected, compact, tag, onPress }: NavItemProps) {
   const detail = useId();
   const note = alert ? `${alert} to fix` : count != null ? `${count}` : "";
   const ink = selected ? "$accentInk" : "$accent";
@@ -71,6 +75,7 @@ export function NavItem({ label, icon, count, alert, selected, compact, onPress 
       >
         {icon && <Text color={ink}>{icon}</Text>}
         {!compact && <Label color={selected ? "$accentInk" : "$text"}>{label}</Label>}
+        {!compact && tag ? <Tag color={selected ? "$accentInk" : "$faint"}>{tag}</Tag> : null}
         {!compact && alert ? <Alert id={detail} color={selected ? "$accent" : "$red"} backgroundColor={selected ? "$accentInk" : "$redBg"}>{alert}</Alert> : null}
         {!compact && !alert && count != null ? <Count id={detail} color={selected ? "$accentInk" : "$faint"}>{count}</Count> : null}
         {compact && !!alert && <Dot aria-hidden />}

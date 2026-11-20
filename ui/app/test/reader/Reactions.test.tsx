@@ -32,6 +32,11 @@ const show = async (s: FakeSeed, title: string, onSettings?: () => void) => {
 };
 
 describe("Reader reactions", () => {
+  it("labels a post with where its feed comes from", async () => {
+    await show(seed(), "Jo");
+    expect(within(await screen.findByRole("article")).getByRole("img", { name: "Source: Bluesky" })).toBeTruthy();
+  });
+
   it("has no Like or Comment on an RSS post", async () => {
     await show(seed(), "Field Notes");
     expect(screen.queryByRole("group", { name: "Reactions" })).toBeNull();
@@ -94,7 +99,7 @@ describe("Reader reactions", () => {
     const start = vi.spyOn(b, "startAtprotoSignIn").mockResolvedValue({ id: "s1", authUrl: "https://pds.example.com/auth" });
     const open = vi.spyOn(b, "openUrl").mockResolvedValue();
     const wait = vi.spyOn(b, "waitAtprotoSignIn").mockResolvedValue({ ...me, canReact: true });
-    expect((screen.queryByRole("button", { name: "Like" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(((await screen.findByRole("button", { name: "Like" })) as HTMLButtonElement).disabled).toBe(true);
     await user.click(await screen.findByRole("button", { name: "Allow likes and replies" }));
     await waitFor(() => expect(wait).toHaveBeenCalledWith("s1"));
     expect(start).toHaveBeenCalledWith("alice.example.com");

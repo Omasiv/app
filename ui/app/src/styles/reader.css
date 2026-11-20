@@ -99,3 +99,5 @@
 .rd-compose-foot { display: flex; align-items: center; gap: 8px; }
 .rd-count { font-size: 12px; color: var(--muted); }
 .rd-count.over { color: var(--red); font-weight: 600; }
+.rd-kind { display: inline-flex; align-items: center; color: var(--faint); }
+.rd-kind .ctl-svg { width: 13px; height: 13px; }

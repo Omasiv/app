@@ -171,7 +171,7 @@ test("a failed upload says why and can be retried", async () => {
   await user.upload(screen.getByLabelText("Choose images"), [new File([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], "broken.png", { type: "image/png" })]);
   await screen.findByRole("dialog", { name: "Add images" });
   await user.click(screen.getByRole("button", { name: "Add 1 image" }));
-  expect((await screen.findByRole("status", { name: "Adding images" })).textContent).toMatch(/not a supported image/);
+  await vi.waitFor(() => expect(screen.getByRole("status", { name: "Adding images" }).textContent).toMatch(/not a supported image/));
   expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
 });
 
@@ -187,7 +187,7 @@ test("an object-storage source with no storage chosen asks which to use, then up
   await user.upload(screen.getByLabelText("Choose images"), [jpeg("a.jpg")]);
   await screen.findByRole("dialog", { name: "Add images" });
   await user.click(screen.getByRole("button", { name: "Add 1 image" }));
-  expect((await screen.findByRole("status", { name: "Adding images" })).textContent).toMatch(/No storage is chosen for “CDN”/);
+  await vi.waitFor(() => expect(screen.getByRole("status", { name: "Adding images" }).textContent).toMatch(/No storage is chosen for “CDN”/));
   const storage = await b.listStorage();
   if (storage.length === 0) return; // the seed has no saved storage to choose
   await user.selectOptions(screen.getByLabelText("Storage for CDN"), storage[0].id);

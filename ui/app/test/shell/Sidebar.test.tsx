@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { Collection, SiteSummary } from "@pressroom/bridge";
@@ -80,6 +80,16 @@ test("on Home the sidebar is a labelled list: Home, Library, Sites, Add site", a
   await user.click(nav.getByRole("button", { name: "Darkroom" }));
   expect(nav.getByRole("button", { name: "Add site" })).toBeTruthy();
   void onGo;
+});
+
+test("in the Reader and Library the sidebar leaves out the sites", () => {
+  for (const screenKind of [{ kind: "reader" }, { kind: "library" }] as const) {
+    show({ mode: "home" }, screenKind);
+    const nav = within(screen.getByRole("navigation", { name: "Site" }));
+    expect(nav.queryByRole("heading", { name: "Sites" })).toBeNull();
+    expect(nav.queryByRole("button", { name: "Add site" })).toBeNull();
+    cleanup();
+  }
 });
 
 test("in Settings the sidebar lists the sections in two groups and marks the open one", async () => {
