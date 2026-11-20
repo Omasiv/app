@@ -30,6 +30,10 @@ describe("app shortcuts", () => {
 
   it("the sidebar toggles even from a field", async () => {
     await openHello();
+    // The editor opens with the sidebar on the rail; the shortcut widens it, and again narrows it.
+    expect(screen.getByRole("button", { name: "Show sidebar" })).toBeTruthy();
+    press(screen.getByLabelText(/^Title/), "\\", "Backslash");
+    expect(await screen.findByRole("button", { name: "Hide sidebar" })).toBeTruthy();
     press(screen.getByLabelText(/^Title/), "\\", "Backslash");
     expect(await screen.findByRole("button", { name: "Show sidebar" })).toBeTruthy();
   });

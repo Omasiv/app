@@ -1,5 +1,5 @@
-import { SiteNavItem, SiteTile, SpacesRow } from "@pressroom/components";
-import type { Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
+import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } from "@pressroom/components";
+import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
 import type { Screen } from "./nav";
 
 export interface SidebarProps {
@@ -8,25 +8,67 @@ export interface SidebarProps {
   collections: Collection[];
   files?: SchemaFile[];
   draftCount: number;
-  /** Drafts and conflicts per site id, for the site list. */
+  /** Drafts and conflicts per site id, for the spaces row. */
   counts?: Record<string, { drafts: number; conflicts: number }>;
+  /** Entries per collection of the current site. */
+  entryCounts?: Record<string, number>;
+  /** Health issues found in the current site (cached); 0 or unknown shows no badge. */
+  healthIssues?: number;
+  account?: Account;
   screen: Screen;
+  /** The icon strip: icons only. */
+  collapsed?: boolean;
   onSite(siteId: string): void;
   onGo(screen: Screen): void;
   onAddSite(): void;
 }
 
+const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The side navigation: spaces (Home, Library, sites), the current site's places, and who is signed in. */
 export function Sidebar(p: SidebarProps) {
-  const site = p.sites.find((x) => x.id === p.siteId);
-  const at = (s: Screen) => JSON.stringify(s) === JSON.stringify(p.screen);
+  const away = p.screen.kind === "home"; // Home is not inside a site: no site card or site places
+  const site = away ? undefined : p.sites.find((x) => x.id === p.siteId);
+  const s = p.screen;
+  const compact = !!p.collapsed;
+  const item = (label: string, icon: NavIconName, to: Screen, extra: { count?: number; alert?: number; on?: boolean } = {}) => (
+    <NavItem key={label} label={label} icon={<NavIcon name={icon} />} count={extra.count} alert={extra.alert} compact={compact}
+      selected={extra.on ?? same(s, to)} onPress={() => p.onGo(to)} />
+  );
+  const inCollection = (name: string) =>
+    (s.kind === "collection" && s.collection === name) || (s.kind === "new-entry" && s.collection === name) || (s.kind === "entry" && s.ref.collection === name);
+  const person = p.account?.label || p.account?.username || "";
+  const settings: Screen = { kind: "settings", siteId: p.siteId, tab: "git" };
+
   return (
-    <nav className="pr-sidebar" aria-label="Site">
+    <nav className={`pr-sidebar${compact ? " pr-sidebar-rail" : ""}`} aria-label={compact ? "Sidebar, collapsed" : "Site"}>
+      {away && !compact ? (
+        <>
+          <NavSection>
+            {item("Home", "home", { kind: "home" }, { on: true })}
+            {item("Library", "library", { kind: "library", siteId: p.siteId })}
+          </NavSection>
+          <NavSection title="Sites">
+            {p.sites.map((x) => {
+              const n = x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts;
+              return (
+                <NavItem key={x.id} label={x.name} icon={<SiteTile name={x.name} small />} count={n || undefined}
+                  alert={p.counts?.[x.id]?.conflicts || undefined} selected={false} onPress={() => p.onSite(x.id)} />
+              );
+            })}
+            <NavItem label="Add site" icon={<NavIcon name="plus" />} onPress={p.onAddSite} />
+          </NavSection>
+        </>
+      ) : (
       <SpacesRow
+        rail={compact}
         sites={p.sites.map((x) => ({ id: x.id, name: x.name, drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts, conflicts: p.counts?.[x.id]?.conflicts }))}
-        currentId={p.siteId} homeCurrent={p.screen.kind === "home"}
-        onHome={() => p.onGo({ kind: "home" })} onSite={p.onSite} onAdd={p.onAddSite}
+        currentId={p.siteId} homeCurrent={s.kind === "home"} libraryCurrent={s.kind === "library"}
+        onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library", siteId: p.siteId })}
+        onSite={p.onSite} onAdd={p.onAddSite}
       />
-      {site && (
+      )}
+      {site && !compact && (
         <div className="pr-sidebar-site">
           <SiteTile name={site.name} />
           <span className="pr-sidebar-site-text">
@@ -35,73 +77,26 @@ export function Sidebar(p: SidebarProps) {
           </span>
         </div>
       )}
-      <ul className="pr-sidebar-list">
-        <li>
-          <button type="button" aria-current={p.screen.kind === "library" ? "page" : undefined} onClick={() => p.onGo({ kind: "library", siteId: p.siteId })}>
-            Library
-          </button>
-        </li>
-      </ul>
-      <h2 className="pr-sidebar-heading">Content</h2>
-      <ul className="pr-sidebar-list">
-        {p.collections.map((c) => {
-          const s: Screen = { kind: "collection", siteId: p.siteId, collection: c.name };
-          return (
-            <li key={c.name}>
-              <button type="button" aria-current={at(s) ? "page" : undefined} onClick={() => p.onGo(s)}>{c.label || c.name}</button>
-            </li>
-          );
-        })}
-      </ul>
-      {!!p.files?.length && (
+      {site && (
         <>
-          <h2 className="pr-sidebar-heading">Site files</h2>
-          <ul className="pr-sidebar-list">
-            {p.files.map((f) => {
-              const s: Screen = { kind: "file", siteId: p.siteId, name: f.name };
-              return (
-                <li key={f.name}>
-                  <button type="button" aria-current={at(s) ? "page" : undefined} onClick={() => p.onGo(s)} title={f.path}>{f.label || f.name}</button>
-                </li>
-              );
-            })}
-          </ul>
+          <NavSection>{item("Overview", "overview", { kind: "overview", siteId: p.siteId })}</NavSection>
+          <NavSection title={compact ? undefined : "Content"}>
+            {p.collections.map((c) => item(c.label || c.name, "doc", { kind: "collection", siteId: p.siteId, collection: c.name }, { count: p.entryCounts?.[c.name], on: inCollection(c.name) }))}
+          </NavSection>
+          <NavSection title={compact ? undefined : "Site"}>
+            {p.files?.map((f) => item(f.label || f.name, "folder", { kind: "file", siteId: p.siteId, name: f.name }))}
+            {item("Media", "media", { kind: "media", siteId: p.siteId })}
+            {item("Drafts", "drafts", { kind: "drafts", siteId: p.siteId }, { count: p.draftCount })}
+            {item("Health", "health", { kind: "health", siteId: p.siteId }, { alert: p.healthIssues })}
+            {item("Taxonomies", "tag", { kind: "taxonomies", siteId: p.siteId })}
+            {item("Settings", "settings", settings, { on: s.kind === "settings" })}
+          </NavSection>
         </>
       )}
-      <ul className="pr-sidebar-list">
-        <li>
-          <button type="button" aria-current={at({ kind: "drafts", siteId: p.siteId }) ? "page" : undefined} onClick={() => p.onGo({ kind: "drafts", siteId: p.siteId })}>
-            Drafts ({p.draftCount})
-          </button>
-        </li>
-        <li>
-          <button type="button" aria-current={at({ kind: "health", siteId: p.siteId }) ? "page" : undefined} onClick={() => p.onGo({ kind: "health", siteId: p.siteId })}>
-            Health
-          </button>
-        </li>
-        <li>
-          <button type="button" aria-current={p.screen.kind === "settings" ? "page" : undefined} onClick={() => p.onGo({ kind: "settings", siteId: p.siteId, tab: "git" })}>
-            Settings
-          </button>
-        </li>
-      </ul>
-    </nav>
-  );
-}
-
-/** The collapsed sidebar: one tile per site. */
-export function SidebarStrip(p: Pick<SidebarProps, "sites" | "siteId" | "counts" | "onSite" | "screen">) {
-  return (
-    <nav className="pr-sidebar pr-sidebar-strip" aria-label="Sites">
-      <ul className="pr-sidebar-list">
-        {p.sites.map((s) => (
-          <SiteNavItem
-            key={s.id} name={s.name} compact selected={s.id === p.siteId && p.screen.kind !== "home"}
-            drafts={p.counts?.[s.id]?.drafts} conflicts={p.counts?.[s.id]?.conflicts}
-            onPress={() => p.onSite(s.id)}
-          />
-        ))}
-      </ul>
+      <button type="button" className="pr-sidebar-foot" aria-label={compact ? "Accounts and identities" : undefined} title={compact ? "Accounts and identities" : undefined} onClick={() => p.onGo(settings)}>
+        <span className="pr-avatar" aria-hidden="true">{(person || "?").slice(0, 1).toUpperCase()}</span>
+        {!compact && <><span className="pr-sidebar-foot-name">{person || "Accounts"}</span><NavIcon name="settings" /></>}
+      </button>
     </nav>
   );
 }

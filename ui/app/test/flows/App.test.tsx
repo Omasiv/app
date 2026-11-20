@@ -33,7 +33,7 @@ describe("App", () => {
     const nav = await screen.findByRole("navigation", { name: "Site" });
     expect(await within(nav).findByRole("button", { name: "Posts" })).toBeTruthy();
     expect(within(nav).getByRole("button", { name: "pages" })).toBeTruthy(); // no label: the name
-    expect(within(nav).getByRole("button", { name: /drafts \(0\)/i })).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: /^drafts$/i })).toBeTruthy();
     expect(within(nav).getByText("octocat/site")).toBeTruthy();
   });
 
@@ -63,7 +63,7 @@ describe("App", () => {
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: /save draft/i }));
-    await user.click(await screen.findByRole("button", { name: /drafts \(1\)/i }));
+    await user.click(await screen.findByRole("button", { name: /^drafts$/i }));
     await user.click(await screen.findByRole("button", { name: /Hello!/ }));
     expect(((await screen.findByLabelText(/^Title/)) as HTMLInputElement).value).toBe("Hello!");
   });
@@ -77,9 +77,9 @@ describe("App", () => {
     await user.click(await screen.findByRole("button", { name: /^new entry$/i }));
     await user.type(await screen.findByLabelText(/^Title/), "Draft title");
     for (const leave of [
-      () => user.click(screen.getByRole("button", { name: /drafts \(/i })),
+      () => user.click(screen.getByRole("button", { name: /^drafts$/i })),
       () => user.click(screen.getByRole("button", { name: /add site/i })),
-      () => user.click(within(screen.getByRole("navigation", { name: "Site" })).getByRole("button", { name: /octocat\/other/ })),
+      () => user.click(within(screen.getByRole("navigation", { name: "Sidebar, collapsed" })).getByRole("button", { name: /octocat\/other/ })),
     ]) {
       await leave();
       expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
@@ -109,6 +109,9 @@ describe("App", () => {
     const user = userEvent.setup();
     await renderApp(<App bridge={b} />);
     await screen.findByRole("button", { name: /Hello/ });
+    // The sidebar's per-collection counts load once; wait for them so only the sync is counted.
+    const nav = screen.getByRole("navigation", { name: "Site" });
+    await vi.waitFor(() => expect(within(nav).getAllByText(/^\d+$/).length).toBeGreaterThan(1));
     const before = b.calls.filter((c) => c.method === "listEntries").length;
     await user.click(screen.getByRole("button", { name: /^sync$/i }));
     await screen.findByRole("status");
@@ -132,7 +135,7 @@ describe("App", () => {
     await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: "x" } });
     b.fail("getSchema", new Error(".pages.yml: line 41: bad"), 5);
     await renderApp(<App bridge={b} />);
-    expect(await screen.findByRole("button", { name: /drafts \(1\)/i })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^drafts$/i })).toBeTruthy();
     const alerts = await screen.findAllByRole("alert");
     expect(alerts).toHaveLength(1);
     expect(alerts[0].textContent).toMatch(/config.*can.t be read/i);

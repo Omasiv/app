@@ -31,3 +31,50 @@ test("confirms a valid merge with the scope the user reviewed", async () => {
   await user.keyboard("{Enter}");
   expect(confirm).toHaveBeenCalledWith({ sources: ["Go"], target: "go", base: "listed-rev" });
 });
+
+import { Taxonomies, termFields } from "../../src/taxonomy";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
+import type { Collection } from "@pressroom/bridge";
+
+function tagged() {
+  const seed = sampleSeed();
+  const posts = seed.schemas!.site1.collections[0];
+  posts.fields.push({ name: "tags", label: "Tags", type: "list", of: "string" });
+  seed.entries!.site1["content/posts/hello.md"].fields.tags = ["Go", "writing"];
+  seed.entries!.site1["content/posts/older.md"].fields.tags = ["go"];
+  return { bridge: createFakeBridge(seed), collections: seed.schemas!.site1.collections as Collection[] };
+}
+
+test("only fields that hold terms are offered", () => {
+  const { collections } = tagged();
+  expect(termFields(collections[0]).map((f) => f.name)).toEqual(["tags"]);
+  expect(termFields(collections[1])).toEqual([]);
+});
+
+test("the Taxonomies screen lists terms with counts and renames one as a draft", async () => {
+  const { bridge, collections } = tagged();
+  const changed = vi.fn();
+  renderScreen(<Taxonomies bridge={bridge} siteId="site1" collections={collections} onChanged={changed} onOpenDrafts={() => {}} />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("checkbox", { name: "writing" }));
+  await user.type(screen.getByLabelText(/new name/i), "essays");
+  await user.click(await screen.findByRole("button", { name: "Rename term" }));
+  expect(await screen.findByText(/renamed as a draft/i)).toBeTruthy();
+  expect(changed).toHaveBeenCalled();
+});
+
+test("merging needs an existing term and says how many entries it touches", async () => {
+  const { bridge, collections } = tagged();
+  renderScreen(<Taxonomies bridge={bridge} siteId="site1" collections={collections} onOpenDrafts={() => {}} />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("checkbox", { name: "go" }));
+  await user.type(screen.getByLabelText(/new name/i), "Go");
+  expect(await screen.findByRole("heading", { name: "Merge terms" })).toBeTruthy();
+  expect(screen.getByText("1 affected entry")).toBeTruthy();
+});
+
+test("a site with no term fields says so", async () => {
+  renderScreen(<Taxonomies bridge={createFakeBridge(sampleSeed())} siteId="site1" collections={sampleSeed().schemas!.site1.collections as Collection[]} onOpenDrafts={() => {}} />);
+  expect(await screen.findByText(/no collection has a tags or category field/i)).toBeTruthy();
+});
