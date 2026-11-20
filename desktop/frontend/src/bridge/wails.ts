@@ -509,6 +509,8 @@ export const wailsBridge: Bridge = {
       ...(d.url ? { url: d.url } : {}), ...(d.denied?.length ? { denied: [...d.denied] } : {}),
     };
   },
+  getBuildMarker: async (siteId) => ({ ...(await Service.GetBuildMarker(siteId)) }),
+  saveBuildMarker: async (siteId, on) => ({ ...(await Service.SaveBuildMarker(siteId, on)) }),
   removeSite: (siteId) => Service.RemoveSite(siteId),
   getLibrary: async () => toLibrary(await Service.GetLibrary()),
   setLibrary: async (repoUrl, branch, accountId) => toLibrary(await Service.SetLibrary(repoUrl, branch, accountId ?? "")),

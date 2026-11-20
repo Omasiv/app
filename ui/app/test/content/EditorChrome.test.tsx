@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
@@ -34,4 +34,19 @@ test("Focus hides the fields and inspector; Inspector hides just the inspector",
   await user.click(screen.getByRole("button", { name: "Focus" }));
   expect(screen.getByRole("button", { name: "Focus" }).getAttribute("aria-pressed")).toBe("true");
   expect(document.querySelector(".pr-work")!.classList.contains("pr-focus")).toBe(true);
+});
+
+test("Focus mode lights the current paragraph, has a shortcut, and Esc leaves it", async () => {
+  const user = await open();
+  const work = () => document.querySelector(".pr-work")!;
+  await user.click(await screen.findByRole("textbox", { name: /body/i }));
+  await user.keyboard("{Control>}{Shift>}f{/Shift}{/Control}");
+  expect(work().classList.contains("pr-focus")).toBe(true);
+  // Two paragraphs; the cursor is in the last one, so the first one recedes.
+  await user.keyboard("{Control>}{End}{/Control}{Enter}{Enter}Second paragraph");
+  expect(document.querySelectorAll(".cm-line.cm-dim").length).toBeGreaterThan(0);
+  expect(screen.getByRole("button", { name: "Focus" }).title).toMatch(/Esc leaves/);
+  await user.keyboard("{Escape}");
+  await vi.waitFor(() => expect(work().classList.contains("pr-focus")).toBe(false));
+  await vi.waitFor(() => expect(document.querySelectorAll(".cm-line.cm-dim").length).toBe(0));
 });

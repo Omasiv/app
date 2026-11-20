@@ -3,6 +3,7 @@
 
 export {
     Can,
+    Marker,
     Part,
     SEOChange,
     SEOFields,

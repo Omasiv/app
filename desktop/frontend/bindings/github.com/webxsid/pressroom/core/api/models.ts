@@ -729,6 +729,16 @@ export class BlueskyPreview {
 }
 
 /**
+ * BuildMarker is where the site's build marker goes and whether it is on.
+ */
+export const BuildMarker = feed$0.Marker;
+
+/**
+ * BuildMarker is where the site's build marker goes and whether it is on.
+ */
+export type BuildMarker = feed$0.Marker;
+
+/**
  * CollectionEdit is one collection as the user left it. Was is the name it
  * had when the editor opened ("" for a new one), so a rename can follow it.
  */

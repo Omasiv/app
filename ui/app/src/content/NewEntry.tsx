@@ -146,7 +146,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
         info={<span className="pr-badge pr-badge-draft">{collection.label ?? collection.name}</span>}
         actions={
           <>
-            <button type="button" className="pr-icon" aria-pressed={focusMode} aria-label="Focus" onClick={() => setFocusMode(!focusMode)} title="Focus mode: just the body">
+            <button type="button" className="pr-icon" aria-pressed={focusMode} aria-label="Focus" onClick={() => setFocusMode(!focusMode)} title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves.">
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
             </button>
             <button type="button" className="pr-icon" aria-pressed={showPreview} aria-label="Preview" onClick={() => setShowPreview(!showPreview)} title="Show or hide the preview">
@@ -168,7 +168,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
           </label>
         </section>
         <section className="pr-module pr-body-module" aria-label="Body">
-          <MarkdownEditor value="" readOnly={false} onChange={setBody} onCursor={setCursorLine} revealLine={focusBody} uploadImage={uploadImage} uploadAttachment={(f) => uploadImage(f, true)} pickMedia={setMediaPick} onAttachmentError={(m) => setError(`Attachment not added: ${m}`)} onUploadError={(m) => setError(`Image not added: ${m}`)} />
+          <MarkdownEditor value="" readOnly={false} focus={focusMode} onExitFocus={() => setFocusMode(false)} onChange={setBody} onCursor={setCursorLine} revealLine={focusBody} uploadImage={uploadImage} uploadAttachment={(f) => uploadImage(f, true)} pickMedia={setMediaPick} onAttachmentError={(m) => setError(`Attachment not added: ${m}`)} onUploadError={(m) => setError(`Image not added: ${m}`)} />
           <div className="pr-foot">
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>

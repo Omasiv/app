@@ -71,3 +71,6 @@
   font-size: 0.85em;
   color: var(--faint, #777);
 }
+
+/* Focus writing: the current paragraph is lit, the rest recedes, and the column is narrow. */
+.cm-line.cm-dim { opacity: 0.32; transition: opacity 160ms; }

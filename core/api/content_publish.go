@@ -151,7 +151,7 @@ func (s *Service) publishNow(ctx context.Context, siteID string, d DraftRef, opt
 			}
 			msg = defaultPublishMessage(d.Entry.Path, touched)
 		}
-		rev, err := repo.PublishWith(ctx, d.Name, d.Rev, msg, author, override)
+		rev, err := repo.PublishWithExtra(ctx, d.Name, d.Rev, msg, author, override, markerFiles(site))
 		if err != nil {
 			return draftErr(err, d)
 		}
@@ -298,7 +298,7 @@ func (s *Service) SaveDirect(ctx context.Context, siteID string, e EntryEdit) (D
 			}
 		}
 		rev, err := repo.CommitToMain(ctx, gitsync.Change{
-			Base: mainRev, Files: map[string][]byte{p: data},
+			Base: mainRev, Files: withMarker(map[string][]byte{p: data}, site),
 			Message: "Update " + p, Author: author,
 		})
 		if err != nil {
@@ -391,4 +391,12 @@ func readEntry(c schema.Collection, p string, src fs.FS, source, base string) (E
 		out.Keys = []string{}
 	}
 	return out, nil
+}
+
+// withMarker adds the build marker, with a fresh token, to files bound for the publish branch.
+func withMarker(files map[string][]byte, site fs.FS) map[string][]byte {
+	for p, data := range markerFiles(site) {
+		files[p] = data
+	}
+	return files
 }

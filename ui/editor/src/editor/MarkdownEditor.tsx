@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { EditorState } from "@codemirror/state";
+import { EditorState, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
@@ -9,6 +9,7 @@ import { codeLanguages } from "./languages";
 import { markdownHighlight } from "./highlight";
 import { flashLine, lineFlash } from "./flash";
 import { insertLink, toggleLinePrefix, toggleWrap } from "./format";
+import { focusCompartment, focusWriting } from "./focus";
 import { slashMenu, type SlashHost } from "./slash";
 import { altFromName, type MediaPickerApi } from "./images";
 
@@ -16,6 +17,10 @@ export interface MarkdownEditorProps {
   /** The text to start from. The editor is uncontrolled after mount; change `key` to reset it. */
   value: string;
   readOnly: boolean;
+  /** Focus writing: everything but the current paragraph is dimmed and the cursor line stays in the middle. */
+  focus?: boolean;
+  /** Esc inside the editor while focus writing is on. */
+  onExitFocus?(): void;
   onChange(value: string): void;
   /**
    * Stores a pasted or dropped image and resolves with its URL; the editor
@@ -77,7 +82,7 @@ function startUploads(view: EditorView, files: File[], pos: number, upload: (f: 
 }
 
 /** CodeMirror 6 on the raw body text; it never rewrites what the user did not type. */
-export function MarkdownEditor({ value, readOnly, onChange, uploadImage, uploadAttachment, onAttachmentError, onUploadError, references, pickMedia, revealLine, onCursor }: MarkdownEditorProps) {
+export function MarkdownEditor({ value, readOnly, focus, onExitFocus, onChange, uploadImage, uploadAttachment, onAttachmentError, onUploadError, references, pickMedia, revealLine, onCursor }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [picking, setPicking] = useState(false);
@@ -86,6 +91,8 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, uploadA
   const fileInput = useRef<HTMLInputElement>(null);
   const canRef = useRef(false);
   canRef.current = !!references && !readOnly;
+  const exitFocus = useRef(onExitFocus);
+  exitFocus.current = focus ? onExitFocus : undefined;
   const changed = useRef(onChange);
   changed.current = onChange;
   const upload = useRef(uploadImage);
@@ -109,6 +116,8 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, uploadA
       state: EditorState.create({
         doc: value,
         extensions: [
+          // Above everything else, so Esc leaves focus writing even if a menu or the default keymap would take it.
+          Prec.highest(keymap.of([{ key: "Escape", run: () => (exitFocus.current ? (exitFocus.current(), true) : false) }])),
           history(),
           keymap.of([
             {
@@ -129,6 +138,7 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, uploadA
           markdownHighlight,
           lineFlash,
           EditorView.lineWrapping,
+          focusCompartment.of([]),
           EditorState.readOnly.of(readOnly),
           EditorView.editable.of(!readOnly),
           EditorView.contentAttributes.of({ "aria-label": "Body", "aria-multiline": "true", role: "textbox", spellcheck: "true" }),
@@ -166,6 +176,10 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, uploadA
     };
     // value is the starting text only; readOnly changes rebuild the editor.
   }, [readOnly]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: focusCompartment.reconfigure(focusWriting(!!focus)) });
+  }, [focus, readOnly]);
 
   useEffect(() => {
     const view = viewRef.current;

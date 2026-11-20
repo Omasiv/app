@@ -462,7 +462,11 @@ export function EntryScreen({
     }, "Saving to the published site");
   };
 
-  useCommands([{ id: "save", title: "Save draft", keys: "$mod+s", group: "Edit", allowInInputs: true, run: () => void save() }]);
+  useCommands([
+    { id: "save", title: "Save draft", keys: "$mod+s", group: "Edit", allowInInputs: true, run: () => void save() },
+    { id: "focus", title: focusMode ? "Leave focus mode" : "Focus mode", keys: "$mod+Shift+f", group: "Edit", allowInInputs: true, enabled: !entry?.readOnly, run: () => setFocusMode((v) => !v) },
+    { id: "focus-exit", title: "Leave focus mode", keys: "Escape", group: "Edit", allowInInputs: true, enabled: focusMode, run: () => setFocusMode(false) },
+  ]);
 
   const keepMineDraft = () => {
     const d = draftRef();
@@ -548,7 +552,7 @@ export function EntryScreen({
             </>
           ) : !entry.readOnly && (
             <>
-              <button type="button" className="pr-icon" aria-pressed={focusMode} aria-label="Focus" onClick={() => setFocusMode(!focusMode)} title="Focus mode: just the body">
+              <button type="button" className="pr-icon" aria-pressed={focusMode} aria-label="Focus" onClick={() => setFocusMode(!focusMode)} title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves.">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
               </button>
               <button type="button" className="pr-icon" aria-pressed={showInspector} aria-label="Inspector" onClick={() => setShowInspector(!showInspector)} title="Show or hide the inspector">
@@ -729,7 +733,7 @@ export function EntryScreen({
         </section>}
         <section className="pr-module pr-body-module" aria-label="Body">
           <MarkdownEditor
-            key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal} onCursor={setCursorLine}
+            key={editorKey} value={loadedBody} readOnly={entry.readOnly} focus={focusMode} onExitFocus={() => setFocusMode(false)} revealLine={reveal} onCursor={setCursorLine}
             uploadImage={(f) => media.upload(f, bodyMedia)}
             uploadAttachment={(f) => media.upload(f, bodyMedia, true)}
             references={references} pickMedia={setMediaPick}

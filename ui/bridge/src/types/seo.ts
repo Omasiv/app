@@ -27,6 +27,19 @@ export interface SEOStatus {
   key: string;
 }
 
+/** Where a site's build marker goes and whether it is on (ADR 0050). */
+export interface BuildMarker {
+  generator: string;
+  supported: boolean;
+  /** Repository path of the marker file. */
+  file: string;
+  /** Where the live site serves it. */
+  path: string;
+  on: boolean;
+  /** The site's address as its config says; "" if unknown. */
+  siteUrl: string;
+}
+
 export interface SEOChange {
   sitemap?: boolean;
   robots?: boolean;

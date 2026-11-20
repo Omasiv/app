@@ -170,6 +170,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const schemas = clone(seed.schemas ?? {});
   const feeds = clone(seed.siteFeeds ?? {});
   const seo = clone(seed.seo ?? {});
+  const buildMarkers: Record<string, import("@pressroom/bridge").BuildMarker> = {};
   const defaultSeo = (): SEOStatus => ({
     generator: "hugo", siteUrl: "https://blog.example.com/",
     sitemap: { state: "on", how: "Hugo's built-in sitemap", path: "/sitemap.xml", can: true },
@@ -679,6 +680,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         if (values.length) out.push({ field: f.name, values });
       }
       return out;
+    },
+    getBuildMarker: async (siteId) => {
+      site(siteId);
+      return clone(buildMarkers[siteId] ??= { generator: "hugo", supported: true, file: "static/pressroom-build.json", path: "/pressroom-build.json", on: false, siteUrl: "https://example.org/" });
+    },
+    saveBuildMarker: async (siteId, on) => {
+      site(siteId);
+      const m = (buildMarkers[siteId] ??= { generator: "hugo", supported: true, file: "static/pressroom-build.json", path: "/pressroom-build.json", on: false, siteUrl: "https://example.org/" });
+      m.on = on;
+      return clone(m);
     },
     getSeo: async (siteId) => {
       site(siteId);

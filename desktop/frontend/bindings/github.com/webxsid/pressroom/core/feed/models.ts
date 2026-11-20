@@ -58,6 +58,70 @@ export class Can {
 }
 
 /**
+ * Marker is where the build marker goes for a site.
+ */
+export class Marker {
+    "generator": string;
+
+    /**
+     * Supported is false for a generator the app can't place a static file for.
+     */
+    "supported": boolean;
+
+    /**
+     * File is the repository path of the marker (or, for Eleventy, of the template that serves it).
+     */
+    "file": string;
+
+    /**
+     * Path is where the live site serves it.
+     */
+    "path": string;
+
+    /**
+     * On is true when the marker file exists.
+     */
+    "on": boolean;
+
+    /**
+     * SiteURL is the site's address as its config says; "" if unknown.
+     */
+    "siteUrl": string;
+
+    /** Creates a new Marker instance. */
+    constructor($$source: Partial<Marker> = {}) {
+        if (!("generator" in $$source)) {
+            this["generator"] = "";
+        }
+        if (!("supported" in $$source)) {
+            this["supported"] = false;
+        }
+        if (!("file" in $$source)) {
+            this["file"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("on" in $$source)) {
+            this["on"] = false;
+        }
+        if (!("siteUrl" in $$source)) {
+            this["siteUrl"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Marker instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Marker {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Marker($$parsedSource as Partial<Marker>);
+    }
+}
+
+/**
  * Part is one of sitemap, robots.txt and social tags.
  */
 export class Part {

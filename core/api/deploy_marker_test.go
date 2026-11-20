@@ -1,0 +1,88 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+
+	"github.com/webxsid/pressroom/core/feed"
+)
+
+func TestBuildMarkerShowsWhenTheLiveSiteCatchesUp(t *testing.T) {
+	var live atomic.Value // what the live site's marker says
+	live.Store(`{"build":"old"}`)
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/pressroom-build.json" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(live.Load().(string)))
+	}))
+	t.Cleanup(web.Close)
+
+	files := map[string]string{"hugo.toml": "baseURL = '" + web.URL + "/'\n"}
+	for p, c := range contentFiles {
+		files[p] = c
+	}
+	srv, url := seedFiles(t, files)
+	s := newService(t, t.TempDir())
+	ctx := context.Background()
+	site, err := s.AddSite(ctx, url, "main", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Off by default, and no host API: nothing to report.
+	m, err := s.GetBuildMarker(site.ID)
+	if err != nil || !m.Supported || m.On || m.File != "static/pressroom-build.json" || m.SiteURL != web.URL+"/" {
+		t.Fatalf("marker = %+v, %v", m, err)
+	}
+	if _, err := s.DeployStatus(ctx, site.ID, ""); !errors.Is(err, ErrNoHostAPI) {
+		t.Fatalf("DeployStatus without a marker = %v, want ErrNoHostAPI", err)
+	}
+
+	if m, err = s.SaveBuildMarker(ctx, site.ID, true); err != nil || !m.On {
+		t.Fatalf("turn on = %+v, %v", m, err)
+	}
+	first := feed.MarkerToken([]byte(onServer(t, srv, "main", m.File)))
+	if first == "" {
+		t.Fatalf("no token committed: %q", onServer(t, srv, "main", m.File))
+	}
+
+	// A publish writes a fresh token into the same commit.
+	d := editHello(t, s, site.ID, "Published")
+	r, err := s.Publish(ctx, site.ID, d, PublishOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := feed.MarkerToken([]byte(onServer(t, srv, "main", m.File)))
+	if second == "" || second == first {
+		t.Fatalf("token after publish = %q (was %q)", second, first)
+	}
+
+	st, err := s.DeployStatus(ctx, site.ID, r.MainRev)
+	if err != nil || st.State != "pending" || len(st.Checks) != 1 || st.Checks[0].Name != "Live site" {
+		t.Fatalf("before the deploy = %+v, %v", st, err)
+	}
+	live.Store(`{"build":"` + second + `"}`)
+	if st, err = s.DeployStatus(ctx, site.ID, r.MainRev); err != nil || st.State != "success" {
+		t.Fatalf("after the deploy = %+v, %v", st, err)
+	}
+
+	// Off again removes the file.
+	if m, err = s.SaveBuildMarker(ctx, site.ID, false); err != nil || m.On {
+		t.Fatalf("turn off = %+v, %v", m, err)
+	}
+}
+
+func TestBuildMarkerTokenRoundTrips(t *testing.T) {
+	for _, gen := range []string{"hugo", "eleventy"} {
+		got := feed.MarkerToken(feed.MarkerFile(feed.Marker{Generator: gen}, "abc123"))
+		if got != "abc123" {
+			t.Errorf("%s: token = %q", gen, got)
+		}
+	}
+}

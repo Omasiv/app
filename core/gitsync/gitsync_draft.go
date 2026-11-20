@@ -154,8 +154,18 @@ func (r *Repo) Publish(ctx context.Context, name, rev, message string, author Au
 // branch is not written, so a failure leaves it exactly as the caller saw it.
 // Paths the draft does not touch are refused.
 func (r *Repo) PublishWith(ctx context.Context, name, rev, message string, author Author, override map[string][]byte) (string, error) {
+	return r.PublishWithExtra(ctx, name, rev, message, author, override, nil)
+}
+
+// PublishWithExtra is PublishWith that also writes files the draft does not touch (a build marker, say):
+// they are added to the squash commit as they are, with no conflict check, and a nil value deletes the path.
+func (r *Repo) PublishWithExtra(ctx context.Context, name, rev, message string, author Author, override, add map[string][]byte) (string, error) {
 	branch := r.draftBranch(name)
 	extra, err := r.writeBlobs(r.scope(Change{Files: override}).Files)
+	if err != nil {
+		return "", err
+	}
+	added, err := r.writeBlobs(r.scope(Change{Files: add}).Files)
 	if err != nil {
 		return "", err
 	}
@@ -188,6 +198,9 @@ func (r *Repo) PublishWith(ctx context.Context, name, rev, message string, autho
 				lp, _ := r.local(p)
 				return plumbing.ZeroHash, nil, fmt.Errorf("gitsync: publish: %s is not part of draft %s", lp, name)
 			}
+			blobs[p] = h
+		}
+		for p, h := range added {
 			blobs[p] = h
 		}
 		c, err := r.commitOn(tip, blobs, message, author)

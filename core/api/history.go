@@ -245,22 +245,35 @@ func (s *Service) DeployStatus(ctx context.Context, siteID, rev string) (DeployS
 			return DeployStatus{}, err
 		}
 	}
-	g, err := s.githubSite(ctx, siteID)
-	if err != nil {
-		return DeployStatus{}, err
-	}
-	checks, denied, err := s.gh.Checks(ctx, g.token, g.owner, g.repo, rev)
-	if err != nil {
-		return DeployStatus{}, hostErr(err)
-	}
-	out := DeployStatus{Rev: rev, State: "none", Checks: []DeployCheck{}, Denied: denied,
-		URL: "https://" + s.gh.Host() + "/" + g.owner + "/" + g.repo + "/commit/" + rev}
+	out := DeployStatus{Rev: rev, State: "none", Checks: []DeployCheck{}}
 	rank := map[string]int{"none": 0, "neutral": 0, "success": 1, "pending": 2, "failure": 3}
-	for _, c := range checks {
-		out.Checks = append(out.Checks, DeployCheck{Name: c.Name, State: c.State, URL: c.URL, Detail: c.Detail})
+	add := func(c DeployCheck) {
+		out.Checks = append(out.Checks, c)
 		if c.State != "neutral" && rank[c.State] > rank[out.State] {
 			out.State = c.State
 		}
+	}
+	g, err := s.githubSite(ctx, siteID)
+	switch {
+	case err == nil:
+		checks, denied, err := s.gh.Checks(ctx, g.token, g.owner, g.repo, rev)
+		if err != nil {
+			return DeployStatus{}, hostErr(err)
+		}
+		out.Denied = denied
+		out.URL = "https://" + s.gh.Host() + "/" + g.owner + "/" + g.repo + "/commit/" + rev
+		for _, c := range checks {
+			add(DeployCheck{Name: c.Name, State: c.State, URL: c.URL, Detail: c.Detail})
+		}
+	case errors.Is(err, ErrNoHostAPI):
+		// No host to ask: the build marker, if the site has one, is all there is.
+	default:
+		return DeployStatus{}, err
+	}
+	if c, ok := s.markerCheck(ctx, siteID, rev); ok {
+		add(c)
+	} else if err != nil {
+		return DeployStatus{}, err
 	}
 	err = s.withSiteRepo(siteID, "cache deploy status", func(_ *gitsync.Repo, current string, _ fs.FS) error {
 		if current != out.Rev {
