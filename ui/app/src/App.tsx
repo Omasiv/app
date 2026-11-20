@@ -9,7 +9,7 @@ import { useNav, DirtyProvider, WindowCloseGuard, ShellContext, type ShellValue,
 import { timeAgo } from "./drafts";
 import { appRoutes } from "./routes";
 import { NARROW, useWidth } from "./shell/useWidth";
-import { readCadence, useBackgroundSync, type SyncCadenceId } from "./sync";
+import { readCadence, useBackgroundSync, useFeedRefresh, type SyncCadenceId } from "./sync";
 
 const SIDEBAR_KEY = "pressroom.sidebar";
 const readSidebar = () => {
@@ -189,6 +189,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
       setSyncedAt(Date.now());
     },
   });
+  const feeds = useFeedRefresh({ bridge, cadence });
   const sync = async () => {
     setError("");
     const err = await bg.syncNow();
@@ -252,7 +253,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   const site = sites.find((x) => x.id === siteId);
   const value: ShellValue = {
     bridge, preferences, nav, screen: s, dispatch, go, sites, setSites, accounts, setAccounts, siteId, setSiteId, site,
-    collections, collection, schemaSite, files, draftCount, counts, entryCounts, onCount, refresh, generation: bg.generation,
+    collections, collection, schemaSite, files, draftCount, counts, entryCounts, onCount, refresh, generation: bg.generation, feedGeneration: feeds.generation,
     error, schemaError, refreshSite, selectSite, onSaved, onChanged, setDirty, setBusy, directConfirmed, setDirectConfirmed,
     cadence, setCadence, sidebarShown, toggleSidebar, editing, syncing: bg.syncing, sync: () => void sync(), status, syncedAt,
     pendingSite, setPendingSite,

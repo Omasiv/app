@@ -9,3 +9,4 @@ export type { QueueRowProps } from "./QueueRow";
 export * from "./cadence";
 export * from "./offline";
 export * from "./OfflineNote";
+export * from "./useFeedRefresh";

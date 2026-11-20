@@ -34,6 +34,8 @@ export interface ShellValue {
   refresh: number;
   /** Changes after each background sync. */
   generation: number;
+  /** Changes when a background check brought new posts to the Reader. */
+  feedGeneration: number;
   error: string;
   schemaError: string;
   refreshSite(id: string, land: boolean): Promise<void>;

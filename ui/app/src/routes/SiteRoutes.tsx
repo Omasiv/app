@@ -183,13 +183,13 @@ export function LibraryRoute() {
 }
 
 export function ReaderRoute() {
-  const { bridge, dispatch } = useShell();
+  const { bridge, dispatch, feedGeneration } = useShell();
   const [query] = useSearchParams();
   const at = parseScreen("/reader", query.toString());
   const s = at.kind === "reader" ? at : { kind: "reader" as const };
   return (
     <ReaderScreen
-      bridge={bridge} source={s.source} folder={s.folder} itemId={s.item} all={!!s.all}
+      bridge={bridge} source={s.source} folder={s.folder} itemId={s.item} all={!!s.all} generation={feedGeneration}
       onOpen={(item) => dispatch({ type: "replace", screen: { kind: "reader", ...(s.source ? { source: s.source } : {}), ...(s.folder ? { folder: s.folder } : {}), ...(s.all ? { all: true } : {}), ...(item ? { item } : {}) } })}
       onView={(all) => dispatch({ type: "replace", screen: { kind: "reader", ...(s.source ? { source: s.source } : {}), ...(s.folder ? { folder: s.folder } : {}), ...(all ? { all: true } : {}) } })}
     />

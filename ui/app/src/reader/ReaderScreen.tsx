@@ -16,12 +16,14 @@ export interface ReaderScreenProps {
   itemId?: string;
   /** Include posts already read. */
   all: boolean;
+  /** Goes up when a background check brought new posts: the lists reload. */
+  generation?: number;
   onOpen(itemId: string | undefined): void;
   onView(all: boolean): void;
 }
 
 /** Posts from the feeds you follow: a list and the open post. Account-wide, not per site. */
-export function ReaderScreen({ bridge, source, folder, itemId, all, onOpen, onView }: ReaderScreenProps) {
+export function ReaderScreen({ bridge, source, folder, itemId, all, generation = 0, onOpen, onView }: ReaderScreenProps) {
   const [sources, setSources] = useState<Subscription[] | null>(null);
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [detail, setDetail] = useState<FeedItemDetail | null>(null);
@@ -36,8 +38,8 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, onOpen, onVi
     () => bridge.listFeedItems({ sourceId: source, folder, unreadOnly: !all }).then(setItems, (e) => setError(errorText(e))),
     [bridge, source, folder, all],
   );
-  useEffect(() => void loadSources(), [loadSources]);
-  useEffect(() => void loadItems(), [loadItems]);
+  useEffect(() => void loadSources(), [loadSources, generation]);
+  useEffect(() => void loadItems(), [loadItems, generation]);
   usePublishReaderSources(sources);
 
   const current = sources?.find((s) => s.id === source);
