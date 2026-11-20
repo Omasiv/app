@@ -52,17 +52,18 @@ export function DeployCheck({ bridge, site, onChanged }: { bridge: Bridge; site:
         >
           <b>Build marker</b> <Chip tone={m.on ? "g" : "n"}>{m.on ? "On" : "Off"}</Chip>
         </Row>
-        <Row sub={m.configUrl ? <>The site's config says <span className="ss-mono">{m.configUrl}</span>. Leave this empty to use that.</> : "The site's config has no address, so set one here."}>
-          <label className="ss-field-col">
-            Live site address
-            <span style={{ display: "flex", gap: 8 }}>
-              <input className="ss-inp m" value={address} placeholder={m.configUrl || "https://example.com/"} onChange={(e) => { setAddress(e.target.value); setSavedAddress(false); }} />
-              <button type="button" className="ss-self" disabled={busy || !changed} onClick={() => void saveAddress(address)}>Save</button>
-            </span>
-          </label>
-          {savedAddress && <small role="status">Saved on this device.</small>}
-        </Row>
-        {m.supported && !m.siteUrl && <Row><span className="pr-muted">No address is set, so the app can't look at the live site yet.</span></Row>}
+        <div className="ss-rw dc-address">
+          <label htmlFor="dc-live">Live site address</label>
+          <span className="dc-field">
+            <input id="dc-live" className="ss-inp m" value={address} placeholder={m.configUrl || "https://example.com/"} onChange={(e) => { setAddress(e.target.value); setSavedAddress(false); }} />
+            <button type="button" className="ss-self" disabled={busy || !changed} onClick={() => void saveAddress(address)}>Save</button>
+          </span>
+          <small role={savedAddress ? "status" : undefined}>
+            {savedAddress ? "Saved on this device."
+              : m.siteUrl ? (address.trim() ? "Used for the deploy check on this device. Empty goes back to the site's config." : <>Using the site's config: <span className="ss-mono">{m.configUrl}</span></>)
+              : m.supported && m.on ? "Set the address the site is served from, or the app can't see when a publish is live." : "The site's config has no address. Set one so the app can look at the live site."}
+          </small>
+        </div>
       </Card>
     </Sec>
   );

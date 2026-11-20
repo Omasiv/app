@@ -528,3 +528,11 @@
   bottom: 18px;
   z-index: 20;
 }
+
+/* Deploy check: the live address row fills the card. */
+.dc-address { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.dc-address label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.dc-field { display: flex; gap: 8px; align-items: center; }
+.dc-field input { flex: 1; min-width: 0; }
+.dc-field button { flex: none; white-space: nowrap; }
+.dc-address small { color: var(--faint); font-size: 12px; }
