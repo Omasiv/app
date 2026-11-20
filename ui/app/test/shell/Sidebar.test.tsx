@@ -98,3 +98,14 @@ test("collapsed: hovering an icon shows its name beside it at once", async () =>
   await user.unhover(screen.getByRole("button", { name: /^Posts/ }));
   expect(document.querySelector(".pr-tip")).toBeNull();
 });
+
+test("on the Library the sidebar lists its filters, and picking one asks for that list", async () => {
+  const { onGo, user } = show({ mode: "home" }, { kind: "library", filter: "nocopy" });
+  const nav = within(screen.getByRole("navigation", { name: "Site" }));
+  expect(nav.getByRole("button", { name: /No saved copy/ }).getAttribute("aria-current")).toBe("page");
+  expect(nav.getByRole("button", { name: /All saved/ }).getAttribute("aria-current")).toBeNull();
+  await user.click(nav.getByRole("button", { name: /Hacker News/ }));
+  expect(onGo).toHaveBeenCalledWith({ kind: "library", filter: "hn" });
+  await user.click(nav.getByRole("button", { name: /All saved/ }));
+  expect(onGo).toHaveBeenLastCalledWith({ kind: "library" });
+});

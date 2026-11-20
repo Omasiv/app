@@ -1,6 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Preview } from "@pressroom/editor";
+import { useCommands } from "@pressroom/commands";
 import { errorText, type Bridge, type SavedItem } from "@pressroom/bridge";
 import { CopyBadge, HnMarker, whenText } from "./badges";
+import { asQuote, markText } from "./copyText";
 
 export interface SavedItemViewProps {
   bridge: Bridge;
@@ -12,7 +15,8 @@ export interface SavedItemViewProps {
 
 /** One saved item: its links, note, highlights and saved copy. */
 export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: SavedItemViewProps) {
-  const copyRef = useRef<HTMLTextAreaElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
+  const [selection, setSelection] = useState<{ text: string; x: number; y: number } | null>(null);
   const [pasting, setPasting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pasted, setPasted] = useState("");
@@ -53,10 +57,30 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
     void run(async () => onChange(await bridge.updateSaved(item.id, { note: note.trim() })));
   };
 
+  // Tint the saved highlights in the rendered copy. Preview replaces its markup when the copy changes, so this runs again then.
+  const hlKey = item.highlightList.map((h) => h.text).join("\u0000");
+  useEffect(() => {
+    const box = copyRef.current;
+    if (!box) return;
+    box.querySelectorAll("mark.lib-mark").forEach((m) => m.replaceWith(...Array.from(m.childNodes)));
+    box.normalize();
+    for (const h of item.highlightList) markText(box, h.text);
+  }, [item.copyText, hlKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const readSelection = () => {
+    const box = copyRef.current;
+    const sel = window.getSelection();
+    if (!box || !sel || sel.rangeCount === 0 || sel.isCollapsed) return setSelection(null);
+    const range = sel.getRangeAt(0);
+    const text = sel.toString().trim();
+    if (!text || !box.contains(range.commonAncestorContainer)) return setSelection(null);
+    const r = range.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    setSelection({ text, x: Math.max(0, r.left - b.left), y: Math.max(0, r.top - b.top - 40) });
+  };
+
   const addHighlight = () => {
-    const el = copyRef.current;
-    if (!el) return;
-    const text = el.value.slice(el.selectionStart, el.selectionEnd).trim();
+    const text = selection?.text ?? window.getSelection()?.toString().trim() ?? "";
     if (!text) {
       setError("Select some text in the copy first.");
       return;
@@ -64,8 +88,18 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
     void run(async () => {
       const highlights = [...item.highlightList, { text, added: new Date().toISOString() }];
       onChange(await bridge.updateSaved(item.id, { highlights }));
+      window.getSelection()?.removeAllRanges();
+      setSelection(null);
     });
   };
+
+  const copyAsQuote = () => {
+    if (!selection) return;
+    void navigator.clipboard?.writeText(asQuote(selection.text, item.title, item.url)).catch(() => {});
+    setSelection(null);
+  };
+
+  useCommands([{ id: "library.highlight", title: "Add highlight", keys: "$mod+e", enabled: !!selection, run: addHighlight }]);
 
   const removeHighlight = (i: number) =>
     void run(async () => onChange(await bridge.updateSaved(item.id, { highlights: item.highlightList.filter((_, j) => j !== i) })));
@@ -80,6 +114,7 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
         <p className="lib-links">
           {!askHn && <button type="button" className="lib-lk" onClick={() => onOpenUrl(item.url)}>Open article ↗</button>}
           {item.discussion && <button type="button" className="lib-lk hnl" onClick={() => onOpenUrl(item.discussion)}>Open HN discussion ↗</button>}
+          <span className="lib-url-text">{(item.discussion || item.url).replace(/^https?:\/\//, "")}</span>
         </p>
       </header>
       {error && <p role="alert" className="pr-error">{error}</p>}
@@ -98,7 +133,7 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
             {item.highlightList.map((h, i) => (
               <li key={i} className="lib-hl">
                 <q>“{h.text}”</q>
-                <button type="button" disabled={busy} onClick={() => removeHighlight(i)} aria-label={`Remove highlight ${i + 1}`}>Remove</button>
+                <button type="button" className="lib-x" disabled={busy} onClick={() => removeHighlight(i)} aria-label={`Remove highlight ${i + 1}`}>×</button>
               </li>
             ))}
           </ul>
@@ -106,7 +141,15 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
       </section>
 
       <section className="lib-sect">
-        <h3>Saved copy <CopyBadge copy={item.copy} /></h3>
+        <div className="lib-copyhead">
+          <h3>Saved copy <CopyBadge copy={item.copy} /></h3>
+          {!pasting && (
+            <span className="lib-ghosts">
+              <button type="button" className="lib-ghost" disabled={busy || refetching} onClick={() => setPasting(true)}>Paste copy</button>
+              <button type="button" className="lib-ghost" disabled={busy || refetching} onClick={() => void refetch()}>Refetch</button>
+            </span>
+          )}
+        </div>
         {refetching && (
           <p role="status" className="lib-notice info"><span className="lib-spin" aria-hidden="true" /><span><b>Fetching a fresh copy…</b> The current copy stays until the new one arrives.</span></p>
         )}
@@ -123,8 +166,17 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
           </p>
         ) : (
           <>
-            <textarea ref={copyRef} aria-label="Saved copy" readOnly value={item.copyText} rows={16} className={`lib-copy${refetching ? " dim" : ""}`} />
-            <div className="lib-row-btns"><button type="button" className="lib-btn" disabled={busy} onClick={addHighlight}>Add highlight</button></div>
+            <div className="lib-copywrap">
+              {selection && (
+                <div className="lib-hpop" role="toolbar" aria-label="Selection" style={{ left: selection.x, top: selection.y }} onMouseDown={(e) => e.preventDefault()}>
+                  <button type="button" className="go" disabled={busy} onClick={addHighlight}>+ Add highlight <kbd>⌘E</kbd></button>
+                  <button type="button" onClick={copyAsQuote}>Copy as quote</button>
+                </div>
+              )}
+              <div ref={copyRef} role="region" aria-label="Saved copy" className={`lib-copy${refetching ? " dim" : ""}`} onMouseUp={readSelection} onKeyUp={readSelection}>
+                <Preview source={item.copyText} onLink={onOpenUrl} />
+              </div>
+            </div>
           </>
         )}
 
@@ -148,12 +200,7 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
               </button>
             </div>
           </div>
-        ) : (
-          <div className="lib-row-btns">
-            <button type="button" className="lib-btn" disabled={busy || refetching} onClick={() => setPasting(true)}>Paste copy</button>
-            <button type="button" className="lib-btn" disabled={busy || refetching} onClick={() => void refetch()}>Refetch</button>
-          </div>
-        )}
+        ) : null}
       </section>
 
       <footer className="lib-dfoot">

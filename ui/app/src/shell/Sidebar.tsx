@@ -6,7 +6,8 @@ import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } f
 import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
 import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
 import { identityCount } from "../settings/uses";
-import type { Screen } from "./nav";
+import type { LibraryFilter, Screen } from "./nav";
+import { useLibraryCounts, type LibraryCounts } from "../library/counts";
 
 export interface SidebarProps {
   sites: SiteSummary[];
@@ -35,12 +36,35 @@ export interface SidebarProps {
   onToggle(): void;
 }
 
+/** The Library's filters: which saved items the screen lists. */
+function LibraryNav({ screen, counts, onGo, compact }: { screen: Extract<Screen, { kind: "library" }>; counts: LibraryCounts | null; onGo(s: Screen): void; compact: boolean }) {
+  const go = (filter?: LibraryFilter) => onGo({ kind: "library", ...(filter ? { filter } : {}) });
+  const row = (label: string, icon: NavIconName, filter: LibraryFilter | undefined, n?: number) => (
+    <NavItem key={label} label={label} icon={<NavIcon name={icon} />} count={n || undefined} compact={compact} selected={screen.filter === filter} onPress={() => go(filter)} />
+  );
+  return (
+    <>
+      <NavSection>
+        {row("All saved", "library", undefined, counts?.all)}
+        {row("With highlights", "link", "highlights", counts?.highlights)}
+        {row("Has a discussion", "quote", "discussion", counts?.discussion)}
+        {row("No saved copy", "doc", "nocopy", counts?.nocopy)}
+      </NavSection>
+      <NavSection title={compact ? undefined : "Sources"}>
+        {row("Hacker News", "collections", "hn", counts?.hn)}
+        {row("Other sites", "site", "other", counts?.other)}
+      </NavSection>
+    </>
+  );
+}
+
 const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The side navigation: spaces (Home, Library, sites), the current site's places, and who is signed in. */
 const ADDING = "__adding";
 
 export function Sidebar(p: SidebarProps) {
+  const libCounts = useLibraryCounts();
   const adding = useAddSite();
   const away = p.mode === "home"; // Home is not inside a site: no site card or site places
   const site = away ? undefined : p.sites.find((x) => x.id === p.siteId);
@@ -92,6 +116,7 @@ export function Sidebar(p: SidebarProps) {
             {item("Home", "home", { kind: "home" }, { on: s.kind === "home" })}
             {item("Library", "library", { kind: "library" }, { on: s.kind === "library" })}
           </NavSection>
+          {s.kind === "library" && <LibraryNav screen={s} counts={libCounts} onGo={p.onGo} compact={compact} />}
           <NavSection title="Sites">
             {p.sites.map((x) => {
               const n = x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts;

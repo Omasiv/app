@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { errorText, type Account, type Bridge, type LibraryStatus, type SavedItem, type SavedItemSummary } from "@pressroom/bridge";
+import { useCommands } from "@pressroom/commands";
+import type { LibraryFilter } from "../shell/nav";
 import { PageHeader } from "../shell/PageHeader";
+import { usePublishLibraryCounts, type LibraryCounts } from "./counts";
 import { CopyBadge, HnMarker, whenText } from "./badges";
 import { LibrarySetup } from "./LibrarySetup";
 import { RepositoryPicker } from "./RepositoryPicker";
@@ -10,25 +13,36 @@ import { SavedItemView } from "./SavedItemView";
 export interface LibraryScreenProps {
   bridge: Bridge;
   accounts: Account[];
+  /** Which items to list; the sidebar sets it. Undefined = all. */
+  filter?: LibraryFilter;
   /** The item open; undefined = none. */
   itemId?: string;
   /** Open an item, or the list (undefined). */
   onOpen(itemId: string | undefined): void;
 }
 
-type Filter = "all" | "highlights" | "discussion" | "nocopy";
-const FILTERS: { id: Filter; label: string; test: (x: SavedItemSummary) => boolean }[] = [
-  { id: "all", label: "All saved", test: () => true },
-  { id: "highlights", label: "With highlights", test: (x) => x.highlights > 0 },
-  { id: "discussion", label: "Has a discussion", test: (x) => !!x.discussion },
-  { id: "nocopy", label: "No saved copy", test: (x) => x.copy === "none" },
-];
+const FILTERS: Record<LibraryFilter, (x: SavedItemSummary) => boolean> = {
+  highlights: (x) => x.highlights > 0,
+  discussion: (x) => !!x.discussion,
+  nocopy: (x) => x.copy === "none",
+  hn: (x) => !!x.discussion,
+  other: (x) => !x.discussion,
+};
+
+const countsOf = (items: SavedItemSummary[]): LibraryCounts => ({
+  all: items.length,
+  highlights: items.filter(FILTERS.highlights).length,
+  discussion: items.filter(FILTERS.discussion).length,
+  nocopy: items.filter(FILTERS.nocopy).length,
+  hn: items.filter(FILTERS.hn).length,
+  other: items.filter(FILTERS.other).length,
+});
 
 /** True when the text is plausibly a web link; the core does the real check. */
 const looksLikeLink = (s: string) => /^https?:\/\/\S+\.\S+/i.test(s.trim());
 
 /** Saved links: save one, browse them, open one. Account-wide, not per site. */
-export function LibraryScreen({ bridge, accounts, itemId, onOpen }: LibraryScreenProps) {
+export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: LibraryScreenProps) {
   const online = useOnline();
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [items, setItems] = useState<SavedItemSummary[] | null>(null);
@@ -38,7 +52,9 @@ export function LibraryScreen({ bridge, accounts, itemId, onOpen }: LibraryScree
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [linkError, setLinkError] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const [saved, setSaved] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const [newest, setNewest] = useState(true);
   const [attaching, setAttaching] = useState(false);
 
@@ -76,10 +92,12 @@ export function LibraryScreen({ bridge, accounts, itemId, onOpen }: LibraryScree
   }, [bridge, itemId, status]);
 
   const shown = useMemo(() => {
-    const test = FILTERS.find((f) => f.id === filter)!.test;
-    const rows = (items ?? []).filter(test);
+    const q = query.trim().toLowerCase();
+    const rows = (items ?? []).filter((x) => (!filter || FILTERS[filter](x)) && (!q || `${x.title} ${x.site} ${x.note}`.toLowerCase().includes(q)));
     return newest ? rows : [...rows].reverse();
-  }, [items, filter, newest]);
+  }, [items, filter, newest, query]);
+  usePublishLibraryCounts(items ? countsOf(items) : null);
+  useCommands([{ id: "library.search", title: "Search the Library", keys: "$mod+f", run: () => searchRef.current?.focus() }]);
 
   if (!status) return <p className="pr-status">{error || "Loading…"}</p>;
   if (!status.set) {
@@ -99,6 +117,7 @@ export function LibraryScreen({ bridge, accounts, itemId, onOpen }: LibraryScree
       setUrl("");
       setNote("");
       await reload();
+      setSaved(`Saved “${saved.title}”.`);
       onOpen(saved.id);
     } catch (e) {
       setError(explain(e, "Saving a link"));
@@ -106,39 +125,37 @@ export function LibraryScreen({ bridge, accounts, itemId, onOpen }: LibraryScree
       setSaving(false);
     }
   };
-  const count = (f: Filter) => (items ?? []).filter(FILTERS.find((x) => x.id === f)!.test).length;
 
   return (
     <section aria-label="Library" className="lib">
       <PageHeader title="Library" info={<span className="pr-header-note">{items?.length ?? 0} saved</span>} />
       <div className="lib-bar">
-        <div className="lib-seg" role="group" aria-label="Filter">
-          {FILTERS.map((f) => (
-            <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
-              {f.label} <span className="c">{count(f.id)}</span>
-            </button>
-          ))}
+        <div className="lib-seg" role="group" aria-label="Order">
+          <button type="button" aria-pressed={newest} onClick={() => setNewest(true)}>Newest</button>
+          <button type="button" aria-pressed={!newest} onClick={() => setNewest(false)}>Oldest</button>
         </div>
-        <label className="lib-sort">
-          Sort
-          <select value={newest ? "new" : "old"} onChange={(e) => setNewest(e.target.value === "new")}>
-            <option value="new">Newest first</option>
-            <option value="old">Oldest first</option>
-          </select>
+        <label className="lib-search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
+          <span className="lib-vh">Search saved items</span>
+          <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search titles and notes" />
+          <kbd aria-hidden="true">⌘F</kbd>
         </label>
       </div>
 
       <form className="lib-save" noValidate onSubmit={(e) => { e.preventDefault(); if (url.trim() && !saving) void save(); }}>
         <label className={`lib-fld lib-url${linkError ? " err" : ""}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
           <span className="lib-vh">Link</span>
-          <input type="url" value={url} onChange={(e) => { setUrl(e.target.value); setLinkError(""); }} placeholder="Paste a link" aria-invalid={!!linkError} spellCheck={false} />
+          <input type="url" value={url} onChange={(e) => { setUrl(e.target.value); setLinkError(""); setSaved(""); }} placeholder="Paste a link, e.g. a Hacker News item" aria-invalid={!!linkError} spellCheck={false} />
         </label>
         <label className="lib-fld lib-note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
           <span className="lib-vh">Note (optional)</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why it caught your eye (optional)" />
         </label>
-        <button type="submit" className="lib-savebtn" disabled={saving || !url.trim() || !online}>{saving ? "Saving…" : "Save"}</button>
+        <button type="submit" className="lib-savebtn" disabled={saving || !url.trim() || !online}>{saving ? "Saving…" : <>Save <kbd aria-hidden="true">↵</kbd></>}</button>
         {linkError && <p role="alert" className="lib-msg err">{linkError}</p>}
+        {saved && !linkError && <p role="status" className="lib-msg ok">{saved}</p>}
         <OfflineNote online={online} needs="Saving a link" />
       </form>
       {error && <p role="alert" className="pr-error">{error}</p>}
@@ -161,6 +178,7 @@ export function LibraryScreen({ bridge, accounts, itemId, onOpen }: LibraryScree
 
       <div className="lib-split">
         <div className="lib-panel lib-list">
+          <div className="lib-lh"><span>{newest ? "Newest first" : "Oldest first"}</span><span>{shown.length} saved</span></div>
           {items === null ? (
             <p className="pr-status">Loading saved items…</p>
           ) : items.length === 0 ? (
@@ -180,7 +198,8 @@ export function LibraryScreen({ bridge, accounts, itemId, onOpen }: LibraryScree
                       <span>{x.site}</span>
                       <HnMarker item={x} />
                       <span>· {whenText(x.saved)}</span>
-                      {x.highlights > 0 && <span className="lib-hlc">{x.highlights} {x.highlights === 1 ? "highlight" : "highlights"}</span>}
+                      <span className="lib-grow" />
+                      {x.highlights > 0 && <span className="lib-hlc" aria-label={`${x.highlights} ${x.highlights === 1 ? "highlight" : "highlights"}`}>✎ {x.highlights}</span>}
                       <CopyBadge copy={x.copy} />
                     </span>
                     {x.note && <span className="lib-note-line">“{x.note}”</span>}

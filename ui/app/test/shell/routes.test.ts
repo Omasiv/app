@@ -18,6 +18,8 @@ const screens: Screen[] = [
   { kind: "file", siteId: "s1", name: "site" },
   { kind: "library" },
   { kind: "library", item: "https://x.test/a?b=1" },
+  { kind: "library", filter: "nocopy" },
+  { kind: "library", item: "x", filter: "hn" },
   { kind: "settings", siteId: "s/1", tab: "collections" },
   { kind: "settings", siteId: "s1", tab: "appearance" },
 ];

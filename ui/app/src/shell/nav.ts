@@ -1,5 +1,8 @@
 import type { EntryRef } from "@pressroom/bridge";
 
+/** Which saved items the Library lists: the sidebar sets it. */
+export type LibraryFilter = "highlights" | "discussion" | "nocopy" | "hn" | "other";
+
 export type Screen =
   | { kind: "loading" }
   /** Every site with its counts, and activity across them. */
@@ -15,5 +18,5 @@ export type Screen =
   | { kind: "health"; siteId: string }
   | { kind: "file"; siteId: string; name: string }
   /** The account-wide library: not inside any site. */
-  | { kind: "library"; item?: string }
+  | { kind: "library"; item?: string; filter?: LibraryFilter }
   | { kind: "settings"; siteId: string; tab: "git" | "identities" | "reader" | "keyboard" | "appearance" | "storage" | "site" | "collections" | "media" | "feed" | "seo" | "atproto" | "sync"; edit?: string };

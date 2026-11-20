@@ -10,7 +10,7 @@ export function CopyBadge({ copy }: { copy: CopyState }) {
 export function HnMarker({ item }: { item: Pick<SavedItemSummary, "url" | "discussion"> }) {
   if (!item.discussion) return null;
   const ask = item.url === item.discussion;
-  return <span className="lib-hn">{ask ? "Ask HN" : "HN"}</span>;
+  return <span className="lib-hn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>{ask ? "Ask HN" : "HN"}</span>;
 }
 
 /** "just now", "2h", "yesterday", "Mon", else "14 Nov". */

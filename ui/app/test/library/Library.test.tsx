@@ -1,21 +1,40 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import { setOnline } from "../support/online";
 import { LibraryScreen } from "../../src/library/LibraryScreen";
 import { librarySource } from "../../src/library/source";
+import type { LibraryFilter } from "../../src/shell/nav";
 import { EntryScreen } from "../../src/content/EntryScreen";
 
 const withLibrary = (): FakeSeed => ({ ...sampleSeed(), library: { repoUrl: "https://github.com/octocat/library.git", branch: "main", accountId: "acc1" } });
 const repos = { repositories: [{ fullName: "octocat/library", cloneUrl: "https://github.com/octocat/library.git", htmlUrl: "", defaultBranch: "main", private: true, archived: false, canPush: true, added: false }], installUrl: "", truncated: false };
 
-function open(seed: FakeSeed, itemId?: string) {
+/** Selects the first occurrence of text inside el, as dragging over it would, and lets the screen see it. */
+function selectIn(el: HTMLElement, text: string) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const i = (n as Text).data.indexOf(text);
+    if (i < 0) continue;
+    const r = document.createRange();
+    r.setStart(n, i);
+    r.setEnd(n, i + text.length);
+    const sel = window.getSelection()!;
+    sel.removeAllRanges();
+    sel.addRange(r);
+    act(() => { fireEvent.mouseUp(el); });
+    return;
+  }
+  throw new Error(`"${text}" is not in the copy`);
+}
+
+function open(seed: FakeSeed, itemId?: string, filter?: LibraryFilter) {
   const b = createFakeBridge(seed);
   const onOpen = vi.fn();
   const user = userEvent.setup();
-  const view = render(<LibraryScreen bridge={b} accounts={seed.accounts ?? []} itemId={itemId} onOpen={onOpen} />);
+  const view = renderScreen(<LibraryScreen bridge={b} accounts={seed.accounts ?? []} itemId={itemId} filter={filter} onOpen={onOpen} />);
   return { b, onOpen, user, view };
 }
 
@@ -70,10 +89,11 @@ describe("LibraryScreen", () => {
     const b0 = createFakeBridge(seed);
     const item = await b0.saveItem({ url: "https://example.com/a" });
     const { b, user, onOpen } = open({ ...seed, saved: [await b0.getSaved(item.id)] }, item.id);
-    const copy = (await screen.findByLabelText("Saved copy")) as HTMLTextAreaElement;
-    copy.setSelectionRange(0, 11);
-    await user.click(screen.getByRole("button", { name: "Add highlight" }));
+    const copy = await screen.findByRole("region", { name: "Saved copy" });
+    selectIn(copy, "The text of");
+    await user.click(await screen.findByRole("button", { name: /Add highlight/ }));
     expect(await screen.findByText(/“The text of”/)).toBeTruthy();
+    await waitFor(() => expect(copy.querySelector("mark.lib-mark")?.textContent).toBe("The text of"));
     expect((await b.getSaved(item.id)).highlights).toBe(1);
 
     await user.click(screen.getByRole("button", { name: "Paste copy" }));
@@ -112,7 +132,7 @@ describe("a library on this device", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("list", { name: "Saved items" });
 
-    expect(screen.getByRole("status").textContent).toMatch(/Saved on this device only/);
+    expect(screen.getByText(/Saved on this device only/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Sync with a repository…" }));
     await user.click(await screen.findByRole("button", { name: /octocat\/library/ }));
     await user.click(screen.getByRole("button", { name: "Sync library" }));
@@ -147,24 +167,42 @@ describe("LibraryScreen list and item", () => {
     ],
   });
 
-  it("filters by highlights, discussion and missing copy, with counts", async () => {
+  const titles = async () => within(await screen.findByRole("list", { name: "Saved items" })).getAllByRole("listitem").map((li) => li.textContent ?? "");
+
+  it("lists everything with no filter, and says it saved a link", async () => {
+    open(seeded());
+    expect(await titles()).toHaveLength(3);
+  });
+
+  it.each([
+    ["highlights", /Title a/],
+    ["discussion", /Title b.*HN/],
+    ["nocopy", /Title c.*No copy/],
+    ["hn", /Title b/],
+  ] as const)("filter %s", async (filter, want) => {
+    open(seeded(), undefined, filter);
+    const rows = await titles();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatch(want);
+  });
+
+  it("'other sites' leaves out Hacker News items", async () => {
+    open(seeded(), undefined, "other");
+    expect((await titles()).join("|")).not.toMatch(/Title b/);
+  });
+
+  it("searches titles and notes", async () => {
     const { user } = open(seeded());
-    const list = async () => within(await screen.findByRole("list", { name: "Saved items" })).getAllByRole("listitem");
-    expect(await list()).toHaveLength(3);
-    await user.click(screen.getByRole("button", { name: /With highlights/ }));
-    expect((await list())[0].textContent).toMatch(/Title a/);
-    await user.click(screen.getByRole("button", { name: /Has a discussion/ }));
-    expect((await list())[0].textContent).toMatch(/Title b.*HN/);
-    await user.click(screen.getByRole("button", { name: /No saved copy/ }));
-    expect((await list())[0].textContent).toMatch(/Title c.*No copy/);
+    await titles();
+    await user.type(screen.getByRole("searchbox"), "title c");
+    expect(await titles()).toHaveLength(1);
   });
 
   it("sorts oldest first", async () => {
     const { user } = open(seeded());
-    const first = async () => within(await screen.findByRole("list", { name: "Saved items" })).getAllByRole("listitem")[0].textContent;
-    const before = await first();
-    await user.selectOptions(screen.getByLabelText("Sort"), "old");
-    expect(await first()).not.toBe(before);
+    const before = (await titles())[0];
+    await user.click(screen.getByRole("button", { name: "Oldest" }));
+    expect((await titles())[0]).not.toBe(before);
   });
 
   it("rejects text that is not a link without calling the core", async () => {

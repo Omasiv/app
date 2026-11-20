@@ -16,6 +16,7 @@ import { MediaLibrary } from "../media";
 import { Taxonomies } from "../taxonomy";
 import { writeCadence } from "../sync";
 import { useShell } from "../shell/ShellContext";
+import { parseScreen } from "../shell/routes";
 import { ThemeSwitch } from "../shell/ThemeSwitch";
 
 /** Everything under /sites/:siteId: a broken config is shown once, above whichever page is open. */
@@ -170,11 +171,12 @@ export function FileRoute() {
 export function LibraryRoute() {
   const { bridge, accounts, dispatch } = useShell();
   const [query] = useSearchParams();
-  const s = { item: query.get("item") ?? undefined };
+  const at = parseScreen("/library", query.toString());
+  const s = at.kind === "library" ? at : { kind: "library" as const };
   return (
     <LibraryScreen
-      bridge={bridge} accounts={accounts} itemId={s.item}
-      onOpen={(item) => dispatch({ type: "replace", screen: item ? { kind: "library", item } : { kind: "library" } })}
+      bridge={bridge} accounts={accounts} itemId={s.item} filter={s.filter}
+      onOpen={(item) => dispatch({ type: "replace", screen: { kind: "library", ...(item ? { item } : {}), ...(s.filter ? { filter: s.filter } : {}) } })}
     />
   );
 }

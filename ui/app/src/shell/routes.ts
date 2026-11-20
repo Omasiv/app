@@ -1,4 +1,6 @@
-import type { Screen } from "./nav";
+import type { LibraryFilter, Screen } from "./nav";
+
+const LIBRARY_FILTERS: readonly LibraryFilter[] = ["highlights", "discussion", "nocopy", "hn", "other"];
 
 /**
  * Every screen has one address. Home and onboarding live outside a site; everything else is under
@@ -26,7 +28,7 @@ export function screenPath(s: Screen): string {
     case "drafts": return `/sites/${enc(s.siteId)}/drafts`;
     case "health": return `/sites/${enc(s.siteId)}/health`;
     case "file": return `/sites/${enc(s.siteId)}/files/${enc(s.name)}`;
-    case "library": return `/library${q({ item: s.item })}`;
+    case "library": return `/library${q({ item: s.item, filter: s.filter })}`;
     case "settings": return `/sites/${enc(s.siteId)}/settings/${s.tab}${q({ edit: s.edit })}`;
   }
 }
@@ -39,7 +41,10 @@ export function parseScreen(pathname: string, search = ""): Screen {
   const parts = pathname.split("/").filter(Boolean).map(decodeURIComponent);
   const loading: Screen = { kind: "loading" };
   if (parts[0] === "home") return { kind: "home" };
-  if (parts[0] === "library") return { kind: "library", ...(params.get("item") ? { item: params.get("item")! } : {}) };
+  if (parts[0] === "library") {
+    const f = params.get("filter") as LibraryFilter | null;
+    return { kind: "library", ...(params.get("item") ? { item: params.get("item")! } : {}), ...(f && LIBRARY_FILTERS.includes(f) ? { filter: f } : {}) };
+  }
   if (parts[0] === "welcome" && (parts[1] === "sign-in" || parts[1] === "add-site")) {
     return { kind: "onboarding", step: parts[1], ...(params.get("from") ? { fromSettings: params.get("from")! } : {}) };
   }
