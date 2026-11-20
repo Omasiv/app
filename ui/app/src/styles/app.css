@@ -3370,3 +3370,14 @@ button.pr-link-title { color: var(--accent); }
 .ss-edit { background: var(--panel); border: 1px solid var(--line); color: var(--text); font-weight: 500; }
 .ss-edit[aria-expanded="true"] { background: var(--accent-weak); border-color: transparent; color: var(--accent); }
 .ss-coll .ss-rw > button { flex: none; }
+.ss-fine { font-weight: 400; color: var(--faint); }
+.ss-checks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--text); font-weight: 400; }
+.ss-checks legend { font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 0; margin-bottom: 4px; }
+.ss-check { display: inline-flex; align-items: center; gap: 8px; }
+.ss-check label { flex-direction: row !important; align-items: center; gap: 6px !important; font-weight: 400 !important; color: var(--text) !important; font-size: 12.5px !important; }
+.ss-inline { flex-direction: row !important; align-items: center; gap: 8px !important; font-weight: 400 !important; }
+.ss-details { padding: 6px 14px 10px; }
+.ss-details summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.ss-details .ss-pre { margin: 8px 0 0; }
+.ss-notes { margin: 0; padding-left: 18px; font-size: 12px; }
+.ss-own { display: flex; flex-direction: column; gap: 8px; }
