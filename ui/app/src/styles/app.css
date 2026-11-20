@@ -495,3 +495,5 @@ html, body, #root { min-width: 760px; }
 .pr-list-cards .pr-card-foot .pr-badge { background: var(--sunk); border: 0; border-radius: 6px; font-size: 11px; padding: 0 6px; }
 .pr-list-cards .pr-card-foot .pr-entry-date { flex-basis: 100%; order: 2; font-size: 11px; color: var(--faint); margin-top: 2px; }
 .pr-list-cards .pr-card-cell > input[type="checkbox"] { top: 14px; right: 14px; }
+.pr-card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pr-list-cards .pr-card .pr-path { font-size: 10.5px; color: var(--faint); padding: 0; }

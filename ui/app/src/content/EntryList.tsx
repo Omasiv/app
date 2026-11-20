@@ -165,7 +165,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
                 {visible.map((e) => (
                   <li key={e.ref.path} className="pr-card-cell">
                     <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
-                    <EntryCard entry={e} selected={sel.has(e.ref.path)} onOpen={() => onOpen(e.ref)} />
+                    <EntryCard entry={e} hasDescription={hasDescription} selected={sel.has(e.ref.path)} onOpen={() => onOpen(e.ref)} />
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderScreen as render } from "../../support/render";
 import userEvent from "@testing-library/user-event";
 import type { EntrySummary } from "@pressroom/bridge";
 import { EntryCard, ViewToggle } from "../../../src/content/list";
@@ -10,14 +11,14 @@ const entry = (over: Partial<EntrySummary> = {}): EntrySummary => ({
 });
 
 describe("EntryCard", () => {
-  it("shows title, date, description, up to three tags and the reading time", () => {
-    render(<EntryCard entry={entry()} onOpen={() => {}} />);
+  it("shows the same facts as a row: title, slug, date, saved time and tags", () => {
+    render(<EntryCard entry={entry({ editedAt: new Date(Date.now() - 4 * 60000).toISOString() })} onOpen={() => {}} />);
     const card = screen.getByRole("button", { name: /Alpha/ });
     expect(card.textContent).toMatch(/2026-11-01/);
-    expect(card.textContent).toMatch(/About alpha/);
+    expect(screen.getByText("a")).toBeTruthy(); // the slug
+    expect(card.textContent).toMatch(/saved 4 minutes ago/);
     expect(card.textContent).toMatch(/go/);
-    expect(card.textContent).not.toMatch(/\by\b/);
-    expect(card.textContent).toMatch(/450 words · 3 min read/);
+    expect(card.textContent).not.toMatch(/About alpha|words/);
   });
   it("opens the entry", async () => {
     const onOpen = vi.fn();
@@ -35,7 +36,7 @@ describe("EntryCard", () => {
     rerender(<EntryCard entry={entry({ hasDraft: true, pending: "move" })} onOpen={() => {}} />);
     expect(screen.getByText("Moving")).toBeTruthy();
   });
-  it("shows no badge for a published entry and no description when there is none", () => {
+  it("shows no badge for a published entry", () => {
     render(<EntryCard entry={entry({ fields: {} })} onOpen={() => {}} />);
     expect(screen.queryByText("Draft")).toBeNull();
     expect(screen.queryByText("New")).toBeNull();
