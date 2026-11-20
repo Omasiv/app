@@ -3276,3 +3276,6 @@ button.pr-link-title { color: var(--accent); }
   .pr-search { width: auto; padding: 0 12px; gap: 8px; justify-self: end; }
   .pr-search > span { display: none; }
 }
+.pr-hl-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pr-hl-cols > [data-group="internal"], .pr-hl-cols > [data-group="other"] { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .pr-hl-cols { grid-template-columns: minmax(0, 1fr); } }
