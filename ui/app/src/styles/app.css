@@ -3615,3 +3615,12 @@ button.pr-link-title { color: var(--accent); }
 .md-bd.big { background: var(--red-bg); color: var(--red); }
 .md-chip-btn.w { color: var(--amber); }
 .md-tm.big { color: var(--red); }
+
+/* The Media page fills the window: the files scroll beside the panel, and the panel stays inside it. */
+.pr-main:has(> .md-lib) { display: flex; flex-direction: column; overflow: hidden; }
+.md-lib { flex: 1; min-height: 0; }
+.md-body { flex: 1; min-height: 0; overflow: hidden; align-items: stretch; }
+.md-grid, .md-table, .md-drop { align-self: stretch; max-height: 100%; overflow-y: auto; padding-bottom: 4px; }
+.md-grid { align-content: start; grid-auto-rows: max-content; padding: 2px; }
+.md-panel { position: static; align-self: stretch; max-height: 100%; }
+@media (max-width: 1000px) { .md-body.has-panel { flex-direction: column; overflow-y: auto; } .md-body.has-panel .md-grid { max-height: none; } .md-panel { max-height: none; } }
