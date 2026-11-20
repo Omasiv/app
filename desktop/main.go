@@ -48,6 +48,7 @@ func main() {
 		},
 		GitHub:        hosts.GitHubConfig{ClientID: githubClientID, AppSlug: githubAppSlug},
 		PreviewRunner: platform.NewPreviewRunner(platform.PreviewOptions{}),
+		RenderPDF:     platform.NewPDFThumbnailRenderer(),
 	})
 	if err != nil {
 		log.Fatal(err)

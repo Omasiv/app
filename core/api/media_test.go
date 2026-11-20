@@ -618,3 +618,50 @@ func TestAttachmentS3ContentType(t *testing.T) {
 		t.Fatal("no attachment PUT")
 	}
 }
+
+func TestPDFThumbnailUsesRequestedRevision(t *testing.T) {
+	const name = "static/images/report.pdf"
+	const published = "%PDF-1.4\npublished"
+	s, site, _, _ := mediaSite(t, repoMediaYAML, map[string]string{name: published})
+	s.renderPDF = func(_ context.Context, data []byte) ([]byte, error) {
+		return data, nil
+	}
+	ctx := context.Background()
+	preview, err := s.PDFThumbnail(ctx, site.ID, "", name, "")
+	if err != nil || preview.MIME != "image/png" || string(preview.Data) != published {
+		t.Fatalf("preview = %+v, %v", preview, err)
+	}
+	if _, err := s.PDFThumbnail(ctx, site.ID, "", name, "unknown"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unknown revision: %v", err)
+	}
+	if _, err := s.PDFThumbnail(ctx, site.ID, "", "../report.pdf", ""); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("invalid path: %v", err)
+	}
+}
+
+func TestPDFThumbnailReadsPrivateStorage(t *testing.T) {
+	const payload = "%PDF-1.4\nprivate"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/site/files/report.pdf" ||
+			!strings.HasPrefix(r.Header.Get("Authorization"), "AWS4-HMAC-SHA256 ") {
+			http.Error(w, "expected signed object read", http.StatusForbidden)
+			return
+		}
+		io.WriteString(w, payload)
+	}))
+	t.Cleanup(server.Close)
+	cfg := "media:\n  storage: s3\n  s3:\n    endpoint: " + server.URL + "\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: files\n"
+	s, site, _, _ := mediaSite(t, cfg, nil)
+	s.renderPDF = func(_ context.Context, data []byte) ([]byte, error) { return data, nil }
+	id, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: server.URL, AccessKey: "AKTEST", Secret: "secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.BindStorage(site.ID, "default", id.ID); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.PDFThumbnail(context.Background(), site.ID, "default", "files/report.pdf", "")
+	if err != nil || string(got.Data) != payload {
+		t.Fatalf("preview = %+v, %v", got, err)
+	}
+}

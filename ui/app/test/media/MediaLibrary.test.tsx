@@ -156,11 +156,11 @@ const jpeg = (name: string) => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0,
 test("adding images: choose files, pick a folder, see them added and listed", async () => {
   const { b, user } = library([item(1)]);
   await screen.findByRole("button", { name: "1.jpg" });
-  await user.upload(screen.getByLabelText("Choose images"), [jpeg("Harbour Dawn.jpg")]);
-  const dialog = await screen.findByRole("dialog", { name: "Add images" });
-  expect(dialog.textContent).toMatch(/Add 1 image/);
+  await user.upload(screen.getByLabelText("Choose media"), [jpeg("Harbour Dawn.jpg")]);
+  const dialog = await screen.findByRole("dialog", { name: "Add media" });
+  expect(dialog.textContent).toMatch(/Add 1 file/);
   await user.type(await screen.findByLabelText("Folder"), "2026/travel");
-  await user.click(screen.getByRole("button", { name: "Add 1 image" }));
+  await user.click(screen.getByRole("button", { name: "Add 1 file" }));
   expect(await screen.findByText(/Added · 10×10/)).toBeTruthy();
   expect(b.calls.find((c) => c.method === "uploadMedia")?.args[1]).toMatchObject({ name: "Harbour Dawn.jpg", folder: "2026/travel" });
   expect(await screen.findByRole("button", { name: "harbour-dawn.jpg" })).toBeTruthy();
@@ -169,10 +169,10 @@ test("adding images: choose files, pick a folder, see them added and listed", as
 test("a failed upload says why and can be retried", async () => {
   const { user } = library([item(1)]);
   await screen.findByRole("button", { name: "1.jpg" });
-  await user.upload(screen.getByLabelText("Choose images"), [new File([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], "broken.png", { type: "image/png" })]);
-  await screen.findByRole("dialog", { name: "Add images" });
-  await user.click(screen.getByRole("button", { name: "Add 1 image" }));
-  await vi.waitFor(() => expect(screen.getByRole("status", { name: "Adding images" }).textContent).toMatch(/not a supported image/));
+  await user.upload(screen.getByLabelText("Choose media"), [new File([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], "broken.png", { type: "image/png" })]);
+  await screen.findByRole("dialog", { name: "Add media" });
+  await user.click(screen.getByRole("button", { name: "Add 1 file" }));
+  await vi.waitFor(() => expect(screen.getByRole("status", { name: "Adding media" }).textContent).toMatch(/not a supported image/));
   expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
 });
 
@@ -185,10 +185,10 @@ test("an object-storage source with no storage chosen asks which to use, then up
   const user = userEvent.setup();
   renderScreen(<MediaLibrary bridge={b} siteId="site1" />);
   await screen.findByRole("button", { name: "1.jpg" });
-  await user.upload(screen.getByLabelText("Choose images"), [jpeg("a.jpg")]);
-  await screen.findByRole("dialog", { name: "Add images" });
-  await user.click(screen.getByRole("button", { name: "Add 1 image" }));
-  await vi.waitFor(() => expect(screen.getByRole("status", { name: "Adding images" }).textContent).toMatch(/No storage is chosen for “CDN”/));
+  await user.upload(screen.getByLabelText("Choose media"), [jpeg("a.jpg")]);
+  await screen.findByRole("dialog", { name: "Add media" });
+  await user.click(screen.getByRole("button", { name: "Add 1 file" }));
+  await vi.waitFor(() => expect(screen.getByRole("status", { name: "Adding media" }).textContent).toMatch(/No storage is chosen for “CDN”/));
   const storage = await b.listStorage();
   if (storage.length === 0) return; // the seed has no saved storage to choose
   await user.selectOptions(screen.getByLabelText("Storage for CDN"), storage[0].id);
@@ -293,11 +293,11 @@ test("converting can update the entries that use the image, as drafts", async ()
 test("adds a downloadable file from the library", async () => {
   const { b, user } = library([]);
   await screen.findByText(/no media yet/i);
-  await user.upload(screen.getByLabelText("Choose files"), new File(["one,two"], "table.csv"));
-  const dialog = screen.getByRole("dialog", { name: "Add files" });
+  await user.upload(screen.getByLabelText("Choose media"), new File(["%PDF-1.7\nexample"], "report.pdf", { type: "application/pdf" }));
+  const dialog = screen.getByRole("dialog", { name: "Add media" });
   await vi.waitFor(() => expect((within(dialog).getByRole("button", { name: "Add 1 file" }) as HTMLButtonElement).disabled).toBe(false));
   await user.click(within(dialog).getByRole("button", { name: "Add 1 file" }));
-  await vi.waitFor(async () => expect((await b.listMedia("site1", { kind: "file" })).items[0]?.path).toMatch(/\/table\.csv$/));
+  await vi.waitFor(async () => expect((await b.listMedia("site1", { kind: "file" })).items[0]?.path).toMatch(/\/report\.pdf$/));
 });
 
 test("the attachment picker keeps files from other drafts unavailable", async () => {
@@ -313,4 +313,38 @@ test("the attachment picker keeps files from other drafts unavailable", async ()
   expect(screen.queryByRole("button", { name: "3.jpg" })).toBeNull();
   await userEvent.click(notes);
   expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ url: "/img/notes.txt" }));
+});
+
+test("uploads a PDF and an image dropped together", async () => {
+  const { b, user } = library([]);
+  await screen.findByText(/no media yet/i);
+  const pdf = new File(["%PDF-1.7\nexample"], "report.PDF", { type: "application/pdf" });
+  fireEvent.drop(screen.getByRole("region", { name: "Media library" }), {
+    dataTransfer: { files: [pdf, jpeg("photo.jpg")] },
+  });
+  const dialog = screen.getByRole("dialog", { name: "Add media" });
+  const add = within(dialog).getByRole("button", { name: "Add 2 files" }) as HTMLButtonElement;
+  await vi.waitFor(() => expect(add.disabled).toBe(false));
+  await user.click(add);
+  await vi.waitFor(async () => {
+    const { items } = await b.listMedia("site1", {});
+    expect(items.map((i) => [i.path.split("/").at(-1), i.kind])).toEqual([
+      ["photo.jpg", "image"],
+      ["report.pdf", "file"],
+    ]);
+  });
+});
+
+test("uses the PDF thumbnail for the published version of a file", async () => {
+  const pdf = item(1, {
+    id: "git:static/img/report.pdf", path: "static/img/report.pdf", kind: "file",
+    versions: [{ rev: "draft-tip", draft: "posts/edit" }, { rev: "published" }],
+  });
+  const seed = sampleSeed();
+  seed.mediaItems = { site1: [pdf] };
+  const pdfThumbnail = vi.fn(async () => ({ mime: "image/png", data: "cG5n" }));
+  renderScreen(<MediaLibrary bridge={{ ...createFakeBridge(seed), pdfThumbnail }} siteId="site1" />);
+  const tile = await screen.findByRole("button", { name: "report.pdf" });
+  await vi.waitFor(() => expect(tile.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,cG5n"));
+  expect(pdfThumbnail).toHaveBeenCalledWith("site1", "", pdf.path, "published");
 });

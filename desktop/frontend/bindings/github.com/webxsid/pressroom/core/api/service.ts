@@ -847,6 +847,16 @@ export function MergeTerms(siteID: string, edit: $models.TermEdit): $Cancellable
     });
 }
 
+/**
+ * PDFThumbnail renders the first page of an asset using the shell's renderer.
+ * An empty target selects a repository path. Otherwise name is a storage key.
+ */
+export function PDFThumbnail(siteID: string, target: string, name: string, revision: string): $CancellablePromise<$models.MediaData> {
+    return $Call.ByID(2671838567, siteID, target, name, revision).then(($result: any) => {
+        return $$createType33($result);
+    });
+}
+
 export function PostToBluesky(siteID: string, ref: $models.EntryRef, $in: $models.BlueskyPostInput): $CancellablePromise<$models.BlueskyPost> {
     return $Call.ByID(126728739, siteID, ref, $in).then(($result: any) => {
         return $$createType62($result);

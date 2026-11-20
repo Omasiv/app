@@ -81,6 +81,7 @@ type Service struct {
 	queueMu  sync.Mutex             // serialises the publish-request files
 	syncErrs map[string]syncFailure // the last failed sync per site; guarded by mu
 
+	renderPDF     func(context.Context, []byte) ([]byte, error)
 	previewRunner PreviewRunner          // nil = this device cannot run a generator
 	previews      map[string]*previewRun // by site ID; guarded by mu
 
@@ -116,6 +117,8 @@ type Options struct {
 	// PreviewRunner runs a site's generator for the live preview (ADR 0031);
 	// nil = the preview is unavailable on this device.
 	PreviewRunner PreviewRunner
+	// RenderPDF renders a local first-page thumbnail as PNG.
+	RenderPDF func(context.Context, []byte) ([]byte, error)
 	// AllowLocalLinks lets the external link check request loopback and private
 	// addresses. For tests only: the app never sets it.
 	AllowLocalLinks bool
@@ -169,8 +172,8 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		linkc = newLinkClient(opts.AllowLocalLinks)
 	}
 	s := &Service{
-		cloneProgress: opts.CloneProgress,
-		linkClient:    linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
+		cloneProgress: opts.CloneProgress, renderPDF: opts.RenderPDF,
+		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{},
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},

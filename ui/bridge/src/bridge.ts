@@ -308,6 +308,7 @@ export interface Bridge {
    */
   addMedia(siteId: string, upload: MediaUpload): Promise<MediaRef>;
   /** An image an entry refers to (src as written in the page), for previews. Rejects for external URLs. */
+  pdfThumbnail?(siteId: string, target: string, name: string, revision: string): Promise<MediaData>;
   getMedia(siteId: string, ref: EntryRef, src: string): Promise<MediaData>;
   /** Adds an image from the Media library: repository storage commits it straight to the publish branch, object storage uploads it. */
   uploadMedia(siteId: string, upload: MediaFileUpload): Promise<MediaRef>;

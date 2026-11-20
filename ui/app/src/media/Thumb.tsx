@@ -2,34 +2,60 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Bridge, MediaItem } from "@pressroom/bridge";
 import { splitName, mediaName } from "./mediaFacts";
 
-const cache = new Map<string, string | null>();
+const cache = new Map<string, string>();
+const pending = new Map<string, Promise<string>>();
+const maxPDFSize = 20 << 20;
 
-/** The picture for an image, loaded when it scrolls into view. Anything else (or a failure) gets `fallback`. */
-export function useThumb(bridge: Bridge, siteId: string, item: MediaItem) {
-  const key = `${siteId}:${item.id}`;
+export const isPDF = (item: MediaItem) => /\.pdf$/i.test(mediaName(item));
+
+/** Load a thumbnail as its tile approaches the viewport. */
+export function useThumb(bridge: Bridge, siteId: string, item: MediaItem, revision?: string) {
+  const version = revision ?? (item.versions.find((v) => !v.draft && !v.deleted) ?? item.versions.find((v) => !v.deleted))?.rev ?? "";
+  const key = JSON.stringify([siteId, item.id, version, item.modified, item.size]);
   const box = useRef<HTMLElement>(null);
-  const [src, setSrc] = useState<string | null | undefined>(() => (item.url && item.kind === "image" && /^https?:\/\//.test(item.url) ? item.url : cache.get(key)));
+  const [result, setResult] = useState<{ key: string; url: string | null }>();
+  const direct = item.kind === "image" && item.url && /^https?:\/\//.test(item.url) ? item.url : undefined;
+  const src = direct ?? (result?.key === key ? result.url : cache.get(key));
+  const pdf = isPDF(item) && !item.lfs && (item.size == null || item.size <= maxPDFSize);
+  const target = item.source === "s3" ? item.targets[0] : "";
+  const name = item.source === "s3" ? item.key : item.path;
+  const ref = item.usage[0]?.entry;
   useEffect(() => {
-    if (src !== undefined || item.kind !== "image" || !item.exists || !box.current) return;
+    if (src !== undefined || !item.exists || !box.current) return;
+    if (item.kind !== "image" && (!pdf || !bridge.pdfThumbnail || !name || target === undefined)) return;
     let live = true;
     const load = () => {
-      // The preview call wants an entry the file belongs to; any entry works for a site-root path.
-      const ref = item.usage[0]?.entry ?? { collection: "", path: "index.md" };
-      bridge.getMedia(siteId, ref, `/${item.path}`).then(
-        (m) => { const url = `data:${m.mime};base64,${m.data}`; cache.set(key, url); live && setSrc(url); },
-        () => { cache.set(key, null); live && setSrc(null); },
+      let request = pending.get(key);
+      if (!request) {
+        const data = item.kind === "image"
+          ? bridge.getMedia(siteId, ref ?? { collection: "", path: "index.md" }, `/${item.path}`)
+          : bridge.pdfThumbnail!(siteId, target!, name!, version);
+        request = data.then((m) => {
+          const url = `data:${m.mime};base64,${m.data}`;
+          if (cache.size >= 128) {
+            const oldest = cache.keys().next().value;
+            if (oldest !== undefined) cache.delete(oldest);
+          }
+          cache.set(key, url);
+          return url;
+        }).finally(() => pending.delete(key));
+        pending.set(key, request);
+      }
+      void request.then(
+        (url) => { if (live) setResult({ key, url }); },
+        () => { if (live) setResult({ key, url: null }); },
       );
     };
     if (typeof IntersectionObserver === "undefined") { load(); return () => { live = false; }; }
     const watch = new IntersectionObserver((hits) => { if (hits.some((h) => h.isIntersecting)) { watch.disconnect(); load(); } }, { rootMargin: "200px" });
     watch.observe(box.current);
     return () => { live = false; watch.disconnect(); };
-  }, [bridge, siteId, item, key, src]);
+  }, [bridge, siteId, item.exists, item.kind, item.path, key, src, pdf, target, name, version, ref]);
   return { box, src };
 }
 
-export function Thumb({ bridge, siteId, item, fallback }: { bridge: Bridge; siteId: string; item: MediaItem; fallback: ReactNode }) {
-  const { box, src } = useThumb(bridge, siteId, item);
+export function Thumb({ bridge, siteId, item, fallback, revision }: { bridge: Bridge; siteId: string; item: MediaItem; fallback: ReactNode; revision?: string }) {
+  const { box, src } = useThumb(bridge, siteId, item, revision);
   return (
     <span ref={box} className="md-thumb-box">
       {src ? <img src={src} alt="" loading="lazy" /> : fallback}

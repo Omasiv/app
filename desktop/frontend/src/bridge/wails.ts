@@ -645,6 +645,10 @@ export const wailsBridge: Bridge = {
     const r = await Service.ReplaceMedia(siteId, new BoundMediaReplace({ path: up.path, data: up.data }));
     return { url: r.url, path: r.path, width: r.width, height: r.height };
   },
+  pdfThumbnail: async (siteId, target, name, revision) => {
+    const r = await Service.PDFThumbnail(siteId, target, name, revision);
+    return { mime: r.mime, data: r.data };
+  },
   getMedia: async (siteId, ref, src) => {
     const r = await Service.GetMedia(siteId, new BoundEntryRef(ref), src);
     return { mime: r.mime, data: r.data };

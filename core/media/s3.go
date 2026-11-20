@@ -238,3 +238,42 @@ func escapePath(p string) string {
 	}
 	return strings.Join(segs, "/")
 }
+
+// ReadPreview reads a bounded object from the configured bucket.
+func (s S3) ReadPreview(ctx context.Context, key string) ([]byte, error) {
+	u, err := s.objectURL(key)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	now := s.Now
+	if now == nil {
+		now = time.Now
+	}
+	s.sign(req, nil, now().UTC())
+	client := s.Client
+	if client == nil {
+		client = http.DefaultClient
+	}
+	noRedirect := *client
+	noRedirect.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := noRedirect.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%w: could not read preview from %s", ErrS3, u.Host)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w: bucket %s answered %d", ErrS3, s.Bucket, resp.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, MaxInput+1))
+	if err != nil {
+		return nil, fmt.Errorf("read preview: %w", err)
+	}
+	if len(data) > MaxInput {
+		return nil, fmt.Errorf("file exceeds the 20 MiB preview limit")
+	}
+	return data, nil
+}

@@ -5,9 +5,9 @@ import { useOnline } from "../sync";
 import { ImageEditor } from "./ImageEditor";
 import { copyText, isRemovable, pathToCopy, RemoveDialog, SelectionBar } from "./MediaActions";
 import { MediaDetail } from "./MediaDetail";
-import { AddImagesDialog, isImageFile, toBase64, UploadProgress, type UploadOptions, type UploadRow } from "./UploadFlow";
+import { AddMediaDialog, isImageFile, toBase64, UploadProgress, type UploadOptions, type UploadRow } from "./UploadFlow";
 import { AltTextEditor, FocalPointPicker } from "./MediaMetadataFields";
-import { FileGlyph, Thumb, useThumb } from "./Thumb";
+import { FileGlyph, isPDF, Thumb, useThumb } from "./Thumb";
 import { folderOf, formatSize, isDotfile, isLarge, KIND_TABS, kindTab, mediaName, SORTS, sortItems, splitName, type KindTab, type SortKey } from "./mediaFacts";
 
 export interface MediaLibraryProps {
@@ -57,13 +57,12 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
     setBucketWide(next);
     try { localStorage.setItem(bucketKey, JSON.stringify(next)); } catch { /* not remembered */ }
   };
-  const [adding, setAdding] = useState<{ files: File[]; attachment?: boolean } | null>(null); // files waiting for a target and folder
+  const [adding, setAdding] = useState<File[] | null>(null); // files waiting for a target and folder
   const [rows, setRows] = useState<UploadRow[]>([]);
   const [dragging, setDragging] = useState(false);
   const [identities, setIdentities] = useState<StorageIdentity[]>([]);
   const picker = useRef<HTMLInputElement>(null);
   const nextRow = useRef(0);
-  const attachments = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -101,7 +100,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
     for (const row of list) {
       setRows((all) => all.map((r) => (r.id === row.id ? { ...r, state: "working" } : r)));
       try {
-        const ref = await bridge.uploadMedia(siteId, { name: row.file.name, data: await toBase64(row.file), attachment: options.attachment, media: options.media || undefined, folder: options.folder || undefined });
+        const ref = await bridge.uploadMedia(siteId, { name: row.file.name, data: await toBase64(row.file), attachment: /\.(pdf|txt|csv|zip)$/i.test(row.file.name) || !isImageFile(row.file), media: options.media || undefined, folder: options.folder || undefined });
         if (ref.path) created = `git:${ref.path}`;
         setRows((all) => all.map((r) => (r.id === row.id ? { ...r, state: "done", ref } : r)));
       } catch (e) {
@@ -133,7 +132,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
       setRows((all) => all.map((r) => (r.id === row.id ? { ...r, message: errorText(e) } : r)));
     }
   };
-  const offer = (files: File[]) => { if (files.some(isImageFile)) setAdding({ files }); };
+  const offer = (files: File[]) => { if (files.length) setAdding(files); };
 
   const base = useMemo(() => (hideDot ? items.filter((i) => !isDotfile(i)) : items), [items, hideDot]);
   const counts = useMemo(() => {
@@ -192,14 +191,8 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
         title="Media"
         info={page && <span className="pr-header-note">{items.length.toLocaleString("en-US")}{page.nextCursor ? "+" : ""} {items.length === 1 ? "file" : "files"}</span>}
         actions={<>
-          <input ref={attachments} type="file" accept=".pdf,.txt,.csv,.zip" multiple hidden aria-label="Choose files" onChange={(e) => {
-            const files = [...(e.target.files ?? [])];
-            if (files.length) setAdding({ files, attachment: true });
-            e.target.value = "";
-          }} />
-          <button type="button" disabled={!online} title={offTip} onClick={() => attachments.current?.click()}>Add files</button>
-          <input ref={picker} type="file" accept="image/*" multiple hidden aria-label="Choose images" onChange={(e) => { offer([...(e.target.files ?? [])]); e.target.value = ""; }} />
-          <button type="button" className="pr-primary" disabled={!online} title={offTip} onClick={() => picker.current?.click()}><svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus"><path d="M12 5v14M5 12h14" /></svg>Add images</button>
+          <input ref={picker} type="file" accept="image/*,.pdf,.txt,.csv,.zip" multiple hidden aria-label="Choose media" onChange={(e) => { offer([...(e.target.files ?? [])]); e.target.value = ""; }} />
+          <button type="button" className="pr-primary" disabled={!online} title={offTip} onClick={() => picker.current?.click()}><svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus"><path d="M12 5v14M5 12h14" /></svg>Add media</button>
           <div className="md-views" role="group" aria-label="View">
             <button type="button" aria-label="Grid" title="Grid view" aria-pressed={view === "grid"} onClick={() => setView("grid")}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
@@ -210,9 +203,9 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
           </div>
         </>}
       />
-      {adding && <AddImagesDialog bridge={bridge} siteId={siteId} files={adding.files} attachment={adding.attachment} items={items} onCancel={() => setAdding(null)} onStart={start} />}
+      {adding && <AddMediaDialog bridge={bridge} siteId={siteId} files={adding} items={items} onCancel={() => setAdding(null)} onStart={start} />}
       {rows.length > 0 && <UploadProgress rows={rows} identities={identities} onRetry={retry} onBind={(row, id) => void bindAndRetry(row, id)} onDismiss={() => setRows([])} />}
-      {dragging && <div className="md-dropnote" aria-hidden="true">Drop images to add them</div>}
+      {dragging && <div className="md-dropnote" aria-hidden="true">Drop files to add them</div>}
       {error && <p role="alert" className="pr-error">{error}</p>}
       {!page && !error && (
         <div className="md-grid" aria-busy="true" role="status" aria-label="Loading media">
@@ -270,7 +263,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
               <div className="md-drop">
                 <div className="md-emark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 17l-5-5-9 8" /></svg></div>
                 <h2>{items.length === 0 ? "No media yet" : "Nothing matches"}</h2>
-                <span>{items.length === 0 ? "Add images here, or paste or drop one into an entry." : "Try another kind, or clear a filter."}</span>
+                <span>{items.length === 0 ? "Add images or downloadable files here." : "Try another kind, or clear a filter."}</span>
               </div>
             ) : view === "grid" ? (
               <ul className="md-grid" aria-label="Media">
@@ -339,12 +332,11 @@ function Tile({ bridge, siteId, item, on, chosen, anyChosen, onPick, onToggle, o
 }) {
   const name = mediaName(item);
   const { stem, ext } = splitName(name);
-  const isImage = item.kind === "image";
   return (
     <li className={`md-cell${chosen ? " chosen" : ""}${anyChosen ? " any" : ""}`}>
       <button type="button" className={`md-tile${on || chosen ? " on" : ""}`} aria-label={name} aria-pressed={on || chosen} onClick={(e) => onPick(item, e)}>
         <span className={`md-th${item.exists ? "" : " miss"}`}>
-          {!item.exists ? <span className="md-missing">Not in repository</span> : isImage
+          {!item.exists ? <span className="md-missing">Not in repository</span> : (item.kind === "image" || isPDF(item))
             ? <Thumb bridge={bridge} siteId={siteId} item={item} fallback={<FileGlyph item={item} />} />
             : <FileGlyph item={item} />}
           <span className="md-ov"><Badges item={item} /></span>
@@ -368,7 +360,7 @@ function Row({ bridge, siteId, item, on, chosen, onPick, onToggle }: {
     <div className="md-rw">
       <input type="checkbox" className="md-sel inrow" aria-label={`Select ${name}`} checked={chosen} onChange={() => {}} onClick={(e) => onToggle(item, e.shiftKey)} />
       <button type="button" role="row" className={`md-tr${on || chosen ? " on" : ""}`} aria-label={name} aria-pressed={on || chosen} onClick={(e) => onPick(item, e)}>
-        <span className="md-th sm">{item.kind === "image" && item.exists ? <Thumb bridge={bridge} siteId={siteId} item={item} fallback={<FileGlyph item={item} />} /> : <FileGlyph item={item} />}</span>
+        <span className="md-th sm">{(item.kind === "image" || isPDF(item)) && item.exists ? <Thumb bridge={bridge} siteId={siteId} item={item} fallback={<FileGlyph item={item} />} /> : <FileGlyph item={item} />}</span>
         <span><b>{name}</b><small>{folderOf(item)}</small></span>
         <span className={isLarge(item) ? "warn" : ""}>{formatSize(item.size)}</span>
         <span>{splitName(name).ext.slice(1).toUpperCase()}</span>
@@ -449,6 +441,11 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, o
           >
             {src ? <img src={src} alt="" onLoad={(e) => { const { naturalWidth: width, naturalHeight: height } = e.currentTarget; if (width > 0 && height > 0) setDims({ id: item.id, width, height }); }} /> : <FileGlyph item={item} />}
             {meta.focal && <span className="md-fdot" style={{ left: `${meta.focal.x * 100}%`, top: `${meta.focal.y * 100}%` }} />}
+          </span>
+        )}
+        {!isImage && isPDF(item) && item.exists && (
+          <span ref={box} className="md-pv">
+            {src ? <img src={src} alt="First page of the PDF" /> : <FileGlyph item={item} />}
           </span>
         )}
         {isLarge(item) && <p className="md-note warn">This image is {formatSize(item.size)}, over the 500 KB Health allows. Resize or compress it before publishing.</p>}

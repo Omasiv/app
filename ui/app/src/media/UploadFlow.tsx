@@ -9,22 +9,17 @@ export { fileToBase64 as toBase64 } from "../content/media";
 export interface UploadOptions {
   media: string;
   folder: string;
-  attachment?: boolean;
 }
 
-/** Choose where a batch of images goes: the media source and, for a repository folder, a subfolder. */
-export function AddImagesDialog({ bridge, siteId, files, items, attachment = false, onCancel, onStart }: {
-  bridge: Bridge; siteId: string; files: File[]; items: MediaItem[]; attachment?: boolean;
+/** Choose where a batch of files goes: the media source and, for a repository folder, a subfolder. */
+export function AddMediaDialog({ bridge, siteId, files, items, onCancel, onStart }: {
+  bridge: Bridge; siteId: string; files: File[]; items: MediaItem[];
   onCancel(): void; onStart(files: File[], options: UploadOptions): void;
 }) {
   const [targets, setTargets] = useState<Media[] | null>(null);
   const [error, setError] = useState("");
   const [media, setMedia] = useState("");
   const [folder, setFolder] = useState("");
-  const images = attachment ? files : files.filter(isImageFile);
-  const noun = attachment ? "file" : "image";
-  const skipped = files.length - images.length;
-
   useEffect(() => {
     let live = true;
     bridge.getSchema(siteId).then(
@@ -54,14 +49,13 @@ export function AddImagesDialog({ bridge, siteId, files, items, attachment = fal
 
   return (
     <div className="md-scrim">
-      <div className="pr-dialog md-dialog" role="dialog" aria-label={attachment ? "Add files" : "Add images"}>
-        <h3>Add {images.length} {noun}{images.length === 1 ? "" : "s"}</h3>
+      <div className="pr-dialog md-dialog" role="dialog" aria-label="Add media">
+        <h3>Add {files.length} {files.length === 1 ? "file" : "files"}</h3>
         {error && <p role="alert" className="pr-error">{error}</p>}
         {targets && targets.length === 0 && <p className="md-note warn">This site has no media source yet. Add one in Settings &gt; Media first.</p>}
         <ul className="md-files" aria-label="Files to add">
-          {images.map((f, i) => <li key={`${f.name}${i}`}><span>{f.name}</span><small>{formatSize(f.size)}</small></li>)}
+          {files.map((f, i) => <li key={`${f.name}${i}`}><span>{f.name}</span><small>{formatSize(f.size)}</small></li>)}
         </ul>
-        {skipped > 0 && <p className="md-hint">{skipped} {skipped === 1 ? "file is" : "files are"} not {skipped === 1 ? "an image and was" : "images and were"} left out.</p>}
         {targets && targets.length > 0 && (
           <>
             {(
@@ -82,7 +76,7 @@ export function AddImagesDialog({ bridge, siteId, files, items, attachment = fal
                     {folders.slice(0, 12).map((f) => <button key={f} type="button" aria-pressed={folder === f} onClick={() => setFolder(f)}>{f}</button>)}
                   </span>
                 )}
-                <small className="md-hint">Saved in <span className="md-mono">{dir}/</span>. {!attachment && <>Large images are resized to {target.maxWidth || 2000}px wide and stripped of location data.</>}</small>
+                <small className="md-hint">Saved in <span className="md-mono">{dir}/</span>. {files.some(isImageFile) && <>Large images are resized to {target.maxWidth || 2000}px wide and stripped of location data.</>}</small>
               </label>
             ) : (
               <p className="md-hint">Uploaded to the {target?.s3?.bucket} bucket{target?.s3?.prefix ? `, in ${target.s3.prefix}` : ""}.</p>
@@ -92,7 +86,7 @@ export function AddImagesDialog({ bridge, siteId, files, items, attachment = fal
         )}
         <div className="md-dfoot">
           <button type="button" onClick={onCancel}>Cancel</button>
-          <button type="button" className="md-primary" disabled={!target || images.length === 0} onClick={() => onStart(images, { media, folder, attachment })}>Add {images.length} {noun}{images.length === 1 ? "" : "s"}</button>
+          <button type="button" className="md-primary" disabled={!target || files.length === 0} onClick={() => onStart(files, { media, folder: target?.storage === "repo" ? folder : "" })}>Add {files.length} {files.length === 1 ? "file" : "files"}</button>
         </div>
       </div>
     </div>
@@ -116,9 +110,9 @@ export function UploadProgress({ rows, identities, onRetry, onBind, onDismiss }:
   const left = rows.filter((r) => r.state === "waiting" || r.state === "working").length;
   const failed = rows.filter((r) => r.state === "failed").length;
   return (
-    <div className="md-upr" role="status" aria-label="Adding images">
+    <div className="md-upr" role="status" aria-label="Adding media">
       <div className="md-uph">
-        <b>{left > 0 ? `Adding ${rows.length} ${rows.length === 1 ? "image" : "images"}…` : failed > 0 ? `${rows.length - failed} added, ${failed} failed` : `Added ${rows.length} ${rows.length === 1 ? "image" : "images"}`}</b>
+        <b>{left > 0 ? `Adding ${rows.length} ${rows.length === 1 ? "file" : "files"}…` : failed > 0 ? `${rows.length - failed} added, ${failed} failed` : `Added ${rows.length} ${rows.length === 1 ? "file" : "files"}`}</b>
         {left === 0 && <button type="button" onClick={onDismiss}>Dismiss</button>}
       </div>
       {rows.map((r) => (
@@ -126,7 +120,7 @@ export function UploadProgress({ rows, identities, onRetry, onBind, onDismiss }:
           <span className="n">{r.file.name}</span>
           <span className="bar" aria-hidden="true"><i /></span>
           <span className="s">
-            {r.state === "waiting" ? "Waiting" : r.state === "working" ? "Adding…" : r.state === "done" ? `Added · ${r.ref?.width}×${r.ref?.height}` : r.message}
+            {r.state === "waiting" ? "Waiting" : r.state === "working" ? "Adding…" : r.state === "done" ? r.ref?.width && r.ref.height ? `Added · ${r.ref.width}×${r.ref.height}` : "Added" : r.message}
             {r.state === "failed" && !r.unbound && <button type="button" className="md-link" onClick={() => onRetry(r)}>Retry</button>}
           </span>
           {r.state === "failed" && r.unbound && (

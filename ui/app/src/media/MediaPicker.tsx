@@ -126,7 +126,7 @@ export function MediaPicker({ bridge, siteId, entryPath, draft, attachment, onPi
                 <li key={item.id}>
                   <button type="button" className="md-tile" aria-label={name} disabled={unavailable(item)} onClick={() => pick(item)}>
                     <span className="md-th">
-                      <Thumb bridge={bridge} siteId={siteId} item={item} fallback={<FileGlyph item={item} />} />
+                      {unavailable(item) ? <FileGlyph item={item} /> : <Thumb bridge={bridge} siteId={siteId} item={item} revision={versionFor(item)?.rev} fallback={<FileGlyph item={item} />} />}
                       <span className="md-ov"><span className="md-bd">{item.source === "s3" ? "Object storage" : "Repository"}</span></span>
                     </span>
                     <span className="md-tn"><span className="a">{name}</span></span>
