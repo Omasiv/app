@@ -8,7 +8,7 @@ import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 describe("App", () => {
   it("starts onboarding with no sites", async () => {
     render(<App bridge={createFakeBridge({})} />);
-    expect(await screen.findByRole("heading", { name: /sign in with github/i })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /straight into its repository/i })).toBeTruthy();
   });
 
   it("runs first-time setup: sign in, add a site, land in it", async () => {
@@ -20,11 +20,13 @@ describe("App", () => {
     const b = createFakeBridge(seed);
     const user = userEvent.setup();
     render(<App bridge={b} />);
-    await user.click(await screen.findByRole("button", { name: /sign in with github/i }));
+    await user.click(await screen.findByRole("button", { name: /continue with github/i }));
     await screen.findByText("WDJB-MJHT");
     b.resolveSignIn("signin1");
     await user.click(await screen.findByRole("button", { name: /octocat\/site/ }));
-    await user.click(await screen.findByRole("button", { name: /^add site$/i }));
+    await user.click(await screen.findByRole("button", { name: /^add site/i }));
+    expect(await screen.findByRole("heading", { name: /here's what we found/i })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^open site/i }));
     expect(await screen.findByRole("heading", { name: "Posts", level: 1 })).toBeTruthy();
   });
 

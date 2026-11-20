@@ -280,6 +280,11 @@ export class AddSiteRequest {
     "accountId": string;
     "root": string;
 
+    /**
+     * Name is what the site is called on this device; "" = taken from the repository.
+     */
+    "name"?: string;
+
     /** Creates a new AddSiteRequest instance. */
     constructor($$source: Partial<AddSiteRequest> = {}) {
         if (!("operationId" in $$source)) {

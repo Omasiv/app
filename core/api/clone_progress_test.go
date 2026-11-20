@@ -87,3 +87,15 @@ func TestCloneProgressIndependentOperations(t *testing.T) {
 		t.Fatalf("completed=%d failed=%d", completed, failed)
 	}
 }
+
+func TestAddSiteNameOverridesTheRepositoryName(t *testing.T) {
+	_, remote := seed(t)
+	s := newServiceWith(t, t.TempDir(), secrets.NewMemory())
+	site, err := s.AddSiteWithProgress(context.Background(), AddSiteRequest{RepoURL: remote, Branch: "main", Name: "  Garden Notes "}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if site.Name != "Garden Notes" {
+		t.Fatalf("name = %q", site.Name)
+	}
+}

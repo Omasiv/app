@@ -428,6 +428,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const cancelled = new Promise<never>((_, reject) => signal?.addEventListener("abort", () => reject(new DOMException("Adding site cancelled", "AbortError")), { once: true }));
       try {
         const result = await Promise.race([bridge.addSite(request.repoUrl, request.branch, request.accountId || undefined, request.root || undefined), cancelled]);
+        if (request.name) sites = sites.map((x) => (x.id === result.id ? { ...x, name: request.name! } : x)), result.name = request.name;
         emit("checking"); emit("registering"); emit("completed", result.id);
         return result;
       } catch (error) { emit(signal?.aborted ? "cancelled" : "failed"); throw error; }

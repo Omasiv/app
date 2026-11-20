@@ -212,7 +212,7 @@ export function SettingsRoute() {
         const rest = c.sites.filter((x) => x.id !== id);
         c.setSites(rest);
         if (rest.length === 0) c.setSiteId("");
-        if (rest.length === 0) c.dispatch({ type: "replace", screen: { kind: "onboarding", step: c.accounts.some((x) => x.auth === "github-app") ? "add-site" : "sign-in" } });
+        if (rest.length === 0) c.dispatch({ type: "replace", screen: { kind: "onboarding", step: "add-site" } });
         else c.setSiteId(rest[0].id);
       }}
       onAddGit={() => c.go({ kind: "onboarding", step: "sign-in", fromSettings: s.siteId })}

@@ -6,10 +6,14 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export interface SignInProps {
   bridge: Bridge;
   onSignedIn(account: Account): void;
+  /** Start straight away (the flow already asked: "Continue with GitHub"). */
+  autoStart?: boolean;
+  /** Offers a way back; Cancel also calls it when a sign-in was waiting. */
+  onBack?(): void;
 }
 
 /** GitHub sign-in through the device flow: show the code, wait for the browser. */
-export function SignIn({ bridge, onSignedIn }: SignInProps) {
+export function SignIn({ bridge, onSignedIn, autoStart, onBack }: SignInProps) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
@@ -24,6 +28,14 @@ export function SignIn({ bridge, onSignedIn }: SignInProps) {
     },
     [bridge],
   );
+
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!pending) return;
+    const t = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(t);
+  }, [pending]);
+  const minutes = pending ? Math.max(0, Math.ceil((Date.parse(pending.expiresAt) - now) / 60000)) : 0;
 
   const start = async () => {
     setError("");
@@ -58,7 +70,16 @@ export function SignIn({ bridge, onSignedIn }: SignInProps) {
     current.current = "";
     setPending(null);
     if (id) void bridge.cancelSignIn(id).catch(() => {});
+    onBack?.();
   };
+  const started = useRef(false);
+  useEffect(() => {
+    if (autoStart && !started.current) {
+      started.current = true;
+      void start();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
 
   const copy = async () => {
     if (!pending) return;
@@ -71,30 +92,37 @@ export function SignIn({ bridge, onSignedIn }: SignInProps) {
   };
 
   return (
-    <section className="pr-signin" aria-labelledby="pr-signin-title">
-      <h1 id="pr-signin-title">Sign in with GitHub</h1>
+    <section className="pr-signin as-signin" aria-labelledby="pr-signin-title">
+      <h1 id="pr-signin-title" tabIndex={-1} className="as-focus">Sign in with GitHub</h1>
       {error && (
         <p role="alert" className="pr-error">{error}</p>
       )}
       {!pending ? (
         <>
-          <p>Your sites stay in your GitHub repositories. Sign in so the app can read and save them.</p>
-          <button type="button" className="pr-primary" onClick={start} disabled={starting}>
-            {error ? "Try again" : "Sign in with GitHub"}
-          </button>
+          <p>GitHub shows a page asking you to approve this app. You'll type a short code there.</p>
+          <ul className="as-points">
+            <li>It reaches only the repositories you choose.</li>
+            <li>You stay signed in; no tokens to paste.</li>
+          </ul>
+          <div className="as-actions">
+            {onBack && <button type="button" onClick={onBack}>Back</button>}
+            <button type="button" className="pr-primary" onClick={start} disabled={starting}>
+              {error ? "Try again" : starting ? "Starting…" : "Sign in with GitHub"}
+            </button>
+          </div>
         </>
       ) : (
         <>
           <p>Enter this code on GitHub:</p>
-          <p className="pr-code" aria-live="polite">{pending.userCode}</p>
-          <div className="pr-row">
-            <button type="button" onClick={copy}>{copied ? "Copied" : "Copy code"}</button>
+          <p className="pr-code as-code" aria-live="polite" tabIndex={0}>{pending.userCode}</p>
+          <div className="as-actions">
+            <button type="button" onClick={copy}>{copied ? "Copied" : "Copy code"} <kbd>⌘C</kbd></button>
             <button type="button" className="pr-primary" onClick={() => void bridge.openUrl(pending.verificationUri)}>
-              Open {pending.verificationUri.replace(/^https:\/\//, "")}
+              Open {pending.verificationUri.replace(/^https:\/\//, "")} ↗
             </button>
             <button type="button" onClick={cancel}>Cancel</button>
           </div>
-          <p className="pr-status">Waiting for you to finish in the browser…</p>
+          <p className="pr-status as-wait"><span className="as-bar" aria-hidden="true" />Waiting for GitHub. The code works for {minutes} more {minutes === 1 ? "minute" : "minutes"}.</p>
         </>
       )}
     </section>

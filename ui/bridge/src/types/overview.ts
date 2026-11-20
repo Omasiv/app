@@ -15,5 +15,5 @@ export interface SiteOverview {
  health: HealthSnapshot | null;
  deploy: DeploySnapshot | null;
 }
-export interface AddSiteRequest { operationId: string; repoUrl: string; branch: string; accountId: string; root: string }
+export interface AddSiteRequest { operationId: string; repoUrl: string; branch: string; accountId: string; root: string; name?: string }
 export interface CloneProgress { operationId: string; phase: string; siteId?: string }

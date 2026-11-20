@@ -9,6 +9,8 @@ type AddSiteRequest struct {
 	Branch      string `json:"branch"`
 	AccountID   string `json:"accountId"`
 	Root        string `json:"root"`
+	// Name is what the site is called on this device; "" = taken from the repository.
+	Name string `json:"name,omitempty"`
 }
 
 // CloneProgress reports lifecycle phases without estimating percentages.
@@ -50,5 +52,5 @@ func (s *Service) AddSiteWithProgress(ctx context.Context, request AddSiteReques
 	if err = ctx.Err(); err != nil {
 		return out, err
 	}
-	return s.addSite(ctx, request.RepoURL, request.Branch, request.AccountID, request.Root, emit)
+	return s.addSite(ctx, request.RepoURL, request.Branch, request.AccountID, request.Root, request.Name, emit)
 }

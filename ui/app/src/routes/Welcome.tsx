@@ -1,6 +1,6 @@
 import { APP_NAME } from "../shell/brand";
 import { useShell } from "../shell/ShellContext";
-import { SignIn, AddSite } from "../onboarding";
+import { SignIn, AddSiteFlow } from "../onboarding";
 
 /** Sign-in and add-site: no sidebar or header, just the steps. */
 export function Welcome() {
@@ -22,21 +22,20 @@ export function Welcome() {
         />
       )}
       {s.step === "add-site" && (
-        <AddSite
+        <AddSiteFlow
           bridge={bridge}
           accounts={accounts}
-          onSignIn={() => dispatch({ type: "replace", screen: { kind: "onboarding", step: "sign-in" } })}
-          onAdded={(site) => {
-            setSites((all) => [...all, site]);
+          sites={sites}
+          entry={sites.length === 0 ? "first-run" : "app"}
+          onSignedIn={(a) => setAccounts([...accounts.filter((x) => x.id !== a.id), a])}
+          onAdded={(site) => setSites((all) => [...all, site])}
+          onRemoved={(id) => setSites((all) => all.filter((x) => x.id !== id))}
+          onOpen={(site) => {
             if (site.id === siteId) void refreshSite(site.id, true);
             else setSiteId(site.id);
           }}
+          onClose={siteId ? () => void refreshSite(siteId, true) : undefined}
         />
-      )}
-      {siteId && (
-        <p>
-          <button type="button" onClick={() => void refreshSite(siteId, true)}>Back to {sites.find((x) => x.id === siteId)?.name}</button>
-        </p>
       )}
     </div>
   );

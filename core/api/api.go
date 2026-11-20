@@ -194,7 +194,7 @@ func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID, root 
 	return site, err
 }
 
-func (s *Service) addSite(ctx context.Context, repoURL, branch, accountID, root string, emit func(string)) (SiteSummary, error) {
+func (s *Service) addSite(ctx context.Context, repoURL, branch, accountID, root, name string, emit func(string)) (SiteSummary, error) {
 	if repoURL == "" || branch == "" {
 		return SiteSummary{}, errors.New("api: repo URL and branch are required")
 	}
@@ -231,6 +231,9 @@ func (s *Service) addSite(ctx context.Context, repoURL, branch, accountID, root 
 	}
 	if root != "" {
 		site.Name += "/" + root
+	}
+	if name = strings.TrimSpace(name); name != "" {
+		site.Name = name
 	}
 
 	// Clone outside the lock: it is slow and touches only its own new folder.

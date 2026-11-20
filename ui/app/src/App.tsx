@@ -111,7 +111,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
         if (!live) return;
         setSites(s);
         setAccounts(a);
-        if (s.length === 0) dispatch({ type: "replace", screen: { kind: "onboarding", step: a.some((x) => x.auth === "github-app") ? "add-site" : "sign-in" } });
+        if (s.length === 0) dispatch({ type: "replace", screen: { kind: "onboarding", step: "add-site" } });
         else {
           startOnHome.current = true;
           dispatch({ type: "replace", screen: { kind: "home" } });
