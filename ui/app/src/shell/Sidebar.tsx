@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { collectionIcon } from "./collectionIcon";
 import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } from "@pressroom/components";
 import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
 import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
@@ -144,7 +145,7 @@ export function Sidebar(p: SidebarProps) {
         <>
           <NavSection>{item("Overview", "overview", { kind: "overview", siteId: p.siteId })}</NavSection>
           <NavSection title={compact ? undefined : "Content"}>
-            {p.collections.map((c) => item(c.label || c.name, "doc", { kind: "collection", siteId: p.siteId, collection: c.name }, { count: p.entryCounts?.[c.name], on: inCollection(c.name) }))}
+            {p.collections.map((c) => item(c.label || c.name, collectionIcon(c), { kind: "collection", siteId: p.siteId, collection: c.name }, { count: p.entryCounts?.[c.name], on: inCollection(c.name) }))}
           </NavSection>
           <NavSection title={compact ? undefined : "Site"}>
             {p.files?.map((f) => item(f.label || f.name, "folder", { kind: "file", siteId: p.siteId, name: f.name }))}
