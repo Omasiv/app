@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { pick } from "../support/menu";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { EntryEdit } from "@pressroom/bridge";
@@ -244,7 +245,8 @@ describe("EntryScreen banners", () => {
     try {
       const { user } = open();
       await user.type(await screen.findByLabelText(/^Title/), "!");
-      const btn = screen.getByRole("button", { name: /save (&|and) publish/i });
+      await user.click(screen.getByRole("button", { name: "More save options" }));
+      const btn = screen.getByRole("menuitem", { name: /save (&|and) publish/i });
       expect(btn).toHaveProperty("disabled", true);
       expect(btn.getAttribute("title")).toMatch(/needs a connection/i);
     } finally {
@@ -260,7 +262,7 @@ describe("EntryScreen banners", () => {
     b.discardDraft = async () => {
       throw new Error("api: discard draft: dial tcp: connection refused [offline]");
     };
-    await user.click(await screen.findByRole("button", { name: /discard draft/i }));
+    await pick(user, "More save options", /discard draft/i);
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /discard/i }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/Discard failed: You're offline\. Discarding a draft that is on your host needs a connection\./);
   });

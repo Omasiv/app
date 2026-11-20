@@ -30,14 +30,14 @@ test("says so when a collection has no relation fields", () => {
   expect(screen.getByText(/no relation fields/i)).toBeTruthy();
 });
 
-test("the entry's History button opens the history tab", async () => {
+test("the History tab opens the history", async () => {
   const s = sampleSeed();
   const b = createFakeBridge(s);
   const collections = s.schemas!.site1.collections;
   const user = userEvent.setup();
   renderScreen(<EntryScreen bridge={b} siteId="site1" collection={collections[0]} entryRef={{ collection: "posts", path: "content/posts/hello.md" }} collections={collections} onDirty={() => {}} onSaved={() => {}} />);
   await screen.findByText("content/posts/hello.md");
-  await user.click(await screen.findByRole("button", { name: "History" }));
+  await user.click(await screen.findByRole("tab", { name: "History" }));
   expect(screen.getByRole("tab", { name: "History" }).getAttribute("aria-selected")).toBe("true");
   expect(await screen.findByRole("region", { name: "History" })).toBeTruthy();
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { pick } from "../support/menu";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { DraftRef, EntryEdit } from "@pressroom/bridge";
@@ -61,7 +62,7 @@ describe("Publish from the entry screen", () => {
 
   it("discard asks, then shows the published version", async () => {
     const { b, user } = await withDraft();
-    await user.click(screen.getByRole("button", { name: /discard draft/i }));
+    await pick(user, "More save options", /discard draft/i);
     const dialog = screen.getByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: /discard draft/i }));
     expect(await screen.findByText("Published")).toBeTruthy();
@@ -75,7 +76,7 @@ describe("Publish from the entry screen", () => {
     const onGone = vi.fn();
     const user = userEvent.setup();
     renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={r.draft.entry} onDirty={() => {}} onSaved={() => {}} onGone={onGone} />);
-    await user.click(await screen.findByRole("button", { name: /discard draft/i }));
+    await pick(user, "More save options", /discard draft/i);
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /discard draft/i }));
     await vi.waitFor(() => expect(onGone).toHaveBeenCalled());
   });
@@ -129,7 +130,7 @@ describe("Save & publish on a published entry", () => {
     const user = userEvent.setup();
     renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onDirectConfirmed={onDirectConfirmed} />);
     await user.type(await screen.findByLabelText(/^Title/), "!");
-    await user.click(screen.getByRole("button", { name: /save & publish/i }));
+    await pick(user, "More save options", /save & publish/i);
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /save & publish/i }));
     expect(await screen.findByText(/saved and published/i)).toBeTruthy();
     expect(callsOf(b, "saveDirect") as EntryEdit[]).toMatchObject([{ base: "rev1", fields: { title: "Hello!" } }]);
@@ -143,7 +144,7 @@ describe("Save & publish on a published entry", () => {
     const user = userEvent.setup();
     renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} directConfirmed />);
     await user.type(await screen.findByLabelText(/^Title/), "!");
-    await user.click(screen.getByRole("button", { name: /save & publish/i }));
+    await pick(user, "More save options", /save & publish/i);
     await vi.waitFor(() => expect(callsOf(b, "saveDirect")).toHaveLength(1));
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });

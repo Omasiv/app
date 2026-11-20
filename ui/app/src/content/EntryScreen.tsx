@@ -14,6 +14,7 @@ import { PublishReview } from "./PublishReview";
 import { keepMine } from "./resolveDraft";
 import { explain, useOnline } from "../sync";
 import { EntryHistory } from "./EntryHistory";
+import { Menu } from "../shell/Menu";
 import { RepairImages } from "../media/RepairImages";
 import { EntryOps } from "./EntryOps";
 import { BlueskyDialog } from "./BlueskyDialog";
@@ -81,6 +82,8 @@ export function EntryScreen({
   const [inspector, setInspector] = useState<InspectorTab>("preview");
   const [cursorLine, setCursorLine] = useState(1);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [repairRequest, setRepairRequest] = useState(0);
+  const [brokenImages, setBrokenImages] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [showInspector, setShowInspector] = useState(true);
   const [links, setLinks] = useState<EntryLinks | null>(null);
@@ -548,23 +551,20 @@ export function EntryScreen({
               <button type="button" className="pr-icon" aria-pressed={showInspector} aria-label="Inspector" onClick={() => setShowInspector(!showInspector)} title="Show or hide the inspector">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" /><line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" /></svg>
               </button>
-              {entry.source === "draft" && draftName && (
-                <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Discard draft</button>
-              )}
               <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving} title={online ? "Save draft (⌘S)" : "Save draft (⌘S). You're offline: it is kept on this device and sent when you're back online"}>
                 {saving ? "Saving…" : "Save draft"}<kbd aria-hidden="true" className="pr-kbd">⌘S</kbd>
               </button>
+              <Menu
+                label="More save options"
+                items={[
+                  ...(entry.source === "main" ? [{ label: "Save & publish", disabled: !dirty || busy || !online, title: online ? "Save straight to the published site, without a draft" : "Saving straight to the published site needs a connection", onSelect: saveDirect }] : []),
+                  ...(entry.source === "draft" && draftName ? [{ label: "Discard draft", disabled: busy, onSelect: () => setConfirm("discard") }] : []),
+                  ...(entry.source === "main" && atp?.state === "published" && !atp.bluesky && !dirty ? [{ label: "Post to Bluesky…", disabled: busy || !online, title: online ? undefined : "Posting to Bluesky needs a connection", onSelect: () => setPosting(true) }] : []),
+                ]}
+              />
               {entry.source === "draft" && draftName && (
                 <button type="button" className="pr-primary" onClick={openReview} disabled={dirty || busy} title={dirty ? "Save first" : uploading ? "Wait for the images to upload" : "Publish this draft"}>
                   Publish<kbd aria-hidden="true" className="pr-kbd">⌘⇧P</kbd>
-                </button>
-              )}
-              {entry.source === "main" && atp?.state === "published" && !atp.bluesky && !dirty && (
-                <button type="button" onClick={() => setPosting(true)} disabled={busy || !online} title={online ? undefined : "Posting to Bluesky needs a connection"}>Post to Bluesky…</button>
-              )}
-              {entry.source === "main" && (
-                <button type="button" onClick={saveDirect} disabled={!dirty || busy || !online} title={online ? "Save straight to the published site, without a draft" : "Saving straight to the published site needs a connection"}>
-                  Save &amp; publish
                 </button>
               )}
             </>
@@ -573,7 +573,7 @@ export function EntryScreen({
       />
       <div className="pr-entry-bar">
         <p className="pr-path">{entry.ref.path}</p>
-        {!entry.readOnly && <RepairImages bridge={bridge} siteId={siteId} entry={entry.ref} draft={draftName || undefined} disabled={dirty || busy}
+        {!entry.readOnly && <RepairImages bridge={bridge} siteId={siteId} entry={entry.ref} draft={draftName || undefined} disabled={dirty || busy} request={repairRequest} checkKey={entry.base} onBroken={setBrokenImages}
           onFixed={(result) => {
             ownRevs.current.add(result.draft.rev);
             setDraftName(result.draft.name);
@@ -583,7 +583,7 @@ export function EntryScreen({
         {!entry.pending && (
           <EntryOps
             bridge={bridge} siteId={siteId} entry={entry} collections={collections} disabled={busy || dirty}
-            onHistory={() => setInspector("history")}
+            onRepair={entry.readOnly ? undefined : () => setRepairRequest((n) => n + 1)}
             onDone={(d, op) => {
               onChanged?.();
               if (op === "delete") void load().then(() => setStatus("Deletion saved as a draft; publish it to delete the entry"));
@@ -726,6 +726,7 @@ export function EntryScreen({
           <div className="pr-foot">
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>
+            {brokenImages > 0 && !entry.readOnly && <button type="button" className="pr-foot-fix" disabled={dirty || busy} title={dirty ? "Save first" : undefined} onClick={() => setRepairRequest((n) => n + 1)}>{brokenImages} broken {brokenImages === 1 ? "image" : "images"} · Repair…</button>}
             <span className="pr-spacer" />
             {(dirty || savedAt) && <span className="pr-foot-item">{dirty ? "Not saved yet" : `Saved ${savedAt!.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}</span>}
           </div>

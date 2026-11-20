@@ -1,14 +1,16 @@
+import { Menu } from "../shell/Menu";
 import { useState } from "react";
 import { errorText, type Bridge, type Collection, type DraftRef, type Entry } from "@pressroom/bridge";
 
 type Op = "" | "duplicate" | "move" | "delete";
 
 /** Duplicate, rename or move, and delete: each starts a draft. */
-export function EntryOps({ bridge, siteId, entry, collections, disabled, onDone, onHistory }: {
+export function EntryOps({ bridge, siteId, entry, collections, disabled, onDone, onRepair }: {
   bridge: Bridge; siteId: string; entry: Entry; collections: Collection[]; disabled?: boolean;
   /** A draft was started; open its entry. */
   onDone(d: DraftRef, op: Exclude<Op, "">): void;
-  onHistory(): void;
+  /** Opens the image repair; left out when the page has none. */
+  onRepair?(): void;
 }) {
   const [op, setOp] = useState<Op>("");
   const [slug, setSlug] = useState("");
@@ -42,12 +44,15 @@ export function EntryOps({ bridge, siteId, entry, collections, disabled, onDone,
 
   return (
     <>
-      <span className="pr-row pr-entry-ops">
-        <button type="button" disabled={disabled} onClick={() => start("duplicate")}>Duplicate…</button>
-        <button type="button" disabled={disabled || !onMain} title={onMain ? undefined : "Publish or discard the draft first"} onClick={() => start("move")}>Rename or move…</button>
-        <button type="button" disabled={disabled || !onMain} title={onMain ? undefined : "Publish or discard the draft first"} onClick={() => start("delete")}>Delete…</button>
-        <button type="button" disabled={disabled} onClick={onHistory}>History</button>
-      </span>
+      <Menu
+        label="More actions" className="pr-entry-ops"
+        items={[
+          { label: "Duplicate…", disabled, onSelect: () => start("duplicate") },
+          { label: "Rename or move…", disabled: disabled || !onMain, title: onMain ? undefined : "Publish or discard the draft first", onSelect: () => start("move") },
+          ...(onRepair ? [{ label: "Repair image…", disabled, onSelect: onRepair }] : []),
+          { label: "Delete…", danger: true, disabled: disabled || !onMain, title: onMain ? undefined : "Publish or discard the draft first", onSelect: () => start("delete") },
+        ]}
+      />
       {op && (
         <div role="alertdialog" aria-labelledby="pr-op-title" className="pr-dialog">
           {op === "delete" ? (

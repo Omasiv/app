@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pick } from "../support/menu";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EntryScreen } from "../../src/content/EntryScreen";
@@ -31,7 +32,7 @@ async function setup(ref = hello, before?: (b: ReturnType<typeof createFakeBridg
 describe("Entry operations", () => {
   it("deletes an entry through a draft and publishes the deletion", async () => {
     const { b, user, isGone } = await setup();
-    await user.click(screen.getByRole("button", { name: "Delete…" }));
+    await pick(user, "More actions", "Delete…");
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete entry" }));
     expect(await screen.findByText(/deleted from the site when you publish/)).toBeTruthy();
     const list = await b.listEntries("site1", "posts");
@@ -46,7 +47,7 @@ describe("Entry operations", () => {
 
   it("moves an entry and opens it at its new path", async () => {
     const { b, user, opened } = await setup();
-    await user.click(screen.getByRole("button", { name: "Rename or move…" }));
+    await pick(user, "More actions", "Rename or move…");
     const d = within(screen.getByRole("alertdialog"));
     await user.clear(d.getByLabelText(/New slug/));
     await user.type(d.getByLabelText(/New slug/), "greetings");
@@ -60,7 +61,7 @@ describe("Entry operations", () => {
 
   it("duplicates an entry", async () => {
     const { b, user, opened } = await setup();
-    await user.click(screen.getByRole("button", { name: "Duplicate…" }));
+    await pick(user, "More actions", "Duplicate…");
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Duplicate" }));
     await waitFor(() => expect(opened[0]?.path).toBe("content/posts/hello-copy.md"));
     expect((await b.getEntry("site1", opened[0])).fields.title).toBe("Hello");
@@ -72,7 +73,7 @@ describe("Entry operations", () => {
       const e = await x.getEntry("site1", hello);
       await x.saveDirect("site1", { ref: hello, base: e.base, fields: { title: "Hello v2" } });
     });
-    await user.click(screen.getByRole("button", { name: "History" }));
+    await user.click(await screen.findByRole("tab", { name: "History" }));
     const h = within(await screen.findByRole("region", { name: "History" }));
     const rows = await h.findAllByRole("listitem");
     expect(rows).toHaveLength(2);

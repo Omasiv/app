@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Bridge, EntryRef, ImageLocation, MediaItem, SaveResult } from "@pressroom/bridge";
 import { FixImage } from "./FixImage";
 
@@ -9,16 +9,39 @@ interface RepairImagesProps {
  draft?: string;
  disabled?: boolean;
  onFixed(result: SaveResult): void;
+ /** Changes when the user asks to repair (kebab menu or the footer button). */
+ request?: number;
+ /** Re-check for broken images when this changes (the body was saved). */
+ checkKey?: unknown;
+ /** How many image references do not resolve. */
+ onBroken?(count: number): void;
 }
 
 /** Finds image references and opens the library picker for one reference. */
-export function RepairImages({ bridge, siteId, entry, draft, disabled, onFixed }: RepairImagesProps) {
+export function RepairImages({ bridge, siteId, entry, draft, disabled, onFixed, request = 0, checkKey, onBroken }: RepairImagesProps) {
  const [images, setImages] = useState<ImageLocation[] | null>(null);
  const [items, setItems] = useState<MediaItem[]>([]);
  const [selected, setSelected] = useState<ImageLocation | null>(null);
  const [message, setMessage] = useState("");
- const [busy, setBusy] = useState(false);
- const open = async () => {
+ const [, setBusy] = useState(false);
+ // Which references no longer resolve: the footer offers repair only when there are some.
+ useEffect(() => {
+  let live = true;
+  (async () => {
+   try {
+    const refs = (await bridge.entryImages(siteId, entry)).filter((r) => !/^[a-z]+:\/\//i.test(r.url)).slice(0, 30);
+    let broken = 0;
+    for (const r of refs) {
+     try { await bridge.getMedia(siteId, entry, r.url); } catch { broken++; }
+    }
+    if (live) onBroken?.(broken);
+   } catch { if (live) onBroken?.(0); }
+  })();
+  return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, [bridge, siteId, entry.path, checkKey]);
+ useEffect(() => { if (request > 0) void open(); }, [request]); // eslint-disable-line react-hooks/exhaustive-deps
+ async function open() {
   setBusy(true); setMessage("");
   try {
    const references = await bridge.entryImages(siteId, entry);
@@ -35,9 +58,8 @@ export function RepairImages({ bridge, siteId, entry, draft, disabled, onFixed }
    if (incomplete) setMessage("Some media targets could not be fully listed.");
   } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
   finally { setBusy(false); }
- };
+ }
  return <section aria-label="Image references">
-  <button type="button" disabled={disabled || busy} onClick={() => void open()}>Repair image…</button>
   {message && <p role="status">{message}</p>}
   {images && !selected && <div>
    {images.length === 0 ? <p>No image references found.</p> : <ul>{images.map((image) => <li key={`${image.bodyLine}:${image.col}`}><button type="button" disabled={disabled} onClick={() => setSelected(image)}>{image.url} · line {image.bodyLine}</button></li>)}</ul>}

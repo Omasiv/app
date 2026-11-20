@@ -1,4 +1,5 @@
 import { renderApp } from "../support/renderApp";
+import { pick } from "../support/menu";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
@@ -30,8 +31,22 @@ test("entry editor exposes the repair flow and saves a draft", async () => {
  const user=userEvent.setup();
  await renderApp(<App bridge={bridge} />);
  await user.click(await screen.findByRole("button",{name:/Hello/}));
- await user.click(await screen.findByRole("button",{name:"Repair image…"}));
+ // The footer offers the repair only because this image is broken.
+ await user.click(await screen.findByRole("button",{name:/1 broken image/}));
  await user.click(await screen.findByRole("button",{name:/\/old.png · line 1/}));
  await user.click(screen.getByRole("button",{name:"new.png"}));
  await waitFor(async()=>expect((await bridge.getEntry("site1",{collection:"posts",path:"content/posts/hello.md"})).body).toBe("![old](/images/new.png)"));
+});
+
+test("the footer has no repair button when every image resolves", async () => {
+ const bridge=createFakeBridge(sampleSeed());
+ const { App } = await import("../../src/App");
+ const user=userEvent.setup();
+ await renderApp(<App bridge={bridge} />);
+ await user.click(await screen.findByRole("button",{name:/Hello/}));
+ await screen.findByLabelText(/^Title/);
+ await new Promise((r)=>setTimeout(r,50));
+ expect(screen.queryByRole("button",{name:/broken image/})).toBeNull();
+ await pick(user,"More actions","Repair image…"); // still in the menu
+ expect(await screen.findByText(/No image references found/)).toBeTruthy();
 });
