@@ -13,5 +13,3 @@ export function useWidth(): number {
 
 /** Below this the sidebar folds to its icon rail. */
 export const NARROW = 980;
-/** From this wide the entry list shows its details pane by itself. */
-export const WIDE = 1320;
