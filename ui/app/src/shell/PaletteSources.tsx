@@ -25,6 +25,7 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
       items: [
         { id: "library", title: "Library", run: () => go({ kind: "library" }) },
         { id: "reader", title: "Reader", run: () => go({ kind: "reader" }) },
+        { id: "explore", title: "Explore feeds", run: () => go({ kind: "explore" }) },
         ...(siteId
         ? [
             { id: "drafts", title: "Drafts", run: () => go({ kind: "drafts", siteId }) },

@@ -149,3 +149,9 @@ test("account settings list their sections even when no site is selected", async
   await user.click(screen.getByRole("button", { name: "Reader repository" }));
   expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "", tab: "reader" });
 });
+
+test("the Reader's sidebar has an Explore row that opens it", async () => {
+  const { onGo, user } = show({ mode: "home", siteId: "" }, { kind: "reader" });
+  await user.click(screen.getByRole("button", { name: "Explore" }));
+  expect(onGo).toHaveBeenCalledWith({ kind: "explore" });
+});
