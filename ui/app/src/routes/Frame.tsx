@@ -18,10 +18,8 @@ function useCrumbs(mode: FrameMode): Crumb[] {
     const col = c.collection;
     return [{ label: col.label || col.name, back: true, onClick: () => c.go({ kind: "collection", siteId: c.siteId, collection: col.name }) }];
   }
-  // A collection list is titled by itself, as in the canvas; other pages hang under the site.
-  if (s.kind === "collection" || s.kind === "overview" || s.kind === "media" || s.kind === "taxonomies") return [];
-  const first = c.collections[0];
-  return [{ label: c.site.name, onClick: first ? () => c.go({ kind: "collection", siteId: c.siteId, collection: first.name }) : undefined }];
+  // Every other page is titled by itself; the site is already in the sidebar.
+  return [];
 }
 
 export function Frame({ mode: layout }: { mode: FrameMode }) {
