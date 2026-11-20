@@ -24,4 +24,4 @@ guess, and Home kept looking like a site page.
 
 - Moves commit asynchronously; tests wait for the screen they expect (`renderApp` waits for Home to go).
 - A future mobile shell can reuse the same addresses.
-- Next step, not done here: split the shell into a Home layout and a site layout as real nested routes.
+- The route tree (`ui/app/src/routes`) nests Home and `sites/:siteId` as separate layouts inside one window `Frame`; `welcome/*` and `loading` have no chrome. `App.tsx` keeps the shared state and offers it through `ShellContext`.
