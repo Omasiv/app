@@ -142,3 +142,10 @@ test("on the Reader the sidebar names where the subscriptions are kept", () => {
   renderScreen(<Both repo={{ set: true, repoUrl: "", branch: "main", accountId: "", lastSync: "" }} />);
   expect(screen.getByLabelText("Reader repository").textContent).toMatch(/On this device only/);
 });
+
+test("account settings list their sections even when no site is selected", async () => {
+  const { onGo, user } = show({ siteId: "" }, { kind: "settings", siteId: "", tab: "library" });
+  expect(screen.getByRole("button", { name: "Library repository" }).getAttribute("aria-current")).toBe("page");
+  await user.click(screen.getByRole("button", { name: "Reader repository" }));
+  expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "", tab: "reader" });
+});

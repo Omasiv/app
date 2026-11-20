@@ -187,7 +187,7 @@ export function Sidebar(p: SidebarProps) {
           </span>
         </div>
       )}
-      {site && p.mode === "settings" && (
+      {p.mode === "settings" && (
         <>
           {!compact && (
             <div className="pr-sidebar-me">
