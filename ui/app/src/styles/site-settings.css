@@ -1,8 +1,9 @@
 /* ===== Site settings, as the canvas (S8): sections of rows in modules ===== */
 .pr-ss-col { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 18px; padding-bottom: 24px; }
 .ss-sec { display: flex; flex-direction: column; gap: 6px; }
-.ss-sec > h3 { margin: 0; font-size: 13px; font-weight: 700; }
-.ss-sec > p { margin: 0 0 4px; color: var(--muted); font-size: 12.5px; }
+/* A section's title and description line up with what is inside its card (the rows' 14px inset). */
+.ss-sec > h3 { margin: 0; padding: 0 14px; font-size: 13px; font-weight: 700; }
+.ss-sec > p { margin: 0 0 4px; padding: 0 14px; color: var(--muted); font-size: 12.5px; }
 .ss-card { padding: 4px 0; }
 .ss-rw { display: flex; align-items: center; gap: 12px; padding: 10px 14px; flex-wrap: wrap; }
 .ss-rw + .ss-rw { border-top: 1px solid var(--hair); }
@@ -78,7 +79,7 @@
 .ss-pad { padding: 0 14px 8px; }
 .ss-add-field { padding: 8px 14px 4px; }
 .ss-hint { margin: 0; padding: 0 14px 4px; color: var(--muted); font-size: 12px; }
-.ss-sec > .ss-hint { padding: 0; }
+.ss-sec > .ss-hint { padding: 0 14px; }
 .ss-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ss-coll-edit .pr-nested { margin: 0 14px 6px; border: 0; padding: 0; }
 .ss-edit { background: var(--panel); border: 1px solid var(--line); color: var(--text); font-weight: 500; }
@@ -116,3 +117,8 @@
 .pr-settings .ss-seg button { height: 24px; border-radius: 12px; padding: 0 12px; }
 .pr-settings .ss-move button { height: 12px; padding: 0; border-radius: 0; }
 .ss-bad-hint { color: var(--red); font-weight: 400; }
+
+/* Radio choices inside a card are rows like any other: the same inset, a rule between them. */
+.pr-settings .ss-card .pr-group { margin: 0; }
+.pr-settings .ss-card .pr-radio { padding: 10px 14px; column-gap: 12px; }
+.pr-settings .ss-card .pr-radio + .pr-radio { border-top: 1px solid var(--hair); }
