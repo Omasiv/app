@@ -260,9 +260,12 @@ export function Collections({ bridge, site, onChanged, openCollection }: { bridg
   <div className="ss-cell">
                       <label>Page address<input className="ss-inp m" autoFocus={focusUrl} value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} /></label>
                       {!c.url && c.urlGuess && (
-                        <button type="button" className="ss-guess" onClick={() => setAt(i, { ...c, url: c.urlGuess })} title="Use this address">
-                          Guessed from the folder: <code>{c.urlGuess}</code> <span>Use it</span>
-                        </button>
+                        <div className="ss-guess-menu">
+                          <button type="button" className="ss-guess" onClick={() => setAt(i, { ...c, url: c.urlGuess })} title="Use this address">
+                            <small>Guessed from the folder</small>
+                            <span className="ss-guess-row"><code>{c.urlGuess}</code><span>Use it</span></span>
+                          </button>
+                        </div>
                       )}
                     </div>
   <label>Format
