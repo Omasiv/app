@@ -64,7 +64,7 @@ export function Header(p: HeaderProps) {
       <span className="pr-spacer" />
       {p.status && <span role="status" className="pr-header-status">{p.status}</span>}
       <div ref={p.actionsRef} className="pr-header-group pr-header-actions pr-no-drag" />
-      <div className="pr-header-group pr-no-drag">
+      <div className="pr-header-group pr-header-tools pr-no-drag">
         <ThemeSwitch />
         <button type="button" onClick={p.onSync} disabled={p.syncing}>{p.syncing ? "Syncing…" : "Sync"}</button>
         <button type="button" className="pr-icon" aria-label="Full screen" title="Enter or leave full screen" onClick={p.onFullscreen}>

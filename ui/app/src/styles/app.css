@@ -325,3 +325,11 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 /* The window buttons live in the first header pill, with the sidebar and history controls. */
 .pr-header-nav { height: 36px; padding: 0 8px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
 :root[data-platform="mac"] .pr-header-nav { padding-left: 76px; }
+
+/* Theme, Sync and full screen: one quiet pill instead of three bordered controls. */
+.pr-header-tools { height: 36px; padding: 0 6px; gap: 2px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
+.pr-header-tools select, .pr-header-tools button { height: 26px; border: 0; background: none; border-radius: 13px; font-size: 12.5px; color: var(--text); padding: 0 10px; }
+.pr-header-tools select { appearance: none; padding-right: 10px; color: var(--muted); }
+.pr-header-tools select:hover, .pr-header-tools button:hover:not(:disabled) { background: var(--hair); }
+.pr-header-tools .pr-icon { width: 26px; padding: 0; }
+.pr-header-status { white-space: nowrap; }
