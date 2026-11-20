@@ -23,14 +23,14 @@ export function MergeDialog({ terms, sources, target, base, mode, incomplete, bu
     affected.length === sources.length && (mode === "merge" ? destinationExists : !destinationExists && sources.length === 1);
   const action = mode === "merge" ? "Merge terms" : "Rename term";
   return (
-    <section aria-labelledby={title}>
+    <section aria-labelledby={title} className="pr-merge">
       <h2 id={title}>{action}</h2>
-      <p>{sources.join(", ")} → {target}</p>
+      <p className="pr-merge-line"><b>{sources.join(", ")}</b> → <b>{target}</b></p>
       <p>{paths.size} affected {paths.size === 1 ? "entry" : "entries"}</p>
-      {blocked.size > 0 && <p>{blocked.size} affected entries are blocked.</p>}
-      {incomplete && <p>The published term scan is incomplete.</p>}
-      {error && <p role="alert">{error}</p>}
-      <button type="button" disabled={!valid || !!incomplete || !!busy || blocked.size > 0}
+      {blocked.size > 0 && <p className="pr-merge-warn">{blocked.size} affected entries are blocked.</p>}
+      {incomplete && <p className="pr-merge-warn">The published term scan is incomplete.</p>}
+      {error && <p role="alert" className="pr-error">{error}</p>}
+      <button type="button" className="pr-primary" disabled={!valid || !!incomplete || !!busy || blocked.size > 0}
         onClick={() => onConfirm({ sources, target, base })}>{action}</button>
     </section>
   );

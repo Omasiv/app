@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { errorText, type Bridge, type Collection, type Field, type TermList } from "@pressroom/bridge";
-import { Button, Card } from "@pressroom/components";
+import { Button } from "@pressroom/components";
 import { PageHeader } from "../shell/PageHeader";
 import { TermTable } from "./TermTable";
 import { MergeDialog } from "./MergeDialog";
@@ -86,9 +86,9 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
   return (
     <section aria-label="Taxonomies" className="pr-home">
       <PageHeader title="Taxonomies" info={list && <span className="pr-header-note">{list.terms.length.toLocaleString("en-US")} {list.terms.length === 1 ? "term" : "terms"}</span>} />
-      <div className="pr-row">
+      <div className="pr-terms-bar">
         {withTerms.length > 1 && (
-          <label className="pr-field">
+          <label className="pr-term-pick">
             <span>Collection</span>
             <select value={collection.name} onChange={(e) => { setCollectionName(e.target.value); setFieldName(""); }}>
               {withTerms.map((c) => <option key={c.name} value={c.name}>{c.label || c.name}</option>)}
@@ -96,7 +96,7 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
           </label>
         )}
         {fields.length > 1 && (
-          <label className="pr-field">
+          <label className="pr-term-pick">
             <span>Field</span>
             <select value={field.name} onChange={(e) => setFieldName(e.target.value)}>
               {fields.map((f) => <option key={f.name} value={f.name}>{f.label || f.name}</option>)}
@@ -111,14 +111,14 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
         <>
           {(list.incomplete || list.unreadable.length > 0) && <p className="pr-warning">Some entries could not be read, so the counts may be low.</p>}
           {list.terms.length === 0 ? <p className="pr-empty">No terms yet in {field.label || field.name}.</p> : (
-            <Card>
+            <div className="pr-module">
               <TermTable terms={list.terms} selected={selected} onSelect={(v) => { setSelected(v); setTarget(""); setDone(""); }} />
-            </Card>
+            </div>
           )}
           {selected.length > 0 && (
-            <Card>
-              <div className="pr-row">
-                <label className="pr-field">
+            <div className="pr-module pr-term-action">
+              <div className="pr-term-action-row">
+                <label className="pr-term-target">
                   <span>{selected.length === 1 ? "New name, or an existing term to merge into" : "Merge into"}</span>
                   <input list="pr-term-targets" value={target} onChange={(e) => setTarget(e.target.value)} />
                   <datalist id="pr-term-targets">{others.map((t) => <option key={t.value} value={t.value} />)}</datalist>
@@ -131,7 +131,7 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
                   incomplete={list.incomplete} busy={busy} onConfirm={(e) => void confirm(e)}
                 />
               )}
-            </Card>
+            </div>
           )}
         </>
       )}
