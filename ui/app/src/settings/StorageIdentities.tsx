@@ -10,9 +10,9 @@ export function StorageIdentities({ bridge, sites = [] }: { bridge: Bridge; site
   const [form, setForm] = useState({ label: "", endpoint: "", region: "", accessKey: "", secret: "" });
   const [error, setError] = useState("");
   // The connection test: which storage is being tried, the bucket typed, and what came back.
-  const [testing, setTesting] = useState<string | null>(null);
   const [bucket, setBucket] = useState("");
   const [busyTest, setBusyTest] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const [results, setResults] = useState<Record<string, LiveCheck>>({});
   const test = async (id: string) => {
     setBusyTest(true);
@@ -36,6 +36,8 @@ export function StorageIdentities({ bridge, sites = [] }: { bridge: Bridge; site
 
   const edit = (x: StorageIdentity) => {
     setEditing(x.id);
+    setReplacing(false);
+    setBucket("");
     setError("");
     setForm({ label: x.label, endpoint: x.endpoint, region: x.region ?? "", accessKey: "", secret: "" });
   };
@@ -75,31 +77,38 @@ export function StorageIdentities({ bridge, sites = [] }: { bridge: Bridge; site
               <span className="pr-sub">{x.endpoint}{x.accessKeyHint && ` · key …${x.accessKeyHint}`}</span>
             </span>
             {editing !== x.id && <span className="pr-uses">{usedBy(x.id) || "No sites"}</span>}
-            {results[x.id] && editing !== x.id && (
-              <span className="pr-row-result">
-                <span className={`pr-chip ${results[x.id].ok ? "pr-chip-ok" : results[x.id].detail === "Testing…" ? "pr-chip-quiet" : "pr-chip-bad"}`}>{results[x.id].ok ? "Works" : results[x.id].detail === "Testing…" ? "Testing" : "Failed"}</span>
-                <span className="pr-sub-plain" role="status">{results[x.id].detail}</span>
-              </span>
-            )}
             {editing === x.id ? (
               <form className="pr-row-form" onSubmit={(ev) => { ev.preventDefault(); void save(x.id); }} aria-label={`Edit ${x.label}`}>
                 <label>Label <input value={form.label} onChange={field("label")} /></label>
                 <label>Endpoint <input value={form.endpoint} onChange={field("endpoint")} /></label>
                 <label>Region <input value={form.region} onChange={field("region")} /></label>
-                <label>New access key <input value={form.accessKey} onChange={field("accessKey")} autoComplete="off" placeholder="unchanged" /></label>
-                <label>New secret <input type="password" value={form.secret} onChange={field("secret")} autoComplete="off" placeholder="unchanged" /></label>
-                <button type="button" onClick={() => setEditing(null)}>Cancel</button>
-                <button type="submit" className="pr-primary">Save</button>
+                <label>Bucket <input value={bucket} onChange={(ev) => setBucket(ev.target.value)} placeholder="to test the connection" autoComplete="off" /></label>
+                {replacing ? (
+                  <>
+                    <label>New access key <input value={form.accessKey} onChange={field("accessKey")} autoComplete="off" placeholder="unchanged" /></label>
+                    <label>New secret <input type="password" value={form.secret} onChange={field("secret")} autoComplete="off" placeholder="unchanged" /></label>
+                  </>
+                ) : (
+                  <>
+                    <div className="pr-field-static"><span>Access key ID</span><code>{"••••••••"}{x.accessKeyHint}</code></div>
+                    <div className="pr-field-static"><span>Secret key</span><span>In keychain · <button type="button" className="pr-link" onClick={() => setReplacing(true)}>Replace</button></span></div>
+                  </>
+                )}
+                <div className="pr-field-static pr-form-wide">
+                  <span>Connection</span>
+                  {results[x.id]
+                    ? <span className="pr-row-result"><span className={`pr-chip ${results[x.id].ok ? "pr-chip-ok" : results[x.id].detail === "Testing…" ? "pr-chip-quiet" : "pr-chip-bad"}`}>{results[x.id].ok ? "Works" : results[x.id].detail === "Testing…" ? "Testing" : "Failed"}</span><span className="pr-sub-plain" role="status">{results[x.id].detail}</span></span>
+                    : <span className="pr-sub-plain">Not tested yet</span>}
+                </div>
+                <div className="pr-form-actions">
+                  <button type="button" aria-label={`Test connection ${x.label}`} disabled={busyTest || !bucket.trim()} onClick={() => void test(x.id)}>{results[x.id] ? "Test again" : "Test connection"}</button>
+                  <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+                  <button type="submit" className="pr-primary">Save</button>
+                </div>
               </form>
             ) : (
               <>
-                {testing === x.id ? (
-                  <form className="pr-test-form" onSubmit={(ev) => { ev.preventDefault(); void test(x.id); }} aria-label={`Test ${x.label}`}>
-                    <input value={bucket} onChange={(ev) => setBucket(ev.target.value)} placeholder="bucket name" aria-label={`Bucket for ${x.label}`} autoComplete="off" />
-                    <button type="submit" className="pr-primary" disabled={busyTest || !bucket.trim()}>Test</button>
-                    <button type="button" onClick={() => setTesting(null)}>Close</button>
-                  </form>
-                ) : <button type="button" onClick={() => { setTesting(x.id); setBucket(""); }} aria-label={`Test connection ${x.label}`}>Test connection</button>}
+                {results[x.id] && <span className={`pr-chip ${results[x.id].ok ? "pr-chip-ok" : "pr-chip-bad"}`}>{results[x.id].ok ? "Works" : "Failed"}</span>}
                 <button type="button" onClick={() => edit(x)} aria-label={`Edit ${x.label}`}>Edit</button>
                 <button type="button" onClick={() => void remove(x.id)} aria-label={`Remove ${x.label}`}>Remove</button>
               </>
