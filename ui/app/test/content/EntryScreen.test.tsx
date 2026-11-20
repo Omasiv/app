@@ -345,6 +345,16 @@ describe("NewEntry", () => {
     expect(saves(b)[0]).toMatchObject({ new: true, base: "", slug: "my-first-post", ref: { collection: "posts", path: "" }, fields: { title: "My First Post" } });
   });
 
+  it("puts the cursor in the body editor at once and previews what is typed", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    const { container } = render(<NewEntry bridge={b} siteId="site1" collection={posts} onCreated={() => {}} />);
+    await vi.waitFor(() => expect(container.querySelector(".cm-content")?.contains(document.activeElement)).toBe(true));
+    await user.keyboard("# Hello world");
+    expect(await screen.findByRole("heading", { name: "Hello world" })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Preview" })).toBeTruthy();
+  });
+
   it("shows an existing name inline", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
