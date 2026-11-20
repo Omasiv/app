@@ -38,9 +38,8 @@ export function AddAccount(req: $models.AddAccountRequest): $CancellablePromise<
 }
 
 /**
- * AddMedia adds an image to an entry. With repository storage it is
- * resized, stripped of metadata and committed to the entry's draft (started
- * if needed), which also claims the entry: publishing ships both, discarding
+ * AddMedia adds an image or attachment to an entry. Repository uploads are
+ * committed to the entry's draft, which also claims the entry. Publishing ships both, discarding
  * removes both. m.Base follows SaveDraft's rules (stale or path conflicts).
  * With S3 storage it is uploaded at once and the draft is not touched.
  */
@@ -1487,10 +1486,8 @@ export function UpdateSubscription(sourceID: string, title: string, folder: stri
 }
 
 /**
- * UploadMedia adds an image to the site from the Media library. Repository
- * storage is resized, stripped of metadata and committed straight to the
- * publish branch (there is no entry whose draft could carry it); object
- * storage is uploaded at once, as with AddMedia.
+ * UploadMedia adds an asset from the Media library to the publish branch
+ * or directly to object storage.
  */
 export function UploadMedia(siteID: string, m: $models.MediaFileUpload): $CancellablePromise<$models.MediaRef> {
     return $Call.ByID(3655427136, siteID, m).then(($result: any) => {

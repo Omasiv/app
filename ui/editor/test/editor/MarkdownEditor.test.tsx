@@ -299,3 +299,23 @@ describe("MarkdownEditor image button", () => {
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith("![A shot](/images/a.png)\n"));
   });
 });
+
+describe("MarkdownEditor attachments", () => {
+  it("inserts an escaped download link after upload", async () => {
+    const onChange = vi.fn();
+    const uploadAttachment = vi.fn(async () => "/files/my (notes).txt");
+    render(<MarkdownEditor value="" readOnly={false} onChange={onChange} uploadAttachment={uploadAttachment} />);
+    await userEvent.upload(screen.getByLabelText("Choose attachment to upload"), new File(["hello"], "my [notes].txt"));
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith("[my \\[notes\\].txt](</files/my%20(notes).txt>)"));
+  });
+
+  it("leaves the document alone when upload fails", async () => {
+    const onChange = vi.fn();
+    const onUploadError = vi.fn();
+    render(<MarkdownEditor value="Draft" readOnly={false} onChange={onChange}
+      uploadAttachment={async () => { throw new Error("Upload failed"); }} onUploadError={onUploadError} />);
+    await userEvent.upload(screen.getByLabelText("Choose attachment to upload"), new File(["hello"], "notes.txt"));
+    await waitFor(() => expect(onUploadError).toHaveBeenCalledWith("Upload failed"));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

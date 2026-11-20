@@ -539,3 +539,82 @@ func TestMediaListsWhenThisDeviceChangedAFile(t *testing.T) {
 		t.Fatal("upload not listed")
 	}
 }
+
+func TestAttachmentDraftAndLibrary(t *testing.T) {
+	s, site, _, server := mediaSite(t, repoMediaYAML, nil)
+	ctx := context.Background()
+	data := []byte("hello,world\n")
+	entry := open(t, s, site.ID, "posts", helloPath)
+	ref, err := s.AddMedia(ctx, site.ID, MediaUpload{
+		Entry: entry.Ref, Base: entry.Base, Name: "table.CSV", Data: data, Attachment: true,
+	})
+	if err != nil || ref.Draft == nil || ref.Width != 0 || ref.URL != "/images/table.csv" {
+		t.Fatalf("draft attachment = %+v, %v", ref, err)
+	}
+	syncUp(t, s, site.ID)
+	if got := server(draftBranch(ref.Draft.Name), ref.Path); got != string(data) || server("main", ref.Path) != "" {
+		t.Fatalf("draft attachment contents = %q", got)
+	}
+	if err := s.DiscardDraft(ctx, site.ID, *ref.Draft); err != nil {
+		t.Fatal(err)
+	}
+	if server(draftBranch(ref.Draft.Name), ref.Path) != "" {
+		t.Fatal("discard left the attachment behind")
+	}
+	ref, err = s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "table.CSV", Data: data, Attachment: true})
+	if err != nil || ref.Draft != nil || server("main", ref.Path) != string(data) {
+		t.Fatalf("library attachment = %+v, %v", ref, err)
+	}
+}
+
+func TestAttachmentChecksFinalLFSPath(t *testing.T) {
+	s, site, _, _ := mediaSite(t, repoMediaYAML, map[string]string{
+		".gitattributes":          "static/images/table-2.csv filter=lfs\n",
+		"static/images/table.csv": "existing",
+	})
+	_, err := s.UploadMedia(context.Background(), site.ID, MediaFileUpload{
+		Name: "table.csv", Data: []byte("hello"), Attachment: true,
+	})
+	if !errors.Is(err, ErrLFS) {
+		t.Fatalf("expected LFS refusal, got %v", err)
+	}
+}
+
+func TestAttachmentS3ContentType(t *testing.T) {
+	const payload = "%PDF-1.7\nexample\n"
+	type received struct{ mime, body string }
+	requests := make(chan received, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut {
+			http.Error(w, "expected PUT", http.StatusMethodNotAllowed)
+			return
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, "could not read request", http.StatusBadRequest)
+			return
+		}
+		requests <- received{r.Header.Get("Content-Type"), string(body)}
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+	cfg := "media:\n  storage: s3\n  s3:\n    endpoint: " + server.URL + "\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: files\n"
+	s, site, _, _ := mediaSite(t, cfg, nil)
+	if _, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: server.URL, AccessKey: "AKTEST", Secret: "secret"}); err != nil {
+		t.Fatal(err)
+	}
+	ref, err := s.UploadMedia(context.Background(), site.ID, MediaFileUpload{
+		Name: "report.pdf", Data: []byte(payload), Attachment: true,
+	})
+	if err != nil || !strings.HasSuffix(ref.URL, ".pdf") || ref.Draft != nil {
+		t.Fatalf("S3 attachment = %+v, %v", ref, err)
+	}
+	select {
+	case got := <-requests:
+		if got.mime != "application/pdf" || got.body != payload {
+			t.Fatalf("PUT = %+v", got)
+		}
+	default:
+		t.Fatal("no attachment PUT")
+	}
+}

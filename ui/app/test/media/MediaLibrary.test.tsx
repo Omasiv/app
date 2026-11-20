@@ -78,6 +78,7 @@ test("uses metadata from the destination draft's copy", async () => {
 });
 
 import { MediaLibrary } from "../../src/media";
+import { MediaPicker } from "../../src/media/MediaPicker";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 
@@ -287,4 +288,29 @@ test("converting can update the entries that use the image, as drafts", async ()
   await user.click(within(dialog).getByRole("button", { name: "Save and update 1 entry" }));
   await vi.waitFor(() => expect(b.calls.find((c) => c.method === "convertImage")).toBeTruthy());
   expect(await screen.findByText(/1 entry is a draft now/)).toBeTruthy();
+});
+
+test("adds a downloadable file from the library", async () => {
+  const { b, user } = library([]);
+  await screen.findByText(/no media yet/i);
+  await user.upload(screen.getByLabelText("Choose files"), new File(["one,two"], "table.csv"));
+  const dialog = screen.getByRole("dialog", { name: "Add files" });
+  await vi.waitFor(() => expect((within(dialog).getByRole("button", { name: "Add 1 file" }) as HTMLButtonElement).disabled).toBe(false));
+  await user.click(within(dialog).getByRole("button", { name: "Add 1 file" }));
+  await vi.waitFor(async () => expect((await b.listMedia("site1", { kind: "file" })).items[0]?.path).toMatch(/\/table\.csv$/));
+});
+
+test("the attachment picker keeps files from other drafts unavailable", async () => {
+  const own = item(1, { id: "git:static/img/notes.txt", path: "static/img/notes.txt", kind: "file", url: "/img/notes.txt", versions: [{ rev: "main" }] });
+  const other = item(2, { id: "git:static/img/private.pdf", path: "static/img/private.pdf", kind: "file", versions: [{ rev: "tip", draft: "posts/other" }] });
+  const seed = sampleSeed();
+  seed.mediaItems = { site1: [own, other, item(3)] };
+  const onPick = vi.fn();
+  render(<MediaPicker attachment bridge={createFakeBridge(seed)} siteId="site1" entryPath="posts/current.md"
+    draft="posts/current" onPick={onPick} onUpload={vi.fn()} onClose={vi.fn()} />);
+  const notes = await screen.findByRole("button", { name: "notes.txt" });
+  expect((screen.getByRole("button", { name: "private.pdf" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.queryByRole("button", { name: "3.jpg" })).toBeNull();
+  await userEvent.click(notes);
+  expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ url: "/img/notes.txt" }));
 });

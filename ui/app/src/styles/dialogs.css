@@ -147,6 +147,11 @@
   justify-content: center;
 }
 
+.pr-body-module .pe-toolbar button.pe-text-action {
+  width: auto;
+  padding: 0 8px;
+}
+
 .pr-fields-file {
   margin-top: auto;
   padding-top: 10px;

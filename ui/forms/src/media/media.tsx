@@ -4,7 +4,7 @@ import type { Field } from "@pressroom/bridge";
 /** How the form adds and shows images. Without it, image fields are plain text. */
 export interface MediaHooks {
   /** Stores the file (in the named media target; absent = the default) and resolves with the URL to put in the field. Rejects with a message to show. */
-  upload(file: File, media?: string): Promise<string>;
+  upload(file: File, media?: string, attachment?: boolean): Promise<string>;
   /** A URL the app can display for src (e.g. a data: URL); undefined if it cannot. */
   resolve(src: string): Promise<string | undefined>;
 }

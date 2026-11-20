@@ -28,21 +28,22 @@ var (
 // maxPreview bounds the bytes GetMedia returns.
 const maxPreview = 10 << 20
 
-// MediaUpload is an image to add to an entry.
+// MediaUpload is an image or downloadable file to add to an entry.
 type MediaUpload struct {
-	Entry EntryRef `json:"entry"`
-	Base  string   `json:"base"` // Entry.Base as open
-	Name  string   `json:"name"` // the original file name
-	Data  []byte   `json:"data"` // base64 over JSON
+	Attachment bool     `json:"attachment,omitempty"`
+	Entry      EntryRef `json:"entry"`
+	Base       string   `json:"base"` // Entry.Base as open
+	Name       string   `json:"name"` // the original file name
+	Data       []byte   `json:"data"` // base64 over JSON
 	// Media names the target (a field's media option); "" = the default.
 	Media string `json:"media,omitempty"`
 }
 
-// MediaRef is an added image.
+// MediaRef is an uploaded asset.
 type MediaRef struct {
 	URL  string `json:"url"`  // what to put in the page: public path or S3 URL
 	Path string `json:"path"` // repository path; "" for S3
-	// Draft is the entry's draft after the image was committed to it (repo
+	// Draft is the entry's draft after the asset was committed to it (repo
 	// storage only): the entry's new base.
 	Draft    *DraftRef `json:"draft,omitempty"`
 	Width    int       `json:"width"`
@@ -251,9 +252,8 @@ func mediaTarget(sch schema.Schema, name string) (schema.Media, error) {
 	return schema.Media{}, fmt.Errorf("media %q: %w", name, ErrNoMediaTarget)
 }
 
-// AddMedia adds an image to an entry. With repository storage it is
-// resized, stripped of metadata and committed to the entry's draft (started
-// if needed), which also claims the entry: publishing ships both, discarding
+// AddMedia adds an image or attachment to an entry. Repository uploads are
+// committed to the entry's draft, which also claims the entry. Publishing ships both, discarding
 // removes both. m.Base follows SaveDraft's rules (stale or path conflicts).
 // With S3 storage it is uploaded at once and the draft is not touched.
 func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (MediaRef, error) {
@@ -262,7 +262,7 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 		return MediaRef{}, ErrNotFound
 	}
 	var out MediaRef
-	err := s.withSiteRepo(siteID, "add image", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+	err := s.withSiteRepo(siteID, "add media", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
 		sch, err := schema.Load(site)
 		if err != nil {
 			return err
@@ -276,13 +276,13 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 		if maxWidth == 0 {
 			maxWidth = schema.DefaultMaxWidth
 		}
-		img, err := media.Process(m.Data, media.Options{MaxWidth: maxWidth})
+		img, err := processUpload(m.Name, m.Data, maxWidth, m.Attachment)
 		if err != nil {
 			return err
 		}
 		out.Width, out.Height = img.Width, img.Height
 		if cfg.Inferred {
-			out.Warnings = append(out.Warnings, fmt.Sprintf("no media folder is configured; the image went to %s, guessed from the site's folders", cfg.Input))
+			out.Warnings = append(out.Warnings, fmt.Sprintf("no media folder is configured; the file went to %s, guessed from the site's folders", cfg.Input))
 		}
 		if cfg.Storage == schema.StorageS3 {
 			return s.uploadS3(ctx, siteID, cfg, m.Name, img, &out)
@@ -308,9 +308,6 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 		if _, name, base, err := openForSave(repo, c, p, m.Base, mainRev, site, drafts); err != nil {
 			return err
 		} else {
-			if lfsTracked(repo, mainRev, site, s.siteRoot(siteID), path.Join(cfg.Input, "x"+img.Ext)) {
-				return ErrLFS
-			}
 			file := media.FileName(m.Name, img.Ext, func(n string) bool {
 				target := path.Join(cfg.Input, n)
 				if _, err := fs.Stat(site, target); err == nil {
@@ -324,13 +321,16 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 				return false
 			})
 			imgPath := path.Join(cfg.Input, file)
+			if lfsTracked(repo, mainRev, site, s.siteRoot(siteID), imgPath) {
+				return ErrLFS
+			}
 			from := ""
 			if base == "" {
 				from = m.Base
 			}
 			rev, err := repo.SaveDraft(ctx, name, gitsync.Change{
 				Base: base, From: from, Files: map[string][]byte{imgPath: img.Data}, Touch: []string{p},
-				Message: "Add image " + imgPath, Author: author,
+				Message: "Add media " + imgPath, Author: author,
 			})
 			if err != nil {
 				if errors.Is(err, gitsync.ErrConflict) {

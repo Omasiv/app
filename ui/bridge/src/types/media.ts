@@ -1,6 +1,7 @@
 import type { DraftRef, EntryRef } from "./content";
 
 export interface MediaUpload {
+  attachment?: boolean;
   entry: EntryRef;
   /** Entry.base as open. */
   base: string;
@@ -14,6 +15,7 @@ export interface MediaUpload {
 
 /** An image added from the Media library, which belongs to no entry. */
 export interface MediaFileUpload {
+  attachment?: boolean;
   /** The original file name. */
   name: string;
   /** The file's bytes, base64. */

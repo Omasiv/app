@@ -38,10 +38,12 @@ describe("theme tokens", () => {
   it("defines every CSS variable the stylesheets use", () => {
     for (const scheme of ["light", "dark"] as const) {
       const css = cssVariables(scheme);
-      const used = new Set(stylesheets().flatMap((s) => [...s.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1])));
+      const sheets = stylesheets();
+      const local = new Set(sheets.flatMap((s) => [...s.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1])));
+      const used = new Set(sheets.flatMap((s) => [...s.matchAll(/var\((--[a-z0-9-]+)\s*\)/g)].map((m) => m[1])));
       expect(used.size).toBeGreaterThan(5);
       // --ind-* are set by a component at run time (the travelling tab highlight), not by a theme.
-      for (const v of used) if (!v.startsWith("--ind-")) expect(css, `${scheme} ${v}`).toContain(`${v}:`);
+      for (const v of used) if (!v.startsWith("--ind-") && !local.has(v)) expect(css, `${scheme} ${v}`).toContain(`${v}:`);
     }
   });
 

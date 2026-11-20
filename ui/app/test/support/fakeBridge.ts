@@ -32,7 +32,7 @@ export interface FakeSeed {
   /** Site ID -> SEO status. Sites without one report a Hugo site with nothing set up. */
   seo?: Record<string, SEOStatus>;
   /** Site ID -> its feed. Sites without one report an unknown feed. */
-  feeds?: Record<string, FeedStatus>;
+  siteFeeds?: Record<string, FeedStatus>;
   /** siteId → path → entry as on the publish branch. */
   entries?: Record<string, Record<string, Entry>>;
   /** Feeds the fake internet serves, by address; subscribing fetches from here. */
@@ -168,7 +168,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let sites = clone(seed.sites ?? []);
   let accounts = clone(seed.accounts ?? []);
   const schemas = clone(seed.schemas ?? {});
-  const feeds = clone(seed.feeds ?? {});
+  const feeds = clone(seed.siteFeeds ?? {});
   const seo = clone(seed.seo ?? {});
   const defaultSeo = (): SEOStatus => ({
     generator: "hugo", siteUrl: "https://blog.example.com/",
@@ -1599,8 +1599,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!all.length) throw new Error("this site has no media folder; add one to its config");
       const m = up.media ? all.find((t) => t.name === up.media) : all[0];
       if (!m) throw new Error(`media "${up.media}": no such media target`);
-      if (!imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
-      const name = (up.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "image") + ".jpg";
+      if (!up.attachment && !imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
+      const ext = up.attachment ? up.name.match(/\.(pdf|txt|csv|zip)$/i)?.[0].toLowerCase() : ".jpg";
+      if (!ext) throw new Error("Choose a PDF, TXT, CSV, or ZIP attachment");
+      const name = (up.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "image") + ext;
       if (m.storage === "s3") {
         const s = site(siteId);
         let id = boundOf(s, m.name);
@@ -1612,7 +1614,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           s.storageBindings = { ...s.storageBindings, [m.name]: id };
         }
         const base = m.s3?.publicUrl ?? "https://img.example.com";
-        return { url: `${base}/${name}`, path: "", width: 10, height: 10, ...(boundTo ? { boundTo, warnings: [`media "${m.name}" now uses storage "${storage.find((x) => x.id === boundTo)!.label}" on this device`] } : {}) };
+        return { url: `${base}/${name}`, path: "", width: up.attachment ? 0 : 10, height: up.attachment ? 0 : 10, ...(boundTo ? { boundTo, warnings: [`media "${m.name}" now uses storage "${storage.find((x) => x.id === boundTo)!.label}" on this device`] } : {}) };
       }
       const ds = draftsOf(siteId);
       const path = up.entry.path;
@@ -1624,12 +1626,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       const ims = imagesOf(siteId);
       let file = name;
-      for (let n = 2; ims[`${m.input}/${file}`]; n++) file = name.replace(/\.jpg$/, `-${n}.jpg`);
+      for (let n = 2; ims[`${m.input}/${file}`]; n++) file = `${name.slice(0, -ext.length)}-${n}${ext}`;
       ims[`${m.input}/${file}`] = { data: up.data, draftOf: path };
       const next: Entry = d ? d.entry : { ...view(e), source: "draft" };
       next.base = nextRev();
       ds[path] = { entry: next, updatedAt: now(), isNew: d?.isNew ?? false, mainBase: d?.mainBase ?? main[siteId][path].base };
-      return { url: `${m.output}/${file}`, path: `${m.input}/${file}`, width: 10, height: 10, draft: { name: `${next.ref.collection}/${next.slug}`, rev: next.base, entry: clone(next.ref) } };
+      return { url: `${m.output}/${file}`, path: `${m.input}/${file}`, width: up.attachment ? 0 : 10, height: up.attachment ? 0 : 10, draft: { name: `${next.ref.collection}/${next.slug}`, rev: next.base, entry: clone(next.ref) } };
     },
     uploadMedia: async (siteId, up) => {
       site(siteId);
@@ -1637,21 +1639,23 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!all.length) throw new Error("this site has no media folder; add one to its config");
       const m = up.media ? all.find((t) => t.name === up.media) : all[0];
       if (!m) throw new Error(`media "${up.media}": no such media target`);
-      if (!imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
+      if (!up.attachment && !imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
       if (m.storage === "s3") {
         const s = site(siteId);
         if (!boundOf(s, m.name)) throw new Error(`media "${m.name}": no storage identity is chosen for this media on this device [media-unbound:${m.name}]`);
-        return { url: `${m.s3?.publicUrl ?? "https://img.example.com"}/${up.name}`, path: "", width: 10, height: 10 };
+        return { url: `${m.s3?.publicUrl ?? "https://img.example.com"}/${up.name}`, path: "", width: up.attachment ? 0 : 10, height: up.attachment ? 0 : 10 };
       }
       if (up.folder?.includes("..")) throw new Error(`the folder "${up.folder}" must be a path inside the media folder, like 2026/travel`);
       const stem = up.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "image";
       const dir = [m.input, up.folder?.replace(/^\/|\/$/g, "")].filter(Boolean).join("/");
       const items = (mediaItems[siteId] ??= []);
-      let file = `${stem}.jpg`;
-      for (let n = 2; items.some((i) => i.path === `${dir}/${file}`); n++) file = `${stem}-${n}.jpg`;
+      const ext = up.attachment ? up.name.match(/\.(pdf|txt|csv|zip)$/i)?.[0].toLowerCase() : ".jpg";
+      if (!ext) throw new Error("Choose a PDF, TXT, CSV, or ZIP attachment");
+      let file = `${stem}${ext}`;
+      for (let n = 2; items.some((i) => i.path === `${dir}/${file}`); n++) file = `${stem}-${n}${ext}`;
       const path = `${dir}/${file}`;
-      items.push({ id: `git:${path}`, path, source: "repo", targets: [m.name], kind: "image", size: up.data.length, exists: true, versions: [{ rev: nextRev() }], usage: [], metadata: { alt: null, focal: null }, metadataBase: nextRev() });
-      return { url: `${m.output}/${path.slice(m.input.length + 1)}`, path, width: 10, height: 10 };
+      items.push({ id: `git:${path}`, path, source: "repo", targets: [m.name], kind: up.attachment ? "file" : "image", size: up.data.length, exists: true, versions: [{ rev: nextRev() }], usage: [], metadata: { alt: null, focal: null }, metadataBase: nextRev() });
+      return { url: `${m.output}/${path.slice(m.input.length + 1)}`, path, width: up.attachment ? 0 : 10, height: up.attachment ? 0 : 10 };
     },
     previewImageEdit: async (siteId, e) => {
       site(siteId);

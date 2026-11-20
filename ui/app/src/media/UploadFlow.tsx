@@ -4,31 +4,25 @@ import { formatSize } from "./mediaFacts";
 
 export const isImageFile = (f: File) => f.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|avif|svg|heic)$/i.test(f.name);
 
-/** A file's bytes as base64, which is how the core takes them. */
-export function toBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(",")[1] ?? "");
-    r.onerror = () => reject(r.error ?? new Error(`could not read ${file.name}`));
-    r.readAsDataURL(file);
-  });
-}
+export { fileToBase64 as toBase64 } from "../content/media";
 
 export interface UploadOptions {
   media: string;
   folder: string;
+  attachment?: boolean;
 }
 
 /** Choose where a batch of images goes: the media source and, for a repository folder, a subfolder. */
-export function AddImagesDialog({ bridge, siteId, files, items, onCancel, onStart }: {
-  bridge: Bridge; siteId: string; files: File[]; items: MediaItem[];
+export function AddImagesDialog({ bridge, siteId, files, items, attachment = false, onCancel, onStart }: {
+  bridge: Bridge; siteId: string; files: File[]; items: MediaItem[]; attachment?: boolean;
   onCancel(): void; onStart(files: File[], options: UploadOptions): void;
 }) {
   const [targets, setTargets] = useState<Media[] | null>(null);
   const [error, setError] = useState("");
   const [media, setMedia] = useState("");
   const [folder, setFolder] = useState("");
-  const images = files.filter(isImageFile);
+  const images = attachment ? files : files.filter(isImageFile);
+  const noun = attachment ? "file" : "image";
   const skipped = files.length - images.length;
 
   useEffect(() => {
@@ -60,8 +54,8 @@ export function AddImagesDialog({ bridge, siteId, files, items, onCancel, onStar
 
   return (
     <div className="md-scrim">
-      <div className="pr-dialog md-dialog" role="dialog" aria-label="Add images">
-        <h3>Add {images.length} {images.length === 1 ? "image" : "images"}</h3>
+      <div className="pr-dialog md-dialog" role="dialog" aria-label={attachment ? "Add files" : "Add images"}>
+        <h3>Add {images.length} {noun}{images.length === 1 ? "" : "s"}</h3>
         {error && <p role="alert" className="pr-error">{error}</p>}
         {targets && targets.length === 0 && <p className="md-note warn">This site has no media source yet. Add one in Settings &gt; Media first.</p>}
         <ul className="md-files" aria-label="Files to add">
@@ -88,17 +82,17 @@ export function AddImagesDialog({ bridge, siteId, files, items, onCancel, onStar
                     {folders.slice(0, 12).map((f) => <button key={f} type="button" aria-pressed={folder === f} onClick={() => setFolder(f)}>{f}</button>)}
                   </span>
                 )}
-                <small className="md-hint">Saved in <span className="md-mono">{dir}/</span>. Large images are resized to {target.maxWidth || 2000}px wide and stripped of location data.</small>
+                <small className="md-hint">Saved in <span className="md-mono">{dir}/</span>. {!attachment && <>Large images are resized to {target.maxWidth || 2000}px wide and stripped of location data.</>}</small>
               </label>
             ) : (
               <p className="md-hint">Uploaded to the {target?.s3?.bucket} bucket{target?.s3?.prefix ? `, in ${target.s3.prefix}` : ""}.</p>
             )}
-            {target?.storage === "repo" && <p className="md-hint">Repository images are saved to {`the publish branch`} straight away; they are not held in a draft.</p>}
+            {target?.storage === "repo" && <p className="md-hint">Repository uploads are saved to {`the publish branch`} straight away; they are not held in a draft.</p>}
           </>
         )}
         <div className="md-dfoot">
           <button type="button" onClick={onCancel}>Cancel</button>
-          <button type="button" className="md-primary" disabled={!target || images.length === 0} onClick={() => onStart(images, { media, folder })}>Add {images.length} {images.length === 1 ? "image" : "images"}</button>
+          <button type="button" className="md-primary" disabled={!target || images.length === 0} onClick={() => onStart(images, { media, folder, attachment })}>Add {images.length} {noun}{images.length === 1 ? "" : "s"}</button>
         </div>
       </div>
     </div>
@@ -106,6 +100,7 @@ export function AddImagesDialog({ bridge, siteId, files, items, onCancel, onStar
 }
 
 export interface UploadRow {
+  options?: UploadOptions;
   id: number;
   file: File;
   state: "waiting" | "working" | "done" | "failed";

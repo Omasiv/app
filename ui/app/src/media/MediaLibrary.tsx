@@ -57,13 +57,13 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
     setBucketWide(next);
     try { localStorage.setItem(bucketKey, JSON.stringify(next)); } catch { /* not remembered */ }
   };
-  const [adding, setAdding] = useState<File[] | null>(null); // files waiting for a target and folder
+  const [adding, setAdding] = useState<{ files: File[]; attachment?: boolean } | null>(null); // files waiting for a target and folder
   const [rows, setRows] = useState<UploadRow[]>([]);
   const [dragging, setDragging] = useState(false);
   const [identities, setIdentities] = useState<StorageIdentity[]>([]);
   const picker = useRef<HTMLInputElement>(null);
   const nextRow = useRef(0);
-  const last = useRef<UploadOptions>({ media: "", folder: "" });
+  const attachments = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -97,12 +97,11 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
   };
 
   const run = async (list: UploadRow[], options: UploadOptions) => {
-    last.current = options;
     let created = "";
     for (const row of list) {
       setRows((all) => all.map((r) => (r.id === row.id ? { ...r, state: "working" } : r)));
       try {
-        const ref = await bridge.uploadMedia(siteId, { name: row.file.name, data: await toBase64(row.file), media: options.media || undefined, folder: options.folder || undefined });
+        const ref = await bridge.uploadMedia(siteId, { name: row.file.name, data: await toBase64(row.file), attachment: options.attachment, media: options.media || undefined, folder: options.folder || undefined });
         if (ref.path) created = `git:${ref.path}`;
         setRows((all) => all.map((r) => (r.id === row.id ? { ...r, state: "done", ref } : r)));
       } catch (e) {
@@ -116,7 +115,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
     if (created) setSelectedId(created);
   };
   const start = (files: File[], options: UploadOptions) => {
-    const list: UploadRow[] = files.map((file) => ({ id: nextRow.current++, file, state: "waiting" }));
+    const list: UploadRow[] = files.map((file) => ({ id: nextRow.current++, file, options, state: "waiting" }));
     setAdding(null);
     setRows((all) => [...all.filter((r) => r.state !== "done"), ...list]);
     void run(list, options);
@@ -124,17 +123,17 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
   const retry = (row: UploadRow) => {
     const again = { ...row, state: "waiting" as const, message: undefined };
     setRows((all) => all.map((r) => (r.id === row.id ? again : r)));
-    void run([again], last.current);
+    if (again.options) void run([again], again.options);
   };
   const bindAndRetry = async (row: UploadRow, storageId: string) => {
     try {
-      await bridge.bindStorage(siteId, row.unbound ?? last.current.media, storageId);
+      await bridge.bindStorage(siteId, row.unbound ?? row.options?.media ?? "", storageId);
       retry({ ...row, unbound: undefined });
     } catch (e) {
       setRows((all) => all.map((r) => (r.id === row.id ? { ...r, message: errorText(e) } : r)));
     }
   };
-  const offer = (files: File[]) => { if (files.some(isImageFile)) setAdding(files); };
+  const offer = (files: File[]) => { if (files.some(isImageFile)) setAdding({ files }); };
 
   const base = useMemo(() => (hideDot ? items.filter((i) => !isDotfile(i)) : items), [items, hideDot]);
   const counts = useMemo(() => {
@@ -193,6 +192,12 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
         title="Media"
         info={page && <span className="pr-header-note">{items.length.toLocaleString("en-US")}{page.nextCursor ? "+" : ""} {items.length === 1 ? "file" : "files"}</span>}
         actions={<>
+          <input ref={attachments} type="file" accept=".pdf,.txt,.csv,.zip" multiple hidden aria-label="Choose files" onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            if (files.length) setAdding({ files, attachment: true });
+            e.target.value = "";
+          }} />
+          <button type="button" disabled={!online} title={offTip} onClick={() => attachments.current?.click()}>Add files</button>
           <input ref={picker} type="file" accept="image/*" multiple hidden aria-label="Choose images" onChange={(e) => { offer([...(e.target.files ?? [])]); e.target.value = ""; }} />
           <button type="button" className="pr-primary" disabled={!online} title={offTip} onClick={() => picker.current?.click()}><svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus"><path d="M12 5v14M5 12h14" /></svg>Add images</button>
           <div className="md-views" role="group" aria-label="View">
@@ -205,7 +210,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
           </div>
         </>}
       />
-      {adding && <AddImagesDialog bridge={bridge} siteId={siteId} files={adding} items={items} onCancel={() => setAdding(null)} onStart={start} />}
+      {adding && <AddImagesDialog bridge={bridge} siteId={siteId} files={adding.files} attachment={adding.attachment} items={items} onCancel={() => setAdding(null)} onStart={start} />}
       {rows.length > 0 && <UploadProgress rows={rows} identities={identities} onRetry={retry} onBind={(row, id) => void bindAndRetry(row, id)} onDismiss={() => setRows([])} />}
       {dragging && <div className="md-dropnote" aria-hidden="true">Drop images to add them</div>}
       {error && <p role="alert" className="pr-error">{error}</p>}

@@ -13,21 +13,19 @@ import (
 	"github.com/webxsid/pressroom/core/schema"
 )
 
-// MediaFileUpload is an image added from the Media library, which belongs to
-// no entry.
+// MediaFileUpload is an asset added from the Media library without an entry.
 type MediaFileUpload struct {
-	Name string `json:"name"` // the original file name
-	Data []byte `json:"data"` // base64 over JSON
+	Attachment bool   `json:"attachment,omitempty"`
+	Name       string `json:"name"` // the original file name
+	Data       []byte `json:"data"` // base64 over JSON
 	// Media names the target; "" = the default.
 	Media string `json:"media,omitempty"`
 	// Folder is a subfolder of the target's folder ("" = the folder itself); repository storage only.
 	Folder string `json:"folder,omitempty"`
 }
 
-// UploadMedia adds an image to the site from the Media library. Repository
-// storage is resized, stripped of metadata and committed straight to the
-// publish branch (there is no entry whose draft could carry it); object
-// storage is uploaded at once, as with AddMedia.
+// UploadMedia adds an asset from the Media library to the publish branch
+// or directly to object storage.
 func (s *Service) UploadMedia(ctx context.Context, siteID string, m MediaFileUpload) (MediaRef, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
@@ -38,7 +36,7 @@ func (s *Service) UploadMedia(ctx context.Context, siteID string, m MediaFileUpl
 		return MediaRef{}, fmt.Errorf("the folder %q must be a path inside the media folder, like 2026/travel", m.Folder)
 	}
 	var out MediaRef
-	err := s.withSiteRepo(siteID, "upload image", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+	err := s.withSiteRepo(siteID, "upload media", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
 		sch, err := schema.Load(site)
 		if err != nil {
 			return err
@@ -52,21 +50,18 @@ func (s *Service) UploadMedia(ctx context.Context, siteID string, m MediaFileUpl
 		if maxWidth == 0 {
 			maxWidth = schema.DefaultMaxWidth
 		}
-		img, err := media.Process(m.Data, media.Options{MaxWidth: maxWidth})
+		img, err := processUpload(m.Name, m.Data, maxWidth, m.Attachment)
 		if err != nil {
 			return err
 		}
 		out.Width, out.Height = img.Width, img.Height
 		if cfg.Inferred {
-			out.Warnings = append(out.Warnings, fmt.Sprintf("no media folder is configured; the image went to %s, guessed from the site's folders", cfg.Input))
+			out.Warnings = append(out.Warnings, fmt.Sprintf("no media folder is configured; the file went to %s, guessed from the site's folders", cfg.Input))
 		}
 		if cfg.Storage == schema.StorageS3 {
 			return s.uploadS3(ctx, siteID, cfg, m.Name, img, &out)
 		}
 		dir := path.Join(cfg.Input, folder)
-		if lfsTracked(repo, mainRev, site, s.siteRoot(siteID), path.Join(dir, "x"+img.Ext)) {
-			return ErrLFS
-		}
 		drafts, err := draftViews(repo)
 		if err != nil {
 			return err
@@ -84,8 +79,11 @@ func (s *Service) UploadMedia(ctx context.Context, siteID string, m MediaFileUpl
 			return false
 		})
 		imgPath := path.Join(dir, file)
+		if lfsTracked(repo, mainRev, site, s.siteRoot(siteID), imgPath) {
+			return ErrLFS
+		}
 		if _, err := repo.CommitToMain(ctx, gitsync.Change{
-			Base: mainRev, Files: map[string][]byte{imgPath: img.Data}, Message: "Add image " + imgPath, Author: author,
+			Base: mainRev, Files: map[string][]byte{imgPath: img.Data}, Message: "Add media " + imgPath, Author: author,
 		}); err != nil {
 			if errors.Is(err, gitsync.ErrConflict) {
 				return conflictErr(err, imgPath)
@@ -222,4 +220,11 @@ func (s *Service) ReplaceMedia(ctx context.Context, siteID string, m MediaReplac
 	})
 	s.noteMediaTime(siteID, out.Path, err)
 	return out, err
+}
+
+func processUpload(name string, data []byte, maxWidth int, attachment bool) (media.Result, error) {
+	if attachment {
+		return media.Attachment(name, data)
+	}
+	return media.Process(data, media.Options{MaxWidth: maxWidth})
 }

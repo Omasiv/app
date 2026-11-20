@@ -10,6 +10,7 @@ export interface ImageChoice {
 
 /** What the media dialog can do for the editor that opened it. */
 export interface MediaPickerApi {
+  attachment?: boolean;
   /** Puts the image in the text at the cursor. */
   insert(choice: ImageChoice): void;
   /** Opens the computer's file picker instead. */

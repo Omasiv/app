@@ -611,7 +611,7 @@ export const wailsBridge: Bridge = {
   },
   getPublished: async (siteId, ref) => toEntry(await Service.GetPublished(siteId, new BoundEntryRef(ref))),
   addMedia: async (siteId, up) => {
-    const r = await Service.AddMedia(siteId, new BoundMediaUpload({ entry: new BoundEntryRef(up.entry), base: up.base, name: up.name, data: up.data, media: up.media ?? "" }));
+    const r = await Service.AddMedia(siteId, new BoundMediaUpload({ attachment: up.attachment ?? false, entry: new BoundEntryRef(up.entry), base: up.base, name: up.name, data: up.data, media: up.media ?? "" }));
     return {
       url: r.url, path: r.path, width: r.width, height: r.height,
       ...(r.draft ? { draft: toDraftRef(r.draft) } : {}),
@@ -620,7 +620,7 @@ export const wailsBridge: Bridge = {
     };
   },
   uploadMedia: async (siteId, up) => {
-    const r = await Service.UploadMedia(siteId, new BoundMediaFileUpload({ name: up.name, data: up.data, media: up.media ?? "", folder: up.folder ?? "" }));
+    const r = await Service.UploadMedia(siteId, new BoundMediaFileUpload({ attachment: up.attachment ?? false, name: up.name, data: up.data, media: up.media ?? "", folder: up.folder ?? "" }));
     return { url: r.url, path: r.path, width: r.width, height: r.height, ...(r.warnings?.length ? { warnings: [...r.warnings] } : {}) };
   },
   previewImageEdit: async (siteId, e) => {

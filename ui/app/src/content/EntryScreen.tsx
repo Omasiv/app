@@ -304,13 +304,13 @@ export function EntryScreen({
 
   const media = useMemo<MediaHooks>(() => {
     const refused = (m: string) => /answered 40[13]|InvalidAccessKeyId|SignatureDoesNotMatch/.test(m);
-    const upload = async (file: File, target: string | undefined, retried: boolean): Promise<string> => {
+    const upload = async (file: File, target: string | undefined, retried: boolean, attachment?: boolean): Promise<string> => {
       const data = await fileToBase64(file);
       try {
         return await serial(async () => {
           const e = entryNow.current;
           if (!e) throw new Error("The entry is not loaded");
-          const r = await bridge.addMedia(siteId, { entry: e.ref, base: base.current, name: file.name, data, ...(target ? { media: target } : {}) });
+          const r = await bridge.addMedia(siteId, { entry: e.ref, base: base.current, name: file.name, data, attachment, ...(target ? { media: target } : {}) });
           if (r.draft) {
             const d = r.draft;
             base.current = d.rev;
@@ -327,7 +327,7 @@ export function EntryScreen({
         const msg = isOffline(err) ? explain(err, "Uploading to object storage") : message(err);
         const unbound = unboundMediaOf(err);
         if (unbound !== null && !retried) {
-          if (await askForStorage(unbound)) return upload(file, target, true);
+          if (await askForStorage(unbound)) return upload(file, target, true, attachment);
           throw new Error("Upload cancelled: no storage chosen");
         }
         if (refused(msg)) throw new Error(`${msg}. Check this storage's keys in Settings → Object storage.`);
@@ -339,10 +339,10 @@ export function EntryScreen({
       }
     };
     return {
-      upload: async (file, target) => {
+      upload: async (file, target, attachment) => {
         setUploading((n) => n + 1);
         try {
-          return await upload(file, target, false);
+          return await upload(file, target, false, attachment);
         } finally {
           setUploading((n) => n - 1);
         }
@@ -661,6 +661,7 @@ export function EntryScreen({
       {mediaPick && (
         <MediaPicker
           bridge={bridge} siteId={siteId} entryPath={entryRef.path} draft={draftName || undefined}
+          attachment={mediaPick.attachment}
           onPick={(c) => { mediaPick.insert(c); setMediaPick(null); }}
           onUpload={() => { mediaPick.upload(); setMediaPick(null); }}
           onClose={() => setMediaPick(null)}
@@ -730,8 +731,9 @@ export function EntryScreen({
           <MarkdownEditor
             key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal} onCursor={setCursorLine}
             uploadImage={(f) => media.upload(f, bodyMedia)}
+            uploadAttachment={(f) => media.upload(f, bodyMedia, true)}
             references={references} pickMedia={setMediaPick}
-            onUploadError={(m) => setError(`Image not added: ${m}`)}
+            onAttachmentError={(m) => setError(`Attachment not added: ${m}`)} onUploadError={(m) => setError(`Image not added: ${m}`)}
             onChange={(v) => {
               // The editor joins lines with "\n"; a CRLF file keeps CRLF.
               setBody(crlf ? v.replace(/\r?\n/g, "\r\n") : v);

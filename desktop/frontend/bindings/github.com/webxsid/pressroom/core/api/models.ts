@@ -3314,10 +3314,11 @@ export class MediaData {
 }
 
 /**
- * MediaFileUpload is an image added from the Media library, which belongs to
- * no entry.
+ * MediaFileUpload is an asset added from the Media library without an entry.
  */
 export class MediaFileUpload {
+    "attachment"?: boolean;
+
     /**
      * the original file name
      */
@@ -3354,10 +3355,10 @@ export class MediaFileUpload {
      * Creates a new MediaFileUpload instance from a string or object.
      */
     static createFrom($$source: any = {}): MediaFileUpload {
-        const $$createField1_0 = $Create.ByteSlice;
+        const $$createField2_0 = $Create.ByteSlice;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("data" in $$parsedSource) {
-            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
+            $$parsedSource["data"] = $$createField2_0($$parsedSource["data"]);
         }
         return new MediaFileUpload($$parsedSource as Partial<MediaFileUpload>);
     }
@@ -3627,7 +3628,7 @@ export class MediaQuery {
 }
 
 /**
- * MediaRef is an added image.
+ * MediaRef is an uploaded asset.
  */
 export class MediaRef {
     /**
@@ -3641,7 +3642,7 @@ export class MediaRef {
     "path": string;
 
     /**
-     * Draft is the entry's draft after the image was committed to it (repo
+     * Draft is the entry's draft after the asset was committed to it (repo
      * storage only): the entry's new base.
      */
     "draft"?: DraftRef | null;
@@ -3826,9 +3827,10 @@ export class MediaTargetStatus {
 }
 
 /**
- * MediaUpload is an image to add to an entry.
+ * MediaUpload is an image or downloadable file to add to an entry.
  */
 export class MediaUpload {
+    "attachment"?: boolean;
     "entry": EntryRef;
 
     /**
@@ -3873,14 +3875,14 @@ export class MediaUpload {
      * Creates a new MediaUpload instance from a string or object.
      */
     static createFrom($$source: any = {}): MediaUpload {
-        const $$createField0_0 = $$createType0;
-        const $$createField3_0 = $Create.ByteSlice;
+        const $$createField1_0 = $$createType0;
+        const $$createField4_0 = $Create.ByteSlice;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("entry" in $$parsedSource) {
-            $$parsedSource["entry"] = $$createField0_0($$parsedSource["entry"]);
+            $$parsedSource["entry"] = $$createField1_0($$parsedSource["entry"]);
         }
         if ("data" in $$parsedSource) {
-            $$parsedSource["data"] = $$createField3_0($$parsedSource["data"]);
+            $$parsedSource["data"] = $$createField4_0($$parsedSource["data"]);
         }
         return new MediaUpload($$parsedSource as Partial<MediaUpload>);
     }

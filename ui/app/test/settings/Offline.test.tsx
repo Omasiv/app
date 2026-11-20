@@ -52,7 +52,7 @@ describe("settings that write to the published site need a connection", () => {
 
   it("Feed: Save and Check live site are off and say why", async () => {
     setOnline(false);
-    const b = createFakeBridge({ ...sampleSeed(), feeds: { site1: feed } });
+    const b = createFakeBridge({ ...sampleSeed(), siteFeeds: { site1: feed } });
     renderScreen(<Feed bridge={b} site={await siteOf(b)} />);
     await screen.findByLabelText("Title");
     expect(screen.getByRole("note").textContent).toBe("You're offline. Saving the feed and checking the live site needs a connection.");

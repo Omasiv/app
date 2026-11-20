@@ -60,7 +60,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
 
   const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
   const bodyMedia = collection.fields.find((f) => f.name === "body" && f.type === "markdown")?.media;
-  const uploadImage = (file: File): Promise<string> => {
+  const uploadImage = (file: File, attachment = false): Promise<string> => {
     const run = async (): Promise<string> => {
       const data = await fileToBase64(file);
       const { values: v, body: b, slug: sl } = latest.current;
@@ -72,7 +72,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
       }
       const d = await draft.current;
       try {
-        const send = (base: string) => bridge.addMedia(siteId, { entry: d.entry, base, name: file.name, data, ...(bodyMedia ? { media: bodyMedia } : {}) });
+        const send = (base: string) => bridge.addMedia(siteId, { entry: d.entry, base, name: file.name, data, attachment, ...(bodyMedia ? { media: bodyMedia } : {}) });
         let r;
         try {
           r = await send(d.rev);
@@ -168,7 +168,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
           </label>
         </section>
         <section className="pr-module pr-body-module" aria-label="Body">
-          <MarkdownEditor value="" readOnly={false} onChange={setBody} onCursor={setCursorLine} revealLine={focusBody} uploadImage={uploadImage} pickMedia={setMediaPick} onUploadError={(m) => setError(`Image not added: ${m}`)} />
+          <MarkdownEditor value="" readOnly={false} onChange={setBody} onCursor={setCursorLine} revealLine={focusBody} uploadImage={uploadImage} uploadAttachment={(f) => uploadImage(f, true)} pickMedia={setMediaPick} onAttachmentError={(m) => setError(`Attachment not added: ${m}`)} onUploadError={(m) => setError(`Image not added: ${m}`)} />
           <div className="pr-foot">
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>
@@ -186,7 +186,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
       </div>
       {storageDialog}
       {mediaPick && (
-        <MediaPicker
+        <MediaPicker attachment={mediaPick.attachment}
           bridge={bridge} siteId={siteId} entryPath={`${collection.path}/${slugOf(shownSlug) || "new"}.md`}
           onPick={(c) => { mediaPick.insert(c); setMediaPick(null); }}
           onUpload={() => { mediaPick.upload(); setMediaPick(null); }}

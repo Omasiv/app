@@ -23,6 +23,8 @@ export interface MarkdownEditorProps {
    */
   uploadImage?(file: File): Promise<string>;
   /** An upload failed: its placeholder was removed. */
+  uploadAttachment?(file: File): Promise<string>;
+  onAttachmentError?(message: string): void;
   onUploadError?(message: string): void;
   /**
    * Opens the app's media dialog (existing images with previews, and upload).
@@ -47,6 +49,12 @@ let uploads = 0;
 const imageFiles = (list: FileList | null | undefined) => Array.from(list ?? []).filter((f) => f.type.startsWith("image/"));
 const altText = (name: string) => name.replace(/\.[^.]*$/, "").replace(/[[\]]/g, "");
 
+function attachmentLink(name: string, url: string): string {
+  const label = name.replace(/[\\\[\]]/g, "\\$&").replace(/[\r\n]/g, " ");
+  const destination = url.replace(/[\s<>\\]/g, (char) => encodeURIComponent(char));
+  return `[${label}](<${destination}>)`;
+}
+
 /** Inserts a placeholder per file at pos, then swaps each for the uploaded image's Markdown. */
 function startUploads(view: EditorView, files: File[], pos: number, upload: (f: File) => Promise<string>, onError?: (m: string) => void) {
   for (const file of files) {
@@ -69,10 +77,12 @@ function startUploads(view: EditorView, files: File[], pos: number, upload: (f: 
 }
 
 /** CodeMirror 6 on the raw body text; it never rewrites what the user did not type. */
-export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploadError, references, pickMedia, revealLine, onCursor }: MarkdownEditorProps) {
+export function MarkdownEditor({ value, readOnly, onChange, uploadImage, uploadAttachment, onAttachmentError, onUploadError, references, pickMedia, revealLine, onCursor }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [picking, setPicking] = useState(false);
+  const pendingAttachments = useRef(new Set<{ view: EditorView; pos: number }>());
+  const attachmentInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const canRef = useRef(false);
   canRef.current = !!references && !readOnly;
@@ -140,6 +150,9 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
             },
           }),
           EditorView.updateListener.of((u) => {
+            for (const pending of pendingAttachments.current) {
+              if (pending.view === u.view) pending.pos = u.changes.mapPos(pending.pos, 1);
+            }
             if (u.docChanged) changed.current(u.state.doc.toString());
             if (u.docChanged || u.selectionSet) cursor.current?.(u.state.doc.lineAt(u.state.selection.main.head).number);
           }),
@@ -182,14 +195,16 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
 
   const choosePicker = useRef(pickMedia);
   choosePicker.current = pickMedia;
-  const openMedia = () => {
+  const openMedia = (attachment = false) => {
+    const input = attachment ? attachmentInput : fileInput;
     const view = viewRef.current;
     const pick = choosePicker.current;
-    if (!view || !pick) return fileInput.current?.click();
+    if (!view || !pick) return input.current?.click();
     pick({
-      upload: () => fileInput.current?.click(),
+      attachment,
+      upload: () => input.current?.click(),
       insert: (c) => {
-        const md = `![${c.alt || altFromName(c.name)}](${c.url})`;
+        const md = attachment ? attachmentLink(c.name, c.url) : `![${c.alt || altFromName(c.name)}](${c.url})`;
         const { from, to } = view.state.selection.main;
         view.dispatch({ changes: { from, to, insert: md }, selection: { anchor: from + md.length } });
         view.focus();
@@ -215,10 +230,29 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
           <button type="button" aria-label="List" title="List" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "- ")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg></button>
           <button type="button" aria-label="Block quote" title="Quote" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "> ")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M10 8H6v5h4zM10 13c0 3-1 4-3 5M18 8h-4v5h4zM18 13c0 3-1 4-3 5" /></svg></button>
           <button type="button" aria-label="Code" title="Code" onClick={() => viewRef.current && toggleWrap(viewRef.current, "`")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" /></svg></button>
+          {uploadAttachment && <button type="button" className="pe-text-action" onClick={() => attachmentInput.current?.click()}>Attach file</button>}
+          {uploadAttachment && pickMedia && <button type="button" className="pe-text-action" onClick={() => openMedia(true)}>Choose attachment</button>}
           {uploadImage && <button type="button" aria-label="Add image" title="Add image" onClick={() => (pickMedia ? openMedia() : fileInput.current?.click())}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M21 16l-5-5-8 9" /></svg></button>}
           {references && <button type="button" aria-label="Reference" title="Reference" onClick={() => setPicking(true)} aria-keyshortcuts="Meta+Shift+K Control+Shift+K"><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M6 4h12v17l-6-4-6 4z" /></svg></button>}
         </div>
       )}
+      <input ref={attachmentInput} type="file" accept=".pdf,.txt,.csv,.zip" hidden aria-label="Choose attachment to upload" onChange={(e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        const view = viewRef.current;
+        if (!file || !view || !uploadAttachment || readOnly) return;
+        const pending = { view, pos: view.state.selection.main.head };
+        pendingAttachments.current.add(pending);
+        void uploadAttachment(file).then(
+          (url) => {
+            if (viewRef.current === view) view.dispatch({ changes: { from: pending.pos, insert: attachmentLink(file.name, url) } });
+          },
+          (error) => {
+            if (viewRef.current === view) (onAttachmentError ?? failed.current)?.(error instanceof Error ? error.message : String(error));
+          },
+        ).finally(() => pendingAttachments.current.delete(pending));
+        view.focus();
+      }} />
       <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Choose images to add" onChange={(e) => { chosen(e.target.files); e.target.value = ""; }} />
       <div className="pe-editor" ref={host} />
       {picking && references && (

@@ -33,7 +33,7 @@ function Harness({ bridge }: { bridge: Bridge }) {
 
 function setup(feed: FeedStatus) {
   const s = sampleSeed();
-  s.feeds = { site1: feed };
+  s.siteFeeds = { site1: feed };
   const b = createFakeBridge(s);
   render(<Harness bridge={b} />);
   return { b, user: userEvent.setup() };
