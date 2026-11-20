@@ -1,8 +1,10 @@
 import { noFilters, type Filters, type SortKey } from "./query";
+import type { EntryView } from "./ViewToggle";
 
 export interface ListMemory {
   filters: Filters;
   sort: SortKey;
+  view?: EntryView;
 }
 
 const memory = new Map<string, ListMemory>();

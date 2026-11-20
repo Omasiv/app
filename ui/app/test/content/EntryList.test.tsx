@@ -422,3 +422,82 @@ describe("EntryList", () => {
     }
   });
 });
+
+describe("EntryList views", () => {
+  const three = [row(1, { title: "First", date: "2026-03-01", fields: { description: "About the first" }, words: 400 }), row(2, { title: "Second" }), row(3, { title: "Third" })];
+  it("switches to cards, remembers the choice for the collection, and back", async () => {
+    const user = userEvent.setup();
+    const b = withRows(three);
+    const { unmount } = renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await screen.findByRole("list", { name: /entries/i });
+    await user.click(screen.getByRole("button", { name: "Cards" }));
+    expect(screen.getByText("About the first")).toBeTruthy();
+    unmount();
+    renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    expect(await screen.findByText("About the first")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "List" }));
+    expect(screen.queryByText("About the first")).toBeNull();
+  });
+
+  it("opens an entry from a card and selects cards for bulk actions", async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    renderScreen(<EntryList bridge={withRows(three)} siteId="site1" collection={posts} onOpen={onOpen} onNew={() => {}} />);
+    await screen.findByRole("list", { name: /entries/i });
+    await user.click(screen.getByRole("button", { name: "Cards" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select First" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Second" }));
+    expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toContain("2 selected");
+    await user.click(screen.getByRole("button", { name: /^Third/ }));
+    expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p3.md" });
+  });
+});
+
+import { entryWarning, selectionRuns } from "../../src/content/list";
+
+describe("row details", () => {
+  it("warns about a long or missing description", () => {
+    expect(entryWarning(row(1, { fields: { description: "x".repeat(161) } }), true)).toMatch(/longer than 160/);
+    expect(entryWarning(row(1), true)).toBe("Missing description");
+    expect(entryWarning(row(1), false)).toBe("");
+    expect(entryWarning(row(1, { fields: { description: "fine" } }), true)).toBe("");
+  });
+
+  it("joins neighbouring selected rows into one block", () => {
+    const picked = new Set(["a", "b", "c", "e"]);
+    expect(selectionRuns(["a", "b", "c", "d", "e"], (p) => picked.has(p))).toEqual(["top", "mid", "bot", "", "only"]);
+  });
+
+  it("shows the slug, the warning icon and how many of the entries are listed", async () => {
+    const b = withRows([row(1, { title: "Long one", fields: { description: "x".repeat(200) } }), row(2)]);
+    renderScreen(<EntryList bridge={b} siteId="site1" collection={{ ...posts, fields: [...posts.fields, { name: "description", type: "text" }] }} onOpen={() => {}} onNew={() => {}} />);
+    expect(await screen.findByRole("img", { name: /longer than 160/ })).toBeTruthy();
+    expect(screen.getByText("p1")).toBeTruthy();
+    expect(screen.getByText(/2 of 2/)).toBeTruthy();
+  });
+});
+
+describe("row interaction", () => {
+  const some = [row(1, { title: "First", date: "2026-03-01" }), row(2, { title: "Second" })];
+  it("clicking a row shows its details, clicking the title opens the entry", async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    renderScreen(<EntryList bridge={withRows(some)} siteId="site1" collection={posts} onOpen={onOpen} onNew={() => {}} />);
+    const li = (await screen.findByText("First")).closest("li") as HTMLElement;
+    await user.click(within(li).getByText("2026-03-01"));
+    expect(screen.getByRole("complementary", { name: "Entry details" })).toBeTruthy();
+    expect(onOpen).not.toHaveBeenCalled();
+    await user.click(within(li).getByText("First"));
+    expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p1.md" });
+  });
+
+  it("the Detail panel button opens the panel on the first row and closes it", async () => {
+    const user = userEvent.setup();
+    renderScreen(<EntryList bridge={withRows(some)} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await screen.findByText("First");
+    await user.click(screen.getByRole("button", { name: "Detail panel" }));
+    expect(screen.getByRole("complementary", { name: "Entry details" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Detail panel" }));
+    expect(screen.queryByRole("complementary", { name: "Entry details" })).toBeNull();
+  });
+});

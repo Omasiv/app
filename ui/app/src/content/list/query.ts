@@ -64,3 +64,23 @@ export const entryTags = (e: EntrySummary): string[] => {
   const v = e.fields.tags ?? Object.values(e.fields).find(Array.isArray);
   return Array.isArray(v) ? [...new Set(v.map(String))].slice(0, 3) : [];
 };
+
+const DESCRIPTION_LIMIT = 160;
+
+/** What to fix in a row before it goes out, in words: a description search results would cut, or none. */
+export function entryWarning(e: EntrySummary, hasDescriptionField: boolean): string {
+  const d = e.fields.description;
+  if (typeof d === "string" && d.length > DESCRIPTION_LIMIT) return `Description is longer than ${DESCRIPTION_LIMIT} characters`;
+  if (hasDescriptionField && (d === undefined || d === null || d === "")) return "Missing description";
+  return "";
+}
+
+/** For each row, whether the rows above and below it are selected, so a run of them reads as one block. */
+export function selectionRuns(paths: string[], selected: (path: string) => boolean): Array<"" | "only" | "top" | "mid" | "bot"> {
+  return paths.map((p, i) => {
+    if (!selected(p)) return "";
+    const up = i > 0 && selected(paths[i - 1]);
+    const down = i < paths.length - 1 && selected(paths[i + 1]);
+    return up && down ? "mid" : down ? "top" : up ? "bot" : "only";
+  });
+}
