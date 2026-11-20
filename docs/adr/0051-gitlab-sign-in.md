@@ -14,7 +14,11 @@ Sign-in was GitHub-only (ADR 0010). Other hosts worked with a pasted token (ADR 
 - **Repositories:** `ListRepositories` for a GitLab account lists the projects where the user has at least Developer access (`GET /projects?membership=true&min_access_level=30`), paged, up to 1000. There are no installations, so there is no "install the app" step and `installUrl` is empty.
 - **UI:** the add-site welcome offers Continue with GitHub and Continue with GitLab; the repository step names the host; Settings > Git host accounts has "+ Add GitLab account".
 
+## Deploy status and history (added 2026-11-21)
+- **History** (`EntryHistory`): `GitLabClient.Commits` lists the commits that changed the entry's file (`GET /projects/:id/repository/commits?ref_name&path`). The project is addressed by its URL-encoded full path, so nested groups work. GitLab gives no login or avatar for an author, so rows show the name only. Old versions and restore use git (`FetchFile`), as for GitHub.
+- **Deploy status** (`DeployStatus`): `GitLabClient.Checks` reads the commit's statuses (`.../repository/commits/:sha/statuses`), which hold the pipeline's jobs (GitLab Pages shows as the `pages` job) and statuses other services post. `failed` is failure; `created`, `pending`, `running` and the like are pending; canceled, skipped and manual are neutral. No separate permission is needed, so `denied` is empty. The commit link is `https://gitlab.com/<project>/-/commit/<sha>`.
+- `githubSite` now covers both hosts (a `gitlab` flag and the full project path); `hostErrFor` words refusals for the named host; `ErrNoHostAPI` reads "this needs a site on GitHub or GitLab for now". The build marker is still combined with the host's checks (ADR 0050).
+
 ## Not done
-- Deploy status and file history for GitLab sites (they use the GitHub API; GitLab sites still get the build marker, ADR 0050). GitLab pipelines would be the equivalent.
 - Gitea, Forgejo, Codeberg and self-hosted GitLab (need a client ID per instance, or a localhost authorization-code flow).
 - Checked only against a fake GitLab server in tests, never the real gitlab.com.

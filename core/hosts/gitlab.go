@@ -151,7 +151,9 @@ func (g *GitLabClient) get(ctx context.Context, access, path string, q url.Value
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Authorization", "Bearer "+access)
+	if access != "" {
+		req.Header.Set("Authorization", "Bearer "+access)
+	}
 	req.Header.Set("Accept", "application/json")
 	status, h, err := g.base.do(req, out, maxListResponse, access)
 	if err != nil {
@@ -162,6 +164,12 @@ func (g *GitLabClient) get(ctx context.Context, access, path string, q url.Value
 		return h, nil
 	case http.StatusUnauthorized:
 		return nil, ErrUnauthorized
+	case http.StatusTooManyRequests:
+		return nil, ErrRateLimited
+	case http.StatusForbidden:
+		return nil, ErrForbidden
+	case http.StatusNotFound:
+		return nil, fmt.Errorf("%w (HTTP 404)", ErrNotFound)
 	}
 	return nil, fmt.Errorf("unexpected answer (HTTP %d)", status)
 }
@@ -225,4 +233,69 @@ func (g *GitLabClient) Projects(ctx context.Context, accessToken string, limit i
 			return repos, false, nil
 		}
 	}
+}
+
+func projectPath(project string) string { return "/projects/" + url.PathEscape(project) }
+
+// Commits lists the newest commits on branch that change path ("" = any), up to limit (at most 100);
+// more reports that there are older ones. project is the full path, "group/subgroup/name".
+func (g *GitLabClient) Commits(ctx context.Context, access, project, branch, path string, limit int) (_ []Commit, more bool, _ error) {
+	if limit <= 0 || limit > perPage {
+		limit = perPage
+	}
+	var raw []struct {
+		ID            string    `json:"id"`
+		Message       string    `json:"message"`
+		AuthorName    string    `json:"author_name"`
+		CommittedDate time.Time `json:"committed_date"`
+		AuthoredDate  time.Time `json:"authored_date"`
+		WebURL        string    `json:"web_url"`
+	}
+	q := url.Values{"ref_name": {branch}, "per_page": {strconv.Itoa(limit + 1)}}
+	if path != "" {
+		q.Set("path", path)
+	}
+	if _, err := g.get(ctx, access, projectPath(project)+"/repository/commits", q, &raw); err != nil {
+		return nil, false, fmt.Errorf("hosts: list commits: %w", err)
+	}
+	if len(raw) > limit {
+		raw, more = raw[:limit], true
+	}
+	out := make([]Commit, 0, len(raw))
+	for _, r := range raw {
+		when := r.AuthoredDate
+		if when.IsZero() {
+			when = r.CommittedDate
+		}
+		out = append(out, Commit{SHA: r.ID, Message: strings.TrimSpace(r.Message), AuthorName: r.AuthorName, HTMLURL: r.WebURL, Date: when})
+	}
+	return out, more, nil
+}
+
+// Checks lists what ran on a commit: the jobs of its pipeline and statuses other services posted
+// (GitLab Pages shows up as the pipeline's "pages" job). GitLab needs no separate permission for
+// them, so denied is always empty.
+func (g *GitLabClient) Checks(ctx context.Context, access, project, sha string) (checks []Check, denied []string, _ error) {
+	var raw []struct {
+		Name        string `json:"name"`
+		Status      string `json:"status"`
+		TargetURL   string `json:"target_url"`
+		Description string `json:"description"`
+	}
+	if _, err := g.get(ctx, access, projectPath(project)+"/repository/commits/"+url.PathEscape(sha)+"/statuses", url.Values{"per_page": {"100"}}, &raw); err != nil {
+		return nil, nil, fmt.Errorf("hosts: commit statuses: %w", err)
+	}
+	for _, r := range raw {
+		state := "neutral"
+		switch r.Status {
+		case "success":
+			state = "success"
+		case "failed":
+			state = "failure"
+		case "created", "pending", "running", "waiting_for_resource", "preparing", "scheduled":
+			state = "pending"
+		}
+		checks = append(checks, Check{Name: r.Name, State: state, URL: r.TargetURL, Detail: strings.TrimSpace(r.Description)})
+	}
+	return checks, nil, nil
 }

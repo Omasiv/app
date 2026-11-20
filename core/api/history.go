@@ -15,11 +15,12 @@ import (
 )
 
 // Entry history and deploy status (ADR 0020). Clones are shallow, so both
-// ask the host: GitHub's API lists commits and checks, and git fetches any
-// old version of a file. Other hosts report that they aren't supported yet.
+// ask the host: GitHub's and GitLab's APIs list commits and checks, and git
+// fetches any old version of a file. Other hosts report that they aren't
+// supported yet.
 
 // ErrNoHostAPI: the site's host has no API the app can ask (not GitHub).
-var ErrNoHostAPI = errors.New("this needs a site on GitHub for now")
+var ErrNoHostAPI = errors.New("this needs a site on GitHub or GitLab for now")
 
 // EntryCommit is one change to an entry.
 type EntryCommit struct {
@@ -60,6 +61,16 @@ type DeployStatus struct {
 // and the path prefix of its folder.
 type githubSite struct {
 	owner, repo, branch, root, token string
+	gitlab                           bool   // the host is gitlab.com: repo is the project's name and owner its group path
+	project                          string // GitLab: the full path, "group/subgroup/name"
+}
+
+// hostName is what to call the site's host in messages.
+func (g githubSite) hostName() string {
+	if g.gitlab {
+		return "GitLab"
+	}
+	return "GitHub"
 }
 
 func (s *Service) githubSite(ctx context.Context, siteID string) (githubSite, error) {
@@ -72,10 +83,15 @@ func (s *Service) githubSite(ctx context.Context, siteID string) (githubSite, er
 	}
 	u := parseRepoURL(site.RepoURL)
 	owner, repo, okPath := strings.Cut(u.path, "/")
-	if !strings.EqualFold(u.host, s.gh.Host()) || !okPath || strings.Contains(repo, "/") {
+	var g githubSite
+	switch {
+	case strings.EqualFold(u.host, s.gh.Host()) && okPath && !strings.Contains(repo, "/"):
+		g = githubSite{owner: owner, repo: repo, branch: site.Branch, root: site.Root}
+	case s.gl != nil && strings.EqualFold(u.host, s.gl.Host()) && okPath && !strings.HasSuffix(u.path, "/"):
+		g = githubSite{gitlab: true, project: u.path, owner: owner, repo: path.Base(u.path), branch: site.Branch, root: site.Root}
+	default:
 		return githubSite{}, ErrNoHostAPI
 	}
-	g := githubSite{owner: owner, repo: repo, branch: site.Branch, root: site.Root}
 	if hasAcc {
 		t, err := s.freshToken(ctx, acc)
 		if err != nil {
@@ -93,16 +109,22 @@ func (g githubSite) full(p string) string {
 	return path.Join(g.root, p)
 }
 
-func hostErr(err error) error {
+func hostErr(err error) error { return hostErrFor("GitHub", err) }
+
+// hostErrFor words a host API failure for the named host.
+func hostErrFor(host string, err error) error {
 	switch {
 	case errors.Is(err, hosts.ErrUnauthorized):
-		return fmt.Errorf("%w: GitHub refused the sign-in; sign in again", ErrAuth)
+		return fmt.Errorf("%w: %s refused the sign-in; sign in again", ErrAuth, host)
 	case errors.Is(err, hosts.ErrRateLimited):
-		return errors.New("GitHub's API limit is used up for now; try again in a while (signing in raises it)")
+		return fmt.Errorf("%s's API limit is used up for now; try again in a while (signing in raises it)", host)
 	case errors.Is(err, hosts.ErrForbidden):
+		if host == "GitLab" {
+			return errors.New("GitLab doesn't let this sign-in read that; sign in again to grant read access")
+		}
 		return errors.New("GitHub doesn't let this sign-in read that; check the GitHub App's permissions")
 	case errors.Is(err, hosts.ErrNotFound):
-		return fmt.Errorf("%w: GitHub doesn't show this repository or commit to this sign-in", ErrNotFound)
+		return fmt.Errorf("%w: %s doesn't show this repository or commit to this sign-in", ErrNotFound, host)
 	}
 	return err
 }
@@ -128,9 +150,15 @@ func (s *Service) EntryHistory(ctx context.Context, siteID string, ref EntryRef)
 	if err != nil {
 		return EntryHistory{}, err
 	}
-	cs, more, err := s.gh.Commits(ctx, g.token, g.owner, g.repo, g.branch, g.full(p), maxHistory)
+	var cs []hosts.Commit
+	var more bool
+	if g.gitlab {
+		cs, more, err = s.gl.Commits(ctx, g.token, g.project, g.branch, g.full(p), maxHistory)
+	} else {
+		cs, more, err = s.gh.Commits(ctx, g.token, g.owner, g.repo, g.branch, g.full(p), maxHistory)
+	}
 	if err != nil {
-		return EntryHistory{}, hostErr(err)
+		return EntryHistory{}, hostErrFor(g.hostName(), err)
 	}
 	out := EntryHistory{Commits: []EntryCommit{}, More: more}
 	for _, c := range cs {
@@ -256,12 +284,19 @@ func (s *Service) DeployStatus(ctx context.Context, siteID, rev string) (DeployS
 	g, err := s.githubSite(ctx, siteID)
 	switch {
 	case err == nil:
-		checks, denied, err := s.gh.Checks(ctx, g.token, g.owner, g.repo, rev)
+		var checks []hosts.Check
+		var denied []string
+		if g.gitlab {
+			checks, denied, err = s.gl.Checks(ctx, g.token, g.project, rev)
+			out.URL = "https://" + s.gl.Host() + "/" + g.project + "/-/commit/" + rev
+		} else {
+			checks, denied, err = s.gh.Checks(ctx, g.token, g.owner, g.repo, rev)
+			out.URL = "https://" + s.gh.Host() + "/" + g.owner + "/" + g.repo + "/commit/" + rev
+		}
 		if err != nil {
-			return DeployStatus{}, hostErr(err)
+			return DeployStatus{}, hostErrFor(g.hostName(), err)
 		}
 		out.Denied = denied
-		out.URL = "https://" + s.gh.Host() + "/" + g.owner + "/" + g.repo + "/commit/" + rev
 		for _, c := range checks {
 			add(DeployCheck{Name: c.Name, State: c.State, URL: c.URL, Detail: c.Detail})
 		}

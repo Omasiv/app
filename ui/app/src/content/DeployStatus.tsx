@@ -18,7 +18,7 @@ export interface DeployPoll {
 
 /**
  * Polls the host for what ran on a publish: until the checks finish, or give
- * up after ~10 minutes. GitHub sites only. rev "" waits (nothing is asked).
+ * up after ~10 minutes. GitHub and GitLab sites (and any site with a build marker). rev "" waits (nothing is asked).
  */
 export function useDeployStatus(bridge: Bridge, siteId: string, rev: string, interval = 15_000): DeployPoll {
   const [st, setSt] = useState<Status | null>(null);
@@ -63,7 +63,7 @@ export function useDeployStatus(bridge: Bridge, siteId: string, rev: string, int
   return { status: st, error, settled };
 }
 
-/** What ran on a publish: a link that lists the host's checks. GitHub sites only; elsewhere it shows nothing. */
+/** What ran on a publish: a link that lists the host's checks. GitHub and GitLab sites, and any site with a build marker; elsewhere it shows nothing. */
 export function DeployStatus({ bridge, siteId, rev, interval = 15_000 }: { bridge: Bridge; siteId: string; rev: string; interval?: number }) {
   const { status: st, error } = useDeployStatus(bridge, siteId, rev, interval);
   const [open, setOpen] = useState(false);
