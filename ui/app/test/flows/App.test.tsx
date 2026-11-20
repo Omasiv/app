@@ -79,7 +79,7 @@ describe("App", () => {
     for (const leave of [
       () => user.click(screen.getByRole("button", { name: /^drafts$/i })),
       () => user.click(screen.getByRole("button", { name: /add site/i })),
-      () => user.click(within(screen.getByRole("navigation", { name: "Site" })).getByRole("button", { name: /octocat\/other/ })),
+      () => user.click(within(screen.getByRole("navigation", { name: "Sidebar, collapsed" })).getByRole("button", { name: /octocat\/other/ })),
     ]) {
       await leave();
       expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();

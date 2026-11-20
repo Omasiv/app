@@ -105,6 +105,25 @@ input, select, textarea { background: var(--color-surface); border: 1px solid va
   .pr-fields, .pr-inspector { flex-basis: 100%; }
 }
 
+/* The editor fills the window; each module scrolls on its own, so the body and the preview never push the form away. */
+.pr-main-editor { overflow: hidden; display: flex; flex-direction: column; padding: 10px; }
+.pr-main-editor .pr-entry { flex: 1; min-height: 0; max-width: none; gap: 8px; overflow: hidden; }
+.pr-main-editor .pr-entry > *:not(.pr-work) { flex: none; }
+.pr-main-editor .pr-path { padding: 0 4px; }
+.pr-main-editor .pr-work { flex: 1; min-height: 0; flex-wrap: nowrap; }
+.pr-main-editor .pr-module { max-height: 100%; min-height: 0; }
+.pr-main-editor .pr-fields { overflow-y: auto; overscroll-behavior: contain; }
+.pr-main-editor .pr-body-module { overflow: hidden; }
+.pr-main-editor .pr-body-module .pe-editor { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.pr-main-editor .pr-body-module .cm-editor { height: 100%; }
+.pr-main-editor .pr-body-module .cm-scroller { overflow: auto; }
+.pr-main-editor .pr-inspector-in { min-height: 0; }
+.pr-main-editor .pr-inspector-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 900px) {
+  .pr-main-editor { overflow-y: auto; }
+  .pr-main-editor .pr-work { flex-wrap: wrap; }
+}
+
 /* Header bar above the main pane. */
 .pr-header { display: flex; align-items: center; gap: var(--space-2); height: 52px; flex: none; padding: 0 var(--space-4); border-bottom: 1px solid var(--color-border); background: var(--color-bg); min-width: 0; }
 .pr-header-group { display: flex; align-items: center; gap: var(--space-1); flex: none; }

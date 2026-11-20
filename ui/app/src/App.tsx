@@ -75,7 +75,18 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   navRef.current = nav;
   const go = useCallback((screen: Screen) => dispatch({ type: "go", screen }), []);
   const [sidebarOpen, setSidebarOpen] = useState(readSidebar);
+  // The entry editor needs the width: it starts on the icon rail, whatever the saved choice is.
+  // Opening the sidebar there is for this visit only; the saved choice is not touched.
+  const editing = nav.screen.kind === "entry" || nav.screen.kind === "new-entry";
+  const [wideInEditor, setWideInEditor] = useState(false);
+  useEffect(() => {
+    if (!editing) setWideInEditor(false);
+  }, [editing]);
   const toggleSidebar = useCallback(() => {
+    if (editing) {
+      setWideInEditor((w) => !w);
+      return;
+    }
     setSidebarOpen((open) => {
       try {
         localStorage.setItem(SIDEBAR_KEY, open ? "closed" : "open");
@@ -84,7 +95,8 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
       }
       return !open;
     });
-  }, []);
+  }, [editing]);
+  const sidebarShown = editing ? wideInEditor : sidebarOpen;
   // The header's slots, as nodes, so pages can portal into them once mounted.
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
@@ -289,9 +301,9 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   return (
     <PaletteProvider scope={site?.name}>
     <PaletteSources bridge={bridge} sites={sites} siteId={siteId} collections={collections} syncedAt={syncedAt} go={go} selectSite={selectSite} />
-    <div className={`pr-app${sidebarOpen ? "" : " pr-collapsed"}`}>
+    <div className={`pr-app${sidebarShown ? "" : " pr-collapsed"}`}>
       <Sidebar
-        collapsed={!sidebarOpen}
+        collapsed={!sidebarShown}
         sites={sites} siteId={siteId} collections={collections} files={files} draftCount={draftCount} counts={counts}
         entryCounts={entryCounts} healthIssues={counts[siteId]?.health} account={accounts[0]} screen={s}
         onSite={(id) => {
@@ -306,13 +318,13 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
       <Header
         canBack={nav.back.length > 0} canForward={nav.forward.length > 0}
         onBack={() => dispatch({ type: "back" })} onForward={() => dispatch({ type: "forward" })}
-        sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar}
+        sidebarOpen={sidebarShown} onToggleSidebar={toggleSidebar}
         onFullscreen={() => void bridge.toggleFullscreen().catch(() => {})}
         crumbs={crumbs} syncing={bg.syncing} onSync={() => void sync()} status={status}
         titleRef={setTitleSlot} infoRef={setInfoSlot} actionsRef={setActionsSlot}
       />
       <HeaderSlotsContext.Provider value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}>
-      <main className="pr-main">
+      <main className={`pr-main${editing ? " pr-main-editor" : ""}`}>
         {error && <p role="alert" className="pr-error">{error}</p>}
         {schemaError && (
           <div role="alert" className="pr-error">
