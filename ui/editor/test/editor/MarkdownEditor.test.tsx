@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MarkdownEditor } from "../../src/editor/MarkdownEditor";
 import { Preview } from "../../src/preview/Preview";
@@ -25,6 +25,14 @@ describe("MarkdownEditor", () => {
     expect(document.querySelector(".pe-flash")).toBeNull();
     rerender(<MarkdownEditor value={"one\ntwo\nthree"} readOnly={false} onChange={() => {}} revealLine={{ line: 2 }} />);
     expect(document.querySelector(".pe-flash")?.textContent).toBe("two");
+  });
+
+  it("highlights fenced code in the language it names", async () => {
+    render(<MarkdownEditor value={"```python\ndef hi():\n    return 1\n```"} readOnly={false} onChange={() => {}} />);
+    await waitFor(() => {
+      const spans = Array.from(document.querySelectorAll(".cm-line span")).map((e) => e.textContent);
+      expect(spans).toEqual(expect.arrayContaining(["def", "return"]));
+    });
   });
 
   it("reports typing", async () => {
