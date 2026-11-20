@@ -1836,6 +1836,38 @@ export class ExternalCheckStatus {
 }
 
 /**
+ * FeedCandidate is a feed that can be subscribed to.
+ */
+export class FeedCandidate {
+    "kind": string;
+    "url": string;
+    "title": string;
+
+    /** Creates a new FeedCandidate instance. */
+    constructor($$source: Partial<FeedCandidate> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedCandidate instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedCandidate {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FeedCandidate($$parsedSource as Partial<FeedCandidate>);
+    }
+}
+
+/**
  * FeedEdit is the feed form as saved. Seen is the settings it opened with:
  * if the site's feed changed since, the save is a stale conflict.
  */
@@ -1869,6 +1901,266 @@ export class FeedEdit {
             $$parsedSource["settings"] = $$createField1_0($$parsedSource["settings"]);
         }
         return new FeedEdit($$parsedSource as Partial<FeedEdit>);
+    }
+}
+
+/**
+ * FeedItem is a post in the list: no body.
+ */
+export class FeedItem {
+    "id": string;
+    "sourceID": string;
+    "sourceTitle": string;
+    "title": string;
+    "url": string;
+    "author": string;
+    "published": string;
+    "summary": string;
+    "read": boolean;
+
+    /** Creates a new FeedItem instance. */
+    constructor($$source: Partial<FeedItem> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("sourceID" in $$source)) {
+            this["sourceID"] = "";
+        }
+        if (!("sourceTitle" in $$source)) {
+            this["sourceTitle"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("author" in $$source)) {
+            this["author"] = "";
+        }
+        if (!("published" in $$source)) {
+            this["published"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("summary" in $$source)) {
+            this["summary"] = "";
+        }
+        if (!("read" in $$source)) {
+            this["read"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedItem {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FeedItem($$parsedSource as Partial<FeedItem>);
+    }
+}
+
+/**
+ * FeedItemDetail is a post with its body as Markdown.
+ */
+export class FeedItemDetail {
+    "id": string;
+    "sourceID": string;
+    "sourceTitle": string;
+    "title": string;
+    "url": string;
+    "author": string;
+    "published": string;
+    "summary": string;
+    "read": boolean;
+    "content": string;
+
+    /** Creates a new FeedItemDetail instance. */
+    constructor($$source: Partial<FeedItemDetail> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("sourceID" in $$source)) {
+            this["sourceID"] = "";
+        }
+        if (!("sourceTitle" in $$source)) {
+            this["sourceTitle"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("author" in $$source)) {
+            this["author"] = "";
+        }
+        if (!("published" in $$source)) {
+            this["published"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("summary" in $$source)) {
+            this["summary"] = "";
+        }
+        if (!("read" in $$source)) {
+            this["read"] = false;
+        }
+        if (!("content" in $$source)) {
+            this["content"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedItemDetail instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedItemDetail {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FeedItemDetail($$parsedSource as Partial<FeedItemDetail>);
+    }
+}
+
+/**
+ * FeedItemQuery picks the items to list: everything, one subscription, or one folder.
+ */
+export class FeedItemQuery {
+    "sourceID": string;
+    "folder": string;
+    "unreadOnly": boolean;
+
+    /**
+     * Limit caps the list (newest first); 0 = 200.
+     */
+    "limit": number;
+
+    /** Creates a new FeedItemQuery instance. */
+    constructor($$source: Partial<FeedItemQuery> = {}) {
+        if (!("sourceID" in $$source)) {
+            this["sourceID"] = "";
+        }
+        if (!("folder" in $$source)) {
+            this["folder"] = "";
+        }
+        if (!("unreadOnly" in $$source)) {
+            this["unreadOnly"] = false;
+        }
+        if (!("limit" in $$source)) {
+            this["limit"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedItemQuery instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedItemQuery {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FeedItemQuery($$parsedSource as Partial<FeedItemQuery>);
+    }
+}
+
+/**
+ * FeedRefresh is what refreshing one subscription did.
+ */
+export class FeedRefresh {
+    "sourceID": string;
+    "added": number;
+    "error": string;
+
+    /** Creates a new FeedRefresh instance. */
+    constructor($$source: Partial<FeedRefresh> = {}) {
+        if (!("sourceID" in $$source)) {
+            this["sourceID"] = "";
+        }
+        if (!("added" in $$source)) {
+            this["added"] = 0;
+        }
+        if (!("error" in $$source)) {
+            this["error"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedRefresh instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedRefresh {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FeedRefresh($$parsedSource as Partial<FeedRefresh>);
+    }
+}
+
+/**
+ * FeedSource is one subscription with what this device knows about it.
+ */
+export class FeedSource {
+    "id": string;
+
+    /**
+     * feed, bluesky or standard-site
+     */
+    "kind": string;
+    "url": string;
+    "title": string;
+    "siteURL": string;
+    "folder": string;
+
+    /**
+     * Unread counts the items not read yet.
+     */
+    "unread": number;
+    "lastFetch": string;
+
+    /**
+     * Error is why the last fetch failed ("" = it worked); ErrorStatus is the HTTP status when there was one.
+     */
+    "error": string;
+    "errorStatus": number;
+
+    /** Creates a new FeedSource instance. */
+    constructor($$source: Partial<FeedSource> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("siteURL" in $$source)) {
+            this["siteURL"] = "";
+        }
+        if (!("folder" in $$source)) {
+            this["folder"] = "";
+        }
+        if (!("unread" in $$source)) {
+            this["unread"] = 0;
+        }
+        if (!("lastFetch" in $$source)) {
+            this["lastFetch"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("error" in $$source)) {
+            this["error"] = "";
+        }
+        if (!("errorStatus" in $$source)) {
+            this["errorStatus"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedSource instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedSource {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FeedSource($$parsedSource as Partial<FeedSource>);
     }
 }
 
@@ -4969,6 +5261,42 @@ export class StorageUpdate {
     static createFrom($$source: any = {}): StorageUpdate {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new StorageUpdate($$parsedSource as Partial<StorageUpdate>);
+    }
+}
+
+/**
+ * SubscribeInput names a feed to follow, as DiscoverFeeds returned it.
+ */
+export class SubscribeInput {
+    "kind": string;
+    "url": string;
+    "title": string;
+    "folder": string;
+
+    /** Creates a new SubscribeInput instance. */
+    constructor($$source: Partial<SubscribeInput> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("folder" in $$source)) {
+            this["folder"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SubscribeInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SubscribeInput {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SubscribeInput($$parsedSource as Partial<SubscribeInput>);
     }
 }
 

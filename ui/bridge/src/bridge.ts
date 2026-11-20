@@ -7,6 +7,7 @@ import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSign
 import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
+import type { FeedCandidate, FeedItem, FeedItemDetail, FeedItemQuery, FeedRefresh, Subscription, SubscribeInput } from "./types/reader";
 import type { LibraryStatus, ReaderRepoStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, ConvertResult, ImageEdit, ImagePreview, MediaFileUpload, MediaMetadataEdit, MediaReplace, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
 import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Media, Option, PatternTest, Schema, SiteFile } from "./types/schema";
@@ -217,6 +218,28 @@ export interface Bridge {
   unlinkReaderRepo(): Promise<ReaderRepoStatus>;
   removeReaderRepo(): Promise<void>;
   syncReaderRepo(): Promise<ReaderRepoStatus>;
+  /** The subscriptions (in the Reader repository's OPML) with unread counts and last errors. Empty when nothing is followed. */
+  listFeedSources(): Promise<Subscription[]>;
+  /** What can be followed at an address: a feed, a page's feeds, "@handle" (Bluesky) or an at:// publication. Rejects with "no feed found at that address". Subscribes to nothing. */
+  discoverFeeds(input: string): Promise<FeedCandidate[]>;
+  /** Fetches the feed first (a non-feed is refused), then follows it; starts the Reader repository on this device if there is none. */
+  subscribe(input: SubscribeInput): Promise<Subscription>;
+  unsubscribe(sourceId: string): Promise<void>;
+  /** Renames and moves to a folder ("" = none). */
+  updateSubscription(sourceId: string, title: string, folder: string): Promise<void>;
+  /** The subscriptions as OPML. */
+  exportSubscriptions(): Promise<string>;
+  /** Adds an OPML file's feeds that are not followed yet, without fetching; returns how many. */
+  importSubscriptions(opml: string): Promise<number>;
+  /** Fetches the named subscriptions, or all when none are named. A failing feed never stops the others. */
+  refreshFeeds(sourceIds?: string[]): Promise<FeedRefresh[]>;
+  /** Newest first. */
+  listFeedItems(query?: FeedItemQuery): Promise<FeedItem[]>;
+  /** One post with its body; does not mark it read. */
+  getFeedItem(sourceId: string, itemId: string): Promise<FeedItemDetail>;
+  markFeedItem(sourceId: string, itemId: string, read: boolean): Promise<void>;
+  /** Marks everything read in a subscription, a folder, or (both empty) everywhere. */
+  markFeedsRead(sourceId: string, folder: string): Promise<void>;
   syncLibrary(): Promise<LibraryStatus>;
   /** Saves a link (fetching a copy when it can); a link already saved gets the note and highlights added. */
   saveItem(input: SaveItemInput): Promise<SavedItem>;

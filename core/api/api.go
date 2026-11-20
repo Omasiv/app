@@ -82,9 +82,10 @@ type Service struct {
 	previewRunner PreviewRunner          // nil = this device cannot run a generator
 	previews      map[string]*previewRun // by site ID; guarded by mu
 
-	lib    *library // the library (saved items); nil = none set up. Guarded by mu.
-	rdr    *library // the Reader repository (subscriptions); nil = none set up. Guarded by mu.
-	hnBase string   // Hacker News API; "" = the real one
+	lib         *library // the library (saved items); nil = none set up. Guarded by mu.
+	appViewBase string   // Bluesky AppView for the Reader; "" = the real one
+	rdr         *library // the Reader repository (subscriptions); nil = none set up. Guarded by mu.
+	hnBase      string   // Hacker News API; "" = the real one
 }
 
 // Options configures a Service beyond its data folder and secrets store.
@@ -100,6 +101,8 @@ type Options struct {
 	LookupTXT func(ctx context.Context, name string) ([]string, error)
 	// HNBase is the Hacker News API base URL; "" = the real one. Tests pass a fake.
 	HNBase string
+	// AppViewBase is the Bluesky AppView base URL the Reader uses; "" = the real one. Tests pass a fake.
+	AppViewBase string
 	// LinkClient makes the external link check's requests; nil = a client with
 	// a 10 s timeout. Tests pass one for an httptest server.
 	LinkClient *http.Client
@@ -166,7 +169,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
 		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},
-		lib: lib, rdr: rdr, hnBase: opts.HNBase,
+		lib: lib, rdr: rdr, hnBase: opts.HNBase, appViewBase: opts.AppViewBase,
 	}
 	return s, nil
 }

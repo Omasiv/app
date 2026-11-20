@@ -10,7 +10,7 @@ import type {
   FeedKind, FeedStatus,
   CheckState, DeployStatus,
   FileFormat, SEOPart, SEOPartState, SEOStatus,
-  CopyState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue, FieldIssue, SaveHistory, QueueItem,
+  CopyState, FeedItem, Subscription, SubscriptionKind, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue, FieldIssue, SaveHistory, QueueItem,
 } from "@pressroom/bridge";
 import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
@@ -30,8 +30,8 @@ import type { AtprotoIdentity as BoundAtproto, AtprotoSiteStatus as BoundAtproto
 import type { Atproto as BoundAtprotoSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
 import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { AccountUpdate as BoundAccountUpdate, AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { SaveItemInput as BoundSaveItemInput, SavedItemEdit as BoundSavedItemEdit, Highlight as BoundHighlight } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { LibraryStatus as BoundLibrary, SavedItem as BoundSavedItem, SavedItemSummary as BoundSavedSummary } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { FeedItemQuery as BoundFeedItemQuery, SubscribeInput as BoundSubscribeInput, SaveItemInput as BoundSaveItemInput, SavedItemEdit as BoundSavedItemEdit, Highlight as BoundHighlight } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { FeedItem as BoundFeedItem, FeedSource as BoundFeedSource, LibraryStatus as BoundLibrary, SavedItem as BoundSavedItem, SavedItemSummary as BoundSavedSummary } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Account as BoundAccount, SiteSummary as BoundSite } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Kind as BoundKind } from "../../bindings/github.com/webxsid/pressroom/core/hosts";
 import type {
@@ -48,6 +48,16 @@ const toSite = (s: BoundSite): SiteSummary => ({
   saveHistory: (s.saveHistory === "squash" ? "squash" : "each") as SaveHistory,
   ...(s.storageBindings && Object.keys(s.storageBindings).length ? { storageBindings: { ...s.storageBindings } as Record<string, string> } : {}),
 });
+
+const toSubscription = (x: BoundFeedSource): Subscription => ({
+  id: x.id, kind: x.kind as SubscriptionKind, url: x.url, title: x.title, siteUrl: x.siteURL, folder: x.folder, unread: x.unread,
+  lastFetch: isZeroTime(x.lastFetch) ? "" : String(x.lastFetch), error: x.error, errorStatus: x.errorStatus,
+});
+const toFeedItem = (x: BoundFeedItem): FeedItem => ({
+  id: x.id, sourceId: x.sourceID, sourceTitle: x.sourceTitle, title: x.title, url: x.url, author: x.author,
+  published: isZeroTime(x.published) ? "" : String(x.published), summary: x.summary, read: x.read,
+});
+const isZeroTime = (t: unknown) => !t || String(t).startsWith("0001-");
 
 const toLibrary = (l: BoundLibrary): LibraryStatus => ({
   set: l.set, repoUrl: l.repoURL, branch: l.branch, accountId: l.accountID, lastSync: String(l.lastSync),
@@ -509,6 +519,21 @@ export const wailsBridge: Bridge = {
   unlinkReaderRepo: async () => toLibrary(await Service.UnlinkReaderRepo()),
   removeReaderRepo: () => Service.RemoveReaderRepo(),
   syncReaderRepo: async () => toLibrary(await Service.SyncReaderRepo()),
+  listFeedSources: async () => ((await Service.ListFeedSources()) ?? []).map(toSubscription),
+  discoverFeeds: async (input) => ((await Service.DiscoverFeeds(input)) ?? []).map((c) => ({ kind: c.kind as SubscriptionKind, url: c.url, title: c.title })),
+  subscribe: async (input) => toSubscription(await Service.Subscribe(new BoundSubscribeInput({ kind: input.kind, url: input.url, title: input.title ?? "", folder: input.folder ?? "" }))),
+  unsubscribe: (sourceId) => Service.Unsubscribe(sourceId),
+  updateSubscription: (sourceId, title, folder) => Service.UpdateSubscription(sourceId, title, folder),
+  exportSubscriptions: () => Service.ExportSubscriptions(),
+  importSubscriptions: (opml) => Service.ImportSubscriptions(opml),
+  refreshFeeds: async (sourceIds) => ((await Service.RefreshFeeds(sourceIds ?? [])) ?? []).map((r) => ({ sourceId: r.sourceID, added: r.added, error: r.error })),
+  listFeedItems: async (q) => ((await Service.ListFeedItems(new BoundFeedItemQuery({ sourceID: q?.sourceId ?? "", folder: q?.folder ?? "", unreadOnly: q?.unreadOnly ?? false, limit: q?.limit ?? 0 })) ) ?? []).map(toFeedItem),
+  getFeedItem: async (sourceId, itemId) => {
+    const x = await Service.GetFeedItem(sourceId, itemId);
+    return { ...toFeedItem(x), content: x.content };
+  },
+  markFeedItem: (sourceId, itemId, read) => Service.MarkFeedItem(sourceId, itemId, read),
+  markFeedsRead: (sourceId, folder) => Service.MarkFeedsRead(sourceId, folder),
   syncLibrary: async () => toLibrary(await Service.SyncLibrary()),
   saveItem: async (input) => toSaved(await Service.SaveItem(new BoundSaveItemInput({
     url: input.url, note: input.note ?? "", highlights: input.highlights ?? [],

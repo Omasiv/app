@@ -6,7 +6,7 @@
 import type {
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
   StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
-  FieldValues, SEOStatus, SiteFile, LibraryStatus, SavedItem, HealthReport,
+  FieldValues, SEOStatus, SiteFile, LibraryStatus, Subscription, FeedItem, SavedItem, HealthReport,
   FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, SiteOverview, CloneProgress, SearchHit, LinkReport, MediaItem, TermCount, TermEdit
 } from "@pressroom/bridge";
 
@@ -35,6 +35,10 @@ export interface FakeSeed {
   feeds?: Record<string, FeedStatus>;
   /** siteId → path → entry as on the publish branch. */
   entries?: Record<string, Record<string, Entry>>;
+  /** Feeds the fake internet serves, by address; subscribing fetches from here. */
+  feeds?: Record<string, { kind?: "feed" | "bluesky" | "standard-site"; title: string; siteUrl?: string; items: { id: string; title: string; url?: string; author?: string; published: string; summary?: string; content?: string }[] }>;
+  /** Subscriptions already followed (their feeds must be in `feeds`). */
+  subscriptions?: { url: string; folder?: string; title?: string }[];
   /** A Reader repository already set up. */
   readerRepo?: { repoUrl: string; branch: string; accountId?: string };
   /** A library already set up. */
@@ -181,6 +185,29 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     : null;
   const needReaderRepo = () => {
     if (!readerRepo) throw new Error("api: no reader repository set up");
+  };
+  type FakeFeedItem = { id: string; title: string; url?: string; author?: string; published: string; summary?: string; content?: string };
+  const fakeSubs: Subscription[] = [];
+  const fakeItems = new Map<string, (FakeFeedItem & { read: boolean })[]>();
+  const followFake = (url: string, folder = "", title = "") => {
+    const feed = seed.feeds?.[url];
+    if (!feed) throw new Error("api: subscribe: not a feed");
+    const id = `src-${fakeSubs.length + 1}`;
+    const sub: Subscription = { id, kind: feed.kind ?? "feed", url, title: title || feed.title, siteUrl: feed.siteUrl ?? "", folder, unread: 0, lastFetch: new Date().toISOString(), error: "", errorStatus: 0 };
+    fakeSubs.push(sub);
+    fakeItems.set(id, feed.items.map((i) => ({ ...i, read: false })));
+    return sub;
+  };
+  for (const s of seed.subscriptions ?? []) followFake(s.url, s.folder, s.title);
+  const withUnread = (s: Subscription): Subscription => ({ ...s, unread: (fakeItems.get(s.id) ?? []).filter((i) => !i.read).length });
+  const toFeedItem = (s: Subscription, i: FakeFeedItem & { read: boolean }): FeedItem => ({
+    id: i.id, sourceId: s.id, sourceTitle: s.title, title: i.title, url: i.url ?? "", author: i.author ?? "", published: i.published, summary: i.summary ?? "", read: i.read,
+  });
+  const fakeItem = (sourceId: string, itemId: string) => {
+    const s = fakeSubs.find((x) => x.id === sourceId);
+    const i = fakeItems.get(sourceId)?.find((x) => x.id === itemId);
+    if (!s || !i) throw new Error("not found");
+    return { s, i };
   };
   let saved: SavedItem[] = clone(seed.saved ?? []);
   let savedSeq = 0;
@@ -1182,6 +1209,62 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     syncReaderRepo: async () => {
       needReaderRepo();
       return clone(readerRepo!);
+    },
+    listFeedSources: async () => fakeSubs.map(withUnread),
+    discoverFeeds: async (input) => {
+      const feed = seed.feeds?.[input];
+      if (!feed) throw new Error("no feed found at that address");
+      return [{ kind: feed.kind ?? "feed", url: input, title: feed.title }];
+    },
+    subscribe: async (input) => {
+      if (fakeSubs.some((x) => x.url === input.url)) return withUnread(fakeSubs.find((x) => x.url === input.url)!);
+      if (!readerRepo) readerRepo = { set: true, repoUrl: "", branch: "main", accountId: "", lastSync: "" };
+      return withUnread(followFake(input.url, input.folder ?? "", input.title ?? ""));
+    },
+    unsubscribe: async (sourceId) => {
+      const i = fakeSubs.findIndex((x) => x.id === sourceId);
+      if (i < 0) throw new Error("not found");
+      fakeSubs.splice(i, 1);
+      fakeItems.delete(sourceId);
+    },
+    updateSubscription: async (sourceId, title, folder) => {
+      const s = fakeSubs.find((x) => x.id === sourceId);
+      if (!s) throw new Error("not found");
+      if (title) s.title = title;
+      s.folder = folder;
+    },
+    exportSubscriptions: async () => `<opml>${fakeSubs.map((s) => `<outline text="${s.title}" xmlUrl="${s.url}"/>`).join("")}</opml>`,
+    importSubscriptions: async (opml) => {
+      let n = 0;
+      for (const m of opml.matchAll(/xmlUrl="([^"]+)"/g)) {
+        if (!fakeSubs.some((x) => x.url === m[1]) && seed.feeds?.[m[1]]) {
+          followFake(m[1]);
+          n++;
+        }
+      }
+      return n;
+    },
+    refreshFeeds: async (ids) => fakeSubs.filter((s) => !ids?.length || ids.includes(s.id)).map((s) => ({ sourceId: s.id, added: 0, error: "" })),
+    listFeedItems: async (q) => {
+      const out: FeedItem[] = [];
+      for (const s of fakeSubs) {
+        if ((q?.sourceId && s.id !== q.sourceId) || (q?.folder && s.folder !== q.folder)) continue;
+        for (const i of fakeItems.get(s.id) ?? []) if (!(q?.unreadOnly && i.read)) out.push(toFeedItem(s, i));
+      }
+      return out.sort((a, b) => b.published.localeCompare(a.published)).slice(0, q?.limit || 200);
+    },
+    getFeedItem: async (sourceId, itemId) => {
+      const { s, i } = fakeItem(sourceId, itemId);
+      return { ...toFeedItem(s, i), content: i.content ?? "" };
+    },
+    markFeedItem: async (sourceId, itemId, read) => {
+      fakeItem(sourceId, itemId).i.read = read;
+    },
+    markFeedsRead: async (sourceId, folder) => {
+      for (const s of fakeSubs) {
+        if ((sourceId && s.id !== sourceId) || (folder && s.folder !== folder)) continue;
+        for (const i of fakeItems.get(s.id) ?? []) i.read = true;
+      }
     },
     removeLibrary: async () => {
       library = null;

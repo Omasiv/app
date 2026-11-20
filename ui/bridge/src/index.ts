@@ -11,6 +11,7 @@ export * from "./types/atproto";
 export * from "./types/feed";
 export * from "./types/seo";
 export * from "./types/library";
+export * from "./types/reader";
 export * from "./errors";
 export * from "./bridge";
 export * from "./types/taxonomy";
