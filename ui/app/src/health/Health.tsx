@@ -303,7 +303,12 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
       </>
     );
   };
-  const missingGroup = group("Missing images", missing);
+  const missingGroup = (
+    <section className="pr-module pr-hl-group" data-group="images">
+      <div className="pr-hl-headbar"><h2 className="pr-hl-head"><span className="pr-hl-chip" data-tone="bad" aria-hidden="true">!</span>Missing images <span aria-hidden="true">{missing.length}</span></h2></div>
+      {missing.length === 0 ? <p className="pr-hl-detail pr-hl-empty">No missing images.</p> : <ul className="pr-hl-list" aria-label="Missing images">{list(missing)}</ul>}
+    </section>
+  );
   const empty = (n: number) => n === 0 && report && <Notice kind="info" title="Nothing to fix" />;
 
   const tabBar = report && (
@@ -352,7 +357,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
         <>
           <div role="tabpanel" id="pr-health-panel" aria-labelledby={`pr-health-tab-${shown}`}>
             {shown === "links" && links && (
-              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} rowActions={rowActions} notes={notes} online={online} now={now} aside={missing.length > 0 ? missingGroup : undefined}>
+              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} rowActions={rowActions} notes={notes} online={online} now={now} aside={missingGroup}>
                 <ExternalCheck bridge={bridge} siteId={siteId} onFinished={() => void reloadLinks()} />
               </LinksTab>
             )}

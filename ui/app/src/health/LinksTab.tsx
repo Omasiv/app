@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Button, Notice } from "@pressroom/components";
 import type { EntryRef, Link, LinkReport, LinkStatus } from "@pressroom/bridge";
 import { timeAgo } from "../drafts";
@@ -59,6 +59,7 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
       {GROUPS.map((g) => {
         const rows = shown.filter(g.has);
         const isExternal = g.id === "external";
+        const before = isExternal ? aside : null;
         if (rows.length === 0 && !(isExternal && children)) return null;
         const section = (
             <section key={g.id} data-group={g.id} className="pr-module pr-hl-group">
@@ -88,9 +89,9 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
               </ul>
             </section>
         );
-        return section;
+        return <Fragment key={g.id}>{before}{section}</Fragment>;
       })}
-      {aside}
+      {!shown.some(GROUPS[1].has) && !children ? aside : null}
       </div>
     </div>
   );
