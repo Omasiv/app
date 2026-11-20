@@ -44,7 +44,7 @@ function LibraryNav({ screen, counts, onGo, compact }: { screen: Extract<Screen,
   );
   return (
     <>
-      <NavSection>
+      <NavSection title={compact ? undefined : "Library"}>
         {row("All saved", "library", undefined, counts?.all)}
         {row("With highlights", "link", "highlights", counts?.highlights)}
         {row("Has a discussion", "quote", "discussion", counts?.discussion)}
@@ -114,7 +114,7 @@ export function Sidebar(p: SidebarProps) {
         <>
           <NavSection>
             {item("Home", "home", { kind: "home" }, { on: s.kind === "home" })}
-            {item("Library", "library", { kind: "library" }, { on: s.kind === "library" })}
+            {s.kind !== "library" && item("Library", "library", { kind: "library" })}
           </NavSection>
           {s.kind === "library" && <LibraryNav screen={s} counts={libCounts} onGo={p.onGo} compact={compact} />}
           <NavSection title="Sites">

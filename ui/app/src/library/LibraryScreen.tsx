@@ -96,6 +96,10 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
     const rows = (items ?? []).filter((x) => (!filter || FILTERS[filter](x)) && (!q || `${x.title} ${x.site} ${x.note}`.toLowerCase().includes(q)));
     return newest ? rows : [...rows].reverse();
   }, [items, filter, newest, query]);
+  // A list with nothing open opens its first item, so the right side is never an empty panel.
+  useEffect(() => {
+    if (!itemId && shown.length > 0) onOpen(shown[0].id);
+  }, [itemId, shown, onOpen]);
   usePublishLibraryCounts(items ? countsOf(items) : null);
   useCommands([{ id: "library.search", title: "Search the Library", keys: "$mod+f", run: () => searchRef.current?.focus() }]);
 
@@ -128,20 +132,15 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
 
   return (
     <section aria-label="Library" className="lib">
-      <PageHeader title="Library" info={<span className="pr-header-note">{items?.length ?? 0} saved</span>} />
-      <div className="lib-bar">
-        <div className="lib-seg" role="group" aria-label="Order">
-          <button type="button" aria-pressed={newest} onClick={() => setNewest(true)}>Newest</button>
-          <button type="button" aria-pressed={!newest} onClick={() => setNewest(false)}>Oldest</button>
-        </div>
-        <label className="lib-search">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
-          <span className="lib-vh">Search saved items</span>
-          <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search titles and notes" />
-          <kbd aria-hidden="true">⌘F</kbd>
-        </label>
-      </div>
-
+      <PageHeader
+        title="Library" info={<span className="pr-header-note">{items?.length ?? 0} saved</span>}
+        actions={
+          <span className="lib-hseg" role="group" aria-label="Order">
+            <button type="button" aria-pressed={newest} onClick={() => setNewest(true)}>Newest</button>
+            <button type="button" aria-pressed={!newest} onClick={() => setNewest(false)}>Oldest</button>
+          </span>
+        }
+      />
       <form className="lib-save" noValidate onSubmit={(e) => { e.preventDefault(); if (url.trim() && !saving) void save(); }}>
         <label className={`lib-fld lib-url${linkError ? " err" : ""}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
@@ -178,7 +177,15 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
 
       <div className="lib-split">
         <div className="lib-panel lib-list">
-          <div className="lib-lh"><span>{newest ? "Newest first" : "Oldest first"}</span><span>{shown.length} saved</span></div>
+          <div className="lib-lh">
+            <label className="lib-search">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
+              <span className="lib-vh">Search saved items</span>
+              <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search titles and notes" />
+              <kbd aria-hidden="true">⌘F</kbd>
+            </label>
+            <span className="lib-lcount">{shown.length} {newest ? "newest first" : "oldest first"}</span>
+          </div>
           {items === null ? (
             <p className="pr-status">Loading saved items…</p>
           ) : items.length === 0 ? (

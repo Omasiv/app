@@ -31,10 +31,11 @@ test("spaces row: Home, Library, then a tile per site; Library is a place, not a
   expect(within(screen.getByRole("navigation", { name: "Site" })).queryByRole("button", { name: "Library" })).toBe(spaces.getByRole("button", { name: "Library" }));
 });
 
-test("marks the current place: Home and Library are filled, a site is the current page", () => {
-  show({}, { kind: "library" });
-  expect(screen.getByRole("button", { name: "Library" }).getAttribute("aria-current")).toBe("page");
-  expect(screen.getByRole("button", { name: /^Field Notes/ }).getAttribute("aria-current")).toBeNull();
+test("marks the current place: Home is filled on Home, a site is the current page, and on the Library the filter is", () => {
+  show({ mode: "home" }, { kind: "library" });
+  expect(screen.getByRole("button", { name: /All saved/ }).getAttribute("aria-current")).toBe("page");
+  expect(screen.queryByRole("button", { name: "Library" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Home" }).getAttribute("aria-current")).toBeNull();
 });
 
 test("lists the site's places with counts as descriptions and a health badge", () => {

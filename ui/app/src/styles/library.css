@@ -22,10 +22,11 @@
 .lib-msg { flex: 1 1 100%; margin: 0; padding: 0 8px 2px; font-size: 12px; }
 .lib-msg.err { color: var(--red); }
 
-.lib-split { display: flex; gap: 10px; flex: 1; min-height: 0; flex-wrap: wrap; }
+.lib-split { display: flex; gap: 10px; flex: 1; min-height: 0; }
+@media (max-width: 640px) { .lib-split { flex-direction: column; } .lib-list { flex: none; max-width: none; } }
 .lib-panel { background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--shadow); overflow: auto; min-width: 0; }
-.lib-list { flex: 1 1 400px; max-width: 460px; min-width: 300px; }
-.lib-detail { flex: 999 1 460px; padding: 18px 22px; }
+.lib-list { flex: 0 0 clamp(250px, 36%, 420px); }
+.lib-detail { flex: 1 1 0; padding: 18px 22px; }
 .lib-none { padding: 18px; margin: 0; }
 .lib-rows { list-style: none; margin: 0; padding: 4px 6px 6px; display: flex; flex-direction: column; gap: 1px; }
 .lib-row { display: flex; flex-direction: column; gap: 3px; padding: 9px 10px; border-radius: 10px; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; width: 100%; height: auto; cursor: pointer; }
@@ -93,7 +94,7 @@
 .lib-attach { max-width: 640px; padding: 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--hair); box-shadow: var(--shadow); }
 
 /* Bar: order and search */
-.lib-search { margin-left: auto; flex: 0 1 320px; height: 34px; border-radius: 17px; background: var(--glass); box-shadow: 0 0 0 1px var(--hair), var(--shadow); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--faint); position: relative; }
+.lib-search { height: 32px; border-radius: 17px; background: var(--glass); box-shadow: 0 0 0 1px var(--hair), var(--shadow); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--faint); position: relative; }
 .lib-search svg, .lib-fld svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; color: var(--faint); }
 .lib-search input { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; outline: 0; font: inherit; color: var(--text); padding: 0; height: auto; }
 .lib-search kbd, .lib-savebtn kbd { font: inherit; font-size: 11px; color: var(--faint); }
@@ -103,7 +104,11 @@
 .lib-msg.ok { color: var(--green); }
 
 /* List */
-.lib-lh { display: flex; justify-content: space-between; padding: 10px 14px 4px; font-size: 11.5px; color: var(--faint); }
+.lib-lh { display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 4px; }
+.lib-lcount { font-size: 11.5px; color: var(--faint); padding: 0 6px; }
+.lib-hseg { display: inline-flex; gap: 2px; }
+.lib-hseg button { height: 26px; padding: 0 10px; border: 0; border-radius: 13px; background: transparent; color: var(--muted); font-weight: 500; }
+.lib-hseg button[aria-pressed="true"] { background: var(--accent-weak); color: var(--accent); font-weight: 650; }
 .lib-grow { flex: 1; }
 .lib-hn svg { width: 10px; height: 10px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linejoin: round; margin-right: 3px; }
 .lib-hn { gap: 0; }
