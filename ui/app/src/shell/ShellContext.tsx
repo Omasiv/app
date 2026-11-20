@@ -1,0 +1,66 @@
+import { createContext, useContext } from "react";
+import type { PreferenceStore } from "@pressroom/theme";
+import type { Account, Bridge, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
+import type { SyncCadenceId } from "../sync";
+import type { Crumb } from "./Header";
+import type { Screen } from "./nav";
+import type { NavAction, NavState } from "./useNav";
+
+/** What the app's state offers its route components: sites, the open site's schema, navigation, saving. */
+export interface ShellValue {
+  bridge: Bridge;
+  preferences?: PreferenceStore;
+  nav: NavState;
+  screen: Screen;
+  dispatch(a: NavAction): void;
+  go(screen: Screen): void;
+  sites: SiteSummary[];
+  setSites(f: SiteSummary[] | ((all: SiteSummary[]) => SiteSummary[])): void;
+  accounts: Account[];
+  setAccounts(a: Account[]): void;
+  siteId: string;
+  setSiteId(id: string): void;
+  site?: SiteSummary;
+  collections: Collection[];
+  /** The collection the screen is about, once the site's schema has loaded. */
+  collection?: Collection;
+  files: SchemaFile[];
+  draftCount: number;
+  counts: Record<string, { drafts: number; conflicts: number; health: number }>;
+  entryCounts: Record<string, number>;
+  onCount(collection: string, n: number): void;
+  /** Changes when something saved or published: lists reload. */
+  refresh: number;
+  /** Changes after each background sync. */
+  generation: number;
+  error: string;
+  schemaError: string;
+  refreshSite(id: string, land: boolean): Promise<void>;
+  selectSite(id: string): void;
+  onSaved(): void;
+  onChanged(): void;
+  setDirty(dirty: boolean): void;
+  setBusy(busy: boolean): void;
+  directConfirmed: boolean;
+  setDirectConfirmed(v: boolean): void;
+  cadence: SyncCadenceId;
+  setCadence(id: SyncCadenceId): void;
+  sidebarShown: boolean;
+  toggleSidebar(): void;
+  editing: boolean;
+  syncing: boolean;
+  sync(): void;
+  status: string;
+  syncedAt: number;
+  pendingSite: string;
+  setPendingSite(id: string): void;
+  crumbs: Crumb[];
+}
+
+export const ShellContext = createContext<ShellValue | null>(null);
+
+export function useShell(): ShellValue {
+  const v = useContext(ShellContext);
+  if (!v) throw new Error("useShell outside the app shell");
+  return v;
+}

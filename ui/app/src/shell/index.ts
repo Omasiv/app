@@ -7,3 +7,4 @@ export * from "./PageHeader";
 export * from "./PaletteSources";
 export * from "./Sidebar";
 export * from "./ThemeSwitch";
+export * from "./ShellContext";

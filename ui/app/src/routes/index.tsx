@@ -1,0 +1,46 @@
+import type { RouteObject } from "react-router";
+import { Frame } from "./Frame";
+import { HomeRoute } from "./HomeRoute";
+import { Loading, Welcome } from "./Welcome";
+import {
+  CollectionRoute, DraftsRoute, EntryRoute, FileRoute, HealthRoute, LibraryRoute, MediaRoute, NewEntryRoute,
+  OverviewRoute, SettingsRoute, SiteLayout, TaxonomiesRoute,
+} from "./SiteRoutes";
+
+/**
+ * The app's routes (ADR 0038). Home and sites are separate layouts inside the same window; sign-in
+ * and add-site have no window chrome at all. `root` holds the shared state and renders the outlet.
+ */
+export const appRoutes = (root: RouteObject["element"]): RouteObject[] => [
+  {
+    element: root,
+    children: [
+      { path: "loading", element: <Loading /> },
+      { path: "welcome/:step", element: <Welcome /> },
+      {
+        element: <Frame />,
+        children: [
+          { path: "home", element: <HomeRoute /> },
+          {
+            path: "sites/:siteId",
+            element: <SiteLayout />,
+            children: [
+              { path: "overview", element: <OverviewRoute /> },
+              { path: "media", element: <MediaRoute /> },
+              { path: "taxonomies", element: <TaxonomiesRoute /> },
+              { path: "collections/:collection", element: <CollectionRoute /> },
+              { path: "collections/:collection/new", element: <NewEntryRoute /> },
+              { path: "entry", element: <EntryRoute /> },
+              { path: "drafts", element: <DraftsRoute /> },
+              { path: "health", element: <HealthRoute /> },
+              { path: "files/:name", element: <FileRoute /> },
+              { path: "library", element: <LibraryRoute /> },
+              { path: "settings/:tab", element: <SettingsRoute /> },
+            ],
+          },
+        ],
+      },
+      { path: "*", element: <Loading /> },
+    ],
+  },
+];

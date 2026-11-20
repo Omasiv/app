@@ -1,23 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import type { PreferenceStore } from "@pressroom/theme";
 import { ThemeProvider } from "@pressroom/theme/web";
 import { CommandProvider, useCommands } from "@pressroom/commands";
-import { PaletteProvider } from "@pressroom/palette";
-import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
-import { useNav, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext, PaletteSources } from "./shell";
-import { Settings } from "./settings";
-import { SignIn, AddSite } from "./onboarding";
-import { LibraryScreen } from "./library";
-import { EntryList, EntryScreen, NewEntry } from "./content";
-import { Drafts, timeAgo } from "./drafts";
-import { Health } from "./health";
-import { Home } from "./home";
-import { Overview } from "./overview";
-import { MediaLibrary } from "./media";
-import { Taxonomies } from "./taxonomy";
-import { FileScreen } from "./files";
-import { readCadence, useBackgroundSync, writeCadence, type SyncCadenceId } from "./sync";
+import type { Account, Bridge, Collection, SiteSummary, SchemaFile } from "@pressroom/bridge";
+import { useNav, ShellContext, type ShellValue, type Screen, type Crumb } from "./shell";
+import { timeAgo } from "./drafts";
+import { appRoutes } from "./routes";
+import { readCadence, useBackgroundSync, type SyncCadenceId } from "./sync";
 
 const SIDEBAR_KEY = "pressroom.sidebar";
 const readSidebar = () => {
@@ -40,7 +30,7 @@ export interface AppProps {
 export function App({ bridge, preferences }: AppProps) {
   // A memory router: the desktop window has no address bar, but every screen still has an address (ADR 0038).
   const [router] = useState(() =>
-    createMemoryRouter([{ path: "*", element: <Shell bridge={bridge} preferences={preferences} /> }], { initialEntries: ["/loading"] }),
+    createMemoryRouter(appRoutes(<Shell bridge={bridge} preferences={preferences} />), { initialEntries: ["/loading"] }),
   );
   return (
     <ThemeProvider store={preferences}>
@@ -102,10 +92,6 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     });
   }, [editing]);
   const sidebarShown = editing ? wideInEditor : sidebarOpen;
-  // The header's slots, as nodes, so pages can portal into them once mounted.
-  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
-  const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
-  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
 
   useCommands([
     { id: "back", title: "Back", keys: "$mod+[", group: "Navigation", run: () => dispatch({ type: "back" }) },
@@ -268,212 +254,16 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     crumbs.push({ label: collection.label || collection.name, back: true, onClick: () => go({ kind: "collection", siteId, collection: collection.name }) });
   }
 
-  if (s.kind === "onboarding" || (s.kind === "loading" && !siteId)) {
-    return (
-      <div className="pr-onboarding">
-        {error && <p role="alert" className="pr-error">{error}</p>}
-        {s.kind === "onboarding" && s.step === "sign-in" && (
-          <SignIn
-            bridge={bridge}
-            onSignedIn={(a) => {
-              setAccounts((all) => [...all.filter((x) => x.id !== a.id), a]);
-              dispatch({
-                type: "replace",
-                screen: s.fromSettings ? { kind: "settings", siteId: s.fromSettings, tab: "git" } : { kind: "onboarding", step: "add-site" },
-              });
-            }}
-          />
-        )}
-        {s.kind === "onboarding" && s.step === "add-site" && (
-          <AddSite
-            bridge={bridge}
-            accounts={accounts}
-            onSignIn={() => dispatch({ type: "replace", screen: { kind: "onboarding", step: "sign-in" } })}
-            onAdded={(site) => {
-              setSites((all) => [...all, site]);
-              if (site.id === siteId) void refreshSite(site.id, true);
-              else setSiteId(site.id);
-            }}
-          />
-        )}
-        {s.kind === "onboarding" && siteId && (
-          <p>
-            <button type="button" onClick={() => void refreshSite(siteId, true)}>Back to {sites.find((x) => x.id === siteId)?.name}</button>
-          </p>
-        )}
-        {s.kind === "loading" && <p>Loading {APP_NAME}…</p>}
-      </div>
-    );
-  }
-
+  const value: ShellValue = {
+    bridge, preferences, nav, screen: s, dispatch, go, sites, setSites, accounts, setAccounts, siteId, setSiteId, site,
+    collections, collection, files, draftCount, counts, entryCounts, onCount, refresh, generation: bg.generation,
+    error, schemaError, refreshSite, selectSite, onSaved, onChanged, setDirty, setBusy, directConfirmed, setDirectConfirmed,
+    cadence, setCadence, sidebarShown, toggleSidebar, editing, syncing: bg.syncing, sync: () => void sync(), status, syncedAt,
+    pendingSite, setPendingSite, crumbs,
+  };
   return (
-    <PaletteProvider scope={site?.name}>
-    <PaletteSources bridge={bridge} sites={sites} siteId={siteId} collections={collections} syncedAt={syncedAt} go={go} selectSite={selectSite} />
-    <div className={`pr-app${sidebarShown ? "" : " pr-collapsed"}`}>
-      <Sidebar
-        collapsed={!sidebarShown}
-        sites={sites} siteId={siteId} collections={collections} files={files} draftCount={draftCount} counts={counts}
-        entryCounts={entryCounts} healthIssues={counts[siteId]?.health} account={accounts[0]} screen={s}
-        onSite={(id) => {
-          // Same as opening a site from Home: the selected site has no change to react to, so land in it.
-          if (id === siteId) void refreshSite(id, true);
-          else selectSite(id);
-        }}
-        onGo={go}
-        onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
-      />
-      <div className="pr-pane">
-      <Header
-        canBack={nav.canBack} canForward={nav.canForward}
-        onBack={() => dispatch({ type: "back" })} onForward={() => dispatch({ type: "forward" })}
-        sidebarOpen={sidebarShown} onToggleSidebar={toggleSidebar}
-        onFullscreen={() => void bridge.toggleFullscreen().catch(() => {})}
-        crumbs={crumbs} syncing={bg.syncing} onSync={() => void sync()} status={status}
-        titleRef={setTitleSlot} infoRef={setInfoSlot} actionsRef={setActionsSlot}
-      />
-      <HeaderSlotsContext.Provider value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}>
-      <main className={`pr-main${editing ? " pr-main-editor" : ""}`}>
-        {error && <p role="alert" className="pr-error">{error}</p>}
-        {schemaError && (
-          <div role="alert" className="pr-error">
-            <p><strong>This site's config can't be read</strong>, so its collections aren't shown. Fix the file and Sync.</p>
-            <p className="pr-path">{schemaError}</p>
-          </div>
-        )}
-        {s.kind === "home" && (
-          <Home
-            bridge={bridge} generation={bg.generation + refresh}
-            onOpenSite={(id) => {
-              if (id === siteId) void refreshSite(id, true);
-              else selectSite(id);
-            }}
-            onOpenActivity={(item) => {
-              if (item.entry) go({ kind: "entry", siteId: item.siteId, ref: item.entry });
-              else go({ kind: "drafts", siteId: item.siteId });
-            }}
-            onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
-          />
-        )}
-        {s.kind === "overview" && site && (
-          <Overview
-            bridge={bridge} site={site} generation={bg.generation + refresh}
-            onOpenDrafts={() => go({ kind: "drafts", siteId: s.siteId })}
-            onOpenHealth={() => go({ kind: "health", siteId: s.siteId })}
-            onOpenActivity={(item) => (item.entry ? go({ kind: "entry", siteId: item.siteId, ref: item.entry }) : go({ kind: "drafts", siteId: item.siteId }))}
-          />
-        )}
-        {s.kind === "taxonomies" && (
-          <Taxonomies key={s.siteId} bridge={bridge} siteId={s.siteId} collections={collections} generation={bg.generation + refresh} onChanged={onSaved} onOpenDrafts={() => go({ kind: "drafts", siteId: s.siteId })} />
-        )}
-        {s.kind === "media" && <MediaLibrary key={s.siteId} bridge={bridge} siteId={s.siteId} generation={bg.generation + refresh} onChanged={onSaved} />}
-        {s.kind === "collection" && collection && (
-          <EntryList
-            key={refresh} generation={bg.generation}
-            bridge={bridge} siteId={s.siteId} collection={collection} collections={collections} term={s.term}
-            onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onCount={(n) => onCount(collection.name, n)}
-            onNew={() => go({ kind: "new-entry", siteId: s.siteId, collection: collection.name })}
-          />
-        )}
-        {s.kind === "entry" && collection && (
-          <EntryScreen
-            key={s.ref.path} bridge={bridge} siteId={s.siteId} collection={collection} entryRef={s.ref} onDirty={setDirty} onSaved={onSaved}
-            onChanged={onChanged}
-            onGone={() => {
-              onChanged();
-              dispatch({ type: "replace", screen: { kind: "collection", siteId: s.siteId, collection: collection.name } });
-            }}
-            directConfirmed={directConfirmed} onDirectConfirmed={() => setDirectConfirmed(true)}
-            generation={bg.generation} onBusy={setBusy}
-            collections={collections} onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
-          />
-        )}
-        {s.kind === "new-entry" && collection && (
-          <NewEntry
-            bridge={bridge} siteId={s.siteId} collection={collection} onDirty={setDirty}
-            onCreated={(ref) => {
-              onSaved();
-              dispatch({ type: "replace", screen: { kind: "entry", siteId: s.siteId, ref } });
-            }}
-          />
-        )}
-        {s.kind === "drafts" && (
-          <Drafts
-            key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId} onChanged={onSaved}
-            onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })} onOpenFile={(name) => go({ kind: "file", siteId: s.siteId, name })}
-          />
-        )}
-        {s.kind === "health" && (
-          <Health
-            key={refresh} generation={bg.generation} bridge={bridge} siteId={s.siteId} onChanged={onSaved}
-            onOpen={(ref) => go({ kind: "entry", siteId: s.siteId, ref })}
-            onSettings={() => go({ kind: "settings", siteId: s.siteId, tab: "collections" })}
-          />
-        )}
-        {s.kind === "file" && files.find((f) => f.name === s.name) && (
-          <FileScreen
-            key={s.name} bridge={bridge} siteId={s.siteId} file={files.find((f) => f.name === s.name)!}
-            onDirty={setDirty} onChanged={onSaved} generation={bg.generation} onBusy={setBusy}
-          />
-        )}
-        {s.kind === "library" && (
-          <LibraryScreen
-            bridge={bridge} accounts={accounts} itemId={s.item}
-            onOpen={(item) => dispatch({ type: "replace", screen: item ? { kind: "library", siteId: s.siteId, item } : { kind: "library", siteId: s.siteId } })}
-          />
-        )}
-        {s.kind === "settings" && (
-          <Settings
-            bridge={bridge} site={sites.find((x) => x.id === s.siteId)} accounts={accounts} tab={s.tab}
-            onTab={(tab) => dispatch({ type: "replace", screen: { ...s, tab } })}
-            onAccountsChanged={setAccounts}
-            onSitesChanged={() => void bridge.listSites().then(setSites, () => {})}
-            onSchemaChanged={() => void refreshSite(s.siteId, false)}
-            onSiteRemoved={(id) => {
-              const rest = sites.filter((x) => x.id !== id);
-              setSites(rest);
-              if (rest.length === 0) setSiteId("");
-              if (rest.length === 0) dispatch({ type: "replace", screen: { kind: "onboarding", step: accounts.some((x) => x.auth === "github-app") ? "add-site" : "sign-in" } });
-              else setSiteId(rest[0].id);
-            }}
-            onAddGit={() => go({ kind: "onboarding", step: "sign-in", fromSettings: s.siteId })}
-            syncCadence={cadence}
-            onSyncCadence={(id) => {
-              setCadence(id);
-              writeCadence(preferences, id);
-            }}
-          />
-        )}
-        {(nav.pending || pendingSite) && (
-          <div role="alertdialog" aria-labelledby="pr-leave-title" className="pr-dialog">
-            <p id="pr-leave-title">Discard unsaved changes?</p>
-            <button
-              type="button"
-              onClick={() => {
-                setPendingSite("");
-                dispatch({ type: "cancelLeave" });
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="pr-danger"
-              onClick={() => {
-                if (pendingSite) {
-                  setPendingSite("");
-                  dispatch({ type: "setDirty", dirty: false });
-                  setSiteId(pendingSite);
-                } else dispatch({ type: "confirmLeave" });
-              }}
-            >
-              Discard
-            </button>
-          </div>
-        )}
-      </main>
-      </HeaderSlotsContext.Provider>
-      </div>
-    </div>
-    </PaletteProvider>
+    <ShellContext.Provider value={value}>
+      <Outlet />
+    </ShellContext.Provider>
   );
 }
