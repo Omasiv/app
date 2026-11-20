@@ -483,3 +483,15 @@ html, body, #root { min-width: 760px; }
 /* Rows: the slug is a caption, and only the row itself reacts to the pointer. */
 .pr-list-module .pr-entries .pr-row-open, .pr-list-module .pr-entries .pr-row-open:hover { background: none; }
 .pr-list-module .pr-entry-main .pr-path { font-size: 10.5px; color: var(--faint); padding: 0; }
+
+/* Cards: an even grid, every card as tall as its row, the checkbox clear of the title, tags above the size line. */
+.pr-list-cards .pr-cards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-items: stretch; }
+.pr-list-cards .pr-card-cell { display: flex; }
+.pr-list-cards .pr-card-cell .pr-card { flex: 1; width: 100%; background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--shadow); padding: 14px; gap: 6px; color: inherit; }
+.pr-list-cards .pr-card-cell .pr-card:hover { background: var(--sunk); }
+.pr-list-cards .pr-card-head { padding-right: 26px; }
+.pr-list-cards .pr-card-desc { font-size: 12.5px; color: var(--muted); }
+.pr-list-cards .pr-card-foot { margin-top: auto; padding-top: 4px; gap: 4px; }
+.pr-list-cards .pr-card-foot .pr-badge { background: var(--sunk); border: 0; border-radius: 6px; font-size: 11px; padding: 0 6px; }
+.pr-list-cards .pr-card-foot .pr-entry-date { flex-basis: 100%; order: 2; font-size: 11px; color: var(--faint); margin-top: 2px; }
+.pr-list-cards .pr-card-cell > input[type="checkbox"] { top: 14px; right: 14px; }
