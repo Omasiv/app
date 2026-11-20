@@ -90,3 +90,11 @@ test("in Settings the sidebar lists the sections in two groups and marks the ope
   await user.click(nav.getByRole("button", { name: "Appearance" }));
   expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "s1", tab: "appearance" });
 });
+
+test("collapsed: hovering an icon shows its name beside it at once", async () => {
+  const { user } = show({ collapsed: true });
+  await user.hover(screen.getByRole("button", { name: /^Posts/ }));
+  expect(document.querySelector(".pr-tip")?.textContent).toMatch(/^Posts/);
+  await user.unhover(screen.getByRole("button", { name: /^Posts/ }));
+  expect(document.querySelector(".pr-tip")).toBeNull();
+});

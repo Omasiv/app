@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } from "@pressroom/components";
 import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
 import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
@@ -39,6 +40,23 @@ export function Sidebar(p: SidebarProps) {
   const site = away ? undefined : p.sites.find((x) => x.id === p.siteId);
   const s = p.screen;
   const compact = !!p.collapsed;
+  // The collapsed rail names its icons at once, to the right, instead of after the browser's delay.
+  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  const showTip = (t: HTMLElement) => {
+    const el = t.closest<HTMLElement>("[title],[data-tip]");
+    if (!el) return;
+    const text = el.getAttribute("title") ?? el.dataset.tip ?? "";
+    if (!text) return;
+    el.dataset.tip = text;
+    el.removeAttribute("title"); // the page's own tooltip would only repeat it, late
+    const r = el.getBoundingClientRect();
+    setTip({ text, x: r.right + 8, y: r.top + r.height / 2 });
+  };
+  const hideTip = (t: HTMLElement) => {
+    const el = t.closest<HTMLElement>("[data-tip]");
+    if (el && !el.getAttribute("title")) el.setAttribute("title", el.dataset.tip ?? "");
+    setTip(null);
+  };
   const item = (label: string, icon: NavIconName, to: Screen, extra: { count?: number; alert?: number; on?: boolean } = {}) => (
     <NavItem key={label} label={label} icon={<NavIcon name={icon} />} count={extra.count} alert={extra.alert} compact={compact}
       selected={extra.on ?? same(s, to)} onPress={() => p.onGo(to)} />
@@ -49,7 +67,12 @@ export function Sidebar(p: SidebarProps) {
   const settings: Screen = { kind: "settings", siteId: p.siteId, tab: "git" };
 
   return (
-    <nav className={`pr-sidebar${compact ? " pr-sidebar-rail" : ""}`} aria-label={compact ? "Sidebar, collapsed" : "Site"}>
+    <nav
+      className={`pr-sidebar${compact ? " pr-sidebar-rail" : ""}`} aria-label={compact ? "Sidebar, collapsed" : "Site"}
+      onMouseOver={compact ? (e) => showTip(e.target as HTMLElement) : undefined}
+      onMouseOut={compact ? (e) => hideTip(e.target as HTMLElement) : undefined}
+    >
+      {compact && tip && <span className="pr-tip" role="presentation" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>}
       <button
         type="button" className="pr-sidebar-toggle" aria-expanded={!compact}
         aria-label={compact ? "Show sidebar" : "Hide sidebar"} title={compact ? "Show sidebar (⌘\\)" : "Hide sidebar (⌘\\)"} onClick={p.onToggle}
