@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Badge, Button, Card } from "@pressroom/components";
+import { PageHeader } from "../shell/PageHeader";
+import { Badge, Card } from "@pressroom/components";
 import type { ActivityItem, Bridge, SiteStats } from "@pressroom/bridge";
 import { ActivityCard } from "./ActivityCard";
 
@@ -19,6 +20,7 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
   const [stats, setStats] = useState<SiteStats[] | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [error, setError] = useState("");
+  const [view, setView] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
     let live = true;
@@ -39,14 +41,27 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
 
   return (
     <section aria-labelledby="pr-home-title" className="pr-home">
-      <div className="pr-row pr-list-head">
-        <h1 id="pr-home-title">Sites</h1>
-        <Button variant="primary" onPress={onAddSite}>Add site</Button>
-      </div>
+      <PageHeader
+        title={<span id="pr-home-title">Sites</span>}
+        info={stats && <span className="pr-count-pill">{stats.length}</span>}
+        actions={
+          <>
+            <span className="pr-seg" role="group" aria-label="Layout">
+              <button type="button" aria-pressed={view === "grid"} aria-label="Grid" title="Grid" onClick={() => setView("grid")}>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="none" stroke="currentColor" /></svg>
+              </button>
+              <button type="button" aria-pressed={view === "list"} aria-label="List" title="List" onClick={() => setView("list")}>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" /></svg>
+              </button>
+            </span>
+            <button type="button" className="pr-primary" onClick={onAddSite}>Add site</button>
+          </>
+        }
+      />
       {error && <p role="alert" className="pr-error">{error}</p>}
       {stats === null && !error && <p role="status" className="pr-status">Loading sites…</p>}
       {stats && (
-        <ul className="pr-site-cards">
+        <ul className={`pr-site-cards${view === "list" ? " pr-site-cards-list" : ""}`}>
           {stats.map(({ site, overview, unavailable }) => (
             <li key={site.id}>
               <Card>

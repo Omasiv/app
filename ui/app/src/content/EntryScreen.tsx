@@ -515,7 +515,7 @@ export function EntryScreen({
         title={title}
         info={
           <>
-            <span className="pr-badge">{entry.source === "draft" ? "Draft" : "Published"}</span>
+            <span className={`pr-badge pr-badge-${entry.source === "draft" ? "draft" : "live"}`}>{entry.source === "draft" ? "Draft" : "Published"}</span>
             {status && <span role="status" className="pr-header-note">{status}</span>}
             {deployRev && <DeployStatus bridge={bridge} siteId={siteId} rev={deployRev} />}
             {dirty && <span className="pr-header-note pr-header-dirty">Unsaved changes</span>}
@@ -542,17 +542,21 @@ export function EntryScreen({
             </>
           ) : !entry.readOnly && (
             <>
-              <button type="button" aria-pressed={focusMode} onClick={() => setFocusMode(!focusMode)} title="Focus mode: just the body">Focus</button>
-              <button type="button" aria-pressed={showInspector} onClick={() => setShowInspector(!showInspector)} title="Show or hide the inspector">Inspector</button>
+              <button type="button" className="pr-icon" aria-pressed={focusMode} aria-label="Focus" onClick={() => setFocusMode(!focusMode)} title="Focus mode: just the body">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+              </button>
+              <button type="button" className="pr-icon" aria-pressed={showInspector} aria-label="Inspector" onClick={() => setShowInspector(!showInspector)} title="Show or hide the inspector">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" /><line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" /></svg>
+              </button>
               {entry.source === "draft" && draftName && (
                 <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Discard draft</button>
               )}
               <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving} title={online ? "Save draft (⌘S)" : "Save draft (⌘S). You're offline: it is kept on this device and sent when you're back online"}>
-                {saving ? "Saving…" : "Save draft"}
+                {saving ? "Saving…" : "Save draft"}<kbd aria-hidden="true" className="pr-kbd">⌘S</kbd>
               </button>
               {entry.source === "draft" && draftName && (
                 <button type="button" className="pr-primary" onClick={openReview} disabled={dirty || busy} title={dirty ? "Save first" : uploading ? "Wait for the images to upload" : "Publish this draft"}>
-                  Publish
+                  Publish<kbd aria-hidden="true" className="pr-kbd">⌘⇧P</kbd>
                 </button>
               )}
               {entry.source === "main" && atp?.state === "published" && !atp.bluesky && !dirty && (

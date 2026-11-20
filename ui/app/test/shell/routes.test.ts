@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { parseScreen, screenPath, type Screen } from "../../src/shell";
+
+const screens: Screen[] = [
+  { kind: "loading" },
+  { kind: "home" },
+  { kind: "onboarding", step: "sign-in" },
+  { kind: "onboarding", step: "add-site", fromSettings: "s 1" },
+  { kind: "collection", siteId: "s1", collection: "posts" },
+  { kind: "collection", siteId: "s1", collection: "posts", term: { field: "tags", value: "a/b & c" } },
+  { kind: "new-entry", siteId: "s1", collection: "posts" },
+  { kind: "entry", siteId: "s1", ref: { collection: "posts", path: "content/posts/héllo world.md" } },
+  { kind: "overview", siteId: "s1" },
+  { kind: "media", siteId: "s1" },
+  { kind: "taxonomies", siteId: "s1" },
+  { kind: "drafts", siteId: "s1" },
+  { kind: "health", siteId: "s1" },
+  { kind: "file", siteId: "s1", name: "site" },
+  { kind: "library", siteId: "s1" },
+  { kind: "library", siteId: "s1", item: "https://x.test/a?b=1" },
+  { kind: "settings", siteId: "s/1", tab: "collections" },
+];
+
+describe("routes", () => {
+  for (const s of screens) {
+    it(`round-trips ${JSON.stringify(s)}`, () => {
+      const url = new URL(screenPath(s), "http://x");
+      expect(parseScreen(url.pathname, url.search)).toEqual(s);
+    });
+  }
+  it("keeps Home and sites apart", () => {
+    expect(screenPath({ kind: "home" })).toBe("/home");
+    expect(screenPath({ kind: "drafts", siteId: "s1" })).toMatch(/^\/sites\/s1\//);
+  });
+  it("treats unknown addresses as loading", () => {
+    for (const p of ["/", "/nope", "/sites", "/sites/s1", "/sites/s1/settings/bogus", "/sites/s1/entry"]) {
+      expect(parseScreen(p)).toEqual({ kind: "loading" });
+    }
+  });
+});

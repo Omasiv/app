@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { GitIdentities } from "./GitIdentities";
@@ -25,6 +26,8 @@ const TABS: { id: SettingsTab; label: string }[] = [
 
 export interface SettingsProps {
   bridge: Bridge;
+  /** The theme control, shown under Accounts (it lives in the app shell). */
+  appearance?: ReactNode;
   site?: SiteSummary;
   accounts: Account[];
   tab: SettingsTab;
@@ -59,6 +62,12 @@ export function Settings(p: SettingsProps) {
         ))}
       </div>
       <div role="tabpanel" id="pr-settings-panel" aria-labelledby={`pr-tab-${p.tab}`}>
+        {p.tab === "git" && p.appearance && (
+          <fieldset className="pr-appearance">
+            <legend>Appearance</legend>
+            <label className="pr-field"><span>Theme</span>{p.appearance}</label>
+          </fieldset>
+        )}
         {p.tab === "git" && <GitIdentities bridge={p.bridge} accounts={p.accounts} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} />}
         {p.tab === "storage" && <StorageIdentities bridge={p.bridge} />}
         {p.tab === "site" && (p.site

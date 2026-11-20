@@ -16,7 +16,7 @@ function show(over: Partial<Parameters<typeof Sidebar>[0]> = {}, screenNow: Scre
     <Sidebar
       sites={[site("s1", "Field Notes"), site("s2", "Darkroom")]} siteId="s1" collections={[posts]} draftCount={3}
       counts={{ s2: { drafts: 1, conflicts: 1 } }} entryCounts={{ posts: 142 }} healthIssues={12} account={account}
-      screen={screenNow} onSite={() => {}} onGo={onGo} onAddSite={() => {}} {...over}
+      screen={screenNow} mode={screenNow.kind === "home" ? "home" : "site"} onSite={() => {}} onGo={onGo} onAddSite={() => {}} onToggle={() => {}} {...over}
     />,
   );
   return { onGo, user: userEvent.setup() };

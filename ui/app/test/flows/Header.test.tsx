@@ -1,6 +1,6 @@
 import { renderApp } from "../support/renderApp";
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../../src/App";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
@@ -18,7 +18,8 @@ describe("Header", () => {
     expect(within(header()).getByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Hello/ }));
     expect(await within(header()).findByRole("heading", { level: 1, name: "Hello" })).toBeTruthy();
-    expect(crumbs.textContent).toMatch(/octocat\/site.*Posts.*Hello/);
+    expect(crumbs.textContent).toMatch(/Posts.*Hello/); // inside the editor the trail starts at the collection
+    expect(crumbs.textContent).not.toMatch(/octocat/);
     await user.click(within(crumbs).getByRole("button", { name: "Posts" }));
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
   });
@@ -42,19 +43,16 @@ describe("Header", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("goes back and forward", async () => {
+  it("goes back and forward from the keyboard", async () => {
     const user = userEvent.setup();
     await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await screen.findByRole("banner");
-    const back = await within(header()).findByRole("button", { name: /^back$/i });
-    const fwd = within(header()).getByRole("button", { name: /^forward$/i });
-    expect(back).toHaveProperty("disabled", true);
+    expect(within(header()).queryByRole("button", { name: /^(back|forward)$/i })).toBeNull();
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await within(header()).findByRole("heading", { level: 1, name: "Hello" });
-    await user.click(back);
+    await user.keyboard("{Control>}[[{/Control}");
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
-    expect(fwd).toHaveProperty("disabled", false);
-    await user.click(fwd);
+    await user.keyboard("{Control>}]{/Control}");
     expect(await within(header()).findByRole("heading", { level: 1, name: "Hello" })).toBeTruthy();
   });
 
@@ -64,28 +62,30 @@ describe("Header", () => {
     await screen.findByRole("banner");
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "!");
-    await user.click(within(header()).getByRole("button", { name: /^back$/i }));
+    (screen.getByLabelText(/^Title/) as HTMLElement).blur();
+    fireEvent.keyDown(document.body, { key: "[", code: "BracketLeft", ctrlKey: true });
     expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^discard$/i }));
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
   });
 
-  it("toggles the sidebar and full screen; syncs", async () => {
+  it("toggles the sidebar; syncs from the round button", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     await renderApp(<App bridge={b} />);
     await screen.findByRole("banner");
-    const toggle = await within(header()).findByRole("button", { name: /hide sidebar/i });
+    const toggle = await screen.findByRole("button", { name: /hide sidebar/i });
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     await user.click(toggle);
     expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
-    expect(within(header()).getByRole("button", { name: /show sidebar/i }).getAttribute("aria-expanded")).toBe("false");
-    await user.click(within(header()).getByRole("button", { name: /show sidebar/i }));
+    expect(screen.getByRole("button", { name: /show sidebar/i }).getAttribute("aria-expanded")).toBe("false");
+    await user.click(screen.getByRole("button", { name: /show sidebar/i }));
     expect(screen.getByRole("navigation", { name: "Site" })).toBeTruthy();
-    await user.click(within(header()).getByRole("button", { name: /full screen/i }));
-    expect(b.calls.some((c) => c.method === "toggleFullscreen")).toBe(true);
-    await user.click(within(header()).getByRole("button", { name: /^sync$/i }));
-    expect(await within(header()).findByText(/synced/i)).toBeTruthy();
+    expect(within(header()).queryByRole("button", { name: /full screen/i })).toBeNull();
+    expect(within(header()).queryByRole("button", { name: /^sync$/i })).toBeNull(); // Sync is the round button, bottom right
+    expect(within(header()).queryByRole("combobox", { name: "Theme" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^sync$/i }));
+    expect(await screen.findByText(/synced/i)).toBeTruthy();
   });
 
   it("keyboard: Cmd-[ goes back, Cmd-\\ toggles the sidebar", async () => {
@@ -98,5 +98,14 @@ describe("Header", () => {
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
     await user.keyboard("{Control>}\\{/Control}");
     expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
+  });
+});
+
+describe("Header search", () => {
+  it("opens the command palette from the search pill", async () => {
+    const user = userEvent.setup();
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
+    await user.click(await within(await screen.findByRole("banner")).findByRole("button", { name: "Search" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 });

@@ -16,18 +16,22 @@ export interface SidebarProps {
   healthIssues?: number;
   account?: Account;
   screen: Screen;
+  /** Home lists the sites; a site lists its own places. */
+  mode: "home" | "site";
   /** The icon strip: icons only. */
   collapsed?: boolean;
   onSite(siteId: string): void;
   onGo(screen: Screen): void;
   onAddSite(): void;
+  /** Opens or closes the sidebar (⌘\). */
+  onToggle(): void;
 }
 
 const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The side navigation: spaces (Home, Library, sites), the current site's places, and who is signed in. */
 export function Sidebar(p: SidebarProps) {
-  const away = p.screen.kind === "home"; // Home is not inside a site: no site card or site places
+  const away = p.mode === "home"; // Home is not inside a site: no site card or site places
   const site = away ? undefined : p.sites.find((x) => x.id === p.siteId);
   const s = p.screen;
   const compact = !!p.collapsed;
@@ -42,6 +46,12 @@ export function Sidebar(p: SidebarProps) {
 
   return (
     <nav className={`pr-sidebar${compact ? " pr-sidebar-rail" : ""}`} aria-label={compact ? "Sidebar, collapsed" : "Site"}>
+      <button
+        type="button" className="pr-sidebar-toggle" aria-expanded={!compact}
+        aria-label={compact ? "Show sidebar" : "Hide sidebar"} title={compact ? "Show sidebar (⌘\\)" : "Hide sidebar (⌘\\)"} onClick={p.onToggle}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" /><line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" /></svg>
+      </button>
       {away && !compact ? (
         <>
           <NavSection>
