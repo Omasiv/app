@@ -12,6 +12,18 @@ export interface MediaUpload {
   media?: string;
 }
 
+/** An image added from the Media library, which belongs to no entry. */
+export interface MediaFileUpload {
+  /** The original file name. */
+  name: string;
+  /** The file's bytes, base64. */
+  data: string;
+  /** The media target; absent = the default. */
+  media?: string;
+  /** A subfolder of the target's folder, like "2026/travel" (repository storage). */
+  folder?: string;
+}
+
 export interface MediaRef {
   /** What to put in the page: a public path or an S3 URL. */
   url: string;

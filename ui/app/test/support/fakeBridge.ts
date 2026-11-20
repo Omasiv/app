@@ -1434,6 +1434,23 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       ds[path] = { entry: next, updatedAt: now(), isNew: d?.isNew ?? false, mainBase: d?.mainBase ?? main[siteId][path].base };
       return { url: `${m.output}/${file}`, path: `${m.input}/${file}`, width: 10, height: 10, draft: { name: `${next.ref.collection}/${next.slug}`, rev: next.base, entry: clone(next.ref) } };
     },
+    uploadMedia: async (siteId, up) => {
+      site(siteId);
+      const all = schemas[siteId]?.media ?? [];
+      if (!all.length) throw new Error("this site has no media folder; add one to its config");
+      const m = up.media ? all.find((t) => t.name === up.media) : all[0];
+      if (!m) throw new Error(`media "${up.media}": no such media target`);
+      if (!imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
+      if (up.folder?.includes("..")) throw new Error(`the folder "${up.folder}" must be a path inside the media folder, like 2026/travel`);
+      const stem = up.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "image";
+      const dir = [m.input, up.folder?.replace(/^\/|\/$/g, "")].filter(Boolean).join("/");
+      const items = (mediaItems[siteId] ??= []);
+      let file = `${stem}.jpg`;
+      for (let n = 2; items.some((i) => i.path === `${dir}/${file}`); n++) file = `${stem}-${n}.jpg`;
+      const path = `${dir}/${file}`;
+      items.push({ id: `git:${path}`, path, source: "repo", targets: [m.name], kind: "image", size: up.data.length, exists: true, versions: [{ rev: nextRev() }], usage: [], metadata: { alt: null, focal: null }, metadataBase: nextRev() });
+      return { url: `${m.output}/${path.slice(m.input.length + 1)}`, path, width: 10, height: 10 };
+    },
     getMedia: async (siteId, _ref, src) => {
       site(siteId);
       const m = schemas[siteId]?.media?.[0];

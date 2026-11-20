@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorText, type Bridge, type EntryRef, type MediaItem, type MediaMetadata, type MediaPage } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { MediaDetail } from "./MediaDetail";
+import { AddImagesDialog, isImageFile, toBase64, UploadProgress, type UploadOptions, type UploadRow } from "./UploadFlow";
 import { AltTextEditor, FocalPointPicker } from "./MediaMetadataFields";
 import { FileGlyph, Thumb, useThumb } from "./Thumb";
 import { folderOf, formatSize, isDotfile, isLarge, KIND_TABS, kindTab, mediaName, SORTS, sortItems, splitName, type KindTab, type SortKey } from "./mediaFacts";
@@ -34,6 +35,13 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
   const [view, setView] = useState<View>("grid");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [adding, setAdding] = useState<File[] | null>(null); // files waiting for a target and folder
+  const [rows, setRows] = useState<UploadRow[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const nextRow = useRef(0);
+  const last = useRef<UploadOptions>({ media: "", folder: "" });
 
   useEffect(() => {
     let live = true;
@@ -50,7 +58,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
     return () => {
       live = false;
     };
-  }, [bridge, siteId, generation]);
+  }, [bridge, siteId, generation, reload]);
 
   const more = async () => {
     if (!page?.nextCursor) return;
@@ -65,6 +73,36 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
       setLoadingMore(false);
     }
   };
+
+  const run = async (list: UploadRow[], options: UploadOptions) => {
+    last.current = options;
+    let created = "";
+    for (const row of list) {
+      setRows((all) => all.map((r) => (r.id === row.id ? { ...r, state: "working" } : r)));
+      try {
+        const ref = await bridge.uploadMedia(siteId, { name: row.file.name, data: await toBase64(row.file), media: options.media || undefined, folder: options.folder || undefined });
+        if (ref.path) created = `git:${ref.path}`;
+        setRows((all) => all.map((r) => (r.id === row.id ? { ...r, state: "done", ref } : r)));
+      } catch (e) {
+        setRows((all) => all.map((r) => (r.id === row.id ? { ...r, state: "failed", message: errorText(e) } : r)));
+      }
+    }
+    setReload((n) => n + 1);
+    onChanged?.();
+    if (created) setSelectedId(created);
+  };
+  const start = (files: File[], options: UploadOptions) => {
+    const list: UploadRow[] = files.map((file) => ({ id: nextRow.current++, file, state: "waiting" }));
+    setAdding(null);
+    setRows((all) => [...all.filter((r) => r.state !== "done"), ...list]);
+    void run(list, options);
+  };
+  const retry = (row: UploadRow) => {
+    const again = { ...row, state: "waiting" as const, message: undefined };
+    setRows((all) => all.map((r) => (r.id === row.id ? again : r)));
+    void run([again], last.current);
+  };
+  const offer = (files: File[]) => { if (files.some(isImageFile)) setAdding(files); };
 
   const base = useMemo(() => (hideDot ? items.filter((i) => !isDotfile(i)) : items), [items, hideDot]);
   const counts = useMemo(() => {
@@ -86,11 +124,18 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
   const pick = (item: MediaItem) => setSelectedId(item.id === selectedId ? null : item.id);
 
   return (
-    <section aria-label="Media library" className="pr-media md-lib">
+    <section
+      aria-label="Media library" className={`pr-media md-lib${dragging ? " dragging" : ""}`}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); offer([...e.dataTransfer.files]); }}
+    >
       <PageHeader
         title="Media"
         info={page && <span className="pr-header-note">{items.length.toLocaleString("en-US")}{page.nextCursor ? "+" : ""} {items.length === 1 ? "file" : "files"}</span>}
-        actions={
+        actions={<>
+          <input ref={picker} type="file" accept="image/*" multiple hidden aria-label="Choose images" onChange={(e) => { offer([...(e.target.files ?? [])]); e.target.value = ""; }} />
+          <button type="button" className="pr-primary" onClick={() => picker.current?.click()}><svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus"><path d="M12 5v14M5 12h14" /></svg>Add images</button>
           <div className="md-views" role="group" aria-label="View">
             <button type="button" aria-label="Grid" title="Grid view" aria-pressed={view === "grid"} onClick={() => setView("grid")}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
@@ -99,8 +144,11 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
           </div>
-        }
+        </>}
       />
+      {adding && <AddImagesDialog bridge={bridge} siteId={siteId} files={adding} items={items} onCancel={() => setAdding(null)} onStart={start} />}
+      {rows.length > 0 && <UploadProgress rows={rows} onRetry={retry} onDismiss={() => setRows([])} />}
+      {dragging && <div className="md-dropnote" aria-hidden="true">Drop images to add them</div>}
       {error && <p role="alert" className="pr-error">{error}</p>}
       {!page && !error && (
         <div className="md-grid" aria-busy="true" role="status" aria-label="Loading media">
@@ -147,7 +195,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
               <div className="md-drop">
                 <div className="md-emark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 17l-5-5-9 8" /></svg></div>
                 <h2>{items.length === 0 ? "No media yet" : "Nothing matches"}</h2>
-                <span>{items.length === 0 ? "Paste or drop an image into an entry to add one." : "Try another kind, or clear a filter."}</span>
+                <span>{items.length === 0 ? "Add images here, or paste or drop one into an entry." : "Try another kind, or clear a filter."}</span>
               </div>
             ) : view === "grid" ? (
               <ul className="md-grid" aria-label="Media">

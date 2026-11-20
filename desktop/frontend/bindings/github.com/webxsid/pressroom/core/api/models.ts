@@ -2617,6 +2617,56 @@ export class MediaData {
 }
 
 /**
+ * MediaFileUpload is an image added from the Media library, which belongs to
+ * no entry.
+ */
+export class MediaFileUpload {
+    /**
+     * the original file name
+     */
+    "name": string;
+
+    /**
+     * base64 over JSON
+     */
+    "data": string;
+
+    /**
+     * Media names the target; "" = the default.
+     */
+    "media"?: string;
+
+    /**
+     * Folder is a subfolder of the target's folder ("" = the folder itself); repository storage only.
+     */
+    "folder"?: string;
+
+    /** Creates a new MediaFileUpload instance. */
+    constructor($$source: Partial<MediaFileUpload> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("data" in $$source)) {
+            this["data"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaFileUpload instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaFileUpload {
+        const $$createField1_0 = $Create.ByteSlice;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("data" in $$parsedSource) {
+            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
+        }
+        return new MediaFileUpload($$parsedSource as Partial<MediaFileUpload>);
+    }
+}
+
+/**
  * MediaFocalPoint is a normalized position measured from the top left.
  */
 export class MediaFocalPoint {

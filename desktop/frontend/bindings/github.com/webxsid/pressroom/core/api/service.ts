@@ -1149,6 +1149,18 @@ export function UpdateStorage(id: string, u: $models.StorageUpdate): $Cancellabl
 }
 
 /**
+ * UploadMedia adds an image to the site from the Media library. Repository
+ * storage is resized, stripped of metadata and committed straight to the
+ * publish branch (there is no entry whose draft could carry it); object
+ * storage is uploaded at once, as with AddMedia.
+ */
+export function UploadMedia(siteID: string, m: $models.MediaFileUpload): $CancellablePromise<$models.MediaRef> {
+    return $Call.ByID(3655427136, siteID, m).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
+/**
  * ValidateEntry checks an entry as it would be after the edit, against the
  * rules of its fields, without saving anything. The unique rule compares the
  * collection's other entries, drafts included. No network. The edit applies to

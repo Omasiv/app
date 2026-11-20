@@ -64,6 +64,7 @@ export {
     LiveCheck,
     MediaConfigEdit,
     MediaData,
+    MediaFileUpload,
     MediaFocalPoint,
     MediaItem,
     MediaMetadata,

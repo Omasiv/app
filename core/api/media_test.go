@@ -312,3 +312,31 @@ func TestBindStorageEndpointMismatch(t *testing.T) {
 		t.Fatalf("mismatch: %v", err)
 	}
 }
+
+// An image added from the Media library has no entry: it goes straight to main, in a subfolder if asked.
+func TestUploadMediaCommitsToMain(t *testing.T) {
+	s, site, _, server := mediaSite(t, repoMediaYAML, nil)
+	ctx := context.Background()
+	r, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "My Photo.JPG", Data: jpegBytes(t, 30, 20), Folder: "2026/travel"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.URL != "/images/2026/travel/my-photo.jpg" || r.Path != "static/images/2026/travel/my-photo.jpg" || r.Draft != nil || r.Width != 30 {
+		t.Fatalf("ref = %+v", r)
+	}
+	syncUp(t, s, site.ID)
+	if server("main", r.Path) == "" {
+		t.Fatal("the image is not on main")
+	}
+	// The same name again gets a new one.
+	again, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "My Photo.JPG", Data: jpegBytes(t, 30, 20), Folder: "2026/travel"})
+	if err != nil || again.Path == r.Path {
+		t.Fatalf("second = %+v, %v", again, err)
+	}
+	if _, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "x.jpg", Data: jpegBytes(t, 4, 4), Folder: "../x"}); err == nil {
+		t.Fatal("a folder outside the media folder was accepted")
+	}
+	if _, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "notes.txt", Data: []byte("hello")}); err == nil {
+		t.Fatal("a text file was accepted as an image")
+	}
+}

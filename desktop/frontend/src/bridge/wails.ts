@@ -18,7 +18,7 @@ import { Browser, Events, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { CollectionsEdit as BoundCollectionsEdit, MediaConfigEdit as BoundMediaConfigEdit, MediaUpload as BoundMediaUpload, MediaQuery as BoundMediaQuery, MediaMetadataEdit as BoundMediaMetadataEdit, MediaMetadata as BoundMediaMetadata } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { CollectionsEdit as BoundCollectionsEdit, MediaConfigEdit as BoundMediaConfigEdit, MediaUpload as BoundMediaUpload, MediaFileUpload as BoundMediaFileUpload, MediaQuery as BoundMediaQuery, MediaMetadataEdit as BoundMediaMetadataEdit, MediaMetadata as BoundMediaMetadata } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { LinkFix as BoundLinkFix, type Link as BoundLink } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -555,6 +555,10 @@ export const wailsBridge: Bridge = {
       ...(r.warnings?.length ? { warnings: [...r.warnings] } : {}),
       ...(r.boundTo ? { boundTo: r.boundTo } : {}),
     };
+  },
+  uploadMedia: async (siteId, up) => {
+    const r = await Service.UploadMedia(siteId, new BoundMediaFileUpload({ name: up.name, data: up.data, media: up.media ?? "", folder: up.folder ?? "" }));
+    return { url: r.url, path: r.path, width: r.width, height: r.height, ...(r.warnings?.length ? { warnings: [...r.warnings] } : {}) };
   },
   getMedia: async (siteId, ref, src) => {
     const r = await Service.GetMedia(siteId, new BoundEntryRef(ref), src);

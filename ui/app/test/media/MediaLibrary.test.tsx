@@ -149,3 +149,28 @@ test("images over 500 KB are flagged, with a banner and a filter", async () => {
   expect(screen.queryByRole("button", { name: "2.jpg" })).toBeNull();
   expect(screen.getByRole("button", { name: "1.jpg" })).toBeTruthy();
 });
+
+const jpeg = (name: string) => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1])], name, { type: "image/jpeg" });
+
+test("adding images: choose files, pick a folder, see them added and listed", async () => {
+  const { b, user } = library([item(1)]);
+  await screen.findByRole("button", { name: "1.jpg" });
+  await user.upload(screen.getByLabelText("Choose images"), [jpeg("Harbour Dawn.jpg")]);
+  const dialog = await screen.findByRole("dialog", { name: "Add images" });
+  expect(dialog.textContent).toMatch(/Add 1 image/);
+  await user.type(await screen.findByLabelText("Folder"), "2026/travel");
+  await user.click(screen.getByRole("button", { name: "Add 1 image" }));
+  expect(await screen.findByText(/Added · 10×10/)).toBeTruthy();
+  expect(b.calls.find((c) => c.method === "uploadMedia")?.args[1]).toMatchObject({ name: "Harbour Dawn.jpg", folder: "2026/travel" });
+  expect(await screen.findByRole("button", { name: "harbour-dawn.jpg" })).toBeTruthy();
+});
+
+test("a failed upload says why and can be retried", async () => {
+  const { user } = library([item(1)]);
+  await screen.findByRole("button", { name: "1.jpg" });
+  await user.upload(screen.getByLabelText("Choose images"), [new File([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], "broken.png", { type: "image/png" })]);
+  await screen.findByRole("dialog", { name: "Add images" });
+  await user.click(screen.getByRole("button", { name: "Add 1 image" }));
+  expect((await screen.findByRole("status", { name: "Adding images" })).textContent).toMatch(/not a supported image/);
+  expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+});
