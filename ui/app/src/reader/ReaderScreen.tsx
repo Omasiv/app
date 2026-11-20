@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Preview } from "@pressroom/editor";
-import { errorText, type Bridge, type FeedItem, type FeedItemDetail, type Subscription } from "@pressroom/bridge";
+import { errorText, type Bridge, type FeedItem, type LibraryStatus, type FeedItemDetail, type Subscription } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { whenText } from "../library/badges";
 import { usePublishReaderSources } from "./sources";
@@ -48,6 +48,7 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
   const [error, setError] = useState("");
+  const [repo, setRepo] = useState<LibraryStatus | null>(null);
 
   const loadSources = useCallback(() => bridge.listFeedSources().then(setSources, (e) => setError(errorText(e))), [bridge]);
   const loadItems = useCallback(
@@ -56,7 +57,8 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
   );
   useEffect(() => void loadSources(), [loadSources, generation]);
   useEffect(() => void loadItems(), [loadItems, generation]);
-  usePublishReaderSources(sources);
+  useEffect(() => void bridge.getReaderRepo().then(setRepo, () => {}), [bridge, generation, sources?.length]);
+  usePublishReaderSources(sources, repo?.set ? repo : null);
 
   const current = sources?.find((s) => s.id === source);
   const title = current?.title ?? folder ?? (all ? "All items" : "Unread");

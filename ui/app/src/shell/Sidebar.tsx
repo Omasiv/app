@@ -8,7 +8,8 @@ import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
 import { identityCount } from "../settings/uses";
 import type { LibraryFilter, Screen } from "./nav";
 import { useLibraryCounts, type LibraryCounts } from "../library/counts";
-import { useReaderSources } from "../reader/sources";
+import { useReaderRepo, useReaderSources } from "../reader/sources";
+import { timeAgo } from "../drafts";
 import { FeedTile } from "../reader/FeedTile";
 import type { Subscription } from "@pressroom/bridge";
 
@@ -63,6 +64,7 @@ function LibraryNav({ screen, counts, onGo, compact }: { screen: Extract<Screen,
 
 /** The Reader's feeds: everything, what is unread, then each folder's subscriptions. */
 function ReaderNav({ screen, sources, onGo, compact }: { screen: Extract<Screen, { kind: "reader" }>; sources: Subscription[] | null; onGo(s: Screen): void; compact: boolean }) {
+  const repo = useReaderRepo();
   const list = sources ?? [];
   const total = list.reduce((n, s) => n + s.unread, 0);
   const wide = !screen.source && !screen.folder;
@@ -81,6 +83,12 @@ function ReaderNav({ screen, sources, onGo, compact }: { screen: Extract<Screen,
           ))}
         </NavSection>
       ))}
+      {repo && !compact && (
+        <div className="rd-repo" aria-label="Reader repository">
+          <span><span className="rd-repo-dot" aria-hidden="true" /><b>{repo.repoUrl ? repo.repoUrl.replace(/^https?:\/\/[^/]+\//, "").replace(/\.git$/, "") : "On this device only"}</b>{repo.repoUrl && <span className="rd-repo-branch">{repo.branch}</span>}</span>
+          <span className="rd-repo-sub">{repo.repoUrl ? (repo.lastSync ? `Synced ${timeAgo(repo.lastSync, Date.now())}` : "Not synced yet") : "Nothing is backed up yet"}</span>
+        </div>
+      )}
     </>
   );
 }
@@ -165,8 +173,8 @@ export function Sidebar(p: SidebarProps) {
           ...p.sites.map((x) => ({ id: x.id, name: x.name, drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts, conflicts: p.counts?.[x.id]?.conflicts })),
           ...(adding && adding.job.status === "running" ? [{ id: ADDING, name: adding.job.label, cloning: true, status: ADD_STEPS.find((x) => x.id === adding.job.phase)?.label.toLowerCase() }] : []),
         ]}
-        currentId={p.siteId} homeCurrent={s.kind === "home"} libraryCurrent={s.kind === "library"}
-        onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library" })}
+        currentId={p.siteId} homeCurrent={s.kind === "home"} libraryCurrent={s.kind === "library"} readerCurrent={s.kind === "reader"}
+        onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library" })} onReader={() => p.onGo({ kind: "reader" })}
         onSite={(id) => (id === ADDING ? adding?.open() : p.onSite(id))} onAdd={p.onAddSite}
       />
       )}

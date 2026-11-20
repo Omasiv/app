@@ -77,3 +77,10 @@
   .rd-mrow { grid-template-columns: 1fr; }
   .rd-later { display: none; }
 }
+/* sidebar: where the subscriptions are kept */
+.rd-repo { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair); font-size: 12px; }
+.rd-repo > span:first-child { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rd-repo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-repo-dot { width: 7px; height: 7px; border-radius: 4px; background: var(--green); flex: none; }
+.rd-repo-branch { color: var(--muted); font: 11px var(--font-mono, monospace); }
+.rd-repo-sub { color: var(--muted); }

@@ -72,9 +72,12 @@ export interface SpacesRowProps {
   currentId?: string;
   homeCurrent?: boolean;
   libraryCurrent?: boolean;
+  readerCurrent?: boolean;
   onHome(): void;
   /** The Library is an account-wide space, next to Home and before the sites. */
   onLibrary(): void;
+  /** The Reader is another account-wide space, after the Library. */
+  onReader?(): void;
   onSite(id: string): void;
   onAdd(): void;
   /** The collapsed sidebar: one column. */
@@ -85,8 +88,8 @@ const label = (s: SpaceSite) =>
   [s.name, s.drafts ? `${s.drafts} drafts` : "", s.conflicts ? "conflict" : "", s.cloning ? s.status || "getting ready" : ""].filter(Boolean).join(", ");
 
 /** Home, then a tile per site (current ringed, drafts counted, conflicts dotted), then Add. */
-export function SpacesRow({ sites, currentId, homeCurrent, libraryCurrent, onHome, onLibrary, onSite, onAdd, rail }: SpacesRowProps) {
-  const atSite = (id: string) => id === currentId && !homeCurrent && !libraryCurrent;
+export function SpacesRow({ sites, currentId, homeCurrent, libraryCurrent, readerCurrent, onHome, onLibrary, onReader, onSite, onAdd, rail }: SpacesRowProps) {
+  const atSite = (id: string) => id === currentId && !homeCurrent && !libraryCurrent && !readerCurrent;
   return (
     <Row aria-label="Spaces" rail={!!rail}>
       <View render="li">
@@ -99,6 +102,13 @@ export function SpacesRow({ sites, currentId, homeCurrent, libraryCurrent, onHom
           <Text color={libraryCurrent ? "$accentInk" : "$muted"}><NavIcon name="library" /></Text>
         </Space>
       </View>
+      {onReader && (
+        <View render="li">
+          <Space render={<button type="button" />} filled={!!readerCurrent} onPress={onReader} aria-label="Reader" aria-current={readerCurrent ? "page" : undefined}>
+            <Text color={readerCurrent ? "$accentInk" : "$muted"}><NavIcon name="feed" /></Text>
+          </Space>
+        </View>
+      )}
       <Divider render="li" aria-hidden rail={!!rail} />
       {sites.map((s) => (
         <View render="li" key={s.id}>
