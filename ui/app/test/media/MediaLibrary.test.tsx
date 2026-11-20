@@ -422,3 +422,27 @@ test("an image can be edited before it is uploaded, and the edited file is what 
   await user.click(within(add).getByRole("button", { name: "Add 2 files" }));
   await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "uploadMedia").map((c) => (c.args[1] as { name: string }).name)).toContain("Harbour Dawn.avif"));
 });
+
+test("closing the editor with changes asks first; an untouched editor closes at once", async () => {
+  const { user } = library([item(1)]);
+  await user.click(await screen.findByRole("button", { name: "1.jpg" }));
+  await user.click(screen.getByRole("button", { name: "Edit image" }));
+  let dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog", { name: /edit 1\.jpg/i })).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Edit image" }));
+  dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
+  await user.click(within(dialog).getByRole("radio", { name: "Square" }));
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  const guard = await screen.findByRole("alertdialog", { name: "Discard this edit?" });
+  await user.click(within(guard).getByRole("button", { name: "Keep editing" }));
+  expect(screen.getByRole("dialog", { name: /edit 1\.jpg/i })).toBeTruthy();
+  await user.keyboard("{Escape}"); // Escape asks too
+  expect(await screen.findByRole("alertdialog", { name: "Discard this edit?" })).toBeTruthy();
+  await user.keyboard("{Escape}"); // and a second one closes the question
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  await user.click(within(screen.getByRole("dialog", { name: /edit 1\.jpg/i })).getByRole("button", { name: "Cancel" }));
+  await user.click(await within(await screen.findByRole("alertdialog")).findByRole("button", { name: "Discard" }));
+  expect(screen.queryByRole("dialog", { name: /edit 1\.jpg/i })).toBeNull();
+});

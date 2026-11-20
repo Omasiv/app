@@ -53,6 +53,7 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
   const src = file ? fileUrl : original ?? thumb;
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
   const [format, setFormat] = useState<ImageFormat>(() => { const f = file ? fileFormat(file) : formatOfItem(item); return f === "png" || f === "jpeg" ? "webp" : "jpeg"; });
+  const startFormat = useRef(format);
   const [quality, setQuality] = useState(80);
   const [lossless, setLossless] = useState(false);
   const [rotate, setRotate] = useState<0 | 90 | 180 | 270>(0);
@@ -115,11 +116,6 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
     return () => clearTimeout(t);
   }, [bridge, siteId, item.path, target, key, ops, file, fileData]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !saving) onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, saving]);
 
   // Entries that use the original on the publish branch: converting can point them at the copy.
   const users = new Set(item.usage.filter((u) => !u.version.draft).map((u) => u.entry.path)).size;
@@ -158,18 +154,29 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
   const turn = (d: 90 | -90) => { setCrop(null); setRatio(null); setRotate((((rotate + d + 360) % 360) as 0 | 90 | 180 | 270)); };
   const reset = () => { setRotate(0); setFlipH(false); setFlipV(false); setCrop(null); setRatio(null); setWidth(""); setCanvasSize(null); setFill({ mode: "none" }); setLossless(false); setQuality(80); };
 
+  const dirty = rotate !== 0 || flipH || flipV || !!crop || width !== "" || !!canvasSize || fill.mode !== "none" || lossless || quality !== 80 || format !== startFormat.current;
+  const [guard, setGuard] = useState(false);
+  const close = () => { if (dirty && !saving) setGuard(true); else onClose(); };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !saving) { if (guard) setGuard(false); else close(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const delta = preview ? Math.round((1 - preview.size / Math.max(1, preview.originalSize)) * 100) : null;
 
   return (
     <div className="md-scrim">
       <div className="md-ed" role="dialog" aria-label={`Edit ${name}`}>
         <div className="md-ed-head">
-          <b>Edit {name}</b>
+          <span className="md-ed-title"><b>Edit {name}</b><small>{nat ? `${nat.w}×${nat.h}` : ""}{file ? ` · ${formatSize(file.size)}` : ""}</small></span>
+          <span className="md-sizes md-sizes-head" role="status">
+            {preview ? <><b>{formatSize(preview.originalSize)}</b> → <b>{formatSize(preview.size)}</b> <span className={delta !== null && delta > 0 ? "good" : "bad"}>{delta !== null && delta > 0 ? `${delta}% smaller` : delta !== null ? `${-delta}% bigger` : ""}</span> · {preview.width}×{preview.height}</> : busy ? "Working it out…" : ""}
+          </span>
           <span className="md-seg" role="tablist" aria-label="Show">
             <button type="button" role="tab" aria-selected={view === "edit"} onClick={() => setView("edit")}>Original</button>
             <button type="button" role="tab" aria-selected={view === "result"} onClick={() => setView("result")}>Result</button>
           </span>
-          <button type="button" className="md-x" aria-label="Close" onClick={onClose} disabled={saving}>✕</button>
+          <button type="button" className="md-x" aria-label="Close" onClick={close} disabled={saving}>✕</button>
         </div>
         <div className="md-ed-body">
           <Stage boxRef={box as React.RefObject<HTMLElement>} src={src} preview={view === "result" ? preview : null} rot={rot} rotate={rotate} flipH={flipH} flipV={flipV} crop={view === "edit" ? crop : null} ratio={ratio} onCrop={setCrop} busy={busy} />
@@ -229,13 +236,12 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
           </div>
         </div>
         {error && <p role="alert" className="pr-error">{error}</p>}
+        {!error && delta !== null && delta < 0 && <p className="md-note warn md-ed-note"><b>Larger.</b> This version is larger than the original. Try a lower quality, or WebP.</p>}
         <div className="md-ed-foot">
-          <span className="md-sizes" role="status">
-            {preview ? <><b>{formatSize(preview.originalSize)}</b> → <b>{formatSize(preview.size)}</b> <span className={delta !== null && delta > 0 ? "good" : "bad"}>{delta !== null && delta > 0 ? `${delta}% smaller` : delta !== null ? `${-delta}% bigger` : ""}</span> · {preview.width}×{preview.height}</> : busy ? "Working it out…" : ""}
-          </span>
+          <span className="md-foot-note">{file ? "The edited image is what gets uploaded." : "The original stays. Saving makes a copy."}</span>
           <span style={{ flex: 1 }} />
           <button type="button" onClick={reset} disabled={saving}>Reset</button>
-          <button type="button" onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="button" onClick={close} disabled={saving}>Cancel</button>
           {file ? (
             <button type="button" className="md-primary" disabled={!preview || busy || !!error} title="The edited image replaces this file in the upload" onClick={use}>Use edited image</button>
           ) : (
@@ -245,6 +251,18 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
             </>
           )}
         </div>
+        {guard && (
+          <div className="md-ed-guard" role="alertdialog" aria-label="Discard this edit?">
+            <div>
+              <h3>Discard this edit?</h3>
+              <p>You've changed this image. If you close now, the edit is lost. {file ? "The file you chose isn't affected either way." : "The original isn't affected either way."}</p>
+              <div className="md-dfoot">
+                <button type="button" onClick={() => setGuard(false)}>Keep editing</button>
+                <button type="button" className="pr-danger" onClick={onClose}>Discard</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
