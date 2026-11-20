@@ -19,7 +19,8 @@ const start = async (seed: FakeSeed, clipboard = "") => {
   await user.keyboard("{Control>}{Shift>}L{/Shift}{/Control}");
   await screen.findByLabelText("Link");
   expect(readText).not.toHaveBeenCalled(); // reading on open would pop the webview's own Paste menu
-  if (clipboard) await user.click(screen.getByRole("button", { name: "Paste from clipboard" }));
+  expect(document.activeElement).toBe(screen.getByLabelText("Link")); // ready for ⌘V
+  if (clipboard) await user.paste(clipboard);
   return { b, user };
 };
 
