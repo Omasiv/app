@@ -497,3 +497,8 @@ html, body, #root { min-width: 760px; }
 .pr-list-cards .pr-card-cell > input[type="checkbox"] { top: 14px; right: 14px; }
 .pr-card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pr-list-cards .pr-card .pr-path { font-size: 10.5px; color: var(--faint); padding: 0; }
+/* Neighbouring selected rows join up: only the ends of a run are rounded. */
+.pr-list-module .pr-entries .pr-draft-row.pr-sel-mid { border-radius: 0; }
+.pr-list-module .pr-entries .pr-draft-row.pr-sel-top { border-radius: 9px 9px 0 0; }
+.pr-list-module .pr-entries .pr-draft-row.pr-sel-bot { border-radius: 0 0 9px 9px; }
+.pr-list-module .pr-entries .pr-draft-row.pr-sel-only { border-radius: 9px; }
