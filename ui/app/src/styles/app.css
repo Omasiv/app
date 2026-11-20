@@ -3171,3 +3171,6 @@ button.pr-link-title { color: var(--accent); }
 .pr-merge p { margin: 0; font-size: 12.5px; color: var(--muted); }
 .pr-merge-line b { color: var(--text); }
 .pr-merge-warn { color: var(--amber) !important; }
+.pr-terms-search { width: 200px; border-radius: 14px; min-height: 28px; background: var(--panel); }
+/* The rename/merge card follows the scroll, so it is always in reach while terms are picked. */
+.pr-term-action { position: sticky; bottom: 12px; z-index: 15; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--hair), var(--float); }

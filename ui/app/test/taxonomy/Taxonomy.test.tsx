@@ -64,6 +64,19 @@ test("the Taxonomies screen lists terms with counts and renames one as a draft",
   expect(changed).toHaveBeenCalled();
 });
 
+test("the filter narrows the terms, and a picked term stays listed", async () => {
+  const { bridge, collections } = tagged();
+  renderScreen(<Taxonomies bridge={bridge} siteId="site1" collections={collections} onOpenDrafts={() => {}} />);
+  const user = userEvent.setup();
+  await screen.findByRole("checkbox", { name: "writing" });
+  const all = screen.getAllByRole("checkbox").length;
+  await user.click(screen.getByRole("checkbox", { name: "writing" }));
+  await user.type(screen.getByRole("searchbox", { name: "Filter terms" }), "zzzz");
+  expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  await user.clear(screen.getByRole("searchbox", { name: "Filter terms" }));
+  expect(screen.getAllByRole("checkbox")).toHaveLength(all);
+});
+
 test("merging needs an existing term and says how many entries it touches", async () => {
   const { bridge, collections } = tagged();
   renderScreen(<Taxonomies bridge={bridge} siteId="site1" collections={collections} onOpenDrafts={() => {}} />);

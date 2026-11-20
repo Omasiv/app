@@ -38,6 +38,7 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
   const [target, setTarget] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     if (!collection || !field) return;
@@ -46,6 +47,7 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
     setError("");
     setSelected([]);
     setTarget("");
+    setSearch("");
     bridge.listTerms(siteId, collection.name, field.name).then((l) => live && setList(l), (e) => live && setError(errorText(e)));
     return () => {
       live = false;
@@ -54,6 +56,11 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
 
   const mode: "rename" | "merge" = selected.length === 1 && !(list?.terms.some((t) => t.value === target)) ? "rename" : "merge";
   const others = useMemo(() => (list?.terms ?? []).filter((t) => !selected.includes(t.value)), [list, selected]);
+
+  const shownTerms = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (list?.terms ?? []).filter((t) => !q || t.value.toLowerCase().includes(q) || selected.includes(t.value));
+  }, [list, search, selected]);
 
   const confirm = async (edit: { sources: string[]; target: string; base: string }) => {
     if (!collection || !field) return;
@@ -87,6 +94,7 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
     <section aria-label="Taxonomies" className="pr-home">
       <PageHeader title="Taxonomies" info={list && <span className="pr-header-note">{list.terms.length.toLocaleString("en-US")} {list.terms.length === 1 ? "term" : "terms"}</span>} />
       <div className="pr-terms-bar">
+        <input type="search" className="pr-terms-search" aria-label="Filter terms" placeholder="Filter terms" value={search} onChange={(e) => setSearch(e.target.value)} />
         {withTerms.length > 1 && (
           <label className="pr-term-pick">
             <span>Collection</span>
@@ -110,9 +118,9 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
       {list && (
         <>
           {(list.incomplete || list.unreadable.length > 0) && <p className="pr-warning">Some entries could not be read, so the counts may be low.</p>}
-          {list.terms.length === 0 ? <p className="pr-empty">No terms yet in {field.label || field.name}.</p> : (
+          {list.terms.length === 0 ? <p className="pr-empty">No terms yet in {field.label || field.name}.</p> : shownTerms.length === 0 ? <p className="pr-empty">No term matches “{search}”.</p> : (
             <div className="pr-module">
-              <TermTable terms={list.terms} selected={selected} onSelect={(v) => { setSelected(v); setTarget(""); setDone(""); }} />
+              <TermTable terms={shownTerms} selected={selected} onSelect={(v) => { setSelected(v); setTarget(""); setDone(""); }} />
             </div>
           )}
           {selected.length > 0 && (
