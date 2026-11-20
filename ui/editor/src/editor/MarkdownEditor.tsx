@@ -9,6 +9,7 @@ import { codeLanguages } from "./languages";
 import { markdownHighlight } from "./highlight";
 import { flashLine, lineFlash } from "./flash";
 import { insertLink, toggleLinePrefix, toggleWrap } from "./format";
+import { slashMenu } from "./slash";
 
 export interface MarkdownEditorProps {
   /** The text to start from. The editor is uncontrolled after mount; change `key` to reset it. */
@@ -65,6 +66,7 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [picking, setPicking] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const canRef = useRef(false);
   canRef.current = !!references && !readOnly;
   const changed = useRef(onChange);
@@ -75,6 +77,12 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
   cursor.current = onCursor;
   const failed = useRef(onUploadError);
   failed.current = onUploadError;
+  // What the "/" menu may offer, read when it opens (the editor is built once).
+  const slashHost = useRef<{ image?(): void; reference?(): void }>({});
+  slashHost.current = {
+    ...(uploadImage ? { image: () => fileInput.current?.click() } : {}),
+    ...(references ? { reference: () => setPicking(true) } : {}),
+  };
 
   useEffect(() => {
     if (!host.current) return;
@@ -98,6 +106,7 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
             ...defaultKeymap,
             ...historyKeymap,
           ]),
+          ...(readOnly ? [] : [slashMenu(() => slashHost.current)]),
           markdown({ codeLanguages }),
           markdownHighlight,
           lineFlash,
@@ -163,6 +172,14 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
     view.focus();
   };
 
+  const chosen = (list: FileList | null) => {
+    const view = viewRef.current;
+    const files = imageFiles(list);
+    if (!view || !upload.current || files.length === 0) return;
+    startUploads(view, files, view.state.selection.main.head, upload.current, failed.current);
+    view.focus();
+  };
+
   return (
     <div className="pe-editor-wrap">
       {!readOnly && (
@@ -174,9 +191,11 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
           <button type="button" aria-label="List" title="List" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "- ")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg></button>
           <button type="button" aria-label="Block quote" title="Quote" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "> ")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M10 8H6v5h4zM10 13c0 3-1 4-3 5M18 8h-4v5h4zM18 13c0 3-1 4-3 5" /></svg></button>
           <button type="button" aria-label="Code" title="Code" onClick={() => viewRef.current && toggleWrap(viewRef.current, "`")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" /></svg></button>
+          {uploadImage && <button type="button" aria-label="Add image" title="Add image" onClick={() => fileInput.current?.click()}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M21 16l-5-5-8 9" /></svg></button>}
           {references && <button type="button" aria-label="Reference" title="Reference" onClick={() => setPicking(true)} aria-keyshortcuts="Meta+Shift+K Control+Shift+K"><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M6 4h12v17l-6-4-6 4z" /></svg></button>}
         </div>
       )}
+      <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Choose images to add" onChange={(e) => { chosen(e.target.files); e.target.value = ""; }} />
       <div className="pe-editor" ref={host} />
       {picking && references && (
         <ReferencePicker source={references} onInsert={insert} onClose={() => { setPicking(false); viewRef.current?.focus(); }} />

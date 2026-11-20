@@ -33,3 +33,41 @@
 .pe-live-missing code, .pe-live-paths code { font-family: var(--font-mono); }
 .pe-live-failed pre { max-height: 14rem; overflow: auto; background: var(--color-bg); padding: var(--space-2); border-radius: var(--radius-1); }
 .pe-live-limits ul { margin: var(--space-1) 0; padding-left: var(--space-4); }
+
+/* The "/" menu: one small floating list, in the app's own colours. */
+.cm-tooltip.cm-tooltip-autocomplete {
+  border: 1px solid var(--line, #ccc);
+  border-radius: 10px;
+  background: var(--panel, #fff);
+  box-shadow: var(--float, 0 8px 24px rgba(0, 0, 0, 0.2));
+  padding: 4px;
+  overflow: hidden;
+}
+
+.cm-tooltip-autocomplete > ul {
+  font-family: inherit;
+  max-height: 16em;
+}
+
+.cm-tooltip-autocomplete > ul > li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  color: var(--text, inherit);
+}
+
+.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--accent-weak, #e6eafa);
+  color: var(--accent, inherit);
+}
+
+.cm-tooltip-autocomplete .cm-completionDetail {
+  order: 2;
+  margin: 0;
+  font-style: normal;
+  font-size: 0.85em;
+  color: var(--faint, #777);
+}

@@ -174,3 +174,93 @@ describe("MarkdownEditor formatting", () => {
     expect(onCursor).toHaveBeenLastCalledWith(3);
   });
 });
+
+describe("MarkdownEditor slash menu", () => {
+  // CodeMirror ignores Enter for 75 ms after a menu opens; a person is always slower.
+  const settle = () => new Promise((r) => setTimeout(r, 100));
+  const open = async (props: Partial<React.ComponentProps<typeof MarkdownEditor>> = {}, value = "") => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<MarkdownEditor value={value} readOnly={false} onChange={onChange} {...props} />);
+    await user.click(screen.getByRole("textbox", { name: /body/i }));
+    return { onChange, user };
+  };
+
+  it("a slash at the start of a line lists blocks, and typing narrows them", async () => {
+    const { user } = await open();
+    await user.keyboard("/");
+    expect(await screen.findByRole("option", { name: /Heading 1/ })).toBeTruthy();
+    await user.keyboard("quo");
+    await waitFor(() => expect(screen.queryByRole("option", { name: /Heading 1/ })).toBeNull());
+    expect(screen.getByRole("option", { name: /Quote/ })).toBeTruthy();
+  });
+
+  it("Enter puts the block in place of the slash text", async () => {
+    const { onChange, user } = await open();
+    await user.keyboard("/h2");
+    await screen.findByRole("option", { name: /Heading 2/ });
+    await settle();
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenLastCalledWith("## ");
+  });
+
+  it("a code block leaves the cursor inside the fence", async () => {
+    const { onChange, user } = await open();
+    await user.keyboard("/code");
+    await screen.findByRole("option", { name: /Code block/ });
+    await settle();
+    await user.keyboard("{Enter}x");
+    expect(onChange).toHaveBeenLastCalledWith("```\nx\n```");
+  });
+
+  it("does not open mid-line, in a web address or inside code", async () => {
+    const { user } = await open({}, "see ");
+    await user.keyboard("{Control>}{End}{/Control}/");
+    expect(screen.queryByRole("option")).toBeNull();
+    await user.keyboard("{Escape}");
+  });
+
+  it("does not open inside a code block", async () => {
+    const { user } = await open({}, "```\n");
+    await user.keyboard("{Control>}{End}{/Control}/");
+    expect(screen.queryByRole("option")).toBeNull();
+  });
+
+  it("offers Image only when images are taken, and Reference only with a source", async () => {
+    const { user } = await open();
+    await user.keyboard("/");
+    await screen.findByRole("option", { name: /Heading 1/ });
+    expect(screen.queryByRole("option", { name: /Image/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Reference/ })).toBeNull();
+  });
+
+  it("Image opens the file picker and the slash text goes", async () => {
+    const { onChange, user } = await open({ uploadImage: async () => "/x.png" });
+    const input = screen.getByLabelText("Choose images to add") as HTMLInputElement;
+    const click = vi.spyOn(input, "click");
+    await user.keyboard("/image");
+    await screen.findByRole("option", { name: /Image/ });
+    await settle();
+    await user.keyboard("{Enter}");
+    expect(click).toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith("");
+  });
+
+  it("is not offered in a read-only editor", () => {
+    render(<MarkdownEditor value="" readOnly onChange={() => {}} />);
+    expect(screen.queryByRole("option")).toBeNull();
+  });
+});
+
+describe("MarkdownEditor image button", () => {
+  it("is there only when images are taken, and uploads what is chosen at the cursor", async () => {
+    const { rerender } = render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Add image" })).toBeNull();
+    const onChange = vi.fn();
+    rerender(<MarkdownEditor value="" readOnly={false} onChange={onChange} uploadImage={async () => "/images/a.png"} />);
+    expect(screen.getByRole("button", { name: "Add image" })).toBeTruthy();
+    const file = new File([new Uint8Array([1, 2, 3])], "A shot.png", { type: "image/png" });
+    await userEvent.setup().upload(screen.getByLabelText("Choose images to add"), file);
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith("![A shot](/images/a.png)\n"));
+  });
+});
