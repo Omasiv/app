@@ -129,14 +129,14 @@ func (s *Service) credentials(accountID string) gitsync.CredentialsFunc {
 		if !ok {
 			return gitsync.Credential{}, fmt.Errorf("%w: the site's account no longer exists", ErrAuth)
 		}
-		if a.Auth == AuthGitHubApp {
+		if a.Auth.managed() {
 			access, err := s.freshToken(ctx, a)
 			if err != nil {
 				return gitsync.Credential{}, err
 			}
-			// GitHub wants this fixed user name with a user token; the
-			// account's Username is the login, for display only.
-			return gitsync.Credential{Username: hosts.GitUsername(hosts.GitHub, ""), Password: access}, nil
+			// The host wants its own fixed user name with an OAuth token
+			// (x-access-token, oauth2); the account's Username is the login, for display only.
+			return gitsync.Credential{Username: hosts.GitUsername(a.Kind, ""), Password: access}, nil
 		}
 		token, err := s.store.Get(secretKey(accountID))
 		if errors.Is(err, secrets.ErrNotFound) || err == nil && token == "" {

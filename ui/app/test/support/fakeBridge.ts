@@ -241,7 +241,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const drafts: Record<string, Record<string, Draft>> = {};
   const failures = new Map<Method, { err: Error; times: number }>();
   const holds = new Map<Method, Promise<void>>();
-  const signIns = new Map<string, { resolve(a: Account): void; reject(e: Error): void; done?: Account | Error }>();
+  const signIns = new Map<string, { host?: string; resolve(a: Account): void; reject(e: Error): void; done?: Account | Error }>();
   const calls: FakeBridge["calls"] = [];
   let health: HealthReport | undefined;
   let linkReport: LinkReport | undefined;
@@ -838,10 +838,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return { ...a };
     },
     setAccountToken: async () => {},
-    startSignIn: async () => {
+    startSignIn: async (req) => {
       const id = `signin${signIns.size + 1}`;
-      const s: SignIn = { id, userCode: "WDJB-MJHT", verificationUri: "https://github.com/login/device", expiresAt: "2026-11-16T10:15:00Z" };
-      signIns.set(id, { resolve: () => {}, reject: () => {} });
+      const gitlab = req?.host === "gitlab.com";
+      const s: SignIn = { id, userCode: "WDJB-MJHT", verificationUri: gitlab ? "https://gitlab.com/oauth/device" : "https://github.com/login/device", expiresAt: "2026-11-16T10:15:00Z" };
+      signIns.set(id, { resolve: () => {}, reject: () => {}, host: gitlab ? "gitlab.com" : "github.com" });
       return s;
     },
     waitSignIn: (id) =>
@@ -1889,7 +1890,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.resolveSignIn = (id) => {
     const s = signIns.get(id);
     if (!s || s.done) return;
-    const a: Account = { id: `acc${accounts.length + 1}`, host: "github.com", kind: "github", username: "octocat", label: "octocat", createdAt: now(), auth: "github-app", remoteId: "42" };
+    const gitlab = s.host === "gitlab.com";
+    const a: Account = gitlab
+      ? { id: `acc${accounts.length + 1}`, host: "gitlab.com", kind: "gitlab", username: "sid", label: "sid@gitlab.com", createdAt: now(), auth: "gitlab-oauth", remoteId: "77" }
+      : { id: `acc${accounts.length + 1}`, host: "github.com", kind: "github", username: "octocat", label: "octocat", createdAt: now(), auth: "github-app", remoteId: "42" };
     accounts = [...accounts, a];
     s.done = a;
     s.resolve(clone(a));

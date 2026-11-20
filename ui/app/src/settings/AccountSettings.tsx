@@ -29,7 +29,7 @@ export interface AccountSettingsProps {
 }
 
 const SECTIONS: { tab: SettingsTab; title: string; help?: string; words?: string }[] = [
-  { tab: "git", title: "GitHub accounts", help: "Used to clone, push and read deploy status.", words: "sign in sign out token" },
+  { tab: "git", title: "Git host accounts", help: "GitHub and GitLab sign-ins, used to clone, push and read deploy status (GitHub).", words: "sign in sign out token" },
   { tab: "identities", title: "Git identities", help: "The name and email on commits the app makes.", words: "author commit email name" },
   { tab: "storage", title: "Object storage", help: "S3-compatible buckets for large media. Secrets stay in the system keychain.", words: "s3 r2 bucket media keys" },
   { tab: "atproto", title: "atproto", help: "Accounts for Standard.site documents and Bluesky posts.", words: "bluesky standard.site handle did" },

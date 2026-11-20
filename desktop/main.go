@@ -29,6 +29,13 @@ var githubClientID = "Iv23li3chUIOeoWqDV2u"
 // client ID, together with it: -ldflags "-X main.githubAppSlug=<stable app's slug>".
 var githubAppSlug = "pressroom-dev"
 
+// gitlabClientID is the client ID of the OAuth application users sign in to on gitlab.com (ADR 0051).
+// It is not a secret (the device flow uses none). Register one at gitlab.com > Preferences >
+// Applications: not confidential, scopes read_api, read_repository and write_repository, no
+// redirect URI needed for the device flow. Empty keeps GitLab sign-in off (tokens still work);
+// a build sets it with -ldflags "-X main.gitlabClientID=<client ID>".
+var gitlabClientID = ""
+
 //go:embed all:frontend/dist
 var assets embed.FS
 
@@ -47,6 +54,7 @@ func main() {
 			}
 		},
 		GitHub:        hosts.GitHubConfig{ClientID: githubClientID, AppSlug: githubAppSlug},
+		GitLab:        hosts.GitLabConfig{ClientID: gitlabClientID},
 		PreviewRunner: platform.NewPreviewRunner(platform.PreviewOptions{}),
 		RenderPDF:     platform.NewPDFThumbnailRenderer(),
 	})

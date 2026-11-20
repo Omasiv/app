@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SignIn } from "../onboarding/SignIn";
 import { errorText, isOffline, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { sitesOf } from "./uses";
 
@@ -14,9 +15,10 @@ export function GithubAccounts({ bridge, accounts, sites, onChanged, onAdd }: {
   onAdd(): void;
 }) {
   const [error, setError] = useState("");
+  const [gitlab, setGitlab] = useState(false);
   // Accounts whose sign-in has run out, found by asking the host once when the section opens.
   const [expired, setExpired] = useState<Record<string, boolean>>({});
-  const ids = accounts.filter((a) => a.auth === "github-app").map((a) => a.id).join("|");
+  const ids = accounts.filter((a) => a.auth === "github-app" || a.auth === "gitlab-oauth").map((a) => a.id).join("|");
   useEffect(() => {
     let live = true;
     for (const id of ids.split("|").filter(Boolean)) {
@@ -59,14 +61,25 @@ export function GithubAccounts({ bridge, accounts, sites, onChanged, onAdd }: {
             </span>
             {expired[a.id]
               ? <span className="pr-chip pr-chip-warn">Sign-in expired</span>
-              : <span className="pr-chip pr-chip-ok">{a.auth === "github-app" ? "Signed in" : "Token"}</span>}
+              : <span className="pr-chip pr-chip-ok">{a.auth === "token" ? "Token" : "Signed in"}</span>}
             {expired[a.id]
-              ? <button type="button" aria-label={`Sign in again ${a.label}`} onClick={onAdd}>Sign in again</button>
+              ? <button type="button" aria-label={`Sign in again ${a.label}`} onClick={a.auth === "gitlab-oauth" ? () => setGitlab(true) : onAdd}>Sign in again</button>
               : <button type="button" className="pr-ghost" aria-label={`Sign out ${a.label}`} onClick={() => void signOut(a.id)}>Sign out</button>}
           </div>
         );
       })}
-      <button type="button" className="pr-add-row" onClick={onAdd}>+ Add GitHub account</button>
+      {gitlab
+        ? (
+          <div className="pr-row-note">
+            <SignIn bridge={bridge} host="gitlab.com" autoStart onBack={() => setGitlab(false)} onSignedIn={(a) => { setGitlab(false); onChanged([...accounts.filter((x) => x.id !== a.id), a]); }} />
+          </div>
+        )
+        : (
+          <>
+            <button type="button" className="pr-add-row" onClick={onAdd}>+ Add GitHub account</button>
+            <button type="button" className="pr-add-row" onClick={() => setGitlab(true)}>+ Add GitLab account</button>
+          </>
+        )}
     </div>
   );
 }

@@ -56,3 +56,18 @@ describe("SignIn", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/not set up/);
   });
 });
+
+describe("SignIn with GitLab", () => {
+  it("asks gitlab.com, names GitLab, and finishes with a GitLab account", async () => {
+    const b = createFakeBridge({});
+    const done = vi.fn();
+    const user = userEvent.setup();
+    render(<SignIn bridge={b} host="gitlab.com" onSignedIn={done} />);
+    expect(screen.getByRole("heading", { name: /sign in with gitlab/i })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /sign in with gitlab/i }));
+    expect(await screen.findByText(/enter this code on gitlab/i)).toBeTruthy();
+    expect(b.calls.find((c) => c.method === "startSignIn")?.args).toEqual([{ host: "gitlab.com" }]);
+    b.resolveSignIn("signin1");
+    await vi.waitFor(() => expect(done).toHaveBeenCalledWith(expect.objectContaining({ auth: "gitlab-oauth", host: "gitlab.com" })));
+  });
+});

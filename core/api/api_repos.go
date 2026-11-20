@@ -48,12 +48,15 @@ func (s *Service) ListRepositories(ctx context.Context, accountID string) (Repos
 	if !ok {
 		return RepositoryList{}, fmt.Errorf("api: account %s: %w", accountID, ErrNotFound)
 	}
-	if a.Auth != AuthGitHubApp {
+	if a.Auth != AuthGitHubApp && a.Auth != AuthGitLab {
 		return RepositoryList{}, fmt.Errorf("api: listing repositories for account %q: %w (type the repository URL instead)", a.Label, ErrNotImplemented)
 	}
 	access, err := s.freshToken(ctx, a)
 	if err != nil {
 		return RepositoryList{}, err
+	}
+	if a.Auth == AuthGitLab {
+		return s.listGitLabProjects(ctx, a, access)
 	}
 	signInAgain := func(err error) error {
 		if errors.Is(err, hosts.ErrUnauthorized) {

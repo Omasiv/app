@@ -29,6 +29,7 @@ const ADDRESS = /^(https?:\/\/|git@|ssh:\/\/)\S+$/i;
 
 /** Pick the repository the site lives in: from GitHub, or by address on any host. */
 export function RepositoryStep({ bridge, github, other: startOther, onChosen, onBack, onSwitchAccount }: RepositoryStepProps) {
+  const hostName = github?.host === "gitlab.com" ? "GitLab" : "GitHub";
   const online = useOnline();
   const [other, setOther] = useState(startOther || !github);
   const [repos, setRepos] = useState<RepositoryList | null>(null);
@@ -101,13 +102,13 @@ export function RepositoryStep({ bridge, github, other: startOther, onChosen, on
       <h1 id="as-repo-title" tabIndex={-1} className="as-focus">{other ? "Add a repository by address" : "Which repository is your site in?"}</h1>
       {github && !other && (
         <p className="as-who">
-          <span>{github.label || github.username || github.host} on GitHub</span>
+          <span>{github.label || github.username || github.host} on {hostName}</span>
           <button type="button" className="pr-link" onClick={onSwitchAccount}>Switch account</button>
         </p>
       )}
       {error && (
         <div role="alert" className="as-note as-note-r">
-          <span>{github && !other && !repos ? "Couldn't load your repositories. GitHub didn't answer in time. Your search is kept." : error}</span>
+          <span>{github && !other && !repos ? `Couldn't load your repositories. ${hostName} didn't answer in time. Your search is kept.` : error}</span>
           {github && !other && !repos && <button type="button" onClick={() => setTries((n) => n + 1)}>Try again</button>}
         </div>
       )}
@@ -118,7 +119,7 @@ export function RepositoryStep({ bridge, github, other: startOther, onChosen, on
             <span className="as-sr">Search repositories</span>
             <input ref={search} type="search" placeholder="Search repositories" value={filter} onChange={(e) => setFilter(e.target.value)} />
           </label>
-          {!repos && !error && <p className="pr-status" role="status"><span className="as-bar" aria-hidden="true" />Asking GitHub for your repositories…</p>}
+          {!repos && !error && <p className="pr-status" role="status"><span className="as-bar" aria-hidden="true" />Asking {hostName} for your repositories…</p>}
           {repos && repos.repositories.length === 0 && (
             <div className="as-empty">
               <h2>No repositories yet</h2>
@@ -179,7 +180,7 @@ export function RepositoryStep({ bridge, github, other: startOther, onChosen, on
             <small className="pr-muted">GitLab: Settings › Access tokens, with write_repository. Kept in your system keychain.</small>
           </label>
           <div className="as-actions">
-            {github && <button type="button" onClick={() => setOther(false)}>Choose from GitHub</button>}
+            {github && <button type="button" onClick={() => setOther(false)}>Choose from {hostName}</button>}
             <button type="submit" className="pr-primary" disabled={!!busy || !url || !online}>{busy ? "Checking…" : "Check repository"}</button>
           </div>
         </form>

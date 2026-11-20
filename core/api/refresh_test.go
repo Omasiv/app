@@ -127,7 +127,7 @@ func githubAccount(t *testing.T, w *githubWorld, login string, id int64) Account
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := w.s.saveGitHubAccount("", u, tok)
+	a, err := w.s.saveSignInAccount(w.s.gh, AuthGitHubApp, hosts.GitHub, "", u, tok)
 	if err != nil {
 		t.Fatalf("saveGitHubAccount: %v", err)
 	}

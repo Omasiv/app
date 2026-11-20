@@ -212,7 +212,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
 
 **With the UI redesign:** writing aids (word count, outline, focus mode), command palette.
 
-**Deferred:** scheduled publishing, entry templates, i18n, wider web publishing (WebSub, Mastodon, Webmention), newsletters, GitLab/Gitea sign-in (post-launch), create a site from a template.
+**Deferred:** scheduled publishing, entry templates, i18n, wider web publishing (WebSub, Mastodon, Webmention), newsletters, GitLab/Gitea sign-in (gitlab.com done, ADR 0051; Gitea, Forgejo and self-hosted GitLab are not), create a site from a template.
 
 **Post-v1:** optional host connections (Netlify, Cloudflare Pages, Vercel and others), never required. A small `core/deploy` interface (`Status`, `Logs`, `Preview(branch)`, `Retry`) per host, tokens through `core/secrets`; without one the app falls back to GitHub statuses and the build marker. Previews of drafts first (each draft is already a branch), then build logs, retries and deploy history. Start with the host users use most.
 

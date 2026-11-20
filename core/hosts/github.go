@@ -56,21 +56,26 @@ func (e *SlowDownError) Is(target error) bool { return target == ErrSlowDown }
 // above (e.g. a wrong client ID). Unlike a network failure, trying again
 // will not help.
 type APIError struct {
-	Code        string // GitHub's error code, e.g. "incorrect_client_credentials"
+	Code        string // the host's error code, e.g. "incorrect_client_credentials"
 	Description string
+	Host        string // "GitLab" and so on; "" = GitHub
 }
 
 func (e *APIError) Error() string {
+	host := e.Host
+	if host == "" {
+		host = "GitHub"
+	}
 	switch e.Code {
-	case "incorrect_client_credentials":
-		return "hosts: GitHub does not accept this app's client ID"
+	case "incorrect_client_credentials", "invalid_client":
+		return "hosts: " + host + " does not accept this app's client ID"
 	case "device_flow_disabled":
-		return "hosts: device flow is not enabled in the GitHub App's settings"
+		return "hosts: device flow is not enabled in the " + host + " app's settings"
 	}
 	if e.Description == "" {
-		return "hosts: GitHub answered " + e.Code
+		return "hosts: " + host + " answered " + e.Code
 	}
-	return "hosts: GitHub answered " + e.Code + ": " + e.Description
+	return "hosts: " + host + " answered " + e.Code + ": " + e.Description
 }
 
 // GitHubConfig is how to reach GitHub and which GitHub App to sign in to.

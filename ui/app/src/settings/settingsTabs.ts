@@ -11,7 +11,7 @@ export interface SettingsTabInfo {
 }
 
 export const SETTINGS_TABS: SettingsTabInfo[] = [
-  { id: "git", label: "GitHub", group: "accounts", icon: "git", color: "#24292f" },
+  { id: "git", label: "Git hosts", group: "accounts", icon: "git", color: "#24292f" },
   { id: "identities", label: "Git identities", group: "accounts", icon: "person", color: "#c2410c" },
   { id: "storage", label: "Object storage", group: "accounts", icon: "storage", color: "#0f766e" },
   { id: "atproto", label: "atproto", group: "accounts", icon: "atproto", color: "#1d4ed8" },

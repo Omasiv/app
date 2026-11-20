@@ -313,7 +313,7 @@ func TestSignInRejects(t *testing.T) {
 	w := githubSeed(t)
 	pace(w)
 	ctx := context.Background()
-	for _, host := range []string{"gitlab.com", "github.example.com"} {
+	for _, host := range []string{"bitbucket.org", "github.example.com"} {
 		if _, err := w.s.StartSignIn(ctx, StartSignInRequest{Host: host}); !errors.Is(err, ErrNotImplemented) {
 			t.Errorf("StartSignIn for %s = %v, want ErrNotImplemented", host, err)
 		}

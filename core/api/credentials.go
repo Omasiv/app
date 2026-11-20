@@ -22,7 +22,32 @@ type AuthKind string
 const (
 	AuthToken     AuthKind = "token"      // a token the user entered; never refreshed
 	AuthGitHubApp AuthKind = "github-app" // GitHub App user token from the device flow; refreshed
+	AuthGitLab    AuthKind = "gitlab-oauth" // GitLab OAuth token from the device flow; refreshed (ADR 0051)
 )
+
+// managed reports whether the account's token comes from a sign-in flow, stored as a token pair and refreshed.
+func (k AuthKind) managed() bool { return k == AuthGitHubApp || k == AuthGitLab }
+
+// deviceHost is a host the app signs in to with the OAuth device flow.
+type deviceHost interface {
+	Host() string
+	Configured() bool
+	StartDevice(ctx context.Context) (hosts.DeviceCode, error)
+	PollDevice(ctx context.Context, deviceCode string) (hosts.Token, error)
+	Refresh(ctx context.Context, refreshToken string) (hosts.Token, error)
+	User(ctx context.Context, accessToken string) (hosts.User, error)
+}
+
+// deviceHostFor returns the sign-in client for a host name, and the account kind and host kind it makes.
+func (s *Service) deviceHostFor(host string) (dh deviceHost, auth AuthKind, kind hosts.Kind, ok bool) {
+	switch {
+	case host == s.gh.Host():
+		return s.gh, AuthGitHubApp, hosts.GitHub, true
+	case s.gl != nil && host == s.gl.Host():
+		return s.gl, AuthGitLab, hosts.GitLab, true
+	}
+	return nil, "", "", false
+}
 
 // ErrManagedToken: the account's token is managed by a sign-in flow and
 // cannot be set by hand.
@@ -141,7 +166,11 @@ func (s *Service) freshToken(ctx context.Context, a Account) (string, error) {
 	// GitHub kills the old pair as soon as it answers. If the caller goes away
 	// meanwhile, the answer must still be read and saved, so the refresh does
 	// not follow ctx's cancellation; the HTTP client's timeout bounds it.
-	tok, err := s.gh.Refresh(context.WithoutCancel(ctx), st.Refresh)
+	var dh deviceHost = s.gh
+	if a.Auth == AuthGitLab {
+		dh = s.gl
+	}
+	tok, err := dh.Refresh(context.WithoutCancel(ctx), st.Refresh)
 	switch {
 	case errors.Is(err, hosts.ErrBadRefresh):
 		return "", again
@@ -159,14 +188,14 @@ func (s *Service) freshToken(ctx context.Context, a Account) (string, error) {
 // the GitHub user u and writes its tokens: secret first, accounts.json second,
 // as AddAccount does. An update is refused with ErrAccountMismatch if the
 // account belongs to another GitHub user.
-func (s *Service) saveGitHubAccount(accountID string, u hosts.User, t hosts.Token) (Account, error) {
-	host := s.gh.Host()
+func (s *Service) saveSignInAccount(dh deviceHost, auth AuthKind, kind hosts.Kind, accountID string, u hosts.User, t hosts.Token) (Account, error) {
+	host := dh.Host()
 	remoteID := strconv.FormatInt(u.ID, 10)
 	st := newStoredToken(t, s.now())
 
 	if accountID == "" {
 		// The same GitHub user signing in again updates their account.
-		accountID = s.githubAccountFor(host, remoteID)
+		accountID = s.signInAccountFor(host, auth, remoteID)
 	}
 	if accountID != "" {
 		// No refresh of the old pair may run while it is being replaced.
@@ -186,13 +215,13 @@ func (s *Service) saveGitHubAccount(accountID string, u hosts.User, t hosts.Toke
 		if err != nil {
 			return Account{}, err
 		}
-		a = Account{ID: id, Host: host, Kind: hosts.GitHub, Auth: AuthGitHubApp, CreatedAt: s.now().UTC()}
+		a = Account{ID: id, Host: host, Kind: kind, Auth: auth, CreatedAt: s.now().UTC()}
 	} else {
 		var ok bool
 		if old, ok = s.accounts[accountID]; !ok {
 			return Account{}, fmt.Errorf("api: account %s: %w", accountID, ErrNotFound)
 		}
-		if old.Auth != AuthGitHubApp || old.Host != host || old.RemoteID != remoteID {
+		if old.Auth != auth || old.Host != host || old.RemoteID != remoteID {
 			return Account{}, fmt.Errorf("%w: account %q belongs to another user or host than the one that signed in", ErrAccountMismatch, old.Label)
 		}
 		a = old
@@ -221,13 +250,13 @@ func (s *Service) saveGitHubAccount(accountID string, u hosts.User, t hosts.Toke
 	return a, nil
 }
 
-// githubAccountFor returns the ID of the GitHub sign-in account for this
-// host and GitHub user ID, or "".
-func (s *Service) githubAccountFor(host, remoteID string) string {
+// signInAccountFor returns the ID of the sign-in account for this host and
+// remote user ID, or "".
+func (s *Service) signInAccountFor(host string, auth AuthKind, remoteID string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, a := range sortedAccounts(s.accounts) {
-		if a.Auth == AuthGitHubApp && a.Host == host && a.RemoteID == remoteID {
+		if a.Auth == auth && a.Host == host && a.RemoteID == remoteID {
 			return a.ID
 		}
 	}

@@ -57,6 +57,18 @@ describe("Add site: first run", () => {
     expect(await screen.findByRole("heading", { name: /which repository/i })).toBeTruthy();
   });
 
+  it("signs in with GitLab and lists its projects", async () => {
+    const { b, h, user } = setup({ signedIn: false });
+    await user.click(screen.getByRole("button", { name: /continue with gitlab/i }));
+    expect(await screen.findByText(/enter this code on gitlab/i)).toBeTruthy();
+    expect(b.calls.find((c) => c.method === "startSignIn")?.args).toEqual([{ host: "gitlab.com" }]);
+    b.resolveSignIn("signin1");
+    await vi.waitFor(() => expect(h.onSignedIn).toHaveBeenCalledWith(expect.objectContaining({ auth: "gitlab-oauth" })));
+    expect(await screen.findByRole("heading", { name: /which repository/i })).toBeTruthy();
+    expect(screen.getByText(/sid@gitlab.com on GitLab/)).toBeTruthy();
+    expect(b.calls.some((c) => c.method === "listRepositories" && c.args[0] === "acc1")).toBe(true);
+  });
+
   it("Cancel while waiting goes back to the welcome", async () => {
     const { b, user } = setup({ signedIn: false });
     await user.click(screen.getByRole("button", { name: /continue with github/i }));
@@ -68,7 +80,7 @@ describe("Add site: first run", () => {
 
   it("another host is a first-class path, not a disclosure", async () => {
     const { user } = setup({ signedIn: false });
-    await user.click(screen.getByRole("button", { name: /gitlab, bitbucket or another host/i }));
+    await user.click(screen.getByRole("button", { name: /bitbucket or another host/i }));
     expect(await screen.findByLabelText(/repository address/i)).toBeTruthy();
   });
 });

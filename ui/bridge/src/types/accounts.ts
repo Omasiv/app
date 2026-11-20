@@ -41,7 +41,7 @@ export interface SignIn {
   expiresAt: string;
 }
 
-export type AuthKind = "token" | "github-app";
+export type AuthKind = "token" | "github-app" | "gitlab-oauth";
 export type HostKind = "github" | "gitlab" | "bitbucket" | "gitea" | "generic";
 
 /** A saved sign-in for one git host. Its token stays in the OS keychain. */

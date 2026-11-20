@@ -3,8 +3,14 @@ import type { Account, Bridge, SignIn as Pending } from "@pressroom/bridge";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** The hosts the app signs in to in the browser, and what to call them. */
+export const SIGN_IN_HOSTS = { "github.com": "GitHub", "gitlab.com": "GitLab" } as const;
+export type SignInHost = keyof typeof SIGN_IN_HOSTS;
+
 export interface SignInProps {
   bridge: Bridge;
+  /** Which host to sign in to; GitHub when absent. */
+  host?: SignInHost;
   onSignedIn(account: Account): void;
   /** Start straight away (the flow already asked: "Continue with GitHub"). */
   autoStart?: boolean;
@@ -13,7 +19,8 @@ export interface SignInProps {
 }
 
 /** GitHub sign-in through the device flow: show the code, wait for the browser. */
-export function SignIn({ bridge, onSignedIn, autoStart, onBack }: SignInProps) {
+export function SignIn({ bridge, host = "github.com", onSignedIn, autoStart, onBack }: SignInProps) {
+  const name = SIGN_IN_HOSTS[host];
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
@@ -42,7 +49,7 @@ export function SignIn({ bridge, onSignedIn, autoStart, onBack }: SignInProps) {
     setCopied(false);
     setStarting(true);
     try {
-      const s = await bridge.startSignIn({ host: "github.com" });
+      const s = await bridge.startSignIn({ host });
       current.current = s.id;
       setPending(s);
       bridge.waitSignIn(s.id).then(
@@ -93,13 +100,13 @@ export function SignIn({ bridge, onSignedIn, autoStart, onBack }: SignInProps) {
 
   return (
     <section className="pr-signin as-signin" aria-labelledby="pr-signin-title">
-      <h1 id="pr-signin-title" tabIndex={-1} className="as-focus">Sign in with GitHub</h1>
+      <h1 id="pr-signin-title" tabIndex={-1} className="as-focus">Sign in with {name}</h1>
       {error && (
         <p role="alert" className="pr-error">{error}</p>
       )}
       {!pending ? (
         <>
-          <p>GitHub shows a page asking you to approve this app. You'll type a short code there.</p>
+          <p>{name} shows a page asking you to approve this app. You'll type a short code there.</p>
           <ul className="as-points">
             <li>It reaches only the repositories you choose.</li>
             <li>You stay signed in; no tokens to paste.</li>
@@ -107,13 +114,13 @@ export function SignIn({ bridge, onSignedIn, autoStart, onBack }: SignInProps) {
           <div className="as-actions">
             {onBack && <button type="button" onClick={onBack}>Back</button>}
             <button type="button" className="pr-primary" onClick={start} disabled={starting}>
-              {error ? "Try again" : starting ? "Starting…" : "Sign in with GitHub"}
+              {error ? "Try again" : starting ? "Starting…" : `Sign in with ${name}`}
             </button>
           </div>
         </>
       ) : (
         <>
-          <p>Enter this code on GitHub:</p>
+          <p>Enter this code on {name}:</p>
           <p className="pr-code as-code" aria-live="polite" tabIndex={0}>{pending.userCode}</p>
           <div className="as-actions">
             <button type="button" onClick={copy}>{copied ? "Copied" : "Copy code"} <kbd>⌘C</kbd></button>
@@ -122,7 +129,7 @@ export function SignIn({ bridge, onSignedIn, autoStart, onBack }: SignInProps) {
             </button>
             <button type="button" onClick={cancel}>Cancel</button>
           </div>
-          <p className="pr-status as-wait"><span className="as-bar" aria-hidden="true" />Waiting for GitHub. The code works for {minutes} more {minutes === 1 ? "minute" : "minutes"}.</p>
+          <p className="pr-status as-wait"><span className="as-bar" aria-hidden="true" />Waiting for {name}. The code works for {minutes} more {minutes === 1 ? "minute" : "minutes"}.</p>
         </>
       )}
     </section>

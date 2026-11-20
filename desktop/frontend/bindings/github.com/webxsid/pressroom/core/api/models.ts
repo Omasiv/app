@@ -589,6 +589,11 @@ export enum AuthKind {
      * GitHub App user token from the device flow; refreshed
      */
     AuthGitHubApp = "github-app",
+
+    /**
+     * GitLab OAuth token from the device flow; refreshed (ADR 0051)
+     */
+    AuthGitLab = "gitlab-oauth",
 };
 
 /**
@@ -5528,7 +5533,7 @@ export class SiteSummary {
  */
 export class StartSignInRequest {
     /**
-     * only "github.com" for now
+     * "github.com" or "gitlab.com"
      */
     "host": string;
 

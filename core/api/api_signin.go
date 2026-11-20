@@ -27,7 +27,7 @@ const (
 
 // StartSignInRequest starts a browser sign-in for a host.
 type StartSignInRequest struct {
-	Host      string `json:"host"`                // only "github.com" for now
+	Host      string `json:"host"`                // "github.com" or "gitlab.com"
 	AccountID string `json:"accountId,omitempty"` // sign in again for this account instead of adding one
 }
 
@@ -42,6 +42,7 @@ type SignIn struct {
 
 // signIn is a sign-in in progress. It lives in memory only.
 type signIn struct {
+	host       string
 	deviceCode string
 	interval   time.Duration
 	expiresAt  time.Time
@@ -71,11 +72,12 @@ func (s *Service) StartSignIn(ctx context.Context, req StartSignInRequest) (Sign
 	if err != nil {
 		return SignIn{}, errors.New("api: sign in: a host name is required, such as github.com")
 	}
-	if host != s.gh.Host() {
+	dh, auth, _, known := s.deviceHostFor(host)
+	if !known {
 		return SignIn{}, fmt.Errorf("api: browser sign-in for %s: %w (add an access token instead)", host, ErrNotImplemented)
 	}
-	if !s.gh.Configured() {
-		return SignIn{}, fmt.Errorf("api: GitHub sign-in is not set up in this build: %w", hosts.ErrNotConfigured)
+	if !dh.Configured() {
+		return SignIn{}, fmt.Errorf("api: sign-in to %s is not set up in this build: %w", host, hosts.ErrNotConfigured)
 	}
 
 	s.mu.Lock()
@@ -85,7 +87,7 @@ func (s *Service) StartSignIn(ctx context.Context, req StartSignInRequest) (Sign
 		case !ok:
 			s.mu.Unlock()
 			return SignIn{}, fmt.Errorf("api: account %s: %w", req.AccountID, ErrNotFound)
-		case a.Auth != AuthGitHubApp || a.Host != host:
+		case a.Auth != auth || a.Host != host:
 			s.mu.Unlock()
 			return SignIn{}, fmt.Errorf("%w: account %q does not sign in through %s", ErrAccountMismatch, a.Label, host)
 		}
@@ -97,7 +99,7 @@ func (s *Service) StartSignIn(ctx context.Context, req StartSignInRequest) (Sign
 	}
 	s.mu.Unlock()
 
-	dc, err := s.gh.StartDevice(ctx)
+	dc, err := dh.StartDevice(ctx)
 	if err != nil {
 		return SignIn{}, fmt.Errorf("api: sign in: %w", err)
 	}
@@ -112,7 +114,7 @@ func (s *Service) StartSignIn(ctx context.Context, req StartSignInRequest) (Sign
 	if !s.makeRoomLocked(s.now()) { // others may have started meanwhile
 		return SignIn{}, errors.New("api: too many sign-ins are in progress; finish or cancel one first")
 	}
-	s.signIns[id] = &signIn{deviceCode: dc.DeviceCode, interval: dc.Interval, expiresAt: expires, accountID: req.AccountID, started: s.now()}
+	s.signIns[id] = &signIn{host: host, deviceCode: dc.DeviceCode, interval: dc.Interval, expiresAt: expires, accountID: req.AccountID, started: s.now()}
 	return SignIn{ID: id, UserCode: dc.UserCode, VerificationURI: dc.VerificationURI, ExpiresAt: expires}, nil
 }
 
@@ -156,6 +158,10 @@ func (s *Service) WaitSignIn(ctx context.Context, signInID string) (Account, err
 	si.waiting, si.stop = true, stop
 	deviceCode, interval, expiresAt, accountID := si.deviceCode, si.interval, si.expiresAt, si.accountID
 	s.mu.Unlock()
+	dh, auth, kind, known := s.deviceHostFor(si.host)
+	if !known {
+		return Account{}, fmt.Errorf("api: sign in: %w", ErrNotImplemented)
+	}
 	defer func() {
 		s.mu.Lock()
 		delete(s.signIns, signInID)
@@ -186,7 +192,7 @@ func (s *Service) WaitSignIn(ctx context.Context, signInID string) (Account, err
 			return Account{}, ErrSignInExpired
 		}
 		var err error
-		tok, err = s.gh.PollDevice(ctx, deviceCode)
+		tok, err = dh.PollDevice(ctx, deviceCode)
 		if err == nil {
 			break
 		}
@@ -216,7 +222,7 @@ func (s *Service) WaitSignIn(ctx context.Context, signInID string) (Account, err
 	var user hosts.User
 	for attempt := 1; ; attempt++ {
 		var err error
-		if user, err = s.gh.User(ctx, tok.Access); err == nil {
+		if user, err = dh.User(ctx, tok.Access); err == nil {
 			break
 		}
 		if ctx.Err() != nil {
@@ -229,7 +235,7 @@ func (s *Service) WaitSignIn(ctx context.Context, signInID string) (Account, err
 			return Account{}, stopped()
 		}
 	}
-	return s.saveGitHubAccount(accountID, user, tok)
+	return s.saveSignInAccount(dh, auth, kind, accountID, user, tok)
 }
 
 // makeRoomLocked forgets expired sign-ins nobody is waiting for and, if the

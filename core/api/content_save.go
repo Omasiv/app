@@ -408,6 +408,8 @@ func hostAuthor(a *Account, now time.Time) gitsync.Author {
 		return gitsync.Author{Name: defaultAuthorName, Email: defaultAuthorEmail, When: now}
 	case a.Auth == AuthGitHubApp && a.RemoteID != "":
 		return gitsync.Author{Name: a.Username, Email: a.RemoteID + "+" + a.Username + "@users.noreply.github.com", When: now}
+	case a.Auth == AuthGitLab && a.RemoteID != "":
+		return gitsync.Author{Name: a.Username, Email: a.RemoteID + "-" + a.Username + "@users.noreply.gitlab.com", When: now}
 	}
 	name := a.Username
 	if name == "" {

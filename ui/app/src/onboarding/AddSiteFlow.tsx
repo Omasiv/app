@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
-import { SignIn } from "./SignIn";
+import { SignIn, type SignInHost } from "./SignIn";
 import { RepositoryStep, type RepoChoice } from "./RepositoryStep";
 import { SetupStep, type SetupValues } from "./SetupStep";
 import { AddingStep } from "./AddingStep";
@@ -36,7 +36,10 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
   // Adding the first site must not turn "first run" into "from the app" halfway through.
   const [entry] = useState(entryNow);
   const [signed, setSigned] = useState<Account | null>(null);
-  const github = accounts.find((a) => a.auth === "github-app") ?? signed ?? undefined;
+  // The host the person is signing in to or choosing repositories from; the first signed-in account decides when they have one.
+  const [host, setHost] = useState<SignInHost>(() => (accounts.find((a) => a.auth === "github-app") ? "github.com" : accounts.find((a) => a.auth === "gitlab-oauth") ? "gitlab.com" : "github.com"));
+  const wanted = host === "gitlab.com" ? "gitlab-oauth" : "github-app";
+  const github = accounts.find((a) => a.auth === wanted) ?? (signed?.auth === wanted ? signed : undefined);
   const shared = useAddSite();
   const local = useAddJob(bridge);
   const { job, start, cancel, reset, retry } = shared ?? local;
@@ -118,8 +121,9 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
             </ul>
             <p className="as-works">Works with {GENERATORS.map((g) => <span key={g} className="as-chip">{g}</span>)}</p>
             <div className="as-actions">
-              <button type="button" className="pr-primary" onClick={() => go("signin")}>Continue with GitHub <kbd>↵</kbd></button>
-              <button type="button" className="pr-link" onClick={() => { setOtherHost(true); go("repository"); }}>GitLab, Bitbucket or another host</button>
+              <button type="button" className="pr-primary" onClick={() => { setHost("github.com"); go("signin"); }}>Continue with GitHub <kbd>↵</kbd></button>
+              <button type="button" onClick={() => { setHost("gitlab.com"); go("signin"); }}>Continue with GitLab</button>
+              <button type="button" className="pr-link" onClick={() => { setOtherHost(true); go("repository"); }}>Bitbucket or another host</button>
             </div>
             <p className="as-foot">No server in between. The app talks to your git host directly, and your sign-in stays in the system keychain.</p>
           </section>
@@ -127,6 +131,7 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
         {step === "signin" && (
           <SignIn
             bridge={bridge}
+            host={host}
             autoStart
             onBack={() => go("welcome")}
             onSignedIn={(a) => {
