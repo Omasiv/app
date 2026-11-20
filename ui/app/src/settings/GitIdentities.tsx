@@ -65,8 +65,10 @@ export function GitIdentities({ bridge, accounts, sites = [], onChanged, onAdd, 
                 <label>Label <input value={form.label} onChange={(ev) => setForm((f) => ({ ...f, label: ev.target.value }))} /></label>
                 <label>Commit author name <input value={form.authorName} onChange={(ev) => setForm((f) => ({ ...f, authorName: ev.target.value }))} placeholder="host default" /></label>
                 <label>Commit author email <input value={form.authorEmail} onChange={(ev) => setForm((f) => ({ ...f, authorEmail: ev.target.value }))} placeholder="host default" /></label>
-                <button type="button" onClick={() => setEditing(null)}>Cancel</button>
-                <button type="submit" className="pr-primary">Save</button>
+                <div className="pr-form-actions">
+                  <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+                  <button type="submit" className="pr-primary">Save</button>
+                </div>
               </form>
             ) : (
               <>
