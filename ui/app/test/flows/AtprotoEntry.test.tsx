@@ -64,7 +64,7 @@ describe("Atproto in the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More save options", /post to bluesky/i);
+    await pick(user, "More actions", /post to bluesky/i);
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
     expect(screen.getByText(/whole entry fits/i)).toBeTruthy();
     expect(box.value).not.toMatch(/https:/);
@@ -81,7 +81,7 @@ describe("Atproto in the entry screen", () => {
     expect(await screen.findByText(/Posted to Bluesky: https:\/\/bsky.app\//)).toBeTruthy();
     expect(b.calls.find((c) => c.method === "postToBluesky")?.args[2]).toEqual({ text: "New post 👍🏽", linkCard: false });
     expect(await screen.findByText("On Bluesky")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "More save options" }));
+    await user.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.queryByRole("menuitem", { name: /post to bluesky/i })).toBeNull();
   });
 });

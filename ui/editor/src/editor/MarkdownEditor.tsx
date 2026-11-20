@@ -161,14 +161,14 @@ export function MarkdownEditor({ value, readOnly, onChange, uploadImage, onUploa
     <div className="pe-editor-wrap">
       {!readOnly && (
         <div className="pe-toolbar" role="toolbar" aria-label="Formatting">
-          <button type="button" aria-label="Bold" aria-keyshortcuts="Meta+B Control+B" onClick={() => viewRef.current && toggleWrap(viewRef.current, "**")}><b>B</b></button>
-          <button type="button" aria-label="Italic" aria-keyshortcuts="Meta+I Control+I" onClick={() => viewRef.current && toggleWrap(viewRef.current, "*")}><i>I</i></button>
-          <button type="button" aria-label="Heading" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "## ")}>H</button>
-          <button type="button" aria-label="Link" onClick={() => viewRef.current && insertLink(viewRef.current)}>Link</button>
-          <button type="button" aria-label="List" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "- ")}>List</button>
-          <button type="button" aria-label="Block quote" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "> ")}>Quote</button>
-          <button type="button" aria-label="Code" onClick={() => viewRef.current && toggleWrap(viewRef.current, "`")}>Code</button>
-          {references && <button type="button" onClick={() => setPicking(true)} aria-keyshortcuts="Meta+Shift+K Control+Shift+K">Reference</button>}
+          <button type="button" aria-label="Bold" title="Bold (⌘B)" aria-keyshortcuts="Meta+B Control+B" onClick={() => viewRef.current && toggleWrap(viewRef.current, "**")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M7 5h6a3 3 0 0 1 0 6H7zM7 11h7a3 3 0 0 1 0 6H7z" /></svg></button>
+          <button type="button" aria-label="Italic" title="Italic (⌘I)" aria-keyshortcuts="Meta+I Control+I" onClick={() => viewRef.current && toggleWrap(viewRef.current, "*")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M10 4h8M6 20h8M14 4l-4 16" /></svg></button>
+          <button type="button" aria-label="Heading" title="Heading" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "## ")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M6 4v16M18 4v16M6 12h12" /></svg></button>
+          <button type="button" aria-label="Link" title="Link" onClick={() => viewRef.current && insertLink(viewRef.current)}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg></button>
+          <button type="button" aria-label="List" title="List" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "- ")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg></button>
+          <button type="button" aria-label="Block quote" title="Quote" onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "> ")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M10 8H6v5h4zM10 13c0 3-1 4-3 5M18 8h-4v5h4zM18 13c0 3-1 4-3 5" /></svg></button>
+          <button type="button" aria-label="Code" title="Code" onClick={() => viewRef.current && toggleWrap(viewRef.current, "`")}><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" /></svg></button>
+          {references && <button type="button" aria-label="Reference" title="Reference" onClick={() => setPicking(true)} aria-keyshortcuts="Meta+Shift+K Control+Shift+K"><svg viewBox="0 0 24 24" aria-hidden="true" className="pe-icon"><path d="M6 4h12v17l-6-4-6 4z" /></svg></button>}
         </div>
       )}
       <div className="pe-editor" ref={host} />

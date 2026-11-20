@@ -83,6 +83,8 @@ export function EntryScreen({
   const [cursorLine, setCursorLine] = useState(1);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [repairRequest, setRepairRequest] = useState(0);
+  const [opRequest, setOpRequest] = useState<{ op: "duplicate" | "move" | "delete"; n: number } | undefined>();
+  const askOp = (op: "duplicate" | "move" | "delete") => setOpRequest((r) => ({ op, n: (r?.n ?? 0) + 1 }));
   const [brokenImages, setBrokenImages] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [showInspector, setShowInspector] = useState(true);
@@ -555,11 +557,19 @@ export function EntryScreen({
                 {saving ? "Saving…" : "Save draft"}<kbd aria-hidden="true" className="pr-kbd">⌘S</kbd>
               </button>
               <Menu
-                label="More save options"
+                label="More actions"
                 items={[
                   ...(entry.source === "main" ? [{ label: "Save & publish", disabled: !dirty || busy || !online, title: online ? "Save straight to the published site, without a draft" : "Saving straight to the published site needs a connection", onSelect: saveDirect }] : []),
                   ...(entry.source === "draft" && draftName ? [{ label: "Discard draft", disabled: busy, onSelect: () => setConfirm("discard") }] : []),
                   ...(entry.source === "main" && atp?.state === "published" && !atp.bluesky && !dirty ? [{ label: "Post to Bluesky…", disabled: busy || !online, title: online ? undefined : "Posting to Bluesky needs a connection", onSelect: () => setPosting(true) }] : []),
+                  ...(entry.pending ? [] : [
+                    { label: "Duplicate…", disabled: busy || dirty, onSelect: () => askOp("duplicate") },
+                    { label: "Rename or move…", disabled: busy || dirty || entry.source !== "main", title: entry.source === "main" ? undefined : "Publish or discard the draft first", onSelect: () => askOp("move") },
+                  ]),
+                  { label: "Repair image…", disabled: busy || dirty, onSelect: () => setRepairRequest((n) => n + 1) },
+                  ...(entry.pending ? [] : [
+                    { label: "Delete…", danger: true, disabled: busy || dirty || entry.source !== "main", title: entry.source === "main" ? undefined : "Publish or discard the draft first", onSelect: () => askOp("delete") },
+                  ]),
                 ]}
               />
               {entry.source === "draft" && draftName && (
@@ -572,7 +582,6 @@ export function EntryScreen({
         }
       />
       <div className="pr-entry-bar">
-        <p className="pr-path">{entry.ref.path}</p>
         {!entry.readOnly && <RepairImages bridge={bridge} siteId={siteId} entry={entry.ref} draft={draftName || undefined} disabled={dirty || busy} request={repairRequest} checkKey={entry.base} onBroken={setBrokenImages}
           onFixed={(result) => {
             ownRevs.current.add(result.draft.rev);
@@ -582,8 +591,8 @@ export function EntryScreen({
           }} />}
         {!entry.pending && (
           <EntryOps
-            bridge={bridge} siteId={siteId} entry={entry} collections={collections} disabled={busy || dirty}
-            onRepair={entry.readOnly ? undefined : () => setRepairRequest((n) => n + 1)}
+            bridge={bridge} siteId={siteId} entry={entry} collections={collections}
+            request={opRequest}
             onDone={(d, op) => {
               onChanged?.();
               if (op === "delete") void load().then(() => setStatus("Deletion saved as a draft; publish it to delete the entry"));
@@ -710,6 +719,7 @@ export function EntryScreen({
               <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} issues={issues} />
             </SuggestionsContext.Provider>
           </MediaContext.Provider>
+          <p className="pr-path pr-fields-file">{entry.ref.path}</p>
         </section>
         <section className="pr-module pr-body-module" aria-label="Body">
           <MarkdownEditor

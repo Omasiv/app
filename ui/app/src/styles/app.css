@@ -550,3 +550,9 @@ html, body, #root { min-width: 760px; }
 .pr-foot-fix { border: 0; background: var(--amber-bg); color: var(--amber); border-radius: 11px; height: 22px; padding: 0 10px; font-size: 11.5px; font-weight: 600; }
 .pr-header-actions .pr-menu-trigger { height: 26px; }
 .pr-entry-bar .pr-entry-ops { background: var(--sunk); border-radius: 15px; padding: 2px; }
+
+.pe-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.pr-body-module .pe-toolbar button { width: 30px; min-width: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.pr-fields-file { margin-top: auto; padding-top: 10px; font-size: 10.5px; color: var(--faint); }
+/* The bar only holds the repair panel and the confirmation now; it takes no row of its own. */
+.pr-entry-bar { display: contents; }

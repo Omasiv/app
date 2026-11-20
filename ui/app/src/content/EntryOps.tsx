@@ -1,23 +1,22 @@
-import { Menu } from "../shell/Menu";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { errorText, type Bridge, type Collection, type DraftRef, type Entry } from "@pressroom/bridge";
 
+export type EntryOp = "" | "duplicate" | "move" | "delete";
 type Op = "" | "duplicate" | "move" | "delete";
 
 /** Duplicate, rename or move, and delete: each starts a draft. */
-export function EntryOps({ bridge, siteId, entry, collections, disabled, onDone, onRepair }: {
-  bridge: Bridge; siteId: string; entry: Entry; collections: Collection[]; disabled?: boolean;
+export function EntryOps({ bridge, siteId, entry, collections, request, onDone }: {
+  bridge: Bridge; siteId: string; entry: Entry; collections: Collection[];
+  /** Asks for an operation: the page's menu picks one; n changes on every pick. */
+  request?: { op: Exclude<Op, "">; n: number };
   /** A draft was started; open its entry. */
   onDone(d: DraftRef, op: Exclude<Op, "">): void;
-  /** Opens the image repair; left out when the page has none. */
-  onRepair?(): void;
 }) {
   const [op, setOp] = useState<Op>("");
   const [slug, setSlug] = useState("");
   const [into, setInto] = useState(entry.ref.collection);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const onMain = entry.source === "main";
 
   const start = (o: Op) => {
     setOp(o);
@@ -25,6 +24,7 @@ export function EntryOps({ bridge, siteId, entry, collections, disabled, onDone,
     setSlug(o === "duplicate" ? `${entry.slug}-copy` : entry.slug);
     setInto(entry.ref.collection);
   };
+  useEffect(() => { if (request) start(request.op); }, [request?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = async () => {
     if (!op) return;
     setBusy(true);
@@ -44,15 +44,6 @@ export function EntryOps({ bridge, siteId, entry, collections, disabled, onDone,
 
   return (
     <>
-      <Menu
-        label="More actions" className="pr-entry-ops"
-        items={[
-          { label: "Duplicate…", disabled, onSelect: () => start("duplicate") },
-          { label: "Rename or move…", disabled: disabled || !onMain, title: onMain ? undefined : "Publish or discard the draft first", onSelect: () => start("move") },
-          ...(onRepair ? [{ label: "Repair image…", disabled, onSelect: onRepair }] : []),
-          { label: "Delete…", danger: true, disabled: disabled || !onMain, title: onMain ? undefined : "Publish or discard the draft first", onSelect: () => start("delete") },
-        ]}
-      />
       {op && (
         <div role="alertdialog" aria-labelledby="pr-op-title" className="pr-dialog">
           {op === "delete" ? (
