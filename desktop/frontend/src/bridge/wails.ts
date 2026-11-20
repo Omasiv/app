@@ -575,6 +575,9 @@ export const wailsBridge: Bridge = {
   deleteMedia: async (siteId, paths) => {
     await Service.DeleteMedia(siteId, paths);
   },
+  deleteStorageMedia: async (siteId, target, keys) => {
+    await Service.DeleteStorageMedia(siteId, target, keys);
+  },
   replaceMedia: async (siteId, up) => {
     const r = await Service.ReplaceMedia(siteId, new BoundMediaReplace({ path: up.path, data: up.data }));
     return { url: r.url, path: r.path, width: r.width, height: r.height };
@@ -587,7 +590,7 @@ export const wailsBridge: Bridge = {
     const page = await Service.ListMedia(siteId, new BoundMediaQuery(query));
     return {
       ...page,
-      items: (page.items ?? []).map((item) => ({ ...item, targets: item.targets ?? [], versions: item.versions ?? [], usage: item.usage ?? [] })),
+      items: (page.items ?? []).map((item) => ({ ...item, targets: item.targets ?? [], versions: item.versions ?? [], usage: item.usage ?? [], modified: item.modified ? String(item.modified) : undefined })),
       targetStatuses: page.targetStatuses ?? [],
     };
   },

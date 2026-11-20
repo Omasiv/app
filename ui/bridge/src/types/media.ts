@@ -166,6 +166,8 @@ export interface MediaItem {
   metadata: MediaMetadata;
   metadataBase: string;
   metadataOwner?: string;
+  /** When the file last changed (ISO). Object storage says so itself; a repository file only has a date if this device uploaded, replaced or edited it. */
+  modified?: string;
 }
 
 export interface MediaTargetStatus {

@@ -88,6 +88,49 @@ func (s S3) Put(ctx context.Context, key string, data []byte, mime string) (stri
 	return strings.TrimSuffix(s.PublicURL, "/") + "/" + escapePath(key), nil
 }
 
+// Delete removes the object at key. S3 answers 204 whether or not it existed.
+func (s S3) Delete(ctx context.Context, key string) error {
+	u, err := s.objectURL(key)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, u.String(), nil)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrS3, err)
+	}
+	now := time.Now
+	if s.Now != nil {
+		now = s.Now
+	}
+	s.sign(req, nil, now().UTC())
+	client := s.Client
+	if client == nil {
+		client = http.DefaultClient
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
+		return fmt.Errorf("%w: could not reach %s: %v", ErrS3, u.Host, err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	if resp.StatusCode/100 != 2 {
+		var e struct {
+			Code string `xml:"Code"`
+		}
+		_ = xml.Unmarshal(body, &e)
+		why := e.Code
+		if why == "" {
+			why = http.StatusText(resp.StatusCode)
+		}
+		return fmt.Errorf("%w: bucket %s answered %d %s", ErrS3, s.Bucket, resp.StatusCode, why)
+	}
+	return nil
+}
+
 // objectURL is virtual-hosted style for AWS, path style elsewhere (R2,
 // MinIO and most others).
 func (s S3) objectURL(key string) (*url.URL, error) {

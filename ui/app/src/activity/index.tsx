@@ -3,7 +3,7 @@ import type { ActivityItem, CloneProgress as CloneStatus, SiteStats } from "@pre
 const activityLabels: Record<string, string> = {
  "site-added": "Added site", save: "Saved draft", publish: "Published", discard: "Discarded draft", sync: "Synced",
 };
-const cloneLabels: Record<string, string> = {
+export const cloneLabels: Record<string, string> = {
  validating: "Validating repository", cloning: "Cloning repository", checking: "Checking repository",
  registering: "Adding site", completed: "Site added", failed: "Could not add site", cancelled: "Adding site cancelled",
 };

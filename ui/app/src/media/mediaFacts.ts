@@ -40,12 +40,20 @@ export function kindTab(item: MediaItem): Exclude<KindTab, "all"> {
   return "other";
 }
 
-export type SortKey = "name" | "size" | "used" | "type" | "listed";
-export const SORTS: Array<[SortKey, string]> = [["listed", "Default"], ["name", "Name"], ["size", "Size"], ["used", "Most used"], ["type", "Type"]];
+export type SortKey = "name" | "size" | "used" | "type" | "newest" | "listed";
+export const SORTS: Array<[SortKey, string]> = [["listed", "Default"], ["name", "Name"], ["size", "Size"], ["used", "Most used"], ["type", "Type"], ["newest", "Newest"]];
 
-export function sortItems(items: MediaItem[], by: SortKey): MediaItem[] {
+/** Files with no date (older than this device's records, in a repository) always come last, whichever way the sort runs. */
+const stamp = (i: MediaItem) => (i.modified ? Date.parse(i.modified) : NaN);
+
+export function sortItems(items: MediaItem[], by: SortKey, oldestFirst = false): MediaItem[] {
   if (by === "listed") return items;
   const out = [...items];
+  if (by === "newest") {
+    const dir = oldestFirst ? 1 : -1;
+    out.sort((a, b) => (Number.isNaN(stamp(a)) ? 1 : 0) - (Number.isNaN(stamp(b)) ? 1 : 0) || dir * ((stamp(a) || 0) - (stamp(b) || 0)));
+    return out;
+  }
   if (by === "name") out.sort((a, b) => mediaName(a).localeCompare(mediaName(b)));
   if (by === "size") out.sort((a, b) => (b.size ?? -1) - (a.size ?? -1));
   if (by === "type") out.sort((a, b) => formatOf(a).localeCompare(formatOf(b)) || mediaName(a).localeCompare(mediaName(b)));

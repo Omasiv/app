@@ -39,6 +39,7 @@ type Service struct {
 	deploySequence      uint64
 	deployApplied       map[string]uint64
 	overviewMu          sync.Mutex
+	timesMu             sync.Mutex // media-times.json
 	cloneProgress       func(CloneProgress)
 	dataDir             string
 	store               secrets.Store // tokens; the only place they are kept

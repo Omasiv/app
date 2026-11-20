@@ -344,6 +344,7 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 		}
 		return nil
 	})
+	s.noteMediaTime(siteID, out.Path, err)
 	return out, err
 }
 

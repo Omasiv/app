@@ -425,11 +425,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (signal?.aborted) throw new DOMException("Adding site cancelled", "AbortError");
       const emit = (phase: string, siteId?: string) => cloneListeners.get(request.operationId)?.forEach((callback) => callback({ operationId: request.operationId, phase, siteId }));
       emit("validating"); emit("cloning");
+      const cancelled = new Promise<never>((_, reject) => signal?.addEventListener("abort", () => reject(new DOMException("Adding site cancelled", "AbortError")), { once: true }));
       try {
-        const result = await bridge.addSite(request.repoUrl, request.branch, request.accountId, request.root);
+        const result = await Promise.race([bridge.addSite(request.repoUrl, request.branch, request.accountId || undefined, request.root || undefined), cancelled]);
         emit("checking"); emit("registering"); emit("completed", result.id);
         return result;
-      } catch (error) { emit("failed"); throw error; }
+      } catch (error) { emit(signal?.aborted ? "cancelled" : "failed"); throw error; }
     },
     listActivity: async (query) => {
       let items = activity.filter((item) => (!query.siteId || item.siteId === query.siteId) && sites.some((site) => site.id === item.siteId)).slice().reverse();
@@ -1494,6 +1495,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       for (const p of paths) if (!items.some((i) => i.path === p && i.source === "repo")) throw new Error(`${p}: not found`);
       mediaItems[siteId] = items.filter((i) => !paths.includes(i.path));
     },
+    deleteStorageMedia: async (siteId, target, keys) => {
+      site(siteId);
+      const items = mediaItems[siteId] ?? [];
+      for (const k of keys) if (!items.some((i) => i.source === "s3" && i.key === k && i.targets.includes(target))) throw new Error(`${k}: not found`);
+      mediaItems[siteId] = items.filter((i) => !(i.source === "s3" && i.key && keys.includes(i.key) && i.targets.includes(target)));
+    },
     replaceMedia: async (siteId, up) => {
       site(siteId);
       const item = mediaItems[siteId]?.find((i) => i.path === up.path);
@@ -1571,8 +1578,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
 
   const bridge = {} as FakeBridge;
   for (const m of Object.keys(impl) as Method[]) {
+    // A subscription is synchronous and takes a function: it can't be recorded or awaited like a call.
+    if (m === "onCloneProgress") { (bridge as unknown as Record<string, unknown>)[m] = impl[m]; continue; }
     (bridge as unknown as Record<string, unknown>)[m] = async (...args: unknown[]) => {
-      calls.push({ method: m, args: clone(args) });
+      // An abort signal can't be cloned; the recorded call keeps only its data.
+      calls.push({ method: m, args: clone(args.map((a) => (a instanceof AbortSignal ? "[signal]" : a))) });
       const h = holds.get(m);
       if (h) {
         holds.delete(m);

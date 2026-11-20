@@ -96,6 +96,7 @@ func (s *Service) UploadMedia(ctx context.Context, siteID string, m MediaFileUpl
 		out.Path = imgPath
 		return nil
 	})
+	s.noteMediaTime(siteID, out.Path, err)
 	return out, err
 }
 
@@ -219,5 +220,6 @@ func (s *Service) ReplaceMedia(ctx context.Context, siteID string, m MediaReplac
 		out = MediaRef{URL: strings.TrimSuffix(cfg.Output, "/") + "/" + strings.TrimPrefix(p, strings.TrimSuffix(cfg.Input, "/")+"/"), Path: p, Width: img.Width, Height: img.Height}
 		return nil
 	})
+	s.noteMediaTime(siteID, out.Path, err)
 	return out, err
 }

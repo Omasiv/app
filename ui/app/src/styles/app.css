@@ -3738,3 +3738,43 @@ button.pr-link-title { color: var(--accent); }
 .md-ed > .pr-error { margin: 0 14px; }
 @media (max-width: 900px) { .md-ed-body { flex-direction: column; } .md-ed-side { width: auto; border-left: 0; border-top: 1px solid var(--hair); max-height: 45%; } }
 @media (prefers-reduced-motion: reduce) { .md-ed { animation: none; } }
+
+.pr-ring {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.pr-ring-track {
+  fill: none;
+  stroke: var(--line, currentColor);
+  stroke-opacity: 0.25;
+  stroke-width: 4;
+}
+
+.pr-ring-arc {
+  fill: none;
+  stroke: var(--accent, currentColor);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s ease;
+}
+
+.pr-ring[data-phase="failed"] .pr-ring-arc {
+  stroke: var(--red, currentColor);
+}
+
+.pr-ring-turn {
+  animation: pr-spin 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-ring-turn {
+    animation: none;
+  }
+
+  .pr-ring-arc {
+    transition: none;
+  }
+}

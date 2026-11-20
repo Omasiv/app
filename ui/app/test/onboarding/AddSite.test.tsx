@@ -39,6 +39,22 @@ describe("AddSite offline", () => {
   });
 });
 
+describe("AddSite progress", () => {
+  it("shows the step while the repository is cloned, and Cancel stops it", async () => {
+    const { b, onAdded, user } = setup();
+    const release = b.hold("addSite");
+    await user.click(await screen.findByRole("button", { name: /octocat\/blog/ }));
+    await user.click(await screen.findByRole("button", { name: /^add site$/i }));
+    const ring = await screen.findByRole("status");
+    expect(ring.textContent).toMatch(/Cloning repository.*step 2 of 4/);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: /^add site$/i })).toHaveProperty("disabled", false));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(onAdded).not.toHaveBeenCalled();
+    release();
+  });
+});
+
 describe("AddSite", () => {
   it("lists repositories with their state", async () => {
     setup();

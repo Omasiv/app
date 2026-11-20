@@ -7,10 +7,12 @@ interface MediaDetailProps {
   usageIncomplete?: boolean;
   onPreview?(item: MediaItem, version?: MediaVersion): void;
   onOpenEntry?(ref: EntryRef): void;
+  /** Pixels, once the picture has loaded. Read from the image itself, so the list never has to open every file. */
+  dimensions?: { width: number; height: number };
 }
 
 /** What is known about one file: its facts, where it is stored and which entries use it. */
-export function MediaDetail({ item, targetStatuses, usageIncomplete, onPreview, onOpenEntry }: MediaDetailProps) {
+export function MediaDetail({ item, targetStatuses, usageIncomplete, onPreview, onOpenEntry, dimensions }: MediaDetailProps) {
   const path = item.path || item.key || "";
   const gaps = targetStatuses?.filter((status) => item.targets.includes(status.target) && !status.complete) ?? [];
   return (
@@ -22,6 +24,8 @@ export function MediaDetail({ item, targetStatuses, usageIncomplete, onPreview, 
         </span>
         <span>Size</span><span>{formatSize(item.size)}</span>
         <span>Format</span><span>{formatOf(item)}</span>
+        {item.modified && <><span>Modified</span><span><time dateTime={item.modified}>{new Date(item.modified).toLocaleDateString(undefined, { dateStyle: "medium" })}</time></span></>}
+        {dimensions && <><span>Dimensions</span><span>{dimensions.width} × {dimensions.height} px</span></>}
         <span>Stored in</span><span>{item.source === "s3" ? "Object storage" : "Repository"}</span>
       </div>
       {item.lfs && <p className="md-hint">Git LFS {item.lfs === "pointer" ? "pointer" : "tracked path"}</p>}

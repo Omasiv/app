@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { MediaItem } from "@pressroom/bridge";
@@ -209,6 +209,41 @@ test("picking files shows a bar; removing asks first and says what still uses th
   await vi.waitFor(() => expect(b.calls.find((c) => c.method === "deleteMedia")?.args[1]).toEqual(["static/img/1.jpg", "static/img/2.jpg"]));
   await vi.waitFor(() => expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull());
   expect(screen.getByRole("button", { name: "3.jpg" })).toBeTruthy();
+});
+
+test("Newest puts dated files first, and files with no date stay last either way", async () => {
+  const { user } = library([item(1, { modified: "2026-01-01T00:00:00Z" }), item(2), item(3, { modified: "2026-06-01T00:00:00Z" })]);
+  await screen.findByRole("button", { name: "1.jpg" });
+  await user.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), "newest");
+  const names = () => screen.getAllByRole("button", { name: /^\d\.jpg$/ }).map((x) => x.getAttribute("aria-label") ?? x.textContent?.match(/\d\.jpg/)?.[0]);
+  expect(names()).toEqual(["3.jpg", "1.jpg", "2.jpg"]);
+  await user.click(screen.getByRole("button", { name: /switch to ascending|switch to descending/ }));
+  expect(names()).toEqual(["1.jpg", "3.jpg", "2.jpg"]);
+});
+
+test("the panel shows the pixel size once the picture has loaded", async () => {
+  const { user } = library([item(1, { url: "https://cdn.example.com/1.jpg" })]);
+  await user.click(await screen.findByRole("button", { name: "1.jpg" }));
+  const panel = await screen.findByRole("dialog", { name: /Details for 1.jpg/ });
+  expect(panel.textContent).not.toMatch(/Dimensions/);
+  const img = panel.querySelector("img")!;
+  Object.defineProperty(img, "naturalWidth", { value: 1600 });
+  Object.defineProperty(img, "naturalHeight", { value: 900 });
+  fireEvent.load(img);
+  expect(panel.textContent).toMatch(/Dimensions1600 × 900 px/);
+});
+
+test("an object in a bucket can be removed, with a warning that it is permanent", async () => {
+  const obj = item(1, { id: "s3:CDN:uploads/cat.jpg", path: "", source: "s3", key: "uploads/cat.jpg", targets: ["CDN"], url: "https://cdn.example.com/uploads/cat.jpg" });
+  const { b, user } = library([obj, item(2)]);
+  await screen.findByRole("button", { name: "cat.jpg" });
+  await user.click(screen.getByRole("checkbox", { name: "Select cat.jpg" }));
+  await user.click(screen.getByRole("button", { name: "Remove" }));
+  expect(screen.getByRole("alertdialog").textContent).toMatch(/deleted for good/);
+  await user.click(screen.getByRole("button", { name: "Remove file" }));
+  await vi.waitFor(() => expect(b.calls.find((c) => c.method === "deleteStorageMedia")?.args.slice(1)).toEqual(["CDN", ["uploads/cat.jpg"]]));
+  expect(b.calls.some((c) => c.method === "deleteMedia")).toBe(false);
+  await vi.waitFor(() => expect(screen.queryByRole("button", { name: "cat.jpg" })).toBeNull());
 });
 
 test("a file can be replaced from the panel, keeping its path", async () => {

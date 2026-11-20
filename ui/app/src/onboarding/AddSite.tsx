@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isOffline, type Account, type Bridge, type RepositoryList, type SiteSummary } from "@pressroom/bridge";
 import { explain, OfflineNote, useOnline } from "../sync";
+import { CloneRing } from "./CloneRing";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -31,6 +32,8 @@ export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
+  const [phase, setPhase] = useState("");
+  const cancel = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!github) return;
@@ -80,11 +83,19 @@ export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
     if (!choice) return;
     setError("");
     setBusy(true);
+    const operationId = crypto.randomUUID();
+    const abort = new AbortController();
+    cancel.current = abort;
+    setPhase("validating");
+    const stop = bridge.onCloneProgress(operationId, (p) => setPhase(p.phase));
     try {
-      onAdded(await bridge.addSite(choice.cloneUrl, choice.branch, choice.accountId, root.trim() || undefined));
+      onAdded(await bridge.addSiteTracked({ operationId, repoUrl: choice.cloneUrl, branch: choice.branch, accountId: choice.accountId ?? "", root: root.trim() }, abort.signal));
     } catch (e) {
-      setError(isOffline(e) ? explain(e, "Adding a site") : message(e));
+      if (!abort.signal.aborted) setError(isOffline(e) ? explain(e, "Adding a site") : message(e));
     } finally {
+      stop();
+      cancel.current = null;
+      setPhase("");
       setBusy(false);
     }
   };
@@ -114,8 +125,11 @@ export function AddSite({ bridge, accounts, onAdded, onSignIn }: AddSiteProps) {
             <input value={root} onChange={(e) => setRoot(e.target.value)} placeholder="apps/blog" spellCheck={false} />
             <small className="pr-muted">For a monorepo: the folder holding the site. Leave empty if the site is the whole repository. It can't be changed later.</small>
           </label>
+          {busy && phase && <CloneRing phase={phase} />}
           <div className="pr-row">
-            <button type="button" onClick={() => { setChoice(null); setRoot(""); }} disabled={busy}>Back</button>
+            {busy
+              ? <button type="button" onClick={() => cancel.current?.abort()}>Cancel</button>
+              : <button type="button" onClick={() => { setChoice(null); setRoot(""); }}>Back</button>}
             <button type="button" className="pr-primary" onClick={add} disabled={busy || !online}>{busy ? "Adding…" : "Add site"}</button>
           </div>
           <OfflineNote online={online} needs="Adding a site" />

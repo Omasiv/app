@@ -254,6 +254,8 @@ export interface Bridge {
   uploadMedia(siteId: string, upload: MediaFileUpload): Promise<MediaRef>;
   /** Removes files from the site's repository media folders (one commit on the publish branch). Entries that use them are not changed. */
   deleteMedia(siteId: string, paths: string[]): Promise<void>;
+  /** Deletes objects from a media target in object storage. Permanent: a bucket keeps no history. Keys must sit inside the target's folder. */
+  deleteStorageMedia(siteId: string, target: string, keys: string[]): Promise<void>;
   /** Applies an edit in memory and returns the result with its size beside the original's. Nothing is saved. */
   previewImageEdit(siteId: string, edit: ImageEdit): Promise<ImagePreview>;
   /** Applies an edit and saves the result next to the original (which is kept), straight to the publish branch. */

@@ -250,6 +250,18 @@ export function DeleteSaved(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * DeleteStorageMedia removes objects from a media target that uses object
+ * storage. Only keys inside the target's configured prefix are accepted, so a
+ * bucket shared with other things can't lose files the site doesn't own.
+ * Entries that still use the objects are not changed (as with DeleteMedia);
+ * the caller shows what refers to them first. Deleting is permanent: unlike
+ * the repository, a bucket has no history to restore from.
+ */
+export function DeleteStorageMedia(siteID: string, target: string, keys: string[]): $CancellablePromise<void> {
+    return $Call.ByID(733528865, siteID, target, keys);
+}
+
+/**
  * DeployStatus reports what ran on the publish branch's commit rev ("" =
  * the newest synced): deploys, builds and checks the host knows about.
  */

@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/schema"
@@ -54,6 +55,10 @@ type MediaItem struct {
 	Size          *int64         `json:"size"`
 	LFS           string         `json:"lfs,omitempty"`
 	Versions      []MediaVersion `json:"versions"`
+	// Modified is when the file last changed: the storage's own time for object
+	// storage, and for repository files the time this device last uploaded,
+	// replaced or edited it. Nil when unknown (shallow clones keep no history).
+	Modified *time.Time `json:"modified,omitempty"`
 }
 
 // MediaVersion identifies a published or draft copy of an asset.
@@ -183,6 +188,12 @@ func (s *Service) ListMedia(ctx context.Context, siteID string, query MediaQuery
 		return MediaPage{}, err
 	}
 
+	times := s.mediaTimesFor(siteID)
+	for _, item := range items {
+		if t, ok := times[item.Path]; ok && item.Source == "repo" {
+			item.Modified = &t
+		}
+	}
 	statuses, err := s.listS3Media(ctx, siteID, config.Media, query, items)
 	if err != nil {
 		return MediaPage{}, err

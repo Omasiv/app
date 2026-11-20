@@ -3,7 +3,7 @@ import { errorText, unboundMediaOf, type Bridge, type StorageIdentity, type Entr
 import { PageHeader } from "../shell/PageHeader";
 import { useOnline } from "../sync";
 import { ImageEditor } from "./ImageEditor";
-import { copyText, pathToCopy, RemoveDialog, SelectionBar } from "./MediaActions";
+import { copyText, isRemovable, pathToCopy, RemoveDialog, SelectionBar } from "./MediaActions";
 import { MediaDetail } from "./MediaDetail";
 import { AddImagesDialog, isImageFile, toBase64, UploadProgress, type UploadOptions, type UploadRow } from "./UploadFlow";
 import { AltTextEditor, FocalPointPicker } from "./MediaMetadataFields";
@@ -150,6 +150,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
     if (unusedOnly) out = out.filter((i) => i.usage.length === 0);
     if (missingOnly) out = out.filter((i) => !i.exists);
     if (largeOnly) out = out.filter(isLarge);
+    if (sort === "newest") return sortItems(out, sort, desc);
     const sorted = sortItems(out, sort);
     return desc ? [...sorted].reverse() : sorted;
   }, [base, tab, unusedOnly, missingOnly, largeOnly, sort, desc]);
@@ -385,6 +386,7 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, o
   const [replacing, setReplacing] = useState(false);
   const replaceInput = useRef<HTMLInputElement>(null);
   const inRepo = item.source === "repo" && item.exists;
+  const removable = isRemovable(item);
   const editable = inRepo && item.kind === "image" && !/\.(svg|gif)$/i.test(item.path);
   const replace = async (file: File) => {
     setReplacing(true);
@@ -399,6 +401,7 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, o
     }
   };
   const [meta, setMeta] = useState<MediaMetadata>(item.metadata);
+  const [dims, setDims] = useState<{ id: string; width: number; height: number } | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const dirty = JSON.stringify(meta) !== JSON.stringify(item.metadata);
@@ -439,12 +442,12 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, o
               if (r.width > 0 && r.height > 0) setMeta({ ...meta, focal: { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) } });
             }}
           >
-            {src ? <img src={src} alt="" /> : <FileGlyph item={item} />}
+            {src ? <img src={src} alt="" onLoad={(e) => { const { naturalWidth: width, naturalHeight: height } = e.currentTarget; if (width > 0 && height > 0) setDims({ id: item.id, width, height }); }} /> : <FileGlyph item={item} />}
             {meta.focal && <span className="md-fdot" style={{ left: `${meta.focal.x * 100}%`, top: `${meta.focal.y * 100}%` }} />}
           </span>
         )}
         {isLarge(item) && <p className="md-note warn">This image is {formatSize(item.size)}, over the 500 KB Health allows. Resize or compress it before publishing.</p>}
-        <MediaDetail item={item} targetStatuses={page.targetStatuses} usageIncomplete={page.usageIncomplete} onOpenEntry={onOpenEntry} />
+        <MediaDetail item={item} dimensions={dims?.id === item.id ? dims : undefined} targetStatuses={page.targetStatuses} usageIncomplete={page.usageIncomplete} onOpenEntry={onOpenEntry} />
         {isImage && <AltTextEditor value={meta.alt} onChange={(alt) => setMeta({ ...meta, alt })} />}
         {isImage && <FocalPointPicker value={meta.focal} onChange={(focal) => setMeta({ ...meta, focal })} src={src} />}
         {replacing && <p role="status" className="md-hint">Replacing the file…</p>}
@@ -458,7 +461,7 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, o
             <div className="md-menu" role="menu" onMouseLeave={() => setMenu(false)}>
               <button type="button" role="menuitem" onClick={() => { setMenu(false); onCopy(item); }}>Copy path</button>
               {inRepo && <button type="button" role="menuitem" disabled={!online || replacing} title={offTip} onClick={() => { setMenu(false); replaceInput.current?.click(); }}>Replace file…</button>}
-              {inRepo && <button type="button" role="menuitem" className="d" disabled={!online} title={offTip} onClick={() => { setMenu(false); onRemove(item); }}>Remove from site…</button>}
+              {removable && <button type="button" role="menuitem" className="d" disabled={!online} title={offTip} onClick={() => { setMenu(false); onRemove(item); }}>Remove from site…</button>}
             </div>
           )}
         </div>

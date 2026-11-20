@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/webxsid/pressroom/core/internal/testgit"
 	"github.com/webxsid/pressroom/core/media"
@@ -476,5 +477,65 @@ func TestConvertImageRewritesEntriesAsDrafts(t *testing.T) {
 	again, err := s.ConvertImage(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatPNG}})
 	if err != nil || len(again.Drafts) != 0 || len(again.Skipped) != 1 {
 		t.Fatalf("again = %+v, %v", again, err)
+	}
+}
+
+func TestDeleteStorageMedia(t *testing.T) {
+	var deletes []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete || !strings.Contains(r.Header.Get("Authorization"), "Credential=AKTEST/") {
+			w.WriteHeader(403)
+			return
+		}
+		deletes = append(deletes, r.URL.Path)
+		w.WriteHeader(204)
+	}))
+	t.Cleanup(srv.Close)
+	s, site, _, _ := mediaSite(t, "media:\n  storage: s3\n  s3:\n    endpoint: "+srv.URL+"\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: uploads\n", nil)
+	ctx := context.Background()
+	if _, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: srv.URL, AccessKey: "AKTEST", Secret: "secret"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteStorageMedia(ctx, site.ID, "", []string{"other/secret.jpg"}); err == nil {
+		t.Fatal("a key outside the prefix was deleted")
+	}
+	if err := s.DeleteStorageMedia(ctx, site.ID, "", []string{"uploads/../x.jpg"}); err == nil {
+		t.Fatal("a key with .. was accepted")
+	}
+	if len(deletes) != 0 {
+		t.Fatalf("deletes before a valid request: %v", deletes)
+	}
+	if err := s.DeleteStorageMedia(ctx, site.ID, "", []string{"uploads/a.jpg", "uploads/b.jpg"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(deletes) != 2 || deletes[0] != "/site/uploads/a.jpg" || deletes[1] != "/site/uploads/b.jpg" {
+		t.Fatalf("deletes = %v", deletes)
+	}
+}
+
+func TestMediaListsWhenThisDeviceChangedAFile(t *testing.T) {
+	s, site, _, _ := mediaSite(t, repoMediaYAML, nil)
+	ctx := context.Background()
+	a, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "a.jpg", Data: jpegBytes(t, 8, 8)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := s.ListMedia(ctx, site.ID, MediaQuery{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found bool
+	for _, it := range page.Items {
+		if it.Path == a.Path {
+			found = true
+			if it.Modified == nil || time.Since(*it.Modified) > time.Minute {
+				t.Fatalf("modified = %v", it.Modified)
+			}
+		} else if it.Modified != nil {
+			t.Fatalf("%s has a date it was never given: %v", it.Path, it.Modified)
+		}
+	}
+	if !found {
+		t.Fatal("upload not listed")
 	}
 }

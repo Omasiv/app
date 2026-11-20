@@ -78,6 +78,10 @@ func (s *Service) fillS3Media(ctx context.Context, siteID string, target schema.
 			item := s3MediaItem(items, target, object.Key)
 			item.Exists = true
 			item.Size = &object.Size
+			if !object.LastModified.IsZero() {
+				modified := object.LastModified
+				item.Modified = &modified
+			}
 		}
 		token = page.NextToken
 		if token == "" {

@@ -122,5 +122,6 @@ func (s *Service) SaveImageEdit(ctx context.Context, siteID string, e ImageEdit)
 		out = MediaRef{URL: strings.TrimSuffix(cfg.Output, "/") + "/" + strings.TrimPrefix(saved, strings.TrimSuffix(cfg.Input, "/")+"/"), Path: saved, Width: r.Width, Height: r.Height}
 		return nil
 	})
+	s.noteMediaTime(siteID, out.Path, err)
 	return out, err
 }

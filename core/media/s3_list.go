@@ -12,8 +12,9 @@ import (
 
 // S3Object describes a listed object without its contents.
 type S3Object struct {
-	Key  string
-	Size int64
+	Key          string
+	Size         int64
+	LastModified time.Time // zero when the storage doesn't say
 }
 
 // S3ObjectPage holds objects and the token for the next page, if any.

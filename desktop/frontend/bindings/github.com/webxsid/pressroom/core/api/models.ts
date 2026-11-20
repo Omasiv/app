@@ -2868,6 +2868,13 @@ export class MediaItem {
     "lfs"?: string;
     "versions": MediaVersion[];
 
+    /**
+     * Modified is when the file last changed: the storage's own time for object
+     * storage, and for repository files the time this device last uploaded,
+     * replaced or edited it. Nil when unknown (shallow clones keep no history).
+     */
+    "modified"?: string | null;
+
     /** Creates a new MediaItem instance. */
     constructor($$source: Partial<MediaItem> = {}) {
         if (!("metadata" in $$source)) {

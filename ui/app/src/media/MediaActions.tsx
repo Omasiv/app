@@ -9,9 +9,13 @@ export function copyText(text: string): Promise<void> {
   return navigator.clipboard?.writeText(text) ?? Promise.reject(new Error("The clipboard is not available."));
 }
 
-/** Confirms removing files, saying which entries still use them. Removing commits to the publish branch. */
+/** Whether a file can be removed from here: repository files and objects in a bucket. */
+export const isRemovable = (i: MediaItem) => i.exists && (i.source === "repo" || (i.source === "s3" && !!i.key && i.targets.length > 0));
+
+/** Confirms removing files, saying which entries still use them. Repository files are removed with a commit to the publish branch; bucket objects are deleted for good. */
 export function RemoveDialog({ bridge, siteId, items, onCancel, onDone }: { bridge: Bridge; siteId: string; items: MediaItem[]; onCancel(): void; onDone(): void }) {
-  const removable = items.filter((i) => i.source === "repo" && i.exists);
+  const removable = items.filter(isRemovable);
+  const stored = removable.filter((i) => i.source === "s3");
   const skipped = items.length - removable.length;
   const used = removable.filter((i) => i.usage.length > 0);
   const entries = new Set(used.flatMap((i) => i.usage.map((u) => u.entry.path)));
@@ -27,7 +31,11 @@ export function RemoveDialog({ bridge, siteId, items, onCancel, onDone }: { brid
     setBusy(true);
     setError("");
     try {
-      await bridge.deleteMedia(siteId, removable.map((i) => i.path));
+      const repo = removable.filter((i) => i.source === "repo");
+      if (repo.length > 0) await bridge.deleteMedia(siteId, repo.map((i) => i.path));
+      const byTarget = new Map<string, string[]>();
+      for (const i of stored) byTarget.set(i.targets[0]!, [...(byTarget.get(i.targets[0]!) ?? []), i.key!]);
+      for (const [target, keys] of byTarget) await bridge.deleteStorageMedia(siteId, target, keys);
       onDone();
     } catch (e) {
       setError(errorText(e));
@@ -47,8 +55,9 @@ export function RemoveDialog({ bridge, siteId, items, onCancel, onDone }: { brid
             {used.length === 1 ? "This file is" : `${used.length} of these files are`} still used in {entries.size} {entries.size === 1 ? "entry" : "entries"}. Their pictures will break until you change them.
           </p>
         )}
-        {skipped > 0 && <p className="md-hint">{skipped} {skipped === 1 ? "file is" : "files are"} in object storage or not in the repository, and can't be removed here.</p>}
-        <p className="md-hint">This commits to the publish branch right away. The files stay in the repository's history.</p>
+        {skipped > 0 && <p className="md-hint">{skipped} {skipped === 1 ? "file is" : "files are"} not removable from here.</p>}
+        {removable.length > stored.length && <p className="md-hint">Repository files are removed with a commit to the publish branch right away. They stay in the repository's history.</p>}
+        {stored.length > 0 && <p className="md-note warn">{stored.length === 1 ? "A file in object storage is" : `${stored.length} files in object storage are`} deleted for good. A bucket keeps no history to restore from.</p>}
         {error && <p role="alert" className="pr-error">{error}</p>}
         <div className="md-dfoot">
           <button type="button" onClick={onCancel} disabled={busy}>Cancel</button>

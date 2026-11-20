@@ -28,3 +28,17 @@ func TestS3ListObjects(t *testing.T) {
 		t.Fatalf("page = %+v", page)
 	}
 }
+
+func TestS3ListObjectsReadsLastModified(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, "<ListBucketResult><Contents><Key>a.jpg</Key><Size>1</Size><LastModified>2026-11-02T10:30:00.000Z</LastModified></Contents><Contents><Key>b.jpg</Key><Size>1</Size></Contents></ListBucketResult>")
+	}))
+	defer srv.Close()
+	page, err := S3{Endpoint: srv.URL, Bucket: "site", AccessKey: "AK", Secret: testSecret}.ListObjects(context.Background(), "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := page.Objects[0].LastModified.UTC().Format("2006-01-02T15:04"); got != "2026-11-02T10:30" || !page.Objects[1].LastModified.IsZero() {
+		t.Fatalf("objects = %+v", page.Objects)
+	}
+}
