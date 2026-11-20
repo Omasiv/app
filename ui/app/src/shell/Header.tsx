@@ -10,12 +10,6 @@ export interface Crumb {
 }
 
 export interface HeaderProps {
-  canBack: boolean;
-  canForward: boolean;
-  onBack(): void;
-  onForward(): void;
-  sidebarOpen: boolean;
-  onToggleSidebar(): void;
   onFullscreen(): void;
   /** Crumbs before the page title, e.g. the site and the collection. */
   crumbs: Crumb[];
@@ -33,17 +27,6 @@ export function Header(p: HeaderProps) {
   const palette = usePalette();
   return (
     <header className="pr-header">
-      <div className="pr-header-group pr-no-drag">
-        <button type="button" className="pr-icon" aria-expanded={p.sidebarOpen} aria-label={p.sidebarOpen ? "Hide sidebar" : "Show sidebar"} title={p.sidebarOpen ? "Hide sidebar (⌘\\)" : "Show sidebar (⌘\\)"} onClick={p.onToggleSidebar}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" /><line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" /></svg>
-        </button>
-        <button type="button" className="pr-icon" aria-label="Back" title="Back (⌘[)" disabled={!p.canBack} onClick={p.onBack}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
-        </button>
-        <button type="button" className="pr-icon" aria-label="Forward" title="Forward (⌘])" disabled={!p.canForward} onClick={p.onForward}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
-        </button>
-      </div>
       <div className="pr-header-where">
       <nav className="pr-crumbs" aria-label="Breadcrumb">
         {p.crumbs.map((c, i) => (

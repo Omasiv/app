@@ -23,6 +23,8 @@ export interface SidebarProps {
   onSite(siteId: string): void;
   onGo(screen: Screen): void;
   onAddSite(): void;
+  /** Opens or closes the sidebar (⌘\). */
+  onToggle(): void;
 }
 
 const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
@@ -44,6 +46,12 @@ export function Sidebar(p: SidebarProps) {
 
   return (
     <nav className={`pr-sidebar${compact ? " pr-sidebar-rail" : ""}`} aria-label={compact ? "Sidebar, collapsed" : "Site"}>
+      <button
+        type="button" className="pr-sidebar-toggle" aria-expanded={!compact}
+        aria-label={compact ? "Show sidebar" : "Hide sidebar"} title={compact ? "Show sidebar (⌘\\)" : "Hide sidebar (⌘\\)"} onClick={p.onToggle}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" /><line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" /></svg>
+      </button>
       {away && !compact ? (
         <>
           <NavSection>

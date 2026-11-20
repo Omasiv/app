@@ -1,6 +1,7 @@
 /* App shell and screens. Uses the variables from @pressroom/theme. */
 .pr-app { background: var(--win); display: grid; grid-template-columns: 252px 1fr; height: 100vh; overflow: hidden; }
-.pr-app.pr-collapsed { grid-template-columns: 60px 1fr; }
+/* Wide enough that the rail still sits under the macOS window buttons. */
+.pr-app.pr-collapsed { grid-template-columns: 84px 1fr; }
 .pr-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .pr-main { flex: 1; padding: var(--space-4) var(--space-6) var(--space-6); min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .pr-main h1, .pr-onboarding h1 { font-size: var(--text-xl); margin: 0 0 var(--space-4); }
@@ -24,6 +25,7 @@
 .pr-sidebar-foot-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pr-avatar { width: 24px; height: 24px; border-radius: 12px; background: #334155; color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .pr-sidebar-rail { align-items: center; padding: 12px 0; gap: 6px; }
+.pr-sidebar-rail .pr-sidebar-toggle { position: static; }
 .pr-sidebar-rail .pr-sidebar-foot { padding: 4px; }
 
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -328,3 +330,10 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 .pr-header-tools select:hover, .pr-header-tools button:hover:not(:disabled) { background: var(--hair); }
 .pr-header-tools .pr-icon { width: 26px; padding: 0; }
 .pr-header-status { white-space: nowrap; }
+
+/* Sidebar toggle: top right of the open sidebar, level with the window buttons; first in the rail, under them. */
+.pr-sidebar { position: relative; }
+.pr-sidebar-toggle { position: absolute; top: 10px; right: 10px; z-index: 1; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.pr-sidebar-toggle:hover { background: var(--hair); color: var(--text); }
+.pr-sidebar-toggle svg { width: 16px; height: 16px; }
+.pr-sidebar-rail .pr-sidebar-toggle { position: static; flex: none; }

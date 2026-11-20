@@ -1,6 +1,6 @@
 import { renderApp } from "../support/renderApp";
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../../src/App";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
@@ -43,19 +43,16 @@ describe("Header", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("goes back and forward", async () => {
+  it("goes back and forward from the keyboard", async () => {
     const user = userEvent.setup();
     await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await screen.findByRole("banner");
-    const back = await within(header()).findByRole("button", { name: /^back$/i });
-    const fwd = within(header()).getByRole("button", { name: /^forward$/i });
-    expect(back).toHaveProperty("disabled", true);
+    expect(within(header()).queryByRole("button", { name: /^(back|forward)$/i })).toBeNull();
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await within(header()).findByRole("heading", { level: 1, name: "Hello" });
-    await user.click(back);
+    await user.keyboard("{Control>}[[{/Control}");
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
-    expect(fwd).toHaveProperty("disabled", false);
-    await user.click(fwd);
+    await user.keyboard("{Control>}]{/Control}");
     expect(await within(header()).findByRole("heading", { level: 1, name: "Hello" })).toBeTruthy();
   });
 
@@ -65,7 +62,8 @@ describe("Header", () => {
     await screen.findByRole("banner");
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "!");
-    await user.click(within(header()).getByRole("button", { name: /^back$/i }));
+    (screen.getByLabelText(/^Title/) as HTMLElement).blur();
+    fireEvent.keyDown(document.body, { key: "[", code: "BracketLeft", ctrlKey: true });
     expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^discard$/i }));
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
@@ -76,12 +74,12 @@ describe("Header", () => {
     const user = userEvent.setup();
     await renderApp(<App bridge={b} />);
     await screen.findByRole("banner");
-    const toggle = await within(header()).findByRole("button", { name: /hide sidebar/i });
+    const toggle = await screen.findByRole("button", { name: /hide sidebar/i });
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     await user.click(toggle);
     expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
-    expect(within(header()).getByRole("button", { name: /show sidebar/i }).getAttribute("aria-expanded")).toBe("false");
-    await user.click(within(header()).getByRole("button", { name: /show sidebar/i }));
+    expect(screen.getByRole("button", { name: /show sidebar/i }).getAttribute("aria-expanded")).toBe("false");
+    await user.click(screen.getByRole("button", { name: /show sidebar/i }));
     expect(screen.getByRole("navigation", { name: "Site" })).toBeTruthy();
     await user.click(within(header()).getByRole("button", { name: /full screen/i }));
     expect(b.calls.some((c) => c.method === "toggleFullscreen")).toBe(true);

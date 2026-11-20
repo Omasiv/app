@@ -43,12 +43,10 @@ export function Frame({ mode }: { mode: FrameMode }) {
           }}
           onGo={c.go}
           onAddSite={() => c.go({ kind: "onboarding", step: "add-site" })}
+          onToggle={c.toggleSidebar}
         />
         <div className="pr-pane">
           <Header
-            canBack={nav.canBack} canForward={nav.canForward}
-            onBack={() => dispatch({ type: "back" })} onForward={() => dispatch({ type: "forward" })}
-            sidebarOpen={c.sidebarShown} onToggleSidebar={c.toggleSidebar}
             onFullscreen={() => void c.bridge.toggleFullscreen().catch(() => {})}
             crumbs={crumbs} syncing={c.syncing} onSync={c.sync} status={c.status}
             titleRef={setTitleSlot} infoRef={setInfoSlot} actionsRef={setActionsSlot}
