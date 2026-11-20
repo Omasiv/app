@@ -39,7 +39,7 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
   const ignored = useMemo(() => report.links.filter((l) => l.ignored), [report]);
   const shown = report.links.filter((l) => showIgnored || !l.ignored);
   return (
-    <div>
+    <div className="pr-hl-links">
       {children}
       {report.unchecked.length > 0 && (
         <Notice kind="info" title={`Can't check links to ${report.unchecked.map(cap).join(", ")} yet`}>
@@ -66,8 +66,8 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
                   <li key={`${l.ref.path}-${l.bodyLine}-${l.col}-${n}`} className="pr-hl-row">
                     <span className="pr-hl-main">
                       <span className="pr-hl-title">{l.title}</span>
-                      <span className="pr-hl-target"><span>{`Line ${l.line}`}</span> → {l.text && <b>{l.text}</b>} <s>{l.url}</s></span>
-                      {l.detail && <span className="pr-hl-detail">{l.detail}</span>}
+                      <span className="pr-hl-target"><span>{`Line ${l.line}`}</span> → {l.text && <b>{l.text}</b>} {l.status === "broken" || l.status === "anchor" ? <s>{l.url}</s> : <span>{l.url}</span>}</span>
+                      {l.detail && l.detail !== g.title && <span className="pr-hl-detail">{l.detail}</span>}
                       {l.stale && <span className="pr-hl-detail">Out of date</span>}
                     </span>
                     <span className="pr-row-actions">
