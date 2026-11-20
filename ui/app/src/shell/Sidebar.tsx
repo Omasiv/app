@@ -1,6 +1,7 @@
 import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } from "@pressroom/components";
 import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
 import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
+import { identityCount } from "../settings/uses";
 import type { Screen } from "./nav";
 
 export interface SidebarProps {
@@ -24,8 +25,8 @@ export interface SidebarProps {
   onSite(siteId: string): void;
   onGo(screen: Screen): void;
   onAddSite(): void;
-  /** How many accounts are signed in (the Settings card). */
-  accountCount?: number;
+  /** The accounts signed in (the Settings card shows how many, and how many identities). */
+  accounts?: Account[];
   /** Opens or closes the sidebar (⌘\). */
   onToggle(): void;
 }
@@ -97,7 +98,7 @@ export function Sidebar(p: SidebarProps) {
               <span className="pr-avatar pr-avatar-lg" aria-hidden="true">{(person || "?").slice(0, 1).toUpperCase()}</span>
               <span className="pr-sidebar-site-text">
                 <span className="pr-site-name">{person || "Accounts"}</span>
-                <span className="pr-sub-plain">{p.accountCount ?? 0} {p.accountCount === 1 ? "account" : "accounts"}</span>
+                <span className="pr-sub-plain">{(p.accounts ?? []).length} {(p.accounts ?? []).length === 1 ? "account" : "accounts"} · {identityCount(p.accounts ?? [])} {identityCount(p.accounts ?? []) === 1 ? "identity" : "identities"}</span>
               </span>
             </div>
           )}

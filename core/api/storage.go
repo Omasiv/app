@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/webxsid/pressroom/core/media"
 	"github.com/webxsid/pressroom/core/secrets"
 )
 
@@ -264,4 +266,33 @@ func (s *Service) RemoveStorage(id string) error {
 	}
 	delete(s.storage, id)
 	return saveStorage(s.dataDir, s.storage)
+}
+
+// CheckStorage tries a storage identity against a bucket: it lists the bucket
+// and writes a small test object, and reports what happened. A failure is the
+// answer, not an error: OK is false and Detail says why. The keys never appear
+// in the result.
+func (s *Service) CheckStorage(ctx context.Context, id, bucket string) (LiveCheck, error) {
+	bucket = strings.TrimSpace(bucket)
+	if bucket == "" {
+		return LiveCheck{}, errors.New("name the bucket to test")
+	}
+	s.mu.Lock()
+	x, ok := s.storage[id]
+	s.mu.Unlock()
+	if !ok {
+		return LiveCheck{}, fmt.Errorf("api: storage %s: %w", id, ErrNotFound)
+	}
+	keys, ok := s.storageKeys(id)
+	if !ok {
+		return LiveCheck{URL: x.Endpoint, Detail: "this device has no keys for this storage; enter them again"}, nil
+	}
+	up := media.S3{Endpoint: x.Endpoint, Bucket: bucket, Region: x.Region, AccessKey: keys.AccessKey, Secret: keys.Secret, Client: s.httpc}
+	if _, err := up.ListObjects(ctx, "", ""); err != nil {
+		return LiveCheck{URL: x.Endpoint, Detail: "could not list the bucket: " + err.Error()}, nil
+	}
+	if _, err := up.Put(ctx, ".pressroom-connection-check", []byte("pressroom connection check\n"), "text/plain"); err != nil {
+		return LiveCheck{URL: x.Endpoint, Detail: "listed the bucket but could not write a test file: " + err.Error()}, nil
+	}
+	return LiveCheck{OK: true, URL: x.Endpoint, Detail: "listed and wrote a test file"}, nil
 }

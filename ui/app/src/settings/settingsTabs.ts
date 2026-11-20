@@ -1,11 +1,11 @@
-export type SettingsTab = "git" | "identities" | "appearance" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" | "sync";
+export type SettingsTab = "git" | "identities" | "reader" | "keyboard" | "appearance" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" | "sync";
 
 export interface SettingsTabInfo {
   id: SettingsTab;
   label: string;
   /** The sidebar group: account-wide, about this device, or about the open site. */
   group: "accounts" | "app" | "site";
-  icon: "git" | "person" | "storage" | "atproto" | "appearance" | "sync" | "site" | "collections" | "feed" | "seo";
+  icon: "git" | "person" | "keyboard" | "feed" | "storage" | "atproto" | "appearance" | "sync" | "site" | "collections" | "feed" | "seo";
   /** The badge colour, from the canvas. */
   color: string;
 }
@@ -15,7 +15,9 @@ export const SETTINGS_TABS: SettingsTabInfo[] = [
   { id: "identities", label: "Git identities", group: "accounts", icon: "person", color: "#c2410c" },
   { id: "storage", label: "Object storage", group: "accounts", icon: "storage", color: "#0f766e" },
   { id: "atproto", label: "atproto", group: "accounts", icon: "atproto", color: "#1d4ed8" },
+  { id: "reader", label: "Reader repository", group: "accounts", icon: "feed", color: "#b45309" },
   { id: "appearance", label: "Appearance", group: "app", icon: "appearance", color: "#6b7280" },
+  { id: "keyboard", label: "Keyboard", group: "app", icon: "keyboard", color: "#6b7280" },
   { id: "sync", label: "Sync & offline", group: "app", icon: "sync", color: "#6b7280" },
   { id: "site", label: "Site", group: "site", icon: "site", color: "#2f6f5e" },
   { id: "collections", label: "Collections", group: "site", icon: "collections", color: "#7a3e8f" },

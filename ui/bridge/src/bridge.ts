@@ -93,6 +93,8 @@ export interface Bridge {
   updateStorage(id: string, update: StorageUpdate): Promise<StorageIdentity>;
   /** Refused while a site is bound to it; the error names the sites. */
   removeStorage(id: string): Promise<void>;
+  /** Lists a bucket and writes a small test file with this storage's keys. A failure is the answer (ok false, detail says why). */
+  checkStorage(id: string, bucket: string): Promise<LiveCheck>;
   /** Changes a git identity's label or commit author. */
   updateAccount(accountId: string, update: AccountUpdate): Promise<Account>;
   /** Starts a browser sign-in and returns the code to show. Follow with waitSignIn. */

@@ -342,6 +342,10 @@ export const wailsBridge: Bridge = {
     label: u.label ?? null, endpoint: u.endpoint ?? null, region: u.region ?? null, accessKey: u.accessKey ?? null, secret: u.secret ?? null,
   }))),
   removeStorage: (id) => Service.RemoveStorage(id),
+  checkStorage: async (id, bucket) => {
+    const r = await Service.CheckStorage(id, bucket);
+    return { ok: r.ok, url: r.url, detail: r.detail };
+  },
   updateAccount: async (accountId, u) => toAccount(await Service.UpdateAccount(accountId, new BoundAccountUpdate({
     label: u.label ?? null, authorName: u.authorName ?? null, authorEmail: u.authorEmail ?? null,
   }))),

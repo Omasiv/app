@@ -1,14 +1,34 @@
 import { useEffect, useState } from "react";
-import { errorText, type Bridge, type StorageIdentity, type StorageUpdate } from "@pressroom/bridge";
+import { errorText, type Bridge, type LiveCheck, type SiteSummary, type StorageIdentity, type StorageUpdate } from "@pressroom/bridge";
 import { StorageForm } from "./StorageForm";
 
 /** Object storage accounts on this device: list, add, edit, remove. */
-export function StorageIdentities({ bridge }: { bridge: Bridge }) {
+export function StorageIdentities({ bridge, sites = [] }: { bridge: Bridge; sites?: SiteSummary[] }) {
   const [list, setList] = useState<StorageIdentity[]>([]);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState({ label: "", endpoint: "", region: "", accessKey: "", secret: "" });
   const [error, setError] = useState("");
+  // The connection test: which storage is being tried, the bucket typed, and what came back.
+  const [testing, setTesting] = useState<string | null>(null);
+  const [bucket, setBucket] = useState("");
+  const [busyTest, setBusyTest] = useState(false);
+  const [results, setResults] = useState<Record<string, LiveCheck>>({});
+  const test = async (id: string) => {
+    setBusyTest(true);
+    setError("");
+    try {
+      setResults((r) => ({ ...r, [id]: { ok: false, url: "", detail: "Testing…" } }));
+      const out = await bridge.checkStorage(id, bucket);
+      setResults((r) => ({ ...r, [id]: out }));
+    } catch (e) {
+      setResults((r) => { const { [id]: _, ...rest } = r; return rest; });
+      setError(errorText(e));
+    } finally {
+      setBusyTest(false);
+    }
+  };
+  const usedBy = (id: string) => sites.filter((s) => Object.values(s.storageBindings ?? {}).includes(id)).map((s) => s.name).join(", ");
 
   useEffect(() => {
     void bridge.listStorage().then(setList, (e) => setError(errorText(e)));
@@ -54,6 +74,13 @@ export function StorageIdentities({ bridge }: { bridge: Bridge }) {
               <strong>{x.label}</strong>
               <span className="pr-sub">{x.endpoint}{x.accessKeyHint && ` · key …${x.accessKeyHint}`}</span>
             </span>
+            {editing !== x.id && <span className="pr-uses">{usedBy(x.id) || "No sites"}</span>}
+            {results[x.id] && editing !== x.id && (
+              <span className="pr-row-result">
+                <span className={`pr-chip ${results[x.id].ok ? "pr-chip-ok" : results[x.id].detail === "Testing…" ? "pr-chip-quiet" : "pr-chip-bad"}`}>{results[x.id].ok ? "Works" : results[x.id].detail === "Testing…" ? "Testing" : "Failed"}</span>
+                <span className="pr-sub-plain" role="status">{results[x.id].detail}</span>
+              </span>
+            )}
             {editing === x.id ? (
               <form className="pr-row-form" onSubmit={(ev) => { ev.preventDefault(); void save(x.id); }} aria-label={`Edit ${x.label}`}>
                 <label>Label <input value={form.label} onChange={field("label")} /></label>
@@ -66,6 +93,13 @@ export function StorageIdentities({ bridge }: { bridge: Bridge }) {
               </form>
             ) : (
               <>
+                {testing === x.id ? (
+                  <form className="pr-test-form" onSubmit={(ev) => { ev.preventDefault(); void test(x.id); }} aria-label={`Test ${x.label}`}>
+                    <input value={bucket} onChange={(ev) => setBucket(ev.target.value)} placeholder="bucket name" aria-label={`Bucket for ${x.label}`} autoComplete="off" />
+                    <button type="submit" className="pr-primary" disabled={busyTest || !bucket.trim()}>Test</button>
+                    <button type="button" onClick={() => setTesting(null)}>Close</button>
+                  </form>
+                ) : <button type="button" onClick={() => { setTesting(x.id); setBucket(""); }} aria-label={`Test connection ${x.label}`}>Test connection</button>}
                 <button type="button" onClick={() => edit(x)} aria-label={`Edit ${x.label}`}>Edit</button>
                 <button type="button" onClick={() => void remove(x.id)} aria-label={`Remove ${x.label}`}>Remove</button>
               </>

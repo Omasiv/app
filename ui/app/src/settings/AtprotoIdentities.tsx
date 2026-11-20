@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { errorText, type AtprotoIdentity, type Bridge } from "@pressroom/bridge";
+import { errorText, type AtprotoIdentity, type Bridge, type SiteSummary } from "@pressroom/bridge";
 
 /** Atproto accounts on this device: sign in with a handle, list, remove. */
-export function AtprotoIdentities({ bridge }: { bridge: Bridge }) {
+export function AtprotoIdentities({ bridge, sites = [] }: { bridge: Bridge; sites?: SiteSummary[] }) {
   const [list, setList] = useState<AtprotoIdentity[]>([]);
   const [handle, setHandle] = useState("");
   const [waiting, setWaiting] = useState<{ id: string; authUrl: string } | null>(null);
@@ -58,6 +58,8 @@ export function AtprotoIdentities({ bridge }: { bridge: Bridge }) {
           <li key={x.id}>
             <span className="pr-avatar pr-avatar-md pr-avatar-at" aria-hidden="true">@</span>
             <span className="pr-row-main"><strong>@{x.handle}</strong><span className="pr-sub">{x.did}</span></span>
+            <span className="pr-uses">{sites.filter((s) => s.atprotoDid === x.did).map((s) => s.name).join(", ") || "No sites"}</span>
+            <span className="pr-chip pr-chip-ok">Connected</span>
             <button type="button" onClick={() => void remove(x.id)} aria-label={`Remove @${x.handle}`}>Remove</button>
           </li>
         ))}

@@ -675,6 +675,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       feeds[siteId] = { ...cur, kind, settings: clone(want) };
       return clone(feeds[siteId]);
     },
+    checkStorage: async (id, bucket) => {
+      if (!bucket.trim()) throw new Error("name the bucket to test");
+      if (bucket === "refused") return { ok: false, url: "", detail: "could not list the bucket: access denied" };
+      return { ok: true, url: id, detail: "listed and wrote a test file" };
+    },
     checkFeedLive: async (siteId) => {
       const f = feeds[siteId];
       if (!f?.settings.enabled) throw new Error("this site has no feed to check");

@@ -81,11 +81,11 @@ test("on Home the sidebar is a labelled list: Home, Library, Sites, Add site", a
 });
 
 test("in Settings the sidebar lists the sections in two groups and marks the open one", async () => {
-  const { onGo, user } = show({ accountCount: 2 }, { kind: "settings", siteId: "s1", tab: "storage" });
+  const { onGo, user } = show({ accounts: [account, { ...(account as object), id: "b", authorEmail: "x@y.z" } as never] }, { kind: "settings", siteId: "s1", tab: "storage" });
   const nav = within(screen.getByRole("navigation", { name: "Site" }));
   expect(nav.queryByRole("heading", { name: "Content" })).toBeNull();
   for (const g of ["Accounts & identities", "App"]) expect(nav.getByRole("heading", { name: g })).toBeTruthy();
-  expect(nav.getByText("2 accounts")).toBeTruthy();
+  expect(nav.getByText("2 accounts · 2 identities")).toBeTruthy();
   expect(nav.getByRole("button", { name: "Object storage" }).getAttribute("aria-current")).toBe("page");
   await user.click(nav.getByRole("button", { name: "Appearance" }));
   expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "s1", tab: "appearance" });

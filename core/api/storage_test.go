@@ -1,7 +1,11 @@
 package api
 
 import (
+	"context"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -145,3 +149,38 @@ func TestAuthorValidation(t *testing.T) {
 }
 
 func ptr(s string) *string { return &s }
+
+func TestCheckStorage(t *testing.T) {
+	var wrote bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/photos":
+			io.WriteString(w, "<ListBucketResult></ListBucketResult>")
+		case r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/photos/"):
+			wrote = true
+		default:
+			http.Error(w, "no", http.StatusForbidden)
+		}
+	}))
+	defer srv.Close()
+	s := newServiceWith(t, t.TempDir(), newFakeStore())
+	x, err := s.AddStorage(AddStorageRequest{Label: "R2", Endpoint: srv.URL, Region: "auto", AccessKey: testAccessKey, Secret: testSecret})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.CheckStorage(context.Background(), x.ID, "photos")
+	if err != nil || !got.OK || !wrote {
+		t.Fatalf("check = %+v, %v, wrote %v", got, err, wrote)
+	}
+	// A bucket the server refuses is an answer, not an error, and never shows the secret.
+	got, err = s.CheckStorage(context.Background(), x.ID, "other")
+	if err != nil || got.OK || got.Detail == "" || strings.Contains(got.Detail, testSecret) {
+		t.Fatalf("refused check = %+v, %v", got, err)
+	}
+	if _, err := s.CheckStorage(context.Background(), x.ID, " "); err == nil {
+		t.Error("an empty bucket was accepted")
+	}
+	if _, err := s.CheckStorage(context.Background(), "nope", "photos"); err == nil {
+		t.Error("an unknown storage was accepted")
+	}
+}

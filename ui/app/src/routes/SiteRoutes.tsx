@@ -187,7 +187,7 @@ export function SettingsRoute() {
   if (isAccountTab(s.tab)) {
     return (
       <AccountSettings
-        bridge={c.bridge} tab={s.tab} appearance={<ThemeSwitch />} site={site} accounts={c.accounts}
+        bridge={c.bridge} tab={s.tab} appearance={<ThemeSwitch />} site={site} sites={c.sites} accounts={c.accounts}
         onTab={(t) => c.dispatch({ type: "replace", screen: { kind: "settings", siteId: s.siteId, tab: t } })}
         onAccountsChanged={c.setAccounts}
         onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}

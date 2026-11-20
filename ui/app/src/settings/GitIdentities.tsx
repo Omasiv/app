@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { errorText, type Account, type Bridge } from "@pressroom/bridge";
+import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
+import { defaultAccountId, usesText } from "./uses";
 
 const initials = (s: string) => s.replace(/@.*/, "").slice(0, 2).toUpperCase();
 
 /** Git sign-ins: label, avatar, commit author; remove; add through sign-in. */
-export function GitIdentities({ bridge, accounts, onChanged, onAdd, identitiesOnly }: {
+export function GitIdentities({ bridge, accounts, sites = [], onChanged, onAdd, identitiesOnly }: {
   bridge: Bridge;
   accounts: Account[];
+  sites?: SiteSummary[];
   onChanged(accounts: Account[]): void;
   onAdd(): void;
   /** Only the name and email on commits: signing in and out is the GitHub section. */
@@ -41,6 +43,7 @@ export function GitIdentities({ bridge, accounts, onChanged, onAdd, identitiesOn
     }
   };
 
+  const defaultId = defaultAccountId(accounts, sites);
   return (
     <div className="pr-module pr-rows">
       {error && <p role="alert" className="pr-error pr-row-note">{error}</p>}
@@ -52,10 +55,11 @@ export function GitIdentities({ bridge, accounts, onChanged, onAdd, identitiesOn
               ? <img className="pr-avatar" src={a.avatarUrl} alt="" width={32} height={32} />
               : <span className="pr-avatar" aria-hidden="true">{initials(a.username || a.label)}</span>}
             <span className="pr-row-main">
-              <strong>{a.label}</strong>
+              <strong>{a.label}{identitiesOnly && a.id === defaultId && accounts.length > 0 && <span className="pr-def">Default</span>}</strong>
               <span className="pr-sub">{a.username ? `${a.username} on ` : ""}{a.host}</span>
               {(a.authorName || a.authorEmail) && <span className="pr-sub">commits as {a.authorName} {a.authorEmail && `<${a.authorEmail}>`}</span>}
             </span>
+            {identitiesOnly && editing !== a.id && <span className="pr-uses">{usesText(a, accounts, sites, a.id === defaultId)}</span>}
             {editing === a.id ? (
               <form className="pr-row-form" onSubmit={(ev) => { ev.preventDefault(); void save(a.id); }} aria-label={`Edit ${a.label}`}>
                 <label>Label <input value={form.label} onChange={(ev) => setForm((f) => ({ ...f, label: ev.target.value }))} /></label>
