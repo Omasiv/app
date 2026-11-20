@@ -13,3 +13,17 @@
 .dp-when { white-space: nowrap; }
 .dp-log { padding: 0 12px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .dp-log .pr-deploy-log { align-self: stretch; }
+
+/* Build log highlighting. Tones are tokens so the light theme can retune them. */
+.lg { --lg-err: var(--color-danger, #e5534b); --lg-warn: var(--color-warning, #d9a43a); --lg-ok: var(--color-success, #3fb27f);
+  --lg-cmd: var(--color-accent, #6cb6ff); --lg-dim: var(--color-text-muted, #8b8b8b); --lg-link: var(--color-accent, #6cb6ff); }
+.lg-line { display: inline; }
+.lg-err { color: var(--lg-err); } .lg-warn { color: var(--lg-warn); } .lg-ok { color: var(--lg-ok); }
+.lg-cmd { color: var(--lg-cmd); font-weight: 600; } .lg-step { font-weight: 600; } .lg-dim { color: var(--lg-dim); }
+.lg-red { color: var(--lg-err); } .lg-green { color: var(--lg-ok); } .lg-yellow { color: var(--lg-warn); }
+.lg-blue, .lg-cyan { color: var(--lg-cmd); } .lg-magenta { color: #b083f0; } .lg-bold { font-weight: 700; }
+.lg-url { color: var(--lg-link); text-decoration: underline; text-underline-offset: 2px; }
+.lg-path { text-decoration: underline dotted; text-underline-offset: 2px; }
+.lg-time, .lg-num { color: var(--lg-dim); }
+.lg-err .lg-path, .lg-err .lg-time, .lg-err .lg-num, .lg-warn .lg-time, .lg-warn .lg-num { color: inherit; }
+.lg-note { color: var(--lg-dim); font-style: italic; }

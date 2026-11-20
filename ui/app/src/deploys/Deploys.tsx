@@ -3,6 +3,7 @@ import { Notice, Spinner } from "@pressroom/components";
 import { errorText, type Bridge, type DeployHistory, type DeployLog, type DeployRun } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
+import { LogView } from "./LogView";
 
 const MARK: Record<DeployRun["state"], string> = { success: "✓", failure: "✗", pending: "…", neutral: "–" };
 
@@ -83,7 +84,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                       {typeof log === "string" && <span className="pr-muted">{log}</span>}
                       {log && typeof log !== "string" && log.lines.length === 0 && <span className="pr-muted">Cloudflare returned no build log for this deployment.</span>}
                       {log && typeof log !== "string" && log.lines.length > 0 && (
-                        <pre className="pr-deploy-log" aria-label="Build log">{log.truncated ? `… ${log.total - log.lines.length} earlier lines\n` : ""}{log.lines.join("\n")}</pre>
+                        <LogView lines={log.lines} truncatedNote={log.truncated ? `… ${log.total - log.lines.length} earlier lines` : undefined} onOpenUrl={(u) => void bridge.openUrl(u)} />
                       )}
                     </div>
                   )}

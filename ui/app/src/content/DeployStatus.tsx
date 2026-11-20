@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
+import { LogView } from "../deploys/LogView";
 import { errorText, isOffline, type Bridge, type DeployLog, type DeployStatus as Status } from "@pressroom/bridge";
 
 const LABEL: Record<Status["state"], string> = {
@@ -71,9 +72,7 @@ function BuildLog({ bridge, siteId, id }: { bridge: Bridge; siteId: string; id: 
   if (!log) return <> <button type="button" className="pr-link" onClick={() => bridge.deployLog(siteId, id).then(setLog, (e) => setErr(errorText(e)))}>Show build log</button></>;
   if (log.lines.length === 0) return <span className="pr-muted"> Cloudflare returned no build log.</span>;
   return (
-    <pre className="pr-deploy-log" aria-label="Build log">
-      {log.truncated ? `… ${log.total - log.lines.length} earlier lines\n` : ""}{log.lines.join("\n")}
-    </pre>
+    <LogView lines={log.lines} truncatedNote={log.truncated ? `… ${log.total - log.lines.length} earlier lines` : undefined} onOpenUrl={(u) => void bridge.openUrl(u)} />
   );
 }
 
