@@ -50,30 +50,30 @@ func TestReactionTargets(t *testing.T) {
 	at := func(coll, rkey string) string { return "at://" + fakepds.DID + "/" + coll + "/" + rkey }
 
 	// A Bluesky post is its own root.
-	got, reason, err := s.reactionTarget(ctx, reader.Source{Kind: reader.KindBluesky}, reader.Item{ID: at("app.bsky.feed.post", "p1")})
+	got, reason, err := s.reactionTarget(ctx, reader.Source{Kind: reader.KindBluesky}, reader.Item{ID: at("app.bsky.feed.post", "p1"), Ref: at("app.bsky.feed.post", "p1")})
 	if err != nil || reason != "" || got.URI != rootURI || got.CID != rootCID || got.RootURI != rootURI {
 		t.Fatalf("post: %+v %q %v", got, reason, err)
 	}
 	// A reply points at its thread's root, with itself as the parent.
-	got, _, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindBluesky}, reader.Item{ID: at("app.bsky.feed.post", "p2")})
+	got, _, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindBluesky}, reader.Item{ID: at("app.bsky.feed.post", "p2"), Ref: at("app.bsky.feed.post", "p2")})
 	if err != nil || got.URI != at("app.bsky.feed.post", "p2") || got.RootURI != rootURI || got.RootCID != rootCID {
 		t.Fatalf("reply: %+v %v", got, err)
 	}
 	// A Standard.site document reacts through its linked Bluesky post.
-	got, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindStandard}, reader.Item{ID: at("site.standard.document", "d1")})
+	got, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindStandard}, reader.Item{ID: at("site.standard.document", "d1"), Ref: at("site.standard.document", "d1")})
 	if err != nil || reason != "" || got.URI != rootURI {
 		t.Fatalf("linked document: %+v %q %v", got, reason, err)
 	}
 	// Without the link there is nothing to react to, and no error.
-	if _, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindStandard}, reader.Item{ID: at("site.standard.document", "d2")}); err != nil || reason != reasonNoBskyPost {
+	if _, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindStandard}, reader.Item{ID: at("site.standard.document", "d2"), Ref: at("site.standard.document", "d2")}); err != nil || reason != reasonNoBskyPost {
 		t.Fatalf("unlinked document: %q %v", reason, err)
 	}
 	// RSS has no reactions.
-	if _, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindFeed}, reader.Item{ID: "x"}); err != nil || reason != reasonNotAtproto {
+	if _, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindFeed}, reader.Item{ID: "x", Ref: "x"}); err != nil || reason != reasonNotAtproto {
 		t.Fatalf("rss: %q %v", reason, err)
 	}
 	// A post that does not exist is an error, not a reason.
-	if _, _, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindBluesky}, reader.Item{ID: at("app.bsky.feed.post", "nope")}); err == nil {
+	if _, _, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindBluesky}, reader.Item{ID: at("app.bsky.feed.post", "nope"), Ref: at("app.bsky.feed.post", "nope")}); err == nil {
 		t.Fatal("a missing post must fail")
 	}
 }
@@ -109,7 +109,7 @@ func TestLikeAndUnlike(t *testing.T) {
 	s, pds := reactService(t)
 	ctx := context.Background()
 	uri, cid, _ := cut(put(t, s, "app.bsky.feed.post", "p1", map[string]any{"text": "hello"}))
-	src := follow(t, s, reader.KindBluesky, "at://alice.example.com", reader.Item{ID: uri, SourceID: "", Title: "hello"})
+	src := follow(t, s, reader.KindBluesky, "at://alice.example.com", reader.Item{ID: uri, Ref: uri, SourceID: "", Title: "hello"})
 
 	st, err := s.GetReactions(ctx, src, uri)
 	if err != nil || !st.Available || st.Liked || !st.CanReact || len(st.Identities) != 1 {
@@ -152,7 +152,7 @@ func TestLikeRefusals(t *testing.T) {
 	s, pds := reactService(t)
 	ctx := context.Background()
 	uri, _, _ := cut(put(t, s, "app.bsky.feed.post", "p1", map[string]any{"text": "hello"}))
-	src := follow(t, s, reader.KindBluesky, "at://alice.example.com", reader.Item{ID: uri})
+	src := follow(t, s, reader.KindBluesky, "at://alice.example.com", reader.Item{ID: uri, Ref: uri})
 	rss := follow(t, s, reader.KindFeed, "https://a.example/feed", reader.Item{ID: "g1"})
 
 	if _, err := s.LikeFeedItem(ctx, rss, "g1", "", true); err == nil {
@@ -193,7 +193,7 @@ func TestReplyToFeedItem(t *testing.T) {
 	replyURI, replyCID, _ := cut(put(t, s, "app.bsky.feed.post", "p2", map[string]any{"text": "mid", "reply": map[string]any{
 		"root": map[string]any{"uri": rootURI, "cid": rootCID}, "parent": map[string]any{"uri": rootURI, "cid": rootCID},
 	}}))
-	src := follow(t, s, reader.KindBluesky, "at://alice.example.com", reader.Item{ID: replyURI})
+	src := follow(t, s, reader.KindBluesky, "at://alice.example.com", reader.Item{ID: replyURI, Ref: replyURI})
 	before := len(pds.Records("app.bsky.feed.post"))
 
 	for _, bad := range []string{"", "   ", strings.Repeat("x", 301)} {

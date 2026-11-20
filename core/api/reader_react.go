@@ -87,10 +87,10 @@ func (s *Service) bskyPost(ctx context.Context, uri string) (reactionTarget, err
 func (s *Service) reactionTarget(ctx context.Context, src reader.Source, item reader.Item) (reactionTarget, string, error) {
 	switch src.Kind {
 	case reader.KindBluesky:
-		t, err := s.bskyPost(ctx, item.ID)
+		t, err := s.bskyPost(ctx, item.Ref)
 		return t, "", err
 	case reader.KindStandard:
-		did, collection, rkey := splitAtURI(item.ID)
+		did, collection, rkey := splitAtURI(item.Ref)
 		if did == "" || collection == "" || rkey == "" {
 			return reactionTarget{}, reasonNoBskyPost, nil
 		}

@@ -131,6 +131,9 @@ func TestFetchBlueskySkipsRepostsAndLinksThePost(t *testing.T) {
 		t.Fatalf("result = %+v", res)
 	}
 	it := res.Items[0]
+	if it.Ref != "at://did:plc:jo/app.bsky.feed.post/3kaaa" || it.ID == it.Ref {
+		t.Errorf("the item keeps its at:// address in Ref, apart from its hashed id: %+v", it)
+	}
 	if it.Title != "New darkroom!" || it.URL != "https://bsky.app/profile/jo.example/post/3kaaa" || it.Author != "Jo" || !strings.Contains(it.Content, "Finally level.") {
 		t.Errorf("item = %+v", it)
 	}

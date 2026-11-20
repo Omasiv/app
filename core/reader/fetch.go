@@ -231,7 +231,7 @@ func (f *Fetcher) bluesky(ctx context.Context, s Source) (Result, error) {
 			title = "Post with media"
 		}
 		items = append(items, Item{
-			ID: p.URI, Title: title, Content: strings.TrimSpace(richText(p.Record.Text, p.Record.Facets) + embed), Summary: snippet(text, 280),
+			ID: p.URI, Ref: p.URI, Title: title, Content: strings.TrimSpace(richText(p.Record.Text, p.Record.Facets) + embed), Summary: snippet(text, 280),
 			URL:    postURL,
 			Author: firstNonEmpty(p.Author.DisplayName, p.Author.Handle), Published: published,
 		})
@@ -332,7 +332,7 @@ func (f *Fetcher) standard(ctx context.Context, s Source) (Result, error) {
 			link = strings.TrimRight(pub.Value.URL, "/") + "/" + strings.TrimLeft(v.Path, "/")
 		}
 		items = append(items, Item{
-			ID: r.URI, Title: clean(v.Title), URL: link, Author: pub.Value.Name,
+			ID: r.URI, Ref: r.URI, Title: clean(v.Title), URL: link, Author: pub.Value.Name,
 			Published: parseTime(v.PublishedAt), Summary: snippet(firstNonEmpty(v.Description, v.TextContent), 280), Content: strings.TrimSpace(v.TextContent),
 		})
 	}

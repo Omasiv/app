@@ -41,6 +41,8 @@ type Item struct {
 	URL       string    `json:"url"`
 	Author    string    `json:"author,omitempty"`
 	Published time.Time `json:"published"`
+	// Ref is the at:// address of a Bluesky post or Standard.site document ("" for other feeds).
+	Ref string `json:"ref,omitempty"`
 	// Summary is plain text; Content is Markdown. Either may be empty.
 	Summary string `json:"summary,omitempty"`
 	Content string `json:"content,omitempty"`
