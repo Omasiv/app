@@ -1,5 +1,7 @@
 /* Deploys page (ADR 0052). Matches the design's Deploys boards; tokens are the app's. */
-.dp { display: flex; flex-direction: column; gap: 10px; padding: 0 2px 16px; min-height: 0; }
+/* The page stays put; the card scrolls (like the other list pages). */
+.pr-main:has(> .dp) { display: flex; flex-direction: column; overflow: hidden; }
+.dp { display: flex; flex-direction: column; gap: 10px; padding: 0 2px; flex: 1; min-height: 0; }
 .dp-ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .dp-ico-xs { width: 12px; height: 12px; }
 .dp-ring { width: 10px; height: 10px; border-radius: 5px; border: 2px solid currentColor; border-right-color: transparent; box-sizing: border-box; display: inline-block; animation: dp-spin 0.9s linear infinite; }
@@ -21,7 +23,7 @@
 .dp-btn:focus-visible, .dp-cta:focus-visible, .dp-row:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--accent-weak), 0 0 0 1px var(--accent); }
 .dp-notice { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; flex-wrap: wrap; background: var(--red-bg); color: var(--red); }
 .dp-grow { flex: 1; min-width: 220px; }
-.dp-list { margin: 0; padding: 4px; list-style: none; display: flex; flex-direction: column; overflow: hidden; }
+.dp-list { margin: 0; padding: 4px; list-style: none; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .dp-list > li { border-top: 1px solid var(--line); }
 .dp-list > li:first-child { border-top: 0; }
 .dp-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto 16px; gap: 4px 12px; align-items: center; width: 100%; min-height: 44px; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
