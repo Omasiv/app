@@ -12,7 +12,7 @@ The Reader's action bar had disabled Reply, Like, Bookmark and Quote slots (ADR 
 - **Likes are remembered on the device** (`<dataDir>/reader/likes.json`, post URI to like record), so a post shows as liked and Unlike deletes the record. Liking twice writes once.
 - **Replies** are trimmed, non-empty, at most 300 graphemes.
 - **Accounts.** With several, the UI asks which (remembered per device); the core never guesses.
-- **API:** `GetReactions`, `LikeFeedItem`, `ReplyToFeedItem`. Bookmark and Quote are dropped from the action bar.
+- **API:** `GetReactions`, `LikeFeedItem`, `ReplyToFeedItem`. Bookmark and Quote are dropped from the action bar, and not planned: Save to Library and the editor's link and quote inserts (ADR 0022) already do both.
 - Fixed on the way: `identityResolver` could not look up a DID, so Standard.site fetches by DID failed; it now uses `atproto.Client.ResolveDID`.
 
 ## Consequences
