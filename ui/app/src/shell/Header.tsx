@@ -33,7 +33,7 @@ export function Header(p: HeaderProps) {
   const palette = usePalette();
   return (
     <header className="pr-header">
-      <div className="pr-header-group pr-no-drag">
+      <div className="pr-header-group pr-header-nav pr-no-drag">
         <button type="button" className="pr-icon" aria-expanded={p.sidebarOpen} aria-label={p.sidebarOpen ? "Hide sidebar" : "Show sidebar"} title={p.sidebarOpen ? "Hide sidebar (⌘\\)" : "Show sidebar (⌘\\)"} onClick={p.onToggleSidebar}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" /><line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" /></svg>
         </button>
