@@ -4,7 +4,7 @@ import { type Bridge, type Entry, type EntryCommit } from "@pressroom/bridge";
 
 /** The entry's changes on the publish branch; view one and restore it as a draft. */
 export function EntryHistory({ bridge, siteId, entry, onRestored, onClose }: {
-  bridge: Bridge; siteId: string; entry: Entry; onRestored(): void; onClose(): void;
+  bridge: Bridge; siteId: string; entry: Entry; onRestored(): void; onClose?(): void;
 }) {
   const [commits, setCommits] = useState<EntryCommit[] | null>(null);
   const [more, setMore] = useState(false);
@@ -39,7 +39,7 @@ export function EntryHistory({ bridge, siteId, entry, onRestored, onClose }: {
 
   return (
     <section className="pr-card pr-history" aria-label="History">
-      <h3>History <button type="button" className="pr-link" onClick={onClose}>Close</button></h3>
+      <h3>History{onClose && <> <button type="button" className="pr-link" onClick={onClose}>Close</button></>}</h3>
       {error && <p role="alert" className="pr-error">{error}</p>}
       {!commits && !error && <p>Loading…</p>}
       {commits?.length === 0 && <p>No published changes yet.</p>}

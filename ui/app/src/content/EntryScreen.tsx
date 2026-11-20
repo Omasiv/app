@@ -3,7 +3,7 @@ import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, 
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, ValidationList, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview, StatusLine } from "@pressroom/editor";
-import { Inspector, type InspectorTab } from "./panel";
+import { Inspector, RelationsPanel, type InspectorTab } from "./panel";
 import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
@@ -55,7 +55,6 @@ export function EntryScreen({
   generation = 0, onBusy, collections = [], onOpen,
 }: EntryScreenProps) {
   const references = useMemo(() => librarySource(bridge), [bridge]);
-  const [showHistory, setShowHistory] = useState(false);
   // Values other entries of the collection use, for suggestions; none if they can't be read.
   const [used, setUsed] = useState<Record<string, string[]>>({});
   useEffect(() => {
@@ -578,21 +577,11 @@ export function EntryScreen({
       {!entry.pending && (
         <EntryOps
           bridge={bridge} siteId={siteId} entry={entry} collections={collections} disabled={busy || dirty}
-          onHistory={() => setShowHistory(!showHistory)}
+          onHistory={() => setInspector("history")}
           onDone={(d, op) => {
             onChanged?.();
             if (op === "delete") void load().then(() => setStatus("Deletion saved as a draft; publish it to delete the entry"));
             else onOpen?.(d.entry);
-          }}
-        />
-      )}
-      {showHistory && (
-        <EntryHistory
-          bridge={bridge} siteId={siteId} entry={entry} onClose={() => setShowHistory(false)}
-          onRestored={() => {
-            setShowHistory(false);
-            onChanged?.();
-            void load().then(() => setStatus("Old version restored as a draft; publish it to make it live"));
           }}
         />
       )}
@@ -726,6 +715,17 @@ export function EntryScreen({
             tab={inspector} onTab={setInspector} body={body} links={links} linksError={linksError}
             onReveal={(line) => setReveal({ line })}
             onOpenEntry={(r, line) => { if (line && r.path === entry.ref.path) setReveal({ line }); else onOpen?.(r); }}
+            relations={<RelationsPanel bridge={bridge} siteId={siteId} fields={collection.fields} values={values} onOpen={(r) => onOpen?.(r)} />}
+            history={
+              <EntryHistory
+                bridge={bridge} siteId={siteId} entry={entry}
+                onRestored={() => {
+                  setInspector("preview");
+                  onChanged?.();
+                  void load().then(() => setStatus("Old version restored as a draft; publish it to make it live"));
+                }}
+              />
+            }
             preview={<Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} resolveImage={media.resolve} />}
           />
         </aside>
