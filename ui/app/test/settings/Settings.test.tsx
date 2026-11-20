@@ -76,7 +76,6 @@ describe("Settings", () => {
     await user.type(screen.getByLabelText(/^secret/i), "s");
     await user.click(screen.getByRole("button", { name: /add storage/i }));
     expect(await screen.findByText("My R2")).toBeTruthy();
-    expect(screen.getByText(/key …1234/)).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: /edit my r2/i }));
     const form = screen.getByRole("form", { name: /edit my r2/i });
@@ -87,7 +86,9 @@ describe("Settings", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/access key and the secret/);
     await user.type(within(form).getByLabelText(/new secret/i), "t");
     await user.click(within(form).getByRole("button", { name: /save/i }));
-    expect(await screen.findByText(/key …9999/)).toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: /edit my r2/i }));
+    expect(await screen.findByText(/9999/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     await user.click(screen.getByRole("button", { name: /remove my r2/i }));
     await screen.findByText(/no object storage yet/i);

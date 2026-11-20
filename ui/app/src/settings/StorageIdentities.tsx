@@ -74,7 +74,6 @@ export function StorageIdentities({ bridge, sites = [] }: { bridge: Bridge; site
           <li key={x.id}>
             <span className="pr-row-main">
               <strong>{x.label}</strong>
-              <span className="pr-sub">{x.endpoint}{x.accessKeyHint && ` · key …${x.accessKeyHint}`}</span>
             </span>
             {editing !== x.id && <span className="pr-uses">{usedBy(x.id) || "No sites"}</span>}
             {editing === x.id ? (

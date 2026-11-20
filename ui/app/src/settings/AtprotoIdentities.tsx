@@ -74,7 +74,6 @@ export function AtprotoIdentities({ bridge, sites = [] }: { bridge: Bridge; site
         <form className="pr-row-form pr-inline-form" onSubmit={(ev) => { ev.preventDefault(); void signIn(); }} aria-label="Sign in with atproto">
           <label>Handle <input value={handle} onChange={(ev) => setHandle(ev.target.value)} placeholder="alice.bsky.social" autoComplete="username" /></label>
           <button type="submit" className="pr-primary" disabled={busy || !handle.trim()}>Sign in</button>
-          <p className="pr-muted pr-form-wide">Uses a development sign-in for now, so you may need to sign in again more often.</p>
         </form>
       )}
     </div>
