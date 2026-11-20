@@ -260,7 +260,7 @@ func (s *Service) GetReactions(ctx context.Context, sourceID, itemID string) (Re
 	st, _, err := s.reactionState(ctx, src, item)
 	if err != nil {
 		list, _ := s.ListAtproto()
-		return ReactionState{Reason: "Could not check this post right now.", Identities: list}, nil
+		return ReactionState{Reason: "Could not check this post right now: " + err.Error(), Identities: list}, nil
 	}
 	return st, nil
 }
