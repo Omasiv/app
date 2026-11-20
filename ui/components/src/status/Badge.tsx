@@ -7,7 +7,7 @@ const Chip = styled(Text, {
   fontFamily: "body",
   fontSize: 10.5,
   fontWeight: "600",
-  lineHeight: 18,
+  lineHeight: "18px" as unknown as number, // a bare number can be read as a multiple of the font size and push the text out of the chip
   height: 18,
   paddingHorizontal: 7,
   borderRadius: 9,
