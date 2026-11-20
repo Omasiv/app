@@ -9,7 +9,7 @@ import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
 import type { LibraryStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
 import type { MediaData, MediaMetadataEdit, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
-import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Option, PatternTest, Schema, SiteFile } from "./types/schema";
+import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Media, Option, PatternTest, Schema, SiteFile } from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
 import type { QueueStatus } from "./types/queue";
 import type { SEOChange, SEOStatus } from "./types/seo";
@@ -117,6 +117,8 @@ export interface Bridge {
    * if they changed since, it rejects with a "stale" conflict. Entry files are never moved.
    */
   saveCollections(siteId: string, seen: Collection[], collections: CollectionEdit[]): Promise<Schema>;
+  /** Writes the site's media targets (the first is the default) to pressroom.yml; `seen` is what the editor opened with. */
+  saveMediaConfig(siteId: string, seen: Media[], media: Media[]): Promise<Schema>;
   /** A collection's entries at the last sync, with new entries that exist only in drafts. No network. */
   listEntries(siteId: string, collection: string): Promise<EntryList>;
   /** Opens an entry from its draft if it has one, else from the publish branch. No network. */

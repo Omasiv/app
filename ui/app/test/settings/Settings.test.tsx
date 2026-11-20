@@ -324,4 +324,37 @@ describe("Remove site", () => {
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove site" }));
     await waitFor(async () => expect(await b.listSites()).toHaveLength(0));
   });
+
+  it("edits the media sources: change one, add an object-storage one, save", async () => {
+    const { b, user } = await show("media");
+    await user.click(await screen.findByRole("button", { name: "Edit default" }));
+    const folder = screen.getByLabelText("Folder (default)");
+    await user.clear(folder);
+    await user.type(folder, "public/images");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await user.click(screen.getByRole("button", { name: "Add media source" }));
+    await user.click(screen.getByRole("radio", { name: "Object storage", checked: false }));
+    await user.type(screen.getByLabelText(/^Bucket/), "photos");
+    await user.type(screen.getByLabelText(/^Public URL/), "https://cdn.example.com");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByRole("status")).toBeTruthy();
+    const media = (await b.getSchema("site1")).media!;
+    expect(media[0]).toMatchObject({ name: "default", input: "public/images" });
+    expect(media.at(-1)).toMatchObject({ storage: "s3", s3: { bucket: "photos", publicUrl: "https://cdn.example.com" } });
+  });
+
+  it("cancelling a media source edit puts it back, and cancelling a new one removes it", async () => {
+    const { user } = await show("media");
+    await user.click(await screen.findByRole("button", { name: "Edit default" }));
+    const before = screen.getAllByRole("button", { name: /^Edit / }).length + 1; // the open one has no Edit button
+    await user.clear(screen.getByLabelText("Folder (default)"));
+    await user.type(screen.getByLabelText("Folder (default)"), "elsewhere");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText(/static\/images/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Add media source" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("button", { name: /Edit media2/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Edit / })).toHaveLength(before);
+  });
 });

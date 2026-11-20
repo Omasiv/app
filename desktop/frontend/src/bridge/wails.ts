@@ -18,7 +18,7 @@ import { Browser, Events, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { CollectionsEdit as BoundCollectionsEdit, MediaUpload as BoundMediaUpload, MediaQuery as BoundMediaQuery, MediaMetadataEdit as BoundMediaMetadataEdit, MediaMetadata as BoundMediaMetadata } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { CollectionsEdit as BoundCollectionsEdit, MediaConfigEdit as BoundMediaConfigEdit, MediaUpload as BoundMediaUpload, MediaQuery as BoundMediaQuery, MediaMetadataEdit as BoundMediaMetadataEdit, MediaMetadata as BoundMediaMetadata } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { LinkFix as BoundLinkFix, type Link as BoundLink } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -360,6 +360,8 @@ export const wailsBridge: Bridge = {
   openUrl: (url) => Browser.OpenURL(url),
   toggleFullscreen: () => Window.ToggleFullscreen(),
   proposeSchema: async (siteId) => toSchema(await Service.ProposeSchema(siteId)),
+  saveMediaConfig: async (siteId, seen, media) =>
+    toSchema(await Service.SaveMediaConfig(siteId, BoundMediaConfigEdit.createFrom(JSON.parse(JSON.stringify({ seen, media }))))),
   saveCollections: async (siteId, seen, collections) =>
     // Keys the editor set to undefined are dropped first: the generated createFrom treats a present key as an array to read.
     toSchema(await Service.SaveCollections(siteId, BoundCollectionsEdit.createFrom(JSON.parse(JSON.stringify({ seen, collections: collections.map((c) => ({ was: c.was ?? "", collection: c.collection })) }))))),

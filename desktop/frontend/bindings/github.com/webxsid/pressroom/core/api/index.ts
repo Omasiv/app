@@ -62,6 +62,7 @@ export {
     LinkFix,
     LinkReport,
     LiveCheck,
+    MediaConfigEdit,
     MediaData,
     MediaFocalPoint,
     MediaItem,

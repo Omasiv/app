@@ -822,6 +822,22 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       schemas[siteId] = { ...cur, source: "pressroom.yml", sourcePath: "pressroom.yml", collections: clone(edits.map((e) => ({ ...e.collection, label: e.collection.label || e.collection.name, filename: e.collection.filename || "{slug}.md", urlGuess: e.collection.url ? undefined : e.collection.urlGuess }))) };
       return clone(schemas[siteId]);
     },
+    saveMediaConfig: async (siteId, seen, media) => {
+      site(siteId);
+      const cur = schemas[siteId];
+      if (!cur) throw new Error(`site ${siteId}: no schema`);
+      if (JSON.stringify(cur.media ?? []) !== JSON.stringify(seen)) throw conflict("stale", "pressroom.yml", "the site's media settings changed since they were opened; reload them");
+      const names = new Set<string>();
+      for (const m of media) {
+        if (!m.name.trim()) throw new Error("a media target needs a name");
+        if (names.has(m.name)) throw new Error(`media: two media targets are named "${m.name}"`);
+        names.add(m.name);
+        if (m.storage === "repo" && !m.input.trim()) throw new Error("media: input must be a folder inside the site");
+        if (m.storage === "s3" && (!m.s3?.bucket || !m.s3.publicUrl)) throw new Error(`media "${m.name}": s3 needs bucket and publicUrl`);
+      }
+      schemas[siteId] = { ...cur, source: "pressroom.yml", sourcePath: "pressroom.yml", media: clone(media.map((m) => ({ ...m, inferred: undefined }))) };
+      return clone(schemas[siteId]);
+    },
     proposeSchema: async (siteId) => clone(schemas[siteId] ?? { source: "inferred", collections: [] }),
     listEntries: async (siteId, collection) => {
       site(siteId);

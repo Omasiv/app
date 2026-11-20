@@ -1,4 +1,4 @@
-export type SettingsTab = "git" | "identities" | "reader" | "keyboard" | "appearance" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" | "sync";
+export type SettingsTab = "git" | "identities" | "reader" | "keyboard" | "appearance" | "storage" | "site" | "collections" | "media" | "feed" | "seo" | "atproto" | "sync";
 
 export interface SettingsTabInfo {
   id: SettingsTab;
@@ -21,6 +21,7 @@ export const SETTINGS_TABS: SettingsTabInfo[] = [
   { id: "sync", label: "Sync & offline", group: "app", icon: "sync", color: "#6b7280" },
   { id: "site", label: "Site", group: "site", icon: "site", color: "#2f6f5e" },
   { id: "collections", label: "Collections", group: "site", icon: "collections", color: "#7a3e8f" },
+  { id: "media", label: "Media", group: "site", icon: "storage", color: "#0f766e" },
   { id: "feed", label: "Feed", group: "site", icon: "feed", color: "#b45309" },
   { id: "seo", label: "SEO", group: "site", icon: "seo", color: "#2252b8" },
 ];

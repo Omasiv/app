@@ -110,7 +110,10 @@ func configuredMedia(ms []Media) []Media {
 // spliceCollections replaces the top-level collections key (and its value)
 // with block, keeping every other line, including the comments above the
 // next key. A file without the key gets the block appended.
-func spliceCollections(src, block []byte) ([]byte, error) {
+func spliceCollections(src, block []byte) ([]byte, error) { return spliceKey(src, "collections", block) }
+
+// spliceKey is spliceCollections for any top-level key; an empty block removes the key.
+func spliceKey(src []byte, key string, block []byte) ([]byte, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(src, &doc); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrConfig, err)
@@ -133,20 +136,23 @@ func spliceCollections(src, block []byte) ([]byte, error) {
 	start, end := -1, -1
 	for i := 0; i+1 < len(root.Content); i += 2 {
 		k := root.Content[i]
-		if k.Value != "collections" {
+		if k.Value != key {
 			continue
 		}
 		if k.Column != 1 {
-			return nil, fmt.Errorf("%w: pressroom.yml: collections must be a top-level key on its own line", ErrConfig)
+			return nil, fmt.Errorf("%w: pressroom.yml: %s must be a top-level key on its own line", ErrConfig, key)
 		}
 		if v := root.Content[i+1]; v.Anchor != "" || hasAnchor(v) {
-			return nil, fmt.Errorf("%w: pressroom.yml: the collections block defines a YAML anchor; remove it to edit collections here", ErrConfig)
+			return nil, fmt.Errorf("%w: pressroom.yml: the %s block defines a YAML anchor; remove it to edit it here", ErrConfig, key)
 		}
 		start = k.Line - 1
 		end = blockEnd(lines, start)
 		break
 	}
 	var b strings.Builder
+	if start < 0 && len(block) == 0 {
+		return src, nil
+	}
 	if start < 0 {
 		b.WriteString(text)
 		if !strings.HasSuffix(text, "\n") {
@@ -400,4 +406,51 @@ func FilesBlock(files []File) ([]byte, error) {
 		list[i] = fileOut{f.Name, f.Label, f.Path, f.Section, conv(f.Fields)}
 	}
 	return yaml.Marshal(map[string]any{"files": list})
+}
+
+// WriteMedia writes a site's media targets to pressroom.yml. With no existing
+// file it writes a new one holding collections and media; otherwise only the
+// media key changes and every other line stays byte-identical. An empty list
+// removes the key.
+func WriteMedia(existing []byte, collections []Collection, media []Media) ([]byte, error) {
+	media = append([]Media(nil), media...)
+	for i := range media {
+		m := &media[i]
+		m.Inferred = false
+		if m.Storage == "" {
+			m.Storage = StorageRepo
+		}
+		if m.Storage == StorageRepo {
+			r := repoMedia(m.Input, m.Output)
+			m.Input, m.Output = r.Input, r.Output
+		}
+	}
+	if err := (Schema{Collections: collections, Media: media}).Validate(); err != nil {
+		return nil, err
+	}
+	if existing == nil {
+		return WritePressroom(nil, collections, media)
+	}
+	if old, err := ParsePressroom(existing); err == nil && reflect.DeepEqual(configuredMedia(old.Media), configuredMedia(media)) {
+		return existing, nil
+	}
+	var block []byte
+	if len(media) > 0 {
+		var err error
+		if block, err = mediaBlock(media); err != nil {
+			return nil, err
+		}
+	}
+	out, err := spliceKey(existing, "media", block)
+	if err != nil {
+		return nil, err
+	}
+	got, err := ParsePressroom(out)
+	if err != nil {
+		return nil, fmt.Errorf("schema: the written config does not read back: %w", err)
+	}
+	if !reflect.DeepEqual(configuredMedia(got.Media), configuredMedia(media)) {
+		return nil, errors.New("schema: the written media reads back differently")
+	}
+	return out, nil
 }

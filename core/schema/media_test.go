@@ -105,3 +105,22 @@ func TestMediaTargets(t *testing.T) {
 		}
 	}
 }
+
+func TestWriteMediaChangesOnlyTheMediaKey(t *testing.T) {
+	src := "# my site\nversion: 1\nmedia:\n  input: static/img\ncollections:\n  - name: posts   # keep me\n    path: content/posts\n    fields: [{name: title, type: string}]\nfiles: []\n"
+	old, err := ParsePressroom([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := WriteMedia([]byte(src), old.Collections, []Media{{Name: "images", Input: "public/images", Storage: StorageRepo}, {Name: "cdn", Storage: StorageS3, S3: &S3Config{Bucket: "b", PublicURL: "https://x.example"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "# my site\nversion: 1\n"
+	if !strings.HasPrefix(string(got), want) || !strings.Contains(string(got), "collections:\n  - name: posts   # keep me\n    path: content/posts\n    fields: [{name: title, type: string}]\nfiles: []\n") {
+		t.Fatalf("other lines changed:\n%s", got)
+	}
+	if strings.Contains(string(got), "static/img") || !strings.Contains(string(got), "public/images") {
+		t.Fatalf("media not replaced:\n%s", got)
+	}
+}

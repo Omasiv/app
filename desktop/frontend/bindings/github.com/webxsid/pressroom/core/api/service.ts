@@ -932,6 +932,18 @@ export function SaveItem($in: $models.SaveItemInput): $CancellablePromise<$model
 }
 
 /**
+ * SaveMediaConfig writes the site's media targets to pressroom.yml on the
+ * publish branch (a site without one gets a pressroom.yml holding its
+ * collections too, as when saving collections) and returns the schema as it
+ * now loads.
+ */
+export function SaveMediaConfig(siteID: string, e: $models.MediaConfigEdit): $CancellablePromise<$models.Schema> {
+    return $Call.ByID(3843336090, siteID, e).then(($result: any) => {
+        return $$createType30($result);
+    });
+}
+
+/**
  * SaveMediaMetadata commits an asset's defaults to a local draft.
  */
 export function SaveMediaMetadata(siteID: string, edit: $models.MediaMetadataEdit): $CancellablePromise<$models.DraftRef> {
