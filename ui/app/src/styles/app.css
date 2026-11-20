@@ -3262,8 +3262,17 @@ button.pr-link-title { color: var(--accent); }
 .pr-hl-head-actions { flex: none; padding: 0; justify-content: flex-end; flex-wrap: nowrap; }
 .pr-hl-head-actions .pr-hl-when { flex: none; white-space: nowrap; }
 
-/* Checks inside the title pill: no pill of their own, and they scroll instead of running under the search. */
+/* Checks get their own pill beside the title pill. */
+.pr-header-where:has(.pr-hl-tabs) { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; gap: 8px; overflow: visible; }
+.pr-header-where:has(.pr-hl-tabs) .pr-crumbs { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--hair), var(--shadow); flex: none; }
 .pr-header-info:has(.pr-hl-tabs) { min-width: 0; flex: 0 1 auto; }
-.pr-header-info .pr-hl-tabs { border: 0; box-shadow: none; background: none; padding: 0; height: auto; -webkit-backdrop-filter: none; backdrop-filter: none; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.pr-header-info .pr-hl-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; height: 36px; box-sizing: border-box; flex-wrap: nowrap; align-items: center; }
 .pr-header-info .pr-hl-tabs::-webkit-scrollbar { display: none; }
-.pr-header-info .pr-hl-tabs button { flex: none; height: 26px; }
+.pr-header-info .pr-hl-tabs button { flex: none; }
+
+/* On narrower windows the search is just a key hint. */
+@media (max-width: 1180px) {
+  .pr-header { grid-template-columns: minmax(0, max-content) auto minmax(0, max-content); }
+  .pr-search { width: auto; padding: 0 12px; gap: 8px; justify-self: end; }
+  .pr-search > span { display: none; }
+}
