@@ -3279,3 +3279,7 @@ button.pr-link-title { color: var(--accent); }
 .pr-hl-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pr-hl-cols > [data-group="internal"], .pr-hl-cols > [data-group="other"] { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .pr-hl-cols { grid-template-columns: minmax(0, 1fr); } }
+.pr-hl-cols { align-items: stretch; }
+.pr-hl-headbar { min-height: 44px; }
+.pr-hl-headbar .pr-hl-head { padding: 0 0 0 14px; }
+.pr-hl-cap { position: static; }
