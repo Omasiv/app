@@ -252,12 +252,14 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   }, [onSaved]);
   const site = sites.find((x) => x.id === siteId);
   const crumbs: Crumb[] = [];
-  if (site) {
+  const inEditor = (s.kind === "entry" || s.kind === "new-entry") && !!collection;
+  // In the editor the site is on the rail already: the trail is just the way back to the collection.
+  if (site && !inEditor) {
     const first = collections[0];
     crumbs.push({ label: site.name, onClick: first ? () => go({ kind: "collection", siteId, collection: first.name }) : undefined });
   }
   if ((s.kind === "entry" || s.kind === "new-entry") && collection) {
-    crumbs.push({ label: collection.label || collection.name, onClick: () => go({ kind: "collection", siteId, collection: collection.name }) });
+    crumbs.push({ label: collection.label || collection.name, back: true, onClick: () => go({ kind: "collection", siteId, collection: collection.name }) });
   }
 
   if (s.kind === "onboarding" || (s.kind === "loading" && !siteId)) {

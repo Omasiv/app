@@ -18,7 +18,8 @@ describe("Header", () => {
     expect(within(header()).getByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Hello/ }));
     expect(await within(header()).findByRole("heading", { level: 1, name: "Hello" })).toBeTruthy();
-    expect(crumbs.textContent).toMatch(/octocat\/site.*Posts.*Hello/);
+    expect(crumbs.textContent).toMatch(/Posts.*Hello/); // inside the editor the trail starts at the collection
+    expect(crumbs.textContent).not.toMatch(/octocat/);
     await user.click(within(crumbs).getByRole("button", { name: "Posts" }));
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
   });
@@ -98,5 +99,14 @@ describe("Header", () => {
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
     await user.keyboard("{Control>}\\{/Control}");
     expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
+  });
+});
+
+describe("Header search", () => {
+  it("opens the command palette from the search pill", async () => {
+    const user = userEvent.setup();
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
+    await user.click(await within(await screen.findByRole("banner")).findByRole("button", { name: "Search" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 });
