@@ -141,7 +141,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
       <PageHeader
         title={title}
         info={list && <span className="pr-header-note">{list.entries.length.toLocaleString("en-US")} {list.entries.length === 1 ? "entry" : "entries"}</span>}
-        actions={<><ViewToggle value={view} onChange={changeView} /><button type="button" aria-pressed={!!focused} disabled={visible.length === 0} title="Show or hide the detail panel" onClick={() => setDetail(focused ? null : visible[0]?.ref.path ?? null)}>Detail panel</button><button type="button" className="pr-primary" onClick={onNew}>New entry</button></>}
+        actions={<><ViewToggle value={view} onChange={changeView} /><button type="button" className="pr-primary" onClick={onNew}>New entry</button></>}
       />
       {error && <p role="alert" className="pr-error">{error}</p>}
       {!list && !error && <p className="pr-status">Loading…</p>}
@@ -163,6 +163,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
                 onDelete={() => startBulk("delete")} onPublish={() => void publishSelected()} onClear={sel.clear}
               />
             )}
+            <div className={view === "cards" ? "pr-list-cards" : "pr-list-module"}>
             <p className="pr-list-line">
               <span>Sorted by {SORT_LABELS[sort]} · <span className="pr-path">{collection.path}</span></span>
               <span>{shown.length.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")}</span>
@@ -215,6 +216,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
                 ))}
               </ul>
             )}
+            </div>
             {shown.length === 0 && <p className="pr-status">No entries match.</p>}
             {shown.length > limit && (
               <button type="button" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, shown.length - limit)} more</button>

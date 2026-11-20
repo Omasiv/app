@@ -35,15 +35,12 @@ export function FilterBar({ collection, rows, filters, sort, onFilters, onSort }
 
   return (
     <div className="pr-filterbar">
-      <label className="pr-field">
-        <span>Filter entries</span>
-        <input type="search" value={filters.text} onChange={(e) => set({ text: e.target.value })} />
-      </label>
+      <input type="search" className="pr-fp pr-fp-text" aria-label="Filter entries" placeholder="Filter entries" value={filters.text} onChange={(e) => set({ text: e.target.value })} />
       <div className="pr-chips" role="group" aria-label="State">
         {STATES.map(({ state, label }) => {
           const on = filters.states.includes(state);
           return (
-            <button key={state} type="button" aria-pressed={on} onClick={() => set({ states: on ? filters.states.filter((s) => s !== state) : [...filters.states, state] })}>
+            <button key={state} type="button" className={`pr-fp${on ? " pr-fp-set" : ""}`} aria-pressed={on} onClick={() => set({ states: on ? filters.states.filter((s) => s !== state) : [...filters.states, state] })}>
               {label}
             </button>
           );
@@ -52,7 +49,7 @@ export function FilterBar({ collection, rows, filters, sort, onFilters, onSort }
       {filters.fields.map((f) => {
         const text = `${label(f.name)}: ${f.value}`;
         return (
-          <span key={`${f.name}:${f.value}`} className="pr-chip">
+          <span key={`${f.name}:${f.value}`} className="pr-fp pr-fp-set">
             {text}
             <button type="button" aria-label={`Remove filter ${text}`} onClick={() => set({ fields: filters.fields.filter((x) => x !== f) })}>×</button>
           </span>
@@ -60,18 +57,18 @@ export function FilterBar({ collection, rows, filters, sort, onFilters, onSort }
       })}
       {fields.length > 0 && (
         <span className="pr-addfilter">
-          <select aria-label="Filter field" value={field} onChange={(e) => { setField(e.target.value); setValue(""); }}>
+          <select className="pr-fp pr-fp-add" aria-label="Filter field" value={field} onChange={(e) => { setField(e.target.value); setValue(""); }}>
             <option value="">+ Field</option>
             {fields.map((f) => <option key={f.name} value={f.name}>{f.label || f.name}</option>)}
           </select>
           {field && (
             <>
-              <select aria-label="Filter value" value={value} onChange={(e) => setValue(e.target.value)}>
+              <select className="pr-fp" aria-label="Filter value" value={value} onChange={(e) => setValue(e.target.value)}>
                 <option value="">Value</option>
                 {values.map((v) => <option key={v} value={v}>{v}</option>)}
               </select>
               <button
-                type="button" disabled={!value}
+                type="button" className="pr-fp" disabled={!value}
                 onClick={() => {
                   set({ fields: [...filters.fields.filter((x) => !(x.name === field && x.value === value)), { name: field, value }] });
                   setField("");
@@ -84,16 +81,13 @@ export function FilterBar({ collection, rows, filters, sort, onFilters, onSort }
           )}
         </span>
       )}
-      <label className="pr-field"><span>From</span><input type="text" placeholder="YYYY-MM-DD" defaultValue={filters.from ?? ""} onChange={(e) => day("from")(e.target.value)} /></label>
-      <label className="pr-field"><span>To</span><input type="text" placeholder="YYYY-MM-DD" defaultValue={filters.to ?? ""} onChange={(e) => day("to")(e.target.value)} /></label>
-      <label className="pr-field">
-        <span>Sort by</span>
-        <select value={sort} onChange={(e) => onSort(e.target.value as SortKey)}>
-          <option value="date">Date</option>
-          <option value="title">Title</option>
-          <option value="state">State</option>
-        </select>
-      </label>
+      <input type="text" className="pr-fp pr-fp-date" aria-label="From" placeholder="From YYYY-MM-DD" defaultValue={filters.from ?? ""} onChange={(e) => day("from")(e.target.value)} />
+      <input type="text" className="pr-fp pr-fp-date" aria-label="To" placeholder="To YYYY-MM-DD" defaultValue={filters.to ?? ""} onChange={(e) => day("to")(e.target.value)} />
+      <select className="pr-fp pr-fp-sort" aria-label="Sort by" value={sort} onChange={(e) => onSort(e.target.value as SortKey)}>
+        <option value="date">Sort: Date</option>
+        <option value="title">Sort: Title</option>
+        <option value="state">Sort: State</option>
+      </select>
     </div>
   );
 }

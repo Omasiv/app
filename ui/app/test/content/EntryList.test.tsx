@@ -491,13 +491,11 @@ describe("row interaction", () => {
     expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p1.md" });
   });
 
-  it("the Detail panel button opens the panel on the first row and closes it", async () => {
-    const user = userEvent.setup();
+  it("has no detail panel toggle; the view switch is two icon buttons", async () => {
     renderScreen(<EntryList bridge={withRows(some)} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
     await screen.findByText("First");
-    await user.click(screen.getByRole("button", { name: "Detail panel" }));
-    expect(screen.getByRole("complementary", { name: "Entry details" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Detail panel" }));
-    expect(screen.queryByRole("complementary", { name: "Entry details" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Detail panel" })).toBeNull();
+    expect(screen.getByRole("button", { name: "List" }).textContent).toBe("");
+    expect(screen.getByRole("button", { name: "Cards" }).textContent).toBe("");
   });
 });
