@@ -31,7 +31,7 @@ export function screenPath(s: Screen): string {
   }
 }
 
-const TABS = ["git", "appearance", "storage", "site", "collections", "feed", "seo", "atproto", "sync"] as const;
+const TABS = ["git", "identities", "appearance", "storage", "site", "collections", "feed", "seo", "atproto", "sync"] as const;
 
 /** The screen at an address; anything unknown is the loading screen. */
 export function parseScreen(pathname: string, search = ""): Screen {

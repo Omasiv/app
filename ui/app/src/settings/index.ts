@@ -9,3 +9,5 @@ export * from "./SiteAtproto";
 export * from "./SiteSettings";
 export * from "./StorageForm";
 export * from "./StorageIdentities";
+export { AccountSettings } from "./AccountSettings";
+export { isAccountTab } from "./settingsTabs";

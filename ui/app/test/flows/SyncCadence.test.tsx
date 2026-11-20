@@ -9,7 +9,8 @@ import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 const makeStore = (data: Record<string, string>): PreferenceStore => ({ get: (k) => data[k] ?? null, set: (k, v) => void (data[k] = v) });
 
 async function openSyncSettings(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: /^Settings/ }));
+  // Account and app settings open from the account at the foot of the sidebar.
+  await user.click(await screen.findByRole("button", { name: "octocat" }));
   await user.click(await screen.findByRole("button", { name: "Sync & offline" }));
 }
 

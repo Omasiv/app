@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Outlet } from "react-router";
 import { PaletteProvider } from "@pressroom/palette";
 import { Header, HeaderSlotsContext, PaletteSources, Sidebar, SyncFab, type Crumb } from "../shell";
+import { isAccountTab } from "../settings/settingsTabs";
 import { useShell } from "../shell/ShellContext";
 
 /** The window around every Home and site page: sidebar, header, the page, and the leave-unsaved prompt. */
@@ -24,7 +25,7 @@ function useCrumbs(mode: FrameMode): Crumb[] {
 export function Frame({ mode: layout }: { mode: FrameMode }) {
   const c = useShell();
   // Settings has its own sidebar (sections) and no trail: the section is the title.
-  const mode: FrameMode | "settings" = c.screen.kind === "settings" ? "settings" : layout;
+  const mode: FrameMode | "settings" = c.screen.kind === "settings" && isAccountTab(c.screen.tab) ? "settings" : layout;
   const crumbs = useCrumbs(mode === "settings" ? "home" : mode);
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);

@@ -10,39 +10,16 @@ import { Collections } from "./Collections";
 import { Feed } from "./Feed";
 import { SyncSettings } from "./SyncSettings";
 import type { SyncCadenceId } from "../sync/cadence";
-
-export type SettingsTab = "git" | "appearance" | "storage" | "site" | "collections" | "feed" | "seo" | "atproto" | "sync";
-
-export interface SettingsTabInfo {
-  id: SettingsTab;
-  label: string;
-  /** The sidebar group: account-wide, about this device, or about the open site. */
-  group: "accounts" | "app" | "site";
-  icon: "git" | "storage" | "atproto" | "appearance" | "sync" | "site" | "collections" | "feed" | "seo";
-  /** The badge colour, from the canvas. */
-  color: string;
-}
-
-export const SETTINGS_TABS: SettingsTabInfo[] = [
-  { id: "git", label: "GitHub & git identities", group: "accounts", icon: "git", color: "#24292f" },
-  { id: "storage", label: "Object storage", group: "accounts", icon: "storage", color: "#0f766e" },
-  { id: "atproto", label: "atproto", group: "accounts", icon: "atproto", color: "#1d4ed8" },
-  { id: "appearance", label: "Appearance", group: "app", icon: "appearance", color: "#6b7280" },
-  { id: "sync", label: "Sync & offline", group: "app", icon: "sync", color: "#6b7280" },
-  { id: "site", label: "Site", group: "site", icon: "site", color: "#2f6f5e" },
-  { id: "collections", label: "Collections", group: "site", icon: "collections", color: "#7a3e8f" },
-  { id: "feed", label: "Feed", group: "site", icon: "feed", color: "#b45309" },
-  { id: "seo", label: "SEO", group: "site", icon: "seo", color: "#2252b8" },
-];
-
-export const settingsLabel = (tab: SettingsTab) => SETTINGS_TABS.find((t) => t.id === tab)?.label ?? "Settings";
+import { SETTINGS_TABS, type SettingsTab } from "./settingsTabs";
+export { SETTINGS_TABS, settingsLabel, isAccountTab } from "./settingsTabs";
+export type { SettingsTab } from "./settingsTabs";
 
 export interface SettingsProps {
   bridge: Bridge;
   /** The theme control (it lives in the app shell). */
   appearance?: ReactNode;
-  /** Where the section list lives: here as tabs, or in the app's sidebar. */
-  nav?: "tabs" | "sidebar";
+  /** Show only this group of sections (the app shows the site's own; account sections are AccountSettings). */
+  only?: "site";
   site?: SiteSummary;
   accounts: Account[];
   tab: SettingsTab;
@@ -65,9 +42,9 @@ export interface SettingsProps {
 export function Settings(p: SettingsProps) {
   return (
     <section className="pr-settings">
-      <PageHeader title={p.nav === "sidebar" ? settingsLabel(p.tab) : "Settings"} />
-      {p.nav !== "sidebar" && <div role="tablist" aria-label="Settings" className="pr-settings-tabs">
-        {SETTINGS_TABS.map((t) => (
+      <PageHeader title={p.only === "site" ? "Site settings" : "Settings"} />
+      <div role="tablist" aria-label="Settings" className="pr-settings-tabs">
+        {SETTINGS_TABS.filter((t) => !p.only || t.group === p.only).map((t) => (
           <button
             key={t.id} type="button" role="tab" id={`pr-tab-${t.id}`} aria-selected={p.tab === t.id} aria-controls="pr-settings-panel"
             onClick={() => p.onTab(t.id)}
@@ -75,7 +52,7 @@ export function Settings(p: SettingsProps) {
             {t.label}
           </button>
         ))}
-      </div>}
+      </div>
       <div role="tabpanel" id="pr-settings-panel" aria-labelledby={`pr-tab-${p.tab}`}>
         {p.tab === "appearance" && (
           <section className="pr-set-section">

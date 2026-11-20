@@ -1,6 +1,6 @@
 import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } from "@pressroom/components";
 import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
-import { SETTINGS_TABS } from "../settings/Settings";
+import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
 import type { Screen } from "./nav";
 
 export interface SidebarProps {
@@ -101,8 +101,8 @@ export function Sidebar(p: SidebarProps) {
               </span>
             </div>
           )}
-          {(["accounts", "app", "site"] as const).map((g) => (
-            <NavSection key={g} title={compact ? undefined : g === "accounts" ? "Accounts & identities" : g === "app" ? "App" : site.name}>
+          {(["accounts", "app"] as const).map((g) => (
+            <NavSection key={g} title={compact ? undefined : g === "accounts" ? "Accounts & identities" : "App"}>
               {SETTINGS_TABS.filter((t) => t.group === g).map((t) => (
                 <NavItem
                   key={t.id} label={t.label} compact={compact}
@@ -127,7 +127,7 @@ export function Sidebar(p: SidebarProps) {
             {item("Drafts", "drafts", { kind: "drafts", siteId: p.siteId }, { count: p.draftCount })}
             {item("Health", "health", { kind: "health", siteId: p.siteId }, { alert: p.healthIssues })}
             {item("Taxonomies", "tag", { kind: "taxonomies", siteId: p.siteId })}
-            {item("Settings", "settings", settings, { on: s.kind === "settings" })}
+            {item("Settings", "settings", { kind: "settings", siteId: p.siteId, tab: "site" }, { on: s.kind === "settings" && !isAccountTab(s.tab) })}
           </NavSection>
         </>
       )}

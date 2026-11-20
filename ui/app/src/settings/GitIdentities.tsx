@@ -4,11 +4,13 @@ import { errorText, type Account, type Bridge } from "@pressroom/bridge";
 const initials = (s: string) => s.replace(/@.*/, "").slice(0, 2).toUpperCase();
 
 /** Git sign-ins: label, avatar, commit author; remove; add through sign-in. */
-export function GitIdentities({ bridge, accounts, onChanged, onAdd }: {
+export function GitIdentities({ bridge, accounts, onChanged, onAdd, identitiesOnly }: {
   bridge: Bridge;
   accounts: Account[];
   onChanged(accounts: Account[]): void;
   onAdd(): void;
+  /** Only the name and email on commits: signing in and out is the GitHub section. */
+  identitiesOnly?: boolean;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState({ label: "", authorName: "", authorEmail: "" });
@@ -64,13 +66,13 @@ export function GitIdentities({ bridge, accounts, onChanged, onAdd }: {
             ) : (
               <>
                 <button type="button" onClick={() => edit(a)} aria-label={`Edit ${a.label}`}>Edit</button>
-                <button type="button" onClick={() => void remove(a.id)} aria-label={`Remove ${a.label}`}>Remove</button>
+                {!identitiesOnly && <button type="button" onClick={() => void remove(a.id)} aria-label={`Remove ${a.label}`}>Remove</button>}
               </>
             )}
           </li>
         ))}
       </ul>
-      <button type="button" onClick={onAdd}>Add git sign-in…</button>
+      {!identitiesOnly && <button type="button" onClick={onAdd}>Add git sign-in…</button>}
     </div>
   );
 }
