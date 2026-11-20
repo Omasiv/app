@@ -307,14 +307,41 @@ func labelFor(name string) string {
 	return strings.Join(words, " ")
 }
 
-// guessURL infers a page address rule from the folder: content/<section>[/...]
-// gives /<section>[/...]/{slug}/. Anything else has no rule.
+// guessURL infers a page address rule from where the generators put content:
+//
+//	content/<section>      Hugo, Zola, Hextra…     /<section>/{slug}/
+//	src/content/<section>  Astro                   /<section>/{slug}/
+//	src/pages/<dir>        Astro, Eleventy         /<dir>/{slug}/
+//	pages/<dir>            Next, Nuxt              /<dir>/{slug}/
+//	src/<dir>              Eleventy                /<dir>/{slug}/
+//	_posts                 Jekyll                  /{year}/{month}/{day}/{slug}/
+//	_<name>                Jekyll collections      /<name>/{slug}/
+//	content (the root)     Hugo, Zola              /{slug}/
+//
+// Anything else has no rule.
 func guessURL(c Collection) string {
-	rest, ok := strings.CutPrefix(c.Path, "content/")
-	if !ok || rest == "" {
+	p := strings.Trim(c.Path, "/")
+	if p == "" || strings.Contains(p, "..") {
 		return ""
 	}
-	return "/" + strings.Trim(rest, "/") + "/{slug}/"
+	if p == "content" {
+		return "/{slug}/"
+	}
+	if p == "_posts" || strings.HasSuffix(p, "/_posts") {
+		return "/{year}/{month}/{day}/{slug}/"
+	}
+	for _, prefix := range []string{"src/content/", "content/", "src/pages/", "pages/", "app/content/"} {
+		if rest, ok := strings.CutPrefix(p, prefix); ok && rest != "" {
+			return "/" + strings.Trim(rest, "/") + "/{slug}/"
+		}
+	}
+	if rest, ok := strings.CutPrefix(p, "_"); ok && rest != "" && !strings.Contains(rest, "/") {
+		return "/" + rest + "/{slug}/"
+	}
+	if rest, ok := strings.CutPrefix(p, "src/"); ok && rest != "" && !strings.HasPrefix(rest, "_") {
+		return "/" + strings.Trim(rest, "/") + "/{slug}/"
+	}
+	return ""
 }
 
 // PageURL is the collection's page address rule: the one set, else the guess.
