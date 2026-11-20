@@ -56,6 +56,7 @@ type Service struct {
 	atprotoMu      map[string]*sync.Mutex
 	atprotoSignIns map[string]*atprotoSignIn // in progress; guarded by mu
 	tids           atproto.TIDClock          // record keys
+	likesMu        sync.Mutex                // the Reader's likes file
 	lookupTXT      func(ctx context.Context, name string) ([]string, error)
 	// refreshMu holds one lock per account: only one token refresh (or
 	// sign-in update) runs for an account at a time. Taken before mu, never
