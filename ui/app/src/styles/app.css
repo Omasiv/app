@@ -11,7 +11,8 @@
 .pr-sidebar ul { list-style: none; margin: 0; padding: 0; }
 .pr-sidebar section { margin-top: 6px; }
 .pr-sidebar section h2 { padding: 4px 8px 3px; }
-.pr-sidebar button:not(.pr-sidebar-foot) { background: none; border: 0; }
+.pr-sidebar button:not(.pr-sidebar-foot):not([aria-current="page"]) { background: none; }
+.pr-sidebar button:not(.pr-sidebar-foot) { border: 0; }
 .pr-sidebar li > button:hover:not([aria-current="page"]) { background: var(--hair); }
 .pr-sidebar > ul:first-child { padding-bottom: 10px; }
 .pr-sidebar-site { display: flex; align-items: center; gap: var(--space-2); padding: 8px; margin-bottom: 4px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair); }
