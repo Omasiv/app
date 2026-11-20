@@ -1,4 +1,4 @@
-import { SiteNavItem } from "@pressroom/components";
+import { SiteNavItem, SiteTile, SpacesRow } from "@pressroom/components";
 import type { Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
 import type { Screen } from "./nav";
 
@@ -17,36 +17,32 @@ export interface SidebarProps {
 }
 
 export function Sidebar(p: SidebarProps) {
+  const site = p.sites.find((x) => x.id === p.siteId);
   const at = (s: Screen) => JSON.stringify(s) === JSON.stringify(p.screen);
   return (
     <nav className="pr-sidebar" aria-label="Site">
-      <h2 className="pr-sidebar-heading">Sites</h2>
-      <ul className="pr-sidebar-list pr-sidebar-sites">
-        {p.sites.map((s) => (
-          <SiteNavItem
-            key={s.id} name={s.name} selected={s.id === p.siteId && p.screen.kind !== "home"}
-            drafts={s.id === p.siteId ? p.draftCount : p.counts?.[s.id]?.drafts}
-            conflicts={p.counts?.[s.id]?.conflicts}
-            onPress={() => p.onSite(s.id)}
-          />
-        ))}
-      </ul>
-      <div className="pr-sidebar-row">
-        <button type="button" onClick={p.onAddSite}>Add site</button>
-      </div>
+      <SpacesRow
+        sites={p.sites.map((x) => ({ id: x.id, name: x.name, drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts, conflicts: p.counts?.[x.id]?.conflicts }))}
+        currentId={p.siteId} homeCurrent={p.screen.kind === "home"}
+        onHome={() => p.onGo({ kind: "home" })} onSite={p.onSite} onAdd={p.onAddSite}
+      />
+      {site && (
+        <div className="pr-sidebar-site">
+          <SiteTile name={site.name} />
+          <span className="pr-sidebar-site-text">
+            <span className="pr-site-name">{site.name}</span>
+            <span className="pr-path">{site.repoUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "")}</span>
+          </span>
+        </div>
+      )}
       <ul className="pr-sidebar-list">
-        <li>
-          <button type="button" aria-current={p.screen.kind === "home" ? "page" : undefined} onClick={() => p.onGo({ kind: "home" })}>
-            Home
-          </button>
-        </li>
         <li>
           <button type="button" aria-current={p.screen.kind === "library" ? "page" : undefined} onClick={() => p.onGo({ kind: "library", siteId: p.siteId })}>
             Library
           </button>
         </li>
       </ul>
-      <h2 className="pr-sidebar-heading">Collections</h2>
+      <h2 className="pr-sidebar-heading">Content</h2>
       <ul className="pr-sidebar-list">
         {p.collections.map((c) => {
           const s: Screen = { kind: "collection", siteId: p.siteId, collection: c.name };

@@ -53,13 +53,23 @@ export interface SiteTileProps {
   conflict?: boolean;
   /** Dimmed, e.g. while the site is still being cloned. */
   dim?: boolean;
+  /** Working on it (cloning): a turning ring around the tile. Say it in words next to the tile too. */
+  busy?: boolean;
 }
 
 /** A site's coloured tile with its initials. Decorative: the name goes next to it. */
-export function SiteTile({ name, small, conflict, dim }: SiteTileProps) {
+export function SiteTile({ name, small, conflict, dim, busy }: SiteTileProps) {
   return (
     <Frame small={!!small} aria-hidden style={{ backgroundColor: tileColor(name), opacity: dim ? 0.6 : 1 }}>
       <Letters small={!!small}>{tileInitials(name)}</Letters>
+      {busy && (
+        <svg viewBox="0 0 36 36" width="100%" height="100%" aria-hidden style={{ position: "absolute", inset: -3, width: "calc(100% + 6px)", height: "calc(100% + 6px)" }}>
+          <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2" />
+          <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeDasharray="30 100">
+            <animateTransform attributeName="transform" type="rotate" from="0 18 18" to="360 18 18" dur="1.2s" repeatCount="indefinite" />
+          </circle>
+        </svg>
+      )}
       {conflict && <Dot />}
     </Frame>
   );
