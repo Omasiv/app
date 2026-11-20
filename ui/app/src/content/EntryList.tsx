@@ -6,7 +6,7 @@ import { ConflictDialog } from "./ConflictDialog";
 import { PublishReview } from "./PublishReview";
 import { useCommands } from "@pressroom/commands";
 import { Badge } from "@pressroom/components";
-import { applyQuery, EntryCard, entryTags, recallList, rememberList, useSelection, ViewToggle, type EntryView, type Filters, type SortKey } from "./list";
+import { applyQuery, EntryCard, entryTags, entryWarning, selectionRuns, recallList, rememberList, useSelection, ViewToggle, type EntryView, type Filters, type SortKey } from "./list";
 import { SelectionBar } from "./list/SelectionBar";
 import { DetailPanel } from "./list/DetailPanel";
 import { FilterBar } from "./list/FilterBar";
@@ -96,6 +96,9 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
     { id: "list.select-all", title: "Select all entries", keys: "$mod+a", group: "Edit", enabled: !dialogOpen, run: () => sel.selectAll() },
     { id: "list.clear-selection", title: "Clear selection", keys: "Escape", group: "Edit", allowInInputs: true, enabled: sel.selected.size > 0 && !dialogOpen, run: () => sel.clear() },
   ]);
+  const runs = selectionRuns(visible.map((e) => e.ref.path), sel.has);
+  const hasDescription = collection.fields.some((f) => f.name === "description");
+  const SORT_LABELS: Record<SortKey, string> = { date: "date", title: "title", state: "state" };
   const focused = detail ? rows.find((e) => e.ref.path === detail) : undefined;
 
   // The draft behind a row, found when the user asks to review it.
@@ -158,6 +161,10 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
                 onDelete={() => startBulk("delete")} onPublish={() => void publishSelected()} onClear={sel.clear}
               />
             )}
+            <p className="pr-list-line">
+              <span>Sorted by {SORT_LABELS[sort]} · <span className="pr-path">{collection.path}</span></span>
+              <span>{shown.length.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")}</span>
+            </p>
             {view === "cards" ? (
               <ul className="pr-cards" aria-label="Entries">
                 {visible.map((e) => (
@@ -170,11 +177,19 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
               </ul>
             ) : (
               <ul className="pr-entries" aria-label="Entries">
-                {visible.map((e) => (
-                  <li key={e.ref.path} className="pr-draft-row">
+                {visible.map((e, i) => (
+                  <li key={e.ref.path} className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}`}>
                     <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
                     <button type="button" onClick={() => onOpen(e.ref)}>
-                      <span className="pr-entry-title" data-title>{e.title}</span>
+                      <span className="pr-entry-main">
+                        <span className="pr-entry-title" data-title>
+                          {e.title}
+                          {entryWarning(e, hasDescription) && (
+                            <svg className="pr-warn-icon" viewBox="0 0 24 24" role="img" aria-label={entryWarning(e, hasDescription)}><path d="M12 3l10 18H2z" /><path d="M12 10v4M12 17.5v.5" /></svg>
+                          )}
+                        </span>
+                        <span className="pr-path">{e.slug}</span>
+                      </span>
                       {e.pending === "delete" ? <Badge state="error">Deleting</Badge>
                         : e.pending === "move" ? <Badge state="warn">Moving</Badge>
                         : e.draftOnly ? <Badge state="new">New</Badge> : e.hasDraft ? <Badge state="draft">Draft</Badge> : null}

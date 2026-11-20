@@ -452,3 +452,27 @@ describe("EntryList views", () => {
     expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p3.md" });
   });
 });
+
+import { entryWarning, selectionRuns } from "../../src/content/list";
+
+describe("row details", () => {
+  it("warns about a long or missing description", () => {
+    expect(entryWarning(row(1, { fields: { description: "x".repeat(161) } }), true)).toMatch(/longer than 160/);
+    expect(entryWarning(row(1), true)).toBe("Missing description");
+    expect(entryWarning(row(1), false)).toBe("");
+    expect(entryWarning(row(1, { fields: { description: "fine" } }), true)).toBe("");
+  });
+
+  it("joins neighbouring selected rows into one block", () => {
+    const picked = new Set(["a", "b", "c", "e"]);
+    expect(selectionRuns(["a", "b", "c", "d", "e"], (p) => picked.has(p))).toEqual(["top", "mid", "bot", "", "only"]);
+  });
+
+  it("shows the slug, the warning icon and how many of the entries are listed", async () => {
+    const b = withRows([row(1, { title: "Long one", fields: { description: "x".repeat(200) } }), row(2)]);
+    renderScreen(<EntryList bridge={b} siteId="site1" collection={{ ...posts, fields: [...posts.fields, { name: "description", type: "text" }] }} onOpen={() => {}} onNew={() => {}} />);
+    expect(await screen.findByRole("img", { name: /longer than 160/ })).toBeTruthy();
+    expect(screen.getByText("p1")).toBeTruthy();
+    expect(screen.getByText(/2 of 2/)).toBeTruthy();
+  });
+});
