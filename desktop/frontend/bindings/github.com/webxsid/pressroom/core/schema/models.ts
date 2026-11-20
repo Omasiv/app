@@ -397,16 +397,16 @@ export enum Format {
      */
     $zero = "",
 
+    YAMLFrontmatter = "yaml-frontmatter",
+    TOMLFrontmatter = "toml-frontmatter",
+    JSONFrontmatter = "json-frontmatter",
+
     /**
      * Data file formats: a single file that is all fields, no body.
      */
     YAMLData = "yaml",
     TOMLData = "toml",
     JSONData = "json",
-
-    YAMLFrontmatter = "yaml-frontmatter",
-    TOMLFrontmatter = "toml-frontmatter",
-    JSONFrontmatter = "json-frontmatter",
 };
 
 /**

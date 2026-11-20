@@ -1,0 +1,31 @@
+const PATHS = {
+  rss: "M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14M6 18h.01",
+  check: "M5 12l5 5 9-10",
+  refresh: "M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4",
+  plus: "M12 5v14M5 12h14",
+  close: "M6 6l12 12M18 6L6 18",
+  open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
+  star: "M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z",
+  reply: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6v1",
+  like: "M12 20s-8-4.7-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.3-8 11-8 11z",
+  bookmark: "M6 3h12v18l-6-4-6 4z",
+  quote: "M4 20h4L19 9l-4-4L4 16z",
+  warn: "M12 3l10 18H2zM12 10v4M12 17.5v.5",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+  sliders: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  folder: "M3 6h6l2 2h10v11H3z",
+  library: "M5 4h4v16H5zM11 4h4v16h-4zM17 6l3 .8-3.5 13.2-3-.8",
+  device: "M4 5h16v11H4zM2 19h20",
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+/** A small stroked icon from the design's set; decorative unless it has a label. */
+export function Icon({ name, label }: { name: IconName; label?: string }) {
+  return (
+    <svg className="ctl-svg" viewBox="0 0 24 24" aria-hidden={label ? undefined : true} aria-label={label} role={label ? "img" : undefined}>
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

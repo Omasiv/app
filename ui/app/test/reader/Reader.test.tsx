@@ -50,7 +50,8 @@ describe("Reader", () => {
   it("falls back to the summary when a post has no body", async () => {
     const { user } = show();
     await user.click(await screen.findByRole("button", { name: /Weeknotes 46/ }));
-    expect(await screen.findByText("Plain summary")).toBeTruthy();
+    expect((await screen.findAllByText("Plain summary")).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/sends a summary, not the full post/)).toBeTruthy();
   });
 
   it("narrows to a folder", async () => {
@@ -64,7 +65,7 @@ describe("Reader", () => {
     await screen.findByRole("heading", { name: "On owning your words" });
     await user.click(screen.getByRole("button", { name: "Mark all read" }));
     expect(await screen.findByText("All caught up")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "All" }));
+    await user.click(screen.getByRole("radio", { name: "All" }));
     expect(await screen.findByRole("button", { name: /Weeknotes 46/ })).toBeTruthy();
   });
 
@@ -88,11 +89,11 @@ describe("Reader", () => {
     const { b, user } = show(seed(false));
     expect(await screen.findByRole("heading", { name: "Follow your first feed" })).toBeTruthy();
     await user.type(screen.getByLabelText("Feed address"), "https://nope.example");
-    await user.click(screen.getByRole("button", { name: "Find feed" }));
+    await user.click(screen.getByRole("button", { name: "Follow" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/no feed found/);
     await user.clear(screen.getByLabelText("Feed address"));
     await user.type(screen.getByLabelText("Feed address"), "https://fn.example/feed");
-    await user.click(screen.getByRole("button", { name: "Find feed" }));
+    await user.click(screen.getByRole("button", { name: "Follow" }));
     expect(await screen.findByRole("heading", { name: "On owning your words" })).toBeTruthy();
     expect((await b.listFeedSources())).toHaveLength(1);
   });
@@ -130,11 +131,12 @@ describe("Manage feeds", () => {
 
   it("imports pasted OPML and exports the subscriptions", async () => {
     const { b, user } = await manage();
-    await user.click(screen.getByRole("button", { name: "Export…" }));
-    expect((await screen.findByLabelText("Exported OPML") as HTMLTextAreaElement).value).toContain("fn.example/feed");
-    await user.click(screen.getByLabelText("Paste OPML"));
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    expect((await screen.findByLabelText("Exported OPML")).textContent).toContain("fn.example/feed");
+    await user.click(screen.getByRole("button", { name: "Paste OPML" }));
+    await user.click(screen.getByLabelText("Paste OPML", { selector: "textarea" }));
     await user.paste('<opml><outline xmlUrl="https://fn.example/feed"/></opml>');
-    await user.click(screen.getByRole("button", { name: "Import pasted OPML" }));
+    await user.click(screen.getByRole("button", { name: "Import" }));
     expect(await screen.findByText(/already follow these/)).toBeTruthy();
     expect(await b.listFeedSources()).toHaveLength(2);
   });

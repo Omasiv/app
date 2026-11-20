@@ -9,6 +9,7 @@ import { identityCount } from "../settings/uses";
 import type { LibraryFilter, Screen } from "./nav";
 import { useLibraryCounts, type LibraryCounts } from "../library/counts";
 import { useReaderSources } from "../reader/sources";
+import { FeedTile } from "../reader/FeedTile";
 import type { Subscription } from "@pressroom/bridge";
 
 export interface SidebarProps {
@@ -75,7 +76,7 @@ function ReaderNav({ screen, sources, onGo, compact }: { screen: Extract<Screen,
       {folders.map((f) => (
         <NavSection key={f || "__none"} title={compact ? undefined : f || "Feeds"}>
           {list.filter((s) => s.folder === f).map((s) => (
-            <NavItem key={s.id} label={s.title} icon={<SiteTile name={s.title} small />} count={s.unread || undefined} alert={s.error ? 1 : undefined} compact={compact}
+            <NavItem key={s.id} label={s.title} icon={<FeedTile title={s.title} />} count={s.unread || undefined} alert={s.error ? 1 : undefined} compact={compact}
               selected={screen.source === s.id} onPress={() => onGo({ kind: "reader", source: s.id, ...(screen.all ? { all: true } : {}) })} />
           ))}
         </NavSection>

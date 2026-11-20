@@ -6,6 +6,8 @@ import { whenText } from "../library/badges";
 import { usePublishReaderSources } from "./sources";
 import { AddFeed } from "./AddFeed";
 import { ManageFeeds } from "./ManageFeeds";
+import { FeedTile } from "./FeedTile";
+import { Icon } from "./icons";
 
 export interface ReaderScreenProps {
   bridge: Bridge;
@@ -22,6 +24,20 @@ export interface ReaderScreenProps {
   onView(all: boolean): void;
 }
 
+interface Note {
+  kind: "ok" | "warn";
+  text: string;
+}
+
+const plain = (s: string) => s.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+const host = (u: string) => {
+  try {
+    return new URL(u).host;
+  } catch {
+    return u;
+  }
+};
+
 /** Posts from the feeds you follow: a list and the open post. Account-wide, not per site. */
 export function ReaderScreen({ bridge, source, folder, itemId, all, generation = 0, onOpen, onView }: ReaderScreenProps) {
   const [sources, setSources] = useState<Subscription[] | null>(null);
@@ -30,7 +46,7 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
   const [adding, setAdding] = useState(false);
   const [managing, setManaging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [note, setNote] = useState<Note | null>(null);
   const [error, setError] = useState("");
 
   const loadSources = useCallback(() => bridge.listFeedSources().then(setSources, (e) => setError(errorText(e))), [bridge]);
@@ -81,7 +97,7 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
     setError("");
-    setMessage("");
+    setNote(null);
     try {
       await f();
     } catch (e) {
@@ -90,12 +106,16 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
       setBusy(false);
     }
   };
-  const refresh = () =>
+  const refresh = (ids?: string[]) =>
     run(async () => {
-      const res = await bridge.refreshFeeds(source ? [source] : undefined);
-      const failed = res.filter((r) => r.error).length;
+      const res = await bridge.refreshFeeds(ids ?? (source ? [source] : undefined));
+      const failed = res.filter((r) => r.error);
       const added = res.reduce((n, r) => n + r.added, 0);
-      setMessage(failed ? `${failed} feed${failed > 1 ? "s" : ""} couldn't be fetched.` : added ? `${added} new post${added > 1 ? "s" : ""}.` : "Up to date.");
+      const posts = `${added} new post${added === 1 ? "" : "s"}.`;
+      if (failed.length) {
+        const names = failed.map((r) => `${sources?.find((s) => s.id === r.sourceId)?.title ?? r.sourceId} (${r.error})`).join(" and ");
+        setNote({ kind: "warn", text: `${posts} ${failed.length} feed${failed.length === 1 ? " couldn't" : "s couldn't"} be fetched: ${names}.` });
+      } else setNote({ kind: "ok", text: added ? posts : "Up to date." });
       await Promise.all([loadSources(), loadItems()]);
     });
   const markAllRead = () =>
@@ -113,93 +133,177 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
   const saveToLibrary = (d: FeedItemDetail) =>
     run(async () => {
       const s = await bridge.saveItem({ url: d.url });
-      setMessage(`Saved “${s.title}” to the Library.`);
+      setNote({ kind: "ok", text: `Saved “${s.title}” to the Library.` });
     });
+  const reload = () => {
+    void loadSources();
+    void loadItems();
+  };
 
   if (!sources) return <p className="pr-status">{error || "Loading…"}</p>;
-
   const folders = [...new Set(sources.map((s) => s.folder).filter(Boolean))];
-  if (sources.length === 0) {
-    return (
-      <section aria-label="Reader" className="lib rd">
-        <PageHeader title="Reader" />
-        <div className="lib-panel rd-empty">
-          <h2>Follow your first feed</h2>
-          <p className="pr-muted">Paste a site, a feed address or a Bluesky handle. Your subscriptions stay on this device until you connect a repository in Settings.</p>
-          <AddFeed bridge={bridge} folders={[]} onAdded={() => { void loadSources(); void loadItems(); }} />
+
+  const header = (
+    <PageHeader
+      title={managing ? "Feeds" : title}
+      info={managing ? undefined : <span className="pr-header-note">{totalUnread}</span>}
+      actions={
+        <>
+          {!managing && sources.length > 0 && (
+            <>
+              <span className="rd-seg" role="radiogroup" aria-label="Show">
+                <button type="button" role="radio" aria-checked={!all} onClick={() => onView(false)}>Unread</button>
+                <button type="button" role="radio" aria-checked={all} onClick={() => onView(true)}>All</button>
+              </span>
+              <button type="button" disabled={busy} onClick={() => void markAllRead()}><Icon name="check" /> Mark all read</button>
+              <button type="button" disabled={busy} onClick={() => void refresh()} aria-label="Refresh"><Icon name="refresh" /></button>
+            </>
+          )}
+          <button type="button" onClick={() => setManaging((v) => !v)} aria-pressed={managing}><Icon name="sliders" /> Manage</button>
+          <button type="button" className="pr-primary" onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Icon name="plus" /> Add feed</button>
+        </>
+      }
+    />
+  );
+
+  const banner = (
+    <>
+      {adding && sources.length > 0 && (
+        <AddFeed bridge={bridge} folders={folders} onCancel={() => setAdding(false)} onAdded={(s) => { setAdding(false); setNote({ kind: "ok", text: `Following ${s.title}.` }); reload(); }} />
+      )}
+      {error && <p role="alert" className="ctl-notice err"><Icon name="warn" /><span className="grow">{error}</span></p>}
+      {note && (
+        <div role="status" className={`rd-note ctl-notice ${note.kind === "ok" ? "info" : "warn"}`}>
+          <Icon name={note.kind === "ok" ? "check" : "warn"} />
+          <span className="grow">{note.text}</span>
+          <button type="button" className="ctl-btn sm icon" aria-label="Dismiss" onClick={() => setNote(null)}><Icon name="close" /></button>
         </div>
+      )}
+    </>
+  );
+
+  if (managing) {
+    return (
+      <section aria-label="Reader" className="rd">
+        {header}
+        {banner}
+        <ManageFeeds bridge={bridge} sources={sources} onChanged={reload} onClose={() => setManaging(false)} />
       </section>
     );
   }
 
-  return (
-    <section aria-label="Reader" className="lib rd">
-      <PageHeader
-        title={title} info={<span className="pr-header-note">{totalUnread} unread</span>}
-        actions={
-          <>
-            <span className="lib-hseg" role="group" aria-label="Show">
-              <button type="button" aria-pressed={!all} onClick={() => onView(false)}>Unread</button>
-              <button type="button" aria-pressed={all} onClick={() => onView(true)}>All</button>
-            </span>
-            <button type="button" disabled={busy} onClick={() => void markAllRead()}>Mark all read</button>
-            <button type="button" disabled={busy} onClick={() => void refresh()} aria-label="Refresh">Refresh</button>
-            <button type="button" onClick={() => setManaging((v) => !v)} aria-pressed={managing}>Manage</button>
-            <button type="button" className="pr-primary" onClick={() => setAdding((v) => !v)}>Add feed</button>
-          </>
-        }
-      />
-      {adding && <AddFeed bridge={bridge} folders={folders} onCancel={() => setAdding(false)} onAdded={(s) => { setAdding(false); setMessage(`Following ${s.title}.`); void loadSources(); void loadItems(); }} />}
-      {error && <p role="alert" className="pr-error">{error}</p>}
-      {message && <p role="status" className="lib-msg ok">{message}</p>}
-      {current?.error && <p role="alert" className="pr-error">Last fetch of {current.title} failed{current.errorStatus ? ` (${current.errorStatus})` : ""}: {current.error}</p>}
+  if (sources.length === 0) {
+    return (
+      <section aria-label="Reader" className="rd">
+        {header}
+        {banner}
+        <section className="ctl-panel rd-center">
+          <div className="rd-emark"><Icon name="rss" /></div>
+          <h2>Follow your first feed</h2>
+          <p>Paste a site, a feed address, or a Bluesky handle. We find the feed for you. What you follow is saved to your reader repository.</p>
+          <AddFeed bridge={bridge} folders={[]} first onAdded={reload} />
+          <button type="button" className="ctl-btn sm" onClick={() => setManaging(true)}>Import OPML…</button>
+        </section>
+      </section>
+    );
+  }
 
-      {managing ? (
-        <ManageFeeds bridge={bridge} sources={sources} onClose={() => setManaging(false)} onChanged={() => { void loadSources(); void loadItems(); }} />
+  const sub = detail ? sources.find((s) => s.id === detail.sourceId) : undefined;
+  const feedErr = sub?.error ? sub : undefined;
+  const empty = items !== null && items.length === 0;
+
+  return (
+    <section aria-label="Reader" className="rd">
+      {header}
+      {banner}
+      {empty ? (
+        <section className="ctl-panel rd-center">
+          <div className="rd-emark"><Icon name={all ? "mail" : "check"} /></div>
+          <h2>{all ? "No posts yet" : "All caught up"}</h2>
+          <p>
+            {all
+              ? `You follow ${sources.length} feed${sources.length === 1 ? "" : "s"}, but they have not published anything we can show. New posts appear here when they arrive.`
+              : `Nothing unread across ${sources.length} feed${sources.length === 1 ? "" : "s"}.`}
+          </p>
+          {all ? <button type="button" className="ctl-btn" disabled={busy} onClick={() => void refresh()}>Refresh</button> : <button type="button" className="ctl-btn" onClick={() => onView(true)}>Show all items</button>}
+        </section>
       ) : (
-      <div className="lib-split">
-        <div className="lib-panel lib-list">
-          {items === null ? (
-            <p className="pr-status">Loading posts…</p>
-          ) : items.length === 0 ? (
-            <div className="lib-empty">
-              <h2>{all ? "No posts yet" : "All caught up"}</h2>
-              <p>{all ? "Refresh to fetch the latest posts." : "No unread posts here."}</p>
-            </div>
-          ) : (
-            <ul aria-label="Posts" className="lib-rows">
-              {items.map((x) => (
-                <li key={`${x.sourceId}/${x.id}`}>
-                  <button type="button" className={`lib-row rd-row${x.read ? " read" : ""}${open && x.id === open.id && x.sourceId === open.sourceId ? " on" : ""}`} onClick={() => onOpen(x.id)} aria-current={open?.id === x.id && open.sourceId === x.sourceId ? "true" : undefined}>
-                    <span className="lib-t">{!x.read && <span className="rd-dot" role="img" aria-label="Unread" />}{x.title}</span>
-                    <span className="lib-meta"><span>{x.sourceTitle}</span><span aria-hidden="true">·</span><span>{x.published ? whenText(x.published) : ""}</span></span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="rd-panes">
+          <section className="ctl-panel rd-plist" aria-label="Posts">
+            <div className="rd-lh"><span>{all ? "All" : "Unread"}{items ? ` · ${items.length} shown` : ""}</span><span>Newest first</span></div>
+            {items === null ? (
+              <ul className="rd-posts" aria-busy="true" aria-label="Loading posts">
+                {[1, 2, 3, 4, 5, 6].map((k) => (
+                  <li key={k} className="rd-post"><span className="rd-ud r" /><span className="rd-pb"><span className="ctl-skel" /><span className="ctl-skel" /><span className="ctl-skel" /></span></li>
+                ))}
+              </ul>
+            ) : (
+              <ul aria-label="Posts" className="rd-posts">
+                {items.map((x) => {
+                  const on = !!open && x.id === open.id && x.sourceId === open.sourceId;
+                  return (
+                    <li key={`${x.sourceId}/${x.id}`}>
+                      <button type="button" className={`rd-post${x.read ? " read" : ""}${on ? " on" : ""}`} onClick={() => onOpen(x.id)} aria-current={on ? "true" : undefined}>
+                        <span className={`rd-ud${x.read ? " r" : ""}`} role={x.read ? undefined : "img"} aria-label={x.read ? undefined : "Unread"} />
+                        <span className="rd-pb">
+                          <span className="rd-t">{x.title}</span>
+                          {plain(x.summary) && <span className="rd-ex">{plain(x.summary)}</span>}
+                          <span className="rd-meta"><FeedTile title={x.sourceTitle} /><span>{x.sourceTitle}{x.published ? ` · ${whenText(x.published)}` : ""}</span></span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+          <article className="ctl-panel rd-art" aria-label="Article">
+            {detail ? (
+              <>
+                <div className="rd-ascroll">
+                  {feedErr && (
+                    <div className="ctl-notice warn" role="status">
+                      <Icon name="warn" />
+                      <div className="grow"><b>{feedErr.title} couldn't be fetched.</b> {feedErr.errorStatus ? `The server answered HTTP ${feedErr.errorStatus}. ` : `${feedErr.error}. `}Older posts are still here; we'll try again on the next refresh.</div>
+                      <button type="button" className="ctl-btn sm" disabled={busy} onClick={() => void refresh([feedErr.id])}>Try now</button>
+                      <button type="button" className="ctl-btn sm ghost" onClick={() => setManaging(true)}>Edit feed</button>
+                    </div>
+                  )}
+                  <header className="rd-ahead">
+                    <div className="rd-src">
+                      <FeedTile title={detail.sourceTitle} /><b>{detail.sourceTitle}</b>
+                      {detail.author && <><span aria-hidden="true">·</span><span>{detail.author}</span></>}
+                      {detail.published && <><span aria-hidden="true">·</span><time dateTime={detail.published}>{whenText(detail.published)}</time></>}
+                      {!detail.content && <span className="rd-badge">Summary only</span>}
+                    </div>
+                    <h1>{detail.title}</h1>
+                  </header>
+                  <div className="rd-body">
+                    <Preview source={detail.content || detail.summary} onLink={(u) => void bridge.openUrl(u).catch(() => {})} />
+                    {!detail.content && detail.url && (
+                      <>
+                        <p>This feed sends a summary, not the full post. Open the original to read the rest.</p>
+                        <button type="button" className="ctl-btn" onClick={() => void bridge.openUrl(detail.url).catch(() => {})}>Read on {host(detail.url)} <Icon name="open" /></button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="rd-abar" role="toolbar" aria-label="Post actions">
+                  {detail.url && <button type="button" className="ctl-btn" onClick={() => void bridge.openUrl(detail.url).catch(() => {})}><Icon name="open" /> Open original</button>}
+                  {detail.url && <button type="button" className="ctl-btn" disabled={busy} onClick={() => void saveToLibrary(detail)}><Icon name="star" /> Save to Library</button>}
+                  <button type="button" className="ctl-btn" disabled={busy} onClick={() => void toggleRead(detail)}><Icon name="check" /> {detail.read ? "Mark unread" : "Mark read"}</button>
+                  <div className="rd-later" role="group" aria-label="Coming later">
+                    {(["reply", "like", "bookmark", "quote"] as const).map((n) => (
+                      <button key={n} type="button" className="ctl-btn icon" disabled aria-label={`${n[0]!.toUpperCase()}${n.slice(1)}, coming later`} title={`${n[0]!.toUpperCase()}${n.slice(1)}, coming later`}><Icon name={n} /></button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <p className="rd-lh">{items === null ? "" : "Choose a post."}</p>
+            )}
+          </article>
         </div>
-        <div className="lib-panel lib-detail">
-          {detail ? (
-            <article className="rd-article" aria-label={detail.title}>
-              <h2>{detail.title}</h2>
-              <p className="rd-src">
-                <span>{detail.sourceTitle}</span>
-                {detail.author && <span>· {detail.author}</span>}
-                {detail.published && <span>· {whenText(detail.published)}</span>}
-              </p>
-              <Preview source={detail.content || detail.summary} onLink={(u) => void bridge.openUrl(u).catch(() => {})} />
-              <div className="rd-respond" role="toolbar" aria-label="Post actions">
-                {detail.url && <button type="button" className="lib-btn" onClick={() => void bridge.openUrl(detail.url).catch(() => {})}>Open original ↗</button>}
-                {detail.url && <button type="button" className="lib-btn" disabled={busy} onClick={() => void saveToLibrary(detail)}>Save to Library</button>}
-                <button type="button" className="lib-btn" disabled={busy} onClick={() => void toggleRead(detail)}>{detail.read ? "Mark unread" : "Mark read"}</button>
-              </div>
-            </article>
-          ) : (
-            <p className="pr-muted lib-none">{items && items.length ? "Choose a post." : ""}</p>
-          )}
-        </div>
-      </div>
       )}
     </section>
   );
