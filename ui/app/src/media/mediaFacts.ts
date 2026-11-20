@@ -40,14 +40,15 @@ export function kindTab(item: MediaItem): Exclude<KindTab, "all"> {
   return "other";
 }
 
-export type SortKey = "name" | "size" | "used" | "listed";
-export const SORTS: Array<[SortKey, string]> = [["listed", "Default"], ["name", "Name"], ["size", "Size"], ["used", "Most used"]];
+export type SortKey = "name" | "size" | "used" | "type" | "listed";
+export const SORTS: Array<[SortKey, string]> = [["listed", "Default"], ["name", "Name"], ["size", "Size"], ["used", "Most used"], ["type", "Type"]];
 
 export function sortItems(items: MediaItem[], by: SortKey): MediaItem[] {
   if (by === "listed") return items;
   const out = [...items];
   if (by === "name") out.sort((a, b) => mediaName(a).localeCompare(mediaName(b)));
   if (by === "size") out.sort((a, b) => (b.size ?? -1) - (a.size ?? -1));
+  if (by === "type") out.sort((a, b) => formatOf(a).localeCompare(formatOf(b)) || mediaName(a).localeCompare(mediaName(b)));
   if (by === "used") out.sort((a, b) => b.usage.length - a.usage.length);
   return out;
 }

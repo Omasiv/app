@@ -99,4 +99,3 @@ func sameMedia(a, b []schema.Media) bool {
 	}
 	return reflect.DeepEqual(a, b)
 }
-

@@ -220,6 +220,16 @@ export function DeleteEntry(siteID: string, ref: $models.EntryRef, base: string)
 }
 
 /**
+ * DeleteMedia removes files from the site's repository media folders with one
+ * commit on the publish branch. Entries that still use them are not changed:
+ * the caller shows what refers to a file before asking. Object storage is not
+ * deleted from here.
+ */
+export function DeleteMedia(siteID: string, paths: string[]): $CancellablePromise<void> {
+    return $Call.ByID(3690146026, siteID, paths);
+}
+
+/**
  * DeleteSaved removes a saved item from the library.
  */
 export function DeleteSaved(id: string): $CancellablePromise<void> {
@@ -804,6 +814,17 @@ export function RenameEntry(siteID: string, ref: $models.EntryRef, base: string,
 export function RenameTerm(siteID: string, edit: $models.TermEdit): $CancellablePromise<$models.DraftRef> {
     return $Call.ByID(1952842673, siteID, edit).then(($result: any) => {
         return $$createType11($result);
+    });
+}
+
+/**
+ * ReplaceMedia overwrites a repository media file in place, keeping its path so
+ * every link to it still works. The new file is processed like an upload and
+ * must be the same kind of image as the old one (a PNG cannot take a .jpg's place).
+ */
+export function ReplaceMedia(siteID: string, m: $models.MediaReplace): $CancellablePromise<$models.MediaRef> {
+    return $Call.ByID(218182949, siteID, m).then(($result: any) => {
+        return $$createType1($result);
     });
 }
 

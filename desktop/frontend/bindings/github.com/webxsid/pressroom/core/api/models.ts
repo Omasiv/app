@@ -2986,6 +2986,42 @@ export class MediaRef {
 }
 
 /**
+ * MediaReplace is new bytes for a file already in a media folder.
+ */
+export class MediaReplace {
+    "path": string;
+
+    /**
+     * base64 over JSON
+     */
+    "data": string;
+
+    /** Creates a new MediaReplace instance. */
+    constructor($$source: Partial<MediaReplace> = {}) {
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("data" in $$source)) {
+            this["data"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MediaReplace instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MediaReplace {
+        const $$createField1_0 = $Create.ByteSlice;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("data" in $$parsedSource) {
+            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
+        }
+        return new MediaReplace($$parsedSource as Partial<MediaReplace>);
+    }
+}
+
+/**
  * MediaTarget describes one of a site's media targets on this device.
  */
 export class MediaTarget {

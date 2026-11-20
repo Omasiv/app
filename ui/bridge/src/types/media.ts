@@ -24,6 +24,13 @@ export interface MediaFileUpload {
   folder?: string;
 }
 
+/** New bytes for a file already in a media folder. */
+export interface MediaReplace {
+  path: string;
+  /** The file's bytes, base64. */
+  data: string;
+}
+
 export interface MediaRef {
   /** What to put in the page: a public path or an S3 URL. */
   url: string;

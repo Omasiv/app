@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorText, unboundMediaOf, type Bridge, type StorageIdentity, type EntryRef, type MediaItem, type MediaMetadata, type MediaPage } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
+import { useOnline } from "../sync";
+import { copyText, pathToCopy, RemoveDialog, SelectionBar } from "./MediaActions";
 import { MediaDetail } from "./MediaDetail";
 import { AddImagesDialog, isImageFile, toBase64, UploadProgress, type UploadOptions, type UploadRow } from "./UploadFlow";
 import { AltTextEditor, FocalPointPicker } from "./MediaMetadataFields";
@@ -36,6 +38,13 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reload, setReload] = useState(0);
+  const [picked, setPicked] = useState<string[]>([]); // ids picked for a bulk action
+  const [removing, setRemoving] = useState<MediaItem[] | null>(null);
+  const [desc, setDesc] = useState(false);
+  const [toast, setToast] = useState("");
+  const online = useOnline();
+  const offTip = online ? undefined : "You're offline. This comes back when you reconnect.";
+  const anchor = useRef<string | null>(null);
   // Object-storage sources with no fixed folder are only listed once you say so (the whole bucket is read).
   const bucketKey = `pressroom.media.bucket.${siteId}`;
   const [bucketWide, setBucketWide] = useState<string[]>(() => {
@@ -139,10 +148,36 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
     if (unusedOnly) out = out.filter((i) => i.usage.length === 0);
     if (missingOnly) out = out.filter((i) => !i.exists);
     if (largeOnly) out = out.filter(isLarge);
-    return sortItems(out, sort);
-  }, [base, tab, unusedOnly, missingOnly, largeOnly, sort]);
+    const sorted = sortItems(out, sort);
+    return desc ? [...sorted].reverse() : sorted;
+  }, [base, tab, unusedOnly, missingOnly, largeOnly, sort, desc]);
   const selected = items.find((i) => i.id === selectedId) ?? null;
-  const pick = (item: MediaItem) => setSelectedId(item.id === selectedId ? null : item.id);
+  const toggle = (item: MediaItem, range = false) => {
+    setPicked((all) => {
+      if (range && anchor.current) {
+        const ids = shown.map((i) => i.id);
+        const [a, b] = [ids.indexOf(anchor.current), ids.indexOf(item.id)];
+        if (a >= 0 && b >= 0) return [...new Set([...all, ...ids.slice(Math.min(a, b), Math.max(a, b) + 1)])];
+      }
+      return all.includes(item.id) ? all.filter((x) => x !== item.id) : [...all, item.id];
+    });
+    anchor.current = item.id;
+    setSelectedId(null);
+  };
+  // With files picked, a plain click adds to the pick; otherwise it opens the file.
+  const pick = (item: MediaItem, e?: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean }) => {
+    if (picked.length > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey) return toggle(item, !!e?.shiftKey);
+    setSelectedId(item.id === selectedId ? null : item.id);
+  };
+  const pickedItems = items.filter((i) => picked.includes(i.id));
+  const say = (text: string) => { setToast(text); setTimeout(() => setToast(""), 2200); };
+  const copy = (list: MediaItem[]) => copyText(list.map(pathToCopy).join("\n")).then(() => say(list.length === 1 ? "Path copied" : `${list.length} paths copied`), () => say("Could not copy"));
+  useEffect(() => {
+    if (picked.length === 0) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !removing) setPicked([]); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picked.length, removing]);
 
   return (
     <section
@@ -156,7 +191,7 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
         info={page && <span className="pr-header-note">{items.length.toLocaleString("en-US")}{page.nextCursor ? "+" : ""} {items.length === 1 ? "file" : "files"}</span>}
         actions={<>
           <input ref={picker} type="file" accept="image/*" multiple hidden aria-label="Choose images" onChange={(e) => { offer([...(e.target.files ?? [])]); e.target.value = ""; }} />
-          <button type="button" className="pr-primary" onClick={() => picker.current?.click()}><svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus"><path d="M12 5v14M5 12h14" /></svg>Add images</button>
+          <button type="button" className="pr-primary" disabled={!online} title={offTip} onClick={() => picker.current?.click()}><svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus"><path d="M12 5v14M5 12h14" /></svg>Add images</button>
           <div className="md-views" role="group" aria-label="View">
             <button type="button" aria-label="Grid" title="Grid view" aria-pressed={view === "grid"} onClick={() => setView("grid")}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
@@ -217,6 +252,9 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
               <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                 {SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
               </select>
+              <button type="button" className="md-dir" aria-label={desc ? "Sorted descending, switch to ascending" : "Sorted ascending, switch to descending"} aria-pressed={desc} onClick={() => setDesc(!desc)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: desc ? "scaleY(-1)" : undefined }}><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+              </button>
             </label>
           </div>
           <div className={`md-body${selected ? " has-panel" : ""}`}>
@@ -228,18 +266,20 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
               </div>
             ) : view === "grid" ? (
               <ul className="md-grid" aria-label="Media">
-                {shown.map((item) => <Tile key={item.id} bridge={bridge} siteId={siteId} item={item} on={item.id === selectedId} onPick={pick} />)}
+                {shown.map((item) => <Tile key={item.id} bridge={bridge} siteId={siteId} item={item} on={item.id === selectedId} chosen={picked.includes(item.id)} anyChosen={picked.length > 0} onPick={pick} onToggle={toggle} onCopy={(i) => void copy([i])} />)}
               </ul>
             ) : (
               <div className="md-table" role="table" aria-label="Media">
                 <div className="md-tr h" role="row"><span /><span>Name</span><span>Size</span><span>Format</span><span>Used in</span><span>Alt</span></div>
-                {shown.map((item) => <Row key={item.id} bridge={bridge} siteId={siteId} item={item} on={item.id === selectedId} onPick={pick} />)}
+                {shown.map((item) => <Row key={item.id} bridge={bridge} siteId={siteId} item={item} on={item.id === selectedId} chosen={picked.includes(item.id)} onPick={pick} onToggle={toggle} />)}
               </div>
             )}
             {selected && (
               <MediaPanel
                 key={selected.id} bridge={bridge} siteId={siteId} item={selected} page={page}
-                onOpenEntry={onOpenEntry}
+                onOpenEntry={onOpenEntry} online={online} offTip={offTip}
+                onCopy={(i) => void copy([i])} onRemove={(i) => setRemoving([i])}
+                onReplaced={() => { setReload((n) => n + 1); onChanged?.(); say("File replaced"); }}
                 onSaved={(next) => {
                   setItems((all) => all.map((i) => (i.id === next.id ? next : i)));
                   onChanged?.();
@@ -248,6 +288,14 @@ export function MediaLibrary({ bridge, siteId, generation = 0, onChanged, onOpen
               />
             )}
           </div>
+          {picked.length > 0 && <SelectionBar count={picked.length} offline={!online} onCopy={() => void copy(pickedItems)} onRemove={() => setRemoving(pickedItems)} onClear={() => setPicked([])} />}
+          {removing && (
+            <RemoveDialog
+              bridge={bridge} siteId={siteId} items={removing} onCancel={() => setRemoving(null)}
+              onDone={() => { setRemoving(null); setPicked([]); setSelectedId(null); setReload((n) => n + 1); onChanged?.(); say("Removed"); }}
+            />
+          )}
+          {toast && <span className="md-toast" role="status">{toast}</span>}
           {page.nextCursor && <button type="button" className="md-more" onClick={() => void more()} disabled={loadingMore}>{loadingMore ? "Loading…" : "Show more"}</button>}
         </>
       )}
@@ -266,13 +314,18 @@ function Badges({ item }: { item: MediaItem }) {
   );
 }
 
-function Tile({ bridge, siteId, item, on, onPick }: { bridge: Bridge; siteId: string; item: MediaItem; on: boolean; onPick(item: MediaItem): void }) {
+type PickEvent = { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean };
+
+function Tile({ bridge, siteId, item, on, chosen, anyChosen, onPick, onToggle, onCopy }: {
+  bridge: Bridge; siteId: string; item: MediaItem; on: boolean; chosen: boolean; anyChosen: boolean;
+  onPick(item: MediaItem, e?: PickEvent): void; onToggle(item: MediaItem, range?: boolean): void; onCopy(item: MediaItem): void;
+}) {
   const name = mediaName(item);
   const { stem, ext } = splitName(name);
   const isImage = item.kind === "image";
   return (
-    <li>
-      <button type="button" className={`md-tile${on ? " on" : ""}`} aria-label={name} aria-pressed={on} onClick={() => onPick(item)}>
+    <li className={`md-cell${chosen ? " chosen" : ""}${anyChosen ? " any" : ""}`}>
+      <button type="button" className={`md-tile${on || chosen ? " on" : ""}`} aria-label={name} aria-pressed={on || chosen} onClick={(e) => onPick(item, e)}>
         <span className={`md-th${item.exists ? "" : " miss"}`}>
           {!item.exists ? <span className="md-missing">Not in repository</span> : isImage
             ? <Thumb bridge={bridge} siteId={siteId} item={item} fallback={<FileGlyph item={item} />} />
@@ -282,31 +335,57 @@ function Tile({ bridge, siteId, item, on, onPick }: { bridge: Bridge; siteId: st
         <span className="md-tn"><span className="a">{stem}</span><span className="b">{ext}</span></span>
         <span className="md-tm">{formatSize(item.size)}</span>
       </button>
+      <input type="checkbox" className="md-sel" aria-label={`Select ${name}`} checked={chosen} onChange={() => {}} onClick={(e) => onToggle(item, e.shiftKey)} />
+      <button type="button" className="md-copy" aria-label={`Copy path of ${name}`} onClick={() => onCopy(item)}>Copy path</button>
     </li>
   );
 }
 
-function Row({ bridge, siteId, item, on, onPick }: { bridge: Bridge; siteId: string; item: MediaItem; on: boolean; onPick(item: MediaItem): void }) {
+function Row({ bridge, siteId, item, on, chosen, onPick, onToggle }: {
+  bridge: Bridge; siteId: string; item: MediaItem; on: boolean; chosen: boolean;
+  onPick(item: MediaItem, e?: PickEvent): void; onToggle(item: MediaItem, range?: boolean): void;
+}) {
   const name = mediaName(item);
   const alt = item.kind === "image" ? (item.metadata.alt !== null ? "ok" : "none") : "";
   return (
-    <button type="button" role="row" className={`md-tr${on ? " on" : ""}`} aria-label={name} aria-pressed={on} onClick={() => onPick(item)}>
-      <span className="md-th sm">{item.kind === "image" && item.exists ? <Thumb bridge={bridge} siteId={siteId} item={item} fallback={<FileGlyph item={item} />} /> : <FileGlyph item={item} />}</span>
-      <span><b>{name}</b><small>{folderOf(item)}</small></span>
-      <span className={isLarge(item) ? "warn" : ""}>{formatSize(item.size)}</span>
-      <span>{splitName(name).ext.slice(1).toUpperCase()}</span>
-      <span>{item.usage.length === 0 ? "Unused" : `${item.usage.length} ${item.usage.length === 1 ? "entry" : "entries"}`}</span>
-      <span className={alt === "ok" ? "ok" : ""}>{alt === "ok" ? "✓" : alt === "none" ? "—" : ""}</span>
-    </button>
+    <div className="md-rw">
+      <input type="checkbox" className="md-sel inrow" aria-label={`Select ${name}`} checked={chosen} onChange={() => {}} onClick={(e) => onToggle(item, e.shiftKey)} />
+      <button type="button" role="row" className={`md-tr${on || chosen ? " on" : ""}`} aria-label={name} aria-pressed={on || chosen} onClick={(e) => onPick(item, e)}>
+        <span className="md-th sm">{item.kind === "image" && item.exists ? <Thumb bridge={bridge} siteId={siteId} item={item} fallback={<FileGlyph item={item} />} /> : <FileGlyph item={item} />}</span>
+        <span><b>{name}</b><small>{folderOf(item)}</small></span>
+        <span className={isLarge(item) ? "warn" : ""}>{formatSize(item.size)}</span>
+        <span>{splitName(name).ext.slice(1).toUpperCase()}</span>
+        <span>{item.usage.length === 0 ? "Unused" : `${item.usage.length} ${item.usage.length === 1 ? "entry" : "entries"}`}</span>
+        <span className={alt === "ok" ? "ok" : ""}>{alt === "ok" ? "✓" : alt === "none" ? "—" : ""}</span>
+      </button>
+    </div>
   );
 }
 
-function MediaPanel({ bridge, siteId, item, page, onOpenEntry, onSaved, onClose }: {
+function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, onCopy, onRemove, onReplaced, onSaved, onClose }: {
   bridge: Bridge; siteId: string; item: MediaItem;
   page: Pick<MediaPage, "targetStatuses" | "usageIncomplete">;
   onOpenEntry?(ref: EntryRef): void;
+  online: boolean; offTip?: string;
+  onCopy(item: MediaItem): void; onRemove(item: MediaItem): void; onReplaced(): void;
   onSaved(next: MediaItem): void; onClose(): void;
 }) {
+  const [menu, setMenu] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const inRepo = item.source === "repo" && item.exists;
+  const replace = async (file: File) => {
+    setReplacing(true);
+    setError("");
+    try {
+      await bridge.replaceMedia(siteId, { path: item.path, data: await toBase64(file) });
+      onReplaced();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setReplacing(false);
+    }
+  };
   const [meta, setMeta] = useState<MediaMetadata>(item.metadata);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -356,12 +435,24 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, onSaved, onClose 
         <MediaDetail item={item} targetStatuses={page.targetStatuses} usageIncomplete={page.usageIncomplete} onOpenEntry={onOpenEntry} />
         {isImage && <AltTextEditor value={meta.alt} onChange={(alt) => setMeta({ ...meta, alt })} />}
         {isImage && <FocalPointPicker value={meta.focal} onChange={(focal) => setMeta({ ...meta, focal })} src={src} />}
+        {replacing && <p role="status" className="md-hint">Replacing the file…</p>}
         {error && <p role="alert" className="pr-error">{error}</p>}
       </div>
+      <input ref={replaceInput} type="file" accept="image/*" hidden aria-label="Choose the replacement file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void replace(f); }} />
       <div className="md-pf">
+        <div className="md-more-wrap">
+          <button type="button" className="md-dots" aria-label="More" aria-expanded={menu} onClick={() => setMenu(!menu)}>•••</button>
+          {menu && (
+            <div className="md-menu" role="menu" onMouseLeave={() => setMenu(false)}>
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); onCopy(item); }}>Copy path</button>
+              {inRepo && <button type="button" role="menuitem" disabled={!online || replacing} title={offTip} onClick={() => { setMenu(false); replaceInput.current?.click(); }}>Replace file…</button>}
+              {inRepo && <button type="button" role="menuitem" className="d" disabled={!online} title={offTip} onClick={() => { setMenu(false); onRemove(item); }}>Remove from site…</button>}
+            </div>
+          )}
+        </div>
         <span style={{ flex: 1 }} />
         <button type="button" onClick={onClose}>Close</button>
-        <button type="button" className="md-primary" disabled={!dirty || saving} onClick={() => void save()}>{saving ? "Saving…" : "Save as draft"}</button>
+        <button type="button" className="md-primary" disabled={!dirty || saving || !online} title={offTip} onClick={() => void save()}>{saving ? "Saving…" : "Save as draft"}</button>
       </div>
     </aside>
   );

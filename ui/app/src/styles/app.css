@@ -3672,3 +3672,34 @@ button.pr-link-title { color: var(--accent); }
 .md-bindrow { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
 .md-bindrow select { flex: 1; min-width: 0; }
 .md-banner.info { background: var(--accent-weak); color: var(--accent); }
+
+/* Picking files, and what you can do with them */
+.md-cell { position: relative; display: flex; }
+.md-cell .md-tile { width: 100%; }
+.md-sel { position: absolute; left: 12px; top: 12px; z-index: 2; width: 18px; height: 18px; margin: 0; opacity: 0; transition: opacity 120ms ease; accent-color: var(--accent); cursor: pointer; }
+.md-cell:hover .md-sel, .md-cell.any .md-sel, .md-sel:focus-visible, .md-sel:checked { opacity: 1; }
+.md-cell.chosen .md-tile { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.md-cell .md-ov { left: 30px; }
+.md-copy { position: absolute; left: 12px; right: 12px; bottom: 50px; z-index: 2; height: 24px; border: 0; border-radius: 12px; background: rgba(20, 20, 19, .72); color: #fff; font-size: 11px; font-weight: 600; opacity: 0; transition: opacity 120ms ease; padding: 0; }
+.md-cell:hover .md-copy, .md-copy:focus-visible { opacity: 1; }
+.md-rw { position: relative; }
+.md-rw + .md-rw { border-top: 1px solid var(--hair); }
+.md-rw .md-tr + .md-tr { border-top: 0; }
+.md-sel.inrow { left: 12px; top: 50%; transform: translateY(-50%); }
+.md-rw:hover .md-sel.inrow, .md-rw .md-sel.inrow:checked { opacity: 1; }
+.md-rw .md-tr { padding-left: 38px; }
+.md-table .md-tr.h { padding-left: 38px; }
+.md-hud { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 20px; background: rgba(28, 28, 27, .94); color: #f2f2ef; box-shadow: var(--float); font-size: 12.5px; animation: ss-in 160ms ease-out; }
+:root[data-theme="dark"] .md-hud { background: rgba(246, 246, 243, .95); color: #1b1b1a; }
+.md-hud button { height: 28px; border: 0; border-radius: 14px; background: rgba(127, 127, 127, .25); color: inherit; font-weight: 600; padding: 0 12px; }
+.md-hud button.d { background: var(--red); color: #fff; }
+.md-hud button:disabled { opacity: .45; }
+.md-toast { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 31; padding: 6px 14px; border-radius: 16px; background: var(--text); color: var(--win); font-size: 12px; font-weight: 600; box-shadow: var(--float); animation: ss-in 160ms ease-out; }
+.md-dir { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 13px; background: transparent; color: var(--muted); display: inline-grid; place-items: center; }
+.md-dir svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 160ms ease; }
+.md-more-wrap { position: relative; }
+.md-dots { height: 28px; padding: 0 10px; border-color: transparent; background: transparent; color: var(--muted); }
+.md-menu { position: absolute; left: 0; bottom: 34px; width: 190px; background: var(--panel); border: 1px solid var(--hair); border-radius: 12px; box-shadow: var(--float); padding: 4px; z-index: 5; display: flex; flex-direction: column; animation: ss-pop 140ms cubic-bezier(.2, .8, .2, 1); }
+.md-menu button { height: auto; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; font-size: 12.5px; font-weight: 400; }
+.md-menu button:hover:not(:disabled) { background: var(--sunk); }
+.md-menu .d { color: var(--red); }

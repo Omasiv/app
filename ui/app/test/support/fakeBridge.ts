@@ -1456,6 +1456,20 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       items.push({ id: `git:${path}`, path, source: "repo", targets: [m.name], kind: "image", size: up.data.length, exists: true, versions: [{ rev: nextRev() }], usage: [], metadata: { alt: null, focal: null }, metadataBase: nextRev() });
       return { url: `${m.output}/${path.slice(m.input.length + 1)}`, path, width: 10, height: 10 };
     },
+    deleteMedia: async (siteId, paths) => {
+      site(siteId);
+      const items = mediaItems[siteId] ?? [];
+      for (const p of paths) if (!items.some((i) => i.path === p && i.source === "repo")) throw new Error(`${p}: not found`);
+      mediaItems[siteId] = items.filter((i) => !paths.includes(i.path));
+    },
+    replaceMedia: async (siteId, up) => {
+      site(siteId);
+      const item = mediaItems[siteId]?.find((i) => i.path === up.path);
+      if (!item) throw new Error(`${up.path}: not found`);
+      if (!imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
+      item.size = up.data.length;
+      return { url: `/${up.path}`, path: up.path, width: 10, height: 10 };
+    },
     getMedia: async (siteId, _ref, src) => {
       site(siteId);
       const m = schemas[siteId]?.media?.[0];

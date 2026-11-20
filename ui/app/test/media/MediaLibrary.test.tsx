@@ -194,3 +194,38 @@ test("an object-storage source with no storage chosen asks which to use, then up
   await user.click(screen.getByRole("button", { name: /use it and retry/i }));
   expect(await screen.findByText(/Added · 10×10/)).toBeTruthy();
 });
+
+test("picking files shows a bar; removing asks first and says what still uses them", async () => {
+  const used = item(1, { usage: [{ entry: { collection: "posts", path: "content/posts/a.md" }, version: { rev: "tip" } }] });
+  const { b, user } = library([used, item(2), item(3)]);
+  await screen.findByRole("button", { name: "1.jpg" });
+  await user.click(screen.getByRole("checkbox", { name: "Select 1.jpg" }));
+  await user.click(screen.getByRole("button", { name: "2.jpg" })); // with a pick, a plain click adds to it
+  expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toMatch(/2 selected/);
+  await user.click(screen.getByRole("button", { name: "Remove" }));
+  const dialog = screen.getByRole("alertdialog");
+  expect(dialog.textContent).toMatch(/still used in 1 entry/);
+  await user.click(screen.getByRole("button", { name: "Remove 2 files" }));
+  await vi.waitFor(() => expect(b.calls.find((c) => c.method === "deleteMedia")?.args[1]).toEqual(["static/img/1.jpg", "static/img/2.jpg"]));
+  await vi.waitFor(() => expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull());
+  expect(screen.getByRole("button", { name: "3.jpg" })).toBeTruthy();
+});
+
+test("a file can be replaced from the panel, keeping its path", async () => {
+  const { b, user } = library([item(1)]);
+  await user.click(await screen.findByRole("button", { name: "1.jpg" }));
+  await user.click(screen.getByRole("button", { name: "More" }));
+  await user.click(screen.getByRole("menuitem", { name: /replace file/i }));
+  await user.upload(screen.getByLabelText("Choose the replacement file"), jpeg("new.jpg"));
+  await vi.waitFor(() => expect(b.calls.find((c) => c.method === "replaceMedia")?.args[1]).toMatchObject({ path: "static/img/1.jpg" }));
+  expect(await screen.findByText("File replaced")).toBeTruthy();
+});
+
+test("sorting by name can be reversed", async () => {
+  const { user } = library([item(1), item(2)]);
+  await screen.findByRole("button", { name: "1.jpg" });
+  await user.selectOptions(screen.getByLabelText("Sort by"), "name");
+  await user.click(screen.getByRole("button", { name: /switch to descending/i }));
+  const names = screen.getAllByRole("button", { name: /^\d\.jpg$/ }).map((b) => b.getAttribute("aria-label"));
+  expect(names).toEqual(["2.jpg", "1.jpg"]);
+});

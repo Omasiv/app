@@ -72,6 +72,7 @@ export {
     MediaPage,
     MediaQuery,
     MediaRef,
+    MediaReplace,
     MediaTarget,
     MediaTargetStatus,
     MediaUpload,

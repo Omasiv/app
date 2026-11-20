@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"image/png"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -26,6 +27,15 @@ func jpegBytes(t *testing.T, w, h int) []byte {
 	img.Set(0, 0, color.RGBA{255, 0, 0, 255})
 	var b bytes.Buffer
 	if err := jpeg.Encode(&b, img, nil); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+func pngBytes(t *testing.T, w, h int) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	if err := png.Encode(&b, image.NewRGBA(image.Rect(0, 0, w, h))); err != nil {
 		t.Fatal(err)
 	}
 	return b.Bytes()
@@ -354,5 +364,43 @@ func TestSameEndpointIgnoresAPathOnEither(t *testing.T) {
 		if got := sameEndpoint(c.a, c.b); got != c.want {
 			t.Errorf("sameEndpoint(%q, %q) = %v, want %v", c.a, c.b, got, c.want)
 		}
+	}
+}
+
+func TestDeleteAndReplaceMedia(t *testing.T) {
+	s, site, _, server := mediaSite(t, repoMediaYAML, nil)
+	ctx := context.Background()
+	a, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "a.jpg", Data: jpegBytes(t, 30, 20)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "b.jpg", Data: jpegBytes(t, 30, 20)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Replace keeps the path; a different kind of image is refused.
+	r, err := s.ReplaceMedia(ctx, site.ID, MediaReplace{Path: a.Path, Data: jpegBytes(t, 10, 10)})
+	if err != nil || r.Path != a.Path || r.Width != 10 {
+		t.Fatalf("replace = %+v, %v", r, err)
+	}
+	if _, err := s.ReplaceMedia(ctx, site.ID, MediaReplace{Path: a.Path, Data: pngBytes(t, 4, 4)}); err == nil {
+		t.Fatal("a PNG replaced a JPEG")
+	}
+	// Only files in media folders can be changed.
+	if err := s.DeleteMedia(ctx, site.ID, []string{helloPath}); err == nil {
+		t.Fatal("an entry was removed as media")
+	}
+	if _, err := s.ReplaceMedia(ctx, site.ID, MediaReplace{Path: "../x.jpg", Data: jpegBytes(t, 4, 4)}); err == nil {
+		t.Fatal("a path outside the site was accepted")
+	}
+	if err := s.DeleteMedia(ctx, site.ID, []string{a.Path, b.Path}); err != nil {
+		t.Fatal(err)
+	}
+	syncUp(t, s, site.ID)
+	if server("main", a.Path) != "" || server("main", b.Path) != "" {
+		t.Fatal("the files are still on main")
+	}
+	if err := s.DeleteMedia(ctx, site.ID, []string{a.Path}); err == nil {
+		t.Fatal("removing a missing file succeeded")
 	}
 }
