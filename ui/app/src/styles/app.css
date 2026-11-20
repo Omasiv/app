@@ -3433,3 +3433,9 @@ button.pr-link-title { color: var(--accent); }
   .pr-ss-col, .ss-panel, .ss-panel.out, .ss-note, .pr-dialog, .ss-details[open] > .ss-pre { animation: none !important; }
   .ss-tg, .ss-tg::after, .pr-settings button, .ss-panel button, .ss-rw, .ss-coll { transition: none !important; }
 }
+
+/* The chosen tab must read at a glance, in both themes. */
+.pr-hl-tabs button { color: var(--muted); }
+.pr-hl-tabs button:hover { color: var(--text); }
+.pr-hl-tabs button[aria-selected="true"] { background: var(--accent-weak); color: var(--accent); font-weight: 650; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.pr-hl-tabs button[aria-selected="true"] .pr-hl-count { color: var(--accent); }
