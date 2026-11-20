@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
@@ -13,5 +14,7 @@ export async function renderApp(ui: ReactElement) {
     return el;
   });
   await userEvent.setup().click(card);
+  // The router commits the move a moment later: wait until Home is gone.
+  await waitFor(() => expect(main.querySelector(".pr-site-open")).toBeNull());
   return result;
 }

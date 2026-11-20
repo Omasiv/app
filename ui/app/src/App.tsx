@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import type { PreferenceStore } from "@pressroom/theme";
 import { ThemeProvider } from "@pressroom/theme/web";
 import { CommandProvider, useCommands } from "@pressroom/commands";
 import { PaletteProvider } from "@pressroom/palette";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
-import { initialNav, navReducer, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext, PaletteSources } from "./shell";
+import { useNav, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext, PaletteSources } from "./shell";
 import { Settings } from "./settings";
 import { SignIn, AddSite } from "./onboarding";
 import { LibraryScreen } from "./library";
@@ -37,17 +38,21 @@ export interface AppProps {
 
 /** The whole app, themed. */
 export function App({ bridge, preferences }: AppProps) {
+  // A memory router: the desktop window has no address bar, but every screen still has an address (ADR 0038).
+  const [router] = useState(() =>
+    createMemoryRouter([{ path: "*", element: <Shell bridge={bridge} preferences={preferences} /> }], { initialEntries: ["/loading"] }),
+  );
   return (
     <ThemeProvider store={preferences}>
       <CommandProvider>
-        <Shell bridge={bridge} preferences={preferences} />
+        <RouterProvider router={router} />
       </CommandProvider>
     </ThemeProvider>
   );
 }
 
 function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: PreferenceStore }) {
-  const [nav, dispatch] = useReducer(navReducer, initialNav);
+  const [nav, dispatch] = useNav();
   const [sites, setSites] = useState<SiteSummary[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [siteId, setSiteId] = useState("");
@@ -174,7 +179,8 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   // This follows committed navigation, so the dirty-screen guard runs first.
   useEffect(() => {
     const current = nav.screen;
-    if ("siteId" in current && current.siteId && current.siteId !== siteId) {
+    // A replace is the app landing in the site it already chose; only the user's moves pick a site.
+    if (nav.how !== "REPLACE" && "siteId" in current && current.siteId && current.siteId !== siteId) {
       setSiteId(current.siteId);
     }
   }, [nav.screen]);
@@ -318,7 +324,7 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
       />
       <div className="pr-pane">
       <Header
-        canBack={nav.back.length > 0} canForward={nav.forward.length > 0}
+        canBack={nav.canBack} canForward={nav.canForward}
         onBack={() => dispatch({ type: "back" })} onForward={() => dispatch({ type: "forward" })}
         sidebarOpen={sidebarShown} onToggleSidebar={toggleSidebar}
         onFullscreen={() => void bridge.toggleFullscreen().catch(() => {})}

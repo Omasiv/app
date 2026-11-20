@@ -1,0 +1,67 @@
+import type { Screen } from "./nav";
+
+/**
+ * Every screen has one address. Home and onboarding live outside a site; everything else is under
+ * /sites/:siteId. The address is the single source of truth for where the app is (ADR 0038).
+ */
+const enc = encodeURIComponent;
+const q = (o: Record<string, string | undefined>) => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== "") p.set(k, v);
+  const s = p.toString();
+  return s ? `?${s}` : "";
+};
+
+export function screenPath(s: Screen): string {
+  switch (s.kind) {
+    case "loading": return "/loading";
+    case "home": return "/home";
+    case "onboarding": return `/welcome/${s.step}${q({ from: s.fromSettings })}`;
+    case "collection": return `/sites/${enc(s.siteId)}/collections/${enc(s.collection)}${q({ field: s.term?.field, value: s.term?.value })}`;
+    case "new-entry": return `/sites/${enc(s.siteId)}/collections/${enc(s.collection)}/new`;
+    case "entry": return `/sites/${enc(s.siteId)}/entry${q({ c: s.ref.collection, p: s.ref.path })}`;
+    case "overview": return `/sites/${enc(s.siteId)}/overview`;
+    case "media": return `/sites/${enc(s.siteId)}/media`;
+    case "taxonomies": return `/sites/${enc(s.siteId)}/taxonomies`;
+    case "drafts": return `/sites/${enc(s.siteId)}/drafts`;
+    case "health": return `/sites/${enc(s.siteId)}/health`;
+    case "file": return `/sites/${enc(s.siteId)}/files/${enc(s.name)}`;
+    case "library": return `/sites/${enc(s.siteId)}/library${q({ item: s.item })}`;
+    case "settings": return `/sites/${enc(s.siteId)}/settings/${s.tab}`;
+  }
+}
+
+const TABS = ["git", "storage", "site", "collections", "feed", "seo", "atproto", "sync"] as const;
+
+/** The screen at an address; anything unknown is the loading screen. */
+export function parseScreen(pathname: string, search = ""): Screen {
+  const params = new URLSearchParams(search);
+  const parts = pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  const loading: Screen = { kind: "loading" };
+  if (parts[0] === "home") return { kind: "home" };
+  if (parts[0] === "welcome" && (parts[1] === "sign-in" || parts[1] === "add-site")) {
+    return { kind: "onboarding", step: parts[1], ...(params.get("from") ? { fromSettings: params.get("from")! } : {}) };
+  }
+  if (parts[0] !== "sites" || !parts[1]) return loading;
+  const siteId = parts[1];
+  const [, , area, a, b] = parts;
+  switch (area) {
+    case "collections":
+      if (!a) return loading;
+      if (b === "new") return { kind: "new-entry", siteId, collection: a };
+      return { kind: "collection", siteId, collection: a, ...(params.get("field") && params.get("value") ? { term: { field: params.get("field")!, value: params.get("value")! } } : {}) };
+    case "entry": {
+      const c = params.get("c"), p = params.get("p");
+      return c && p ? { kind: "entry", siteId, ref: { collection: c, path: p } } : loading;
+    }
+    case "overview": return { kind: "overview", siteId };
+    case "media": return { kind: "media", siteId };
+    case "taxonomies": return { kind: "taxonomies", siteId };
+    case "drafts": return { kind: "drafts", siteId };
+    case "health": return { kind: "health", siteId };
+    case "files": return a ? { kind: "file", siteId, name: a } : loading;
+    case "library": return { kind: "library", siteId, ...(params.get("item") ? { item: params.get("item")! } : {}) };
+    case "settings": return (TABS as readonly string[]).includes(a) ? { kind: "settings", siteId, tab: a as (typeof TABS)[number] } : loading;
+    default: return loading;
+  }
+}
