@@ -67,3 +67,23 @@ func TestValidate(t *testing.T) {
 		t.Errorf("empty schema: %v", err)
 	}
 }
+
+func TestGuessURLFromGeneratorLayouts(t *testing.T) {
+	for path, want := range map[string]string{
+		"content/posts":       "/posts/{slug}/",
+		"content/docs/guides": "/docs/guides/{slug}/",
+		"content":             "/{slug}/",
+		"src/content/writing": "/writing/{slug}/",
+		"src/pages/blog":      "/blog/{slug}/",
+		"pages/notes":         "/notes/{slug}/",
+		"src/notes":           "/notes/{slug}/",
+		"_posts":              "/{year}/{month}/{day}/{slug}/",
+		"_recipes":            "/recipes/{slug}/",
+		"data/people":         "",
+		"":                    "",
+	} {
+		if got := guessURL(Collection{Path: path}); got != want {
+			t.Errorf("guessURL(%q) = %q, want %q", path, got, want)
+		}
+	}
+}

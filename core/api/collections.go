@@ -130,8 +130,9 @@ func checkCollection(c schema.Collection) error {
 		return errors.New("every collection needs a name")
 	case c.Path == "" || !fs.ValidPath(c.Path) || strings.Contains(c.Path, ".."):
 		return fmt.Errorf("collection %q: the folder must be a path in the site, like content/posts", c.Name)
-	case !strings.Contains(c.Filename, "{slug}") && c.Filename != "":
-		return fmt.Errorf("collection %q: the filename pattern must contain {slug}", c.Name)
+	case c.Filename != "" && !fieldToken.MatchString(c.Filename):
+		// {slug}, {year}…, or a field like {updatedAt}: something must differ between entries.
+		return fmt.Errorf("collection %q: the filename pattern needs a token such as {slug} or a field name like {date}, so entries get different files", c.Name)
 	}
 	var check func(fs []schema.Field, where string) error
 	check = func(fields []schema.Field, where string) error {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
+import { Card, Note, Row, Sec, Toggle } from "./ss";
 import {
   errorText,
   type AtprotoCollection,
@@ -54,76 +55,83 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
   const input = () => ({ identityId, url, name, description, collections });
   const on = status?.settings;
 
-  if (!status) return <section aria-label="Atproto"><h2>Atproto</h2>{error ? <p role="alert" className="pr-error">{error}</p> : <p>Loading…</p>}</section>;
+  const [setup, setSetup] = useState(false);
+  const [confirmOff, setConfirmOff] = useState(false);
+  const turnOff = () => {
+    setConfirmOff(false);
+    void run(async () => { await bridge.disableAtproto(site.id); show(await bridge.atprotoStatus(site.id)); setLive(null); setSetup(false); onChanged(); });
+  };
+
+  if (!status) return <Sec title="Publish to atproto">{error ? <Note tone="r" role="alert">{error}</Note> : <Card><Row><span className="pr-muted">Loading…</span></Row></Card>}</Sec>;
+  const showForm = !!on || setup;
   return (
-    <section aria-label="Atproto">
-      <h2>Atproto</h2>
-      {error && <p role="alert" className="pr-error">{error}</p>}
+    <Sec title="Publish to atproto" desc="Write a Standard.site document for each post you publish from this site.">
+      {error && <Note tone="r" role="alert">{error}</Note>}
       <OfflineNote online={online} needs="Changing the atproto settings" />
       {status.error && (
-        <div className="pr-warning">
-          <p>This site's atproto settings are invalid, so nothing is published to atproto: {status.error}</p>
-          <button type="button" disabled={busy || !online} onClick={() => void run(async () => { await bridge.disableAtproto(site.id); show(await bridge.atprotoStatus(site.id)); onChanged(); })}>Remove the atproto settings</button>
-        </div>
+        <Note tone="a" action={<button type="button" disabled={busy || !online} onClick={() => void run(async () => { await bridge.disableAtproto(site.id); show(await bridge.atprotoStatus(site.id)); onChanged(); })}>Turn off atproto</button>}>
+          This site's atproto settings are invalid, so nothing is published to atproto: {status.error}
+        </Note>
       )}
-      {on ? (
-        <p>
-          Publishing to Standard.site as {status.handle ? <strong>@{status.handle}</strong> : <code>{on.did}</code>}.
-          {!status.identityId && " Sign in as this account in Settings > Atproto to publish from this device."}
-        </p>
-      ) : identities.length === 0 ? (
-        <p>Sign in with an atproto account in Settings &gt; Atproto first.</p>
-      ) : (
-        <p>Publish this site's entries as Standard.site documents, so they can be found and followed across atproto apps.</p>
-      )}
-      {(on || identities.length > 0) && (
-        <form onSubmit={(ev) => { ev.preventDefault(); void run(async () => { show(on ? await bridge.updateAtproto(site.id, input()) : await bridge.enableAtproto(site.id, input())); onChanged(); }); }}>
-          {!on && (
-            <label>Account{" "}
-              <select value={identityId} onChange={(ev) => setIdentityId(ev.target.value)}>
-                {identities.map((x) => <option key={x.id} value={x.id}>@{x.handle}</option>)}
-              </select>
-            </label>
-          )}
-          <label>Site address <input value={url} onChange={(ev) => setUrl(ev.target.value)} placeholder="https://example.com" /></label>
-          <label>Name <input value={name} onChange={(ev) => setName(ev.target.value)} /></label>
-          <label>Description <input value={description} onChange={(ev) => setDescription(ev.target.value)} /></label>
-          <fieldset>
-            <legend>Collections</legend>
+      <Card>
+        <Row
+          sub={on ? `On. Each publish also writes a record to your PDS${status.handle ? ` as @${status.handle}` : ""}.` : identities.length === 0 ? "Off. Sign in with an atproto account in the atproto tab first." : "Off. Publishing only pushes to the host."}
+          action={<Toggle on={showForm} label="Publish to atproto" disabled={busy || !online || (!on && identities.length === 0)} onChange={(v) => (v ? setSetup(true) : on ? setConfirmOff(true) : setSetup(false))} />}
+        >
+          <b>Standard.site documents</b>
+        </Row>
+        {on && !status.identityId && <Row><span className="pr-muted">Sign in as this account in the atproto tab to publish from this device.</span></Row>}
+        {showForm && (
+          <form onSubmit={(ev) => { ev.preventDefault(); void run(async () => { show(on ? await bridge.updateAtproto(site.id, input()) : await bridge.enableAtproto(site.id, input())); onChanged(); setSetup(false); }); }}>
+            <div className="ss-grid2">
+              {!on && (
+                <label>Account
+                  <select className="ss-inp" value={identityId} onChange={(ev) => setIdentityId(ev.target.value)}>
+                    {identities.map((x) => <option key={x.id} value={x.id}>@{x.handle}</option>)}
+                  </select>
+                </label>
+              )}
+              <label>Site address<input className="ss-inp m" value={url} onChange={(ev) => setUrl(ev.target.value)} placeholder="https://example.com" /></label>
+              <label>Name<input className="ss-inp" value={name} onChange={(ev) => setName(ev.target.value)} /></label>
+              <label>Description<input className="ss-inp" value={description} onChange={(ev) => setDescription(ev.target.value)} /></label>
+            </div>
             {Object.entries(collections).map(([c, v]) => (
-              <div key={c}>
-                <strong>{c}</strong>{" "}
-                <label>Publish{" "}
-                  <select value={v.publish} onChange={(ev) => setCollections({ ...collections, [c]: { ...v, publish: ev.target.value as AtprotoCollection["publish"] } })}>
+              <Row key={c} k={c}>
+                <span className="ss-inline-pair">
+                  <select className="ss-inp" aria-label={`Publish ${c}`} value={v.publish} onChange={(ev) => setCollections({ ...collections, [c]: { ...v, publish: ev.target.value as AtprotoCollection["publish"] } })}>
                     <option value="all">every published entry</option>
                     <option value="explicit">only entries that opt in</option>
                   </select>
-                </label>{" "}
-                <label>Address on the site <input aria-label={`Address for ${c}`} value={v.url} onChange={(ev) => setCollections({ ...collections, [c]: { ...v, url: ev.target.value } })} /></label>
-              </div>
+                  <input className="ss-inp m" aria-label={`Address for ${c}`} value={v.url} onChange={(ev) => setCollections({ ...collections, [c]: { ...v, url: ev.target.value } })} />
+                </span>
+              </Row>
             ))}
-          </fieldset>
-          <button type="submit" className="pr-primary" disabled={busy || !online || (!on && !identityId)}>{on ? "Save atproto settings" : "Turn on atproto"}</button>
-        </form>
-      )}
+            <Row action={<button type="submit" className="pr-primary" disabled={busy || !online || (!on && !identityId)}>{on ? "Save atproto settings" : "Turn on atproto"}</button>}>
+              <span className="pr-muted">{on ? "Changes are committed with the site." : "Turning it on commits a publication record."}</span>
+            </Row>
+          </form>
+        )}
+      </Card>
       {on && (
         <>
-          <h3>Link your site to the publication</h3>
-          <p>
-            The app commits <code>{on.wellKnown}</code>, which your site serves as <code>/.well-known/site.standard.publication</code>.
-            Each entry page should also carry this tag in its <code>&lt;head&gt;</code>, using the entry's <code>{on.key}.uri</code> frontmatter value:
-          </p>
-          <pre>{`<link rel="site.standard.document" href="{{ .Params.${on.key}.uri }}">`}</pre>
-          <button type="button" disabled={busy || !online} onClick={() => void run(async () => setLive(await bridge.checkAtprotoLive(site.id)))}>Check live site</button>
-          {live && <p role="status">{live.ok ? "✓ " : "✗ "}{live.url}: {live.detail}</p>}
-          <p>
-            <button type="button" disabled={busy || !online} onClick={() => {
-              if (!window.confirm("Stop publishing this site to atproto? The publication record is deleted; documents already published stay.")) return;
-              void run(async () => { await bridge.disableAtproto(site.id); show(await bridge.atprotoStatus(site.id)); setLive(null); onChanged(); });
-            }}>Turn off atproto</button>
-          </p>
+          <Card>
+            <Row sub={<>The app commits <code>{on.wellKnown}</code>, which your site serves as <code>/.well-known/site.standard.publication</code>. Each entry page should carry this tag in its <code>&lt;head&gt;</code>:</>}>
+              <b>Link your site to the publication</b>
+            </Row>
+            <pre className="ss-pre">{`<link rel="site.standard.document" href="{{ .Params.${on.key}.uri }}">`}</pre>
+            <Row action={<button type="button" disabled={busy || !online} onClick={() => void run(async () => setLive(await bridge.checkAtprotoLive(site.id)))}>Check live site</button>}>
+              {live ? <span role="status">{live.ok ? "✓ " : "✗ "}{live.url}: {live.detail}</span> : <span className="pr-muted">Confirm the live site serves it.</span>}
+            </Row>
+          </Card>
         </>
       )}
-    </section>
+      {confirmOff && (
+        <div role="alertdialog" aria-labelledby="pr-atp-off" className="pr-dialog" onKeyDown={(e) => e.key === "Escape" && setConfirmOff(false)}>
+          <p id="pr-atp-off">Stop publishing this site to atproto? The publication record is deleted; documents already published stay.</p>
+          <button type="button" autoFocus onClick={() => setConfirmOff(false)}>Cancel</button>
+          <button type="button" className="pr-danger" onClick={turnOff}>Turn off atproto</button>
+        </div>
+      )}
+    </Sec>
   );
 }

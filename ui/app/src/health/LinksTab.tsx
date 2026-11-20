@@ -23,7 +23,7 @@ export interface LinksTabProps {
   onRecheck(link: Link): void;
   /** The device can reach the network: external rechecks need it. Default true. */
   online?: boolean;
-  onSettings(): void;
+  onSettings(collection?: string): void;
   /** Extra controls for each row, by link (fixes). */
   rowActions?(link: Link): ReactNode;
   /** A line under a row, by linkKey (what a fix did). */
@@ -43,7 +43,7 @@ export function LinksTab({ report, onOpen, onIgnore, onRecheck, onSettings, rowA
   return (
     <div className="pr-hl-links">
       {report.unchecked.length > 0 && (
-        <Notice kind="info" title={`Can't check links to ${report.unchecked.map(cap).join(", ")} yet`} actions={<Button onPress={onSettings}>Set page address</Button>}>
+        <Notice kind="info" title={`Can't check links to ${report.unchecked.map(cap).join(", ")} yet`} actions={<Button onPress={() => onSettings(report.unchecked[0])}>Set page address</Button>}>
           Their page addresses aren't set, so links to them can't be judged.
         </Notice>
       )}

@@ -40,7 +40,8 @@ describe("theme tokens", () => {
       const css = cssVariables(scheme);
       const used = new Set(stylesheets().flatMap((s) => [...s.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1])));
       expect(used.size).toBeGreaterThan(5);
-      for (const v of used) expect(css, `${scheme} ${v}`).toContain(`${v}:`);
+      // --ind-* are set by a component at run time (the travelling tab highlight), not by a theme.
+      for (const v of used) if (!v.startsWith("--ind-")) expect(css, `${scheme} ${v}`).toContain(`${v}:`);
     }
   });
 

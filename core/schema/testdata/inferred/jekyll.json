@@ -7,6 +7,7 @@
       "label": "Posts",
       "path": "_posts",
       "filename": "{year}-{month}-{day}-{slug}.md",
+      "urlGuess": "/{year}/{month}/{day}/{slug}/",
       "format": "yaml-frontmatter",
       "fields": [
         {
@@ -57,6 +58,7 @@
       "label": "Recipes",
       "path": "_recipes",
       "filename": "{slug}.md",
+      "urlGuess": "/recipes/{slug}/",
       "format": "yaml-frontmatter",
       "fields": [
         {

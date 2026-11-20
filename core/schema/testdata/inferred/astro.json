@@ -7,6 +7,7 @@
       "label": "Blog",
       "path": "src/content/blog",
       "filename": "{slug}.md",
+      "urlGuess": "/blog/{slug}/",
       "format": "yaml-frontmatter",
       "fields": [
         {

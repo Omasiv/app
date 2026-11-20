@@ -361,7 +361,8 @@ export const wailsBridge: Bridge = {
   toggleFullscreen: () => Window.ToggleFullscreen(),
   proposeSchema: async (siteId) => toSchema(await Service.ProposeSchema(siteId)),
   saveCollections: async (siteId, seen, collections) =>
-    toSchema(await Service.SaveCollections(siteId, BoundCollectionsEdit.createFrom({ seen, collections: collections.map((c) => ({ was: c.was ?? "", collection: c.collection })) }))),
+    // Keys the editor set to undefined are dropped first: the generated createFrom treats a present key as an array to read.
+    toSchema(await Service.SaveCollections(siteId, BoundCollectionsEdit.createFrom(JSON.parse(JSON.stringify({ seen, collections: collections.map((c) => ({ was: c.was ?? "", collection: c.collection })) }))))),
   listEntries: async (siteId, collection) => {
     const r = await Service.ListEntries(siteId, collection);
     return { entries: (r.entries ?? []).map(toEntrySummary), truncated: r.truncated, rev: r.rev };

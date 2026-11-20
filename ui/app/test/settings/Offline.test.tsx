@@ -32,6 +32,14 @@ describe("settings that write to the published site need a connection", () => {
     expect(screen.getByRole("button", { name: "Save collections" })).toHaveProperty("disabled", true); // changed, but offline
   });
 
+  it("Collections: opened from Health, the collection's editor is open with its page address focused", async () => {
+    const b = createFakeBridge(sampleSeed());
+    renderScreen(<Collections bridge={b} site={await siteOf(b)} openCollection="posts" onChanged={() => {}} />);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toMatch(/Edit/);
+    expect(document.activeElement).toBe(screen.getByLabelText(/^page address/i));
+  });
+
   it("Collections: online, the same change can be saved", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
@@ -68,7 +76,7 @@ describe("settings that write to the published site need a connection", () => {
     const b = createFakeBridge(seed);
     renderScreen(<SiteAtproto bridge={b} site={await siteOf(b)} onChanged={() => {}} />);
     expect((await screen.findByRole("note")).textContent).toBe("You're offline. Changing the atproto settings needs a connection.");
-    expect(screen.getByRole("button", { name: /turn on atproto|save atproto settings/i })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("switch", { name: "Publish to atproto" })).toHaveProperty("disabled", true);
   });
 
   it("an offline failure that slipped through reads as a connection problem", async () => {

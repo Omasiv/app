@@ -13,6 +13,7 @@ export interface SavedItemViewProps {
 export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: SavedItemViewProps) {
   const copyRef = useRef<HTMLTextAreaElement>(null);
   const [pasting, setPasting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [pasted, setPasted] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -106,16 +107,23 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
           <button type="button" disabled={busy} onClick={() => void run(async () => onChange(await bridge.refetchCopy(item.id)))}>Refetch</button>
           <button
             type="button" className="pr-danger" disabled={busy}
-            onClick={() => {
-              if (!window.confirm(`Delete “${item.title}” from your library?`)) return;
-              void run(async () => {
-                await bridge.deleteSaved(item.id);
-                onDeleted();
-              });
-            }}
+            onClick={() => setConfirmDelete(true)}
           >
             Delete
           </button>
+        </div>
+      )}
+      {confirmDelete && (
+        <div role="alertdialog" aria-labelledby="pr-del-saved" className="pr-dialog" onKeyDown={(e) => e.key === "Escape" && setConfirmDelete(false)}>
+          <p id="pr-del-saved">Delete “{item.title}” from your library?</p>
+          <button type="button" autoFocus onClick={() => setConfirmDelete(false)}>Cancel</button>
+          <button type="button" className="pr-danger" onClick={() => {
+            setConfirmDelete(false);
+            void run(async () => {
+              await bridge.deleteSaved(item.id);
+              onDeleted();
+            });
+          }}>Delete</button>
         </div>
       )}
     </article>

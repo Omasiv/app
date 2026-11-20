@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Notice, Spinner } from "@pressroom/components";
 import { errorText, type Bridge, type EntrySummary, type DraftRef, type EntryRef, type HealthIssue, type HealthReport, type Link, type LinkReport } from "@pressroom/bridge";
+import { useTabIndicator } from "../shell/useTabIndicator";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
 import { useOnline } from "../sync";
@@ -25,7 +26,7 @@ export interface HealthProps {
   /** Called after a draft was discarded here. */
   onChanged?(): void;
   /** Goes to Settings > Collections, to set a collection's page address. */
-  onSettings?(): void;
+  onSettings?(collection?: string): void;
   /** Changes after each background sync: the check runs again. */
   generation?: number;
   now?: () => number;
@@ -311,8 +312,9 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
   );
   const empty = (n: number) => n === 0 && report && <Notice kind="info" title="Nothing to fix" />;
 
+  const tabsRef = useTabIndicator<HTMLDivElement>(shown);
   const tabBar = report && (
-<div role="tablist" aria-label="Checks" className="pr-hl-tabs">
+<div ref={tabsRef} role="tablist" aria-label="Checks" className="pr-hl-tabs">
   {TABS.map((t) => (
     <button
       key={t.id} type="button" role="tab" id={`pr-health-tab-${t.id}`} aria-controls="pr-health-panel"
@@ -357,7 +359,7 @@ export function Health({ bridge, siteId, onOpen, onChanged, onSettings, generati
         <>
           <div role="tabpanel" id="pr-health-panel" aria-labelledby={`pr-health-tab-${shown}`}>
             {shown === "links" && links && (
-              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={() => onSettings?.()} rowActions={rowActions} notes={notes} online={online} now={now} aside={missingGroup}>
+              <LinksTab report={links} onOpen={onOpen} onIgnore={(u, v) => void ignoreLink(u, v)} onRecheck={(l) => void recheckLink(l)} onSettings={(c) => onSettings?.(c)} rowActions={rowActions} notes={notes} online={online} now={now} aside={missingGroup}>
                 <ExternalCheck bridge={bridge} siteId={siteId} onFinished={() => void reloadLinks()} />
               </LinksTab>
             )}

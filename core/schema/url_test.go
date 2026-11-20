@@ -9,9 +9,9 @@ func TestGuessURL(t *testing.T) {
 	for path, want := range map[string]string{
 		"content/posts":     "/posts/{slug}/",
 		"content/blog/2024": "/blog/2024/{slug}/",
-		"content":           "",
-		"src/content/blog":  "",
-		"_posts":            "",
+		"content":           "/{slug}/",
+		"src/content/blog":  "/blog/{slug}/",
+		"_posts":            "/{year}/{month}/{day}/{slug}/",
 	} {
 		if got := guessURL(Collection{Path: path}); got != want {
 			t.Errorf("guessURL(%q) = %q, want %q", path, got, want)
