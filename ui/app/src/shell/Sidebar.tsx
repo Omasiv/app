@@ -35,6 +35,11 @@ export function Sidebar(p: SidebarProps) {
       </div>
       <ul className="pr-sidebar-list">
         <li>
+          <button type="button" aria-current={p.screen.kind === "home" ? "page" : undefined} onClick={() => p.onGo({ kind: "home" })}>
+            Home
+          </button>
+        </li>
+        <li>
           <button type="button" aria-current={p.screen.kind === "library" ? "page" : undefined} onClick={() => p.onGo({ kind: "library", siteId: p.siteId })}>
             Library
           </button>

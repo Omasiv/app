@@ -11,6 +11,7 @@ import { LibraryScreen } from "./library";
 import { EntryList, EntryScreen, NewEntry } from "./content";
 import { Drafts, timeAgo } from "./drafts";
 import { Health } from "./health";
+import { Home } from "./home";
 import { FileScreen } from "./files";
 import { readCadence, useBackgroundSync, writeCadence, type SyncCadenceId } from "./sync";
 
@@ -269,6 +270,20 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
             <p><strong>This site's config can't be read</strong>, so its collections aren't shown. Fix the file and Sync.</p>
             <p className="pr-path">{schemaError}</p>
           </div>
+        )}
+        {s.kind === "home" && (
+          <Home
+            bridge={bridge} generation={bg.generation + refresh}
+            onOpenSite={(id) => {
+              if (id === siteId) void refreshSite(id, true);
+              else selectSite(id);
+            }}
+            onOpenActivity={(item) => {
+              if (item.entry) go({ kind: "entry", siteId: item.siteId, ref: item.entry });
+              else go({ kind: "drafts", siteId: item.siteId });
+            }}
+            onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
+          />
         )}
         {s.kind === "collection" && collection && (
           <EntryList
