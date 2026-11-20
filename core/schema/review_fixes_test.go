@@ -221,20 +221,20 @@ func TestDecapMappings(t *testing.T) {
   - {name: data, folder: data, extension: yml, fields: [{name: title}]}
   - {name: json, folder: data2, format: json, fields: [{name: title}]}
   - {name: fm, folder: data3, extension: yml, format: frontmatter, fields: [{name: title}]}
-  - {name: odd, folder: notes, slug: '{{fields.title | lower}}-{{hour}}', fields: [{name: title}]}
+  - {name: odd, folder: notes, slug: '{{fields.title | lower}}-{{weekday}}', fields: [{name: title}]}
 `
 	s, err := ParseDecap([]byte(src))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"content/posts posts {slug}/index.md", "data3 fm {slug}.yml", "notes odd {fields.title | lower}-{hour}.md"}
+	want := []string{"content/posts posts {slug}/index.md", "data3 fm {slug}.yml", "notes odd {fields.title | lower}-{weekday}.md"}
 	if got := describe(s.Collections); !reflect.DeepEqual(got, want) {
 		t.Fatalf("collections: %q", got)
 	}
 	if got := shapes(s.Collections[0].Fields); !reflect.DeepEqual(got, []string{"tags: list of select [a b] required", "one: select [a b]", "blocks: raw required"}) {
 		t.Errorf("fields: %q", got)
 	}
-	for _, w := range []string{`"blocks"`, `"data"`, `"json"`, "{fields.title | lower}", "{hour}"} {
+	for _, w := range []string{`"blocks"`, `"data"`, `"json"`, "{fields.title | lower}", "{weekday}"} {
 		if !strings.Contains(strings.Join(s.Warnings, "\n"), w) {
 			t.Errorf("no warning mentions %s: %q", w, s.Warnings)
 		}
@@ -249,7 +249,7 @@ func TestPagesCMSMappings(t *testing.T) {
   - name: posts
     type: collection
     path: content/posts
-    filename: '{fields.slug}-{hour}.md'
+    filename: '{fields.slug}-{weekday}.md'
     fields:
       - {name: tags, type: select, options: {multiple: true, values: [a, b]}}
       - {name: seo, component: seo}
@@ -260,13 +260,13 @@ func TestPagesCMSMappings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := describe(s.Collections); !reflect.DeepEqual(got, []string{"content/posts posts {fields.slug}-{hour}.md"}) {
+	if got := describe(s.Collections); !reflect.DeepEqual(got, []string{"content/posts posts {fields.slug}-{weekday}.md"}) {
 		t.Fatalf("collections: %q", got)
 	}
 	if got := shapes(s.Collections[0].Fields); !reflect.DeepEqual(got, []string{"tags: list of select [a b]", "seo: raw"}) {
 		t.Errorf("fields: %q", got)
 	}
-	for _, w := range []string{`"seo"`, `"data"`, `"byext"`, "{fields.slug}", "{hour}"} {
+	for _, w := range []string{`"seo"`, `"data"`, `"byext"`, "{fields.slug}", "{weekday}"} {
 		if !strings.Contains(strings.Join(s.Warnings, "\n"), w) {
 			t.Errorf("no warning mentions %s: %q", w, s.Warnings)
 		}

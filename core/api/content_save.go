@@ -188,6 +188,7 @@ func (s *Service) newEntryPath(c schema.Collection, slug string, fields map[stri
 	now := s.now()
 	file := strings.NewReplacer(
 		"{slug}", slug, "{year}", now.Format("2006"), "{month}", now.Format("01"), "{day}", now.Format("02"),
+		"{hour}", now.Format("15"), "{minute}", now.Format("04"), "{second}", now.Format("05"),
 	).Replace(pattern)
 	// Any other token names a field ("{updatedAt}", "{fields.title}"): its value, as a slug.
 	var missing []string
@@ -267,6 +268,10 @@ func applyEdit(c schema.Collection, src []byte, e EntryEdit) ([]byte, error) {
 	}
 	if e.Body != nil {
 		doc.SetBody([]byte(*e.Body))
+	}
+	// A new file with nothing but a body (a "raw" collection, like notes) has no front matter block.
+	if src == nil && len(doc.Keys()) == 0 && e.Body != nil {
+		return []byte(*e.Body), nil
 	}
 	return doc.Bytes(), nil
 }

@@ -453,3 +453,12 @@ collections:
 		t.Errorf("missing token field = %v, want an error naming updatedAt", err)
 	}
 }
+
+// A new entry with only a body, as in a "raw" collection, is written without a front matter block.
+func TestApplyEditNewBodyOnlyHasNoFrontMatter(t *testing.T) {
+	body := "hello\n"
+	got, err := applyEdit(schema.Collection{Name: "notes", Format: schema.YAMLFrontmatter}, nil, EntryEdit{Body: &body})
+	if err != nil || string(got) != "hello\n" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+}

@@ -128,7 +128,7 @@ func (w *walk) body(f *Field, where string) {
 
 var (
 	filenameToken = regexp.MustCompile(`\{([^{}]*)\}`)
-	knownTokens   = map[string]bool{"slug": true, "year": true, "month": true, "day": true}
+	knownTokens   = map[string]bool{"slug": true, "year": true, "month": true, "day": true, "hour": true, "minute": true, "second": true}
 )
 
 // checkFilename warns about tokens in a collection's filename pattern that

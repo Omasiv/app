@@ -155,3 +155,26 @@ func TestParsePagesCMSErrors(t *testing.T) {
 		}
 	}
 }
+
+// A "raw" collection has files without front matter: it still opens, as a markdown collection.
+func TestParsePagesCMSRawCollection(t *testing.T) {
+	s, err := ParsePagesCMS([]byte(`content:
+  - name: notes
+    type: collection
+    path: src/content/notes
+    format: raw
+    filename:
+      template: "{year}-{month}-{day}-{hour}{minute}{second}.md"
+    fields:
+      - {name: body, type: rich-text}
+`))
+	if err != nil || len(s.Collections) != 1 {
+		t.Fatalf("collections = %d, err = %v, warnings = %q", len(s.Collections), err, s.Warnings)
+	}
+	if c := s.Collections[0]; c.Format != YAMLFrontmatter || c.Filename != "{year}-{month}-{day}-{hour}{minute}{second}.md" {
+		t.Errorf("collection = %+v", c)
+	}
+	if len(s.Warnings) != 0 {
+		t.Errorf("warnings = %q", s.Warnings)
+	}
+}

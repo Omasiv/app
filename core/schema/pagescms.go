@@ -114,6 +114,10 @@ func ParsePagesCMS(data []byte) (Schema, error) {
 			}
 		}
 		switch Format(format) {
+		case "raw":
+			// Raw files have no front matter: the whole file is the body. They open like any markdown file;
+			// front matter is only added if a field other than the body is set.
+			c.Format = YAMLFrontmatter
 		case "", YAMLFrontmatter, TOMLFrontmatter, JSONFrontmatter:
 			c.Format = Format(format)
 		default:
