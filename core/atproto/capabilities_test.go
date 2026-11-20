@@ -24,3 +24,26 @@ func TestScopesForStandardSite(t *testing.T) {
 		t.Errorf("first scope = %q, want atproto", scopes[0])
 	}
 }
+
+func TestReactionsScopeAndGrants(t *testing.T) {
+	found := false
+	for _, s := range ScopesForCapabilities(CapabilityBlueskyReactions) {
+		found = found || s == "repo:app.bsky.feed.like?action=create&action=delete"
+	}
+	if !found {
+		t.Fatal("the like scope is missing")
+	}
+	for granted, want := range map[string]bool{
+		"atproto transition:generic":                                  true,
+		"atproto repo:app.bsky.feed.like?action=create&action=delete": true,
+		"atproto repo:app.bsky.feed.like":                             true,
+		"atproto repo:app.bsky.feed.like?action=create":               false,
+		"atproto repo:app.bsky.feed.post?action=create":               false,
+		"atproto":                                                     false,
+		"":                                                            false,
+	} {
+		if got := ScopeAllowsLikes(granted); got != want {
+			t.Errorf("ScopeAllowsLikes(%q) = %v, want %v", granted, got, want)
+		}
+	}
+}

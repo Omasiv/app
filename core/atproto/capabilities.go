@@ -1,6 +1,9 @@
 package atproto
 
-import "sort"
+import (
+	"sort"
+	"strings"
+)
 
 // Capability identifies an ATProto operation required by a project integration.
 type Capability string
@@ -10,6 +13,8 @@ const (
 	CapabilityStandardSiteDocuments   Capability = "standard-site-documents"
 	CapabilityBlueskyPosting          Capability = "bluesky-posting"
 	CapabilityBlobs                   Capability = "blobs"
+	// CapabilityBlueskyReactions: likes (a reply is a post, covered by CapabilityBlueskyPosting).
+	CapabilityBlueskyReactions Capability = "bluesky-reactions"
 )
 
 const (
@@ -17,6 +22,7 @@ const (
 	standardSiteDocumentsScope   = "repo:site.standard.document?action=create&action=update&action=delete"
 	blobsScope                   = "blob:*/*"
 	blueskyPostingScope          = "repo:app.bsky.feed.post?action=create"
+	blueskyLikeScope             = "repo:app.bsky.feed.like?action=create&action=delete"
 )
 
 // ScopesForCapabilities returns the canonical OAuth scope set for capabilities.
@@ -30,6 +36,8 @@ func ScopesForCapabilities(capabilities ...Capability) []string {
 			seen[standardSiteDocumentsScope] = struct{}{}
 		case CapabilityBlueskyPosting:
 			seen[blueskyPostingScope] = struct{}{}
+		case CapabilityBlueskyReactions:
+			seen[blueskyLikeScope] = struct{}{}
 		case CapabilityBlobs:
 			seen[blobsScope] = struct{}{}
 		}
@@ -46,4 +54,22 @@ func ScopesForCapabilities(capabilities ...Capability) []string {
 		}
 	}
 	return result
+}
+
+// ScopeAllowsLikes reports whether a granted OAuth scope string lets the app write likes: the
+// legacy broad scope, or a repo scope for app.bsky.feed.like that allows create and delete.
+func ScopeAllowsLikes(granted string) bool {
+	for _, f := range strings.Fields(granted) {
+		if f == "transition:generic" {
+			return true
+		}
+		rest, ok := strings.CutPrefix(f, "repo:app.bsky.feed.like")
+		if !ok {
+			continue
+		}
+		if rest == "" || (strings.Contains(rest, "action=create") && strings.Contains(rest, "action=delete")) {
+			return true
+		}
+	}
+	return false
 }

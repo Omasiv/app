@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -136,5 +137,27 @@ func TestAtprotoSignInCancel(t *testing.T) {
 	}
 	if _, err := s.StartAtprotoSignIn(ctx, "nobody.example.com"); err == nil {
 		t.Fatal("unknown handle accepted")
+	}
+}
+
+func TestAtprotoIdentityCanReact(t *testing.T) {
+	pds := fakepds.New()
+	store := newFakeStore()
+	s := atprotoService(t, pds, t.TempDir(), store)
+	x := signInAtproto(t, s, pds)
+	if list, _ := s.ListAtproto(); len(list) != 1 || !list[0].CanReact {
+		t.Fatalf("a fresh sign-in must be able to react: %+v", list)
+	}
+	// A session from before likes existed: only the post scope.
+	v, _ := store.Get(atprotoSecretKey(x.ID))
+	var sec atprotoSecret
+	if err := json.Unmarshal([]byte(v), &sec); err != nil {
+		t.Fatal(err)
+	}
+	sec.Credentials.Scope = "atproto repo:app.bsky.feed.post?action=create"
+	b, _ := json.Marshal(sec)
+	_ = store.Set(atprotoSecretKey(x.ID), string(b))
+	if list, _ := s.ListAtproto(); list[0].CanReact {
+		t.Fatalf("an old session must not be able to react: %+v", list)
 	}
 }

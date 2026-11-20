@@ -42,6 +42,9 @@ type AtprotoIdentity struct {
 	DID       string    `json:"did"`
 	PDS       string    `json:"pds"`
 	CreatedAt time.Time `json:"createdAt"`
+	// CanReact: this device's session may write likes. An identity signed in before likes existed
+	// must sign in again to allow them.
+	CanReact bool `json:"canReact"`
 }
 
 // AtprotoSignIn is a sign-in waiting for the user in the browser.
@@ -79,7 +82,7 @@ func atprotoSecretKey(id string) string { return "atproto:" + id }
 func atprotoScopes() string {
 	return strings.Join(atproto.ScopesForCapabilities(
 		atproto.CapabilityStandardSitePublication, atproto.CapabilityStandardSiteDocuments,
-		atproto.CapabilityBlueskyPosting, atproto.CapabilityBlobs,
+		atproto.CapabilityBlueskyPosting, atproto.CapabilityBlueskyReactions, atproto.CapabilityBlobs,
 	), " ")
 }
 
@@ -133,7 +136,24 @@ func (s *Service) atprotoClient() *atproto.Client {
 func (s *Service) ListAtproto() ([]AtprotoIdentity, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return sortedAtproto(s.atproto), nil
+	list := sortedAtproto(s.atproto)
+	for i := range list {
+		list[i].CanReact = s.canReact(list[i].ID)
+	}
+	return list, nil
+}
+
+// canReact reads the identity's stored session scope.
+func (s *Service) canReact(id string) bool {
+	v, err := s.store.Get(atprotoSecretKey(id))
+	if err != nil {
+		return false
+	}
+	var sec atprotoSecret
+	if json.Unmarshal([]byte(v), &sec) != nil {
+		return false
+	}
+	return atproto.ScopeAllowsLikes(sec.Credentials.Scope)
 }
 
 // StartAtprotoSignIn resolves the handle and starts OAuth. It returns the
