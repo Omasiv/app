@@ -22,6 +22,9 @@ const SOURCE_NOTE: Record<string, string> = {
   inferred: "These collections were worked out from the site's files. Saving writes them to a new pressroom.yml.",
 };
 
+/** A file name pattern needs at least one {token} ({slug}, {year}, or a field like {date}) so entries get different files. */
+const hasToken = (pattern: string) => pattern === "" || /\{[^{}]+\}/.test(pattern);
+
 let nextKey = 0;
 /** A client-side id for list rows, so state (like the options text) follows a row when others move. */
 const keyed = new WeakMap<object, number>();
@@ -191,9 +194,9 @@ export function Collections({ bridge, site, onChanged, openCollection }: { bridg
   const save = async () => {
     if (!schema) return;
     // A file name pattern without {slug} would give every entry the same file: catch it here and show where.
-    const bad = list.find((e) => !e.collection.filename.includes("{slug}"));
+    const bad = list.find((e) => !hasToken(e.collection.filename));
     if (bad) {
-      setError(`${bad.collection.label || bad.collection.name || "A collection"}: the new file name pattern must contain {slug}.`);
+      setError(`${bad.collection.label || bad.collection.name || "A collection"}: the new file name pattern needs a token such as {slug} or a field like {date}.`);
       setSnapshot(bad);
       setOpen(keyOf(bad));
       return;
@@ -245,7 +248,7 @@ export function Collections({ bridge, site, onChanged, openCollection }: { bridg
   <label>Label<input className="ss-inp" value={c.label ?? ""} onChange={(ev) => setAt(i, { ...c, label: ev.target.value || undefined })} /></label>
   <label>Name<input className="ss-inp m" value={c.name} onChange={(ev) => setAt(i, { ...c, name: ev.target.value })} spellCheck={false} /></label>
   <label>Folder<input className={`ss-inp m${e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path ? " f" : ""}`} value={c.path} onChange={(ev) => setAt(i, { ...c, path: ev.target.value })} placeholder="content/posts" spellCheck={false} /></label>
-  <label>New file names{!c.filename.includes("{slug}") && <span className="ss-bad-hint"> must contain {"{slug}"}</span>}<input className={`ss-inp m${c.filename.includes("{slug}") ? "" : " bad"}`} value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
+  <label>New file names{!hasToken(c.filename) && <span className="ss-bad-hint"> needs a token like {"{slug}"}</span>}<input className={`ss-inp m${hasToken(c.filename) ? "" : " bad"}`} value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
   <label>Page address{!c.url && c.urlGuess && <span className="pr-muted"> guessed</span>}<input className="ss-inp m" autoFocus={focusUrl} value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} /></label>
   <label>Format
     <select className="ss-inp" value={c.format} onChange={(ev) => setAt(i, { ...c, format: ev.target.value as Format })}>

@@ -212,7 +212,7 @@ describe("Settings validation", () => {
     await user.type(pattern, "posts.md");
     await user.click(screen.getByRole("button", { name: "Done" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/must contain \{slug\}/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/needs a token/);
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 

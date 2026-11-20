@@ -105,3 +105,15 @@ func TestSaveCollectionsFollowsAtproto(t *testing.T) {
 		t.Fatalf("atproto after rename: %+v, %v", st, err)
 	}
 }
+
+// A filename pattern needs a token so entries differ, but not necessarily {slug}: a field name works.
+func TestCheckCollectionFilenameTokens(t *testing.T) {
+	base := schema.Collection{Name: "now", Path: "content/now", Format: "yaml-frontmatter"}
+	for pattern, ok := range map[string]bool{"": true, "{slug}.md": true, "{updatedAt}.md": true, "{year}-{slug}.md": true, "now.md": false} {
+		c := base
+		c.Filename = pattern
+		if err := checkCollection(c); (err == nil) != ok {
+			t.Errorf("filename %q: err = %v, want ok = %v", pattern, err, ok)
+		}
+	}
+}
