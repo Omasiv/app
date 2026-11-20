@@ -4,3 +4,7 @@ export { Inspector } from "./Inspector";
 export type { InspectorProps, InspectorTab } from "./Inspector";
 export { RelationsPanel } from "./RelationsPanel";
 export type { RelationsPanelProps } from "./RelationsPanel";
+export { LivePreviewPane } from "./LivePreviewPane";
+export type { LivePreviewPaneProps, LivePreviewEdit } from "./LivePreviewPane";
+export { PreviewTab } from "./PreviewTab";
+export type { PreviewTabProps, PreviewMode, PreviewWidth } from "./PreviewTab";
