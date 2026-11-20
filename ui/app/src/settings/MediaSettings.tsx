@@ -10,6 +10,23 @@ const SOURCE_NOTE: Record<string, string> = {
   inferred: "These were worked out from the site's folders. Saving writes them to a new pressroom.yml.",
 };
 
+/** What a saved storage tells us about a source: its endpoint, and a bucket when the endpoint is written path-style. */
+function fromIdentity(id: StorageIdentity, current: NonNullable<Media["s3"]>, others: Media[]): NonNullable<Media["s3"]> {
+  let endpoint = id.endpoint;
+  let bucket = current.bucket;
+  try {
+    const u = new URL(id.endpoint);
+    const first = u.pathname.split("/").filter(Boolean)[0];
+    endpoint = u.origin;
+    if (first && !bucket) bucket = first;
+  } catch {
+    /* not a URL: keep it as written */
+  }
+  // Another source on the same storage usually shares its public address.
+  const sibling = others.find((m) => m.s3?.endpoint === endpoint && m.s3.publicUrl);
+  return { ...current, endpoint, bucket, publicUrl: current.publicUrl || sibling?.s3?.publicUrl || "", prefix: current.prefix ?? sibling?.s3?.prefix };
+}
+
 const fresh = (taken: string[]): Media => {
   let n = taken.length + 1;
   while (taken.includes(`media${n}`)) n++;
@@ -125,7 +142,7 @@ export function MediaSettings({ bridge, site, onChanged }: { bridge: Bridge; sit
                   ) : (
                     <>
                       <label className="ss-full">Saved object storage
-                        <select className="ss-inp" aria-label={label("Saved object storage")} value={identities.find((x) => x.endpoint === s3.endpoint)?.id ?? ""} onChange={(e) => { const id = identities.find((x) => x.id === e.target.value); set({ s3: { ...s3, endpoint: id ? id.endpoint : undefined } }); }}>
+                        <select className="ss-inp" aria-label={label("Saved object storage")} value={identities.find((x) => x.endpoint === s3.endpoint || (s3.endpoint && x.endpoint.startsWith(`${s3.endpoint}/`)))?.id ?? ""} onChange={(e) => { const id = identities.find((x) => x.id === e.target.value); set({ s3: id ? fromIdentity(id, s3, list.filter((_, k) => k !== i)) : { ...s3, endpoint: undefined } }); }}>
                           <option value="">{identities.length === 0 ? "None saved yet" : "Choose one, or enter an endpoint below"}</option>
                           {identities.map((x) => <option key={x.id} value={x.id}>{x.label} · {x.endpoint}</option>)}
                         </select>
