@@ -100,11 +100,13 @@
 }
 
 /* Add site as a sheet over the app, and the capsule that follows it while the copy runs. */
-.as-sheet { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; align-items: flex-start; padding: 6vh 16px; overflow-y: auto; }
-.as-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); }
-.as-sheet .as-flow { position: relative; min-height: 0; padding: 0; background: transparent; width: min(560px, 100%); }
-.as-sheet .as-top { margin-bottom: 10px; }
-.as-sheet .as-close, .as-sheet .as-dots { color: #fff; }
+.as-sheet { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; align-items: flex-start; padding: min(6vh, 48px) 16px 24px; overflow-y: auto; overscroll-behavior: contain; }
+.as-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); backdrop-filter: blur(2px); }
+/* The sheet is one panel: the way back and the steps are its header, the step its body. */
+.as-sheet .as-flow { position: relative; min-height: 0; width: min(560px, 100%); padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .2), 0 24px 60px rgba(0, 0, 0, .45); margin-bottom: auto; }
+.as-sheet .as-top { width: auto; margin: 0; padding: 14px 20px; border-bottom: 1px solid var(--hair); }
+.as-sheet .as-card { width: auto; border: 0; border-radius: 0 0 16px 16px; box-shadow: none; background: transparent; }
+.as-sheet .as-repos { max-height: min(340px, 36vh); }
 .as-capsule { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: var(--panel); border: 1px solid var(--hair); border-radius: 999px; box-shadow: var(--float); font-size: 13px; max-width: calc(100vw - 36px); animation: as-in 180ms ease-out; }
 .as-capsule button { border-radius: 999px; padding: 3px 12px; }
 .as-capsule[data-state="failed"] { border-color: var(--red); }

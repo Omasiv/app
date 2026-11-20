@@ -114,9 +114,8 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
         setAccounts(a);
         if (s.length === 0) dispatch({ type: "replace", screen: { kind: "onboarding", step: "add-site" } });
         else {
-          startOnHome.current = true;
+          // Home, with nothing selected: a site is chosen from there.
           dispatch({ type: "replace", screen: { kind: "home" } });
-          setSiteId(s[0].id);
         }
       })
       .catch((e) => live && setError(message(e)));

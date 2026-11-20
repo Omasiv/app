@@ -111,7 +111,7 @@ export function Sidebar(p: SidebarProps) {
           ...(adding && adding.job.status === "running" ? [{ id: ADDING, name: adding.job.label, cloning: true, status: ADD_STEPS.find((x) => x.id === adding.job.phase)?.label.toLowerCase() }] : []),
         ]}
         currentId={p.siteId} homeCurrent={s.kind === "home"} libraryCurrent={s.kind === "library"}
-        onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library", siteId: p.siteId })}
+        onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library", siteId: p.siteId || p.sites[0]?.id || "" })}
         onSite={(id) => (id === ADDING ? adding?.open() : p.onSite(id))} onAdd={p.onAddSite}
       />
       )}

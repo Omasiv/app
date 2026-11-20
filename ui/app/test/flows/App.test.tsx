@@ -23,7 +23,7 @@ describe("App", () => {
     await user.click(await screen.findByRole("button", { name: /continue with github/i }));
     await screen.findByText("WDJB-MJHT");
     b.resolveSignIn("signin1");
-    await user.click(await screen.findByRole("button", { name: /octocat\/site/ }));
+    await user.click((await screen.findAllByRole("button", { name: /octocat\/site/ }))[0]);
     await user.click(await screen.findByRole("button", { name: /^add site/i }));
     expect(await screen.findByRole("heading", { name: /here's what we found/i })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^open site/i }));
@@ -189,9 +189,13 @@ describe("App", () => {
     seed.sites!.push({ ...seed.sites![0], id: "site2", name: "octocat/other", repoUrl: "https://github.com/octocat/other.git" });
     seed.schemas!.site2 = { source: "inferred", files: [], collections: [{ name: "notes", path: "notes", filename: "{slug}.md", format: "yaml-frontmatter", fields: [] }] };
     const b = createFakeBridge(seed);
-    const release = b.hold("getSchema");
     const user = userEvent.setup();
     await renderApp(<App bridge={b} />);
+    // Back on Home, open the first site with its schema held, then move on to the other one.
+    await user.click(screen.getByRole("button", { name: "Home" }));
+    await screen.findByRole("heading", { name: "Sites", level: 1 });
+    const release = b.hold("getSchema");
+    await user.click((await screen.findAllByRole("button", { name: /octocat\/site/ }))[0]);
     await user.click(await within(await screen.findByRole("navigation", { name: "Site" })).findByRole("button", { name: /octocat\/other/ }));
     expect(await screen.findByRole("button", { name: "notes" })).toBeTruthy();
     release();
