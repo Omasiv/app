@@ -382,6 +382,7 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, o
   const [replacing, setReplacing] = useState(false);
   const replaceInput = useRef<HTMLInputElement>(null);
   const inRepo = item.source === "repo" && item.exists;
+  const editable = inRepo && item.kind === "image" && !/\.(svg|gif)$/i.test(item.path);
   const replace = async (file: File) => {
     setReplacing(true);
     setError("");
@@ -453,13 +454,13 @@ function MediaPanel({ bridge, siteId, item, page, onOpenEntry, online, offTip, o
           {menu && (
             <div className="md-menu" role="menu" onMouseLeave={() => setMenu(false)}>
               <button type="button" role="menuitem" onClick={() => { setMenu(false); onCopy(item); }}>Copy path</button>
-              {inRepo && item.kind === "image" && item.source === "repo" && !/\.(svg|gif)$/i.test(item.path) && <button type="button" role="menuitem" disabled={!online} title={offTip} onClick={() => { setMenu(false); onEdit(item); }}>Edit image…</button>}
               {inRepo && <button type="button" role="menuitem" disabled={!online || replacing} title={offTip} onClick={() => { setMenu(false); replaceInput.current?.click(); }}>Replace file…</button>}
               {inRepo && <button type="button" role="menuitem" className="d" disabled={!online} title={offTip} onClick={() => { setMenu(false); onRemove(item); }}>Remove from site…</button>}
             </div>
           )}
         </div>
         <span style={{ flex: 1 }} />
+        {editable && <button type="button" disabled={!online} title={offTip ?? "Convert, crop, resize, add a background"} onClick={() => onEdit(item)}>Edit image</button>}
         <button type="button" onClick={onClose}>Close</button>
         <button type="button" className="md-primary" disabled={!dirty || saving || !online} title={offTip} onClick={() => void save()}>{saving ? "Saving…" : "Save as draft"}</button>
       </div>
