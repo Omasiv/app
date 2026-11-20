@@ -126,7 +126,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
           <div className={`dp-split${sel ? " dp-split-on" : ""}`}>
             <ul className="dp-module dp-list" aria-label="Builds, newest first">
               {h.runs.map((r) => (
-                <li key={r.id}>
+                <li key={r.id} className={r.id === open ? "dp-sel" : undefined}>
                   <button type="button" className="dp-row" aria-current={r.id === open ? "true" : undefined} onClick={() => select(r)}>
                     <span className={`dp-st dp-s-${r.state}`}><Mark state={r.state} /><span className="dp-w">{WORD[r.state]}</span></span>
                     <span className="dp-msg">

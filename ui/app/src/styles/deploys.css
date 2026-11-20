@@ -96,3 +96,7 @@
 .lg-path { text-decoration: underline dotted; text-underline-offset: 2px; }
 .lg-time, .lg-num { color: var(--faint); }
 .lg-err .lg-path, .lg-err .lg-time, .lg-err .lg-num, .lg-err .lg-url, .lg-warn .lg-time, .lg-warn .lg-num { color: inherit; }
+
+/* The selected build stays in view: it sticks to the top or the bottom of the list when scrolled past. */
+.dp-list > li.dp-sel { position: sticky; top: 0; bottom: 0; z-index: 2; background: var(--panel); border-radius: 10px; box-shadow: 0 0 0 1px var(--accent), 0 4px 14px rgba(0, 0, 0, 0.18); border-top-color: transparent; }
+.dp-list > li.dp-sel .dp-row { background: var(--accent-weak); }
