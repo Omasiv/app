@@ -52,30 +52,61 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
     for (const s of sources ?? []) g.set(s.group, [...(g.get(s.group) ?? []), s]);
     return [...g];
   }, [sources]);
-  const current = source ?? sources?.[0]?.id ?? "";
+  // Nothing chosen: a first visit (nothing followed yet) gets the welcome; otherwise the first list opens.
+  const welcome = !source && subs !== null && subs.length === 0;
+  const current = source ?? (welcome ? "" : sources?.[0]?.id ?? "");
+  const now = sources?.find((x) => x.id === current);
 
   return (
     <div className="ex">
       <PageHeader title="Explore" />
       <div className="ex-panes">
-        <nav className="ex-sources ctl-panel" aria-label="Lists">
-          {groups.map(([group, list]) => (
-            <section key={group}>
-              <h3 className="ex-group">{group}</h3>
-              {list.map((s) => (
-                <button key={s.id} type="button" className="ex-src" aria-current={current === s.id ? "page" : undefined} onClick={() => onSource(s.id)}>
-                  <b>{s.title}</b>{s.description && <span>{s.description}</span>}
-                </button>
-              ))}
-            </section>
-          ))}
+        <nav className="ex-lists ctl-panel" aria-label="Lists">
+          <div className="ex-lscroll" role="listbox" aria-label="Curated lists">
+            {groups.map(([group, list]) => (
+              <div key={group} role="presentation">
+                <div className="ex-g" role="presentation">{group}</div>
+                {list.map((x) => (
+                  <button key={x.id} type="button" role="option" aria-selected={current === x.id} className="ex-card" onClick={() => onSource(x.id)}>
+                    <span className="ex-lt"><b>{x.title}</b><span className="ex-trio" aria-hidden="true"><FeedTile title={x.title} /></span></span>
+                    {x.description && <span className="ex-ld">{x.description}</span>}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
           {error && <p role="alert" className="ctl-msg">{error}</p>}
         </nav>
-        <div className="ex-main ctl-panel">
+        <section className="ex-open ctl-panel" aria-label={now?.title ?? "Explore"}>
           {!sources ? <p className="pr-status">Loading…</p>
+            : welcome ? <Welcome sources={sources} onSource={onSource} />
             : <Collection key={current} bridge={bridge} id={current} onFollowed={reloadSubs} />}
-        </div>
+        </section>
       </div>
+    </div>
+  );
+}
+
+const SUGGESTED = ["kagi-small-web", "topic-programming", "topic-photography"];
+
+/** First visit: what a list is, and three places to start. */
+function Welcome({ sources, onSource }: { sources: ExploreSource[]; onSource(id: string): void }) {
+  const picks = SUGGESTED.map((id) => sources.find((x) => x.id === id)).filter((x): x is ExploreSource => !!x);
+  return (
+    <div className="ex-welcome">
+      <h2>Find something to read</h2>
+      <p>A list is a set of feeds someone has gathered around one subject. Open one on the left, follow the feeds you like, and their new posts show up in Unread. Following is free to undo, and nothing is followed until you choose it.</p>
+      {picks.length > 0 && <div className="ex-hint">Three places people often start:</div>}
+      <div className="ex-sugg">
+        {picks.map((x) => (
+          <div key={x.id} className="ex-sg">
+            <div className="ex-lt"><b>{x.title}</b></div>
+            <span className="ex-ld">{x.description}</span>
+            <button type="button" className="ctl-btn" onClick={() => onSource(x.id)}>Open list<span className="ex-vh"> {x.title}</span></button>
+          </div>
+        ))}
+      </div>
+      <p className="ex-hint">Already know a site? Use Add feed and paste its address.</p>
     </div>
   );
 }
@@ -93,36 +124,46 @@ function Collection({ bridge, id, onFollowed }: { bridge: Bridge; id: string; on
 
   const rows = useMemo(() => (list?.feeds ?? []).map(fromFeed), [list]);
   const setFollowed = (urls: string[]) => setList((l) => l && { ...l, feeds: l.feeds.map((f) => (urls.includes(f.url) ? { ...f, followed: true } : f)) });
+  if (error && !list) {
+    return (
+      <div className="ex-center">
+        <div className="ex-emark" aria-hidden="true"><Icon name="warn" /></div>
+        <h2>This list can't be opened</h2>
+        <p role="alert">{error}</p>
+        <button type="button" className="ctl-cta" onClick={() => load(true)}>Try again</button>
+      </div>
+    );
+  }
+  if (!list) return <p className="pr-status" aria-busy="true">Loading the list…</p>;
   return (
     <>
-      {list && <p className="ex-about"><b>{list.source.title}</b> {list.source.description}</p>}
-      {list?.stale && (
-        <p role="status" className="ctl-notice warn">Can't reach the list right now. Showing the copy from {whenText(list.fetchedAt)}.</p>
+      {list.stale && (
+        <p role="status" className="ctl-notice warn">
+          Can't reach the list right now. Showing the copy from {whenText(list.fetchedAt)}.{" "}
+          <button type="button" className="ctl-btn sm" disabled={loading} onClick={() => load(true)}>Try again</button>
+        </p>
       )}
-      {error && <p role="alert" className="ctl-notice err">{error} <button type="button" className="ctl-btn sm" onClick={() => load(true)}>Try again</button></p>}
-      {loading && !list && !error && <p className="pr-status">Loading the list…</p>}
-      {list && (
-        <Browse
-          rows={rows} bridge={bridge} what="feeds" loading={loading} onRefresh={() => load(true)}
-          onFollowed={(urls) => { setFollowed(urls); onFollowed(); }}
-        />
-      )}
+      <Browse
+        title={list.source.title} about={list.source.description} rows={rows} bridge={bridge} what="feeds" loading={loading}
+        onFollowed={(urls) => { setFollowed(urls); onFollowed(); }}
+      />
     </>
   );
 }
 
 interface BrowseProps {
+  title: string;
+  about: string;
   rows: Row[];
   bridge: Bridge;
   what: string;
   loading: boolean;
-  onRefresh?(): void;
   /** Called with the addresses just followed. */
   onFollowed(urls: string[]): void;
 }
 
 /** Search, category chips, rows with Follow, and following a selection. */
-function Browse({ rows, bridge, what, loading, onRefresh, onFollowed }: BrowseProps) {
+function Browse({ title, about, rows, bridge, what, loading, onFollowed }: BrowseProps) {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -168,51 +209,75 @@ function Browse({ rows, bridge, what, loading, onRefresh, onFollowed }: BrowsePr
   };
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const chosen = rows.filter((r) => picked.has(r.id) && !r.followed);
-  const allInView = shown.filter((r) => !r.followed);
+
+  const catCount = (c: string) => rows.filter((r) => r.category === c).length;
+  const inCat = category ? rows.filter((r) => r.category === category) : [];
+  const left = inCat.filter((r) => !r.followed);
 
   return (
     <>
-      <div className="ex-tools">
-        <input className="ctl-inp" type="search" aria-label={`Search ${what}`} placeholder={`Search ${rows.length.toLocaleString()} ${what}`} value={q} onChange={(e) => setQ(e.target.value)} />
-        {onRefresh && <button type="button" className="ctl-btn icon" aria-label="Refresh list" disabled={loading} onClick={onRefresh}><Icon name="refresh" /></button>}
+      <div className="ex-h">
+        <div className="ex-ht"><h2>{title}</h2><span className="ex-cnt">{rows.length.toLocaleString()} {what}</span></div>
+        {about && <p className="ex-d">{about}</p>}
+        <label className="ex-search">
+          <Icon name="search" />
+          <span className="ex-vh">Search {what}</span>
+          <input type="search" placeholder={`Search ${rows.length.toLocaleString()} ${what}`} value={q} onChange={(e) => setQ(e.target.value)} />
+          {q && <button type="button" className="ctl-btn sm icon" aria-label="Clear search" onClick={() => setQ("")}><Icon name="close" /></button>}
+        </label>
+        {categories.length > 0 && (
+          <div className="ex-chips" role="radiogroup" aria-label="Category">
+            <button type="button" role="radio" aria-checked={!category} aria-label="All" onClick={() => setCategory("")}>All<span className="ex-c">{rows.length}</span></button>
+            {categories.map((c) => <button key={c} type="button" role="radio" aria-checked={category === c} aria-label={c} onClick={() => setCategory(c)}>{c}<span className="ex-c">{catCount(c)}</span></button>)}
+          </div>
+        )}
       </div>
-      {categories.length > 0 && (
-        <div className="ex-chips" role="group" aria-label="Categories">
-          <button type="button" aria-pressed={!category} onClick={() => setCategory("")}>All</button>
-          {categories.map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>{c}</button>)}
-        </div>
-      )}
-      {category && allInView.length > 0 && allInView.length <= FOLLOW_ALL_MAX && (
-        <button type="button" className="ctl-btn sm ex-all" disabled={!!busy} onClick={() => void followMany(allInView, category)}>Follow all {allInView.length} in {category}</button>
-      )}
-      {notice && <p role="status" className="ctl-notice">{notice}</p>}
-      {shown.length === 0 ? (
-        <p className="pr-status">{rows.length === 0 ? `Nothing to show yet.` : `Nothing matches "${q}".`}</p>
-      ) : (
-        <ul className="ex-rows" aria-label={what}>
-          {shown.slice(0, limit).map((r) => (
-            <li key={r.id} className="ex-row">
-              <input type="checkbox" aria-label={`Select ${r.title}`} disabled={r.followed} checked={picked.has(r.id)} onChange={() => toggle(r.id)} />
-              <FeedTile title={r.title} />
-              <span className="ex-text">
-                <b>{r.title}</b>
-                <span className="ex-sub">{r.site}{r.category ? ` · ${r.category}` : ""}</span>
-                {r.note && <span className="ex-note">{r.note}</span>}
-                {errors[r.id] && <span role="alert" className="ex-err">{errors[r.id]}</span>}
-              </span>
-              {r.followed
-                ? <span className="ex-following"><Icon name="check" /> Following</span>
-                : <button type="button" className="ctl-btn sm" disabled={!!busy} aria-label={`Follow ${r.title}`} onClick={() => void followOne(r)}>{busy === r.id ? "Following…" : "Follow"}</button>}
-            </li>
-          ))}
-        </ul>
-      )}
-      {shown.length > limit && <button type="button" className="ctl-btn" onClick={() => setLimit((n) => n + SHOWN)}>Show more ({(shown.length - limit).toLocaleString()} left)</button>}
+      <div className="ex-rows" role="list" aria-label={what} aria-busy={loading}>
+        {category && left.length > 0 && left.length <= FOLLOW_ALL_MAX && (
+          <div className="ex-followall">
+            <span className="ex-grow">{category}: {inCat.length} feeds, {inCat.length - left.length} already followed.</span>
+            <button type="button" className="ctl-btn" disabled={!!busy} onClick={() => void followMany(left, category)}>Follow all {left.length} in {category}</button>
+          </div>
+        )}
+        {notice && <p role="status" className="ctl-notice">{notice}</p>}
+        {shown.length === 0 && (
+          <div className="ex-center">
+            <h2>{rows.length === 0 ? "Nothing here yet" : `No feeds match "${q}"`}</h2>
+            {rows.length > 0 && <p>Searched titles, addresses and categories in all {rows.length.toLocaleString()} feeds. Try a shorter word, or paste the site's address into Add feed.</p>}
+            {q && <button type="button" className="ctl-btn" onClick={() => setQ("")}>Clear search</button>}
+          </div>
+        )}
+        {shown.slice(0, limit).map((r) => (
+          <div key={r.id} role="listitem" className={`ex-row${picked.has(r.id) ? " sel" : ""}`}>
+            <button type="button" role="checkbox" className="ex-cbx" aria-checked={picked.has(r.id)} aria-disabled={r.followed} aria-label={`Select ${r.title}`} onClick={() => !r.followed && toggle(r.id)}>
+              <i>{picked.has(r.id) && <Icon name="check" />}</i>
+            </button>
+            <FeedTile title={r.title} />
+            <span className="ex-i">
+              <b>{r.title}</b>
+              <span className="ex-m"><span className="ctl-mono">{r.site}</span>{r.category ? ` · ${r.category}` : ""}</span>
+              {r.note && <span className="ex-l">{r.note}</span>}
+            </span>
+            {r.followed
+              ? <span className="ex-following"><Icon name="check" />Following</span>
+              : <button type="button" className="ctl-btn ex-follow" disabled={!!busy} aria-label={`Follow ${r.title}`} onClick={() => void followOne(r)}><Icon name="plus" />{busy === r.id ? "Following…" : "Follow"}</button>}
+            {errors[r.id] && (
+              <div className="ex-ferr" role="alert">
+                <Icon name="warn" /><span>{errors[r.id]}</span>
+                <button type="button" className="ctl-btn sm" onClick={() => void followOne(r)}>Try again</button>
+              </div>
+            )}
+          </div>
+        ))}
+        {shown.length > limit && <div className="ex-more"><button type="button" className="ctl-btn" onClick={() => setLimit((n) => n + SHOWN)}>Show more ({(shown.length - limit).toLocaleString()} left)</button></div>}
+      </div>
       {chosen.length > 0 && (
-        <div className="ex-bar" role="group" aria-label="Follow selected">
-          <input className="ctl-inp" aria-label="Folder" placeholder="Folder (optional)" value={folder} onChange={(e) => setFolder(e.target.value)} />
-          <button type="button" className="ctl-cta" disabled={!!busy} onClick={() => void followMany(chosen, folder)}>Follow {chosen.length} selected</button>
+        <div className="ex-sticky" role="region" aria-label="Selection">
+          <b>{chosen.length} selected</b>
+          <label className="ex-folder"><Icon name="folder" /><span className="ex-vh">Folder</span><input placeholder="Folder (optional)" value={folder} onChange={(e) => setFolder(e.target.value)} /></label>
+          <span className="ex-grow" />
           <button type="button" className="ctl-btn" onClick={() => setPicked(new Set())}>Clear</button>
+          <button type="button" className="ctl-cta" disabled={!!busy} onClick={() => void followMany(chosen, folder)}>Follow {chosen.length} selected</button>
         </div>
       )}
     </>
