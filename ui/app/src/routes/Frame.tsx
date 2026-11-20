@@ -47,7 +47,6 @@ export function Frame({ mode }: { mode: FrameMode }) {
         />
         <div className="pr-pane">
           <Header
-            onFullscreen={() => void c.bridge.toggleFullscreen().catch(() => {})}
             crumbs={crumbs}
             titleRef={setTitleSlot} infoRef={setInfoSlot} actionsRef={setActionsSlot}
           />

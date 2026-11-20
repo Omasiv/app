@@ -9,7 +9,6 @@ export interface Crumb {
 }
 
 export interface HeaderProps {
-  onFullscreen(): void;
   /** Crumbs before the page title, e.g. the site and the collection. */
   crumbs: Crumb[];
   titleRef: Ref<HTMLSpanElement>;
@@ -41,11 +40,6 @@ export function Header(p: HeaderProps) {
       </button>
       <span className="pr-spacer" />
       <div ref={p.actionsRef} className="pr-header-group pr-header-actions pr-no-drag" />
-      <div className="pr-header-group pr-header-tools pr-no-drag">
-        <button type="button" className="pr-icon" aria-label="Full screen" title="Enter or leave full screen" onClick={p.onFullscreen}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
-        </button>
-      </div>
     </header>
   );
 }

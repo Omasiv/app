@@ -69,7 +69,7 @@ describe("Header", () => {
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
   });
 
-  it("toggles the sidebar and full screen; syncs", async () => {
+  it("toggles the sidebar; syncs from the round button", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     await renderApp(<App bridge={b} />);
@@ -81,8 +81,7 @@ describe("Header", () => {
     expect(screen.getByRole("button", { name: /show sidebar/i }).getAttribute("aria-expanded")).toBe("false");
     await user.click(screen.getByRole("button", { name: /show sidebar/i }));
     expect(screen.getByRole("navigation", { name: "Site" })).toBeTruthy();
-    await user.click(within(header()).getByRole("button", { name: /full screen/i }));
-    expect(b.calls.some((c) => c.method === "toggleFullscreen")).toBe(true);
+    expect(within(header()).queryByRole("button", { name: /full screen/i })).toBeNull();
     expect(within(header()).queryByRole("button", { name: /^sync$/i })).toBeNull(); // Sync is the round button, bottom right
     expect(within(header()).queryByRole("combobox", { name: "Theme" })).toBeNull();
     await user.click(screen.getByRole("button", { name: /^sync$/i }));
