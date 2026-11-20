@@ -3381,3 +3381,6 @@ button.pr-link-title { color: var(--accent); }
 .ss-details .ss-pre { margin: 8px 0 0; }
 .ss-notes { margin: 0; padding-left: 18px; font-size: 12px; }
 .ss-own { display: flex; flex-direction: column; gap: 8px; }
+.ss-seo-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ss-self { align-self: flex-start; }
+.ss-wide { width: 100%; }
