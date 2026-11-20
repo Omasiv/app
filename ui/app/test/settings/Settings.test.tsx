@@ -123,8 +123,8 @@ describe("Settings", () => {
     expect((sec.getByLabelText(/^name/i) as HTMLInputElement).value).toBe("octocat/site");
     await user.click(sec.getByRole("button", { name: /check live site/i }));
     expect((await sec.findByRole("status")).textContent).toMatch(/404/);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await user.click(sec.getByRole("switch", { name: "Publish to atproto" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Turn off atproto" }));
     await waitFor(() => expect(sec.getByRole("switch", { name: "Publish to atproto" }).getAttribute("aria-checked")).toBe("false"));
     expect((await b.listSites())[0].atprotoDid).toBeUndefined();
   });

@@ -56,8 +56,9 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
   const on = status?.settings;
 
   const [setup, setSetup] = useState(false);
+  const [confirmOff, setConfirmOff] = useState(false);
   const turnOff = () => {
-    if (!window.confirm("Stop publishing this site to atproto? The publication record is deleted; documents already published stay.")) return;
+    setConfirmOff(false);
     void run(async () => { await bridge.disableAtproto(site.id); show(await bridge.atprotoStatus(site.id)); setLive(null); setSetup(false); onChanged(); });
   };
 
@@ -75,7 +76,7 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
       <Card>
         <Row
           sub={on ? `On. Each publish also writes a record to your PDS${status.handle ? ` as @${status.handle}` : ""}.` : identities.length === 0 ? "Off. Sign in with an atproto account in the atproto tab first." : "Off. Publishing only pushes to the host."}
-          action={<Toggle on={showForm} label="Publish to atproto" disabled={busy || !online || (!on && identities.length === 0)} onChange={(v) => (v ? setSetup(true) : on ? turnOff() : setSetup(false))} />}
+          action={<Toggle on={showForm} label="Publish to atproto" disabled={busy || !online || (!on && identities.length === 0)} onChange={(v) => (v ? setSetup(true) : on ? setConfirmOff(true) : setSetup(false))} />}
         >
           <b>Standard.site documents</b>
         </Row>
@@ -123,6 +124,13 @@ export function SiteAtproto({ bridge, site, onChanged }: { bridge: Bridge; site:
             </Row>
           </Card>
         </>
+      )}
+      {confirmOff && (
+        <div role="alertdialog" aria-labelledby="pr-atp-off" className="pr-dialog" onKeyDown={(e) => e.key === "Escape" && setConfirmOff(false)}>
+          <p id="pr-atp-off">Stop publishing this site to atproto? The publication record is deleted; documents already published stay.</p>
+          <button type="button" autoFocus onClick={() => setConfirmOff(false)}>Cancel</button>
+          <button type="button" className="pr-danger" onClick={turnOff}>Turn off atproto</button>
+        </div>
       )}
     </Sec>
   );
