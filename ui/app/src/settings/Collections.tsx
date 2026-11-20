@@ -258,10 +258,15 @@ export function Collections({ bridge, site, onChanged, openCollection }: { bridg
   <label>Folder<input className={`ss-inp m${e.was && c.path !== schema.collections.find((x) => x.name === e.was)?.path ? " f" : ""}`} value={c.path} onChange={(ev) => setAt(i, { ...c, path: ev.target.value })} placeholder="content/posts" spellCheck={false} /></label>
   <label>New file names{!hasToken(c.filename) && <span className="ss-bad-hint"> needs a token like {"{slug}"}</span>}<input className={`ss-inp m${hasToken(c.filename) ? "" : " bad"}`} value={c.filename} onChange={(ev) => setAt(i, { ...c, filename: ev.target.value })} placeholder="{slug}.md" spellCheck={false} /></label>
   <div className="ss-cell">
-                      <label>Page address<input className="ss-inp m" autoFocus={focusUrl} value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ?? "/posts/{slug}/"} spellCheck={false} /></label>
+                      <label>Page address<input className="ss-inp m" autoFocus={focusUrl} value={c.url ?? ""} onChange={(ev) => setAt(i, { ...c, url: ev.target.value || undefined })} placeholder={c.urlGuess ? "Not set" : "/posts/{slug}/"} spellCheck={false} /></label>
                       {!c.url && c.urlGuess && (
                         <div className="ss-guess-menu">
-                          <button type="button" className="ss-guess" onClick={() => setAt(i, { ...c, url: c.urlGuess })} title="Use this address">
+                          <button
+                            type="button" className="ss-guess" title="Use this address"
+                            // Pressed before the field loses focus, which would close the menu and swallow the click.
+                            onMouseDown={(ev) => { ev.preventDefault(); setAt(i, { ...c, url: c.urlGuess }); }}
+                            onClick={() => setAt(i, { ...c, url: c.urlGuess })}
+                          >
                             <small>Guessed from the folder</small>
                             <span className="ss-guess-row"><code>{c.urlGuess}</code><span>Use it</span></span>
                           </button>

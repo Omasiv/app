@@ -299,7 +299,7 @@ describe("Settings validation", () => {
     const card = within(sec.getByRole("group", { name: "Collection posts" }));
     const input = card.getByLabelText(/^page address/i) as HTMLInputElement;
     expect(input.value).toBe("");
-    expect(input.placeholder).toBe("/posts/{slug}/");
+    expect(input.placeholder).toBe("Not set"); // the guess is offered below, not shown as if typed
     // The guess sits under the field and fills it when clicked.
     await user.click(card.getByRole("button", { name: /guessed from the folder/i }));
     expect(input.value).toBe("/posts/{slug}/");
