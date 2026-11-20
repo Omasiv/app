@@ -36,7 +36,7 @@ export const KIND_TABS: Array<[KindTab, string]> = [["all", "All"], ["image", "I
 
 export function kindTab(item: MediaItem): Exclude<KindTab, "all"> {
   if (item.kind === "image" || item.kind === "video") return item.kind;
-  if (item.kind === "document" || item.kind === "pdf") return "document";
+  if (item.kind === "document" || /\.(pdf|docx?|xlsx?|pptx?|txt|md|epub|csv)$/i.test(mediaName(item))) return "document";
   return "other";
 }
 
