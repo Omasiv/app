@@ -34,7 +34,7 @@ var githubAppSlug = "pressroom-dev"
 // Applications: not confidential, scopes read_api, read_repository and write_repository, no
 // redirect URI needed for the device flow. Empty keeps GitLab sign-in off (tokens still work);
 // a build sets it with -ldflags "-X main.gitlabClientID=<client ID>".
-var gitlabClientID = ""
+var gitlabClientID = "341e89a85b70f103c7e348cdefbd3f593fb71688bcf1cabacef406091b3e7956"
 
 //go:embed all:frontend/dist
 var assets embed.FS

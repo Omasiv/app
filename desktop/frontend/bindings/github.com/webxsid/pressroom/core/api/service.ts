@@ -502,7 +502,7 @@ export function GetDeployHistory(siteID: string): $CancellablePromise<$models.De
 
 /**
  * GetDeployHost lists the hosts the app can connect to (with whether a token is saved for each) and which
- * project the site is linked to.
+ * project the site is linked to. siteID "" lists the hosts only.
  */
 export function GetDeployHost(siteID: string): $CancellablePromise<$models.DeployHostInfo> {
     return $Call.ByID(4084829662, siteID).then(($result: any) => {
