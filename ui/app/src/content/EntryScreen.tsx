@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryLinks, type EntryRef, type FieldIssue, type PublishResult, type SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, ValidationList, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
-import { MarkdownEditor, Preview, StatusLine } from "@pressroom/editor";
+import { MarkdownEditor, Preview, StatusLine, type MediaPickerApi } from "@pressroom/editor";
 import { Inspector, LivePreviewPane, PreviewTab, RelationsPanel, type InspectorTab } from "./panel";
 import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
+import { MediaPicker } from "../media/MediaPicker";
 import { useStoragePrompt } from "./useStoragePrompt";
 import { DeployStatus } from "./DeployStatus";
 import { EntryBanners } from "./EntryBanners";
@@ -58,6 +59,7 @@ export function EntryScreen({
   generation = 0, onBusy, collections = [], onOpen, initialLine,
 }: EntryScreenProps) {
   const references = useMemo(() => librarySource(bridge), [bridge]);
+  const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
   // Values other entries of the collection use, for suggestions; none if they can't be read.
   const [used, setUsed] = useState<Record<string, string[]>>({});
   useEffect(() => {
@@ -642,6 +644,14 @@ export function EntryScreen({
         />
       )}
       {storageDialog}
+      {mediaPick && (
+        <MediaPicker
+          bridge={bridge} siteId={siteId} entryPath={entryRef.path} draft={draftName || undefined}
+          onPick={(c) => { mediaPick.insert(c); setMediaPick(null); }}
+          onUpload={() => { mediaPick.upload(); setMediaPick(null); }}
+          onClose={() => setMediaPick(null)}
+        />
+      )}
       {confirm === "discard" && (
         <div role="alertdialog" aria-labelledby="pr-discard-title" className="pr-dialog">
           <p id="pr-discard-title">Discard this draft? Its changes are deleted for every device.</p>
@@ -706,7 +716,7 @@ export function EntryScreen({
           <MarkdownEditor
             key={editorKey} value={loadedBody} readOnly={entry.readOnly} revealLine={reveal} onCursor={setCursorLine}
             uploadImage={(f) => media.upload(f, bodyMedia)}
-            references={references}
+            references={references} pickMedia={setMediaPick}
             onUploadError={(m) => setError(`Image not added: ${m}`)}
             onChange={(v) => {
               // The editor joins lines with "\n"; a CRLF file keeps CRLF.

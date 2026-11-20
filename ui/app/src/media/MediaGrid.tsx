@@ -37,7 +37,7 @@ interface PickFromMediaProps {
   onPick(choice: MediaChoice): void;
 }
 
-function relativeReference(entryPath: string, assetPath: string): string {
+export function relativeReference(entryPath: string, assetPath: string): string {
   const directory = entryPath.split("/").slice(0, -1);
   const asset = assetPath.split("/");
   let common = 0;

@@ -226,24 +226,50 @@ describe("MarkdownEditor slash menu", () => {
     expect(screen.queryByRole("option")).toBeNull();
   });
 
-  it("offers Image only when images are taken, and Reference only with a source", async () => {
+  it("offers Media only when images are taken or there are some to choose, and Reference only with a source", async () => {
     const { user } = await open();
     await user.keyboard("/");
     await screen.findByRole("option", { name: /Heading 1/ });
-    expect(screen.queryByRole("option", { name: /Image/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Media/ })).toBeNull();
     expect(screen.queryByRole("option", { name: /Reference/ })).toBeNull();
   });
 
-  it("Image opens the file picker and the slash text goes", async () => {
-    const { onChange, user } = await open({ uploadImage: async () => "/x.png" });
-    const input = screen.getByLabelText("Choose images to add") as HTMLInputElement;
-    const click = vi.spyOn(input, "click");
+  it("Media opens the app's dialog with an api that inserts at the cursor, and the slash text goes", async () => {
+    const pickMedia = vi.fn();
+    const { onChange, user } = await open({ uploadImage: async () => "/x.png", pickMedia });
     await user.keyboard("/image");
-    await screen.findByRole("option", { name: /Image/ });
+    await screen.findByRole("option", { name: /Media/ });
+    await settle();
+    await user.keyboard("{Enter}");
+    expect(pickMedia).toHaveBeenCalledOnce();
+    expect(onChange).toHaveBeenLastCalledWith("");
+    pickMedia.mock.calls[0][0].insert({ name: "dog.png", url: "/images/dog.png" });
+    expect(onChange).toHaveBeenLastCalledWith("![dog](/images/dog.png)");
+    pickMedia.mock.calls[0][0].insert({ name: "cat.jpg", url: "/images/cat.jpg", alt: "A cat" });
+    expect(onChange).toHaveBeenLastCalledWith("![dog](/images/dog.png)![A cat](/images/cat.jpg)");
+  });
+
+  it("the dialog's api can send you to the file picker", async () => {
+    const pickMedia = vi.fn();
+    const { user } = await open({ uploadImage: async () => "/x.png", pickMedia });
+    const click = vi.spyOn(screen.getByLabelText("Choose images to add") as HTMLInputElement, "click");
+    await user.keyboard("/media");
+    await screen.findByRole("option", { name: /Media/ });
+    await settle();
+    await user.keyboard("{Enter}");
+    expect(click).not.toHaveBeenCalled();
+    pickMedia.mock.calls[0][0].upload();
+    expect(click).toHaveBeenCalled();
+  });
+
+  it("with no library to choose from, Media goes straight to the file picker", async () => {
+    const { user } = await open({ uploadImage: async () => "/x.png" });
+    const click = vi.spyOn(screen.getByLabelText("Choose images to add") as HTMLInputElement, "click");
+    await user.keyboard("/image");
+    await screen.findByRole("option", { name: /Media/ });
     await settle();
     await user.keyboard("{Enter}");
     expect(click).toHaveBeenCalled();
-    expect(onChange).toHaveBeenLastCalledWith("");
   });
 
   it("is not offered in a read-only editor", () => {
@@ -253,6 +279,15 @@ describe("MarkdownEditor slash menu", () => {
 });
 
 describe("MarkdownEditor image button", () => {
+  it("opens the app's media dialog when there is one, not the file picker", async () => {
+    const pickMedia = vi.fn();
+    render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} uploadImage={async () => "/x.png"} pickMedia={pickMedia} />);
+    const click = vi.spyOn(screen.getByLabelText("Choose images to add") as HTMLInputElement, "click");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add image" }));
+    expect(pickMedia).toHaveBeenCalledOnce();
+    expect(click).not.toHaveBeenCalled();
+  });
+
   it("is there only when images are taken, and uploads what is chosen at the cursor", async () => {
     const { rerender } = render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} />);
     expect(screen.queryByRole("button", { name: "Add image" })).toBeNull();

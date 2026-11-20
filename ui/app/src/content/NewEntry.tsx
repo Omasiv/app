@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { isOffline, unboundMediaOf, type Bridge, type Collection, type DraftRef, type EntryRef } from "@pressroom/bridge";
 import { EntryForm, SuggestionsContext } from "@pressroom/forms";
-import { MarkdownEditor, Preview, StatusLine } from "@pressroom/editor";
+import { MarkdownEditor, Preview, StatusLine, type MediaPickerApi } from "@pressroom/editor";
 import { PageHeader } from "../shell/PageHeader";
 import { explain } from "../sync";
 import { fileToBase64 } from "./media";
+import { MediaPicker } from "../media/MediaPicker";
 import { useStoragePrompt } from "./useStoragePrompt";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -56,6 +57,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
     onDirty?.(dirty);
   }, [dirty, onDirty]);
 
+  const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
   const bodyMedia = collection.fields.find((f) => f.name === "body" && f.type === "markdown")?.media;
   const uploadImage = (file: File): Promise<string> => {
     const run = async (): Promise<string> => {
@@ -156,7 +158,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
           </label>
         </section>
         <section className="pr-module pr-body-module" aria-label="Body">
-          <MarkdownEditor value="" readOnly={false} onChange={setBody} onCursor={setCursorLine} revealLine={focusBody} uploadImage={uploadImage} onUploadError={(m) => setError(`Image not added: ${m}`)} />
+          <MarkdownEditor value="" readOnly={false} onChange={setBody} onCursor={setCursorLine} revealLine={focusBody} uploadImage={uploadImage} pickMedia={setMediaPick} onUploadError={(m) => setError(`Image not added: ${m}`)} />
           <div className="pr-foot">
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>
@@ -173,6 +175,14 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
         </aside>
       </div>
       {storageDialog}
+      {mediaPick && (
+        <MediaPicker
+          bridge={bridge} siteId={siteId} entryPath={`${collection.path}/${slugOf(shownSlug) || "new"}.md`}
+          onPick={(c) => { mediaPick.insert(c); setMediaPick(null); }}
+          onUpload={() => { mediaPick.upload(); setMediaPick(null); }}
+          onClose={() => setMediaPick(null)}
+        />
+      )}
     </section>
   );
 }

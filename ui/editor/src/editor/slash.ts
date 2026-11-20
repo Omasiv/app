@@ -5,8 +5,10 @@ import type { EditorView } from "@codemirror/view";
 
 /** What the host editor can do beyond plain text. */
 export interface SlashHost {
-  /** Opens the image picker; absent when images are not taken. */
-  image?(): void;
+  /** Opens the computer's file picker; absent when images are not taken. */
+  upload?(): void;
+  /** Opens the app's media dialog (existing images, then upload); absent = "Media" goes straight to upload. */
+  pickMedia?(): void;
   /** Opens the reference picker; absent without saved items. */
   reference?(): void;
 }
@@ -33,7 +35,7 @@ export const COMMANDS: Command[] = [
   { name: "Divider", detail: "---", keywords: "rule hr line", text: "---\n|" },
   { name: "Link", detail: "[ ]( )", keywords: "url anchor", text: "[|](url)" },
   { name: "Table", detail: "| |", keywords: "grid columns", text: "| Column | Column |\n| --- | --- |\n| |  |" },
-  { name: "Image", detail: "upload", keywords: "picture photo media upload", run: (h) => h.image?.(), available: (h) => !!h.image },
+  { name: "Media", detail: "images", keywords: "image picture photo upload library", available: (h) => !!h.upload || !!h.pickMedia, run: (h) => (h.pickMedia ?? h.upload)?.() },
   { name: "Reference", detail: "saved", keywords: "saved item quote", run: (h) => h.reference?.(), available: (h) => !!h.reference },
 ];
 
@@ -59,8 +61,8 @@ function apply(view: EditorView, c: Command, from: number, to: number, host: Sla
 
 /** A "/" at the start of a line opens a menu of blocks to insert; it never opens inside code. */
 export function slashMenu(host: () => SlashHost): Extension {
-  const source = (context: CompletionContext): CompletionResult | null => {
-    const word = context.matchBefore(/\/[A-Za-z0-9 -]*$/);
+  const source = (context: CompletionContext): CompletionResult | null | Promise<CompletionResult | null> => {
+    const word = context.matchBefore(/\/[^\n]*$/);
     if (!word) return null;
     const line = context.state.doc.lineAt(word.from);
     if (context.state.sliceDoc(line.from, word.from).trim() !== "") return null;

@@ -3778,3 +3778,30 @@ button.pr-link-title { color: var(--accent); }
     transition: none;
   }
 }
+
+/* The media dialog for the editor: previews you can pick from. */
+.md-picker {
+  width: min(760px, 94vw);
+  max-height: 84vh;
+}
+
+.md-picker-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.md-picker-bar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.md-picker-grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  overflow-y: auto;
+  min-height: 120px;
+}
+
+.md-picker-grid .md-tile:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

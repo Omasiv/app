@@ -117,6 +117,61 @@ describe("images", () => {
     await vi.waitFor(() => expect(body()).toContain("![in-body](/images/in-body.jpg)"));
   });
 
+  const cat = {
+    id: "git:static/images/cat.jpg", path: "static/images/cat.jpg", url: "/images/cat.jpg", source: "repo", targets: ["default"], kind: "image", size: 2048,
+    exists: true, versions: [{ rev: "tip" }], usage: [], metadata: { alt: "A sleepy cat", focal: null }, metadataBase: "m1",
+  } as const;
+
+  it("/media opens a dialog of the site's images with previews, and the one you pick goes in the text", async () => {
+    const seed = seedWithCover();
+    seed.mediaItems = { site1: [{ ...cat, versions: [...cat.versions], usage: [], targets: [...cat.targets] }] };
+    const { user } = await openEntry(seed);
+    await user.click(screen.getByRole("textbox", { name: /body/i }));
+    await user.keyboard("{Control>}{End}{/Control}{Enter}/media");
+    await screen.findByRole("option", { name: /Media/ });
+    await new Promise((r) => setTimeout(r, 100));
+    await user.keyboard("{Enter}");
+    const dialog = await screen.findByRole("dialog", { name: /add an image/i });
+    const tile = await within(dialog).findByRole("button", { name: "cat.jpg" });
+    expect(within(tile).getByText("Repository")).toBeTruthy();
+    expect(tile.querySelector(".md-thumb-box")).toBeTruthy(); // the preview box; Thumb fills it as the picture loads
+    await user.click(tile);
+    expect(screen.queryByRole("dialog", { name: /add an image/i })).toBeNull();
+    expect(body()).toContain("![A sleepy cat](/images/cat.jpg)");
+  });
+
+  it("the dialog shows object storage images with their bucket, and says what is not listed", async () => {
+    const seed = seedWithCover();
+    seed.schemas!.site1.media!.push({ name: "covers", input: "", output: "", storage: "s3", s3: { bucket: "cover-bucket", publicUrl: "https://cdn.example.com" } });
+    seed.mediaItems = { site1: [
+      { ...cat, versions: [...cat.versions], usage: [], targets: [...cat.targets] },
+      { ...cat, id: "s3:covers:a.jpg", path: "", key: "a.jpg", url: "https://cdn.example.com/a.jpg", source: "s3", targets: ["covers"], versions: [], usage: [] },
+    ] };
+    const { user } = await openEntry(seed);
+    await user.click(screen.getByRole("button", { name: "Add image" }));
+    const dialog = await screen.findByRole("dialog", { name: /add an image/i });
+    const remote = await within(dialog).findByRole("button", { name: "a.jpg" });
+    expect(within(remote).getByText("Object storage")).toBeTruthy();
+    expect(remote.textContent).toContain("cover-bucket");
+    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Source" }), "default");
+    expect(within(dialog).queryByRole("button", { name: "a.jpg" })).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "cat.jpg" })).toBeTruthy();
+  });
+
+  it("the dialog can send you to the file picker, and Cancel leaves the text alone", async () => {
+    const { user } = await openEntry();
+    const before = body();
+    await user.click(screen.getByRole("button", { name: "Add image" }));
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog", { name: /add an image/i })).toBeNull();
+    expect(body()).toBe(before);
+    await user.click(screen.getByRole("button", { name: "Add image" }));
+    const click = vi.spyOn(screen.getByLabelText("Choose images to add") as HTMLInputElement, "click");
+    await user.click(await screen.findByRole("button", { name: /upload a new image/i }));
+    expect(click).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog", { name: /add an image/i })).toBeNull();
+  });
+
   it("several images at once all land in one draft", async () => {
     const { b } = await openEntry();
     paste(jpeg("a.jpg"));

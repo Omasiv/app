@@ -3,6 +3,7 @@ import type { Bridge } from "@pressroom/bridge";
 
 export { MarkdownEditor } from "./editor/MarkdownEditor";
 export type { MarkdownEditorProps } from "./editor/MarkdownEditor";
+export type { ImageChoice, MediaPickerApi } from "./editor/images";
 export { Preview } from "./preview/Preview";
 export { ReferencePicker } from "./references/ReferencePicker";
 export type { ReferencePickerProps } from "./references/ReferencePicker";
