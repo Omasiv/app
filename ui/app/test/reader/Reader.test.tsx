@@ -141,3 +141,35 @@ describe("Manage feeds", () => {
     expect(await b.listFeedSources()).toHaveLength(2);
   });
 });
+
+describe("Reader shortcuts", () => {
+  it("J and K move through the posts, M toggles read, S saves to the Library", async () => {
+    const { b, user } = show();
+    expect(await screen.findByRole("heading", { name: "On owning your words" })).toBeTruthy();
+    await user.keyboard("j");
+    expect(await screen.findByRole("heading", { name: "Weeknotes 46" })).toBeTruthy();
+    await user.keyboard("j");
+    expect(await screen.findByRole("heading", { name: "Hugo 0.140 released" })).toBeTruthy();
+    await user.keyboard("j"); // the last post: nothing further
+    expect(screen.getByRole("heading", { name: "Hugo 0.140 released" })).toBeTruthy();
+    await user.keyboard("k");
+    expect(await screen.findByRole("heading", { name: "Weeknotes 46" })).toBeTruthy();
+
+    await user.click(await screen.findByRole("button", { name: "Mark unread" }));
+    await user.keyboard("m");
+    expect(await screen.findByRole("button", { name: "Mark unread" })).toBeTruthy();
+    await waitFor(async () => expect((await b.listFeedSources())[0]!.unread).toBe(0));
+
+    const save = vi.spyOn(b, "saveItem");
+    await user.keyboard("s");
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ url: "https://fn.example/b" }));
+  });
+
+  it("ignores the keys while typing in a field", async () => {
+    const { user } = show();
+    await screen.findByRole("heading", { name: "On owning your words" });
+    await user.click(screen.getByRole("button", { name: "Add feed" }));
+    await user.type(await screen.findByLabelText("Feed address"), "jjk");
+    expect(screen.getByRole("heading", { name: "On owning your words" })).toBeTruthy();
+  });
+});

@@ -34,7 +34,8 @@
 .rd-body img { max-width: 100%; height: auto; border-radius: 6px; }
 .rd-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 9px; font-size: 10.5px; font-weight: 600; color: var(--muted); background: var(--sunk); }
 .rd-abar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); flex-wrap: wrap; }
-.rd-later { display: flex; gap: 4px; margin-left: auto; }
+.rd-keys { margin-left: auto; font-size: 11px; color: var(--faint); }
+.rd-later { display: flex; gap: 4px; }
 .rd-later .ctl-btn { opacity: .5; }
 .rd-note { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; flex-wrap: wrap; font-size: 12.5px; }
 .rd-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 32px; color: var(--muted); }
@@ -75,7 +76,7 @@
   .rd-plist { flex: none; max-height: 40%; }
   .rd-ascroll { padding: 20px 18px; }
   .rd-mrow { grid-template-columns: 1fr; }
-  .rd-later { display: none; }
+  .rd-later, .rd-keys { display: none; }
 }
 /* sidebar: where the subscriptions are kept */
 .rd-repo { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair); font-size: 12px; }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import { errorText, type Bridge, type FeedItem, type LibraryStatus, type FeedItemDetail, type Subscription } from "@pressroom/bridge";
+import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { whenText } from "../library/badges";
 import { usePublishReaderSources } from "./sources";
@@ -141,6 +142,19 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
     void loadSources();
     void loadItems();
   };
+
+  // J and K move through the list, M toggles read, S saves to the Library. Typing in a field ignores them.
+  const at = items && open ? items.findIndex((x) => x.id === open.id && x.sourceId === open.sourceId) : -1;
+  const go = (n: number) => {
+    const next = items?.[n];
+    if (next) onOpen(next.id);
+  };
+  useCommands([
+    { id: "reader.next", title: "Next post", keys: "j", group: "Reader", enabled: !!items && at < items.length - 1, run: () => go(at + 1) },
+    { id: "reader.previous", title: "Previous post", keys: "k", group: "Reader", enabled: at > 0, run: () => go(at - 1) },
+    { id: "reader.toggle-read", title: "Mark post read or unread", keys: "m", group: "Reader", enabled: !!detail && !busy, run: () => { if (detail) void toggleRead(detail); } },
+    { id: "reader.save", title: "Save post to Library", keys: "s", group: "Reader", enabled: !!detail?.url && !busy, run: () => { if (detail) void saveToLibrary(detail); } },
+  ]);
 
   if (!sources) return <p className="pr-status">{error || "Loading…"}</p>;
   const folders = [...new Set(sources.map((s) => s.folder).filter(Boolean))];
@@ -294,6 +308,7 @@ export function ReaderScreen({ bridge, source, folder, itemId, all, generation =
                   {detail.url && <button type="button" className="ctl-btn" onClick={() => void bridge.openUrl(detail.url).catch(() => {})}><Icon name="open" /> Open original</button>}
                   {detail.url && <button type="button" className="ctl-btn" disabled={busy} onClick={() => void saveToLibrary(detail)}><Icon name="star" /> Save to Library</button>}
                   <button type="button" className="ctl-btn" disabled={busy} onClick={() => void toggleRead(detail)}><Icon name="check" /> {detail.read ? "Mark unread" : "Mark read"}</button>
+                  <kbd className="rd-keys" aria-hidden="true">J K next · M read · S save</kbd>
                   <div className="rd-later" role="group" aria-label="Coming later">
                     {(["reply", "like", "bookmark", "quote"] as const).map((n) => (
                       <button key={n} type="button" className="ctl-btn icon" disabled aria-label={`${n[0]!.toUpperCase()}${n.slice(1)}, coming later`} title={`${n[0]!.toUpperCase()}${n.slice(1)}, coming later`}><Icon name={n} /></button>
