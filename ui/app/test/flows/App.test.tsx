@@ -165,6 +165,7 @@ describe("App", () => {
     await user.click(await screen.findByRole("button", { name: /keep using the app/i }));
     const capsule = await screen.findByText(/^Adding/, { selector: ".as-capsule-text" });
     expect(capsule.textContent).toMatch(/Adding other/);
+    expect(await screen.findByTitle(/other · downloading a copy/)).toBeTruthy();
     release();
     const open = await screen.findByRole("button", { name: "Open" });
     await user.click(open);

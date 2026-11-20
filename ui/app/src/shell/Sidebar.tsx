@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAddSite } from "../onboarding";
+import { ADD_STEPS } from "../onboarding/AddingStep";
 import { collectionIcon } from "./collectionIcon";
 import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } from "@pressroom/components";
 import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
@@ -107,7 +108,7 @@ export function Sidebar(p: SidebarProps) {
         rail={compact}
         sites={[
           ...p.sites.map((x) => ({ id: x.id, name: x.name, drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts, conflicts: p.counts?.[x.id]?.conflicts })),
-          ...(adding && adding.job.status === "running" ? [{ id: ADDING, name: adding.job.label, cloning: true }] : []),
+          ...(adding && adding.job.status === "running" ? [{ id: ADDING, name: adding.job.label, cloning: true, status: ADD_STEPS.find((x) => x.id === adding.job.phase)?.label.toLowerCase() }] : []),
         ]}
         currentId={p.siteId} homeCurrent={s.kind === "home"} libraryCurrent={s.kind === "library"}
         onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library", siteId: p.siteId })}

@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"github.com/webxsid/pressroom/core/secrets"
+	"strings"
 	"testing"
 )
 
@@ -97,5 +99,31 @@ func TestAddSiteNameOverridesTheRepositoryName(t *testing.T) {
 	}
 	if site.Name != "Garden Notes" {
 		t.Fatalf("name = %q", site.Name)
+	}
+}
+
+func TestAddFailuresAreTagged(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"not installed", &notInstalledError{repo: "a/b", installURL: "https://github.com/apps/x/installations/new", err: ErrAuth}, " [add:not-installed:https://github.com/apps/x/installations/new]"},
+		{"auth", fmt.Errorf("clone: %w", ErrAuth), " [add:auth]"},
+		{"folder", fmt.Errorf("add site: %w: %w", ErrNotFound, errFolderMissing), " [add:folder]"},
+	} {
+		got := tagAddFailure(tc.err).Error()
+		if !strings.HasSuffix(got, tc.want) {
+			t.Errorf("%s: %q does not end with %q", tc.name, got, tc.want)
+		}
+	}
+	if err := fmt.Errorf("odd"); tagAddFailure(err) != err {
+		t.Error("an unknown failure is left alone")
+	}
+	if tagAddFailure(context.Canceled) != context.Canceled {
+		t.Error("a cancel is left alone")
+	}
+	if tagAddFailure(nil) != nil {
+		t.Error("nil stays nil")
 	}
 }

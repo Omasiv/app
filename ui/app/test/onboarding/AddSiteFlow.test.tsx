@@ -238,7 +238,7 @@ describe("Add site: adding", () => {
   });
 
   it("a missing app install says so, offers Install, and Back keeps what was chosen", async () => {
-    const { b, user } = await toAdding((b) => b.fail("addSite", new Error("octocat/blog was not found, or the GitHub App is not installed on it; install it at https://github.com/apps/test/installations/new (sign-in failed or required)")));
+    const { b, user } = await toAdding((b) => b.fail("addSite", new Error("octocat/blog was not found, or the GitHub App is not installed on it [add:not-installed:https://github.com/apps/test/installations/new]")));
     expect(await screen.findByRole("heading", { name: /isn't installed on octocat\/blog/i })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /install/i }));
     expect(b.calls.find((c) => c.method === "openUrl")?.args).toEqual(["https://github.com/apps/test/installations/new"]);
@@ -248,7 +248,8 @@ describe("Add site: adding", () => {
 
   it.each([
     ["no connection to the host [offline]", /you're offline/i],
-    ["api: sign-in failed or required", /no access to this repository/i],
+    ["api: sign-in failed or required [add:auth]", /no access to this repository/i],
+    ["the folder x is not on branch main [add:folder]", /folder isn.t in the repository/i],
     ["something odd", /couldn't add the site/i],
   ])("failure %s", async (text, title) => {
     await toAdding((b) => b.fail("addSite", new Error(text)));
@@ -257,7 +258,7 @@ describe("Add site: adding", () => {
 
   it("a rejected token is named as such", async () => {
     const { b, user } = setup();
-    b.fail("addSite", new Error("sign-in failed or required"));
+    b.fail("addSite", new Error("sign-in failed or required [add:auth]"));
     await user.click(await screen.findByRole("button", { name: /another git host/i }));
     await user.type(screen.getByLabelText(/repository address/i), "https://git.example.com/me/site.git");
     await user.type(screen.getByLabelText(/access token/i), "bad");

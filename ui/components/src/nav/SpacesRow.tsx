@@ -62,6 +62,8 @@ export interface SpaceSite {
   conflicts?: number;
   /** Still being cloned. */
   cloning?: boolean;
+  /** What it is doing now, for the hover and screen readers ("downloading a copy"). */
+  status?: string;
 }
 
 export interface SpacesRowProps {
@@ -80,7 +82,7 @@ export interface SpacesRowProps {
 }
 
 const label = (s: SpaceSite) =>
-  [s.name, s.drafts ? `${s.drafts} drafts` : "", s.conflicts ? "conflict" : "", s.cloning ? "getting ready" : ""].filter(Boolean).join(", ");
+  [s.name, s.drafts ? `${s.drafts} drafts` : "", s.conflicts ? "conflict" : "", s.cloning ? s.status || "getting ready" : ""].filter(Boolean).join(", ");
 
 /** Home, then a tile per site (current ringed, drafts counted, conflicts dotted), then Add. */
 export function SpacesRow({ sites, currentId, homeCurrent, libraryCurrent, onHome, onLibrary, onSite, onAdd, rail }: SpacesRowProps) {
@@ -100,7 +102,7 @@ export function SpacesRow({ sites, currentId, homeCurrent, libraryCurrent, onHom
       <Divider render="li" aria-hidden rail={!!rail} />
       {sites.map((s) => (
         <View render="li" key={s.id}>
-          <Space render={<button type="button" title={s.name} />} current={atSite(s.id)} onPress={() => onSite(s.id)} aria-label={label(s)} aria-current={atSite(s.id) ? "page" : undefined}>
+          <Space render={<button type="button" title={s.status ? `${s.name} · ${s.status}` : s.name} />} current={atSite(s.id)} onPress={() => onSite(s.id)} aria-label={label(s)} aria-current={atSite(s.id) ? "page" : undefined}>
             <SiteTile name={s.name} conflict={!!s.conflicts} busy={s.cloning} dim={s.cloning} />
             {!!s.drafts && <Count aria-hidden>{s.drafts}</Count>}
           </Space>

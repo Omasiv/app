@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { errorText, isOffline, type AddSiteRequest, type Bridge, type SiteSummary } from "@pressroom/bridge";
+import { addFailureOf, errorText, isOffline, type AddSiteRequest, type Bridge, type SiteSummary } from "@pressroom/bridge";
 
 /** Why adding a site failed, in the terms the person can act on. */
-export type FailureKind = "not-installed" | "no-access" | "offline" | "token" | "other";
+export type FailureKind = "not-installed" | "no-access" | "offline" | "token" | "folder" | "other";
 
 export interface Failure {
   kind: FailureKind;
@@ -13,16 +13,15 @@ export interface Failure {
 }
 
 /** Sorts the core's error into the few failures the Add site flow explains. `usedToken`: an access token was typed for this host. */
-export function failureOf(e: unknown, usedToken: boolean): Failure {
+export function failureOf(e: unknown, usedToken: boolean, repo = "this repository"): Failure {
   const text = errorText(e);
   if (isOffline(e)) return { kind: "offline", title: "You're offline", text: "Adding a site needs a connection. What you chose is kept." };
-  if (/app is not installed/i.test(text)) {
-    const url = /install it at (https?:\/\/[^\s,;)]+)/i.exec(text)?.[1];
-    const repo = /^(\S+) was not found|installed on (\S+?)[,;]/i.exec(text);
-    const name = repo?.[1] ?? repo?.[2] ?? "this repository";
-    return { kind: "not-installed", title: `Couldn't add: the app isn't installed on ${name}.`, text: "Install the app on this repository on GitHub, then try again. Only the repositories you choose are shared.", installUrl: url };
+  const tagged = addFailureOf(e);
+  if (tagged?.kind === "not-installed") {
+    return { kind: "not-installed", title: `Couldn't add: the app isn't installed on ${repo}.`, text: "Install the app on this repository on GitHub, then try again. Only the repositories you choose are shared.", installUrl: tagged.detail || undefined };
   }
-  if (/sign-in failed or required|401|403|authentication|denied/i.test(text)) {
+  if (tagged?.kind === "folder") return { kind: "folder", title: "That folder isn't in the repository", text: "Check the folder's spelling and the branch, then try again." };
+  if (tagged?.kind === "auth") {
     return usedToken
       ? { kind: "token", title: "The host rejected the access token", text: "Check the token has permission to read and write this repository, then try again." }
       : { kind: "no-access", title: "No access to this repository", text: "Your account can't read it. Check the address, or sign in with an account that can." };
@@ -75,7 +74,7 @@ export function useAddJob(bridge: Bridge, onAdded?: (site: SiteSummary) => void)
         return site;
       } catch (e) {
         if (ctl.signal.aborted) set({ status: "cancelled", phase: "cancelled" });
-        else set({ status: "failed", phase: "failed", failure: failureOf(e, usedToken) });
+        else set({ status: "failed", phase: "failed", failure: failureOf(e, usedToken, request.repoUrl.replace(/^\w+:\/\/[^/]+\//, "").replace(/\.git$/, "") || label) });
         return null;
       } finally {
         stop();

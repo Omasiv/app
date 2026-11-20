@@ -28,6 +28,16 @@ export function conflictOf(err: unknown): ConflictInfo | undefined {
   return m ? { kind: m[1] as ConflictKind, path: m[2] } : undefined;
 }
 
+/** Why adding a site failed, from the core's "[add:<kind>]" or "[add:<kind>:<detail>]" tag. */
+export type AddFailureKind = "not-installed" | "auth" | "folder";
+const addTag = /\s*\[add:(not-installed|auth|folder)(?::([^\]]*))?\]\s*$/;
+
+/** The reason adding a site failed, when the core tagged it; `detail` is where to install the app for "not-installed". */
+export function addFailureOf(err: unknown): { kind: AddFailureKind; detail: string } | undefined {
+  const m = addTag.exec(err instanceof Error ? err.message : String(err));
+  return m ? { kind: m[1] as AddFailureKind, detail: m[2] ?? "" } : undefined;
+}
+
 const offlineTag = /\s*\[offline\]\s*$/;
 
 /** True if err is the core's "no connection to the host": a sync or publish that waits for the network. Saves never are. */
@@ -37,7 +47,7 @@ export function isOffline(err: unknown): boolean {
 
 /** An error's message for people: without the conflict, media or offline tag. */
 export function errorText(err: unknown): string {
-  return (err instanceof Error ? err.message : String(err)).replace(conflictTag, "").replace(unboundTag, "").replace(offlineTag, "");
+  return (err instanceof Error ? err.message : String(err)).replace(conflictTag, "").replace(unboundTag, "").replace(addTag, "").replace(offlineTag, "");
 }
 
 /** True if err is the core's "no library set up". */

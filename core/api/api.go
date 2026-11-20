@@ -252,7 +252,7 @@ func (s *Service) addSite(ctx context.Context, repoURL, branch, accountID, root,
 		}
 		if err != nil {
 			_ = os.RemoveAll(dir)
-			return SiteSummary{}, fmt.Errorf("api: add site: the folder %s is not on branch %s: %w", root, branch, ErrNotFound)
+			return SiteSummary{}, fmt.Errorf("api: add site: the folder %s is not on branch %s: %w: %w", root, branch, ErrNotFound, errFolderMissing)
 		}
 	}
 	// After the clone, so a missing repository is told apart from a readable
