@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { errorText, type Bridge, type SaveHistory, type SiteSummary } from "@pressroom/bridge";
+import { Card, Row, Sec } from "./ss";
 import { CADENCES, type SyncCadenceId } from "../sync/cadence";
 
 const HISTORY: { id: SaveHistory; label: string; description: string }[] = [
@@ -62,6 +63,11 @@ export function SyncSettings({ bridge, site, cadence, onCadence, onSitesChanged 
           {error && <p role="alert" className="pr-error">{error}</p>}
         </fieldset>
       )}
+      <Sec title="Offline" desc="What happens without a connection.">
+        <Card>
+          <Row>Saves are always local and work offline. Publish is the one action that talks to your host; when you're offline it waits and goes when you're back.</Row>
+        </Card>
+      </Sec>
     </section>
   );
 }
