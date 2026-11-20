@@ -1,3 +1,4 @@
+import { renderApp } from "../support/renderApp";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
@@ -27,7 +28,7 @@ test("entry editor exposes the repair flow and saves a draft", async () => {
  const bridge=createFakeBridge(seed);
  const { App } = await import("../../src/App");
  const user=userEvent.setup();
- render(<App bridge={bridge} />);
+ await renderApp(<App bridge={bridge} />);
  await user.click(await screen.findByRole("button",{name:/Hello/}));
  await user.click(await screen.findByRole("button",{name:"Repair image…"}));
  await user.click(await screen.findByRole("button",{name:/\/old.png · line 1/}));

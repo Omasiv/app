@@ -1,3 +1,4 @@
+import { renderApp } from "../support/renderApp";
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -9,7 +10,7 @@ const header = () => screen.getByRole("banner");
 describe("Header", () => {
   it("shows a breadcrumb ending in the page title", async () => {
     const user = userEvent.setup();
-    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await screen.findByRole("banner");
     await screen.findByRole("button", { name: /Hello/ });
     const crumbs = within(header()).getByRole("navigation", { name: /breadcrumb/i });
@@ -25,7 +26,7 @@ describe("Header", () => {
   it("holds the page's actions and state", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     await screen.findByRole("banner");
     expect(await within(header()).findByRole("button", { name: /new entry/i })).toBeTruthy();
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
@@ -43,7 +44,7 @@ describe("Header", () => {
 
   it("goes back and forward", async () => {
     const user = userEvent.setup();
-    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await screen.findByRole("banner");
     const back = await within(header()).findByRole("button", { name: /^back$/i });
     const fwd = within(header()).getByRole("button", { name: /^forward$/i });
@@ -59,7 +60,7 @@ describe("Header", () => {
 
   it("back with unsaved changes asks first", async () => {
     const user = userEvent.setup();
-    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await screen.findByRole("banner");
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "!");
@@ -72,7 +73,7 @@ describe("Header", () => {
   it("toggles the sidebar and full screen; syncs", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     await screen.findByRole("banner");
     const toggle = await within(header()).findByRole("button", { name: /hide sidebar/i });
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -89,7 +90,7 @@ describe("Header", () => {
 
   it("keyboard: Cmd-[ goes back, Cmd-\\ toggles the sidebar", async () => {
     const user = userEvent.setup();
-    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await screen.findByRole("banner");
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await within(header()).findByRole("heading", { level: 1, name: "Hello" });

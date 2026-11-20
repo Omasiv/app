@@ -1,3 +1,4 @@
+import { renderApp } from "../support/renderApp";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -26,7 +27,7 @@ function withLinks() {
 describe("Health flow", () => {
   it("lists broken links first, and opens the entry of a link row", async () => {
     const user = userEvent.setup();
-    render(<App bridge={withLinks()} />);
+    await renderApp(<App bridge={withLinks()} />);
     await user.click(await screen.findByRole("button", { name: "Health" }));
     expect((await screen.findByRole("tab", { name: "Links" })).getAttribute("aria-selected")).toBe("true");
     const panel = within(await screen.findByRole("tabpanel"));
@@ -37,7 +38,7 @@ describe("Health flow", () => {
 
   it("goes to Settings > Collections to set a page address", async () => {
     const user = userEvent.setup();
-    render(<App bridge={withLinks()} />);
+    await renderApp(<App bridge={withLinks()} />);
     await user.click(await screen.findByRole("button", { name: "Health" }));
     await user.click(await screen.findByRole("button", { name: "Set page address" }));
     expect((await screen.findByRole("tab", { name: "Collections" })).getAttribute("aria-selected")).toBe("true");
@@ -46,7 +47,7 @@ describe("Health flow", () => {
 
   it("opens from the sidebar and opens an entry from a row", async () => {
     const user = userEvent.setup();
-    render(<App bridge={seeded()} />);
+    await renderApp(<App bridge={seeded()} />);
     await user.click(await screen.findByRole("button", { name: "Health" }));
     const panel = await screen.findByRole("tabpanel");
     await user.click(within(panel).getByRole("button", { name: "Open" }));
@@ -55,7 +56,7 @@ describe("Health flow", () => {
 
   it("opens from the palette", async () => {
     const user = userEvent.setup();
-    render(<App bridge={seeded()} />);
+    await renderApp(<App bridge={seeded()} />);
     await screen.findByRole("banner");
     await screen.findByRole("button", { name: /Hello/ });
     fireEvent.keyDown(document.body, { key: "k", code: "KeyK", ctrlKey: true });

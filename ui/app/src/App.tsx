@@ -4,13 +4,14 @@ import { ThemeProvider } from "@pressroom/theme/web";
 import { CommandProvider, useCommands } from "@pressroom/commands";
 import { PaletteProvider } from "@pressroom/palette";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile} from "@pressroom/bridge";
-import { initialNav, navReducer, type Screen, Sidebar, APP_NAME, Header, type Crumb, HeaderSlotsContext, PaletteSources } from "./shell";
+import { initialNav, navReducer, type Screen, Sidebar, SidebarStrip, APP_NAME, Header, type Crumb, HeaderSlotsContext, PaletteSources } from "./shell";
 import { Settings } from "./settings";
 import { SignIn, AddSite } from "./onboarding";
 import { LibraryScreen } from "./library";
 import { EntryList, EntryScreen, NewEntry } from "./content";
 import { Drafts, timeAgo } from "./drafts";
 import { Health } from "./health";
+import { Home } from "./home";
 import { FileScreen } from "./files";
 import { readCadence, useBackgroundSync, writeCadence, type SyncCadenceId } from "./sync";
 
@@ -63,6 +64,8 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
 
   // The site the screen is for; answers for any other site are dropped.
   const currentSite = useRef("");
+  // The first site load keeps the Home screen the app starts on.
+  const startOnHome = useRef(false);
   currentSite.current = siteId;
   const [refresh, setRefresh] = useState(0);
   const navRef = useRef(nav);
@@ -99,7 +102,11 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
         setSites(s);
         setAccounts(a);
         if (s.length === 0) dispatch({ type: "replace", screen: { kind: "onboarding", step: a.some((x) => x.auth === "github-app") ? "add-site" : "sign-in" } });
-        else setSiteId(s[0].id);
+        else {
+          startOnHome.current = true;
+          dispatch({ type: "replace", screen: { kind: "home" } });
+          setSiteId(s[0].id);
+        }
       })
       .catch((e) => live && setError(message(e)));
     return () => {
@@ -142,7 +149,9 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     if (siteId) {
       const current = navRef.current.screen;
       const matchesDestination = "siteId" in current && current.siteId === siteId;
-      void refreshSite(siteId, !matchesDestination);
+      const land = !matchesDestination && !startOnHome.current;
+      startOnHome.current = false;
+      void refreshSite(siteId, land);
     }
   }, [siteId, refreshSite]);
 
@@ -175,6 +184,25 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     if (err) setError(err);
   };
   const status = bg.error ? "Offline — will retry" : bg.lastSync ? `Synced ${timeAgo(bg.lastSync, Date.now())}` : "";
+
+  // Drafts and conflicts for every site, for the sidebar's site list.
+  const [counts, setCounts] = useState<Record<string, { drafts: number; conflicts: number }>>({});
+  useEffect(() => {
+    if (sites.length === 0) return;
+    let live = true;
+    bridge.listSitesWithStats().then(
+      (page) => {
+        if (!live) return;
+        const next: Record<string, { drafts: number; conflicts: number }> = {};
+        for (const x of page.sites) if (x.overview) next[x.site.id] = { drafts: x.overview.draftCount, conflicts: x.overview.conflictCount };
+        setCounts(next);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, sites, bg.generation, refresh, draftCount]);
 
   const s = nav.screen;
   const collection = schemaSite !== siteId || ("siteId" in s && s.siteId !== siteId) ? undefined :
@@ -241,9 +269,18 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     <PaletteProvider scope={site?.name}>
     <PaletteSources bridge={bridge} sites={sites} siteId={siteId} collections={collections} syncedAt={syncedAt} go={go} selectSite={selectSite} />
     <div className={`pr-app${sidebarOpen ? "" : " pr-collapsed"}`}>
+      {!sidebarOpen && (
+        <SidebarStrip
+          sites={sites} siteId={siteId} counts={counts} screen={s}
+          onSite={(id) => {
+            if (nav.dirty) setPendingSite(id);
+            else setSiteId(id);
+          }}
+        />
+      )}
       {sidebarOpen && (
         <Sidebar
-          sites={sites} siteId={siteId} collections={collections} files={files} draftCount={draftCount} screen={s}
+          sites={sites} siteId={siteId} collections={collections} files={files} draftCount={draftCount} counts={counts} screen={s}
           onSite={(id) => {
             if (nav.dirty) setPendingSite(id);
             else setSiteId(id);
@@ -269,6 +306,20 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
             <p><strong>This site's config can't be read</strong>, so its collections aren't shown. Fix the file and Sync.</p>
             <p className="pr-path">{schemaError}</p>
           </div>
+        )}
+        {s.kind === "home" && (
+          <Home
+            bridge={bridge} generation={bg.generation + refresh}
+            onOpenSite={(id) => {
+              if (id === siteId) void refreshSite(id, true);
+              else selectSite(id);
+            }}
+            onOpenActivity={(item) => {
+              if (item.entry) go({ kind: "entry", siteId: item.siteId, ref: item.entry });
+              else go({ kind: "drafts", siteId: item.siteId });
+            }}
+            onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
+          />
         )}
         {s.kind === "collection" && collection && (
           <EntryList

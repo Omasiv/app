@@ -1,3 +1,4 @@
+import { renderApp } from "../support/renderApp";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -28,7 +29,7 @@ describe("App", () => {
   });
 
   it("shows the site, its collections and drafts", async () => {
-    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     const nav = await screen.findByRole("navigation", { name: "Site" });
     expect(await within(nav).findByRole("button", { name: "Posts" })).toBeTruthy();
     expect(within(nav).getByRole("button", { name: "pages" })).toBeTruthy(); // no label: the name
@@ -37,14 +38,14 @@ describe("App", () => {
   });
 
   it("opens a collection", async () => {
-    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await userEvent.click(await screen.findByRole("button", { name: "pages" }));
     expect(await screen.findByRole("heading", { name: "pages", level: 1 })).toBeTruthy();
   });
 
   it("dirty guard", async () => {
     const user = userEvent.setup();
-    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: "pages" }));
@@ -58,7 +59,7 @@ describe("App", () => {
 
   it("saving updates the drafts count and the drafts screen opens entries", async () => {
     const user = userEvent.setup();
-    render(<App bridge={createFakeBridge(sampleSeed())} />);
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: /save draft/i }));
@@ -72,13 +73,13 @@ describe("App", () => {
     seed.sites!.push({ ...seed.sites![0], id: "site2", name: "octocat/other", repoUrl: "https://github.com/octocat/other.git" });
     seed.schemas!.site2 = seed.schemas!.site1;
     const user = userEvent.setup();
-    render(<App bridge={createFakeBridge(seed)} />);
+    await renderApp(<App bridge={createFakeBridge(seed)} />);
     await user.click(await screen.findByRole("button", { name: /^new entry$/i }));
     await user.type(await screen.findByLabelText(/^Title/), "Draft title");
     for (const leave of [
       () => user.click(screen.getByRole("button", { name: /drafts \(/i })),
       () => user.click(screen.getByRole("button", { name: /add site/i })),
-      () => user.selectOptions(screen.getByRole("combobox", { name: /site/i }), "site2"),
+      () => user.click(within(screen.getByRole("navigation", { name: "Site" })).getByRole("button", { name: /octocat\/other/ })),
     ]) {
       await leave();
       expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
@@ -94,8 +95,8 @@ describe("App", () => {
     const b = createFakeBridge(seed);
     const release = b.hold("getSchema");
     const user = userEvent.setup();
-    render(<App bridge={b} />);
-    await user.selectOptions(await screen.findByRole("combobox", { name: /site/i }), "site2");
+    await renderApp(<App bridge={b} />);
+    await user.click(await within(await screen.findByRole("navigation", { name: "Site" })).findByRole("button", { name: /octocat\/other/ }));
     expect(await screen.findByRole("button", { name: "notes" })).toBeTruthy();
     release();
     await new Promise((r) => setTimeout(r, 20));
@@ -106,7 +107,7 @@ describe("App", () => {
   it("sync refreshes the list on screen", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     await screen.findByRole("button", { name: /Hello/ });
     const before = b.calls.filter((c) => c.method === "listEntries").length;
     await user.click(screen.getByRole("button", { name: /^sync$/i }));
@@ -116,7 +117,7 @@ describe("App", () => {
 
   it("syncs and reports the result", async () => {
     const b = createFakeBridge(sampleSeed());
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     await userEvent.click(await screen.findByRole("button", { name: /^sync$/i }));
     expect(await screen.findByRole("status")).toHaveProperty("textContent", expect.stringMatching(/synced/i));
     expect(b.calls.some((c) => c.method === "sync" && c.args[0] === "site1")).toBe(true);
@@ -130,7 +131,7 @@ describe("App", () => {
     const e = await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" });
     await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: "x" } });
     b.fail("getSchema", new Error(".pages.yml: line 41: bad"), 5);
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     expect(await screen.findByRole("button", { name: /drafts \(1\)/i })).toBeTruthy();
     const alerts = await screen.findAllByRole("alert");
     expect(alerts).toHaveLength(1);
@@ -141,13 +142,13 @@ describe("App", () => {
   it("shows a schema error instead of a blank screen", async () => {
     const b = createFakeBridge(sampleSeed());
     b.fail("getSchema", new Error("pressroom.yml: line 3: bad indentation"), 10);
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/bad indentation/));
   });
 
   it("after a background sync the entry list re-fetches", async () => {
     const b = createFakeBridge(sampleSeed());
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     await screen.findByRole("button", { name: /Hello/ });
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync")).toHaveLength(1));
     const before = b.calls.filter((c) => c.method === "listEntries").length;
@@ -159,7 +160,7 @@ describe("App", () => {
   it("background sync keeps edits", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     const title = (await screen.findByLabelText(/^Title/)) as HTMLInputElement;
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
@@ -173,7 +174,7 @@ describe("App", () => {
   it("a clean entry reloads quietly after a background sync", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await screen.findByLabelText(/^Title/);
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
@@ -186,7 +187,7 @@ describe("App", () => {
   it("another file changing on the publish branch does not flag the open entry", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
-    render(<App bridge={b} />);
+    await renderApp(<App bridge={b} />);
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     const title = (await screen.findByLabelText(/^Title/)) as HTMLInputElement;
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));

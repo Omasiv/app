@@ -1,3 +1,4 @@
+import { SiteNavItem, SiteTile, SpacesRow } from "@pressroom/components";
 import type { Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
 import type { Screen } from "./nav";
 
@@ -7,6 +8,8 @@ export interface SidebarProps {
   collections: Collection[];
   files?: SchemaFile[];
   draftCount: number;
+  /** Drafts and conflicts per site id, for the site list. */
+  counts?: Record<string, { drafts: number; conflicts: number }>;
   screen: Screen;
   onSite(siteId: string): void;
   onGo(screen: Screen): void;
@@ -14,25 +17,24 @@ export interface SidebarProps {
 }
 
 export function Sidebar(p: SidebarProps) {
-  const site = p.sites.find((s) => s.id === p.siteId);
+  const site = p.sites.find((x) => x.id === p.siteId);
   const at = (s: Screen) => JSON.stringify(s) === JSON.stringify(p.screen);
   return (
     <nav className="pr-sidebar" aria-label="Site">
-      {p.sites.length > 1 ? (
-        <label className="pr-field">
-          <span className="pr-visually-hidden">Site</span>
-          <select value={p.siteId} onChange={(e) => p.onSite(e.target.value)}>
-            {p.sites.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <div className="pr-site-name">{site?.name}</div>
+      <SpacesRow
+        sites={p.sites.map((x) => ({ id: x.id, name: x.name, drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts, conflicts: p.counts?.[x.id]?.conflicts }))}
+        currentId={p.siteId} homeCurrent={p.screen.kind === "home"}
+        onHome={() => p.onGo({ kind: "home" })} onSite={p.onSite} onAdd={p.onAddSite}
+      />
+      {site && (
+        <div className="pr-sidebar-site">
+          <SiteTile name={site.name} />
+          <span className="pr-sidebar-site-text">
+            <span className="pr-site-name">{site.name}</span>
+            <span className="pr-path">{site.repoUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "")}</span>
+          </span>
+        </div>
       )}
-      <div className="pr-sidebar-row">
-        <button type="button" onClick={p.onAddSite}>Add site</button>
-      </div>
       <ul className="pr-sidebar-list">
         <li>
           <button type="button" aria-current={p.screen.kind === "library" ? "page" : undefined} onClick={() => p.onGo({ kind: "library", siteId: p.siteId })}>
@@ -40,7 +42,7 @@ export function Sidebar(p: SidebarProps) {
           </button>
         </li>
       </ul>
-      <h2 className="pr-sidebar-heading">Collections</h2>
+      <h2 className="pr-sidebar-heading">Content</h2>
       <ul className="pr-sidebar-list">
         {p.collections.map((c) => {
           const s: Screen = { kind: "collection", siteId: p.siteId, collection: c.name };
@@ -82,6 +84,23 @@ export function Sidebar(p: SidebarProps) {
             Settings
           </button>
         </li>
+      </ul>
+    </nav>
+  );
+}
+
+/** The collapsed sidebar: one tile per site. */
+export function SidebarStrip(p: Pick<SidebarProps, "sites" | "siteId" | "counts" | "onSite" | "screen">) {
+  return (
+    <nav className="pr-sidebar pr-sidebar-strip" aria-label="Sites">
+      <ul className="pr-sidebar-list">
+        {p.sites.map((s) => (
+          <SiteNavItem
+            key={s.id} name={s.name} compact selected={s.id === p.siteId && p.screen.kind !== "home"}
+            drafts={p.counts?.[s.id]?.drafts} conflicts={p.counts?.[s.id]?.conflicts}
+            onPress={() => p.onSite(s.id)}
+          />
+        ))}
       </ul>
     </nav>
   );
