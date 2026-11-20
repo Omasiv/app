@@ -46,6 +46,7 @@ const toSite = (s: BoundSite): SiteSummary => ({
   ...(s.accountId ? { accountId: s.accountId } : {}),
   ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
   ...(s.root ? { root: s.root } : {}),
+  ...(s.liveUrl ? { liveUrl: s.liveUrl } : {}),
   saveHistory: (s.saveHistory === "squash" ? "squash" : "each") as SaveHistory,
   ...(s.storageBindings && Object.keys(s.storageBindings).length ? { storageBindings: { ...s.storageBindings } as Record<string, string> } : {}),
 });
@@ -449,6 +450,7 @@ export const wailsBridge: Bridge = {
   },
   resolveDraft: (siteId, name, keep) => Service.ResolveDraft(siteId, name, keep),
   setSaveHistory: (siteId, mode) => Service.SetSaveHistory(siteId, mode),
+  setLiveUrl: (siteId, address) => Service.SetLiveURL(siteId, address),
   testPattern: async (pattern, sample) => {
     const r = await Service.TestPattern(pattern, sample);
     return { valid: r.valid, matches: r.matches, ...(r.error ? { error: r.error } : {}) };

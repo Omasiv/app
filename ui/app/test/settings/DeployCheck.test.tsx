@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DeployCheck } from "../../src/settings/DeployCheck";
@@ -16,4 +16,24 @@ test("the deploy check can be turned on and off, and says where the marker lives
   expect((await b.getBuildMarker(site.id)).on).toBe(true);
   await user.click(screen.getByRole("button", { name: "Turn off" }));
   expect(await screen.findByText("Off")).toBeTruthy();
+});
+
+test("the live site address is set on this device and falls back to the config's", async () => {
+  const b = createFakeBridge(sampleSeed());
+  const site = (await b.listSites())[0]!;
+  const user = userEvent.setup();
+  render(<DeployCheck bridge={b} site={site} />);
+  const field = await screen.findByLabelText("Live site address");
+  expect((field as HTMLInputElement).placeholder).toBe("https://example.org/");
+  await user.type(field, "https://blog.example.com");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Saved on this device.")).toBeTruthy();
+  expect((await b.getBuildMarker(site.id)).siteUrl).toBe("https://blog.example.com");
+  expect((await b.listSites())[0]!.liveUrl).toBe("https://blog.example.com");
+  await user.clear(field);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await vi.waitFor(async () => expect((await b.getBuildMarker(site.id)).siteUrl).toBe("https://example.org/"));
+  await user.type(field, "ftp://nope");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByRole("alert")).toBeTruthy();
 });

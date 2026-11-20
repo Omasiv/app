@@ -8,6 +8,9 @@ export function DeployCheck({ bridge, site }: { bridge: Bridge; site: SiteSummar
   const [m, setM] = useState<BuildMarker | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [address, setAddress] = useState(site.liveUrl ?? "");
+  const [savedAddress, setSavedAddress] = useState(false);
+  const [kept, setKept] = useState(site.liveUrl ?? "");
   const online = useOnline();
   const load = useCallback(async () => {
     try { setM(await bridge.getBuildMarker(site.id)); } catch (e) { setError(errorText(e)); }
@@ -20,6 +23,23 @@ export function DeployCheck({ bridge, site }: { bridge: Bridge; site: SiteSummar
     setError("");
     try { setM(await bridge.saveBuildMarker(site.id, !m.on)); } catch (e) { setError(explain(e, "Changing the deploy check")); } finally { setBusy(false); }
   };
+  const saveAddress = async (value: string) => {
+    setBusy(true);
+    setError("");
+    setSavedAddress(false);
+    try {
+      await bridge.setLiveUrl(site.id, value);
+      setM(await bridge.getBuildMarker(site.id));
+      setAddress(value.trim());
+      setKept(value.trim());
+      setSavedAddress(true);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const changed = address.trim() !== kept;
   return (
     <Sec title="Deploy check" desc="Shows when a publish is live, on any host. Each publish rewrites a small file the site serves; the app waits for the live site to serve the new one.">
       {error && <Note tone="r" role="alert">{error}</Note>}
@@ -31,7 +51,17 @@ export function DeployCheck({ bridge, site }: { bridge: Bridge; site: SiteSummar
         >
           <b>Build marker</b> <Chip tone={m.on ? "g" : "n"}>{m.on ? "On" : "Off"}</Chip>
         </Row>
-        {m.supported && !m.siteUrl && <Row><span className="pr-muted">The site's address isn't in its config, so the app can't look at the live site yet.</span></Row>}
+        <Row sub={m.configUrl ? <>The site's config says <span className="ss-mono">{m.configUrl}</span>. Leave this empty to use that.</> : "The site's config has no address, so set one here."}>
+          <label className="ss-field-col">
+            Live site address
+            <span style={{ display: "flex", gap: 8 }}>
+              <input className="ss-inp m" value={address} placeholder={m.configUrl || "https://example.com/"} onChange={(e) => { setAddress(e.target.value); setSavedAddress(false); }} />
+              <button type="button" className="ss-self" disabled={busy || !changed} onClick={() => void saveAddress(address)}>Save</button>
+            </span>
+          </label>
+          {savedAddress && <small role="status">Saved on this device.</small>}
+        </Row>
+        {m.supported && !m.siteUrl && <Row><span className="pr-muted">No address is set, so the app can't look at the live site yet.</span></Row>}
       </Card>
     </Sec>
   );

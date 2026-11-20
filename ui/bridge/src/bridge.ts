@@ -177,6 +177,8 @@ export interface Bridge {
   resolveDraft(siteId: string, name: string, keep: "mine" | "theirs"): Promise<void>;
   /** How this device keeps a site's unsynced saves: "each" sends every save as a commit, "squash" one commit per sync. */
   setSaveHistory(siteId: string, mode: SaveHistory): Promise<void>;
+  /** Sets the deployed site's address for the deploy check, on this device; "" goes back to the address in the site's config. */
+  setLiveUrl(siteId: string, address: string): Promise<void>;
   /** The rules the entry's fields break as it would be after the edit; nothing is saved. Local; no network. The unique rule counts other entries' drafts. */
   validateEntry(siteId: string, edit: EntryEdit): Promise<FieldIssue[]>;
   /** Tries a pattern rule on a sample with the engine the rule uses (Settings > Collections). */

@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
@@ -28,7 +29,46 @@ func (s *Service) GetBuildMarker(siteID string) (BuildMarker, error) {
 		out = feed.DetectMarker(site)
 		return nil
 	})
+	out.ConfigURL = out.SiteURL
+	out.SiteURL = s.liveBase(siteID, out.SiteURL)
 	return out, err
+}
+
+// SetLiveURL sets the address the deploy check looks at, for this device; "" goes back to the address in
+// the site's config. It must be an http or https address.
+func (s *Service) SetLiveURL(siteID, address string) error {
+	address = strings.TrimSpace(address)
+	if address != "" {
+		u, err := url.Parse(address)
+		if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+			return errors.New("the live site's address must start with https:// or http://")
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	site, ok := s.sites[siteID]
+	if !ok {
+		return ErrNotFound
+	}
+	prev := site.LiveURL
+	site.LiveURL = address
+	s.sites[siteID] = site
+	if err := saveSites(s.dataDir, s.sites); err != nil {
+		site.LiveURL = prev
+		s.sites[siteID] = site
+		return fmt.Errorf("api: live address: %w", err)
+	}
+	return nil
+}
+
+// liveBase is the address to look at: the one set on this device, else the site's config.
+func (s *Service) liveBase(siteID, fromConfig string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if u := s.sites[siteID].LiveURL; u != "" {
+		return u
+	}
+	return fromConfig
 }
 
 // SaveBuildMarker turns the marker on (committing the file, with a fresh token) or off (removing it).
@@ -101,7 +141,7 @@ func (s *Service) markerCheck(ctx context.Context, siteID, rev string) (c Deploy
 		return c, false
 	}
 	c = DeployCheck{Name: "Live site"}
-	base, err := url.Parse(m.SiteURL)
+	base, err := url.Parse(s.liveBase(siteID, m.SiteURL))
 	if err != nil || base.Host == "" || (base.Scheme != "https" && base.Scheme != "http") {
 		c.State, c.Detail = "neutral", "The site's address isn't known, so the app can't see whether it is live."
 		return c, true

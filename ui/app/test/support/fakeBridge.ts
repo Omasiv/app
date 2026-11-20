@@ -170,6 +170,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const schemas = clone(seed.schemas ?? {});
   const feeds = clone(seed.siteFeeds ?? {});
   const seo = clone(seed.seo ?? {});
+  const liveUrls: Record<string, string> = {};
   const buildMarkers: Record<string, import("@pressroom/bridge").BuildMarker> = {};
   const defaultSeo = (): SEOStatus => ({
     generator: "hugo", siteUrl: "https://blog.example.com/",
@@ -543,7 +544,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       hits.sort((a, b) => b.score - a.score || a.siteId.localeCompare(b.siteId) || (a.entry?.path ?? "").localeCompare(b.entry?.path ?? "") || a.kind.localeCompare(b.kind));
       return { hits: hits.slice(0, Math.min(query.limit && query.limit > 0 ? query.limit : 30, 100)).map(({ score: _, ...hit }) => hit), coverage: sites.filter((item) => !query.siteId || query.siteId === item.id).map((item) => ({ siteId: item.id, complete: true, skipped: 0 })) };
     },
-    listSites: async () => clone(sites).map((s) => ({ ...s, saveHistory: saveHistory[s.id] ?? s.saveHistory ?? "each" })),
+    listSites: async () => clone(sites).map((s) => ({ ...s, saveHistory: saveHistory[s.id] ?? s.saveHistory ?? "each", ...(liveUrls[s.id] ? { liveUrl: liveUrls[s.id] } : {}) })),
     addSite: async (repoUrl, branch, accountId, rawRoot) => {
       const root = (rawRoot ?? "").trim().replace(/^\/+|\/+$/g, "");
       if (root.split("/").some((p) => p === ".." || p.startsWith("."))) throw new Error(`api: site folder "${root}" must be a relative path in the repository, like apps/blog`);
@@ -683,13 +684,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     getBuildMarker: async (siteId) => {
       site(siteId);
-      return clone(buildMarkers[siteId] ??= { generator: "hugo", supported: true, file: "static/pressroom-build.json", path: "/pressroom-build.json", on: false, siteUrl: "https://example.org/" });
+      const m = (buildMarkers[siteId] ??= { generator: "hugo", supported: true, file: "static/pressroom-build.json", path: "/pressroom-build.json", on: false, siteUrl: "", configUrl: "https://example.org/" });
+      return { ...clone(m), siteUrl: liveUrls[siteId] || m.configUrl };
     },
     saveBuildMarker: async (siteId, on) => {
       site(siteId);
-      const m = (buildMarkers[siteId] ??= { generator: "hugo", supported: true, file: "static/pressroom-build.json", path: "/pressroom-build.json", on: false, siteUrl: "https://example.org/" });
+      const m = (buildMarkers[siteId] ??= { generator: "hugo", supported: true, file: "static/pressroom-build.json", path: "/pressroom-build.json", on: false, siteUrl: "", configUrl: "https://example.org/" });
       m.on = on;
-      return clone(m);
+      return { ...clone(m), siteUrl: liveUrls[siteId] || m.configUrl };
     },
     getSeo: async (siteId) => {
       site(siteId);
@@ -1077,6 +1079,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const q = queues[siteId];
       if (q) q.items = q.items.filter((i) => i.draft !== name);
+    },
+    setLiveUrl: async (siteId, address) => {
+      site(siteId);
+      if (address && !/^https?:\/\/[^/]+/.test(address.trim())) throw new Error("the live site's address must start with https:// or http://");
+      liveUrls[siteId] = address.trim();
     },
     setSaveHistory: async (siteId, mode) => {
       site(siteId);

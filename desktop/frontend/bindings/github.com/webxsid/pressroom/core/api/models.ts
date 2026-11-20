@@ -5476,6 +5476,13 @@ export class SiteSummary {
      */
     "saveHistory": string;
 
+    /**
+     * LiveURL is the address of the deployed site, as the user set it for the
+     * deploy check (ADR 0050); "" = use the address in the site's config. This
+     * device only. See SetLiveURL.
+     */
+    "liveUrl"?: string;
+
     /** Creates a new SiteSummary instance. */
     constructor($$source: Partial<SiteSummary> = {}) {
         if (!("id" in $$source)) {

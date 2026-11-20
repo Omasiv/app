@@ -1305,6 +1305,14 @@ export function SetLibrary(repoURL: string, branch: string, accountID: string): 
 }
 
 /**
+ * SetLiveURL sets the address the deploy check looks at, for this device; "" goes back to the address in
+ * the site's config. It must be an http or https address.
+ */
+export function SetLiveURL(siteID: string, address: string): $CancellablePromise<void> {
+    return $Call.ByID(2344222978, siteID, address);
+}
+
+/**
  * SetReaderRepo clones repoURL (its branch must have a commit) as the Reader repository,
  * replacing any set up before.
  */

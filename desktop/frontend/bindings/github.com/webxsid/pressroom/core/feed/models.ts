@@ -88,6 +88,11 @@ export class Marker {
      */
     "siteUrl": string;
 
+    /**
+     * ConfigURL is the address in the site's own config; SiteURL is the address the deploy check uses (set on this device, else this one).
+     */
+    "configUrl": string;
+
     /** Creates a new Marker instance. */
     constructor($$source: Partial<Marker> = {}) {
         if (!("generator" in $$source)) {
@@ -107,6 +112,9 @@ export class Marker {
         }
         if (!("siteUrl" in $$source)) {
             this["siteUrl"] = "";
+        }
+        if (!("configUrl" in $$source)) {
+            this["configUrl"] = "";
         }
 
         Object.assign(this, $$source);

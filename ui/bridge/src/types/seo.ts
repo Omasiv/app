@@ -38,6 +38,8 @@ export interface BuildMarker {
   on: boolean;
   /** The site's address as its config says; "" if unknown. */
   siteUrl: string;
+  /** The address in the site's own config; siteUrl is the one the deploy check uses (set on this device, else this one). */
+  configUrl: string;
 }
 
 export interface SEOChange {

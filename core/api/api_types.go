@@ -30,6 +30,10 @@ type SiteSummary struct {
 	// file's history is kept; "squash" sends one commit per sync. This device
 	// only. See SetSaveHistory.
 	SaveHistory string `json:"saveHistory"`
+	// LiveURL is the address of the deployed site, as the user set it for the
+	// deploy check (ADR 0050); "" = use the address in the site's config. This
+	// device only. See SetLiveURL.
+	LiveURL string `json:"liveUrl,omitempty"`
 }
 
 // Save history modes.

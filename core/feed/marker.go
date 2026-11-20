@@ -27,6 +27,8 @@ type Marker struct {
 	On bool `json:"on"`
 	// SiteURL is the site's address as its config says; "" if unknown.
 	SiteURL string `json:"siteUrl"`
+	// ConfigURL is the address in the site's own config; SiteURL is the address the deploy check uses (set on this device, else this one).
+	ConfigURL string `json:"configUrl"`
 }
 
 // DetectMarker reports the site's build marker.

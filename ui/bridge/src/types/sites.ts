@@ -17,6 +17,8 @@ export interface SiteSummary {
   atprotoDid?: string;
   /** How unsynced saves are kept, on this device: "each" (default) sends every save as a commit; "squash" one commit per sync. */
   saveHistory?: SaveHistory;
+  /** The deployed site's address, set on this device for the deploy check; absent = the address in the site's config. */
+  liveUrl?: string;
 }
 export type SaveHistory = "each" | "squash";
 export interface LiveCheck {

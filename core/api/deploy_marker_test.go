@@ -86,3 +86,43 @@ func TestBuildMarkerTokenRoundTrips(t *testing.T) {
 		}
 	}
 }
+
+func TestLiveURLOverridesTheConfigAddress(t *testing.T) {
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"build":"x"}`))
+	}))
+	t.Cleanup(web.Close)
+	files := map[string]string{"hugo.toml": "baseURL = 'https://config.example.org/'\n"}
+	for p, c := range contentFiles {
+		files[p] = c
+	}
+	_, url := seedFiles(t, files)
+	s := newService(t, t.TempDir())
+	site, err := s.AddSite(context.Background(), url, "main", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := s.GetBuildMarker(site.ID)
+	if m.SiteURL != "https://config.example.org/" || m.ConfigURL != m.SiteURL {
+		t.Fatalf("from config = %+v", m)
+	}
+	if err := s.SetLiveURL(site.ID, "ftp://nope"); err == nil {
+		t.Fatal("accepted a non-http address")
+	}
+	if err := s.SetLiveURL(site.ID, " "+web.URL+" "); err != nil {
+		t.Fatal(err)
+	}
+	m, _ = s.GetBuildMarker(site.ID)
+	if m.SiteURL != web.URL || m.ConfigURL != "https://config.example.org/" {
+		t.Fatalf("set = %+v", m)
+	}
+	if sites, _ := s.ListSites(); sites[0].LiveURL != web.URL {
+		t.Fatalf("summary = %+v", sites[0])
+	}
+	if err := s.SetLiveURL(site.ID, ""); err != nil {
+		t.Fatal(err)
+	}
+	if m, _ = s.GetBuildMarker(site.ID); m.SiteURL != "https://config.example.org/" {
+		t.Fatalf("cleared = %+v", m)
+	}
+}
