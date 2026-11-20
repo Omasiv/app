@@ -14,6 +14,7 @@ import { Health } from "./health";
 import { Home } from "./home";
 import { Overview } from "./overview";
 import { MediaLibrary } from "./media";
+import { Taxonomies } from "./taxonomy";
 import { FileScreen } from "./files";
 import { readCadence, useBackgroundSync, writeCadence, type SyncCadenceId } from "./sync";
 
@@ -339,6 +340,9 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
             onOpenHealth={() => go({ kind: "health", siteId: s.siteId })}
             onOpenActivity={(item) => (item.entry ? go({ kind: "entry", siteId: item.siteId, ref: item.entry }) : go({ kind: "drafts", siteId: item.siteId }))}
           />
+        )}
+        {s.kind === "taxonomies" && (
+          <Taxonomies key={s.siteId} bridge={bridge} siteId={s.siteId} collections={collections} generation={bg.generation + refresh} onChanged={onSaved} onOpenDrafts={() => go({ kind: "drafts", siteId: s.siteId })} />
         )}
         {s.kind === "media" && <MediaLibrary key={s.siteId} bridge={bridge} siteId={s.siteId} generation={bg.generation + refresh} onChanged={onSaved} />}
         {s.kind === "collection" && collection && (

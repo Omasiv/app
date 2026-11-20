@@ -10,6 +10,7 @@ export type Screen =
   | { kind: "new-entry"; siteId: string; collection: string }
   | { kind: "overview"; siteId: string }
   | { kind: "media"; siteId: string }
+  | { kind: "taxonomies"; siteId: string }
   | { kind: "drafts"; siteId: string }
   | { kind: "health"; siteId: string }
   | { kind: "file"; siteId: string; name: string }
