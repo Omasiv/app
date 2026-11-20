@@ -60,7 +60,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
         <>
           <p className="dp-sub">
             {h.link?.kind === "worker" ? "Cloudflare Worker" : "Cloudflare Pages"} · <b>{h.link?.project}</b>
-            {h.url && <> · <button type="button" className="pr-link" onClick={() => void bridge.openUrl(h.url!)}>Open in Cloudflare</button></>}
+            {h.url && <> · <button type="button" className="pr-link" onClick={() => void bridge.openUrl(h.url!)}>Open the project in Cloudflare</button></>}
           </p>
           {h.runs.length === 0 && <p className="dp-empty">Nothing has been built yet.</p>}
           <ul className="dp-list">
@@ -78,10 +78,10 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                   </button>
                   {open === r.id && (
                     <div className="dp-log">
-                      {r.url && <button type="button" className="pr-link" onClick={() => void bridge.openUrl(r.url!)}>Open in Cloudflare</button>}
+                      {r.url && <button type="button" className="pr-link" onClick={() => void bridge.openUrl(r.url!)}>View this build in Cloudflare</button>}
                       {!log && <Spinner />}
                       {typeof log === "string" && <span className="pr-muted">{log}</span>}
-                      {log && typeof log !== "string" && log.lines.length === 0 && <span className="pr-muted">Cloudflare returned no build log for this deployment. Open it in Cloudflare to see its output.</span>}
+                      {log && typeof log !== "string" && log.lines.length === 0 && <span className="pr-muted">Cloudflare returned no build log for this deployment.</span>}
                       {log && typeof log !== "string" && log.lines.length > 0 && (
                         <pre className="pr-deploy-log" aria-label="Build log">{log.truncated ? `… ${log.total - log.lines.length} earlier lines\n` : ""}{log.lines.join("\n")}</pre>
                       )}
