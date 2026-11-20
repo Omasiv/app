@@ -87,7 +87,7 @@
 .rd-post.sel .rd-cb { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
 /* Like and Comment under a Bluesky or Standard.site post. */
-.rd-react { display: flex; flex-direction: column; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--hair); }
+.rd-react { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--hair); }
 .rd-react-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rd-react-row .ctl-btn { display: inline-flex; align-items: center; gap: 6px; }
 .rd-react-row .ctl-btn[aria-pressed="true"] { background: var(--accent-weak); border-color: var(--accent); }
