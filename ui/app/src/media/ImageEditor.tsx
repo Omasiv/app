@@ -158,6 +158,10 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
 
   const dirty = rotate !== 0 || flipH || flipV || !!crop || width !== "" || !!canvasSize || fill.mode !== "none" || lossless || quality !== 80 || format !== startFormat.current;
   const [guard, setGuard] = useState(false);
+  const [show, setShow] = useState<"edited" | "original" | "split">("edited");
+  // Side by side only makes sense when the edit keeps the picture's shape (compression, format).
+  const sameShape = !!preview && !!nat && preview.width === nat.w && preview.height === nat.h && rotate === 0 && !flipH && !flipV && !crop;
+  const mode = show === "split" && !sameShape ? "edited" : show;
   const [sheet, setSheet] = useState(false);
   const [update, setUpdate] = useState(false);
   const close = () => { if (dirty && !saving) setGuard(true); else onClose(); };
@@ -173,6 +177,11 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
     <div className="md-scrim md-ed-scrim">
       <div className="md-ed" role="dialog" aria-label={`Edit ${name}`}>
         <div className="md-ed-head">
+          <span className="md-seg" role="radiogroup" aria-label="Show">
+            {(["edited", "original", "split"] as const).map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={m === "split" && !sameShape} title={m === "split" && !sameShape ? "Compare works when the edit keeps the picture's shape, like compression or a format change" : undefined} onClick={() => { setShow(m); setView("result"); }}>{m === "edited" ? "Edited" : m === "original" ? "Original" : "Compare"}</button>
+            ))}
+          </span>
           <span className="md-ed-title"><b>Edit {name}</b><small>{nat ? `${nat.w}×${nat.h}` : ""}{file ? ` · ${formatSize(file.size)}` : ""}</small></span>
           <span className="md-sizes md-sizes-head" role="status">
             {preview ? <><b>{formatSize(preview.originalSize)}</b> → <b>{formatSize(preview.size)}</b> <span className={delta !== null && delta > 0 ? "good" : "bad"}>{delta !== null && delta > 0 ? `${delta}% smaller` : delta !== null ? `${-delta}% bigger` : ""}</span> · {preview.width}×{preview.height}</> : busy ? "Working it out…" : ""}
@@ -180,7 +189,7 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
           <button type="button" className="md-x" aria-label="Close" onClick={close} disabled={saving}>✕</button>
         </div>
         <div className="md-ed-body">
-          <Stage boxRef={box as React.RefObject<HTMLElement>} src={src} preview={view === "result" ? preview : null} rot={view === "result" && preview ? { w: preview.width, h: preview.height } : rot} rotate={rotate} flipH={flipH} flipV={flipV} crop={view === "edit" ? crop : null} ratio={ratio} onCrop={setCrop} busy={busy} />
+          <Stage boxRef={box as React.RefObject<HTMLElement>} src={src} preview={view === "result" && mode !== "original" ? preview : null} compare={mode === "split"} rot={view === "result" && preview && mode !== "original" ? { w: preview.width, h: preview.height } : rot} rotate={rotate} flipH={flipH} flipV={flipV} crop={view === "edit" ? crop : null} ratio={ratio} onCrop={setCrop} busy={busy} />
           <div className="md-ed-side">
             <section aria-label="Format">
               <h4>Format</h4>
@@ -216,7 +225,7 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
                 {RATIOS.map(([label, r]) => <button key={label} type="button" aria-pressed={ratio === r && (r !== null || crop !== null)} onClick={() => pickRatio(r)}>{label}</button>)}
               </div>
               <button type="button" className="ctl-btn sm md-cropbtn" aria-pressed={view === "edit"} onClick={() => { if (view === "edit") setView("result"); else { setView("edit"); if (!crop && rot) setCrop({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 }); } }}>{view === "edit" ? "Done cropping" : "Crop on the picture"}</button>
-              <p className="md-hint">{view === "edit" ? "Drag the box on the picture to move it, and its corner to resize." : "Drag the divider on the picture to compare with the original."}</p>
+              <p className="md-hint">{view === "edit" ? "Drag the box on the picture to move it, and its corner to resize." : "Switch to Original or Compare (when available) at the top."}</p>
             </section>
             <section aria-label="Canvas">
               <h4>Canvas <span className="md-muted">{canvas ? `${canvas.w} × ${canvas.h}` : "original size"}</span></h4>
@@ -287,8 +296,8 @@ export function ImageEditor({ bridge, siteId, item: stored, online, onClose, onS
 }
 
 /** The picture, turned and flipped as asked, with a crop box over it; or the result the core made. */
-function Stage({ boxRef, src, preview, rot, rotate, flipH, flipV, crop, ratio, onCrop, busy }: {
-  boxRef: React.RefObject<HTMLElement>; src: string | null | undefined; preview: ImagePreview | null; rot: { w: number; h: number } | null;
+function Stage({ compare, boxRef, src, preview, rot, rotate, flipH, flipV, crop, ratio, onCrop, busy }: {
+  compare: boolean; boxRef: React.RefObject<HTMLElement>; src: string | null | undefined; preview: ImagePreview | null; rot: { w: number; h: number } | null;
   rotate: number; flipH: boolean; flipV: boolean; crop: Frac | null; ratio: number | null; onCrop(c: Frac): void; busy: boolean;
 }) {
   const area = useRef<HTMLDivElement>(null);
@@ -342,8 +351,8 @@ function Stage({ boxRef, src, preview, rot, rotate, flipH, flipV, crop, ratio, o
         {preview ? (
           <>
             <img className="md-stage-img" src={`data:${preview.mime};base64,${preview.data}`} alt="The result" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-            {src && <img className="md-stage-img md-cmp-a" src={src} alt="The original" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", clipPath: `inset(0 ${100 - split}% 0 0)` }} />}
-            {src && (
+            {compare && src && <img className="md-stage-img md-cmp-a" src={src} alt="The original" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", clipPath: `inset(0 ${100 - split}% 0 0)` }} />}
+            {compare && src && (
               <>
                 <span className="md-cmp-lab" style={{ left: 8 }}>Original</span>
                 <span className="md-cmp-lab" style={{ right: 8 }}>Edited</span>
