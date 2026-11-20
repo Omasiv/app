@@ -351,7 +351,7 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 
 /* Settings, as on the canvas: a column of sections; each a heading, a line of help, and a card of rows. */
 .pr-sidebar-foot[hidden] { display: none; }
-.pr-sidebar-me { display: flex; align-items: center; gap: 10px; padding: 8px; margin: 0 0 8px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair); }
+.pr-sidebar-me { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 14px 0 12px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair); }
 .pr-avatar-lg { width: 34px; height: 34px; border-radius: 17px; font-size: 13px; }
 .pr-set-ic { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: #fff; flex: none; }
 .pr-set-ic svg { width: 13px; height: 13px; }
@@ -429,3 +429,4 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 .pr-field-static code { font: 12px var(--font-mono, ui-monospace, monospace); padding: 6px 0; }
 .pr-link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
 .pr-form-actions { align-items: center; }
+.pr-sidebar-me .pr-sidebar-site-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
