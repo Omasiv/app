@@ -357,9 +357,20 @@
 .pr-settings .pr-radio {
   display: grid;
   grid-template-columns: auto 1fr;
-  column-gap: 8px;
-  align-items: baseline;
-  padding: 4px 0;
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: start;
+  padding: 6px 0;
+}
+
+/* The radio is 16px and sits on the label's first line, not centred in a tall input box. */
+.pr-settings .pr-radio input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--accent);
 }
 
 .pr-settings .pr-radio .pr-muted {
