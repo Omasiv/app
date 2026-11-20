@@ -271,9 +271,9 @@ Sizes: S about a day, M a weekend, L more than a weekend. "ADR" = decision recor
 |---|---|---|---|---|
 | 16 | Cross-site activity and counts (built, ADR 0037) | Device-local event log; `ListActivity`, `ListSitesWithStats`; clone-progress events for `AddSite` | `ActivityRow`, `SiteCard`, `CloneProgress` | M |
 | 17 | Global search (built, ADR 0037) | `SearchAll(query, scope)` over entries, tags, sites; device-local index | Palette groups (`#` tags, `@` sites, all sites) | M |
-| 18 | Reader, reading slice (ADR) | `core/reader`: OPML subscriptions synced through the library repo; fetcher for RSS, Atom, JSON Feed and atproto sources; item store; read state on the device. No reactions yet | `FeedTree`, `ItemList`, `ItemView` | L |
-| 19 | Library quick-save | Service exists; clipboard hook | Compact `SaveBar` / popover | S |
-| 20 | Settings pages | Appearance (store exists); Keyboard (registered commands plus persisted overrides); Sync and offline (interval, queue policy); Reader repository | `ShortcutRow`, `ShortcutRecorder`, `SettingRow` | M |
+| 18 | Reader, reading slice (built, ADR 0042) | `core/reader`: OPML subscriptions in the Reader's own repository (device-only first, attach or unlink later, ADR 0041); fetcher for RSS, Atom, JSON Feed and atproto sources; item store; read state on the device. Reply, like, bookmark and quote, and background refresh, are not built | Sidebar feed tree, list, article, Manage | L |
+| 19 | Library quick-save (built) | `SaveItem`; clipboard link; starts the library on the device if none | `QuickSave` popover on ⌘⇧L and in the palette | S |
+| 20 | Settings pages | Appearance (store exists); Keyboard (registered commands plus persisted overrides); Sync and offline (interval, queue policy); Library and Reader repositories (built: Sync, Unlink, Remove) | `ShortcutRow`, `ShortcutRecorder`, `SettingRow` | M |
 
 ### Tier 5: shell and onboarding components
 
