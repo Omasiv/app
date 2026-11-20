@@ -502,3 +502,12 @@ html, body, #root { min-width: 760px; }
 .pr-list-module .pr-entries .pr-draft-row.pr-sel-top { border-radius: 9px 9px 0 0; }
 .pr-list-module .pr-entries .pr-draft-row.pr-sel-bot { border-radius: 0 0 9px 9px; }
 .pr-list-module .pr-entries .pr-draft-row.pr-sel-only { border-radius: 9px; }
+
+/* Editor: the toolbar is one pill, and the text area fills what is left and scrolls inside it. */
+.pr-body-module .pe-editor-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pr-body-module .pe-toolbar { display: flex; flex-wrap: nowrap; flex: none; align-self: flex-start; gap: 2px; margin: 10px 12px 4px; padding: 3px; border-radius: 17px; background: var(--sunk); max-width: calc(100% - 24px); overflow-x: auto; }
+.pr-body-module .pe-toolbar button { border: 0; background: none; color: var(--muted); height: 28px; min-width: 28px; padding: 0 10px; border-radius: 14px; white-space: nowrap; }
+.pr-body-module .pe-toolbar button:hover { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.pr-body-module .pe-editor { flex: 1; min-height: 0; overflow: hidden; }
+.pr-body-module .pe-editor .cm-editor { height: 100%; min-height: 0; }
+.pr-body-module .pe-editor .cm-scroller { overflow: auto; overscroll-behavior: contain; }
