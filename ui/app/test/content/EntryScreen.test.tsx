@@ -381,6 +381,29 @@ describe("NewEntry", () => {
     expect(entry.fields.title).toBe("Pictures");
   });
 
+  it("asks which storage to use when the body's images go to a bucket nobody has picked", async () => {
+    const seed = sampleSeed();
+    seed.schemas!.site1.media = [{ name: "default", input: "", output: "", storage: "s3", s3: { bucket: "b", publicUrl: "https://img.example.com" } }];
+    seed.storage = [
+      { id: "st1", label: "First", kind: "s3", endpoint: "https://a.example.com", accessKeyHint: "1111", createdAt: "2026-11-17T00:00:00Z" },
+      { id: "st2", label: "Second", kind: "s3", endpoint: "https://b.example.com", accessKeyHint: "2222", createdAt: "2026-11-17T00:00:00Z" },
+    ];
+    const b = createFakeBridge(seed);
+    const onCreated = vi.fn();
+    const user = userEvent.setup();
+    render(<NewEntry bridge={b} siteId="site1" collection={posts} onCreated={onCreated} />);
+    await user.type(screen.getByLabelText(/^Title/), "Bucket");
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], "a.jpg", { type: "image/jpeg" });
+    const ev = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, "clipboardData", { value: { files: [file], types: ["Files"], getData: () => "" } });
+    fireEvent(screen.getByRole("textbox", { name: /body/i }), ev);
+    const dialog = await screen.findByRole("dialog");
+    await user.selectOptions(await within(dialog).findByLabelText(/^storage/i), "st2");
+    await user.click(within(dialog).getByRole("button", { name: /use this storage/i }));
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/bucket.md" }));
+    expect((await b.getEntry("site1", { collection: "posts", path: "content/posts/bucket.md" })).body).toContain("![a](https://img.example.com/a.jpg)");
+  });
+
   it("shows an existing name inline", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();

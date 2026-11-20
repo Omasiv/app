@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { isOffline, type Bridge, type Collection, type DraftRef, type EntryRef } from "@pressroom/bridge";
+import { isOffline, unboundMediaOf, type Bridge, type Collection, type DraftRef, type EntryRef } from "@pressroom/bridge";
 import { EntryForm, SuggestionsContext } from "@pressroom/forms";
 import { MarkdownEditor, Preview, StatusLine } from "@pressroom/editor";
 import { PageHeader } from "../shell/PageHeader";
 import { explain } from "../sync";
 import { fileToBase64 } from "./media";
+import { useStoragePrompt } from "./useStoragePrompt";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */
@@ -28,6 +29,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const { ask: askForStorage, dialog: storageDialog } = useStoragePrompt(bridge, siteId);
   // The first pasted image needs a draft to belong to: it is created then, and the screen hands over to the open entry once the image is in the text.
   const draft = useRef<Promise<DraftRef> | null>(null);
   const tail = useRef<Promise<unknown>>(Promise.resolve());
@@ -67,7 +69,17 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
       }
       const d = await draft.current;
       try {
-        const r = await bridge.addMedia(siteId, { entry: d.entry, base: d.rev, name: file.name, data, ...(bodyMedia ? { media: bodyMedia } : {}) });
+        const send = (base: string) => bridge.addMedia(siteId, { entry: d.entry, base, name: file.name, data, ...(bodyMedia ? { media: bodyMedia } : {}) });
+        let r;
+        try {
+          r = await send(d.rev);
+        } catch (e) {
+          // A storage target nobody has picked an identity for on this device: ask once, then try again.
+          const unbound = unboundMediaOf(e);
+          if (unbound === null) throw e;
+          if (!(await askForStorage(unbound))) throw new Error("Upload cancelled: no storage chosen");
+          r = await send(d.rev);
+        }
         if (r.draft) draft.current = Promise.resolve(r.draft);
         const rev = (r.draft ?? d).rev;
         setHandoff({ ref: d.entry, base: rev, url: r.url });
@@ -160,6 +172,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
           </div>
         </aside>
       </div>
+      {storageDialog}
     </section>
   );
 }

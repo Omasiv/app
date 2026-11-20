@@ -7,7 +7,7 @@ import { Inspector, LivePreviewPane, PreviewTab, RelationsPanel, type InspectorT
 import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
-import { ChooseStorage } from "../settings/ChooseStorage";
+import { useStoragePrompt } from "./useStoragePrompt";
 import { DeployStatus } from "./DeployStatus";
 import { EntryBanners } from "./EntryBanners";
 import { PublishReview } from "./PublishReview";
@@ -108,8 +108,7 @@ export function EntryScreen({
   const [changedElsewhere, setChangedElsewhere] = useState(false);
   // An S3 media target with no storage identity on this device: the dialog
   // choosing one. Every upload waiting on a target shares one promise.
-  const [askStorage, setAskStorage] = useState<string | null>(null);
-  const storageWait = useRef(new Map<string, { p: Promise<boolean>; done(ok: boolean): void }>());
+  const { ask: askForStorage, dialog: storageDialog } = useStoragePrompt(bridge, siteId);
   // The entry as of now, for uploads that finish after other changes.
   const entryNow = useRef<Entry | null>(null);
   entryNow.current = entry;
@@ -210,9 +209,6 @@ export function EntryScreen({
   }, [busy, reviewing, onBusy]);
   // Leaving mid-action must not keep background sync paused.
   useEffect(() => () => onBusy?.(false), [onBusy]);
-  useEffect(() => () => {
-    for (const w of [...storageWait.current.values()]) w.done(false);
-  }, []);
 
   // After a background sync: a clean screen reloads quietly; a dirty one keeps
   // its text and says the entry moved (the next save would be a conflict).
@@ -289,21 +285,6 @@ export function EntryScreen({
     }
   }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
 
-  const askForStorage = useCallback((target: string): Promise<boolean> => {
-    const waiting = storageWait.current.get(target);
-    if (waiting) return waiting.p;
-    let done: (ok: boolean) => void = () => {};
-    const p = new Promise<boolean>((resolve) => {
-      done = (ok) => {
-        storageWait.current.delete(target);
-        setAskStorage((cur) => (cur === target ? [...storageWait.current.keys()][0] ?? null : cur));
-        resolve(ok);
-      };
-    });
-    storageWait.current.set(target, { p, done });
-    setAskStorage((cur) => cur ?? target);
-    return p;
-  }, []);
 
   const media = useMemo<MediaHooks>(() => {
     const refused = (m: string) => /answered 40[13]|InvalidAccessKeyId|SignatureDoesNotMatch/.test(m);
@@ -660,12 +641,7 @@ export function EntryScreen({
           }}
         />
       )}
-      {askStorage && (
-        <ChooseStorage
-          key={askStorage} bridge={bridge} siteId={siteId} media={askStorage}
-          onDone={(ok) => storageWait.current.get(askStorage)?.done(ok)}
-        />
-      )}
+      {storageDialog}
       {confirm === "discard" && (
         <div role="alertdialog" aria-labelledby="pr-discard-title" className="pr-dialog">
           <p id="pr-discard-title">Discard this draft? Its changes are deleted for every device.</p>
