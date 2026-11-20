@@ -2,13 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts/Drafts";
 import { errorText, type Bridge, type Collection, type DraftRef, type EntryList as List, type EntryRef, type EntrySummary } from "@pressroom/bridge";
-import { ConflictDialog } from "./ConflictDialog";
-import { PublishReview } from "./PublishReview";
 import { useCommands } from "@pressroom/commands";
 import { Badge } from "@pressroom/components";
 import { applyQuery, EntryCard, entryTags, entryWarning, selectionRuns, recallList, rememberList, useSelection, ViewToggle, type EntryView, type Filters, type SortKey } from "./list";
 import { SelectionBar } from "./list/SelectionBar";
-import { DetailPanel } from "./list/DetailPanel";
 import { FilterBar } from "./list/FilterBar";
 import { BulkFlow, type BulkKind } from "./list/BulkFlow";
 import { PublishMany } from "./PublishMany";
@@ -31,7 +28,7 @@ export interface EntryListProps {
   collections?: Collection[];
 }
 
-/** A collection's entries with filters, sort and a details panel. */
+/** A collection's entries with filters, sort and bulk actions. */
 export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, generation = 0, collections = [collection], term }: EntryListProps) {
   const key = `${siteId}:${collection.name}`;
   const [list, setList] = useState<List | null>(null);
@@ -40,9 +37,6 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
   const [sort, setSort] = useState<SortKey>(() => recallList(key).sort);
   const [view, setView] = useState<EntryView>(() => recallList(key).view ?? "list");
   const [limit, setLimit] = useState(PAGE);
-  const [detail, setDetail] = useState<string | null>(null);
-  const [reviewing, setReviewing] = useState<DraftRef | null>(null);
-  const [resolving, setResolving] = useState<DraftRef | null>(null);
   const [reload, setReload] = useState(0);
   // Publish N: the selected rows' drafts, found when the button is pressed.
   const notPublished = useRef<string[]>([]);
@@ -65,7 +59,6 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
     setSort(m.sort);
     setView(m.view ?? "list");
     setLimit(PAGE);
-    setDetail(null);
   }, [key]);
 
   useEffect(() => {
@@ -92,7 +85,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
   const sel = useSelection(shown, JSON.stringify([key, filters, sort]));
   const [bulk, setBulk] = useState<{ kind: BulkKind; rows: EntrySummary[] } | null>(null);
   // While a dialog is open the list's own shortcuts stand aside, so they cannot change what it applies to.
-  const dialogOpen = !!bulk || !!many || !!reviewing || !!resolving;
+  const dialogOpen = !!bulk || !!many;
   const startBulk = (kind: BulkKind) => setBulk({ kind, rows: shown.filter((e) => sel.has(e.ref.path)) });
   useCommands([
     { id: "list.select-all", title: "Select all entries", keys: "$mod+a", group: "Edit", enabled: !dialogOpen, run: () => sel.selectAll() },
@@ -101,18 +94,6 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
   const runs = selectionRuns(visible.map((e) => e.ref.path), sel.has);
   const hasDescription = collection.fields.some((f) => f.name === "description");
   const SORT_LABELS: Record<SortKey, string> = { date: "date", title: "title", state: "state" };
-  const focused = detail ? rows.find((e) => e.ref.path === detail) : undefined;
-
-  // The draft behind a row, found when the user asks to review it.
-  const review = async (e: EntrySummary) => {
-    try {
-      const d = (await bridge.listDrafts(siteId)).find((x) => x.draft.entry.path === e.ref.path);
-      if (d) setReviewing(d.draft);
-      else setError("This entry has no draft to publish.");
-    } catch (err) {
-      setError(message(err));
-    }
-  };
 
   const publishSelected = async () => {
     const chosen = shown.filter((e) => sel.has(e.ref.path));
@@ -140,8 +121,19 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
     <section aria-label={title}>
       <PageHeader
         title={title}
-        info={list && <span className="pr-header-note">{list.entries.length.toLocaleString("en-US")} {list.entries.length === 1 ? "entry" : "entries"}</span>}
-        actions={<><ViewToggle value={view} onChange={changeView} /><button type="button" aria-pressed={!!focused} disabled={visible.length === 0} title="Show or hide the detail panel" onClick={() => setDetail(focused ? null : visible[0]?.ref.path ?? null)}>Detail panel</button><button type="button" className="pr-primary" onClick={onNew}>New entry</button></>}
+        info={list && <span className="pr-header-note" aria-label={`${list.entries.length} ${list.entries.length === 1 ? "entry" : "entries"}`}>{list.entries.length.toLocaleString("en-US")}</span>}
+        actions={<>
+          <ViewToggle value={view} onChange={changeView} />
+          <label className="pr-sort-icon" title="Sort">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg>
+            <select aria-label="Sort by" value={sort} onChange={(e) => change(filters, e.target.value as SortKey)}>
+              <option value="date">Sort: Date</option>
+              <option value="title">Sort: Title</option>
+              <option value="state">Sort: State</option>
+            </select>
+          </label>
+          <button type="button" className="pr-primary" onClick={onNew}><svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus"><path d="M12 5v14M5 12h14" /></svg>New entry</button>
+        </>}
       />
       {error && <p role="alert" className="pr-error">{error}</p>}
       {!list && !error && <p className="pr-status">Loading…</p>}
@@ -152,9 +144,9 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
         </div>
       )}
       {list && list.entries.length > 0 && (
-        <div className={focused ? "pr-list-layout pr-list-with-detail" : "pr-list-layout"}>
+        <div className="pr-list-layout">
           <div>
-            <FilterBar key={key} collection={collection} rows={rows} filters={filters} sort={sort} onFilters={(f) => change(f, sort)} onSort={(s) => change(filters, s)} />
+            <FilterBar key={key} collection={collection} rows={rows} filters={filters} onFilters={(f) => change(f, sort)} />
             {list.truncated && <p className="pr-status">Showing the newest {list.entries.length.toLocaleString("en-US")} entries.</p>}
             {sel.selected.size > 0 && (
               <SelectionBar
@@ -163,6 +155,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
                 onDelete={() => startBulk("delete")} onPublish={() => void publishSelected()} onClear={sel.clear}
               />
             )}
+            <div className={view === "cards" ? "pr-list-cards" : "pr-list-module"}>
             <p className="pr-list-line">
               <span>Sorted by {SORT_LABELS[sort]} · <span className="pr-path">{collection.path}</span></span>
               <span>{shown.length.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")}</span>
@@ -173,7 +166,6 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
                   <li key={e.ref.path} className="pr-card-cell">
                     <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
                     <EntryCard entry={e} selected={sel.has(e.ref.path)} onOpen={() => onOpen(e.ref)} />
-                    <button type="button" className="pr-card-details" aria-pressed={detail === e.ref.path} onClick={() => setDetail(detail === e.ref.path ? null : e.ref.path)}>Details</button>
                   </li>
                 ))}
               </ul>
@@ -182,12 +174,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
                 {visible.map((e, i) => (
                   <li
                     key={e.ref.path}
-                    className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}${detail === e.ref.path ? " pr-focus-row" : ""}`}
-                    onClick={(ev) => {
-                      // A click on the row, not on its checkbox or title, shows its details.
-                      if ((ev.target as HTMLElement).closest("input, .pr-row-open")) return;
-                      setDetail(detail === e.ref.path ? null : e.ref.path);
-                    }}
+                    className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}`}
                   >
                     <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
                     <button type="button" className="pr-row-open" onClick={() => onOpen(e.ref)}>
@@ -209,24 +196,17 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
                     <span className="pr-entry-date pr-row-date">{e.date}</span>
                     <span className="pr-row-tags">{entryTags(e).map((t) => <span key={t} className="pr-badge">{t}</span>)}</span>
                     <span className="pr-entry-date pr-row-saved">{e.editedAt ? `saved ${timeAgo(e.editedAt, now)}` : ""}</span>
-                    {/* Reachable by keyboard; a mouse user clicks the row instead. */}
-                    <button type="button" className="pr-row-kb" aria-pressed={detail === e.ref.path} onClick={() => setDetail(detail === e.ref.path ? null : e.ref.path)}>Details</button>
                   </li>
                 ))}
               </ul>
             )}
+            </div>
             {shown.length === 0 && <p className="pr-status">No entries match.</p>}
             {shown.length > limit && (
               <button type="button" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, shown.length - limit)} more</button>
             )}
           </div>
-          {focused && (
-            <DetailPanel
-              entry={focused} collection={collection}
-              onOpen={() => onOpen(focused.ref)} onReview={() => void review(focused)} onClose={() => setDetail(null)}
-            />
-          )}
-        </div>
+       </div>
       )}
       {many && (
         <PublishMany
@@ -252,29 +232,6 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
               sel.keepOnly(failed);
               setReload((n) => n + 1);
             }
-          }}
-        />
-      )}
-      {reviewing && (
-        <PublishReview
-          bridge={bridge} siteId={siteId} draft={reviewing}
-          onClose={() => {
-            setReviewing(null);
-            setReload((n) => n + 1);
-          }}
-          onOpenEntry={(r) => onOpen(r)}
-          onPublished={() => setReload((n) => n + 1)}
-          onQueued={() => setReload((n) => n + 1)}
-          onConflict={() => setResolving(reviewing)}
-        />
-      )}
-      {resolving && (
-        <ConflictDialog
-          bridge={bridge} siteId={siteId} draft={resolving}
-          onCancel={() => setResolving(null)}
-          onResolved={() => {
-            setResolving(null);
-            setReload((n) => n + 1);
           }}
         />
       )}
