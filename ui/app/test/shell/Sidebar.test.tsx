@@ -68,3 +68,14 @@ test("collapsed: icons only, every item still named", () => {
   expect(within(nav).getByRole("button", { name: "Accounts and identities" })).toBeTruthy();
   expect(within(nav).queryByRole("heading")).toBeNull();
 });
+
+test("on Home the sidebar is a labelled list: Home, Library, Sites, Add site", async () => {
+  const { onGo, user } = show({}, { kind: "home" });
+  const nav = within(screen.getByRole("navigation", { name: "Site" }));
+  expect(nav.getByRole("button", { name: "Home" }).getAttribute("aria-current")).toBe("page");
+  expect(nav.getByRole("heading", { name: "Sites" })).toBeTruthy();
+  expect(nav.queryByRole("heading", { name: "Content" })).toBeNull();
+  await user.click(nav.getByRole("button", { name: "Darkroom" }));
+  expect(nav.getByRole("button", { name: "Add site" })).toBeTruthy();
+  void onGo;
+});

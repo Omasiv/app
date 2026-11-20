@@ -42,6 +42,24 @@ export function Sidebar(p: SidebarProps) {
 
   return (
     <nav className={`pr-sidebar${compact ? " pr-sidebar-rail" : ""}`} aria-label={compact ? "Sidebar, collapsed" : "Site"}>
+      {away && !compact ? (
+        <>
+          <NavSection>
+            {item("Home", "home", { kind: "home" }, { on: true })}
+            {item("Library", "library", { kind: "library", siteId: p.siteId })}
+          </NavSection>
+          <NavSection title="Sites">
+            {p.sites.map((x) => {
+              const n = x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts;
+              return (
+                <NavItem key={x.id} label={x.name} icon={<SiteTile name={x.name} small />} count={n || undefined}
+                  alert={p.counts?.[x.id]?.conflicts || undefined} selected={false} onPress={() => p.onSite(x.id)} />
+              );
+            })}
+            <NavItem label="Add site" icon={<NavIcon name="plus" />} onPress={p.onAddSite} />
+          </NavSection>
+        </>
+      ) : (
       <SpacesRow
         rail={compact}
         sites={p.sites.map((x) => ({ id: x.id, name: x.name, drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts, conflicts: p.counts?.[x.id]?.conflicts }))}
@@ -49,6 +67,7 @@ export function Sidebar(p: SidebarProps) {
         onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library", siteId: p.siteId })}
         onSite={p.onSite} onAdd={p.onAddSite}
       />
+      )}
       {site && !compact && (
         <div className="pr-sidebar-site">
           <SiteTile name={site.name} />
