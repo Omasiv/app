@@ -1,13 +1,13 @@
 /* App shell and screens. Uses the variables from @pressroom/theme. */
-.pr-app { background: var(--win); display: grid; grid-template-columns: 252px 1fr; grid-template-rows: auto 1fr; height: 100vh; overflow: hidden; }
-/* The header runs across the top, over the sidebar too; the sidebar and the page sit below it. */
-.pr-app > .pr-header { grid-column: 1 / -1; }
+.pr-app { background: var(--win); display: grid; grid-template-columns: 252px 1fr; height: 100vh; overflow: hidden; }
 .pr-app.pr-collapsed { grid-template-columns: 60px 1fr; }
 .pr-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .pr-main { flex: 1; padding: var(--space-4) var(--space-6) var(--space-6); min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .pr-main h1, .pr-onboarding h1 { font-size: var(--text-xl); margin: 0 0 var(--space-4); }
 
-.pr-sidebar { overflow-y: auto; overscroll-behavior: contain; background: var(--glass); border: 1px solid var(--hair); border-radius: var(--radius-panel); box-shadow: var(--shadow); margin: 0 0 8px 8px; min-height: 0; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; }
+.pr-sidebar { overflow-y: auto; overscroll-behavior: contain; background: var(--glass); border: 1px solid var(--hair); border-radius: var(--radius-panel); box-shadow: var(--shadow); margin: 8px 0 8px 8px; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; }
+/* On macOS the window buttons sit inside the panel, top left. */
+:root[data-platform="mac"] .pr-sidebar { padding-top: 40px; }
 .pr-sidebar ul { list-style: none; margin: 0; padding: 0; }
 .pr-sidebar section { margin-top: 6px; }
 .pr-sidebar section h2 { padding: 4px 8px 3px; }
@@ -321,11 +321,6 @@ section[aria-label="Site overview"] > p { flex-basis: 100%; margin: 0; color: va
 .pr-site-cards-list { grid-template-columns: 1fr; }
 .pr-count-pill { font-size: 11px; font-weight: 650; color: var(--muted); background: var(--sunk); border-radius: 10px; padding: 1px 8px; }
 .pr-header-actions .pr-seg { align-self: center; }
-
-/* The window buttons live in the first header pill, with the sidebar and history controls. */
-.pr-header-nav { height: 36px; padding: 0 8px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
-:root[data-platform="mac"] .pr-header-nav { padding-left: 76px; }
-
 /* Theme, Sync and full screen: one quiet pill instead of three bordered controls. */
 .pr-header-tools { height: 36px; padding: 0 6px; gap: 2px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
 .pr-header-tools select, .pr-header-tools button { height: 26px; border: 0; background: none; border-radius: 13px; font-size: 12.5px; color: var(--text); padding: 0 10px; }

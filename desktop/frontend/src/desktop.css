@@ -1,9 +1,22 @@
-/* macOS: the title bar is hidden and inset (desktop/main.go). The traffic-light
-   buttons sit inside the header's first pill (ui/app styles reserve their room),
-   so the sidebar starts below the header; only the full-width onboarding page
-   leaves room for them. */
+/* macOS: the title bar is hidden and inset (desktop/main.go). The
+   traffic-light buttons sit over the sidebar's top, so only the sidebar
+   (and the full-width onboarding page) leaves room for them. */
+:root[data-platform="mac"] .pr-sidebar,
 :root[data-platform="mac"] .pr-onboarding { padding-top: 52px; }
-/* The header bar is the title bar on macOS: it drags the window. */
+/* The window drags by the strip above the sidebar's content. */
+:root[data-platform="mac"] .pr-sidebar::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 240px;
+  height: 50px;
+  --wails-draggable: drag;
+}
+/* The header bar is the title bar on macOS: it drags the window, and
+   leaves room for the traffic lights when the sidebar is hidden. */
 :root[data-platform="mac"] .pr-header { --wails-draggable: drag; }
 :root[data-platform="mac"] .pr-no-drag,
 :root[data-platform="mac"] .pr-header button { --wails-draggable: no-drag; }
+:root[data-platform="mac"] .pr-collapsed .pr-header { padding-left: 84px; }
+:root[data-platform="mac"] .pr-collapsed .pr-sidebar::before { display: none; }

@@ -32,14 +32,6 @@ export function Frame({ mode }: { mode: FrameMode }) {
     <PaletteProvider scope={c.site?.name}>
       <PaletteSources bridge={c.bridge} sites={c.sites} siteId={c.siteId} collections={c.collections} syncedAt={c.syncedAt} go={c.go} selectSite={c.selectSite} />
       <div className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}`}>
-        <Header
-          canBack={nav.canBack} canForward={nav.canForward}
-          onBack={() => dispatch({ type: "back" })} onForward={() => dispatch({ type: "forward" })}
-          sidebarOpen={c.sidebarShown} onToggleSidebar={c.toggleSidebar}
-          onFullscreen={() => void c.bridge.toggleFullscreen().catch(() => {})}
-          crumbs={crumbs} syncing={c.syncing} onSync={c.sync} status={c.status}
-          titleRef={setTitleSlot} infoRef={setInfoSlot} actionsRef={setActionsSlot}
-        />
         <Sidebar
           mode={mode} collapsed={!c.sidebarShown}
           sites={c.sites} siteId={c.siteId} collections={c.collections} files={c.files} draftCount={c.draftCount} counts={c.counts}
@@ -53,6 +45,14 @@ export function Frame({ mode }: { mode: FrameMode }) {
           onAddSite={() => c.go({ kind: "onboarding", step: "add-site" })}
         />
         <div className="pr-pane">
+          <Header
+            canBack={nav.canBack} canForward={nav.canForward}
+            onBack={() => dispatch({ type: "back" })} onForward={() => dispatch({ type: "forward" })}
+            sidebarOpen={c.sidebarShown} onToggleSidebar={c.toggleSidebar}
+            onFullscreen={() => void c.bridge.toggleFullscreen().catch(() => {})}
+            crumbs={crumbs} syncing={c.syncing} onSync={c.sync} status={c.status}
+            titleRef={setTitleSlot} infoRef={setInfoSlot} actionsRef={setActionsSlot}
+          />
           <HeaderSlotsContext.Provider value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}>
             <main className={`pr-main${c.editing ? " pr-main-editor" : ""}`}>
               {c.error && <p role="alert" className="pr-error">{c.error}</p>}
