@@ -3,6 +3,7 @@ import { isOffline, unboundMediaOf, type Bridge, type Collection, type DraftRef,
 import { EntryForm, SuggestionsContext } from "@pressroom/forms";
 import { MarkdownEditor, Preview, StatusLine, type MediaPickerApi } from "@pressroom/editor";
 import { PageHeader } from "../shell/PageHeader";
+import { useDirtyGuard } from "../shell/dirty";
 import { explain } from "../sync";
 import { fileToBase64 } from "./media";
 import { MediaPicker } from "../media/MediaPicker";
@@ -106,28 +107,37 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
     );
   }, [handoff, body, values, bridge, siteId, onCreated, onDirty]);
 
-  const create = async () => {
+  // `stay`: save the draft but do not open it; used when the app is saving on the way somewhere else.
+  const create = async (stay = false): Promise<boolean> => {
     setError("");
     setBusy(true);
     const fields = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
     try {
+      let entry: EntryRef;
       if (draft.current) {
         // An image already made the draft: this saves to it instead of making another.
         const d = await draft.current;
         await bridge.saveDraft(siteId, { ref: d.entry, base: d.rev, fields, body });
-        onDirty?.(false);
-        onCreated(d.entry);
-        return;
+        entry = d.entry;
+      } else {
+        entry = (await bridge.saveDraft(siteId, { ref: { collection: collection.name, path: "" }, base: "", new: true, slug: slugOf(shownSlug), fields, body })).draft.entry;
       }
-      const r = await bridge.saveDraft(siteId, { ref: { collection: collection.name, path: "" }, base: "", new: true, slug: slugOf(shownSlug), fields, body });
       onDirty?.(false);
-      onCreated(r.draft.entry);
+      if (!stay) onCreated(entry);
+      return true;
     } catch (e) {
       setError(message(e));
+      return false;
     } finally {
       setBusy(false);
     }
   };
+  useDirtyGuard("new-entry", {
+    dirty,
+    label: typeof values.title === "string" && values.title ? values.title : "the new entry",
+    // Without a title or slug there is no file name to save under: only Discard works then.
+    ...(slugOf(shownSlug) || draft.current ? { save: () => create(true) } : {}),
+  });
 
   return (
     <section className="pr-entry" aria-label="New entry">

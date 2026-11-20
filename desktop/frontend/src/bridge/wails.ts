@@ -250,6 +250,9 @@ export const wailsBridge: Bridge = {
     try { return toSite(await pending); }
     finally { signal?.removeEventListener("abort", abort); }
   },
+  setUnsavedChanges: (dirty) => { void Events.Emit("unsaved-changes", dirty); },
+  onCloseRequested: (callback) => Events.On("close-requested", () => callback()),
+  confirmClose: () => { void Events.Emit("close-confirmed"); },
   onCloneProgress: (operationId, callback) => Events.On("clone-progress", (event) => {
     const progress = event.data as CloneProgress;
     if (progress.operationId === operationId) callback(progress);

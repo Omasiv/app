@@ -4,7 +4,7 @@ import type { PreferenceStore } from "@pressroom/theme";
 import { ThemeProvider } from "@pressroom/theme/web";
 import { CommandProvider, useCommands } from "@pressroom/commands";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile } from "@pressroom/bridge";
-import { useNav, ShellContext, type ShellValue, type Screen } from "./shell";
+import { useNav, DirtyProvider, WindowCloseGuard, ShellContext, type ShellValue, type Screen } from "./shell";
 import { timeAgo } from "./drafts";
 import { appRoutes } from "./routes";
 import { NARROW, useWidth } from "./shell/useWidth";
@@ -258,8 +258,11 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     pendingSite, setPendingSite,
   };
   return (
-    <ShellContext.Provider value={value}>
-      <Outlet />
-    </ShellContext.Provider>
+    <DirtyProvider onChange={setDirty}>
+      <ShellContext.Provider value={value}>
+        <WindowCloseGuard bridge={bridge} />
+        <Outlet />
+      </ShellContext.Provider>
+    </DirtyProvider>
   );
 }

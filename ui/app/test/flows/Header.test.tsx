@@ -65,7 +65,7 @@ describe("Header", () => {
     await user.type(await screen.findByLabelText(/^Title/), "!");
     (screen.getByLabelText(/^Title/) as HTMLElement).blur();
     fireEvent.keyDown(document.body, { key: "[", code: "BracketLeft", ctrlKey: true });
-    expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
+    expect(await screen.findByText(/you have unsaved changes/i)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^discard$/i }));
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
   });

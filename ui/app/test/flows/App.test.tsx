@@ -49,12 +49,60 @@ describe("App", () => {
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: "pages" }));
-    expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
+    expect(await screen.findByText(/you have unsaved changes/i)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /cancel/i }));
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello!");
     await user.click(screen.getByRole("button", { name: "pages" }));
     await user.click(await screen.findByRole("button", { name: /discard/i }));
     expect(await screen.findByRole("heading", { name: "pages", level: 1 })).toBeTruthy();
+  });
+
+  it("Save draft in the dialog saves, then goes where you were going", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    await renderApp(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    await user.type(await screen.findByLabelText(/^Title/), "!");
+    await user.click(screen.getByRole("button", { name: "pages" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByRole("heading", { name: "pages", level: 1 })).toBeTruthy();
+    expect(b.calls.filter((c) => c.method === "saveDraft")).toHaveLength(1);
+    expect((await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" })).fields.title).toBe("Hello!");
+  });
+
+  it("a save that fails keeps you where you are and says so", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    await renderApp(<App bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: /Hello/ }));
+    await user.type(await screen.findByLabelText(/^Title/), "!");
+    b.fail("saveDraft", new Error("the host is down"));
+    await user.click(screen.getByRole("button", { name: "pages" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(await within(dialog).findByText(/could not be saved/i)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "pages", level: 1 })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello!");
+  });
+
+  it("a new entry with a title is saved from the dialog too, and with no title it can only be discarded", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const user = userEvent.setup();
+    await renderApp(<App bridge={b} />);
+    await screen.findByRole("button", { name: /Hello/ });
+    await user.click(screen.getByRole("button", { name: "New entry" }));
+    await user.click(await screen.findByRole("textbox", { name: /body/i }));
+    await user.keyboard("some words");
+    await user.click(screen.getByRole("button", { name: "pages" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).queryByRole("button", { name: "Save draft" })).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Discard" })).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
+    await user.type(screen.getByLabelText(/^Title/), "Fresh");
+    await user.click(screen.getByRole("button", { name: "pages" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }));
+    await vi.waitFor(async () => expect((await b.listDrafts("site1")).some((d) => d.draft.entry.path.endsWith("fresh.md"))).toBe(true));
   });
 
   it("saving updates the drafts count and the drafts screen opens entries", async () => {
@@ -82,7 +130,7 @@ describe("App", () => {
       () => user.click(within(screen.getByRole("navigation", { name: "Sidebar, collapsed" })).getByRole("button", { name: /octocat\/other/ })),
     ]) {
       await leave();
-      expect(await screen.findByText(/discard unsaved changes/i)).toBeTruthy();
+      expect(await screen.findByText(/you have unsaved changes/i)).toBeTruthy();
       await user.click(screen.getByRole("button", { name: /cancel/i }));
       expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Draft title");
     }

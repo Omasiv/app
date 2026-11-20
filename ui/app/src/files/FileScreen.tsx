@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { explain } from "../sync/offline";
 import { conflictOf, errorText, isOffline, type Bridge, type DraftRef, type SchemaFile, type SiteFile } from "@pressroom/bridge";
 import { EntryForm, formDiff } from "@pressroom/forms";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
+import { useDirtyGuard } from "../shell/dirty";
 import { DeployStatus } from "../content/DeployStatus";
 import { librarySource } from "../library/source";
 
@@ -93,14 +94,26 @@ export function FileScreen({ bridge, siteId, file, onDirty, onChanged, generatio
     }
   };
 
+  const saved = useRef(false);
   const save = () => {
-    if (!doc || !dirty || busy) return;
-    void run("Save failed", async () => {
+    if (!doc || !dirty || busy) return Promise.resolve();
+    saved.current = false;
+    return run("Save failed", async () => {
       const r = await bridge.saveFile(siteId, { name: file.name, base: doc.base, fields: diff.fields, delete: diff.delete, body: bodyChanged ? body : undefined });
       await load();
       setStatus(r.changed ? "Draft saved" : "Nothing to save");
+      saved.current = true;
     });
   };
+  useDirtyGuard(`file:${file.name}`, {
+    dirty,
+    label: file.label || file.name,
+    save: async () => {
+      if (!dirty) return true;
+      await save();
+      return saved.current;
+    },
+  });
   const publish = () => {
     const d = draftRef();
     if (!d || dirty) return;

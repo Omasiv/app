@@ -7,8 +7,10 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/webxsid/pressroom/core/api"
 	"github.com/webxsid/pressroom/core/hosts"
@@ -51,12 +53,28 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// The window asks the page before it closes while something is unsaved: the page tells us
+	// (unsaved-changes), we hold the close and ask it (close-requested), and it answers once the
+	// person has chosen (close-confirmed).
+	var unsaved atomic.Bool
+	askToClose := func() bool {
+		if !unsaved.Load() {
+			return false
+		}
+		if app := application.Get(); app != nil {
+			app.Event.Emit("close-requested")
+		}
+		return true
+	}
+
 	app := application.New(application.Options{
 		Name:        "pressroom",
 		Description: "Git-backed Markdown CMS for static sites",
 		Services: []application.Service{
 			application.NewService(svc),
 		},
+		// Quitting (⌘Q) is held the same way.
+		ShouldQuit: func() bool { return !askToClose() },
 		// Generators started for the live preview end with the app.
 		OnShutdown: svc.StopPreviews,
 		Assets: application.AssetOptions{
@@ -67,7 +85,7 @@ func main() {
 		},
 	})
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "pressroom",
 		Width:     1100,
 		Height:    720,
@@ -79,6 +97,20 @@ func main() {
 			TitleBar:                application.MacTitleBarHiddenInset,
 		},
 		URL: "/",
+	})
+
+	app.Event.On("unsaved-changes", func(e *application.CustomEvent) {
+		dirty, _ := e.Data.(bool)
+		unsaved.Store(dirty)
+	})
+	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if askToClose() {
+			e.Cancel()
+		}
+	})
+	app.Event.On("close-confirmed", func(*application.CustomEvent) {
+		unsaved.Store(false)
+		window.Close()
 	})
 
 	if err := app.Run(); err != nil {

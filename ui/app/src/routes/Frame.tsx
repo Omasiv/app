@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router";
 import { PaletteProvider } from "@pressroom/palette";
-import { Header, HeaderSlotsContext, PaletteSources, Sidebar, type Crumb } from "../shell";
+import { Header, HeaderSlotsContext, PaletteSources, Sidebar, useDirty, type Crumb } from "../shell";
 import { isAccountTab } from "../settings/settingsTabs";
 import { useShell } from "../shell/ShellContext";
 
@@ -31,6 +31,20 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
   const { nav, dispatch } = c;
+  // A move away from unsaved work waits for the shared dialog: Save draft, Discard or Cancel.
+  const { confirmIfDirty } = useDirty();
+  useEffect(() => {
+    if (nav.pending) confirmIfDirty(() => dispatch({ type: "confirmLeave" }), "Leave this screen", () => dispatch({ type: "cancelLeave" }));
+  }, [nav.pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const id = c.pendingSite;
+    if (!id) return;
+    confirmIfDirty(
+      () => { c.setPendingSite(""); dispatch({ type: "setDirty", dirty: false }); c.setSiteId(id); },
+      "Switch site",
+      () => c.setPendingSite(""),
+    );
+  }, [c.pendingSite]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <PaletteProvider scope={c.site?.name}>
       <PaletteSources bridge={c.bridge} sites={c.sites} siteId={c.siteId} collections={c.collections} syncedAt={c.syncedAt} go={c.go} selectSite={c.selectSite} />
@@ -57,34 +71,6 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
             <main className={`pr-main${c.editing ? " pr-main-editor" : ""}`}>
               {c.error && <p role="alert" className="pr-error">{c.error}</p>}
               <Outlet />
-              {(nav.pending || c.pendingSite) && (
-                <div role="alertdialog" aria-labelledby="pr-leave-title" className="pr-dialog">
-                  <p id="pr-leave-title">Discard unsaved changes?</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      c.setPendingSite("");
-                      dispatch({ type: "cancelLeave" });
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className="pr-danger"
-                    onClick={() => {
-                      if (c.pendingSite) {
-                        const id = c.pendingSite;
-                        c.setPendingSite("");
-                        dispatch({ type: "setDirty", dirty: false });
-                        c.setSiteId(id);
-                      } else dispatch({ type: "confirmLeave" });
-                    }}
-                  >
-                    Discard
-                  </button>
-                </div>
-              )}
             </main>
           </HeaderSlotsContext.Provider>
           {c.status && <span role="status" className="pr-fab-status pr-sync-status">{c.status}</span>}

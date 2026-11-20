@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { useDirtyGuard } from "../shell/dirty";
 
 /** Building blocks of the site settings page, as in the canvas: titled sections of rows in a module. */
 export function Sec({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
@@ -62,4 +63,15 @@ export function useHeaderSave(state: SaveState) {
     set?.({ dirty: state.dirty, busy: state.busy, save: () => ref.current.save() });
   }, [set, state.dirty, state.busy]);
   useEffect(() => () => set?.(null), [set]);
+  // Leaving the tab with unsaved changes asks first. These saves report problems on screen instead of
+  // throwing, so "it worked" is the form no longer being dirty once the save has settled.
+  useDirtyGuard("settings", {
+    dirty: state.dirty,
+    label: "these settings",
+    save: async () => {
+      await ref.current.save();
+      await new Promise((r) => setTimeout(r, 0));
+      return !ref.current.dirty;
+    },
+  });
 }

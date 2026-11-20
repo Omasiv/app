@@ -5,6 +5,9 @@ import { Settings, AccountSettings, isAccountTab, type SettingsTab } from "../se
 import type { SyncCadenceId } from "../sync";
 import { LibraryScreen } from "../library";
 import { EntryList, EntryScreen, NewEntry } from "../content";
+
+// Screens report unsaved work to the app themselves (useDirtyGuard); the old flag has one writer now.
+const noop = () => {};
 import { Drafts } from "../drafts";
 import { Health } from "../health";
 import { FileScreen } from "../files";
@@ -103,7 +106,7 @@ export function EntryRoute() {
   const s: { siteId: string; ref: EntryRef } = { siteId, ref };
   return (
     <EntryScreen
-      key={s.ref.path} bridge={c.bridge} siteId={s.siteId} collection={collection} entryRef={s.ref} initialLine={line} onDirty={c.setDirty} onSaved={c.onSaved}
+      key={s.ref.path} bridge={c.bridge} siteId={s.siteId} collection={collection} entryRef={s.ref} initialLine={line} onDirty={noop} onSaved={c.onSaved}
       onChanged={c.onChanged}
       onGone={() => {
         c.onChanged();
@@ -117,13 +120,13 @@ export function EntryRoute() {
 }
 
 export function NewEntryRoute() {
-  const { bridge, setDirty, onSaved, dispatch } = useShell();
+  const { bridge, onSaved, dispatch } = useShell();
   const collection = useCollectionParam();
   const s = { siteId: useSiteId() };
   if (!collection) return null;
   return (
     <NewEntry
-      bridge={bridge} siteId={s.siteId} collection={collection} onDirty={setDirty}
+      bridge={bridge} siteId={s.siteId} collection={collection} onDirty={noop}
       onCreated={(ref) => {
         onSaved();
         dispatch({ type: "replace", screen: { kind: "entry", siteId: s.siteId, ref } });
@@ -156,12 +159,12 @@ export function HealthRoute() {
 }
 
 export function FileRoute() {
-  const { bridge, files, setDirty, onSaved, generation, setBusy } = useShell();
+  const { bridge, files, onSaved, generation, setBusy } = useShell();
   const { name } = useParams();
   const s = { siteId: useSiteId(), name: name ?? "" };
   const file = files.find((f) => f.name === s.name);
   if (!file) return null;
-  return <FileScreen key={s.name} bridge={bridge} siteId={s.siteId} file={file} onDirty={setDirty} onChanged={onSaved} generation={generation} onBusy={setBusy} />;
+  return <FileScreen key={s.name} bridge={bridge} siteId={s.siteId} file={file} onDirty={noop} onChanged={onSaved} generation={generation} onBusy={setBusy} />;
 }
 
 export function LibraryRoute() {

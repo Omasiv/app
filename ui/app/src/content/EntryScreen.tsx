@@ -9,6 +9,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
 import { MediaPicker } from "../media/MediaPicker";
 import { useStoragePrompt } from "./useStoragePrompt";
+import { useDirtyGuard } from "../shell/dirty";
 import { DeployStatus } from "./DeployStatus";
 import { EntryBanners } from "./EntryBanners";
 import { PublishReview } from "./PublishReview";
@@ -279,6 +280,7 @@ export function EntryScreen({
         body: sentBody ?? e.body, base: r.draft.rev, source: r.changed ? "draft" : e.source,
       });
       onSaved(r);
+      saved.current = true;
     } catch (e) {
       setError(message(e));
       setConflict(!!conflictOf(e));
@@ -286,6 +288,18 @@ export function EntryScreen({
       setSaving(false);
     }
   }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
+  // Tells the app about unsaved work, so leaving or anything destructive asks first (Save draft, Discard, Cancel).
+  const saved = useRef(true);
+  useDirtyGuard(`entry:${entryRef.path}`, {
+    dirty,
+    label: typeof values.title === "string" && values.title ? values.title : entryRef.path,
+    save: async () => {
+      if (!dirty) return true;
+      saved.current = false;
+      await save();
+      return saved.current;
+    },
+  });
 
 
   const media = useMemo<MediaHooks>(() => {

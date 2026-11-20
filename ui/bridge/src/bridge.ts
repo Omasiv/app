@@ -23,6 +23,12 @@ export interface Bridge {
   toggleFullscreen(): Promise<void>;
   siteOverview(siteId: string): Promise<SiteOverview>;
   addSiteTracked(request: AddSiteRequest, signal?: AbortSignal): Promise<SiteSummary>;
+  /** Desktop: tells the window whether something is unsaved, so closing or quitting asks first. */
+  setUnsavedChanges?(dirty: boolean): void;
+  /** Desktop: the window was asked to close while something is unsaved; the page should ask the person. */
+  onCloseRequested?(callback: () => void): () => void;
+  /** Desktop: the person chose to leave; close the window now. */
+  confirmClose?(): void;
   onCloneProgress(operationId: string, callback: (progress: CloneProgress) => void): () => void;
   listActivity(query: ActivityQuery): Promise<ActivityPage>;
   listSitesWithStats(): Promise<SiteStatsPage>;
