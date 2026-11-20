@@ -41,7 +41,7 @@ describe("Health flow", () => {
     await renderApp(<App bridge={withLinks()} />);
     await user.click(await screen.findByRole("button", { name: "Health" }));
     await user.click(await screen.findByRole("button", { name: "Set page address" }));
-    expect((await screen.findByRole("tab", { name: "Collections" })).getAttribute("aria-selected")).toBe("true");
+    expect((await screen.findByRole("button", { name: "Collections" })).getAttribute("aria-current")).toBe("page");
     expect(await screen.findByRole("region", { name: "Collections" })).toBeTruthy();
   });
 

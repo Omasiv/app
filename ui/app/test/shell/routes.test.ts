@@ -19,6 +19,7 @@ const screens: Screen[] = [
   { kind: "library", siteId: "s1" },
   { kind: "library", siteId: "s1", item: "https://x.test/a?b=1" },
   { kind: "settings", siteId: "s/1", tab: "collections" },
+  { kind: "settings", siteId: "s1", tab: "appearance" },
 ];
 
 describe("routes", () => {

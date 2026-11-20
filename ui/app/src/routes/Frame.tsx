@@ -21,9 +21,11 @@ function useCrumbs(mode: FrameMode): Crumb[] {
   return [{ label: c.site.name, onClick: first ? () => c.go({ kind: "collection", siteId: c.siteId, collection: first.name }) : undefined }];
 }
 
-export function Frame({ mode }: { mode: FrameMode }) {
+export function Frame({ mode: layout }: { mode: FrameMode }) {
   const c = useShell();
-  const crumbs = useCrumbs(mode);
+  // Settings has its own sidebar (sections) and no trail: the section is the title.
+  const mode: FrameMode | "settings" = c.screen.kind === "settings" ? "settings" : layout;
+  const crumbs = useCrumbs(mode === "settings" ? "home" : mode);
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
@@ -33,7 +35,7 @@ export function Frame({ mode }: { mode: FrameMode }) {
       <PaletteSources bridge={c.bridge} sites={c.sites} siteId={c.siteId} collections={c.collections} syncedAt={c.syncedAt} go={c.go} selectSite={c.selectSite} />
       <div className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}`}>
         <Sidebar
-          mode={mode} collapsed={!c.sidebarShown}
+          mode={mode} accountCount={c.accounts.length} collapsed={!c.sidebarShown}
           sites={c.sites} siteId={c.siteId} collections={c.collections} files={c.files} draftCount={c.draftCount} counts={c.counts}
           entryCounts={c.entryCounts} healthIssues={c.counts[c.siteId]?.health} account={c.accounts[0]} screen={c.screen}
           onSite={(id) => {

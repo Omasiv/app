@@ -10,7 +10,7 @@ const makeStore = (data: Record<string, string>): PreferenceStore => ({ get: (k)
 
 async function openSyncSettings(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("button", { name: /^Settings/ }));
-  await user.click(await screen.findByRole("tab", { name: "Sync" }));
+  await user.click(await screen.findByRole("button", { name: "Sync & offline" }));
 }
 
 describe("sync settings in the app", () => {

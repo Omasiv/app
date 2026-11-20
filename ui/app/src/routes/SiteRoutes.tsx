@@ -181,7 +181,7 @@ export function SettingsRoute() {
   const s = { siteId: useSiteId(), tab: tab as Extract<Screen, { kind: "settings" }>["tab"] };
   return (
     <Settings
-      bridge={c.bridge} appearance={<ThemeSwitch />} site={c.sites.find((x) => x.id === s.siteId)} accounts={c.accounts} tab={s.tab}
+      nav="sidebar" bridge={c.bridge} appearance={<ThemeSwitch />} site={c.sites.find((x) => x.id === s.siteId)} accounts={c.accounts} tab={s.tab}
       onTab={(tab) => c.dispatch({ type: "replace", screen: { kind: "settings", siteId: s.siteId, tab } })}
       onAccountsChanged={c.setAccounts}
       onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}

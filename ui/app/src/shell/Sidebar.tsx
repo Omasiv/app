@@ -1,5 +1,6 @@
 import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } from "@pressroom/components";
 import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
+import { SETTINGS_TABS } from "../settings/Settings";
 import type { Screen } from "./nav";
 
 export interface SidebarProps {
@@ -17,12 +18,14 @@ export interface SidebarProps {
   account?: Account;
   screen: Screen;
   /** Home lists the sites; a site lists its own places. */
-  mode: "home" | "site";
+  mode: "home" | "site" | "settings";
   /** The icon strip: icons only. */
   collapsed?: boolean;
   onSite(siteId: string): void;
   onGo(screen: Screen): void;
   onAddSite(): void;
+  /** How many accounts are signed in (the Settings card). */
+  accountCount?: number;
   /** Opens or closes the sidebar (⌘\). */
   onToggle(): void;
 }
@@ -78,7 +81,7 @@ export function Sidebar(p: SidebarProps) {
         onSite={p.onSite} onAdd={p.onAddSite}
       />
       )}
-      {site && !compact && (
+      {site && !compact && p.mode !== "settings" && (
         <div className="pr-sidebar-site">
           <SiteTile name={site.name} />
           <span className="pr-sidebar-site-text">
@@ -87,7 +90,32 @@ export function Sidebar(p: SidebarProps) {
           </span>
         </div>
       )}
-      {site && (
+      {site && p.mode === "settings" && (
+        <>
+          {!compact && (
+            <div className="pr-sidebar-me">
+              <span className="pr-avatar pr-avatar-lg" aria-hidden="true">{(person || "?").slice(0, 1).toUpperCase()}</span>
+              <span className="pr-sidebar-site-text">
+                <span className="pr-site-name">{person || "Accounts"}</span>
+                <span className="pr-path">{p.accountCount ?? 0} {p.accountCount === 1 ? "account" : "accounts"}</span>
+              </span>
+            </div>
+          )}
+          {(["accounts", "app", "site"] as const).map((g) => (
+            <NavSection key={g} title={compact ? undefined : g === "accounts" ? "Accounts & identities" : g === "app" ? "App" : site.name}>
+              {SETTINGS_TABS.filter((t) => t.group === g).map((t) => (
+                <NavItem
+                  key={t.id} label={t.label} compact={compact}
+                  icon={<span className="pr-set-ic" style={{ background: t.color }}><NavIcon name={t.icon} /></span>}
+                  selected={s.kind === "settings" && s.tab === t.id}
+                  onPress={() => p.onGo({ kind: "settings", siteId: p.siteId, tab: t.id })}
+                />
+              ))}
+            </NavSection>
+          ))}
+        </>
+      )}
+      {site && p.mode !== "settings" && (
         <>
           <NavSection>{item("Overview", "overview", { kind: "overview", siteId: p.siteId })}</NavSection>
           <NavSection title={compact ? undefined : "Content"}>
@@ -103,7 +131,7 @@ export function Sidebar(p: SidebarProps) {
           </NavSection>
         </>
       )}
-      <button type="button" className="pr-sidebar-foot" aria-label={compact ? "Accounts and identities" : undefined} title={compact ? "Accounts and identities" : undefined} onClick={() => p.onGo(settings)}>
+      <button type="button" className="pr-sidebar-foot" hidden={p.mode === "settings" && !compact} aria-label={compact ? "Accounts and identities" : undefined} title={compact ? "Accounts and identities" : undefined} onClick={() => p.onGo(settings)}>
         <span className="pr-avatar" aria-hidden="true">{(person || "?").slice(0, 1).toUpperCase()}</span>
         {!compact && <><span className="pr-sidebar-foot-name">{person || "Accounts"}</span><NavIcon name="settings" /></>}
       </button>
