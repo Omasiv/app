@@ -295,8 +295,9 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
         sites={sites} siteId={siteId} collections={collections} files={files} draftCount={draftCount} counts={counts}
         entryCounts={entryCounts} healthIssues={counts[siteId]?.health} account={accounts[0]} screen={s}
         onSite={(id) => {
-          if (nav.dirty) setPendingSite(id);
-          else setSiteId(id);
+          // Same as opening a site from Home: the selected site has no change to react to, so land in it.
+          if (id === siteId) void refreshSite(id, true);
+          else selectSite(id);
         }}
         onGo={go}
         onAddSite={() => go({ kind: "onboarding", step: "add-site" })}
