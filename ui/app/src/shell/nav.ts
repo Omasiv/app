@@ -19,4 +19,6 @@ export type Screen =
   | { kind: "file"; siteId: string; name: string }
   /** The account-wide library: not inside any site. */
   | { kind: "library"; item?: string; filter?: LibraryFilter }
+  /** The Reader: account-wide. `all` shows read items too; `source` or `folder` narrows the list. */
+  | { kind: "reader"; source?: string; folder?: string; item?: string; all?: boolean }
   | { kind: "settings"; siteId: string; tab: "git" | "identities" | "library" | "reader" | "keyboard" | "appearance" | "storage" | "site" | "collections" | "media" | "feed" | "seo" | "atproto" | "sync"; edit?: string };

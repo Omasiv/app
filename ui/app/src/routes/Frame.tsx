@@ -5,6 +5,7 @@ import { PaletteProvider } from "@pressroom/palette";
 import { Header, HeaderSlotsContext, PaletteSources, Sidebar, useDirty, type Crumb } from "../shell";
 import { isAccountTab } from "../settings/settingsTabs";
 import { LibraryCountsProvider } from "../library/counts";
+import { ReaderSourcesProvider } from "../reader/sources";
 import { useShell } from "../shell/ShellContext";
 
 /** The window around every Home and site page: sidebar, header, the page, and the leave-unsaved prompt. */
@@ -50,6 +51,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
   }, [c.pendingSite]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <LibraryCountsProvider>
+    <ReaderSourcesProvider>
     <PaletteProvider scope={c.site?.name}>
       <PaletteSources bridge={c.bridge} sites={c.sites} siteId={c.siteId} collections={c.collections} syncedAt={c.syncedAt} go={c.go} selectSite={c.selectSite} />
       <div className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}`}>
@@ -81,6 +83,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
         </div>
       </div>
     </PaletteProvider>
+    </ReaderSourcesProvider>
     </LibraryCountsProvider>
   );
 }

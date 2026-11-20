@@ -20,6 +20,10 @@ const screens: Screen[] = [
   { kind: "library", item: "https://x.test/a?b=1" },
   { kind: "library", filter: "nocopy" },
   { kind: "library", item: "x", filter: "hn" },
+  { kind: "reader" },
+  { kind: "reader", all: true },
+  { kind: "reader", source: "src-1", item: "a b" },
+  { kind: "reader", folder: "Dev", all: true, item: "1" },
   { kind: "settings", siteId: "s/1", tab: "collections" },
   { kind: "settings", siteId: "s1", tab: "appearance" },
 ];

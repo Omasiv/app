@@ -8,6 +8,8 @@ import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
 import { identityCount } from "../settings/uses";
 import type { LibraryFilter, Screen } from "./nav";
 import { useLibraryCounts, type LibraryCounts } from "../library/counts";
+import { useReaderSources } from "../reader/sources";
+import type { Subscription } from "@pressroom/bridge";
 
 export interface SidebarProps {
   sites: SiteSummary[];
@@ -58,6 +60,30 @@ function LibraryNav({ screen, counts, onGo, compact }: { screen: Extract<Screen,
   );
 }
 
+/** The Reader's feeds: everything, what is unread, then each folder's subscriptions. */
+function ReaderNav({ screen, sources, onGo, compact }: { screen: Extract<Screen, { kind: "reader" }>; sources: Subscription[] | null; onGo(s: Screen): void; compact: boolean }) {
+  const list = sources ?? [];
+  const total = list.reduce((n, s) => n + s.unread, 0);
+  const wide = !screen.source && !screen.folder;
+  const folders = [...new Set(list.map((s) => s.folder))].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));
+  return (
+    <>
+      <NavSection title={compact ? undefined : "Reader"}>
+        <NavItem label="Unread" icon={<NavIcon name="feed" />} count={total || undefined} compact={compact} selected={wide && !screen.all} onPress={() => onGo({ kind: "reader" })} />
+        <NavItem label="All items" icon={<NavIcon name="doc" />} compact={compact} selected={wide && !!screen.all} onPress={() => onGo({ kind: "reader", all: true })} />
+      </NavSection>
+      {folders.map((f) => (
+        <NavSection key={f || "__none"} title={compact ? undefined : f || "Feeds"}>
+          {list.filter((s) => s.folder === f).map((s) => (
+            <NavItem key={s.id} label={s.title} icon={<SiteTile name={s.title} small />} count={s.unread || undefined} alert={s.error ? 1 : undefined} compact={compact}
+              selected={screen.source === s.id} onPress={() => onGo({ kind: "reader", source: s.id, ...(screen.all ? { all: true } : {}) })} />
+          ))}
+        </NavSection>
+      ))}
+    </>
+  );
+}
+
 const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The side navigation: spaces (Home, Library, sites), the current site's places, and who is signed in. */
@@ -65,6 +91,7 @@ const ADDING = "__adding";
 
 export function Sidebar(p: SidebarProps) {
   const libCounts = useLibraryCounts();
+  const readerSources = useReaderSources();
   const adding = useAddSite();
   const away = p.mode === "home"; // Home is not inside a site: no site card or site places
   const site = away ? undefined : p.sites.find((x) => x.id === p.siteId);
@@ -115,7 +142,9 @@ export function Sidebar(p: SidebarProps) {
           <NavSection>
             {item("Home", "home", { kind: "home" }, { on: s.kind === "home" })}
             {s.kind !== "library" && item("Library", "library", { kind: "library" })}
+            {s.kind !== "reader" && item("Reader", "feed", { kind: "reader" })}
           </NavSection>
+          {s.kind === "reader" && <ReaderNav screen={s} sources={readerSources} onGo={p.onGo} compact={compact} />}
           {s.kind === "library" && <LibraryNav screen={s} counts={libCounts} onGo={p.onGo} compact={compact} />}
           <NavSection title="Sites">
             {p.sites.map((x) => {

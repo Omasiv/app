@@ -3,7 +3,7 @@ import { Frame } from "./Frame";
 import { HomeRoute } from "./HomeRoute";
 import { Loading, Welcome } from "./Welcome";
 import {
-  CollectionRoute, DraftsRoute, EntryRoute, FileRoute, HealthRoute, LibraryRoute, MediaRoute, NewEntryRoute,
+  CollectionRoute, DraftsRoute, EntryRoute, FileRoute, HealthRoute, LibraryRoute, MediaRoute, ReaderRoute, NewEntryRoute,
   OverviewRoute, SettingsRoute, SiteLayout, TaxonomiesRoute,
 } from "./SiteRoutes";
 
@@ -17,7 +17,7 @@ export const appRoutes = (root: RouteObject["element"]): RouteObject[] => [
     children: [
       { path: "loading", element: <Loading /> },
       { path: "welcome/:step", element: <Welcome /> },
-      { element: <Frame mode="home" />, children: [{ path: "home", element: <HomeRoute /> }, { path: "library", element: <LibraryRoute /> }] },
+      { element: <Frame mode="home" />, children: [{ path: "home", element: <HomeRoute /> }, { path: "library", element: <LibraryRoute /> }, { path: "reader", element: <ReaderRoute /> }] },
       {
         element: <Frame mode="site" />,
         children: [

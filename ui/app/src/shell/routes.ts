@@ -29,6 +29,7 @@ export function screenPath(s: Screen): string {
     case "health": return `/sites/${enc(s.siteId)}/health`;
     case "file": return `/sites/${enc(s.siteId)}/files/${enc(s.name)}`;
     case "library": return `/library${q({ item: s.item, filter: s.filter })}`;
+    case "reader": return `/reader${q({ source: s.source, folder: s.folder, item: s.item, all: s.all ? "1" : undefined })}`;
     case "settings": return `/sites/${enc(s.siteId)}/settings/${s.tab}${q({ edit: s.edit })}`;
   }
 }
@@ -44,6 +45,13 @@ export function parseScreen(pathname: string, search = ""): Screen {
   if (parts[0] === "library") {
     const f = params.get("filter") as LibraryFilter | null;
     return { kind: "library", ...(params.get("item") ? { item: params.get("item")! } : {}), ...(f && LIBRARY_FILTERS.includes(f) ? { filter: f } : {}) };
+  }
+  if (parts[0] === "reader") {
+    return {
+      kind: "reader",
+      ...(params.get("source") ? { source: params.get("source")! } : {}), ...(params.get("folder") ? { folder: params.get("folder")! } : {}),
+      ...(params.get("item") ? { item: params.get("item")! } : {}), ...(params.get("all") === "1" ? { all: true } : {}),
+    };
   }
   if (parts[0] === "welcome" && (parts[1] === "sign-in" || parts[1] === "add-site")) {
     return { kind: "onboarding", step: parts[1], ...(params.get("from") ? { fromSettings: params.get("from")! } : {}) };

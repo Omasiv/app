@@ -1,0 +1,15 @@
+/* ===== Reader: feeds, posts and the open post (reuses the Library's list/detail layout) ===== */
+.rd-empty { padding: 28px; display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+.rd-empty h2 { margin: 0; }
+.rd-add { align-items: flex-start; }
+.rd-found { list-style: none; margin: 0; padding: 0; flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; }
+.rd-found li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 10px; background: var(--sunk); }
+.rd-found .lib-meta { display: block; }
+.rd-kind { background: var(--accent-weak); color: var(--accent); }
+.rd-row.read .lib-t { font-weight: 450; color: var(--muted); }
+.rd-dot { display: inline-block; width: 7px; height: 7px; border-radius: 4px; background: var(--accent); margin-right: 7px; vertical-align: 1px; }
+.rd-article { max-width: 680px; margin: 0 auto; font-family: "Source Serif 4", Georgia, serif; font-size: 16.5px; line-height: 1.65; }
+.rd-article h2 { font-size: 28px; line-height: 1.15; margin: 0 0 8px; font-weight: 600; }
+.rd-src { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; font: 12.5px var(--font-sans, -apple-system, Inter, sans-serif); color: var(--muted); }
+.rd-article img { max-width: 100%; height: auto; }
+.rd-respond { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--hair); font-family: -apple-system, Inter, sans-serif; }

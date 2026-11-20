@@ -4,6 +4,7 @@ import type { EntryRef } from "@pressroom/bridge";
 import { Settings, AccountSettings, isAccountTab, type SettingsTab } from "../settings";
 import type { SyncCadenceId } from "../sync";
 import { LibraryScreen } from "../library";
+import { ReaderScreen } from "../reader";
 import { EntryList, EntryScreen, NewEntry } from "../content";
 
 // Screens report unsaved work to the app themselves (useDirtyGuard); the old flag has one writer now.
@@ -177,6 +178,20 @@ export function LibraryRoute() {
     <LibraryScreen
       bridge={bridge} accounts={accounts} itemId={s.item} filter={s.filter}
       onOpen={(item) => dispatch({ type: "replace", screen: { kind: "library", ...(item ? { item } : {}), ...(s.filter ? { filter: s.filter } : {}) } })}
+    />
+  );
+}
+
+export function ReaderRoute() {
+  const { bridge, dispatch } = useShell();
+  const [query] = useSearchParams();
+  const at = parseScreen("/reader", query.toString());
+  const s = at.kind === "reader" ? at : { kind: "reader" as const };
+  return (
+    <ReaderScreen
+      bridge={bridge} source={s.source} folder={s.folder} itemId={s.item} all={!!s.all}
+      onOpen={(item) => dispatch({ type: "replace", screen: { kind: "reader", ...(s.source ? { source: s.source } : {}), ...(s.folder ? { folder: s.folder } : {}), ...(s.all ? { all: true } : {}), ...(item ? { item } : {}) } })}
+      onView={(all) => dispatch({ type: "replace", screen: { kind: "reader", ...(s.source ? { source: s.source } : {}), ...(s.folder ? { folder: s.folder } : {}), ...(all ? { all: true } : {}) } })}
     />
   );
 }
