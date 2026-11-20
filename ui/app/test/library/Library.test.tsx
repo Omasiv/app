@@ -74,8 +74,8 @@ describe("LibraryScreen", () => {
     await user.click(screen.getByRole("button", { name: "Refetch" }));
     await waitFor(async () => expect((await b.getSaved(item.id)).copy).toBe("fetched"));
 
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith(undefined));
     expect(await b.listSaved()).toHaveLength(0);
   });
