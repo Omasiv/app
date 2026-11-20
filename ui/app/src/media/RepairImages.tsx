@@ -59,13 +59,20 @@ export function RepairImages({ bridge, siteId, entry, draft, disabled, onFixed, 
   } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
   finally { setBusy(false); }
  }
+ const shown = images !== null || selected !== null;
+ // A dialog over the page: this component sits in the editor's footer bar, where inline content squeezes the editor out.
  return <section aria-label="Image references">
-  {message && <p role="status">{message}</p>}
-  {images && !selected && <div>
-   {images.length === 0 ? <p>No image references found.</p> : <ul>{images.map((image) => <li key={`${image.bodyLine}:${image.col}`}><button type="button" disabled={disabled} onClick={() => setSelected(image)}>{image.url} · line {image.bodyLine}</button></li>)}</ul>}
-   <button type="button" onClick={() => setImages(null)}>Close</button>
-  </div>}
-  {selected && <FixImage bridge={bridge} siteId={siteId} image={selected} items={items} draft={draft} disabled={disabled}
-   onFixed={(result) => { setSelected(null); setImages(null); onFixed(result); }} onCancel={() => setSelected(null)} />}
+  {message && !shown && <p role="status">{message}</p>}
+  {shown && <div className="md-scrim"><div className="pr-dialog md-dialog" role="dialog" aria-labelledby="ri-h">
+   {selected
+    ? <FixImage bridge={bridge} siteId={siteId} image={selected} items={items} draft={draft} disabled={disabled}
+       onFixed={(result) => { setSelected(null); setImages(null); onFixed(result); }} onCancel={() => setSelected(null)} />
+    : <>
+      <h3 id="ri-h">Image references</h3>
+      {images && images.length > 0 && message && <p role="status" className="md-hint">{message}</p>}
+      {images && images.length === 0 ? <p>No image references found.</p> : <ul className="md-files">{(images ?? []).map((image) => <li key={`${image.bodyLine}:${image.col}`}><button type="button" disabled={disabled} onClick={() => setSelected(image)}>{image.url} · line {image.bodyLine}</button></li>)}</ul>}
+      <div className="md-dfoot"><button type="button" onClick={() => setImages(null)}>Close</button></div>
+    </>}
+  </div></div>}
  </section>;
 }
