@@ -52,6 +52,18 @@
   height: 26px;
   border-radius: 13px;
   font-size: 12.5px;
+  /* An icon and its label sit on one centred line. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1;
+}
+
+.pr-header-actions button svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 
 .pr-header-actions .pr-primary {
