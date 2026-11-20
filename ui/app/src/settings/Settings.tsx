@@ -92,7 +92,7 @@ function SiteSettingsPage(p: SettingsProps) {
             </button>
           )}
         />
-        <div role="tabpanel" id="pr-settings-panel" aria-labelledby={`pr-tab-${pane}`} className="pr-ss-col">
+        <div role="tabpanel" id="pr-settings-panel" aria-labelledby={`pr-tab-${pane}`} className="pr-ss-col" key={pane}>
           {!site && <p>Add a site first.</p>}
           {site && pane === "site" && <SiteSettings bridge={bridge} site={site} accounts={p.accounts} onChanged={p.onSitesChanged} onRemoved={p.onSiteRemoved} />}
           {site && pane === "collections" && <Collections bridge={bridge} site={site} openCollection={p.openCollection} onChanged={() => p.onSchemaChanged?.()} />}

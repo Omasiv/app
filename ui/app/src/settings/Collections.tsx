@@ -160,6 +160,7 @@ export function Collections({ bridge, site, onChanged, openCollection }: { bridg
   const [status, setStatus] = useState("");
   const online = useOnline();
   const [focusUrl, setFocusUrl] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const inShell = useContext(SaveContext) !== null;
 
   const load = useCallback(async () => {
@@ -224,13 +225,20 @@ export function Collections({ bridge, site, onChanged, openCollection }: { bridg
   const collections = list.map((e) => e.collection.name.trim()).filter(Boolean);
 
   const openIdx = list.findIndex((e) => keyOf(e) === open);
+  // The panel slides out before it unmounts.
   const closePanel = (cancel: boolean) => {
     if (cancel) {
       if (snapshot === null) setList((l) => l.filter((e) => keyOf(e) !== open));
       else setList((l) => l.map((e) => (keyOf(e) === open ? keep(e, snapshot) : e)));
     }
-    setOpen(null);
-    setSnapshot(null);
+    const done = () => {
+      setOpen(null);
+      setSnapshot(null);
+      setLeaving(false);
+    };
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return done();
+    setLeaving(true);
+    setTimeout(done, 160);
   };
   const panel = openIdx >= 0 && (() => {
     const e = list[openIdx];
@@ -238,7 +246,7 @@ export function Collections({ bridge, site, onChanged, openCollection }: { bridg
     const c = e.collection;
     const id = keyOf(e);
     return createPortal(
-      <aside className="ss-panel" role="dialog" aria-labelledby="ss-panel-h" onKeyDown={(ev) => ev.key === "Escape" && closePanel(true)}>
+      <aside className={`ss-panel${leaving ? " out" : ""}`} role="dialog" aria-labelledby="ss-panel-h" onKeyDown={(ev) => ev.key === "Escape" && closePanel(true)}>
         <div className="ss-panel-head">
           <div><b id="ss-panel-h">{snapshot === null ? "New collection" : `Edit ${c.label || c.name}`}</b><small>{snapshot === null ? "A folder of entries with the same fields" : c.path}</small></div>
           <button type="button" className="ss-ghost" aria-label="Close" onClick={() => closePanel(true)}>✕</button>
