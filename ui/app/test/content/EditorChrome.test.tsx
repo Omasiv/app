@@ -17,7 +17,7 @@ async function open() {
 test("the footer shows the cursor line and, after a save, when it was saved", async () => {
   const user = await open();
   expect(screen.getByText("Ln 1")).toBeTruthy();
-  await user.click(screen.getByRole("textbox", { name: /body/i }));
+  await user.click(await screen.findByRole("textbox", { name: /body/i }));
   await user.keyboard("{Control>}{End}{/Control} more");
   expect(screen.getByText("Not saved yet")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /save draft/i }));

@@ -422,3 +422,33 @@ describe("EntryList", () => {
     }
   });
 });
+
+describe("EntryList views", () => {
+  const three = [row(1, { title: "First", date: "2026-03-01", fields: { description: "About the first" }, words: 400 }), row(2, { title: "Second" }), row(3, { title: "Third" })];
+  it("switches to cards, remembers the choice for the collection, and back", async () => {
+    const user = userEvent.setup();
+    const b = withRows(three);
+    const { unmount } = renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    await screen.findByRole("list", { name: /entries/i });
+    await user.click(screen.getByRole("button", { name: "Cards" }));
+    expect(screen.getByText("About the first")).toBeTruthy();
+    unmount();
+    renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    expect(await screen.findByText("About the first")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "List" }));
+    expect(screen.queryByText("About the first")).toBeNull();
+  });
+
+  it("opens an entry from a card and selects cards for bulk actions", async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    renderScreen(<EntryList bridge={withRows(three)} siteId="site1" collection={posts} onOpen={onOpen} onNew={() => {}} />);
+    await screen.findByRole("list", { name: /entries/i });
+    await user.click(screen.getByRole("button", { name: "Cards" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select First" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Second" }));
+    expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toContain("2 selected");
+    await user.click(screen.getByRole("button", { name: /^Third/ }));
+    expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p3.md" });
+  });
+});

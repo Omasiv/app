@@ -5,7 +5,8 @@ import { errorText, type Bridge, type Collection, type DraftRef, type EntryList 
 import { ConflictDialog } from "./ConflictDialog";
 import { PublishReview } from "./PublishReview";
 import { useCommands } from "@pressroom/commands";
-import { applyQuery, entryTags, recallList, rememberList, useSelection, type Filters, type SortKey } from "./list";
+import { Badge } from "@pressroom/components";
+import { applyQuery, EntryCard, entryTags, recallList, rememberList, useSelection, ViewToggle, type EntryView, type Filters, type SortKey } from "./list";
 import { SelectionBar } from "./list/SelectionBar";
 import { DetailPanel } from "./list/DetailPanel";
 import { FilterBar } from "./list/FilterBar";
@@ -35,6 +36,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<Filters>(() => recallList(key).filters);
   const [sort, setSort] = useState<SortKey>(() => recallList(key).sort);
+  const [view, setView] = useState<EntryView>(() => recallList(key).view ?? "list");
   const [limit, setLimit] = useState(PAGE);
   const [detail, setDetail] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<DraftRef | null>(null);
@@ -59,6 +61,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
     setList(null);
     setFilters(m.filters);
     setSort(m.sort);
+    setView(m.view ?? "list");
     setLimit(PAGE);
     setDetail(null);
   }, [key]);
@@ -73,8 +76,12 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
     setFilters(f);
     setSort(s);
     setLimit(PAGE);
-    rememberList(key, { filters: f, sort: s });
-  }, [key]);
+    rememberList(key, { filters: f, sort: s, view });
+  }, [key, view]);
+  const changeView = (v: EntryView) => {
+    setView(v);
+    rememberList(key, { filters, sort, view: v });
+  };
 
   const rows = list?.entries ?? [];
   const shown = useMemo(() => applyQuery(rows, filters, sort), [rows, filters, sort]);
@@ -129,7 +136,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
       <PageHeader
         title={title}
         info={list && <span className="pr-header-note">{list.entries.length.toLocaleString("en-US")} {list.entries.length === 1 ? "entry" : "entries"}</span>}
-        actions={<button type="button" className="pr-primary" onClick={onNew}>New entry</button>}
+        actions={<><ViewToggle value={view} onChange={changeView} /><button type="button" className="pr-primary" onClick={onNew}>New entry</button></>}
       />
       {error && <p role="alert" className="pr-error">{error}</p>}
       {!list && !error && <p className="pr-status">Loading…</p>}
@@ -151,25 +158,37 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, generatio
                 onDelete={() => startBulk("delete")} onPublish={() => void publishSelected()} onClear={sel.clear}
               />
             )}
-            <ul className="pr-entries" aria-label="Entries">
-              {visible.map((e) => (
-                <li key={e.ref.path} className="pr-draft-row">
-                  <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
-                  <button type="button" onClick={() => onOpen(e.ref)}>
-                    <span className="pr-entry-title" data-title>{e.title}</span>
-                    {e.pending === "delete" ? <span className="pr-badge pr-badge-danger">Deleting</span>
-                      : e.pending === "move" ? <span className="pr-badge">Moving</span>
-                      : e.draftOnly ? <span className="pr-badge">New</span> : e.hasDraft ? <span className="pr-badge">Draft</span> : null}
-                    <span className="pr-entry-date">{e.date}</span>
-                    {entryTags(e).map((t) => <span key={t} className="pr-badge">{t}</span>)}
-                    {e.editedAt && <span className="pr-entry-date">saved {timeAgo(e.editedAt, now)}</span>}
-                  </button>
-                  <span className="pr-row-actions">
-                    <button type="button" aria-pressed={detail === e.ref.path} onClick={() => setDetail(detail === e.ref.path ? null : e.ref.path)}>Details</button>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {view === "cards" ? (
+              <ul className="pr-cards" aria-label="Entries">
+                {visible.map((e) => (
+                  <li key={e.ref.path} className="pr-card-cell">
+                    <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
+                    <EntryCard entry={e} selected={sel.has(e.ref.path)} onOpen={() => onOpen(e.ref)} />
+                    <button type="button" className="pr-card-details" aria-pressed={detail === e.ref.path} onClick={() => setDetail(detail === e.ref.path ? null : e.ref.path)}>Details</button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="pr-entries" aria-label="Entries">
+                {visible.map((e) => (
+                  <li key={e.ref.path} className="pr-draft-row">
+                    <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
+                    <button type="button" onClick={() => onOpen(e.ref)}>
+                      <span className="pr-entry-title" data-title>{e.title}</span>
+                      {e.pending === "delete" ? <Badge state="error">Deleting</Badge>
+                        : e.pending === "move" ? <Badge state="warn">Moving</Badge>
+                        : e.draftOnly ? <Badge state="new">New</Badge> : e.hasDraft ? <Badge state="draft">Draft</Badge> : null}
+                      <span className="pr-entry-date">{e.date}</span>
+                      {entryTags(e).map((t) => <span key={t} className="pr-badge">{t}</span>)}
+                      {e.editedAt && <span className="pr-entry-date">saved {timeAgo(e.editedAt, now)}</span>}
+                    </button>
+                    <span className="pr-row-actions">
+                      <button type="button" aria-pressed={detail === e.ref.path} onClick={() => setDetail(detail === e.ref.path ? null : e.ref.path)}>Details</button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {shown.length === 0 && <p className="pr-status">No entries match.</p>}
             {shown.length > limit && (
               <button type="button" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, shown.length - limit)} more</button>
