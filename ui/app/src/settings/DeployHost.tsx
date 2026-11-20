@@ -8,6 +8,7 @@ export function DeployHost({ bridge, site }: { bridge: Bridge; site: SiteSummary
   const [info, setInfo] = useState<DeployHostInfo | null>(null);
   const [projects, setProjects] = useState<DeployHostProject[] | null>(null);
   const [token, setToken] = useState("");
+  const [account, setAccount] = useState("");
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -39,13 +40,22 @@ export function DeployHost({ bridge, site }: { bridge: Bridge; site: SiteSummary
             <b>{info.link.project}</b>
           </Row>
         ) : !info.hasToken ? (
+          <>
           <div className="ss-rw dc-address">
             <label htmlFor="dh-token">Cloudflare API token</label>
             <span className="dc-field">
               <input id="dh-token" type="password" autoComplete="off" className="ss-inp m" value={token} onChange={(e) => setToken(e.target.value)} />
-              <button type="button" className="ss-self" disabled={busy || !online || !token.trim()} onClick={() => void run("Saving the token", async () => { await bridge.saveDeployHostToken(token); setToken(""); })}>Connect</button>
             </span>
           </div>
+          <div className="ss-rw dc-address">
+            <label htmlFor="dh-account">Account ID</label>
+            <span className="dc-field">
+              <input id="dh-account" className="ss-inp m" value={account} placeholder="optional" onChange={(e) => setAccount(e.target.value)} />
+              <button type="button" className="ss-self" disabled={busy || !online || !token.trim()} onClick={() => void run("Saving the token", async () => { await bridge.saveDeployHostToken(token, account); setToken(""); setAccount(""); })}>Connect</button>
+            </span>
+            <small>A token with only Pages: Read can't list accounts. Paste the account ID (the first part of your dashboard URL, dash.cloudflare.com/&lt;id&gt;).</small>
+          </div>
+          </>
         ) : (
           <>
             <div className="ss-rw dc-address">

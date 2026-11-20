@@ -21,7 +21,8 @@ import (
 const DeployHostCloudflare = "cloudflare-pages"
 
 const (
-	deployHostTokenKey = "deployhost:cloudflare-pages"
+	deployHostTokenKey   = "deployhost:cloudflare-pages"
+	deployHostAccountKey = "deployhost:cloudflare-pages:account"
 	// deployLogTail is how many lines of a build log DeployLog returns.
 	deployLogTail = 200
 )
@@ -100,16 +101,34 @@ func (s *Service) GetDeployHost(siteID string) (DeployHostInfo, error) {
 
 // SaveDeployHostToken saves a Cloudflare API token (Pages Read) in the keychain after checking that it
 // works; "" removes it. It is never returned by any call.
-func (s *Service) SaveDeployHostToken(ctx context.Context, token string) error {
-	token = strings.TrimSpace(token)
+func (s *Service) SaveDeployHostToken(ctx context.Context, token, accountID string) error {
+	token, accountID = strings.TrimSpace(token), strings.TrimSpace(accountID)
 	if token == "" {
-		if err := s.store.Delete(deployHostTokenKey); err != nil && !errors.Is(err, secrets.ErrNotFound) {
-			return fmt.Errorf("api: remove the Cloudflare token: %w", err)
+		for _, k := range []string{deployHostTokenKey, deployHostAccountKey} {
+			if err := s.store.Delete(k); err != nil && !errors.Is(err, secrets.ErrNotFound) {
+				return fmt.Errorf("api: remove the Cloudflare token: %w", err)
+			}
 		}
 		return nil
 	}
-	if _, err := s.cf.Accounts(ctx, token); err != nil {
-		return cfErr(err)
+	// A token with only "Pages: Read" can't list accounts, so the account ID may be given; it is
+	// checked by listing that account's projects.
+	if accountID != "" {
+		if _, err := s.cf.Projects(ctx, token, accountID); err != nil {
+			return cfErr(err)
+		}
+		if err := s.store.Set(deployHostAccountKey, accountID); err != nil {
+			return fmt.Errorf("api: save the Cloudflare account: %w", err)
+		}
+	} else {
+		accounts, err := s.cf.Accounts(ctx, token)
+		if err != nil {
+			return cfErr(err)
+		}
+		if len(accounts) == 0 {
+			return errors.New("this token can't list your Cloudflare accounts (that needs Account Settings: Read); enter the account ID too, from the Cloudflare dashboard's URL")
+		}
+		_ = s.store.Delete(deployHostAccountKey)
 	}
 	if err := s.store.Set(deployHostTokenKey, token); err != nil {
 		return fmt.Errorf("api: save the Cloudflare token: %w", err)
@@ -123,8 +142,10 @@ func (s *Service) ListDeployHostProjects(ctx context.Context) ([]DeployHostProje
 	if !ok {
 		return nil, fmt.Errorf("%w: no Cloudflare token is saved", ErrAuth)
 	}
-	accounts, err := s.cf.Accounts(ctx, token)
-	if err != nil {
+	var accounts []hosts.CFAccount
+	if id, err := s.store.Get(deployHostAccountKey); err == nil && id != "" {
+		accounts = []hosts.CFAccount{{ID: id, Name: id}}
+	} else if accounts, err = s.cf.Accounts(ctx, token); err != nil {
 		return nil, cfErr(err)
 	}
 	out := []DeployHostProject{}

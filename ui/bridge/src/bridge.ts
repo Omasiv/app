@@ -205,8 +205,8 @@ export interface Bridge {
   getBuildMarker(siteId: string): Promise<BuildMarker>;
   /** Whether a hosting token is saved and which project the site is linked to (ADR 0052). */
   getDeployHost(siteId: string): Promise<DeployHostInfo>;
-  /** Saves a Cloudflare API token (Pages Read) in the keychain after checking it; "" removes it. */
-  saveDeployHostToken(token: string): Promise<void>;
+  /** Saves a Cloudflare API token (Pages Read) in the keychain after checking it; "" removes it. A token without Account Settings: Read needs the account ID. */
+  saveDeployHostToken(token: string, accountId?: string): Promise<void>;
   listDeployHostProjects(): Promise<DeployHostProject[]>;
   linkDeployHost(siteId: string, link: DeployHostLink): Promise<void>;
   unlinkDeployHost(siteId: string): Promise<void>;

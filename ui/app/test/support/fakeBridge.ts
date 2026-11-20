@@ -689,7 +689,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const l = deployLinks[siteId];
       return { hasToken: !!deployToken, ...(l ? { link: clone(l) } : {}) };
     },
-    saveDeployHostToken: async (token) => {
+    saveDeployHostToken: async (token, _accountId) => {
       if (token && token !== "good-token") throw new Error("Cloudflare refused the token; check it and its Pages permission");
       deployToken = token;
     },

@@ -515,7 +515,7 @@ export const wailsBridge: Bridge = {
     const d = await Service.GetDeployHost(siteId);
     return { hasToken: d.hasToken, ...(d.link ? { link: { ...d.link, host: "cloudflare-pages" as const } } : {}) };
   },
-  saveDeployHostToken: (token) => Service.SaveDeployHostToken(token),
+  saveDeployHostToken: (token, accountId) => Service.SaveDeployHostToken(token, accountId ?? ""),
   listDeployHostProjects: async () => (await Service.ListDeployHostProjects()).map((p) => ({ ...p })),
   linkDeployHost: (siteId, link) => Service.LinkDeployHost(siteId, new BoundDeployHostLink(link)),
   unlinkDeployHost: (siteId) => Service.UnlinkDeployHost(siteId),

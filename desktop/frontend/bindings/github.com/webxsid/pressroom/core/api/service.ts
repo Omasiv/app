@@ -1215,8 +1215,8 @@ export function SaveCollections(siteID: string, e: $models.CollectionsEdit): $Ca
  * SaveDeployHostToken saves a Cloudflare API token (Pages Read) in the keychain after checking that it
  * works; "" removes it. It is never returned by any call.
  */
-export function SaveDeployHostToken(token: string): $CancellablePromise<void> {
-    return $Call.ByID(3514547586, token);
+export function SaveDeployHostToken(token: string, accountID: string): $CancellablePromise<void> {
+    return $Call.ByID(3514547586, token, accountID);
 }
 
 /**

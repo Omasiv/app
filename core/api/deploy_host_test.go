@@ -42,10 +42,10 @@ func TestCloudflareDeployHost(t *testing.T) {
 	s.cf = hosts.NewCloudflare(api.URL, nil)
 	ctx := context.Background()
 
-	if err := s.SaveDeployHostToken(ctx, "bad"); err == nil {
+	if err := s.SaveDeployHostToken(ctx, "bad", ""); err == nil {
 		t.Fatal("bad token accepted")
 	}
-	if err := s.SaveDeployHostToken(ctx, "tok"); err != nil {
+	if err := s.SaveDeployHostToken(ctx, "tok", ""); err != nil {
 		t.Fatal(err)
 	}
 	ps, err := s.ListDeployHostProjects(ctx)
