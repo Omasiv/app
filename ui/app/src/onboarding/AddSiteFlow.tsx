@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
-import { APP_NAME } from "../shell/brand";
 import { SignIn } from "./SignIn";
 import { RepositoryStep, type RepoChoice } from "./RepositoryStep";
 import { SetupStep, type SetupValues } from "./SetupStep";
 import { AddingStep } from "./AddingStep";
 import { FoundStep } from "./FoundStep";
-import { StepDots } from "./StepDots";
+import { StepDots, StepList } from "./StepDots";
 import { useAddJob } from "./addJob";
 import { useAddSite } from "./AddSiteProvider";
 
@@ -93,21 +92,21 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
   return (
     <div
       ref={root}
-      className="as-flow"
+      className={`as-flow${entry === "first-run" ? " as-page" : ""}`}
       data-entry={entry}
       onKeyDown={(e) => {
         if (e.key === "Escape" && !e.defaultPrevented && step !== "found") back();
       }}
     >
-      <header className="as-top">
-        {entry === "app" && onClose && step !== "found" ? (
-          <button type="button" className="pr-link as-close" onClick={onClose}>Back to {backTo ?? "the app"}</button>
-        ) : (
-          <span className="as-brand">{APP_NAME}</span>
-        )}
-        {DOT[step] >= 0 && <StepDots at={DOT[step]} />}
-      </header>
+      {entry === "first-run" && <StepList at={step === "found" ? 4 : Math.max(DOT[step], 0)} />}
+      <main className="as-stage">
       <div className="as-card" key={step} data-step={step}>
+        {entry === "app" && DOT[step] >= 0 && step !== "found" && (
+          <div className="as-shtop">
+            <StepDots at={DOT[step]} />
+            {onClose && <button type="button" className="as-ghost" onClick={onClose}>Back to {backTo ?? "the app"}</button>}
+          </div>
+        )}
         {step === "welcome" && (
           <section className="as-step as-welcome" aria-labelledby="as-welcome-title">
             <h1 id="as-welcome-title" tabIndex={-1} className="as-focus">Write for your site, straight into its repository</h1>
@@ -187,6 +186,7 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
           />
         )}
       </div>
+      </main>
     </div>
   );
 }
