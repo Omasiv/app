@@ -66,6 +66,9 @@ describe("Reader", () => {
     expect(screen.queryByRole("button", { name: "Mark all read" })).toBeNull();
     expect(screen.queryByRole("radio", { name: "All" })).toBeNull();
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    // No checkboxes until you choose to select.
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Select" }));
     // Ticking picks without opening.
     await user.click(screen.getByRole("checkbox", { name: "Select Hugo 0.140 released" }));
     expect(screen.getByRole("heading", { name: "On owning your words" })).toBeTruthy();
@@ -79,6 +82,7 @@ describe("Reader", () => {
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
     // Nothing unread is left; show everything and mark one unread again.
     await user.click(await screen.findByRole("button", { name: "Show all items" }));
+    await user.click(await screen.findByRole("button", { name: "Select" }));
     await user.click(await screen.findByRole("checkbox", { name: "Select Weeknotes 46" }));
     await user.click(bar().getByRole("button", { name: "Mark unread" }));
     await waitFor(async () => expect((await b.listFeedSources()).map((x) => x.unread)).toEqual([1, 0]));
@@ -87,6 +91,7 @@ describe("Reader", () => {
   it("saves ticked posts to the Library, and Escape clears the ticks", async () => {
     const { b, user } = show();
     const save = vi.spyOn(b, "saveItem");
+    await user.click(await screen.findByRole("button", { name: "Select" }));
     await user.click(await screen.findByRole("checkbox", { name: "Select On owning your words" }));
     await user.click(screen.getByRole("checkbox", { name: "Select Weeknotes 46" }));
     await user.click(within(screen.getByRole("toolbar", { name: "Selection" })).getByRole("button", { name: "Save to Library" }));
@@ -97,6 +102,9 @@ describe("Reader", () => {
     expect(screen.getByRole("toolbar", { name: "Selection" })).toBeTruthy();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    // A second Escape leaves selecting.
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
   it("saves the open post to the Library and opens the original", async () => {
