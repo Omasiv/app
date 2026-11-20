@@ -1,0 +1,36 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, test, vi } from "vitest";
+import type { MediaItem } from "@pressroom/bridge";
+import { FixImage } from "../../src/media";
+import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+
+const item: MediaItem = { id:"git:static/images/new.png",source:"repo",path:"static/images/new.png",url:"/images/new.png",exists:true,targets:["default"],kind:"image",size:5,versions:[{rev:"main"}],usage:[],metadata:{alt:null,focal:null},metadataBase:"main" };
+
+test("repairs an image through the selected library item", async () => {
+ const seed=sampleSeed();
+ seed.entries!.site1["content/posts/hello.md"].body="![old](/old.png)";
+ const bridge=createFakeBridge(seed);
+ const ref={collection:"posts",path:"content/posts/hello.md"};
+ const [image]=await bridge.entryImages("site1",ref);
+ const fixed=vi.fn();
+ render(<FixImage bridge={bridge} siteId="site1" image={image} items={[item]} onFixed={fixed} onCancel={vi.fn()} />);
+ await userEvent.setup().click(screen.getByRole("button",{name:"new.png"}));
+ await waitFor(()=>expect(fixed).toHaveBeenCalledOnce());
+ expect((await bridge.getEntry("site1",ref)).body).toBe("![old](/images/new.png)");
+});
+
+test("entry editor exposes the repair flow and saves a draft", async () => {
+ const seed=sampleSeed();
+ seed.entries!.site1["content/posts/hello.md"].body="![old](/old.png)";
+ seed.mediaItems={site1:[item]};
+ const bridge=createFakeBridge(seed);
+ const { App } = await import("../../src/App");
+ const user=userEvent.setup();
+ render(<App bridge={bridge} />);
+ await user.click(await screen.findByRole("button",{name:/Hello/}));
+ await user.click(await screen.findByRole("button",{name:"Repair image…"}));
+ await user.click(await screen.findByRole("button",{name:/\/old.png · line 1/}));
+ await user.click(screen.getByRole("button",{name:"new.png"}));
+ await waitFor(async()=>expect((await bridge.getEntry("site1",{collection:"posts",path:"content/posts/hello.md"})).body).toBe("![old](/images/new.png)"));
+});

@@ -1,3 +1,4 @@
+import type { ImageFix, ImageLocation } from "./types/image";
 import type { ActivityPage, ActivityQuery, SearchPage, SearchQuery, SiteStatsPage } from "./types/search";
 import type { AddSiteRequest, CloneProgress, SiteOverview } from "./types/overview";
 import type { TermEdit, TermList } from "./types/taxonomy";
@@ -146,6 +147,8 @@ export interface Bridge {
   /** Asks one external URL again now. */
   recheckLink(siteId: string, url: string): Promise<Link>;
   /** Replaces one link in the entry's draft body. Refused with a conflict when the line changed. */
+  entryImages(siteId: string, ref: EntryRef): Promise<ImageLocation[]>;
+  fixImage(siteId: string, fix: ImageFix): Promise<SaveResult>;
   fixLink(siteId: string, fix: LinkFix): Promise<SaveResult>;
   /** The closest archive.org snapshot of an address (a third-party request); rejects when there is none. */
   waybackCopy(url: string): Promise<string>;

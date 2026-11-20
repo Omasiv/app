@@ -2163,6 +2163,90 @@ export class Highlight {
 export type HostKind = hosts$0.Kind;
 
 /**
+ * ImageFix identifies one Markdown or HTML image source in an entry body.
+ */
+export class ImageFix {
+    "ref": EntryRef;
+    "bodyLine": number;
+    "col": number;
+    "old": string;
+    "new": string;
+
+    /** Creates a new ImageFix instance. */
+    constructor($$source: Partial<ImageFix> = {}) {
+        if (!("ref" in $$source)) {
+            this["ref"] = (new EntryRef());
+        }
+        if (!("bodyLine" in $$source)) {
+            this["bodyLine"] = 0;
+        }
+        if (!("col" in $$source)) {
+            this["col"] = 0;
+        }
+        if (!("old" in $$source)) {
+            this["old"] = "";
+        }
+        if (!("new" in $$source)) {
+            this["new"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ImageFix instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ImageFix {
+        const $$createField0_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ref" in $$parsedSource) {
+            $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
+        }
+        return new ImageFix($$parsedSource as Partial<ImageFix>);
+    }
+}
+
+/**
+ * ImageLocation identifies an image source by byte column in its body line.
+ */
+export class ImageLocation {
+    "ref": EntryRef;
+    "bodyLine": number;
+    "col": number;
+    "url": string;
+
+    /** Creates a new ImageLocation instance. */
+    constructor($$source: Partial<ImageLocation> = {}) {
+        if (!("ref" in $$source)) {
+            this["ref"] = (new EntryRef());
+        }
+        if (!("bodyLine" in $$source)) {
+            this["bodyLine"] = 0;
+        }
+        if (!("col" in $$source)) {
+            this["col"] = 0;
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ImageLocation instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ImageLocation {
+        const $$createField0_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ref" in $$parsedSource) {
+            $$parsedSource["ref"] = $$createField0_0($$parsedSource["ref"]);
+        }
+        return new ImageLocation($$parsedSource as Partial<ImageLocation>);
+    }
+}
+
+/**
  * LibraryStatus is the library repository set up on this device: the
  * account-wide repository that holds saved items.
  */

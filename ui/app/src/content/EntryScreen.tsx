@@ -13,6 +13,7 @@ import { PublishReview } from "./PublishReview";
 import { keepMine } from "./resolveDraft";
 import { explain, useOnline } from "../sync";
 import { EntryHistory } from "./EntryHistory";
+import { RepairImages } from "../media/RepairImages";
 import { EntryOps } from "./EntryOps";
 import { BlueskyDialog } from "./BlueskyDialog";
 import { librarySource } from "../library/source";
@@ -117,12 +118,16 @@ export function EntryScreen({
   // Preview and thumbnails: one fetch per image while the screen is open.
   const imageCache = useRef(new Map<string, Promise<string | undefined>>());
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (ifClean = false) => {
     try {
       const e = await bridge.getEntry(siteId, entryRef);
       if (e.source === "draft") {
         const ds = await bridge.listDrafts(siteId);
         setDraftName(ds.find((d) => d.draft.rev === e.base)?.draft.name ?? ds.find((d) => d.draft.entry.path === e.ref.path)?.draft.name ?? "");
+      }
+      if (ifClean && dirtyRef.current) {
+        setChangedElsewhere(true);
+        return false;
       }
       base.current = e.base;
       imageCache.current.clear();
@@ -541,6 +546,14 @@ export function EntryScreen({
         }
       />
       <p className="pr-path">{entry.ref.path}</p>
+      {!entry.readOnly && <RepairImages bridge={bridge} siteId={siteId} entry={entry.ref} draft={draftName || undefined} disabled={dirty || busy}
+        onFixed={(result) => {
+          ownRevs.current.add(result.draft.rev);
+          setDraftName(result.draft.name);
+          onSaved(result);
+          void load(true);
+        }} />}
+
       {entry.pending === "delete" && <p className="pr-warning">This entry is deleted from the site when you publish this draft{entry.ref.path.endsWith("/index.md") ? ", with every file in its folder" : ""}.</p>}
       {entry.pending === "move" && (
         <p className="pr-warning">

@@ -918,6 +918,51 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (hit) return clone(hit);
       return { ref: { collection: "", path: "" }, title: "", line: 0, bodyLine: 0, col: 0, text: "", url, kind: "external", status: "ok", detail: "" } satisfies Link;
     },
+    entryImages: async (siteId, ref) => {
+      const entry = await bridge.getEntry(siteId, ref);
+      const result: import("@pressroom/bridge").ImageLocation[] = [];
+      let fenced = false;
+      for (const [index, line] of entry.body.split("\n").entries()) {
+        if (/^\s{0,3}(```|~~~)/.test(line)) { fenced = !fenced; continue; }
+        if (fenced || /^ {4}|^\t/.test(line)) continue;
+        const visible = line.replace(/<!--.*?-->|`[^`]*`/g, (match) => " ".repeat(match.length));
+        const record = (offset: number, url: string) => result.push({ ref: clone(ref), bodyLine: index + 1, col: new TextEncoder().encode(line.slice(0, offset)).length, url });
+        const markdown = /!\[[^\]]*\]\(\s*(?:<([^>\n]+)>|((?:[^()\s\\]|\([^()\s\\]*\))+))(?:\s+"[^"\n]*")?\s*\)/g;
+        for (const match of visible.matchAll(markdown)) {
+          const url = match[1] ?? match[2];
+          record(match.index! + match[0].indexOf(url), url);
+        }
+        const html = /<[^>"']*(?:"[^"]*"[^>"']*|'[^']*'[^>"']*)*>/g;
+        for (const match of visible.matchAll(html)) {
+          const tag = match[0];
+          if (!/^<img(?:\s|\/?>)/i.test(tag)) continue;
+          const attributes = /([^\s=/>"']+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/gy;
+          attributes.lastIndex = 4;
+          while (attributes.lastIndex < tag.length - 1) {
+            while (/\s|\//.test(tag[attributes.lastIndex] ?? "")) attributes.lastIndex++;
+            const attr = attributes.exec(tag);
+            if (!attr) break;
+            if (attr[1].toLowerCase() !== "src" || (attr[2] === undefined && attr[3] === undefined)) continue;
+            const url = attr[2] ?? attr[3];
+            record(match.index! + attr.index + attr[0].lastIndexOf(url), url);
+            break;
+          }
+        }
+        result.sort((a, b) => a.bodyLine - b.bodyLine || a.col - b.col);
+      }
+      return result;
+    },
+    fixImage: async (siteId, fix) => {
+      const images = await bridge.entryImages(siteId, fix.ref);
+      if (!images.some((image) => image.bodyLine === fix.bodyLine && image.col === fix.col && image.url === fix.old)) throw conflict("stale", fix.ref.path, "The image changed since the check. Run the check again.");
+      if (!fix.new || /[\s)"'<>\\]/u.test(fix.new)) throw new Error("image address is empty or contains invalid characters");
+      const entry = await bridge.getEntry(siteId, fix.ref);
+      const lines = entry.body.split("\n");
+      const bytes = new TextEncoder().encode(lines[fix.bodyLine - 1]);
+      const line = new TextDecoder().decode(bytes.slice(0, fix.col)) + fix.new + new TextDecoder().decode(bytes.slice(fix.col + new TextEncoder().encode(fix.old).length));
+      lines[fix.bodyLine - 1] = line;
+      return bridge.saveDraft(siteId, { ref: fix.ref, base: entry.base, fields: {}, body: lines.join("\n") });
+    },
     fixLink: async (siteId, fix) => {
       site(siteId);
       const i = linkReport?.links.findIndex((l) => l.ref.path === fix.ref.path && l.bodyLine === fix.bodyLine && l.col === fix.col && l.url === fix.old) ?? -1;
