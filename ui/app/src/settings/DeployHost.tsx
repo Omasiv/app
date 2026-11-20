@@ -28,14 +28,14 @@ export function DeployHost({ bridge, site }: { bridge: Bridge; site: SiteSummary
     try { await fn(); await load(); } catch (e) { setError(explain(e, what)); } finally { setBusy(false); }
   };
   if (!info) return error ? <Note tone="r" role="alert">{error}</Note> : null;
-  const chosen = projects?.find((p) => `${p.accountId}/${p.project}` === pick);
+  const chosen = projects?.find((p) => `${p.kind}/${p.accountId}/${p.project}` === pick);
   return (
-    <Sec title="Deploy host" desc="Connect Cloudflare Pages to see its builds and logs here, even when a build wasn't started from GitHub or GitLab. The token only needs Pages: Read and stays in this device's keychain.">
+    <Sec title="Deploy host" desc="Connect Cloudflare (Pages, or a Worker built with Workers Builds) to see its builds and logs here, even when a build wasn't started from GitHub or GitLab. The token needs Pages: Read, and for Workers also Workers Scripts: Read and Workers Builds Configuration: Read. It stays in this device's keychain.">
       {error && <Note tone="r" role="alert">{error}</Note>}
       <OfflineNote online={online} needs="Connecting a deploy host" />
       <Card>
         {info.link ? (
-          <Row sub={<>Cloudflare Pages{info.link.accountName ? `, ${info.link.accountName}` : ""}{info.link.domain ? ` · ${info.link.domain}` : ""}</>}
+          <Row sub={<>{info.link.kind === "worker" ? "Cloudflare Worker" : "Cloudflare Pages"}{info.link.accountName ? `, ${info.link.accountName}` : ""}{info.link.domain ? ` · ${info.link.domain}` : ""}</>}
             action={<button type="button" className="ss-self" disabled={busy} onClick={() => void run("Unlinking", () => bridge.unlinkDeployHost(site.id))}>Unlink</button>}>
             <b>{info.link.project}</b>
           </Row>
@@ -63,10 +63,10 @@ export function DeployHost({ bridge, site }: { bridge: Bridge; site: SiteSummary
               <span className="dc-field">
                 <select id="dh-project" className="ss-inp m" value={pick} onChange={(e) => setPick(e.target.value)}>
                   <option value="">{projects ? "Choose a project" : "Loading…"}</option>
-                  {projects?.map((p) => <option key={`${p.accountId}/${p.project}`} value={`${p.accountId}/${p.project}`}>{p.accountName} / {p.project}</option>)}
+                  {projects?.map((p) => <option key={`${p.kind}/${p.accountId}/${p.project}`} value={`${p.kind}/${p.accountId}/${p.project}`}>{p.accountName} / {p.project}{p.kind === "worker" ? " (Worker)" : ""}</option>)}
                 </select>
                 <button type="button" className="ss-self" disabled={busy || !chosen}
-                  onClick={() => chosen && void run("Linking", () => bridge.linkDeployHost(site.id, { host: "cloudflare-pages", accountId: chosen.accountId, accountName: chosen.accountName, project: chosen.project, domain: chosen.domain }))}>Link</button>
+                  onClick={() => chosen && void run("Linking", () => bridge.linkDeployHost(site.id, { host: "cloudflare-pages", accountId: chosen.accountId, accountName: chosen.accountName, project: chosen.project, kind: chosen.kind, ...(chosen.tag ? { tag: chosen.tag } : {}), domain: chosen.domain }))}>Link</button>
               </span>
             </div>
             <Row sub="The token stays on this device." action={<button type="button" className="ss-self" disabled={busy} onClick={() => void run("Removing the token", () => bridge.saveDeployHostToken(""))}>Remove token</button>}>

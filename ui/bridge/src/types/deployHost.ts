@@ -4,6 +4,9 @@ export interface DeployHostLink {
   accountId: string;
   accountName?: string;
   project: string;
+  /** "pages" (default) or "worker" (Workers Builds). */
+  kind?: "pages" | "worker";
+  tag?: string;
   domain?: string;
 }
 
@@ -20,6 +23,8 @@ export interface DeployHostProject {
   domain: string;
   /** "github", "gitlab", or "" for direct upload. */
   source: string;
+  kind: "pages" | "worker";
+  tag?: string;
 }
 
 /** The tail of a deployment's build log. */

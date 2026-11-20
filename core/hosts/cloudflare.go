@@ -2,11 +2,14 @@ package hosts
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -255,4 +258,151 @@ func (c *CloudflareClient) Logs(ctx context.Context, token, accountID, project, 
 		lines = append(lines, CFLogLine{Line: d.Line, Time: d.TS})
 	}
 	return lines, total, nil
+}
+
+// CFWorker is a Worker script (a site served as Workers static assets is one).
+type CFWorker struct{ Name, Tag string }
+
+// Workers lists an account's Worker scripts. Needs "Workers Scripts: Read".
+func (c *CloudflareClient) Workers(ctx context.Context, token, accountID string) ([]CFWorker, error) {
+	var out struct {
+		cfEnvelope
+		Result []struct {
+			ID  string `json:"id"`
+			Tag string `json:"tag"`
+		} `json:"result"`
+	}
+	if err := c.get(ctx, token, "/accounts/"+url.PathEscape(accountID)+"/workers/scripts", nil, &out); err != nil {
+		return nil, fmt.Errorf("hosts: Cloudflare Workers: %w", err)
+	}
+	if err := out.err(); err != nil {
+		return nil, fmt.Errorf("hosts: Cloudflare Workers: %w", err)
+	}
+	ws := make([]CFWorker, 0, len(out.Result))
+	for _, r := range out.Result {
+		tag := r.Tag
+		if tag == "" {
+			tag = r.ID
+		}
+		ws = append(ws, CFWorker{Name: r.ID, Tag: tag})
+	}
+	return ws, nil
+}
+
+// WorkerBuilds lists a Worker's newest builds (Workers Builds), newest first, as deployments: Stage is
+// "build" while running or failed and "deploy" once it succeeded. Needs "Workers Builds Configuration: Read".
+func (c *CloudflareClient) WorkerBuilds(ctx context.Context, token, accountID, workerTag string) ([]CFDeployment, error) {
+	var out struct {
+		cfEnvelope
+		Result []struct {
+			UUID         string    `json:"build_uuid"`
+			Status       string    `json:"status"`
+			BuildOutcome string    `json:"build_outcome"`
+			CreatedOn    time.Time `json:"created_on"`
+			Trigger      struct {
+				Source        string `json:"build_trigger_source"`
+				Branch        string `json:"branch"`
+				CommitHash    string `json:"commit_hash"`
+				CommitMessage string `json:"commit_message"`
+			} `json:"build_trigger_metadata"`
+		} `json:"result"`
+	}
+	path := "/accounts/" + url.PathEscape(accountID) + "/builds/workers/" + url.PathEscape(workerTag) + "/builds"
+	if err := c.get(ctx, token, path, nil, &out); err != nil {
+		return nil, fmt.Errorf("hosts: Cloudflare Workers Builds: %w", err)
+	}
+	if err := out.err(); err != nil {
+		return nil, fmt.Errorf("hosts: Cloudflare Workers Builds: %w", err)
+	}
+	ds := make([]CFDeployment, 0, len(out.Result))
+	for _, r := range out.Result {
+		d := CFDeployment{
+			ID: r.UUID, Environment: "production", Created: r.CreatedOn, Trigger: r.Trigger.Source,
+			Branch: r.Trigger.Branch, CommitHash: r.Trigger.CommitHash, Message: r.Trigger.CommitMessage, Stage: "build", Status: "active",
+		}
+		switch strings.ToLower(r.BuildOutcome) {
+		case "success", "succeeded":
+			d.Stage, d.Status = "deploy", "success"
+		case "failure", "failed", "fail":
+			d.Status = "failure"
+		case "canceled", "cancelled":
+			d.Status = "canceled"
+		default:
+			switch strings.ToLower(r.Status) {
+			case "failed":
+				d.Status = "failure"
+			case "canceled", "cancelled":
+				d.Status = "canceled"
+			case "success", "succeeded", "stopped":
+				d.Stage, d.Status = "deploy", "success"
+			}
+		}
+		ds = append(ds, d)
+	}
+	// Newest first, whatever order the API used.
+	sort.SliceStable(ds, func(i, j int) bool { return ds[i].Created.After(ds[j].Created) })
+	return ds, nil
+}
+
+// WorkerBuildLogs reads a build's log: the last tail lines. The response shape is read tolerantly (a list of
+// lines, or an object holding one; each line a string or an object with line, message or text).
+func (c *CloudflareClient) WorkerBuildLogs(ctx context.Context, token, accountID, buildUUID string, tail int) ([]CFLogLine, int, error) {
+	var out struct {
+		cfEnvelope
+		Result json.RawMessage `json:"result"`
+	}
+	path := "/accounts/" + url.PathEscape(accountID) + "/builds/builds/" + url.PathEscape(buildUUID) + "/logs"
+	if err := c.get(ctx, token, path, nil, &out); err != nil {
+		return nil, 0, fmt.Errorf("hosts: Cloudflare Workers Builds log: %w", err)
+	}
+	if err := out.err(); err != nil {
+		return nil, 0, fmt.Errorf("hosts: Cloudflare Workers Builds log: %w", err)
+	}
+	lines := parseLogLines(out.Result)
+	total := len(lines)
+	if tail > 0 && len(lines) > tail {
+		lines = lines[len(lines)-tail:]
+	}
+	return lines, total, nil
+}
+
+func parseLogLines(raw json.RawMessage) []CFLogLine {
+	var list []json.RawMessage
+	if json.Unmarshal(raw, &list) != nil {
+		var obj map[string]json.RawMessage
+		if json.Unmarshal(raw, &obj) != nil {
+			return nil
+		}
+		for _, k := range []string{"lines", "data", "logs", "entries"} {
+			if v, ok := obj[k]; ok && json.Unmarshal(v, &list) == nil {
+				break
+			}
+		}
+	}
+	var out []CFLogLine
+	for _, item := range list {
+		var s string
+		if json.Unmarshal(item, &s) == nil {
+			out = append(out, CFLogLine{Line: s})
+			continue
+		}
+		var o struct {
+			Line, Message, Text, Msg string
+			TS                       time.Time `json:"ts"`
+		}
+		var m map[string]any
+		if json.Unmarshal(item, &m) != nil {
+			continue
+		}
+		b, _ := json.Marshal(m)
+		_ = json.Unmarshal(b, &o)
+		for _, k := range []string{"line", "message", "text", "msg"} {
+			if v, ok := m[k].(string); ok {
+				o.Line = v
+				break
+			}
+		}
+		out = append(out, CFLogLine{Line: o.Line, Time: o.TS})
+	}
+	return out
 }

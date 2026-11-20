@@ -16,7 +16,7 @@ describe("DeployHost", () => {
     await u.clear(screen.getByLabelText("Cloudflare API token"));
     await u.type(screen.getByLabelText("Cloudflare API token"), "good-token");
     await u.click(screen.getByRole("button", { name: "Connect" }));
-    await u.selectOptions(await screen.findByLabelText("Pages project"), "acc1/blog");
+    await u.selectOptions(await screen.findByLabelText("Pages project"), "pages/acc1/blog");
     await u.click(screen.getByRole("button", { name: "Link" }));
     expect(await screen.findByText("blog")).toBeTruthy();
     expect((await bridge.getDeployHost(site.id)).link?.project).toBe("blog");

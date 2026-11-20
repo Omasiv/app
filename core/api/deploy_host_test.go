@@ -81,3 +81,35 @@ func TestCloudflareDeployHost(t *testing.T) {
 	}
 	_ = secrets.ErrNotFound
 }
+
+func TestCloudflareWorkerBuilds(t *testing.T) {
+	s, site, shas := historySite(t, false)
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/accounts/acc/builds/workers/tag1/builds":
+			json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []any{map[string]any{
+				"build_uuid": "b1", "status": "stopped", "build_outcome": "failure", "created_on": "2026-11-21T10:00:00Z",
+				"build_trigger_metadata": map[string]any{"commit_hash": shas[0], "branch": "main"}}}})
+		case "/accounts/acc/builds/builds/b1/logs":
+			w.Write([]byte(`{"success":true,"result":{"lines":[{"line":"x"},{"line":"Error: nope"}]}}`))
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	t.Cleanup(api.Close)
+	s.cf = hosts.NewCloudflare(api.URL, nil)
+	s.store.Set(deployHostTokenKey, "tok")
+	ctx := context.Background()
+	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "acc", Project: "w", Kind: "worker", Tag: "tag1"}); err != nil {
+		t.Fatal(err)
+	}
+	st, err := s.DeployStatus(ctx, site.ID, shas[0])
+	if err != nil || st.State != "failure" || len(st.Checks) == 0 || st.Checks[len(st.Checks)-1].Name != "Cloudflare Workers" {
+		t.Fatalf("status = %+v, %v", st, err)
+	}
+	lg, err := s.DeployLog(ctx, site.ID, "b1")
+	if err != nil || len(lg.Lines) != 2 || lg.Lines[1] != "Error: nope" {
+		t.Fatalf("log = %+v, %v", lg, err)
+	}
+}

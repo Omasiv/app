@@ -953,7 +953,13 @@ export class DeployHostLink {
     "project": string;
 
     /**
-     * the project's pages.dev address, for display
+     * Kind is "pages" (default) or "worker" (Workers Builds); Tag is the Worker's tag.
+     */
+    "kind"?: string;
+    "tag"?: string;
+
+    /**
+     * the project's address, for display
      */
     "domain"?: string;
 
@@ -995,6 +1001,12 @@ export class DeployHostProject {
      */
     "source": string;
 
+    /**
+     * "pages" or "worker"
+     */
+    "kind": string;
+    "tag"?: string;
+
     /** Creates a new DeployHostProject instance. */
     constructor($$source: Partial<DeployHostProject> = {}) {
         if (!("accountId" in $$source)) {
@@ -1011,6 +1023,9 @@ export class DeployHostProject {
         }
         if (!("source" in $$source)) {
             this["source"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
         }
 
         Object.assign(this, $$source);

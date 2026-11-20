@@ -695,7 +695,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     listDeployHostProjects: async () => {
       if (!deployToken) throw new Error("no Cloudflare token is saved");
-      return [{ accountId: "acc1", accountName: "Me", project: "blog", domain: "blog.pages.dev", source: "github" }];
+      return [{ accountId: "acc1", accountName: "Me", project: "blog", domain: "blog.pages.dev", source: "github", kind: "pages" }, { accountId: "acc1", accountName: "Me", project: "site-worker", tag: "t1", domain: "", source: "", kind: "worker" }];
     },
     linkDeployHost: async (siteId, link) => {
       site(siteId);

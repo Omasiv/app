@@ -12,5 +12,8 @@ Commit statuses (ADR 0020) only exist for GitHub and GitLab, and only when the h
 - `DeployLog(siteID, deploymentID)` returns the last 200 lines. The UI shows "Show build log" for a check that has a `logsId` and isn't successful.
 - API: `GetDeployHost`, `SaveDeployHostToken`, `ListDeployHostProjects`, `LinkDeployHost`, `UnlinkDeployHost`, `DeployLog`. UI: Settings > Site > Deploy host.
 
+## Workers Builds (added 2026-11-21)
+Sites served as Workers static assets are built by Workers Builds, not Pages. A link has a `kind` ("pages" or "worker") and, for a Worker, its tag. `ListDeployHostProjects` also lists Worker scripts (`/workers/scripts`; skipped silently if the token can't read them). Status reads `/accounts/{id}/builds/workers/{tag}/builds` (matched by `build_trigger_metadata.commit_hash`), logs `/accounts/{id}/builds/builds/{uuid}/logs`, parsed tolerantly because the docs don't show the shape. The token also needs Workers Scripts: Read and Workers Builds Configuration: Read. Unverified against a real account: the script `tag` field (falls back to the script name) and the log shape.
+
 ## Not done
 Retry, rollback, previews, other hosts (Netlify, Vercel), live-follow of a running log. Not tried against real Cloudflare: the log response shape is from the API reference.

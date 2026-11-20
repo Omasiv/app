@@ -33,7 +33,10 @@ type DeployHostLink struct {
 	AccountID   string `json:"accountId"`
 	AccountName string `json:"accountName,omitempty"`
 	Project     string `json:"project"`
-	Domain      string `json:"domain,omitempty"` // the project's pages.dev address, for display
+	// Kind is "pages" (default) or "worker" (Workers Builds); Tag is the Worker's tag.
+	Kind   string `json:"kind,omitempty"`
+	Tag    string `json:"tag,omitempty"`
+	Domain string `json:"domain,omitempty"` // the project's address, for display
 }
 
 // DeployHostInfo is what the app knows of a site's deploy host connection.
@@ -50,6 +53,8 @@ type DeployHostProject struct {
 	Project     string `json:"project"`
 	Domain      string `json:"domain"`
 	Source      string `json:"source"` // "github", "gitlab", or "" for direct upload
+	Kind        string `json:"kind"`   // "pages" or "worker"
+	Tag         string `json:"tag,omitempty"`
 }
 
 // DeployLog is the tail of a deployment's build log.
@@ -155,7 +160,13 @@ func (s *Service) ListDeployHostProjects(ctx context.Context) ([]DeployHostProje
 			return nil, cfErr(err)
 		}
 		for _, p := range ps {
-			out = append(out, DeployHostProject{AccountID: a.ID, AccountName: a.Name, Project: p.Name, Domain: p.Subdomain, Source: p.Source})
+			out = append(out, DeployHostProject{AccountID: a.ID, AccountName: a.Name, Project: p.Name, Domain: p.Subdomain, Source: p.Source, Kind: "pages"})
+		}
+		// Workers need other permissions; a token without them still lists its Pages projects.
+		if ws, err := s.cf.Workers(ctx, token, a.ID); err == nil {
+			for _, w := range ws {
+				out = append(out, DeployHostProject{AccountID: a.ID, AccountName: a.Name, Project: w.Name, Tag: w.Tag, Kind: "worker"})
+			}
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -184,7 +195,10 @@ func (s *Service) setDeployHost(siteID string, link *DeployHostLink) error {
 
 // LinkDeployHost links the site to a hosting project, on this device.
 func (s *Service) LinkDeployHost(siteID string, link DeployHostLink) error {
-	if link.Host != DeployHostCloudflare || link.AccountID == "" || link.Project == "" {
+	if link.Kind == "" {
+		link.Kind = "pages"
+	}
+	if link.Host != DeployHostCloudflare || link.AccountID == "" || link.Project == "" || (link.Kind != "pages" && link.Kind != "worker") {
 		return errors.New("api: link deploy host: choose a Cloudflare Pages project")
 	}
 	return s.setDeployHost(siteID, &link)
@@ -194,6 +208,9 @@ func (s *Service) LinkDeployHost(siteID string, link DeployHostLink) error {
 func (s *Service) UnlinkDeployHost(siteID string) error { return s.setDeployHost(siteID, nil) }
 
 func dashboardURL(l DeployHostLink, deploymentID string) string {
+	if l.Kind == "worker" {
+		return "https://dash.cloudflare.com/" + l.AccountID + "/workers/services/view/" + l.Project + "/production/builds"
+	}
 	u := "https://dash.cloudflare.com/" + l.AccountID + "/pages/view/" + l.Project
 	if deploymentID != "" {
 		u += "/" + deploymentID
@@ -221,7 +238,14 @@ func (s *Service) DeployLog(ctx context.Context, siteID, deploymentID string) (D
 	if !ok {
 		return DeployLog{}, fmt.Errorf("%w: this site isn't linked to a hosting project", ErrNotFound)
 	}
-	lines, total, err := s.cf.Logs(ctx, token, link.AccountID, link.Project, deploymentID, deployLogTail)
+	var lines []hosts.CFLogLine
+	var total int
+	var err error
+	if link.Kind == "worker" {
+		lines, total, err = s.cf.WorkerBuildLogs(ctx, token, link.AccountID, deploymentID, deployLogTail)
+	} else {
+		lines, total, err = s.cf.Logs(ctx, token, link.AccountID, link.Project, deploymentID, deployLogTail)
+	}
 	if err != nil {
 		return DeployLog{}, cfErr(err)
 	}
@@ -248,8 +272,15 @@ func (s *Service) deployHostCheck(ctx context.Context, siteID, rev string) (c De
 		committed, _ = repo.CommitTime(rev)
 		return nil
 	})
-	ds, err := s.cf.Deployments(ctx, token, link.AccountID, link.Project, 30)
+	var ds []hosts.CFDeployment
+	var err error
 	c = DeployCheck{Name: "Cloudflare Pages"}
+	if link.Kind == "worker" {
+		c.Name = "Cloudflare Workers"
+		ds, err = s.cf.WorkerBuilds(ctx, token, link.AccountID, link.Tag)
+	} else {
+		ds, err = s.cf.Deployments(ctx, token, link.AccountID, link.Project, 30)
+	}
 	if err != nil {
 		c.State, c.Detail = "neutral", "Couldn't ask Cloudflare: "+cfErr(err).Error()
 		return c, true
@@ -283,7 +314,7 @@ func (s *Service) deployHostCheck(ctx context.Context, siteID, rev string) (c De
 	case "success":
 		c.State = "success"
 		if match.Stage == "deploy" {
-			c.Detail = "Live on Cloudflare Pages."
+			c.Detail = "Live on " + c.Name + "."
 		} else {
 			c.State, c.Detail = "pending", "Cloudflare is at the "+stageName(match.Stage)+" step."
 		}
