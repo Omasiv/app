@@ -118,9 +118,13 @@ func (s *Service) CheckFeedLive(ctx context.Context, siteID string) (LiveCheck, 
 	if !st.Settings.Enabled || st.FeedPath == "" {
 		return LiveCheck{}, errors.New("this site has no feed to check")
 	}
-	base, err := url.Parse(st.Settings.SiteURL)
+	address := st.Settings.SiteURL
+	if address == "" {
+		address = s.liveBase(siteID, "") // the live address set for the deploy check
+	}
+	base, err := url.Parse(address)
 	if err != nil || base.Host == "" || (base.Scheme != "https" && base.Scheme != "http") {
-		return LiveCheck{}, errors.New("the site's address isn't known, so the feed can't be checked")
+		return LiveCheck{}, errors.New("the site's address isn't known, so the feed can't be checked: set the live site address in Settings > Site")
 	}
 	u := base.JoinPath(st.FeedPath)
 	if strings.HasSuffix(base.Path, "/") || base.Path == "" {

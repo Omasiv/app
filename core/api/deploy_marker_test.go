@@ -126,3 +126,30 @@ func TestLiveURLOverridesTheConfigAddress(t *testing.T) {
 		t.Fatalf("cleared = %+v", m)
 	}
 }
+
+func TestCheckFeedLiveUsesTheLiveAddressWhenTheFeedHasNone(t *testing.T) {
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("<rss></rss>"))
+	}))
+	t.Cleanup(web.Close)
+	files := map[string]string{"hugo.toml": "title = 'x'\n"} // no baseURL
+	for p, c := range contentFiles {
+		files[p] = c
+	}
+	_, url := seedFiles(t, files)
+	s := newService(t, t.TempDir())
+	site, err := s.AddSite(context.Background(), url, "main", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CheckFeedLive(context.Background(), site.ID); err == nil {
+		t.Fatal("no address anywhere should be an error")
+	}
+	if err := s.SetLiveURL(site.ID, web.URL); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.CheckFeedLive(context.Background(), site.ID)
+	if err != nil || !got.OK {
+		t.Fatalf("CheckFeedLive = %+v, %v", got, err)
+	}
+}
