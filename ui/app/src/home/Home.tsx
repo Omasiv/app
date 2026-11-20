@@ -62,6 +62,7 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
       />
       {error && <p role="alert" className="pr-error">{error}</p>}
       {stats === null && !error && <p role="status" className="pr-status">Loading sites…</p>}
+      <div className="pr-home-body">
       {stats && (
         <ul className={`pr-site-cards${view === "list" ? " pr-site-cards-list" : ""}`}>
           {adding && adding.job.status !== "idle" && adding.job.status !== "cancelled" && adding.job.status !== "done" && (
@@ -109,7 +110,10 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
           ))}
         </ul>
       )}
-      <ActivityCard title="Activity across sites" items={activity} siteName={nameOf} onOpen={onOpenActivity} />
+      <aside className="pr-home-side" aria-label="Activity">
+        <ActivityCard title="Activity across sites" items={activity} siteName={nameOf} onOpen={onOpenActivity} />
+      </aside>
+      </div>
     </section>
   );
 }
