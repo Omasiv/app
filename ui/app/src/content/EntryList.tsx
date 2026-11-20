@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
+import { useWidth, WIDE } from "../shell/useWidth";
 import { timeAgo } from "../drafts/Drafts";
 import { errorText, type Bridge, type Collection, type DraftRef, type EntryList as List, type EntryRef, type EntrySummary } from "@pressroom/bridge";
 import { ConflictDialog } from "./ConflictDialog";
@@ -41,6 +42,9 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
   const [view, setView] = useState<EntryView>(() => recallList(key).view ?? "list");
   const [limit, setLimit] = useState(PAGE);
   const [detail, setDetail] = useState<string | null>(null);
+  // null: follow the window (shown when wide); true/false: the user chose.
+  const [paneChoice, setPaneChoice] = useState<boolean | null>(null);
+  const wide = useWidth() >= WIDE;
   const [reviewing, setReviewing] = useState<DraftRef | null>(null);
   const [resolving, setResolving] = useState<DraftRef | null>(null);
   const [reload, setReload] = useState(0);
@@ -101,7 +105,8 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
   const runs = selectionRuns(visible.map((e) => e.ref.path), sel.has);
   const hasDescription = collection.fields.some((f) => f.name === "description");
   const SORT_LABELS: Record<SortKey, string> = { date: "date", title: "title", state: "state" };
-  const focused = detail ? rows.find((e) => e.ref.path === detail) : undefined;
+  const paneOn = paneChoice ?? wide;
+  const focused = detail ? rows.find((e) => e.ref.path === detail) ?? (paneOn ? visible[0] : undefined) : paneOn ? visible[0] : undefined;
 
   // The draft behind a row, found when the user asks to review it.
   const review = async (e: EntrySummary) => {
@@ -143,6 +148,9 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
         info={list && <span className="pr-header-note" aria-label={`${list.entries.length} ${list.entries.length === 1 ? "entry" : "entries"}`}>{list.entries.length.toLocaleString("en-US")}</span>}
         actions={<>
           <ViewToggle value={view} onChange={changeView} />
+          <button type="button" className="pr-pane-icon" aria-label="Detail panel" title="Show or hide the details pane" aria-pressed={!!focused} onClick={() => { setPaneChoice(!focused); if (focused) setDetail(null); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M15 4v16" /></svg>
+          </button>
           <label className="pr-sort-icon" title="Sort">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg>
             <select aria-label="Sort by" value={sort} onChange={(e) => change(filters, e.target.value as SortKey)}>
@@ -236,7 +244,7 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
           {focused && (
             <DetailPanel
               entry={focused} collection={collection}
-              onOpen={() => onOpen(focused.ref)} onReview={() => void review(focused)} onClose={() => setDetail(null)}
+              onOpen={() => onOpen(focused.ref)} onReview={() => void review(focused)} onClose={() => { setDetail(null); setPaneChoice(false); }}
             />
           )}
         </div>

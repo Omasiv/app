@@ -14,7 +14,8 @@ describe("Header", () => {
     await screen.findByRole("banner");
     await screen.findByRole("button", { name: /Hello/ });
     const crumbs = within(header()).getByRole("navigation", { name: /breadcrumb/i });
-    expect(crumbs.textContent).toMatch(/octocat\/site.*Posts/);
+    expect(crumbs.textContent).toMatch(/Posts/);
+    expect(crumbs.textContent).not.toMatch(/octocat/); // a collection list is titled by itself
     expect(within(header()).getByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Hello/ }));
     expect(await within(header()).findByRole("heading", { level: 1, name: "Hello" })).toBeTruthy();

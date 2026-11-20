@@ -68,9 +68,11 @@ func main() {
 	})
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:  "pressroom",
-		Width:  1100,
-		Height: 720,
+		Title:     "pressroom",
+		Width:     1100,
+		Height:    720,
+		MinWidth:  760,
+		MinHeight: 480,
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 50,
 			Backdrop:                application.MacBackdropTranslucent,

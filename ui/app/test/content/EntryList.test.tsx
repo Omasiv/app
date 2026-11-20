@@ -500,11 +500,28 @@ describe("row interaction", () => {
     expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p1.md" });
   });
 
-  it("has no detail panel toggle; the view switch is two icon buttons", async () => {
+  it("the details icon shows and hides the pane; the view switch is two icon buttons", async () => {
+    const user = userEvent.setup();
     renderScreen(<EntryList bridge={withRows(some)} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
     await screen.findByText("First");
-    expect(screen.queryByRole("button", { name: "Detail panel" })).toBeNull();
     expect(screen.getByRole("button", { name: "List" }).textContent).toBe("");
     expect(screen.getByRole("button", { name: "Cards" }).textContent).toBe("");
+    expect(screen.queryByRole("complementary", { name: "Entry details" })).toBeNull(); // narrow window: off by itself
+    await user.click(screen.getByRole("button", { name: "Detail panel" }));
+    expect(screen.getByRole("complementary", { name: "Entry details" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Detail panel" }));
+    expect(screen.queryByRole("complementary", { name: "Entry details" })).toBeNull();
+  });
+
+  it("opens the details pane by itself in a wide window", async () => {
+    const was = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { value: 1500, configurable: true });
+    try {
+      renderScreen(<EntryList bridge={withRows(some)} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      await screen.findByRole("list", { name: /entries/i });
+      expect(await screen.findByRole("complementary", { name: "Entry details" })).toBeTruthy();
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: was, configurable: true });
+    }
   });
 });

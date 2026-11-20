@@ -7,6 +7,7 @@ import type { Account, Bridge, Collection, SiteSummary, SchemaFile } from "@pres
 import { useNav, ShellContext, type ShellValue, type Screen } from "./shell";
 import { timeAgo } from "./drafts";
 import { appRoutes } from "./routes";
+import { NARROW, useWidth } from "./shell/useWidth";
 import { readCadence, useBackgroundSync, type SyncCadenceId } from "./sync";
 
 const SIDEBAR_KEY = "pressroom.sidebar";
@@ -73,12 +74,15 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   // The entry editor needs the width: it starts on the icon rail, whatever the saved choice is.
   // Opening the sidebar there is for this visit only; the saved choice is not touched.
   const editing = nav.screen.kind === "entry" || nav.screen.kind === "new-entry";
+  // A narrow window folds the sidebar too; opening it then is for this visit only as well.
+  const narrow = useWidth() < NARROW;
+  const forced = editing || narrow;
   const [wideInEditor, setWideInEditor] = useState(false);
   useEffect(() => {
-    if (!editing) setWideInEditor(false);
-  }, [editing]);
+    if (!forced) setWideInEditor(false);
+  }, [forced]);
   const toggleSidebar = useCallback(() => {
-    if (editing) {
+    if (forced) {
       setWideInEditor((w) => !w);
       return;
     }
@@ -90,8 +94,8 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
       }
       return !open;
     });
-  }, [editing]);
-  const sidebarShown = editing ? wideInEditor : sidebarOpen;
+  }, [forced]);
+  const sidebarShown = forced ? wideInEditor : sidebarOpen;
 
   useCommands([
     { id: "back", title: "Back", keys: "$mod+[", group: "Navigation", run: () => dispatch({ type: "back" }) },
