@@ -21,8 +21,8 @@ const (
 	standardSitePublicationScope = "repo:site.standard.publication?action=create&action=update&action=delete"
 	standardSiteDocumentsScope   = "repo:site.standard.document?action=create&action=update&action=delete"
 	blobsScope                   = "blob:*/*"
-	blueskyPostingScope          = "repo:app.bsky.feed.post?action=create"
-	blueskyLikeScope             = "repo:app.bsky.feed.like?action=create&action=delete"
+	blueskyPostingScope          = "repo:app.bsky.feed.post?action=create&action=update"
+	blueskyLikeScope             = "repo:app.bsky.feed.like?action=create&action=update&action=delete"
 )
 
 // ScopesForCapabilities returns the canonical OAuth scope set for capabilities.
@@ -67,7 +67,7 @@ func ScopeAllowsLikes(granted string) bool {
 		if !ok {
 			continue
 		}
-		if rest == "" || (strings.Contains(rest, "action=create") && strings.Contains(rest, "action=delete")) {
+		if rest == "" || (strings.Contains(rest, "action=create") && strings.Contains(rest, "action=update") && strings.Contains(rest, "action=delete")) {
 			return true
 		}
 	}

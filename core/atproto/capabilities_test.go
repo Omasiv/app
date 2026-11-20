@@ -28,17 +28,17 @@ func TestScopesForStandardSite(t *testing.T) {
 func TestReactionsScopeAndGrants(t *testing.T) {
 	found := false
 	for _, s := range ScopesForCapabilities(CapabilityBlueskyReactions) {
-		found = found || s == "repo:app.bsky.feed.like?action=create&action=delete"
+		found = found || s == "repo:app.bsky.feed.like?action=create&action=update&action=delete"
 	}
 	if !found {
 		t.Fatal("the like scope is missing")
 	}
 	for granted, want := range map[string]bool{
 		"atproto transition:generic":                                  true,
-		"atproto repo:app.bsky.feed.like?action=create&action=delete": true,
+		"atproto repo:app.bsky.feed.like?action=create&action=update&action=delete": true,
 		"atproto repo:app.bsky.feed.like":                             true,
 		"atproto repo:app.bsky.feed.like?action=create":               false,
-		"atproto repo:app.bsky.feed.post?action=create":               false,
+		"atproto repo:app.bsky.feed.post?action=create&action=update":               false,
 		"atproto":                                                     false,
 		"":                                                            false,
 	} {
