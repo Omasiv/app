@@ -517,8 +517,21 @@ html, body, #root { min-width: 760px; }
 .pr-entry-bar > .pr-path { flex: 1 1 240px; min-width: 0; font-size: 11px; color: var(--faint); }
 .pr-entry-bar .pr-entry-ops { display: inline-flex; gap: 2px; margin: 0; padding: 2px; border-radius: 15px; background: var(--sunk); }
 .pr-entry-bar > section[aria-label="Image references"] { display: contents; }
-.pr-entry-bar button { height: 26px; padding: 0 10px; border: 0; border-radius: 13px; background: none; color: var(--muted); font-size: 12px; white-space: nowrap; }
-.pr-entry-bar button:hover:not(:disabled) { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
-.pr-entry-bar .pr-entry-ops button:nth-child(3):hover:not(:disabled) { color: var(--red); }
+.pr-entry-bar .pr-entry-ops > button, .pr-entry-bar > section[aria-label="Image references"] > button { height: 26px; padding: 0 10px; border: 0; border-radius: 13px; background: none; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.pr-entry-bar .pr-entry-ops > button:hover:not(:disabled), .pr-entry-bar > section[aria-label="Image references"] > button:hover:not(:disabled) { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.pr-entry-bar .pr-entry-ops > button:nth-child(3):hover:not(:disabled) { color: var(--red); }
 .pr-entry-bar > section[aria-label="Image references"] > button:first-child { background: var(--sunk); }
 .pr-entry-bar > section[aria-label="Image references"] > :not(button) { flex-basis: 100%; }
+
+/* The title pill keeps its width and the search takes what is left; tabs never wrap onto a second row. */
+.pr-header { grid-template-columns: minmax(0, max-content) minmax(140px, 360px) minmax(0, max-content); justify-content: space-between; }
+.pr-seg { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.pr-seg::-webkit-scrollbar { display: none; }
+.pr-seg button { white-space: nowrap; flex: none; }
+.pr-entry-bar button, .pr-header button { user-select: none; -webkit-user-select: none; }
+
+/* Confirmations are a centred card over a dimmed window, not a strip over the content. */
+.pr-dialog { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 60; width: max-content; max-width: min(520px, 92vw); flex-wrap: wrap; justify-content: flex-end; background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; padding: 18px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.4), var(--float); }
+.pr-dialog > p { flex: 1 1 100%; margin: 0 0 8px; }
+.pr-dialog > label { flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.pr-dialog > label input, .pr-dialog > label select { width: 100%; }
