@@ -60,29 +60,43 @@ describe("Reader", () => {
     expect(screen.queryByRole("button", { name: /Weeknotes/ })).toBeNull();
   });
 
-  it("selects posts for a bulk action instead of marking everything read", async () => {
+  it("ticks posts and acts on them from a floating bar, like the site's list", async () => {
     const { b, user } = show();
     await screen.findByRole("heading", { name: "On owning your words" });
     expect(screen.queryByRole("button", { name: "Mark all read" })).toBeNull();
     expect(screen.queryByRole("radio", { name: "All" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Select" }));
-    // A click picks instead of opening.
-    await user.click(screen.getByRole("checkbox", { name: /Hugo 0.140 released/ }));
+    expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    // Ticking picks without opening.
+    await user.click(screen.getByRole("checkbox", { name: "Select Hugo 0.140 released" }));
     expect(screen.getByRole("heading", { name: "On owning your words" })).toBeTruthy();
-    expect(screen.getByText("1 selected")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Select all" }));
-    expect(screen.getByText("3 selected")).toBeTruthy();
-    await user.click(within(screen.getByRole("group", { name: "Selected posts" })).getByRole("button", { name: "Mark read" }));
+    const bar = () => within(screen.getByRole("toolbar", { name: "Selection" }));
+    expect(bar().getByText("1 selected")).toBeTruthy();
+    await user.click(bar().getByRole("button", { name: "Select all" }));
+    expect(bar().getByText("3 selected")).toBeTruthy();
+    await user.click(bar().getByRole("button", { name: "Mark read" }));
     await waitFor(async () => expect((await b.listFeedSources()).map((x) => x.unread)).toEqual([0, 0]));
     expect(await screen.findByText(/Marked 3 posts read/)).toBeTruthy();
+    expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
     // Nothing unread is left; show everything and mark one unread again.
     await user.click(await screen.findByRole("button", { name: "Show all items" }));
-    await user.click(await screen.findByRole("button", { name: "Select" }));
-    await user.click(await screen.findByRole("checkbox", { name: /Weeknotes 46/ }));
-    await user.click(within(screen.getByRole("group", { name: "Selected posts" })).getByRole("button", { name: "Mark unread" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Select Weeknotes 46" }));
+    await user.click(bar().getByRole("button", { name: "Mark unread" }));
     await waitFor(async () => expect((await b.listFeedSources()).map((x) => x.unread)).toEqual([1, 0]));
-    await user.click(screen.getByRole("button", { name: "Done" }));
-    expect(screen.queryByRole("group", { name: "Selected posts" })).toBeNull();
+  });
+
+  it("saves ticked posts to the Library, and Escape clears the ticks", async () => {
+    const { b, user } = show();
+    const save = vi.spyOn(b, "saveItem");
+    await user.click(await screen.findByRole("checkbox", { name: "Select On owning your words" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Weeknotes 46" }));
+    await user.click(within(screen.getByRole("toolbar", { name: "Selection" })).getByRole("button", { name: "Save to Library" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save).toHaveBeenCalledWith({ url: "https://fn.example/a" });
+    expect(await screen.findByText(/Saved 2 posts to the Library/)).toBeTruthy();
+    await user.click(screen.getByRole("checkbox", { name: "Select Weeknotes 46" }));
+    expect(screen.getByRole("toolbar", { name: "Selection" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
   });
 
   it("saves the open post to the Library and opens the original", async () => {

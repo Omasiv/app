@@ -83,10 +83,14 @@
 .rd-repo-branch { color: var(--muted); font: 11px var(--font-mono, monospace); }
 .rd-repo-sub { color: var(--muted); }
 
-/* Selecting posts for a bulk action. */
-.rd-bulk { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 12px 8px; border-bottom: 1px solid var(--hair); }
-.rd-bulkn { flex: 1; font-size: 12px; color: var(--muted); min-width: 70px; }
-.rd-post.sel { background: var(--accent-weak); }
-.rd-cb { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--faint); background: var(--panel); display: inline-flex; align-items: center; justify-content: center; flex: none; margin-top: 3px; box-sizing: border-box; }
-.rd-cb svg { width: 12px; height: 12px; stroke-width: 3; }
-.rd-post.sel .rd-cb { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+/* Ticking posts for a bulk action; the bar is the site list's (.pr-selection). */
+.rd-li { display: flex; align-items: flex-start; gap: 2px; border-radius: 10px; }
+.rd-li.sel { background: var(--accent-weak); }
+.rd-li .rd-post { flex: 1; min-width: 0; width: auto; }
+.rd-li.sel .rd-post:hover { background: transparent; }
+.rd-pick { width: 28px; height: 28px; margin-top: 8px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; padding: 0; cursor: pointer; flex: none; }
+.rd-pick i { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--faint); background: var(--panel); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; opacity: .55; }
+.rd-li:hover .rd-pick i, .rd-li.sel .rd-pick i, .rd-pick:focus-visible i { opacity: 1; }
+.rd-pick i svg { width: 12px; height: 12px; stroke-width: 3; }
+.rd-li.sel .rd-pick i { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.rd-pick:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--accent-weak); border-radius: 8px; }
