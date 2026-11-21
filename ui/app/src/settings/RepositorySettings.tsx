@@ -21,14 +21,26 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 const apis = (b: Bridge): Record<"library" | "reader", RepoApi> => ({
   library: {
-    get: () => b.getLibrary(), create: () => b.createLibrary(), set: (u, br, a) => b.setLibrary(u, br, a), attach: (u, br, a) => b.attachLibrary(u, br, a),
-    unlink: () => b.unlinkLibrary(), remove: () => b.removeLibrary(), sync: () => b.syncLibrary(),
-    count: async () => `${plural((await b.listSaved()).length, "saved link")}, their notes and highlights`,
+    get: () => b.getLibrary(),
+    create: () => b.createLibrary(),
+    set: (u, br, a) => b.setLibrary(u, br, a),
+    attach: (u, br, a) => b.attachLibrary(u, br, a),
+    unlink: () => b.unlinkLibrary(),
+    remove: () => b.removeLibrary(),
+    sync: () => b.syncLibrary(),
+    count: async () =>
+      `${plural((await b.listSaved()).length, "saved link")}, their notes and highlights`,
   },
   reader: {
-    get: () => b.getReaderRepo(), create: () => b.createReaderRepo(), set: (u, br, a) => b.setReaderRepo(u, br, a), attach: (u, br, a) => b.attachReaderRepo(u, br, a),
-    unlink: () => b.unlinkReaderRepo(), remove: () => b.removeReaderRepo(), sync: () => b.syncReaderRepo(),
-    count: async () => `${plural((await b.listFeedSources()).length, "feed")}, their folders and your read marks`,
+    get: () => b.getReaderRepo(),
+    create: () => b.createReaderRepo(),
+    set: (u, br, a) => b.setReaderRepo(u, br, a),
+    attach: (u, br, a) => b.attachReaderRepo(u, br, a),
+    unlink: () => b.unlinkReaderRepo(),
+    remove: () => b.removeReaderRepo(),
+    sync: () => b.syncReaderRepo(),
+    count: async () =>
+      `${plural((await b.listFeedSources()).length, "feed")}, their folders and your read marks`,
   },
 });
 
@@ -42,13 +54,22 @@ const focusDialog = (el: HTMLElement | null) => el?.focus();
 
 const UNSET: LibraryStatus = { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" };
 const short = (u: string) => u.replace(/^https?:\/\//, "").replace(/\.git$/, "");
-const hostName = (u: string) => (/github\.com/.test(u) ? "GitHub" : /gitlab/.test(u) ? "GitLab" : short(u).split("/")[0] ?? "");
+const hostName = (u: string) =>
+  /github\.com/.test(u) ? "GitHub" : /gitlab/.test(u) ? "GitLab" : (short(u).split("/")[0] ?? "");
 
 /**
  * One account-level repository: where it is, connect or unlink a host, forget it on this device.
  * It starts on this device; a host is optional and can be dropped again without losing anything.
  */
-export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge; accounts: Account[]; kind: "library" | "reader" }) {
+export function RepositorySettings({
+  bridge,
+  accounts,
+  kind,
+}: {
+  bridge: Bridge;
+  accounts: Account[];
+  kind: "library" | "reader";
+}) {
   const api = apis(bridge)[kind];
   const w = WORDS[kind];
   const [status, setStatus] = useState<LibraryStatus | null>(null);
@@ -61,7 +82,10 @@ export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge;
 
   useEffect(() => {
     let live = true;
-    api.get().then((s) => live && setStatus(s), (e) => live && setError(errorText(e)));
+    api.get().then(
+      (s) => live && setStatus(s),
+      (e) => live && setError(errorText(e)),
+    );
     return () => {
       live = false;
     };
@@ -91,41 +115,87 @@ export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge;
   const device = !!status?.set && !status.repoUrl;
   const lede = !status?.set
     ? `Where your ${w.lc} is kept. Pick once; you can change it later.`
-    : linked ? "Kept in a git repository and synced to this Mac." : "Kept on this Mac. Nothing is backed up yet.";
+    : linked
+      ? "Kept in a git repository and synced to this Mac."
+      : "Kept on this Mac. Nothing is backed up yet.";
 
   return (
     <div className="rp">
       <section className="ctl-panel rp-card" aria-label={`${w.noun} repository`}>
         <div className="rp-head">
-          <span className="rp-emark"><Icon name={w.icon} /></span>
-          <div><h2>{w.noun} repository</h2><p>{lede}</p></div>
+          <span className="rp-emark">
+            <Icon name={w.icon} />
+          </span>
+          <div>
+            <h2>{w.noun} repository</h2>
+            <p>{lede}</p>
+          </div>
         </div>
         {error && (
           <div role="alert" className="ctl-notice err">
             <Icon name="warn" />
-            <div className="grow"><b>{linked || device ? "That didn't work." : "Download failed."}</b> {error} Nothing was changed on this device.</div>
-            <button type="button" className="ctl-btn sm" onClick={() => setError("")}>Dismiss</button>
+            <div className="grow">
+              <b>{linked || device ? "That didn't work." : "Download failed."}</b> {error} Nothing
+              was changed on this device.
+            </div>
+            <button type="button" className="ctl-btn sm" onClick={() => setError("")}>
+              Dismiss
+            </button>
           </div>
         )}
         {!status && !error && <p className="ctl-muted">Loading…</p>}
 
         {status && !status.set && !picking && (
           <div className="rp-choices">
-            <button type="button" className="rp-choice" disabled={busy} onClick={() => void run(() => api.create())}>
-              <b>Start on this device</b><span>Keep it in a folder on this Mac. You can sync it with a repository later.</span>
+            <button
+              type="button"
+              className="rp-choice"
+              disabled={busy}
+              onClick={() => void run(() => api.create())}
+            >
+              <b>Start on this device</b>
+              <span>Keep it in a folder on this Mac. You can sync it with a repository later.</span>
             </button>
-            <button type="button" className="rp-choice" disabled={busy} onClick={() => setPicking("set")}>
-              <b>Use a repository I already have</b><span>Pick one from a connected account. We download it and keep it in sync.</span>
+            <button
+              type="button"
+              className="rp-choice"
+              disabled={busy}
+              onClick={() => setPicking("set")}
+            >
+              <b>Use a repository I already have</b>
+              <span>Pick one from a connected account. We download it and keep it in sync.</span>
             </button>
           </div>
         )}
 
         {device && (
           <div className="rp-state">
-            <div className="rp-kv"><span className="rp-pin"><span className="rp-ok" /><b>On this device only</b></span><span className="ctl-muted">Your {w.lc} is saved here and keeps working without a host.</span></div>
+            <div className="rp-kv">
+              <span className="rp-pin">
+                <span className="rp-ok" />
+                <b>On this device only</b>
+              </span>
+              <span className="ctl-muted">
+                Your {w.lc} is saved here and keeps working without a host.
+              </span>
+            </div>
             <div className="rp-acts">
-              <button type="button" className="ctl-cta" disabled={busy} onClick={() => setPicking("attach")}>Sync with a repository…</button>
-              <button type="button" className="ctl-btn danger" disabled={busy} onClick={() => ask("remove")}>Remove from this device</button>
+              <button
+                type="button"
+                className="ctl-cta"
+                disabled={busy}
+                onClick={() => setPicking("attach")}
+              >
+                Sync with a repository…
+              </button>
+              <button
+                type="button"
+                className="ctl-btn danger"
+                disabled={busy}
+                onClick={() => ask("remove")}
+              >
+                Remove from this device
+              </button>
             </div>
           </div>
         )}
@@ -133,26 +203,79 @@ export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge;
         {linked && status && (
           <div className="rp-state">
             <div className="rp-kv">
-              <span className="rp-pin"><span className="rp-ok" /><b>{short(status.repoUrl)}</b><span className="ctl-mono">{status.branch}</span></span>
-              <span className="ctl-muted">{hostName(status.repoUrl)}{status.lastSync ? ` · Synced ${timeAgo(status.lastSync, Date.now())}` : ""}</span>
+              <span className="rp-pin">
+                <span className="rp-ok" />
+                <b>{short(status.repoUrl)}</b>
+                <span className="ctl-mono">{status.branch}</span>
+              </span>
+              <span className="ctl-muted">
+                {hostName(status.repoUrl)}
+                {status.lastSync ? ` · Synced ${timeAgo(status.lastSync, Date.now())}` : ""}
+              </span>
             </div>
             <div className="rp-acts">
-              <button type="button" className="ctl-btn" disabled={busy} onClick={() => void run(() => api.sync())}>Sync now</button>
-              <button type="button" className="ctl-btn" disabled={busy} onClick={() => setPicking("set")}>Use another…</button>
+              <button
+                type="button"
+                className="ctl-btn"
+                disabled={busy}
+                onClick={() => void run(() => api.sync())}
+              >
+                Sync now
+              </button>
+              <button
+                type="button"
+                className="ctl-btn"
+                disabled={busy}
+                onClick={() => setPicking("set")}
+              >
+                Use another…
+              </button>
               <span className="sp" />
-              <button type="button" className="ctl-btn" disabled={busy} onClick={() => ask("unlink")}>Unlink</button>
-              <button type="button" className="ctl-btn danger" disabled={busy} onClick={() => ask("remove")}>Remove from this device</button>
+              <button
+                type="button"
+                className="ctl-btn"
+                disabled={busy}
+                onClick={() => ask("unlink")}
+              >
+                Unlink
+              </button>
+              <button
+                type="button"
+                className="ctl-btn danger"
+                disabled={busy}
+                onClick={() => ask("remove")}
+              >
+                Remove from this device
+              </button>
             </div>
           </div>
         )}
       </section>
 
       {picking && (
-        <div className="rp-scrim" onMouseDown={(e) => e.target === e.currentTarget && setPicking(null)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="rp-pt" className="rp-dialog rp-pick" tabIndex={-1} ref={focusDialog} onKeyDown={(e) => e.key === "Escape" && setPicking(null)}>
+        <div
+          className="rp-scrim"
+          onMouseDown={(e) => e.target === e.currentTarget && setPicking(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rp-pt"
+            className="rp-dialog rp-pick"
+            tabIndex={-1}
+            ref={focusDialog}
+            onKeyDown={(e) => e.key === "Escape" && setPicking(null)}
+          >
             <div className="rp-ph">
               <h3 id="rp-pt">Pick a repository</h3>
-              <button type="button" className="ctl-btn sm icon" aria-label="Close" onClick={() => setPicking(null)}><Icon name="close" /></button>
+              <button
+                type="button"
+                className="ctl-btn sm icon"
+                aria-label="Close"
+                onClick={() => setPicking(null)}
+              >
+                <Icon name="close" />
+              </button>
             </div>
             <p className="ctl-muted" style={{ margin: 0 }}>
               {picking === "attach"
@@ -160,10 +283,16 @@ export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge;
                 : `Pick the repository that already holds your ${w.lc}, with at least one commit. It replaces what is on this device.`}
             </p>
             <RepositoryPicker
-              bridge={bridge} accounts={accounts}
-              confirmLabel={picking === "attach" ? "Sync" : "Use this repository"} busyLabel="Working…"
+              bridge={bridge}
+              accounts={accounts}
+              confirmLabel={picking === "attach" ? "Sync" : "Use this repository"}
+              busyLabel="Working…"
               onConfirm={async (c) => {
-                setStatus(picking === "attach" ? await api.attach(c.url, c.branch, c.accountId) : await api.set(c.url, c.branch, c.accountId));
+                setStatus(
+                  picking === "attach"
+                    ? await api.attach(c.url, c.branch, c.accountId)
+                    : await api.set(c.url, c.branch, c.accountId),
+                );
                 setPicking(null);
               }}
               onCancel={() => setPicking(null)}
@@ -172,39 +301,96 @@ export function RepositorySettings({ bridge, accounts, kind }: { bridge: Bridge;
         </div>
       )}
 
-      {confirm && status && (() => {
-        const strong = confirm === "remove" && !linked;
-        return (
-          <div className="rp-scrim">
-            <div role="alertdialog" aria-labelledby="rp-dt" className="rp-dialog" onKeyDown={(e) => e.key === "Escape" && setConfirm(null)}>
-              <h3 id="rp-dt">{confirm === "unlink" ? `Unlink ${short(status.repoUrl)}?` : `Remove the ${w.noun} from this device?`}</h3>
-              <p>
-                {confirm === "unlink"
-                  ? `Your ${w.noun} stays on this device and keeps working. It stops syncing. Nothing on ${hostName(status.repoUrl)} is deleted.`
-                  : linked
-                    ? `The copy on this Mac is deleted. ${short(status.repoUrl)} on ${hostName(status.repoUrl)} is not touched, so you can download it again later.`
-                    : `This ${w.noun} is only on this Mac.`}
-              </p>
-              {strong && (
-                <>
-                  <div className="ctl-notice err"><Icon name="warn" /><div className="grow"><b>There is no copy anywhere else.</b> {contents ? contents.charAt(0).toUpperCase() + contents.slice(1) : `Your ${w.lc}`} will be gone for good.</div></div>
-                  <label className="ck"><input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />I understand this can't be undone</label>
-                </>
-              )}
-              <div className="foot">
-                <button type="button" className="ctl-btn" autoFocus onClick={() => setConfirm(null)}>Cancel</button>
-                <button
-                  type="button" className={`ctl-btn ${confirm === "unlink" ? "" : "dangerf"}`} disabled={busy || (strong && !understood)}
-                  style={confirm === "unlink" ? { background: "var(--accent)", borderColor: "var(--accent)", color: "var(--accent-ink)" } : undefined}
-                  onClick={() => void run(confirm === "unlink" ? () => api.unlink() : async () => { await api.remove(); return UNSET; })}
-                >
-                  {confirm === "unlink" ? "Unlink" : strong ? "Remove for good" : "Remove from this device"}
-                </button>
+      {confirm &&
+        status &&
+        (() => {
+          const strong = confirm === "remove" && !linked;
+          return (
+            <div className="rp-scrim">
+              <div
+                role="alertdialog"
+                aria-labelledby="rp-dt"
+                className="rp-dialog"
+                onKeyDown={(e) => e.key === "Escape" && setConfirm(null)}
+              >
+                <h3 id="rp-dt">
+                  {confirm === "unlink"
+                    ? `Unlink ${short(status.repoUrl)}?`
+                    : `Remove the ${w.noun} from this device?`}
+                </h3>
+                <p>
+                  {confirm === "unlink"
+                    ? `Your ${w.noun} stays on this device and keeps working. It stops syncing. Nothing on ${hostName(status.repoUrl)} is deleted.`
+                    : linked
+                      ? `The copy on this Mac is deleted. ${short(status.repoUrl)} on ${hostName(status.repoUrl)} is not touched, so you can download it again later.`
+                      : `This ${w.noun} is only on this Mac.`}
+                </p>
+                {strong && (
+                  <>
+                    <div className="ctl-notice err">
+                      <Icon name="warn" />
+                      <div className="grow">
+                        <b>There is no copy anywhere else.</b>{" "}
+                        {contents
+                          ? contents.charAt(0).toUpperCase() + contents.slice(1)
+                          : `Your ${w.lc}`}{" "}
+                        will be gone for good.
+                      </div>
+                    </div>
+                    <label className="ck">
+                      <input
+                        type="checkbox"
+                        checked={understood}
+                        onChange={(e) => setUnderstood(e.target.checked)}
+                      />
+                      I understand this can't be undone
+                    </label>
+                  </>
+                )}
+                <div className="foot">
+                  <button
+                    type="button"
+                    className="ctl-btn"
+                    autoFocus
+                    onClick={() => setConfirm(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className={`ctl-btn ${confirm === "unlink" ? "" : "dangerf"}`}
+                    disabled={busy || (strong && !understood)}
+                    style={
+                      confirm === "unlink"
+                        ? {
+                            background: "var(--accent)",
+                            borderColor: "var(--accent)",
+                            color: "var(--accent-ink)",
+                          }
+                        : undefined
+                    }
+                    onClick={() =>
+                      void run(
+                        confirm === "unlink"
+                          ? () => api.unlink()
+                          : async () => {
+                              await api.remove();
+                              return UNSET;
+                            },
+                      )
+                    }
+                  >
+                    {confirm === "unlink"
+                      ? "Unlink"
+                      : strong
+                        ? "Remove for good"
+                        : "Remove from this device"}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        );
-      })()}
+          );
+        })()}
     </div>
   );
 }

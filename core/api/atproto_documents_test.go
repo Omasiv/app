@@ -10,7 +10,10 @@ import (
 	"github.com/webxsid/pressroom/core/schema"
 )
 
-func enabled(t *testing.T, publish string) (srvFn func(string) string, pds *fakepds.Server, s *Service, site SiteSummary, store *fakeStore, x AtprotoIdentity, url string) {
+func enabled(
+	t *testing.T,
+	publish string,
+) (srvFn func(string) string, pds *fakepds.Server, s *Service, site SiteSummary, store *fakeStore, x AtprotoIdentity, url string) {
 	t.Helper()
 	srv, url := seedFiles(t, contentFiles)
 	pds = fakepds.New()
@@ -54,8 +57,11 @@ func TestPublishWritesDocument(t *testing.T) {
 		t.Fatalf("file:\n%s\nwant:\n%s", got, want)
 	}
 	rec := docRecord(t, pds, r.Atproto.URI)
-	if rec["title"] != "On atproto" || rec["path"] != "/2026/hello/" || rec["publishedAt"] != "2026-01-05T00:00:00Z" ||
-		rec["textContent"] != "Hello body." || rec["site"] == "" || len(rec["tags"].([]any)) != 2 {
+	if rec["title"] != "On atproto" || rec["path"] != "/2026/hello/" ||
+		rec["publishedAt"] != "2026-01-05T00:00:00Z" ||
+		rec["textContent"] != "Hello body." ||
+		rec["site"] == "" ||
+		len(rec["tags"].([]any)) != 2 {
 		t.Fatalf("record = %v", rec)
 	}
 
@@ -66,8 +72,13 @@ func TestPublishWritesDocument(t *testing.T) {
 	}
 	// A direct save rewrites the record.
 	e := open(t, s, site.ID, "posts", helloPath)
-	d, err := s.SaveDirect(ctx, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Direct"}})
-	if err != nil || d.Atproto == nil || d.Atproto.State != AtprotoPublished || docRecord(t, pds, r.Atproto.URI)["title"] != "Direct" {
+	d, err := s.SaveDirect(
+		ctx,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Direct"}},
+	)
+	if err != nil || d.Atproto == nil || d.Atproto.State != AtprotoPublished ||
+		docRecord(t, pds, r.Atproto.URI)["title"] != "Direct" {
 		t.Fatalf("direct: %+v, %v", d, err)
 	}
 	st, err := s.GetEntryAtproto(ctx, site.ID, e.Ref, "")
@@ -108,15 +119,24 @@ func TestPublishExplicitCollection(t *testing.T) {
 	main, pds, s, site, _, _, _ := enabled(t, schema.PublishExplicit)
 	ctx := context.Background()
 	r, err := s.Publish(ctx, site.ID, editHello(t, s, site.ID, "Not opted in"), PublishOptions{})
-	if err != nil || r.Atproto != nil || strings.Contains(main(helloPath), "atproto") || len(pds.Records(collDocument)) != 0 {
+	if err != nil || r.Atproto != nil || strings.Contains(main(helloPath), "atproto") ||
+		len(pds.Records(collDocument)) != 0 {
 		t.Fatalf("explicit without opt-in: %+v, %v", r.Atproto, err)
 	}
 	yes := true
-	r, err = s.Publish(ctx, site.ID, editHello(t, s, site.ID, "Opted in"), PublishOptions{Atproto: &yes})
+	r, err = s.Publish(
+		ctx,
+		site.ID,
+		editHello(t, s, site.ID, "Opted in"),
+		PublishOptions{Atproto: &yes},
+	)
 	if err != nil || r.Atproto == nil || r.Atproto.State != AtprotoPublished {
 		t.Fatalf("opt in: %+v, %v", r.Atproto, err)
 	}
-	if got := main(helloPath); !strings.Contains(got, "atproto:\n  publish: true\n  uri: "+r.Atproto.URI+"\n") {
+	if got := main(helloPath); !strings.Contains(
+		got,
+		"atproto:\n  publish: true\n  uri: "+r.Atproto.URI+"\n",
+	) {
 		t.Fatalf("file:\n%s", got)
 	}
 	// Later publishes keep the opt-in without being asked.

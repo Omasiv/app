@@ -23,20 +23,41 @@ export function PreviewLimits({ limits, busy, error, onGetComplete }: PreviewLim
           <li key={l.kind}>
             {l.text}
             {l.paths && l.paths.length > 0 && (
-              <ul className="pe-live-paths">{l.paths.map((p) => <li key={p}><code>{p}</code></li>)}</ul>
+              <ul className="pe-live-paths">
+                {l.paths.map((p) => (
+                  <li key={p}>
+                    <code>{p}</code>
+                  </li>
+                ))}
+              </ul>
             )}
           </li>
         ))}
       </ul>
       {error && <p role="alert">{error}</p>}
       {fetchable.length > 0 && !asking && (
-        <button type="button" disabled={busy} onClick={() => setAsking(true)}>{busy ? "Getting the files…" : "Get the complete site"}</button>
+        <button type="button" disabled={busy} onClick={() => setAsking(true)}>
+          {busy ? "Getting the files…" : "Get the complete site"}
+        </button>
       )}
       {asking && (
         <div>
-          <p>This downloads {files} {files === 1 ? "file" : "files"} from your host and keeps {files === 1 ? "it" : "them"} on this device.</p>
-          <button type="button" onClick={() => { setAsking(false); onGetComplete(); }}>Download</button>
-          <button type="button" onClick={() => setAsking(false)}>Cancel</button>
+          <p>
+            This downloads {files} {files === 1 ? "file" : "files"} from your host and keeps{" "}
+            {files === 1 ? "it" : "them"} on this device.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setAsking(false);
+              onGetComplete();
+            }}
+          >
+            Download
+          </button>
+          <button type="button" onClick={() => setAsking(false)}>
+            Cancel
+          </button>
         </div>
       )}
     </div>

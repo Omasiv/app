@@ -121,7 +121,8 @@ func TestCheckURLSkipsLocal(t *testing.T) {
 	for _, u := range []string{
 		srv.URL + "/x", "http://127.0.0.1:1/x", "http://localhost/x", "http://192.168.1.5/x", "http://[::1]/x", "http://10.0.0.1/x", "http://169.254.1.1/x",
 	} {
-		if r := checkURL(context.Background(), plainClient(time.Second), u, false); r.Status != "unknown" || r.Detail != "Skipped: local address" {
+		if r := checkURL(context.Background(), plainClient(time.Second), u, false); r.Status != "unknown" ||
+			r.Detail != "Skipped: local address" {
 			t.Errorf("%s: %+v", u, r)
 		}
 	}
@@ -200,7 +201,11 @@ func TestExternalCheckRunsOnce(t *testing.T) {
 	for i := 0; i < 20; i++ {
 		urls = append(urls, fmt.Sprintf("%s/p/%d", srv.URL, i))
 	}
-	s, site := linkSite(t, Options{LinkClient: plainClient(5 * time.Second), AllowLocalLinks: true}, urls)
+	s, site := linkSite(
+		t,
+		Options{LinkClient: plainClient(5 * time.Second), AllowLocalLinks: true},
+		urls,
+	)
 	if err := s.StartExternalCheck(site.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +227,8 @@ func TestExternalCheckRunsOnce(t *testing.T) {
 	}
 	mu.Unlock()
 	res, _, err := openLinkStore(s.dataDir, site.ID).Results()
-	if err != nil || len(res) != 20 || res[urls[3]].Status != "broken" || res[urls[0]].Status != "ok" {
+	if err != nil || len(res) != 20 || res[urls[3]].Status != "broken" ||
+		res[urls[0]].Status != "ok" {
 		t.Errorf("cache: %d results, %v", len(res), err)
 	}
 	// A finished run can be started again; fresh results are not requested again.
@@ -258,7 +264,11 @@ func TestExternalCheckParallelAcrossHostsUpToEight(t *testing.T) {
 		defer srv.Close()
 		urls = append(urls, srv.URL+"/x")
 	}
-	s, site := linkSite(t, Options{LinkClient: plainClient(5 * time.Second), AllowLocalLinks: true}, urls)
+	s, site := linkSite(
+		t,
+		Options{LinkClient: plainClient(5 * time.Second), AllowLocalLinks: true},
+		urls,
+	)
 	if err := s.StartExternalCheck(site.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +291,11 @@ func TestExternalCheckCancel(t *testing.T) {
 	}))
 	defer slow.Close()
 	urls := []string{fast.URL + "/fast", slow.URL + "/slow", slow.URL + "/slow2"}
-	s, site := linkSite(t, Options{LinkClient: plainClient(10 * time.Second), AllowLocalLinks: true}, urls)
+	s, site := linkSite(
+		t,
+		Options{LinkClient: plainClient(10 * time.Second), AllowLocalLinks: true},
+		urls,
+	)
 	base := runtime.NumGoroutine()
 	if err := s.StartExternalCheck(site.ID); err != nil {
 		t.Fatal(err)
@@ -312,10 +326,18 @@ func TestExternalCheckCancel(t *testing.T) {
 func TestRecheckLink(t *testing.T) {
 	var code atomic.Int32
 	code.Store(404)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(int(code.Load())) }))
+	srv := httptest.NewServer(
+		http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(int(code.Load())) },
+		),
+	)
 	defer srv.Close()
 	u := srv.URL + "/page"
-	s, site := linkSite(t, Options{LinkClient: plainClient(5 * time.Second), AllowLocalLinks: true}, []string{u})
+	s, site := linkSite(
+		t,
+		Options{LinkClient: plainClient(5 * time.Second), AllowLocalLinks: true},
+		[]string{u},
+	)
 	if err := openLinkStore(s.dataDir, site.ID).Put(u, linkResult{Status: "broken", Detail: "404", Checked: time.Now()}); err != nil {
 		t.Fatal(err)
 	}

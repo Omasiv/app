@@ -24,10 +24,29 @@ export interface DialogProps {
 }
 
 // Visually hidden but read by screen readers.
-const hidden = { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" } as const;
+const hidden = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+} as const;
 
 /** A modal panel on a dim scrim. Escape closes it; focus is trapped inside and returns on close. */
-export function Dialog({ open, onOpenChange, title, description, actions, alert, children, titleHidden, width = 420, padding = "default", onClosed }: DialogProps) {
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  actions,
+  alert,
+  children,
+  titleHidden,
+  width = 420,
+  padding = "default",
+  onClosed,
+}: DialogProps) {
   // Tamagui returns focus only to its own Trigger; this dialog is opened from anywhere, so put focus back ourselves.
   const opener = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
@@ -47,11 +66,7 @@ export function Dialog({ open, onOpenChange, title, description, actions, alert,
   return (
     <TDialog modal open={open} onOpenChange={onOpenChange}>
       <TDialog.Portal>
-        <TDialog.Overlay
-          key="scrim"
-          testID="dialog-scrim"
-          backgroundColor="$scrim"
-        />
+        <TDialog.Overlay key="scrim" testID="dialog-scrim" backgroundColor="$scrim" />
         <TDialog.Content
           key="content"
           role={alert ? "alertdialog" : "dialog"}
@@ -68,7 +83,14 @@ export function Dialog({ open, onOpenChange, title, description, actions, alert,
           width={width}
           maxWidth="90%"
         >
-          <TDialog.Title fontFamily="body" fontSize="title" fontWeight="600" color="$text" margin={0} {...(titleHidden ? hidden : {})}>
+          <TDialog.Title
+            fontFamily="body"
+            fontSize="title"
+            fontWeight="600"
+            color="$text"
+            margin={0}
+            {...(titleHidden ? hidden : {})}
+          >
             {title}
           </TDialog.Title>
           {description != null && (
@@ -87,4 +109,3 @@ export function Dialog({ open, onOpenChange, title, description, actions, alert,
     </TDialog>
   );
 }
-

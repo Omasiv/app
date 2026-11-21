@@ -13,12 +13,22 @@ export function PreviewFrame({ url, note, onOpenBrowser }: PreviewFrameProps) {
   return (
     <div className="pe-live">
       <div className="pe-toolbar">
-        <button type="button" onClick={() => setLoad((n) => n + 1)}>Reload</button>
-        <button type="button" onClick={() => onOpenBrowser(url)}>Open in browser</button>
+        <button type="button" onClick={() => setLoad((n) => n + 1)}>
+          Reload
+        </button>
+        <button type="button" onClick={() => onOpenBrowser(url)}>
+          Open in browser
+        </button>
       </div>
       {note && <p className="pe-live-note">{note}</p>}
       {/* The key makes a reload a new frame, which loads the page again. */}
-      <iframe key={load} title="Live preview" src={url} className="pe-live-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" />
+      <iframe
+        key={load}
+        title="Live preview"
+        src={url}
+        className="pe-live-frame"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+      />
     </div>
   );
 }

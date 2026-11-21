@@ -36,7 +36,12 @@ const Label = styled(Text, {
   fontWeight: "500",
   color: "$text",
   variants: {
-    variant: { default: {}, primary: { color: "$accentInk" }, danger: { color: "$dangerInk" }, ghost: {} },
+    variant: {
+      default: {},
+      primary: { color: "$accentInk" },
+      danger: { color: "$dangerInk" },
+      ghost: {},
+    },
     size: { default: {}, small: { fontSize: "label" } },
   } as const,
 });
@@ -54,7 +59,16 @@ export interface ButtonProps {
 }
 
 /** 30 px (26 small) fully rounded button. */
-export function Button({ variant = "default", size = "default", icon, disabled, onPress, children, type = "button", ...rest }: ButtonProps) {
+export function Button({
+  variant = "default",
+  size = "default",
+  icon,
+  disabled,
+  onPress,
+  children,
+  type = "button",
+  ...rest
+}: ButtonProps) {
   return (
     <Frame
       variant={variant}
@@ -65,7 +79,11 @@ export function Button({ variant = "default", size = "default", icon, disabled, 
       {...rest}
     >
       {icon}
-      {children != null && <Label variant={variant} size={size}>{children}</Label>}
+      {children != null && (
+        <Label variant={variant} size={size}>
+          {children}
+        </Label>
+      )}
     </Frame>
   );
 }

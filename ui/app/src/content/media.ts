@@ -3,7 +3,8 @@ export const MAX_UPLOAD = 20 << 20;
 
 /** A file's bytes as base64, for the bridge. */
 export function fileToBase64(file: File): Promise<string> {
-  if (file.size > MAX_UPLOAD) return Promise.reject(new Error(`${file.name} is larger than ${MAX_UPLOAD >> 20} MB`));
+  if (file.size > MAX_UPLOAD)
+    return Promise.reject(new Error(`${file.name} is larger than ${MAX_UPLOAD >> 20} MB`));
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => {

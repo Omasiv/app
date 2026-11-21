@@ -16,12 +16,17 @@ func newTest(t *testing.T) (*fakemasto.Server, Provider) {
 
 func TestPostSendsIdempotencyKey(t *testing.T) {
 	f, p := newTest(t)
-	got, err := p.Post(context.Background(), PostInput{Text: "hello", Visibility: "unlisted", Language: "en", IdempotencyKey: "k1"})
+	got, err := p.Post(
+		context.Background(),
+		PostInput{Text: "hello", Visibility: "unlisted", Language: "en", IdempotencyKey: "k1"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	posts := f.Posts()
-	if len(posts) != 1 || posts[0].Key != "k1" || posts[0].Text != "hello" || posts[0].Visibility != "unlisted" || posts[0].Language != "en" {
+	if len(posts) != 1 || posts[0].Key != "k1" || posts[0].Text != "hello" ||
+		posts[0].Visibility != "unlisted" ||
+		posts[0].Language != "en" {
 		t.Fatalf("posts = %+v", posts)
 	}
 	if got.ID == "" || got.URL == "" {
@@ -72,14 +77,19 @@ func TestVerify(t *testing.T) {
 
 func TestRepliesFromContext(t *testing.T) {
 	f, p := newTest(t)
-	post, _ := p.Post(context.Background(), PostInput{Text: "hi", Visibility: "public", IdempotencyKey: "k"})
+	post, _ := p.Post(
+		context.Background(),
+		PostInput{Text: "hi", Visibility: "public", IdempotencyKey: "k"},
+	)
 	f.AddReply(post.ID, "bob@other.example", "Bob", "<p>nice</p>")
 	f.SetCounts(post.ID, 1, 4, 2)
 	th, err := p.Replies(context.Background(), post.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(th.Replies) != 1 || th.Replies[0].AuthorAcct != "bob@other.example" || th.Replies[0].HTML != "<p>nice</p>" || th.Replies[0].URL == "" {
+	if len(th.Replies) != 1 || th.Replies[0].AuthorAcct != "bob@other.example" ||
+		th.Replies[0].HTML != "<p>nice</p>" ||
+		th.Replies[0].URL == "" {
 		t.Fatalf("replies = %+v", th.Replies)
 	}
 	if th.ReplyCount != 1 || th.Favourites != 4 || th.Boosts != 2 {

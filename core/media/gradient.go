@@ -133,7 +133,10 @@ func (g Gradient) render(w, h int) (*image.NRGBA, error) {
 		case "corner":
 			cx, cy = 0, 0
 		}
-		r := math.Max(math.Max(math.Hypot(cx, cy), math.Hypot(fw-cx, cy)), math.Max(math.Hypot(cx, fh-cy), math.Hypot(fw-cx, fh-cy)))
+		r := math.Max(
+			math.Max(math.Hypot(cx, cy), math.Hypot(fw-cx, cy)),
+			math.Max(math.Hypot(cx, fh-cy), math.Hypot(fw-cx, fh-cy)),
+		)
 		for y := 0; y < h; y++ {
 			for x := 0; x < w; x++ {
 				dst.SetNRGBA(x, y, at(stops, math.Hypot(float64(x)+0.5-cx, float64(y)+0.5-cy)/r))

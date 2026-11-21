@@ -81,8 +81,11 @@ func atprotoSecretKey(id string) string { return "atproto:" + id }
 // posts and blobs (card thumbnails, icons).
 func atprotoScopes() string {
 	return strings.Join(atproto.ScopesForCapabilities(
-		atproto.CapabilityStandardSitePublication, atproto.CapabilityStandardSiteDocuments,
-		atproto.CapabilityBlueskyPosting, atproto.CapabilityBlueskyReactions, atproto.CapabilityBlobs,
+		atproto.CapabilityStandardSitePublication,
+		atproto.CapabilityStandardSiteDocuments,
+		atproto.CapabilityBlueskyPosting,
+		atproto.CapabilityBlueskyReactions,
+		atproto.CapabilityBlobs,
 	), " ")
 }
 
@@ -100,7 +103,11 @@ func loadAtproto(dir string) (map[string]AtprotoIdentity, error) {
 		return nil, fmt.Errorf("api: parse %s: %w", atprotoFile, err)
 	}
 	if doc.Version > atprotoVersion {
-		return nil, fmt.Errorf("api: atproto identities version %d is newer than this app supports (%d)", doc.Version, atprotoVersion)
+		return nil, fmt.Errorf(
+			"api: atproto identities version %d is newer than this app supports (%d)",
+			doc.Version,
+			atprotoVersion,
+		)
 	}
 	for _, x := range doc.Identities {
 		out[x.ID] = x
@@ -112,7 +119,11 @@ func saveAtproto(dir string, m map[string]AtprotoIdentity) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("api: create data dir: %w", err)
 	}
-	b, err := json.MarshalIndent(atprotoDoc{Version: atprotoVersion, Identities: sortedAtproto(m)}, "", "  ")
+	b, err := json.MarshalIndent(
+		atprotoDoc{Version: atprotoVersion, Identities: sortedAtproto(m)},
+		"",
+		"  ",
+	)
 	if err != nil {
 		return fmt.Errorf("api: encode atproto identities: %w", err)
 	}
@@ -177,10 +188,11 @@ func (s *Service) StartAtprotoSignIn(ctx context.Context, handle string) (Atprot
 	urls := make(chan string, 1)
 	si := &atprotoSignIn{cancel: cancel, done: make(chan atprotoLogin, 1)}
 	go func() {
-		sess, err := s.atprotoClient().LoginWithScope(loginCtx, handle, atprotoScopes(), func(u string) error {
-			urls <- u
-			return nil
-		})
+		sess, err := s.atprotoClient().
+			LoginWithScope(loginCtx, handle, atprotoScopes(), func(u string) error {
+				urls <- u
+				return nil
+			})
 		si.done <- atprotoLogin{session: sess, err: err}
 	}()
 	select {
@@ -316,11 +328,16 @@ func (s *Service) RemoveAtproto(id string) error {
 		return ErrNotFound
 	}
 	if users := s.sitesPublishingAs(x.DID); len(users) > 0 {
-		return fmt.Errorf("api: remove atproto identity: %w: %s", ErrAtprotoInUse, strings.Join(users, ", "))
+		return fmt.Errorf(
+			"api: remove atproto identity: %w: %s",
+			ErrAtprotoInUse,
+			strings.Join(users, ", "),
+		)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.store.Delete(atprotoSecretKey(id)); err != nil && !errors.Is(err, secrets.ErrNotFound) {
+	if err := s.store.Delete(atprotoSecretKey(id)); err != nil &&
+		!errors.Is(err, secrets.ErrNotFound) {
 		return fmt.Errorf("api: remove atproto identity: %w", err)
 	}
 	delete(s.atproto, id)
@@ -370,7 +387,11 @@ func (a atprotoSessions) LoadActiveSession(context.Context) (atproto.Session, er
 	return atproto.Session{}, errors.New("api: atproto calls name their identity")
 }
 
-func (a atprotoSessions) RefreshSession(ctx context.Context, _ *atproto.Client, did string) (atproto.Session, error) {
+func (a atprotoSessions) RefreshSession(
+	ctx context.Context,
+	_ *atproto.Client,
+	did string,
+) (atproto.Session, error) {
 	x, lock, ok := a.identityFor(did)
 	if !ok {
 		return atproto.Session{}, ErrAtprotoNoSession
@@ -384,7 +405,11 @@ func (a atprotoSessions) RefreshSession(ctx context.Context, _ *atproto.Client, 
 	return a.refreshLocked(ctx, x.ID, sess)
 }
 
-func (a atprotoSessions) refreshLocked(ctx context.Context, id string, sess atproto.Session) (atproto.Session, error) {
+func (a atprotoSessions) refreshLocked(
+	ctx context.Context,
+	id string,
+	sess atproto.Session,
+) (atproto.Session, error) {
 	next, err := a.s.atprotoClient().RefreshSession(ctx, sess)
 	if err != nil {
 		return atproto.Session{}, fmt.Errorf("%w: %v", ErrAtprotoNoSession, err)
@@ -416,7 +441,10 @@ func (a atprotoSessions) SaveSession(_ context.Context, sess atproto.Session, _ 
 }
 
 // atprotoSession is a fresh session for did and an XRPC client using it.
-func (s *Service) atprotoSession(ctx context.Context, did string) (atproto.Session, *atproto.XRPCClient, error) {
+func (s *Service) atprotoSession(
+	ctx context.Context,
+	did string,
+) (atproto.Session, *atproto.XRPCClient, error) {
 	store := atprotoSessions{s: s}
 	sess, err := store.LoadSession(ctx, did)
 	if err != nil {
@@ -429,5 +457,7 @@ func (s *Service) atprotoSession(ctx context.Context, did string) (atproto.Sessi
 func (s *Service) sitesPublishingAs(did string) []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.sitesUsingLocked(func(site SiteSummary) bool { return site.AtprotoDID == did || site.BlueskyDID == did })
+	return s.sitesUsingLocked(
+		func(site SiteSummary) bool { return site.AtprotoDID == did || site.BlueskyDID == did },
+	)
 }

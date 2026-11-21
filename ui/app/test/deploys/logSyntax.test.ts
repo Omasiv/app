@@ -10,8 +10,11 @@ test("marks errors, warnings, commands and successes as whole lines", () => {
 });
 
 test("picks out URLs, paths, durations and versions inside a line", () => {
-  const l = highlightLine("Fetched https://registry.npmjs.org/x in 120ms from src/pages/index.astro v1.2.3");
-  const kinds = (k: string) => l.pieces.filter((p) => p.kinds.includes(k as never)).map((p) => p.text);
+  const l = highlightLine(
+    "Fetched https://registry.npmjs.org/x in 120ms from src/pages/index.astro v1.2.3",
+  );
+  const kinds = (k: string) =>
+    l.pieces.filter((p) => p.kinds.includes(k as never)).map((p) => p.text);
   expect(kinds("url")).toEqual(["https://registry.npmjs.org/x"]);
   expect(kinds("time")).toEqual(["120ms"]);
   expect(kinds("path")).toEqual(["src/pages/index.astro"]);
@@ -28,6 +31,10 @@ test("keeps the colours the tool wrote and removes the codes", () => {
 
 test("never loses text", () => {
   for (const s of ["", "  ", "a/b.c", "\u001b[2K\u001b[1Gready", "1.2.3.4", "https://x.y/z)"]) {
-    expect(highlightLine(s).pieces.map((p) => p.text).join("")).toBe(s.replace(/\u001b\[[0-9;?]*[A-Za-ln-z]/g, ""));
+    expect(
+      highlightLine(s)
+        .pieces.map((p) => p.text)
+        .join(""),
+    ).toBe(s.replace(/\u001b\[[0-9;?]*[A-Za-ln-z]/g, ""));
   }
 });

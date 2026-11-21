@@ -27,16 +27,21 @@ func TestParseBluesky(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := s.Bluesky
-	if b == nil || b.DID != "did:plc:abcdefghijklmnopqrstuvwx" || b.Key != "bluesky" || b.URL != "https://example.com" {
+	if b == nil || b.DID != "did:plc:abcdefghijklmnopqrstuvwx" || b.Key != "bluesky" ||
+		b.URL != "https://example.com" {
 		t.Fatalf("bluesky = %+v (error %q)", b, s.BlueskyError)
 	}
-	if c := b.Collections["posts"]; c.Post != "explicit" || c.URL != "/blog/{slug}/" || !c.LinkCard || c.Template != "{title}\n\n{url}" {
+	if c := b.Collections["posts"]; c.Post != "explicit" || c.URL != "/blog/{slug}/" ||
+		!c.LinkCard ||
+		c.Template != "{title}\n\n{url}" {
 		t.Errorf("posts = %+v", c)
 	}
-	if n := b.Collections["notes"]; n.Post != "off" || n.Template != DefaultBlueskyTemplate || n.LinkCard {
+	if n := b.Collections["notes"]; n.Post != "off" || n.Template != DefaultBlueskyTemplate ||
+		n.LinkCard {
 		t.Errorf("notes = %+v", n)
 	}
-	if s, _ := Load(fstest.MapFS{"content/posts/a.md": {Data: []byte("---\ntitle: A\n---\n")}}); s.Bluesky != nil || s.BlueskyError != "" {
+	if s, _ := Load(fstest.MapFS{"content/posts/a.md": {Data: []byte("---\ntitle: A\n---\n")}}); s.Bluesky != nil ||
+		s.BlueskyError != "" {
 		t.Error("bluesky on without a file")
 	}
 }
@@ -56,7 +61,12 @@ func TestInvalidBlueskyNeverBlocksLoad(t *testing.T) {
 			t.Errorf("%s: Load failed: %v", name, err)
 		}
 		if s.Bluesky != nil || s.BlueskyError == "" {
-			t.Errorf("%s: want an error and no settings, got %+v / %q", name, s.Bluesky, s.BlueskyError)
+			t.Errorf(
+				"%s: want an error and no settings, got %+v / %q",
+				name,
+				s.Bluesky,
+				s.BlueskyError,
+			)
 		}
 	}
 }
@@ -77,7 +87,9 @@ func TestBlueskyRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	again, err := ParseBluesky(b)
-	if err != nil || again.DID != s.Bluesky.DID || again.Collections["posts"] != s.Bluesky.Collections["posts"] || again.Collections["notes"].Post != "off" {
+	if err != nil || again.DID != s.Bluesky.DID ||
+		again.Collections["posts"] != s.Bluesky.Collections["posts"] ||
+		again.Collections["notes"].Post != "off" {
 		t.Fatalf("round trip = %+v, %v\n%s", again, err, b)
 	}
 }

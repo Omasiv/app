@@ -51,8 +51,13 @@ const Count = styled(Text, {
 });
 
 const Divider = styled(View, {
-  width: 1, height: 20, backgroundColor: "$line", marginHorizontal: 2,
-  variants: { rail: { true: { width: 26, height: 1, marginHorizontal: 0, marginVertical: 4 } } } as const,
+  width: 1,
+  height: 20,
+  backgroundColor: "$line",
+  marginHorizontal: 2,
+  variants: {
+    rail: { true: { width: 26, height: 1, marginHorizontal: 0, marginVertical: 4 } },
+  } as const,
 });
 
 export interface SpaceSite {
@@ -85,41 +90,95 @@ export interface SpacesRowProps {
 }
 
 const label = (s: SpaceSite) =>
-  [s.name, s.drafts ? `${s.drafts} drafts` : "", s.conflicts ? "conflict" : "", s.cloning ? s.status || "getting ready" : ""].filter(Boolean).join(", ");
+  [
+    s.name,
+    s.drafts ? `${s.drafts} drafts` : "",
+    s.conflicts ? "conflict" : "",
+    s.cloning ? s.status || "getting ready" : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
 
 /** Home, then a tile per site (current ringed, drafts counted, conflicts dotted), then Add. */
-export function SpacesRow({ sites, currentId, homeCurrent, libraryCurrent, readerCurrent, onHome, onLibrary, onReader, onSite, onAdd, rail }: SpacesRowProps) {
-  const atSite = (id: string) => id === currentId && !homeCurrent && !libraryCurrent && !readerCurrent;
+export function SpacesRow({
+  sites,
+  currentId,
+  homeCurrent,
+  libraryCurrent,
+  readerCurrent,
+  onHome,
+  onLibrary,
+  onReader,
+  onSite,
+  onAdd,
+  rail,
+}: SpacesRowProps) {
+  const atSite = (id: string) =>
+    id === currentId && !homeCurrent && !libraryCurrent && !readerCurrent;
   return (
     <Row aria-label="Spaces" rail={!!rail}>
       <View render="li">
-        <Space render={<button type="button" />} filled={!!homeCurrent} onPress={onHome} aria-label="Home" aria-current={homeCurrent ? "page" : undefined}>
-          <Text color={homeCurrent ? "$accentInk" : "$muted"}><NavIcon name="home" /></Text>
+        <Space
+          render={<button type="button" />}
+          filled={!!homeCurrent}
+          onPress={onHome}
+          aria-label="Home"
+          aria-current={homeCurrent ? "page" : undefined}
+        >
+          <Text color={homeCurrent ? "$accentInk" : "$muted"}>
+            <NavIcon name="home" />
+          </Text>
         </Space>
       </View>
       <View render="li">
-        <Space render={<button type="button" />} filled={!!libraryCurrent} onPress={onLibrary} aria-label="Library" aria-current={libraryCurrent ? "page" : undefined}>
-          <Text color={libraryCurrent ? "$accentInk" : "$muted"}><NavIcon name="library" /></Text>
+        <Space
+          render={<button type="button" />}
+          filled={!!libraryCurrent}
+          onPress={onLibrary}
+          aria-label="Library"
+          aria-current={libraryCurrent ? "page" : undefined}
+        >
+          <Text color={libraryCurrent ? "$accentInk" : "$muted"}>
+            <NavIcon name="library" />
+          </Text>
         </Space>
       </View>
       {onReader && (
         <View render="li">
-          <Space render={<button type="button" />} filled={!!readerCurrent} onPress={onReader} aria-label="Reader" aria-current={readerCurrent ? "page" : undefined}>
-            <Text color={readerCurrent ? "$accentInk" : "$muted"}><NavIcon name="feed" /></Text>
+          <Space
+            render={<button type="button" />}
+            filled={!!readerCurrent}
+            onPress={onReader}
+            aria-label="Reader"
+            aria-current={readerCurrent ? "page" : undefined}
+          >
+            <Text color={readerCurrent ? "$accentInk" : "$muted"}>
+              <NavIcon name="feed" />
+            </Text>
           </Space>
         </View>
       )}
       <Divider render="li" aria-hidden rail={!!rail} />
       {sites.map((s) => (
         <View render="li" key={s.id}>
-          <Space render={<button type="button" title={s.status ? `${s.name} · ${s.status}` : s.name} />} current={atSite(s.id)} onPress={() => onSite(s.id)} aria-label={label(s)} aria-current={atSite(s.id) ? "page" : undefined}>
+          <Space
+            render={<button type="button" title={s.status ? `${s.name} · ${s.status}` : s.name} />}
+            current={atSite(s.id)}
+            onPress={() => onSite(s.id)}
+            aria-label={label(s)}
+            aria-current={atSite(s.id) ? "page" : undefined}
+          >
             <SiteTile name={s.name} conflict={!!s.conflicts} busy={s.cloning} dim={s.cloning} />
             {!!s.drafts && <Count aria-hidden>{s.drafts}</Count>}
           </Space>
         </View>
       ))}
       <View render="li">
-        <Space render={<button type="button" />} onPress={onAdd} aria-label="Add site"><Text color="$muted"><NavIcon name="plus" /></Text></Space>
+        <Space render={<button type="button" />} onPress={onAdd} aria-label="Add site">
+          <Text color="$muted">
+            <NavIcon name="plus" />
+          </Text>
+        </Space>
       </View>
     </Row>
   );

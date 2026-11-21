@@ -40,7 +40,12 @@ func (r *Repo) writeBlobs(files map[string][]byte) (map[string]plumbing.Hash, er
 }
 
 // commitOn writes a commit whose tree is parent's tree with blobs applied (ZeroHash deletes).
-func (r *Repo) commitOn(parent plumbing.Hash, blobs map[string]plumbing.Hash, msg string, a Author) (plumbing.Hash, error) {
+func (r *Repo) commitOn(
+	parent plumbing.Hash,
+	blobs map[string]plumbing.Hash,
+	msg string,
+	a Author,
+) (plumbing.Hash, error) {
 	pc, err := r.r.CommitObject(parent)
 	if err != nil {
 		return plumbing.ZeroHash, err
@@ -54,7 +59,13 @@ func (r *Repo) commitOn(parent plumbing.Hash, blobs map[string]plumbing.Hash, ms
 		return plumbing.ZeroHash, err
 	}
 	sig := object.Signature{Name: a.Name, Email: a.Email, When: a.When}
-	c := &object.Commit{Author: sig, Committer: sig, Message: msg, TreeHash: tree, ParentHashes: []plumbing.Hash{parent}}
+	c := &object.Commit{
+		Author:       sig,
+		Committer:    sig,
+		Message:      msg,
+		TreeHash:     tree,
+		ParentHashes: []plumbing.Hash{parent},
+	}
 	o := r.r.Storer.NewEncodedObject()
 	if err := c.Encode(o); err != nil {
 		return plumbing.ZeroHash, err
@@ -110,7 +121,12 @@ func (r *Repo) editTree(t plumbing.Hash, edits map[string]plumbing.Hash) (plumbi
 }
 
 // setEntry replaces or inserts name (keeping an existing file's mode), or removes it when h is zero.
-func setEntry(entries []object.TreeEntry, name string, mode filemode.FileMode, h plumbing.Hash) []object.TreeEntry {
+func setEntry(
+	entries []object.TreeEntry,
+	name string,
+	mode filemode.FileMode,
+	h plumbing.Hash,
+) []object.TreeEntry {
 	for i, e := range entries {
 		if e.Name != name {
 			continue

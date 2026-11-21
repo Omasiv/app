@@ -26,7 +26,12 @@ func TestRealS3(t *testing.T) {
 		AccessKey: os.Getenv("PRESSROOM_S3_ACCESS_KEY"), Secret: os.Getenv("PRESSROOM_S3_SECRET"),
 	}
 	key := Key("pressroom-check", time.Now().UTC().Format("20060102-150405")+".svg", time.Now())
-	u, err := s.Put(context.Background(), key, []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>`), "image/svg+xml")
+	u, err := s.Put(
+		context.Background(),
+		key,
+		[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>`),
+		"image/svg+xml",
+	)
 	if err != nil {
 		t.Fatalf("Put: %v", err)
 	}

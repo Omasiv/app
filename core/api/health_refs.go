@@ -36,7 +36,10 @@ func imageRefs(c schema.Collection, fields map[string]any, body string) []string
 	seen := map[string]bool{}
 	add := func(r string) {
 		r = strings.TrimSpace(r)
-		if r == "" || seen[r] || strings.HasPrefix(r, "~/") || strings.HasPrefix(r, "@") || strings.ContainsAny(r, "$") || strings.Contains(r, "{{") || strings.Contains(r, "{%") {
+		if r == "" || seen[r] || strings.HasPrefix(r, "~/") || strings.HasPrefix(r, "@") ||
+			strings.ContainsAny(r, "$") ||
+			strings.Contains(r, "{{") ||
+			strings.Contains(r, "{%") {
 			return
 		}
 		seen[r] = true
@@ -131,7 +134,10 @@ func scanImageRefs(site fs.FS, sch schema.Schema, lists []EntryList) refScan {
 				}
 				if found == "" {
 					at := ref
-					out.Missing = append(out.Missing, HealthIssue{Check: "missingImage", Ref: &at, Title: e.Title, Detail: raw})
+					out.Missing = append(
+						out.Missing,
+						HealthIssue{Check: "missingImage", Ref: &at, Title: e.Title, Detail: raw},
+					)
 					continue
 				}
 				if used := out.UsedBy[found]; len(used) == 0 || used[len(used)-1] != ref {
@@ -146,7 +152,8 @@ func scanImageRefs(site fs.FS, sch schema.Schema, lists []EntryList) refScan {
 // onObjectStorage says whether src sits under an S3 target's public prefix.
 func onObjectStorage(ms []schema.Media, src string) bool {
 	for _, m := range ms {
-		if m.Storage == schema.StorageS3 && m.Output != "" && strings.HasPrefix(src, strings.TrimSuffix(m.Output, "/")+"/") {
+		if m.Storage == schema.StorageS3 && m.Output != "" &&
+			strings.HasPrefix(src, strings.TrimSuffix(m.Output, "/")+"/") {
 			return true
 		}
 	}

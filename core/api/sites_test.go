@@ -13,8 +13,21 @@ func TestSitesRoundTrip(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "not-yet-created")
 	when := time.Date(2026, 11, 14, 9, 30, 0, 0, time.UTC)
 	in := map[string]SiteSummary{
-		"b": {ID: "b", Name: "Blog", Host: "github", RepoURL: "https://example.com/b.git", Branch: "main", LastSync: when},
-		"a": {ID: "a", Name: "Docs", Host: "gitlab", RepoURL: "https://example.com/a.git", Branch: "trunk"},
+		"b": {
+			ID:       "b",
+			Name:     "Blog",
+			Host:     "github",
+			RepoURL:  "https://example.com/b.git",
+			Branch:   "main",
+			LastSync: when,
+		},
+		"a": {
+			ID:      "a",
+			Name:    "Docs",
+			Host:    "gitlab",
+			RepoURL: "https://example.com/a.git",
+			Branch:  "trunk",
+		},
 	}
 	if err := saveSites(dir, in); err != nil {
 		t.Fatalf("saveSites: %v", err)
@@ -23,7 +36,8 @@ func TestSitesRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadSites: %v", err)
 	}
-	if len(out) != 2 || !reflect.DeepEqual(out["a"], in["a"]) || !out["b"].LastSync.Equal(when) || out["b"].RepoURL != in["b"].RepoURL {
+	if len(out) != 2 || !reflect.DeepEqual(out["a"], in["a"]) || !out["b"].LastSync.Equal(when) ||
+		out["b"].RepoURL != in["b"].RepoURL {
 		t.Fatalf("round trip = %+v, want %+v", out, in)
 	}
 

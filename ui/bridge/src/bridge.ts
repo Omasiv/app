@@ -1,23 +1,131 @@
 import type { ImageFix, ImageLocation } from "./types/image";
-import type { ActivityPage, ActivityQuery, SearchPage, SearchQuery, SiteStatsPage } from "./types/search";
+import type {
+  ActivityPage,
+  ActivityQuery,
+  SearchPage,
+  SearchQuery,
+  SiteStatsPage,
+} from "./types/search";
 import type { AddSiteRequest, CloneProgress, SiteOverview } from "./types/overview";
 import type { TermEdit, TermList } from "./types/taxonomy";
-import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, SignIn, StartSignInRequest, StorageIdentity, StorageUpdate } from "./types/accounts";
+import type {
+  Account,
+  AccountUpdate,
+  AddAccountRequest,
+  AddStorageRequest,
+  SignIn,
+  StartSignInRequest,
+  StorageIdentity,
+  StorageUpdate,
+} from "./types/accounts";
 import type { BlueskySettingsInput, BlueskySiteStatus, EntryBluesky } from "./types/bluesky";
-import type { EntryFediverse, FediverseIdentity, FediversePost, FediversePostInput, FediversePreview, FediverseSettingsInput, FediverseSignIn, FediverseSiteStatus } from "./types/fediverse";
-import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
-import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
+import type {
+  EntryFediverse,
+  FediverseIdentity,
+  FediversePost,
+  FediversePostInput,
+  FediversePreview,
+  FediverseSettingsInput,
+  FediverseSignIn,
+  FediverseSiteStatus,
+} from "./types/fediverse";
+import type {
+  AtprotoIdentity,
+  AtprotoOutcome,
+  AtprotoSettingsInput,
+  AtprotoSignIn,
+  AtprotoSiteStatus,
+  BlueskyPost,
+  BlueskyPreview,
+  EntryAtproto,
+} from "./types/atproto";
+import type {
+  DeployStatus,
+  DirectResult,
+  DraftChanges,
+  DraftCheck,
+  DraftRef,
+  DraftSummary,
+  Entry,
+  EntryEdit,
+  HealthReport,
+  EntryHistory,
+  EntryList,
+  EntryRef,
+  MoveEntry,
+  PublishOptions,
+  PublishResult,
+  SaveResult,
+} from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
 import type { EntryLinks, ExternalCheckStatus, Link, LinkFix, LinkReport } from "./types/links";
-import type { ReactionState, ReplyResult, ExploreList, ExplorePage, ExploreSource, FeedCandidate, FeedItem, FeedItemDetail, FeedItemQuery, FeedRefresh, Subscription, SubscribeInput } from "./types/reader";
-import type { LibraryStatus, ReaderRepoStatus, SaveItemInput, SavedItem, SavedItemEdit, SavedItemSummary } from "./types/library";
-import type { MediaData, ConvertResult, ImageEdit, ImageEditOps, ImagePreview, MediaFileUpload, MediaMetadataEdit, MediaReplace, MediaPage, MediaQuery, MediaRef, MediaTarget, MediaUpload } from "./types/media";
-import type { Collection, CollectionEdit, FieldIssue, FieldValues, FileEdit, Media, Option, PatternTest, Schema, SiteFile } from "./types/schema";
+import type {
+  ReactionState,
+  ReplyResult,
+  ExploreList,
+  ExplorePage,
+  ExploreSource,
+  FeedCandidate,
+  FeedItem,
+  FeedItemDetail,
+  FeedItemQuery,
+  FeedRefresh,
+  Subscription,
+  SubscribeInput,
+} from "./types/reader";
+import type {
+  LibraryStatus,
+  ReaderRepoStatus,
+  SaveItemInput,
+  SavedItem,
+  SavedItemEdit,
+  SavedItemSummary,
+} from "./types/library";
+import type {
+  MediaData,
+  ConvertResult,
+  ImageEdit,
+  ImageEditOps,
+  ImagePreview,
+  MediaFileUpload,
+  MediaMetadataEdit,
+  MediaReplace,
+  MediaPage,
+  MediaQuery,
+  MediaRef,
+  MediaTarget,
+  MediaUpload,
+} from "./types/media";
+import type {
+  Collection,
+  CollectionEdit,
+  FieldIssue,
+  FieldValues,
+  FileEdit,
+  Media,
+  Option,
+  PatternTest,
+  Schema,
+  SiteFile,
+} from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
 import type { QueueStatus } from "./types/queue";
-import type { DeployHostInfo, DeployHostLink, DeployHistory, DeployHostProject, DeployLog } from "./types/deployHost";
+import type {
+  DeployHostInfo,
+  DeployHostLink,
+  DeployHistory,
+  DeployHostProject,
+  DeployLog,
+} from "./types/deployHost";
 import type { BuildMarker, SEOChange, SEOStatus } from "./types/seo";
-import type { LiveCheck, RemoteInfo, RepositoryList, SaveHistory, SiteSummary, SyncResult } from "./types/sites";
+import type {
+  LiveCheck,
+  RemoteInfo,
+  RepositoryList,
+  SaveHistory,
+  SiteSummary,
+  SyncResult,
+} from "./types/sites";
 
 export interface Bridge {
   version(): Promise<string>;
@@ -111,12 +219,19 @@ export interface Bridge {
   /** The site's fediverse settings (.pressroom/fediverse.yml) and a suggestion for turning them on. */
   getFediverseSettings(siteId: string): Promise<FediverseSiteStatus>;
   /** Writes the settings file as one local commit; the key is fixed once on. */
-  saveFediverseSettings(siteId: string, input: FediverseSettingsInput): Promise<FediverseSiteStatus>;
+  saveFediverseSettings(
+    siteId: string,
+    input: FediverseSettingsInput,
+  ): Promise<FediverseSiteStatus>;
   disableFediverse(siteId: string): Promise<void>;
   /** The suggested post for a published entry, sized to the server's limit. */
   previewFediversePost(siteId: string, ref: EntryRef): Promise<FediversePreview>;
   /** Posts a published entry and commits the link to it; a retry after a lost response returns the same post. */
-  postEntryToFediverse(siteId: string, ref: EntryRef, input: FediversePostInput): Promise<FediversePost>;
+  postEntryToFediverse(
+    siteId: string,
+    ref: EntryRef,
+    input: FediversePostInput,
+  ): Promise<FediversePost>;
   /** The entry's post, with replies and counts from the server. */
   getEntryFediverse(siteId: string, ref: EntryRef): Promise<EntryFediverse>;
   listStorage(): Promise<StorageIdentity[]>;
@@ -147,7 +262,11 @@ export interface Bridge {
    * none) and returns the schema as it now loads. seen is the collections the editor opened with:
    * if they changed since, it rejects with a "stale" conflict. Entry files are never moved.
    */
-  saveCollections(siteId: string, seen: Collection[], collections: CollectionEdit[]): Promise<Schema>;
+  saveCollections(
+    siteId: string,
+    seen: Collection[],
+    collections: CollectionEdit[],
+  ): Promise<Schema>;
   /** Writes the site's media targets (the first is the default) to pressroom.yml; `seen` is what the editor opened with. */
   saveMediaConfig(siteId: string, seen: Media[], media: Media[]): Promise<Schema>;
   /** A collection's entries at the last sync, with new entries that exist only in drafts. No network. */
@@ -292,9 +411,19 @@ export interface Bridge {
   /** Whether a post can be liked and replied to, and whether this device liked it. Never throws for "not possible": see `reason`. */
   getReactions(sourceId: string, itemId: string): Promise<ReactionState>;
   /** Likes or unlikes a post as an atproto account ("" = the only one). */
-  likeFeedItem(sourceId: string, itemId: string, identityId: string, like: boolean): Promise<ReactionState>;
+  likeFeedItem(
+    sourceId: string,
+    itemId: string,
+    identityId: string,
+    like: boolean,
+  ): Promise<ReactionState>;
   /** Replies to a post as an atproto account ("" = the only one); up to 300 characters. */
-  replyToFeedItem(sourceId: string, itemId: string, identityId: string, text: string): Promise<ReplyResult>;
+  replyToFeedItem(
+    sourceId: string,
+    itemId: string,
+    identityId: string,
+    text: string,
+  ): Promise<ReplyResult>;
   /** Marks several posts read or unread at once. */
   markFeedItems(items: { sourceId: string; itemId: string }[], read: boolean): Promise<void>;
   /** Marks everything read in a subscription, a folder, or (both empty) everywhere. */
@@ -334,7 +463,11 @@ export interface Bridge {
   getEntryBluesky(siteId: string, ref: EntryRef): Promise<EntryBluesky>;
   previewBlueskyPost(siteId: string, ref: EntryRef): Promise<BlueskyPreview>;
   /** Posts once, for a published entry with a document record. */
-  postToBluesky(siteId: string, ref: EntryRef, post: { text: string; linkCard: boolean }): Promise<BlueskyPost>;
+  postToBluesky(
+    siteId: string,
+    ref: EntryRef,
+    post: { text: string; linkCard: boolean },
+  ): Promise<BlueskyPost>;
   /** Deletes the draft if it is still at draft.rev ("stale" conflict otherwise). */
   discardDraft(siteId: string, draft: DraftRef): Promise<void>;
   /**

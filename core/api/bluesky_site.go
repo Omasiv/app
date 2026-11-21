@@ -76,7 +76,10 @@ func (s *Service) GetBlueskySettings(siteID string) (BlueskySiteStatus, error) {
 // every collection off.
 func suggestBluesky(site fs.FS, sc schema.Schema) schema.Bluesky {
 	sug := schema.SuggestAtproto(site, sc)
-	b := schema.Bluesky{Key: schema.DefaultBlueskyKey, Collections: map[string]schema.BlueskyCollection{}}
+	b := schema.Bluesky{
+		Key:         schema.DefaultBlueskyKey,
+		Collections: map[string]schema.BlueskyCollection{},
+	}
 	switch {
 	case sc.Atproto != nil:
 		b.URL = sc.Atproto.URL
@@ -91,7 +94,12 @@ func suggestBluesky(site fs.FS, sc schema.Schema) schema.Bluesky {
 		case sc.Fediverse != nil && sc.Fediverse.Collections[name].URL != "":
 			url = sc.Fediverse.Collections[name].URL
 		}
-		b.Collections[name] = schema.BlueskyCollection{Post: schema.BlueskyPostOff, URL: url, Template: schema.DefaultBlueskyTemplate, LinkCard: true}
+		b.Collections[name] = schema.BlueskyCollection{
+			Post:     schema.BlueskyPostOff,
+			URL:      url,
+			Template: schema.DefaultBlueskyTemplate,
+			LinkCard: true,
+		}
 	}
 	return b
 }
@@ -115,7 +123,11 @@ func (s *Service) noteBlueskyDID(siteID string, b *schema.Bluesky) {
 
 // SaveBlueskySettings writes .pressroom/bluesky.yml as one commit on the
 // publish branch. The frontmatter key is fixed once posting is on.
-func (s *Service) SaveBlueskySettings(ctx context.Context, siteID string, in BlueskySettingsInput) (BlueskySiteStatus, error) {
+func (s *Service) SaveBlueskySettings(
+	ctx context.Context,
+	siteID string,
+	in BlueskySettingsInput,
+) (BlueskySiteStatus, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return BlueskySiteStatus{}, ErrNotFound
@@ -126,81 +138,108 @@ func (s *Service) SaveBlueskySettings(ctx context.Context, siteID string, in Blu
 		x, ok := s.atproto[in.IdentityID]
 		s.mu.Unlock()
 		if !ok {
-			return BlueskySiteStatus{}, fmt.Errorf("api: save Bluesky settings: account: %w", ErrNotFound)
+			return BlueskySiteStatus{}, fmt.Errorf(
+				"api: save Bluesky settings: account: %w",
+				ErrNotFound,
+			)
 		}
 		picked = &x
 	}
-	err := s.withSiteRepo(siteID, "save Bluesky settings", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		sc, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		b := schema.Bluesky{Collections: map[string]schema.BlueskyCollection{}}
-		if cur := sc.Bluesky; cur != nil {
-			b.DID, b.URL, b.Key = cur.DID, cur.URL, cur.Key
-		}
-		if picked != nil {
-			b.DID = picked.DID
-		}
-		if b.DID == "" {
-			return errors.New("choose the account to post as")
-		}
-		if u := strings.TrimSuffix(strings.TrimSpace(in.URL), "/"); u != "" {
-			b.URL = u
-		}
-		switch {
-		case b.URL == "" && sc.Atproto != nil:
-			b.URL = sc.Atproto.URL
-		case b.URL == "" && sc.Fediverse != nil:
-			b.URL = sc.Fediverse.URL
-		}
-		if b.URL == "" {
-			return errors.New("enter the site's address (https://…), so posts can link to entries")
-		}
-		switch {
-		case b.Key == "" && in.Key == "":
-			b.Key = schema.DefaultBlueskyKey
-		case b.Key == "":
-			b.Key = in.Key
-		case in.Key != "" && in.Key != b.Key:
-			return fmt.Errorf("the frontmatter key %q can't be changed once Bluesky posting is on", b.Key)
-		}
-		for name, c := range in.Collections {
-			if c.Post == "" {
-				c.Post = schema.BlueskyPostOff
+	err := s.withSiteRepo(
+		siteID,
+		"save Bluesky settings",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			sc, err := schema.Load(site)
+			if err != nil {
+				return err
 			}
-			if c.Template == "" {
-				c.Template = schema.DefaultBlueskyTemplate
+			b := schema.Bluesky{Collections: map[string]schema.BlueskyCollection{}}
+			if cur := sc.Bluesky; cur != nil {
+				b.DID, b.URL, b.Key = cur.DID, cur.URL, cur.Key
 			}
-			b.Collections[name] = c
-		}
-		data, err := schema.MarshalBluesky(b)
-		if err != nil {
-			return err
-		}
-		// Validate exactly as Load will, against the site as it is.
-		parsed, err := schema.ParseBluesky(data)
-		if err != nil {
-			return err
-		}
-		if err := schema.CheckBluesky(parsed, sc.Collections); err != nil {
-			return err
-		}
-		if sc.Atproto != nil && sc.Atproto.Key == parsed.Key {
-			return fmt.Errorf("the frontmatter key %q is already used by Standard.site", parsed.Key)
-		}
-		if sc.Fediverse != nil && sc.Fediverse.Key == parsed.Key {
-			return fmt.Errorf("the frontmatter key %q is already used by the fediverse", parsed.Key)
-		}
-		if old, err := fs.ReadFile(site, schema.BlueskyFile); err == nil && bytes.Equal(old, data) {
-			return nil
-		}
-		_, err = repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{schema.BlueskyFile: data}, Message: "Post this site's entries to Bluesky", Author: author})
-		if errors.Is(err, gitsync.ErrConflict) {
-			return conflictErr(err, schema.BlueskyFile)
-		}
-		return authErr(err)
-	})
+			if picked != nil {
+				b.DID = picked.DID
+			}
+			if b.DID == "" {
+				return errors.New("choose the account to post as")
+			}
+			if u := strings.TrimSuffix(strings.TrimSpace(in.URL), "/"); u != "" {
+				b.URL = u
+			}
+			switch {
+			case b.URL == "" && sc.Atproto != nil:
+				b.URL = sc.Atproto.URL
+			case b.URL == "" && sc.Fediverse != nil:
+				b.URL = sc.Fediverse.URL
+			}
+			if b.URL == "" {
+				return errors.New(
+					"enter the site's address (https://…), so posts can link to entries",
+				)
+			}
+			switch {
+			case b.Key == "" && in.Key == "":
+				b.Key = schema.DefaultBlueskyKey
+			case b.Key == "":
+				b.Key = in.Key
+			case in.Key != "" && in.Key != b.Key:
+				return fmt.Errorf(
+					"the frontmatter key %q can't be changed once Bluesky posting is on",
+					b.Key,
+				)
+			}
+			for name, c := range in.Collections {
+				if c.Post == "" {
+					c.Post = schema.BlueskyPostOff
+				}
+				if c.Template == "" {
+					c.Template = schema.DefaultBlueskyTemplate
+				}
+				b.Collections[name] = c
+			}
+			data, err := schema.MarshalBluesky(b)
+			if err != nil {
+				return err
+			}
+			// Validate exactly as Load will, against the site as it is.
+			parsed, err := schema.ParseBluesky(data)
+			if err != nil {
+				return err
+			}
+			if err := schema.CheckBluesky(parsed, sc.Collections); err != nil {
+				return err
+			}
+			if sc.Atproto != nil && sc.Atproto.Key == parsed.Key {
+				return fmt.Errorf(
+					"the frontmatter key %q is already used by Standard.site",
+					parsed.Key,
+				)
+			}
+			if sc.Fediverse != nil && sc.Fediverse.Key == parsed.Key {
+				return fmt.Errorf(
+					"the frontmatter key %q is already used by the fediverse",
+					parsed.Key,
+				)
+			}
+			if old, err := fs.ReadFile(site, schema.BlueskyFile); err == nil &&
+				bytes.Equal(old, data) {
+				return nil
+			}
+			_, err = repo.CommitToMain(
+				ctx,
+				gitsync.Change{
+					Base:    mainRev,
+					Files:   map[string][]byte{schema.BlueskyFile: data},
+					Message: "Post this site's entries to Bluesky",
+					Author:  author,
+				},
+			)
+			if errors.Is(err, gitsync.ErrConflict) {
+				return conflictErr(err, schema.BlueskyFile)
+			}
+			return authErr(err)
+		},
+	)
 	if err != nil {
 		return BlueskySiteStatus{}, err
 	}
@@ -214,16 +253,28 @@ func (s *Service) DisableBluesky(ctx context.Context, siteID string) error {
 	if !ok {
 		return ErrNotFound
 	}
-	err := s.withSiteRepo(siteID, "turn off Bluesky posting", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		if _, err := fs.Stat(site, schema.BlueskyFile); err != nil {
-			return ErrBlueskyOff
-		}
-		_, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{schema.BlueskyFile: nil}, Message: "Stop posting this site's entries to Bluesky", Author: author})
-		if errors.Is(err, gitsync.ErrConflict) {
-			return conflictErr(err, schema.BlueskyFile)
-		}
-		return authErr(err)
-	})
+	err := s.withSiteRepo(
+		siteID,
+		"turn off Bluesky posting",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			if _, err := fs.Stat(site, schema.BlueskyFile); err != nil {
+				return ErrBlueskyOff
+			}
+			_, err := repo.CommitToMain(
+				ctx,
+				gitsync.Change{
+					Base:    mainRev,
+					Files:   map[string][]byte{schema.BlueskyFile: nil},
+					Message: "Stop posting this site's entries to Bluesky",
+					Author:  author,
+				},
+			)
+			if errors.Is(err, gitsync.ErrConflict) {
+				return conflictErr(err, schema.BlueskyFile)
+			}
+			return authErr(err)
+		},
+	)
 	if err != nil {
 		return err
 	}

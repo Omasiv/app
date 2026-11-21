@@ -31,7 +31,8 @@ func HNItemID(rawURL string) (int, bool) {
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return 0, false
 	}
-	if strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.") != "news.ycombinator.com" || u.Path != "/item" {
+	if strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.") != "news.ycombinator.com" ||
+		u.Path != "/item" {
 		return 0, false
 	}
 	id, err := strconv.Atoi(u.Query().Get("id"))
@@ -48,7 +49,12 @@ func ResolveHN(ctx context.Context, c *http.Client, base string, id int) (HNItem
 	}
 	ctx, cancel := context.WithTimeout(ctx, fetchTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s/item/%d.json", base, id), nil)
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		fmt.Sprintf("%s/item/%d.json", base, id),
+		nil,
+	)
 	if err != nil {
 		return HNItem{}, fmt.Errorf("clip: hacker news: %w", err)
 	}
@@ -59,7 +65,11 @@ func ResolveHN(ctx context.Context, c *http.Client, base string, id int) (HNItem
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return HNItem{}, fmt.Errorf("clip: hacker news item %d: %w", id, &StatusError{Code: resp.StatusCode})
+		return HNItem{}, fmt.Errorf(
+			"clip: hacker news item %d: %w",
+			id,
+			&StatusError{Code: resp.StatusCode},
+		)
 	}
 	var it *struct {
 		Title string `json:"title"`

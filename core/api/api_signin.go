@@ -74,10 +74,18 @@ func (s *Service) StartSignIn(ctx context.Context, req StartSignInRequest) (Sign
 	}
 	dh, auth, _, known := s.deviceHostFor(host)
 	if !known {
-		return SignIn{}, fmt.Errorf("api: browser sign-in for %s: %w (add an access token instead)", host, ErrNotImplemented)
+		return SignIn{}, fmt.Errorf(
+			"api: browser sign-in for %s: %w (add an access token instead)",
+			host,
+			ErrNotImplemented,
+		)
 	}
 	if !dh.Configured() {
-		return SignIn{}, fmt.Errorf("api: sign-in to %s is not set up in this build: %w", host, hosts.ErrNotConfigured)
+		return SignIn{}, fmt.Errorf(
+			"api: sign-in to %s is not set up in this build: %w",
+			host,
+			hosts.ErrNotConfigured,
+		)
 	}
 
 	s.mu.Lock()
@@ -89,13 +97,20 @@ func (s *Service) StartSignIn(ctx context.Context, req StartSignInRequest) (Sign
 			return SignIn{}, fmt.Errorf("api: account %s: %w", req.AccountID, ErrNotFound)
 		case a.Auth != auth || a.Host != host:
 			s.mu.Unlock()
-			return SignIn{}, fmt.Errorf("%w: account %q does not sign in through %s", ErrAccountMismatch, a.Label, host)
+			return SignIn{}, fmt.Errorf(
+				"%w: account %q does not sign in through %s",
+				ErrAccountMismatch,
+				a.Label,
+				host,
+			)
 		}
 	}
 	now := s.now()
 	if !s.makeRoomLocked(now) {
 		s.mu.Unlock()
-		return SignIn{}, errors.New("api: too many sign-ins are in progress; finish or cancel one first")
+		return SignIn{}, errors.New(
+			"api: too many sign-ins are in progress; finish or cancel one first",
+		)
 	}
 	s.mu.Unlock()
 
@@ -112,10 +127,24 @@ func (s *Service) StartSignIn(ctx context.Context, req StartSignInRequest) (Sign
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.makeRoomLocked(s.now()) { // others may have started meanwhile
-		return SignIn{}, errors.New("api: too many sign-ins are in progress; finish or cancel one first")
+		return SignIn{}, errors.New(
+			"api: too many sign-ins are in progress; finish or cancel one first",
+		)
 	}
-	s.signIns[id] = &signIn{host: host, deviceCode: dc.DeviceCode, interval: dc.Interval, expiresAt: expires, accountID: req.AccountID, started: s.now()}
-	return SignIn{ID: id, UserCode: dc.UserCode, VerificationURI: dc.VerificationURI, ExpiresAt: expires}, nil
+	s.signIns[id] = &signIn{
+		host:       host,
+		deviceCode: dc.DeviceCode,
+		interval:   dc.Interval,
+		expiresAt:  expires,
+		accountID:  req.AccountID,
+		started:    s.now(),
+	}
+	return SignIn{
+		ID:              id,
+		UserCode:        dc.UserCode,
+		VerificationURI: dc.VerificationURI,
+		ExpiresAt:       expires,
+	}, nil
 }
 
 // CancelSignIn stops a sign-in: a WaitSignIn in progress returns
@@ -187,7 +216,11 @@ func (s *Service) WaitSignIn(ctx context.Context, signInID string) (Account, err
 		}
 		if !s.now().Before(expiresAt) {
 			if lastErr != nil {
-				return Account{}, fmt.Errorf("%w; the host could not be reached: %w", ErrSignInExpired, lastErr)
+				return Account{}, fmt.Errorf(
+					"%w; the host could not be reached: %w",
+					ErrSignInExpired,
+					lastErr,
+				)
 			}
 			return Account{}, ErrSignInExpired
 		}

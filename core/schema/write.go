@@ -38,7 +38,9 @@ func WritePressroom(existing []byte, cs []Collection, media []Media) ([]byte, er
 	var out []byte
 	if existing == nil {
 		var b bytes.Buffer
-		b.WriteString("# Content model for this site (see spec/pressroom.schema.json)\nversion: 1\n")
+		b.WriteString(
+			"# Content model for this site (see spec/pressroom.schema.json)\nversion: 1\n",
+		)
 		if m := configuredMedia(media); len(m) > 0 {
 			mb, err := mediaBlock(m)
 			if err != nil {
@@ -110,7 +112,9 @@ func configuredMedia(ms []Media) []Media {
 // spliceCollections replaces the top-level collections key (and its value)
 // with block, keeping every other line, including the comments above the
 // next key. A file without the key gets the block appended.
-func spliceCollections(src, block []byte) ([]byte, error) { return spliceKey(src, "collections", block) }
+func spliceCollections(src, block []byte) ([]byte, error) {
+	return spliceKey(src, "collections", block)
+}
 
 // spliceKey is spliceCollections for any top-level key; an empty block removes the key.
 func spliceKey(src []byte, key string, block []byte) ([]byte, error) {
@@ -140,10 +144,18 @@ func spliceKey(src []byte, key string, block []byte) ([]byte, error) {
 			continue
 		}
 		if k.Column != 1 {
-			return nil, fmt.Errorf("%w: pressroom.yml: %s must be a top-level key on its own line", ErrConfig, key)
+			return nil, fmt.Errorf(
+				"%w: pressroom.yml: %s must be a top-level key on its own line",
+				ErrConfig,
+				key,
+			)
 		}
 		if v := root.Content[i+1]; v.Anchor != "" || hasAnchor(v) {
-			return nil, fmt.Errorf("%w: pressroom.yml: the %s block defines a YAML anchor; remove it to edit it here", ErrConfig, key)
+			return nil, fmt.Errorf(
+				"%w: pressroom.yml: the %s block defines a YAML anchor; remove it to edit it here",
+				ErrConfig,
+				key,
+			)
 		}
 		start = k.Line - 1
 		end = blockEnd(lines, start)
@@ -174,7 +186,11 @@ func spliceKey(src []byte, key string, block []byte) ([]byte, error) {
 }
 
 // scalar is always a string, so the encoder quotes null, ~, true, 1 and the like.
-func scalar(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v} }
+func scalar(
+	v string,
+) *yaml.Node {
+	return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v}
+}
 
 // blockEnd is the line after the collections value that starts on line
 // start: the indented lines and column-0 "- " items below it, and column-0
@@ -182,7 +198,8 @@ func scalar(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Tag:
 // document markers and keys after the block are left alone.
 func blockEnd(lines []string, start int) int {
 	inBlock := func(l string) bool {
-		return strings.HasPrefix(l, " ") || strings.HasPrefix(l, "\t") || (strings.HasPrefix(l, "-") && !strings.HasPrefix(l, "---"))
+		return strings.HasPrefix(l, " ") || strings.HasPrefix(l, "\t") ||
+			(strings.HasPrefix(l, "-") && !strings.HasPrefix(l, "---"))
 	}
 	blank := func(l string) bool { return strings.TrimSpace(l) == "" }
 	comment := func(l string) bool { return strings.HasPrefix(l, "#") }
@@ -276,7 +293,15 @@ func fieldsNode(fs []Field) *yaml.Node {
 				if *kv.v == float64(int64(*kv.v)) {
 					tag = "!!int"
 				}
-				pair(m, kv.key, &yaml.Node{Kind: yaml.ScalarNode, Tag: tag, Value: strconv.FormatFloat(*kv.v, 'f', -1, 64)})
+				pair(
+					m,
+					kv.key,
+					&yaml.Node{
+						Kind:  yaml.ScalarNode,
+						Tag:   tag,
+						Value: strconv.FormatFloat(*kv.v, 'f', -1, 64),
+					},
+				)
 			}
 		}
 		if f.Pattern != "" {
@@ -291,11 +316,15 @@ func fieldsNode(fs []Field) *yaml.Node {
 		if len(f.Options) > 0 {
 			o := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
 			for _, v := range f.Options {
-				o.Content = append(o.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v})
+				o.Content = append(
+					o.Content,
+					&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v},
+				)
 			}
 			pair(m, "options", o)
 		}
-		if f.Type == List && f.Of != "" && !(f.Of == String && len(f.Fields) == 0) && !(f.Of == Object && len(f.Fields) > 0) {
+		if f.Type == List && f.Of != "" && !(f.Of == String && len(f.Fields) == 0) &&
+			!(f.Of == Object && len(f.Fields) > 0) {
 			pair(m, "of", scalar(string(f.Of)))
 		}
 		if f.Media != "" {
@@ -333,7 +362,11 @@ func mediaBlock(ms []Media) ([]byte, error) {
 			pair(n, "output", scalar(m.Output))
 		}
 		if m.MaxWidth > 0 {
-			pair(n, "maxWidth", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!int", Value: fmt.Sprint(m.MaxWidth)})
+			pair(
+				n,
+				"maxWidth",
+				&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!int", Value: fmt.Sprint(m.MaxWidth)},
+			)
 		}
 		if c := m.S3; c != nil {
 			s := &yaml.Node{Kind: yaml.MappingNode}
@@ -393,7 +426,24 @@ func FilesBlock(files []File) ([]byte, error) {
 	conv = func(fs []Field) []fieldOut {
 		out := make([]fieldOut, len(fs))
 		for i, f := range fs {
-			out[i] = fieldOut{f.Name, f.Label, f.Type, f.Required, f.Min, f.Max, f.Pattern, f.Unique, f.Message, f.Options, f.Of, conv(f.Fields), f.Media, f.To, f.File, f.Key}
+			out[i] = fieldOut{
+				f.Name,
+				f.Label,
+				f.Type,
+				f.Required,
+				f.Min,
+				f.Max,
+				f.Pattern,
+				f.Unique,
+				f.Message,
+				f.Options,
+				f.Of,
+				conv(f.Fields),
+				f.Media,
+				f.To,
+				f.File,
+				f.Key,
+			}
 		}
 		return out
 	}
@@ -434,7 +484,8 @@ func WriteMedia(existing []byte, collections []Collection, media []Media) ([]byt
 	if existing == nil {
 		return WritePressroom(nil, collections, media)
 	}
-	if old, err := ParsePressroom(existing); err == nil && reflect.DeepEqual(configuredMedia(old.Media), configuredMedia(media)) {
+	if old, err := ParsePressroom(existing); err == nil &&
+		reflect.DeepEqual(configuredMedia(old.Media), configuredMedia(media)) {
 		return existing, nil
 	}
 	var block []byte

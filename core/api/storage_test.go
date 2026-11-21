@@ -19,7 +19,15 @@ const (
 
 func addTestStorage(t *testing.T, s *Service, label string) StorageIdentity {
 	t.Helper()
-	x, err := s.AddStorage(AddStorageRequest{Label: label, Endpoint: "https://acc.r2.cloudflarestorage.com/", Region: "auto", AccessKey: testAccessKey, Secret: testSecret})
+	x, err := s.AddStorage(
+		AddStorageRequest{
+			Label:     label,
+			Endpoint:  "https://acc.r2.cloudflarestorage.com/",
+			Region:    "auto",
+			AccessKey: testAccessKey,
+			Secret:    testSecret,
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +39,9 @@ func TestStorageIdentities(t *testing.T) {
 	dir := t.TempDir()
 	s := newServiceWith(t, dir, store)
 	x := addTestStorage(t, s, " My R2 ")
-	if x.Label != "My R2" || x.Endpoint != "https://acc.r2.cloudflarestorage.com" || x.Kind != StorageKindS3 || x.AccessKeyHint != "1234" {
+	if x.Label != "My R2" || x.Endpoint != "https://acc.r2.cloudflarestorage.com" ||
+		x.Kind != StorageKindS3 ||
+		x.AccessKeyHint != "1234" {
 		t.Fatalf("added = %+v", x)
 	}
 	if k, ok := s.storageKeys(x.ID); !ok || k.AccessKey != testAccessKey || k.Secret != testSecret {
@@ -82,8 +92,16 @@ func TestStorageIdentities(t *testing.T) {
 func TestRemoveStorageInUse(t *testing.T) {
 	s := newServiceWith(t, t.TempDir(), newFakeStore())
 	x := addTestStorage(t, s, "R2")
-	s.sites["s1"] = SiteSummary{ID: "s1", Name: "Blog", StorageBindings: map[string]string{"covers": x.ID}}
-	s.sites["s2"] = SiteSummary{ID: "s2", Name: "Docs", StorageBindings: map[string]string{"default": x.ID}}
+	s.sites["s1"] = SiteSummary{
+		ID:              "s1",
+		Name:            "Blog",
+		StorageBindings: map[string]string{"covers": x.ID},
+	}
+	s.sites["s2"] = SiteSummary{
+		ID:              "s2",
+		Name:            "Docs",
+		StorageBindings: map[string]string{"default": x.ID},
+	}
 	err := s.RemoveStorage(x.ID)
 	if !errors.Is(err, ErrStorageInUse) || !strings.Contains(err.Error(), "Blog, Docs") {
 		t.Fatalf("remove in use = %v", err)
@@ -95,7 +113,11 @@ func TestStorageIdentityNoSecretsOnDisk(t *testing.T) {
 	s := newServiceWith(t, dir, newFakeStore())
 	x := addTestStorage(t, s, "R2")
 	s.mu.Lock()
-	s.sites["s1"] = SiteSummary{ID: "s1", Name: "Blog", StorageBindings: map[string]string{"default": x.ID}}
+	s.sites["s1"] = SiteSummary{
+		ID:              "s1",
+		Name:            "Blog",
+		StorageBindings: map[string]string{"default": x.ID},
+	}
 	err := saveSites(dir, s.sites)
 	s.mu.Unlock()
 	if err != nil {
@@ -142,7 +164,10 @@ func TestAuthorValidation(t *testing.T) {
 			t.Errorf("accepted %+v", u)
 		}
 	}
-	got := commitAuthor(&Account{Host: "h", Label: "x", AuthorName: "A <b>\n", AuthorEmail: "c@d>"}, s.now())
+	got := commitAuthor(
+		&Account{Host: "h", Label: "x", AuthorName: "A <b>\n", AuthorEmail: "c@d>"},
+		s.now(),
+	)
 	if got.Name != "A b" || got.Email != "c@d" {
 		t.Fatalf("author = %+v", got)
 	}
@@ -164,7 +189,15 @@ func TestCheckStorage(t *testing.T) {
 	}))
 	defer srv.Close()
 	s := newServiceWith(t, t.TempDir(), newFakeStore())
-	x, err := s.AddStorage(AddStorageRequest{Label: "R2", Endpoint: srv.URL, Region: "auto", AccessKey: testAccessKey, Secret: testSecret})
+	x, err := s.AddStorage(
+		AddStorageRequest{
+			Label:     "R2",
+			Endpoint:  srv.URL,
+			Region:    "auto",
+			AccessKey: testAccessKey,
+			Secret:    testSecret,
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

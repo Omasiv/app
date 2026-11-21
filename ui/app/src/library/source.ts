@@ -8,12 +8,16 @@ export function librarySource(bridge: Bridge): ReferenceSource {
       try {
         const items = await bridge.listSaved();
         return items.map((x) => ({
-          id: x.id, title: x.title, url: x.url, site: x.site,
+          id: x.id,
+          title: x.title,
+          url: x.url,
+          site: x.site,
           ...(x.discussion ? { discussion: x.discussion } : {}),
           ...(x.note ? { note: x.note } : {}),
         }));
       } catch (e) {
-        if (isNoLibrary(e)) throw new Error("Set up a library to reference saved items (Library in the sidebar).");
+        if (isNoLibrary(e))
+          throw new Error("Set up a library to reference saved items (Library in the sidebar).");
         throw e;
       }
     },

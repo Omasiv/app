@@ -127,11 +127,14 @@ func (f *File) wrap(block []byte) error {
 		f.addedEOL = true
 	}
 	lines := strings.SplitAfter(body, "\n")
-	firstIsDelim := f.kind == YAML && f.section == "" && len(lines) > 0 && strings.TrimRight(lines[0], " \t\r\n") == "---"
+	firstIsDelim := f.kind == YAML && f.section == "" && len(lines) > 0 &&
+		strings.TrimRight(lines[0], " \t\r\n") == "---"
 	for i, l := range lines {
 		t := strings.TrimRight(l, " \t\r\n")
 		if (t == "---" || t == "..." || t == "+++") && !(i == 0 && firstIsDelim) {
-			return f.fallback(fmt.Sprintf("%s has a %q line, which the app doesn't edit around", f.where(), t))
+			return f.fallback(
+				fmt.Sprintf("%s has a %q line, which the app doesn't edit around", f.where(), t),
+			)
 		}
 	}
 	f.open, f.cls = "", delim+eol
@@ -228,7 +231,11 @@ func (f *File) edit(op func(*frontmatter.Doc) error) error {
 	}
 	out := f.join(d)
 	if err := f.check(out, d.Fields()); err != nil {
-		return fmt.Errorf("datafile: %s: the edit didn't read back as written; nothing was changed: %w", f.where(), err)
+		return fmt.Errorf(
+			"datafile: %s: the edit didn't read back as written; nothing was changed: %w",
+			f.where(),
+			err,
+		)
 	}
 	f.doc, f.fields, f.keys, f.dirty = d, d.Fields(), d.Keys(), true
 	return nil

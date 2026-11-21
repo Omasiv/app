@@ -54,16 +54,28 @@ func messages(is []FieldIssue) map[string]string {
 func TestValidateEntryChecksTheEntryAsItWouldBeAfterTheEdit(t *testing.T) {
 	s, site := validationSite(t, nil)
 	e := open(t, s, site.ID, "posts", "content/posts/a.md")
-	got, err := s.ValidateEntry(site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "", "slug": "Bad Slug"}})
+	got, err := s.ValidateEntry(
+		site.ID,
+		EntryEdit{
+			Ref:    e.Ref,
+			Base:   e.Base,
+			Fields: map[string]any{"title": "", "slug": "Bad Slug"},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	m := messages(got)
-	if m["title:required"] != "Title is required" || !strings.Contains(m["slug:pattern"], "Slug doesn't match") || len(m) != 2 {
+	if m["title:required"] != "Title is required" ||
+		!strings.Contains(m["slug:pattern"], "Slug doesn't match") ||
+		len(m) != 2 {
 		t.Fatalf("issues = %+v", got)
 	}
 	// An edit that leaves the rest alone keeps what is already fine.
-	got, _ = s.ValidateEntry(site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Alpha 2"}})
+	got, _ = s.ValidateEntry(
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Alpha 2"}},
+	)
 	if len(got) != 0 {
 		t.Fatalf("a good edit: %+v", got)
 	}
@@ -79,18 +91,37 @@ func TestValidateEntryChecksTheEntryAsItWouldBeAfterTheEdit(t *testing.T) {
 func TestValidateEntryUniqueSeesOtherEntriesAndDrafts(t *testing.T) {
 	s, site := validationSite(t, nil)
 	b := open(t, s, site.ID, "posts", "content/posts/b.md")
-	got, _ := s.ValidateEntry(site.ID, EntryEdit{Ref: b.Ref, Base: b.Base, Fields: map[string]any{"slug": "alpha"}})
+	got, _ := s.ValidateEntry(
+		site.ID,
+		EntryEdit{Ref: b.Ref, Base: b.Base, Fields: map[string]any{"slug": "alpha"}},
+	)
 	if m := messages(got); m["slug:unique"] != "Slug is already used by content/posts/a.md" {
 		t.Fatalf("a published clash: %+v", got)
 	}
 	// A new entry that only exists in a draft counts too.
-	save(t, s, site.ID, EntryEdit{Ref: EntryRef{Collection: "posts"}, New: true, Slug: "fresh", Fields: map[string]any{"title": "Fresh", "slug": "fresh-slug"}})
-	got, _ = s.ValidateEntry(site.ID, EntryEdit{Ref: b.Ref, Base: b.Base, Fields: map[string]any{"slug": "fresh-slug"}})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{
+			Ref:    EntryRef{Collection: "posts"},
+			New:    true,
+			Slug:   "fresh",
+			Fields: map[string]any{"title": "Fresh", "slug": "fresh-slug"},
+		},
+	)
+	got, _ = s.ValidateEntry(
+		site.ID,
+		EntryEdit{Ref: b.Ref, Base: b.Base, Fields: map[string]any{"slug": "fresh-slug"}},
+	)
 	if m := messages(got); !strings.Contains(m["slug:unique"], "fresh") {
 		t.Fatalf("a draft-only clash: %+v", got)
 	}
 	// The entry is not a duplicate of itself.
-	got, _ = s.ValidateEntry(site.ID, EntryEdit{Ref: b.Ref, Base: b.Base, Fields: map[string]any{"slug": "beta"}})
+	got, _ = s.ValidateEntry(
+		site.ID,
+		EntryEdit{Ref: b.Ref, Base: b.Base, Fields: map[string]any{"slug": "beta"}},
+	)
 	if len(got) != 0 {
 		t.Fatalf("itself: %+v", got)
 	}
@@ -98,7 +129,15 @@ func TestValidateEntryUniqueSeesOtherEntriesAndDrafts(t *testing.T) {
 
 func TestValidateEntryForANewEntry(t *testing.T) {
 	s, site := validationSite(t, nil)
-	got, err := s.ValidateEntry(site.ID, EntryEdit{Ref: EntryRef{Collection: "posts"}, New: true, Slug: "x", Fields: map[string]any{"slug": "alpha"}})
+	got, err := s.ValidateEntry(
+		site.ID,
+		EntryEdit{
+			Ref:    EntryRef{Collection: "posts"},
+			New:    true,
+			Slug:   "x",
+			Fields: map[string]any{"slug": "alpha"},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +149,10 @@ func TestValidateEntryForANewEntry(t *testing.T) {
 
 func TestValidateEntryErrors(t *testing.T) {
 	s, site := validationSite(t, nil)
-	if _, err := s.ValidateEntry(site.ID, EntryEdit{Ref: EntryRef{Collection: "nope", Path: "x.md"}}); !errors.Is(err, ErrNotFound) {
+	if _, err := s.ValidateEntry(site.ID, EntryEdit{Ref: EntryRef{Collection: "nope", Path: "x.md"}}); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Errorf("unknown collection: %v", err)
 	}
 	if _, err := s.ValidateEntry("nope", EntryEdit{}); !errors.Is(err, ErrNotFound) {
@@ -140,7 +182,8 @@ func TestHealthReportsValidationIssuesFromTheFiles(t *testing.T) {
 			byPath[i.Ref.Path] = append(byPath[i.Ref.Path], i.Detail)
 		}
 	}
-	if len(byPath["content/posts/a.md"]) != 1 || !strings.Contains(byPath["content/posts/a.md"][0], "already used by") {
+	if len(byPath["content/posts/a.md"]) != 1 ||
+		!strings.Contains(byPath["content/posts/a.md"][0], "already used by") {
 		t.Errorf("a clash is reported on both entries: %+v", byPath)
 	}
 	c := strings.Join(byPath["content/posts/c.md"], "|")
@@ -150,7 +193,8 @@ func TestHealthReportsValidationIssuesFromTheFiles(t *testing.T) {
 		}
 	}
 	d := strings.Join(byPath["content/posts/d.md"], "|")
-	if !strings.Contains(d, "Title is 29 characters; at most 20") || !strings.Contains(d, "Slug doesn't match") {
+	if !strings.Contains(d, "Title is 29 characters; at most 20") ||
+		!strings.Contains(d, "Slug doesn't match") {
 		t.Errorf("d.md: %s", d)
 	}
 	if len(byPath["content/posts/b.md"]) != 0 || len(byPath["content/notes/n.md"]) != 0 {
@@ -159,9 +203,17 @@ func TestHealthReportsValidationIssuesFromTheFiles(t *testing.T) {
 }
 
 func TestCheckDraftReportsValidationOnlyForTheChangedEntries(t *testing.T) {
-	s, site := validationSite(t, map[string]string{"content/posts/c.md": "---\nslug: gamma\n---\nC\n"}) // c has no title already
+	s, site := validationSite(
+		t,
+		map[string]string{"content/posts/c.md": "---\nslug: gamma\n---\nC\n"},
+	) // c has no title already
 	e := open(t, s, site.ID, "posts", "content/posts/a.md")
-	d := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "", "slug": "beta"}}).Draft
+	d := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "", "slug": "beta"}},
+	).Draft
 	got, err := s.CheckDraft(context.Background(), site.ID, d)
 	if err != nil {
 		t.Fatal(err)
@@ -177,7 +229,8 @@ func TestCheckDraftReportsValidationOnlyForTheChangedEntries(t *testing.T) {
 		found = append(found, i.Detail)
 	}
 	joined := strings.Join(found, "|")
-	if !strings.Contains(joined, "Title is required") || !strings.Contains(joined, "Slug is already used by content/posts/b.md") {
+	if !strings.Contains(joined, "Title is required") ||
+		!strings.Contains(joined, "Slug is already used by content/posts/b.md") {
 		t.Errorf("validation = %s", joined)
 	}
 }
@@ -195,7 +248,8 @@ func TestTestPattern(t *testing.T) {
 		{"(?<=a)b", "ab", false, false}, // not RE2
 	} {
 		got := TestPattern(c.pattern, c.sample)
-		if got.Valid != c.valid || got.Matches != c.matches || (!c.valid && got.Error == "") || (c.valid && got.Error != "") {
+		if got.Valid != c.valid || got.Matches != c.matches || (!c.valid && got.Error == "") ||
+			(c.valid && got.Error != "") {
 			t.Errorf("TestPattern(%q, %q) = %+v", c.pattern, c.sample, got)
 		}
 	}

@@ -23,10 +23,16 @@ func (m *memSessions) LoadSession(context.Context, string) (atproto.Session, err
 	defer m.mu.Unlock()
 	return m.s, nil
 }
+
 func (m *memSessions) LoadActiveSession(ctx context.Context) (atproto.Session, error) {
 	return m.LoadSession(ctx, "")
 }
-func (m *memSessions) RefreshSession(ctx context.Context, c *atproto.Client, _ string) (atproto.Session, error) {
+
+func (m *memSessions) RefreshSession(
+	ctx context.Context,
+	c *atproto.Client,
+	_ string,
+) (atproto.Session, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	next, err := c.RefreshSession(ctx, m.s)
@@ -35,6 +41,7 @@ func (m *memSessions) RefreshSession(ctx context.Context, c *atproto.Client, _ s
 	}
 	return next, err
 }
+
 func (m *memSessions) SaveSession(_ context.Context, s atproto.Session, _ bool) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -71,7 +78,13 @@ func TestAgainstFakePDS(t *testing.T) {
 	var tids atproto.TIDClock
 	rkey := tids.Next(time.Now())
 	pds.RotateNonce() // the next call is challenged and retried
-	r, err := x.PutRecord(ctx, s, "site.standard.document", rkey, map[string]any{"$type": "site.standard.document", "title": "Hi"})
+	r, err := x.PutRecord(
+		ctx,
+		s,
+		"site.standard.document",
+		rkey,
+		map[string]any{"$type": "site.standard.document", "title": "Hi"},
+	)
 	if err != nil || r.URI != atproto.RecordURI(fakepds.DID, "site.standard.document", rkey) {
 		t.Fatalf("put: %+v, %v", r, err)
 	}
@@ -87,7 +100,10 @@ func TestAgainstFakePDS(t *testing.T) {
 	if err != nil || v["title"] != "Again" {
 		t.Fatalf("get: %+v, %v", got, err)
 	}
-	if _, err := x.GetRecord(ctx, s, fakepds.DID, "site.standard.document", "nope"); !errors.Is(err, atproto.ErrRecordNotFound) {
+	if _, err := x.GetRecord(ctx, s, fakepds.DID, "site.standard.document", "nope"); !errors.Is(
+		err,
+		atproto.ErrRecordNotFound,
+	) {
 		t.Fatalf("missing record: %v", err)
 	}
 	b, err := x.UploadBlob(ctx, s, []byte("\x89PNG..."), "image/png")
@@ -115,7 +131,9 @@ func TestTIDAndRecordURI(t *testing.T) {
 	if len(a) != 13 || a >= b {
 		t.Fatalf("tids %q %q", a, b)
 	}
-	did, coll, rkey, err := atproto.ParseRecordURI("at://" + fakepds.DID + "/site.standard.document/" + a)
+	did, coll, rkey, err := atproto.ParseRecordURI(
+		"at://" + fakepds.DID + "/site.standard.document/" + a,
+	)
 	if err != nil || did != fakepds.DID || coll != "site.standard.document" || rkey != a {
 		t.Fatalf("parse: %s %s %s %v", did, coll, rkey, err)
 	}

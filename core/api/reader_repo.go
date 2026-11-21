@@ -24,8 +24,13 @@ func (s *Service) readerSlot() repoSlot {
 			if err := reader.WriteOPML(&opml, "Subscriptions", nil); err != nil {
 				return nil, "", err
 			}
-			readme := []byte("# Reader\n\nThe feeds followed with pressroom, as `" + SubscriptionsPath + "`. Any feed reader can import it.\n")
-			return map[string][]byte{"README.md": readme, SubscriptionsPath: opml.Bytes()}, "Start the reader repository", nil
+			readme := []byte(
+				"# Reader\n\nThe feeds followed with pressroom, as `" + SubscriptionsPath + "`. Any feed reader can import it.\n",
+			)
+			return map[string][]byte{
+				"README.md":       readme,
+				SubscriptionsPath: opml.Bytes(),
+			}, "Start the reader repository", nil
 		},
 	}
 }
@@ -35,7 +40,10 @@ func (s *Service) GetReaderRepo() (ReaderRepoStatus, error) { return s.slotStatu
 
 // SetReaderRepo clones repoURL (its branch must have a commit) as the Reader repository,
 // replacing any set up before.
-func (s *Service) SetReaderRepo(ctx context.Context, repoURL, branch, accountID string) (ReaderRepoStatus, error) {
+func (s *Service) SetReaderRepo(
+	ctx context.Context,
+	repoURL, branch, accountID string,
+) (ReaderRepoStatus, error) {
 	return s.slotSet(ctx, s.readerSlot(), repoURL, branch, accountID)
 }
 
@@ -43,7 +51,10 @@ func (s *Service) SetReaderRepo(ctx context.Context, repoURL, branch, accountID 
 func (s *Service) CreateReaderRepo() (ReaderRepoStatus, error) { return s.slotCreate(s.readerSlot()) }
 
 // AttachReaderRepo connects a device-only Reader repository to repoURL, like AttachLibrary.
-func (s *Service) AttachReaderRepo(ctx context.Context, repoURL, branch, accountID string) (ReaderRepoStatus, error) {
+func (s *Service) AttachReaderRepo(
+	ctx context.Context,
+	repoURL, branch, accountID string,
+) (ReaderRepoStatus, error) {
 	return s.slotAttach(ctx, s.readerSlot(), repoURL, branch, accountID)
 }
 

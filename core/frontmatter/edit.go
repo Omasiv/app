@@ -105,12 +105,20 @@ func (d *Doc) set(key string, value any, preserveComments bool) error {
 			continue
 		}
 		if !s.editable {
-			return fmt.Errorf("%w: %q is not written as a key on its own lines", ErrUnsupported, key)
+			return fmt.Errorf(
+				"%w: %q is not written as a key on its own lines",
+				ErrUnsupported,
+				key,
+			)
 		}
 		start, end = s.start, s.end
 		old = bytes.Join(lines[start:end], nil)
 		if preserveComments && end-start > 1 && bytes.ContainsRune(old, '#') {
-			return fmt.Errorf("%w: %q has a multiline value that may contain comments", ErrUnsupported, key)
+			return fmt.Errorf(
+				"%w: %q has a multiline value that may contain comments",
+				ErrUnsupported,
+				key,
+			)
 		}
 		break
 	}
@@ -206,7 +214,10 @@ func (d *Doc) createBlock(key string, v any) error {
 
 // splice returns the block with lines[start:end] replaced by repl.
 func splice(lines [][]byte, start, end int, repl []byte) []byte {
-	return bytes.Join([][]byte{bytes.Join(lines[:start], nil), repl, bytes.Join(lines[end:], nil)}, nil)
+	return bytes.Join(
+		[][]byte{bytes.Join(lines[:start], nil), repl, bytes.Join(lines[end:], nil)},
+		nil,
+	)
 }
 
 // commit swaps in a new block, but only if the resulting file reads back as
@@ -219,8 +230,10 @@ func (d *Doc) commit(p parts, block []byte, want map[string]any) error {
 	if err != nil {
 		return fmt.Errorf("%w: result does not parse: %v", ErrUnsafeEdit, err)
 	}
-	if re.p.format != p.format || !bytes.Equal(re.p.block, block) || !bytes.Equal(re.p.open, p.open) ||
-		!bytes.Equal(re.p.close, p.close) || !bytes.Equal(re.p.body, p.body) {
+	if re.p.format != p.format || !bytes.Equal(re.p.block, block) ||
+		!bytes.Equal(re.p.open, p.open) ||
+		!bytes.Equal(re.p.close, p.close) ||
+		!bytes.Equal(re.p.body, p.body) {
 		return fmt.Errorf("%w: the frontmatter block would end somewhere else", ErrUnsafeEdit)
 	}
 	if !sameJSON(re.fields, want) {

@@ -47,92 +47,131 @@ func (s *Service) CheckDraft(ctx context.Context, siteID string, d DraftRef) (Dr
 	if err != nil {
 		return out, err
 	}
-	err = s.withSiteRepo(siteID, "check draft", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		var dv *draftView
-		for i := range drafts {
-			if drafts[i].info.Name == d.Name {
-				dv = &drafts[i]
-			}
-		}
-		if dv == nil {
-			return &ConflictError{Kind: ConflictStale, Path: d.Entry.Path, Msg: "draft " + d.Name + " was published or discarded elsewhere; reload it"}
-		}
-		sch, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		touched := map[string]bool{}
-		for _, p := range dv.info.Touched {
-			touched[p] = true
-		}
-		lists := make([]EntryList, len(sch.Collections))
-		changed := map[string]string{} // path -> title
-		for i, c := range sch.Collections {
-			if lists[i], err = listEntries(dv.fs, c, nil, maxEntries); err != nil {
+	err = s.withSiteRepo(
+		siteID,
+		"check draft",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			drafts, err := draftViews(repo)
+			if err != nil {
 				return err
 			}
-			for _, e := range lists[i].Entries {
-				if touched[e.Ref.Path] {
-					changed[e.Ref.Path] = e.Title
+			var dv *draftView
+			for i := range drafts {
+				if drafts[i].info.Name == d.Name {
+					dv = &drafts[i]
 				}
 			}
-		}
-		out.Entries = len(changed)
-		add := func(i DraftIssue) {
-			i.Title = changed[i.Ref.Path]
-			out.Issues = append(out.Issues, i)
-		}
+			if dv == nil {
+				return &ConflictError{
+					Kind: ConflictStale,
+					Path: d.Entry.Path,
+					Msg:  "draft " + d.Name + " was published or discarded elsewhere; reload it",
+				}
+			}
+			sch, err := schema.Load(site)
+			if err != nil {
+				return err
+			}
+			touched := map[string]bool{}
+			for _, p := range dv.info.Touched {
+				touched[p] = true
+			}
+			lists := make([]EntryList, len(sch.Collections))
+			changed := map[string]string{} // path -> title
+			for i, c := range sch.Collections {
+				if lists[i], err = listEntries(dv.fs, c, nil, maxEntries); err != nil {
+					return err
+				}
+				for _, e := range lists[i].Entries {
+					if touched[e.Ref.Path] {
+						changed[e.Ref.Path] = e.Title
+					}
+				}
+			}
+			out.Entries = len(changed)
+			add := func(i DraftIssue) {
+				i.Title = changed[i.Ref.Path]
+				out.Issues = append(out.Issues, i)
+			}
 
-		scan := scanLinks(dv.fs, sch, lists)
-		for _, l := range scan.Internal {
-			if _, ok := changed[l.Ref.Path]; ok && (l.Status == "broken" || l.Status == "anchor") && !ignored[l.URL] {
-				add(DraftIssue{Check: "link", Ref: l.Ref, Detail: l.Detail, Line: l.BodyLine, URL: l.URL})
+			scan := scanLinks(dv.fs, sch, lists)
+			for _, l := range scan.Internal {
+				if _, ok := changed[l.Ref.Path]; ok &&
+					(l.Status == "broken" || l.Status == "anchor") &&
+					!ignored[l.URL] {
+					add(
+						DraftIssue{
+							Check:  "link",
+							Ref:    l.Ref,
+							Detail: l.Detail,
+							Line:   l.BodyLine,
+							URL:    l.URL,
+						},
+					)
+				}
 			}
-		}
-		for _, l := range scan.External {
-			r, ok := results[l.URL]
-			if _, in := changed[l.Ref.Path]; in && ok && (r.Status == "broken" || r.Status == "unreachable") && !ignored[l.URL] {
-				add(DraftIssue{Check: "link", Ref: l.Ref, Detail: r.Detail, Line: l.BodyLine, URL: l.URL})
+			for _, l := range scan.External {
+				r, ok := results[l.URL]
+				if _, in := changed[l.Ref.Path]; in && ok &&
+					(r.Status == "broken" || r.Status == "unreachable") &&
+					!ignored[l.URL] {
+					add(
+						DraftIssue{
+							Check:  "link",
+							Ref:    l.Ref,
+							Detail: r.Detail,
+							Line:   l.BodyLine,
+							URL:    l.URL,
+						},
+					)
+				}
 			}
-		}
-		for i, c := range sch.Collections {
-			field := descriptionField(c)
-			if field == "" {
-				continue
-			}
-			for _, e := range lists[i].Entries {
-				if _, ok := changed[e.Ref.Path]; !ok {
+			for i, c := range sch.Collections {
+				field := descriptionField(c)
+				if field == "" {
 					continue
 				}
-				ref := EntryRef{Collection: c.Name, Path: e.Ref.Path}
-				v, _ := e.Fields[field].(string)
-				switch {
-				case strings.TrimSpace(v) == "":
-					add(DraftIssue{Check: "description", Ref: ref, Detail: "No description"})
-				case utf8.RuneCountInString(v) > maxDescription:
-					add(DraftIssue{Check: "description", Ref: ref, Detail: "Over 160 characters; search results cut it short"})
+				for _, e := range lists[i].Entries {
+					if _, ok := changed[e.Ref.Path]; !ok {
+						continue
+					}
+					ref := EntryRef{Collection: c.Name, Path: e.Ref.Path}
+					v, _ := e.Fields[field].(string)
+					switch {
+					case strings.TrimSpace(v) == "":
+						add(DraftIssue{Check: "description", Ref: ref, Detail: "No description"})
+					case utf8.RuneCountInString(v) > maxDescription:
+						add(
+							DraftIssue{
+								Check:  "description",
+								Ref:    ref,
+								Detail: "Over 160 characters; search results cut it short",
+							},
+						)
+					}
 				}
 			}
-		}
-		for i, c := range sch.Collections {
-			issues, _ := collectionIssues(c, lists[i], func(p string) (map[string]any, bool) { return readValues(dv.fs, p) }, func(p string) bool { _, ok := changed[p]; return ok })
-			for _, is := range issues {
-				add(DraftIssue{Check: "validation", Ref: is.Ref, Detail: is.Issue.Message})
-			}
-		}
-		for _, is := range brokenRelations(sch, lists) {
-			if is.Ref != nil {
-				if _, ok := changed[is.Ref.Path]; ok {
-					add(DraftIssue{Check: "relation", Ref: *is.Ref, Detail: is.Detail})
+			for i, c := range sch.Collections {
+				issues, _ := collectionIssues(
+					c,
+					lists[i],
+					func(p string) (map[string]any, bool) { return readValues(dv.fs, p) },
+					func(p string) bool { _, ok := changed[p]; return ok },
+				)
+				for _, is := range issues {
+					add(DraftIssue{Check: "validation", Ref: is.Ref, Detail: is.Issue.Message})
 				}
 			}
-		}
-		return nil
-	})
+			for _, is := range brokenRelations(sch, lists) {
+				if is.Ref != nil {
+					if _, ok := changed[is.Ref.Path]; ok {
+						add(DraftIssue{Check: "relation", Ref: *is.Ref, Detail: is.Detail})
+					}
+				}
+			}
+			return nil
+		},
+	)
 	order := map[string]int{"link": 0, "description": 1, "relation": 2, "validation": 3}
 	sort.SliceStable(out.Issues, func(i, j int) bool {
 		a, b := out.Issues[i], out.Issues[j]

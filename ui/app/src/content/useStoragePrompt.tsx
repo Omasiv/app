@@ -8,12 +8,18 @@ import { ChooseStorage } from "../settings/ChooseStorage";
  * screen closes); several asks for one target share a single dialog. Render
  * `dialog` somewhere in the screen.
  */
-export function useStoragePrompt(bridge: Bridge, siteId: string): { ask(target: string): Promise<boolean>; dialog: ReactNode } {
+export function useStoragePrompt(
+  bridge: Bridge,
+  siteId: string,
+): { ask(target: string): Promise<boolean>; dialog: ReactNode } {
   const [target, setTarget] = useState<string | null>(null);
   const waiting = useRef(new Map<string, { p: Promise<boolean>; done(ok: boolean): void }>());
-  useEffect(() => () => {
-    for (const w of [...waiting.current.values()]) w.done(false);
-  }, []);
+  useEffect(
+    () => () => {
+      for (const w of [...waiting.current.values()]) w.done(false);
+    },
+    [],
+  );
   const ask = useCallback((t: string): Promise<boolean> => {
     const open = waiting.current.get(t);
     if (open) return open.p;
@@ -21,7 +27,7 @@ export function useStoragePrompt(bridge: Bridge, siteId: string): { ask(target: 
     const p = new Promise<boolean>((resolve) => {
       done = (ok) => {
         waiting.current.delete(t);
-        setTarget((cur) => (cur === t ? [...waiting.current.keys()][0] ?? null : cur));
+        setTarget((cur) => (cur === t ? ([...waiting.current.keys()][0] ?? null) : cur));
         resolve(ok);
       };
     });
@@ -29,6 +35,14 @@ export function useStoragePrompt(bridge: Bridge, siteId: string): { ask(target: 
     setTarget((cur) => cur ?? t);
     return p;
   }, []);
-  const dialog = target ? <ChooseStorage key={target} bridge={bridge} siteId={siteId} media={target} onDone={(ok) => waiting.current.get(target)?.done(ok)} /> : null;
+  const dialog = target ? (
+    <ChooseStorage
+      key={target}
+      bridge={bridge}
+      siteId={siteId}
+      media={target}
+      onDone={(ok) => waiting.current.get(target)?.done(ok)}
+    />
+  ) : null;
   return { ask, dialog };
 }

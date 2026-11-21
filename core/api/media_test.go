@@ -44,20 +44,33 @@ func pngBytes(t *testing.T, w, h int) []byte {
 }
 
 // mediaSite is the content site with a media section in its config and extra files.
-func mediaSite(t *testing.T, mediaYAML string, extra map[string]string) (*Service, SiteSummary, string, func(rev, path string) string) {
+func mediaSite(
+	t *testing.T,
+	mediaYAML string,
+	extra map[string]string,
+) (*Service, SiteSummary, string, func(rev, path string) string) {
 	t.Helper()
 	_, s, site, url, read := mediaSiteServer(t, mediaYAML, extra)
 	return s, site, url, read
 }
 
 // mediaSiteServer is mediaSite that also hands back the git server.
-func mediaSiteServer(t *testing.T, mediaYAML string, extra map[string]string) (*testgit.Server, *Service, SiteSummary, string, func(rev, path string) string) {
+func mediaSiteServer(
+	t *testing.T,
+	mediaYAML string,
+	extra map[string]string,
+) (*testgit.Server, *Service, SiteSummary, string, func(rev, path string) string) {
 	t.Helper()
 	files := map[string]string{}
 	for k, v := range contentFiles {
 		files[k] = v
 	}
-	files["pressroom.yml"] = strings.Replace(contentConfig, "version: 1\n", "version: 1\n"+mediaYAML, 1)
+	files["pressroom.yml"] = strings.Replace(
+		contentConfig,
+		"version: 1\n",
+		"version: 1\n"+mediaYAML,
+		1,
+	)
 	for k, v := range extra {
 		files[k] = v
 	}
@@ -74,7 +87,11 @@ const repoMediaYAML = "media:\n  input: static/images\n  output: /images\n"
 
 func addImage(t *testing.T, s *Service, siteID string, e Entry, name string) MediaRef {
 	t.Helper()
-	r, err := s.AddMedia(context.Background(), siteID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: name, Data: jpegBytes(t, 30, 20)})
+	r, err := s.AddMedia(
+		context.Background(),
+		siteID,
+		MediaUpload{Entry: e.Ref, Base: e.Base, Name: name, Data: jpegBytes(t, 30, 20)},
+	)
 	if err != nil {
 		t.Fatalf("AddMedia: %v", err)
 	}
@@ -87,7 +104,9 @@ func TestAddMediaThenSaveOneDraft(t *testing.T) {
 	ctx := context.Background()
 	e := open(t, s, site.ID, "posts", helloPath)
 	r := addImage(t, s, site.ID, e, "My Photo.JPG")
-	if r.URL != "/images/my-photo.jpg" || r.Path != "static/images/my-photo.jpg" || r.Draft == nil || r.Width != 30 {
+	if r.URL != "/images/my-photo.jpg" || r.Path != "static/images/my-photo.jpg" ||
+		r.Draft == nil ||
+		r.Width != 30 {
 		t.Fatalf("ref = %+v", r)
 	}
 	syncUp(t, s, site.ID)
@@ -96,10 +115,20 @@ func TestAddMediaThenSaveOneDraft(t *testing.T) {
 	}
 	again := open(t, s, site.ID, "posts", helloPath)
 	if again.Source != "draft" || again.Base != r.Draft.Rev {
-		t.Fatalf("entry after AddMedia = %s %s, want draft %s", again.Source, again.Base, r.Draft.Rev)
+		t.Fatalf(
+			"entry after AddMedia = %s %s, want draft %s",
+			again.Source,
+			again.Base,
+			r.Draft.Rev,
+		)
 	}
 	body := again.Body + "![](/images/my-photo.jpg)\n"
-	saved := save(t, s, site.ID, EntryEdit{Ref: again.Ref, Base: r.Draft.Rev, Fields: map[string]any{}, Body: &body})
+	saved := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: again.Ref, Base: r.Draft.Rev, Fields: map[string]any{}, Body: &body},
+	)
 	if saved.Draft.Name != r.Draft.Name {
 		t.Fatalf("save went to draft %s, want %s", saved.Draft.Name, r.Draft.Name)
 	}
@@ -109,7 +138,8 @@ func TestAddMediaThenSaveOneDraft(t *testing.T) {
 	if _, err := s.Publish(ctx, site.ID, saved.Draft, PublishOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if server("main", r.Path) == "" || !strings.Contains(server("main", helloPath), "my-photo.jpg") {
+	if server("main", r.Path) == "" ||
+		!strings.Contains(server("main", helloPath), "my-photo.jpg") {
 		t.Fatal("publish did not ship both")
 	}
 	// A second image with the same name gets -2.
@@ -134,9 +164,18 @@ func TestAddMediaDiscard(t *testing.T) {
 
 // Review Focus 5.
 func TestAddMediaLFSRefused(t *testing.T) {
-	s, site, _, server := mediaSite(t, repoMediaYAML, map[string]string{".gitattributes": "static/images/** filter=lfs diff=lfs merge=lfs -text\n"})
+	s, site, _, server := mediaSite(
+		t,
+		repoMediaYAML,
+		map[string]string{
+			".gitattributes": "static/images/** filter=lfs diff=lfs merge=lfs -text\n",
+		},
+	)
 	e := open(t, s, site.ID, "posts", helloPath)
-	if _, err := s.AddMedia(context.Background(), site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "x.jpg", Data: jpegBytes(t, 4, 4)}); !errors.Is(err, ErrLFS) {
+	if _, err := s.AddMedia(context.Background(), site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "x.jpg", Data: jpegBytes(t, 4, 4)}); !errors.Is(
+		err,
+		ErrLFS,
+	) {
 		t.Fatalf("err = %v, want ErrLFS", err)
 	}
 	if ds, _ := s.ListDrafts(site.ID); len(ds) != 0 {
@@ -150,14 +189,25 @@ func TestAddMediaStale(t *testing.T) {
 	s, site, _, _ := mediaSite(t, repoMediaYAML, nil)
 	e := open(t, s, site.ID, "posts", helloPath)
 	editHello(t, s, site.ID, "Moved on")
-	_, err := s.AddMedia(context.Background(), site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "x.jpg", Data: jpegBytes(t, 4, 4)})
+	_, err := s.AddMedia(
+		context.Background(),
+		site.ID,
+		MediaUpload{Entry: e.Ref, Base: e.Base, Name: "x.jpg", Data: jpegBytes(t, 4, 4)},
+	)
 	wantConflict(t, err, ConflictStale)
 }
 
 func TestAddMediaRefusals(t *testing.T) {
-	s, site, _, _ := mediaSite(t, "", nil) // the content site has no media folder and nothing to guess from
+	s, site, _, _ := mediaSite(
+		t,
+		"",
+		nil,
+	) // the content site has no media folder and nothing to guess from
 	e := open(t, s, site.ID, "posts", helloPath)
-	if _, err := s.AddMedia(context.Background(), site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "x.jpg", Data: jpegBytes(t, 4, 4)}); !errors.Is(err, ErrNoMedia) {
+	if _, err := s.AddMedia(context.Background(), site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "x.jpg", Data: jpegBytes(t, 4, 4)}); !errors.Is(
+		err,
+		ErrNoMedia,
+	) {
 		t.Fatalf("no media: %v", err)
 	}
 	s2, site2, _, _ := mediaSite(t, repoMediaYAML, nil)
@@ -165,7 +215,10 @@ func TestAddMediaRefusals(t *testing.T) {
 	if _, err := s2.AddMedia(context.Background(), site2.ID, MediaUpload{Entry: e2.Ref, Base: e2.Base, Name: "x.txt", Data: []byte("hello")}); err == nil {
 		t.Fatal("non-image accepted")
 	}
-	if _, err := s2.AddMedia(context.Background(), "nope", MediaUpload{}); !errors.Is(err, ErrNotFound) {
+	if _, err := s2.AddMedia(context.Background(), "nope", MediaUpload{}); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Fatalf("unknown site: %v", err)
 	}
 }
@@ -196,7 +249,10 @@ func TestGetMedia(t *testing.T) {
 			t.Errorf("%s: %s %d, %v", c.src, got.MIME, len(got.Data), err)
 		}
 	}
-	if _, err := s.GetMedia(ctx, site.ID, e.Ref, "https://example.com/a.jpg"); !errors.Is(err, ErrNotFound) {
+	if _, err := s.GetMedia(ctx, site.ID, e.Ref, "https://example.com/a.jpg"); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Errorf("external: %v", err)
 	}
 	_ = r
@@ -219,19 +275,29 @@ func s3Server(t *testing.T, puts *[]string) *httptest.Server {
 func TestAddMediaS3(t *testing.T) {
 	var puts []string
 	srv := s3Server(t, &puts)
-	s, site, _, _ := mediaSite(t, "media:\n  storage: s3\n  s3:\n    endpoint: "+srv.URL+"\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: uploads\n", nil)
+	s, site, _, _ := mediaSite(
+		t,
+		"media:\n  storage: s3\n  s3:\n    endpoint: "+srv.URL+"\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: uploads\n",
+		nil,
+	)
 	ctx := context.Background()
 	e := open(t, s, site.ID, "posts", helloPath)
 	up := MediaUpload{Entry: e.Ref, Base: e.Base, Name: "Cover.jpg", Data: jpegBytes(t, 8, 8)}
 	_, err := s.AddMedia(ctx, site.ID, up)
-	if !errors.Is(err, ErrStorageNotBound) || !strings.Contains(err.Error(), "[media-unbound:default]") {
+	if !errors.Is(err, ErrStorageNotBound) ||
+		!strings.Contains(err.Error(), "[media-unbound:default]") {
 		t.Fatalf("no storage: %v", err)
 	}
-	if st, _ := s.MediaStatus(site.ID); len(st) != 1 || st[0].Storage != "s3" || st[0].BoundTo != "" || !st[0].Default || st[0].Bucket != "site" {
+	if st, _ := s.MediaStatus(site.ID); len(st) != 1 || st[0].Storage != "s3" ||
+		st[0].BoundTo != "" ||
+		!st[0].Default ||
+		st[0].Bucket != "site" {
 		t.Fatalf("status = %+v", st)
 	}
 	// One identity on the config's endpoint: the upload binds it.
-	x, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: srv.URL, AccessKey: "AKTEST", Secret: "secret"})
+	x, err := s.AddStorage(
+		AddStorageRequest{Label: "Test", Endpoint: srv.URL, AccessKey: "AKTEST", Secret: "secret"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +305,10 @@ func TestAddMediaS3(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(r.URL, "https://img.example.com/uploads/cover-") || r.Draft != nil || r.BoundTo != x.ID || len(puts) != 1 || !strings.HasPrefix(puts[0], "/site/uploads/cover-") {
+	if !strings.HasPrefix(r.URL, "https://img.example.com/uploads/cover-") || r.Draft != nil ||
+		r.BoundTo != x.ID ||
+		len(puts) != 1 ||
+		!strings.HasPrefix(puts[0], "/site/uploads/cover-") {
 		t.Fatalf("ref %+v puts %v", r, puts)
 	}
 	if ds, _ := s.ListDrafts(site.ID); len(ds) != 0 {
@@ -272,12 +341,15 @@ func TestAddMediaNamedTarget(t *testing.T) {
 	data := jpegBytes(t, 8, 8)
 
 	// Two identities and no endpoint in the config: the user must choose.
-	a, _ := s.AddStorage(AddStorageRequest{Label: "A", Endpoint: srv.URL, AccessKey: "AKTEST", Secret: "secret"})
+	a, _ := s.AddStorage(
+		AddStorageRequest{Label: "A", Endpoint: srv.URL, AccessKey: "AKTEST", Secret: "secret"},
+	)
 	if _, err := s.AddStorage(AddStorageRequest{Label: "B", Endpoint: "https://elsewhere.example.com", AccessKey: "AKB", Secret: "s"}); err != nil {
 		t.Fatal(err)
 	}
 	up := MediaUpload{Entry: e.Ref, Base: e.Base, Name: "c.jpg", Data: data, Media: "covers"}
-	if _, err := s.AddMedia(ctx, site.ID, up); !errors.Is(err, ErrStorageNotBound) || !strings.Contains(err.Error(), "[media-unbound:covers]") {
+	if _, err := s.AddMedia(ctx, site.ID, up); !errors.Is(err, ErrStorageNotBound) ||
+		!strings.Contains(err.Error(), "[media-unbound:covers]") {
 		t.Fatalf("ambiguous: %v", err)
 	}
 	if err := s.BindStorage(site.ID, "images", a.ID); err == nil {
@@ -290,11 +362,16 @@ func TestAddMediaNamedTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	r, err := s.AddMedia(ctx, site.ID, up)
-	if err != nil || !strings.HasPrefix(r.URL, "https://cdn.example.com/c-") || len(puts) != 1 || !strings.HasPrefix(puts[0], "/covers/c-") {
+	if err != nil || !strings.HasPrefix(r.URL, "https://cdn.example.com/c-") || len(puts) != 1 ||
+		!strings.HasPrefix(puts[0], "/covers/c-") {
 		t.Fatalf("covers: %+v, %v, %v", r, err, puts)
 	}
 	// The default target is the repo folder.
-	body, err := s.AddMedia(ctx, site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "b.jpg", Data: data})
+	body, err := s.AddMedia(
+		ctx,
+		site.ID,
+		MediaUpload{Entry: e.Ref, Base: e.Base, Name: "b.jpg", Data: data},
+	)
 	if err != nil || body.Path != "static/images/b.jpg" {
 		t.Fatalf("default: %+v, %v", body, err)
 	}
@@ -317,10 +394,22 @@ func TestAddMediaNamedTarget(t *testing.T) {
 }
 
 func TestBindStorageEndpointMismatch(t *testing.T) {
-	s, site, _, _ := mediaSite(t, "media:\n  storage: s3\n  s3:\n    endpoint: https://acc.r2.cloudflarestorage.com\n    bucket: b\n    publicUrl: https://cdn.example.com\n", nil)
-	x, _ := s.AddStorage(AddStorageRequest{Label: "AWS", Endpoint: "https://s3.amazonaws.com", AccessKey: "AK", Secret: "s"})
+	s, site, _, _ := mediaSite(
+		t,
+		"media:\n  storage: s3\n  s3:\n    endpoint: https://acc.r2.cloudflarestorage.com\n    bucket: b\n    publicUrl: https://cdn.example.com\n",
+		nil,
+	)
+	x, _ := s.AddStorage(
+		AddStorageRequest{
+			Label:     "AWS",
+			Endpoint:  "https://s3.amazonaws.com",
+			AccessKey: "AK",
+			Secret:    "s",
+		},
+	)
 	err := s.BindStorage(site.ID, "default", x.ID)
-	if err == nil || !strings.Contains(err.Error(), "acc.r2.cloudflarestorage.com") || !strings.Contains(err.Error(), "s3.amazonaws.com") {
+	if err == nil || !strings.Contains(err.Error(), "acc.r2.cloudflarestorage.com") ||
+		!strings.Contains(err.Error(), "s3.amazonaws.com") {
 		t.Fatalf("mismatch: %v", err)
 	}
 }
@@ -329,11 +418,18 @@ func TestBindStorageEndpointMismatch(t *testing.T) {
 func TestUploadMediaCommitsToMain(t *testing.T) {
 	s, site, _, server := mediaSite(t, repoMediaYAML, nil)
 	ctx := context.Background()
-	r, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "My Photo.JPG", Data: jpegBytes(t, 30, 20), Folder: "2026/travel"})
+	r, err := s.UploadMedia(
+		ctx,
+		site.ID,
+		MediaFileUpload{Name: "My Photo.JPG", Data: jpegBytes(t, 30, 20), Folder: "2026/travel"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.URL != "/images/2026/travel/my-photo.jpg" || r.Path != "static/images/2026/travel/my-photo.jpg" || r.Draft != nil || r.Width != 30 {
+	if r.URL != "/images/2026/travel/my-photo.jpg" ||
+		r.Path != "static/images/2026/travel/my-photo.jpg" ||
+		r.Draft != nil ||
+		r.Width != 30 {
 		t.Fatalf("ref = %+v", r)
 	}
 	syncUp(t, s, site.ID)
@@ -341,7 +437,11 @@ func TestUploadMediaCommitsToMain(t *testing.T) {
 		t.Fatal("the image is not on main")
 	}
 	// The same name again gets a new one.
-	again, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "My Photo.JPG", Data: jpegBytes(t, 30, 20), Folder: "2026/travel"})
+	again, err := s.UploadMedia(
+		ctx,
+		site.ID,
+		MediaFileUpload{Name: "My Photo.JPG", Data: jpegBytes(t, 30, 20), Folder: "2026/travel"},
+	)
 	if err != nil || again.Path == r.Path {
 		t.Fatalf("second = %+v, %v", again, err)
 	}
@@ -372,11 +472,19 @@ func TestSameEndpointIgnoresAPathOnEither(t *testing.T) {
 func TestDeleteAndReplaceMedia(t *testing.T) {
 	s, site, _, server := mediaSite(t, repoMediaYAML, nil)
 	ctx := context.Background()
-	a, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "a.jpg", Data: jpegBytes(t, 30, 20)})
+	a, err := s.UploadMedia(
+		ctx,
+		site.ID,
+		MediaFileUpload{Name: "a.jpg", Data: jpegBytes(t, 30, 20)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "b.jpg", Data: jpegBytes(t, 30, 20)})
+	b, err := s.UploadMedia(
+		ctx,
+		site.ID,
+		MediaFileUpload{Name: "b.jpg", Data: jpegBytes(t, 30, 20)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -410,25 +518,48 @@ func TestDeleteAndReplaceMedia(t *testing.T) {
 func TestImageEditKeepsTheOriginal(t *testing.T) {
 	s, site, _, server := mediaSite(t, repoMediaYAML, nil)
 	ctx := context.Background()
-	up, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "photo.jpg", Data: jpegBytes(t, 120, 80)})
+	up, err := s.UploadMedia(
+		ctx,
+		site.ID,
+		MediaFileUpload{Name: "photo.jpg", Data: jpegBytes(t, 120, 80)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := s.PreviewImageEdit(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatWebP, Quality: 60, Width: 60}})
+	p, err := s.PreviewImageEdit(
+		ctx,
+		site.ID,
+		ImageEdit{
+			Path: up.Path,
+			Edit: media.Edit{Format: media.FormatWebP, Quality: 60, Width: 60},
+		},
+	)
 	if err != nil || p.MIME != "image/webp" || p.Width != 60 || p.OriginalSize == 0 || p.Size == 0 {
 		t.Fatalf("preview = %+v, %v", p, err)
 	}
 	// Converting saves a new file beside the original.
-	w, err := s.SaveImageEdit(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatWebP, Quality: 60}})
+	w, err := s.SaveImageEdit(
+		ctx,
+		site.ID,
+		ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatWebP, Quality: 60}},
+	)
 	if err != nil || w.Path != "static/images/photo.webp" || w.URL != "/images/photo.webp" {
 		t.Fatalf("webp = %+v, %v", w, err)
 	}
 	// Same format: "-edited", then a number.
-	e1, err := s.SaveImageEdit(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatJPEG, Rotate: 90}})
+	e1, err := s.SaveImageEdit(
+		ctx,
+		site.ID,
+		ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatJPEG, Rotate: 90}},
+	)
 	if err != nil || e1.Path != "static/images/photo-edited.jpg" {
 		t.Fatalf("edited = %+v, %v", e1, err)
 	}
-	e2, err := s.SaveImageEdit(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatJPEG, Rotate: 180}})
+	e2, err := s.SaveImageEdit(
+		ctx,
+		site.ID,
+		ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatJPEG, Rotate: 180}},
+	)
 	if err != nil || e2.Path == e1.Path {
 		t.Fatalf("second edit = %+v, %v", e2, err)
 	}
@@ -449,7 +580,11 @@ func TestImageEditKeepsTheOriginal(t *testing.T) {
 func TestConvertImageRewritesEntriesAsDrafts(t *testing.T) {
 	s, site, _, _ := mediaSite(t, repoMediaYAML, nil)
 	ctx := context.Background()
-	up, err := s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "photo.jpg", Data: jpegBytes(t, 120, 80)})
+	up, err := s.UploadMedia(
+		ctx,
+		site.ID,
+		MediaFileUpload{Name: "photo.jpg", Data: jpegBytes(t, 120, 80)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -462,19 +597,29 @@ func TestConvertImageRewritesEntriesAsDrafts(t *testing.T) {
 	if _, err := s.SaveDirect(ctx, site.ID, EntryEdit{Ref: ref, Base: cur.Base, Body: &body}); err != nil {
 		t.Fatal(err)
 	}
-	res, err := s.ConvertImage(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatWebP, Quality: 60}})
+	res, err := s.ConvertImage(
+		ctx,
+		site.ID,
+		ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatWebP, Quality: 60}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Media.Path != "static/images/photo.webp" || len(res.Drafts) != 1 || len(res.Skipped) != 0 {
+	if res.Media.Path != "static/images/photo.webp" || len(res.Drafts) != 1 ||
+		len(res.Skipped) != 0 {
 		t.Fatalf("result = %+v", res)
 	}
 	d := open(t, s, site.ID, "posts", helloPath)
-	if !strings.Contains(d.Body, "![x](/images/photo.webp)") || !strings.Contains(d.Body, "![y]("+up.URL+"x)") {
+	if !strings.Contains(d.Body, "![x](/images/photo.webp)") ||
+		!strings.Contains(d.Body, "![y]("+up.URL+"x)") {
 		t.Fatalf("draft body = %q", d.Body)
 	}
 	// A second run finds the entry already has a draft: skipped, not overwritten.
-	again, err := s.ConvertImage(ctx, site.ID, ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatPNG}})
+	again, err := s.ConvertImage(
+		ctx,
+		site.ID,
+		ImageEdit{Path: up.Path, Edit: media.Edit{Format: media.FormatPNG}},
+	)
 	if err != nil || len(again.Drafts) != 0 || len(again.Skipped) != 1 {
 		t.Fatalf("again = %+v, %v", again, err)
 	}
@@ -483,7 +628,8 @@ func TestConvertImageRewritesEntriesAsDrafts(t *testing.T) {
 func TestDeleteStorageMedia(t *testing.T) {
 	var deletes []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodDelete || !strings.Contains(r.Header.Get("Authorization"), "Credential=AKTEST/") {
+		if r.Method != http.MethodDelete ||
+			!strings.Contains(r.Header.Get("Authorization"), "Credential=AKTEST/") {
 			w.WriteHeader(403)
 			return
 		}
@@ -491,7 +637,11 @@ func TestDeleteStorageMedia(t *testing.T) {
 		w.WriteHeader(204)
 	}))
 	t.Cleanup(srv.Close)
-	s, site, _, _ := mediaSite(t, "media:\n  storage: s3\n  s3:\n    endpoint: "+srv.URL+"\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: uploads\n", nil)
+	s, site, _, _ := mediaSite(
+		t,
+		"media:\n  storage: s3\n  s3:\n    endpoint: "+srv.URL+"\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: uploads\n",
+		nil,
+	)
 	ctx := context.Background()
 	if _, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: srv.URL, AccessKey: "AKTEST", Secret: "secret"}); err != nil {
 		t.Fatal(err)
@@ -508,7 +658,8 @@ func TestDeleteStorageMedia(t *testing.T) {
 	if err := s.DeleteStorageMedia(ctx, site.ID, "", []string{"uploads/a.jpg", "uploads/b.jpg"}); err != nil {
 		t.Fatal(err)
 	}
-	if len(deletes) != 2 || deletes[0] != "/site/uploads/a.jpg" || deletes[1] != "/site/uploads/b.jpg" {
+	if len(deletes) != 2 || deletes[0] != "/site/uploads/a.jpg" ||
+		deletes[1] != "/site/uploads/b.jpg" {
 		t.Fatalf("deletes = %v", deletes)
 	}
 }
@@ -552,7 +703,8 @@ func TestAttachmentDraftAndLibrary(t *testing.T) {
 		t.Fatalf("draft attachment = %+v, %v", ref, err)
 	}
 	syncUp(t, s, site.ID)
-	if got := server(draftBranch(ref.Draft.Name), ref.Path); got != string(data) || server("main", ref.Path) != "" {
+	if got := server(draftBranch(ref.Draft.Name), ref.Path); got != string(data) ||
+		server("main", ref.Path) != "" {
 		t.Fatalf("draft attachment contents = %q", got)
 	}
 	if err := s.DiscardDraft(ctx, site.ID, *ref.Draft); err != nil {
@@ -561,7 +713,11 @@ func TestAttachmentDraftAndLibrary(t *testing.T) {
 	if server(draftBranch(ref.Draft.Name), ref.Path) != "" {
 		t.Fatal("discard left the attachment behind")
 	}
-	ref, err = s.UploadMedia(ctx, site.ID, MediaFileUpload{Name: "table.CSV", Data: data, Attachment: true})
+	ref, err = s.UploadMedia(
+		ctx,
+		site.ID,
+		MediaFileUpload{Name: "table.CSV", Data: data, Attachment: true},
+	)
 	if err != nil || ref.Draft != nil || server("main", ref.Path) != string(data) {
 		t.Fatalf("library attachment = %+v, %v", ref, err)
 	}
@@ -634,7 +790,10 @@ func TestPDFThumbnailUsesRequestedRevision(t *testing.T) {
 	if _, err := s.PDFThumbnail(ctx, site.ID, "", name, "unknown"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("unknown revision: %v", err)
 	}
-	if _, err := s.PDFThumbnail(ctx, site.ID, "", "../report.pdf", ""); !errors.Is(err, ErrNotFound) {
+	if _, err := s.PDFThumbnail(ctx, site.ID, "", "../report.pdf", ""); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Fatalf("invalid path: %v", err)
 	}
 }
@@ -653,7 +812,14 @@ func TestPDFThumbnailReadsPrivateStorage(t *testing.T) {
 	cfg := "media:\n  storage: s3\n  s3:\n    endpoint: " + server.URL + "\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: files\n"
 	s, site, _, _ := mediaSite(t, cfg, nil)
 	s.renderPDF = func(_ context.Context, data []byte) ([]byte, error) { return data, nil }
-	id, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: server.URL, AccessKey: "AKTEST", Secret: "secret"})
+	id, err := s.AddStorage(
+		AddStorageRequest{
+			Label:     "Test",
+			Endpoint:  server.URL,
+			AccessKey: "AKTEST",
+			Secret:    "secret",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -683,7 +849,14 @@ func TestEditObjectStorageImageSavesCopy(t *testing.T) {
 	t.Cleanup(server.Close)
 	cfg := "media:\n  storage: s3\n  s3:\n    endpoint: " + server.URL + "\n    bucket: site\n    publicUrl: https://img.example.com\n    prefix: images\n"
 	s, site, _, _ := mediaSite(t, cfg, nil)
-	id, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: server.URL, AccessKey: "AKTEST", Secret: "secret"})
+	id, err := s.AddStorage(
+		AddStorageRequest{
+			Label:     "Test",
+			Endpoint:  server.URL,
+			AccessKey: "AKTEST",
+			Secret:    "secret",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -691,7 +864,11 @@ func TestEditObjectStorageImageSavesCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	edit := ImageEdit{Target: "default", Key: "images/photo.jpg", Edit: media.Edit{Format: "png", Width: 15}}
+	edit := ImageEdit{
+		Target: "default",
+		Key:    "images/photo.jpg",
+		Edit:   media.Edit{Format: "png", Width: 15},
+	}
 	preview, err := s.PreviewImageEdit(ctx, site.ID, edit)
 	if err != nil || preview.MIME != "image/png" || preview.Width != 15 {
 		t.Fatalf("preview = %+v, %v", preview, err)
@@ -700,7 +877,8 @@ func TestEditObjectStorageImageSavesCopy(t *testing.T) {
 		t.Fatal("preview wrote to storage")
 	}
 	copy, err := s.SaveImageEdit(ctx, site.ID, edit)
-	if err != nil || !strings.HasPrefix(copy.URL, "https://img.example.com/images/photo-edited-") || copy.Width != 15 {
+	if err != nil || !strings.HasPrefix(copy.URL, "https://img.example.com/images/photo-edited-") ||
+		copy.Width != 15 {
 		t.Fatalf("copy = %+v, %v", copy, err)
 	}
 	select {
@@ -718,9 +896,15 @@ func TestPreviewImageDataEditsAFileBeforeItIsUploaded(t *testing.T) {
 	src := jpegBytes(t, 120, 80)
 	p, err := s.PreviewImageData(context.Background(), src, media.Edit{
 		Format: media.FormatWebP, Quality: 60, Width: 60, CanvasW: 80, CanvasH: 80,
-		Gradient: &media.Gradient{Kind: media.GradientMesh, Colors: []string{"#112233", "#445566", "#778899", "#aabbcc"}},
+		Gradient: &media.Gradient{
+			Kind:   media.GradientMesh,
+			Colors: []string{"#112233", "#445566", "#778899", "#aabbcc"},
+		},
 	})
-	if err != nil || p.MIME != "image/webp" || p.Ext != ".webp" || p.Width != 80 || p.Height != 80 || p.OriginalSize != len(src) || len(p.Data) == 0 {
+	if err != nil || p.MIME != "image/webp" || p.Ext != ".webp" || p.Width != 80 ||
+		p.Height != 80 ||
+		p.OriginalSize != len(src) ||
+		len(p.Data) == 0 {
 		t.Fatalf("preview = %+v, %v", p, err)
 	}
 	if _, err := s.PreviewImageData(context.Background(), []byte("not an image"), media.Edit{Format: media.FormatPNG}); err == nil {

@@ -11,7 +11,10 @@ import (
 
 func TestSaveDraftUnknownSite(t *testing.T) {
 	s := newService(t, t.TempDir())
-	if _, err := s.SaveDraft(context.Background(), "missing", EntryEdit{}); !errors.Is(err, ErrNotFound) {
+	if _, err := s.SaveDraft(context.Background(), "missing", EntryEdit{}); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Errorf("SaveDraft(missing): want ErrNotFound, got %v", err)
 	}
 }

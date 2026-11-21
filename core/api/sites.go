@@ -36,7 +36,11 @@ func loadSites(dir string) (map[string]SiteSummary, error) {
 		return nil, fmt.Errorf("api: parse site list %s: %w", sitesFile, err)
 	}
 	if doc.Version > sitesVersion {
-		return nil, fmt.Errorf("api: site list version %d is newer than this app supports (%d)", doc.Version, sitesVersion)
+		return nil, fmt.Errorf(
+			"api: site list version %d is newer than this app supports (%d)",
+			doc.Version,
+			sitesVersion,
+		)
 	}
 	for _, s := range doc.Sites {
 		sites[s.ID] = s
@@ -51,7 +55,11 @@ func saveSites(dir string, sites map[string]SiteSummary) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("api: create data dir: %w", err)
 	}
-	b, err := json.MarshalIndent(sitesDoc{Version: sitesVersion, Sites: sortedSites(sites)}, "", "  ")
+	b, err := json.MarshalIndent(
+		sitesDoc{Version: sitesVersion, Sites: sortedSites(sites)},
+		"",
+		"  ",
+	)
 	if err != nil {
 		return fmt.Errorf("api: encode site list: %w", err)
 	}

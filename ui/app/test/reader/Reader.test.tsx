@@ -7,21 +7,72 @@ import { renderScreen } from "../support/render";
 import { ReaderScreen } from "../../src/reader/ReaderScreen";
 
 const feeds: NonNullable<FakeSeed["feeds"]> = {
-  "https://fn.example/feed": { title: "Field Notes", items: [
-    { id: "a", title: "On owning your words", url: "https://fn.example/a", author: "Maya", published: "2026-11-19T10:00:00Z", content: "For a decade I **posted** where the people were." },
-    { id: "b", title: "Weeknotes 46", url: "https://fn.example/b", published: "2026-11-18T10:00:00Z", summary: "Plain summary" },
-  ] },
-  "https://hugo.example/index.xml": { title: "Hugo blog", items: [{ id: "c", title: "Hugo 0.140 released", published: "2026-11-17T10:00:00Z", content: "New release." }] },
+  "https://fn.example/feed": {
+    title: "Field Notes",
+    items: [
+      {
+        id: "a",
+        title: "On owning your words",
+        url: "https://fn.example/a",
+        author: "Maya",
+        published: "2026-11-19T10:00:00Z",
+        content: "For a decade I **posted** where the people were.",
+      },
+      {
+        id: "b",
+        title: "Weeknotes 46",
+        url: "https://fn.example/b",
+        published: "2026-11-18T10:00:00Z",
+        summary: "Plain summary",
+      },
+    ],
+  },
+  "https://hugo.example/index.xml": {
+    title: "Hugo blog",
+    items: [
+      {
+        id: "c",
+        title: "Hugo 0.140 released",
+        published: "2026-11-17T10:00:00Z",
+        content: "New release.",
+      },
+    ],
+  },
 };
 const seed = (subs = true): FakeSeed => ({
-  ...sampleSeed(), feeds, library: { repoUrl: "https://github.com/octocat/library.git", branch: "main", accountId: "acc1" },
-  subscriptions: subs ? [{ url: "https://fn.example/feed", folder: "Friends" }, { url: "https://hugo.example/index.xml", folder: "Dev" }] : [],
+  ...sampleSeed(),
+  feeds,
+  library: { repoUrl: "https://github.com/octocat/library.git", branch: "main", accountId: "acc1" },
+  subscriptions: subs
+    ? [
+        { url: "https://fn.example/feed", folder: "Friends" },
+        { url: "https://hugo.example/index.xml", folder: "Dev" },
+      ]
+    : [],
 });
 
-function Harness({ b, source, folder }: { b: ReturnType<typeof createFakeBridge>; source?: string; folder?: string }) {
+function Harness({
+  b,
+  source,
+  folder,
+}: {
+  b: ReturnType<typeof createFakeBridge>;
+  source?: string;
+  folder?: string;
+}) {
   const [item, setItem] = useState<string | undefined>();
   const [all, setAll] = useState(false);
-  return <ReaderScreen bridge={b} source={source} folder={folder} itemId={item} all={all} onOpen={setItem} onView={setAll} />;
+  return (
+    <ReaderScreen
+      bridge={b}
+      source={source}
+      folder={folder}
+      itemId={item}
+      all={all}
+      onOpen={setItem}
+      onView={setAll}
+    />
+  );
 }
 const show = (s = seed(), props: { source?: string; folder?: string } = {}) => {
   const b = createFakeBridge(s);
@@ -34,8 +85,12 @@ describe("Reader", () => {
     const { b } = show();
     expect(await screen.findByRole("heading", { name: "On owning your words" })).toBeTruthy();
     expect(screen.getByText(/posted/).tagName).toBe("STRONG");
-    await waitFor(async () => expect((await b.listFeedSources()).map((s) => s.unread)).toEqual([1, 1]));
-    expect(within(screen.getByRole("list", { name: "Posts" })).getByText("On owning your words")).toBeTruthy();
+    await waitFor(async () =>
+      expect((await b.listFeedSources()).map((s) => s.unread)).toEqual([1, 1]),
+    );
+    expect(
+      within(screen.getByRole("list", { name: "Posts" })).getByText("On owning your words"),
+    ).toBeTruthy();
   });
 
   it("opens another post, and can mark it unread again", async () => {
@@ -77,7 +132,9 @@ describe("Reader", () => {
     await user.click(bar().getByRole("button", { name: "Select all" }));
     expect(bar().getByText("3 selected")).toBeTruthy();
     await user.click(bar().getByRole("button", { name: "Mark read" }));
-    await waitFor(async () => expect((await b.listFeedSources()).map((x) => x.unread)).toEqual([0, 0]));
+    await waitFor(async () =>
+      expect((await b.listFeedSources()).map((x) => x.unread)).toEqual([0, 0]),
+    );
     expect(await screen.findByText(/Marked 3 posts read/)).toBeTruthy();
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
     // Nothing unread is left; show everything and mark one unread again.
@@ -85,7 +142,9 @@ describe("Reader", () => {
     await user.click(await screen.findByRole("button", { name: "Select" }));
     await user.click(await screen.findByRole("checkbox", { name: "Select Weeknotes 46" }));
     await user.click(bar().getByRole("button", { name: "Mark unread" }));
-    await waitFor(async () => expect((await b.listFeedSources()).map((x) => x.unread)).toEqual([1, 0]));
+    await waitFor(async () =>
+      expect((await b.listFeedSources()).map((x) => x.unread)).toEqual([1, 0]),
+    );
   });
 
   it("saves ticked posts to the Library, and Escape clears the ticks", async () => {
@@ -94,7 +153,11 @@ describe("Reader", () => {
     await user.click(await screen.findByRole("button", { name: "Select" }));
     await user.click(await screen.findByRole("checkbox", { name: "Select On owning your words" }));
     await user.click(screen.getByRole("checkbox", { name: "Select Weeknotes 46" }));
-    await user.click(within(screen.getByRole("toolbar", { name: "Selection" })).getByRole("button", { name: "Save to Library" }));
+    await user.click(
+      within(screen.getByRole("toolbar", { name: "Selection" })).getByRole("button", {
+        name: "Save to Library",
+      }),
+    );
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(save).toHaveBeenCalledWith({ url: "https://fn.example/a" });
     expect(await screen.findByText(/Saved 2 posts to the Library/)).toBeTruthy();
@@ -133,7 +196,7 @@ describe("Reader", () => {
     await user.type(screen.getByLabelText("Feed address"), "https://fn.example/feed");
     await user.click(screen.getByRole("button", { name: "Follow" }));
     expect(await screen.findByRole("heading", { name: "On owning your words" })).toBeTruthy();
-    expect((await b.listFeedSources())).toHaveLength(1);
+    expect(await b.listFeedSources()).toHaveLength(1);
   });
 });
 
@@ -152,7 +215,12 @@ describe("Manage feeds", () => {
     await user.type(name, "Hugo news");
     await user.clear(screen.getByLabelText("Folder of Hugo blog"));
     await user.click(screen.getByRole("button", { name: "Save Hugo blog" }));
-    await waitFor(async () => expect((await b.listFeedSources()).find((s) => s.url.includes("hugo"))).toMatchObject({ title: "Hugo news", folder: "" }));
+    await waitFor(async () =>
+      expect((await b.listFeedSources()).find((s) => s.url.includes("hugo"))).toMatchObject({
+        title: "Hugo news",
+        folder: "",
+      }),
+    );
     expect(await screen.findByLabelText("Name of Hugo news")).toBeTruthy();
   });
 
@@ -170,7 +238,9 @@ describe("Manage feeds", () => {
   it("imports pasted OPML and exports the subscriptions", async () => {
     const { b, user } = await manage();
     await user.click(screen.getByRole("button", { name: "Export" }));
-    expect((await screen.findByLabelText("Exported OPML")).textContent).toContain("fn.example/feed");
+    expect((await screen.findByLabelText("Exported OPML")).textContent).toContain(
+      "fn.example/feed",
+    );
     await user.click(screen.getByRole("button", { name: "Paste OPML" }));
     await user.click(screen.getByLabelText("Paste OPML", { selector: "textarea" }));
     await user.paste('<opml><outline xmlUrl="https://fn.example/feed"/></opml>');

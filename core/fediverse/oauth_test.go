@@ -29,7 +29,8 @@ func TestSignInPKCE(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.AccessToken != fakemasto.Token || s.Instance != fakemasto.URL || s.App.ClientID == "" || s.App.ClientSecret == "" {
+	if s.AccessToken != fakemasto.Token || s.Instance != fakemasto.URL || s.App.ClientID == "" ||
+		s.App.ClientSecret == "" {
 		t.Fatalf("session = %+v", s)
 	}
 	if f.Registered() != 1 {

@@ -13,15 +13,17 @@
   border: 1px solid var(--hair);
   border-radius: 14px;
   padding: 18px;
-  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.4), var(--float);
+  box-shadow:
+    0 0 0 100vmax rgba(0, 0, 0, 0.4),
+    var(--float);
 }
 
-.pr-dialog>p {
+.pr-dialog > p {
   flex: 1 1 100%;
   margin: 0 0 8px;
 }
 
-.pr-dialog>label {
+.pr-dialog > label {
   flex: 1 1 100%;
   display: flex;
   flex-direction: column;
@@ -31,8 +33,8 @@
   color: var(--muted);
 }
 
-.pr-dialog>label input,
-.pr-dialog>label select {
+.pr-dialog > label input,
+.pr-dialog > label select {
   width: 100%;
 }
 
@@ -71,7 +73,9 @@
   padding: 4px;
   border-radius: 12px;
   background: var(--panel);
-  box-shadow: 0 0 0 1px var(--hair), var(--float);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--float);
 }
 
 .pr-menu-end {

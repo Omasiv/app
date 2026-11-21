@@ -114,7 +114,10 @@ type dirNode struct {
 // one name only the first is kept, so nothing that reads the view (or later
 // writes paths back) meets a name that means something else as a path.
 func (f *revFS) newDir(t *object.Tree) *dirNode {
-	d := &dirNode{byName: make(map[string]object.TreeEntry, len(t.Entries)), list: make([]fs.DirEntry, 0, len(t.Entries))}
+	d := &dirNode{
+		byName: make(map[string]object.TreeEntry, len(t.Entries)),
+		list:   make([]fs.DirEntry, 0, len(t.Entries)),
+	}
 	for _, e := range t.Entries {
 		if e.Name == "" || e.Name == "." || e.Name == ".." || strings.ContainsAny(e.Name, "/\x00") {
 			continue

@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 /** What a screen tells the app about its unsaved work. */
 export interface DirtySource {
@@ -36,32 +45,68 @@ export function useDirtyGuard(id: string, source: DirtySource): void {
   const latest = useRef(source);
   latest.current = source;
   // The registry reads through a stable object, so a new save function each render costs nothing.
-  const stable = useMemo<DirtySource>(() => ({
-    get dirty() { return latest.current.dirty; },
-    get label() { return latest.current.label; },
-    get save() { const f = latest.current.save; return f ? () => f() : undefined; },
-  }), []);
+  const stable = useMemo<DirtySource>(
+    () => ({
+      get dirty() {
+        return latest.current.dirty;
+      },
+      get label() {
+        return latest.current.label;
+      },
+      get save() {
+        const f = latest.current.save;
+        return f ? () => f() : undefined;
+      },
+    }),
+    [],
+  );
   useEffect(() => {
     register?.(id, source.dirty ? stable : null);
     return () => register?.(id, null);
   }, [register, id, source.dirty, stable]);
 }
 
-interface Asked { proceed(): void | Promise<void>; what: string; onCancel?(): void }
+interface Asked {
+  proceed(): void | Promise<void>;
+  what: string;
+  onCancel?(): void;
+}
 
 /**
  * Desktop only: keeps the window told whether anything is unsaved, and answers
  * its request to close (the red button, ⌘W, ⌘Q) with the same dialog.
  */
-export function WindowCloseGuard({ bridge }: { bridge: { setUnsavedChanges?(d: boolean): void; onCloseRequested?(cb: () => void): () => void; confirmClose?(): void } }) {
+export function WindowCloseGuard({
+  bridge,
+}: {
+  bridge: {
+    setUnsavedChanges?(d: boolean): void;
+    onCloseRequested?(cb: () => void): () => void;
+    confirmClose?(): void;
+  };
+}) {
   const { anyDirty, confirmIfDirty } = useDirty();
-  useEffect(() => { bridge.setUnsavedChanges?.(anyDirty); }, [bridge, anyDirty]);
-  useEffect(() => bridge.onCloseRequested?.(() => confirmIfDirty(() => bridge.confirmClose?.(), "Close pressroom")), [bridge, confirmIfDirty]);
+  useEffect(() => {
+    bridge.setUnsavedChanges?.(anyDirty);
+  }, [bridge, anyDirty]);
+  useEffect(
+    () =>
+      bridge.onCloseRequested?.(() =>
+        confirmIfDirty(() => bridge.confirmClose?.(), "Close pressroom"),
+      ),
+    [bridge, confirmIfDirty],
+  );
   return null;
 }
 
 /** Holds the registry and shows the one dialog every guarded move uses. */
-export function DirtyProvider({ children, onChange }: { children: ReactNode; onChange?(anyDirty: boolean): void }) {
+export function DirtyProvider({
+  children,
+  onChange,
+}: {
+  children: ReactNode;
+  onChange?(anyDirty: boolean): void;
+}) {
   const sources = useRef(new Map<string, DirtySource>());
   const [count, setCount] = useState(0);
   const [asked, setAsked] = useState<Asked | null>(null);
@@ -77,18 +122,27 @@ export function DirtyProvider({ children, onChange }: { children: ReactNode; onC
     onChange?.(count > 0);
   }, [count, onChange]);
 
-  const confirmIfDirty = useCallback((proceed: () => void | Promise<void>, what = "Leave", onCancel?: () => void) => {
-    if (sources.current.size === 0) void proceed();
-    else {
-      setFailed(false);
-      setAsked({ proceed, what, onCancel });
-    }
-  }, []);
-  const api = useMemo<DirtyApi>(() => ({ anyDirty: count > 0, confirmIfDirty }), [count, confirmIfDirty]);
+  const confirmIfDirty = useCallback(
+    (proceed: () => void | Promise<void>, what = "Leave", onCancel?: () => void) => {
+      if (sources.current.size === 0) void proceed();
+      else {
+        setFailed(false);
+        setAsked({ proceed, what, onCancel });
+      }
+    },
+    [],
+  );
+  const api = useMemo<DirtyApi>(
+    () => ({ anyDirty: count > 0, confirmIfDirty }),
+    [count, confirmIfDirty],
+  );
 
   const labels = [...sources.current.values()].map((s) => s.label).filter(Boolean) as string[];
   const canSave = [...sources.current.values()].every((s) => !!s.save);
-  const close = () => { setAsked(null); setBusy(false); };
+  const close = () => {
+    setAsked(null);
+    setBusy(false);
+  };
   const saveThenGo = async () => {
     if (!asked) return;
     setBusy(true);
@@ -97,7 +151,11 @@ export function DirtyProvider({ children, onChange }: { children: ReactNode; onC
     for (const s of [...sources.current.values()]) {
       if (s.save && !(await s.save().catch(() => false))) ok = false;
     }
-    if (!ok) { setBusy(false); setFailed(true); return; }
+    if (!ok) {
+      setBusy(false);
+      setFailed(true);
+      return;
+    }
     const go = asked.proceed;
     close();
     await go();
@@ -115,16 +173,50 @@ export function DirtyProvider({ children, onChange }: { children: ReactNode; onC
         {children}
         {asked && (
           <div className="md-scrim">
-            <div role="alertdialog" aria-labelledby="pr-leave-title" aria-describedby="pr-leave-why" className="pr-dialog md-dialog">
+            <div
+              role="alertdialog"
+              aria-labelledby="pr-leave-title"
+              aria-describedby="pr-leave-why"
+              className="pr-dialog md-dialog"
+            >
               <h3 id="pr-leave-title">You have unsaved changes</h3>
               <p id="pr-leave-why" className="md-hint">
-                {asked.what}{labels.length > 0 ? `: ${labels.join(", ")} ha${labels.length === 1 ? "s" : "ve"} changes that are not saved.` : ": some changes are not saved."}
+                {asked.what}
+                {labels.length > 0
+                  ? `: ${labels.join(", ")} ha${labels.length === 1 ? "s" : "ve"} changes that are not saved.`
+                  : ": some changes are not saved."}
               </p>
-              {failed && <p role="alert" className="pr-error">It could not be saved, so nothing was changed. Fix that, or discard the changes.</p>}
+              {failed && (
+                <p role="alert" className="pr-error">
+                  It could not be saved, so nothing was changed. Fix that, or discard the changes.
+                </p>
+              )}
               <div className="md-dfoot">
-                <button type="button" onClick={() => { const cancelled = asked.onCancel; close(); cancelled?.(); }} disabled={busy}>Cancel</button>
-                <button type="button" className="pr-danger" onClick={discardAndGo} disabled={busy}>Discard</button>
-                {canSave && <button type="button" className="pr-primary" autoFocus onClick={() => void saveThenGo()} disabled={busy}>{busy ? "Saving…" : "Save draft"}</button>}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cancelled = asked.onCancel;
+                    close();
+                    cancelled?.();
+                  }}
+                  disabled={busy}
+                >
+                  Cancel
+                </button>
+                <button type="button" className="pr-danger" onClick={discardAndGo} disabled={busy}>
+                  Discard
+                </button>
+                {canSave && (
+                  <button
+                    type="button"
+                    className="pr-primary"
+                    autoFocus
+                    onClick={() => void saveThenGo()}
+                    disabled={busy}
+                  >
+                    {busy ? "Saving…" : "Save draft"}
+                  </button>
+                )}
               </div>
             </div>
           </div>

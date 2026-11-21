@@ -1,4 +1,17 @@
-const MAC: Record<string, string> = { $mod: "⌘", Meta: "⌘", Control: "⌃", Shift: "⇧", Alt: "⌥", Enter: "↩", Escape: "⎋", Backspace: "⌫", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
+const MAC: Record<string, string> = {
+  $mod: "⌘",
+  Meta: "⌘",
+  Control: "⌃",
+  Shift: "⇧",
+  Alt: "⌥",
+  Enter: "↩",
+  Escape: "⎋",
+  Backspace: "⌫",
+  ArrowUp: "↑",
+  ArrowDown: "↓",
+  ArrowLeft: "←",
+  ArrowRight: "→",
+};
 const OTHER: Record<string, string> = { $mod: "Ctrl", Control: "Ctrl", Meta: "Win", Escape: "Esc" };
 
 /** A shortcut as shown to people: "$mod+Shift+k" → ⌘⇧K on macOS, Ctrl+Shift+K elsewhere. */

@@ -40,7 +40,11 @@ func (p *fakeProc) Log() string           { return p.log }
 func (p *fakeProc) Stop() error           { p.stopped = true; p.finish(nil); return nil }
 func (p *fakeProc) finish(err error)      { p.once.Do(func() { p.err = err; close(p.done) }) }
 
-func (r *fakeRunner) Missing(_ context.Context, dir string, needs []PreviewNeed) ([]PreviewNeed, error) {
+func (r *fakeRunner) Missing(
+	_ context.Context,
+	dir string,
+	needs []PreviewNeed,
+) ([]PreviewNeed, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.dirs = append(r.dirs, dir)
@@ -131,7 +135,13 @@ func TestPreviewUnavailableWithoutARunner(t *testing.T) {
 
 func TestPreviewUnavailableForAnUnknownGenerator(t *testing.T) {
 	r := &fakeRunner{}
-	_, url := seedFiles(t, map[string]string{"pressroom.yml": contentConfig, "content/posts/a.md": "---\ntitle: A\n---\n"})
+	_, url := seedFiles(
+		t,
+		map[string]string{
+			"pressroom.yml":      contentConfig,
+			"content/posts/a.md": "---\ntitle: A\n---\n",
+		},
+	)
 	s, _ := New(t.TempDir(), secrets.NewMemory(), Options{PreviewRunner: r})
 	site, err := s.AddSite(context.Background(), url, "main", "", "")
 	if err != nil {
@@ -140,13 +150,20 @@ func TestPreviewUnavailableForAnUnknownGenerator(t *testing.T) {
 	if err := s.StartPreview(context.Background(), site.ID); err != nil {
 		t.Fatal(err)
 	}
-	if st := s.PreviewStatus(site.ID); st.State != PreviewUnavailable || !strings.Contains(st.Message, "generator") || len(r.procs) != 0 {
+	if st := s.PreviewStatus(site.ID); st.State != PreviewUnavailable ||
+		!strings.Contains(st.Message, "generator") ||
+		len(r.procs) != 0 {
 		t.Errorf("%+v", st)
 	}
 }
 
 func TestPreviewMissingThenReady(t *testing.T) {
-	need := PreviewNeed{Name: "Hugo", Program: "hugo", Command: "brew install hugo", URL: "https://gohugo.io/installation/"}
+	need := PreviewNeed{
+		Name:    "Hugo",
+		Program: "hugo",
+		Command: "brew install hugo",
+		URL:     "https://gohugo.io/installation/",
+	}
 	r := &fakeRunner{missing: []PreviewNeed{need}}
 	s, site := previewSite(t, r, nil)
 	ctx := context.Background()
@@ -154,7 +171,9 @@ func TestPreviewMissingThenReady(t *testing.T) {
 		t.Fatal(err)
 	}
 	st := s.PreviewStatus(site.ID)
-	if st.State != PreviewMissing || len(st.Needs) != 1 || st.Needs[0] != need || st.Generator != "hugo" || len(r.procs) != 0 {
+	if st.State != PreviewMissing || len(st.Needs) != 1 || st.Needs[0] != need ||
+		st.Generator != "hugo" ||
+		len(r.procs) != 0 {
 		t.Fatalf("missing: %+v", st)
 	}
 	// The user installs it and checks again.
@@ -197,7 +216,8 @@ func TestPreviewStartIsOneRunAndStopStopsIt(t *testing.T) {
 		t.Fatalf("%d processes", len(r.procs))
 	}
 	s.StopPreview(site.ID)
-	if st := s.PreviewStatus(site.ID); st.State != PreviewStopped || st.URL != "" || !r.procs[0].stopped {
+	if st := s.PreviewStatus(site.ID); st.State != PreviewStopped || st.URL != "" ||
+		!r.procs[0].stopped {
 		t.Errorf("after stop: %+v stopped=%v", st, r.procs[0].stopped)
 	}
 	s.StopPreview(site.ID) // again: nothing
@@ -210,7 +230,8 @@ func TestPreviewFailedToStart(t *testing.T) {
 		t.Fatal(err)
 	}
 	st := waitPreview(t, s, site.ID, PreviewFailed)
-	if !strings.Contains(st.Log, "failed to load config") || !strings.Contains(st.Message, "exit status 1") {
+	if !strings.Contains(st.Log, "failed to load config") ||
+		!strings.Contains(st.Message, "exit status 1") {
 		t.Errorf("%+v", st)
 	}
 	// It can be started again.
@@ -244,7 +265,11 @@ func TestPreviewUpdateWritesTheUnsavedText(t *testing.T) {
 	s, site := previewSite(t, r, nil)
 	ctx := context.Background()
 	body := "Edited body\n"
-	edit := EntryEdit{Ref: EntryRef{Collection: "posts", Path: "content/posts/a.md"}, Fields: map[string]any{"title": "Alpha 2"}, Body: &body}
+	edit := EntryEdit{
+		Ref:    EntryRef{Collection: "posts", Path: "content/posts/a.md"},
+		Fields: map[string]any{"title": "Alpha 2"},
+		Body:   &body,
+	}
 	if err := s.UpdatePreview(site.ID, edit); err == nil {
 		t.Error("updating before the preview started must fail: there is no workspace")
 	}
@@ -279,7 +304,11 @@ func TestPreviewUpdateWritesTheUnsavedText(t *testing.T) {
 
 func TestPreviewPage(t *testing.T) {
 	r := &fakeRunner{}
-	s, site := previewSite(t, r, map[string]string{"content/posts/no-title.md": "---\ntitle: X\n---\n"})
+	s, site := previewSite(
+		t,
+		r,
+		map[string]string{"content/posts/no-title.md": "---\ntitle: X\n---\n"},
+	)
 	if _, err := s.PreviewPage(site.ID, EntryRef{Collection: "posts", Path: "content/posts/a.md"}); err == nil {
 		t.Error("no URL before the preview is ready")
 	}
@@ -291,7 +320,10 @@ func TestPreviewPage(t *testing.T) {
 	if err != nil || pg.URL != "http://127.0.0.1:4321/posts/a/" || pg.Note != "" {
 		t.Errorf("page = %+v, %v", pg, err)
 	}
-	pg, err = s.PreviewPage(site.ID, EntryRef{Collection: "posts", Path: "content/posts/new-one.md"})
+	pg, err = s.PreviewPage(
+		site.ID,
+		EntryRef{Collection: "posts", Path: "content/posts/new-one.md"},
+	)
 	if err != nil || pg.URL != "http://127.0.0.1:4321/posts/new-one/" {
 		t.Errorf("an entry not yet published still has an address: %+v, %v", pg, err)
 	}
@@ -315,7 +347,8 @@ func TestPreviewLimitsAndTheCompleteSite(t *testing.T) {
 			large = &st.Limits[i]
 		}
 	}
-	if large == nil || large.Count != 1 || large.Paths[0] != "static/big.bin" || !large.Fetchable || !strings.Contains(large.Text, "1 file") {
+	if large == nil || large.Count != 1 || large.Paths[0] != "static/big.bin" || !large.Fetchable ||
+		!strings.Contains(large.Text, "1 file") {
 		t.Fatalf("limits = %+v", st.Limits)
 	}
 	dir := filepath.Join(s.dataDir, "preview", site.ID)

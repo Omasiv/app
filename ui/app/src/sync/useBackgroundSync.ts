@@ -41,12 +41,20 @@ const RETRY_WHILE_PAUSED_MS = 2_000;
  * none of that. Background syncs wait while paused (a save or publish is in
  * flight) and while the page is hidden; there are never two at once.
  */
-export function useBackgroundSync({ bridge, siteId, paused, cadence = "balanced", onSynced }: BackgroundSyncOptions): BackgroundSync {
+export function useBackgroundSync({
+  bridge,
+  siteId,
+  paused,
+  cadence = "balanced",
+  onSynced,
+}: BackgroundSyncOptions): BackgroundSync {
   const [lastSync, setLastSync] = useState<string>();
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string>();
   const [generation, setGeneration] = useState(0);
-  const running = useRef<{ siteId: string; p: Promise<string | undefined>; token: object } | null>(null);
+  const running = useRef<{ siteId: string; p: Promise<string | undefined>; token: object } | null>(
+    null,
+  );
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   const onSyncedRef = useRef(onSynced);

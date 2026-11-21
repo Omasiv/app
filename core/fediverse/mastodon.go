@@ -25,7 +25,13 @@ func NewMastodon(instance, token string, hc *http.Client) Provider {
 	return &mastodon{base: strings.TrimRight(instance, "/"), token: token, hc: hc}
 }
 
-func (m *mastodon) do(ctx context.Context, method, path string, body any, header map[string]string, out any) error {
+func (m *mastodon) do(
+	ctx context.Context,
+	method, path string,
+	body any,
+	header map[string]string,
+	out any,
+) error {
 	var rd io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
@@ -56,11 +62,19 @@ func (m *mastodon) do(ctx context.Context, method, path string, body any, header
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized:
 		return ErrUnauthorized
-	case resp.StatusCode == http.StatusNotFound, resp.StatusCode == http.StatusForbidden, resp.StatusCode == http.StatusGone:
+	case resp.StatusCode == http.StatusNotFound,
+		resp.StatusCode == http.StatusForbidden,
+		resp.StatusCode == http.StatusGone:
 		return ErrNotFound
 	case resp.StatusCode/100 != 2:
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return fmt.Errorf("fediverse %s %s: %s: %s", method, path, resp.Status, bytes.TrimSpace(msg))
+		return fmt.Errorf(
+			"fediverse %s %s: %s: %s",
+			method,
+			path,
+			resp.Status,
+			bytes.TrimSpace(msg),
+		)
 	}
 	if out == nil {
 		return nil
@@ -147,7 +161,18 @@ func (m *mastodon) Replies(ctx context.Context, id string) (Thread, error) {
 	}
 	th := Thread{ReplyCount: st.Replies, Favourites: st.Favourites, Boosts: st.Boosts}
 	for _, d := range c.Descendants {
-		th.Replies = append(th.Replies, Reply{ID: d.ID, URL: d.URL, AuthorAcct: d.Account.Acct, AuthorName: d.Account.DisplayName, Avatar: d.Account.Avatar, HTML: d.Content, At: d.CreatedAt})
+		th.Replies = append(
+			th.Replies,
+			Reply{
+				ID:         d.ID,
+				URL:        d.URL,
+				AuthorAcct: d.Account.Acct,
+				AuthorName: d.Account.DisplayName,
+				Avatar:     d.Account.Avatar,
+				HTML:       d.Content,
+				At:         d.CreatedAt,
+			},
+		)
 	}
 	return th, nil
 }

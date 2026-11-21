@@ -7,7 +7,8 @@ export function HomeRoute() {
   const { bridge, generation, refresh, siteId, refreshSite, selectSite, go } = useShell();
   return (
     <Home
-      bridge={bridge} generation={generation + refresh}
+      bridge={bridge}
+      generation={generation + refresh}
       onOpenSite={(id) => {
         if (id === siteId) void refreshSite(id, true);
         else selectSite(id);

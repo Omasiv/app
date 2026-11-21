@@ -71,7 +71,11 @@ func Graphemes(s string) int {
 		case r == '‍':
 			joinNext = true
 			continue
-		case unicode.Is(unicode.Mn, r), unicode.Is(unicode.Me, r), r >= 0xfe00 && r <= 0xfe0f, r >= 0x1f3fb && r <= 0x1f3ff, r >= 0xe0020 && r <= 0xe007f:
+		case unicode.Is(unicode.Mn, r),
+			unicode.Is(unicode.Me, r),
+			r >= 0xfe00 && r <= 0xfe0f,
+			r >= 0x1f3fb && r <= 0x1f3ff,
+			r >= 0xe0020 && r <= 0xe007f:
 			continue
 		case r >= 0x1f1e6 && r <= 0x1f1ff:
 			if flagOpen {
@@ -96,8 +100,10 @@ func linkFacets(text string) []map[string]any {
 	var out []map[string]any
 	for _, m := range postURL.FindAllStringIndex(text, -1) {
 		out = append(out, map[string]any{
-			"index":    map[string]any{"byteStart": m[0], "byteEnd": m[1]},
-			"features": []map[string]any{{"$type": "app.bsky.richtext.facet#link", "uri": text[m[0]:m[1]]}},
+			"index": map[string]any{"byteStart": m[0], "byteEnd": m[1]},
+			"features": []map[string]any{
+				{"$type": "app.bsky.richtext.facet#link", "uri": text[m[0]:m[1]]},
+			},
 		})
 	}
 	return out
@@ -134,7 +140,11 @@ func (s *Service) loadPostEntry(site fs.FS, repo *gitsync.Repo, ref EntryRef) (*
 		return nil, err
 	}
 	if _, ok := draftFor(drafts, p); ok {
-		return nil, &ConflictError{Kind: ConflictHasDraft, Path: p, Msg: p + " has a draft; publish or discard it first"}
+		return nil, &ConflictError{
+			Kind: ConflictHasDraft,
+			Path: p,
+			Msg:  p + " has a draft; publish or discard it first",
+		}
 	}
 	data, err := fs.ReadFile(site, p)
 	if err != nil {
@@ -155,17 +165,36 @@ func (s *Service) loadPostEntry(site fs.FS, repo *gitsync.Repo, ref EntryRef) (*
 		title = slug
 	}
 	desc := firstText(f, "description", "summary", "excerpt", "subtitle")
-	link := b.URL + schema.EntryURLPath(c.URL, slug, when.Format("2006"), when.Format("01"), when.Format("02"))
+	link := b.URL + schema.EntryURLPath(
+		c.URL,
+		slug,
+		when.Format("2006"),
+		when.Format("01"),
+		when.Format("02"),
+	)
 	e := &postEntry{sc: sc, settings: b, coll: c, path: p, data: data}
 	e.link, _ = f[b.Key].(map[string]any)
 	e.readOnly = doc.Set(b.Key, map[string]any{"uri": "", "cid": ""}) != nil // in memory only
-	e.preview = BlueskyPreview{Link: link, Title: title, Description: desc, Image: thumbPath(site, f), Limit: maxPostGraphemes}
-	if body := strings.TrimSpace(markdownText(fmBody(data))); body != "" && Graphemes(body) <= maxPostGraphemes && len(body) <= maxPostBytes {
+	e.preview = BlueskyPreview{
+		Link:        link,
+		Title:       title,
+		Description: desc,
+		Image:       thumbPath(site, f),
+		Limit:       maxPostGraphemes,
+	}
+	if body := strings.TrimSpace(markdownText(fmBody(data))); body != "" &&
+		Graphemes(body) <= maxPostGraphemes &&
+		len(body) <= maxPostBytes {
 		e.preview.Text, e.preview.Whole = body, true
 		return e, nil
 	}
 	// The count is by characters, which is never fewer than graphemes: a text that fits here fits there.
-	e.preview.Text = fediverse.BuildText(c.Template, fediverse.TextFields{Title: title, URL: link, Summary: desc, Tags: stringList(f["tags"])}, maxPostGraphemes, utf8.RuneCountInString(link))
+	e.preview.Text = fediverse.BuildText(
+		c.Template,
+		fediverse.TextFields{Title: title, URL: link, Summary: desc, Tags: stringList(f["tags"])},
+		maxPostGraphemes,
+		utf8.RuneCountInString(link),
+	)
 	return e, nil
 }
 
@@ -180,7 +209,8 @@ func thumbPath(site fs.FS, f map[string]any) string {
 		}
 		v = strings.TrimPrefix(path.Clean("/"+v), "/")
 		for _, p := range []string{v, "static/" + v, "public/" + v} {
-			if st, err := fs.Stat(site, p); err == nil && !st.IsDir() && st.Size() <= maxThumbBytes {
+			if st, err := fs.Stat(site, p); err == nil && !st.IsDir() &&
+				st.Size() <= maxThumbBytes {
 				return p
 			}
 		}
@@ -191,14 +221,18 @@ func thumbPath(site fs.FS, f map[string]any) string {
 // PreviewBlueskyPost suggests a post for a published entry.
 func (s *Service) PreviewBlueskyPost(siteID string, ref EntryRef) (BlueskyPreview, error) {
 	var out BlueskyPreview
-	err := s.withSiteRepo(siteID, "preview Bluesky post", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		e, err := s.loadPostEntry(site, repo, ref)
-		if err != nil {
-			return err
-		}
-		out = e.preview
-		return nil
-	})
+	err := s.withSiteRepo(
+		siteID,
+		"preview Bluesky post",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			e, err := s.loadPostEntry(site, repo, ref)
+			if err != nil {
+				return err
+			}
+			out = e.preview
+			return nil
+		},
+	)
 	return out, err
 }
 
@@ -214,7 +248,12 @@ type BlueskyPostInput struct {
 // off. The post's reference is committed to the entry under Bluesky's own key;
 // when the same account also publishes the entry as a Standard.site document,
 // the reference is added to that record too.
-func (s *Service) PostToBluesky(ctx context.Context, siteID string, ref EntryRef, in BlueskyPostInput) (BlueskyPost, error) {
+func (s *Service) PostToBluesky(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+	in BlueskyPostInput,
+) (BlueskyPost, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return BlueskyPost{}, ErrNotFound
@@ -226,83 +265,117 @@ func (s *Service) PostToBluesky(ctx context.Context, siteID string, ref EntryRef
 	case !utf8.ValidString(text):
 		return BlueskyPost{}, errors.New("the post is not valid text")
 	case Graphemes(text) > maxPostGraphemes || len(text) > maxPostBytes:
-		return BlueskyPost{}, fmt.Errorf("the post is too long: up to %d characters", maxPostGraphemes)
+		return BlueskyPost{}, fmt.Errorf(
+			"the post is too long: up to %d characters",
+			maxPostGraphemes,
+		)
 	}
 	var out BlueskyPost
-	err := s.withSiteRepo(siteID, "post to Bluesky", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		e, err := s.loadPostEntry(site, repo, ref)
-		if err != nil {
-			return err
-		}
-		if e.readOnly {
-			return errors.New("this entry's frontmatter is JSON, which can't hold the link to its post")
-		}
-		if u, _ := e.link["uri"].(string); u != "" {
-			return ErrAlreadyPosted
-		}
-		did := e.settings.DID
-		sess, xc, err := s.atprotoSession(ctx, did)
-		if err != nil {
-			return err
-		}
-		// The post's key is the document's when the same account publishes one: a
-		// retry after a failed commit replaces the post instead of posting twice.
-		var plan *docPlan
-		rkey := ""
-		if a := e.sc.Atproto; a != nil && a.DID == did {
-			if p, err := planDocument(e.sc, ref.Collection, e.path, e.data, nil, s.now(), &s.tids); err == nil && p.willPut() && !p.changed {
-				plan, rkey = p, p.rkey
+	err := s.withSiteRepo(
+		siteID,
+		"post to Bluesky",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			e, err := s.loadPostEntry(site, repo, ref)
+			if err != nil {
+				return err
 			}
-		}
-		if rkey == "" {
-			rkey = s.tids.Next(s.now())
-		}
-		post := map[string]any{
-			"$type": collPost, "text": text, "createdAt": s.now().UTC().Format("2006-01-02T15:04:05.000Z"),
-		}
-		if in.LinkCard {
-			external := map[string]any{"uri": e.preview.Link, "title": e.preview.Title, "description": e.preview.Description}
-			if e.preview.Image != "" {
-				if b, err := fs.ReadFile(site, e.preview.Image); err == nil {
-					if mime := http.DetectContentType(b); strings.HasPrefix(mime, "image/") {
-						if blob, err := xc.UploadBlob(ctx, sess, b, mime); err == nil {
-							external["thumb"] = blob
+			if e.readOnly {
+				return errors.New(
+					"this entry's frontmatter is JSON, which can't hold the link to its post",
+				)
+			}
+			if u, _ := e.link["uri"].(string); u != "" {
+				return ErrAlreadyPosted
+			}
+			did := e.settings.DID
+			sess, xc, err := s.atprotoSession(ctx, did)
+			if err != nil {
+				return err
+			}
+			// The post's key is the document's when the same account publishes one: a
+			// retry after a failed commit replaces the post instead of posting twice.
+			var plan *docPlan
+			rkey := ""
+			if a := e.sc.Atproto; a != nil && a.DID == did {
+				if p, err := planDocument(e.sc, ref.Collection, e.path, e.data, nil, s.now(), &s.tids); err == nil &&
+					p.willPut() &&
+					!p.changed {
+					plan, rkey = p, p.rkey
+				}
+			}
+			if rkey == "" {
+				rkey = s.tids.Next(s.now())
+			}
+			post := map[string]any{
+				"$type": collPost, "text": text, "createdAt": s.now().UTC().Format("2006-01-02T15:04:05.000Z"),
+			}
+			if in.LinkCard {
+				external := map[string]any{
+					"uri":         e.preview.Link,
+					"title":       e.preview.Title,
+					"description": e.preview.Description,
+				}
+				if e.preview.Image != "" {
+					if b, err := fs.ReadFile(site, e.preview.Image); err == nil {
+						if mime := http.DetectContentType(b); strings.HasPrefix(mime, "image/") {
+							if blob, err := xc.UploadBlob(ctx, sess, b, mime); err == nil {
+								external["thumb"] = blob
+							}
 						}
 					}
 				}
+				post["embed"] = map[string]any{
+					"$type":    "app.bsky.embed.external",
+					"external": external,
+				}
 			}
-			post["embed"] = map[string]any{"$type": "app.bsky.embed.external", "external": external}
-		}
-		if facets := linkFacets(text); len(facets) > 0 {
-			post["facets"] = facets
-		}
-		res, err := xc.PutRecord(ctx, sess, collPost, rkey, post)
-		if err != nil {
-			return fmt.Errorf("post to Bluesky: %w", err)
-		}
-		out = BlueskyPost{URI: res.URI, CID: res.CID, URL: "https://bsky.app/profile/" + did + "/post/" + rkey}
+			if facets := linkFacets(text); len(facets) > 0 {
+				post["facets"] = facets
+			}
+			res, err := xc.PutRecord(ctx, sess, collPost, rkey, post)
+			if err != nil {
+				return fmt.Errorf("post to Bluesky: %w", err)
+			}
+			out = BlueskyPost{
+				URI: res.URI,
+				CID: res.CID,
+				URL: "https://bsky.app/profile/" + did + "/post/" + rkey,
+			}
 
-		// Record the post on the entry, then on its document record. The post
-		// stands even if these fail: say so rather than post twice.
-		doc, err := frontmatter.Parse(e.data)
-		if err != nil {
-			return err
-		}
-		if err := doc.Set(e.settings.Key, map[string]any{"uri": res.URI, "cid": res.CID}); err != nil {
-			return fmt.Errorf("posted (%s), but the entry could not be updated: %w", out.URL, err)
-		}
-		data := doc.Bytes()
-		if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{e.path: data}, Message: "Post " + e.path + " to Bluesky", Author: author}); err != nil {
-			return fmt.Errorf("posted (%s), but the entry could not be updated: %w", out.URL, authErr(err))
-		}
-		if plan != nil {
-			plan.data = data
-			if o := s.putDocument(ctx, plan); o.State != AtprotoPublished {
-				return fmt.Errorf("posted (%s), but the document record could not be updated: %s", out.URL, o.Detail)
+			// Record the post on the entry, then on its document record. The post
+			// stands even if these fail: say so rather than post twice.
+			doc, err := frontmatter.Parse(e.data)
+			if err != nil {
+				return err
 			}
-		}
-		return nil
-	})
+			if err := doc.Set(e.settings.Key, map[string]any{"uri": res.URI, "cid": res.CID}); err != nil {
+				return fmt.Errorf(
+					"posted (%s), but the entry could not be updated: %w",
+					out.URL,
+					err,
+				)
+			}
+			data := doc.Bytes()
+			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{e.path: data}, Message: "Post " + e.path + " to Bluesky", Author: author}); err != nil {
+				return fmt.Errorf(
+					"posted (%s), but the entry could not be updated: %w",
+					out.URL,
+					authErr(err),
+				)
+			}
+			if plan != nil {
+				plan.data = data
+				if o := s.putDocument(ctx, plan); o.State != AtprotoPublished {
+					return fmt.Errorf(
+						"posted (%s), but the document record could not be updated: %s",
+						out.URL,
+						o.Detail,
+					)
+				}
+			}
+			return nil
+		},
+	)
 	return out, err
 }
 
@@ -317,7 +390,11 @@ type EntryBluesky struct {
 }
 
 // GetEntryBluesky reports whether an entry can be posted to Bluesky, or has been. It makes no network call.
-func (s *Service) GetEntryBluesky(ctx context.Context, siteID string, ref EntryRef) (EntryBluesky, error) {
+func (s *Service) GetEntryBluesky(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+) (EntryBluesky, error) {
 	var out EntryBluesky
 	err := s.withSiteFS(siteID, "Bluesky state", func(site fs.FS) error {
 		sc, _, p, err := entryContext(site, ref)

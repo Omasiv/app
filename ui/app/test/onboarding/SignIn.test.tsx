@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { SignIn } from "../../src/onboarding/SignIn";
 import { createFakeBridge } from "../support/fakeBridge";
 
-const count = (b: ReturnType<typeof createFakeBridge>, m: string) => b.calls.filter((c) => c.method === m).length;
+const count = (b: ReturnType<typeof createFakeBridge>, m: string) =>
+  b.calls.filter((c) => c.method === m).length;
 
 describe("SignIn", () => {
   it("shows the code, opens the page and finishes", async () => {
@@ -17,9 +18,13 @@ describe("SignIn", () => {
     await user.click(screen.getByRole("button", { name: /copy/i }));
     expect(await navigator.clipboard.readText()).toBe("WDJB-MJHT");
     await user.click(screen.getByRole("button", { name: /open github.com\/login\/device/i }));
-    expect(b.calls.find((c) => c.method === "openUrl")?.args).toEqual(["https://github.com/login/device"]);
+    expect(b.calls.find((c) => c.method === "openUrl")?.args).toEqual([
+      "https://github.com/login/device",
+    ]);
     b.resolveSignIn("signin1");
-    await vi.waitFor(() => expect(done).toHaveBeenCalledWith(expect.objectContaining({ auth: "github-app" })));
+    await vi.waitFor(() =>
+      expect(done).toHaveBeenCalledWith(expect.objectContaining({ auth: "github-app" })),
+    );
   });
 
   it("expired code: shows why and tries again", async () => {
@@ -68,6 +73,10 @@ describe("SignIn with GitLab", () => {
     expect(await screen.findByText(/enter this code on gitlab/i)).toBeTruthy();
     expect(b.calls.find((c) => c.method === "startSignIn")?.args).toEqual([{ host: "gitlab.com" }]);
     b.resolveSignIn("signin1");
-    await vi.waitFor(() => expect(done).toHaveBeenCalledWith(expect.objectContaining({ auth: "gitlab-oauth", host: "gitlab.com" })));
+    await vi.waitFor(() =>
+      expect(done).toHaveBeenCalledWith(
+        expect.objectContaining({ auth: "gitlab-oauth", host: "gitlab.com" }),
+      ),
+    );
   });
 });

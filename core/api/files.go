@@ -71,38 +71,52 @@ func findFile(site fs.FS, name string) (schema.File, error) {
 // branch. No network.
 func (s *Service) GetFile(siteID, name string) (SiteFile, error) {
 	var out SiteFile
-	err := s.withSiteRepo(siteID, "open file", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		f, err := findFile(site, name)
-		if err != nil {
+	err := s.withSiteRepo(
+		siteID,
+		"open file",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			f, err := findFile(site, name)
+			if err != nil {
+				return err
+			}
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			src, source, base, draft := site, "main", mainRev, ""
+			if d, ok := draftFor(drafts, f.Path); ok {
+				src, source, base, draft = d.fs, "draft", d.info.Rev, d.info.Name
+			}
+			data, err := fs.ReadFile(src, f.Path)
+			exists := err == nil
+			if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			out, err = readFile(f, data, exists)
+			out.Source, out.Base, out.Draft, out.MainRev = source, base, draft, mainRev
+			if draft != "" && draft != fileDraftName(f.Name) {
+				// Another file of the same path (a section of it, or all of it) started the draft.
+				out.Notes = append(
+					out.Notes,
+					"This draft also holds changes made to "+f.Path+" elsewhere in the app; publishing it publishes them too.",
+				)
+			}
 			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		src, source, base, draft := site, "main", mainRev, ""
-		if d, ok := draftFor(drafts, f.Path); ok {
-			src, source, base, draft = d.fs, "draft", d.info.Rev, d.info.Name
-		}
-		data, err := fs.ReadFile(src, f.Path)
-		exists := err == nil
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return err
-		}
-		out, err = readFile(f, data, exists)
-		out.Source, out.Base, out.Draft, out.MainRev = source, base, draft, mainRev
-		if draft != "" && draft != fileDraftName(f.Name) {
-			// Another file of the same path (a section of it, or all of it) started the draft.
-			out.Notes = append(out.Notes, "This draft also holds changes made to "+f.Path+" elsewhere in the app; publishing it publishes them too.")
-		}
-		return err
-	})
+		},
+	)
 	return out, err
 }
 
 // readFile reads a single file's values.
 func readFile(f schema.File, data []byte, exists bool) (SiteFile, error) {
-	out := SiteFile{Name: f.Name, Path: f.Path, Format: f.Format, Exists: exists, Fields: map[string]any{}, Keys: []string{}}
+	out := SiteFile{
+		Name:   f.Name,
+		Path:   f.Path,
+		Format: f.Format,
+		Exists: exists,
+		Fields: map[string]any{},
+		Keys:   []string{},
+	}
 	if f.IsData() {
 		if !exists && f.Format == schema.JSONData {
 			data = []byte("{}\n")
@@ -148,71 +162,79 @@ func (s *Service) SaveFile(ctx context.Context, siteID string, e FileEdit) (Save
 		return SaveResult{}, errors.New("the file's base revision is required; open the file first")
 	}
 	var out SaveResult
-	err := s.withSiteRepo(siteID, "save file", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		f, err := findFile(site, e.Name)
-		if err != nil {
-			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		p := f.Path
-		name, base := fileDraftName(f.Name), ""
-		var src []byte
-		exists := true
-		if d, ok := draftFor(drafts, p); ok {
-			if e.Base != d.info.Rev {
-				return &ConflictError{Kind: ConflictStale, Path: p, Msg: "draft " + d.info.Name + " changed since it was opened; reload it"}
+	err := s.withSiteRepo(
+		siteID,
+		"save file",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			f, err := findFile(site, e.Name)
+			if err != nil {
+				return err
 			}
-			name, base = d.info.Name, d.info.Rev
-			src, err = fs.ReadFile(d.fs, p)
-		} else {
-			if e.Base != mainRev {
-				if err := samePath(repo, e.Base, mainRev, p); err != nil {
-					return err
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			p := f.Path
+			name, base := fileDraftName(f.Name), ""
+			var src []byte
+			exists := true
+			if d, ok := draftFor(drafts, p); ok {
+				if e.Base != d.info.Rev {
+					return &ConflictError{
+						Kind: ConflictStale,
+						Path: p,
+						Msg:  "draft " + d.info.Name + " changed since it was opened; reload it",
+					}
 				}
+				name, base = d.info.Name, d.info.Rev
+				src, err = fs.ReadFile(d.fs, p)
+			} else {
+				if e.Base != mainRev {
+					if err := samePath(repo, e.Base, mainRev, p); err != nil {
+						return err
+					}
+				}
+				src, err = fs.ReadFile(site, p)
 			}
-			src, err = fs.ReadFile(site, p)
-		}
-		if errors.Is(err, fs.ErrNotExist) {
-			src, exists, err = nil, false, nil
-		}
-		if err != nil {
-			return err
-		}
-		data, err := editFile(f, src, exists, e)
-		if err != nil {
-			return err
-		}
-		out.Draft = DraftRef{Name: name, Rev: base, Entry: EntryRef{Path: p}}
-		if exists && bytes.Equal(data, src) {
+			if errors.Is(err, fs.ErrNotExist) {
+				src, exists, err = nil, false, nil
+			}
+			if err != nil {
+				return err
+			}
+			data, err := editFile(f, src, exists, e)
+			if err != nil {
+				return err
+			}
+			out.Draft = DraftRef{Name: name, Rev: base, Entry: EntryRef{Path: p}}
+			if exists && bytes.Equal(data, src) {
+				if base == "" {
+					out.Draft.Rev = e.Base
+				}
+				return nil
+			}
+			from := ""
 			if base == "" {
-				out.Draft.Rev = e.Base
+				from = e.Base
 			}
+			verb := "Update "
+			if !exists {
+				verb = "Create "
+			}
+			rev, err := repo.SaveDraft(ctx, name, gitsync.Change{
+				Base: base, From: from, Files: map[string][]byte{p: data},
+				Message: verb + p, Author: commitAuthor(acc, s.now()),
+			})
+			if errors.Is(err, gitsync.ErrConflict) {
+				return conflictErr(err, p)
+			}
+			if err != nil {
+				return authErr(err)
+			}
+			out.Draft.Rev, out.Changed = rev, true
 			return nil
-		}
-		from := ""
-		if base == "" {
-			from = e.Base
-		}
-		verb := "Update "
-		if !exists {
-			verb = "Create "
-		}
-		rev, err := repo.SaveDraft(ctx, name, gitsync.Change{
-			Base: base, From: from, Files: map[string][]byte{p: data},
-			Message: verb + p, Author: commitAuthor(acc, s.now()),
-		})
-		if errors.Is(err, gitsync.ErrConflict) {
-			return conflictErr(err, p)
-		}
-		if err != nil {
-			return authErr(err)
-		}
-		out.Draft.Rev, out.Changed = rev, true
-		return nil
-	})
+		},
+	)
 	if err == nil && out.Changed {
 		s.recordActivity(siteID, "save", &out.Draft.Entry, out.Draft.Name, 1)
 	}

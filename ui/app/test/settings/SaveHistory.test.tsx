@@ -11,7 +11,9 @@ describe("SaveHistory (Settings > General)", () => {
     const onChanged = vi.fn();
     render(<SaveHistory bridge={b} site={site} onChanged={onChanged} />);
     expect(screen.getByRole("radiogroup", { name: "How saves are kept" })).toBeTruthy();
-    expect((screen.getByRole("radio", { name: /Keep every save/ }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      (screen.getByRole("radio", { name: /Keep every save/ }) as HTMLInputElement).checked,
+    ).toBe(true);
     await userEvent.click(screen.getByRole("radio", { name: /One commit per sync/ }));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(b.calls.find((c) => c.method === "setSaveHistory")?.args).toEqual(["site1", "squash"]);
@@ -22,7 +24,9 @@ describe("SaveHistory (Settings > General)", () => {
     await b.setSaveHistory("site1", "squash");
     const site = (await b.listSites())[0]!;
     render(<SaveHistory bridge={b} site={site} onChanged={() => {}} />);
-    expect((screen.getByRole("radio", { name: /One commit per sync/ }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      (screen.getByRole("radio", { name: /One commit per sync/ }) as HTMLInputElement).checked,
+    ).toBe(true);
     b.fail("setSaveHistory", new Error("repository is busy"));
     await userEvent.click(screen.getByRole("radio", { name: /Keep every save/ }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/repository is busy/);

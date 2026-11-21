@@ -2,11 +2,28 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ReferencePicker } from "../../src/references/ReferencePicker";
-import { formatLink, formatQuote, type Reference, type ReferenceSource } from "../../src/references/references";
+import {
+  formatLink,
+  formatQuote,
+  type Reference,
+  type ReferenceSource,
+} from "../../src/references/references";
 
 const items: Reference[] = [
-  { id: "a", title: "Go generics", url: "https://go.dev/a", site: "go.dev", discussion: "https://news.ycombinator.com/item?id=1" },
-  { id: "b", title: "Rust async", url: "https://rust.example/b", site: "rust.example", note: "for the talk" },
+  {
+    id: "a",
+    title: "Go generics",
+    url: "https://go.dev/a",
+    site: "go.dev",
+    discussion: "https://news.ycombinator.com/item?id=1",
+  },
+  {
+    id: "b",
+    title: "Rust async",
+    url: "https://rust.example/b",
+    site: "rust.example",
+    note: "for the talk",
+  },
 ];
 const source = (copy: Record<string, { text: string; highlights: string[] }>): ReferenceSource => ({
   list: async () => items,
@@ -37,10 +54,20 @@ describe("ReferencePicker", () => {
   it("quotes a highlight or the selected text from the copy", async () => {
     const user = userEvent.setup();
     const onInsert = vi.fn();
-    render(<ReferencePicker source={source({ a: { text: "Generics land in Go.\n\nThey are nice.", highlights: ["They are nice."] } })} onInsert={onInsert} onClose={() => {}} />);
+    render(
+      <ReferencePicker
+        source={source({
+          a: { text: "Generics land in Go.\n\nThey are nice.", highlights: ["They are nice."] },
+        })}
+        onInsert={onInsert}
+        onClose={() => {}}
+      />,
+    );
     await user.click(await screen.findByText("Go generics"));
     await user.click(screen.getByRole("button", { name: "Quote" }));
-    await user.click(await screen.findByRole("button", { name: /quote highlight: They are nice/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /quote highlight: They are nice/i }),
+    );
     expect(onInsert).toHaveBeenLastCalledWith(formatQuote("They are nice.", items[0]));
 
     const copy = screen.getByLabelText("Saved copy") as HTMLTextAreaElement;
@@ -59,7 +86,18 @@ describe("ReferencePicker", () => {
   });
 
   it("shows why the list could not load", async () => {
-    render(<ReferencePicker source={{ list: async () => { throw new Error("Set up a library to reference saved items"); }, copy: async () => ({ text: "", highlights: [] }) }} onInsert={() => {}} onClose={() => {}} />);
+    render(
+      <ReferencePicker
+        source={{
+          list: async () => {
+            throw new Error("Set up a library to reference saved items");
+          },
+          copy: async () => ({ text: "", highlights: [] }),
+        }}
+        onInsert={() => {}}
+        onClose={() => {}}
+      />,
+    );
     expect(await screen.findByText(/set up a library/i)).toBeTruthy();
   });
 });

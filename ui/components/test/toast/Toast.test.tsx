@@ -8,7 +8,12 @@ function Grab() {
   api = useToast();
   return null;
 }
-const setup = (duration = 1000) => renderThemed(<ToastProvider duration={duration}><Grab /></ToastProvider>);
+const setup = (duration = 1000) =>
+  renderThemed(
+    <ToastProvider duration={duration}>
+      <Grab />
+    </ToastProvider>,
+  );
 const toastEl = (title: string) => screen.getByText(title).closest("[data-toast]") as HTMLElement;
 
 afterEach(() => {
@@ -28,7 +33,9 @@ describe("toasts", () => {
     expect(toastEl("Saved").getAttribute("role")).toBe("status");
     expect(toastEl("Push failed").getAttribute("role")).toBe("alert");
     act(() => void api.toast({ title: "Careful", kind: "warn" }));
-    expect((await screen.findByText("Careful")).closest("[data-toast]")?.getAttribute("role")).toBe("status");
+    expect((await screen.findByText("Careful")).closest("[data-toast]")?.getAttribute("role")).toBe(
+      "status",
+    );
   });
 
   it("info goes away after the duration, errors stay", async () => {
@@ -39,7 +46,9 @@ describe("toasts", () => {
       api.toast({ title: "Broken", kind: "error" });
     });
     expect(await screen.findByText("Synced")).toBeTruthy();
-    await act(async () => { await vi.advanceTimersByTimeAsync(3500); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3500);
+    });
     expect(screen.queryByText("Synced")).toBeNull();
     expect(screen.getByText("Broken")).toBeTruthy();
   });

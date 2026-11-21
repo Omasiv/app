@@ -5,16 +5,27 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { CommandProvider, useCommandList, useCommands, type Command } from "../../src";
 
 // jsdom isn't a Mac, so $mod is Ctrl here. Browsers always set `code`; tinykeys needs it.
-const codeOf = (key: string) => ({ "[": "BracketLeft", "]": "BracketRight", "\\": "Backslash" })[key] ?? `Key${key.toUpperCase()}`;
-const press = (key: string, init: KeyboardEventInit = {}, target: Element | Document = document.body) =>
-  fireEvent.keyDown(target, { key, code: codeOf(key), ctrlKey: true, ...init });
+const codeOf = (key: string) =>
+  ({ "[": "BracketLeft", "]": "BracketRight", "\\": "Backslash" })[key] ??
+  `Key${key.toUpperCase()}`;
+const press = (
+  key: string,
+  init: KeyboardEventInit = {},
+  target: Element | Document = document.body,
+) => fireEvent.keyDown(target, { key, code: codeOf(key), ctrlKey: true, ...init });
 
 function Ctx({ commands }: { commands: Command[] }) {
   useCommands(commands);
   return null;
 }
 function List() {
-  return <ul>{useCommandList().map((c) => <li key={c.id}>{c.title}</li>)}</ul>;
+  return (
+    <ul>
+      {useCommandList().map((c) => (
+        <li key={c.id}>{c.title}</li>
+      ))}
+    </ul>
+  );
 }
 
 afterEach(() => {
@@ -25,7 +36,11 @@ afterEach(() => {
 describe("useCommands", () => {
   it("runs a shortcut while mounted, not after", () => {
     const run = vi.fn();
-    const { rerender } = render(<CommandProvider><Ctx commands={[{ id: "save", title: "Save", keys: "$mod+s", run }]} /></CommandProvider>);
+    const { rerender } = render(
+      <CommandProvider>
+        <Ctx commands={[{ id: "save", title: "Save", keys: "$mod+s", run }]} />
+      </CommandProvider>,
+    );
     press("s");
     expect(run).toHaveBeenCalledTimes(1);
     rerender(<CommandProvider>{null}</CommandProvider>);
@@ -39,7 +54,13 @@ describe("useCommands", () => {
     const ui = (dialog: boolean) => (
       <CommandProvider>
         <Ctx commands={[{ id: "save", title: "Save", keys: "$mod+s", run: screenSave }]} />
-        {dialog && <Ctx commands={[{ id: "dialog-save", title: "Save dialog", keys: "$mod+s", run: dialogSave }]} />}
+        {dialog && (
+          <Ctx
+            commands={[
+              { id: "dialog-save", title: "Save dialog", keys: "$mod+s", run: dialogSave },
+            ]}
+          />
+        )}
       </CommandProvider>
     );
     const { rerender } = render(ui(true));
@@ -55,9 +76,16 @@ describe("useCommands", () => {
     const saving = vi.fn();
     render(
       <CommandProvider>
-        <Ctx commands={[{ id: "back", title: "Back", keys: "$mod+[", run: plain }, { id: "save", title: "Save", keys: "$mod+s", allowInInputs: true, run: saving }]} />
+        <Ctx
+          commands={[
+            { id: "back", title: "Back", keys: "$mod+[", run: plain },
+            { id: "save", title: "Save", keys: "$mod+s", allowInInputs: true, run: saving },
+          ]}
+        />
         <input aria-label="field" />
-        <div aria-label="rich" contentEditable suppressContentEditableWarning>x</div>
+        <div aria-label="rich" contentEditable suppressContentEditableWarning>
+          x
+        </div>
       </CommandProvider>,
     );
     for (const el of [screen.getByLabelText("field"), screen.getByLabelText("rich")]) {
@@ -71,7 +99,12 @@ describe("useCommands", () => {
 
   it("leaves key presses that something else already handled", () => {
     const run = vi.fn();
-    render(<CommandProvider><Ctx commands={[{ id: "back", title: "Back", keys: "$mod+[", run }]} /><div data-testid="ed" /></CommandProvider>);
+    render(
+      <CommandProvider>
+        <Ctx commands={[{ id: "back", title: "Back", keys: "$mod+[", run }]} />
+        <div data-testid="ed" />
+      </CommandProvider>,
+    );
     const ed = screen.getByTestId("ed");
     ed.addEventListener("keydown", (e) => e.preventDefault());
     press("[", {}, ed);
@@ -79,7 +112,11 @@ describe("useCommands", () => {
   });
 
   it("prevents the browser default for a matched shortcut", () => {
-    render(<CommandProvider><Ctx commands={[{ id: "save", title: "Save", keys: "$mod+s", run: () => {} }]} /></CommandProvider>);
+    render(
+      <CommandProvider>
+        <Ctx commands={[{ id: "save", title: "Save", keys: "$mod+s", run: () => {} }]} />
+      </CommandProvider>,
+    );
     expect(press("s")).toBe(false); // fireEvent returns false when preventDefault was called
   });
 
@@ -90,7 +127,12 @@ describe("useCommands", () => {
       useCommands([{ id: "log", title: "Log", keys: "$mod+l", run: () => void calls.push(n) }]);
       return <button onClick={() => setN((x) => x + 1)}>inc</button>;
     }
-    render(<CommandProvider><Counter /><List /></CommandProvider>);
+    render(
+      <CommandProvider>
+        <Counter />
+        <List />
+      </CommandProvider>,
+    );
     act(() => screen.getByText("inc").click());
     act(() => screen.getByText("inc").click());
     press("l");
@@ -125,7 +167,11 @@ describe("useCommands", () => {
       m.useCommands([{ id: "save", title: "Save", keys: "$mod+s", run }]);
       return <span>{m.usePlatform()}</span>;
     }
-    render(<m.CommandProvider><C /></m.CommandProvider>);
+    render(
+      <m.CommandProvider>
+        <C />
+      </m.CommandProvider>,
+    );
     expect(screen.getByText("mac")).toBeTruthy();
     press("s");
     expect(run).not.toHaveBeenCalled();
@@ -139,16 +185,35 @@ describe("useCommands", () => {
       useCommands([{ id: "close", title: "Close page", keys: "$mod+k", run: outer }]);
       return <>{children}</>;
     }
-    render(<CommandProvider><Parent><Ctx commands={[{ id: "close-panel", title: "Close panel", keys: "$mod+k", run: inner }]} /></Parent></CommandProvider>);
+    render(
+      <CommandProvider>
+        <Parent>
+          <Ctx
+            commands={[{ id: "close-panel", title: "Close panel", keys: "$mod+k", run: inner }]}
+          />
+        </Parent>
+      </CommandProvider>,
+    );
     press("k");
     expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([0, 1]);
   });
 
   it("the list updates when only a command's group changes", () => {
     function Groups() {
-      return <ul>{useCommandList().map((c) => <li key={c.id}>{c.group}</li>)}</ul>;
+      return (
+        <ul>
+          {useCommandList().map((c) => (
+            <li key={c.id}>{c.group}</li>
+          ))}
+        </ul>
+      );
     }
-    const ui = (group: string) => <CommandProvider><Ctx commands={[{ id: "a", title: "A", group, run: () => {} }]} /><Groups /></CommandProvider>;
+    const ui = (group: string) => (
+      <CommandProvider>
+        <Ctx commands={[{ id: "a", title: "A", group, run: () => {} }]} />
+        <Groups />
+      </CommandProvider>
+    );
     const { rerender } = render(ui("Edit"));
     rerender(ui("View"));
     expect(screen.getByRole("listitem").textContent).toBe("View");
@@ -157,9 +222,17 @@ describe("useCommands", () => {
   it("each command runs its own action even if two share an id", () => {
     const a = vi.fn();
     const b = vi.fn();
-    render(<CommandProvider><Ctx commands={[{ id: "x", title: "A", keys: "$mod+a", run: a }, { id: "x", title: "B", keys: "$mod+b", run: b }]} /></CommandProvider>);
+    render(
+      <CommandProvider>
+        <Ctx
+          commands={[
+            { id: "x", title: "A", keys: "$mod+a", run: a },
+            { id: "x", title: "B", keys: "$mod+b", run: b },
+          ]}
+        />
+      </CommandProvider>,
+    );
     press("b");
     expect([a.mock.calls.length, b.mock.calls.length]).toEqual([0, 1]);
   });
 });
-

@@ -5,7 +5,22 @@ import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBrid
 import { renderScreen } from "../support/render";
 import { RepositorySettings } from "../../src/settings/RepositorySettings";
 
-const repos = { repositories: [{ fullName: "octocat/notes", cloneUrl: "https://github.com/octocat/notes.git", htmlUrl: "", defaultBranch: "main", private: true, archived: false, canPush: true, added: false }], installUrl: "", truncated: false };
+const repos = {
+  repositories: [
+    {
+      fullName: "octocat/notes",
+      cloneUrl: "https://github.com/octocat/notes.git",
+      htmlUrl: "",
+      defaultBranch: "main",
+      private: true,
+      archived: false,
+      canPush: true,
+      added: false,
+    },
+  ],
+  installUrl: "",
+  truncated: false,
+};
 const seed = (): FakeSeed => ({ ...sampleSeed(), repositories: repos });
 
 const show = (kind: "library" | "reader", s: FakeSeed = seed()) => {
@@ -18,8 +33,15 @@ describe.each([
   ["library", "getLibrary", "library"],
   ["reader", "getReaderRepo", "Reader repository"],
 ] as const)("RepositorySettings: %s", (kind, getter, noun) => {
-  const status = (b: ReturnType<typeof createFakeBridge>) => (b as unknown as Record<string, () => Promise<{ set: boolean; repoUrl: string }>>)[getter]();
-  const linked = (): FakeSeed => ({ ...seed(), [kind === "library" ? "library" : "readerRepo"]: { repoUrl: "https://github.com/octocat/notes.git", branch: "main" } });
+  const status = (b: ReturnType<typeof createFakeBridge>) =>
+    (b as unknown as Record<string, () => Promise<{ set: boolean; repoUrl: string }>>)[getter]();
+  const linked = (): FakeSeed => ({
+    ...seed(),
+    [kind === "library" ? "library" : "readerRepo"]: {
+      repoUrl: "https://github.com/octocat/notes.git",
+      branch: "main",
+    },
+  });
 
   it("starts on this device, then syncs with a repository", async () => {
     const { b, user } = show(kind);
@@ -41,12 +63,16 @@ describe.each([
     const { b, user } = show(kind, linked());
     await user.click(await screen.findByRole("button", { name: "Unlink" }));
     const dialog = screen.getByRole("alertdialog");
-    expect(dialog.textContent).toMatch(/stays on this device and keeps working.*Nothing on GitHub is deleted/);
+    expect(dialog.textContent).toMatch(
+      /stays on this device and keeps working.*Nothing on GitHub is deleted/,
+    );
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect((await status(b)).repoUrl).not.toBe("");
 
     await user.click(screen.getByRole("button", { name: "Unlink" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Unlink" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Unlink" }),
+    );
     expect(await screen.findByText("On this device only")).toBeTruthy();
     expect(await status(b)).toMatchObject({ set: true, repoUrl: "" });
   });
@@ -54,8 +80,14 @@ describe.each([
   it("removes it from this device after asking, and offers to start again", async () => {
     const { b, user } = show(kind, linked());
     await user.click(await screen.findByRole("button", { name: "Remove from this device" }));
-    expect(screen.getByRole("alertdialog").textContent).toMatch(/github\.com\/octocat\/notes on GitHub is not touched/);
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove from this device" }));
+    expect(screen.getByRole("alertdialog").textContent).toMatch(
+      /github\.com\/octocat\/notes on GitHub is not touched/,
+    );
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Remove from this device",
+      }),
+    );
     expect(await screen.findByRole("button", { name: /Start on this device/ })).toBeTruthy();
     expect((await status(b)).set).toBe(false);
   });
@@ -66,7 +98,9 @@ describe.each([
     await user.click(await screen.findByRole("button", { name: "Remove from this device" }));
     const dialog = screen.getByRole("alertdialog");
     expect(dialog.textContent).toMatch(/no copy anywhere else/);
-    const gone = within(dialog).getByRole("button", { name: "Remove for good" }) as HTMLButtonElement;
+    const gone = within(dialog).getByRole("button", {
+      name: "Remove for good",
+    }) as HTMLButtonElement;
     expect(gone.disabled).toBe(true);
     await user.click(within(dialog).getByRole("checkbox"));
     expect(gone.disabled).toBe(false);
@@ -75,9 +109,12 @@ describe.each([
   it("says why an unlink failed and stays linked", async () => {
     const { b, user } = show(kind, linked());
     const name = kind === "library" ? "unlinkLibrary" : "unlinkReaderRepo";
-    (b as unknown as Record<string, () => Promise<never>>)[name] = () => Promise.reject(new Error("download a.md before unlinking: offline"));
+    (b as unknown as Record<string, () => Promise<never>>)[name] = () =>
+      Promise.reject(new Error("download a.md before unlinking: offline"));
     await user.click(await screen.findByRole("button", { name: "Unlink" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Unlink" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Unlink" }),
+    );
     expect((await screen.findByRole("alert")).textContent).toMatch(/offline/);
     await waitFor(() => expect(screen.getByText("github.com/octocat/notes")).toBeTruthy());
   });

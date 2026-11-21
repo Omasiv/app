@@ -79,7 +79,12 @@ func TestSaveDraftEditsOneField(t *testing.T) {
 			fields[k] = v // the whole form, as the interface sends it
 		}
 		fields["title"] = "Hello, world"
-		r := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: fields, Body: strp(e.Body)})
+		r := save(
+			t,
+			s,
+			site.ID,
+			EntryEdit{Ref: e.Ref, Base: e.Base, Fields: fields, Body: strp(e.Body)},
+		)
 		if !r.Changed || r.Draft.Entry != e.Ref || r.Draft.Rev == "" {
 			t.Fatalf("%s: result %+v", c.path, r)
 		}
@@ -97,7 +102,12 @@ func TestSaveDraftNoChange(t *testing.T) {
 	srv, _, s, site := contentSite(t)
 	e := open(t, s, site.ID, "posts", "content/posts/crlf.md")
 	before := srv.Requests()
-	r := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: e.Fields, Body: strp(e.Body)})
+	r := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: e.Fields, Body: strp(e.Body)},
+	)
 	if r.Changed || srv.Requests() != before {
 		t.Fatalf("a save with nothing changed: %+v, %d requests", r, srv.Requests()-before)
 	}
@@ -108,7 +118,12 @@ func TestSaveDraftBodyDatesUnknownAndDelete(t *testing.T) {
 	e := open(t, s, site.ID, "posts", "content/posts/2026-01-05-hello.md")
 	r := save(t, s, site.ID, EntryEdit{
 		Ref: e.Ref, Base: e.Base,
-		Fields: map[string]any{"date": "2026-02-01", "subtitle": "2026-03-01", "count": float64(3), "draft": true},
+		Fields: map[string]any{
+			"date":     "2026-02-01",
+			"subtitle": "2026-03-01",
+			"count":    float64(3),
+			"draft":    true,
+		},
 		Delete: []string{"tags"},
 		Body:   strp("\nNew body.\n"),
 	})
@@ -121,7 +136,12 @@ func TestSaveDraftBodyDatesUnknownAndDelete(t *testing.T) {
 		t.Fatalf("saved:\n%q\nwant\n%q", got, want)
 	}
 	page := open(t, s, site.ID, "pages", "content/pages/about.md")
-	r = save(t, s, site.ID, EntryEdit{Ref: page.Ref, Base: page.Base, Fields: map[string]any{"date": "2024-07-01"}})
+	r = save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: page.Ref, Base: page.Base, Fields: map[string]any{"date": "2024-07-01"}},
+	)
 	syncUp(t, s, site.ID)
 	if got := onServer(t, srv, draftBranch(r.Draft.Name), page.Ref.Path); got != "+++\ntitle = \"About\"\ndate = 2024-07-01\n+++\nAbout us.\n" {
 		t.Fatalf("TOML date saved as %q, want a TOML date", got)
@@ -131,12 +151,27 @@ func TestSaveDraftBodyDatesUnknownAndDelete(t *testing.T) {
 func TestSaveDraftTwiceUsesTheDraft(t *testing.T) {
 	srv, _, s, site := contentSite(t)
 	e := open(t, s, site.ID, "posts", "content/posts/crlf.md")
-	r1 := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "One"}})
+	r1 := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "One"}},
+	)
 	e = open(t, s, site.ID, "posts", e.Ref.Path)
 	if e.Source != "draft" || e.Base != r1.Draft.Rev {
-		t.Fatalf("after a save the entry opens from %s at %s, want the draft at %s", e.Source, e.Base, r1.Draft.Rev)
+		t.Fatalf(
+			"after a save the entry opens from %s at %s, want the draft at %s",
+			e.Source,
+			e.Base,
+			r1.Draft.Rev,
+		)
 	}
-	r2 := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Two"}})
+	r2 := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Two"}},
+	)
 	if r2.Draft.Name != r1.Draft.Name || r2.Draft.Name != "posts/crlf" {
 		t.Fatalf("draft names %q, %q", r1.Draft.Name, r2.Draft.Name)
 	}
@@ -149,7 +184,12 @@ func TestSaveDraftTwiceUsesTheDraft(t *testing.T) {
 func TestSaveDraftConflict(t *testing.T) { // Review Focus 3
 	srv, url, s, site := contentSite(t)
 	e := open(t, s, site.ID, "posts", "content/posts/crlf.md")
-	r1 := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine 1"}})
+	r1 := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine 1"}},
+	)
 	syncUp(t, s, site.ID)
 	mine := open(t, s, site.ID, "posts", e.Ref.Path) // opened at r1
 
@@ -159,12 +199,18 @@ func TestSaveDraftConflict(t *testing.T) { // Review Focus 3
 		t.Fatal(err)
 	}
 	theirs := "---\r\ntitle: Theirs\r\n---\r\n"
-	if _, err := savePushed(other, context.Background(), r1.Draft.Name, gitsync.Change{Base: r1.Draft.Rev, Message: "draft",
-		Files: map[string][]byte{e.Ref.Path: []byte(theirs)}}); err != nil {
+	if _, err := savePushed(other, context.Background(), r1.Draft.Name, gitsync.Change{
+		Base: r1.Draft.Rev, Message: "draft",
+		Files: map[string][]byte{e.Ref.Path: []byte(theirs)},
+	}); err != nil {
 		t.Fatal(err)
 	}
 	// This device does not know yet, so its next save is local and fine...
-	r2, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: mine.Ref, Base: mine.Base, Fields: map[string]any{"title": "Mine 2"}})
+	r2, err := s.SaveDraft(
+		context.Background(),
+		site.ID,
+		EntryEdit{Ref: mine.Ref, Base: mine.Base, Fields: map[string]any{"title": "Mine 2"}},
+	)
 	if err != nil || !r2.Changed {
 		t.Fatalf("a local save: %+v %v", r2, err)
 	}
@@ -173,7 +219,8 @@ func TestSaveDraftConflict(t *testing.T) { // Review Focus 3
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(sr.Pushed) != 0 || len(sr.Blocked) != 1 || sr.Blocked[0].Draft != r1.Draft.Name || !strings.Contains(sr.Blocked[0].Message, "another device") {
+	if len(sr.Pushed) != 0 || len(sr.Blocked) != 1 || sr.Blocked[0].Draft != r1.Draft.Name ||
+		!strings.Contains(sr.Blocked[0].Message, "another device") {
 		t.Fatalf("sync = %+v", sr)
 	}
 	if got := onServer(t, srv, draftBranch(r1.Draft.Name), e.Ref.Path); got != theirs {
@@ -195,7 +242,10 @@ func TestSaveDraftConflict(t *testing.T) { // Review Focus 3
 	if _, err := s.Sync(context.Background(), site.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: fresh.Ref, Base: fresh.Base, Fields: map[string]any{"title": "Mine"}}); !errors.Is(err, ErrConflict) {
+	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: fresh.Ref, Base: fresh.Base, Fields: map[string]any{"title": "Mine"}}); !errors.Is(
+		err,
+		ErrConflict,
+	) {
 		t.Fatalf("saving an entry changed on main since it was opened = %v, want ErrConflict", err)
 	}
 }
@@ -204,11 +254,17 @@ func TestSaveDraftReadOnly(t *testing.T) {
 	srv, _, s, site := contentSite(t)
 	e := open(t, s, site.ID, "posts", "content/posts/data.md")
 	before := srv.Requests()
-	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "x"}}); !errors.Is(err, ErrReadOnly) {
+	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "x"}}); !errors.Is(
+		err,
+		ErrReadOnly,
+	) {
 		t.Fatalf("saving JSON frontmatter = %v, want ErrReadOnly", err)
 	}
 	mdx := open(t, s, site.ID, "posts", "content/posts/comp.mdx")
-	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: mdx.Ref, Base: mdx.Base, Fields: map[string]any{"title": "x"}}); !errors.Is(err, ErrReadOnly) {
+	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: mdx.Ref, Base: mdx.Base, Fields: map[string]any{"title": "x"}}); !errors.Is(
+		err,
+		ErrReadOnly,
+	) {
 		t.Fatalf("saving MDX = %v, want ErrReadOnly", err)
 	}
 	if srv.Requests() != before {
@@ -235,26 +291,56 @@ func TestSaveDraftNew(t *testing.T) {
 	if list.Entries[0].Ref.Path != p || !list.Entries[0].DraftOnly {
 		t.Fatalf("new entry not listed first as draft-only: %+v", list.Entries[0])
 	}
-	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: EntryRef{Collection: "posts"}, New: true, Slug: "my post", Fields: map[string]any{}}); !errors.Is(err, ErrExists) {
+	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: EntryRef{Collection: "posts"}, New: true, Slug: "my post", Fields: map[string]any{}}); !errors.Is(
+		err,
+		ErrExists,
+	) {
 		t.Fatalf("creating it again = %v, want ErrExists", err)
 	}
 	// Same slug as an older dated post: allowed (Jekyll), with its own draft name.
 	s.now = func() time.Time { return time.Date(2027, 2, 1, 9, 0, 0, 0, time.Local) }
-	again := save(t, s, site.ID, EntryEdit{Ref: EntryRef{Collection: "posts"}, New: true, Slug: "hello", Fields: map[string]any{"title": "Hello again"}})
-	if again.Draft.Entry.Path != "content/posts/2027-02-01-hello.md" || again.Draft.Name != "posts/hello" {
+	again := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{
+			Ref:    EntryRef{Collection: "posts"},
+			New:    true,
+			Slug:   "hello",
+			Fields: map[string]any{"title": "Hello again"},
+		},
+	)
+	if again.Draft.Entry.Path != "content/posts/2027-02-01-hello.md" ||
+		again.Draft.Name != "posts/hello" {
 		t.Fatalf("second hello = %+v", again)
 	}
 	old := open(t, s, site.ID, "posts", "content/posts/2026-01-05-hello.md")
 	if r := save(t, s, site.ID, EntryEdit{Ref: old.Ref, Base: old.Base, Fields: map[string]any{"title": "Old hello"}}); r.Draft.Name != "posts/hello-2" {
-		t.Fatalf("the older hello's draft = %q, want posts/hello-2 (posts/hello is taken)", r.Draft.Name)
+		t.Fatalf(
+			"the older hello's draft = %q, want posts/hello-2 (posts/hello is taken)",
+			r.Draft.Name,
+		)
 	}
 	// A TOML collection creates TOML; a slug that exists on main is refused.
-	page := save(t, s, site.ID, EntryEdit{Ref: EntryRef{Collection: "pages"}, New: true, Slug: "contact", Fields: map[string]any{"title": "Contact"}})
+	page := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{
+			Ref:    EntryRef{Collection: "pages"},
+			New:    true,
+			Slug:   "contact",
+			Fields: map[string]any{"title": "Contact"},
+		},
+	)
 	syncUp(t, s, site.ID)
 	if got := onServer(t, srv, draftBranch(page.Draft.Name), "content/pages/contact.md"); got != "+++\ntitle = \"Contact\"\n+++\n" {
 		t.Fatalf("new TOML file = %q", got)
 	}
-	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: EntryRef{Collection: "pages"}, New: true, Slug: "About", Fields: map[string]any{}}); !errors.Is(err, ErrExists) {
+	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: EntryRef{Collection: "pages"}, New: true, Slug: "About", Fields: map[string]any{}}); !errors.Is(
+		err,
+		ErrExists,
+	) {
 		t.Fatalf("creating an entry that exists on main = %v, want ErrExists", err)
 	}
 }
@@ -264,7 +350,15 @@ func TestSaveDraftBadPath(t *testing.T) { // Review Focus 2
 	main := open(t, s, site.ID, "posts", "content/posts/crlf.md").Base
 	before := srv.Requests()
 	for _, p := range []string{"content/posts/../../pressroom.yml", "/etc/passwd", "content/pages/about.md", ".git/config"} {
-		_, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: EntryRef{Collection: "posts", Path: p}, Base: main, Fields: map[string]any{"title": "x"}})
+		_, err := s.SaveDraft(
+			context.Background(),
+			site.ID,
+			EntryEdit{
+				Ref:    EntryRef{Collection: "posts", Path: p},
+				Base:   main,
+				Fields: map[string]any{"title": "x"},
+			},
+		)
 		if !errors.Is(err, ErrNotFound) {
 			t.Errorf("SaveDraft(%q) = %v, want ErrNotFound", p, err)
 		}
@@ -299,7 +393,12 @@ func TestCommitAuthorOverride(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := open(t, w.s, site.ID, "posts", "content/posts/hello.md")
-	r := save(t, w.s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "By Sam"}})
+	r := save(
+		t,
+		w.s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "By Sam"}},
+	)
 	syncUp(t, w.s, site.ID)
 	if got := cli(t, w.git.Dir("octocat/site"), "log", "-1", "--format=%an <%ae>", draftBranch(r.Draft.Name)); got != "Sam Writer <sam@example.com>" {
 		t.Fatalf("author = %q", got)
@@ -309,7 +408,12 @@ func TestCommitAuthorOverride(t *testing.T) {
 		t.Fatal(err)
 	}
 	e = open(t, w.s, site.ID, "posts", "content/posts/hello.md")
-	r = save(t, w.s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Default again"}})
+	r = save(
+		t,
+		w.s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Default again"}},
+	)
 	syncUp(t, w.s, site.ID)
 	if got := cli(t, w.git.Dir("octocat/site"), "log", "-1", "--format=%an <%ae>", draftBranch(r.Draft.Name)); got != "octocat <42+octocat@users.noreply.github.com>" {
 		t.Fatalf("author after clearing = %q", got)
@@ -323,7 +427,8 @@ func TestCommitAuthorOverride(t *testing.T) {
 		t.Error("an empty label was accepted")
 	}
 	label := "Personal"
-	if got, err := w.s.UpdateAccount(a.ID, AccountUpdate{Label: &label}); err != nil || got.Label != "Personal" {
+	if got, err := w.s.UpdateAccount(a.ID, AccountUpdate{Label: &label}); err != nil ||
+		got.Label != "Personal" {
 		t.Fatalf("label update = %+v, %v", got, err)
 	}
 	if _, err := w.s.UpdateAccount("nope", AccountUpdate{}); !errors.Is(err, ErrNotFound) {
@@ -335,7 +440,12 @@ func TestSaveDraftWithGitHubSignIn(t *testing.T) {
 	w, a, site := signedInSite(t)
 	e := open(t, w.s, site.ID, "posts", "content/posts/hello.md")
 	w.clock.Advance(7*time.Hour + 58*time.Minute) // the token needs a refresh first
-	r := save(t, w.s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Signed in"}})
+	r := save(
+		t,
+		w.s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Signed in"}},
+	)
 	if !r.Changed || refreshes(w) != 0 {
 		t.Fatalf("a save needs no token: result %+v, %d refreshes", r, refreshes(w))
 	}
@@ -343,7 +453,14 @@ func TestSaveDraftWithGitHubSignIn(t *testing.T) {
 	if refreshes(w) != 1 {
 		t.Fatalf("%d refreshes", refreshes(w))
 	}
-	author := cli(t, w.git.Dir("octocat/site"), "log", "-1", "--format=%an <%ae>", draftBranch(r.Draft.Name))
+	author := cli(
+		t,
+		w.git.Dir("octocat/site"),
+		"log",
+		"-1",
+		"--format=%an <%ae>",
+		draftBranch(r.Draft.Name),
+	)
 	if author != "octocat <42+octocat@users.noreply.github.com>" {
 		t.Fatalf("author = %q", author)
 	}
@@ -373,7 +490,11 @@ func TestSaveDraftConflictUnsyncedMain(t *testing.T) {
 	writeFile(t, w, "content/posts/nodate.md", theirs)
 	cli(t, w, "commit", "-am", "edit on main")
 	cli(t, w, "push", "origin", "HEAD:main")
-	r, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine"}})
+	r, err := s.SaveDraft(
+		context.Background(),
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine"}},
+	)
 	if err != nil {
 		t.Fatalf("a local save over an unsynced main change: %v", err)
 	}
@@ -404,16 +525,31 @@ func TestSaveDraftFullFormOverJSON(t *testing.T) {
 	for _, p := range []string{"content/posts/big.md", "content/posts/hugo.md", "content/posts/2026-01-05-hello.md", "content/posts/crlf.md"} {
 		e := overJSON(t, open(t, s, site.ID, "posts", p))
 		before := srv.Requests()
-		r := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: e.Fields, Body: strp(e.Body)})
+		r := save(
+			t,
+			s,
+			site.ID,
+			EntryEdit{Ref: e.Ref, Base: e.Base, Fields: e.Fields, Body: strp(e.Body)},
+		)
 		if r.Changed || srv.Requests() != before {
 			t.Errorf("%s: unchanged full form made a commit", p)
 		}
 		e.Fields["title"] = "Edited"
-		r = save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: e.Fields, Body: strp(e.Body)})
+		r = save(
+			t,
+			s,
+			site.ID,
+			EntryEdit{Ref: e.Ref, Base: e.Base, Fields: e.Fields, Body: strp(e.Body)},
+		)
 		syncUp(t, s, site.ID)
 		want := contentFiles[p]
 		for _, old := range []string{`title = "Hugo"`, "title: Windows", "title: Big", "title: Hello"} {
-			want = strings.Replace(want, old, map[bool]string{true: `title = "Edited"`, false: "title: Edited"}[strings.HasPrefix(old, "title =")], 1)
+			want = strings.Replace(
+				want,
+				old,
+				map[bool]string{true: `title = "Edited"`, false: "title: Edited"}[strings.HasPrefix(old, "title =")],
+				1,
+			)
 		}
 		if got := onServer(t, srv, draftBranch(r.Draft.Name), p); got != want {
 			t.Errorf("%s after a title edit:\n%q\nwant\n%q", p, got, want)
@@ -442,15 +578,36 @@ collections:
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := save(t, s, site.ID, EntryEdit{Ref: EntryRef{Collection: "now"}, New: true, Slug: "ignored", Fields: map[string]any{"updatedAt": "2026-11-16"}})
+	r := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{
+			Ref:    EntryRef{Collection: "now"},
+			New:    true,
+			Slug:   "ignored",
+			Fields: map[string]any{"updatedAt": "2026-11-16"},
+		},
+	)
 	if r.Draft.Entry.Path != "now/2026-11-16.md" {
 		t.Errorf("now path = %q", r.Draft.Entry.Path)
 	}
-	r = save(t, s, site.ID, EntryEdit{Ref: EntryRef{Collection: "work"}, New: true, Slug: "x", Fields: map[string]any{"title": "Big Co!"}})
+	r = save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{
+			Ref:    EntryRef{Collection: "work"},
+			New:    true,
+			Slug:   "x",
+			Fields: map[string]any{"title": "Big Co!"},
+		},
+	)
 	if r.Draft.Entry.Path != "work/big-co.md" {
 		t.Errorf("work path = %q", r.Draft.Entry.Path)
 	}
-	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: EntryRef{Collection: "now"}, New: true, Slug: "y", Fields: map[string]any{}}); err == nil || !strings.Contains(err.Error(), "updatedAt") {
+	if _, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: EntryRef{Collection: "now"}, New: true, Slug: "y", Fields: map[string]any{}}); err == nil ||
+		!strings.Contains(err.Error(), "updatedAt") {
 		t.Errorf("missing token field = %v, want an error naming updatedAt", err)
 	}
 }
@@ -458,7 +615,11 @@ collections:
 // A new entry with only a body, as in a "raw" collection, is written without a front matter block.
 func TestApplyEditNewBodyOnlyHasNoFrontMatter(t *testing.T) {
 	body := "hello\n"
-	got, err := applyEdit(schema.Collection{Name: "notes", Format: schema.YAMLFrontmatter}, nil, EntryEdit{Body: &body})
+	got, err := applyEdit(
+		schema.Collection{Name: "notes", Format: schema.YAMLFrontmatter},
+		nil,
+		EntryEdit{Body: &body},
+	)
 	if err != nil || string(got) != "hello\n" {
 		t.Fatalf("got %q, %v", got, err)
 	}

@@ -14,7 +14,11 @@ describe("Button", () => {
   });
   it("does nothing when disabled", async () => {
     const onPress = vi.fn();
-    renderThemed(<Button disabled onPress={onPress}>Save</Button>);
+    renderThemed(
+      <Button disabled onPress={onPress}>
+        Save
+      </Button>,
+    );
     const b = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
     expect(b.disabled).toBe(true);
     await userEvent.click(b);

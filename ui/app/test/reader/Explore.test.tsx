@@ -7,16 +7,37 @@ import { renderScreen } from "../support/render";
 import { ExploreScreen } from "../../src/reader/ExploreScreen";
 
 const seed = (over: Partial<NonNullable<FakeSeed["explore"]>> = {}): FakeSeed => ({
-  ...sampleSeed(), subscriptions: [{ url: "https://a.example/feed" }],
-  feeds: { "https://a.example/feed": { title: "Light Study", items: [{ id: "1", title: "Post", published: "2026-11-19T10:00:00Z" }] } },
+  ...sampleSeed(),
+  subscriptions: [{ url: "https://a.example/feed" }],
+  feeds: {
+    "https://a.example/feed": {
+      title: "Light Study",
+      items: [{ id: "1", title: "Post", published: "2026-11-19T10:00:00Z" }],
+    },
+  },
   explore: {
     sources: [
-      { id: "kagi", title: "Small Web", group: "Small web", description: "Indie blogs", feeds: [{ title: "Tiny Blog", url: "https://tiny.example/feed" }] },
-      { id: "photo", title: "Photography", feeds: [
-        { title: "Light Study", url: "https://a.example/feed", siteUrl: "https://a.example", category: "Film" },
-        { title: "Darkroom Notes", url: "https://b.example/rss", category: "Film" },
-        { title: "Street Daily", url: "https://c.example/rss", category: "Street" },
-      ] },
+      {
+        id: "kagi",
+        title: "Small Web",
+        group: "Small web",
+        description: "Indie blogs",
+        feeds: [{ title: "Tiny Blog", url: "https://tiny.example/feed" }],
+      },
+      {
+        id: "photo",
+        title: "Photography",
+        feeds: [
+          {
+            title: "Light Study",
+            url: "https://a.example/feed",
+            siteUrl: "https://a.example",
+            category: "Film",
+          },
+          { title: "Darkroom Notes", url: "https://b.example/rss", category: "Film" },
+          { title: "Street Daily", url: "https://c.example/rss", category: "Street" },
+        ],
+      },
     ],
     ...over,
   },
@@ -46,10 +67,14 @@ describe("Explore", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
     expect(within(list).getByText(/Following/)).toBeTruthy();
     await user.click(screen.getByRole("radio", { name: "Street" }));
-    expect(within(screen.getByRole("list", { name: "feeds" })).getAllByRole("listitem")).toHaveLength(1);
+    expect(
+      within(screen.getByRole("list", { name: "feeds" })).getAllByRole("listitem"),
+    ).toHaveLength(1);
     await user.click(screen.getByRole("radio", { name: "All" }));
     await user.type(screen.getByLabelText("Search feeds"), "dark");
-    expect(within(screen.getByRole("list", { name: "feeds" })).getAllByRole("listitem")).toHaveLength(1);
+    expect(
+      within(screen.getByRole("list", { name: "feeds" })).getAllByRole("listitem"),
+    ).toHaveLength(1);
     await user.clear(screen.getByLabelText("Search feeds"));
     await user.type(screen.getByLabelText("Search feeds"), "zzz");
     expect(await screen.findByText(/No feeds match/)).toBeTruthy();
@@ -60,7 +85,9 @@ describe("Explore", () => {
     s.feeds!["https://b.example/rss"] = { title: "Darkroom Notes", items: [] };
     const { b, user } = show(s, "photo");
     await user.click(await screen.findByRole("button", { name: "Follow Darkroom Notes" }));
-    await waitFor(async () => expect((await b.listFeedSources()).map((x) => x.url)).toContain("https://b.example/rss"));
+    await waitFor(async () =>
+      expect((await b.listFeedSources()).map((x) => x.url)).toContain("https://b.example/rss"),
+    );
     expect(screen.queryByRole("button", { name: "Follow Darkroom Notes" })).toBeNull();
   });
 
@@ -73,20 +100,28 @@ describe("Explore", () => {
     expect(await screen.findByText(/Following 2 feeds/)).toBeTruthy();
     const subs = await b.listFeedSources();
     expect(subs.filter((x) => x.folder === "Photography")).toHaveLength(2);
-    expect(screen.getByRole("checkbox", { name: "Select Light Study" }).getAttribute("aria-disabled")).toBe("true");
+    expect(
+      screen.getByRole("checkbox", { name: "Select Light Study" }).getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 
   it("follows every feed of a category", async () => {
     const { b, user } = show(seed(), "photo");
     await user.click(await screen.findByRole("radio", { name: "Film" }));
     await user.click(screen.getByRole("button", { name: "Follow all 1 in Film" }));
-    await waitFor(async () => expect((await b.listFeedSources()).some((x) => x.folder === "Film")).toBe(true));
+    await waitFor(async () =>
+      expect((await b.listFeedSources()).some((x) => x.folder === "Film")).toBe(true),
+    );
   });
 
   it("on a first visit explains lists and suggests where to start", async () => {
     const s = seed();
     s.subscriptions = [];
-    s.explore!.sources!.push({ id: "topic-programming", title: "Programming", feeds: [{ title: "Dev Blog", url: "https://dev.example/feed" }] });
+    s.explore!.sources!.push({
+      id: "topic-programming",
+      title: "Programming",
+      feeds: [{ title: "Dev Blog", url: "https://dev.example/feed" }],
+    });
     const { user } = show(s);
     expect(await screen.findByRole("heading", { name: "Find something to read" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Open list.*Programming/ }));
@@ -102,7 +137,9 @@ describe("Explore", () => {
 
   it("reports a list that cannot be opened", async () => {
     const b = createFakeBridge(seed());
-    b.getExploreSource = async () => { throw new Error("api: explore: HTTP 503"); };
+    b.getExploreSource = async () => {
+      throw new Error("api: explore: HTTP 503");
+    };
     renderScreen(<Harness b={b} start="photo" />);
     expect((await screen.findByRole("alert")).textContent).toMatch(/503/);
   });

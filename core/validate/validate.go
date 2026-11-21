@@ -87,7 +87,12 @@ func Entry(fields []schema.Field, values map[string]any, self string, idx *Index
 // walk visits every field with rules in mind: top-level fields and the fields
 // of objects (a missing object is walked as an empty one). Fields inside
 // lists of objects are not visited.
-func walk(fields []schema.Field, values map[string]any, prefix string, visit func(path string, f schema.Field, v any)) {
+func walk(
+	fields []schema.Field,
+	values map[string]any,
+	prefix string,
+	visit func(path string, f schema.Field, v any),
+) {
 	for _, f := range fields {
 		path := prefix + f.Name
 		v := values[f.Name]
@@ -137,7 +142,8 @@ func check(path string, f schema.Field, v any, self string, idx *Index) []Issue 
 			add(Max, fmt.Sprintf("%s is %s; at most %s", l, plural(n, "character"), num(*f.Max)))
 		}
 		if f.Pattern != "" {
-			if re, err := regexp.Compile(`^(?:` + f.Pattern + `)$`); err == nil && !re.MatchString(s) {
+			if re, err := regexp.Compile(`^(?:` + f.Pattern + `)$`); err == nil &&
+				!re.MatchString(s) {
 				add(Pattern, fmt.Sprintf("%s doesn't match the pattern %s", l, f.Pattern))
 			}
 		}

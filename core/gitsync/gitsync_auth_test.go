@@ -31,7 +31,13 @@ func fixed(user, password string) gitsync.CredentialsFunc {
 }
 
 func authOpts(url string, creds gitsync.CredentialsFunc) gitsync.Options {
-	return gitsync.Options{URL: url, Branch: "main", DraftPrefix: prefix, BlobLimit: 1 << 10, Credentials: creds}
+	return gitsync.Options{
+		URL:         url,
+		Branch:      "main",
+		DraftPrefix: prefix,
+		BlobLimit:   1 << 10,
+		Credentials: creds,
+	}
 }
 
 // authDevice clones url with creds and returns the clone and its folder.
@@ -149,7 +155,13 @@ func TestEveryNetworkOperationAsksAgain(t *testing.T) { // Review Focus 3
 		return err
 	})
 	step("Publish", func() error {
-		_, err := r.Publish(ctx, "posts/hello", draftRev(t, r, "posts/hello"), "Publish: hello", who("desktop"))
+		_, err := r.Publish(
+			ctx,
+			"posts/hello",
+			draftRev(t, r, "posts/hello"),
+			"Publish: hello",
+			who("desktop"),
+		)
 		return err
 	})
 
@@ -257,9 +269,13 @@ func TestCredentialsFuncErrorStopsTheOperation(t *testing.T) { // Review Focus 5
 	fail.Store(true)
 	before := s.Requests()
 
-	_, cloneErr := gitsync.Clone(ctx, t.TempDir(), authOpts(url, func(context.Context) (gitsync.Credential, error) {
-		return gitsync.Credential{}, locked
-	}))
+	_, cloneErr := gitsync.Clone(
+		ctx,
+		t.TempDir(),
+		authOpts(url, func(context.Context) (gitsync.Credential, error) {
+			return gitsync.Credential{}, locked
+		}),
+	)
 	_, commitErr := edit(t, r, "x\n")
 	for name, err := range map[string]error{"Clone": cloneErr, "Fetch": r.Fetch(ctx), "CommitToMain": commitErr} {
 		if !errors.Is(err, locked) {
@@ -270,7 +286,10 @@ func TestCredentialsFuncErrorStopsTheOperation(t *testing.T) { // Review Focus 5
 		}
 	}
 	if after := s.Requests(); after != before {
-		t.Fatalf("server saw %d requests after the credentials func failed, want none", after-before)
+		t.Fatalf(
+			"server saw %d requests after the credentials func failed, want none",
+			after-before,
+		)
 	}
 }
 
@@ -285,11 +304,18 @@ func TestCredentialIsNotSentAcrossARedirect(t *testing.T) { // Review Focus 2
 	}))
 	defer redirector.Close()
 
-	_, err := gitsync.Clone(context.Background(), t.TempDir(), authOpts(redirector.URL+"/site.git", fixed(authUser, token1)))
+	_, err := gitsync.Clone(
+		context.Background(),
+		t.TempDir(),
+		authOpts(redirector.URL+"/site.git", fixed(authUser, token1)),
+	)
 	// The repository moved to another host. That is not a sign-in failure:
 	// asking the user for the token again would not help.
 	if !errors.Is(err, gitsync.ErrRedirected) || errors.Is(err, gitsync.ErrAuth) {
-		t.Fatalf("Clone through a redirect to another origin = %v, want ErrRedirected and not ErrAuth", err)
+		t.Fatalf(
+			"Clone through a redirect to another origin = %v, want ErrRedirected and not ErrAuth",
+			err,
+		)
 	}
 	noSecret(t, "Clone", err)
 	if hops == 0 {
@@ -358,10 +384,18 @@ func TestEchoedCredentialIsScrubbedFromErrors(t *testing.T) { // Review Focus 1
 	for _, status := range []int{http.StatusForbidden, http.StatusNotFound, http.StatusInternalServerError} {
 		echo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			user, pass, _ := r.BasicAuth()
-			http.Error(w, "denied: "+r.Header.Get("Authorization")+" user="+user+" password="+pass, status)
+			http.Error(
+				w,
+				"denied: "+r.Header.Get("Authorization")+" user="+user+" password="+pass,
+				status,
+			)
 		}))
 		ctx := context.Background()
-		_, cloneErr := gitsync.Clone(ctx, t.TempDir(), authOpts(echo.URL+"/site.git", fixed(authUser, token1)))
+		_, cloneErr := gitsync.Clone(
+			ctx,
+			t.TempDir(),
+			authOpts(echo.URL+"/site.git", fixed(authUser, token1)),
+		)
 		_, listErr := gitsync.ListRemote(ctx, echo.URL+"/site.git", fixed(authUser, token1))
 		echo.Close()
 		for name, err := range map[string]error{"Clone": cloneErr, "ListRemote": listErr} {
@@ -385,12 +419,22 @@ func TestEchoedCredentialIsScrubbedOnAnOpenClone(t *testing.T) { // Review Focus
 	// Same origin for the whole test: a proxy that passes requests through
 	// until it starts answering with an error page that echoes them.
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if m := echo.Load().(string); m == "all" || m == "push" && strings.Contains(r.URL.RequestURI(), "git-receive-pack") {
-			http.Error(w, "upstream said no to "+r.Header.Get("Authorization"), http.StatusBadGateway)
+		if m := echo.Load().(string); m == "all" ||
+			m == "push" && strings.Contains(r.URL.RequestURI(), "git-receive-pack") {
+			http.Error(
+				w,
+				"upstream said no to "+r.Header.Get("Authorization"),
+				http.StatusBadGateway,
+			)
 			return
 		}
 		body, _ := io.ReadAll(r.Body) // the CGI backend takes no chunked bodies
-		req, _ := http.NewRequestWithContext(r.Context(), r.Method, target+r.URL.RequestURI(), bytes.NewReader(body))
+		req, _ := http.NewRequestWithContext(
+			r.Context(),
+			r.Method,
+			target+r.URL.RequestURI(),
+			bytes.NewReader(body),
+		)
 		req.Header = r.Header.Clone()
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {

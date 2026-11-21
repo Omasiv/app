@@ -54,37 +54,45 @@ func (s *Service) SaveFeed(ctx context.Context, siteID string, e FeedEdit) (Feed
 	if !ok {
 		return FeedStatus{}, ErrNotFound
 	}
-	err := s.withSiteRepo(siteID, "save feed", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		cs := siteCollections(site)
-		cur, err := feed.Detect(site, cs)
-		if err != nil {
-			return err
-		}
-		if !sameFeed(cur.Settings, e.Seen) {
-			return &ConflictError{Kind: ConflictStale, Path: firstOr(cur.Files, "feed"), Msg: "the site's feed changed since it was opened; reload it"}
-		}
-		files, err := feed.Apply(site, cs, e.Settings)
-		if err != nil {
-			return err
-		}
-		if len(files) == 0 {
-			return nil
-		}
-		msg := "Update the RSS feed"
-		switch {
-		case !cur.Settings.Enabled && e.Settings.Enabled:
-			msg = "Turn on the RSS feed"
-		case cur.Settings.Enabled && !e.Settings.Enabled:
-			msg = "Turn off the RSS feed"
-		}
-		if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: files, Message: msg, Author: author}); err != nil {
-			if errors.Is(err, gitsync.ErrConflict) {
-				return conflictErr(err, firstOr(cur.Files, "feed"))
+	err := s.withSiteRepo(
+		siteID,
+		"save feed",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			cs := siteCollections(site)
+			cur, err := feed.Detect(site, cs)
+			if err != nil {
+				return err
 			}
-			return authErr(err)
-		}
-		return nil
-	})
+			if !sameFeed(cur.Settings, e.Seen) {
+				return &ConflictError{
+					Kind: ConflictStale,
+					Path: firstOr(cur.Files, "feed"),
+					Msg:  "the site's feed changed since it was opened; reload it",
+				}
+			}
+			files, err := feed.Apply(site, cs, e.Settings)
+			if err != nil {
+				return err
+			}
+			if len(files) == 0 {
+				return nil
+			}
+			msg := "Update the RSS feed"
+			switch {
+			case !cur.Settings.Enabled && e.Settings.Enabled:
+				msg = "Turn on the RSS feed"
+			case cur.Settings.Enabled && !e.Settings.Enabled:
+				msg = "Turn off the RSS feed"
+			}
+			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: files, Message: msg, Author: author}); err != nil {
+				if errors.Is(err, gitsync.ErrConflict) {
+					return conflictErr(err, firstOr(cur.Files, "feed"))
+				}
+				return authErr(err)
+			}
+			return nil
+		},
+	)
 	if err != nil {
 		return FeedStatus{}, err
 	}
@@ -124,7 +132,9 @@ func (s *Service) CheckFeedLive(ctx context.Context, siteID string) (LiveCheck, 
 	}
 	base, err := url.Parse(address)
 	if err != nil || base.Host == "" || (base.Scheme != "https" && base.Scheme != "http") {
-		return LiveCheck{}, errors.New("the site's address isn't known, so the feed can't be checked: set the live site address in Settings > General")
+		return LiveCheck{}, errors.New(
+			"the site's address isn't known, so the feed can't be checked: set the live site address in Settings > General",
+		)
 	}
 	u := base.JoinPath(st.FeedPath)
 	if strings.HasSuffix(base.Path, "/") || base.Path == "" {
@@ -144,7 +154,10 @@ func (s *Service) CheckFeedLive(ctx context.Context, siteID string) (LiveCheck, 
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 	switch b := string(body); {
 	case resp.StatusCode != http.StatusOK:
-		out.Detail = fmt.Sprintf("the site answered %d; deploy it after changing the feed", resp.StatusCode)
+		out.Detail = fmt.Sprintf(
+			"the site answered %d; deploy it after changing the feed",
+			resp.StatusCode,
+		)
 	case !strings.Contains(b, "<rss") && !strings.Contains(b, "<feed"):
 		out.Detail = "the site answered, but not with an RSS or Atom feed"
 	default:

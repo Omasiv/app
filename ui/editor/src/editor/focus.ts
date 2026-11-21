@@ -1,5 +1,11 @@
 import { Compartment, RangeSetBuilder, type Extension } from "@codemirror/state";
-import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
+import {
+  Decoration,
+  EditorView,
+  ViewPlugin,
+  type DecorationSet,
+  type ViewUpdate,
+} from "@codemirror/view";
 
 const dim = Decoration.line({ class: "cm-dim" });
 
@@ -21,21 +27,27 @@ function dimOthers(view: EditorView): DecorationSet {
   return b.finish();
 }
 
-const plugin = ViewPlugin.fromClass(class {
-  decorations: DecorationSet;
-  constructor(view: EditorView) { this.decorations = dimOthers(view); }
-  update(u: ViewUpdate) {
-    if (u.docChanged || u.selectionSet) {
-      this.decorations = dimOthers(u.view);
-      // Typewriter scrolling: keep the line being written in the middle (after this update has finished).
-      const view = u.view;
-      const head = u.state.selection.main.head;
-      setTimeout(() => {
-        if (view.dom.isConnected && head <= view.state.doc.length) view.dispatch({ effects: EditorView.scrollIntoView(head, { y: "center" }) });
-      }, 0);
+const plugin = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = dimOthers(view);
     }
-  }
-}, { decorations: (v) => v.decorations });
+    update(u: ViewUpdate) {
+      if (u.docChanged || u.selectionSet) {
+        this.decorations = dimOthers(u.view);
+        // Typewriter scrolling: keep the line being written in the middle (after this update has finished).
+        const view = u.view;
+        const head = u.state.selection.main.head;
+        setTimeout(() => {
+          if (view.dom.isConnected && head <= view.state.doc.length)
+            view.dispatch({ effects: EditorView.scrollIntoView(head, { y: "center" }) });
+        }, 0);
+      }
+    }
+  },
+  { decorations: (v) => v.decorations },
+);
 
 /** Compartment holding the focus-writing extension; empty until turned on. */
 export const focusCompartment = new Compartment();

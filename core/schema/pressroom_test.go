@@ -32,18 +32,28 @@ collections:
 		t.Fatal(err)
 	}
 	want := Schema{Source: SourcePressroom, Collections: []Collection{
-		{Name: "posts", Label: "Posts", Path: "content/posts", Filename: "{year}-{month}-{day}-{slug}.md", Format: TOMLFrontmatter,
+		{
+			Name: "posts", Label: "Posts", Path: "content/posts", Filename: "{year}-{month}-{day}-{slug}.md", Format: TOMLFrontmatter,
 			Fields: []Field{
 				{Name: "title", Label: "Title", Type: String, Required: true},
 				{Name: "tags", Label: "Tags", Type: List, Of: String},
-				{Name: "links", Label: "Links", Type: List, Of: Object, Fields: []Field{{Name: "url", Label: "Url", Type: String}}},
+				{
+					Name:   "links",
+					Label:  "Links",
+					Type:   List,
+					Of:     Object,
+					Fields: []Field{{Name: "url", Label: "Url", Type: String}},
+				},
 				{Name: "nums", Label: "Nums", Type: List, Of: Number},
 				{Name: "status", Label: "Status", Type: Select, Options: []string{"draft", "live"}},
 				{Name: "seoTitle", Label: "SEO", Type: Text},
 				{Name: "body", Label: "Body", Type: Markdown},
-			}},
-		{Name: "pages", Label: "Pages", Path: "content/pages", Filename: "{slug}.md", Format: YAMLFrontmatter,
-			Fields: []Field{{Name: "title", Label: "Title", Type: String}}},
+			},
+		},
+		{
+			Name: "pages", Label: "Pages", Path: "content/pages", Filename: "{slug}.md", Format: YAMLFrontmatter,
+			Fields: []Field{{Name: "title", Label: "Title", Type: String}},
+		},
 	}}
 	if !reflect.DeepEqual(s, want) {
 		t.Errorf("got  %+v\nwant %+v", s, want)
@@ -63,19 +73,45 @@ func TestParsePressroomErrors(t *testing.T) {
 		{"wrong version", "version: 2\n", "version"},
 		{"no version", "collections: []\n", "version"},
 		{"collections is a map", "version: 1\ncollections: {a: 1}\n", "line 2"},
-		{"collection without a name", "version: 1\ncollections:\n  - path: x\n    fields: []\n", "name"},
-		{"collection without fields", "version: 1\ncollections:\n  - name: a\n    path: x\n", "fields"},
+		{
+			"collection without a name",
+			"version: 1\ncollections:\n  - path: x\n    fields: []\n",
+			"name",
+		},
+		{
+			"collection without fields",
+			"version: 1\ncollections:\n  - name: a\n    path: x\n",
+			"fields",
+		},
 		{"collection is not a map", "version: 1\ncollections:\n  - just text\n", "line 3"},
 		{"unknown field type", col("      - {name: c, type: colour}\n"), "colour"},
 		{"unknown field type has a line", col("      - {name: c, type: colour}\n"), "line 6"},
 		{"field without a type", col("      - {name: c}\n"), "type"},
 		{"fields is not a list", col("      title: string\n"), "line"},
-		{"required is not a bool", col("      - {name: c, type: string, required: maybe}\n"), "required"},
+		{
+			"required is not a bool",
+			col("      - {name: c, type: string, required: maybe}\n"),
+			"required",
+		},
 		{"options is not a list", col("      - {name: c, type: select, options: a}\n"), "options"},
-		{"two collections with one name", col("      - {name: t, type: string}\n") + "  - name: posts\n    path: other\n    fields: []\n", "posts"},
-		{"path outside the site", "version: 1\ncollections:\n  - name: a\n    path: ../outside\n    fields: []\n", "path"},
+		{
+			"two collections with one name",
+			col(
+				"      - {name: t, type: string}\n",
+			) + "  - name: posts\n    path: other\n    fields: []\n",
+			"posts",
+		},
+		{
+			"path outside the site",
+			"version: 1\ncollections:\n  - name: a\n    path: ../outside\n    fields: []\n",
+			"path",
+		},
 		{"select without options", col("      - {name: s, type: select}\n"), "options"},
-		{"unknown format", "version: 1\ncollections:\n  - name: a\n    path: x\n    format: xml\n    fields: []\n", "xml"},
+		{
+			"unknown format",
+			"version: 1\ncollections:\n  - name: a\n    path: x\n    format: xml\n    fields: []\n",
+			"xml",
+		},
 		{"invalid YAML", "version: [1\n", "line"},
 		{"not a mapping", "- a\n- b\n", "mapping"},
 		{"empty file", "", "version"},
@@ -89,7 +125,11 @@ func TestParsePressroomErrors(t *testing.T) {
 }
 
 func TestPressroomReadsACollectionIcon(t *testing.T) {
-	s, err := ParsePressroom([]byte("version: 1\ncollections:\n  - name: notes\n    icon: note\n    path: content/notes\n    fields:\n      - {name: title, type: string}\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n"))
+	s, err := ParsePressroom(
+		[]byte(
+			"version: 1\ncollections:\n  - name: notes\n    icon: note\n    path: content/notes\n    fields:\n      - {name: title, type: string}\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n",
+		),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

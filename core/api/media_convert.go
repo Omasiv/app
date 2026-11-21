@@ -30,7 +30,11 @@ type ConvertResult struct {
 // copy. Nothing goes live until those drafts are published. The original file
 // stays, so entries that were skipped keep working; remove it once nothing
 // uses it.
-func (s *Service) ConvertImage(ctx context.Context, siteID string, e ImageEdit) (ConvertResult, error) {
+func (s *Service) ConvertImage(
+	ctx context.Context,
+	siteID string,
+	e ImageEdit,
+) (ConvertResult, error) {
 	acc, ok := s.siteAccount(siteID)
 	if !ok {
 		return ConvertResult{}, ErrNotFound
@@ -41,59 +45,88 @@ func (s *Service) ConvertImage(ctx context.Context, siteID string, e ImageEdit) 
 	}
 	out := ConvertResult{Media: ref, Drafts: []DraftRef{}, Skipped: []EntryRef{}}
 	oldPath, newName := path.Clean(e.Path), path.Base(ref.Path)
-	err = s.withSiteRepo(siteID, "rewrite image links", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		sch, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		for _, c := range sch.Collections {
-			list, err := listEntries(site, c, nil, maxEntries)
+	err = s.withSiteRepo(
+		siteID,
+		"rewrite image links",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			sch, err := schema.Load(site)
 			if err != nil {
 				return err
 			}
-			for _, entry := range list.Entries {
-				if err := ctx.Err(); err != nil {
-					return err
-				}
-				data, err := fs.ReadFile(site, entry.Ref.Path)
-				if err != nil {
-					continue
-				}
-				next, changed := rewriteMediaRefs(sch, c, entry.Ref.Path, data, oldPath, newName)
-				if !changed {
-					continue
-				}
-				if _, held := draftFor(drafts, entry.Ref.Path); held {
-					out.Skipped = append(out.Skipped, entry.Ref)
-					continue
-				}
-				name := uniqueDraftName(draftName(c.Name, entrySlug(entry.Ref.Path)), drafts)
-				rev, err := repo.SaveDraft(ctx, name, gitsync.Change{From: mainRev, Files: map[string][]byte{entry.Ref.Path: next}, Message: "Use " + newName + " in " + entry.Ref.Path, Author: commitAuthor(acc, s.now())})
-				if errors.Is(err, gitsync.ErrConflict) {
-					return conflictErr(err, entry.Ref.Path)
-				}
-				if err != nil {
-					return authErr(err)
-				}
-				out.Drafts = append(out.Drafts, DraftRef{Name: name, Rev: rev, Entry: entry.Ref})
-				drafts, err = draftViews(repo)
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			for _, c := range sch.Collections {
+				list, err := listEntries(site, c, nil, maxEntries)
 				if err != nil {
 					return err
+				}
+				for _, entry := range list.Entries {
+					if err := ctx.Err(); err != nil {
+						return err
+					}
+					data, err := fs.ReadFile(site, entry.Ref.Path)
+					if err != nil {
+						continue
+					}
+					next, changed := rewriteMediaRefs(
+						sch,
+						c,
+						entry.Ref.Path,
+						data,
+						oldPath,
+						newName,
+					)
+					if !changed {
+						continue
+					}
+					if _, held := draftFor(drafts, entry.Ref.Path); held {
+						out.Skipped = append(out.Skipped, entry.Ref)
+						continue
+					}
+					name := uniqueDraftName(draftName(c.Name, entrySlug(entry.Ref.Path)), drafts)
+					rev, err := repo.SaveDraft(
+						ctx,
+						name,
+						gitsync.Change{
+							From:    mainRev,
+							Files:   map[string][]byte{entry.Ref.Path: next},
+							Message: "Use " + newName + " in " + entry.Ref.Path,
+							Author:  commitAuthor(acc, s.now()),
+						},
+					)
+					if errors.Is(err, gitsync.ErrConflict) {
+						return conflictErr(err, entry.Ref.Path)
+					}
+					if err != nil {
+						return authErr(err)
+					}
+					out.Drafts = append(
+						out.Drafts,
+						DraftRef{Name: name, Rev: rev, Entry: entry.Ref},
+					)
+					drafts, err = draftViews(repo)
+					if err != nil {
+						return err
+					}
 				}
 			}
-		}
-		return nil
-	})
+			return nil
+		},
+	)
 	return out, err
 }
 
 // rewriteMediaRefs points every reference to the file at oldPath to newName
 // (same folder). Only the reference text changes; the rest is byte-identical.
-func rewriteMediaRefs(sch schema.Schema, c schema.Collection, entryPath string, data []byte, oldPath, newName string) ([]byte, bool) {
+func rewriteMediaRefs(
+	sch schema.Schema,
+	c schema.Collection,
+	entryPath string,
+	data []byte,
+	oldPath, newName string,
+) ([]byte, bool) {
 	doc, err := frontmatter.Parse(data)
 	if err != nil {
 		return data, false

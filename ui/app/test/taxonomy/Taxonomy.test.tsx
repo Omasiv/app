@@ -18,14 +18,34 @@ test("keeps exact spellings visible and selectable", async () => {
 
 test("confirms against the listed revision and deduplicates affected entries", async () => {
   const confirm = vi.fn();
-  render(<MergeDialog terms={terms} sources={["Go", "go"]} target="golang" mode="rename" base="rev" onConfirm={confirm} />);
+  render(
+    <MergeDialog
+      terms={terms}
+      sources={["Go", "go"]}
+      target="golang"
+      mode="rename"
+      base="rev"
+      onConfirm={confirm}
+    />,
+  );
   expect(screen.getByText("2 affected entries")).toBeTruthy();
-  expect((screen.getByRole("button", { name: "Rename term" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Rename term" }) as HTMLButtonElement).disabled).toBe(
+    true,
+  );
 });
 
 test("confirms a valid merge with the scope the user reviewed", async () => {
   const confirm = vi.fn();
-  render(<MergeDialog terms={terms} sources={["Go"]} target="go" mode="merge" base="listed-rev" onConfirm={confirm} />);
+  render(
+    <MergeDialog
+      terms={terms}
+      sources={["Go"]}
+      target="go"
+      mode="merge"
+      base="listed-rev"
+      onConfirm={confirm}
+    />,
+  );
   const user = userEvent.setup();
   await user.tab();
   await user.keyboard("{Enter}");
@@ -43,7 +63,10 @@ function tagged() {
   posts.fields.push({ name: "tags", label: "Tags", type: "list", of: "string" });
   seed.entries!.site1["content/posts/hello.md"].fields.tags = ["Go", "writing"];
   seed.entries!.site1["content/posts/older.md"].fields.tags = ["go"];
-  return { bridge: createFakeBridge(seed), collections: seed.schemas!.site1.collections as Collection[] };
+  return {
+    bridge: createFakeBridge(seed),
+    collections: seed.schemas!.site1.collections as Collection[],
+  };
 }
 
 test("only fields that hold terms are offered", () => {
@@ -55,7 +78,15 @@ test("only fields that hold terms are offered", () => {
 test("the Taxonomies screen lists terms with counts and renames one as a draft", async () => {
   const { bridge, collections } = tagged();
   const changed = vi.fn();
-  renderScreen(<Taxonomies bridge={bridge} siteId="site1" collections={collections} onChanged={changed} onOpenDrafts={() => {}} />);
+  renderScreen(
+    <Taxonomies
+      bridge={bridge}
+      siteId="site1"
+      collections={collections}
+      onChanged={changed}
+      onOpenDrafts={() => {}}
+    />,
+  );
   const user = userEvent.setup();
   await user.click(await screen.findByRole("checkbox", { name: "writing" }));
   await user.type(screen.getByLabelText(/new name/i), "essays");
@@ -66,7 +97,9 @@ test("the Taxonomies screen lists terms with counts and renames one as a draft",
 
 test("the filter narrows the terms, and a picked term stays listed", async () => {
   const { bridge, collections } = tagged();
-  renderScreen(<Taxonomies bridge={bridge} siteId="site1" collections={collections} onOpenDrafts={() => {}} />);
+  renderScreen(
+    <Taxonomies bridge={bridge} siteId="site1" collections={collections} onOpenDrafts={() => {}} />,
+  );
   const user = userEvent.setup();
   await screen.findByRole("checkbox", { name: "writing" });
   const all = screen.getAllByRole("checkbox").length;
@@ -79,7 +112,9 @@ test("the filter narrows the terms, and a picked term stays listed", async () =>
 
 test("merging needs an existing term and says how many entries it touches", async () => {
   const { bridge, collections } = tagged();
-  renderScreen(<Taxonomies bridge={bridge} siteId="site1" collections={collections} onOpenDrafts={() => {}} />);
+  renderScreen(
+    <Taxonomies bridge={bridge} siteId="site1" collections={collections} onOpenDrafts={() => {}} />,
+  );
   const user = userEvent.setup();
   await user.click(await screen.findByRole("checkbox", { name: "go" }));
   await user.type(screen.getByLabelText(/new name/i), "Go");
@@ -88,6 +123,13 @@ test("merging needs an existing term and says how many entries it touches", asyn
 });
 
 test("a site with no term fields says so", async () => {
-  renderScreen(<Taxonomies bridge={createFakeBridge(sampleSeed())} siteId="site1" collections={sampleSeed().schemas!.site1.collections as Collection[]} onOpenDrafts={() => {}} />);
+  renderScreen(
+    <Taxonomies
+      bridge={createFakeBridge(sampleSeed())}
+      siteId="site1"
+      collections={sampleSeed().schemas!.site1.collections as Collection[]}
+      onOpenDrafts={() => {}}
+    />,
+  );
   expect(await screen.findByText(/no collection has a tags or category field/i)).toBeTruthy();
 });

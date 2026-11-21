@@ -9,7 +9,11 @@ func TestSetSameValueChangesNothing(t *testing.T) {
 		src, key string
 		value    any
 	}{
-		{"---\nauthor:\n  name: Sid  # me\n  x: 1\nn: 1\n---\n", "author", map[string]any{"name": "Sid", "x": int64(1)}},
+		{
+			"---\nauthor:\n  name: Sid  # me\n  x: 1\nn: 1\n---\n",
+			"author",
+			map[string]any{"name": "Sid", "x": int64(1)},
+		},
 		{"---\ntags: [a,\n  b]  # two\nn: 1\n---\n", "tags", []any{"a", "b"}},
 		{"---\ntags:\n  # why\n  - a\n\n  - b\n---\n", "tags", []string{"a", "b"}},
 		{"---\ndesc: >-\n  folded\n  text\n---\n", "desc", "folded text"},
@@ -27,7 +31,13 @@ func TestSetSameValueChangesNothing(t *testing.T) {
 			t.Errorf("%q: Set(%q, %#v): %v", tt.src, tt.key, tt.value, err)
 		}
 		if got := string(d.Bytes()); got != tt.src {
-			t.Errorf("Set(%q, %#v) with the value already there rewrote the file:\ngot  %q\nwant %q", tt.key, tt.value, got, tt.src)
+			t.Errorf(
+				"Set(%q, %#v) with the value already there rewrote the file:\ngot  %q\nwant %q",
+				tt.key,
+				tt.value,
+				got,
+				tt.src,
+			)
 		}
 	}
 }

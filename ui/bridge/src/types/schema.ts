@@ -1,6 +1,18 @@
 export type FieldType =
-  | "string" | "text" | "markdown" | "number" | "boolean" | "date"
-  | "datetime" | "select" | "list" | "image" | "object" | "raw" | "relation" | "ref";
+  | "string"
+  | "text"
+  | "markdown"
+  | "number"
+  | "boolean"
+  | "date"
+  | "datetime"
+  | "select"
+  | "list"
+  | "image"
+  | "object"
+  | "raw"
+  | "relation"
+  | "ref";
 export interface Field {
   name: string;
   label?: string;

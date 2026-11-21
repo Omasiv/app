@@ -52,10 +52,21 @@ func draftCheckServer(t *testing.T) (*testgit.Server, *Service, SiteSummary) {
 	return srv, s, site
 }
 
-func saveDraftOf(t *testing.T, s *Service, siteID, path string, fields map[string]any, body string) DraftRef {
+func saveDraftOf(
+	t *testing.T,
+	s *Service,
+	siteID, path string,
+	fields map[string]any,
+	body string,
+) DraftRef {
 	t.Helper()
 	e := open(t, s, siteID, "posts", path)
-	return save(t, s, siteID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: fields, Body: &body}).Draft
+	return save(
+		t,
+		s,
+		siteID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: fields, Body: &body},
+	).Draft
 }
 
 func TestCheckDraftFindsWhatIsWrongInTheChangedEntry(t *testing.T) {
@@ -75,14 +86,17 @@ func TestCheckDraftFindsWhatIsWrongInTheChangedEntry(t *testing.T) {
 		byCheck[i.Check] = append(byCheck[i.Check], i)
 	}
 	links := byCheck["link"]
-	if len(links) != 2 || links[0].URL != "/posts/b/#nope" || links[0].Line != 1 || links[0].Detail != "Heading #nope not found" ||
-		links[1].URL != "/posts/missing/" || links[1].Detail != "Entry not found" {
+	if len(links) != 2 || links[0].URL != "/posts/b/#nope" || links[0].Line != 1 ||
+		links[0].Detail != "Heading #nope not found" ||
+		links[1].URL != "/posts/missing/" ||
+		links[1].Detail != "Entry not found" {
 		t.Errorf("links = %+v", links)
 	}
 	if d := byCheck["description"]; len(d) != 1 || d[0].Detail != "No description" {
 		t.Errorf("description = %+v", d)
 	}
-	if r := byCheck["relation"]; len(r) != 1 || !strings.Contains(r[0].Detail, "content/series/gone.md not found") {
+	if r := byCheck["relation"]; len(r) != 1 ||
+		!strings.Contains(r[0].Detail, "content/series/gone.md not found") {
 		t.Errorf("relation = %+v", r)
 	}
 	if got.Entries != 1 {
@@ -92,7 +106,14 @@ func TestCheckDraftFindsWhatIsWrongInTheChangedEntry(t *testing.T) {
 
 func TestCheckDraftIsCleanWhenNothingIsWrong(t *testing.T) {
 	s, site := draftCheckSite(t)
-	d := saveDraftOf(t, s, site.ID, "content/posts/a.md", map[string]any{"series": "content/series/go.md"}, "All [good](/posts/b/).\n")
+	d := saveDraftOf(
+		t,
+		s,
+		site.ID,
+		"content/posts/a.md",
+		map[string]any{"series": "content/series/go.md"},
+		"All [good](/posts/b/).\n",
+	)
 	got, err := s.CheckDraft(context.Background(), site.ID, d)
 	if err != nil || got.Issues == nil || len(got.Issues) != 0 || got.Entries != 1 {
 		t.Fatalf("%+v %v", got, err)
@@ -101,9 +122,17 @@ func TestCheckDraftIsCleanWhenNothingIsWrong(t *testing.T) {
 
 func TestCheckDraftLongDescription(t *testing.T) {
 	s, site := draftCheckSite(t)
-	d := saveDraftOf(t, s, site.ID, "content/posts/a.md", map[string]any{"description": strings.Repeat("word ", 40)}, "Body\n")
+	d := saveDraftOf(
+		t,
+		s,
+		site.ID,
+		"content/posts/a.md",
+		map[string]any{"description": strings.Repeat("word ", 40)},
+		"Body\n",
+	)
 	got, _ := s.CheckDraft(context.Background(), site.ID, d)
-	if len(got.Issues) != 1 || got.Issues[0].Check != "description" || !strings.Contains(got.Issues[0].Detail, "160") {
+	if len(got.Issues) != 1 || got.Issues[0].Check != "description" ||
+		!strings.Contains(got.Issues[0].Detail, "160") {
 		t.Errorf("%+v", got.Issues)
 	}
 }
@@ -127,9 +156,17 @@ func TestCheckDraftUsesCachedExternalResults(t *testing.T) {
 	if err := openLinkStore(s.dataDir, site.ID).Put("https://fine.test/", linkResult{Status: "ok", Checked: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
-	d := saveDraftOf(t, s, site.ID, "content/posts/a.md", nil, "[a](https://dead.test/x) [b](https://fine.test/) [c](https://never-checked.test/)\n")
+	d := saveDraftOf(
+		t,
+		s,
+		site.ID,
+		"content/posts/a.md",
+		nil,
+		"[a](https://dead.test/x) [b](https://fine.test/) [c](https://never-checked.test/)\n",
+	)
 	got, _ := s.CheckDraft(context.Background(), site.ID, d)
-	if len(got.Issues) != 1 || got.Issues[0].URL != "https://dead.test/x" || got.Issues[0].Detail != "404" {
+	if len(got.Issues) != 1 || got.Issues[0].URL != "https://dead.test/x" ||
+		got.Issues[0].Detail != "404" {
 		t.Fatalf("%+v", got.Issues)
 	}
 	if err := s.IgnoreLink(site.ID, "https://dead.test/x", true); err != nil {

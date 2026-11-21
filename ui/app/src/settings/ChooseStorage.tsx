@@ -3,7 +3,12 @@ import { errorText, type Bridge, type MediaTarget, type StorageIdentity } from "
 import { StorageForm } from "./StorageForm";
 
 /** Asks which storage identity an S3 media target uses on this device, or adds one, then binds it. */
-export function ChooseStorage({ bridge, siteId, media, onDone }: {
+export function ChooseStorage({
+  bridge,
+  siteId,
+  media,
+  onDone,
+}: {
   bridge: Bridge;
   siteId: string;
   media: string;
@@ -17,13 +22,16 @@ export function ChooseStorage({ bridge, siteId, media, onDone }: {
 
   useEffect(() => {
     let live = true;
-    void Promise.all([bridge.listStorage(), bridge.mediaStatus(siteId)]).then(([l, ts]) => {
-      if (!live) return;
-      setList(l);
-      setChosen(l[0]?.id ?? "");
-      setAdding(l.length === 0);
-      setTarget(ts.find((t) => t.name === media));
-    }, (e) => setError(errorText(e)));
+    void Promise.all([bridge.listStorage(), bridge.mediaStatus(siteId)]).then(
+      ([l, ts]) => {
+        if (!live) return;
+        setList(l);
+        setChosen(l[0]?.id ?? "");
+        setAdding(l.length === 0);
+        setTarget(ts.find((t) => t.name === media));
+      },
+      (e) => setError(errorText(e)),
+    );
     return () => {
       live = false;
     };
@@ -45,18 +53,47 @@ export function ChooseStorage({ bridge, siteId, media, onDone }: {
       <p id="pr-storage-title">Which object storage account uploads to {where} on this device?</p>
       {list && list.length > 0 && !adding && (
         <>
-          <label>Storage <select value={chosen} onChange={(ev) => setChosen(ev.target.value)}>
-            {list.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.endpoint})</option>)}
-          </select></label>
-          <button type="button" onClick={() => setAdding(true)}>Add new…</button>
+          <label>
+            Storage{" "}
+            <select value={chosen} onChange={(ev) => setChosen(ev.target.value)}>
+              {list.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.label} ({x.endpoint})
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={() => setAdding(true)}>
+            Add new…
+          </button>
         </>
       )}
       {adding && list && (
-        <StorageForm bridge={bridge} endpoint={target?.endpoint ?? ""} onAdded={(x) => void bind(x.id)} onCancel={list.length ? () => setAdding(false) : undefined} />
+        <StorageForm
+          bridge={bridge}
+          endpoint={target?.endpoint ?? ""}
+          onAdded={(x) => void bind(x.id)}
+          onCancel={list.length ? () => setAdding(false) : undefined}
+        />
       )}
-      {error && <p role="alert" className="pr-error">{error}</p>}
-      <button type="button" onClick={() => onDone(false)}>Cancel</button>
-      {!adding && <button type="button" className="pr-primary" disabled={!chosen} onClick={() => void bind(chosen)}>Use this storage</button>}
+      {error && (
+        <p role="alert" className="pr-error">
+          {error}
+        </p>
+      )}
+      <button type="button" onClick={() => onDone(false)}>
+        Cancel
+      </button>
+      {!adding && (
+        <button
+          type="button"
+          className="pr-primary"
+          disabled={!chosen}
+          onClick={() => void bind(chosen)}
+        >
+          Use this storage
+        </button>
+      )}
     </div>
   );
 }

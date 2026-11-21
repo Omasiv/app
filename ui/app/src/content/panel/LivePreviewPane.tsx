@@ -52,7 +52,10 @@ export function LivePreviewPane({ bridge, siteId, entryRef, edit }: LivePreviewP
     if (!ready) return;
     let live = true;
     setPage(null);
-    bridge.previewPage(siteId, entryRef).then((p) => live && setPage(p), (e) => live && setError(message(e)));
+    bridge.previewPage(siteId, entryRef).then(
+      (p) => live && setPage(p),
+      (e) => live && setError(message(e)),
+    );
     return () => {
       live = false;
     };
@@ -62,7 +65,14 @@ export function LivePreviewPane({ bridge, siteId, entryRef, edit }: LivePreviewP
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => {
-      void bridge.updatePreview(siteId, { ref: entryRef, base: edit.base, fields: edit.fields, body: edit.body }).catch(() => {});
+      void bridge
+        .updatePreview(siteId, {
+          ref: entryRef,
+          base: edit.base,
+          fields: edit.fields,
+          body: edit.body,
+        })
+        .catch(() => {});
     }, SEND_MS);
     return () => clearTimeout(t);
   }, [ready, bridge, siteId, entryRef, edit.base, edit.fields, edit.body]);
@@ -77,10 +87,22 @@ export function LivePreviewPane({ bridge, siteId, entryRef, edit }: LivePreviewP
     await refresh();
   };
 
-  if (!status) return error ? <p role="alert" className="pr-error">{error}</p> : <p role="status" className="pr-status">Checking the preview…</p>;
+  if (!status)
+    return error ? (
+      <p role="alert" className="pr-error">
+        {error}
+      </p>
+    ) : (
+      <p role="status" className="pr-status">
+        Checking the preview…
+      </p>
+    );
   return (
     <LivePreview
-      status={status} page={page} busy={busy} error={error}
+      status={status}
+      page={page}
+      busy={busy}
+      error={error}
       onStart={() => void start()}
       onCheckAgain={() => void start()}
       onCopy={(command) => void navigator.clipboard?.writeText(command).catch(() => {})}
@@ -89,7 +111,10 @@ export function LivePreviewPane({ bridge, siteId, entryRef, edit }: LivePreviewP
       onGetComplete={() => {
         setBusy(true);
         setError("");
-        bridge.getCompleteSite(siteId).then(setStatus, (e) => setError(message(e))).finally(() => setBusy(false));
+        bridge
+          .getCompleteSite(siteId)
+          .then(setStatus, (e) => setError(message(e)))
+          .finally(() => setBusy(false));
       }}
     />
   );

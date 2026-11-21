@@ -7,10 +7,29 @@ import { FediverseIdentities } from "../../src/settings/FediverseIdentities";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 import { renderScreen as render } from "../support/render";
 
-const alice: FediverseIdentity = { id: "fed1", instance: "https://masto.example.com", acct: "alice@masto.example.com", accountId: "1001", displayName: "Alice", avatar: "", createdAt: "2026-11-21T10:00:00Z" };
-const bsky: AtprotoIdentity = { id: "at1", handle: "alice.bsky.social", did: "did:plc:alice", pds: "https://bsky.social", createdAt: "2026-11-17T00:00:00Z" };
+const alice: FediverseIdentity = {
+  id: "fed1",
+  instance: "https://masto.example.com",
+  acct: "alice@masto.example.com",
+  accountId: "1001",
+  displayName: "Alice",
+  avatar: "",
+  createdAt: "2026-11-21T10:00:00Z",
+};
+const bsky: AtprotoIdentity = {
+  id: "at1",
+  handle: "alice.bsky.social",
+  did: "did:plc:alice",
+  pds: "https://bsky.social",
+  createdAt: "2026-11-17T00:00:00Z",
+};
 const seed = (extra: Partial<FakeSeed> = {}): FakeSeed => ({ ...sampleSeed(), ...extra });
-const siteNamed = (base: SiteSummary, id: string, name: string, extra: Partial<SiteSummary> = {}): SiteSummary => ({ ...base, id, name, ...extra });
+const siteNamed = (
+  base: SiteSummary,
+  id: string,
+  name: string,
+  extra: Partial<SiteSummary> = {},
+): SiteSummary => ({ ...base, id, name, ...extra });
 
 describe("a service section (Fediverse)", () => {
   it("an empty section has the add form open, titled, with an example and no Cancel", async () => {
@@ -61,7 +80,9 @@ describe("a service section (Fediverse)", () => {
   it("names three sites in full", async () => {
     const b = createFakeBridge(seed({ fediverse: [alice] }));
     const base = (await b.listSites())[0];
-    const sites = ["A", "B", "C"].map((n, i) => siteNamed(base, `s${i}`, n, { fediverseAcct: alice.acct }));
+    const sites = ["A", "B", "C"].map((n, i) =>
+      siteNamed(base, `s${i}`, n, { fediverseAcct: alice.acct }),
+    );
     render(<FediverseIdentities bridge={b} sites={sites} />);
     expect(await screen.findByText("Used by A, B and C")).toBeTruthy();
   });
@@ -93,7 +114,9 @@ describe("a service section (Fediverse)", () => {
     await screen.findByText("Approve in your browser.");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(b.calls.some((c) => c.method === "cancelFediverseSignIn")).toBe(true);
-    expect((await screen.findByLabelText("Server") as HTMLInputElement).value).toBe("mastodon.social");
+    expect(((await screen.findByLabelText("Server")) as HTMLInputElement).value).toBe(
+      "mastodon.social",
+    );
   });
 
   it("asks for the pasted code when the server shows one", async () => {
@@ -132,7 +155,9 @@ describe("a service section (Fediverse)", () => {
     const user = userEvent.setup();
     render(<FediverseIdentities bridge={b} />);
     await user.click(await screen.findByRole("button", { name: "Remove alice@masto.example.com" }));
-    expect(await screen.findByText("Remove alice@masto.example.com from this device?")).toBeTruthy();
+    expect(
+      await screen.findByText("Remove alice@masto.example.com from this device?"),
+    ).toBeTruthy();
     expect(screen.getByText(/Nothing on the server is deleted/)).toBeTruthy();
     expect(b.calls.some((c) => c.method === "removeFediverse")).toBe(false);
     const strip = within(screen.getByRole("group", { name: "Remove alice@masto.example.com" }));
@@ -140,7 +165,12 @@ describe("a service section (Fediverse)", () => {
     expect(screen.queryByText(/from this device\?/)).toBeNull();
     expect(screen.getByText("alice@masto.example.com")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Remove alice@masto.example.com" }));
-    await user.click(within(screen.getByRole("group", { name: "Remove alice@masto.example.com" })).getByRole("button", { name: "Remove" }));
+    await user.click(
+      within(screen.getByRole("group", { name: "Remove alice@masto.example.com" })).getByRole(
+        "button",
+        { name: "Remove" },
+      ),
+    );
     await waitFor(() => expect(screen.queryByText("alice@masto.example.com")).toBeNull());
     expect(screen.getByText("Sign in to add one")).toBeTruthy(); // empty again: the form is open
   });
@@ -148,12 +178,17 @@ describe("a service section (Fediverse)", () => {
   it("an account a site uses can't be removed: the strip names the sites and links to the first", async () => {
     const b = createFakeBridge(seed({ fediverse: [alice] }));
     const base = (await b.listSites())[0];
-    const sites = [siteNamed(base, "s1", "Field Notes", { fediverseAcct: alice.acct }), siteNamed(base, "s2", "Darkroom", { fediverseAcct: alice.acct })];
+    const sites = [
+      siteNamed(base, "s1", "Field Notes", { fediverseAcct: alice.acct }),
+      siteNamed(base, "s2", "Darkroom", { fediverseAcct: alice.acct }),
+    ];
     const onOpenSite = vi.fn();
     const user = userEvent.setup();
     render(<FediverseIdentities bridge={b} sites={sites} onOpenSite={onOpenSite} />);
     await user.click(await screen.findByRole("button", { name: "Remove alice@masto.example.com" }));
-    expect(await screen.findByText("Field Notes and Darkroom post with this account.")).toBeTruthy();
+    expect(
+      await screen.findByText("Field Notes and Darkroom post with this account."),
+    ).toBeTruthy();
     expect(screen.getByText(/Pick another account in each site's settings first/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull(); // nothing to confirm
     await user.click(screen.getByRole("button", { name: "Open Field Notes settings" }));
@@ -174,7 +209,11 @@ describe("a signed-out fediverse account", () => {
     expect(within(row).queryByText("Connected")).toBeNull();
     expect(within(row).getByText(/Posts and replies wait until you sign in/)).toBeTruthy();
     await user.click(within(row).getByRole("button", { name: "Sign in again" }));
-    await waitFor(() => expect(b.calls.find((c) => c.method === "startFediverseSignIn")?.args[0]).toBe("masto.example.com"));
+    await waitFor(() =>
+      expect(b.calls.find((c) => c.method === "startFediverseSignIn")?.args[0]).toBe(
+        "masto.example.com",
+      ),
+    );
   });
 });
 
@@ -215,6 +254,10 @@ describe("a service section (Bluesky and Standard.site)", () => {
     expect(within(row).getByText("Needs sign-in")).toBeTruthy(); // atproto: the session works, but not for likes and replies
     expect(within(row).getByText(/Sign in again to allow likes and replies/)).toBeTruthy();
     await user.click(within(row).getByRole("button", { name: "Sign in again" }));
-    await waitFor(() => expect(b.calls.find((c) => c.method === "startAtprotoSignIn")?.args[0]).toBe("alice.bsky.social"));
+    await waitFor(() =>
+      expect(b.calls.find((c) => c.method === "startAtprotoSignIn")?.args[0]).toBe(
+        "alice.bsky.social",
+      ),
+    );
   });
 });

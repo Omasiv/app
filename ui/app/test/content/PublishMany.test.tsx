@@ -9,11 +9,16 @@ import { setOnline } from "../support/online";
 
 async function setup(over: Partial<PublishManyProps> = {}) {
   const b = createFakeBridge(sampleSeed());
-  for (const [path, title] of [["content/posts/hello.md", "Hello again"], ["content/posts/older.md", "Older again"]]) {
+  for (const [path, title] of [
+    ["content/posts/hello.md", "Hello again"],
+    ["content/posts/older.md", "Older again"],
+  ]) {
     const e = await b.getEntry("site1", { collection: "posts", path });
     await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title } });
   }
-  const drafts = (await b.listDrafts("site1")).map((d) => d.draft).sort((x, y) => x.name.localeCompare(y.name));
+  const drafts = (await b.listDrafts("site1"))
+    .map((d) => d.draft)
+    .sort((x, y) => x.name.localeCompare(y.name));
   const fns = { onClose: vi.fn(), onPublished: vi.fn() };
   const user = userEvent.setup();
   renderScreen(<PublishMany bridge={b} siteId="site1" drafts={drafts} {...fns} {...over} />);
@@ -21,10 +26,13 @@ async function setup(over: Partial<PublishManyProps> = {}) {
   return { b, user, drafts, ...fns };
 }
 const publish = async (user: ReturnType<typeof userEvent.setup>) => {
-  await vi.waitFor(() => expect(screen.getByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", false));
+  await vi.waitFor(() =>
+    expect(screen.getByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", false),
+  );
   await user.click(screen.getByRole("button", { name: /^Publish/ }));
 };
-const published = (b: Awaited<ReturnType<typeof setup>>["b"]) => b.calls.filter((c) => c.method === "publish").map((c) => (c.args[1] as DraftRef).entry.path);
+const published = (b: Awaited<ReturnType<typeof setup>>["b"]) =>
+  b.calls.filter((c) => c.method === "publish").map((c) => (c.args[1] as DraftRef).entry.path);
 
 describe("PublishMany", () => {
   it("lists a card per draft", async () => {
@@ -50,7 +58,9 @@ describe("PublishMany", () => {
     expect(await screen.findByText(/changed on the published site/)).toBeTruthy();
     await vi.waitFor(() => expect(screen.getAllByText("Published")).toHaveLength(1));
     expect(published(b)).toHaveLength(2);
-    expect((await b.listDrafts("site1")).map((d) => d.draft.entry.path)).toEqual(["content/posts/hello.md"]);
+    expect((await b.listDrafts("site1")).map((d) => d.draft.entry.path)).toEqual([
+      "content/posts/hello.md",
+    ]);
   });
 
   it("another error is shown beside its entry and the run goes on", async () => {
@@ -75,7 +85,11 @@ describe("PublishMany", () => {
       const btn = screen.getByRole("button", { name: /^Publish when online/ });
       expect(btn).toHaveProperty("disabled", false);
       await user.click(btn);
-      await vi.waitFor(() => expect(screen.getAllByText("Will publish when you're back online").length).toBeGreaterThan(0));
+      await vi.waitFor(() =>
+        expect(screen.getAllByText("Will publish when you're back online").length).toBeGreaterThan(
+          0,
+        ),
+      );
       expect(screen.queryByText("Published")).toBeNull();
       expect(await b.queueCount("site1")).toBeGreaterThan(0);
     } finally {
@@ -100,15 +114,28 @@ describe("PublishMany", () => {
 
   it("one unreadable draft does not block the others", async () => {
     const b = createFakeBridge(sampleSeed());
-    for (const [path, title] of [["content/posts/hello.md", "Hello again"], ["content/posts/older.md", "Older again"]]) {
+    for (const [path, title] of [
+      ["content/posts/hello.md", "Hello again"],
+      ["content/posts/older.md", "Older again"],
+    ]) {
       const e = await b.getEntry("site1", { collection: "posts", path });
       await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title } });
     }
-    const drafts = (await b.listDrafts("site1")).map((d) => d.draft).sort((x, y) => x.name.localeCompare(y.name));
+    const drafts = (await b.listDrafts("site1"))
+      .map((d) => d.draft)
+      .sort((x, y) => x.name.localeCompare(y.name));
     b.fail("getEntry", new Error("cannot read this one"), 1);
     const onPublished = vi.fn();
     const user = userEvent.setup();
-    renderScreen(<PublishMany bridge={b} siteId="site1" drafts={drafts} onClose={vi.fn()} onPublished={onPublished} />);
+    renderScreen(
+      <PublishMany
+        bridge={b}
+        siteId="site1"
+        drafts={drafts}
+        onClose={vi.fn()}
+        onPublished={onPublished}
+      />,
+    );
     expect(await screen.findByText(/cannot read this one/)).toBeTruthy();
     await publish(user);
     await vi.waitFor(() => expect(onPublished).toHaveBeenCalledTimes(1));

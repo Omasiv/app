@@ -131,7 +131,13 @@ func (s Schema) Validate() error {
 	checkMedia = func(c string, fs []Field) error {
 		for _, f := range fs {
 			if f.Media != "" && !targets[f.Media] {
-				return fmt.Errorf("%w: collection %q: field %q: no media target named %q", ErrConfig, c, f.Name, f.Media)
+				return fmt.Errorf(
+					"%w: collection %q: field %q: no media target named %q",
+					ErrConfig,
+					c,
+					f.Name,
+					f.Media,
+				)
 			}
 			if err := checkMedia(c, f.Fields); err != nil {
 				return err
@@ -153,27 +159,51 @@ func (s Schema) Validate() error {
 			return fmt.Errorf("%w: a collection has no name", ErrConfig)
 		}
 		if strings.HasPrefix(c.Name, "_") {
-			return fmt.Errorf("%w: collection %q: names starting with \"_\" are reserved", ErrConfig, c.Name)
+			return fmt.Errorf(
+				"%w: collection %q: names starting with \"_\" are reserved",
+				ErrConfig,
+				c.Name,
+			)
 		}
 		if names[c.Name] {
 			return fmt.Errorf("%w: two collections are named %q", ErrConfig, c.Name)
 		}
 		names[c.Name] = true
 		if c.Path == "" || strings.HasPrefix(c.Path, "/") {
-			return fmt.Errorf("%w: collection %q: path must be a folder inside the site, got %q", ErrConfig, c.Name, c.Path)
+			return fmt.Errorf(
+				"%w: collection %q: path must be a folder inside the site, got %q",
+				ErrConfig,
+				c.Name,
+				c.Path,
+			)
 		}
 		for _, part := range strings.Split(c.Path, "/") {
 			if part == ".." {
-				return fmt.Errorf("%w: collection %q: path %q leaves the site", ErrConfig, c.Name, c.Path)
+				return fmt.Errorf(
+					"%w: collection %q: path %q leaves the site",
+					ErrConfig,
+					c.Name,
+					c.Path,
+				)
 			}
 		}
 		// The path is handed to an fs.FS and to git trees as it is, so it is
 		// refused rather than cleaned: no "." or empty parts, no backslashes.
 		if c.Path == "." || !fs.ValidPath(c.Path) || strings.Contains(c.Path, `\`) {
-			return fmt.Errorf("%w: collection %q: path must be a folder inside the site, written with single forward slashes, got %q", ErrConfig, c.Name, c.Path)
+			return fmt.Errorf(
+				"%w: collection %q: path must be a folder inside the site, written with single forward slashes, got %q",
+				ErrConfig,
+				c.Name,
+				c.Path,
+			)
 		}
 		if c.Filename != "" && (!fs.ValidPath(c.Filename) || strings.Contains(c.Filename, `\`)) {
-			return fmt.Errorf("%w: collection %q: filename %q must name a file inside the collection's folder", ErrConfig, c.Name, c.Filename)
+			return fmt.Errorf(
+				"%w: collection %q: filename %q must name a file inside the collection's folder",
+				ErrConfig,
+				c.Name,
+				c.Filename,
+			)
 		}
 		switch c.Format {
 		case "", YAMLFrontmatter, TOMLFrontmatter, JSONFrontmatter:
@@ -188,7 +218,13 @@ func (s Schema) Validate() error {
 	checkTargets = func(c string, fs []Field) error {
 		for _, f := range fs {
 			if f.To != "" && !names[f.To] {
-				return fmt.Errorf("%w: collection %q: field %q: no collection named %q", ErrConfig, c, f.Name, f.To)
+				return fmt.Errorf(
+					"%w: collection %q: field %q: no collection named %q",
+					ErrConfig,
+					c,
+					f.Name,
+					f.To,
+				)
 			}
 			if err := checkTargets(c, f.Fields); err != nil {
 				return err
@@ -224,7 +260,11 @@ func validateFields(fields []Field, depth int) error {
 			return fmt.Errorf("field %q: a select needs options", f.Name)
 		}
 		if f.Of != "" && (f.Type != List || !fieldTypes[f.Of]) {
-			return fmt.Errorf("field %q: \"of\" must be a known type and only on a list, got %q", f.Name, f.Of)
+			return fmt.Errorf(
+				"field %q: \"of\" must be a known type and only on a list, got %q",
+				f.Name,
+				f.Of,
+			)
 		}
 		if err := validateRules(f); err != nil {
 			return err
@@ -235,13 +275,23 @@ func validateFields(fields []Field, depth int) error {
 		}
 		switch {
 		case base == Relation && f.To == "":
-			return fmt.Errorf("field %q: a relation needs \"to\", the collection its entries are in", f.Name)
+			return fmt.Errorf(
+				"field %q: a relation needs \"to\", the collection its entries are in",
+				f.Name,
+			)
 		case base != Relation && f.To != "":
 			return fmt.Errorf("field %q: \"to\" is only for relations", f.Name)
 		case base == Ref && f.File == "":
-			return fmt.Errorf("field %q: a ref needs \"file\", the data file it points into", f.Name)
+			return fmt.Errorf(
+				"field %q: a ref needs \"file\", the data file it points into",
+				f.Name,
+			)
 		case base == Ref && (!fs.ValidPath(f.File) || strings.Contains(f.File, `\`)):
-			return fmt.Errorf("field %q: file %q must be a path inside the site, written with forward slashes", f.Name, f.File)
+			return fmt.Errorf(
+				"field %q: file %q must be a path inside the site, written with forward slashes",
+				f.Name,
+				f.File,
+			)
 		case base != Ref && (f.File != "" || f.Key != ""):
 			return fmt.Errorf("field %q: \"file\" and \"key\" are only for refs", f.Name)
 		}
@@ -377,13 +427,20 @@ func validateRules(f Field) error {
 	case String, Text, List:
 		for _, v := range []*float64{f.Min, f.Max} {
 			if v != nil && !whole(*v) {
-				return fmt.Errorf("field %q: min and max count characters or items, so they must be whole numbers, 0 or more", f.Name)
+				return fmt.Errorf(
+					"field %q: min and max count characters or items, so they must be whole numbers, 0 or more",
+					f.Name,
+				)
 			}
 		}
 	case Number:
 	default:
 		if f.Min != nil || f.Max != nil {
-			return fmt.Errorf("field %q: min and max are for strings, numbers and lists, not %s", f.Name, f.Type)
+			return fmt.Errorf(
+				"field %q: min and max are for strings, numbers and lists, not %s",
+				f.Name,
+				f.Type,
+			)
 		}
 	}
 	if f.Min != nil && f.Max != nil && *f.Min > *f.Max {
@@ -400,7 +457,8 @@ func validateRules(f Field) error {
 	if f.Unique && f.Type != String && f.Type != Number {
 		return fmt.Errorf("field %q: unique is for strings and numbers, not %s", f.Name, f.Type)
 	}
-	if f.Message != "" && !f.Required && f.Min == nil && f.Max == nil && f.Pattern == "" && !f.Unique {
+	if f.Message != "" && !f.Required && f.Min == nil && f.Max == nil && f.Pattern == "" &&
+		!f.Unique {
 		return fmt.Errorf("field %q: a message needs a rule to explain", f.Name)
 	}
 	return nil

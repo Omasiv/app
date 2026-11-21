@@ -31,7 +31,9 @@ var ErrRepoNotFound = errors.New("gitsync: repository not found")
 // ErrRedirected: the remote redirected to another host, so the credential was
 // withheld and the other host refused the request. The repository has moved;
 // signing in again would not help.
-var ErrRedirected = errors.New("gitsync: the repository redirects to another host, which did not receive the credential")
+var ErrRedirected = errors.New(
+	"gitsync: the repository redirects to another host, which did not receive the credential",
+)
 
 // access is what one network operation uses: the go-git client options that
 // carry the credential, and how to report its errors.
@@ -59,7 +61,11 @@ func credentialOptions(ctx context.Context, creds CredentialsFunc) (access, erro
 	if c == (Credential{}) {
 		return access{}, nil
 	}
-	a := access{opts: []client.Option{client.WithHTTPAuth(&xhttp.BasicAuth{Username: c.Username, Password: c.Password})}}
+	a := access{
+		opts: []client.Option{
+			client.WithHTTPAuth(&xhttp.BasicAuth{Username: c.Username, Password: c.Password}),
+		},
+	}
 	if c.Password != "" {
 		a.secrets = []string{
 			c.Password,
@@ -103,14 +109,16 @@ func (e *scrubbed) Unwrap() error { return e.err }
 // A credential withheld because of a redirect to another host is ErrRedirected
 // instead: the token is not what is wrong.
 func authErr(err error) error {
-	if err == nil || errors.Is(err, ErrAuth) || errors.Is(err, ErrRedirected) || errors.Is(err, ErrRepoNotFound) {
+	if err == nil || errors.Is(err, ErrAuth) || errors.Is(err, ErrRedirected) ||
+		errors.Is(err, ErrRepoNotFound) {
 		return err
 	}
 	var dropped *transport.CredentialsDroppedError
 	if errors.As(err, &dropped) {
 		return fmt.Errorf("%w: %w", ErrRedirected, err)
 	}
-	if errors.Is(err, transport.ErrAuthenticationRequired) || errors.Is(err, transport.ErrAuthorizationFailed) {
+	if errors.Is(err, transport.ErrAuthenticationRequired) ||
+		errors.Is(err, transport.ErrAuthorizationFailed) {
 		return fmt.Errorf("%w: %w", ErrAuth, err)
 	}
 	if errors.Is(err, transport.ErrRepositoryNotFound) && !errors.Is(err, ErrRepoNotFound) {

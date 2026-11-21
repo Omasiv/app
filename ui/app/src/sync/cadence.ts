@@ -19,20 +19,40 @@ export const MIN_GAP_MS = 15_000;
 
 export const CADENCES: Record<SyncCadenceId, SyncCadence> = {
   frequent: {
-    id: "frequent", label: "Frequent", quietMs: 10_000, everyMs: 120_000, auto: true,
-    description: "Sends your saves 10 seconds after you stop, and checks for changes every 2 minutes. Best when several people or devices edit the same site.",
+    id: "frequent",
+    label: "Frequent",
+    quietMs: 10_000,
+    everyMs: 120_000,
+    auto: true,
+    description:
+      "Sends your saves 10 seconds after you stop, and checks for changes every 2 minutes. Best when several people or devices edit the same site.",
   },
   balanced: {
-    id: "balanced", label: "Balanced", quietMs: 30_000, everyMs: 300_000, auto: true,
-    description: "Sends your saves 30 seconds after you stop, and checks every 5 minutes. A good default.",
+    id: "balanced",
+    label: "Balanced",
+    quietMs: 30_000,
+    everyMs: 300_000,
+    auto: true,
+    description:
+      "Sends your saves 30 seconds after you stop, and checks every 5 minutes. A good default.",
   },
   relaxed: {
-    id: "relaxed", label: "Relaxed", quietMs: 120_000, everyMs: 900_000, auto: true,
-    description: "Sends your saves 2 minutes after you stop, and checks every 15 minutes. Fewer requests to your host; good on slow or metered connections.",
+    id: "relaxed",
+    label: "Relaxed",
+    quietMs: 120_000,
+    everyMs: 900_000,
+    auto: true,
+    description:
+      "Sends your saves 2 minutes after you stop, and checks every 15 minutes. Fewer requests to your host; good on slow or metered connections.",
   },
   manual: {
-    id: "manual", label: "Manual only", quietMs: 0, everyMs: 0, auto: false,
-    description: "Nothing syncs on its own after the app opens. Press Sync to send and fetch. Your saves stay safe on this device until you do.",
+    id: "manual",
+    label: "Manual only",
+    quietMs: 0,
+    everyMs: 0,
+    auto: false,
+    description:
+      "Nothing syncs on its own after the app opens. Press Sync to send and fetch. Your saves stay safe on this device until you do.",
   },
 };
 

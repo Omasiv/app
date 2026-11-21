@@ -33,7 +33,17 @@ func inferFiles(site fs.FS) []File {
 const maxDataFiles = 30
 
 func (hugoAdapter) Files(site fs.FS) []File {
-	cfg := anyFile(site, "hugo.toml", "hugo.yaml", "hugo.yml", "config.toml", "config.yaml", "config.yml", "hugo.json", "config.json")
+	cfg := anyFile(
+		site,
+		"hugo.toml",
+		"hugo.yaml",
+		"hugo.yml",
+		"config.toml",
+		"config.yaml",
+		"config.yml",
+		"hugo.json",
+		"config.json",
+	)
 	var out []File
 	if cfg != "" {
 		out = append(out, siteSettings(site, cfg, "title", "copyright")...)
@@ -87,7 +97,10 @@ func siteSettings(site fs.FS, cfg string, keys ...string) []File {
 	if len(f.Fields) == 0 {
 		return nil
 	}
-	sort.SliceStable(f.Fields, func(i, j int) bool { return want[f.Fields[i].Name] < want[f.Fields[j].Name] })
+	sort.SliceStable(
+		f.Fields,
+		func(i, j int) bool { return want[f.Fields[i].Name] < want[f.Fields[j].Name] },
+	)
 	return []File{f}
 }
 

@@ -13,7 +13,9 @@ import (
 )
 
 // atprotoSite is the content site on a Service signed in to the fake PDS.
-func atprotoSite(t *testing.T) (*testgit.Server, *fakepds.Server, *Service, SiteSummary, AtprotoIdentity) {
+func atprotoSite(
+	t *testing.T,
+) (*testgit.Server, *fakepds.Server, *Service, SiteSummary, AtprotoIdentity) {
 	t.Helper()
 	srv, url := seedFiles(t, contentFiles)
 	pds := fakepds.New()
@@ -28,7 +30,9 @@ func atprotoSite(t *testing.T) (*testgit.Server, *fakepds.Server, *Service, Site
 func enableInput(x AtprotoIdentity) AtprotoSettingsInput {
 	return AtprotoSettingsInput{
 		IdentityID: x.ID, URL: "https://blog.example.com/", Name: "My blog",
-		Collections: map[string]schema.AtprotoCollection{"posts": {Publish: schema.PublishAll, URL: "/posts/{slug}/"}},
+		Collections: map[string]schema.AtprotoCollection{
+			"posts": {Publish: schema.PublishAll, URL: "/posts/{slug}/"},
+		},
 	}
 }
 
@@ -36,7 +40,8 @@ func TestEnableAtproto(t *testing.T) {
 	srv, pds, s, site, x := atprotoSite(t)
 	ctx := context.Background()
 	st, err := s.AtprotoStatus(context.Background(), site.ID)
-	if err != nil || st.Settings != nil || st.Suggestion.Collections["posts"].URL != "/posts/{slug}/" {
+	if err != nil || st.Settings != nil ||
+		st.Suggestion.Collections["posts"].URL != "/posts/{slug}/" {
 		t.Fatalf("status off: %+v, %v", st, err)
 	}
 	st, err = s.EnableAtproto(ctx, site.ID, enableInput(x))
@@ -44,7 +49,8 @@ func TestEnableAtproto(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := st.Settings
-	if a == nil || a.DID != fakepds.DID || a.URL != "https://blog.example.com" || st.IdentityID != x.ID {
+	if a == nil || a.DID != fakepds.DID || a.URL != "https://blog.example.com" ||
+		st.IdentityID != x.ID {
 		t.Fatalf("settings = %+v", st)
 	}
 	var rec map[string]any
@@ -76,14 +82,17 @@ func TestEnableAtproto(t *testing.T) {
 	}
 
 	live, err := s.CheckAtprotoLive(ctx, site.ID)
-	if err != nil || live.OK || live.URL != "https://blog.example.com/.well-known/site.standard.publication" {
+	if err != nil || live.OK ||
+		live.URL != "https://blog.example.com/.well-known/site.standard.publication" {
 		t.Fatalf("live = %+v, %v", live, err)
 	}
 
 	if err := s.DisableAtproto(ctx, site.ID); err != nil {
 		t.Fatal(err)
 	}
-	if onServer(t, srv, "main", schema.AtprotoFile) != "" || onServer(t, srv, "main", a.WellKnown) != "" || len(pds.Records(collPublication)) != 0 {
+	if onServer(t, srv, "main", schema.AtprotoFile) != "" ||
+		onServer(t, srv, "main", a.WellKnown) != "" ||
+		len(pds.Records(collPublication)) != 0 {
 		t.Fatal("not turned off")
 	}
 	if err := s.RemoveAtproto(x.ID); err != nil {
@@ -95,7 +104,10 @@ func TestEnableAtprotoRejectsBadInput(t *testing.T) {
 	_, pds, s, site, x := atprotoSite(t)
 	in := enableInput(x)
 	in.Collections["nope"] = schema.AtprotoCollection{Publish: "all", URL: "/x/{slug}/"}
-	if _, err := s.EnableAtproto(context.Background(), site.ID, in); !errors.Is(err, schema.ErrConfig) {
+	if _, err := s.EnableAtproto(context.Background(), site.ID, in); !errors.Is(
+		err,
+		schema.ErrConfig,
+	) {
 		t.Fatalf("err = %v", err)
 	}
 	if n := pds.Calls("com.atproto.repo.putRecord"); n != 0 {

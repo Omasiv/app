@@ -42,27 +42,45 @@ func validateFiles(files []File) error {
 	names := map[string]bool{}
 	for _, f := range files {
 		if !fileName.MatchString(f.Name) || strings.Contains(f.Name, "..") {
-			return fmt.Errorf("%w: file %q: a name is letters, digits, \".\", \"_\", \"-\" and \"/\"", ErrConfig, f.Name)
+			return fmt.Errorf(
+				"%w: file %q: a name is letters, digits, \".\", \"_\", \"-\" and \"/\"",
+				ErrConfig,
+				f.Name,
+			)
 		}
 		if names[f.Name] {
 			return fmt.Errorf("%w: two files are named %q", ErrConfig, f.Name)
 		}
 		names[f.Name] = true
 		if f.Path == "" || !fs.ValidPath(f.Path) || f.Path == "." || strings.Contains(f.Path, `\`) {
-			return fmt.Errorf("%w: file %q: path must be a file inside the site, written with single forward slashes, got %q", ErrConfig, f.Name, f.Path)
+			return fmt.Errorf(
+				"%w: file %q: path must be a file inside the site, written with single forward slashes, got %q",
+				ErrConfig,
+				f.Name,
+				f.Path,
+			)
 		}
 		switch f.Format {
 		case YAMLData, TOMLData:
 		case JSONData:
 			if f.Section != "" {
-				return fmt.Errorf("%w: file %q: a section of a JSON file can't be edited", ErrConfig, f.Name)
+				return fmt.Errorf(
+					"%w: file %q: a section of a JSON file can't be edited",
+					ErrConfig,
+					f.Name,
+				)
 			}
 		case YAMLFrontmatter, TOMLFrontmatter, JSONFrontmatter:
 			if f.Section != "" {
 				return fmt.Errorf("%w: file %q: only data files have sections", ErrConfig, f.Name)
 			}
 		default:
-			return fmt.Errorf("%w: file %q: %q is not a page (.md) or a YAML, TOML or JSON file", ErrConfig, f.Name, f.Path)
+			return fmt.Errorf(
+				"%w: file %q: %q is not a page (.md) or a YAML, TOML or JSON file",
+				ErrConfig,
+				f.Name,
+				f.Path,
+			)
 		}
 		if err := validateFields(f.Fields, 1); err != nil {
 			return fmt.Errorf("%w: file %q: %v", ErrConfig, f.Name, err)

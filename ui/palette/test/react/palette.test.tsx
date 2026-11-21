@@ -8,15 +8,24 @@ import { CommandProvider, useCommands } from "@pressroom/commands";
 import { PaletteProvider, usePaletteSource, type PaletteItem, type PaletteSource } from "../../src";
 
 const store: PreferenceStore = { get: () => "light", set: () => {} };
-const openKeys = (el: Element | Document = document.body) => fireEvent.keyDown(el, { key: "k", code: "KeyK", ctrlKey: true });
-const item = (title: string, run = vi.fn(), extra: Partial<PaletteItem> = {}): PaletteItem => ({ id: title, title, run, ...extra });
+const openKeys = (el: Element | Document = document.body) =>
+  fireEvent.keyDown(el, { key: "k", code: "KeyK", ctrlKey: true });
+const item = (title: string, run = vi.fn(), extra: Partial<PaletteItem> = {}): PaletteItem => ({
+  id: title,
+  title,
+  run,
+  ...extra,
+});
 
 function Source({ source }: { source: PaletteSource }) {
   usePaletteSource(source);
   return null;
 }
 function Cmds() {
-  useCommands([{ id: "save", title: "Save draft", keys: "$mod+s", run: () => {} }, { id: "back", title: "Back", keys: "$mod+[", run: () => {} }]);
+  useCommands([
+    { id: "save", title: "Save draft", keys: "$mod+s", run: () => {} },
+    { id: "back", title: "Back", keys: "$mod+[", run: () => {} },
+  ]);
   return null;
 }
 function Shell({ children }: { children?: ReactNode }) {
@@ -57,7 +66,14 @@ describe("palette", () => {
   });
 
   it("before typing shows actions with their shortcuts and emptyQuery sources only", async () => {
-    render(<Shell><Source source={{ id: "goto", title: "Go to", emptyQuery: true, items: [item("Drafts")] }} /><Source source={{ id: "entries", title: "Entries", items: [item("Hello")] }} /></Shell>);
+    render(
+      <Shell>
+        <Source
+          source={{ id: "goto", title: "Go to", emptyQuery: true, items: [item("Drafts")] }}
+        />
+        <Source source={{ id: "entries", title: "Entries", items: [item("Hello")] }} />
+      </Shell>,
+    );
     await openPalette();
     const actions = group("Actions")!;
     expect(within(actions).getByText("Save draft")).toBeTruthy();
@@ -68,7 +84,18 @@ describe("palette", () => {
   });
 
   it("searches every source, entries first, with matched letters marked", async () => {
-    render(<Shell><Source source={{ id: "goto", title: "Go to", items: [item("Saved items")] }} /><Source source={{ id: "entries", title: "Entries", items: [item("Save the date"), item("Hello")] }} /></Shell>);
+    render(
+      <Shell>
+        <Source source={{ id: "goto", title: "Go to", items: [item("Saved items")] }} />
+        <Source
+          source={{
+            id: "entries",
+            title: "Entries",
+            items: [item("Save the date"), item("Hello")],
+          }}
+        />
+      </Shell>,
+    );
     const user = await openPalette();
     await user.type(input(), "save");
     await waitFor(() => expect(group("Entries")).toBeTruthy());
@@ -79,20 +106,52 @@ describe("palette", () => {
   });
 
   it("> shows only actions and @ only sites", async () => {
-    render(<Shell><Source source={{ id: "sites", title: "Sites", prefix: "@", emptyQuery: true, items: [item("Darkroom")] }} /><Source source={{ id: "entries", title: "Entries", items: [item("Back to school")] }} /></Shell>);
+    render(
+      <Shell>
+        <Source
+          source={{
+            id: "sites",
+            title: "Sites",
+            prefix: "@",
+            emptyQuery: true,
+            items: [item("Darkroom")],
+          }}
+        />
+        <Source source={{ id: "entries", title: "Entries", items: [item("Back to school")] }} />
+      </Shell>,
+    );
     const user = await openPalette();
     await user.type(input(), ">back");
-    await waitFor(() => expect(screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual(["Actions"]));
+    await waitFor(() =>
+      expect(screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual([
+        "Actions",
+      ]),
+    );
     await user.clear(input());
     await user.type(input(), "@");
-    await waitFor(() => expect(screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual(["Sites"]));
+    await waitFor(() =>
+      expect(screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual([
+        "Sites",
+      ]),
+    );
   });
 
   it("arrows move and wrap; Enter runs after the palette has closed; click runs", async () => {
     const seen: boolean[] = [];
     const a = vi.fn(() => void seen.push(screen.queryByRole("dialog") === null));
     const b = vi.fn();
-    render(<Shell><Source source={{ id: "goto", title: "Go to", emptyQuery: true, items: [item("Alpha", a), item("Beta", b)] }} /></Shell>);
+    render(
+      <Shell>
+        <Source
+          source={{
+            id: "goto",
+            title: "Go to",
+            emptyQuery: true,
+            items: [item("Alpha", a), item("Beta", b)],
+          }}
+        />
+      </Shell>,
+    );
     const user = await openPalette();
     expect(selected()).toBe(options()[0]);
     await user.keyboard("{ArrowUp}");
@@ -112,11 +171,22 @@ describe("palette", () => {
   });
 
   it("drops a slow answer for an old query and survives a failing source", async () => {
-    const slow = vi.fn((q: string) => new Promise<PaletteItem[]>((r) => setTimeout(() => r([item(`old ${q}`)]), q === "a" ? 300 : 0)));
+    const slow = vi.fn(
+      (q: string) =>
+        new Promise<PaletteItem[]>((r) =>
+          setTimeout(() => r([item(`old ${q}`)]), q === "a" ? 300 : 0),
+        ),
+    );
     const broken = () => Promise.reject(new Error("offline"));
     const errors = vi.fn();
     window.addEventListener("unhandledrejection", errors);
-    render(<Shell><Source source={{ id: "entries", title: "Entries", items: slow }} /><Source source={{ id: "x", title: "Broken", items: broken }} /><Source source={{ id: "goto", title: "Go to", items: [item("About")] }} /></Shell>);
+    render(
+      <Shell>
+        <Source source={{ id: "entries", title: "Entries", items: slow }} />
+        <Source source={{ id: "x", title: "Broken", items: broken }} />
+        <Source source={{ id: "goto", title: "Go to", items: [item("About")] }} />
+      </Shell>,
+    );
     const user = await openPalette();
     await user.type(input(), "a");
     await new Promise((r) => setTimeout(r, 120));
@@ -132,7 +202,18 @@ describe("palette", () => {
   });
 
   it("keeps a valid selection when results shrink", async () => {
-    render(<Shell><Source source={{ id: "goto", title: "Go to", emptyQuery: true, items: [item("One"), item("Two"), item("Three")] }} /></Shell>);
+    render(
+      <Shell>
+        <Source
+          source={{
+            id: "goto",
+            title: "Go to",
+            emptyQuery: true,
+            items: [item("One"), item("Two"), item("Three")],
+          }}
+        />
+      </Shell>,
+    );
     const user = await openPalette();
     await user.keyboard("{ArrowUp}"); // last row
     await user.type(input(), "one");
@@ -143,19 +224,42 @@ describe("palette", () => {
   it("a source goes away with its component", async () => {
     function Toggle() {
       const [on, setOn] = useState(true);
-      return <>{on && <Source source={{ id: "goto", title: "Go to", emptyQuery: true, items: [item("Drafts")] }} />}<button onClick={() => setOn(false)}>drop</button></>;
+      return (
+        <>
+          {on && (
+            <Source
+              source={{ id: "goto", title: "Go to", emptyQuery: true, items: [item("Drafts")] }}
+            />
+          )}
+          <button onClick={() => setOn(false)}>drop</button>
+        </>
+      );
     }
-    render(<Shell><Toggle /></Shell>);
+    render(
+      <Shell>
+        <Toggle />
+      </Shell>,
+    );
     act(() => screen.getByText("drop").click());
     await openPalette();
     expect(group("Go to")).toBeNull();
   });
   it("a source that throws at once doesn't stop the others", async () => {
-    const thrower = () => { throw new Error("boom"); };
+    const thrower = () => {
+      throw new Error("boom");
+    };
     const errors: unknown[] = [];
-    const onErr = (e: ErrorEvent) => { errors.push(e.error); e.preventDefault(); };
+    const onErr = (e: ErrorEvent) => {
+      errors.push(e.error);
+      e.preventDefault();
+    };
     window.addEventListener("error", onErr);
-    render(<Shell><Source source={{ id: "x", title: "Broken", items: thrower as never }} /><Source source={{ id: "later", title: "Later", items: async () => [item("Hello")] }} /></Shell>);
+    render(
+      <Shell>
+        <Source source={{ id: "x", title: "Broken", items: thrower as never }} />
+        <Source source={{ id: "later", title: "Later", items: async () => [item("Hello")] }} />
+      </Shell>,
+    );
     const user = await openPalette();
     await user.type(input(), "hel");
     await waitFor(() => expect(group("Later")).toBeTruthy());
@@ -166,12 +270,40 @@ describe("palette", () => {
   it("rows from a replaced source don't stay behind", async () => {
     function Swap() {
       const [site, setSite] = useState("a");
-      const src = useMemo<PaletteSource>(() => ({ id: "entries", title: "Entries", items: site === "a" ? async () => [item("Hello old")] : () => new Promise<PaletteItem[]>(() => {}) }), [site]);
+      const src = useMemo<PaletteSource>(
+        () => ({
+          id: "entries",
+          title: "Entries",
+          items:
+            site === "a"
+              ? async () => [item("Hello old")]
+              : () => new Promise<PaletteItem[]>(() => {}),
+        }),
+        [site],
+      );
       usePaletteSource(src);
-      usePaletteSource(useMemo(() => ({ id: "goto", title: "Go to", items: [item("Hello place", vi.fn(() => setSite("b")))] }), []));
+      usePaletteSource(
+        useMemo(
+          () => ({
+            id: "goto",
+            title: "Go to",
+            items: [
+              item(
+                "Hello place",
+                vi.fn(() => setSite("b")),
+              ),
+            ],
+          }),
+          [],
+        ),
+      );
       return null;
     }
-    render(<Shell><Swap /></Shell>);
+    render(
+      <Shell>
+        <Swap />
+      </Shell>,
+    );
     const user = await openPalette();
     await user.type(input(), "hello");
     await waitFor(() => expect(group("Entries")?.textContent).toContain("Hello old"));
@@ -185,14 +317,29 @@ describe("palette", () => {
   });
 });
 
-
 it("shows incomplete search as a nonselectable status", async () => {
-  const source: PaletteSource = { id: "entries", title: "Entries", ranked: true, items: async () => [
-    { id: "coverage", title: "Some sites could not be fully searched", status: true, run: () => {} },
-  ] };
-  render(<Shell><Source source={source} /></Shell>);
+  const source: PaletteSource = {
+    id: "entries",
+    title: "Entries",
+    ranked: true,
+    items: async () => [
+      {
+        id: "coverage",
+        title: "Some sites could not be fully searched",
+        status: true,
+        run: () => {},
+      },
+    ],
+  };
+  render(
+    <Shell>
+      <Source source={source} />
+    </Shell>,
+  );
   const user = await openPalette();
   await user.type(input(), "missing");
-  expect((await screen.findByRole("status")).textContent).toContain("Some sites could not be fully searched");
+  expect((await screen.findByRole("status")).textContent).toContain(
+    "Some sites could not be fully searched",
+  );
   expect(within(group("Entries")!).queryAllByRole("option")).toHaveLength(0);
 });

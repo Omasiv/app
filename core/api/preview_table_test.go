@@ -38,7 +38,13 @@ func TestPreviewCommands(t *testing.T) {
 			t.Errorf("%s: argv has no {port}: %v", g, c.Argv)
 		}
 		if !strings.Contains(strings.Join(c.Argv, " "), "127.0.0.1") != c.Exposed {
-			t.Errorf("%s: bound to 127.0.0.1 = %v but Exposed = %v: %v", g, !c.Exposed, c.Exposed, c.Argv)
+			t.Errorf(
+				"%s: bound to 127.0.0.1 = %v but Exposed = %v: %v",
+				g,
+				!c.Exposed,
+				c.Exposed,
+				c.Argv,
+			)
 		}
 		for _, n := range c.Needs {
 			if n.Name == "" || (n.Program == "" && n.Path == "") || n.Command == "" || n.URL == "" {

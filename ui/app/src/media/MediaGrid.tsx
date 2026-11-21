@@ -42,24 +42,29 @@ export function relativeReference(entryPath: string, assetPath: string): string 
   const asset = assetPath.split("/");
   let common = 0;
   while (common < directory.length && directory[common] === asset[common]) common++;
-  return "../".repeat(directory.length - common) + asset.slice(common).map(encodeURIComponent).join("/");
+  return (
+    "../".repeat(directory.length - common) + asset.slice(common).map(encodeURIComponent).join("/")
+  );
 }
 
 export function PickFromMedia({ items, entryPath, draft, onPick }: PickFromMediaProps) {
   const versionFor = (item: MediaItem) =>
     item.versions.find((version) => version.draft && version.draft === draft) ??
     item.versions.find((version) => !version.draft);
-  const unavailable = (item: MediaItem) => item.source === "repo" ? !versionFor(item) || !!versionFor(item)?.deleted : !item.url;
+  const unavailable = (item: MediaItem) =>
+    item.source === "repo" ? !versionFor(item) || !!versionFor(item)?.deleted : !item.url;
   return (
     <MediaGrid
       items={items.filter((item) => item.kind === "image")}
       unavailable={unavailable}
-      onSelect={(item) => onPick({
-        id: item.id,
-        url: item.url ?? relativeReference(entryPath, item.path),
-        alt: (versionFor(item)?.metadata ?? item.metadata).alt,
-        version: versionFor(item),
-      })}
+      onSelect={(item) =>
+        onPick({
+          id: item.id,
+          url: item.url ?? relativeReference(entryPath, item.path),
+          alt: (versionFor(item)?.metadata ?? item.metadata).alt,
+          version: versionFor(item),
+        })
+      }
     />
   );
 }

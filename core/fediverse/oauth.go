@@ -80,7 +80,15 @@ func Begin(ctx context.Context, hc *http.Client, instance string) (*Login, error
 		hc = &http.Client{Timeout: 20 * time.Second}
 	}
 	lctx, cancel := context.WithTimeout(ctx, signInLimit)
-	l := &Login{hc: hc, instance: inst, ctx: lctx, cancel: cancel, done: make(chan loginResult, 1), verifier: randToken(32), state: randToken(16)}
+	l := &Login{
+		hc:       hc,
+		instance: inst,
+		ctx:      lctx,
+		cancel:   cancel,
+		done:     make(chan loginResult, 1),
+		verifier: randToken(32),
+		state:    randToken(16),
+	}
 	fail := func(err error) (*Login, error) { l.Cancel(); return nil, err }
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -106,7 +114,9 @@ func Begin(ctx context.Context, hc *http.Client, instance string) (*Login, error
 	q := url.Values{
 		"response_type": {"code"}, "client_id": {app.ClientID}, "redirect_uri": {l.redirect},
 		"scope": {Scopes}, "state": {l.state},
-		"code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"},
+		"code_challenge": {
+			base64.RawURLEncoding.EncodeToString(sum[:]),
+		}, "code_challenge_method": {"S256"},
 	}
 	l.authURL = inst + "/oauth/authorize?" + q.Encode()
 	if !l.oob {
@@ -195,7 +205,11 @@ func (l *Login) callback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	if q.Get("state") != l.state {
 		// Not ours (a stray tab or another local program): refuse it but keep waiting for the real answer.
-		http.Error(w, "This sign-in link does not match. Start again in the app.", http.StatusBadRequest)
+		http.Error(
+			w,
+			"This sign-in link does not match. Start again in the app.",
+			http.StatusBadRequest,
+		)
 		return
 	}
 	if e := q.Get("error"); e != "" {
@@ -218,7 +232,9 @@ func (l *Login) register(ctx context.Context, redirect string) (App, error) {
 		ClientID     string `json:"client_id"`
 		ClientSecret string `json:"client_secret"`
 	}
-	body, _ := json.Marshal(map[string]string{"client_name": ClientName, "redirect_uris": redirect, "scopes": Scopes})
+	body, _ := json.Marshal(
+		map[string]string{"client_name": ClientName, "redirect_uris": redirect, "scopes": Scopes},
+	)
 	if err := l.post(ctx, "/api/v1/apps", "application/json", bytes.NewReader(body), &v); err != nil {
 		return App{}, err
 	}
@@ -233,7 +249,9 @@ func (l *Login) exchange(ctx context.Context, code string) (Session, error) {
 		return Session{}, errors.New("the server sent no sign-in code")
 	}
 	form := url.Values{
-		"grant_type": {"authorization_code"}, "code": {code}, "client_id": {l.app.ClientID}, "client_secret": {l.app.ClientSecret},
+		"grant_type": {
+			"authorization_code",
+		}, "code": {code}, "client_id": {l.app.ClientID}, "client_secret": {l.app.ClientSecret},
 		"redirect_uri": {l.redirect}, "code_verifier": {l.verifier}, "scope": {Scopes},
 	}
 	var v struct {

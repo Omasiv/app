@@ -2,7 +2,15 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from "re
 import { useDirtyGuard } from "../shell/dirty";
 
 /** Building blocks of the site settings page, as in the canvas: titled sections of rows in a module. */
-export function Sec({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
+export function Sec({
+  title,
+  desc,
+  children,
+}: {
+  title: string;
+  desc?: string;
+  children: ReactNode;
+}) {
   return (
     <section className="ss-sec" aria-label={title}>
       <h3>{title}</h3>
@@ -12,38 +20,119 @@ export function Sec({ title, desc, children }: { title: string; desc?: string; c
   );
 }
 
-export function Card({ children, danger, className = "" }: { children: ReactNode; danger?: boolean; className?: string }) {
-  return <div className={`pr-module ss-card${danger ? " ss-danger" : ""} ${className}`}>{children}</div>;
+export function Card({
+  children,
+  danger,
+  className = "",
+}: {
+  children: ReactNode;
+  danger?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`pr-module ss-card${danger ? " ss-danger" : ""} ${className}`}>{children}</div>
+  );
 }
 
 /** A row: an optional key, the value (with an optional small line under it), and what you can do. */
-export function Row({ k, children, sub, action }: { k?: string; children?: ReactNode; sub?: ReactNode; action?: ReactNode }) {
+export function Row({
+  k,
+  children,
+  sub,
+  action,
+}: {
+  k?: string;
+  children?: ReactNode;
+  sub?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="ss-rw">
       {k && <span className="ss-k">{k}</span>}
-      <span className="ss-v">{children}{sub && <small>{sub}</small>}</span>
+      <span className="ss-v">
+        {children}
+        {sub && <small>{sub}</small>}
+      </span>
       {action}
     </div>
   );
 }
 
 export type Tone = "g" | "a" | "r" | "n" | "b";
-export const Chip = ({ tone = "n", children }: { tone?: Tone; children: ReactNode }) => <span className={`ss-chip ss-c-${tone}`}>{children}</span>;
+export const Chip = ({ tone = "n", children }: { tone?: Tone; children: ReactNode }) => (
+  <span className={`ss-chip ss-c-${tone}`}>{children}</span>
+);
 
-export function Toggle({ on, label, onChange, disabled }: { on: boolean; label: string; onChange(on: boolean): void; disabled?: boolean }) {
-  return <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} className={`ss-tg${on ? " on" : ""}`} onClick={() => onChange(!on)} />;
+export function Toggle({
+  on,
+  label,
+  onChange,
+  disabled,
+}: {
+  on: boolean;
+  label: string;
+  onChange(on: boolean): void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      className={`ss-tg${on ? " on" : ""}`}
+      onClick={() => onChange(!on)}
+    />
+  );
 }
 
-export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange(v: T): void; label: string }) {
+export function Seg<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { id: T; label: string }[];
+  onChange(v: T): void;
+  label: string;
+}) {
   return (
     <div className="ss-seg" role="radiogroup" aria-label={label}>
-      {options.map((o) => <button key={o.id} type="button" role="radio" aria-checked={o.id === value} className={o.id === value ? "on" : ""} onClick={() => onChange(o.id)}>{o.label}</button>)}
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="radio"
+          aria-checked={o.id === value}
+          className={o.id === value ? "on" : ""}
+          onClick={() => onChange(o.id)}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }
 
-export function Note({ tone = "i", children, action, role }: { tone?: "a" | "r" | "i" | "g"; children: ReactNode; action?: ReactNode; role?: string }) {
-  return <div className={`ss-note ss-n-${tone}`} role={role}><span className="ss-g">{children}</span>{action}</div>;
+export function Note({
+  tone = "i",
+  children,
+  action,
+  role,
+}: {
+  tone?: "a" | "r" | "i" | "g";
+  children: ReactNode;
+  action?: ReactNode;
+  role?: string;
+}) {
+  return (
+    <div className={`ss-note ss-n-${tone}`} role={role}>
+      <span className="ss-g">{children}</span>
+      {action}
+    </div>
+  );
 }
 
 /** The tab being edited tells the header whether it has unsaved changes and how to save them. */

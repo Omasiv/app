@@ -72,31 +72,47 @@ func (s *Service) liveBase(siteID, fromConfig string) string {
 }
 
 // SaveBuildMarker turns the marker on (committing the file, with a fresh token) or off (removing it).
-func (s *Service) SaveBuildMarker(ctx context.Context, siteID string, on bool) (BuildMarker, error) {
+func (s *Service) SaveBuildMarker(
+	ctx context.Context,
+	siteID string,
+	on bool,
+) (BuildMarker, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return BuildMarker{}, ErrNotFound
 	}
-	err := s.withSiteRepo(siteID, "save build marker", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		m := feed.DetectMarker(site)
-		if !m.Supported {
-			return errors.New("the app can't place a build marker for this kind of site")
-		}
-		if m.On == on {
-			return nil
-		}
-		change := gitsync.Change{Base: mainRev, Author: author, Files: map[string][]byte{m.File: nil}, Message: "Turn off the deploy check"}
-		if on {
-			change.Files[m.File], change.Message = feed.MarkerFile(m, newBuildToken()), "Turn on the deploy check"
-		}
-		if _, err := repo.CommitToMain(ctx, change); err != nil {
-			if errors.Is(err, gitsync.ErrConflict) {
-				return conflictErr(err, m.File)
+	err := s.withSiteRepo(
+		siteID,
+		"save build marker",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			m := feed.DetectMarker(site)
+			if !m.Supported {
+				return errors.New("the app can't place a build marker for this kind of site")
 			}
-			return authErr(err)
-		}
-		return nil
-	})
+			if m.On == on {
+				return nil
+			}
+			change := gitsync.Change{
+				Base:    mainRev,
+				Author:  author,
+				Files:   map[string][]byte{m.File: nil},
+				Message: "Turn off the deploy check",
+			}
+			if on {
+				change.Files[m.File], change.Message = feed.MarkerFile(
+					m,
+					newBuildToken(),
+				), "Turn on the deploy check"
+			}
+			if _, err := repo.CommitToMain(ctx, change); err != nil {
+				if errors.Is(err, gitsync.ErrConflict) {
+					return conflictErr(err, m.File)
+				}
+				return authErr(err)
+			}
+			return nil
+		},
+	)
 	if err != nil {
 		return BuildMarker{}, err
 	}
@@ -124,19 +140,23 @@ func markerFiles(site fs.FS) map[string][]byte {
 func (s *Service) markerCheck(ctx context.Context, siteID, rev string) (c DeployCheck, ok bool) {
 	var m feed.Marker
 	var token string
-	err := s.withSiteRepo(siteID, "read build marker", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
-		at, err := repo.FS(rev)
-		if err != nil {
-			return err
-		}
-		m = feed.DetectMarker(at)
-		if m.Supported && m.On {
-			if data, err := fs.ReadFile(at, m.File); err == nil {
-				token = feed.MarkerToken(data)
+	err := s.withSiteRepo(
+		siteID,
+		"read build marker",
+		func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+			at, err := repo.FS(rev)
+			if err != nil {
+				return err
 			}
-		}
-		return nil
-	})
+			m = feed.DetectMarker(at)
+			if m.Supported && m.On {
+				if data, err := fs.ReadFile(at, m.File); err == nil {
+					token = feed.MarkerToken(data)
+				}
+			}
+			return nil
+		},
+	)
 	if err != nil || token == "" {
 		return c, false
 	}

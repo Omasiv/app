@@ -67,7 +67,8 @@ func ScopeAllowsLikes(granted string) bool {
 		if !ok {
 			continue
 		}
-		if rest == "" || (strings.Contains(rest, "action=create") && strings.Contains(rest, "action=update") && strings.Contains(rest, "action=delete")) {
+		if rest == "" ||
+			(strings.Contains(rest, "action=create") && strings.Contains(rest, "action=update") && strings.Contains(rest, "action=delete")) {
 			return true
 		}
 	}

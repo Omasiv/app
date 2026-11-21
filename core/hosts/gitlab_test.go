@@ -14,7 +14,10 @@ func gitlabServer(t *testing.T, h http.HandlerFunc) *GitLabClient {
 	t.Helper()
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	return NewGitLab(GitLabConfig{ClientID: "app-id", LoginURL: srv.URL, APIURL: srv.URL + "/api/v4"}, nil)
+	return NewGitLab(
+		GitLabConfig{ClientID: "app-id", LoginURL: srv.URL, APIURL: srv.URL + "/api/v4"},
+		nil,
+	)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -29,17 +32,39 @@ func TestGitLabDeviceFlow(t *testing.T) {
 		_ = r.ParseForm()
 		switch r.URL.Path {
 		case "/oauth/authorize_device":
-			if r.Form.Get("client_id") != "app-id" || !strings.Contains(r.Form.Get("scope"), "write_repository") {
+			if r.Form.Get("client_id") != "app-id" ||
+				!strings.Contains(r.Form.Get("scope"), "write_repository") {
 				t.Errorf("start form = %v", r.Form)
 			}
-			writeJSON(w, 200, map[string]any{"device_code": "dev", "user_code": "ABCD-1234", "verification_uri": "https://gitlab.com/oauth/device", "expires_in": 300, "interval": 5})
+			writeJSON(
+				w,
+				200,
+				map[string]any{
+					"device_code":      "dev",
+					"user_code":        "ABCD-1234",
+					"verification_uri": "https://gitlab.com/oauth/device",
+					"expires_in":       300,
+					"interval":         5,
+				},
+			)
 		case "/oauth/token":
 			if r.Form.Get("grant_type") == "refresh_token" {
 				if r.Form.Get("refresh_token") == "used" {
-					writeJSON(w, 400, map[string]any{"error": "invalid_grant", "error_description": "The provided authorization grant is invalid"})
+					writeJSON(
+						w,
+						400,
+						map[string]any{
+							"error":             "invalid_grant",
+							"error_description": "The provided authorization grant is invalid",
+						},
+					)
 					return
 				}
-				writeJSON(w, 200, map[string]any{"access_token": "a2", "refresh_token": "r2", "expires_in": 7200})
+				writeJSON(
+					w,
+					200,
+					map[string]any{"access_token": "a2", "refresh_token": "r2", "expires_in": 7200},
+				)
 				return
 			}
 			polls++
@@ -51,7 +76,16 @@ func TestGitLabDeviceFlow(t *testing.T) {
 			case 3:
 				writeJSON(w, 400, map[string]any{"error": "access_denied"})
 			default:
-				writeJSON(w, 200, map[string]any{"access_token": "a1", "refresh_token": "r1", "expires_in": 7200, "created_at": 1})
+				writeJSON(
+					w,
+					200,
+					map[string]any{
+						"access_token":  "a1",
+						"refresh_token": "r1",
+						"expires_in":    7200,
+						"created_at":    1,
+					},
+				)
 			}
 		}
 	})
@@ -82,15 +116,26 @@ func TestGitLabDeviceFlow(t *testing.T) {
 }
 
 func TestGitLabNotConfiguredAndBadClient(t *testing.T) {
-	if _, err := NewGitLab(GitLabConfig{}, nil).StartDevice(context.Background()); !errors.Is(err, ErrNotConfigured) {
+	if _, err := NewGitLab(GitLabConfig{}, nil).StartDevice(context.Background()); !errors.Is(
+		err,
+		ErrNotConfigured,
+	) {
 		t.Fatalf("err = %v", err)
 	}
 	g := gitlabServer(t, func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, 401, map[string]any{"error": "invalid_client", "error_description": "Client authentication failed"})
+		writeJSON(
+			w,
+			401,
+			map[string]any{
+				"error":             "invalid_client",
+				"error_description": "Client authentication failed",
+			},
+		)
 	})
 	_, err := g.StartDevice(context.Background())
 	var api *APIError
-	if !errors.As(err, &api) || !strings.Contains(err.Error(), "GitLab does not accept this app's client ID") {
+	if !errors.As(err, &api) ||
+		!strings.Contains(err.Error(), "GitLab does not accept this app's client ID") {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -103,13 +148,31 @@ func TestGitLabUserAndProjects(t *testing.T) {
 		}
 		switch r.URL.Path {
 		case "/api/v4/user":
-			writeJSON(w, 200, map[string]any{"username": "sid", "id": 42, "avatar_url": "https://gitlab.com/uploads/a.png"})
+			writeJSON(
+				w,
+				200,
+				map[string]any{
+					"username":   "sid",
+					"id":         42,
+					"avatar_url": "https://gitlab.com/uploads/a.png",
+				},
+			)
 		case "/api/v4/projects":
-			if r.URL.Query().Get("min_access_level") != "30" || r.URL.Query().Get("membership") != "true" {
+			if r.URL.Query().Get("min_access_level") != "30" ||
+				r.URL.Query().Get("membership") != "true" {
 				t.Errorf("query = %v", r.URL.Query())
 			}
 			p := func(name string) map[string]any {
-				return map[string]any{"id": 1, "path_with_namespace": "sid/" + name, "path": name, "http_url_to_repo": "https://gitlab.com/sid/" + name + ".git", "web_url": "https://gitlab.com/sid/" + name, "default_branch": "main", "visibility": "private", "namespace": map[string]any{"full_path": "sid"}}
+				return map[string]any{
+					"id":                  1,
+					"path_with_namespace": "sid/" + name,
+					"path":                name,
+					"http_url_to_repo":    "https://gitlab.com/sid/" + name + ".git",
+					"web_url":             "https://gitlab.com/sid/" + name,
+					"default_branch":      "main",
+					"visibility":          "private",
+					"namespace":           map[string]any{"full_path": "sid"},
+				}
 			}
 			if r.URL.Query().Get("page") == "1" {
 				w.Header().Set("X-Next-Page", "2")
@@ -128,7 +191,8 @@ func TestGitLabUserAndProjects(t *testing.T) {
 		t.Fatalf("bad token = %v", err)
 	}
 	repos, more, err := g.Projects(ctx, "tok", 10)
-	if err != nil || more || len(repos) != 3 || repos[2].FullName != "sid/c" || !repos[0].CanPush || !repos[0].Private {
+	if err != nil || more || len(repos) != 3 || repos[2].FullName != "sid/c" || !repos[0].CanPush ||
+		!repos[0].Private {
 		t.Fatalf("Projects = %+v, %v, %v", repos, more, err)
 	}
 	if repos, more, _ = g.Projects(ctx, "tok", 2); !more || len(repos) != 2 {

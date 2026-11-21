@@ -39,5 +39,7 @@ export function cssVariables(scheme: Scheme): string {
     "--text-xl": `${fontSize.display - 2}px`,
   });
   for (const [k, v] of Object.entries(space)) vars[`--space-${k}`] = `${v}px`;
-  return Object.entries(vars).map(([k, v]) => `${k}: ${v};`).join("\n");
+  return Object.entries(vars)
+    .map(([k, v]) => `${k}: ${v};`)
+    .join("\n");
 }

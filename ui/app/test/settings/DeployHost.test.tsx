@@ -34,7 +34,14 @@ describe("Deploy hosts: the sites using each host", () => {
     const bridge = createFakeBridge(sampleSeed());
     await bridge.saveDeployHostToken("cloudflare-pages", "good-token");
     const sites = await bridge.listSites();
-    await bridge.linkDeployHost(sites[0]!.id, { host: "cloudflare-pages", accountId: "acc1", accountName: "Me", project: "blog", kind: "pages", domain: "blog.pages.dev" });
+    await bridge.linkDeployHost(sites[0]!.id, {
+      host: "cloudflare-pages",
+      accountId: "acc1",
+      accountName: "Me",
+      project: "blog",
+      kind: "pages",
+      domain: "blog.pages.dev",
+    });
     const open = vi.fn();
     render(<DeployHostAccounts bridge={bridge} sites={sites} onOpenSite={open} />);
     const list = within(await screen.findByRole("list", { name: "Sites using Cloudflare" }));
@@ -51,8 +58,21 @@ describe("Deploy hosts: the sites using each host", () => {
     const bridge = createFakeBridge(sampleSeed());
     await bridge.saveDeployHostToken("cloudflare-pages", "good-token");
     const sites = await bridge.listSites();
-    await bridge.linkDeployHost(sites[0]!.id, { host: "cloudflare-pages", accountId: "acc1", accountName: "Me", project: "site-worker", kind: "worker", tag: "t1", domain: "" });
-    render(<DeployHostAccounts bridge={bridge} sites={[...sites, { ...sites[0]!, id: "other", name: "Not linked" }]} />);
+    await bridge.linkDeployHost(sites[0]!.id, {
+      host: "cloudflare-pages",
+      accountId: "acc1",
+      accountName: "Me",
+      project: "site-worker",
+      kind: "worker",
+      tag: "t1",
+      domain: "",
+    });
+    render(
+      <DeployHostAccounts
+        bridge={bridge}
+        sites={[...sites, { ...sites[0]!, id: "other", name: "Not linked" }]}
+      />,
+    );
     const list = within(await screen.findByRole("list", { name: "Sites using Cloudflare" }));
     expect(list.getByText("site-worker (Worker)")).toBeTruthy();
     expect(list.queryByText("Not linked")).toBeNull();

@@ -173,7 +173,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	case host == "plc.directory" && r.URL.Path == "/"+DID:
 		writeJSON(w, 200, map[string]any{
 			"id": DID, "alsoKnownAs": []string{"at://" + Handle},
-			"service": []map[string]string{{"id": "#atproto_pds", "type": "AtprotoPersonalDataServer", "serviceEndpoint": PDS}},
+			"service": []map[string]string{
+				{"id": "#atproto_pds", "type": "AtprotoPersonalDataServer", "serviceEndpoint": PDS},
+			},
 		})
 	case "https://"+host == PDS:
 		s.servePDS(w, r)
@@ -190,7 +192,9 @@ func (s *Server) servePDS(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{
 			"issuer": PDS, "authorization_endpoint": PDS + "/oauth/authorize", "token_endpoint": PDS + "/oauth/token",
 			"pushed_authorization_request_endpoint": PDS + "/oauth/par", "code_challenge_methods_supported": []string{"S256"},
-			"dpop_signing_alg_values_supported": []string{"ES256"}, "require_pushed_authorization_requests": true,
+			"dpop_signing_alg_values_supported": []string{
+				"ES256",
+			}, "require_pushed_authorization_requests": true,
 		})
 	case "/oauth/par":
 		s.par(w, r)
@@ -239,7 +243,11 @@ func (s *Server) par(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	for _, k := range []string{"client_id", "redirect_uri", "code_challenge", "state", "scope"} {
 		if r.PostForm.Get(k) == "" {
-			writeJSON(w, 400, map[string]string{"error": "invalid_request", "error_description": "missing " + k})
+			writeJSON(
+				w,
+				400,
+				map[string]string{"error": "invalid_request", "error_description": "missing " + k},
+			)
 			return
 		}
 	}
@@ -308,7 +316,8 @@ func (s *Server) xrpc(w http.ResponseWriter, r *http.Request, nsid string) {
 		return
 	}
 	// Public reads need no session, as on a real PDS and AppView.
-	if r.Header.Get("Authorization") == "" && (nsid == "com.atproto.repo.getRecord" || nsid == "app.bsky.feed.getPosts") {
+	if r.Header.Get("Authorization") == "" &&
+		(nsid == "com.atproto.repo.getRecord" || nsid == "app.bsky.feed.getPosts") {
 		s.publicRead(w, r, nsid)
 		return
 	}

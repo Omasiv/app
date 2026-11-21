@@ -11,7 +11,8 @@ import { closeReview, publishThroughReview } from "../support/review";
 
 const posts = sampleSeed().schemas!.site1.collections[0];
 const ref = { collection: "posts", path: "content/posts/hello.md" };
-const callsOf = (b: ReturnType<typeof createFakeBridge>, m: string) => b.calls.filter((c) => c.method === m).map((c) => c.args[1]);
+const callsOf = (b: ReturnType<typeof createFakeBridge>, m: string) =>
+  b.calls.filter((c) => c.method === m).map((c) => c.args[1]);
 
 /** Opens hello with a saved draft (title "Hello draft"). */
 async function withDraft(props: Partial<Parameters<typeof EntryScreen>[0]> = {}) {
@@ -22,7 +23,19 @@ async function withDraft(props: Partial<Parameters<typeof EntryScreen>[0]> = {})
   const onChanged = vi.fn();
   const onGone = vi.fn();
   const user = userEvent.setup();
-  renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onChanged={onChanged} onGone={onGone} {...props} />);
+  renderScreen(
+    <EntryScreen
+      bridge={b}
+      siteId="site1"
+      collection={posts}
+      entryRef={ref}
+      onDirty={() => {}}
+      onSaved={() => {}}
+      onChanged={onChanged}
+      onGone={onGone}
+      {...props}
+    />,
+  );
   await screen.findByText("Draft");
   return { b, user, onChanged, onGone, draft: saved.draft };
 }
@@ -72,12 +85,30 @@ describe("Publish from the entry screen", () => {
 
   it("discarding a new entry's draft leaves the screen", async () => {
     const b = createFakeBridge(sampleSeed());
-    const r = await b.saveDraft("site1", { ref: { collection: "posts", path: "" }, base: "", new: true, slug: "fresh", fields: { title: "Fresh" } });
+    const r = await b.saveDraft("site1", {
+      ref: { collection: "posts", path: "" },
+      base: "",
+      new: true,
+      slug: "fresh",
+      fields: { title: "Fresh" },
+    });
     const onGone = vi.fn();
     const user = userEvent.setup();
-    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={r.draft.entry} onDirty={() => {}} onSaved={() => {}} onGone={onGone} />);
+    renderScreen(
+      <EntryScreen
+        bridge={b}
+        siteId="site1"
+        collection={posts}
+        entryRef={r.draft.entry}
+        onDirty={() => {}}
+        onSaved={() => {}}
+        onGone={onGone}
+      />,
+    );
     await pick(user, "More actions", /discard draft/i);
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /discard draft/i }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: /discard draft/i }),
+    );
     await vi.waitFor(() => expect(onGone).toHaveBeenCalled());
   });
 
@@ -105,7 +136,9 @@ describe("Publish from the entry screen", () => {
     await publishThroughReview(user);
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: /use the published version/i }));
-    await vi.waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Theirs"));
+    await vi.waitFor(() =>
+      expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Theirs"),
+    );
     expect(callsOf(b, "discardDraft")).toHaveLength(1);
   });
 
@@ -119,7 +152,9 @@ describe("Publish from the entry screen", () => {
     expect(alert.textContent).not.toMatch(/\[conflict:/);
     expect(screen.queryByRole("alertdialog")).toBeNull();
     await user.click(within(alert).getByRole("button", { name: /reload/i }));
-    await vi.waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("From the phone"));
+    await vi.waitFor(() =>
+      expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("From the phone"),
+    );
   });
 });
 
@@ -128,12 +163,26 @@ describe("Save & publish on a published entry", () => {
     const b = createFakeBridge(sampleSeed());
     const onDirectConfirmed = vi.fn();
     const user = userEvent.setup();
-    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onDirectConfirmed={onDirectConfirmed} />);
+    renderScreen(
+      <EntryScreen
+        bridge={b}
+        siteId="site1"
+        collection={posts}
+        entryRef={ref}
+        onDirty={() => {}}
+        onSaved={() => {}}
+        onDirectConfirmed={onDirectConfirmed}
+      />,
+    );
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await pick(user, "More actions", /save & publish/i);
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /save & publish/i }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: /save & publish/i }),
+    );
     expect(await screen.findByText(/saved and published/i)).toBeTruthy();
-    expect(callsOf(b, "saveDirect") as EntryEdit[]).toMatchObject([{ base: "rev1", fields: { title: "Hello!" } }]);
+    expect(callsOf(b, "saveDirect") as EntryEdit[]).toMatchObject([
+      { base: "rev1", fields: { title: "Hello!" } },
+    ]);
     expect(callsOf(b, "saveDraft")).toEqual([]);
     expect(onDirectConfirmed).toHaveBeenCalled();
     expect(screen.getByText("Published")).toBeTruthy();
@@ -142,7 +191,17 @@ describe("Save & publish on a published entry", () => {
   it("skips the question once confirmed this session", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
-    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} directConfirmed />);
+    renderScreen(
+      <EntryScreen
+        bridge={b}
+        siteId="site1"
+        collection={posts}
+        entryRef={ref}
+        onDirty={() => {}}
+        onSaved={() => {}}
+        directConfirmed
+      />,
+    );
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await pick(user, "More actions", /save & publish/i);
     await vi.waitFor(() => expect(callsOf(b, "saveDirect")).toHaveLength(1));
@@ -153,7 +212,10 @@ describe("Save & publish on a published entry", () => {
 describe("Drafts rows", () => {
   it("publish and discard from the list, which refreshes", async () => {
     const b = createFakeBridge(sampleSeed());
-    for (const [path, title] of [["content/posts/hello.md", "H"], ["content/posts/older.md", "O"]]) {
+    for (const [path, title] of [
+      ["content/posts/hello.md", "H"],
+      ["content/posts/older.md", "O"],
+    ]) {
       const e = await b.getEntry("site1", { collection: "posts", path });
       await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title } });
     }
@@ -161,49 +223,67 @@ describe("Drafts rows", () => {
     const user = userEvent.setup();
     renderScreen(<Drafts bridge={b} siteId="site1" onOpen={() => {}} onChanged={onChanged} />);
     const list = await screen.findByRole("list", { name: /drafts/i });
-    const row = within(list).getAllByRole("listitem").find((li) => li.textContent?.startsWith("H"))!;
+    const row = within(list)
+      .getAllByRole("listitem")
+      .find((li) => li.textContent?.startsWith("H"))!;
     await user.click(within(row).getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await vi.waitFor(() => expect(within(screen.getByRole("list", { name: /drafts/i })).getAllByRole("listitem")).toHaveLength(1));
+    await vi.waitFor(() =>
+      expect(
+        within(screen.getByRole("list", { name: /drafts/i })).getAllByRole("listitem"),
+      ).toHaveLength(1),
+    );
     expect((callsOf(b, "publish")[0] as DraftRef).entry.path).toBe("content/posts/hello.md");
     const left = within(screen.getByRole("list", { name: /drafts/i })).getByRole("listitem");
     await user.click(within(left).getByRole("button", { name: /discard/i }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /discard/i }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: /discard/i }),
+    );
     expect(await screen.findByText(/no drafts/i)).toBeTruthy();
     expect(onChanged).toHaveBeenCalledTimes(2);
   });
 
-describe("review fixes", () => {
-  it("Keep my draft is refused when the published version moved again, and shows it", async () => {
-    const { b, user } = await withDraft();
-    b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
-    await user.click(screen.getByRole("button", { name: "Publish" }));
-    await publishThroughReview(user);
-    const dialog = await screen.findByRole("alertdialog");
-    await within(dialog).findByText(/"Theirs"/);
-    b.editMainElsewhere("site1", ref.path, { title: "Theirs again" });
-    await user.click(within(dialog).getByRole("button", { name: /keep my draft/i }));
-    expect(await within(dialog).findByText(/changed again/i)).toBeTruthy();
-    expect(await within(dialog).findByText(/"Theirs again"/)).toBeTruthy();
-    expect(await b.listDrafts("site1")).toHaveLength(1);
-  });
+  describe("review fixes", () => {
+    it("Keep my draft is refused when the published version moved again, and shows it", async () => {
+      const { b, user } = await withDraft();
+      b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
+      await user.click(screen.getByRole("button", { name: "Publish" }));
+      await publishThroughReview(user);
+      const dialog = await screen.findByRole("alertdialog");
+      await within(dialog).findByText(/"Theirs"/);
+      b.editMainElsewhere("site1", ref.path, { title: "Theirs again" });
+      await user.click(within(dialog).getByRole("button", { name: /keep my draft/i }));
+      expect(await within(dialog).findByText(/changed again/i)).toBeTruthy();
+      expect(await within(dialog).findByText(/"Theirs again"/)).toBeTruthy();
+      expect(await b.listDrafts("site1")).toHaveLength(1);
+    });
 
-  it("leaving mid-publish un-pauses background sync", async () => {
-    const b = createFakeBridge(sampleSeed());
-    const e = await b.getEntry("site1", ref);
-    await b.saveDraft("site1", { ref, base: e.base, fields: { title: "D" } });
-    const onBusy = vi.fn();
-    const user = userEvent.setup();
-    const { unmount } = renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} onBusy={onBusy} />);
-    await screen.findByText("Draft");
-    const release = b.hold("publish");
-    await user.click(screen.getByRole("button", { name: "Publish" }));
-    await publishThroughReview(user);
-    expect(onBusy).toHaveBeenLastCalledWith(true);
-    unmount();
-    expect(onBusy).toHaveBeenLastCalledWith(false);
-    release();
+    it("leaving mid-publish un-pauses background sync", async () => {
+      const b = createFakeBridge(sampleSeed());
+      const e = await b.getEntry("site1", ref);
+      await b.saveDraft("site1", { ref, base: e.base, fields: { title: "D" } });
+      const onBusy = vi.fn();
+      const user = userEvent.setup();
+      const { unmount } = renderScreen(
+        <EntryScreen
+          bridge={b}
+          siteId="site1"
+          collection={posts}
+          entryRef={ref}
+          onDirty={() => {}}
+          onSaved={() => {}}
+          onBusy={onBusy}
+        />,
+      );
+      await screen.findByText("Draft");
+      const release = b.hold("publish");
+      await user.click(screen.getByRole("button", { name: "Publish" }));
+      await publishThroughReview(user);
+      expect(onBusy).toHaveBeenLastCalledWith(true);
+      unmount();
+      expect(onBusy).toHaveBeenLastCalledWith(false);
+      release();
+    });
   });
-});
 });

@@ -39,7 +39,9 @@ func slug(s string) string {
 // FileName names a new media file: the original name as a slug with the
 // processed image's extension, and "-2", "-3"... while exists says taken.
 func FileName(original, ext string, exists func(name string) bool) string {
-	base := slug(strings.TrimSuffix(path.Base(strings.ReplaceAll(original, `\`, "/")), path.Ext(original)))
+	base := slug(
+		strings.TrimSuffix(path.Base(strings.ReplaceAll(original, `\`, "/")), path.Ext(original)),
+	)
 	name := base + ext
 	for n := 2; exists(name); n++ {
 		name = fmt.Sprintf("%s-%d%s", base, n, ext)

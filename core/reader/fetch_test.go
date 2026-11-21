@@ -36,40 +36,65 @@ func site(t *testing.T) (*httptest.Server, *int32) {
 		w.Header().Set("Content-Type", "application/rss+xml")
 		fmt.Fprint(w, rssFixture)
 	})
-	mux.HandleFunc("/gone.xml", func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
+	mux.HandleFunc(
+		"/gone.xml",
+		func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) },
+	)
 	mux.HandleFunc("/blog", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `<html><head><title>Blog</title><link rel="alternate" type="application/atom+xml" title="Posts" href="/atom.xml"><link rel="alternate" type="application/rss+xml" href="/feed.xml"></head></html>`)
+		fmt.Fprint(
+			w,
+			`<html><head><title>Blog</title><link rel="alternate" type="application/atom+xml" title="Posts" href="/atom.xml"><link rel="alternate" type="application/rss+xml" href="/feed.xml"></head></html>`,
+		)
 	})
-	mux.HandleFunc("/plain", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `<html><body>no links</body></html>`) })
-	mux.HandleFunc("/nofeeds", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `<html><body>nothing</body></html>`) })
-	mux.HandleFunc("/index.xml", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, atomFixture) })
-	mux.HandleFunc("/xrpc/app.bsky.feed.getAuthorFeed", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("actor") != "jo.example" {
-			http.Error(w, "bad actor", http.StatusBadRequest)
-			return
-		}
-		fmt.Fprint(w, `{"feed":[
+	mux.HandleFunc(
+		"/plain",
+		func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `<html><body>no links</body></html>`) },
+	)
+	mux.HandleFunc(
+		"/nofeeds",
+		func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `<html><body>nothing</body></html>`) },
+	)
+	mux.HandleFunc(
+		"/index.xml",
+		func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, atomFixture) },
+	)
+	mux.HandleFunc(
+		"/xrpc/app.bsky.feed.getAuthorFeed",
+		func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Query().Get("actor") != "jo.example" {
+				http.Error(w, "bad actor", http.StatusBadRequest)
+				return
+			}
+			fmt.Fprint(w, `{"feed":[
 		 {"post":{"uri":"at://did:plc:jo/app.bsky.feed.post/3kaaa","author":{"handle":"jo.example","displayName":"Jo"},"record":{"text":"New darkroom!\nFinally level.","createdAt":"2026-11-19T12:00:00Z"}}},
 		 {"post":{"uri":"at://did:plc:x/app.bsky.feed.post/3kbbb","author":{"handle":"x.example"},"record":{"text":"a repost","createdAt":"2026-11-19T13:00:00Z"}},"reason":{"$type":"app.bsky.feed.defs#reasonRepost"}}]}`)
-	})
-	mux.HandleFunc("/xrpc/com.atproto.repo.listRecords", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("collection") != "site.standard.document" || r.URL.Query().Get("repo") != "did:plc:jo" {
-			http.Error(w, "bad query", http.StatusBadRequest)
-			return
-		}
-		fmt.Fprint(w, `{"records":[
+		},
+	)
+	mux.HandleFunc(
+		"/xrpc/com.atproto.repo.listRecords",
+		func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Query().Get("collection") != "site.standard.document" ||
+				r.URL.Query().Get("repo") != "did:plc:jo" {
+				http.Error(w, "bad query", http.StatusBadRequest)
+				return
+			}
+			fmt.Fprint(w, `{"records":[
 		 {"uri":"at://did:plc:jo/site.standard.document/1","value":{"site":"at://did:plc:jo/site.standard.publication/pub1","title":"Older","path":"/posts/older","publishedAt":"2026-11-10T00:00:00Z","description":"d1"}},
 		 {"uri":"at://did:plc:jo/site.standard.document/2","value":{"site":"at://did:plc:jo/site.standard.publication/pub1","title":"Newer","path":"posts/newer","publishedAt":"2026-11-18T00:00:00Z","textContent":"Body text"}},
 		 {"uri":"at://did:plc:jo/site.standard.document/3","value":{"site":"at://did:plc:jo/site.standard.publication/other","title":"Elsewhere","path":"/x","publishedAt":"2026-11-17T00:00:00Z"}}]}`)
-	})
-	mux.HandleFunc("/xrpc/com.atproto.repo.getRecord", func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Query().Get("rkey") {
-		case "pub1":
-			fmt.Fprint(w, `{"value":{"url":"https://pt.example","name":"Plain Text Pub"}}`)
-		default:
-			http.NotFound(w, r)
-		}
-	})
+		},
+	)
+	mux.HandleFunc(
+		"/xrpc/com.atproto.repo.getRecord",
+		func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Query().Get("rkey") {
+			case "pub1":
+				fmt.Fprint(w, `{"value":{"url":"https://pt.example","name":"Plain Text Pub"}}`)
+			default:
+				http.NotFound(w, r)
+			}
+		},
+	)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv, &hits
@@ -107,12 +132,19 @@ func TestFetchFeedSetsIdsAndUsesValidators(t *testing.T) {
 func TestFetchFeedErrors(t *testing.T) {
 	srv, _ := site(t)
 	f := &Fetcher{Client: srv.Client()}
-	_, err := f.Fetch(context.Background(), NewSource(KindFeed, srv.URL+"/gone.xml", ""), Validators{})
+	_, err := f.Fetch(
+		context.Background(),
+		NewSource(KindFeed, srv.URL+"/gone.xml", ""),
+		Validators{},
+	)
 	var se *StatusError
 	if !errors.As(err, &se) || se.Code != 404 {
 		t.Errorf("err = %v, want a 404 StatusError", err)
 	}
-	if _, err := f.Fetch(context.Background(), NewSource(KindFeed, srv.URL+"/plain", ""), Validators{}); !errors.Is(err, ErrNotAFeed) {
+	if _, err := f.Fetch(context.Background(), NewSource(KindFeed, srv.URL+"/plain", ""), Validators{}); !errors.Is(
+		err,
+		ErrNotAFeed,
+	) {
 		t.Errorf("a page is not a feed: %v", err)
 	}
 	if _, err := f.Fetch(context.Background(), NewSource(KindFeed, "file:///etc/passwd", ""), Validators{}); err == nil {
@@ -123,7 +155,11 @@ func TestFetchFeedErrors(t *testing.T) {
 func TestFetchBlueskySkipsRepostsAndLinksThePost(t *testing.T) {
 	srv, _ := site(t)
 	f := &Fetcher{Client: srv.Client(), AppView: srv.URL}
-	res, err := f.Fetch(context.Background(), NewSource(KindBluesky, "at://jo.example", ""), Validators{})
+	res, err := f.Fetch(
+		context.Background(),
+		NewSource(KindBluesky, "at://jo.example", ""),
+		Validators{},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +170,9 @@ func TestFetchBlueskySkipsRepostsAndLinksThePost(t *testing.T) {
 	if it.Ref != "at://did:plc:jo/app.bsky.feed.post/3kaaa" || it.ID == it.Ref {
 		t.Errorf("the item keeps its at:// address in Ref, apart from its hashed id: %+v", it)
 	}
-	if it.Title != "New darkroom!" || it.URL != "https://bsky.app/profile/jo.example/post/3kaaa" || it.Author != "Jo" || !strings.Contains(it.Content, "Finally level.") {
+	if it.Title != "New darkroom!" || it.URL != "https://bsky.app/profile/jo.example/post/3kaaa" ||
+		it.Author != "Jo" ||
+		!strings.Contains(it.Content, "Finally level.") {
 		t.Errorf("item = %+v", it)
 	}
 }
@@ -142,17 +180,26 @@ func TestFetchBlueskySkipsRepostsAndLinksThePost(t *testing.T) {
 func TestFetchStandardSiteFollowsOnePublication(t *testing.T) {
 	srv, _ := site(t)
 	f := &Fetcher{Client: srv.Client(), Resolver: fakeResolver{pds: srv.URL}}
-	res, err := f.Fetch(context.Background(), NewSource(KindStandard, "at://jo.example/site.standard.publication/pub1", ""), Validators{})
+	res, err := f.Fetch(
+		context.Background(),
+		NewSource(KindStandard, "at://jo.example/site.standard.publication/pub1", ""),
+		Validators{},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(res.Items) != 2 || res.Title != "Plain Text Pub" || res.SiteURL != "https://pt.example" {
 		t.Fatalf("result = %+v", res)
 	}
-	if res.Items[0].Title != "Newer" || res.Items[0].URL != "https://pt.example/posts/newer" || res.Items[1].URL != "https://pt.example/posts/older" {
+	if res.Items[0].Title != "Newer" || res.Items[0].URL != "https://pt.example/posts/newer" ||
+		res.Items[1].URL != "https://pt.example/posts/older" {
 		t.Errorf("items = %+v", res.Items)
 	}
-	all, err := f.Fetch(context.Background(), NewSource(KindStandard, "at://jo.example", ""), Validators{})
+	all, err := f.Fetch(
+		context.Background(),
+		NewSource(KindStandard, "at://jo.example", ""),
+		Validators{},
+	)
 	if err != nil || len(all.Items) != 3 {
 		t.Fatalf("all of an author's documents: %d, %v", len(all.Items), err)
 	}
@@ -195,7 +242,15 @@ func TestRefreshKeepsGoingAndRecordsErrors(t *testing.T) {
 	srv, _ := site(t)
 	f := &Fetcher{Client: srv.Client()}
 	st := NewStore(t.TempDir())
-	good, bad := NewSource(KindFeed, srv.URL+"/feed.xml", "Good"), NewSource(KindFeed, srv.URL+"/gone.xml", "Bad")
+	good, bad := NewSource(
+		KindFeed,
+		srv.URL+"/feed.xml",
+		"Good",
+	), NewSource(
+		KindFeed,
+		srv.URL+"/gone.xml",
+		"Bad",
+	)
 	now := time.Date(2026, 11, 20, 9, 0, 0, 0, time.UTC)
 
 	out := Refresh(context.Background(), st, f, []Source{good, bad}, 2, now)
@@ -206,7 +261,8 @@ func TestRefreshKeepsGoingAndRecordsErrors(t *testing.T) {
 	if !errors.As(out[1].Err, &se) {
 		t.Fatalf("bad err = %v", out[1].Err)
 	}
-	if s, _ := st.State(bad.ID); s.ErrorStatus != 404 || s.LastError == "" || !s.LastFetch.Equal(now) {
+	if s, _ := st.State(bad.ID); s.ErrorStatus != 404 || s.LastError == "" ||
+		!s.LastFetch.Equal(now) {
 		t.Errorf("bad state = %+v", s)
 	}
 	if s, _ := st.State(good.ID); s.LastError != "" || s.ETag != `"v1"` {

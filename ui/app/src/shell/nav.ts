@@ -7,8 +7,17 @@ export type Screen =
   | { kind: "loading" }
   /** Every site with its counts, and activity across them. */
   | { kind: "home" }
-  | { kind: "onboarding"; step: "sign-in" | "add-site"; /** Started from Settings: go back there after signing in. */ fromSettings?: string }
-  | { kind: "collection"; siteId: string; collection: string; term?: { field: string; value: string } }
+  | {
+      kind: "onboarding";
+      step: "sign-in" | "add-site";
+      /** Started from Settings: go back there after signing in. */ fromSettings?: string;
+    }
+  | {
+      kind: "collection";
+      siteId: string;
+      collection: string;
+      term?: { field: string; value: string };
+    }
   | { kind: "entry"; siteId: string; ref: EntryRef; line?: number }
   | { kind: "new-entry"; siteId: string; collection: string }
   | { kind: "overview"; siteId: string }
@@ -23,4 +32,20 @@ export type Screen =
   /** The Reader: account-wide. `all` shows read items too; `source` or `folder` narrows the list. */
   | { kind: "explore"; source?: string }
   | { kind: "reader"; source?: string; folder?: string; item?: string; all?: boolean }
-  | { kind: "settings"; siteId: string; tab: "git" | "services" | "library" | "preferences" | "general" | "collections" | "media" | "deploy" | "publishing" | "feed" | "seo"; edit?: string };
+  | {
+      kind: "settings";
+      siteId: string;
+      tab:
+        | "git"
+        | "services"
+        | "library"
+        | "preferences"
+        | "general"
+        | "collections"
+        | "media"
+        | "deploy"
+        | "publishing"
+        | "feed"
+        | "seo";
+      edit?: string;
+    };

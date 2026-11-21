@@ -26,7 +26,10 @@ func (jekyllAdapter) Collections(site fs.FS) ([]Collection, []string, error) {
 	var warnings []string
 	if err != nil {
 		// The site still has _posts; a config we cannot read only hides the rest.
-		warnings = append(warnings, fmt.Sprintf("%s: not read, only _posts is proposed: %v", config, err))
+		warnings = append(
+			warnings,
+			fmt.Sprintf("%s: not read, only _posts is proposed: %v", config, err),
+		)
 		dir, names = "", nil
 	}
 
@@ -84,7 +87,10 @@ func jekyllConfig(site fs.FS, name string) (dir string, collections []string, er
 		dir = ""
 	}
 	if dir == ".." || strings.HasPrefix(dir, "../") {
-		return "", nil, at(get(root, "collections_dir"), "collections_dir must be a folder inside the site")
+		return "", nil, at(
+			get(root, "collections_dir"),
+			"collections_dir must be a folder inside the site",
+		)
 	}
 	switch n := get(root, "collections"); {
 	case n == nil || n.ShortTag() == "!!null":
@@ -104,7 +110,11 @@ func jekyllConfig(site fs.FS, name string) (dir string, collections []string, er
 	}
 	for _, c := range collections {
 		if c == "" || strings.ContainsAny(c, `/\`) || c == ".." {
-			return "", nil, at(get(root, "collections"), "collection name %q is not a folder name", c)
+			return "", nil, at(
+				get(root, "collections"),
+				"collection name %q is not a folder name",
+				c,
+			)
 		}
 	}
 	return dir, collections, nil

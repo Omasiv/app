@@ -114,7 +114,12 @@ func readFediverseLink(f map[string]any, key string) FediversePost {
 
 // loadFediverseEntry reads a published entry for posting. forPost also
 // refuses an entry with a draft: it is not published yet.
-func (s *Service) loadFediverseEntry(site fs.FS, repo *gitsync.Repo, ref EntryRef, forPost bool) (*fediverseEntry, error) {
+func (s *Service) loadFediverseEntry(
+	site fs.FS,
+	repo *gitsync.Repo,
+	ref EntryRef,
+	forPost bool,
+) (*fediverseEntry, error) {
 	sc, _, p, err := entryContext(site, ref)
 	if err != nil {
 		return nil, err
@@ -133,7 +138,11 @@ func (s *Service) loadFediverseEntry(site fs.FS, repo *gitsync.Repo, ref EntryRe
 			return nil, err
 		}
 		if _, ok := draftFor(drafts, p); ok {
-			return nil, &ConflictError{Kind: ConflictHasDraft, Path: p, Msg: p + " has a draft; publish or discard it first"}
+			return nil, &ConflictError{
+				Kind: ConflictHasDraft,
+				Path: p,
+				Msg:  p + " has a draft; publish or discard it first",
+			}
 		}
 	}
 	data, err := fs.ReadFile(site, p)
@@ -158,10 +167,31 @@ func (s *Service) loadFediverseEntry(site fs.FS, repo *gitsync.Repo, ref EntryRe
 	if title == "" {
 		title = slug
 	}
-	link := f.URL + schema.EntryURLPath(c.URL, slug, when.Format("2006"), when.Format("01"), when.Format("02"))
-	e := &fediverseEntry{settings: f, coll: c, path: p, data: data, fields: fields, link: readFediverseLink(fields, f.Key)}
-	e.readOnly = doc.Set(f.Key, map[string]any{"url": "", "id": "", "instance": ""}) != nil // in memory only
-	e.template = fediverse.TextFields{Title: title, URL: link, Summary: firstText(fields, "description", "summary", "excerpt", "subtitle"), Tags: stringList(fields["tags"])}
+	link := f.URL + schema.EntryURLPath(
+		c.URL,
+		slug,
+		when.Format("2006"),
+		when.Format("01"),
+		when.Format("02"),
+	)
+	e := &fediverseEntry{
+		settings: f,
+		coll:     c,
+		path:     p,
+		data:     data,
+		fields:   fields,
+		link:     readFediverseLink(fields, f.Key),
+	}
+	e.readOnly = doc.Set(
+		f.Key,
+		map[string]any{"url": "", "id": "", "instance": ""},
+	) != nil // in memory only
+	e.template = fediverse.TextFields{
+		Title:   title,
+		URL:     link,
+		Summary: firstText(fields, "description", "summary", "excerpt", "subtitle"),
+		Tags:    stringList(fields["tags"]),
+	}
 	for _, k := range []string{"lang", "language"} {
 		if v, _ := fields[k].(string); v != "" {
 			e.lang = v
@@ -174,13 +204,21 @@ func (s *Service) loadFediverseEntry(site fs.FS, repo *gitsync.Repo, ref EntryRe
 
 // PreviewFediversePost suggests a post for a published entry. The limit is the
 // server's when the account is signed in on this device, else Mastodon's usual.
-func (s *Service) PreviewFediversePost(ctx context.Context, siteID string, ref EntryRef) (FediversePreview, error) {
+func (s *Service) PreviewFediversePost(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+) (FediversePreview, error) {
 	var e *fediverseEntry
-	err := s.withSiteRepo(siteID, "preview fediverse post", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		var err error
-		e, err = s.loadFediverseEntry(site, repo, ref, false)
-		return err
-	})
+	err := s.withSiteRepo(
+		siteID,
+		"preview fediverse post",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			var err error
+			e, err = s.loadFediverseEntry(site, repo, ref, false)
+			return err
+		},
+	)
 	if err != nil {
 		return FediversePreview{}, err
 	}
@@ -202,87 +240,106 @@ func (s *Service) PreviewFediversePost(ctx context.Context, siteID string, ref E
 // PostEntryToFediverse posts a published entry as the site's account and
 // commits the link to the post to the entry. A retry after a lost response
 // returns the same post. If the commit fails the error names the post.
-func (s *Service) PostEntryToFediverse(ctx context.Context, siteID string, ref EntryRef, in FediversePostInput) (FediversePost, error) {
+func (s *Service) PostEntryToFediverse(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+	in FediversePostInput,
+) (FediversePost, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return FediversePost{}, ErrNotFound
 	}
 	text := strings.TrimSpace(in.Text)
 	var out FediversePost
-	err := s.withSiteRepo(siteID, "post to the fediverse", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		e, err := s.loadFediverseEntry(site, repo, ref, true)
-		if err != nil {
-			return err
-		}
-		if e.link.URL != "" {
-			_ = s.setPending(siteID, e.path, nil)
-			return ErrFediverseAlreadyPosted
-		}
-		if e.readOnly {
-			// Posting first and failing to save the link would leave a post nothing points to.
-			return errors.New("this entry's frontmatter can't be edited (it is JSON), so a link to the post could not be saved; nothing was posted")
-		}
-		pend, err := s.pendingFor(siteID, e.path, false)
-		if err != nil {
-			return err
-		}
-		if pend.Post != nil {
-			// The server has the post already; only its link is missing.
-			out = *pend.Post
-		} else {
-			switch {
-			case text == "":
-				return errors.New("write something to post")
-			case !utf8.ValidString(text):
-				return errors.New("the post is not valid text")
-			}
-			vis := in.Visibility
-			if vis == "" {
-				vis = e.coll.Visibility
-			}
-			if vis != schema.VisibilityPublic && vis != schema.VisibilityUnlisted {
-				return fmt.Errorf("the visibility must be %s or %s", schema.VisibilityPublic, schema.VisibilityUnlisted)
-			}
-			x, p, err := s.fediverseProvider(e.settings.Acct)
+	err := s.withSiteRepo(
+		siteID,
+		"post to the fediverse",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			e, err := s.loadFediverseEntry(site, repo, ref, true)
 			if err != nil {
 				return err
 			}
-			info, err := p.Instance(ctx)
-			if err != nil {
-				return s.fediverseUnauthorized(e.settings.Acct, err)
+			if e.link.URL != "" {
+				_ = s.setPending(siteID, e.path, nil)
+				return ErrFediverseAlreadyPosted
 			}
-			if used := fediverse.CountChars(text, info.URLChars); used > info.MaxChars {
-				return fmt.Errorf("the post is too long: %d of %d characters", used, info.MaxChars)
+			if e.readOnly {
+				// Posting first and failing to save the link would leave a post nothing points to.
+				return errors.New(
+					"this entry's frontmatter can't be edited (it is JSON), so a link to the post could not be saved; nothing was posted",
+				)
 			}
-			// The key is saved before the request: a retry after a lost response reuses it, and removing the link later starts a new one.
-			pend, err = s.pendingFor(siteID, e.path, true)
+			pend, err := s.pendingFor(siteID, e.path, false)
 			if err != nil {
 				return err
 			}
-			post, err := p.Post(ctx, fediverse.PostInput{Text: text, Visibility: vis, Language: e.lang, IdempotencyKey: pend.Key})
-			if err != nil {
-				return fmt.Errorf("post to the fediverse: %w", s.fediverseUnauthorized(e.settings.Acct, err))
+			if pend.Post != nil {
+				// The server has the post already; only its link is missing.
+				out = *pend.Post
+			} else {
+				switch {
+				case text == "":
+					return errors.New("write something to post")
+				case !utf8.ValidString(text):
+					return errors.New("the post is not valid text")
+				}
+				vis := in.Visibility
+				if vis == "" {
+					vis = e.coll.Visibility
+				}
+				if vis != schema.VisibilityPublic && vis != schema.VisibilityUnlisted {
+					return fmt.Errorf("the visibility must be %s or %s", schema.VisibilityPublic, schema.VisibilityUnlisted)
+				}
+				x, p, err := s.fediverseProvider(e.settings.Acct)
+				if err != nil {
+					return err
+				}
+				info, err := p.Instance(ctx)
+				if err != nil {
+					return s.fediverseUnauthorized(e.settings.Acct, err)
+				}
+				if used := fediverse.CountChars(text, info.URLChars); used > info.MaxChars {
+					return fmt.Errorf("the post is too long: %d of %d characters", used, info.MaxChars)
+				}
+				// The key is saved before the request: a retry after a lost response reuses it, and removing the link later starts a new one.
+				pend, err = s.pendingFor(siteID, e.path, true)
+				if err != nil {
+					return err
+				}
+				post, err := p.Post(ctx, fediverse.PostInput{Text: text, Visibility: vis, Language: e.lang, IdempotencyKey: pend.Key})
+				if err != nil {
+					return fmt.Errorf("post to the fediverse: %w", s.fediverseUnauthorized(e.settings.Acct, err))
+				}
+				out = FediversePost{URL: post.URL, ID: post.ID, Instance: x.Instance}
+				pend.Post = &out
+				if err := s.setPending(siteID, e.path, &pend); err != nil {
+					return fmt.Errorf("posted (%s), but the app could not remember it: %w", out.URL, err)
+				}
 			}
-			out = FediversePost{URL: post.URL, ID: post.ID, Instance: x.Instance}
-			pend.Post = &out
-			if err := s.setPending(siteID, e.path, &pend); err != nil {
-				return fmt.Errorf("posted (%s), but the app could not remember it: %w", out.URL, err)
-			}
-		}
 
-		// The post stands even if the link cannot be written: it is remembered, and saving again writes only the link.
-		doc, err := frontmatter.Parse(e.data)
-		if err != nil {
-			return err
-		}
-		if err := doc.Set(e.settings.Key, map[string]any{"url": out.URL, "id": out.ID, "instance": out.Instance}); err != nil {
-			return fmt.Errorf("posted (%s), but the entry could not be updated: %w", out.URL, err)
-		}
-		if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{e.path: doc.Bytes()}, Message: "Post " + e.path + " to the fediverse", Author: author}); err != nil {
-			return fmt.Errorf("posted (%s), but the entry could not be updated: %w", out.URL, authErr(err))
-		}
-		return s.setPending(siteID, e.path, nil)
-	})
+			// The post stands even if the link cannot be written: it is remembered, and saving again writes only the link.
+			doc, err := frontmatter.Parse(e.data)
+			if err != nil {
+				return err
+			}
+			if err := doc.Set(e.settings.Key, map[string]any{"url": out.URL, "id": out.ID, "instance": out.Instance}); err != nil {
+				return fmt.Errorf(
+					"posted (%s), but the entry could not be updated: %w",
+					out.URL,
+					err,
+				)
+			}
+			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{e.path: doc.Bytes()}, Message: "Post " + e.path + " to the fediverse", Author: author}); err != nil {
+				return fmt.Errorf(
+					"posted (%s), but the entry could not be updated: %w",
+					out.URL,
+					authErr(err),
+				)
+			}
+			return s.setPending(siteID, e.path, nil)
+		},
+	)
 	if err != nil {
 		return FediversePost{}, err
 	}
@@ -291,13 +348,21 @@ func (s *Service) PostEntryToFediverse(ctx context.Context, siteID string, ref E
 
 // GetEntryFediverse reports an entry's fediverse state, asking the server for
 // the post's replies and counts once it has one.
-func (s *Service) GetEntryFediverse(ctx context.Context, siteID string, ref EntryRef) (EntryFediverse, error) {
+func (s *Service) GetEntryFediverse(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+) (EntryFediverse, error) {
 	var e *fediverseEntry
-	err := s.withSiteRepo(siteID, "fediverse state", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		var err error
-		e, err = s.loadFediverseEntry(site, repo, ref, false)
-		return err
-	})
+	err := s.withSiteRepo(
+		siteID,
+		"fediverse state",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			var err error
+			e, err = s.loadFediverseEntry(site, repo, ref, false)
+			return err
+		},
+	)
 	if errors.Is(err, ErrFediverseOff) || errors.Is(err, ErrFediverseCollectionOff) {
 		return EntryFediverse{State: "off"}, nil
 	}
@@ -338,9 +403,24 @@ func (s *Service) GetEntryFediverse(ctx context.Context, siteID string, ref Entr
 	case err != nil:
 		out.Error = err.Error()
 	default:
-		out.Counts = FediverseCounts{Replies: th.ReplyCount, Favourites: th.Favourites, Boosts: th.Boosts}
+		out.Counts = FediverseCounts{
+			Replies:    th.ReplyCount,
+			Favourites: th.Favourites,
+			Boosts:     th.Boosts,
+		}
 		for _, r := range th.Replies {
-			out.Replies = append(out.Replies, FediverseReply{ID: r.ID, URL: r.URL, AuthorAcct: r.AuthorAcct, AuthorName: r.AuthorName, Avatar: r.Avatar, HTML: r.HTML, At: r.At})
+			out.Replies = append(
+				out.Replies,
+				FediverseReply{
+					ID:         r.ID,
+					URL:        r.URL,
+					AuthorAcct: r.AuthorAcct,
+					AuthorName: r.AuthorName,
+					Avatar:     r.Avatar,
+					HTML:       r.HTML,
+					At:         r.At,
+				},
+			)
 		}
 	}
 	return out, nil

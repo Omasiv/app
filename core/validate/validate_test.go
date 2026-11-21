@@ -29,14 +29,22 @@ func TestRequired(t *testing.T) {
 		schema.Field{Name: "tags", Type: schema.List, Required: true},
 	)
 	got := Entry(fields, map[string]any{"title": "   ", "tags": []any{}}, "a.md", nil)
-	if !reflect.DeepEqual(rulesOf(got), []string{"title:required", "draft:required", "count:required", "tags:required"}) {
+	if !reflect.DeepEqual(
+		rulesOf(got),
+		[]string{"title:required", "draft:required", "count:required", "tags:required"},
+	) {
 		t.Fatalf("issues = %+v", got)
 	}
 	if got[0].Message != "Title is required" {
 		t.Errorf("message = %q", got[0].Message)
 	}
 	// false and 0 are values.
-	ok := Entry(fields, map[string]any{"title": "x", "draft": false, "count": 0.0, "tags": []any{"a"}}, "a.md", nil)
+	ok := Entry(
+		fields,
+		map[string]any{"title": "x", "draft": false, "count": 0.0, "tags": []any{"a"}},
+		"a.md",
+		nil,
+	)
 	if len(ok) != 0 {
 		t.Errorf("false and 0 count as present: %+v", ok)
 	}
@@ -48,7 +56,12 @@ func TestMinMaxPerType(t *testing.T) {
 		schema.Field{Name: "rating", Type: schema.Number, Min: n(1), Max: n(5)},
 		schema.Field{Name: "tags", Type: schema.List, Min: n(1), Max: n(2)},
 	)
-	got := Entry(fields, map[string]any{"title": "ab", "rating": 6.0, "tags": []any{"a", "b", "c"}}, "a.md", nil)
+	got := Entry(
+		fields,
+		map[string]any{"title": "ab", "rating": 6.0, "tags": []any{"a", "b", "c"}},
+		"a.md",
+		nil,
+	)
 	want := map[string]string{
 		"title:min":  "Title is 2 characters; at least 3",
 		"rating:max": "rating is 6; at most 5",
@@ -62,17 +75,23 @@ func TestMinMaxPerType(t *testing.T) {
 			t.Errorf("%s:%s = %q", i.Field, i.Rule, i.Message)
 		}
 	}
-	if got := Entry(fields, map[string]any{"title": "abcdef", "rating": 0.0}, "a.md", nil); !reflect.DeepEqual(rulesOf(got), []string{"title:max", "rating:min"}) {
+	if got := Entry(fields, map[string]any{"title": "abcdef", "rating": 0.0}, "a.md", nil); !reflect.DeepEqual(
+		rulesOf(got),
+		[]string{"title:max", "rating:min"},
+	) {
 		t.Errorf("%+v", got)
 	}
-	if got := Entry(fields, map[string]any{"title": "abcd", "rating": 3.0, "tags": []any{"a"}}, "a.md", nil); len(got) != 0 {
+	if got := Entry(fields, map[string]any{"title": "abcd", "rating": 3.0, "tags": []any{"a"}}, "a.md", nil); len(
+		got,
+	) != 0 {
 		t.Errorf("within the limits: %+v", got)
 	}
 }
 
 func TestLengthCountsCharactersNotBytes(t *testing.T) {
 	f := rules(schema.Field{Name: "t", Type: schema.String, Max: n(4)})
-	if got := Entry(f, map[string]any{"t": "héllo"}, "a.md", nil); len(got) != 1 || !strings.Contains(got[0].Message, "5 characters") {
+	if got := Entry(f, map[string]any{"t": "héllo"}, "a.md", nil); len(got) != 1 ||
+		!strings.Contains(got[0].Message, "5 characters") {
 		t.Errorf("%+v", got)
 	}
 	if got := Entry(f, map[string]any{"t": "日本語日"}, "a.md", nil); len(got) != 0 {
@@ -99,7 +118,8 @@ func TestPatternMatchesTheWholeValue(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 	got := Entry(f, map[string]any{"slug": "abc1"}, "a.md", nil)
-	if len(got) != 1 || got[0].Rule != "pattern" || got[0].Message != "Slug doesn't match the pattern [a-z]+" {
+	if len(got) != 1 || got[0].Rule != "pattern" ||
+		got[0].Message != "Slug doesn't match the pattern [a-z]+" {
 		t.Errorf("a partial match is not a match: %+v", got)
 	}
 	if got := Entry(f, map[string]any{"slug": ""}, "a.md", nil); len(got) != 0 {
@@ -108,7 +128,15 @@ func TestPatternMatchesTheWholeValue(t *testing.T) {
 }
 
 func TestACustomMessageReplacesTheWording(t *testing.T) {
-	f := rules(schema.Field{Name: "slug", Type: schema.String, Required: true, Pattern: `[a-z]+`, Message: "Use lower-case letters"})
+	f := rules(
+		schema.Field{
+			Name:     "slug",
+			Type:     schema.String,
+			Required: true,
+			Pattern:  `[a-z]+`,
+			Message:  "Use lower-case letters",
+		},
+	)
 	for _, vals := range []map[string]any{{}, {"slug": "A1"}} {
 		got := Entry(f, vals, "a.md", nil)
 		if len(got) != 1 || got[0].Message != "Use lower-case letters" {
@@ -118,7 +146,10 @@ func TestACustomMessageReplacesTheWording(t *testing.T) {
 }
 
 func TestUnique(t *testing.T) {
-	f := rules(schema.Field{Name: "slug", Label: "Slug", Type: schema.String, Unique: true}, schema.Field{Name: "n", Type: schema.Number, Unique: true})
+	f := rules(
+		schema.Field{Name: "slug", Label: "Slug", Type: schema.String, Unique: true},
+		schema.Field{Name: "n", Type: schema.Number, Unique: true},
+	)
 	idx := NewIndex(f)
 	idx.Add("content/posts/a.md", map[string]any{"slug": "hello", "n": 1.0})
 	idx.Add("content/posts/b.md", map[string]any{"slug": " world ", "n": 2.0})
@@ -137,7 +168,9 @@ func TestUnique(t *testing.T) {
 		t.Errorf("trimmed comparison: %+v", got)
 	}
 	// An entry is not a duplicate of itself, and empty values never clash.
-	if got := Entry(f, map[string]any{"slug": "hello", "n": 1.0}, "content/posts/a.md", idx); len(got) != 0 {
+	if got := Entry(f, map[string]any{"slug": "hello", "n": 1.0}, "content/posts/a.md", idx); len(
+		got,
+	) != 0 {
 		t.Errorf("itself: %+v", got)
 	}
 	if got := Entry(f, map[string]any{"slug": ""}, "content/posts/e.md", idx); len(got) != 0 {
@@ -172,11 +205,18 @@ func TestNestedObjectFields(t *testing.T) {
 	f := rules(schema.Field{Name: "seo", Type: schema.Object, Fields: []schema.Field{
 		{Name: "description", Label: "Description", Type: schema.Text, Required: true, Max: n(10)},
 	}})
-	got := Entry(f, map[string]any{"seo": map[string]any{"description": "far too long for this"}}, "a.md", nil)
+	got := Entry(
+		f,
+		map[string]any{"seo": map[string]any{"description": "far too long for this"}},
+		"a.md",
+		nil,
+	)
 	if len(got) != 1 || got[0].Field != "seo.description" || got[0].Rule != "max" {
 		t.Fatalf("%+v", got)
 	}
-	if got := Entry(f, map[string]any{}, "a.md", nil); len(got) != 1 || got[0].Field != "seo.description" || got[0].Rule != "required" {
+	if got := Entry(f, map[string]any{}, "a.md", nil); len(got) != 1 ||
+		got[0].Field != "seo.description" ||
+		got[0].Rule != "required" {
 		t.Errorf("a missing object still has a required field: %+v", got)
 	}
 	if got := Entry(f, map[string]any{"seo": "not an object"}, "a.md", nil); len(got) != 1 {
@@ -187,15 +227,27 @@ func TestNestedObjectFields(t *testing.T) {
 func TestFieldsWithoutRulesAndSkippedTypes(t *testing.T) {
 	f := rules(
 		schema.Field{Name: "a", Type: schema.String},
-		schema.Field{Name: "links", Type: schema.List, Of: schema.Object, Fields: []schema.Field{{Name: "url", Type: schema.String, Required: true}}},
+		schema.Field{
+			Name:   "links",
+			Type:   schema.List,
+			Of:     schema.Object,
+			Fields: []schema.Field{{Name: "url", Type: schema.String, Required: true}},
+		},
 	)
-	if got := Entry(f, map[string]any{"links": []any{map[string]any{}}}, "a.md", nil); len(got) != 0 {
+	if got := Entry(f, map[string]any{"links": []any{map[string]any{}}}, "a.md", nil); len(
+		got,
+	) != 0 {
 		t.Errorf("fields inside lists of objects are not checked yet: %+v", got)
 	}
 }
 
 func TestIssuesCarryTheFieldsLabelOrName(t *testing.T) {
-	got := Entry(rules(schema.Field{Name: "title", Type: schema.String, Required: true}), map[string]any{}, "a.md", nil)
+	got := Entry(
+		rules(schema.Field{Name: "title", Type: schema.String, Required: true}),
+		map[string]any{},
+		"a.md",
+		nil,
+	)
 	if got[0].Message != "title is required" {
 		t.Errorf("%q", got[0].Message)
 	}

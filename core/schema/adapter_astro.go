@@ -12,7 +12,14 @@ type astroAdapter struct{}
 func (astroAdapter) Name() string { return "astro" }
 
 func (astroAdapter) Detect(site fs.FS) bool {
-	return anyFile(site, "astro.config.mjs", "astro.config.ts", "astro.config.js", "astro.config.cjs", "astro.config.mts") != ""
+	return anyFile(
+		site,
+		"astro.config.mjs",
+		"astro.config.ts",
+		"astro.config.js",
+		"astro.config.cjs",
+		"astro.config.mts",
+	) != ""
 }
 
 func (astroAdapter) Collections(site fs.FS) ([]Collection, []string, error) {
@@ -24,7 +31,13 @@ func (astroAdapter) Collections(site fs.FS) ([]Collection, []string, error) {
 		"src/content.config.ts", "src/content.config.js", "src/content.config.mjs",
 		"src/content/config.ts", "src/content/config.js", "src/content/config.mjs")
 	if config != "" {
-		warnings = append(warnings, fmt.Sprintf("Astro content config found (%s): its Zod schemas are not read yet, fields were inferred from files", config))
+		warnings = append(
+			warnings,
+			fmt.Sprintf(
+				"Astro content config found (%s): its Zod schemas are not read yet, fields were inferred from files",
+				config,
+			),
+		)
 	}
 	return collections, warnings, nil
 }

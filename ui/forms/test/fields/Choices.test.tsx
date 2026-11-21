@@ -6,8 +6,15 @@ import type { Field, Option } from "@pressroom/bridge";
 import { EntryForm } from "../../src/form/EntryForm";
 import { ChoicesContext, choiceKey } from "../../src/fields/choices";
 
-const series: Option[] = [{ value: "content/series/go.md", label: "Go series" }, { value: "content/series/rust.md", label: "Rust series" }];
-const people: Option[] = [{ value: "sid", label: "Sid" }, { value: "ana", label: "Ana" }, { value: "lee", label: "Lee" }];
+const series: Option[] = [
+  { value: "content/series/go.md", label: "Go series" },
+  { value: "content/series/rust.md", label: "Rust series" },
+];
+const people: Option[] = [
+  { value: "sid", label: "Sid" },
+  { value: "ana", label: "Ana" },
+  { value: "lee", label: "Lee" },
+];
 const choices = { relation: { series }, ref: { [choiceKey("data/authors.yml", "")]: people } };
 
 const fields: Field[] = [
@@ -17,11 +24,28 @@ const fields: Field[] = [
   { name: "editors", label: "Editors", type: "list", of: "ref", file: "data/authors.yml" },
 ];
 
-function Harness({ initial = {}, readOnly = false, seen }: { initial?: Record<string, unknown>; readOnly?: boolean; seen?: (v: Record<string, unknown>) => void }) {
+function Harness({
+  initial = {},
+  readOnly = false,
+  seen,
+}: {
+  initial?: Record<string, unknown>;
+  readOnly?: boolean;
+  seen?: (v: Record<string, unknown>) => void;
+}) {
   const [v, setV] = useState<Record<string, unknown>>(initial);
   return (
     <ChoicesContext.Provider value={choices}>
-      <EntryForm fields={fields} values={v} keys={Object.keys(initial)} readOnly={readOnly} onChange={(n) => { setV(n); seen?.(n); }} />
+      <EntryForm
+        fields={fields}
+        values={v}
+        keys={Object.keys(initial)}
+        readOnly={readOnly}
+        onChange={(n) => {
+          setV(n);
+          seen?.(n);
+        }}
+      />
     </ChoicesContext.Provider>
   );
 }
@@ -47,7 +71,9 @@ describe("relation and ref fields", () => {
     render(<Harness initial={{ series: "content/series/gone.md" }} />);
     const sel = screen.getByLabelText("Series") as HTMLSelectElement;
     expect(sel.value).toBe("content/series/gone.md");
-    expect(Array.from(sel.options).map((o) => o.text)).toContain("content/series/gone.md (missing)");
+    expect(Array.from(sel.options).map((o) => o.text)).toContain(
+      "content/series/gone.md (missing)",
+    );
   });
   it("a list shows its values as chips, adds from what is left, and removes", async () => {
     let last: Record<string, unknown> = {};
@@ -71,7 +97,9 @@ describe("relation and ref fields", () => {
   it("is disabled when read-only, and without options it says nothing is there to choose", () => {
     const { unmount } = render(<Harness readOnly initial={{ editors: ["sid"] }} />);
     expect((screen.getByLabelText("Series") as HTMLSelectElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Remove Sid" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Remove Sid" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     unmount();
     render(
       <EntryForm fields={[fields[0]]} values={{}} keys={[]} readOnly={false} onChange={() => {}} />,

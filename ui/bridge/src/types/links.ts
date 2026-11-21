@@ -5,7 +5,8 @@ export type LinkKind = "internal" | "external";
  * ok links are not listed in a LinkReport. "anchor": the entry has no such heading.
  * "unchecked" only appears in EntryLinks: an external link never checked on this device.
  */
-export type LinkStatus = "ok" | "broken" | "anchor" | "moved" | "unreachable" | "unknown" | "unchecked";
+export type LinkStatus =
+  "ok" | "broken" | "anchor" | "moved" | "unreachable" | "unknown" | "unchecked";
 
 /** One link in an entry's body and what is known about it. */
 export interface Link {

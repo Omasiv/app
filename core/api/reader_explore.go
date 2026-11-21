@@ -72,7 +72,16 @@ func (s *Service) exploreClient() *explore.Client {
 func (s *Service) ListExploreSources() []ExploreSource {
 	var out []ExploreSource
 	for _, x := range s.exploreCatalog() {
-		out = append(out, ExploreSource{ID: x.ID, Title: x.Title, Description: x.Description, Group: x.Group, License: x.License})
+		out = append(
+			out,
+			ExploreSource{
+				ID:          x.ID,
+				Title:       x.Title,
+				Description: x.Description,
+				Group:       x.Group,
+				License:     x.License,
+			},
+		)
 	}
 	return out
 }
@@ -89,7 +98,11 @@ func (s *Service) followedIDs() map[string]bool {
 }
 
 // GetExploreSource opens a list. refresh skips the cache. Offline with a cached copy gives Stale.
-func (s *Service) GetExploreSource(ctx context.Context, id string, refresh bool) (ExploreList, error) {
+func (s *Service) GetExploreSource(
+	ctx context.Context,
+	id string,
+	refresh bool,
+) (ExploreList, error) {
 	var src explore.Source
 	found := false
 	for _, x := range s.exploreCatalog() {
@@ -106,11 +119,28 @@ func (s *Service) GetExploreSource(ctx context.Context, id string, refresh bool)
 	}
 	have := s.followedIDs()
 	out := ExploreList{
-		Source:    ExploreSource{ID: src.ID, Title: src.Title, Description: src.Description, Group: src.Group, License: src.License},
+		Source: ExploreSource{
+			ID:          src.ID,
+			Title:       src.Title,
+			Description: src.Description,
+			Group:       src.Group,
+			License:     src.License,
+		},
 		FetchedAt: l.FetchedAt, Stale: l.Stale,
 	}
 	for _, f := range l.Feeds {
-		out.Feeds = append(out.Feeds, ExploreFeed{ID: f.ID, Kind: string(f.Kind), URL: f.URL, Title: f.Title, SiteURL: f.SiteURL, Category: f.Folder, Followed: have[f.ID]})
+		out.Feeds = append(
+			out.Feeds,
+			ExploreFeed{
+				ID:       f.ID,
+				Kind:     string(f.Kind),
+				URL:      f.URL,
+				Title:    f.Title,
+				SiteURL:  f.SiteURL,
+				Category: f.Folder,
+				Followed: have[f.ID],
+			},
+		)
 	}
 	return out, nil
 }
@@ -126,14 +156,28 @@ func (s *Service) ExploreDirectory(ctx context.Context, cursor string) (ExploreP
 	out := ExplorePage{Next: next, Publications: []ExplorePublication{}}
 	for _, p := range pubs {
 		id := reader.SourceID(reader.KindStandard, p.Address)
-		out.Publications = append(out.Publications, ExplorePublication{ID: id, Name: p.Name, Description: p.Description, SiteURL: p.SiteURL, Address: p.Address, Followed: have[id]})
+		out.Publications = append(
+			out.Publications,
+			ExplorePublication{
+				ID:          id,
+				Name:        p.Name,
+				Description: p.Description,
+				SiteURL:     p.SiteURL,
+				Address:     p.Address,
+				Followed:    have[id],
+			},
+		)
 	}
 	return out, nil
 }
 
 // FollowFeeds follows several feeds at once under a folder ("" = keep each one's own). They are
 // added without fetching (RefreshFeeds does); ones already followed are skipped. It returns how many were added.
-func (s *Service) FollowFeeds(ctx context.Context, items []SubscribeInput, folder string) (int, error) {
+func (s *Service) FollowFeeds(
+	ctx context.Context,
+	items []SubscribeInput,
+	folder string,
+) (int, error) {
 	folder = strings.TrimSpace(folder)
 	added := 0
 	err := s.editSubscriptions(ctx, func(cur []reader.Source) ([]reader.Source, string, error) {
@@ -143,7 +187,8 @@ func (s *Service) FollowFeeds(ctx context.Context, items []SubscribeInput, folde
 		}
 		for _, in := range items {
 			kind := reader.Kind(in.Kind)
-			if kind != reader.KindFeed && kind != reader.KindBluesky && kind != reader.KindStandard {
+			if kind != reader.KindFeed && kind != reader.KindBluesky &&
+				kind != reader.KindStandard {
 				return nil, "", fmt.Errorf("api: follow: unknown kind %q", in.Kind)
 			}
 			if strings.TrimSpace(in.URL) == "" {

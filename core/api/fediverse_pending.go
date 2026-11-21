@@ -50,7 +50,12 @@ func saveFediversePending(dir string, m map[string]fediversePending) error {
 	if err != nil {
 		return fmt.Errorf("api: encode fediverse posts in progress: %w", err)
 	}
-	return writeFileAtomic(dir, fediversePendingFile, append(b, '\n'), "fediverse posts in progress")
+	return writeFileAtomic(
+		dir,
+		fediversePendingFile,
+		append(b, '\n'),
+		"fediverse posts in progress",
+	)
 }
 
 // pendingFor returns the entry's record, starting one (saved before any network call) if there is none.

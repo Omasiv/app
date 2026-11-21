@@ -26,7 +26,9 @@ func TestParseRSS(t *testing.T) {
 		t.Fatalf("feed = %+v", f)
 	}
 	a := f.Items[0]
-	if a.Title != "Owning your words" || a.URL != "https://fn.example/posts/owning" || a.Author != "Maya" || a.ID != "g-1" {
+	if a.Title != "Owning your words" || a.URL != "https://fn.example/posts/owning" ||
+		a.Author != "Maya" ||
+		a.ID != "g-1" {
 		t.Errorf("item 0 = %+v", a)
 	}
 	if !a.Published.Equal(time.Date(2026, 11, 19, 10, 30, 0, 0, time.UTC)) {
@@ -62,13 +64,15 @@ func TestParseAtom(t *testing.T) {
 		t.Fatalf("feed = %+v", f)
 	}
 	a := f.Items[0]
-	if a.Title != "Issue 212" || a.URL != "https://sw.example/212" || a.Author != "Editor" || a.ID != "tag:sw,2026:212" {
+	if a.Title != "Issue 212" || a.URL != "https://sw.example/212" || a.Author != "Editor" ||
+		a.ID != "tag:sw,2026:212" {
 		t.Errorf("entry 0 = %+v", a)
 	}
 	if !strings.Contains(a.Content, "Render hooks & image pipelines.") {
 		t.Errorf("content = %q", a.Content)
 	}
-	if b := f.Items[1]; b.Published.IsZero() || b.Summary != "Last week" || b.URL != "https://sw.example/211" {
+	if b := f.Items[1]; b.Published.IsZero() || b.Summary != "Last week" ||
+		b.URL != "https://sw.example/211" {
 		t.Errorf("entry 1 = %+v", b)
 	}
 }
@@ -81,10 +85,14 @@ func TestParseJSONFeed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.Title != "Plain Text Pub" || len(f.Items) != 2 || f.Items[0].URL != "https://pt.example/one" || f.Items[0].Author != "Pat" {
+	if f.Title != "Plain Text Pub" || len(f.Items) != 2 ||
+		f.Items[0].URL != "https://pt.example/one" ||
+		f.Items[0].Author != "Pat" {
 		t.Fatalf("feed = %+v", f)
 	}
-	if !strings.Contains(f.Items[0].Content, "Hello **there**") || f.Items[1].Content != "Just text" || f.Items[1].Summary != "A summary" {
+	if !strings.Contains(f.Items[0].Content, "Hello **there**") ||
+		f.Items[1].Content != "Just text" ||
+		f.Items[1].Summary != "A summary" {
 		t.Errorf("items = %+v", f.Items)
 	}
 }

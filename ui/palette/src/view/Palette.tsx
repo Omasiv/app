@@ -5,12 +5,63 @@ import type { PaletteItem } from "../search";
 import type { ResultGroup } from "../react/useResults";
 import { Row } from "./Row";
 
-const Head = styled(View, { flexDirection: "row", alignItems: "center", gap: "3", paddingVertical: 14, paddingHorizontal: 18, backgroundColor: "$glass" });
-const Input = styled(View, { flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", color: "$text", fontFamily: "body", fontSize: 20, outlineWidth: 0 });
-const Scope = styled(Text, { fontFamily: "body", fontSize: "label", color: "$text", backgroundColor: "$panel", borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3, borderWidth: 1, borderColor: "$hair", whiteSpace: "nowrap" });
-const Results = styled(View, { borderTopWidth: 1, borderColor: "$line", padding: 6, backgroundColor: "$panel", maxHeight: 420, overflow: "scroll" });
-const GroupTitle = styled(Text, { fontFamily: "body", fontSize: "meta", fontWeight: "600", color: "$faint", paddingHorizontal: 10, paddingTop: 8, paddingBottom: 4 });
-const Foot = styled(View, { flexDirection: "row", flexWrap: "wrap", gap: "3", paddingVertical: 9, paddingHorizontal: 16, borderTopWidth: 1, borderColor: "$line", backgroundColor: "$panel" });
+const Head = styled(View, {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: "3",
+  paddingVertical: 14,
+  paddingHorizontal: 18,
+  backgroundColor: "$glass",
+});
+const Input = styled(View, {
+  flex: 1,
+  minWidth: 0,
+  borderWidth: 0,
+  backgroundColor: "transparent",
+  color: "$text",
+  fontFamily: "body",
+  fontSize: 20,
+  outlineWidth: 0,
+});
+const Scope = styled(Text, {
+  fontFamily: "body",
+  fontSize: "label",
+  color: "$text",
+  backgroundColor: "$panel",
+  borderRadius: 12,
+  paddingHorizontal: 10,
+  paddingVertical: 3,
+  borderWidth: 1,
+  borderColor: "$hair",
+  whiteSpace: "nowrap",
+});
+const Results = styled(View, {
+  borderTopWidth: 1,
+  borderColor: "$line",
+  padding: 6,
+  backgroundColor: "$panel",
+  maxHeight: 420,
+  overflow: "scroll",
+});
+const GroupTitle = styled(Text, {
+  fontFamily: "body",
+  fontSize: "meta",
+  fontWeight: "600",
+  color: "$faint",
+  paddingHorizontal: 10,
+  paddingTop: 8,
+  paddingBottom: 4,
+});
+const Foot = styled(View, {
+  flexDirection: "row",
+  flexWrap: "wrap",
+  gap: "3",
+  paddingVertical: 9,
+  paddingHorizontal: 16,
+  borderTopWidth: 1,
+  borderColor: "$line",
+  backgroundColor: "$panel",
+});
 const Hint = styled(Text, { fontFamily: "body", fontSize: "label", color: "$muted" });
 
 export interface PaletteProps {
@@ -25,12 +76,24 @@ export interface PaletteProps {
 }
 
 /** The palette panel: search input, grouped results, hints. */
-export function Palette({ open, query, onQuery, groups, scope, onClose, onClosed, onRun }: PaletteProps) {
+export function Palette({
+  open,
+  query,
+  onQuery,
+  groups,
+  scope,
+  onClose,
+  onClosed,
+  onRun,
+}: PaletteProps) {
   const base = useId();
   const flat = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
   const [sel, setSel] = useState(0);
   // Results changed: keep the selection on a row that exists.
-  useEffect(() => setSel((s) => (flat.length === 0 ? 0 : Math.min(s, flat.length - 1))), [flat.length]);
+  useEffect(
+    () => setSel((s) => (flat.length === 0 ? 0 : Math.min(s, flat.length - 1))),
+    [flat.length],
+  );
   useEffect(() => {
     if (open) setSel(0);
   }, [open]);
@@ -53,7 +116,15 @@ export function Palette({ open, query, onQuery, groups, scope, onClose, onClosed
 
   let index = -1;
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Command palette" titleHidden width={660} padding="none" onClosed={onClosed}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title="Command palette"
+      titleHidden
+      width={660}
+      padding="none"
+      onClosed={onClosed}
+    >
       <Head>
         <Input
           render={
@@ -86,17 +157,36 @@ export function Palette({ open, query, onQuery, groups, scope, onClose, onClosed
             {g.rows.map((r) => {
               index++;
               const i = index;
-              return <Row key={r.item.id} id={optId(i)} ranked={r} selected={i === sel} onHover={() => setSel(i)} onRun={() => onRun(r.item)} />;
+              return (
+                <Row
+                  key={r.item.id}
+                  id={optId(i)}
+                  ranked={r}
+                  selected={i === sel}
+                  onHover={() => setSel(i)}
+                  onRun={() => onRun(r.item)}
+                />
+              );
             })}
           </View>
         ))}
       </Results>
       <Foot>
-        <Hint><Kbd>↑↓</Kbd> move</Hint>
-        <Hint><Kbd>↵</Kbd> open</Hint>
-        <Hint><Kbd>&gt;</Kbd> actions</Hint>
-        <Hint><Kbd>@</Kbd> sites</Hint>
-        <Hint><Kbd>#</Kbd> tags</Hint>
+        <Hint>
+          <Kbd>↑↓</Kbd> move
+        </Hint>
+        <Hint>
+          <Kbd>↵</Kbd> open
+        </Hint>
+        <Hint>
+          <Kbd>&gt;</Kbd> actions
+        </Hint>
+        <Hint>
+          <Kbd>@</Kbd> sites
+        </Hint>
+        <Hint>
+          <Kbd>#</Kbd> tags
+        </Hint>
       </Foot>
     </Dialog>
   );

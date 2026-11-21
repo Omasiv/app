@@ -47,7 +47,11 @@ export function isOffline(err: unknown): boolean {
 
 /** An error's message for people: without the conflict, media or offline tag. */
 export function errorText(err: unknown): string {
-  return (err instanceof Error ? err.message : String(err)).replace(conflictTag, "").replace(unboundTag, "").replace(addTag, "").replace(offlineTag, "");
+  return (err instanceof Error ? err.message : String(err))
+    .replace(conflictTag, "")
+    .replace(unboundTag, "")
+    .replace(addTag, "")
+    .replace(offlineTag, "");
 }
 
 /** True if err is the core's "no library set up". */

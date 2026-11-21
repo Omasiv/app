@@ -72,118 +72,159 @@ type MediaVersion struct {
 }
 
 // ListMedia lists assets found in the site's local Git trees.
-func (s *Service) ListMedia(ctx context.Context, siteID string, query MediaQuery) (MediaPage, error) {
+func (s *Service) ListMedia(
+	ctx context.Context,
+	siteID string,
+	query MediaQuery,
+) (MediaPage, error) {
 	items := make(map[string]*MediaItem)
 	var incomplete bool
 	var config schema.Schema
-	err := s.withSiteRepo(siteID, "list media", func(repo *gitsync.Repo, rev string, site fs.FS) error {
-		var err error
-		config, err = schema.Load(site)
-		if err != nil {
-			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		root := s.siteRoot(siteID)
-		add := func(view fs.FS, version MediaVersion, target, name string) {
-			id := "git:" + name
-			item := items[id]
-			if item == nil {
-				tracked := lfsTracked(repo, version.Rev, view, root, name)
-				size, lfs := localAssetSize(view, name, tracked)
-				item = &MediaItem{ID: id, Path: name, Source: "repo", Exists: true, Kind: mediaKind(name), Size: size, LFS: lfs, Usage: []MediaUsage{}}
-				items[id] = item
+	err := s.withSiteRepo(
+		siteID,
+		"list media",
+		func(repo *gitsync.Repo, rev string, site fs.FS) error {
+			var err error
+			config, err = schema.Load(site)
+			if err != nil {
+				return err
 			}
-			if target != "" && !slices.Contains(item.Targets, target) {
-				item.Targets = append(item.Targets, target)
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
 			}
-			if target != "" && item.URL == "" {
-				for _, cfg := range config.Media {
-					if cfg.Name == target {
-						ref := url.URL{Path: strings.TrimSuffix(cfg.Output, "/") + "/" + strings.TrimPrefix(name, cfg.Input+"/")}
-						item.URL = ref.EscapedPath()
-						break
+			root := s.siteRoot(siteID)
+			add := func(view fs.FS, version MediaVersion, target, name string) {
+				id := "git:" + name
+				item := items[id]
+				if item == nil {
+					tracked := lfsTracked(repo, version.Rev, view, root, name)
+					size, lfs := localAssetSize(view, name, tracked)
+					item = &MediaItem{
+						ID:     id,
+						Path:   name,
+						Source: "repo",
+						Exists: true,
+						Kind:   mediaKind(name),
+						Size:   size,
+						LFS:    lfs,
+						Usage:  []MediaUsage{},
+					}
+					items[id] = item
+				}
+				if target != "" && !slices.Contains(item.Targets, target) {
+					item.Targets = append(item.Targets, target)
+				}
+				if target != "" && item.URL == "" {
+					for _, cfg := range config.Media {
+						if cfg.Name == target {
+							ref := url.URL{
+								Path: strings.TrimSuffix(
+									cfg.Output,
+									"/",
+								) + "/" + strings.TrimPrefix(
+									name,
+									cfg.Input+"/",
+								),
+							}
+							item.URL = ref.EscapedPath()
+							break
+						}
 					}
 				}
+				if !slices.Contains(item.Versions, version) {
+					item.Versions = append(item.Versions, version)
+				}
 			}
-			if !slices.Contains(item.Versions, version) {
-				item.Versions = append(item.Versions, version)
-			}
-		}
-		for _, target := range config.Media {
-			if target.Storage != schema.StorageRepo {
-				continue
-			}
-			if _, err := fs.Stat(site, target.Input); !errors.Is(err, fs.ErrNotExist) {
-				err := fs.WalkDir(site, target.Input, func(name string, entry fs.DirEntry, err error) error {
+			for _, target := range config.Media {
+				if target.Storage != schema.StorageRepo {
+					continue
+				}
+				if _, err := fs.Stat(site, target.Input); !errors.Is(err, fs.ErrNotExist) {
+					err := fs.WalkDir(
+						site,
+						target.Input,
+						func(name string, entry fs.DirEntry, err error) error {
+							if err != nil {
+								return err
+							}
+							if err := ctx.Err(); err != nil {
+								return err
+							}
+							if entry.Type().IsRegular() {
+								add(site, MediaVersion{Rev: rev}, target.Name, name)
+							}
+							return nil
+						},
+					)
 					if err != nil {
 						return err
 					}
-					if err := ctx.Err(); err != nil {
-						return err
+				}
+				for _, draft := range drafts {
+					for _, name := range draft.info.Touched {
+						if err := ctx.Err(); err != nil {
+							return err
+						}
+						if !strings.HasPrefix(name, target.Input+"/") {
+							continue
+						}
+						info, err := fs.Stat(draft.fs, name)
+						if err == nil && info.Mode().IsRegular() {
+							add(
+								draft.fs,
+								MediaVersion{Rev: draft.info.Rev, Draft: draft.info.Name},
+								target.Name,
+								name,
+							)
+						}
 					}
-					if entry.Type().IsRegular() {
-						add(site, MediaVersion{Rev: rev}, target.Name, name)
-					}
-					return nil
-				})
-				if err != nil {
-					return err
 				}
 			}
-			for _, draft := range drafts {
-				for _, name := range draft.info.Touched {
-					if err := ctx.Err(); err != nil {
-						return err
-					}
-					if !strings.HasPrefix(name, target.Input+"/") {
+			incomplete, err = scanMediaUsage(ctx, config, site, rev, drafts, items, add)
+			if err != nil {
+				return err
+			}
+			for _, item := range items {
+				if item.Source != "repo" {
+					continue
+				}
+				for _, draft := range drafts {
+					if !slices.Contains(draft.info.Touched, item.Path) {
 						continue
 					}
-					info, err := fs.Stat(draft.fs, name)
-					if err == nil && info.Mode().IsRegular() {
-						add(draft.fs, MediaVersion{Rev: draft.info.Rev, Draft: draft.info.Name}, target.Name, name)
+					if _, err := fs.Stat(draft.fs, item.Path); errors.Is(err, fs.ErrNotExist) {
+						item.Versions = append(
+							item.Versions,
+							MediaVersion{
+								Rev:     draft.info.Rev,
+								Draft:   draft.info.Name,
+								Deleted: true,
+							},
+						)
 					}
 				}
-			}
-		}
-		incomplete, err = scanMediaUsage(ctx, config, site, rev, drafts, items, add)
-		if err != nil {
-			return err
-		}
-		for _, item := range items {
-			if item.Source != "repo" {
-				continue
-			}
-			for _, draft := range drafts {
-				if !slices.Contains(draft.info.Touched, item.Path) {
-					continue
+				published := len(item.Versions) > 0 && item.Versions[0].Draft == ""
+				for i := range item.Versions {
+					version := &item.Versions[i]
+					if version.Deleted {
+						continue
+					}
+					owner := ""
+					if !published {
+						owner = version.Draft
+					}
+					loadMediaMetadata(item, owner, rev, site, drafts)
+					metadata := item.Metadata
+					version.Metadata, version.MetadataBase, version.MetadataOwner = &metadata, item.MetadataBase, owner
+					item.Metadata = MediaMetadata{}
 				}
-				if _, err := fs.Stat(draft.fs, item.Path); errors.Is(err, fs.ErrNotExist) {
-					item.Versions = append(item.Versions, MediaVersion{Rev: draft.info.Rev, Draft: draft.info.Name, Deleted: true})
-				}
+				primary := item.Versions[0]
+				item.Metadata, item.MetadataBase, item.MetadataOwner = *primary.Metadata, primary.MetadataBase, primary.MetadataOwner
 			}
-			published := len(item.Versions) > 0 && item.Versions[0].Draft == ""
-			for i := range item.Versions {
-				version := &item.Versions[i]
-				if version.Deleted {
-					continue
-				}
-				owner := ""
-				if !published {
-					owner = version.Draft
-				}
-				loadMediaMetadata(item, owner, rev, site, drafts)
-				metadata := item.Metadata
-				version.Metadata, version.MetadataBase, version.MetadataOwner = &metadata, item.MetadataBase, owner
-				item.Metadata = MediaMetadata{}
-			}
-			primary := item.Versions[0]
-			item.Metadata, item.MetadataBase, item.MetadataOwner = *primary.Metadata, primary.MetadataBase, primary.MetadataOwner
-		}
-		return nil
-	})
+			return nil
+		},
+	)
 	if err != nil {
 		return MediaPage{}, err
 	}
@@ -200,7 +241,8 @@ func (s *Service) ListMedia(ctx context.Context, siteID string, query MediaQuery
 	}
 	rows := make([]MediaItem, 0, len(items))
 	for _, item := range items {
-		if (query.Target == "" || slices.Contains(item.Targets, query.Target)) && (query.Kind == "" || item.Kind == query.Kind) {
+		if (query.Target == "" || slices.Contains(item.Targets, query.Target)) &&
+			(query.Kind == "" || item.Kind == query.Kind) {
 			rows = append(rows, *item)
 		}
 	}
@@ -213,9 +255,13 @@ func (s *Service) ListMedia(ctx context.Context, siteID string, query MediaQuery
 	if query.Cursor != "" {
 		id, err := base64.RawURLEncoding.DecodeString(query.Cursor)
 		after, scoped := strings.CutPrefix(string(id), cursorPrefix)
-		position, found := slices.BinarySearchFunc(rows, after, func(item MediaItem, id string) int {
-			return strings.Compare(item.ID, id)
-		})
+		position, found := slices.BinarySearchFunc(
+			rows,
+			after,
+			func(item MediaItem, id string) int {
+				return strings.Compare(item.ID, id)
+			},
+		)
 		if err != nil || !scoped || !found {
 			return MediaPage{}, fmt.Errorf("invalid media cursor, start again from the first page")
 		}
@@ -229,21 +275,27 @@ func (s *Service) ListMedia(ctx context.Context, siteID string, query MediaQuery
 	page := MediaPage{Items: rows, UsageIncomplete: incomplete, TargetStatuses: statuses}
 	if len(rows) > limit {
 		page.Items = rows[:limit]
-		page.NextCursor = base64.RawURLEncoding.EncodeToString([]byte(cursorPrefix + rows[limit-1].ID))
+		page.NextCursor = base64.RawURLEncoding.EncodeToString(
+			[]byte(cursorPrefix + rows[limit-1].ID),
+		)
 	}
 	if slices.ContainsFunc(page.Items, func(item MediaItem) bool { return item.Source == "s3" }) {
-		err := s.withSiteRepo(siteID, "read media metadata", func(repo *gitsync.Repo, rev string, site fs.FS) error {
-			drafts, err := draftViews(repo)
-			if err != nil {
-				return err
-			}
-			for i := range page.Items {
-				if page.Items[i].Source == "s3" {
-					loadMediaMetadata(&page.Items[i], "", rev, site, drafts)
+		err := s.withSiteRepo(
+			siteID,
+			"read media metadata",
+			func(repo *gitsync.Repo, rev string, site fs.FS) error {
+				drafts, err := draftViews(repo)
+				if err != nil {
+					return err
 				}
-			}
-			return nil
-		})
+				for i := range page.Items {
+					if page.Items[i].Source == "s3" {
+						loadMediaMetadata(&page.Items[i], "", rev, site, drafts)
+					}
+				}
+				return nil
+			},
+		)
 		if err != nil {
 			return MediaPage{}, err
 		}

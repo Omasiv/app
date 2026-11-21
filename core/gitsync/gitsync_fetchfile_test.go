@@ -22,7 +22,8 @@ func TestFetchFileDownloadsMissingBlob(t *testing.T) {
 		t.Fatalf("FetchFile big image: got %d bytes, want %d", len(got), len(bigImage))
 	}
 	// Now cached: the offline ReadFile must find it.
-	if got, err := r.ReadFile(main, "static/images/big.jpg"); err != nil || string(got) != bigImage {
+	if got, err := r.ReadFile(main, "static/images/big.jpg"); err != nil ||
+		string(got) != bigImage {
 		t.Fatalf("ReadFile after FetchFile: %d bytes, %v", len(got), err)
 	}
 }
@@ -50,7 +51,10 @@ func TestFetchFileMissingPath(t *testing.T) {
 	r := device(t, url)
 	main := mustRev(t)(r.MainRev())
 
-	if _, err := r.FetchFile(context.Background(), main, "content/posts/nope.md"); !errors.Is(err, gitsync.ErrNotFound) {
+	if _, err := r.FetchFile(context.Background(), main, "content/posts/nope.md"); !errors.Is(
+		err,
+		gitsync.ErrNotFound,
+	) {
 		t.Fatalf("FetchFile missing path err = %v, want ErrNotFound", err)
 	}
 }
@@ -62,7 +66,10 @@ func TestFetchFileHonoursContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	if _, err := r.FetchFile(ctx, main, "static/images/big.jpg"); !errors.Is(err, context.Canceled) {
+	if _, err := r.FetchFile(ctx, main, "static/images/big.jpg"); !errors.Is(
+		err,
+		context.Canceled,
+	) {
 		t.Fatalf("FetchFile with cancelled ctx err = %v, want context.Canceled", err)
 	}
 }

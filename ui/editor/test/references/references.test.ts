@@ -8,7 +8,9 @@ describe("formatLink", () => {
     expect(formatLink({ ...r, title: "A [b]" }, false)).toBe("[A \\[b\\]](https://x)");
   });
   it("links the discussion on request", () => {
-    expect(formatLink({ ...r, discussion: "https://news.ycombinator.com/item?id=1" }, true)).toBe("[T](https://news.ycombinator.com/item?id=1)");
+    expect(formatLink({ ...r, discussion: "https://news.ycombinator.com/item?id=1" }, true)).toBe(
+      "[T](https://news.ycombinator.com/item?id=1)",
+    );
   });
   it("falls back to the article when there is no discussion", () => {
     expect(formatLink(r, true)).toBe("[T](https://x)");

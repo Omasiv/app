@@ -6,22 +6,63 @@ import type { Bridge, FeedStatus, SiteSummary } from "@pressroom/bridge";
 import { Feed } from "../../src/settings/Feed";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
-const none = { enabled: false, title: false, description: false, limit: false, fullContent: false, collections: false, siteUrl: false };
+const none = {
+  enabled: false,
+  title: false,
+  description: false,
+  limit: false,
+  fullContent: false,
+  collections: false,
+  siteUrl: false,
+};
 
 const hugo: FeedStatus = {
-  generator: "hugo", kind: "builtin", how: "Hugo's built-in RSS feed", feedPath: "/index.xml", files: ["hugo.toml"],
-  settings: { enabled: true, title: "Blog", description: "", limit: 0, fullContent: false, collections: [], siteUrl: "https://blog.example.com/" },
+  generator: "hugo",
+  kind: "builtin",
+  how: "Hugo's built-in RSS feed",
+  feedPath: "/index.xml",
+  files: ["hugo.toml"],
+  settings: {
+    enabled: true,
+    title: "Blog",
+    description: "",
+    limit: 0,
+    fullContent: false,
+    collections: [],
+    siteUrl: "https://blog.example.com/",
+  },
   can: { ...none, enabled: true, title: true, limit: true },
   read: none,
-  fixed: ["Hugo's built-in feed lists the pages of every section, newest first, with their summaries."],
+  fixed: [
+    "Hugo's built-in feed lists the pages of every section, newest first, with their summaries.",
+  ],
   notes: ["The title is the site's title: changing it changes the whole site's."],
 };
 
 const astro: FeedStatus = {
-  generator: "astro", kind: "none", how: "Astro has no built-in feed; the app can add one as src/pages/rss.xml.js, with no new dependencies",
-  feedPath: "/rss.xml", files: ["src/pages/rss.xml.js"],
-  settings: { enabled: false, title: "", description: "", limit: 20, fullContent: false, collections: [{ name: "posts", url: "/posts/{slug}/" }], siteUrl: "" },
-  can: { enabled: true, title: true, description: true, limit: true, fullContent: true, collections: true, siteUrl: true },
+  generator: "astro",
+  kind: "none",
+  how: "Astro has no built-in feed; the app can add one as src/pages/rss.xml.js, with no new dependencies",
+  feedPath: "/rss.xml",
+  files: ["src/pages/rss.xml.js"],
+  settings: {
+    enabled: false,
+    title: "",
+    description: "",
+    limit: 20,
+    fullContent: false,
+    collections: [{ name: "posts", url: "/posts/{slug}/" }],
+    siteUrl: "",
+  },
+  can: {
+    enabled: true,
+    title: true,
+    description: true,
+    limit: true,
+    fullContent: true,
+    collections: true,
+    siteUrl: true,
+  },
   read: none,
 };
 
@@ -52,7 +93,9 @@ describe("Feed", () => {
     expect(await screen.findByRole("status")).toBeTruthy();
     expect((await b.getFeed("site1")).settings.limit).toBe(15);
     await user.click(screen.getByRole("button", { name: "Check live site" }));
-    expect((await screen.findByText(/serves the feed/)).textContent).toContain("https://blog.example.com/index.xml");
+    expect((await screen.findByText(/serves the feed/)).textContent).toContain(
+      "https://blog.example.com/index.xml",
+    );
   });
 
   it("sets up a feed where there is none", async () => {
@@ -68,16 +111,34 @@ describe("Feed", () => {
     expect(await screen.findByText(/The feed is on/)).toBeTruthy();
     const f = await b.getFeed("site1");
     expect(f.kind).toBe("app");
-    expect(f.settings).toMatchObject({ enabled: true, siteUrl: "https://astro.example.com", collections: [{ name: "posts", url: "/blog/{slug}/" }] });
+    expect(f.settings).toMatchObject({
+      enabled: true,
+      siteUrl: "https://astro.example.com",
+      collections: [{ name: "posts", url: "/blog/{slug}/" }],
+    });
     expect(f.settings.title).not.toBe("");
   });
 
   it("shows a site's own feed read-only", async () => {
     const { user } = setup({
-      ...astro, kind: "custom", how: "src/pages/rss.xml.ts", feedPath: "/rss.xml", files: ["src/pages/rss.xml.ts"], can: none,
-      settings: { enabled: true, title: "Sid's blog", description: "", limit: 15, fullContent: false, collections: [{ name: "blog" }], siteUrl: "https://a.example" },
+      ...astro,
+      kind: "custom",
+      how: "src/pages/rss.xml.ts",
+      feedPath: "/rss.xml",
+      files: ["src/pages/rss.xml.ts"],
+      can: none,
+      settings: {
+        enabled: true,
+        title: "Sid's blog",
+        description: "",
+        limit: 15,
+        fullContent: false,
+        collections: [{ name: "blog" }],
+        siteUrl: "https://a.example",
+      },
       read: { ...none, title: true, limit: true, collections: true, siteUrl: true },
-      preview: "import rss from \"@astrojs/rss\";", previewFile: "src/pages/rss.xml.ts",
+      preview: 'import rss from "@astrojs/rss";',
+      previewFile: "src/pages/rss.xml.ts",
     });
     const own = await screen.findByRole("group", { name: "The site's own feed" });
     expect(own.textContent).toContain("Sid's blog");
@@ -89,7 +150,9 @@ describe("Feed", () => {
     await user.click(screen.getByText("Show src/pages/rss.xml.ts"));
     expect(screen.getByText(/@astrojs\/rss/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Check live site" }));
-    expect((await screen.findByText(/serves the feed/)).textContent).toContain("https://a.example/rss.xml");
+    expect((await screen.findByText(/serves the feed/)).textContent).toContain(
+      "https://a.example/rss.xml",
+    );
   });
 });
 
@@ -103,6 +166,8 @@ describe("Feed with a live site address", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Set up a feed" }));
     await user.click(await screen.findByRole("button", { name: "Use the live site address" }));
-    expect((screen.getByLabelText(/Site address/) as HTMLInputElement).value).toBe("https://live.example.com/");
+    expect((screen.getByLabelText(/Site address/) as HTMLInputElement).value).toBe(
+      "https://live.example.com/",
+    );
   });
 });

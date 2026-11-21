@@ -82,7 +82,8 @@ func TestGetSchemaInfersWithoutConfig(t *testing.T) {
 	if d := describeSchema(got); d != inferredPosts {
 		t.Errorf("GetSchema = %s", d)
 	}
-	if c := got.Collections[0]; c.Filename != "{slug}.md" || c.Format != schema.YAMLFrontmatter || c.Label != "Posts" {
+	if c := got.Collections[0]; c.Filename != "{slug}.md" || c.Format != schema.YAMLFrontmatter ||
+		c.Label != "Posts" {
 		t.Errorf("collection = %+v", c)
 	}
 	proposed, err := s.ProposeSchema(site.ID)
@@ -119,7 +120,8 @@ func TestGetSchemaReadsConfigAfterSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err = s.GetSchema(site.ID)
-	if want := `pressroom.yml "pressroom.yml" "" blog@content/posts[title:string]`; err != nil || describeSchema(got) != want {
+	if want := `pressroom.yml "pressroom.yml" "" blog@content/posts[title:string]`; err != nil ||
+		describeSchema(got) != want {
 		t.Fatalf("after Sync: %s, %v", describeSchema(got), err)
 	}
 	if !got.Collections[0].Fields[0].Required {
@@ -133,22 +135,34 @@ func TestGetSchemaReadsConfigAfterSync(t *testing.T) {
 }
 
 func TestGetSchemaPrecedenceOverGit(t *testing.T) {
-	s, site := siteWith(t, map[string]string{".pages.yml": pagesConfig, "static/admin/config.yml": decapConfig})
+	s, site := siteWith(
+		t,
+		map[string]string{".pages.yml": pagesConfig, "static/admin/config.yml": decapConfig},
+	)
 	got, err := s.GetSchema(site.ID)
-	if err != nil || got.Source != schema.SourcePagesCMS || got.SourcePath != ".pages.yml" || got.Collections[0].Name != "pages" {
+	if err != nil || got.Source != schema.SourcePagesCMS || got.SourcePath != ".pages.yml" ||
+		got.Collections[0].Name != "pages" {
 		t.Errorf("GetSchema = %s, %v", describeSchema(got), err)
 	}
 	s, site = siteWith(t, map[string]string{"static/admin/config.yml": decapConfig})
 	got, err = s.GetSchema(site.ID)
-	if err != nil || got.Source != schema.SourceDecap || got.SourcePath != "static/admin/config.yml" {
+	if err != nil || got.Source != schema.SourceDecap ||
+		got.SourcePath != "static/admin/config.yml" {
 		t.Errorf("GetSchema = %s, %v", describeSchema(got), err)
 	}
 }
 
 func TestGetSchemaBrokenConfig(t *testing.T) {
-	s, site := siteWith(t, map[string]string{"pressroom.yml": "version: 1\ncollections: {a: 1}\n", ".pages.yml": pagesConfig})
+	s, site := siteWith(
+		t,
+		map[string]string{
+			"pressroom.yml": "version: 1\ncollections: {a: 1}\n",
+			".pages.yml":    pagesConfig,
+		},
+	)
 	got, err := s.GetSchema(site.ID)
-	if !errors.Is(err, schema.ErrConfig) || !strings.Contains(err.Error(), "pressroom.yml") || !strings.Contains(err.Error(), "line 2") {
+	if !errors.Is(err, schema.ErrConfig) || !strings.Contains(err.Error(), "pressroom.yml") ||
+		!strings.Contains(err.Error(), "line 2") {
 		t.Errorf("GetSchema err = %v", err)
 	}
 	if len(got.Collections) != 0 || got.Source != "" {
@@ -172,7 +186,8 @@ func TestGetSchemaConfigNotInClone(t *testing.T) {
 			t.Errorf("%d bytes: GetSchema = %s, %v", len(huge), describeSchema(got), err)
 		}
 		// The message says why in plain words, not only in git's.
-		if err == nil || !strings.Contains(err.Error(), "too large") || !strings.Contains(err.Error(), "1024 KiB") {
+		if err == nil || !strings.Contains(err.Error(), "too large") ||
+			!strings.Contains(err.Error(), "1024 KiB") {
 			t.Errorf("%d bytes: error does not say the file is too large: %v", len(huge), err)
 		}
 	}
@@ -315,7 +330,11 @@ func TestGetSchemaDuringSync(t *testing.T) {
 	}
 	for i := range 4 {
 		post := fmt.Sprintf("---\ngen%d: true\n---\n", i)
-		pushFiles(t, url, map[string]string{"content/posts/hello.md": post, "content/posts/second.md": post})
+		pushFiles(
+			t,
+			url,
+			map[string]string{"content/posts/hello.md": post, "content/posts/second.md": post},
+		)
 	}
 	close(stop)
 	wg.Wait()
@@ -328,7 +347,8 @@ func TestGetSchemaDuringSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := s.GetSchema(site.ID)
-	if want := `inferred "" "generic" posts@content/posts[gen3:boolean body:markdown]`; err != nil || describeSchema(got) != want {
+	if want := `inferred "" "generic" posts@content/posts[gen3:boolean body:markdown]`; err != nil ||
+		describeSchema(got) != want {
 		t.Errorf("after the last push: %s, %v", describeSchema(got), err)
 	}
 }
@@ -345,8 +365,13 @@ func TestGetSchemaBranchNotFetched(t *testing.T) {
 	cli(t, filepath.Join(dir, "sites", site.ID), "update-ref", "-d", "refs/remotes/origin/main")
 	for name, call := range map[string]func(string) (Schema, error){"GetSchema": s.GetSchema, "ProposeSchema": s.ProposeSchema} {
 		_, err := call(site.ID)
-		if err == nil || errors.Is(err, ErrNotFound) || !strings.Contains(err.Error(), `"main"`) || !strings.Contains(err.Error(), "not been fetched") {
-			t.Errorf("%s err = %v; want one that names the branch and is not ErrNotFound", name, err)
+		if err == nil || errors.Is(err, ErrNotFound) || !strings.Contains(err.Error(), `"main"`) ||
+			!strings.Contains(err.Error(), "not been fetched") {
+			t.Errorf(
+				"%s err = %v; want one that names the branch and is not ErrNotFound",
+				name,
+				err,
+			)
 		}
 	}
 }

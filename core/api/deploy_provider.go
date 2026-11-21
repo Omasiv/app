@@ -30,7 +30,13 @@ type deployProvider interface {
 	// Builds lists the project's newest builds, newest first. Stage and Status follow hosts.DeployBuild.
 	Builds(ctx context.Context, token string, l DeployHostLink) ([]hosts.DeployBuild, error)
 	// Log reads the last tail lines of a build's log and how many lines it has in all.
-	Log(ctx context.Context, token string, l DeployHostLink, build string, tail int) ([]string, int, error)
+	Log(
+		ctx context.Context,
+		token string,
+		l DeployHostLink,
+		build string,
+		tail int,
+	) ([]string, int, error)
 	CheckName(l DeployHostLink) string // the check's name in the deploy panel: "Cloudflare Workers"
 	Label(l DeployHostLink) string     // "Cloudflare Worker"
 	URL(l DeployHostLink, build string) string
@@ -77,6 +83,7 @@ func (cloudflareProvider) AccountLabel() string { return "Account ID" }
 func (cloudflareProvider) AccountHelp() string {
 	return "A token with only Pages: Read can't list accounts. Paste the account ID (the first part of your dashboard URL, dash.cloudflare.com/<id>)."
 }
+
 func (cloudflareProvider) TokenHelp() string {
 	return "The token needs Pages: Read, and for Workers also Workers Scripts: Read and Workers Builds Configuration: Read."
 }
@@ -84,13 +91,21 @@ func (cloudflareProvider) TokenHelp() string {
 func (p cloudflareProvider) Err(err error) error {
 	switch {
 	case errors.Is(err, hosts.ErrUnauthorized):
-		return fmt.Errorf("%w: Cloudflare refused the token; check it and its Pages permission", ErrAuth)
+		return fmt.Errorf(
+			"%w: Cloudflare refused the token; check it and its Pages permission",
+			ErrAuth,
+		)
 	case errors.Is(err, hosts.ErrForbidden):
-		return errors.New("Cloudflare doesn't let this token read Pages; give it the Pages Read permission")
+		return errors.New(
+			"Cloudflare doesn't let this token read Pages; give it the Pages Read permission",
+		)
 	case errors.Is(err, hosts.ErrRateLimited):
 		return errors.New("Cloudflare's API limit is used up for now; try again in a while")
 	case errors.Is(err, hosts.ErrNotFound):
-		return fmt.Errorf("%w: Cloudflare doesn't show that project or deployment to this token", ErrNotFound)
+		return fmt.Errorf(
+			"%w: Cloudflare doesn't show that project or deployment to this token",
+			ErrNotFound,
+		)
 	}
 	return err
 }
@@ -106,12 +121,17 @@ func (p cloudflareProvider) Verify(ctx context.Context, token, account string) e
 		return p.Err(err)
 	}
 	if len(accounts) == 0 {
-		return errors.New("this token can't list your Cloudflare accounts (that needs Account Settings: Read); enter the account ID too, from the Cloudflare dashboard's URL")
+		return errors.New(
+			"this token can't list your Cloudflare accounts (that needs Account Settings: Read); enter the account ID too, from the Cloudflare dashboard's URL",
+		)
 	}
 	return nil
 }
 
-func (p cloudflareProvider) Accounts(ctx context.Context, token, saved string) ([]deployAccount, error) {
+func (p cloudflareProvider) Accounts(
+	ctx context.Context,
+	token, saved string,
+) ([]deployAccount, error) {
 	if saved != "" {
 		return []deployAccount{{ID: saved, Name: saved}}, nil
 	}
@@ -126,19 +146,42 @@ func (p cloudflareProvider) Accounts(ctx context.Context, token, saved string) (
 	return out, nil
 }
 
-func (p cloudflareProvider) Projects(ctx context.Context, token string, a deployAccount) ([]DeployHostProject, error) {
+func (p cloudflareProvider) Projects(
+	ctx context.Context,
+	token string,
+	a deployAccount,
+) ([]DeployHostProject, error) {
 	ps, err := p.cf.Projects(ctx, token, a.ID)
 	if err != nil {
 		return nil, p.Err(err)
 	}
 	out := []DeployHostProject{}
 	for _, pr := range ps {
-		out = append(out, DeployHostProject{AccountID: a.ID, AccountName: a.Name, Project: pr.Name, Domain: pr.Subdomain, Source: pr.Source, Kind: "pages"})
+		out = append(
+			out,
+			DeployHostProject{
+				AccountID:   a.ID,
+				AccountName: a.Name,
+				Project:     pr.Name,
+				Domain:      pr.Subdomain,
+				Source:      pr.Source,
+				Kind:        "pages",
+			},
+		)
 	}
 	// Workers need other permissions; a token without them still lists its Pages projects.
 	if ws, err := p.cf.Workers(ctx, token, a.ID); err == nil {
 		for _, w := range ws {
-			out = append(out, DeployHostProject{AccountID: a.ID, AccountName: a.Name, Project: w.Name, Tag: w.Tag, Kind: "worker"})
+			out = append(
+				out,
+				DeployHostProject{
+					AccountID:   a.ID,
+					AccountName: a.Name,
+					Project:     w.Name,
+					Tag:         w.Tag,
+					Kind:        "worker",
+				},
+			)
 		}
 	}
 	return out, nil
@@ -154,9 +197,19 @@ func (cloudflareProvider) Normalize(l *DeployHostLink) error {
 	return nil
 }
 
-var cloudflareStage = map[string]string{"queued": "queue", "initialize": "start-up", "clone_repo": "clone", "build": "build", "deploy": "deploy"}
+var cloudflareStage = map[string]string{
+	"queued":     "queue",
+	"initialize": "start-up",
+	"clone_repo": "clone",
+	"build":      "build",
+	"deploy":     "deploy",
+}
 
-func (p cloudflareProvider) Builds(ctx context.Context, token string, l DeployHostLink) ([]hosts.DeployBuild, error) {
+func (p cloudflareProvider) Builds(
+	ctx context.Context,
+	token string,
+	l DeployHostLink,
+) ([]hosts.DeployBuild, error) {
 	var ds []hosts.DeployBuild
 	var err error
 	if l.Kind == "worker" {
@@ -187,7 +240,13 @@ func (p cloudflareProvider) Builds(ctx context.Context, token string, l DeployHo
 	return ds, nil
 }
 
-func (p cloudflareProvider) Log(ctx context.Context, token string, l DeployHostLink, build string, tail int) ([]string, int, error) {
+func (p cloudflareProvider) Log(
+	ctx context.Context,
+	token string,
+	l DeployHostLink,
+	build string,
+	tail int,
+) ([]string, int, error) {
 	var lines []hosts.DeployLogLine
 	var total int
 	var err error

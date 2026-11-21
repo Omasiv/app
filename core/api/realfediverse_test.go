@@ -45,7 +45,9 @@ func TestRealFediverseSignIn(t *testing.T) {
 	if si.NeedsCode {
 		// The app handles this (Settings > Services); this check only records which flow the server needs.
 		s.CancelFediverseSignIn(si.ID)
-		t.Skip("this server refused the loopback redirect, so it needs the pasted-code flow: try that through the app")
+		t.Skip(
+			"this server refused the loopback redirect, so it needs the pasted-code flow: try that through the app",
+		)
 	}
 	t.Logf("this server took the loopback redirect")
 	t.Logf("open in a browser and approve:\n%s", si.AuthURL)
@@ -66,7 +68,14 @@ func TestRealFediverseSignIn(t *testing.T) {
 	if os.Getenv("PRESSROOM_FEDIVERSE_WRITE") != "1" {
 		return
 	}
-	post, err := p.Post(ctx, fediverse.PostInput{Text: "Scratch check from a test (delete me)", Visibility: "unlisted", IdempotencyKey: "pressroom-real-check-" + time.Now().Format("20060102150405")})
+	post, err := p.Post(
+		ctx,
+		fediverse.PostInput{
+			Text:           "Scratch check from a test (delete me)",
+			Visibility:     "unlisted",
+			IdempotencyKey: "pressroom-real-check-" + time.Now().Format("20060102150405"),
+		},
+	)
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}

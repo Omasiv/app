@@ -8,20 +8,35 @@ import { renderScreen } from "../support/render";
 import { setOnline } from "../support/online";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
-const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==";
+const PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==";
 
 /** Hello with a saved draft: new title, new tag, new body. */
-async function draftOf(b: FakeBridge, edit: { fields?: Record<string, unknown>; body?: string } = { fields: { title: "Hello again" }, body: "\nHello body.\nA second line.\n" }): Promise<DraftRef> {
+async function draftOf(
+  b: FakeBridge,
+  edit: { fields?: Record<string, unknown>; body?: string } = {
+    fields: { title: "Hello again" },
+    body: "\nHello body.\nA second line.\n",
+  },
+): Promise<DraftRef> {
   const e = await b.getEntry("site1", ref);
-  return (await b.saveDraft("site1", { ref, base: e.base, fields: edit.fields ?? {}, body: edit.body })).draft;
+  return (
+    await b.saveDraft("site1", { ref, base: e.base, fields: edit.fields ?? {}, body: edit.body })
+  ).draft;
 }
 
-async function open(over: Partial<PublishReviewProps> = {}, edit?: Parameters<typeof draftOf>[1], seed = sampleSeed()) {
+async function open(
+  over: Partial<PublishReviewProps> = {},
+  edit?: Parameters<typeof draftOf>[1],
+  seed = sampleSeed(),
+) {
   const b = createFakeBridge(seed);
   const draft = await draftOf(b, edit);
   const fns = { onClose: vi.fn(), onPublished: vi.fn(), onConflict: vi.fn() };
   const user = userEvent.setup();
-  renderScreen(<PublishReview bridge={b} siteId="site1" draft={draft} deployInterval={5} {...fns} {...over} />);
+  renderScreen(
+    <PublishReview bridge={b} siteId="site1" draft={draft} deployInterval={5} {...fns} {...over} />,
+  );
   await screen.findByRole("dialog");
   return { b, user, draft, ...fns };
 }
@@ -30,7 +45,9 @@ describe("PublishReview", () => {
   it("names the site, the branch and the changes", async () => {
     await open();
     const dialog = await screen.findByRole("dialog", { name: /Publish 1 change to octocat\/site/ });
-    expect(within(dialog).getByText(/Merges into/).textContent).toMatch(/main on octocat\/site\. Your host deploys from there\./);
+    expect(within(dialog).getByText(/Merges into/).textContent).toMatch(
+      /main on octocat\/site\. Your host deploys from there\./,
+    );
   });
 
   it("shows the field diff and the body diff of the changed entry", async () => {
@@ -38,7 +55,9 @@ describe("PublishReview", () => {
     const title = (await screen.findByText("title")).closest("[data-field]") as HTMLElement;
     expect(within(title).getByText("Hello")).toBeTruthy();
     expect(within(title).getByText("Hello again")).toBeTruthy();
-    expect(screen.getByText("A second line.").closest("[data-line]")?.getAttribute("data-line")).toBe("add");
+    expect(
+      screen.getByText("A second line.").closest("[data-line]")?.getAttribute("data-line"),
+    ).toBe("add");
     expect(screen.getByText("content/posts/hello.md")).toBeTruthy();
   });
 
@@ -53,7 +72,16 @@ describe("PublishReview", () => {
     const up = await b.addMedia("site1", { entry: ref, base: e.base, name: "desk.png", data: PNG });
     expect(up.draft).toBeTruthy();
     const onClose = vi.fn();
-    renderScreen(<PublishReview bridge={b} siteId="site1" draft={up.draft!} onClose={onClose} onPublished={vi.fn()} onConflict={vi.fn()} />);
+    renderScreen(
+      <PublishReview
+        bridge={b}
+        siteId="site1"
+        draft={up.draft!}
+        onClose={onClose}
+        onPublished={vi.fn()}
+        onConflict={vi.fn()}
+      />,
+    );
     const card = (await screen.findByText("desk.jpg")).closest("[data-file]") as HTMLElement;
     expect(card.textContent).toMatch(/Added/);
     expect(card.textContent).toMatch(/static\/images\/desk\.jpg/);
@@ -65,7 +93,16 @@ describe("PublishReview", () => {
     const b = createFakeBridge(sampleSeed());
     const e = await b.getEntry("site1", ref);
     const draft = await b.deleteEntry("site1", ref, e.base);
-    renderScreen(<PublishReview bridge={b} siteId="site1" draft={draft} onClose={vi.fn()} onPublished={vi.fn()} onConflict={vi.fn()} />);
+    renderScreen(
+      <PublishReview
+        bridge={b}
+        siteId="site1"
+        draft={draft}
+        onClose={vi.fn()}
+        onPublished={vi.fn()}
+        onConflict={vi.fn()}
+      />,
+    );
     expect(await screen.findByText("Deleted")).toBeTruthy();
     expect(screen.getByText(/deleted from the site when you publish/i)).toBeTruthy();
     expect(screen.queryByText("title")).toBeNull();
@@ -75,7 +112,16 @@ describe("PublishReview", () => {
     const b = createFakeBridge(sampleSeed());
     const draft = await draftOf(b);
     b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
-    renderScreen(<PublishReview bridge={b} siteId="site1" draft={draft} onClose={vi.fn()} onPublished={vi.fn()} onConflict={vi.fn()} />);
+    renderScreen(
+      <PublishReview
+        bridge={b}
+        siteId="site1"
+        draft={draft}
+        onClose={vi.fn()}
+        onPublished={vi.fn()}
+        onConflict={vi.fn()}
+      />,
+    );
     expect(await screen.findByText(/changed since your draft began/i)).toBeTruthy();
   });
 
@@ -92,7 +138,9 @@ describe("PublishReview", () => {
 
   it("sends the atproto opt-in only when the box is shown and ticked", async () => {
     let checked = false;
-    const { b, user } = await open({ atproto: { show: true, checked: true, onChange: (v) => (checked = v) } });
+    const { b, user } = await open({
+      atproto: { show: true, checked: true, onChange: (v) => (checked = v) },
+    });
     await user.click(screen.getByRole("checkbox", { name: /also publish to atproto/i }));
     expect(checked).toBe(false);
     await user.click(screen.getByRole("button", { name: /^Publish/ }));
@@ -102,13 +150,17 @@ describe("PublishReview", () => {
 
   it("starts the commit message from the suggested one, and sends one that was edited", async () => {
     const { b, user } = await open();
-    const box = (await screen.findByRole("textbox", { name: "Commit message" })) as HTMLTextAreaElement;
+    const box = (await screen.findByRole("textbox", {
+      name: "Commit message",
+    })) as HTMLTextAreaElement;
     expect(box.value).toBe("Publish content/posts/hello.md");
     await user.clear(box);
     await user.type(box, "Fix the title");
     await user.click(screen.getByRole("button", { name: /^Publish/ }));
     await vi.waitFor(() => expect(b.calls.some((c) => c.method === "publish")).toBe(true));
-    expect(b.calls.find((c) => c.method === "publish")!.args[2]).toEqual({ message: "Fix the title" });
+    expect(b.calls.find((c) => c.method === "publish")!.args[2]).toEqual({
+      message: "Fix the title",
+    });
     expect((await b.entryHistory("site1", ref)).commits[0].message).toBe("Fix the title");
   });
 
@@ -116,7 +168,9 @@ describe("PublishReview", () => {
     const { b, user } = await open();
     const box = await screen.findByRole("textbox", { name: "Commit message" });
     await user.clear(box);
-    expect(screen.getByText(/Leave it empty to use “Publish content\/posts\/hello\.md”/)).toBeTruthy();
+    expect(
+      screen.getByText(/Leave it empty to use “Publish content\/posts\/hello\.md”/),
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^Publish/ }));
     await vi.waitFor(() => expect(b.calls.some((c) => c.method === "publish")).toBe(true));
     expect(b.calls.find((c) => c.method === "publish")!.args[2]).toBeUndefined();
@@ -128,20 +182,42 @@ describe("PublishReview", () => {
     await user.type(box, " now");
     await user.click(screen.getByRole("button", { name: /^Publish/ }));
     await vi.waitFor(() => expect(b.calls.some((c) => c.method === "publish")).toBe(true));
-    expect(b.calls.find((c) => c.method === "publish")!.args[2]).toEqual({ atproto: true, message: "Publish content/posts/hello.md now" });
+    expect(b.calls.find((c) => c.method === "publish")!.args[2]).toEqual({
+      atproto: true,
+      message: "Publish content/posts/hello.md now",
+    });
   });
 
   it("lists what to fix first, still lets you publish, and opens the entry at the link's line", async () => {
     const onOpenEntry = vi.fn();
     const b = createFakeBridge(sampleSeed());
     const draft = await draftOf(b);
-    b.setDraftCheck(ref, { entries: 1, issues: [
-      { check: "link", ref, title: "Hello again", detail: "Entry not found", line: 4, url: "/posts/gone/" },
-      { check: "description", ref, title: "Hello again", detail: "No description" },
-    ] });
+    b.setDraftCheck(ref, {
+      entries: 1,
+      issues: [
+        {
+          check: "link",
+          ref,
+          title: "Hello again",
+          detail: "Entry not found",
+          line: 4,
+          url: "/posts/gone/",
+        },
+        { check: "description", ref, title: "Hello again", detail: "No description" },
+      ],
+    });
     const fns = { onClose: vi.fn(), onPublished: vi.fn(), onConflict: vi.fn() };
     const user = userEvent.setup();
-    renderScreen(<PublishReview bridge={b} siteId="site1" draft={draft} deployInterval={5} onOpenEntry={onOpenEntry} {...fns} />);
+    renderScreen(
+      <PublishReview
+        bridge={b}
+        siteId="site1"
+        draft={draft}
+        deployInterval={5}
+        onOpenEntry={onOpenEntry}
+        {...fns}
+      />,
+    );
     expect(await screen.findByText("2 things to fix before publishing")).toBeTruthy();
     expect(screen.getByText("/posts/gone/")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", false); // a warning, not a gate
@@ -159,9 +235,22 @@ describe("PublishReview", () => {
     const b = createFakeBridge(sampleSeed());
     const draft = await draftOf(b);
     b.fail("checkDraft", new Error("repository is busy"));
-    renderScreen(<PublishReview bridge={b} siteId="site1" draft={draft} deployInterval={5} onClose={() => {}} onPublished={() => {}} onConflict={() => {}} />);
+    renderScreen(
+      <PublishReview
+        bridge={b}
+        siteId="site1"
+        draft={draft}
+        deployInterval={5}
+        onClose={() => {}}
+        onPublished={() => {}}
+        onConflict={() => {}}
+      />,
+    );
     expect((await screen.findByText(/repository is busy/)).textContent).toBeTruthy();
-    expect(await screen.findByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", false);
+    expect(await screen.findByRole("button", { name: /^Publish/ })).toHaveProperty(
+      "disabled",
+      false,
+    );
   });
 
   it("Cmd+Enter publishes", async () => {
@@ -251,7 +340,17 @@ describe("PublishReview", () => {
     const b = createFakeBridge(sampleSeed());
     const draft = await draftOf(b);
     await b.publish("site1", draft); // published from another device
-    renderScreen(<PublishReview bridge={b} siteId="site1" draft={draft} onClose={vi.fn()} onPublished={vi.fn()} onConflict={vi.fn()} onStale={onStale} />);
+    renderScreen(
+      <PublishReview
+        bridge={b}
+        siteId="site1"
+        draft={draft}
+        onClose={vi.fn()}
+        onPublished={vi.fn()}
+        onConflict={vi.fn()}
+        onStale={onStale}
+      />,
+    );
     await vi.waitFor(() => expect(onStale).toHaveBeenCalledTimes(1));
   });
 

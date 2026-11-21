@@ -35,7 +35,10 @@ func (f *File) openSection(src []byte) error {
 				end = i
 			}
 			if name != f.section && strings.HasPrefix(name, f.section+".") {
-				f.notes = append(f.notes, fmt.Sprintf("[%s] is a table of its own; edit it in %s", name, f.name))
+				f.notes = append(
+					f.notes,
+					fmt.Sprintf("[%s] is a table of its own; edit it in %s", name, f.name),
+				)
 			}
 		}
 	} else {
@@ -64,7 +67,14 @@ func (f *File) openSection(src []byte) error {
 	}
 	if start < 0 {
 		if _, ok := f.whole[f.section]; ok {
-			return f.fallback(fmt.Sprintf("%s: %q isn't written as a %s of its own, which the app doesn't edit", f.name, f.section, map[Kind]string{TOML: "[" + f.section + "] table", YAML: "mapping"}[f.kind]))
+			return f.fallback(
+				fmt.Sprintf(
+					"%s: %q isn't written as a %s of its own, which the app doesn't edit",
+					f.name,
+					f.section,
+					map[Kind]string{TOML: "[" + f.section + "] table", YAML: "mapping"}[f.kind],
+				),
+			)
 		}
 		return f.create(src)
 	}
@@ -126,7 +136,11 @@ func (f *File) dedent(lines []string) (string, error) {
 	if ind == "" && len(lines) > 0 {
 		for _, l := range lines {
 			if strings.TrimSpace(l) != "" {
-				return "", fmt.Errorf("%s: the %q mapping isn't indented with spaces, which the app doesn't edit", f.name, f.section)
+				return "", fmt.Errorf(
+					"%s: the %q mapping isn't indented with spaces, which the app doesn't edit",
+					f.name,
+					f.section,
+				)
 			}
 		}
 	}
@@ -148,7 +162,11 @@ func (f *File) dedent(lines []string) (string, error) {
 		}
 		rest, ok := strings.CutPrefix(l, ind)
 		if !ok {
-			return "", fmt.Errorf("%s: the %q mapping's lines aren't all indented alike, which the app doesn't edit", f.name, f.section)
+			return "", fmt.Errorf(
+				"%s: the %q mapping's lines aren't all indented alike, which the app doesn't edit",
+				f.name,
+				f.section,
+			)
 		}
 		b.WriteString(rest)
 	}

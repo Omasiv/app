@@ -65,7 +65,10 @@ func Sniff(data []byte) string {
 
 var formats = map[string]struct{ ext, mime string }{
 	"jpeg": {".jpg", "image/jpeg"}, "png": {".png", "image/png"}, "gif": {".gif", "image/gif"},
-	"webp": {".webp", "image/webp"}, "avif": {".avif", "image/avif"}, "svg": {".svg", "image/svg+xml"},
+	"webp": {
+		".webp",
+		"image/webp",
+	}, "avif": {".avif", "image/avif"}, "svg": {".svg", "image/svg+xml"},
 }
 
 // MIMEOf is the media type of an image's bytes, "" if not an image.

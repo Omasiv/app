@@ -84,7 +84,10 @@ func (o Options) validate() error {
 		)
 	}
 	if o.Root != "" && (o.Root == "." || !fs.ValidPath(o.Root)) {
-		return fmt.Errorf("gitsync: Options.Root %q must be a relative folder path like apps/blog", o.Root)
+		return fmt.Errorf(
+			"gitsync: Options.Root %q must be a relative folder path like apps/blog",
+			o.Root,
+		)
 	}
 
 	return nil
@@ -180,7 +183,9 @@ func (r *Repo) Fetch(ctx context.Context) error {
 		ClientOptions: auth.opts,
 		RemoteName:    remoteName,
 		RefSpecs: []config.RefSpec{
-			config.RefSpec("+refs/heads/" + r.opts.Branch + ":refs/remotes/" + remoteName + "/" + r.opts.Branch),
+			config.RefSpec(
+				"+refs/heads/" + r.opts.Branch + ":refs/remotes/" + remoteName + "/" + r.opts.Branch,
+			),
 			config.RefSpec("+refs/heads/" + drafts + ":refs/remotes/" + remoteName + "/" + drafts),
 		},
 		Depth:  1,

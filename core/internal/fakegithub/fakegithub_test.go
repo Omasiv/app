@@ -31,11 +31,16 @@ func TestFakeIssuesAndKillsTokens(t *testing.T) {
 	gh := fakegithub.New(t, "c")
 	tokenURL := gh.LoginURL() + "/login/oauth/access_token"
 	dc := post(t, gh.LoginURL()+"/login/device/code", url.Values{"client_id": {"c"}})
-	poll := url.Values{"client_id": {"c"}, "device_code": {dc["device_code"].(string)}, "grant_type": {"urn:ietf:params:oauth:grant-type:device_code"}}
+	poll := url.Values{
+		"client_id":   {"c"},
+		"device_code": {dc["device_code"].(string)},
+		"grant_type":  {"urn:ietf:params:oauth:grant-type:device_code"},
+	}
 	if got := post(t, tokenURL, poll)["error"]; got != "authorization_pending" {
 		t.Fatalf("first poll = %v", got)
 	}
-	if got := post(t, tokenURL, poll); got["error"] != "slow_down" || got["interval"].(float64) != 10 {
+	if got := post(t, tokenURL, poll); got["error"] != "slow_down" ||
+		got["interval"].(float64) != 10 {
 		t.Fatalf("poll too fast = %v", got)
 	}
 	gh.SetInterval(0)
@@ -45,10 +50,15 @@ func TestFakeIssuesAndKillsTokens(t *testing.T) {
 	gh.OnToken(func(a string) { issued = append(issued, a) })
 	gh.Approve(gh.LastUserCode(), "octocat", 42)
 	first := post(t, tokenURL, poll)
-	if first["access_token"] != "test-access-1" || first["refresh_token"] != "test-refresh-1" || first["expires_in"].(float64) != 28800 {
+	if first["access_token"] != "test-access-1" || first["refresh_token"] != "test-refresh-1" ||
+		first["expires_in"].(float64) != 28800 {
 		t.Fatalf("token = %v", first)
 	}
-	refresh := url.Values{"client_id": {"c"}, "grant_type": {"refresh_token"}, "refresh_token": {"test-refresh-1"}}
+	refresh := url.Values{
+		"client_id":     {"c"},
+		"grant_type":    {"refresh_token"},
+		"refresh_token": {"test-refresh-1"},
+	}
 	if second := post(t, tokenURL, refresh); second["access_token"] != "test-access-2" {
 		t.Fatalf("refresh = %v", second)
 	}

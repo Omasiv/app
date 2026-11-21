@@ -37,7 +37,8 @@ func TestBuildMarkerShowsWhenTheLiveSiteCatchesUp(t *testing.T) {
 
 	// Off by default, and no host API: nothing to report.
 	m, err := s.GetBuildMarker(site.ID)
-	if err != nil || !m.Supported || m.On || m.File != "static/pressroom-build.json" || m.SiteURL != web.URL+"/" {
+	if err != nil || !m.Supported || m.On || m.File != "static/pressroom-build.json" ||
+		m.SiteURL != web.URL+"/" {
 		t.Fatalf("marker = %+v, %v", m, err)
 	}
 	if _, err := s.DeployStatus(ctx, site.ID, ""); !errors.Is(err, ErrNoHostAPI) {
@@ -64,7 +65,8 @@ func TestBuildMarkerShowsWhenTheLiveSiteCatchesUp(t *testing.T) {
 	}
 
 	st, err := s.DeployStatus(ctx, site.ID, r.MainRev)
-	if err != nil || st.State != "pending" || len(st.Checks) != 1 || st.Checks[0].Name != "Live site" {
+	if err != nil || st.State != "pending" || len(st.Checks) != 1 ||
+		st.Checks[0].Name != "Live site" {
 		t.Fatalf("before the deploy = %+v, %v", st, err)
 	}
 	live.Store(`{"build":"` + second + `"}`)

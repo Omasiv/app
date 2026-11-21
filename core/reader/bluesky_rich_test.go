@@ -39,7 +39,13 @@ func TestRichTextTurnsFacetsIntoLinks(t *testing.T) {
 		facet(ts, te, "app.bsky.richtext.facet#tag", "tag", "film_a"),
 		facet(ms, me, "app.bsky.richtext.facet#mention", "did", "did:plc:jo"),
 		facet(ls, le, "app.bsky.richtext.facet#link", "uri", "https://example.com/x(1)"),
-		facet(9999, 10000, "app.bsky.richtext.facet#link", "uri", "https://bad.example"), // out of range: ignored
+		facet(
+			9999,
+			10000,
+			"app.bsky.richtext.facet#link",
+			"uri",
+			"https://bad.example",
+		), // out of range: ignored
 	})
 	want := `Café with [@jo.example](https://bsky.app/profile/did:plc:jo) see [example.com](https://example.com/x(1%29) [\#film\_a](https://bsky.app/hashtag/film_a) \*now\*`
 	if got != want {
@@ -57,22 +63,34 @@ func TestBlueskyEmbeds(t *testing.T) {
 	if got := md(`{"$type":"app.bsky.embed.images#view","images":[{"thumb":"https://cdn/t1.jpg","fullsize":"https://cdn/f1.jpg","alt":"A [level] darkroom"},{"thumb":"https://cdn/t2.jpg","alt":""}]}`); got != "\n\n![A \\[level\\] darkroom](https://cdn/f1.jpg)\n\n![](https://cdn/t2.jpg)" {
 		t.Errorf("images = %q", got)
 	}
-	got := md(`{"$type":"app.bsky.embed.external#view","external":{"uri":"https://blog.example/p","title":"On owning","description":"Words","thumb":"https://cdn/c.jpg"}}`)
+	got := md(
+		`{"$type":"app.bsky.embed.external#view","external":{"uri":"https://blog.example/p","title":"On owning","description":"Words","thumb":"https://cdn/c.jpg"}}`,
+	)
 	for _, w := range []string{"[![](https://cdn/c.jpg)](https://blog.example/p)", "**[On owning](https://blog.example/p)**", "Words"} {
 		if !strings.Contains(got, w) {
 			t.Errorf("link card %q lacks %q", got, w)
 		}
 	}
-	if got := md(`{"$type":"app.bsky.embed.video#view","thumbnail":"https://cdn/v.jpg","alt":"Clip"}`); !strings.Contains(got, "![Clip](https://cdn/v.jpg)") || !strings.Contains(got, "Watch the video on Bluesky") {
+	if got := md(`{"$type":"app.bsky.embed.video#view","thumbnail":"https://cdn/v.jpg","alt":"Clip"}`); !strings.Contains(
+		got,
+		"![Clip](https://cdn/v.jpg)",
+	) ||
+		!strings.Contains(got, "Watch the video on Bluesky") {
 		t.Errorf("video = %q", got)
 	}
 	quote := `{"$type":"app.bsky.embed.record#viewRecord","uri":"at://did:plc:x/app.bsky.feed.post/3kq","author":{"handle":"x.example","displayName":"Xi"},"value":{"text":"first\nsecond"}}`
 	got = md(`{"$type":"app.bsky.embed.record#view","record":` + quote + `}`)
-	if !strings.Contains(got, "> **[Xi](https://bsky.app/profile/x.example/post/3kq)** @x.example") || !strings.Contains(got, "> first  \n> second") {
+	if !strings.Contains(
+		got,
+		"> **[Xi](https://bsky.app/profile/x.example/post/3kq)** @x.example",
+	) ||
+		!strings.Contains(got, "> first  \n> second") {
 		t.Errorf("quote = %q", got)
 	}
 	// A quote with an image: both appear.
-	got = md(`{"$type":"app.bsky.embed.recordWithMedia#view","media":{"$type":"app.bsky.embed.images#view","images":[{"fullsize":"https://cdn/f.jpg","alt":"x"}]},"record":{"record":` + quote + `}}`)
+	got = md(
+		`{"$type":"app.bsky.embed.recordWithMedia#view","media":{"$type":"app.bsky.embed.images#view","images":[{"fullsize":"https://cdn/f.jpg","alt":"x"}]},"record":{"record":` + quote + `}}`,
+	)
 	if !strings.Contains(got, "![x](https://cdn/f.jpg)") || !strings.Contains(got, "> first") {
 		t.Errorf("recordWithMedia = %q", got)
 	}

@@ -51,11 +51,24 @@ func gitlabHistorySite(t *testing.T) (*Service, SiteSummary, []string) {
 			}
 			var list []map[string]any
 			for i, sha := range shas {
-				list = append(list, map[string]any{"id": sha, "message": []string{"Second hello", "seed"}[i] + "\n", "author_name": "Sid", "authored_date": "2026-11-1" + string(rune('7'-i)) + "T10:00:00Z", "web_url": "https://gitlab.com/grp/sub/site/-/commit/" + sha})
+				list = append(
+					list,
+					map[string]any{
+						"id":            sha,
+						"message":       []string{"Second hello", "seed"}[i] + "\n",
+						"author_name":   "Sid",
+						"authored_date": "2026-11-1" + string(rune('7'-i)) + "T10:00:00Z",
+						"web_url":       "https://gitlab.com/grp/sub/site/-/commit/" + sha,
+					},
+				)
 			}
 			json.NewEncoder(rw).Encode(list)
 		case strings.HasSuffix(p, "/statuses"):
-			rw.Write([]byte(`[{"name":"pages","status":"running","target_url":"https://gitlab.com/p/1","description":""},{"name":"test","status":"success","target_url":"","description":"ok"}]`))
+			rw.Write(
+				[]byte(
+					`[{"name":"pages","status":"running","target_url":"https://gitlab.com/p/1","description":""},{"name":"test","status":"success","target_url":"","description":"ok"}]`,
+				),
+			)
 		default:
 			rw.WriteHeader(http.StatusNotFound)
 			rw.Write([]byte(`{}`))
@@ -63,7 +76,13 @@ func gitlabHistorySite(t *testing.T) (*Service, SiteSummary, []string) {
 	}))
 	t.Cleanup(api.Close)
 	u, _ := url.Parse(repoURL)
-	s, err := New(t.TempDir(), secrets.NewMemory(), Options{GitLab: hosts.GitLabConfig{ClientID: "x", Host: u.Host, APIURL: api.URL + "/api/v4"}})
+	s, err := New(
+		t.TempDir(),
+		secrets.NewMemory(),
+		Options{
+			GitLab: hosts.GitLabConfig{ClientID: "x", Host: u.Host, APIURL: api.URL + "/api/v4"},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,18 +97,24 @@ func TestGitLabEntryHistoryAndDeployStatus(t *testing.T) {
 	s, site, shas := gitlabHistorySite(t)
 	ctx := context.Background()
 	h, err := s.EntryHistory(ctx, site.ID, EntryRef{Collection: "posts", Path: helloPath})
-	if err != nil || len(h.Commits) != 2 || h.Commits[0].Rev != shas[0] || h.Commits[0].Message != "Second hello" || h.Commits[0].Author != "Sid" || h.More {
+	if err != nil || len(h.Commits) != 2 || h.Commits[0].Rev != shas[0] ||
+		h.Commits[0].Message != "Second hello" ||
+		h.Commits[0].Author != "Sid" ||
+		h.More {
 		t.Fatalf("history = %+v, %v", h, err)
 	}
 	st, err := s.DeployStatus(ctx, site.ID, "")
-	if err != nil || st.Rev != shas[0] || st.State != "pending" || len(st.Checks) != 2 || st.Checks[0].Name != "pages" || st.Checks[1].State != "success" {
+	if err != nil || st.Rev != shas[0] || st.State != "pending" || len(st.Checks) != 2 ||
+		st.Checks[0].Name != "pages" ||
+		st.Checks[1].State != "success" {
 		t.Fatalf("status = %+v, %v", st, err)
 	}
 	if !strings.Contains(st.URL, "/grp/sub/site/-/commit/"+shas[0]) {
 		t.Fatalf("commit link = %q", st.URL)
 	}
 	// The old version is fetched through git, like for GitHub.
-	if old, err := s.GetEntryAt(ctx, site.ID, EntryRef{Collection: "posts", Path: helloPath}, shas[1]); err != nil || old.Fields["title"] != "Hello" {
+	if old, err := s.GetEntryAt(ctx, site.ID, EntryRef{Collection: "posts", Path: helloPath}, shas[1]); err != nil ||
+		old.Fields["title"] != "Hello" {
 		t.Fatalf("old = %+v, %v", old, err)
 	}
 }

@@ -26,5 +26,8 @@ func (zolaAdapter) Detect(site fs.FS) bool {
 }
 
 func (zolaAdapter) Collections(site fs.FS) ([]Collection, []string, error) {
-	return ScanCollections(site, ScanOptions{Roots: []string{"content"}, SkipFiles: []string{"_index.md"}})
+	return ScanCollections(
+		site,
+		ScanOptions{Roots: []string{"content"}, SkipFiles: []string{"_index.md"}},
+	)
 }

@@ -6,8 +6,24 @@ import { renderScreen } from "../support/render";
 import { QuickSave } from "../../src/library/QuickSave";
 
 const saved = (): FakeSeed => ({
-  ...sampleSeed(), library: { repoUrl: "", branch: "main" },
-  saved: [{ id: "s1", url: "https://a.example/post", title: "A post", site: "a.example", discussion: "", note: "keep", saved: "2026-11-19T00:00:00Z", copy: "none", highlights: 0, copyError: "", copyText: "", highlightList: [] }],
+  ...sampleSeed(),
+  library: { repoUrl: "", branch: "main" },
+  saved: [
+    {
+      id: "s1",
+      url: "https://a.example/post",
+      title: "A post",
+      site: "a.example",
+      discussion: "",
+      note: "keep",
+      saved: "2026-11-19T00:00:00Z",
+      copy: "none",
+      highlights: 0,
+      copyError: "",
+      copyText: "",
+      highlightList: [],
+    },
+  ],
 });
 
 const start = async (seed: FakeSeed, clipboard = "") => {
@@ -52,7 +68,9 @@ describe("QuickSave", () => {
 
   it("starts the library on this device when there is none", async () => {
     const { b, user } = await start({ ...sampleSeed() }, "https://c.example/x");
-    await waitFor(() => expect((screen.getByLabelText("Link") as HTMLInputElement).value).toBe("https://c.example/x"));
+    await waitFor(() =>
+      expect((screen.getByLabelText("Link") as HTMLInputElement).value).toBe("https://c.example/x"),
+    );
     await user.click(screen.getByRole("button", { name: /^Save/ }));
     await screen.findByRole("status");
     expect((await b.getLibrary()).set).toBe(true);

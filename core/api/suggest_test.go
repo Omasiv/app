@@ -17,7 +17,10 @@ func TestSuggestValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []FieldValues{{Field: "author", Values: []string{"Sid"}}, {Field: "tags", Values: []string{"Git", "go", "rust"}}}
+	want := []FieldValues{
+		{Field: "author", Values: []string{"Sid"}},
+		{Field: "tags", Values: []string{"Git", "go", "rust"}},
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v", got)
 	}

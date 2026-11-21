@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
 import { LogView } from "../deploys/LogView";
-import { errorText, isOffline, type Bridge, type DeployLog, type DeployStatus as Status } from "@pressroom/bridge";
+import {
+  errorText,
+  isOffline,
+  type Bridge,
+  type DeployLog,
+  type DeployStatus as Status,
+} from "@pressroom/bridge";
 
 const LABEL: Record<Status["state"], string> = {
   none: "No deploy reported yet",
@@ -21,7 +27,12 @@ export interface DeployPoll {
  * Polls the host for what ran on a publish: until the checks finish, or give
  * up after ~10 minutes. GitHub and GitLab sites (and any site with a build marker). rev "" waits (nothing is asked).
  */
-export function useDeployStatus(bridge: Bridge, siteId: string, rev: string, interval = 15_000): DeployPoll {
+export function useDeployStatus(
+  bridge: Bridge,
+  siteId: string,
+  rev: string,
+  interval = 15_000,
+): DeployPoll {
   const [st, setSt] = useState<Status | null>(null);
   const [error, setError] = useState("");
   const [settled, setSettled] = useState(false);
@@ -40,7 +51,8 @@ export function useDeployStatus(bridge: Bridge, siteId: string, rev: string, int
         setSt(s);
         setError("");
         // Nothing reported yet may mean the deploy hasn't started: keep asking a while.
-        const done = s.state === "success" || s.state === "failure" || (s.state === "none" && tries >= 8);
+        const done =
+          s.state === "success" || s.state === "failure" || (s.state === "none" && tries >= 8);
         if (!done && ++tries < 40) timer = setTimeout(() => void poll(), interval);
         else setSettled(true);
       } catch (e) {
@@ -69,23 +81,60 @@ function BuildLog({ bridge, siteId, id }: { bridge: Bridge; siteId: string; id: 
   const [log, setLog] = useState<DeployLog | null>(null);
   const [err, setErr] = useState("");
   if (err) return <span className="pr-muted"> {err}</span>;
-  if (!log) return <> <button type="button" className="pr-link" onClick={() => bridge.deployLog(siteId, id).then(setLog, (e) => setErr(errorText(e)))}>Show build log</button></>;
-  if (log.lines.length === 0) return <span className="pr-muted"> The host returned no build log.</span>;
+  if (!log)
+    return (
+      <>
+        {" "}
+        <button
+          type="button"
+          className="pr-link"
+          onClick={() => bridge.deployLog(siteId, id).then(setLog, (e) => setErr(errorText(e)))}
+        >
+          Show build log
+        </button>
+      </>
+    );
+  if (log.lines.length === 0)
+    return <span className="pr-muted"> The host returned no build log.</span>;
   return (
-    <LogView compact lines={log.lines} firstLine={log.total - log.lines.length + 1} truncatedNote={log.truncated ? `… ${log.total - log.lines.length} earlier lines` : undefined} onOpenUrl={(u) => void bridge.openUrl(u)} />
+    <LogView
+      compact
+      lines={log.lines}
+      firstLine={log.total - log.lines.length + 1}
+      truncatedNote={log.truncated ? `… ${log.total - log.lines.length} earlier lines` : undefined}
+      onOpenUrl={(u) => void bridge.openUrl(u)}
+    />
   );
 }
 
 /** What ran on a publish: a link that lists the host's checks. GitHub and GitLab sites, and any site with a build marker; elsewhere it shows nothing. */
-export function DeployStatus({ bridge, siteId, rev, interval = 15_000 }: { bridge: Bridge; siteId: string; rev: string; interval?: number }) {
+export function DeployStatus({
+  bridge,
+  siteId,
+  rev,
+  interval = 15_000,
+}: {
+  bridge: Bridge;
+  siteId: string;
+  rev: string;
+  interval?: number;
+}) {
   const { status: st, error } = useDeployStatus(bridge, siteId, rev, interval);
   const [open, setOpen] = useState(false);
 
-  if (error) return /needs a site on GitHub/.test(error) ? null : <span className="pr-header-note">Deploy status: {error}</span>;
+  if (error)
+    return /needs a site on GitHub/.test(error) ? null : (
+      <span className="pr-header-note">Deploy status: {error}</span>
+    );
   if (!st) return null;
   return (
     <span className="pr-deploy" role="status" aria-label="Deploy status">
-      <button type="button" className={`pr-link pr-deploy-${st.state}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className={`pr-link pr-deploy-${st.state}`}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         {LABEL[st.state]}
       </button>
       {open && (
@@ -93,14 +142,40 @@ export function DeployStatus({ bridge, siteId, rev, interval = 15_000 }: { bridg
           {st.checks.length === 0 && <span>Nothing has reported on this commit yet.</span>}
           {st.checks.map((c) => (
             <span key={c.name}>
-              {c.state === "success" ? "✓" : c.state === "failure" ? "✗" : c.state === "pending" ? "…" : "–"}{" "}
-              {c.url ? <button type="button" className="pr-link" onClick={() => void bridge.openUrl(c.url!)}>{c.name}</button> : c.name}
+              {c.state === "success"
+                ? "✓"
+                : c.state === "failure"
+                  ? "✗"
+                  : c.state === "pending"
+                    ? "…"
+                    : "–"}{" "}
+              {c.url ? (
+                <button
+                  type="button"
+                  className="pr-link"
+                  onClick={() => void bridge.openUrl(c.url!)}
+                >
+                  {c.name}
+                </button>
+              ) : (
+                c.name
+              )}
               {c.detail && <span className="pr-muted"> {c.detail}</span>}
-              {c.logsId && c.state !== "success" && <BuildLog bridge={bridge} siteId={siteId} id={c.logsId} />}
+              {c.logsId && c.state !== "success" && (
+                <BuildLog bridge={bridge} siteId={siteId} id={c.logsId} />
+              )}
             </span>
           ))}
-          {st.denied?.length ? <span className="pr-muted">The app can't read {st.denied.join(" or ")}: give its GitHub App read access to them.</span> : null}
-          {st.url && <button type="button" className="pr-link" onClick={() => void bridge.openUrl(st.url!)}>Open the commit</button>}
+          {st.denied?.length ? (
+            <span className="pr-muted">
+              The app can't read {st.denied.join(" or ")}: give its GitHub App read access to them.
+            </span>
+          ) : null}
+          {st.url && (
+            <button type="button" className="pr-link" onClick={() => void bridge.openUrl(st.url!)}>
+              Open the commit
+            </button>
+          )}
         </span>
       )}
     </span>

@@ -50,7 +50,10 @@ func TestRealAtprotoSignIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := xc.GetRecord(ctx, sess, x.DID, collDocument, "2222222222222"); !errors.Is(err, atproto.ErrRecordNotFound) {
+	if _, err := xc.GetRecord(ctx, sess, x.DID, collDocument, "2222222222222"); !errors.Is(
+		err,
+		atproto.ErrRecordNotFound,
+	) {
 		t.Fatalf("missing record: %v", err)
 	}
 	if os.Getenv("PRESSROOM_ATPROTO_WRITE") != "1" {

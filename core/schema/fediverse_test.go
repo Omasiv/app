@@ -29,13 +29,16 @@ func TestParseFediverse(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := s.Fediverse
-	if f == nil || f.Instance != "https://masto.example.com" || f.Acct != "alice@masto.example.com" || f.Key != "fediverse" {
+	if f == nil || f.Instance != "https://masto.example.com" ||
+		f.Acct != "alice@masto.example.com" ||
+		f.Key != "fediverse" {
 		t.Fatalf("fediverse = %+v (error %q)", f, s.FediverseError)
 	}
 	if f.URL != "https://example.com" || f.Collections["posts"].URL != "/blog/{slug}/" {
 		t.Errorf("url = %q, posts url = %q", f.URL, f.Collections["posts"].URL)
 	}
-	if c := f.Collections["posts"]; c.Post != "explicit" || c.Visibility != "unlisted" || c.Template != "{title}\n\n{url}" {
+	if c := f.Collections["posts"]; c.Post != "explicit" || c.Visibility != "unlisted" ||
+		c.Template != "{title}\n\n{url}" {
 		t.Errorf("posts = %+v", c)
 	}
 	// Defaults are filled in.
@@ -44,7 +47,8 @@ func TestParseFediverse(t *testing.T) {
 		t.Errorf("notes = %+v", n)
 	}
 	// No file: off.
-	if s, _ := Load(fstest.MapFS{"content/posts/a.md": {Data: []byte("---\ntitle: A\n---\n")}}); s.Fediverse != nil || s.FediverseError != "" {
+	if s, _ := Load(fstest.MapFS{"content/posts/a.md": {Data: []byte("---\ntitle: A\n---\n")}}); s.Fediverse != nil ||
+		s.FediverseError != "" {
 		t.Error("fediverse on without a file")
 	}
 }
@@ -71,8 +75,15 @@ func TestInvalidFediverseNeverBlocksLoad(t *testing.T) {
 			site[".pressroom/atproto.yml"] = &fstest.MapFile{Data: []byte(atproto)}
 		}
 		s, err := Load(site)
-		if err != nil || s.Fediverse != nil || !strings.Contains(s.FediverseError, "invalid config") {
-			t.Errorf("%s: fediverse %+v, error %q, load %v", name, s.Fediverse, s.FediverseError, err)
+		if err != nil || s.Fediverse != nil ||
+			!strings.Contains(s.FediverseError, "invalid config") {
+			t.Errorf(
+				"%s: fediverse %+v, error %q, load %v",
+				name,
+				s.Fediverse,
+				s.FediverseError,
+				err,
+			)
 		}
 	}
 }
@@ -94,7 +105,8 @@ func TestMarshalFediverseRoundTrip(t *testing.T) {
 		t.Errorf("settings file =\n%s\nwant\n%s", b, want)
 	}
 	again, err := ParseFediverse(b)
-	if err != nil || again.Collections["posts"] != s.Fediverse.Collections["posts"] || again.Acct != s.Fediverse.Acct {
+	if err != nil || again.Collections["posts"] != s.Fediverse.Collections["posts"] ||
+		again.Acct != s.Fediverse.Acct {
 		t.Fatalf("round trip: %+v, %v", again, err)
 	}
 }

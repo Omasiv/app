@@ -54,7 +54,12 @@ func split(src []byte) (parts, error) {
 			return p, nil
 		}
 	}
-	return parts{}, fmt.Errorf("%w: %s block opened with %q is never closed", ErrSyntax, p.format, delim)
+	return parts{}, fmt.Errorf(
+		"%w: %s block opened with %q is never closed",
+		ErrSyntax,
+		p.format,
+		delim,
+	)
 }
 
 // opensJSON reports whether b starts a JSON object: "{" followed by a key or
@@ -121,7 +126,8 @@ func trimBreak(line []byte) []byte {
 			line = line[:len(line)-1]
 		case bytes.HasSuffix(line, []byte("\xc2\x85")):
 			line = line[:len(line)-2]
-		case bytes.HasSuffix(line, []byte("\xe2\x80\xa8")), bytes.HasSuffix(line, []byte("\xe2\x80\xa9")):
+		case bytes.HasSuffix(line, []byte("\xe2\x80\xa8")),
+			bytes.HasSuffix(line, []byte("\xe2\x80\xa9")):
 			line = line[:len(line)-3]
 		default:
 			return line

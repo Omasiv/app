@@ -24,10 +24,14 @@ describe("outline", () => {
     expect(outline("para\n\n---\n\nmore")).toEqual([]);
   });
   it("needs a space after the hashes and allows up to three of indent", () => {
-    expect(outline("#nospace\n   # Indented\n    # code\n####### seven")).toEqual([{ level: 1, text: "Indented", line: 2 }]);
+    expect(outline("#nospace\n   # Indented\n    # code\n####### seven")).toEqual([
+      { level: 1, text: "Indented", line: 2 },
+    ]);
   });
   it("strips emphasis, code and link syntax from the text", () => {
-    expect(outline("## A **bold** `code` [link](http://x)")).toEqual([{ level: 2, text: "A bold code link", line: 1 }]);
+    expect(outline("## A **bold** `code` [link](http://x)")).toEqual([
+      { level: 2, text: "A bold code link", line: 1 },
+    ]);
   });
   it("keeps the line numbers when the body starts after frontmatter", () => {
     expect(outline("# H", 5)).toEqual([{ level: 1, text: "H", line: 5 }]);

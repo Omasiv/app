@@ -8,9 +8,13 @@ describe("SyncSettings", () => {
     render(<SyncSettings cadence="relaxed" onCadence={() => {}} />);
     const group = screen.getByRole("radiogroup", { name: "Background sync" });
     expect(group).toBeTruthy();
-    expect(screen.getAllByRole("radio", { name: /Frequent|Balanced|Relaxed|Manual only/ })).toHaveLength(4);
+    expect(
+      screen.getAllByRole("radio", { name: /Frequent|Balanced|Relaxed|Manual only/ }),
+    ).toHaveLength(4);
     expect((screen.getByRole("radio", { name: /Relaxed/ }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByRole("radio", { name: /Balanced/ }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole("radio", { name: /Balanced/ }) as HTMLInputElement).checked).toBe(
+      false,
+    );
     expect(screen.getByText(/Sends your saves 30 seconds after you stop/)).toBeTruthy();
   });
   it("reports the preset picked", async () => {

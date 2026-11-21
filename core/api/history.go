@@ -90,7 +90,14 @@ func (s *Service) githubSite(ctx context.Context, siteID string) (githubSite, er
 	case strings.EqualFold(u.host, s.gh.Host()) && okPath && !strings.Contains(repo, "/"):
 		g = githubSite{owner: owner, repo: repo, branch: site.Branch, root: site.Root}
 	case s.gl != nil && strings.EqualFold(u.host, s.gl.Host()) && okPath && !strings.HasSuffix(u.path, "/"):
-		g = githubSite{gitlab: true, project: u.path, owner: owner, repo: path.Base(u.path), branch: site.Branch, root: site.Root}
+		g = githubSite{
+			gitlab:  true,
+			project: u.path,
+			owner:   owner,
+			repo:    path.Base(u.path),
+			branch:  site.Branch,
+			root:    site.Root,
+		}
 	default:
 		return githubSite{}, ErrNoHostAPI
 	}
@@ -119,14 +126,25 @@ func hostErrFor(host string, err error) error {
 	case errors.Is(err, hosts.ErrUnauthorized):
 		return fmt.Errorf("%w: %s refused the sign-in; sign in again", ErrAuth, host)
 	case errors.Is(err, hosts.ErrRateLimited):
-		return fmt.Errorf("%s's API limit is used up for now; try again in a while (signing in raises it)", host)
+		return fmt.Errorf(
+			"%s's API limit is used up for now; try again in a while (signing in raises it)",
+			host,
+		)
 	case errors.Is(err, hosts.ErrForbidden):
 		if host == "GitLab" {
-			return errors.New("GitLab doesn't let this sign-in read that; sign in again to grant read access")
+			return errors.New(
+				"GitLab doesn't let this sign-in read that; sign in again to grant read access",
+			)
 		}
-		return errors.New("GitHub doesn't let this sign-in read that; check the GitHub App's permissions")
+		return errors.New(
+			"GitHub doesn't let this sign-in read that; check the GitHub App's permissions",
+		)
 	case errors.Is(err, hosts.ErrNotFound):
-		return fmt.Errorf("%w: %s doesn't show this repository or commit to this sign-in", ErrNotFound, host)
+		return fmt.Errorf(
+			"%w: %s doesn't show this repository or commit to this sign-in",
+			ErrNotFound,
+			host,
+		)
 	}
 	return err
 }
@@ -136,7 +154,11 @@ const maxHistory = 50
 
 // EntryHistory lists the commits on the publish branch that changed the
 // entry's file, newest first. It asks the host, so it needs the network.
-func (s *Service) EntryHistory(ctx context.Context, siteID string, ref EntryRef) (EntryHistory, error) {
+func (s *Service) EntryHistory(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+) (EntryHistory, error) {
 	var p string
 	if err := s.withSiteFS(siteID, "entry history", func(site fs.FS) error {
 		c, err := findCollection(site, ref.Collection)
@@ -174,25 +196,34 @@ func (s *Service) EntryHistory(ctx context.Context, siteID string, ref EntryRef)
 
 // GetEntryAt opens the entry as it was at commit rev, read-only. The file is
 // fetched if this device never had it.
-func (s *Service) GetEntryAt(ctx context.Context, siteID string, ref EntryRef, rev string) (Entry, error) {
+func (s *Service) GetEntryAt(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+	rev string,
+) (Entry, error) {
 	var out Entry
-	err := s.withSiteRepo(siteID, "open an old version", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		c, err := findCollection(site, ref.Collection)
-		if err != nil {
+	err := s.withSiteRepo(
+		siteID,
+		"open an old version",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			c, err := findCollection(site, ref.Collection)
+			if err != nil {
+				return err
+			}
+			p, err := checkEntryPath(c, ref.Path)
+			if err != nil {
+				return err
+			}
+			b, err := repo.FetchFile(ctx, rev, p)
+			if err != nil {
+				return fmt.Errorf("entry %s at %s: %w", p, short(rev), authErr(err))
+			}
+			out, err = readEntry(c, p, fstest.MapFS{p: {Data: b}}, "history", rev)
+			out.ReadOnly = true
 			return err
-		}
-		p, err := checkEntryPath(c, ref.Path)
-		if err != nil {
-			return err
-		}
-		b, err := repo.FetchFile(ctx, rev, p)
-		if err != nil {
-			return fmt.Errorf("entry %s at %s: %w", p, short(rev), authErr(err))
-		}
-		out, err = readEntry(c, p, fstest.MapFS{p: {Data: b}}, "history", rev)
-		out.ReadOnly = true
-		return err
-	})
+		},
+	)
 	return out, err
 }
 
@@ -206,57 +237,72 @@ func short(rev string) string {
 // RestoreEntry saves the entry as it was at rev to its draft (starting one
 // if it has none), like an edit: publish it to restore. base is the entry's
 // Base as opened. A page bundle's other files are not restored.
-func (s *Service) RestoreEntry(ctx context.Context, siteID string, ref EntryRef, rev, base string) (SaveResult, error) {
+func (s *Service) RestoreEntry(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+	rev, base string,
+) (SaveResult, error) {
 	acc, ok := s.siteAccount(siteID)
 	if !ok {
 		return SaveResult{}, ErrNotFound
 	}
 	var out SaveResult
-	err := s.withSiteRepo(siteID, "restore entry", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		c, err := findCollection(site, ref.Collection)
-		if err != nil {
-			return err
-		}
-		p, err := checkEntryPath(c, ref.Path)
-		if err != nil {
-			return err
-		}
-		old, err := repo.FetchFile(ctx, rev, p)
-		if err != nil {
-			return fmt.Errorf("entry %s at %s: %w", p, short(rev), authErr(err))
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		src, name, draftBase, err := openForSave(repo, c, p, base, mainRev, site, drafts)
-		if err != nil {
-			return err
-		}
-		out.Draft = DraftRef{Name: name, Rev: draftBase, Entry: EntryRef{Collection: c.Name, Path: p}}
-		if string(src) == string(old) {
-			if draftBase == "" {
-				out.Draft.Rev = base
+	err := s.withSiteRepo(
+		siteID,
+		"restore entry",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			c, err := findCollection(site, ref.Collection)
+			if err != nil {
+				return err
 			}
+			p, err := checkEntryPath(c, ref.Path)
+			if err != nil {
+				return err
+			}
+			old, err := repo.FetchFile(ctx, rev, p)
+			if err != nil {
+				return fmt.Errorf("entry %s at %s: %w", p, short(rev), authErr(err))
+			}
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			src, name, draftBase, err := openForSave(repo, c, p, base, mainRev, site, drafts)
+			if err != nil {
+				return err
+			}
+			out.Draft = DraftRef{
+				Name:  name,
+				Rev:   draftBase,
+				Entry: EntryRef{Collection: c.Name, Path: p},
+			}
+			if string(src) == string(old) {
+				if draftBase == "" {
+					out.Draft.Rev = base
+				}
+				return nil
+			}
+			from := ""
+			if draftBase == "" {
+				from = base
+			}
+			r, err := repo.SaveDraft(ctx, name, gitsync.Change{
+				Base: draftBase, From: from, Files: map[string][]byte{p: old},
+				Message: "Restore " + p + " as of " + short(
+					rev,
+				), Author: commitAuthor(acc, s.now()),
+			})
+			if errors.Is(err, gitsync.ErrConflict) {
+				return conflictErr(err, p)
+			}
+			if err != nil {
+				return authErr(err)
+			}
+			out.Draft.Rev, out.Changed = r, true
 			return nil
-		}
-		from := ""
-		if draftBase == "" {
-			from = base
-		}
-		r, err := repo.SaveDraft(ctx, name, gitsync.Change{
-			Base: draftBase, From: from, Files: map[string][]byte{p: old},
-			Message: "Restore " + p + " as of " + short(rev), Author: commitAuthor(acc, s.now()),
-		})
-		if errors.Is(err, gitsync.ErrConflict) {
-			return conflictErr(err, p)
-		}
-		if err != nil {
-			return authErr(err)
-		}
-		out.Draft.Rev, out.Changed = r, true
-		return nil
-	})
+		},
+	)
 	return out, err
 }
 
@@ -317,29 +363,33 @@ func (s *Service) DeployStatus(ctx context.Context, siteID, rev string) (DeployS
 	} else if err != nil && !hostChecked {
 		return DeployStatus{}, err
 	}
-	err = s.withSiteRepo(siteID, "cache deploy status", func(_ *gitsync.Repo, current string, _ fs.FS) error {
-		if current != out.Rev {
+	err = s.withSiteRepo(
+		siteID,
+		"cache deploy status",
+		func(_ *gitsync.Repo, current string, _ fs.FS) error {
+			if current != out.Rev {
+				return nil
+			}
+			s.overviewMu.Lock()
+			defer s.overviewMu.Unlock()
+			cache, err := s.readOverviewCache(siteID)
+			if err != nil {
+				return err
+			}
+			if s.deployApplied == nil {
+				s.deployApplied = map[string]uint64{}
+			}
+			if s.deployApplied[siteID] > sequence {
+				return nil
+			}
+			cache.Deploy = &DeploySnapshot{Status: out, CheckedAt: s.now()}
+			if err := s.writeOverviewCache(siteID, cache); err != nil {
+				return err
+			}
+			s.deployApplied[siteID] = sequence
 			return nil
-		}
-		s.overviewMu.Lock()
-		defer s.overviewMu.Unlock()
-		cache, err := s.readOverviewCache(siteID)
-		if err != nil {
-			return err
-		}
-		if s.deployApplied == nil {
-			s.deployApplied = map[string]uint64{}
-		}
-		if s.deployApplied[siteID] > sequence {
-			return nil
-		}
-		cache.Deploy = &DeploySnapshot{Status: out, CheckedAt: s.now()}
-		if err := s.writeOverviewCache(siteID, cache); err != nil {
-			return err
-		}
-		s.deployApplied[siteID] = sequence
-		return nil
-	})
+		},
+	)
 	if err != nil {
 		return DeployStatus{}, err
 	}

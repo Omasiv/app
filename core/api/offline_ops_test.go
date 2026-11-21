@@ -16,10 +16,16 @@ func TestEditsAndMediaWorkOffline(t *testing.T) {
 	e := open(t, s, site.ID, "posts", helloPath)
 	srv.Stop()
 
-	if r, err := s.AddMedia(ctx, site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "Offline.jpg", Data: jpegBytes(t, 30, 20)}); err != nil || r.Draft == nil {
+	if r, err := s.AddMedia(ctx, site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "Offline.jpg", Data: jpegBytes(t, 30, 20)}); err != nil ||
+		r.Draft == nil {
 		t.Fatalf("AddMedia (repository target) offline: %+v, %v", r, err)
 	}
-	dup, err := s.DuplicateEntry(ctx, site.ID, EntryRef{Collection: "posts", Path: "content/posts/crlf.md"}, "copy")
+	dup, err := s.DuplicateEntry(
+		ctx,
+		site.ID,
+		EntryRef{Collection: "posts", Path: "content/posts/crlf.md"},
+		"copy",
+	)
 	if err != nil || dup.Name == "" {
 		t.Fatalf("DuplicateEntry offline: %+v, %v", dup, err)
 	}
@@ -49,7 +55,12 @@ func TestWhatNeedsAConnectionSaysOffline(t *testing.T) {
 		edit.Collections = append(edit.Collections, CollectionEdit{Was: c.Name, Collection: c})
 	}
 	e := open(t, s, site.ID, "posts", helloPath)
-	d := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Pushed"}}).Draft
+	d := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Pushed"}},
+	).Draft
 	syncUp(t, s, site.ID) // the draft is on the host now
 	h := open(t, s, site.ID, "posts", "content/posts/crlf.md")
 	srv.Stop()
@@ -60,7 +71,11 @@ func TestWhatNeedsAConnectionSaysOffline(t *testing.T) {
 			t.Errorf("%s offline = %v, want ErrOffline", name, err)
 		}
 	}
-	_, err = s.SaveDirect(ctx, site.ID, EntryEdit{Ref: h.Ref, Base: h.Base, Fields: map[string]any{"title": "Direct"}})
+	_, err = s.SaveDirect(
+		ctx,
+		site.ID,
+		EntryEdit{Ref: h.Ref, Base: h.Base, Fields: map[string]any{"title": "Direct"}},
+	)
 	offline("SaveDirect", err)
 	offline("DiscardDraft of a pushed draft", s.DiscardDraft(ctx, site.ID, d))
 	_, err = s.GetEntryAt(ctx, site.ID, h.Ref, "0123456789012345678901234567890123456789")
@@ -77,13 +92,21 @@ func TestAddMediaToObjectStorageSaysOfflineWhenItCannotBeReached(t *testing.T) {
 	var puts []string
 	srv := s3Server(t, &puts)
 	endpoint := srv.URL
-	s, site, _, _ := mediaSite(t, "media:\n  storage: s3\n  s3:\n    endpoint: "+endpoint+"\n    bucket: site\n    publicUrl: https://img.example.com\n", nil)
+	s, site, _, _ := mediaSite(
+		t,
+		"media:\n  storage: s3\n  s3:\n    endpoint: "+endpoint+"\n    bucket: site\n    publicUrl: https://img.example.com\n",
+		nil,
+	)
 	if _, err := s.AddStorage(AddStorageRequest{Label: "Test", Endpoint: endpoint, AccessKey: "AK", Secret: "s"}); err != nil {
 		t.Fatal(err)
 	}
 	e := open(t, s, site.ID, "posts", helloPath)
 	srv.Close() // the storage is unreachable
-	_, err := s.AddMedia(context.Background(), site.ID, MediaUpload{Entry: e.Ref, Base: e.Base, Name: "Cover.jpg", Data: jpegBytes(t, 8, 8)})
+	_, err := s.AddMedia(
+		context.Background(),
+		site.ID,
+		MediaUpload{Entry: e.Ref, Base: e.Base, Name: "Cover.jpg", Data: jpegBytes(t, 8, 8)},
+	)
 	if !errors.Is(err, ErrOffline) {
 		t.Fatalf("an unreachable storage = %v, want ErrOffline", err)
 	}

@@ -37,7 +37,16 @@ func BuildText(template string, f TextFields, limit, urlChars int) string {
 	title, summary := strings.TrimSpace(f.Title), strings.TrimSpace(f.Summary)
 	tags := hashtags(f.Tags)
 	render := func() string {
-		r := strings.NewReplacer("{title}", title, "{summary}", summary, "{tags}", strings.Join(tags, " "), "{url}", f.URL)
+		r := strings.NewReplacer(
+			"{title}",
+			title,
+			"{summary}",
+			summary,
+			"{tags}",
+			strings.Join(tags, " "),
+			"{url}",
+			f.URL,
+		)
 		return tidy(r.Replace(template))
 	}
 	out := render()

@@ -13,10 +13,21 @@ func TestImageRefs(t *testing.T) {
 		schema.Field{Name: "cover", Type: schema.Image},
 		schema.Field{Name: "gallery", Type: schema.List, Of: schema.Image},
 	)
-	fields := map[string]any{"cover": "/img/cover.png", "gallery": []any{"/img/g1.png", "/img/g2.png"}}
+	fields := map[string]any{
+		"cover":   "/img/cover.png",
+		"gallery": []any{"/img/g1.png", "/img/g2.png"},
+	}
 	body := "![a](/img/a.png) text ![b](rel/b.jpg \"title\") <img src=\"/img/c.webp\" alt=\"\"> <img class='x' src='/img/d.gif'>\n" +
 		"[link](/not-an-image) ![e](https://x.test/e.png) ![dup](/img/a.png) ![t]({{ .x }}/t.png) ![v](/img/$v.png)"
-	want := []string{"/img/a.png", "rel/b.jpg", "/img/c.webp", "/img/d.gif", "/img/cover.png", "/img/g1.png", "/img/g2.png"}
+	want := []string{
+		"/img/a.png",
+		"rel/b.jpg",
+		"/img/c.webp",
+		"/img/d.gif",
+		"/img/cover.png",
+		"/img/g1.png",
+		"/img/g2.png",
+	}
 	got := imageRefs(c, fields, body)
 	// https refs are kept out by the scan, not here; drop it for the comparison.
 	var local []string
@@ -38,7 +49,9 @@ func TestScanImageRefs(t *testing.T) {
 			"![](/images/a.png) ![](/images/gone.png) ![](/img/my%20pic.png) ![](/images/a.png?v=2) ![](/cdn/remote.png) ![](https://x.test/y.png) ![](rel.png)\n")},
 	}
 	sch := schema.Schema{
-		Collections: []schema.Collection{postsCollection(schema.Field{Name: "title", Type: schema.String})},
+		Collections: []schema.Collection{
+			postsCollection(schema.Field{Name: "title", Type: schema.String}),
+		},
 		Media: []schema.Media{
 			{Name: "m", Input: "static/images", Output: "/images", Storage: schema.StorageRepo},
 			{Name: "cdn", Output: "/cdn", Storage: schema.StorageS3},

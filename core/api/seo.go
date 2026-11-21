@@ -40,42 +40,53 @@ func (s *Service) SaveSEO(ctx context.Context, siteID string, e SEOEdit) (SEOSta
 	if !ok {
 		return SEOStatus{}, ErrNotFound
 	}
-	err := s.withSiteRepo(siteID, "save SEO", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		cs := siteCollections(site)
-		cur, err := feed.DetectSEO(site, cs)
-		if err != nil {
-			return err
-		}
-		if cur.Key != e.Seen {
-			return &ConflictError{Kind: ConflictStale, Path: "SEO", Msg: "the site's SEO setup changed since it was opened; reload it"}
-		}
-		files, err := feed.ApplySEO(site, cs, e.Change)
-		if err != nil {
-			return err
-		}
-		if len(files) == 0 {
-			return nil
-		}
-		var did []string
-		if e.Change.Sitemap != nil {
-			did = append(did, map[bool]string{true: "turn on the sitemap", false: "turn off the sitemap"}[*e.Change.Sitemap])
-		}
-		if e.Change.Robots {
-			did = append(did, "add robots.txt")
-		}
-		if e.Change.Social {
-			did = append(did, "add sharing tags")
-		}
-		msg := strings.Join(did, ", ")
-		msg = strings.ToUpper(msg[:1]) + msg[1:]
-		if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: files, Message: msg, Author: author}); err != nil {
-			if errors.Is(err, gitsync.ErrConflict) {
-				return conflictErr(err, "SEO")
+	err := s.withSiteRepo(
+		siteID,
+		"save SEO",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			cs := siteCollections(site)
+			cur, err := feed.DetectSEO(site, cs)
+			if err != nil {
+				return err
 			}
-			return authErr(err)
-		}
-		return nil
-	})
+			if cur.Key != e.Seen {
+				return &ConflictError{
+					Kind: ConflictStale,
+					Path: "SEO",
+					Msg:  "the site's SEO setup changed since it was opened; reload it",
+				}
+			}
+			files, err := feed.ApplySEO(site, cs, e.Change)
+			if err != nil {
+				return err
+			}
+			if len(files) == 0 {
+				return nil
+			}
+			var did []string
+			if e.Change.Sitemap != nil {
+				did = append(
+					did,
+					map[bool]string{true: "turn on the sitemap", false: "turn off the sitemap"}[*e.Change.Sitemap],
+				)
+			}
+			if e.Change.Robots {
+				did = append(did, "add robots.txt")
+			}
+			if e.Change.Social {
+				did = append(did, "add sharing tags")
+			}
+			msg := strings.Join(did, ", ")
+			msg = strings.ToUpper(msg[:1]) + msg[1:]
+			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: files, Message: msg, Author: author}); err != nil {
+				if errors.Is(err, gitsync.ErrConflict) {
+					return conflictErr(err, "SEO")
+				}
+				return authErr(err)
+			}
+			return nil
+		},
+	)
 	if err != nil {
 		return SEOStatus{}, err
 	}

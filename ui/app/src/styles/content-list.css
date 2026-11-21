@@ -92,7 +92,7 @@
   position: relative;
 }
 
-.pr-card-cell>input[type="checkbox"] {
+.pr-card-cell > input[type="checkbox"] {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -100,7 +100,7 @@
   margin: 0;
 }
 
-.pr-draft-row>input[type="checkbox"] {
+.pr-draft-row > input[type="checkbox"] {
   margin: 0 var(--space-2) 0 var(--space-3);
   align-self: center;
 }

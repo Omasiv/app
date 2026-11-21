@@ -110,7 +110,10 @@ func writeJSON(path string, v any) error {
 }
 
 func sortNewest(items []Item) {
-	sort.SliceStable(items, func(i, j int) bool { return items[i].Published.After(items[j].Published) })
+	sort.SliceStable(
+		items,
+		func(i, j int) bool { return items[i].Published.After(items[j].Published) },
+	)
 }
 
 // Items returns a source's stored items, newest first.

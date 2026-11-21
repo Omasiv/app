@@ -149,7 +149,6 @@
 }
 
 @media (max-width: 900px) {
-
   .pr-fields,
   .pr-inspector {
     flex-basis: 100%;
@@ -172,7 +171,7 @@
   overflow: hidden;
 }
 
-.pr-main-editor .pr-entry>*:not(.pr-work) {
+.pr-main-editor .pr-entry > *:not(.pr-work) {
   flex: none;
 }
 
@@ -236,4 +235,9 @@
 }
 
 /* Focus mode: a narrow, centred column. */
-.pr-focus .cm-content { max-width: 46rem; margin: 0 auto; padding-top: 12vh; padding-bottom: 40vh; }
+.pr-focus .cm-content {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding-top: 12vh;
+  padding-bottom: 40vh;
+}

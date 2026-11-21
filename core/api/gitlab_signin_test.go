@@ -25,26 +25,71 @@ func fakeGitLab(t *testing.T) (*httptest.Server, *atomic.Int32) {
 		_ = json.NewEncoder(w).Encode(v)
 	}
 	mux.HandleFunc("/oauth/authorize_device", func(w http.ResponseWriter, r *http.Request) {
-		j(w, 200, map[string]any{"device_code": "dev", "user_code": "WXYZ-0001", "verification_uri": "https://gitlab.com/oauth/device", "expires_in": 600, "interval": 5})
+		j(
+			w,
+			200,
+			map[string]any{
+				"device_code":      "dev",
+				"user_code":        "WXYZ-0001",
+				"verification_uri": "https://gitlab.com/oauth/device",
+				"expires_in":       600,
+				"interval":         5,
+			},
+		)
 	})
 	mux.HandleFunc("/oauth/token", func(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
 		if r.Form.Get("grant_type") == "refresh_token" {
 			n := refreshes.Add(1)
-			j(w, 200, map[string]any{"access_token": "access-" + string(rune('1'+n)), "refresh_token": "refresh-" + string(rune('1'+n)), "expires_in": 7200})
+			j(
+				w,
+				200,
+				map[string]any{
+					"access_token":  "access-" + string(rune('1'+n)),
+					"refresh_token": "refresh-" + string(rune('1'+n)),
+					"expires_in":    7200,
+				},
+			)
 			return
 		}
 		if polls.Add(1) == 1 {
 			j(w, 400, map[string]any{"error": "authorization_pending"})
 			return
 		}
-		j(w, 200, map[string]any{"access_token": "access-1", "refresh_token": "refresh-1", "expires_in": 7200})
+		j(
+			w,
+			200,
+			map[string]any{
+				"access_token":  "access-1",
+				"refresh_token": "refresh-1",
+				"expires_in":    7200,
+			},
+		)
 	})
 	mux.HandleFunc("/api/v4/user", func(w http.ResponseWriter, r *http.Request) {
-		j(w, 200, map[string]any{"username": "sid", "id": 77, "avatar_url": "https://gitlab.com/a.png"})
+		j(
+			w,
+			200,
+			map[string]any{"username": "sid", "id": 77, "avatar_url": "https://gitlab.com/a.png"},
+		)
 	})
 	mux.HandleFunc("/api/v4/projects", func(w http.ResponseWriter, r *http.Request) {
-		j(w, 200, []any{map[string]any{"id": 1, "path_with_namespace": "sid/blog", "path": "blog", "http_url_to_repo": "https://gitlab.com/sid/blog.git", "web_url": "https://gitlab.com/sid/blog", "default_branch": "main", "visibility": "private", "namespace": map[string]any{"full_path": "sid"}}})
+		j(
+			w,
+			200,
+			[]any{
+				map[string]any{
+					"id":                  1,
+					"path_with_namespace": "sid/blog",
+					"path":                "blog",
+					"http_url_to_repo":    "https://gitlab.com/sid/blog.git",
+					"web_url":             "https://gitlab.com/sid/blog",
+					"default_branch":      "main",
+					"visibility":          "private",
+					"namespace":           map[string]any{"full_path": "sid"},
+				},
+			},
+		)
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
@@ -73,7 +118,10 @@ func TestGitLabSignInAddsAnAccountListsProjectsAndRefreshes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WaitSignIn: %v", err)
 	}
-	if a.Host != "gitlab.com" || a.Kind != hosts.GitLab || a.Auth != AuthGitLab || a.Username != "sid" || a.RemoteID != "77" || a.Label != "sid@gitlab.com" {
+	if a.Host != "gitlab.com" || a.Kind != hosts.GitLab || a.Auth != AuthGitLab ||
+		a.Username != "sid" ||
+		a.RemoteID != "77" ||
+		a.Label != "sid@gitlab.com" {
 		t.Fatalf("account = %+v", a)
 	}
 
@@ -84,7 +132,9 @@ func TestGitLabSignInAddsAnAccountListsProjectsAndRefreshes(t *testing.T) {
 	}
 
 	list, err := s.ListRepositories(ctx, a.ID)
-	if err != nil || len(list.Repositories) != 1 || list.Repositories[0].FullName != "sid/blog" || !list.Repositories[0].CanPush || list.InstallURL != "" {
+	if err != nil || len(list.Repositories) != 1 || list.Repositories[0].FullName != "sid/blog" ||
+		!list.Repositories[0].CanPush ||
+		list.InstallURL != "" {
 		t.Fatalf("ListRepositories = %+v, %v", list, err)
 	}
 
@@ -116,7 +166,10 @@ func TestGitLabSignInIsOffWithoutAClientID(t *testing.T) {
 	if !errors.Is(err, hosts.ErrNotConfigured) {
 		t.Fatalf("err = %v", err)
 	}
-	if _, err = s.StartSignIn(context.Background(), StartSignInRequest{Host: "codeberg.org"}); !errors.Is(err, ErrNotImplemented) {
+	if _, err = s.StartSignIn(context.Background(), StartSignInRequest{Host: "codeberg.org"}); !errors.Is(
+		err,
+		ErrNotImplemented,
+	) {
 		t.Fatalf("other host = %v", err)
 	}
 }

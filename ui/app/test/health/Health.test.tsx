@@ -12,12 +12,42 @@ const report = (over: Partial<HealthReport> = {}): HealthReport => ({
   issues: [
     { check: "seo", title: "Alpha", detail: "No description", ref: ref("content/posts/alpha.md") },
     { check: "seo", title: "Beta", detail: "No description", ref: ref("content/posts/beta.md") },
-    { check: "largeImage", title: "desk.jpg", detail: "700 KB", file: "static/images/desk.jpg", size: 716800, usedBy: [ref("content/posts/alpha.md"), ref("content/posts/beta.md")], usedByCount: 5 },
-    { check: "largeImage", title: "huge.jpg", detail: "over 1 MB", file: "static/images/huge.jpg", overLimit: true },
-    { check: "missingImage", title: "Beta", detail: "/images/gone.png", ref: ref("content/posts/beta.md") },
-    { check: "draft", title: "Old one", detail: "Last saved 40 days ago", draft: { name: "posts/old", rev: "r", entry: ref("content/posts/old.md") }, ref: ref("content/posts/old.md") },
+    {
+      check: "largeImage",
+      title: "desk.jpg",
+      detail: "700 KB",
+      file: "static/images/desk.jpg",
+      size: 716800,
+      usedBy: [ref("content/posts/alpha.md"), ref("content/posts/beta.md")],
+      usedByCount: 5,
+    },
+    {
+      check: "largeImage",
+      title: "huge.jpg",
+      detail: "over 1 MB",
+      file: "static/images/huge.jpg",
+      overLimit: true,
+    },
+    {
+      check: "missingImage",
+      title: "Beta",
+      detail: "/images/gone.png",
+      ref: ref("content/posts/beta.md"),
+    },
+    {
+      check: "draft",
+      title: "Old one",
+      detail: "Last saved 40 days ago",
+      draft: { name: "posts/old", rev: "r", entry: ref("content/posts/old.md") },
+      ref: ref("content/posts/old.md"),
+    },
   ],
-  entries: 12, checkedAt: "2026-11-18T11:59:50Z", rev: "r1", truncated: false, skipped: 0, ...over,
+  entries: 12,
+  checkedAt: "2026-11-18T11:59:50Z",
+  rev: "r1",
+  truncated: false,
+  skipped: 0,
+  ...over,
 });
 
 function setup(r: HealthReport = report()) {
@@ -27,7 +57,8 @@ function setup(r: HealthReport = report()) {
   renderScreen(<Health bridge={b} siteId="site1" onOpen={onOpen} now={() => NOW} />);
   return { b, onOpen, user: userEvent.setup() };
 }
-const checks = (b: ReturnType<typeof createFakeBridge>) => b.calls.filter((c) => c.method === "checkHealth").length;
+const checks = (b: ReturnType<typeof createFakeBridge>) =>
+  b.calls.filter((c) => c.method === "checkHealth").length;
 
 describe("Health", () => {
   it("shows the four tiles and the footer", async () => {
@@ -72,11 +103,20 @@ describe("Health", () => {
   });
 
   it("lists relations to missing entries on their own tab, with a tile", async () => {
-    const issues = [{ check: "relation" as const, title: "Beta", detail: "Series: content/series/gone.md not found", ref: ref("content/posts/beta.md") }];
+    const issues = [
+      {
+        check: "relation" as const,
+        title: "Beta",
+        detail: "Series: content/series/gone.md not found",
+        ref: ref("content/posts/beta.md"),
+      },
+    ];
     const { user, onOpen } = setup(report({ issues }));
     const tile = await screen.findByRole("button", { name: /Broken relations/ });
     expect(tile.textContent).toMatch(/1/);
-    expect(screen.getByRole("tab", { name: "Relations" }).getAttribute("aria-selected")).toBe("true"); // the first tab with something to fix
+    expect(screen.getByRole("tab", { name: "Relations" }).getAttribute("aria-selected")).toBe(
+      "true",
+    ); // the first tab with something to fix
     const panel = within(screen.getByRole("tabpanel"));
     expect(panel.getByText("Series: content/series/gone.md not found")).toBeTruthy();
     await user.click(panel.getByRole("button", { name: "Open" }));
@@ -85,13 +125,25 @@ describe("Health", () => {
 
   it("lists values that break their field's rules on the Validation tab", async () => {
     const issues = [
-      { check: "validation" as const, title: "Beta", detail: "Title is 29 characters; at most 20", ref: ref("content/posts/beta.md") },
-      { check: "validation" as const, title: "Beta", detail: "Slug is already used by content/posts/a.md", ref: ref("content/posts/beta.md") },
+      {
+        check: "validation" as const,
+        title: "Beta",
+        detail: "Title is 29 characters; at most 20",
+        ref: ref("content/posts/beta.md"),
+      },
+      {
+        check: "validation" as const,
+        title: "Beta",
+        detail: "Slug is already used by content/posts/a.md",
+        ref: ref("content/posts/beta.md"),
+      },
     ];
     const { user, onOpen } = setup(report({ issues }));
     const tile = await screen.findByRole("button", { name: /Validation issues/ });
     expect(tile.textContent).toMatch(/2/);
-    expect(screen.getByRole("tab", { name: "Validation" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Validation" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
     const panel = within(screen.getByRole("tabpanel"));
     expect(panel.getByText("Title is 29 characters; at most 20")).toBeTruthy();
     expect(panel.getByText(/already used by content\/posts\/a\.md/)).toBeTruthy();
@@ -122,8 +174,14 @@ describe("Health", () => {
     await user.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.getByText(/Discard the draft Old one\?/)).toBeTruthy();
     b.discardDraft = vi.fn(async () => {});
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Discard" }));
-    expect(b.discardDraft).toHaveBeenCalledWith("site1", { name: "posts/old", rev: "r", entry: ref("content/posts/old.md") });
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Discard" }),
+    );
+    expect(b.discardDraft).toHaveBeenCalledWith("site1", {
+      name: "posts/old",
+      rev: "r",
+      entry: ref("content/posts/old.md"),
+    });
     await vi.waitFor(() => expect(checks(b)).toBe(2));
   });
 
@@ -132,13 +190,17 @@ describe("Health", () => {
     b.setHealth(report());
     const onChanged = vi.fn();
     const user = userEvent.setup();
-    renderScreen(<Health bridge={b} siteId="site1" onOpen={() => {}} onChanged={onChanged} now={() => NOW} />);
+    renderScreen(
+      <Health bridge={b} siteId="site1" onOpen={() => {}} onChanged={onChanged} now={() => NOW} />,
+    );
     await user.click(await screen.findByRole("tab", { name: "Old drafts" }));
     b.discardDraft = vi.fn(async () => {
       throw new Error("changed elsewhere");
     });
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Discard" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Discard" }),
+    );
     await vi.waitFor(() => expect(checks(b)).toBe(2));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/Could not discard the draft/);
@@ -146,7 +208,9 @@ describe("Health", () => {
     expect(onChanged).not.toHaveBeenCalled();
     b.discardDraft = vi.fn(async () => {});
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Discard" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Discard" }),
+    );
     await vi.waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -155,7 +219,9 @@ describe("Health", () => {
     const { b, user } = setup();
     await user.click(await screen.findByRole("tab", { name: "Old drafts" }));
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }),
+    );
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(checks(b)).toBe(1);
   });
@@ -173,7 +239,9 @@ describe("Health", () => {
 
   it("says when a check hit its limit", async () => {
     setup(report({ truncated: true }));
-    expect(await screen.findByText(/at most 500 issues per check and 5,000 entries per collection/)).toBeTruthy();
+    expect(
+      await screen.findByText(/at most 500 issues per check and 5,000 entries per collection/),
+    ).toBeTruthy();
   });
 
   it("says when entries could not be read", async () => {
@@ -184,8 +252,12 @@ describe("Health", () => {
   it("marks the selected tile and tab, links the panel, and moves between tabs with arrow keys", async () => {
     const { user } = setup();
     const seoTab = await screen.findByRole("tab", { name: "SEO" });
-    expect(screen.getByRole("button", { name: /Missing a description/ }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: /Drafts older/ }).getAttribute("aria-pressed")).toBe("false");
+    expect(
+      screen.getByRole("button", { name: /Missing a description/ }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByRole("button", { name: /Drafts older/ }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(seoTab.id);
     expect(seoTab.getAttribute("aria-controls")).toBe(screen.getByRole("tabpanel").id);
     seoTab.focus();
@@ -193,14 +265,18 @@ describe("Health", () => {
     expect(screen.getByRole("tab", { name: "Media" }).getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Media" }));
     await user.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}"); // SEO, Links, then around to the last tab
-    expect(screen.getByRole("tab", { name: "Old drafts" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Old drafts" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
   });
 
   it("puts focus on Cancel in the discard dialog and closes it with Escape", async () => {
     const { user } = setup();
     await user.click(await screen.findByRole("tab", { name: "Old drafts" }));
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    expect(document.activeElement).toBe(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }),
+    );
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });

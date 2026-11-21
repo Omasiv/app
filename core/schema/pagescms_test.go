@@ -76,13 +76,18 @@ func TestParsePagesCMSFixture(t *testing.T) {
 	if authors.Name != "authors" || authors.Label != "Authors" || authors.Filename != "{slug}.md" {
 		t.Errorf("authors = %+v", authors)
 	}
-	if got, want := shapes(authors.Fields), []string{"name: string", "weight: number"}; !reflect.DeepEqual(got, want) {
+	if got, want := shapes(authors.Fields), []string{"name: string", "weight: number"}; !reflect.DeepEqual(
+		got,
+		want,
+	) {
 		t.Errorf("authors fields = %q, want %q", got, want)
 	}
-	if len(s.Warnings) != 1 || !strings.Contains(s.Warnings[0], "author") || !strings.Contains(s.Warnings[0], "reference") {
+	if len(s.Warnings) != 1 || !strings.Contains(s.Warnings[0], "author") ||
+		!strings.Contains(s.Warnings[0], "reference") {
 		t.Errorf("Warnings = %q", s.Warnings)
 	}
-	if len(s.Files) != 1 || s.Files[0].Name != "settings" || s.Files[0].Path == "" || len(s.Files[0].Fields) == 0 {
+	if len(s.Files) != 1 || s.Files[0].Name != "settings" || s.Files[0].Path == "" ||
+		len(s.Files[0].Fields) == 0 {
 		t.Errorf("Files = %+v", s.Files)
 	}
 }
@@ -114,7 +119,15 @@ func TestParsePagesCMSMapping(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := s.Collections[0]
-	want := []string{"a: markdown", "b: list of object {x:number}", "c: list of raw", "d: raw", "e: select [1 two]", "f: date", "g: string"}
+	want := []string{
+		"a: markdown",
+		"b: list of object {x:number}",
+		"c: list of raw",
+		"d: raw",
+		"e: select [1 two]",
+		"f: date",
+		"g: string",
+	}
 	if got := shapes(c.Fields); !reflect.DeepEqual(got, want) {
 		t.Errorf("fields:\ngot  %q\nwant %q", got, want)
 	}
@@ -126,8 +139,10 @@ func TestParsePagesCMSMapping(t *testing.T) {
 		t.Errorf("default Filename = %q", got)
 	}
 	// A data-file collection is skipped; a field with no type is raw.
-	if len(s.Collections) != 2 || len(s.Warnings) != 3 || !strings.Contains(s.Warnings[0], "uuid") ||
-		!strings.Contains(s.Warnings[1], `"d"`) || !strings.Contains(s.Warnings[2], "yaml") {
+	if len(s.Collections) != 2 || len(s.Warnings) != 3 ||
+		!strings.Contains(s.Warnings[0], "uuid") ||
+		!strings.Contains(s.Warnings[1], `"d"`) ||
+		!strings.Contains(s.Warnings[2], "yaml") {
 		t.Errorf("Warnings = %q", s.Warnings)
 	}
 }
@@ -135,12 +150,24 @@ func TestParsePagesCMSMapping(t *testing.T) {
 func TestParsePagesCMSErrors(t *testing.T) {
 	tests := []struct{ name, in, want string }{
 		{"content is not a list", "content: 5\n", "line 1"},
-		{"collection without a path", "content:\n  - name: a\n    type: collection\n    fields: []\n", "path"},
+		{
+			"collection without a path",
+			"content:\n  - name: a\n    type: collection\n    fields: []\n",
+			"path",
+		},
 		{"entry without a name", "content:\n  - type: collection\n    path: x\n", "name"},
-		{"field without a name", "content:\n  - name: a\n    type: collection\n    path: x\n    fields:\n      - { type: string }\n", "line 6"},
+		{
+			"field without a name",
+			"content:\n  - name: a\n    type: collection\n    path: x\n    fields:\n      - { type: string }\n",
+			"line 6",
+		},
 		{"entry is not a map", "content:\n  - text\n", "line 2"},
 		{"invalid YAML", "content: [\n", "line"},
-		{"duplicate names", "content:\n  - {name: a, type: collection, path: x}\n  - {name: a, type: collection, path: y}\n", "\"a\""},
+		{
+			"duplicate names",
+			"content:\n  - {name: a, type: collection, path: x}\n  - {name: a, type: collection, path: y}\n",
+			"\"a\"",
+		},
 	}
 	for _, tt := range tests {
 		_, err := ParsePagesCMS([]byte(tt.in))
@@ -171,7 +198,8 @@ func TestParsePagesCMSRawCollection(t *testing.T) {
 	if err != nil || len(s.Collections) != 1 {
 		t.Fatalf("collections = %d, err = %v, warnings = %q", len(s.Collections), err, s.Warnings)
 	}
-	if c := s.Collections[0]; c.Format != YAMLFrontmatter || c.Filename != "{year}-{month}-{day}-{hour}{minute}{second}.md" {
+	if c := s.Collections[0]; c.Format != YAMLFrontmatter ||
+		c.Filename != "{year}-{month}-{day}-{hour}{minute}{second}.md" {
 		t.Errorf("collection = %+v", c)
 	}
 	if len(s.Warnings) != 0 {

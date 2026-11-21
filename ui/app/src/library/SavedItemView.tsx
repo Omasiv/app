@@ -14,7 +14,13 @@ export interface SavedItemViewProps {
 }
 
 /** One saved item: its links, note, highlights and saved copy. */
-export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: SavedItemViewProps) {
+export function SavedItemView({
+  bridge,
+  item,
+  onChange,
+  onDeleted,
+  onOpenUrl,
+}: SavedItemViewProps) {
   const copyRef = useRef<HTMLDivElement>(null);
   const [selection, setSelection] = useState<{ text: string; x: number; y: number } | null>(null);
   const [pasting, setPasting] = useState(false);
@@ -62,7 +68,9 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
   useEffect(() => {
     const box = copyRef.current;
     if (!box) return;
-    box.querySelectorAll("mark.lib-mark").forEach((m) => m.replaceWith(...Array.from(m.childNodes)));
+    box
+      .querySelectorAll("mark.lib-mark")
+      .forEach((m) => m.replaceWith(...Array.from(m.childNodes)));
     box.normalize();
     for (const h of item.highlightList) markText(box, h.text);
   }, [item.copyText, hlKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -95,45 +103,96 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
 
   const copyAsQuote = () => {
     if (!selection) return;
-    void navigator.clipboard?.writeText(asQuote(selection.text, item.title, item.url)).catch(() => {});
+    void navigator.clipboard
+      ?.writeText(asQuote(selection.text, item.title, item.url))
+      .catch(() => {});
     setSelection(null);
   };
 
-  useCommands([{ id: "library.highlight", title: "Add highlight", keys: "$mod+e", enabled: !!selection, run: addHighlight }]);
+  useCommands([
+    {
+      id: "library.highlight",
+      title: "Add highlight",
+      keys: "$mod+e",
+      enabled: !!selection,
+      run: addHighlight,
+    },
+  ]);
 
   const removeHighlight = (i: number) =>
-    void run(async () => onChange(await bridge.updateSaved(item.id, { highlights: item.highlightList.filter((_, j) => j !== i) })));
+    void run(async () =>
+      onChange(
+        await bridge.updateSaved(item.id, {
+          highlights: item.highlightList.filter((_, j) => j !== i),
+        }),
+      ),
+    );
 
   return (
     <article aria-labelledby="pr-saved-title" className="lib-item">
       <header className="lib-dh">
         <h2 id="pr-saved-title">{item.title}</h2>
         <p className="lib-meta">
-          <span>{item.site || item.url}</span> <HnMarker item={item} /> <span>· saved {whenText(item.saved)}</span> <CopyBadge copy={item.copy} />
+          <span>{item.site || item.url}</span> <HnMarker item={item} />{" "}
+          <span>· saved {whenText(item.saved)}</span> <CopyBadge copy={item.copy} />
         </p>
         <p className="lib-links">
-          {!askHn && <button type="button" className="lib-lk" onClick={() => onOpenUrl(item.url)}>Open article ↗</button>}
-          {item.discussion && <button type="button" className="lib-lk hnl" onClick={() => onOpenUrl(item.discussion)}>Open HN discussion ↗</button>}
-          <span className="lib-url-text">{(item.discussion || item.url).replace(/^https?:\/\//, "")}</span>
+          {!askHn && (
+            <button type="button" className="lib-lk" onClick={() => onOpenUrl(item.url)}>
+              Open article ↗
+            </button>
+          )}
+          {item.discussion && (
+            <button type="button" className="lib-lk hnl" onClick={() => onOpenUrl(item.discussion)}>
+              Open HN discussion ↗
+            </button>
+          )}
+          <span className="lib-url-text">
+            {(item.discussion || item.url).replace(/^https?:\/\//, "")}
+          </span>
         </p>
       </header>
-      {error && <p role="alert" className="pr-error">{error}</p>}
+      {error && (
+        <p role="alert" className="pr-error">
+          {error}
+        </p>
+      )}
 
       <section className="lib-sect">
         <h3>Note</h3>
-        <textarea aria-label="Note" className="lib-ta" rows={2} value={note} placeholder="Why it caught your eye" onChange={(e) => setNote(e.target.value)} onBlur={saveNote} />
+        <textarea
+          aria-label="Note"
+          className="lib-ta"
+          rows={2}
+          value={note}
+          placeholder="Why it caught your eye"
+          onChange={(e) => setNote(e.target.value)}
+          onBlur={saveNote}
+        />
       </section>
 
       <section className="lib-sect">
         <h3>Highlights · {item.highlightList.length}</h3>
         {item.highlightList.length === 0 ? (
-          <p className="pr-muted">{item.copy === "none" ? "Highlights come from the saved copy, so there are none to add yet." : "Select text in the copy to add one."}</p>
+          <p className="pr-muted">
+            {item.copy === "none"
+              ? "Highlights come from the saved copy, so there are none to add yet."
+              : "Select text in the copy to add one."}
+          </p>
         ) : (
           <ul aria-label="Highlights" className="lib-hls">
             {item.highlightList.map((h, i) => (
               <li key={i} className="lib-hl">
                 <q>“{h.text}”</q>
-                <button type="button" className="lib-x" disabled={busy} onClick={() => removeHighlight(i)} aria-label={`Remove highlight ${i + 1}`}>×</button>
+                <button
+                  type="button"
+                  className="lib-x"
+                  disabled={busy}
+                  onClick={() => removeHighlight(i)}
+                  aria-label={`Remove highlight ${i + 1}`}
+                >
+                  ×
+                </button>
               </li>
             ))}
           </ul>
@@ -142,38 +201,89 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
 
       <section className="lib-sect">
         <div className="lib-copyhead">
-          <h3>Saved copy <CopyBadge copy={item.copy} /></h3>
+          <h3>
+            Saved copy <CopyBadge copy={item.copy} />
+          </h3>
           {!pasting && (
             <span className="lib-ghosts">
-              <button type="button" className="lib-ghost" disabled={busy || refetching} onClick={() => setPasting(true)}>Paste copy</button>
-              <button type="button" className="lib-ghost" disabled={busy || refetching} onClick={() => void refetch()}>Refetch</button>
+              <button
+                type="button"
+                className="lib-ghost"
+                disabled={busy || refetching}
+                onClick={() => setPasting(true)}
+              >
+                Paste copy
+              </button>
+              <button
+                type="button"
+                className="lib-ghost"
+                disabled={busy || refetching}
+                onClick={() => void refetch()}
+              >
+                Refetch
+              </button>
             </span>
           )}
         </div>
         {refetching && (
-          <p role="status" className="lib-notice info"><span className="lib-spin" aria-hidden="true" /><span><b>Fetching a fresh copy…</b> The current copy stays until the new one arrives.</span></p>
+          <p role="status" className="lib-notice info">
+            <span className="lib-spin" aria-hidden="true" />
+            <span>
+              <b>Fetching a fresh copy…</b> The current copy stays until the new one arrives.
+            </span>
+          </p>
         )}
         {refetchError && !refetching && (
           <p role="alert" className="lib-notice warn">
-            <span><b>Refetch failed:</b> {refetchError}{item.copy !== "none" && " Your earlier copy is kept."}</span>
-            <button type="button" className="lib-btn" onClick={() => void refetch()}>Try again</button>
+            <span>
+              <b>Refetch failed:</b> {refetchError}
+              {item.copy !== "none" && " Your earlier copy is kept."}
+            </span>
+            <button type="button" className="lib-btn" onClick={() => void refetch()}>
+              Try again
+            </button>
           </p>
         )}
-        {item.copy === "pasted" && !pasting && <p className="pr-muted">You pasted this copy. Refetch replaces it with the site's version.</p>}
+        {item.copy === "pasted" && !pasting && (
+          <p className="pr-muted">
+            You pasted this copy. Refetch replaces it with the site's version.
+          </p>
+        )}
         {item.copy === "none" ? (
           <p className="lib-notice warn">
-            <span><b>No saved copy.</b>{item.copyError ? ` ${item.copyError}.` : ""} The link is saved, so you can still reference it. Paste the text yourself, or try again later.</span>
+            <span>
+              <b>No saved copy.</b>
+              {item.copyError ? ` ${item.copyError}.` : ""} The link is saved, so you can still
+              reference it. Paste the text yourself, or try again later.
+            </span>
           </p>
         ) : (
           <>
             <div className="lib-copywrap">
               {selection && (
-                <div className="lib-hpop" role="toolbar" aria-label="Selection" style={{ left: selection.x, top: selection.y }} onMouseDown={(e) => e.preventDefault()}>
-                  <button type="button" className="go" disabled={busy} onClick={addHighlight}>+ Add highlight <kbd>⌘E</kbd></button>
-                  <button type="button" onClick={copyAsQuote}>Copy as quote</button>
+                <div
+                  className="lib-hpop"
+                  role="toolbar"
+                  aria-label="Selection"
+                  style={{ left: selection.x, top: selection.y }}
+                  onMouseDown={(e) => e.preventDefault()}
+                >
+                  <button type="button" className="go" disabled={busy} onClick={addHighlight}>
+                    + Add highlight <kbd>⌘E</kbd>
+                  </button>
+                  <button type="button" onClick={copyAsQuote}>
+                    Copy as quote
+                  </button>
                 </div>
               )}
-              <div ref={copyRef} role="region" aria-label="Saved copy" className={`lib-copy${refetching ? " dim" : ""}`} onMouseUp={readSelection} onKeyUp={readSelection}>
+              <div
+                ref={copyRef}
+                role="region"
+                aria-label="Saved copy"
+                className={`lib-copy${refetching ? " dim" : ""}`}
+                onMouseUp={readSelection}
+                onKeyUp={readSelection}
+              >
                 <Preview source={item.copyText} onLink={onOpenUrl} />
               </div>
             </div>
@@ -184,17 +294,34 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
           <div className="lib-paste">
             <label className="pr-field">
               <span>Pasted copy</span>
-              <textarea value={pasted} onChange={(e) => setPasted(e.target.value)} rows={8} className="lib-ta mono" placeholder="Markdown or plain text both work." />
+              <textarea
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value)}
+                rows={8}
+                className="lib-ta mono"
+                placeholder="Markdown or plain text both work."
+              />
             </label>
             <div className="lib-row-btns end">
-              <button type="button" className="lib-btn" onClick={() => setPasting(false)} disabled={busy}>Cancel</button>
               <button
-                type="button" className="lib-btn primary" disabled={busy || !pasted.trim()}
-                onClick={() => void run(async () => {
-                  onChange(await bridge.updateSaved(item.id, { copyText: pasted }));
-                  setPasting(false);
-                  setPasted("");
-                })}
+                type="button"
+                className="lib-btn"
+                onClick={() => setPasting(false)}
+                disabled={busy}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="lib-btn primary"
+                disabled={busy || !pasted.trim()}
+                onClick={() =>
+                  void run(async () => {
+                    onChange(await bridge.updateSaved(item.id, { copyText: pasted }));
+                    setPasting(false);
+                    setPasted("");
+                  })
+                }
               >
                 Save copy
               </button>
@@ -204,22 +331,50 @@ export function SavedItemView({ bridge, item, onChange, onDeleted, onOpenUrl }: 
       </section>
 
       <footer className="lib-dfoot">
-        <button type="button" className="lib-btn danger" disabled={busy} onClick={() => setConfirmDelete(true)}>Delete</button>
+        <button
+          type="button"
+          className="lib-btn danger"
+          disabled={busy}
+          onClick={() => setConfirmDelete(true)}
+        >
+          Delete
+        </button>
       </footer>
       {confirmDelete && (
         <div className="lib-scrim">
-          <div role="alertdialog" aria-labelledby="pr-del-saved" className="lib-dialog" onKeyDown={(e) => e.key === "Escape" && setConfirmDelete(false)}>
+          <div
+            role="alertdialog"
+            aria-labelledby="pr-del-saved"
+            className="lib-dialog"
+            onKeyDown={(e) => e.key === "Escape" && setConfirmDelete(false)}
+          >
             <b id="pr-del-saved">Delete “{item.title}”?</b>
-            <span className="pr-muted">This removes its note, highlights and saved copy from your library on every device. Posts that already link to it keep their links.</span>
+            <span className="pr-muted">
+              This removes its note, highlights and saved copy from your library on every device.
+              Posts that already link to it keep their links.
+            </span>
             <div className="lib-row-btns end">
-              <button type="button" className="lib-btn" autoFocus onClick={() => setConfirmDelete(false)}>Cancel</button>
-              <button type="button" className="lib-btn danger-fill" onClick={() => {
-                setConfirmDelete(false);
-                void run(async () => {
-                  await bridge.deleteSaved(item.id);
-                  onDeleted();
-                });
-              }}>Delete</button>
+              <button
+                type="button"
+                className="lib-btn"
+                autoFocus
+                onClick={() => setConfirmDelete(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="lib-btn danger-fill"
+                onClick={() => {
+                  setConfirmDelete(false);
+                  void run(async () => {
+                    await bridge.deleteSaved(item.id);
+                    onDeleted();
+                  });
+                }}
+              >
+                Delete
+              </button>
             </div>
           </div>
         </div>

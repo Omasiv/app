@@ -19,8 +19,10 @@ func TestLabelFor(t *testing.T) {
 }
 
 func TestValidate(t *testing.T) {
-	ok := Collection{Name: "posts", Path: "content/posts", Filename: "{slug}.md", Format: YAMLFrontmatter,
-		Fields: []Field{{Name: "title", Type: String}}}
+	ok := Collection{
+		Name: "posts", Path: "content/posts", Filename: "{slug}.md", Format: YAMLFrontmatter,
+		Fields: []Field{{Name: "title", Type: String}},
+	}
 	with := func(change func(*Collection)) Schema {
 		c := ok
 		c.Fields = append([]Field{}, ok.Fields...)
@@ -32,21 +34,29 @@ func TestValidate(t *testing.T) {
 		deep = Field{Name: "f", Type: Object, Fields: []Field{deep}}
 	}
 	bad := map[string]Schema{
-		"name":    with(func(c *Collection) { c.Name = "" }),
-		"posts":   {Collections: []Collection{ok, ok}},
-		"path":    with(func(c *Collection) { c.Path = "" }),
-		"path ":   with(func(c *Collection) { c.Path = "/abs" }),
-		"path  ":  with(func(c *Collection) { c.Path = "a/../../b" }),
-		"format":  with(func(c *Collection) { c.Format = "xml" }),
-		"colour":  with(func(c *Collection) { c.Fields = []Field{{Name: "x", Type: "colour"}} }),
-		"title":   with(func(c *Collection) { c.Fields = append(c.Fields, Field{Name: "title", Type: Text}) }),
+		"name":   with(func(c *Collection) { c.Name = "" }),
+		"posts":  {Collections: []Collection{ok, ok}},
+		"path":   with(func(c *Collection) { c.Path = "" }),
+		"path ":  with(func(c *Collection) { c.Path = "/abs" }),
+		"path  ": with(func(c *Collection) { c.Path = "a/../../b" }),
+		"format": with(func(c *Collection) { c.Format = "xml" }),
+		"colour": with(func(c *Collection) { c.Fields = []Field{{Name: "x", Type: "colour"}} }),
+		"title": with(
+			func(c *Collection) { c.Fields = append(c.Fields, Field{Name: "title", Type: Text}) },
+		),
 		"name ":   with(func(c *Collection) { c.Fields = []Field{{Type: String}} }),
 		"options": with(func(c *Collection) { c.Fields = []Field{{Name: "s", Type: Select}} }),
-		"of":      with(func(c *Collection) { c.Fields = []Field{{Name: "s", Type: String, Of: String}} }),
-		"of ":     with(func(c *Collection) { c.Fields = []Field{{Name: "s", Type: List, Of: "colour"}} }),
-		"deep":    with(func(c *Collection) { c.Fields = []Field{deep} }),
+		"of": with(
+			func(c *Collection) { c.Fields = []Field{{Name: "s", Type: String, Of: String}} },
+		),
+		"of ": with(
+			func(c *Collection) { c.Fields = []Field{{Name: "s", Type: List, Of: "colour"}} },
+		),
+		"deep": with(func(c *Collection) { c.Fields = []Field{deep} }),
 		"inner": with(func(c *Collection) {
-			c.Fields = []Field{{Name: "o", Type: Object, Fields: []Field{{Name: "inner", Type: "nope"}}}}
+			c.Fields = []Field{
+				{Name: "o", Type: Object, Fields: []Field{{Name: "inner", Type: "nope"}}},
+			}
 		}),
 	}
 	for want, s := range bad {
@@ -56,9 +66,16 @@ func TestValidate(t *testing.T) {
 		}
 	}
 	good := with(func(c *Collection) {
-		c.Fields = append(c.Fields, Field{Name: "tags", Type: List, Of: String},
-			Field{Name: "o", Type: Object, Fields: []Field{{Name: "title", Type: String}}}, // same name, other parent
-			Field{Name: "s", Type: Select, Options: []string{"a"}})
+		c.Fields = append(
+			c.Fields,
+			Field{Name: "tags", Type: List, Of: String},
+			Field{
+				Name:   "o",
+				Type:   Object,
+				Fields: []Field{{Name: "title", Type: String}},
+			}, // same name, other parent
+			Field{Name: "s", Type: Select, Options: []string{"a"}},
+		)
 	})
 	if err := good.Validate(); err != nil {
 		t.Errorf("valid schema: %v", err)

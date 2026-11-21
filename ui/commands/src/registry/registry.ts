@@ -29,7 +29,8 @@ export function createRegistry(): Registry {
     ver++;
     listeners.forEach((fn) => fn());
   };
-  const ordered = () => [...contexts.values()].sort((a, b) => a.rank - b.rank).map((c) => c.commands);
+  const ordered = () =>
+    [...contexts.values()].sort((a, b) => a.rank - b.rank).map((c) => c.commands);
   const newestFirst = () => ordered().reverse();
 
   return {
@@ -51,7 +52,8 @@ export function createRegistry(): Registry {
     },
     list() {
       const winner = new Map<string, Command>();
-      for (const cs of newestFirst()) for (const c of cs) if (!winner.has(c.id)) winner.set(c.id, c);
+      for (const cs of newestFirst())
+        for (const c of cs) if (!winner.has(c.id)) winner.set(c.id, c);
       const out: Command[] = [];
       const seen = new Set<string>();
       for (const cs of ordered())
@@ -69,7 +71,8 @@ export function createRegistry(): Registry {
     },
     allKeys() {
       const ks = new Set<string>();
-      for (const { commands } of contexts.values()) for (const c of commands) if (c.keys) ks.add(c.keys);
+      for (const { commands } of contexts.values())
+        for (const c of commands) if (c.keys) ks.add(c.keys);
       return [...ks];
     },
     nextRank() {

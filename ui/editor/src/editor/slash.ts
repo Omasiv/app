@@ -1,4 +1,9 @@
-import { autocompletion, type Completion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
+import {
+  autocompletion,
+  type Completion,
+  type CompletionContext,
+  type CompletionResult,
+} from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
@@ -34,15 +39,41 @@ export const COMMANDS: Command[] = [
   { name: "Code block", detail: "```", keywords: "fence pre", text: "```\n|\n```" },
   { name: "Divider", detail: "---", keywords: "rule hr line", text: "---\n|" },
   { name: "Link", detail: "[ ]( )", keywords: "url anchor", text: "[|](url)" },
-  { name: "Table", detail: "| |", keywords: "grid columns", text: "| Column | Column |\n| --- | --- |\n| |  |" },
-  { name: "Media", detail: "images", keywords: "image picture photo upload library", available: (h) => !!h.upload || !!h.pickMedia, run: (h) => (h.pickMedia ?? h.upload)?.() },
-  { name: "Reference", detail: "saved", keywords: "saved item quote", run: (h) => h.reference?.(), available: (h) => !!h.reference },
+  {
+    name: "Table",
+    detail: "| |",
+    keywords: "grid columns",
+    text: "| Column | Column |\n| --- | --- |\n| |  |",
+  },
+  {
+    name: "Media",
+    detail: "images",
+    keywords: "image picture photo upload library",
+    available: (h) => !!h.upload || !!h.pickMedia,
+    run: (h) => (h.pickMedia ?? h.upload)?.(),
+  },
+  {
+    name: "Reference",
+    detail: "saved",
+    keywords: "saved item quote",
+    run: (h) => h.reference?.(),
+    available: (h) => !!h.reference,
+  },
 ];
 
 /** Commands whose name or keywords start with what was typed after the slash. */
 export function matchCommands(query: string, host: SlashHost): Command[] {
   const q = query.toLowerCase().trim();
-  return COMMANDS.filter((c) => (!c.available || c.available(host)) && (!q || `${c.name} ${c.keywords}`.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || c.name.toLowerCase().startsWith(q)));
+  return COMMANDS.filter(
+    (c) =>
+      (!c.available || c.available(host)) &&
+      (!q ||
+        `${c.name} ${c.keywords}`
+          .toLowerCase()
+          .split(/\s+/)
+          .some((w) => w.startsWith(q)) ||
+        c.name.toLowerCase().startsWith(q)),
+  );
 }
 
 function apply(view: EditorView, c: Command, from: number, to: number, host: SlashHost) {
@@ -61,7 +92,9 @@ function apply(view: EditorView, c: Command, from: number, to: number, host: Sla
 
 /** A "/" at the start of a line opens a menu of blocks to insert; it never opens inside code. */
 export function slashMenu(host: () => SlashHost): Extension {
-  const source = (context: CompletionContext): CompletionResult | null | Promise<CompletionResult | null> => {
+  const source = (
+    context: CompletionContext,
+  ): CompletionResult | null | Promise<CompletionResult | null> => {
     const word = context.matchBefore(/\/[^\n]*$/);
     if (!word) return null;
     const line = context.state.doc.lineAt(word.from);

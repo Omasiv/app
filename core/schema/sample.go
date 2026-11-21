@@ -78,7 +78,8 @@ func SampleFields(site fs.FS, files []string) (fields []Field, format Format, wa
 	if formats[frontmatter.TOML] > formats[frontmatter.YAML] {
 		format = TOMLFrontmatter
 	}
-	if n := formats[frontmatter.JSON]; n > formats[frontmatter.YAML] && n > formats[frontmatter.TOML] {
+	if n := formats[frontmatter.JSON]; n > formats[frontmatter.YAML] &&
+		n > formats[frontmatter.TOML] {
 		format = JSONFrontmatter
 	}
 	return fields, format, append(warnings, s.warnings...)
@@ -113,7 +114,13 @@ type sampler struct {
 // fields infers one field per key of the maps. path is the dotted name of the
 // field holding the maps, "" at the top. required says whether a key found in
 // every map may be marked required: true where there is one map per file.
-func (s *sampler) fields(maps []map[string]any, order []string, path string, depth int, required bool) []Field {
+func (s *sampler) fields(
+	maps []map[string]any,
+	order []string,
+	path string,
+	depth int,
+	required bool,
+) []Field {
 	fields := make([]Field, 0, len(order)+1)
 	for _, key := range order {
 		if key == "" {
@@ -158,7 +165,10 @@ func (s *sampler) field(key, path string, values []any, depth int) Field {
 		if path != top {
 			at = " (at " + path + ")"
 		}
-		s.warnings = append(s.warnings, fmt.Sprintf("field %q%s: %s; it is edited as raw YAML", top, at, why))
+		s.warnings = append(
+			s.warnings,
+			fmt.Sprintf("field %q%s: %s; it is edited as raw YAML", top, at, why),
+		)
 		return Field{Name: key, Label: f.Label, Type: Raw}
 	}
 

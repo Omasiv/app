@@ -59,7 +59,13 @@ func (s *Service) EntryLinks(siteID string, ref EntryRef) (EntryLinks, error) {
 		}
 		out.Outgoing = append(out.Outgoing, l)
 	}
-	sort.SliceStable(out.Outgoing, func(i, j int) bool { return linkLess(out.Outgoing[i], out.Outgoing[j]) })
-	sort.SliceStable(out.Incoming, func(i, j int) bool { return linkLess(out.Incoming[i], out.Incoming[j]) })
+	sort.SliceStable(
+		out.Outgoing,
+		func(i, j int) bool { return linkLess(out.Outgoing[i], out.Outgoing[j]) },
+	)
+	sort.SliceStable(
+		out.Incoming,
+		func(i, j int) bool { return linkLess(out.Incoming[i], out.Incoming[j]) },
+	)
 	return out, nil
 }

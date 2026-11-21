@@ -71,14 +71,28 @@ func TestFSReadsEachTreeOnce(t *testing.T) {
 // leaves them out, so nothing downstream sees a name that is not one path part.
 func TestFSLeavesOutBadEntryNames(t *testing.T) {
 	file := func(name string, h byte) object.TreeEntry {
-		return object.TreeEntry{Name: name, Mode: filemode.Regular, Hash: plumbing.NewHash(fmt.Sprintf("%040x", h))}
+		return object.TreeEntry{
+			Name: name,
+			Mode: filemode.Regular,
+			Hash: plumbing.NewHash(fmt.Sprintf("%040x", h)),
+		}
 	}
 	folder := func(name string, h byte) object.TreeEntry {
-		return object.TreeEntry{Name: name, Mode: filemode.Dir, Hash: plumbing.NewHash(fmt.Sprintf("%040x", h))}
+		return object.TreeEntry{
+			Name: name,
+			Mode: filemode.Dir,
+			Hash: plumbing.NewHash(fmt.Sprintf("%040x", h)),
+		}
 	}
 	tree := &object.Tree{Entries: []object.TreeEntry{
-		file("ok.md", 1), folder("x/y", 2), folder("a/../../secret", 3), file("..", 4), file(".", 5),
-		file("", 6), file("nul\x00byte", 7), file("dup.md", 8), folder("dup.md", 9), file("dup.md", 10),
+		file(
+			"ok.md",
+			1,
+		), folder("x/y", 2), folder("a/../../secret", 3), file("..", 4), file(".", 5),
+		file(
+			"",
+			6,
+		), file("nul\x00byte", 7), file("dup.md", 8), folder("dup.md", 9), file("dup.md", 10),
 		file("back\\slash.md", 11), file(".git", 12), folder("posts", 13),
 	}}
 	d := (&revFS{}).newDir(tree)
@@ -95,7 +109,8 @@ func TestFSLeavesOutBadEntryNames(t *testing.T) {
 		t.Errorf("%d names indexed, want %d", len(d.byName), len(want))
 	}
 	// The first of several entries with one name wins, in the listing and in lookups.
-	if e := d.byName["dup.md"]; e.Hash != plumbing.NewHash(fmt.Sprintf("%040x", 8)) || e.Mode != filemode.Regular {
+	if e := d.byName["dup.md"]; e.Hash != plumbing.NewHash(fmt.Sprintf("%040x", 8)) ||
+		e.Mode != filemode.Regular {
 		t.Errorf("dup.md resolves to %+v", e)
 	}
 	for _, e := range d.list {

@@ -15,7 +15,16 @@ func TestOldDrafts(t *testing.T) {
 	now := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
 	ago := func(d int) time.Time { return now.Add(-time.Duration(d) * 24 * time.Hour) }
 	mk := func(name string, at time.Time, coll string) DraftSummary {
-		return DraftSummary{Draft: DraftRef{Name: name, Rev: "r", Entry: EntryRef{Collection: coll, Path: name + ".md"}}, Title: "T " + name, Collection: coll, UpdatedAt: at}
+		return DraftSummary{
+			Draft: DraftRef{
+				Name:  name,
+				Rev:   "r",
+				Entry: EntryRef{Collection: coll, Path: name + ".md"},
+			},
+			Title:      "T " + name,
+			Collection: coll,
+			UpdatedAt:  at,
+		}
 	}
 	ds := []DraftSummary{
 		mk("d29", ago(29), "posts"), mk("d30", ago(30), "posts"), mk("d31", ago(31), "posts"),
@@ -27,9 +36,15 @@ func TestOldDrafts(t *testing.T) {
 	}
 	// oldest first: d90, loose (40), d31
 	order := []string{"d90", "loose", "d31"}
-	details := []string{"Last saved 90 days ago", "Last saved 40 days ago", "Last saved 31 days ago"}
+	details := []string{
+		"Last saved 90 days ago",
+		"Last saved 40 days ago",
+		"Last saved 31 days ago",
+	}
 	for i, g := range got {
-		if g.Check != "draft" || g.Draft == nil || g.Draft.Name != order[i] || g.Detail != details[i] || g.Title != "T "+order[i] {
+		if g.Check != "draft" || g.Draft == nil || g.Draft.Name != order[i] ||
+			g.Detail != details[i] ||
+			g.Title != "T "+order[i] {
 			t.Errorf("issue %d = %+v", i, g)
 		}
 	}
@@ -77,7 +92,10 @@ func TestMissingDescriptions(t *testing.T) {
 		"content/posts/b.md": {Data: []byte("---\ntitle: B\ndescription: \"   \"\n---\nbody\n")},
 		"content/posts/c.md": {Data: []byte("---\ntitle: C\n---\nbody\n")},
 	}
-	c := postsCollection(schema.Field{Name: "title", Type: schema.String}, schema.Field{Name: "description", Type: schema.Text})
+	c := postsCollection(
+		schema.Field{Name: "title", Type: schema.String},
+		schema.Field{Name: "description", Type: schema.Text},
+	)
 	list, err := listEntries(site, c, nil, maxEntries)
 	if err != nil {
 		t.Fatal(err)
@@ -141,14 +159,20 @@ func TestLargeImages(t *testing.T) {
 			"static/images/small.jpg": {Data: kb(400)},
 			"static/images/edge.jpg":  {Data: kb(500)},
 			"static/images/mid.jpg":   {Data: kb(700)},
-			"static/images/lfs.jpg":   {Data: []byte("version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 3000000\n")},
+			"static/images/lfs.jpg": {
+				Data: []byte(
+					"version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 3000000\n",
+				),
+			},
 			"static/images/huge.jpg":  {},
 			"static/images/notes.txt": {Data: kb(900)},
 			"cdn/ignored.jpg":         {Data: kb(900)},
 		},
 		omitted: map[string]bool{"static/images/huge.jpg": true},
 	}
-	used := map[string][]EntryRef{"static/images/mid.jpg": {{Collection: "posts", Path: "content/posts/a.md"}}}
+	used := map[string][]EntryRef{
+		"static/images/mid.jpg": {{Collection: "posts", Path: "content/posts/a.md"}},
+	}
 	targets := []schema.Media{
 		{Name: "m", Input: "static/images", Output: "/images", Storage: schema.StorageRepo},
 		{Name: "s3", Output: "/cdn", Storage: schema.StorageS3},
@@ -158,13 +182,20 @@ func TestLargeImages(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 	huge, lfs, mid := got[0], got[1], got[2]
-	if huge.File != "static/images/huge.jpg" || !huge.OverLimit || huge.Size != 0 || huge.Detail != "over 1 MB" || huge.Check != "largeImage" || huge.Ref != nil {
+	if huge.File != "static/images/huge.jpg" || !huge.OverLimit || huge.Size != 0 ||
+		huge.Detail != "over 1 MB" ||
+		huge.Check != "largeImage" ||
+		huge.Ref != nil {
 		t.Errorf("huge = %+v", huge)
 	}
-	if lfs.File != "static/images/lfs.jpg" || lfs.Size != 3000000 || lfs.OverLimit || lfs.Detail != "2.9 MB" {
+	if lfs.File != "static/images/lfs.jpg" || lfs.Size != 3000000 || lfs.OverLimit ||
+		lfs.Detail != "2.9 MB" {
 		t.Errorf("lfs = %+v", lfs)
 	}
-	if mid.File != "static/images/mid.jpg" || mid.Size != 700<<10 || mid.OverLimit || mid.Detail != "700 KB" || len(mid.UsedBy) != 1 || mid.Title != "mid.jpg" {
+	if mid.File != "static/images/mid.jpg" || mid.Size != 700<<10 || mid.OverLimit ||
+		mid.Detail != "700 KB" ||
+		len(mid.UsedBy) != 1 ||
+		mid.Title != "mid.jpg" {
 		t.Errorf("mid = %+v", mid)
 	}
 }
@@ -174,7 +205,11 @@ func TestLargeImagesNoTargets(t *testing.T) {
 		t.Errorf("got %#v, want non-nil empty", got)
 	}
 	// A target whose folder does not exist is not an error.
-	got := largeImages(fstest.MapFS{}, []schema.Media{{Input: "nope", Storage: schema.StorageRepo}}, nil)
+	got := largeImages(
+		fstest.MapFS{},
+		[]schema.Media{{Input: "nope", Storage: schema.StorageRepo}},
+		nil,
+	)
 	if len(got) != 0 {
 		t.Errorf("got %+v", got)
 	}
@@ -183,11 +218,20 @@ func TestLargeImagesNoTargets(t *testing.T) {
 func healthSite(n int) (fstest.MapFS, schema.Schema) {
 	site := fstest.MapFS{}
 	for i := 0; i < n; i++ {
-		site["content/posts/p"+strings.Repeat("x", i%7)+string(rune('a'+i%26))+string(rune('a'+i/26%26))+string(rune('a'+i/676))+".md"] = &fstest.MapFile{Data: []byte("---\ntitle: T\n---\nbody\n")}
+		site["content/posts/p"+strings.Repeat("x", i%7)+string(rune('a'+i%26))+string(rune('a'+i/26%26))+string(rune('a'+i/676))+".md"] = &fstest.MapFile{
+			Data: []byte("---\ntitle: T\n---\nbody\n"),
+		}
 	}
 	sch := schema.Schema{
-		Collections: []schema.Collection{postsCollection(schema.Field{Name: "title", Type: schema.String}, schema.Field{Name: "description", Type: schema.String})},
-		Media:       []schema.Media{{Name: "m", Input: "static/images", Output: "/images", Storage: schema.StorageRepo}},
+		Collections: []schema.Collection{
+			postsCollection(
+				schema.Field{Name: "title", Type: schema.String},
+				schema.Field{Name: "description", Type: schema.String},
+			),
+		},
+		Media: []schema.Media{
+			{Name: "m", Input: "static/images", Output: "/images", Storage: schema.StorageRepo},
+		},
 	}
 	return site, sch
 }
@@ -195,11 +239,19 @@ func healthSite(n int) (fstest.MapFS, schema.Schema) {
 func TestCheckHealthIn(t *testing.T) {
 	now := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
 	site, sch := healthSite(0)
-	site["content/posts/nodesc.md"] = &fstest.MapFile{Data: []byte("---\ntitle: N\n---\n![](/images/gone.png)\n")}
-	site["content/posts/ok.md"] = &fstest.MapFile{Data: []byte("---\ntitle: O\ndescription: d\n---\nbody\n")}
+	site["content/posts/nodesc.md"] = &fstest.MapFile{
+		Data: []byte("---\ntitle: N\n---\n![](/images/gone.png)\n"),
+	}
+	site["content/posts/ok.md"] = &fstest.MapFile{
+		Data: []byte("---\ntitle: O\ndescription: d\n---\nbody\n"),
+	}
 	site["static/images/big.jpg"] = &fstest.MapFile{Data: []byte(strings.Repeat("x", 600<<10))}
 	drafts := []DraftSummary{
-		{Draft: DraftRef{Name: "posts/old"}, Title: "Old", UpdatedAt: now.Add(-40 * 24 * time.Hour)},
+		{
+			Draft:     DraftRef{Name: "posts/old"},
+			Title:     "Old",
+			UpdatedAt: now.Add(-40 * 24 * time.Hour),
+		},
 		{Draft: DraftRef{Name: "posts/new"}, Title: "New", UpdatedAt: now.Add(-time.Hour)},
 	}
 	got, err := checkHealthIn(site, sch, "rev1", drafts, now)
@@ -259,7 +311,15 @@ func TestLargeImagesOverlappingTargetsAndCount(t *testing.T) {
 		{Name: "a", Input: "static/images", Storage: schema.StorageRepo},
 		{Name: "b", Input: "static/images/sub", Storage: schema.StorageRepo},
 	}
-	used := map[string][]EntryRef{"static/images/sub/a.jpg": {{Path: "1"}, {Path: "2"}, {Path: "3"}, {Path: "4"}, {Path: "5"}}}
+	used := map[string][]EntryRef{
+		"static/images/sub/a.jpg": {
+			{Path: "1"},
+			{Path: "2"},
+			{Path: "3"},
+			{Path: "4"},
+			{Path: "5"},
+		},
+	}
 	got := largeImages(site, targets, used)
 	if len(got) != 1 || len(got[0].UsedBy) != 3 || got[0].UsedByCount != 5 {
 		t.Errorf("got %+v", got)

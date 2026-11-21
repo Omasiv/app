@@ -16,11 +16,28 @@ describe("site tile", () => {
 import { SpacesRow } from "../../src";
 
 describe("SpacesRow", () => {
-  const sites = [{ id: "a", name: "Field Notes", drafts: 3 }, { id: "b", name: "Darkroom", conflicts: 1 }, { id: "c", name: "Recipes", cloning: true }];
+  const sites = [
+    { id: "a", name: "Field Notes", drafts: 3 },
+    { id: "b", name: "Darkroom", conflicts: 1 },
+    { id: "c", name: "Recipes", cloning: true },
+  ];
   it("names each space with what needs attention and marks the current one", async () => {
-    const onSite = vi.fn(), onHome = vi.fn(), onAdd = vi.fn();
-    renderThemed(<SpacesRow sites={sites} currentId="a" onHome={onHome} onLibrary={() => {}} onSite={onSite} onAdd={onAdd} />);
-    expect(screen.getByRole("button", { name: "Field Notes, 3 drafts" }).getAttribute("aria-current")).toBe("page");
+    const onSite = vi.fn(),
+      onHome = vi.fn(),
+      onAdd = vi.fn();
+    renderThemed(
+      <SpacesRow
+        sites={sites}
+        currentId="a"
+        onHome={onHome}
+        onLibrary={() => {}}
+        onSite={onSite}
+        onAdd={onAdd}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Field Notes, 3 drafts" }).getAttribute("aria-current"),
+    ).toBe("page");
     expect(screen.getByRole("button", { name: "Darkroom, conflict" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Recipes, getting ready" })).toBeTruthy();
     const user = userEvent.setup();
@@ -32,8 +49,20 @@ describe("SpacesRow", () => {
     expect(onAdd).toHaveBeenCalled();
   });
   it("marks Home, not a site, while Home is on screen", () => {
-    renderThemed(<SpacesRow sites={sites} currentId="a" homeCurrent onHome={() => {}} onLibrary={() => {}} onSite={() => {}} onAdd={() => {}} />);
+    renderThemed(
+      <SpacesRow
+        sites={sites}
+        currentId="a"
+        homeCurrent
+        onHome={() => {}}
+        onLibrary={() => {}}
+        onSite={() => {}}
+        onAdd={() => {}}
+      />,
+    );
     expect(screen.getByRole("button", { name: "Home" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("button", { name: "Field Notes, 3 drafts" }).getAttribute("aria-current")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Field Notes, 3 drafts" }).getAttribute("aria-current"),
+    ).toBeNull();
   });
 });

@@ -68,64 +68,72 @@ func (s *Service) SaveDraft(ctx context.Context, siteID string, e EntryEdit) (Sa
 		return SaveResult{}, ErrNotFound
 	}
 	var out SaveResult
-	err := s.withSiteRepo(siteID, "save draft", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		c, err := findCollection(site, e.Ref.Collection)
-		if err != nil {
-			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		var p, name, base string
-		var src []byte
-		if e.New {
-			if p, name, err = s.newEntryPath(c, e.Slug, e.Fields, site, drafts); err != nil {
+	err := s.withSiteRepo(
+		siteID,
+		"save draft",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			c, err := findCollection(site, e.Ref.Collection)
+			if err != nil {
 				return err
 			}
-		} else {
-			if p, err = checkEntryPath(c, e.Ref.Path); err != nil {
+			drafts, err := draftViews(repo)
+			if err != nil {
 				return err
 			}
-			if src, name, base, err = openForSave(repo, c, p, e.Base, mainRev, site, drafts); err != nil {
+			var p, name, base string
+			var src []byte
+			if e.New {
+				if p, name, err = s.newEntryPath(c, e.Slug, e.Fields, site, drafts); err != nil {
+					return err
+				}
+			} else {
+				if p, err = checkEntryPath(c, e.Ref.Path); err != nil {
+					return err
+				}
+				if src, name, base, err = openForSave(repo, c, p, e.Base, mainRev, site, drafts); err != nil {
+					return err
+				}
+			}
+			if strings.EqualFold(path.Ext(p), ".mdx") {
+				return ErrReadOnly
+			}
+			data, err := applyEdit(c, src, e)
+			if err != nil {
 				return err
 			}
-		}
-		if strings.EqualFold(path.Ext(p), ".mdx") {
-			return ErrReadOnly
-		}
-		data, err := applyEdit(c, src, e)
-		if err != nil {
-			return err
-		}
-		out.Draft = DraftRef{Name: name, Rev: base, Entry: EntryRef{Collection: c.Name, Path: p}}
-		if !e.New && bytes.Equal(data, src) {
-			if base == "" {
-				out.Draft.Rev = e.Base
+			out.Draft = DraftRef{
+				Name:  name,
+				Rev:   base,
+				Entry: EntryRef{Collection: c.Name, Path: p},
 			}
+			if !e.New && bytes.Equal(data, src) {
+				if base == "" {
+					out.Draft.Rev = e.Base
+				}
+				return nil
+			}
+			verb := "Update "
+			if e.New {
+				verb = "Create "
+			}
+			from := ""
+			if base == "" && !e.New {
+				from = e.Base // opened from main
+			}
+			rev, err := repo.SaveDraft(ctx, name, gitsync.Change{
+				Base: base, From: from, Files: map[string][]byte{p: data},
+				Message: verb + p, Author: commitAuthor(acc, s.now()),
+			})
+			if errors.Is(err, gitsync.ErrConflict) {
+				return conflictErr(err, p)
+			}
+			if err != nil {
+				return authErr(err)
+			}
+			out.Draft.Rev, out.Changed = rev, true
 			return nil
-		}
-		verb := "Update "
-		if e.New {
-			verb = "Create "
-		}
-		from := ""
-		if base == "" && !e.New {
-			from = e.Base // opened from main
-		}
-		rev, err := repo.SaveDraft(ctx, name, gitsync.Change{
-			Base: base, From: from, Files: map[string][]byte{p: data},
-			Message: verb + p, Author: commitAuthor(acc, s.now()),
-		})
-		if errors.Is(err, gitsync.ErrConflict) {
-			return conflictErr(err, p)
-		}
-		if err != nil {
-			return authErr(err)
-		}
-		out.Draft.Rev, out.Changed = rev, true
-		return nil
-	})
+		},
+	)
 	if err == nil && out.Changed {
 		s.recordActivity(siteID, "save", &out.Draft.Entry, out.Draft.Name, 1)
 	}
@@ -135,14 +143,26 @@ func (s *Service) SaveDraft(ctx context.Context, siteID string, e EntryEdit) (Sa
 // openForSave reads the entry as the editor opened it and decides which
 // draft the save goes to. base is the draft's tip to continue, or "" to
 // start a draft from the publish branch.
-func openForSave(repo *gitsync.Repo, c schema.Collection, p, opened, mainRev string, site fs.FS, drafts []draftView) (src []byte, name, base string, err error) {
+func openForSave(
+	repo *gitsync.Repo,
+	c schema.Collection,
+	p, opened, mainRev string,
+	site fs.FS,
+	drafts []draftView,
+) (src []byte, name, base string, err error) {
 	if opened == "" {
-		return nil, "", "", errors.New("the entry's base revision is required; open the entry first")
+		return nil, "", "", errors.New(
+			"the entry's base revision is required; open the entry first",
+		)
 	}
 	if d, ok := draftFor(drafts, p); ok {
 		if opened != d.info.Rev {
 			// Opened from main or an older draft tip; the draft has moved on.
-			return nil, "", "", &ConflictError{Kind: ConflictStale, Path: p, Msg: "draft " + d.info.Name + " changed since it was opened; reload it"}
+			return nil, "", "", &ConflictError{
+				Kind: ConflictStale,
+				Path: p,
+				Msg:  "draft " + d.info.Name + " changed since it was opened; reload it",
+			}
 		}
 		src, err = fs.ReadFile(d.fs, p)
 		if errors.Is(err, fs.ErrNotExist) {
@@ -161,11 +181,19 @@ func openForSave(repo *gitsync.Repo, c schema.Collection, p, opened, mainRev str
 		// The file must be the same as when it was opened.
 		then, err := repo.FS(opened)
 		if err != nil {
-			return nil, "", "", &ConflictError{Kind: ConflictPath, Path: p, Msg: p + " changed on the publish branch"}
+			return nil, "", "", &ConflictError{
+				Kind: ConflictPath,
+				Path: p,
+				Msg:  p + " changed on the publish branch",
+			}
 		}
 		old, err := fs.ReadFile(then, p)
 		if err != nil || !bytes.Equal(old, src) {
-			return nil, "", "", &ConflictError{Kind: ConflictPath, Path: p, Msg: p + " changed on the publish branch"}
+			return nil, "", "", &ConflictError{
+				Kind: ConflictPath,
+				Path: p,
+				Msg:  p + " changed on the publish branch",
+			}
 		}
 	}
 	paths, err := mainEntryPaths(site, c)
@@ -179,7 +207,13 @@ func openForSave(repo *gitsync.Repo, c schema.Collection, p, opened, mainRev str
 // newEntryPath is the path for a new entry from the collection's filename
 // pattern, refused with ErrExists if the file exists on the publish branch
 // or in a draft.
-func (s *Service) newEntryPath(c schema.Collection, slug string, fields map[string]any, site fs.FS, drafts []draftView) (p, name string, err error) {
+func (s *Service) newEntryPath(
+	c schema.Collection,
+	slug string,
+	fields map[string]any,
+	site fs.FS,
+	drafts []draftView,
+) (p, name string, err error) {
 	slug = slugify(slug)
 	pattern := c.Filename
 	if pattern == "" {
@@ -187,8 +221,20 @@ func (s *Service) newEntryPath(c schema.Collection, slug string, fields map[stri
 	}
 	now := s.now()
 	file := strings.NewReplacer(
-		"{slug}", slug, "{year}", now.Format("2006"), "{month}", now.Format("01"), "{day}", now.Format("02"),
-		"{hour}", now.Format("15"), "{minute}", now.Format("04"), "{second}", now.Format("05"),
+		"{slug}",
+		slug,
+		"{year}",
+		now.Format("2006"),
+		"{month}",
+		now.Format("01"),
+		"{day}",
+		now.Format("02"),
+		"{hour}",
+		now.Format("15"),
+		"{minute}",
+		now.Format("04"),
+		"{second}",
+		now.Format("05"),
 	).Replace(pattern)
 	// Any other token names a field ("{updatedAt}", "{fields.title}"): its value, as a slug.
 	var missing []string
@@ -202,10 +248,18 @@ func (s *Service) newEntryPath(c schema.Collection, slug string, fields map[stri
 		return slugify(fmt.Sprint(v))
 	})
 	if len(missing) > 0 {
-		return "", "", fmt.Errorf("the file name is made from %s; fill in %s first", strings.Join(missing, ", "), strings.Join(missing, ", "))
+		return "", "", fmt.Errorf(
+			"the file name is made from %s; fill in %s first",
+			strings.Join(missing, ", "),
+			strings.Join(missing, ", "),
+		)
 	}
 	if p, err = checkEntryPath(c, collectionDir(c)+file); err != nil {
-		return "", "", fmt.Errorf("the collection's filename pattern %q does not make an entry path: %w", pattern, err)
+		return "", "", fmt.Errorf(
+			"the collection's filename pattern %q does not make an entry path: %w",
+			pattern,
+			err,
+		)
 	}
 	if _, err := fs.Stat(site, p); err == nil {
 		return "", "", fmt.Errorf("%w: %s", ErrExists, p)
@@ -287,7 +341,13 @@ type fieldDoc interface {
 // patchFields sets the edited fields and deletes the deleted ones, skipping
 // values unchanged as the interface saw them. hasBody: a markdown field
 // named body is the file body, not a key.
-func patchFields(doc fieldDoc, schemaFields []schema.Field, fields map[string]any, del []string, hasBody bool) error {
+func patchFields(
+	doc fieldDoc,
+	schemaFields []schema.Field,
+	fields map[string]any,
+	del []string,
+	hasBody bool,
+) error {
 	types := map[string]schema.FieldType{}
 	var order []string
 	for _, f := range schemaFields {
@@ -407,9 +467,17 @@ func hostAuthor(a *Account, now time.Time) gitsync.Author {
 	case a == nil:
 		return gitsync.Author{Name: defaultAuthorName, Email: defaultAuthorEmail, When: now}
 	case a.Auth == AuthGitHubApp && a.RemoteID != "":
-		return gitsync.Author{Name: a.Username, Email: a.RemoteID + "+" + a.Username + "@users.noreply.github.com", When: now}
+		return gitsync.Author{
+			Name:  a.Username,
+			Email: a.RemoteID + "+" + a.Username + "@users.noreply.github.com",
+			When:  now,
+		}
 	case a.Auth == AuthGitLab && a.RemoteID != "":
-		return gitsync.Author{Name: a.Username, Email: a.RemoteID + "-" + a.Username + "@users.noreply.gitlab.com", When: now}
+		return gitsync.Author{
+			Name:  a.Username,
+			Email: a.RemoteID + "-" + a.Username + "@users.noreply.gitlab.com",
+			When:  now,
+		}
 	}
 	name := a.Username
 	if name == "" {

@@ -16,7 +16,11 @@ import (
 func reactService(t *testing.T) (*Service, *fakepds.Server) {
 	t.Helper()
 	pds := fakepds.New()
-	s, err := New(t.TempDir(), newFakeStore(), Options{HTTPClient: pds.Client(), LookupTXT: pds.LookupTXT, AppViewBase: fakepds.PDS})
+	s, err := New(
+		t.TempDir(),
+		newFakeStore(),
+		Options{HTTPClient: pds.Client(), LookupTXT: pds.LookupTXT, AppViewBase: fakepds.PDS},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,33 +47,64 @@ func TestReactionTargets(t *testing.T) {
 	root := put(t, s, "app.bsky.feed.post", "p1", map[string]any{"text": "root"})
 	rootURI, rootCID, _ := cut(root)
 	put(t, s, "app.bsky.feed.post", "p2", map[string]any{"text": "a reply", "reply": map[string]any{
-		"root": map[string]any{"uri": rootURI, "cid": rootCID}, "parent": map[string]any{"uri": rootURI, "cid": rootCID},
+		"root": map[string]any{
+			"uri": rootURI,
+			"cid": rootCID,
+		}, "parent": map[string]any{"uri": rootURI, "cid": rootCID},
 	}})
-	put(t, s, "site.standard.document", "d1", map[string]any{"title": "Linked", "bskyPostRef": map[string]any{"uri": rootURI, "cid": rootCID}})
+	put(
+		t,
+		s,
+		"site.standard.document",
+		"d1",
+		map[string]any{
+			"title":       "Linked",
+			"bskyPostRef": map[string]any{"uri": rootURI, "cid": rootCID},
+		},
+	)
 	put(t, s, "site.standard.document", "d2", map[string]any{"title": "Unlinked"})
 	at := func(coll, rkey string) string { return "at://" + fakepds.DID + "/" + coll + "/" + rkey }
 
 	// A Bluesky post is its own root.
-	got, reason, err := s.reactionTarget(ctx, reader.Source{Kind: reader.KindBluesky}, reader.Item{ID: at("app.bsky.feed.post", "p1"), Ref: at("app.bsky.feed.post", "p1")})
-	if err != nil || reason != "" || got.URI != rootURI || got.CID != rootCID || got.RootURI != rootURI {
+	got, reason, err := s.reactionTarget(
+		ctx,
+		reader.Source{Kind: reader.KindBluesky},
+		reader.Item{ID: at("app.bsky.feed.post", "p1"), Ref: at("app.bsky.feed.post", "p1")},
+	)
+	if err != nil || reason != "" || got.URI != rootURI || got.CID != rootCID ||
+		got.RootURI != rootURI {
 		t.Fatalf("post: %+v %q %v", got, reason, err)
 	}
 	// A reply points at its thread's root, with itself as the parent.
-	got, _, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindBluesky}, reader.Item{ID: at("app.bsky.feed.post", "p2"), Ref: at("app.bsky.feed.post", "p2")})
-	if err != nil || got.URI != at("app.bsky.feed.post", "p2") || got.RootURI != rootURI || got.RootCID != rootCID {
+	got, _, err = s.reactionTarget(
+		ctx,
+		reader.Source{Kind: reader.KindBluesky},
+		reader.Item{ID: at("app.bsky.feed.post", "p2"), Ref: at("app.bsky.feed.post", "p2")},
+	)
+	if err != nil || got.URI != at("app.bsky.feed.post", "p2") || got.RootURI != rootURI ||
+		got.RootCID != rootCID {
 		t.Fatalf("reply: %+v %v", got, err)
 	}
 	// A Standard.site document reacts through its linked Bluesky post.
-	got, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindStandard}, reader.Item{ID: at("site.standard.document", "d1"), Ref: at("site.standard.document", "d1")})
+	got, reason, err = s.reactionTarget(
+		ctx,
+		reader.Source{Kind: reader.KindStandard},
+		reader.Item{
+			ID:  at("site.standard.document", "d1"),
+			Ref: at("site.standard.document", "d1"),
+		},
+	)
 	if err != nil || reason != "" || got.URI != rootURI {
 		t.Fatalf("linked document: %+v %q %v", got, reason, err)
 	}
 	// Without the link there is nothing to react to, and no error.
-	if _, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindStandard}, reader.Item{ID: at("site.standard.document", "d2"), Ref: at("site.standard.document", "d2")}); err != nil || reason != reasonNoBskyPost {
+	if _, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindStandard}, reader.Item{ID: at("site.standard.document", "d2"), Ref: at("site.standard.document", "d2")}); err != nil ||
+		reason != reasonNoBskyPost {
 		t.Fatalf("unlinked document: %q %v", reason, err)
 	}
 	// RSS has no reactions.
-	if _, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindFeed}, reader.Item{ID: "x", Ref: "x"}); err != nil || reason != reasonNotAtproto {
+	if _, reason, err = s.reactionTarget(ctx, reader.Source{Kind: reader.KindFeed}, reader.Item{ID: "x", Ref: "x"}); err != nil ||
+		reason != reasonNotAtproto {
 		t.Fatalf("rss: %q %v", reason, err)
 	}
 	// A post that does not exist is an error, not a reason.
@@ -109,7 +144,13 @@ func TestLikeAndUnlike(t *testing.T) {
 	s, pds := reactService(t)
 	ctx := context.Background()
 	uri, cid, _ := cut(put(t, s, "app.bsky.feed.post", "p1", map[string]any{"text": "hello"}))
-	src := follow(t, s, reader.KindBluesky, "at://alice.example.com", reader.Item{ID: uri, Ref: uri, SourceID: "", Title: "hello"})
+	src := follow(
+		t,
+		s,
+		reader.KindBluesky,
+		"at://alice.example.com",
+		reader.Item{ID: uri, Ref: uri, SourceID: "", Title: "hello"},
+	)
 
 	st, err := s.GetReactions(ctx, src, uri)
 	if err != nil || !st.Available || st.Liked || !st.CanReact || len(st.Identities) != 1 {
@@ -132,7 +173,8 @@ func TestLikeAndUnlike(t *testing.T) {
 		t.Fatalf("like record = %s", pds.Record(likes[0]))
 	}
 	// Liking again changes nothing; the state survives a fresh read.
-	if _, err := s.LikeFeedItem(ctx, src, uri, "", true); err != nil || len(pds.Records("app.bsky.feed.like")) != 1 {
+	if _, err := s.LikeFeedItem(ctx, src, uri, "", true); err != nil ||
+		len(pds.Records("app.bsky.feed.like")) != 1 {
 		t.Fatalf("second like: %v %v", err, pds.Records("app.bsky.feed.like"))
 	}
 	if st, _ := s.GetReactions(ctx, src, uri); !st.Liked {
@@ -152,7 +194,13 @@ func TestLikeRefusals(t *testing.T) {
 	s, pds := reactService(t)
 	ctx := context.Background()
 	uri, _, _ := cut(put(t, s, "app.bsky.feed.post", "p1", map[string]any{"text": "hello"}))
-	src := follow(t, s, reader.KindBluesky, "at://alice.example.com", reader.Item{ID: uri, Ref: uri})
+	src := follow(
+		t,
+		s,
+		reader.KindBluesky,
+		"at://alice.example.com",
+		reader.Item{ID: uri, Ref: uri},
+	)
 	rss := follow(t, s, reader.KindFeed, "https://a.example/feed", reader.Item{ID: "g1"})
 
 	if _, err := s.LikeFeedItem(ctx, rss, "g1", "", true); err == nil {
@@ -176,7 +224,11 @@ func TestLikeRefusals(t *testing.T) {
 	_ = s.store.Set(atprotoSecretKey(list[0].ID), good)
 	// Two accounts and none chosen: no guess.
 	s.mu.Lock()
-	s.atproto["second"] = AtprotoIdentity{ID: "second", DID: "did:plc:second", Handle: "b.example.com"}
+	s.atproto["second"] = AtprotoIdentity{
+		ID:     "second",
+		DID:    "did:plc:second",
+		Handle: "b.example.com",
+	}
 	s.mu.Unlock()
 	if _, err := s.LikeFeedItem(ctx, src, uri, "", true); !errors.Is(err, ErrChooseIdentity) {
 		t.Fatalf("two accounts: %v", err)
@@ -189,11 +241,24 @@ func TestLikeRefusals(t *testing.T) {
 func TestReplyToFeedItem(t *testing.T) {
 	s, pds := reactService(t)
 	ctx := context.Background()
-	rootURI, rootCID, _ := cut(put(t, s, "app.bsky.feed.post", "p1", map[string]any{"text": "root"}))
-	replyURI, replyCID, _ := cut(put(t, s, "app.bsky.feed.post", "p2", map[string]any{"text": "mid", "reply": map[string]any{
-		"root": map[string]any{"uri": rootURI, "cid": rootCID}, "parent": map[string]any{"uri": rootURI, "cid": rootCID},
-	}}))
-	src := follow(t, s, reader.KindBluesky, "at://alice.example.com", reader.Item{ID: replyURI, Ref: replyURI})
+	rootURI, rootCID, _ := cut(
+		put(t, s, "app.bsky.feed.post", "p1", map[string]any{"text": "root"}),
+	)
+	replyURI, replyCID, _ := cut(
+		put(t, s, "app.bsky.feed.post", "p2", map[string]any{"text": "mid", "reply": map[string]any{
+			"root": map[string]any{
+				"uri": rootURI,
+				"cid": rootCID,
+			}, "parent": map[string]any{"uri": rootURI, "cid": rootCID},
+		}}),
+	)
+	src := follow(
+		t,
+		s,
+		reader.KindBluesky,
+		"at://alice.example.com",
+		reader.Item{ID: replyURI, Ref: replyURI},
+	)
 	before := len(pds.Records("app.bsky.feed.post"))
 
 	for _, bad := range []string{"", "   ", strings.Repeat("x", 301)} {
@@ -215,7 +280,9 @@ func TestReplyToFeedItem(t *testing.T) {
 		}
 	}
 	_ = json.Unmarshal(pds.Record(res.URI), &rec)
-	if rec.Text != "Nice one" || rec.Reply.Root.URI != rootURI || rec.Reply.Root.CID != rootCID || rec.Reply.Parent.URI != replyURI || rec.Reply.Parent.CID != replyCID {
+	if rec.Text != "Nice one" || rec.Reply.Root.URI != rootURI || rec.Reply.Root.CID != rootCID ||
+		rec.Reply.Parent.URI != replyURI ||
+		rec.Reply.Parent.CID != replyCID {
 		t.Fatalf("reply record = %s", pds.Record(res.URI))
 	}
 }

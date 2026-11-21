@@ -43,9 +43,11 @@ type AtprotoCollection struct {
 
 var (
 	didPattern   = regexp.MustCompile(`^did:(plc:[a-z2-7]{24}|web:[a-zA-Z0-9.%-]+)$`)
-	atURIPattern = regexp.MustCompile(`^at://did:[a-z]+:[a-zA-Z0-9.%:_-]+/site\.standard\.publication/[a-zA-Z0-9._:~-]{1,512}$`)
-	keyPattern   = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]{0,63}$`)
-	urlToken     = regexp.MustCompile(`\{([a-z]+)\}`)
+	atURIPattern = regexp.MustCompile(
+		`^at://did:[a-z]+:[a-zA-Z0-9.%:_-]+/site\.standard\.publication/[a-zA-Z0-9._:~-]{1,512}$`,
+	)
+	keyPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]{0,63}$`)
+	urlToken   = regexp.MustCompile(`\{([a-z]+)\}`)
 )
 
 // ParseAtproto reads .pressroom/atproto.yml.
@@ -101,17 +103,24 @@ func (a *Atproto) validate(collections []Collection) error {
 	if !didPattern.MatchString(a.DID) {
 		return bad("did must be a did:plc or did:web, got %q", a.DID)
 	}
-	if a.Publication != "" && (!atURIPattern.MatchString(a.Publication) || !strings.HasPrefix(a.Publication, "at://"+a.DID+"/")) {
+	if a.Publication != "" &&
+		(!atURIPattern.MatchString(a.Publication) || !strings.HasPrefix(a.Publication, "at://"+a.DID+"/")) {
 		return bad("publication must be a site.standard.publication record of %s", a.DID)
 	}
-	if u, err := url.Parse(a.URL); err != nil || u.Scheme != "https" || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+	if u, err := url.Parse(a.URL); err != nil || u.Scheme != "https" || u.Host == "" ||
+		u.RawQuery != "" ||
+		u.Fragment != "" {
 		return bad("url must be the site's https address, got %q", a.URL)
 	}
 	if !keyPattern.MatchString(a.Key) {
 		return bad("key %q is not a usable frontmatter key", a.Key)
 	}
-	if a.WellKnown != "" && (!fs.ValidPath(a.WellKnown) || !strings.HasSuffix(a.WellKnown, ".well-known/site.standard.publication")) {
-		return bad("wellKnown must be a path ending in .well-known/site.standard.publication, got %q", a.WellKnown)
+	if a.WellKnown != "" &&
+		(!fs.ValidPath(a.WellKnown) || !strings.HasSuffix(a.WellKnown, ".well-known/site.standard.publication")) {
+		return bad(
+			"wellKnown must be a path ending in .well-known/site.standard.publication, got %q",
+			a.WellKnown,
+		)
 	}
 	byName := map[string]Collection{}
 	for _, c := range collections {
@@ -152,7 +161,8 @@ func checkURLPattern(p string, c Collection) error {
 
 // EntryURLPath fills a collection's pattern for an entry.
 func EntryURLPath(pattern, slug, year, month, day string) string {
-	return strings.NewReplacer("{slug}", slug, "{year}", year, "{month}", month, "{day}", day).Replace(pattern)
+	return strings.NewReplacer("{slug}", slug, "{year}", year, "{month}", month, "{day}", day).
+		Replace(pattern)
 }
 
 // MarshalAtproto writes the settings file. The file is the app's own, so it
@@ -179,7 +189,12 @@ func MarshalAtproto(a Atproto) ([]byte, error) {
 	for _, n := range names {
 		c := a.Collections[n]
 		cm := &yaml.Node{Kind: yaml.MappingNode, Style: yaml.FlowStyle}
-		cm.Content = []*yaml.Node{scalar("publish"), scalar(c.Publish), scalar("url"), scalar(c.URL)}
+		cm.Content = []*yaml.Node{
+			scalar("publish"),
+			scalar(c.Publish),
+			scalar("url"),
+			scalar(c.URL),
+		}
 		cs.Content = append(cs.Content, scalar(n), cm)
 	}
 	add("collections", cs)
@@ -187,7 +202,9 @@ func MarshalAtproto(a Atproto) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return append([]byte("# atproto settings for this site (written by the app; see ADR 0016)\n"), b...), nil
+	return append(
+		[]byte("# atproto settings for this site (written by the app; see ADR 0016)\n"),
+		b...), nil
 }
 
 // loadAtproto reads the settings file if the site has one.

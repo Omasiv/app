@@ -162,7 +162,10 @@ func TestRemoteInfo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RemoteInfo: %v", err)
 	}
-	if want := (RemoteInfo{DefaultBranch: "main", Branches: []string{"main", "next"}}); !reflect.DeepEqual(got, want) {
+	if want := (RemoteInfo{DefaultBranch: "main", Branches: []string{"main", "next"}}); !reflect.DeepEqual(
+		got,
+		want,
+	) {
 		t.Fatalf("RemoteInfo = %+v, want %+v", got, want)
 	}
 	if _, err := s.RemoteInfo(ctx, u, ""); !errors.Is(err, ErrAuth) {
@@ -171,7 +174,10 @@ func TestRemoteInfo(t *testing.T) {
 	if _, err := s.RemoteInfo(ctx, u, "nope"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("RemoteInfo with an unknown account = %v, want ErrNotFound", err)
 	}
-	if _, err := s.RemoteInfo(ctx, strings.Replace(u, "http://", "http://git:"+testToken1+"@", 1), ""); !errors.Is(err, ErrCredentialsInURL) {
+	if _, err := s.RemoteInfo(ctx, strings.Replace(u, "http://", "http://git:"+testToken1+"@", 1), ""); !errors.Is(
+		err,
+		ErrCredentialsInURL,
+	) {
 		t.Fatalf("RemoteInfo with credentials in the URL = %v, want ErrCredentialsInURL", err)
 	}
 	if _, err := s.RemoteInfo(ctx, "  ", ""); err == nil {
@@ -227,7 +233,15 @@ func TestCheckAccountURL(t *testing.T) { // Review Focus 4
 		}
 		return a.ID
 	}
-	example, local, localPort, v6 := add("example.com"), add("localhost"), add("127.0.0.1:8080"), add("[::1]:8080")
+	example, local, localPort, v6 := add(
+		"example.com",
+	), add(
+		"localhost",
+	), add(
+		"127.0.0.1:8080",
+	), add(
+		"[::1]:8080",
+	)
 	odd := add("example.com:8443")
 
 	cases := []struct {
@@ -273,7 +287,10 @@ func TestCheckAccountURL(t *testing.T) { // Review Focus 4
 	if a, err := s.checkAccountURL("https://example.com/x.git", ""); a != nil || err != nil {
 		t.Fatalf("no account = %+v, %v, want nil, nil", a, err)
 	}
-	if _, err := s.checkAccountURL("https://example.com/x.git", "nope"); !errors.Is(err, ErrNotFound) {
+	if _, err := s.checkAccountURL("https://example.com/x.git", "nope"); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Fatalf("unknown account = %v, want ErrNotFound", err)
 	}
 }
@@ -319,8 +336,12 @@ func TestAccountAndURLMustMatch(t *testing.T) { // Review Focus 4
 		})
 	}
 	if otherHits.Load() != 0 || srv.Requests() != before || srv.AuthAttempts() != 0 {
-		t.Fatalf("a refused account was still used on the network: other server %d requests, git server %d new requests, %d with credentials",
-			otherHits.Load(), srv.Requests()-before, srv.AuthAttempts())
+		t.Fatalf(
+			"a refused account was still used on the network: other server %d requests, git server %d new requests, %d with credentials",
+			otherHits.Load(),
+			srv.Requests()-before,
+			srv.AuthAttempts(),
+		)
 	}
 	if sites, _ := s.ListSites(); len(sites) != 0 {
 		t.Fatalf("a site was added: %+v", sites)
@@ -413,8 +434,12 @@ func TestRemoveAccountInUse(t *testing.T) {
 	if _, err := s.AddSite(context.Background(), u, "main", a.ID, ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RemoveAccount(a.ID); !errors.Is(err, ErrAccountInUse) || !strings.Contains(err.Error(), "site") {
-		t.Fatalf("RemoveAccount of an account in use = %v, want ErrAccountInUse naming the site", err)
+	if err := s.RemoveAccount(a.ID); !errors.Is(err, ErrAccountInUse) ||
+		!strings.Contains(err.Error(), "site") {
+		t.Fatalf(
+			"RemoveAccount of an account in use = %v, want ErrAccountInUse naming the site",
+			err,
+		)
 	}
 	if got, err := store.Get(secretKey(a.ID)); err != nil || got != testToken1 {
 		t.Fatalf("the secret of an account in use was touched: %q, %v", got, err)
@@ -439,7 +464,8 @@ func TestOldSitesFileLoads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(raw), "accountId") || !strings.Contains(string(raw), `"version": 1`) {
+	if strings.Contains(string(raw), "accountId") ||
+		!strings.Contains(string(raw), `"version": 1`) {
 		t.Fatalf("sites.json changed shape for a site with no account:\n%s", raw)
 	}
 	s := newService(t, dir)

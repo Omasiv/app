@@ -23,6 +23,7 @@ const (
 func (r *Repo) localRef(name string) plumbing.ReferenceName {
 	return plumbing.ReferenceName(localRefs + r.draftBranch(name))
 }
+
 func (r *Repo) syncedRef(name string) plumbing.ReferenceName {
 	return plumbing.ReferenceName(syncedRefs + r.draftBranch(name))
 }
@@ -103,7 +104,8 @@ func (r *Repo) localDrafts() (map[string]plumbing.Hash, error) {
 	prefix := localRefs + r.draftBranch("")
 	out := map[string]plumbing.Hash{}
 	err = refs.ForEach(func(ref *plumbing.Reference) error {
-		if name, ok := strings.CutPrefix(ref.Name().String(), prefix); ok && name != "" && ref.Type() == plumbing.HashReference {
+		if name, ok := strings.CutPrefix(ref.Name().String(), prefix); ok && name != "" &&
+			ref.Type() == plumbing.HashReference {
 			out[name] = ref.Hash()
 		}
 		return nil
@@ -152,7 +154,11 @@ func (r *Repo) ResetDraft(name string) error {
 // no longer has it, of the publish branch), so the next PushDrafts is a
 // fast-forward. Nothing on the host is overwritten: its history stays. rev is
 // the local tip the caller saw.
-func (r *Repo) KeepMine(ctx context.Context, name, rev, message string, author Author) (string, error) {
+func (r *Repo) KeepMine(
+	ctx context.Context,
+	name, rev, message string,
+	author Author,
+) (string, error) {
 	t, err := r.seenDraft(name, rev)
 	if err != nil {
 		return "", err
@@ -261,7 +267,16 @@ func (r *Repo) PushDrafts(ctx context.Context) (PushResult, error) {
 				return plumbing.ZeroHash, nil, err
 			}
 			if reason := r.blockReason(name, t); reason != "" {
-				res.Blocked = append(res.Blocked, BlockedDraft{Name: name, Err: &ConflictError{Kind: ConflictStale, Msg: "draft " + name + " " + reason}})
+				res.Blocked = append(
+					res.Blocked,
+					BlockedDraft{
+						Name: name,
+						Err: &ConflictError{
+							Kind: ConflictStale,
+							Msg:  "draft " + name + " " + reason,
+						},
+					},
+				)
 				continue
 			}
 			old := plumbing.ZeroHash

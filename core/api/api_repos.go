@@ -49,7 +49,11 @@ func (s *Service) ListRepositories(ctx context.Context, accountID string) (Repos
 		return RepositoryList{}, fmt.Errorf("api: account %s: %w", accountID, ErrNotFound)
 	}
 	if a.Auth != AuthGitHubApp && a.Auth != AuthGitLab {
-		return RepositoryList{}, fmt.Errorf("api: listing repositories for account %q: %w (type the repository URL instead)", a.Label, ErrNotImplemented)
+		return RepositoryList{}, fmt.Errorf(
+			"api: listing repositories for account %q: %w (type the repository URL instead)",
+			a.Label,
+			ErrNotImplemented,
+		)
 	}
 	access, err := s.freshToken(ctx, a)
 	if err != nil {
@@ -60,7 +64,11 @@ func (s *Service) ListRepositories(ctx context.Context, accountID string) (Repos
 	}
 	signInAgain := func(err error) error {
 		if errors.Is(err, hosts.ErrUnauthorized) {
-			return fmt.Errorf("%w: GitHub no longer accepts the sign-in of account %q; sign in again", ErrAuth, a.Label)
+			return fmt.Errorf(
+				"%w: GitHub no longer accepts the sign-in of account %q; sign in again",
+				ErrAuth,
+				a.Label,
+			)
 		}
 		return fmt.Errorf("api: list repositories: %w", err)
 	}
@@ -105,7 +113,11 @@ func (s *Service) ListRepositories(ctx context.Context, accountID string) (Repos
 	sort.SliceStable(repos, func(i, j int) bool {
 		return strings.ToLower(repos[i].FullName) < strings.ToLower(repos[j].FullName)
 	})
-	return RepositoryList{Repositories: repos, InstallURL: s.gh.InstallURL(), Truncated: truncated}, nil
+	return RepositoryList{
+		Repositories: repos,
+		InstallURL:   s.gh.InstallURL(),
+		Truncated:    truncated,
+	}, nil
 }
 
 // githubRepoKey is repoKey with the path case folded: GitHub's owner and
@@ -115,12 +127,22 @@ func githubRepoKey(raw string) string { return strings.ToLower(repoKey(raw)) }
 // explainNotInstalled turns a refusal or "not found" for a GitHub sign-in
 // account into ErrAppNotInstalled when the app is provably not installed on
 // the repository. Anything else returns err as is.
-func (s *Service) explainNotInstalled(ctx context.Context, a *Account, repoURL string, err error) error {
-	if a == nil || a.Auth != AuthGitHubApp || !(errors.Is(err, ErrAuth) || errors.Is(err, gitsync.ErrRepoNotFound)) {
+func (s *Service) explainNotInstalled(
+	ctx context.Context,
+	a *Account,
+	repoURL string,
+	err error,
+) error {
+	if a == nil || a.Auth != AuthGitHubApp ||
+		!(errors.Is(err, ErrAuth) || errors.Is(err, gitsync.ErrRepoNotFound)) {
 		return err
 	}
 	if s.provablyNotInstalled(ctx, *a, repoURL) {
-		return &notInstalledError{repo: parseRepoURL(repoURL).path, installURL: s.gh.InstallURL(), err: err}
+		return &notInstalledError{
+			repo:       parseRepoURL(repoURL).path,
+			installURL: s.gh.InstallURL(),
+			err:        err,
+		}
 	}
 	return err
 }
@@ -133,7 +155,11 @@ func (s *Service) requireInstalled(ctx context.Context, a *Account, repoURL stri
 	if a == nil || a.Auth != AuthGitHubApp || !s.provablyNotInstalled(ctx, *a, repoURL) {
 		return nil
 	}
-	return &notInstalledError{repo: parseRepoURL(repoURL).path, installURL: s.gh.InstallURL(), readable: true}
+	return &notInstalledError{
+		repo:       parseRepoURL(repoURL).path,
+		installURL: s.gh.InstallURL(),
+		readable:   true,
+	}
 }
 
 // provablyNotInstalled reports whether the app is certainly not installed on

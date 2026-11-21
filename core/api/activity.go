@@ -59,12 +59,13 @@ func (s *Service) loadActivity() (activityFile, error) {
 	}
 	return out, nil
 }
+
 func (s *Service) storeActivity(f activityFile) error {
 	data, err := json.Marshal(f)
 	if err != nil {
 		return err
 	}
-	if err = os.MkdirAll(s.dataDir, 0700); err != nil {
+	if err = os.MkdirAll(s.dataDir, 0o700); err != nil {
 		return err
 	}
 	file, err := os.CreateTemp(s.dataDir, ".activity-*.tmp")
@@ -78,6 +79,7 @@ func (s *Service) storeActivity(f activityFile) error {
 	}
 	return os.Rename(file.Name(), s.activityPath())
 }
+
 func (s *Service) recordActivity(siteID, kind string, entry *EntryRef, draft string, files int) {
 	id, err := newSiteID()
 	if err != nil {
@@ -99,7 +101,18 @@ func (s *Service) recordActivity(siteID, kind string, entry *EntryRef, draft str
 		s.activityUnavailable = true
 		return
 	}
-	f.Items = append(f.Items, ActivityItem{ID: id, SiteID: siteID, At: s.now(), Kind: kind, Entry: entry, Draft: draft, Files: files})
+	f.Items = append(
+		f.Items,
+		ActivityItem{
+			ID:     id,
+			SiteID: siteID,
+			At:     s.now(),
+			Kind:   kind,
+			Entry:  entry,
+			Draft:  draft,
+			Files:  files,
+		},
+	)
 	if len(f.Items) > 1000 {
 		f.Items = f.Items[len(f.Items)-1000:]
 	}

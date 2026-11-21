@@ -252,7 +252,10 @@ func (j *jsonFile) commit(next *object, f *File) error {
 	var got any
 	if err := json.Unmarshal(out, &got); err != nil || !sameJSON(got, plainJSON(next)) {
 		j.root = prev
-		return fmt.Errorf("datafile: %s: the edit didn't read back as written; nothing was changed", f.name)
+		return fmt.Errorf(
+			"datafile: %s: the edit didn't read back as written; nothing was changed",
+			f.name,
+		)
 	}
 	f.fields, f.keys = plain(next).(map[string]any), keysOf(next)
 	return nil

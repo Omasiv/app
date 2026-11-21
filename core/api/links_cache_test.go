@@ -25,7 +25,9 @@ func TestLinkStoreRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	res, _, err = openLinkStore(dir, "site1").Results()
-	if err != nil || len(res) != 2 || res["https://a.test/"].Detail != "404" || res["https://b.test/"].To != "https://b.test/new" || !res["https://a.test/"].Checked.Equal(at) {
+	if err != nil || len(res) != 2 || res["https://a.test/"].Detail != "404" ||
+		res["https://b.test/"].To != "https://b.test/new" ||
+		!res["https://a.test/"].Checked.Equal(at) {
 		t.Fatalf("second instance: %+v %v", res, err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "linkcache", "site1.json")); err != nil {
@@ -82,8 +84,13 @@ func TestApplyCache(t *testing.T) {
 	results := map[string]linkResult{
 		"https://ok.test/":     {Status: "ok", Checked: now},
 		"https://broken.test/": {Status: "broken", Detail: "404", Checked: now.Add(-time.Hour)},
-		"https://old.test/":    {Status: "moved", Detail: "301", To: "https://old.test/new", Checked: now.Add(-8 * 24 * time.Hour)},
-		"https://ign.test/":    {Status: "unreachable", Detail: "500", Checked: now},
+		"https://old.test/": {
+			Status:  "moved",
+			Detail:  "301",
+			To:      "https://old.test/new",
+			Checked: now.Add(-8 * 24 * time.Hour),
+		},
+		"https://ign.test/": {Status: "unreachable", Detail: "500", Checked: now},
 	}
 	listed, unchecked := applyCache(ext, results, map[string]bool{"https://ign.test/": true}, now)
 	if unchecked != 1 {
@@ -96,10 +103,12 @@ func TestApplyCache(t *testing.T) {
 	for _, l := range listed {
 		by[l.URL] = l
 	}
-	if l := by["https://broken.test/"]; l.Status != "broken" || l.Detail != "404" || l.Stale || l.Ignored {
+	if l := by["https://broken.test/"]; l.Status != "broken" || l.Detail != "404" || l.Stale ||
+		l.Ignored {
 		t.Errorf("broken: %+v", l)
 	}
-	if l := by["https://old.test/"]; l.Status != "moved" || l.To != "https://old.test/new" || !l.Stale {
+	if l := by["https://old.test/"]; l.Status != "moved" || l.To != "https://old.test/new" ||
+		!l.Stale {
 		t.Errorf("old: %+v", l)
 	}
 	if l := by["https://ign.test/"]; !l.Ignored || l.Status != "unreachable" {

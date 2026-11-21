@@ -62,38 +62,45 @@ export function useNav(): [NavState, (a: NavAction) => void] {
     setDirtyState(false);
     setPending(undefined);
     if (m.type === "go") nav(screenPath(m.screen));
-    else if (m.type === "back") { if (tr.at > 0) nav(-1); }
-    else if (tr.at < tr.keys.length - 1) nav(1);
+    else if (m.type === "back") {
+      if (tr.at > 0) nav(-1);
+    } else if (tr.at < tr.keys.length - 1) nav(1);
   }, []);
 
-  const dispatch = useCallback((a: NavAction) => {
-    const { dirty: d, screen: s, navigate: nav, t: tr } = live.current;
-    switch (a.type) {
-      case "go":
-      case "back":
-      case "forward":
-        if (a.type === "go" && same(s, a.screen)) return;
-        if (a.type === "back" && tr.at === 0) return;
-        if (a.type === "forward" && tr.at >= tr.keys.length - 1) return;
-        if (d) setPending(a);
-        else perform(a);
-        return;
-      case "replace":
-        setDirtyState(false);
-        setPending(undefined);
-        nav(screenPath(a.screen), { replace: true });
-        return;
-      case "setDirty":
-        setDirtyState(a.dirty);
-        return;
-      case "confirmLeave":
-        if (live.current.pending) perform(live.current.pending);
-        return;
-      case "cancelLeave":
-        setPending(undefined);
-        return;
-    }
-  }, [perform]);
+  const dispatch = useCallback(
+    (a: NavAction) => {
+      const { dirty: d, screen: s, navigate: nav, t: tr } = live.current;
+      switch (a.type) {
+        case "go":
+        case "back":
+        case "forward":
+          if (a.type === "go" && same(s, a.screen)) return;
+          if (a.type === "back" && tr.at === 0) return;
+          if (a.type === "forward" && tr.at >= tr.keys.length - 1) return;
+          if (d) setPending(a);
+          else perform(a);
+          return;
+        case "replace":
+          setDirtyState(false);
+          setPending(undefined);
+          nav(screenPath(a.screen), { replace: true });
+          return;
+        case "setDirty":
+          setDirtyState(a.dirty);
+          return;
+        case "confirmLeave":
+          if (live.current.pending) perform(live.current.pending);
+          return;
+        case "cancelLeave":
+          setPending(undefined);
+          return;
+      }
+    },
+    [perform],
+  );
 
-  return [{ screen, dirty, canBack: t.at > 0, canForward: t.at < t.keys.length - 1, how: type, pending }, dispatch];
+  return [
+    { screen, dirty, canBack: t.at > 0, canForward: t.at < t.keys.length - 1, how: type, pending },
+    dispatch,
+  ];
 }

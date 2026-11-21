@@ -21,7 +21,14 @@ export interface PublishManyProps {
 type Result = { state: "done" } | { state: "queued" } | { state: "failed"; detail: string };
 
 /** Publishes several drafts one after the other, after a review of each. */
-export function PublishMany({ bridge, siteId, drafts, skipped = [], onClose, onPublished }: PublishManyProps) {
+export function PublishMany({
+  bridge,
+  siteId,
+  drafts,
+  skipped = [],
+  onClose,
+  onPublished,
+}: PublishManyProps) {
   const [loaded, setLoaded] = useState<Record<string, Loaded | string>>({});
   const [results, setResults] = useState<Record<string, Result>>({});
   const [phase, setPhase] = useState<"review" | "publishing" | "done">("review");
@@ -47,7 +54,10 @@ export function PublishMany({ bridge, siteId, drafts, skipped = [], onClose, onP
       let r: Result = { state: "done" };
       if (typeof loaded[d.name] !== "object") {
         // Its changes could not be read, so it is not published unseen.
-        setResults((cur) => ({ ...cur, [d.name]: { state: "failed", detail: "couldn't be read" } }));
+        setResults((cur) => ({
+          ...cur,
+          [d.name]: { state: "failed", detail: "couldn't be read" },
+        }));
         failed.push(d.entry.path);
         continue;
       }
@@ -56,7 +66,15 @@ export function PublishMany({ bridge, siteId, drafts, skipped = [], onClose, onP
         if (pr.queued) r = { state: "queued" };
       } catch (e) {
         const kind = conflictOf(e)?.kind;
-        r = { state: "failed", detail: kind === "path" ? "changed on the published site: open it to choose a version" : kind === "stale" ? "changed since it was opened: open it again" : errorText(e) };
+        r = {
+          state: "failed",
+          detail:
+            kind === "path"
+              ? "changed on the published site: open it to choose a version"
+              : kind === "stale"
+                ? "changed since it was opened: open it again"
+                : errorText(e),
+        };
       }
       if (r.state === "failed") failed.push(d.entry.path);
       setResults((cur) => ({ ...cur, [d.name]: r }));
@@ -66,49 +84,103 @@ export function PublishMany({ bridge, siteId, drafts, skipped = [], onClose, onP
   }, [bridge, siteId, drafts, loaded, onPublished]);
 
   // Ready once every draft has been read or has failed to be; those that failed are left out.
-  const ready = phase === "review" && drafts.every((d) => loaded[d.name] !== undefined) && drafts.some((d) => typeof loaded[d.name] === "object");
-  useCommands([{ id: "publish-many.confirm", title: "Publish", keys: "$mod+Enter", group: "Publish", allowInInputs: true, enabled: ready, run: () => void go() }]);
+  const ready =
+    phase === "review" &&
+    drafts.every((d) => loaded[d.name] !== undefined) &&
+    drafts.some((d) => typeof loaded[d.name] === "object");
+  useCommands([
+    {
+      id: "publish-many.confirm",
+      title: "Publish",
+      keys: "$mod+Enter",
+      group: "Publish",
+      allowInInputs: true,
+      enabled: ready,
+      run: () => void go(),
+    },
+  ]);
 
-  const site = useMemo(() => Object.values(loaded).find((l): l is Loaded => typeof l === "object")?.site ?? null, [loaded]);
+  const site = useMemo(
+    () => Object.values(loaded).find((l): l is Loaded => typeof l === "object")?.site ?? null,
+    [loaded],
+  );
   return (
     <Dialog
-      open width={720} title={`Publish ${plural(drafts.length, "change")} to ${site?.name ?? "the site"}`}
-      description={site ? `Merges into ${site.branch || "main"} on ${repoOf(site.repoUrl)}. Your host deploys from there.` : undefined}
+      open
+      width={720}
+      title={`Publish ${plural(drafts.length, "change")} to ${site?.name ?? "the site"}`}
+      description={
+        site
+          ? `Merges into ${site.branch || "main"} on ${repoOf(site.repoUrl)}. Your host deploys from there.`
+          : undefined
+      }
       onOpenChange={(o) => {
         if (!o && phase !== "publishing") onClose();
       }}
       actions={
         phase === "done" ? (
-          <Button variant="primary" onPress={onClose}>Close</Button>
+          <Button variant="primary" onPress={onClose}>
+            Close
+          </Button>
         ) : (
           <>
-            <Button onPress={onClose} disabled={phase === "publishing"}>Cancel</Button>
-            <Button variant="primary" onPress={() => void go()} disabled={!ready}>{online ? "Publish" : "Publish when online"} <Kbd>⌘↵</Kbd></Button>
+            <Button onPress={onClose} disabled={phase === "publishing"}>
+              Cancel
+            </Button>
+            <Button variant="primary" onPress={() => void go()} disabled={!ready}>
+              {online ? "Publish" : "Publish when online"} <Kbd>⌘↵</Kbd>
+            </Button>
           </>
         )
       }
     >
       <View gap="2.5" maxHeight={460} overflow="scroll">
-        {!online && phase === "review" && <Notice kind="info" title="You're offline.">Publishing will wait until you're back online. Your work stays on this device.</Notice>}
+        {!online && phase === "review" && (
+          <Notice kind="info" title="You're offline.">
+            Publishing will wait until you're back online. Your work stays on this device.
+          </Notice>
+        )}
         {drafts.map((d) => {
           const l = loaded[d.name];
           const r = results[d.name];
           return (
             <View key={d.name} gap="1" data-draft={d.name}>
-              {l === undefined ? <Spinner label={`Loading ${d.name}`} /> : typeof l === "string" ? (
-                <Notice kind="error" title={`Couldn't read ${d.entry.path}.`}>{l}</Notice>
+              {l === undefined ? (
+                <Spinner label={`Loading ${d.name}`} />
+              ) : typeof l === "string" ? (
+                <Notice kind="error" title={`Couldn't read ${d.entry.path}.`}>
+                  {l}
+                </Notice>
               ) : (
                 <EntryChangeCard view={describeChange(l)} />
               )}
               {phase !== "review" && (
-                <Text fontFamily="body" fontSize={12} color={r?.state === "failed" ? "$red" : r?.state === "done" ? "$green" : "$muted"} role="status">
-                  {r ? (r.state === "done" ? "Published" : r.state === "queued" ? "Will publish when you're back online" : `Not published: ${r.detail}`) : "Waiting"}
+                <Text
+                  fontFamily="body"
+                  fontSize={12}
+                  color={r?.state === "failed" ? "$red" : r?.state === "done" ? "$green" : "$muted"}
+                  role="status"
+                >
+                  {r
+                    ? r.state === "done"
+                      ? "Published"
+                      : r.state === "queued"
+                        ? "Will publish when you're back online"
+                        : `Not published: ${r.detail}`
+                    : "Waiting"}
                 </Text>
               )}
             </View>
           );
         })}
-        {skipped.map((s) => <Text key={s.title} fontFamily="body" fontSize={12} color="$muted">{`Skipped ${s.title}: ${s.reason}`}</Text>)}
+        {skipped.map((s) => (
+          <Text
+            key={s.title}
+            fontFamily="body"
+            fontSize={12}
+            color="$muted"
+          >{`Skipped ${s.title}: ${s.reason}`}</Text>
+        ))}
       </View>
     </Dialog>
   );

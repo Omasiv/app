@@ -15,7 +15,12 @@ const Bar = styled(View, {
   } as const,
 });
 
-const Title = styled(Text, { fontFamily: "body", fontSize: "title", fontWeight: "600", color: "$text" });
+const Title = styled(Text, {
+  fontFamily: "body",
+  fontSize: "title",
+  fontWeight: "600",
+  color: "$text",
+});
 
 export interface ToolbarProps {
   title?: ReactNode;

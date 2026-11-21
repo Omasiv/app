@@ -40,7 +40,14 @@ export function SearchPill({ label, value, onChange, placeholder, shortcut }: Se
     <Frame>
       <Input
         aria-label={label}
-        render={<input type="search" value={value} placeholder={placeholder ?? label} onChange={(e) => onChange(e.target.value)} />}
+        render={
+          <input
+            type="search"
+            value={value}
+            placeholder={placeholder ?? label}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        }
       />
       {shortcut && <Kbd>{shortcut}</Kbd>}
     </Frame>

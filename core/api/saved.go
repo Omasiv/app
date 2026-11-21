@@ -31,7 +31,7 @@ const (
 
 // Highlight is a passage kept from a saved item.
 type Highlight struct {
-	Text  string    `json:"text" yaml:"text"`
+	Text  string    `json:"text"  yaml:"text"`
 	Added time.Time `json:"added" yaml:"added"`
 }
 
@@ -170,7 +170,12 @@ func fullItem(id string, it itemFile, copyText string) SavedItem {
 	if hl == nil {
 		hl = []Highlight{}
 	}
-	return SavedItem{SavedItemSummary: summary(id, it), CopyError: it.CopyError, CopyText: copyText, HighlightList: hl}
+	return SavedItem{
+		SavedItemSummary: summary(id, it),
+		CopyError:        it.CopyError,
+		CopyText:         copyText,
+		HighlightList:    hl,
+	}
 }
 
 // newItemID is YYYYMMDD-<slug>-<4 hex>, the slug at most 48 characters.
@@ -201,7 +206,10 @@ func (s *Service) libraryAuthor(lib *library) gitsync.Author {
 
 // libraryWrite fetches the library, lets fn build a change from the latest
 // tree, and commits it. fn returns nil files for "nothing to do".
-func (s *Service) libraryWrite(ctx context.Context, fn func(site fs.FS, readCopy func(id string) string) (files map[string][]byte, msg string, err error)) error {
+func (s *Service) libraryWrite(
+	ctx context.Context,
+	fn func(site fs.FS, readCopy func(id string) string) (files map[string][]byte, msg string, err error),
+) error {
 	return s.withLibrary(func(lib *library) error {
 		if err := s.fetchLibrary(ctx, lib); err != nil {
 			return err
@@ -214,11 +222,17 @@ func (s *Service) libraryWrite(ctx context.Context, fn func(site fs.FS, readCopy
 		if err != nil {
 			return fmt.Errorf("api: library: %w", err)
 		}
-		files, msg, err := fn(site, func(id string) string { return readCopy(ctx, lib.repo, rev, id) })
+		files, msg, err := fn(
+			site,
+			func(id string) string { return readCopy(ctx, lib.repo, rev, id) },
+		)
 		if err != nil || files == nil {
 			return err
 		}
-		_, err = lib.repo.CommitToMain(ctx, gitsync.Change{Base: rev, Files: files, Message: msg, Author: s.libraryAuthor(lib)})
+		_, err = lib.repo.CommitToMain(
+			ctx,
+			gitsync.Change{Base: rev, Files: files, Message: msg, Author: s.libraryAuthor(lib)},
+		)
 		if err != nil {
 			return fmt.Errorf("api: library: %w", authErr(err))
 		}
@@ -247,54 +261,65 @@ func (s *Service) SaveItem(ctx context.Context, in SaveItemInput) (SavedItem, er
 	}
 	now := s.now().UTC()
 	var out SavedItem
-	err = s.libraryWrite(ctx, func(site fs.FS, readCopy func(string) string) (map[string][]byte, string, error) {
-		items, err := readItems(site)
-		if err != nil {
-			return nil, "", err
-		}
-		id, it := "", itemFile{}
-		for k, v := range items {
-			if v.URL == g.url {
-				id, it = k, v
-				break
-			}
-		}
-		files := map[string][]byte{}
-		msg := "Update " + it.Title
-		copyText := ""
-		if id == "" {
-			if id, err = newItemID(g.title, now); err != nil {
+	err = s.libraryWrite(
+		ctx,
+		func(site fs.FS, readCopy func(string) string) (map[string][]byte, string, error) {
+			items, err := readItems(site)
+			if err != nil {
 				return nil, "", err
 			}
-			title := g.title
-			if title == "" {
-				title = g.url
+			id, it := "", itemFile{}
+			for k, v := range items {
+				if v.URL == g.url {
+					id, it = k, v
+					break
+				}
 			}
-			it = itemFile{URL: g.url, Title: title, Site: g.site, Discussion: g.discussion, Saved: now, Copy: CopyNone, CopyError: g.copyErr}
-			if g.ok {
-				it.Copy, it.CopyError, copyText = CopyFetched, "", g.copy
-				files[copyPath(id)] = []byte(g.copy)
+			files := map[string][]byte{}
+			msg := "Update " + it.Title
+			copyText := ""
+			if id == "" {
+				if id, err = newItemID(g.title, now); err != nil {
+					return nil, "", err
+				}
+				title := g.title
+				if title == "" {
+					title = g.url
+				}
+				it = itemFile{
+					URL:        g.url,
+					Title:      title,
+					Site:       g.site,
+					Discussion: g.discussion,
+					Saved:      now,
+					Copy:       CopyNone,
+					CopyError:  g.copyErr,
+				}
+				if g.ok {
+					it.Copy, it.CopyError, copyText = CopyFetched, "", g.copy
+					files[copyPath(id)] = []byte(g.copy)
+				}
+				msg = "Save " + title
+			} else {
+				copyText = readCopy(id)
 			}
-			msg = "Save " + title
-		} else {
-			copyText = readCopy(id)
-		}
-		if n := strings.TrimSpace(in.Note); n != "" {
-			it.Note = n
-		}
-		for _, h := range in.Highlights {
-			if h = strings.TrimSpace(h); h != "" {
-				it.Highlights = append(it.Highlights, Highlight{Text: h, Added: now})
+			if n := strings.TrimSpace(in.Note); n != "" {
+				it.Note = n
 			}
-		}
-		b, err := encodeItem(it)
-		if err != nil {
-			return nil, "", err
-		}
-		files[itemPath(id)] = b
-		out = fullItem(id, it, copyText)
-		return files, msg, nil
-	})
+			for _, h := range in.Highlights {
+				if h = strings.TrimSpace(h); h != "" {
+					it.Highlights = append(it.Highlights, Highlight{Text: h, Added: now})
+				}
+			}
+			b, err := encodeItem(it)
+			if err != nil {
+				return nil, "", err
+			}
+			files[itemPath(id)] = b
+			out = fullItem(id, it, copyText)
+			return files, msg, nil
+		},
+	)
 	return out, err
 }
 
@@ -381,36 +406,46 @@ func (s *Service) GetSaved(id string) (SavedItem, error) {
 }
 
 // editItem rewrites item id with change on the latest library tip.
-func (s *Service) editItem(ctx context.Context, id string, change func(it *itemFile, copyText *string, files map[string][]byte) (del bool)) (SavedItem, error) {
+func (s *Service) editItem(
+	ctx context.Context,
+	id string,
+	change func(it *itemFile, copyText *string, files map[string][]byte) (del bool),
+) (SavedItem, error) {
 	var out SavedItem
-	err := s.libraryWrite(ctx, func(site fs.FS, readCopy func(string) string) (map[string][]byte, string, error) {
-		if id == "" || strings.ContainsAny(id, "/\\") {
-			return nil, "", ErrNotFound
-		}
-		b, err := fs.ReadFile(site, itemPath(id))
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil, "", ErrNotFound
-		}
-		if err != nil {
-			return nil, "", fmt.Errorf("api: read saved item: %w", err)
-		}
-		var it itemFile
-		if err := yaml.Unmarshal(b, &it); err != nil {
-			return nil, "", fmt.Errorf("api: parse saved item %s: %w", id, err)
-		}
-		copyText := readCopy(id)
-		files := map[string][]byte{}
-		if change(&it, &copyText, files) {
-			return map[string][]byte{itemPath(id): nil, copyPath(id): nil}, "Delete " + it.Title, nil
-		}
-		nb, err := encodeItem(it)
-		if err != nil {
-			return nil, "", err
-		}
-		files[itemPath(id)] = nb
-		out = fullItem(id, it, copyText)
-		return files, "Update " + it.Title, nil
-	})
+	err := s.libraryWrite(
+		ctx,
+		func(site fs.FS, readCopy func(string) string) (map[string][]byte, string, error) {
+			if id == "" || strings.ContainsAny(id, "/\\") {
+				return nil, "", ErrNotFound
+			}
+			b, err := fs.ReadFile(site, itemPath(id))
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil, "", ErrNotFound
+			}
+			if err != nil {
+				return nil, "", fmt.Errorf("api: read saved item: %w", err)
+			}
+			var it itemFile
+			if err := yaml.Unmarshal(b, &it); err != nil {
+				return nil, "", fmt.Errorf("api: parse saved item %s: %w", id, err)
+			}
+			copyText := readCopy(id)
+			files := map[string][]byte{}
+			if change(&it, &copyText, files) {
+				return map[string][]byte{
+					itemPath(id): nil,
+					copyPath(id): nil,
+				}, "Delete " + it.Title, nil
+			}
+			nb, err := encodeItem(it)
+			if err != nil {
+				return nil, "", err
+			}
+			files[itemPath(id)] = nb
+			out = fullItem(id, it, copyText)
+			return files, "Update " + it.Title, nil
+		},
+	)
 	return out, err
 }
 

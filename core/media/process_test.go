@@ -120,7 +120,11 @@ func TestProcessPNGStrips(t *testing.T) {
 	png.Encode(&b, testImage(10, 10))
 	data := b.Bytes()
 	iend := len(data) - 12
-	in := append(append(append([]byte{}, data[:iend]...), pngChunk("tEXt", []byte("Author\x00SECRETNAME"))...), pngChunk("eXIf", []byte("MM\x00\x2aSECRETEXIF"))...)
+	in := append(
+		append(
+			append([]byte{}, data[:iend]...),
+			pngChunk("tEXt", []byte("Author\x00SECRETNAME"))...),
+		pngChunk("eXIf", []byte("MM\x00\x2aSECRETEXIF"))...)
 	in = append(in, data[iend:]...)
 	if _, err := png.Decode(bytes.NewReader(in)); err != nil {
 		t.Fatalf("test PNG invalid: %v", err)
@@ -155,11 +159,17 @@ func TestProcessRefuses(t *testing.T) {
 	if _, err := Process(make([]byte, MaxInput+1), Options{}); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("too large: %v", err)
 	}
-	if _, err := Process([]byte("hello, not an image"), Options{}); !errors.Is(err, ErrUnsupported) {
+	if _, err := Process([]byte("hello, not an image"), Options{}); !errors.Is(
+		err,
+		ErrUnsupported,
+	) {
 		t.Errorf("garbage: %v", err)
 	}
 	// A JPEG header with broken data.
-	if _, err := Process([]byte{0xFF, 0xD8, 0xFF, 0xE0, 0, 2}, Options{}); !errors.Is(err, ErrUnsupported) {
+	if _, err := Process([]byte{0xFF, 0xD8, 0xFF, 0xE0, 0, 2}, Options{}); !errors.Is(
+		err,
+		ErrUnsupported,
+	) {
 		t.Errorf("broken jpeg: %v", err)
 	}
 }

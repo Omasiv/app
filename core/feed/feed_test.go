@@ -17,10 +17,24 @@ func site(files map[string]string) fstest.MapFS {
 	return m
 }
 
-var posts = []schema.Collection{{Name: "posts", Path: "content/posts", Fields: []schema.Field{{Name: "title", Type: schema.String}, {Name: "date", Type: schema.Date}}}}
+var posts = []schema.Collection{
+	{
+		Name: "posts",
+		Path: "content/posts",
+		Fields: []schema.Field{
+			{Name: "title", Type: schema.String},
+			{Name: "date", Type: schema.Date},
+		},
+	},
+}
 
 // apply runs Apply with edit made to the detected settings.
-func apply(t *testing.T, s fstest.MapFS, cs []schema.Collection, edit func(*Settings)) (Status, map[string][]byte) {
+func apply(
+	t *testing.T,
+	s fstest.MapFS,
+	cs []schema.Collection,
+	edit func(*Settings),
+) (Status, map[string][]byte) {
 	t.Helper()
 	st, err := Detect(s, cs)
 	if err != nil {
@@ -40,7 +54,9 @@ func TestHugo(t *testing.T) {
 	const cfg = "# site\nbaseURL = \"https://h.example/\"\ntitle = \"Mine\" # keep\n\n[params]\n  x = 1\n"
 	s := site(map[string]string{"hugo.toml": cfg})
 	st, files := apply(t, s, posts, func(w *Settings) { w.Enabled = false; w.Limit = 20 })
-	if st.Kind != KindBuiltin || !st.Settings.Enabled || st.FeedPath != "/index.xml" || !st.Can.Limit || st.Settings.SiteURL != "https://h.example/" {
+	if st.Kind != KindBuiltin || !st.Settings.Enabled || st.FeedPath != "/index.xml" ||
+		!st.Can.Limit ||
+		st.Settings.SiteURL != "https://h.example/" {
 		t.Fatalf("status = %+v", st)
 	}
 	want := "# site\nbaseURL = \"https://h.example/\"\ntitle = \"Mine\" # keep\ndisableKinds = [\"rss\"]\nservices = { rss = { limit = 20 } }\n\n[params]\n  x = 1\n"
@@ -69,8 +85,17 @@ func TestHugoUnchangedSaveWritesNothing(t *testing.T) {
 }
 
 func TestZola(t *testing.T) {
-	s := site(map[string]string{"config.toml": "base_url = \"https://z.example\"\ntitle = \"Z\"\ngenerate_feeds = false\n\n[markdown]\nhighlight_code = true\n"})
-	st, files := apply(t, s, nil, func(w *Settings) { w.Enabled = true; w.Limit = 5; w.Description = "About" })
+	s := site(
+		map[string]string{
+			"config.toml": "base_url = \"https://z.example\"\ntitle = \"Z\"\ngenerate_feeds = false\n\n[markdown]\nhighlight_code = true\n",
+		},
+	)
+	st, files := apply(
+		t,
+		s,
+		nil,
+		func(w *Settings) { w.Enabled = true; w.Limit = 5; w.Description = "About" },
+	)
 	if st.Generator != "zola" || st.FeedPath != "/atom.xml" || st.Settings.Enabled {
 		t.Fatalf("status = %+v", st)
 	}
@@ -86,8 +111,14 @@ func TestJekyll(t *testing.T) {
 		"Gemfile":      "source \"https://rubygems.org\"\n\ngroup :jekyll_plugins do\n  gem \"jekyll-seo-tag\"\nend\n",
 		"Gemfile.lock": "x",
 	})
-	st, files := apply(t, s, nil, func(w *Settings) { w.Enabled = true; w.FullContent = false; w.Limit = 15 })
-	if st.Settings.Enabled || st.Settings.Limit != 10 || !st.Settings.FullContent || len(st.Notes) < 2 {
+	st, files := apply(
+		t,
+		s,
+		nil,
+		func(w *Settings) { w.Enabled = true; w.FullContent = false; w.Limit = 15 },
+	)
+	if st.Settings.Enabled || st.Settings.Limit != 10 || !st.Settings.FullContent ||
+		len(st.Notes) < 2 {
 		t.Fatalf("status = %+v", st)
 	}
 	if got, want := string(files["_config.yml"]), "title: J\nurl: \"https://j.example\"\nplugins: [jekyll-feed]\nfeed:\n  excerpt_only: true\n  posts_limit: 15\n"; got != want {
@@ -110,14 +141,29 @@ func TestAddFeedGemWithoutGroup(t *testing.T) {
 }
 
 func TestAstro(t *testing.T) {
-	cs := []schema.Collection{{Name: "posts", Path: "src/content/posts", Fields: []schema.Field{{Name: "pubDate", Type: schema.Date}}}}
-	s := site(map[string]string{"astro.config.mjs": "export default { site: \"https://a.example\" };\n", "package.json": "{}"})
+	cs := []schema.Collection{
+		{
+			Name:   "posts",
+			Path:   "src/content/posts",
+			Fields: []schema.Field{{Name: "pubDate", Type: schema.Date}},
+		},
+	}
+	s := site(
+		map[string]string{
+			"astro.config.mjs": "export default { site: \"https://a.example\" };\n",
+			"package.json":     "{}",
+		},
+	)
 	st, files := apply(t, s, cs, func(w *Settings) { w.Enabled = true; w.Title = "A feed" })
-	if st.Kind != KindNone || st.Settings.SiteURL != "https://a.example" || st.Settings.Collections[0].URL != "/posts/{slug}/" {
+	if st.Kind != KindNone || st.Settings.SiteURL != "https://a.example" ||
+		st.Settings.Collections[0].URL != "/posts/{slug}/" {
 		t.Fatalf("status = %+v", st)
 	}
 	file := string(files["src/pages/rss.xml.js"])
-	if !strings.Contains(file, `const settings = {"enabled":false,"title":"A feed","description":"","limit":20,"fullContent":false,"collections":[{"name":"posts","path":"src/content/posts","url":"/posts/{slug}/","date":"pubDate"}],"siteUrl":"https://a.example"};`) {
+	if !strings.Contains(
+		file,
+		`const settings = {"enabled":false,"title":"A feed","description":"","limit":20,"fullContent":false,"collections":[{"name":"posts","path":"src/content/posts","url":"/posts/{slug}/","date":"pubDate"}],"siteUrl":"https://a.example"};`,
+	) {
 		t.Fatalf("file:\n%s", file)
 	}
 	if len(files) != 1 {
@@ -146,8 +192,17 @@ func TestAstro(t *testing.T) {
 
 func TestEleventyInputDirAndOwnFeed(t *testing.T) {
 	cs := []schema.Collection{{Name: "posts", Path: "src/posts"}}
-	s := site(map[string]string{"eleventy.config.cjs": "module.exports = () => ({ dir: { input: \"src\" } });\n"})
-	_, files := apply(t, s, cs, func(w *Settings) { w.Enabled = true; w.Title = "E"; w.SiteURL = "https://e.example" })
+	s := site(
+		map[string]string{
+			"eleventy.config.cjs": "module.exports = () => ({ dir: { input: \"src\" } });\n",
+		},
+	)
+	_, files := apply(
+		t,
+		s,
+		cs,
+		func(w *Settings) { w.Enabled = true; w.Title = "E"; w.SiteURL = "https://e.example" },
+	)
 	if _, ok := files["src/feed.11ty.cjs"]; !ok {
 		t.Fatalf("files = %v", files)
 	}
@@ -208,13 +263,30 @@ export async function GET(context) {
   });
 }
 `
-	s := site(map[string]string{"astro.config.mjs": "export default { site: 'https://a.example' }\n", "src/pages/rss.xml.ts": astroRSS})
+	s := site(
+		map[string]string{
+			"astro.config.mjs":     "export default { site: 'https://a.example' }\n",
+			"src/pages/rss.xml.ts": astroRSS,
+		},
+	)
 	st, err := Detect(s, nil)
-	if err != nil || st.Kind != KindCustom || st.How != "src/pages/rss.xml.ts" || st.FeedPath != "/rss.xml" {
+	if err != nil || st.Kind != KindCustom || st.How != "src/pages/rss.xml.ts" ||
+		st.FeedPath != "/rss.xml" {
 		t.Fatalf("astro = %+v, %v", st, err)
 	}
-	want := Settings{Enabled: true, Title: "Sid's blog", Description: "Notes and things", Limit: 15, Collections: []Source{{Name: "blog"}}, SiteURL: "https://a.example"}
-	if !reflect.DeepEqual(st.Settings, want) || !st.Read.Title || !st.Read.Limit || !st.Read.Collections || !st.Read.SiteURL || st.Read.FullContent || st.Can.Enabled {
+	want := Settings{
+		Enabled:     true,
+		Title:       "Sid's blog",
+		Description: "Notes and things",
+		Limit:       15,
+		Collections: []Source{{Name: "blog"}},
+		SiteURL:     "https://a.example",
+	}
+	if !reflect.DeepEqual(st.Settings, want) || !st.Read.Title || !st.Read.Limit ||
+		!st.Read.Collections ||
+		!st.Read.SiteURL ||
+		st.Read.FullContent ||
+		st.Can.Enabled {
 		t.Fatalf("astro read = %+v / %+v", st.Settings, st.Read)
 	}
 	if st.PreviewFile != "src/pages/rss.xml.ts" || !strings.Contains(st.Preview, "@astrojs/rss") {
@@ -231,10 +303,23 @@ module.exports = (c) => {
   });
 };
 `
-	e := site(map[string]string{"eleventy.config.cjs": plugin, "package.json": `{"dependencies":{"@11ty/eleventy-plugin-rss":"2.0.2"}}`})
+	e := site(
+		map[string]string{
+			"eleventy.config.cjs": plugin,
+			"package.json":        `{"dependencies":{"@11ty/eleventy-plugin-rss":"2.0.2"}}`,
+		},
+	)
 	st, _ = Detect(e, nil)
-	want = Settings{Enabled: true, Title: "Eleventy blog", Description: "Words", Limit: 10, Collections: []Source{{Name: "posts"}}, SiteURL: "https://e.example/"}
-	if st.Kind != KindCustom || st.How != "the Eleventy RSS plugin" || st.FeedPath != "/feed.xml" || !reflect.DeepEqual(st.Settings, want) {
+	want = Settings{
+		Enabled:     true,
+		Title:       "Eleventy blog",
+		Description: "Words",
+		Limit:       10,
+		Collections: []Source{{Name: "posts"}},
+		SiteURL:     "https://e.example/",
+	}
+	if st.Kind != KindCustom || st.How != "the Eleventy RSS plugin" || st.FeedPath != "/feed.xml" ||
+		!reflect.DeepEqual(st.Settings, want) {
 		t.Fatalf("eleventy = %+v", st)
 	}
 
@@ -243,7 +328,10 @@ module.exports = (c) => {
 		"feed.xml":    "---\nlayout: null\n---\n<rss><channel><title>{{ site.title }}</title>{% for post in site.posts limit:5 %}<item>{{ post.content | xml_escape }}</item>{% endfor %}</channel></rss>\n",
 	})
 	st, _ = Detect(j, nil)
-	if st.Kind != KindCustom || st.FeedPath != "/blog/feed.xml" || st.Settings.Title != "J" || st.Settings.Limit != 5 || !st.Read.Title || st.Read.Description {
+	if st.Kind != KindCustom || st.FeedPath != "/blog/feed.xml" || st.Settings.Title != "J" ||
+		st.Settings.Limit != 5 ||
+		!st.Read.Title ||
+		st.Read.Description {
 		t.Fatalf("jekyll = %+v / %+v", st.Settings, st.Read)
 	}
 }
@@ -251,33 +339,58 @@ module.exports = (c) => {
 func TestReviewFixes(t *testing.T) {
 	// A feed file an earlier version wrote is still the app's, and a save updates it.
 	cs := []schema.Collection{{Name: "posts", Path: "src/content/posts"}}
-	set := Settings{Title: "T", SiteURL: "https://a.example", Limit: 20, Collections: []Source{{Name: "posts", Path: "src/content/posts", URL: "/posts/{slug}/"}}}
+	set := Settings{
+		Title:       "T",
+		SiteURL:     "https://a.example",
+		Limit:       20,
+		Collections: []Source{{Name: "posts", Path: "src/content/posts", URL: "/posts/{slug}/"}},
+	}
 	old, err := renderWith(astroV1, set)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := site(map[string]string{"astro.config.mjs": "export default {}\n", "src/pages/rss.xml.js": string(old)})
+	s := site(
+		map[string]string{
+			"astro.config.mjs":     "export default {}\n",
+			"src/pages/rss.xml.js": string(old),
+		},
+	)
 	st, files := apply(t, s, cs, func(*Settings) {})
 	if st.Kind != KindApp || !strings.Contains(string(files["src/pages/rss.xml.js"]), "v2.") {
 		t.Fatalf("v1 file: %+v %v", st.Kind, len(files))
 	}
 
 	// Astro's base joins the site address.
-	b := site(map[string]string{"astro.config.mjs": "export default { site: 'https://u.github.io', base: '/repo' }\n"})
+	b := site(
+		map[string]string{
+			"astro.config.mjs": "export default { site: 'https://u.github.io', base: '/repo' }\n",
+		},
+	)
 	if st, _ := Detect(b, cs); st.Settings.SiteURL != "https://u.github.io/repo/" {
 		t.Fatalf("base: %q", st.Settings.SiteURL)
 	}
 
 	// Eleventy 3's setInputDirectory, and --input in package.json.
-	e := site(map[string]string{"eleventy.config.js": "export default (c) => { c.setInputDirectory(\"content\"); }\n"})
+	e := site(
+		map[string]string{
+			"eleventy.config.js": "export default (c) => { c.setInputDirectory(\"content\"); }\n",
+		},
+	)
 	if a := appFeedFor(e, "eleventy"); a.file != "content/feed.11ty.cjs" || len(a.notes) != 0 {
 		t.Fatalf("setInputDirectory: %+v", a)
 	}
-	e = site(map[string]string{".eleventy.js": "module.exports = () => ({ pathPrefix: '/repo/' })\n", "package.json": `{"scripts":{"build":"eleventy --input=site"}}`})
-	if a := appFeedFor(e, "eleventy"); a.file != "site/feed.11ty.cjs" || len(a.notes) != 1 || !strings.Contains(a.notes[0], "/repo/") {
+	e = site(
+		map[string]string{
+			".eleventy.js": "module.exports = () => ({ pathPrefix: '/repo/' })\n",
+			"package.json": `{"scripts":{"build":"eleventy --input=site"}}`,
+		},
+	)
+	if a := appFeedFor(e, "eleventy"); a.file != "site/feed.11ty.cjs" || len(a.notes) != 1 ||
+		!strings.Contains(a.notes[0], "/repo/") {
 		t.Fatalf("--input: %+v", a)
 	}
-	if a := appFeedFor(site(map[string]string{".eleventy.js": "module.exports = {}\n"}), "eleventy"); a.file != "feed.11ty.cjs" || len(a.notes) != 1 {
+	if a := appFeedFor(site(map[string]string{".eleventy.js": "module.exports = {}\n"}), "eleventy"); a.file != "feed.11ty.cjs" ||
+		len(a.notes) != 1 {
 		t.Fatalf("unknown input: %+v", a)
 	}
 
@@ -295,13 +408,23 @@ func TestReviewFixes(t *testing.T) {
 	}
 
 	// A theme's RSS template.
-	h := site(map[string]string{"hugo.toml": "theme = \"PaperMod\"\n", "themes/PaperMod/layouts/_default/rss.xml": "x"})
-	if st, _ := Detect(h, nil); st.Kind != KindCustom || !strings.Contains(st.How, "themes/PaperMod") {
+	h := site(
+		map[string]string{
+			"hugo.toml": "theme = \"PaperMod\"\n",
+			"themes/PaperMod/layouts/_default/rss.xml": "x",
+		},
+	)
+	if st, _ := Detect(h, nil); st.Kind != KindCustom ||
+		!strings.Contains(st.How, "themes/PaperMod") {
 		t.Fatalf("theme: %+v", st)
 	}
 
 	// A read-only TOML config still shows its values.
-	z := site(map[string]string{"config.toml": "title = \"Z\"\nbase_url = \"https://z.example\"\ngenerate_feeds = true\n# +++\n+++\n"})
+	z := site(
+		map[string]string{
+			"config.toml": "title = \"Z\"\nbase_url = \"https://z.example\"\ngenerate_feeds = true\n# +++\n+++\n",
+		},
+	)
 	if st, _ := Detect(z, nil); st.Can.Enabled || st.Settings.Title != "Z" || !st.Settings.Enabled {
 		t.Fatalf("read-only toml: %+v", st)
 	}

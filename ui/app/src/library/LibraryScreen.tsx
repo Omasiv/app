@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
-import { errorText, type Account, type Bridge, type LibraryStatus, type SavedItem, type SavedItemSummary } from "@pressroom/bridge";
+import {
+  errorText,
+  type Account,
+  type Bridge,
+  type LibraryStatus,
+  type SavedItem,
+  type SavedItemSummary,
+} from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
 import type { LibraryFilter } from "../shell/nav";
 import { PageHeader } from "../shell/PageHeader";
@@ -87,7 +94,10 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
     setItem(null);
     if (!itemId || !status?.set) return;
     let live = true;
-    bridge.getSaved(itemId).then((x) => live && setItem(x), (e) => live && setError(errorText(e)));
+    bridge.getSaved(itemId).then(
+      (x) => live && setItem(x),
+      (e) => live && setError(errorText(e)),
+    );
     return () => {
       live = false;
     };
@@ -95,7 +105,11 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const rows = (items ?? []).filter((x) => (!filter || FILTERS[filter](x)) && (!q || `${x.title} ${x.site} ${x.note}`.toLowerCase().includes(q)));
+    const rows = (items ?? []).filter(
+      (x) =>
+        (!filter || FILTERS[filter](x)) &&
+        (!q || `${x.title} ${x.site} ${x.note}`.toLowerCase().includes(q)),
+    );
     return newest ? rows : [...rows].reverse();
   }, [items, filter, newest, query]);
   // A list with nothing open opens its first item, so the right side is never an empty panel.
@@ -103,11 +117,27 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
     if (!itemId && shown.length > 0) onOpen(shown[0].id);
   }, [itemId, shown, onOpen]);
   usePublishLibraryCounts(items ? countsOf(items) : null);
-  useCommands([{ id: "library.search", title: "Search the Library", keys: "$mod+f", run: () => searchRef.current?.focus() }]);
+  useCommands([
+    {
+      id: "library.search",
+      title: "Search the Library",
+      keys: "$mod+f",
+      run: () => searchRef.current?.focus(),
+    },
+  ]);
 
   if (!status) return <p className="pr-status">{error || "Loading…"}</p>;
   if (!status.set) {
-    return <LibrarySetup bridge={bridge} accounts={accounts} onSet={(s) => { setStatus(s); void reload(); }} />;
+    return (
+      <LibrarySetup
+        bridge={bridge}
+        accounts={accounts}
+        onSet={(s) => {
+          setStatus(s);
+          void reload();
+        }}
+      />
+    );
   }
 
   const save = async () => {
@@ -135,48 +165,131 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
   return (
     <section aria-label="Library" className="lib">
       <PageHeader
-        title="Library" info={<span className="pr-header-note">{items?.length ?? 0} saved</span>}
+        title="Library"
+        info={<span className="pr-header-note">{items?.length ?? 0} saved</span>}
         actions={
           <span className="lib-hseg" role="group" aria-label="Order">
-            <button type="button" aria-pressed={newest} onClick={() => setNewest(true)}>Newest</button>
-            <button type="button" aria-pressed={!newest} onClick={() => setNewest(false)}>Oldest</button>
+            <button type="button" aria-pressed={newest} onClick={() => setNewest(true)}>
+              Newest
+            </button>
+            <button type="button" aria-pressed={!newest} onClick={() => setNewest(false)}>
+              Oldest
+            </button>
           </span>
         }
       />
-      <form className="lib-save" noValidate onSubmit={(e) => { e.preventDefault(); if (url.trim() && !saving) void save(); }}>
+      <form
+        className="lib-save"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (url.trim() && !saving) void save();
+        }}
+      >
         <label className={`lib-fld lib-url${linkError ? " err" : ""}`}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+            <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+          </svg>
           <span className="lib-vh">Link</span>
-          <input type="url" value={url} onChange={(e) => { setUrl(e.target.value); setLinkError(""); setSaved(""); }} placeholder="Paste a link, e.g. a Hacker News item" aria-invalid={!!linkError} spellCheck={false} />
+          <input
+            type="url"
+            value={url}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              setLinkError("");
+              setSaved("");
+            }}
+            placeholder="Paste a link, e.g. a Hacker News item"
+            aria-invalid={!!linkError}
+            spellCheck={false}
+          />
         </label>
         <label className="lib-fld lib-note">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20h4L19 9l-4-4L4 16z" />
+          </svg>
           <span className="lib-vh">Note (optional)</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why it caught your eye (optional)" />
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Why it caught your eye (optional)"
+          />
         </label>
-        <button type="submit" className="lib-savebtn" disabled={saving || !url.trim() || !online}>{saving ? "Saving…" : <>Save <kbd aria-hidden="true">↵</kbd></>}</button>
-        {linkError && <p role="alert" className="lib-msg err">{linkError}</p>}
-        {saved && !linkError && <p role="status" className="lib-msg ok">{saved}</p>}
+        <button type="submit" className="lib-savebtn" disabled={saving || !url.trim() || !online}>
+          {saving ? (
+            "Saving…"
+          ) : (
+            <>
+              Save <kbd aria-hidden="true">↵</kbd>
+            </>
+          )}
+        </button>
+        {linkError && (
+          <p role="alert" className="lib-msg err">
+            {linkError}
+          </p>
+        )}
+        {saved && !linkError && (
+          <p role="status" className="lib-msg ok">
+            {saved}
+          </p>
+        )}
         <OfflineNote online={online} needs="Saving a link" />
       </form>
-      {error && <p role="alert" className="pr-error">{error}</p>}
+      {error && (
+        <p role="alert" className="pr-error">
+          {error}
+        </p>
+      )}
       {!status.repoUrl && !attaching && (
         <p className="lib-sync" role="status">
-          <span>Saved on this device only. Sync with a repository to have your library on every device.</span>
-          <button type="button" className="lib-btn" onClick={() => setAttaching(true)}>Sync with a repository…</button>
+          <span>
+            Saved on this device only. Sync with a repository to have your library on every device.
+          </span>
+          <button type="button" className="lib-btn" onClick={() => setAttaching(true)}>
+            Sync with a repository…
+          </button>
         </p>
       )}
       {!status.repoUrl && attaching && (
-        <div className="rp-scrim" onMouseDown={(e) => e.target === e.currentTarget && setAttaching(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="lib-attach-t" className="rp-dialog rp-pick" tabIndex={-1} ref={focusDialog} onKeyDown={(e) => e.key === "Escape" && setAttaching(false)}>
+        <div
+          className="rp-scrim"
+          onMouseDown={(e) => e.target === e.currentTarget && setAttaching(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lib-attach-t"
+            className="rp-dialog rp-pick"
+            tabIndex={-1}
+            ref={focusDialog}
+            onKeyDown={(e) => e.key === "Escape" && setAttaching(false)}
+          >
             <div className="rp-ph">
               <h3 id="lib-attach-t">Pick a repository</h3>
-              <button type="button" className="ctl-btn sm icon" aria-label="Close" onClick={() => setAttaching(false)}>×</button>
+              <button
+                type="button"
+                className="ctl-btn sm icon"
+                aria-label="Close"
+                onClick={() => setAttaching(false)}
+              >
+                ×
+              </button>
             </div>
-            <p className="pr-muted" style={{ margin: 0 }}>An empty repository is fine, or one without a <code>saved/</code> folder. Your saved items are added to it; nothing else in it changes.</p>
+            <p className="pr-muted" style={{ margin: 0 }}>
+              An empty repository is fine, or one without a <code>saved/</code> folder. Your saved
+              items are added to it; nothing else in it changes.
+            </p>
             <RepositoryPicker
-              bridge={bridge} accounts={accounts} confirmLabel="Sync library" busyLabel="Syncing…"
-              onConfirm={async (c) => { setStatus(await bridge.attachLibrary(c.url, c.branch, c.accountId)); setAttaching(false); }}
+              bridge={bridge}
+              accounts={accounts}
+              confirmLabel="Sync library"
+              busyLabel="Syncing…"
+              onConfirm={async (c) => {
+                setStatus(await bridge.attachLibrary(c.url, c.branch, c.accountId));
+                setAttaching(false);
+              }}
               onCancel={() => setAttaching(false)}
             />
           </div>
@@ -187,19 +300,33 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
         <div className="lib-panel lib-list">
           <div className="lib-lh">
             <label className="lib-search">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="m10.5 10.5 3 3" />
+              </svg>
               <span className="lib-vh">Search saved items</span>
-              <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search titles and notes" />
+              <input
+                ref={searchRef}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search titles and notes"
+              />
               <kbd aria-hidden="true">⌘F</kbd>
             </label>
-            <span className="lib-lcount">{shown.length} {newest ? "newest first" : "oldest first"}</span>
+            <span className="lib-lcount">
+              {shown.length} {newest ? "newest first" : "oldest first"}
+            </span>
           </div>
           {items === null ? (
             <p className="pr-status">Loading saved items…</p>
           ) : items.length === 0 ? (
             <div className="lib-empty">
               <h2>Nothing saved yet</h2>
-              <p>Paste a link above when something catches your eye. Later, press <kbd>⌘⇧K</kbd> in any post to link or quote it.</p>
+              <p>
+                Paste a link above when something catches your eye. Later, press <kbd>⌘⇧K</kbd> in
+                any post to link or quote it.
+              </p>
             </div>
           ) : shown.length === 0 ? (
             <p className="pr-muted lib-none">Nothing matches this filter.</p>
@@ -207,14 +334,26 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
             <ul aria-label="Saved items" className="lib-rows">
               {shown.map((x) => (
                 <li key={x.id}>
-                  <button type="button" className={`lib-row${x.id === itemId ? " on" : ""}`} aria-current={x.id === itemId ? "page" : undefined} onClick={() => onOpen(x.id)}>
+                  <button
+                    type="button"
+                    className={`lib-row${x.id === itemId ? " on" : ""}`}
+                    aria-current={x.id === itemId ? "page" : undefined}
+                    onClick={() => onOpen(x.id)}
+                  >
                     <span className="lib-t">{x.title}</span>
                     <span className="lib-meta">
                       <span>{x.site}</span>
                       <HnMarker item={x} />
                       <span>· {whenText(x.saved)}</span>
                       <span className="lib-grow" />
-                      {x.highlights > 0 && <span className="lib-hlc" aria-label={`${x.highlights} ${x.highlights === 1 ? "highlight" : "highlights"}`}>✎ {x.highlights}</span>}
+                      {x.highlights > 0 && (
+                        <span
+                          className="lib-hlc"
+                          aria-label={`${x.highlights} ${x.highlights === 1 ? "highlight" : "highlights"}`}
+                        >
+                          ✎ {x.highlights}
+                        </span>
+                      )}
                       <CopyBadge copy={x.copy} />
                     </span>
                     {x.note && <span className="lib-note-line">“{x.note}”</span>}
@@ -228,13 +367,24 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
         <div className="lib-panel lib-detail">
           {item ? (
             <SavedItemView
-              key={item.id} bridge={bridge} item={item}
-              onChange={(x) => { setItem(x); void reload(); }}
-              onDeleted={() => { setItem(null); void reload(); onOpen(undefined); }}
+              key={item.id}
+              bridge={bridge}
+              item={item}
+              onChange={(x) => {
+                setItem(x);
+                void reload();
+              }}
+              onDeleted={() => {
+                setItem(null);
+                void reload();
+                onOpen(undefined);
+              }}
               onOpenUrl={(u) => void bridge.openUrl(u).catch(() => {})}
             />
           ) : (
-            <p className="pr-muted lib-none">{items?.length ? "Choose an item to read its copy, note and highlights." : ""}</p>
+            <p className="pr-muted lib-none">
+              {items?.length ? "Choose an item to read its copy, note and highlights." : ""}
+            </p>
           )}
         </div>
       </div>

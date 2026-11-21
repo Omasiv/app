@@ -64,7 +64,11 @@ type markerBody struct {
 func MarkerFile(m Marker, token string) []byte {
 	b, _ := json.Marshal(markerBody{Build: token})
 	if m.Generator == "eleventy" {
-		return []byte("// Build marker written by the app (Settings > Deploy check). Every publish changes the token.\nmodule.exports = class BuildMarker {\n  data() {\n    return { permalink: \"/" + MarkerName + "\", eleventyExcludeFromCollections: true };\n  }\n\n  render() {\n    return " + jsString(string(b)) + ";\n  }\n};\n")
+		return []byte(
+			"// Build marker written by the app (Settings > Deploy check). Every publish changes the token.\nmodule.exports = class BuildMarker {\n  data() {\n    return { permalink: \"/" + MarkerName + "\", eleventyExcludeFromCollections: true };\n  }\n\n  render() {\n    return " + jsString(
+				string(b),
+			) + ";\n  }\n};\n",
+		)
 	}
 	return append(b, '\n')
 }

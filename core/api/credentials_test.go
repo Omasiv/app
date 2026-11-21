@@ -16,7 +16,13 @@ import (
 
 // handBuiltGitHubAccount writes a github-app account and its stored tokens
 // straight to disk and the store, as a finished sign-in would leave them.
-func handBuiltGitHubAccount(t *testing.T, dir string, store *fakeStore, host string, tok storedToken) Account {
+func handBuiltGitHubAccount(
+	t *testing.T,
+	dir string,
+	store *fakeStore,
+	host string,
+	tok storedToken,
+) Account {
 	t.Helper()
 	a := Account{
 		ID: "00000000000000aa", Host: host, Kind: hosts.GitHub, Auth: AuthGitHubApp,
@@ -35,8 +41,17 @@ func handBuiltGitHubAccount(t *testing.T, dir string, store *fakeStore, host str
 
 func TestStoredTokenRoundTrip(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0).UTC()
-	got := newStoredToken(hosts.Token{Access: "test-access-1", Refresh: "test-refresh-1", ExpiresIn: 8 * time.Hour, RefreshExpiresIn: 4416 * time.Hour}, now)
-	if !got.AccessExpires.Equal(now.Add(8*time.Hour)) || !got.RefreshExpires.Equal(now.Add(4416*time.Hour)) {
+	got := newStoredToken(
+		hosts.Token{
+			Access:           "test-access-1",
+			Refresh:          "test-refresh-1",
+			ExpiresIn:        8 * time.Hour,
+			RefreshExpiresIn: 4416 * time.Hour,
+		},
+		now,
+	)
+	if !got.AccessExpires.Equal(now.Add(8*time.Hour)) ||
+		!got.RefreshExpires.Equal(now.Add(4416*time.Hour)) {
 		t.Fatalf("expiry times = %v, %v", got.AccessExpires, got.RefreshExpires)
 	}
 	forever := newStoredToken(hosts.Token{Access: "test-access-1"}, now)
@@ -76,7 +91,13 @@ func TestStoredTokenRoundTrip(t *testing.T) {
 
 func TestSetAccountTokenRefusedForManagedAccounts(t *testing.T) {
 	dir, store := t.TempDir(), newFakeStore()
-	a := handBuiltGitHubAccount(t, dir, store, "github.com", storedToken{Access: "test-access-1", Refresh: "test-refresh-1"})
+	a := handBuiltGitHubAccount(
+		t,
+		dir,
+		store,
+		"github.com",
+		storedToken{Access: "test-access-1", Refresh: "test-refresh-1"},
+	)
 	s := newServiceWith(t, dir, store)
 	before, _ := store.Get(secretKey(a.ID))
 	if err := s.SetAccountToken(a.ID, "test-token-1"); !errors.Is(err, ErrManagedToken) {

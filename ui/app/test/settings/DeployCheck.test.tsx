@@ -32,7 +32,9 @@ test("the live site address is set on this device and falls back to the config's
   expect((await b.listSites())[0]!.liveUrl).toBe("https://blog.example.com");
   await user.clear(field);
   await user.click(screen.getByRole("button", { name: "Save" }));
-  await vi.waitFor(async () => expect((await b.getBuildMarker(site.id)).siteUrl).toBe("https://example.org/"));
+  await vi.waitFor(async () =>
+    expect((await b.getBuildMarker(site.id)).siteUrl).toBe("https://example.org/"),
+  );
   await user.type(field, "ftp://nope");
   await user.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByRole("alert")).toBeTruthy();

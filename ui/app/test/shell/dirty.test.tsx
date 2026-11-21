@@ -2,7 +2,13 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DirtyProvider, WindowCloseGuard, useDirty, useDirtyGuard, type DirtySource } from "../../src/shell/dirty";
+import {
+  DirtyProvider,
+  WindowCloseGuard,
+  useDirty,
+  useDirtyGuard,
+  type DirtySource,
+} from "../../src/shell/dirty";
 import { SaveContext, useHeaderSave } from "../../src/settings/ss";
 
 function Screen({ id, source }: { id: string; source: DirtySource }) {
@@ -11,13 +17,22 @@ function Screen({ id, source }: { id: string; source: DirtySource }) {
 }
 function Leave({ go, what, onCancel }: { go(): void; what?: string; onCancel?(): void }) {
   const { confirmIfDirty, anyDirty } = useDirty();
-  return <button type="button" onClick={() => confirmIfDirty(go, what, onCancel)}>{anyDirty ? "leave (dirty)" : "leave"}</button>;
+  return (
+    <button type="button" onClick={() => confirmIfDirty(go, what, onCancel)}>
+      {anyDirty ? "leave (dirty)" : "leave"}
+    </button>
+  );
 }
 
 describe("dirty guard", () => {
   it("does nothing, and asks nothing, when no screen has unsaved work", async () => {
     const go = vi.fn();
-    render(<DirtyProvider><Screen id="a" source={{ dirty: false }} /><Leave go={go} /></DirtyProvider>);
+    render(
+      <DirtyProvider>
+        <Screen id="a" source={{ dirty: false }} />
+        <Leave go={go} />
+      </DirtyProvider>,
+    );
     await userEvent.setup().click(screen.getByRole("button", { name: "leave" }));
     expect(go).toHaveBeenCalledOnce();
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -25,7 +40,12 @@ describe("dirty guard", () => {
 
   it("works with no provider at all: nothing is guarded", async () => {
     const go = vi.fn();
-    render(<><Screen id="a" source={{ dirty: true }} /><Leave go={go} /></>);
+    render(
+      <>
+        <Screen id="a" source={{ dirty: true }} />
+        <Leave go={go} />
+      </>,
+    );
     await userEvent.setup().click(screen.getByRole("button", { name: "leave" }));
     expect(go).toHaveBeenCalledOnce();
   });
@@ -33,7 +53,12 @@ describe("dirty guard", () => {
   it("asks, naming the work and what is about to happen; Cancel does nothing and says so", async () => {
     const go = vi.fn();
     const cancelled = vi.fn();
-    render(<DirtyProvider><Screen id="a" source={{ dirty: true, label: "Hello" }} /><Leave go={go} what="Remove this site" onCancel={cancelled} /></DirtyProvider>);
+    render(
+      <DirtyProvider>
+        <Screen id="a" source={{ dirty: true, label: "Hello" }} />
+        <Leave go={go} what="Remove this site" onCancel={cancelled} />
+      </DirtyProvider>,
+    );
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /leave/ }));
     const dialog = screen.getByRole("alertdialog");
@@ -47,7 +72,12 @@ describe("dirty guard", () => {
   it("Discard goes on without saving", async () => {
     const go = vi.fn();
     const save = vi.fn(async () => true);
-    render(<DirtyProvider><Screen id="a" source={{ dirty: true, save }} /><Leave go={go} /></DirtyProvider>);
+    render(
+      <DirtyProvider>
+        <Screen id="a" source={{ dirty: true, save }} />
+        <Leave go={go} />
+      </DirtyProvider>,
+    );
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /leave/ }));
     await user.click(screen.getByRole("button", { name: "Discard" }));
@@ -59,7 +89,14 @@ describe("dirty guard", () => {
     const go = vi.fn();
     const a = vi.fn(async () => true);
     const b = vi.fn(async () => true);
-    render(<DirtyProvider><Screen id="a" source={{ dirty: true, save: a }} /><Screen id="b" source={{ dirty: true, save: b }} /><Screen id="c" source={{ dirty: false, save: vi.fn() }} /><Leave go={go} /></DirtyProvider>);
+    render(
+      <DirtyProvider>
+        <Screen id="a" source={{ dirty: true, save: a }} />
+        <Screen id="b" source={{ dirty: true, save: b }} />
+        <Screen id="c" source={{ dirty: false, save: vi.fn() }} />
+        <Leave go={go} />
+      </DirtyProvider>,
+    );
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /leave/ }));
     await user.click(screen.getByRole("button", { name: "Save draft" }));
@@ -70,7 +107,13 @@ describe("dirty guard", () => {
 
   it("if one save fails nothing is left and the dialog stays, saying so", async () => {
     const go = vi.fn();
-    render(<DirtyProvider><Screen id="a" source={{ dirty: true, save: async () => true }} /><Screen id="b" source={{ dirty: true, save: async () => false }} /><Leave go={go} /></DirtyProvider>);
+    render(
+      <DirtyProvider>
+        <Screen id="a" source={{ dirty: true, save: async () => true }} />
+        <Screen id="b" source={{ dirty: true, save: async () => false }} />
+        <Leave go={go} />
+      </DirtyProvider>,
+    );
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /leave/ }));
     await user.click(screen.getByRole("button", { name: "Save draft" }));
@@ -80,7 +123,12 @@ describe("dirty guard", () => {
   });
 
   it("work that can only be discarded hides Save draft", async () => {
-    render(<DirtyProvider><Screen id="a" source={{ dirty: true }} /><Leave go={() => {}} /></DirtyProvider>);
+    render(
+      <DirtyProvider>
+        <Screen id="a" source={{ dirty: true }} />
+        <Leave go={() => {}} />
+      </DirtyProvider>,
+    );
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /leave/ }));
     expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
@@ -90,9 +138,21 @@ describe("dirty guard", () => {
   it("a screen that goes away, or becomes clean, stops being asked about", async () => {
     function Host() {
       const [shown, setShown] = useState(true);
-      return <>{shown && <Screen id="a" source={{ dirty: true }} />}<button type="button" onClick={() => setShown(false)}>close it</button><Leave go={() => {}} /></>;
+      return (
+        <>
+          {shown && <Screen id="a" source={{ dirty: true }} />}
+          <button type="button" onClick={() => setShown(false)}>
+            close it
+          </button>
+          <Leave go={() => {}} />
+        </>
+      );
     }
-    render(<DirtyProvider><Host /></DirtyProvider>);
+    render(
+      <DirtyProvider>
+        <Host />
+      </DirtyProvider>,
+    );
     const user = userEvent.setup();
     expect(screen.getByRole("button", { name: "leave (dirty)" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "close it" }));
@@ -101,10 +161,22 @@ describe("dirty guard", () => {
 
   it("reports whether anything is unsaved, for the old navigation flag", () => {
     const seen: boolean[] = [];
-    const { rerender } = render(<DirtyProvider onChange={(d) => seen.push(d)}><Screen id="a" source={{ dirty: false }} /></DirtyProvider>);
-    rerender(<DirtyProvider onChange={(d) => seen.push(d)}><Screen id="a" source={{ dirty: true }} /></DirtyProvider>);
+    const { rerender } = render(
+      <DirtyProvider onChange={(d) => seen.push(d)}>
+        <Screen id="a" source={{ dirty: false }} />
+      </DirtyProvider>,
+    );
+    rerender(
+      <DirtyProvider onChange={(d) => seen.push(d)}>
+        <Screen id="a" source={{ dirty: true }} />
+      </DirtyProvider>,
+    );
     expect(seen.at(-1)).toBe(true);
-    rerender(<DirtyProvider onChange={(d) => seen.push(d)}><Screen id="a" source={{ dirty: false }} /></DirtyProvider>);
+    rerender(
+      <DirtyProvider onChange={(d) => seen.push(d)}>
+        <Screen id="a" source={{ dirty: false }} />
+      </DirtyProvider>,
+    );
     expect(seen.at(-1)).toBe(false);
   });
 
@@ -112,11 +184,25 @@ describe("dirty guard", () => {
     const save = vi.fn();
     function Tab() {
       const [dirty, setDirty] = useState(true);
-      useHeaderSave({ dirty, busy: false, save: () => { save(); setDirty(false); } });
+      useHeaderSave({
+        dirty,
+        busy: false,
+        save: () => {
+          save();
+          setDirty(false);
+        },
+      });
       return null;
     }
     const go = vi.fn();
-    render(<DirtyProvider><SaveContext.Provider value={() => {}}><Tab /></SaveContext.Provider><Leave go={go} /></DirtyProvider>);
+    render(
+      <DirtyProvider>
+        <SaveContext.Provider value={() => {}}>
+          <Tab />
+        </SaveContext.Provider>
+        <Leave go={go} />
+      </DirtyProvider>,
+    );
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /leave/ }));
     expect(screen.getByRole("alertdialog").textContent).toMatch(/these settings/);
@@ -131,11 +217,19 @@ describe("window close", () => {
     let ask: () => void = () => {};
     const bridge = {
       setUnsavedChanges: vi.fn(),
-      onCloseRequested: (cb: () => void) => { ask = cb; return () => {}; },
+      onCloseRequested: (cb: () => void) => {
+        ask = cb;
+        return () => {};
+      },
       confirmClose: vi.fn(),
     };
     const save = vi.fn(async () => true);
-    render(<DirtyProvider><Screen id="a" source={{ dirty, save }} /><WindowCloseGuard bridge={bridge} /></DirtyProvider>);
+    render(
+      <DirtyProvider>
+        <Screen id="a" source={{ dirty, save }} />
+        <WindowCloseGuard bridge={bridge} />
+      </DirtyProvider>,
+    );
     return { bridge, ask: () => ask(), save };
   }
 
@@ -154,14 +248,20 @@ describe("window close", () => {
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(bridge.confirmClose).not.toHaveBeenCalled();
     ask();
-    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" }),
+    );
     expect(bridge.confirmClose).toHaveBeenCalledOnce();
   });
 
   it("Save draft saves, then closes", async () => {
     const { bridge, ask, save } = setup(true);
     ask();
-    await userEvent.setup().click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }));
+    await userEvent
+      .setup()
+      .click(
+        within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }),
+      );
     await vi.waitFor(() => expect(bridge.confirmClose).toHaveBeenCalledOnce());
     expect(save).toHaveBeenCalledOnce();
   });

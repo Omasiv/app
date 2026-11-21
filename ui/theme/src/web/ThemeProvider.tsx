@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { TamaguiProvider } from "@tamagui/core";
 import { config } from "../config";
 import { cssVariables } from "../css";
@@ -9,7 +18,8 @@ const DARK = "(prefers-color-scheme: dark)";
 
 /** Both schemes' CSS variables, keyed by data-theme on <html>; written once. */
 function ensureStyle() {
-  if (typeof document === "undefined" || document.head.querySelector("style[data-pr-theme]")) return;
+  if (typeof document === "undefined" || document.head.querySelector("style[data-pr-theme]"))
+    return;
   const el = document.createElement("style");
   el.dataset.prTheme = "";
   el.textContent =

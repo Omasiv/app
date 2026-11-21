@@ -2,7 +2,12 @@ import type { CopyState, SavedItemSummary } from "@pressroom/bridge";
 
 /** Every badge carries a word: colour is never the only signal. */
 export function CopyBadge({ copy }: { copy: CopyState }) {
-  const [cls, text] = copy === "fetched" ? ["fetched", "Copy"] : copy === "pasted" ? ["pasted", "Pasted copy"] : ["none", "No copy"];
+  const [cls, text] =
+    copy === "fetched"
+      ? ["fetched", "Copy"]
+      : copy === "pasted"
+        ? ["pasted", "Pasted copy"]
+        : ["none", "No copy"];
   return <span className={`lib-badge lib-b-${cls}`}>{text}</span>;
 }
 
@@ -10,7 +15,14 @@ export function CopyBadge({ copy }: { copy: CopyState }) {
 export function HnMarker({ item }: { item: Pick<SavedItemSummary, "url" | "discussion"> }) {
   if (!item.discussion) return null;
   const ask = item.url === item.discussion;
-  return <span className="lib-hn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>{ask ? "Ask HN" : "HN"}</span>;
+  return (
+    <span className="lib-hn">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 5h16v11H9l-5 4z" />
+      </svg>
+      {ask ? "Ask HN" : "HN"}
+    </span>
+  );
 }
 
 /** "just now", "2h", "yesterday", "Mon", else "14 Nov". */

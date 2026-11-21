@@ -6,14 +6,23 @@ import { Button, Dialog } from "../../src";
 import { colors } from "@pressroom/theme";
 import { css, renderThemed } from "../support/render";
 
-function Harness({ alert = false, spy = vi.fn() }: { alert?: boolean; spy?: (o: boolean) => void }) {
+function Harness({
+  alert = false,
+  spy = vi.fn(),
+}: {
+  alert?: boolean;
+  spy?: (o: boolean) => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button onPress={() => setOpen(true)}>Open</Button>
       <Dialog
         open={open}
-        onOpenChange={(o) => { spy(o); setOpen(o); }}
+        onOpenChange={(o) => {
+          spy(o);
+          setOpen(o);
+        }}
         title="Rename"
         description="Pick a new name."
         alert={alert}
@@ -35,7 +44,9 @@ describe("Dialog", () => {
     await waitFor(() => expect(d.contains(document.activeElement)).toBe(true));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open" })));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open" })),
+    );
   });
   it("closes on a backdrop click", async () => {
     const user = userEvent.setup();
@@ -64,7 +75,11 @@ describe("Dialog", () => {
     expect(css(screen.getByTestId("dialog-scrim"), "background-color")).toBe(colors.dark.scrim);
   });
   it("a hidden title still names the dialog", async () => {
-    renderThemed(<Dialog open onOpenChange={() => {}} title="Command palette" titleHidden><input aria-label="q" /></Dialog>);
+    renderThemed(
+      <Dialog open onOpenChange={() => {}} title="Command palette" titleHidden>
+        <input aria-label="q" />
+      </Dialog>,
+    );
     const d = await screen.findByRole("dialog", { name: "Command palette" });
     const t = within(d).getByText("Command palette");
     expect(css(t, "position")).toBe("absolute");
@@ -77,7 +92,17 @@ describe("Dialog", () => {
       return (
         <>
           <Button onPress={() => setOpen(true)}>Open</Button>
-          <Dialog open={open} onOpenChange={setOpen} title="T" onClosed={() => seen.push([screen.queryByRole("dialog") === null, document.activeElement?.textContent ?? ""])}>
+          <Dialog
+            open={open}
+            onOpenChange={setOpen}
+            title="T"
+            onClosed={() =>
+              seen.push([
+                screen.queryByRole("dialog") === null,
+                document.activeElement?.textContent ?? "",
+              ])
+            }
+          >
             <input aria-label="x" />
           </Dialog>
         </>
@@ -90,4 +115,3 @@ describe("Dialog", () => {
     await waitFor(() => expect(seen).toEqual([[true, "Open"]]));
   });
 });
-

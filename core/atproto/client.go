@@ -20,7 +20,10 @@ func NewClient(
 
 // NewClientWith is NewClient with a DNS TXT lookup for handle resolution
 // (nil = the system resolver); tests pass one so nothing touches the network.
-func NewClientWith(httpClient *http.Client, lookupTXT func(ctx context.Context, name string) ([]string, error)) *Client {
+func NewClientWith(
+	httpClient *http.Client,
+	lookupTXT func(ctx context.Context, name string) ([]string, error),
+) *Client {
 	if httpClient == nil {
 		httpClient = http.DefaultClient
 	}
@@ -36,7 +39,12 @@ func NewClientWith(httpClient *http.Client, lookupTXT func(ctx context.Context, 
 
 type txtFunc func(ctx context.Context, name string) ([]string, error)
 
-func (f txtFunc) LookupTXT(ctx context.Context, name string) ([]string, error) { return f(ctx, name) }
+func (f txtFunc) LookupTXT(
+	ctx context.Context,
+	name string,
+) ([]string, error) {
+	return f(ctx, name)
+}
 
 func (c *Client) ResolveIdentity(
 	ctx context.Context,

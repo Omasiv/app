@@ -52,7 +52,11 @@ func (s *Service) SearchAll(ctx context.Context, query SearchQuery) (SearchPage,
 	return s.searchAll(ctx, query, true)
 }
 
-func (s *Service) searchAll(ctx context.Context, query SearchQuery, mayRetry bool) (SearchPage, error) {
+func (s *Service) searchAll(
+	ctx context.Context,
+	query SearchQuery,
+	mayRetry bool,
+) (SearchPage, error) {
 	unstable := false
 	out := SearchPage{Hits: []SearchHit{}, Coverage: []SearchCoverage{}}
 	text := strings.TrimSpace(query.Text)
@@ -72,7 +76,11 @@ func (s *Service) searchAll(ctx context.Context, query SearchQuery, mayRetry boo
 	if err != nil {
 		return out, err
 	}
-	if query.SiteID != "" && !slices.ContainsFunc(sites, func(site SiteSummary) bool { return site.ID == query.SiteID }) {
+	if query.SiteID != "" &&
+		!slices.ContainsFunc(
+			sites,
+			func(site SiteSummary) bool { return site.ID == query.SiteID },
+		) {
 		return out, ErrNotFound
 	}
 	if text == "" {
@@ -89,7 +97,10 @@ func (s *Service) searchAll(ctx context.Context, query SearchQuery, mayRetry boo
 			return out, err
 		}
 		if include("site") && strings.Contains(strings.ToLower(site.Name), needle) {
-			out.Hits = append(out.Hits, SearchHit{SiteID: site.ID, Kind: "site", Title: site.Name, score: 2})
+			out.Hits = append(
+				out.Hits,
+				SearchHit{SiteID: site.ID, Kind: "site", Title: site.Name, score: 2},
+			)
 		}
 		coverage := SearchCoverage{SiteID: site.ID, Complete: true}
 		index, err := s.loadSearchIndex(ctx, site.ID)
@@ -114,7 +125,18 @@ func (s *Service) searchAll(ctx context.Context, query SearchQuery, mayRetry boo
 					}
 					if score > 0 {
 						ref := doc.ref
-						out.Hits = append(out.Hits, SearchHit{SiteID: site.ID, Kind: "entry", Title: doc.title, Snippet: truncateRunes(doc.body, 180), Entry: &ref, Draft: doc.draft, score: score})
+						out.Hits = append(
+							out.Hits,
+							SearchHit{
+								SiteID:  site.ID,
+								Kind:    "entry",
+								Title:   doc.title,
+								Snippet: truncateRunes(doc.body, 180),
+								Entry:   &ref,
+								Draft:   doc.draft,
+								score:   score,
+							},
+						)
 					}
 				}
 				if include("tag") {
@@ -126,7 +148,18 @@ func (s *Service) searchAll(ctx context.Context, query SearchQuery, mayRetry boo
 							}
 							tagSeen[identity] = true
 							ref := doc.ref
-							out.Hits = append(out.Hits, SearchHit{SiteID: site.ID, Kind: "tag", Title: tag.value, Entry: &ref, Collection: doc.ref.Collection, Field: tag.field, score: 2})
+							out.Hits = append(
+								out.Hits,
+								SearchHit{
+									SiteID:     site.ID,
+									Kind:       "tag",
+									Title:      tag.value,
+									Entry:      &ref,
+									Collection: doc.ref.Collection,
+									Field:      tag.field,
+									score:      2,
+								},
+							)
 						}
 					}
 				}
@@ -145,7 +178,12 @@ func (s *Service) searchAll(ctx context.Context, query SearchQuery, mayRetry boo
 			unstable = true
 		}
 		if fingerprintErr != nil || afterErr != nil || before != after {
-			out.Hits = append(out.Hits[:siteStart], slices.DeleteFunc(out.Hits[siteStart:], func(hit SearchHit) bool { return hit.Kind != "site" })...)
+			out.Hits = append(
+				out.Hits[:siteStart],
+				slices.DeleteFunc(
+					out.Hits[siteStart:],
+					func(hit SearchHit) bool { return hit.Kind != "site" },
+				)...)
 			coverage.Complete = false
 			coverage.Reason = "site changed during search; retry"
 		}
@@ -167,7 +205,10 @@ func (s *Service) searchAll(ctx context.Context, query SearchQuery, mayRetry boo
 				unstable = true
 			}
 			coverage.Reason = "site changed during search; retry"
-			out.Hits = slices.DeleteFunc(out.Hits, func(hit SearchHit) bool { return hit.SiteID == coverage.SiteID })
+			out.Hits = slices.DeleteFunc(
+				out.Hits,
+				func(hit SearchHit) bool { return hit.SiteID == coverage.SiteID },
+			)
 		}
 	}
 	liveSites, err := s.ListSites()
@@ -180,7 +221,10 @@ func (s *Service) searchAll(ctx context.Context, query SearchQuery, mayRetry boo
 	}
 	for _, site := range sites {
 		if !live[site.ID] {
-			out.Hits = slices.DeleteFunc(out.Hits, func(hit SearchHit) bool { return hit.SiteID == site.ID })
+			out.Hits = slices.DeleteFunc(
+				out.Hits,
+				func(hit SearchHit) bool { return hit.SiteID == site.ID },
+			)
 			unstable = true
 		}
 	}
@@ -192,7 +236,14 @@ func (s *Service) searchAll(ctx context.Context, query SearchQuery, mayRetry boo
 		for _, site := range liveSites {
 			if !known[site.ID] {
 				unstable = true
-				out.Coverage = append(out.Coverage, SearchCoverage{SiteID: site.ID, Complete: false, Reason: "site added during search; retry"})
+				out.Coverage = append(
+					out.Coverage,
+					SearchCoverage{
+						SiteID:   site.ID,
+						Complete: false,
+						Reason:   "site added during search; retry",
+					},
+				)
 			}
 		}
 	}
@@ -233,10 +284,14 @@ func (s *Service) searchAll(ctx context.Context, query SearchQuery, mayRetry boo
 
 func (s *Service) searchFingerprint(siteID string) (string, error) {
 	var fingerprint string
-	err := s.withSiteRepo(siteID, "search snapshot", func(repo *gitsync.Repo, rev string, _ fs.FS) error {
-		var err error
-		fingerprint, err = searchFingerprintIn(repo, rev)
-		return err
-	})
+	err := s.withSiteRepo(
+		siteID,
+		"search snapshot",
+		func(repo *gitsync.Repo, rev string, _ fs.FS) error {
+			var err error
+			fingerprint, err = searchFingerprintIn(repo, rev)
+			return err
+		},
+	)
 	return fingerprint, err
 }

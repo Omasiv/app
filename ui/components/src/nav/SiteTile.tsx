@@ -1,7 +1,16 @@
 import { styled, Text, View } from "@tamagui/core";
 
 // Tile colours from the design canvas; a site keeps its colour by name.
-const TILE_COLORS = ["#2f6f5e", "#7a3e8f", "#a1562a", "#2252b8", "#8a5a00", "#a2345b", "#3d6b2e", "#475569"];
+const TILE_COLORS = [
+  "#2f6f5e",
+  "#7a3e8f",
+  "#a1562a",
+  "#2252b8",
+  "#8a5a00",
+  "#a2345b",
+  "#3d6b2e",
+  "#475569",
+];
 
 /** The same name always gets the same colour. */
 export function tileColor(name: string): string {
@@ -31,7 +40,13 @@ const Frame = styled(View, {
   } as const,
 });
 
-const Letters = styled(Text, { fontFamily: "body", fontWeight: "700", fontSize: 11, color: "#ffffff", variants: { small: { true: { fontSize: 9 } } } as const });
+const Letters = styled(Text, {
+  fontFamily: "body",
+  fontWeight: "700",
+  fontSize: 11,
+  color: "#ffffff",
+  variants: { small: { true: { fontSize: 9 } } } as const,
+});
 
 const Dot = styled(View, {
   name: "SiteTileDot",
@@ -60,13 +75,52 @@ export interface SiteTileProps {
 /** A site's coloured tile with its initials. Decorative: the name goes next to it. */
 export function SiteTile({ name, small, conflict, dim, busy }: SiteTileProps) {
   return (
-    <Frame small={!!small} aria-hidden style={{ backgroundColor: tileColor(name), opacity: dim ? 0.6 : 1 }}>
+    <Frame
+      small={!!small}
+      aria-hidden
+      style={{ backgroundColor: tileColor(name), opacity: dim ? 0.6 : 1 }}
+    >
       <Letters small={!!small}>{tileInitials(name)}</Letters>
       {busy && (
-        <svg viewBox="0 0 36 36" width="100%" height="100%" aria-hidden style={{ position: "absolute", inset: -3, width: "calc(100% + 6px)", height: "calc(100% + 6px)" }}>
-          <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2" />
-          <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeDasharray="30 100">
-            <animateTransform attributeName="transform" type="rotate" from="0 18 18" to="360 18 18" dur="1.2s" repeatCount="indefinite" />
+        <svg
+          viewBox="0 0 36 36"
+          width="100%"
+          height="100%"
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: -3,
+            width: "calc(100% + 6px)",
+            height: "calc(100% + 6px)",
+          }}
+        >
+          <circle
+            cx="18"
+            cy="18"
+            r="16"
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.2"
+            strokeWidth="2"
+          />
+          <circle
+            cx="18"
+            cy="18"
+            r="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeDasharray="30 100"
+          >
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              from="0 18 18"
+              to="360 18 18"
+              dur="1.2s"
+              repeatCount="indefinite"
+            />
           </circle>
         </svg>
       )}

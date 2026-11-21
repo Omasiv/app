@@ -3,7 +3,12 @@ package feed
 import "io/fs"
 
 func zolaStatus(site fs.FS) (Status, *config, error) {
-	st := Status{Generator: "zola", Kind: KindBuiltin, How: "Zola's built-in feed", Files: []string{"config.toml"}}
+	st := Status{
+		Generator: "zola",
+		Kind:      KindBuiltin,
+		How:       "Zola's built-in feed",
+		Files:     []string{"config.toml"},
+	}
 	st.Settings.Collections = []Source{}
 	c, err := readConfig(site, "config.toml")
 	if err != nil {
@@ -26,7 +31,9 @@ func zolaStatus(site fs.FS) (Status, *config, error) {
 	st.Settings.Title, st.Settings.Description, st.Settings.SiteURL = str(t), str(d), str(b)
 	st.Settings.Limit, _ = num(l)
 	st.Settings.FullContent = true
-	st.Fixed = []string{"Zola's built-in feed lists every page, newest first, with its full content."}
+	st.Fixed = []string{
+		"Zola's built-in feed lists every page, newest first, with its full content.",
+	}
 	if exists(site, "templates/"+feed) {
 		st.Kind, st.How = KindCustom, "Zola, with the site's own feed template (templates/"+feed+")"
 		st.Files = append(st.Files, "templates/"+feed)
@@ -39,10 +46,16 @@ func zolaStatus(site fs.FS) (Status, *config, error) {
 	st.Can = Can{Enabled: true, Title: true, Description: true, Limit: true}
 	if key == "generate_feeds" {
 		if _, _, ok := lookup(c.fields, key); !ok {
-			st.Notes = append(st.Notes, "Turning the feed on writes generate_feeds, which needs Zola 0.19 or later; older versions use generate_feed.")
+			st.Notes = append(
+				st.Notes,
+				"Turning the feed on writes generate_feeds, which needs Zola 0.19 or later; older versions use generate_feed.",
+			)
 		}
 	}
-	st.Notes = append(st.Notes, "The title and description are the site's own: changing them changes the whole site's.")
+	st.Notes = append(
+		st.Notes,
+		"The title and description are the site's own: changing them changes the whole site's.",
+	)
 	return st, c, nil
 }
 

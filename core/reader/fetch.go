@@ -90,13 +90,20 @@ func (f *Fetcher) Fetch(ctx context.Context, s Source, v Validators) (Result, er
 	return res, nil
 }
 
-func (f *Fetcher) get(ctx context.Context, rawURL, accept string, v Validators) (*http.Response, error) {
+func (f *Fetcher) get(
+	ctx context.Context,
+	rawURL, accept string,
+	v Validators,
+) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return nil, err
 	}
 	if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
-		return nil, fmt.Errorf("only http and https addresses can be followed, not %q", req.URL.Scheme)
+		return nil, fmt.Errorf(
+			"only http and https addresses can be followed, not %q",
+			req.URL.Scheme,
+		)
 	}
 	req.Header.Set("User-Agent", UserAgent)
 	req.Header.Set("Accept", accept)
@@ -121,7 +128,12 @@ func readBody(resp *http.Response) ([]byte, error) {
 }
 
 func (f *Fetcher) feed(ctx context.Context, s Source, v Validators) (Result, error) {
-	resp, err := f.get(ctx, s.URL, "application/rss+xml, application/atom+xml, application/feed+json, application/json, application/xml, text/xml;q=0.9, */*;q=0.5", v)
+	resp, err := f.get(
+		ctx,
+		s.URL,
+		"application/rss+xml, application/atom+xml, application/feed+json, application/json, application/xml, text/xml;q=0.9, */*;q=0.5",
+		v,
+	)
 	if err != nil {
 		return Result{}, err
 	}
@@ -142,7 +154,10 @@ func (f *Fetcher) feed(ctx context.Context, s Source, v Validators) (Result, err
 	}
 	return Result{
 		Items: capItems(feed.Items), Title: feed.Title, SiteURL: feed.SiteURL,
-		Validators: Validators{ETag: resp.Header.Get("ETag"), LastModified: resp.Header.Get("Last-Modified")},
+		Validators: Validators{
+			ETag:         resp.Header.Get("ETag"),
+			LastModified: resp.Header.Get("Last-Modified"),
+		},
 	}, nil
 }
 
@@ -211,7 +226,11 @@ func (f *Fetcher) bluesky(ctx context.Context, s Source) (Result, error) {
 		base = "https://public.api.bsky.app"
 	}
 	var out bskyFeed
-	q := url.Values{"actor": {actor}, "limit": {fmt.Sprint(pageSize)}, "filter": {"posts_no_replies"}}
+	q := url.Values{
+		"actor":  {actor},
+		"limit":  {fmt.Sprint(pageSize)},
+		"filter": {"posts_no_replies"},
+	}
 	if err := f.getJSON(ctx, strings.TrimRight(base, "/")+"/xrpc/app.bsky.feed.getAuthorFeed?"+q.Encode(), &out); err != nil {
 		return Result{}, err
 	}
@@ -238,9 +257,17 @@ func (f *Fetcher) bluesky(ctx context.Context, s Source) (Result, error) {
 	}
 	name := actor
 	if len(out.Feed) > 0 {
-		name = firstNonEmpty(out.Feed[0].Post.Author.DisplayName, out.Feed[0].Post.Author.Handle, actor)
+		name = firstNonEmpty(
+			out.Feed[0].Post.Author.DisplayName,
+			out.Feed[0].Post.Author.Handle,
+			actor,
+		)
 	}
-	return Result{Items: capItems(items), Title: name, SiteURL: "https://bsky.app/profile/" + actor}, nil
+	return Result{
+		Items:   capItems(items),
+		Title:   name,
+		SiteURL: "https://bsky.app/profile/" + actor,
+	}, nil
 }
 
 func firstLine(s string) string {
@@ -294,11 +321,18 @@ func (f *Fetcher) standard(ctx context.Context, s Source) (Result, error) {
 	}
 	pds = strings.TrimRight(pds, "/")
 	var pubURI string // the one publication this source follows; "" = all the author's
-	if collection, rkey, ok := strings.Cut(rest, "/"); ok && collection == "site.standard.publication" && rkey != "" {
+	if collection, rkey, ok := strings.Cut(rest, "/"); ok &&
+		collection == "site.standard.publication" &&
+		rkey != "" {
 		pubURI = "at://" + did + "/site.standard.publication/" + rkey
 	}
 	var list listRecords
-	q := url.Values{"repo": {did}, "collection": {"site.standard.document"}, "limit": {fmt.Sprint(pageSize)}, "reverse": {"true"}}
+	q := url.Values{
+		"repo":       {did},
+		"collection": {"site.standard.document"},
+		"limit":      {fmt.Sprint(pageSize)},
+		"reverse":    {"true"},
+	}
 	if err := f.getJSON(ctx, pds+"/xrpc/com.atproto.repo.listRecords?"+q.Encode(), &list); err != nil {
 		return Result{}, err
 	}
@@ -311,7 +345,11 @@ func (f *Fetcher) standard(ctx context.Context, s Source) (Result, error) {
 		d, c, r := splitURI(uri)
 		if c == "site.standard.publication" && r != "" {
 			qq := url.Values{"repo": {d}, "collection": {c}, "rkey": {r}}
-			_ = f.getJSON(ctx, pds+"/xrpc/com.atproto.repo.getRecord?"+qq.Encode(), &p) // a missing publication only costs the link
+			_ = f.getJSON(
+				ctx,
+				pds+"/xrpc/com.atproto.repo.getRecord?"+qq.Encode(),
+				&p,
+			) // a missing publication only costs the link
 		}
 		pubs[uri] = p
 		return p
@@ -333,7 +371,9 @@ func (f *Fetcher) standard(ctx context.Context, s Source) (Result, error) {
 		}
 		items = append(items, Item{
 			ID: r.URI, Ref: r.URI, Title: clean(v.Title), URL: link, Author: pub.Value.Name,
-			Published: parseTime(v.PublishedAt), Summary: snippet(firstNonEmpty(v.Description, v.TextContent), 280), Content: strings.TrimSpace(v.TextContent),
+			Published: parseTime(
+				v.PublishedAt,
+			), Summary: snippet(firstNonEmpty(v.Description, v.TextContent), 280), Content: strings.TrimSpace(v.TextContent),
 		})
 	}
 	sortNewest(items)

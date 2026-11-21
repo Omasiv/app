@@ -2,7 +2,9 @@
    traffic-light buttons sit over the sidebar's top, so only the sidebar
    (and the full-width onboarding page) leaves room for them. */
 :root[data-platform="mac"] .pr-sidebar,
-:root[data-platform="mac"] .pr-onboarding { padding-top: 52px; }
+:root[data-platform="mac"] .pr-onboarding {
+  padding-top: 52px;
+}
 /* The window drags by the strip above the sidebar's content. */
 :root[data-platform="mac"] .pr-sidebar::before {
   content: "";
@@ -15,7 +17,13 @@
 }
 /* The header bar is the title bar on macOS: it drags the window, and
    leaves room for the traffic lights when the sidebar is hidden. */
-:root[data-platform="mac"] .pr-header { --wails-draggable: drag; }
+:root[data-platform="mac"] .pr-header {
+  --wails-draggable: drag;
+}
 :root[data-platform="mac"] .pr-no-drag,
-:root[data-platform="mac"] .pr-header button { --wails-draggable: no-drag; }
-:root[data-platform="mac"] .pr-sidebar-toggle { --wails-draggable: no-drag; }
+:root[data-platform="mac"] .pr-header button {
+  --wails-draggable: no-drag;
+}
+:root[data-platform="mac"] .pr-sidebar-toggle {
+  --wails-draggable: no-drag;
+}

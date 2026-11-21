@@ -9,7 +9,11 @@ import { ValidationList } from "../../src/fields/ValidationList";
 const fields: Field[] = [
   { name: "title", label: "Title", type: "string", required: true },
   { name: "tags", type: "list", of: "string", max: 2 },
-  { name: "seo", type: "object", fields: [{ name: "description", label: "Description", type: "text", max: 10 }] },
+  {
+    name: "seo",
+    type: "object",
+    fields: [{ name: "description", label: "Description", type: "text", max: 10 }],
+  },
 ];
 const issues: FieldIssue[] = [
   { field: "title", rule: "required", message: "Title is required" },
@@ -18,18 +22,32 @@ const issues: FieldIssue[] = [
 ];
 
 const form = (over: Partial<Parameters<typeof EntryForm>[0]> = {}) =>
-  render(<EntryForm fields={fields} values={{}} keys={[]} readOnly={false} onChange={() => {}} issues={issues} {...over} />);
+  render(
+    <EntryForm
+      fields={fields}
+      values={{}}
+      keys={[]}
+      readOnly={false}
+      onChange={() => {}}
+      issues={issues}
+      {...over}
+    />,
+  );
 
 describe("field errors in the form", () => {
   it("shows each issue under its own field, including inside an object", () => {
     form();
     const title = screen.getByLabelText(/^Title/).closest(".pf-has-error") as HTMLElement;
     expect(within(title).getByText("Title is required")).toBeTruthy();
-    const tags = screen.getByRole("group", { name: "tags" }).closest(".pf-has-error") as HTMLElement;
+    const tags = screen
+      .getByRole("group", { name: "tags" })
+      .closest(".pf-has-error") as HTMLElement;
     expect(within(tags).getByText("tags has 3 items; at most 2")).toBeTruthy();
     const seo = screen.getByRole("group", { name: "seo" });
     expect(within(seo).getByText("Description is 14 characters; at most 10")).toBeTruthy();
-    expect(screen.getAllByText(/.+/).filter((e) => e.getAttribute("data-field-error") !== null)).toHaveLength(3);
+    expect(
+      screen.getAllByText(/.+/).filter((e) => e.getAttribute("data-field-error") !== null),
+    ).toHaveLength(3);
   });
 
   it("marks a field with an issue as invalid and leaves the others alone", () => {
@@ -40,9 +58,16 @@ describe("field errors in the form", () => {
   });
 
   it("shows several issues of one field, and nothing when there are none", () => {
-    const { rerender } = form({ issues: [issues[0], { field: "title", rule: "min", message: "Title is 1 character; at least 3" }] });
+    const { rerender } = form({
+      issues: [
+        issues[0],
+        { field: "title", rule: "min", message: "Title is 1 character; at least 3" },
+      ],
+    });
     expect(document.querySelectorAll("[data-field-error]")).toHaveLength(2);
-    rerender(<EntryForm fields={fields} values={{}} keys={[]} readOnly={false} onChange={() => {}} />);
+    rerender(
+      <EntryForm fields={fields} values={{}} keys={[]} readOnly={false} onChange={() => {}} />,
+    );
     expect(document.querySelectorAll("[data-field-error]")).toHaveLength(0);
     expect(screen.getByLabelText(/^Title/).getAttribute("aria-invalid")).toBeNull();
   });
@@ -71,7 +96,9 @@ describe("ValidationList", () => {
     expect(onGoTo).toHaveBeenLastCalledWith("seo.description");
   });
   it("uses the singular, and shows nothing when all is well", () => {
-    const { container, rerender } = render(<ValidationList issues={[issues[0]]} onGoTo={() => {}} />);
+    const { container, rerender } = render(
+      <ValidationList issues={[issues[0]]} onGoTo={() => {}} />,
+    );
     expect(screen.getByText("1 thing to fix in this entry")).toBeTruthy();
     rerender(<ValidationList issues={[]} onGoTo={() => {}} />);
     expect(container.textContent).toBe("");

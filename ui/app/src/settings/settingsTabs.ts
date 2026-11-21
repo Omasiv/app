@@ -1,11 +1,35 @@
-export type SettingsTab = "git" | "services" | "library" | "preferences" | "general" | "collections" | "media" | "deploy" | "publishing" | "feed" | "seo";
+export type SettingsTab =
+  | "git"
+  | "services"
+  | "library"
+  | "preferences"
+  | "general"
+  | "collections"
+  | "media"
+  | "deploy"
+  | "publishing"
+  | "feed"
+  | "seo";
 
 export interface SettingsTabInfo {
   id: SettingsTab;
   label: string;
   /** The sidebar group: account-wide, about this device, or about the open site. */
   group: "accounts" | "app" | "site";
-  icon: "git" | "library" | "person" | "keyboard" | "feed" | "storage" | "atproto" | "appearance" | "sync" | "site" | "collections" | "feed" | "seo";
+  icon:
+    | "git"
+    | "library"
+    | "person"
+    | "keyboard"
+    | "feed"
+    | "storage"
+    | "atproto"
+    | "appearance"
+    | "sync"
+    | "site"
+    | "collections"
+    | "feed"
+    | "seo";
   /** The badge colour, from the canvas. */
   color: string;
 }
@@ -13,7 +37,13 @@ export interface SettingsTabInfo {
 export const SETTINGS_TABS: SettingsTabInfo[] = [
   { id: "git", label: "Git", group: "accounts", icon: "git", color: "#24292f" },
   { id: "services", label: "Services", group: "accounts", icon: "storage", color: "#0f766e" },
-  { id: "library", label: "Library & Reader", group: "accounts", icon: "library", color: "#2252b8" },
+  {
+    id: "library",
+    label: "Library & Reader",
+    group: "accounts",
+    icon: "library",
+    color: "#2252b8",
+  },
   { id: "preferences", label: "Preferences", group: "app", icon: "appearance", color: "#6b7280" },
   { id: "general", label: "General", group: "site", icon: "site", color: "#2f6f5e" },
   { id: "collections", label: "Collections", group: "site", icon: "collections", color: "#7a3e8f" },
@@ -24,8 +54,9 @@ export const SETTINGS_TABS: SettingsTabInfo[] = [
   { id: "seo", label: "SEO", group: "site", icon: "seo", color: "#2252b8" },
 ];
 
-export const settingsLabel = (tab: SettingsTab) => SETTINGS_TABS.find((t) => t.id === tab)?.label ?? "Settings";
-
+export const settingsLabel = (tab: SettingsTab) =>
+  SETTINGS_TABS.find((t) => t.id === tab)?.label ?? "Settings";
 
 /** Account and app settings are one scrolling page; the site's own settings are separate. */
-export const isAccountTab = (tab: SettingsTab) => SETTINGS_TABS.find((t) => t.id === tab)?.group !== "site";
+export const isAccountTab = (tab: SettingsTab) =>
+  SETTINGS_TABS.find((t) => t.id === tab)?.group !== "site";

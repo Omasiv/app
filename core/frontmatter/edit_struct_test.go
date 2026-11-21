@@ -39,19 +39,39 @@ func TestSetList(t *testing.T) {
 		{"tags: [a]\n", []any{"a, b", "true"}, "tags: [\"a, b\", \"true\"]\n"},
 		{"tags: x\n", []any{"a", "b"}, "tags:\n  - a\n  - b\n"},
 		// Items that stay keep their exact text; new ones follow the first item's quoting.
-		{"tags: [hugo, 'static sites', \"how-to\"]\n", []string{"how-to", "new", "hugo"}, "tags: [\"how-to\", new, hugo]\n"},
-		{"tags: [\"astro\", \"blogging\"]\n", []any{"astro", "new"}, "tags: [\"astro\", \"new\"]\n"},
+		{
+			"tags: [hugo, 'static sites', \"how-to\"]\n",
+			[]string{"how-to", "new", "hugo"},
+			"tags: [\"how-to\", new, hugo]\n",
+		},
+		{
+			"tags: [\"astro\", \"blogging\"]\n",
+			[]any{"astro", "new"},
+			"tags: [\"astro\", \"new\"]\n",
+		},
 		{"tags: ['astro']\n", []any{"it's"}, "tags: ['it''s']\n"},
-		{"tags: [a]\n", []any{"x]y", "p,q", "k: v", "#c"}, "tags: [\"x]y\", \"p,q\", \"k: v\", \"#c\"]\n"},
+		{
+			"tags: [a]\n",
+			[]any{"x]y", "p,q", "k: v", "#c"},
+			"tags: [\"x]y\", \"p,q\", \"k: v\", \"#c\"]\n",
+		},
 		{"tags: []\n", []any{"a"}, "tags: [a]\n"},
 		{"tags: [a]\n", []any{"a", "yes"}, "tags: [a, \"yes\"]\n"},
 		{"tags:\n  - a\n", []any{"a", "on"}, "tags:\n  - a\n  - \"on\"\n"},
 		{"nums: [1, 2]\n", []any{int64(1), int64(3), true, 2.5}, "nums: [1, 3, true, 2.5]\n"},
-		{"tags:\n  - a  # first\n  - \"b\"\n", []any{"b", "c", "a"}, "tags:\n  - \"b\"\n  - c\n  - a  # first\n"},
+		{
+			"tags:\n  - a  # first\n  - \"b\"\n",
+			[]any{"b", "c", "a"},
+			"tags:\n  - \"b\"\n  - c\n  - a  # first\n",
+		},
 		{"tags:\n    - 'a'\n", []any{"a", "b"}, "tags:\n    - 'a'\n    - 'b'\n"},
 		{"tags:   # the tags\n  - a\n", []any{"z"}, "tags:   # the tags\n  - z\n"},
 		{"tags:\n  - a\n", []any{}, "tags: []\n"},
-		{"dates: [2026-01-01]\n", []any{Plain("2026-01-01"), Plain("2026-02-02")}, "dates: [2026-01-01, 2026-02-02]\n"},
+		{
+			"dates: [2026-01-01]\n",
+			[]any{Plain("2026-01-01"), Plain("2026-02-02")},
+			"dates: [2026-01-01, 2026-02-02]\n",
+		},
 	}
 	for _, tt := range tests {
 		key, _, _ := strings.Cut(tt.old, ":")
@@ -62,12 +82,20 @@ func TestSetList(t *testing.T) {
 }
 
 func TestSetMapReplacesSpan(t *testing.T) {
-	got := setIn(t, "nested:\n  author: sid\n  draft: false\n", "nested", map[string]any{"author": "amy"})
+	got := setIn(
+		t,
+		"nested:\n  author: sid\n  draft: false\n",
+		"nested",
+		map[string]any{"author": "amy"},
+	)
 	if want := "nested:\n  author: amy\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 	got = setIn(t, "nested: x\n", "nested", map[string]any{
-		"b": []any{"x", map[string]any{"k": int64(1)}}, "a": Plain("2026-01-01"), "c": "2026-01-01", "d": map[string]any{},
+		"b": []any{
+			"x",
+			map[string]any{"k": int64(1)},
+		}, "a": Plain("2026-01-01"), "c": "2026-01-01", "d": map[string]any{},
 	})
 	want := "nested:\n  a: 2026-01-01\n  b:\n    - x\n    - k: 1\n  c: \"2026-01-01\"\n  d: {}\n"
 	if got != want {
@@ -119,7 +147,12 @@ func TestSetAnchoredValueIsRefused(t *testing.T) { // Review Focus 5
 	if err := d.Set("copy", "y"); err != nil {
 		t.Fatal(err)
 	}
-	want := bytes.Replace(src, []byte("copy: *b\n"), []byte("copy: \"y\"\n"), 1) // y is a bool to YAML 1.1 parsers
+	want := bytes.Replace(
+		src,
+		[]byte("copy: *b\n"),
+		[]byte("copy: \"y\"\n"),
+		1,
+	) // y is a bool to YAML 1.1 parsers
 	if !bytes.Equal(d.Bytes(), want) {
 		t.Errorf("got:\n%s\nwant:\n%s", d.Bytes(), want)
 	}
@@ -132,17 +165,59 @@ func TestSetNewKey(t *testing.T) {
 		value    any
 		want     string
 	}{
-		{"after trailing comments", "---\na: 1\n\n# trailing\n---\n", "b", "x", "---\na: 1\n\n# trailing\nb: x\n---\n"},
+		{
+			"after trailing comments",
+			"---\na: 1\n\n# trailing\n---\n",
+			"b",
+			"x",
+			"---\na: 1\n\n# trailing\nb: x\n---\n",
+		},
 		{"into an empty block", "---\n---\n", "b", "x", "---\nb: x\n---\n"},
 		{"no frontmatter yet", "# Title\n", "title", "T", "---\ntitle: T\n---\n# Title\n"},
 		{"empty file", "", "title", "T", "---\ntitle: T\n---\n"},
-		{"no frontmatter, CRLF", "# Title\r\ntext\r\n", "title", "T", "---\r\ntitle: T\r\n---\r\n# Title\r\ntext\r\n"},
-		{"no frontmatter, BOM stays first", "\xef\xbb\xbf# Title\n", "title", "T", "\xef\xbb\xbf---\ntitle: T\n---\n# Title\n"},
-		{"CRLF block", "---\r\na: 1\r\n---\r\n", "tags", []any{"x", "no"}, "---\r\na: 1\r\ntags:\r\n  - x\r\n  - \"no\"\r\n---\r\n"},
+		{
+			"no frontmatter, CRLF",
+			"# Title\r\ntext\r\n",
+			"title",
+			"T",
+			"---\r\ntitle: T\r\n---\r\n# Title\r\ntext\r\n",
+		},
+		{
+			"no frontmatter, BOM stays first",
+			"\xef\xbb\xbf# Title\n",
+			"title",
+			"T",
+			"\xef\xbb\xbf---\ntitle: T\n---\n# Title\n",
+		},
+		{
+			"CRLF block",
+			"---\r\na: 1\r\n---\r\n",
+			"tags",
+			[]any{"x", "no"},
+			"---\r\na: 1\r\ntags:\r\n  - x\r\n  - \"no\"\r\n---\r\n",
+		},
 		{"key that needs quotes", "---\na: 1\n---\n", "a: b", "x", "---\na: 1\n\"a: b\": x\n---\n"},
-		{"string that looks like a date", "---\na: 1\n---\n", "date", "2026-01-01", "---\na: 1\ndate: \"2026-01-01\"\n---\n"},
-		{"plain date", "---\na: 1\n---\n", "date", Plain("2026-01-01"), "---\na: 1\ndate: 2026-01-01\n---\n"},
-		{"key that a merge brings in gets its own line", "---\nb: &b\n  a: 1\n<<: *b\n---\n", "a", int64(2), "---\nb: &b\n  a: 1\n<<: *b\na: 2\n---\n"},
+		{
+			"string that looks like a date",
+			"---\na: 1\n---\n",
+			"date",
+			"2026-01-01",
+			"---\na: 1\ndate: \"2026-01-01\"\n---\n",
+		},
+		{
+			"plain date",
+			"---\na: 1\n---\n",
+			"date",
+			Plain("2026-01-01"),
+			"---\na: 1\ndate: 2026-01-01\n---\n",
+		},
+		{
+			"key that a merge brings in gets its own line",
+			"---\nb: &b\n  a: 1\n<<: *b\n---\n",
+			"a",
+			int64(2),
+			"---\nb: &b\n  a: 1\n<<: *b\na: 2\n---\n",
+		},
 	}
 	for _, tt := range tests {
 		d := mustParse(t, tt.in)

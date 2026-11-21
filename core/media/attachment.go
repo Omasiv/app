@@ -21,7 +21,8 @@ func Attachment(name string, data []byte) (Result, error) {
 		mime, valid = "application/pdf", bytes.HasPrefix(data, []byte("%PDF-"))
 	case ".zip":
 		mime = "application/zip"
-		valid = bytes.HasPrefix(data, []byte("PK\x03\x04")) || bytes.HasPrefix(data, []byte("PK\x05\x06"))
+		valid = bytes.HasPrefix(data, []byte("PK\x03\x04")) ||
+			bytes.HasPrefix(data, []byte("PK\x05\x06"))
 	case ".txt", ".csv":
 		mime = "text/plain; charset=utf-8"
 		if ext == ".csv" {

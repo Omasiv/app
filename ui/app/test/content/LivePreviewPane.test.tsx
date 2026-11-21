@@ -18,7 +18,18 @@ test("starts only when asked, then shows the entry's page and sends the edit", a
 
 test("says what is missing and does not start anything itself", async () => {
   const b = createFakeBridge(sampleSeed());
-  b.setPreviewOutcome("site1", { state: "missing", needs: [{ name: "Hugo", program: "hugo", command: "brew install hugo", url: "https://gohugo.io/installation/" }], limits: [] });
+  b.setPreviewOutcome("site1", {
+    state: "missing",
+    needs: [
+      {
+        name: "Hugo",
+        program: "hugo",
+        command: "brew install hugo",
+        url: "https://gohugo.io/installation/",
+      },
+    ],
+    limits: [],
+  });
   render(<LivePreviewPane bridge={b} siteId="site1" entryRef={ref} edit={edit} />);
   await userEvent.setup().click(await screen.findByRole("button", { name: "Start preview" }));
   expect(await screen.findByText("brew install hugo")).toBeTruthy();

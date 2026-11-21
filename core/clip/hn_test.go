@@ -35,7 +35,10 @@ func TestResolveHN(t *testing.T) {
 	mux.HandleFunc("/item/43.json", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"id":43,"type":"story","title":"Ask HN: X"}`))
 	})
-	mux.HandleFunc("/item/44.json", func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`null`)) })
+	mux.HandleFunc(
+		"/item/44.json",
+		func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`null`)) },
+	)
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 	ctx := context.Background()

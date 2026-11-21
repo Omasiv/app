@@ -6,13 +6,25 @@ import type { EntrySummary } from "@pressroom/bridge";
 import { EntryCard, ViewToggle } from "../../../src/content/list";
 
 const entry = (over: Partial<EntrySummary> = {}): EntrySummary => ({
-  ref: { collection: "posts", path: "content/posts/a.md" }, slug: "a", title: "Alpha", date: "2026-11-01",
-  hasDraft: false, draftOnly: false, words: 450, fields: { description: "About alpha", tags: ["go", "web", "x", "y"] }, ...over,
+  ref: { collection: "posts", path: "content/posts/a.md" },
+  slug: "a",
+  title: "Alpha",
+  date: "2026-11-01",
+  hasDraft: false,
+  draftOnly: false,
+  words: 450,
+  fields: { description: "About alpha", tags: ["go", "web", "x", "y"] },
+  ...over,
 });
 
 describe("EntryCard", () => {
   it("shows the same facts as a row: title, slug, date, saved time and tags", () => {
-    render(<EntryCard entry={entry({ editedAt: new Date(Date.now() - 4 * 60000).toISOString() })} onOpen={() => {}} />);
+    render(
+      <EntryCard
+        entry={entry({ editedAt: new Date(Date.now() - 4 * 60000).toISOString() })}
+        onOpen={() => {}}
+      />,
+    );
     const card = screen.getByRole("button", { name: /Alpha/ });
     expect(card.textContent).toMatch(/2026-11-01/);
     expect(screen.getByText("a.md")).toBeTruthy(); // the file name
@@ -27,7 +39,9 @@ describe("EntryCard", () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
   it("says whether it is new, a draft, being deleted or moved", () => {
-    const { rerender } = render(<EntryCard entry={entry({ draftOnly: true, hasDraft: true })} onOpen={() => {}} />);
+    const { rerender } = render(
+      <EntryCard entry={entry({ draftOnly: true, hasDraft: true })} onOpen={() => {}} />,
+    );
     expect(screen.getByText("New")).toBeTruthy();
     rerender(<EntryCard entry={entry({ hasDraft: true })} onOpen={() => {}} />);
     expect(screen.getByText("Draft")).toBeTruthy();
@@ -42,7 +56,9 @@ describe("EntryCard", () => {
     expect(screen.queryByText("New")).toBeNull();
   });
   it("shows the image slot it is given and marks the card selected", () => {
-    render(<EntryCard entry={entry()} onOpen={() => {}} selected image={<img alt="" src="x.png" />} />);
+    render(
+      <EntryCard entry={entry()} onOpen={() => {}} selected image={<img alt="" src="x.png" />} />,
+    );
     expect(document.querySelector("img")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Alpha/ }).getAttribute("aria-pressed")).toBe("true");
   });
@@ -54,7 +70,9 @@ describe("ViewToggle", () => {
     render(<ViewToggle value="list" onChange={onChange} />);
     expect(screen.getByRole("group", { name: "View" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "Cards" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Cards" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Cards" }));
     expect(onChange).toHaveBeenCalledWith("cards");
   });

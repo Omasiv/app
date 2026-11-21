@@ -33,7 +33,9 @@ func (s *Service) siteDir(id string) string {
 func (s *Service) gitOptions(site SiteSummary) gitsync.Options {
 	return gitsync.Options{
 		URL: site.RepoURL, Branch: site.Branch, DraftPrefix: siteDraftPrefix(site.Root), BlobLimit: blobLimit, Root: site.Root,
-		Credentials: s.credentials(site.AccountID), SquashSaves: site.SaveHistory == SaveHistorySquash,
+		Credentials: s.credentials(
+			site.AccountID,
+		), SquashSaves: site.SaveHistory == SaveHistorySquash,
 	}
 }
 
@@ -72,7 +74,10 @@ func parseRepoURL(raw string) repoURL {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {
 		// Unparseable: if it has userinfo at all, assume the worst.
-		return repoURL{path: strings.TrimSuffix(strings.TrimRight(raw, "/"), ".git"), secret: strings.Contains(raw, "@")}
+		return repoURL{
+			path:   strings.TrimSuffix(strings.TrimRight(raw, "/"), ".git"),
+			secret: strings.Contains(raw, "@"),
+		}
 	}
 	r := repoURL{host: strings.ToLower(u.Host), path: trim(u.Path)}
 	if u.User != nil {
@@ -129,7 +134,8 @@ func (s *Service) checkNewRepoLocked(repoURL, root string) error {
 
 // rootsOverlap: one folder is the other or inside it ("" is the whole repository).
 func rootsOverlap(a, b string) bool {
-	return a == "" || b == "" || a == b || strings.HasPrefix(a, b+"/") || strings.HasPrefix(b, a+"/")
+	return a == "" || b == "" || a == b || strings.HasPrefix(a, b+"/") ||
+		strings.HasPrefix(b, a+"/")
 }
 
 // siteDraftPrefix keeps the draft branches of sites sharing a repository
@@ -147,12 +153,20 @@ func cleanRoot(root string) (string, error) {
 	if root == "" || root == "." {
 		return "", nil
 	}
-	if !fs.ValidPath(root) || strings.ContainsAny(root, " ~^:?*[@") || strings.Contains(root, "..") || strings.HasSuffix(root, ".lock") {
-		return "", fmt.Errorf("api: site folder %q must be a relative path in the repository, like apps/blog", root)
+	if !fs.ValidPath(root) || strings.ContainsAny(root, " ~^:?*[@") ||
+		strings.Contains(root, "..") ||
+		strings.HasSuffix(root, ".lock") {
+		return "", fmt.Errorf(
+			"api: site folder %q must be a relative path in the repository, like apps/blog",
+			root,
+		)
 	}
 	for _, part := range strings.Split(root, "/") {
 		if strings.HasPrefix(part, ".") || strings.HasSuffix(part, ".lock") {
-			return "", fmt.Errorf("api: site folder %q: folder names can't start with a dot or end in .lock", root)
+			return "", fmt.Errorf(
+				"api: site folder %q: folder names can't start with a dot or end in .lock",
+				root,
+			)
 		}
 	}
 	for _, c := range root {

@@ -28,25 +28,51 @@ describe("fakeBridge", () => {
     const b = createFakeBridge(sampleSeed());
     const e = await b.getEntry("site1", ref);
     await b.saveDraft("site1", { ref, base: e.base, fields: { title: "One" } });
-    await expect(b.saveDraft("site1", { ref, base: e.base, fields: { title: "Two" } })).rejects.toThrow(/changed elsewhere/);
+    await expect(
+      b.saveDraft("site1", { ref, base: e.base, fields: { title: "Two" } }),
+    ).rejects.toThrow(/changed elsewhere/);
   });
 
   it("fails on demand and records calls", async () => {
     const b = createFakeBridge(sampleSeed());
     b.fail("saveDraft", new Error("changed elsewhere since it was opened; reload it"));
-    await expect(b.saveDraft("site1", { ref, base: "x", fields: {} })).rejects.toThrow(/changed elsewhere/);
-    expect(b.calls.at(-1)).toEqual({ method: "saveDraft", args: ["site1", { ref, base: "x", fields: {} }] });
+    await expect(b.saveDraft("site1", { ref, base: "x", fields: {} })).rejects.toThrow(
+      /changed elsewhere/,
+    );
+    expect(b.calls.at(-1)).toEqual({
+      method: "saveDraft",
+      args: ["site1", { ref, base: "x", fields: {} }],
+    });
     const e = await b.getEntry("site1", ref);
-    await expect(b.saveDraft("site1", { ref, base: e.base, fields: { title: "ok" } })).resolves.toMatchObject({ changed: true });
+    await expect(
+      b.saveDraft("site1", { ref, base: e.base, fields: { title: "ok" } }),
+    ).resolves.toMatchObject({ changed: true });
   });
 
   it("creates new entries and refuses duplicates", async () => {
     const b = createFakeBridge(sampleSeed());
-    const r = await b.saveDraft("site1", { ref: { collection: "posts", path: "" }, base: "", new: true, slug: "fresh", fields: { title: "Fresh" } });
+    const r = await b.saveDraft("site1", {
+      ref: { collection: "posts", path: "" },
+      base: "",
+      new: true,
+      slug: "fresh",
+      fields: { title: "Fresh" },
+    });
     expect(r.draft.entry.path).toBe("content/posts/fresh.md");
-    await expect(b.saveDraft("site1", { ref: { collection: "posts", path: "" }, base: "", new: true, slug: "fresh", fields: {} })).rejects.toThrow(/already exists/);
+    await expect(
+      b.saveDraft("site1", {
+        ref: { collection: "posts", path: "" },
+        base: "",
+        new: true,
+        slug: "fresh",
+        fields: {},
+      }),
+    ).rejects.toThrow(/already exists/);
     const list = await b.listEntries("site1", "posts");
-    expect(list.entries.find((x) => x.ref.path === r.draft.entry.path)).toMatchObject({ draftOnly: true, hasDraft: true });
+    expect(list.entries.find((x) => x.ref.path === r.draft.entry.path)).toMatchObject({
+      draftOnly: true,
+      hasDraft: true,
+    });
   });
 
   it("drives sign-in by hand", async () => {
@@ -72,7 +98,11 @@ describe("fakeBridge", () => {
     await b.publish("site1", later.draft);
     expect(await b.listDrafts("site1")).toEqual([]);
     expect((await b.getEntry("site1", ref)).fields.title).toBe("Two");
-    const d2 = await b.saveDraft("site1", { ref, base: (await b.getEntry("site1", ref)).base, fields: { title: "Three" } });
+    const d2 = await b.saveDraft("site1", {
+      ref,
+      base: (await b.getEntry("site1", ref)).base,
+      fields: { title: "Three" },
+    });
     await b.discardDraft("site1", d2.draft);
     expect((await b.getEntry("site1", ref)).source).toBe("main");
   });
@@ -88,8 +118,14 @@ describe("fakeBridge", () => {
     const pub = await b.getPublished("site1", ref);
     expect(pub.fields.title).toBe("Theirs");
     b.editMainElsewhere("site1", ref.path, { title: "Theirs again" });
-    expect(conflictOf(await b.restartDraft("site1", draft, pub.base).catch((x) => x))?.kind).toBe("path");
-    const restarted = await b.restartDraft("site1", draft, (await b.getPublished("site1", ref)).base);
+    expect(conflictOf(await b.restartDraft("site1", draft, pub.base).catch((x) => x))?.kind).toBe(
+      "path",
+    );
+    const restarted = await b.restartDraft(
+      "site1",
+      draft,
+      (await b.getPublished("site1", ref)).base,
+    );
     await b.publish("site1", restarted);
     expect((await b.getEntry("site1", ref)).fields.title).toBe("Mine");
   });
@@ -101,7 +137,9 @@ describe("fakeBridge", () => {
     expect(r.changed).toBe(true);
     expect(await b.listDrafts("site1")).toEqual([]);
     await b.saveDraft("site1", { ref, base: r.mainRev, fields: { title: "D" } });
-    const err = await b.saveDirect("site1", { ref, base: r.mainRev, fields: { title: "X" } }).catch((x) => x);
+    const err = await b
+      .saveDirect("site1", { ref, base: r.mainRev, fields: { title: "X" } })
+      .catch((x) => x);
     expect(conflictOf(err)?.kind).toBe("has-draft");
   });
 
@@ -111,21 +149,32 @@ describe("fakeBridge", () => {
     b.editMainElsewhere("site1", "content/posts/older.md", { title: "Other" });
     const now = await b.getEntry("site1", ref);
     expect(now.base).not.toBe(e.base);
-    await expect(b.saveDirect("site1", { ref, base: e.base, fields: { title: "Fine" } })).resolves.toMatchObject({ changed: true });
+    await expect(
+      b.saveDirect("site1", { ref, base: e.base, fields: { title: "Fine" } }),
+    ).resolves.toMatchObject({ changed: true });
   });
 
   it("adds images to the entry's draft like the core", async () => {
     const b = createFakeBridge(sampleSeed());
     const jpeg = btoa("\xFF\xD8\xFF\xE0rest");
     const e = await b.getEntry("site1", ref);
-    const r = await b.addMedia("site1", { entry: ref, base: e.base, name: "My Photo.JPG", data: jpeg });
+    const r = await b.addMedia("site1", {
+      entry: ref,
+      base: e.base,
+      name: "My Photo.JPG",
+      data: jpeg,
+    });
     expect(r).toMatchObject({ url: "/images/my-photo.jpg", path: "static/images/my-photo.jpg" });
     const d = await b.getEntry("site1", ref);
     expect(d.source).toBe("draft");
     expect(d.base).toBe(r.draft!.rev);
     expect((await b.getMedia("site1", ref, r.url)).mime).toBe("image/jpeg");
-    await expect(b.addMedia("site1", { entry: ref, base: e.base, name: "x.jpg", data: jpeg })).rejects.toThrow(/changed elsewhere/);
-    await expect(b.addMedia("site1", { entry: ref, base: d.base, name: "x.txt", data: btoa("hello") })).rejects.toThrow(/not a supported image/);
+    await expect(
+      b.addMedia("site1", { entry: ref, base: e.base, name: "x.jpg", data: jpeg }),
+    ).rejects.toThrow(/changed elsewhere/);
+    await expect(
+      b.addMedia("site1", { entry: ref, base: d.base, name: "x.txt", data: btoa("hello") }),
+    ).rejects.toThrow(/not a supported image/);
     await b.discardDraft("site1", r.draft!);
     expect(b.images("site1")).toEqual({});
   });
@@ -138,7 +187,11 @@ describe("fakeBridge library", () => {
     const err = await b.listSaved().catch((e: unknown) => e);
     expect(isNoLibrary(err)).toBe(true);
     await b.setLibrary("https://github.com/me/library.git", "main");
-    const first = await b.saveItem({ url: "https://example.com/a", note: "why", highlights: ["one"] });
+    const first = await b.saveItem({
+      url: "https://example.com/a",
+      note: "why",
+      highlights: ["one"],
+    });
     expect(first.copy).toBe("fetched");
     expect(first.highlightList.map((h) => h.text)).toEqual(["one"]);
     const again = await b.saveItem({ url: "https://example.com/a", highlights: ["two"] });
@@ -152,7 +205,10 @@ describe("fakeBridge library", () => {
   });
 
   it("keeps both links for a Hacker News item", async () => {
-    const b = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "https://github.com/me/library.git", branch: "main" } });
+    const b = createFakeBridge({
+      ...sampleSeed(),
+      library: { repoUrl: "https://github.com/me/library.git", branch: "main" },
+    });
     const it = await b.saveItem({ url: "https://news.ycombinator.com/item?id=42" });
     expect(it.discussion).toBe("https://news.ycombinator.com/item?id=42");
     expect(it.url).not.toBe(it.discussion);
@@ -162,7 +218,11 @@ describe("fakeBridge library", () => {
     const b = createFakeBridge(sampleSeed());
     const e = await b.getEntry("site1", ref);
     const { draft } = await b.saveDraft("site1", { ref, base: e.base, fields: { title: "New" } });
-    expect(await b.getDraftChanges("site1", draft)).toEqual({ behind: false, message: `Publish ${ref.path}`, files: [{ path: ref.path, kind: "changed", size: expect.any(Number), lfs: false }] });
+    expect(await b.getDraftChanges("site1", draft)).toEqual({
+      behind: false,
+      message: `Publish ${ref.path}`,
+      files: [{ path: ref.path, kind: "changed", size: expect.any(Number), lfs: false }],
+    });
     b.editMainElsewhere("site1", ref.path, { title: "Theirs" });
     expect((await b.getDraftChanges("site1", draft)).behind).toBe(true);
   });
@@ -177,14 +237,18 @@ describe("fakeBridge library", () => {
 
   it("list rows carry fields, words and the draft's edit time", async () => {
     const b = createFakeBridge(sampleSeed());
-    const before = (await b.listEntries("site1", "posts")).entries.find((e) => e.ref.path === ref.path)!;
+    const before = (await b.listEntries("site1", "posts")).entries.find(
+      (e) => e.ref.path === ref.path,
+    )!;
     expect(before.fields).toMatchObject({ title: "Hello" });
     expect(before.fields).not.toHaveProperty("body");
     expect(before.words).toBe(2);
     expect(before.editedAt).toBeUndefined();
     const e = await b.getEntry("site1", ref);
     await b.saveDraft("site1", { ref, base: e.base, fields: { title: "New" } });
-    const after = (await b.listEntries("site1", "posts")).entries.find((x) => x.ref.path === ref.path)!;
+    const after = (await b.listEntries("site1", "posts")).entries.find(
+      (x) => x.ref.path === ref.path,
+    )!;
     expect(after.fields.title).toBe("New");
     expect(after.editedAt).toBeTruthy();
   });
@@ -192,16 +256,36 @@ describe("fakeBridge library", () => {
 
 describe("fakeBridge links", () => {
   const link = (over: Partial<Link> = {}): Link => ({
-    ref, title: "Hello", line: 12, bodyLine: 9, col: 4, text: "x", url: "/posts/gone/", kind: "internal",
-    status: "broken", detail: "Entry not found", ...over,
+    ref,
+    title: "Hello",
+    line: 12,
+    bodyLine: 9,
+    col: 4,
+    text: "x",
+    url: "/posts/gone/",
+    kind: "internal",
+    status: "broken",
+    detail: "Entry not found",
+    ...over,
   });
   const report = (links: Link[]): LinkReport => ({
-    links, total: links.length + 3, unchecked: [], uncheckedExternal: 2, checkedAt: "2026-11-19T00:00:00Z", rev: "r1", truncated: false,
+    links,
+    total: links.length + 3,
+    unchecked: [],
+    uncheckedExternal: 2,
+    checkedAt: "2026-11-19T00:00:00Z",
+    rev: "r1",
+    truncated: false,
   });
 
   it("returns the set report and defaults to none", async () => {
     const b = createFakeBridge(sampleSeed());
-    expect(await b.checkLinks("site1")).toMatchObject({ links: [], total: 0, unchecked: [], uncheckedExternal: 0 });
+    expect(await b.checkLinks("site1")).toMatchObject({
+      links: [],
+      total: 0,
+      unchecked: [],
+      uncheckedExternal: 0,
+    });
     b.setLinks(report([link()]));
     expect((await b.checkLinks("site1")).links).toHaveLength(1);
   });
@@ -211,11 +295,22 @@ describe("fakeBridge links", () => {
     b.setLinks(report([]));
     expect(await b.externalCheckStatus("site1")).toMatchObject({ running: false });
     await b.startExternalCheck("site1");
-    expect(await b.externalCheckStatus("site1")).toMatchObject({ running: true, done: 0, total: 2 });
+    expect(await b.externalCheckStatus("site1")).toMatchObject({
+      running: true,
+      done: 0,
+      total: 2,
+    });
     b.setExternalProgress("site1", 1, 2);
-    expect(await b.externalCheckStatus("site1")).toMatchObject({ running: true, done: 1, total: 2 });
+    expect(await b.externalCheckStatus("site1")).toMatchObject({
+      running: true,
+      done: 1,
+      total: 2,
+    });
     b.finishExternalCheck(report([link({ kind: "external", url: "https://x.test/" })]));
-    expect(await b.externalCheckStatus("site1")).toMatchObject({ running: false, cancelled: false });
+    expect(await b.externalCheckStatus("site1")).toMatchObject({
+      running: false,
+      cancelled: false,
+    });
     expect((await b.checkLinks("site1")).links[0].url).toBe("https://x.test/");
     await b.startExternalCheck("site1");
     await b.cancelExternalCheck("site1");
@@ -226,7 +321,11 @@ describe("fakeBridge links", () => {
     const b = createFakeBridge(sampleSeed());
     b.setLinks(report([link(), link({ bodyLine: 20 }), link({ url: "/other/" })]));
     await b.ignoreLink("site1", "/posts/gone/", true);
-    expect((await b.checkLinks("site1")).links.map((l) => !!l.ignored)).toEqual([true, true, false]);
+    expect((await b.checkLinks("site1")).links.map((l) => !!l.ignored)).toEqual([
+      true,
+      true,
+      false,
+    ]);
     await b.ignoreLink("site1", "/posts/gone/", false);
     expect((await b.checkLinks("site1")).links.some((l) => l.ignored)).toBe(false);
   });
@@ -234,10 +333,18 @@ describe("fakeBridge links", () => {
   it("fixes a link: removes it from the report, or refuses when it is not there", async () => {
     const b = createFakeBridge(sampleSeed());
     b.setLinks(report([link(), link({ bodyLine: 20 })]));
-    const r = await b.fixLink("site1", { ref, bodyLine: 9, col: 4, old: "/posts/gone/", new: "/posts/here/" });
+    const r = await b.fixLink("site1", {
+      ref,
+      bodyLine: 9,
+      col: 4,
+      old: "/posts/gone/",
+      new: "/posts/here/",
+    });
     expect(r.changed).toBe(true);
     expect((await b.checkLinks("site1")).links.map((l) => l.bodyLine)).toEqual([20]);
-    await expect(b.fixLink("site1", { ref, bodyLine: 9, col: 4, old: "/posts/gone/", new: "/x/" })).rejects.toThrow();
+    await expect(
+      b.fixLink("site1", { ref, bodyLine: 9, col: 4, old: "/posts/gone/", new: "/x/" }),
+    ).rejects.toThrow();
     try {
       await b.fixLink("site1", { ref, bodyLine: 9, col: 4, old: "/posts/gone/", new: "/x/" });
     } catch (e) {
@@ -247,9 +354,13 @@ describe("fakeBridge links", () => {
 
   it("rechecks, finds a Wayback copy, lists headings", async () => {
     const b = createFakeBridge(sampleSeed());
-    b.setLinks(report([link({ kind: "external", url: "https://x.test/", status: "broken", detail: "404" })]));
+    b.setLinks(
+      report([link({ kind: "external", url: "https://x.test/", status: "broken", detail: "404" })]),
+    );
     expect((await b.recheckLink("site1", "https://x.test/")).url).toBe("https://x.test/");
-    expect(await b.waybackCopy("https://x.test/")).toBe("https://web.archive.org/web/2020/https://x.test/");
+    expect(await b.waybackCopy("https://x.test/")).toBe(
+      "https://web.archive.org/web/2020/https://x.test/",
+    );
     expect(await b.entryHeadings("site1", ref)).toEqual([]);
     b.setHeadings(ref, ["intro", "setup"]);
     expect(await b.entryHeadings("site1", ref)).toEqual(["intro", "setup"]);
@@ -260,7 +371,18 @@ describe("fakeBridge entryLinks", () => {
   it("returns what was set for the entry, else nothing", async () => {
     const b = createFakeBridge(sampleSeed());
     expect(await b.entryLinks("site1", ref)).toEqual({ outgoing: [], incoming: [] });
-    const l = { ref, title: "Hello", line: 5, bodyLine: 1, col: 0, text: "t", url: "/x/", kind: "internal" as const, status: "ok" as const, detail: "" };
+    const l = {
+      ref,
+      title: "Hello",
+      line: 5,
+      bodyLine: 1,
+      col: 0,
+      text: "t",
+      url: "/x/",
+      kind: "internal" as const,
+      status: "ok" as const,
+      detail: "",
+    };
     b.setEntryLinks(ref, { outgoing: [l], incoming: [] });
     expect((await b.entryLinks("site1", ref)).outgoing).toEqual([l]);
   });
@@ -271,7 +393,9 @@ describe("fakeBridge relation and data options", () => {
     const b = createFakeBridge(sampleSeed());
     const opts = await b.relationOptions("site1", "posts");
     expect(opts.length).toBeGreaterThan(0);
-    expect(opts.map((o) => o.label)).toEqual([...opts.map((o) => o.label)].sort((a, c) => a.toLowerCase().localeCompare(c.toLowerCase())));
+    expect(opts.map((o) => o.label)).toEqual(
+      [...opts.map((o) => o.label)].sort((a, c) => a.toLowerCase().localeCompare(c.toLowerCase())),
+    );
     expect(opts.find((o) => o.value === ref.path)?.label).toBe("Hello");
     await expect(b.relationOptions("site1", "nope")).rejects.toThrow(/not found/);
   });
@@ -279,7 +403,9 @@ describe("fakeBridge relation and data options", () => {
     const b = createFakeBridge(sampleSeed());
     expect(await b.dataRefOptions("site1", "data/authors.yml")).toEqual([]);
     b.setDataRefOptions("data/authors.yml", [{ value: "sid", label: "Sid" }]);
-    expect(await b.dataRefOptions("site1", "data/authors.yml", "people")).toEqual([{ value: "sid", label: "Sid" }]);
+    expect(await b.dataRefOptions("site1", "data/authors.yml", "people")).toEqual([
+      { value: "sid", label: "Sid" },
+    ]);
   });
 });
 
@@ -287,7 +413,9 @@ describe("fakeBridge preview", () => {
   it("is stopped until started, then follows the outcome set for the site", async () => {
     const b = createFakeBridge(sampleSeed());
     expect((await b.previewStatus("site1")).state).toBe("stopped");
-    await expect(b.updatePreview("site1", { ref, fields: {}, base: "x" })).rejects.toThrow(/not started/);
+    await expect(b.updatePreview("site1", { ref, fields: {}, base: "x" })).rejects.toThrow(
+      /not started/,
+    );
     await expect(b.previewPage("site1", ref)).rejects.toThrow(/not running/);
     await b.startPreview("site1");
     const st = await b.previewStatus("site1");
@@ -299,19 +427,40 @@ describe("fakeBridge preview", () => {
   });
   it("can lead to missing dependencies, which are checked again on the next start", async () => {
     const b = createFakeBridge(sampleSeed());
-    const need = { name: "Hugo", program: "hugo", command: "brew install hugo", url: "https://gohugo.io/installation/" };
-    b.setPreviewOutcome("site1", { state: "missing", generator: "hugo", needs: [need], limits: [] });
+    const need = {
+      name: "Hugo",
+      program: "hugo",
+      command: "brew install hugo",
+      url: "https://gohugo.io/installation/",
+    };
+    b.setPreviewOutcome("site1", {
+      state: "missing",
+      generator: "hugo",
+      needs: [need],
+      limits: [],
+    });
     await b.startPreview("site1");
     expect((await b.previewStatus("site1")).needs).toEqual([need]);
-    b.setPreviewOutcome("site1", { state: "ready", generator: "hugo", url: "http://127.0.0.1:1", needs: [], limits: [] });
+    b.setPreviewOutcome("site1", {
+      state: "ready",
+      generator: "hugo",
+      url: "http://127.0.0.1:1",
+      needs: [],
+      limits: [],
+    });
     await b.startPreview("site1");
     expect((await b.previewStatus("site1")).state).toBe("ready");
   });
   it("getCompleteSite drops the limits it can fix", async () => {
     const b = createFakeBridge(sampleSeed());
     b.setPreviewOutcome("site1", {
-      state: "ready", url: "http://127.0.0.1:1", needs: [],
-      limits: [{ kind: "large", text: "2 files over 1 MB", count: 2, fetchable: true }, { kind: "submodule", text: "themes/t", fetchable: false }],
+      state: "ready",
+      url: "http://127.0.0.1:1",
+      needs: [],
+      limits: [
+        { kind: "large", text: "2 files over 1 MB", count: 2, fetchable: true },
+        { kind: "submodule", text: "themes/t", fetchable: false },
+      ],
     });
     await b.startPreview("site1");
     const st = await b.getCompleteSite("site1");
@@ -325,10 +474,19 @@ describe("fakeBridge checkDraft", () => {
     const e = await b.getEntry("site1", ref);
     const { draft } = await b.saveDraft("site1", { ref, base: e.base, fields: { title: "New" } });
     expect(await b.checkDraft("site1", draft)).toEqual({ issues: [], entries: 1 });
-    const issue = { check: "link" as const, ref, title: "Hello", detail: "Entry not found", line: 3, url: "/x/" };
+    const issue = {
+      check: "link" as const,
+      ref,
+      title: "Hello",
+      detail: "Entry not found",
+      line: 3,
+      url: "/x/",
+    };
     b.setDraftCheck(ref, { issues: [issue], entries: 1 });
     expect((await b.checkDraft("site1", draft)).issues).toEqual([issue]);
-    await expect(b.checkDraft("site1", { ...draft, name: "posts/never" })).rejects.toThrow(/published or discarded/);
+    await expect(b.checkDraft("site1", { ...draft, name: "posts/never" })).rejects.toThrow(
+      /published or discarded/,
+    );
   });
 });
 
@@ -342,7 +500,10 @@ describe("fakeBridge offline and the queue", () => {
     expect(r).toMatchObject({ queued: true, mainRev: "" });
     expect(await b.queueCount("site1")).toBe(1);
     const q = await b.listQueue("site1");
-    expect(q).toMatchObject({ offline: true, items: [{ kind: "publish", state: "waiting", draft: draft.name }] });
+    expect(q).toMatchObject({
+      offline: true,
+      items: [{ kind: "publish", state: "waiting", draft: draft.name }],
+    });
     await expect(b.sync("site1")).rejects.toThrow(/offline/);
     b.setOffline(false);
     const s = await b.sync("site1");
@@ -351,7 +512,22 @@ describe("fakeBridge offline and the queue", () => {
   });
   it("discards a queue item, and keeps the save-history choice", async () => {
     const b = createFakeBridge(sampleSeed());
-    b.setQueue("site1", { items: [{ id: "save:posts/hello", kind: "save", draft: "posts/hello", entry: ref, title: "Hello", state: "blocked", reason: "changed on another device", since: "2026-11-19T10:00:00Z" }], offline: false, needsSignIn: false });
+    b.setQueue("site1", {
+      items: [
+        {
+          id: "save:posts/hello",
+          kind: "save",
+          draft: "posts/hello",
+          entry: ref,
+          title: "Hello",
+          state: "blocked",
+          reason: "changed on another device",
+          since: "2026-11-19T10:00:00Z",
+        },
+      ],
+      offline: false,
+      needsSignIn: false,
+    });
     await b.resolveDraft("site1", "posts/hello", "theirs");
     expect(await b.queueCount("site1")).toBe(0);
     await b.setSaveHistory("site1", "squash");
@@ -371,8 +547,33 @@ describe("offline errors", () => {
   describe("fediverse", () => {
     const fedSeed = () => {
       const seed = sampleSeed();
-      seed.fediverse = [{ id: "fed1", instance: "https://masto.example.com", acct: "alice@masto.example.com", accountId: "1001", displayName: "Alice", avatar: "", createdAt: "2026-11-21T10:00:00Z" }];
-      seed.fediverseSites = { site1: { acct: "alice@masto.example.com", instance: "https://masto.example.com", url: "https://blog.example.com", key: "fediverse", collections: { posts: { post: "explicit", url: "/posts/{slug}/", template: "{title}\n\n{url}", visibility: "public" } } } };
+      seed.fediverse = [
+        {
+          id: "fed1",
+          instance: "https://masto.example.com",
+          acct: "alice@masto.example.com",
+          accountId: "1001",
+          displayName: "Alice",
+          avatar: "",
+          createdAt: "2026-11-21T10:00:00Z",
+        },
+      ];
+      seed.fediverseSites = {
+        site1: {
+          acct: "alice@masto.example.com",
+          instance: "https://masto.example.com",
+          url: "https://blog.example.com",
+          key: "fediverse",
+          collections: {
+            posts: {
+              post: "explicit",
+              url: "/posts/{slug}/",
+              template: "{title}\n\n{url}",
+              visibility: "public",
+            },
+          },
+        },
+      };
       return seed;
     };
 
@@ -382,18 +583,45 @@ describe("offline errors", () => {
       const prev = await b.previewFediversePost("site1", ref);
       const post = await b.postEntryToFediverse("site1", ref, { text: prev.text, visibility: "" });
       expect(post.url).toContain("https://masto.example.com/@alice/");
-      b.setFediverseReplies("site1", ref, [{ id: "r1", url: "https://other.example/r1", authorAcct: "bob@other.example", authorName: "Bob", avatar: "", html: "<p>nice</p>", at: "2026-11-21T11:00:00Z" }], { favourites: 3 });
+      b.setFediverseReplies(
+        "site1",
+        ref,
+        [
+          {
+            id: "r1",
+            url: "https://other.example/r1",
+            authorAcct: "bob@other.example",
+            authorName: "Bob",
+            avatar: "",
+            html: "<p>nice</p>",
+            at: "2026-11-21T11:00:00Z",
+          },
+        ],
+        { favourites: 3 },
+      );
       const st = await b.getEntryFediverse("site1", ref);
-      expect(st).toMatchObject({ state: "posted", post, counts: { replies: 1, favourites: 3, boosts: 0 } });
+      expect(st).toMatchObject({
+        state: "posted",
+        post,
+        counts: { replies: 1, favourites: 3, boosts: 0 },
+      });
       expect(st.replies).toHaveLength(1);
-      await expect(b.postEntryToFediverse("site1", ref, { text: "again", visibility: "public" })).rejects.toThrow(/already posted/);
+      await expect(
+        b.postEntryToFediverse("site1", ref, { text: "again", visibility: "public" }),
+      ).rejects.toThrow(/already posted/);
     });
 
     it("reports a deleted post and a refused sign-in", async () => {
       const b = createFakeBridge(fedSeed());
-      await b.postEntryToFediverse("site1", ref, { text: "hi https://blog.example.com/posts/hello/", visibility: "public" });
+      await b.postEntryToFediverse("site1", ref, {
+        text: "hi https://blog.example.com/posts/hello/",
+        visibility: "public",
+      });
       b.deleteFediversePost("site1", ref);
-      expect(await b.getEntryFediverse("site1", ref)).toMatchObject({ state: "posted", gone: true });
+      expect(await b.getEntryFediverse("site1", ref)).toMatchObject({
+        state: "posted",
+        gone: true,
+      });
       b.revokeFediverse("fed1");
       expect((await b.getEntryFediverse("site1", ref)).state).toBe("signedout");
     });
@@ -402,7 +630,11 @@ describe("offline errors", () => {
       const seed = fedSeed();
       seed.fediverseNeedsCode = true;
       const b = createFakeBridge(seed);
-      await b.saveFediverseSettings("site1", { identityId: "fed1", url: "", collections: seed.fediverseSites!.site1.collections });
+      await b.saveFediverseSettings("site1", {
+        identityId: "fed1",
+        url: "",
+        collections: seed.fediverseSites!.site1.collections,
+      });
       await expect(b.removeFediverse("fed1")).rejects.toThrow(/used by a site/);
       const si = await b.startFediverseSignIn("@bob@other.example");
       expect(si.needsCode).toBe(true);

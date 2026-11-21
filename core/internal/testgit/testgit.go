@@ -61,7 +61,8 @@ func New(t testing.TB) *Server {
 			http.Error(w, "authentication required", http.StatusUnauthorized)
 			return
 		}
-		if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/git-receive-pack") && s.takeFailPush() {
+		if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/git-receive-pack") &&
+			s.takeFailPush() {
 			http.Error(w, "injected push failure", http.StatusInternalServerError)
 			return
 		}

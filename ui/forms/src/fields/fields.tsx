@@ -29,11 +29,13 @@ export const issuesByField = (issues: FieldIssue[] = []): Record<string, string[
 export const SuggestionsContext = createContext<Record<string, string[]>>({});
 
 /** The used spelling of t, if a suggestion matches it ignoring case. */
-const spelled = (t: string, used: string[]) => used.find((u) => u.toLowerCase() === t.toLowerCase()) ?? t;
+const spelled = (t: string, used: string[]) =>
+  used.find((u) => u.toLowerCase() === t.toLowerCase()) ?? t;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const label = (f: Field) => f.label || f.name;
-const text = (v: unknown) => (v === undefined || v === null ? "" : typeof v === "string" ? v : JSON.stringify(v));
+const text = (v: unknown) =>
+  v === undefined || v === null ? "" : typeof v === "string" ? v : JSON.stringify(v);
 
 function Label({ id, field }: { id: string; field: Field }) {
   return (
@@ -59,12 +61,23 @@ export function FieldControl(props: FieldProps) {
 
 function Control({ field, value, readOnly, onChange, path, errorId }: FieldProps) {
   const id = useId();
-  const common = { id, disabled: readOnly, "aria-required": field.required || undefined, "aria-invalid": errorId ? true : undefined, "aria-describedby": errorId };
+  const common = {
+    id,
+    disabled: readOnly,
+    "aria-required": field.required || undefined,
+    "aria-invalid": errorId ? true : undefined,
+    "aria-describedby": errorId,
+  };
   switch (field.type) {
     case "boolean":
       return (
         <div className="pf-field pf-check">
-          <input type="checkbox" {...common} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+          <input
+            type="checkbox"
+            {...common}
+            checked={value === true}
+            onChange={(e) => onChange(e.target.checked)}
+          />
           <Label id={id} field={field} />
         </div>
       );
@@ -73,7 +86,12 @@ function Control({ field, value, readOnly, onChange, path, errorId }: FieldProps
       return (
         <div className="pf-field">
           <Label id={id} field={field} />
-          <textarea {...common} rows={4} value={text(value)} onChange={(e) => onChange(e.target.value)} />
+          <textarea
+            {...common}
+            rows={4}
+            value={text(value)}
+            onChange={(e) => onChange(e.target.value)}
+          />
         </div>
       );
     case "number":
@@ -81,18 +99,26 @@ function Control({ field, value, readOnly, onChange, path, errorId }: FieldProps
         <div className="pf-field">
           <Label id={id} field={field} />
           <input
-            type="number" {...common} value={typeof value === "number" ? String(value) : text(value)}
+            type="number"
+            {...common}
+            value={typeof value === "number" ? String(value) : text(value)}
             onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
           />
         </div>
       );
     case "date": {
       // A date input only when the stored text is ISO; anything else stays as written.
-      const iso = value === undefined || value === "" || (typeof value === "string" && ISO_DATE.test(value));
+      const iso =
+        value === undefined || value === "" || (typeof value === "string" && ISO_DATE.test(value));
       return (
         <div className="pf-field">
           <Label id={id} field={field} />
-          <input type={iso ? "date" : "text"} {...common} value={text(value)} onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)} />
+          <input
+            type={iso ? "date" : "text"}
+            {...common}
+            value={text(value)}
+            onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)}
+          />
         </div>
       );
     }
@@ -100,12 +126,20 @@ function Control({ field, value, readOnly, onChange, path, errorId }: FieldProps
       return (
         <div className="pf-field">
           <Label id={id} field={field} />
-          <select {...common} value={text(value)} onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)}>
+          <select
+            {...common}
+            value={text(value)}
+            onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)}
+          >
             <option value="">—</option>
             {(field.options ?? []).map((o) => (
-              <option key={o} value={o}>{o}</option>
+              <option key={o} value={o}>
+                {o}
+              </option>
             ))}
-            {typeof value === "string" && value !== "" && !(field.options ?? []).includes(value) && <option value={value}>{value}</option>}
+            {typeof value === "string" &&
+              value !== "" &&
+              !(field.options ?? []).includes(value) && <option value={value}>{value}</option>}
           </select>
         </div>
       );
@@ -114,8 +148,12 @@ function Control({ field, value, readOnly, onChange, path, errorId }: FieldProps
     case "ref":
       return <DataRefField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
     case "list":
-      if (field.of === "relation") return <RelationField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
-      if (field.of === "ref") return <DataRefField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
+      if (field.of === "relation")
+        return (
+          <RelationField field={field} value={value} readOnly={readOnly} onChange={onChange} />
+        );
+      if (field.of === "ref")
+        return <DataRefField field={field} value={value} readOnly={readOnly} onChange={onChange} />;
       return field.of === "object" ? (
         <ObjectList field={field} value={value} readOnly={readOnly} onChange={onChange} />
       ) : (
@@ -125,7 +163,13 @@ function Control({ field, value, readOnly, onChange, path, errorId }: FieldProps
       return (
         <fieldset className="pf-group" disabled={readOnly}>
           <legend>{label(field)}</legend>
-          <SubFields fields={field.fields ?? []} value={value} readOnly={readOnly} onChange={onChange} prefix={`${path ?? field.name}.`} />
+          <SubFields
+            fields={field.fields ?? []}
+            value={value}
+            readOnly={readOnly}
+            onChange={onChange}
+            prefix={`${path ?? field.name}.`}
+          />
         </fieldset>
       );
     case "image":
@@ -139,16 +183,46 @@ function Control({ field, value, readOnly, onChange, path, errorId }: FieldProps
         </div>
       );
     default: // string, datetime
-      return <TextField field={field} value={value} readOnly={readOnly} onChange={onChange} errorId={errorId} />;
+      return (
+        <TextField
+          field={field}
+          value={value}
+          readOnly={readOnly}
+          onChange={onChange}
+          errorId={errorId}
+        />
+      );
   }
 }
 
-function SubFields({ fields, value, readOnly, onChange, prefix = "" }: { fields: Field[]; value: unknown; readOnly: boolean; onChange(v: unknown): void; prefix?: string }) {
-  const obj = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+function SubFields({
+  fields,
+  value,
+  readOnly,
+  onChange,
+  prefix = "",
+}: {
+  fields: Field[];
+  value: unknown;
+  readOnly: boolean;
+  onChange(v: unknown): void;
+  prefix?: string;
+}) {
+  const obj =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
   return (
     <>
       {fields.map((f) => (
-        <FieldControl key={f.name} field={f} value={obj[f.name]} readOnly={readOnly} path={`${prefix}${f.name}`} onChange={(v) => onChange({ ...obj, [f.name]: v })} />
+        <FieldControl
+          key={f.name}
+          field={f}
+          value={obj[f.name]}
+          readOnly={readOnly}
+          path={`${prefix}${f.name}`}
+          onChange={(v) => onChange({ ...obj, [f.name]: v })}
+        />
       ))}
     </>
   );
@@ -162,12 +236,24 @@ function TextField({ field, value, readOnly, onChange, errorId }: FieldProps) {
     <div className="pf-field">
       <Label id={id} field={field} />
       <input
-        type="text" id={id} disabled={readOnly} aria-required={field.required || undefined} aria-invalid={errorId ? true : undefined} aria-describedby={errorId} value={text(value)}
+        type="text"
+        id={id}
+        disabled={readOnly}
+        aria-required={field.required || undefined}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+        value={text(value)}
         list={used.length && field.type === "string" ? listId : undefined}
-        onChange={(e) => onChange(e.target.value === "" && value === undefined ? undefined : e.target.value)}
+        onChange={(e) =>
+          onChange(e.target.value === "" && value === undefined ? undefined : e.target.value)
+        }
       />
       {used.length > 0 && field.type === "string" && (
-        <datalist id={listId}>{used.map((u) => <option key={u} value={u} />)}</datalist>
+        <datalist id={listId}>
+          {used.map((u) => (
+            <option key={u} value={u} />
+          ))}
+        </datalist>
       )}
     </div>
   );
@@ -195,13 +281,27 @@ function Tags({ field, value, readOnly, onChange }: FieldProps) {
         {items.map((t, i) => (
           <li key={`${i}-${text(t)}`}>
             {text(t)}
-            <button type="button" disabled={readOnly} aria-label={`Remove ${text(t)}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>×</button>
+            <button
+              type="button"
+              disabled={readOnly}
+              aria-label={`Remove ${text(t)}`}
+              onClick={() => onChange(items.filter((_, j) => j !== i))}
+            >
+              ×
+            </button>
           </li>
         ))}
       </ul>
-      <label htmlFor={id} className="pf-visually-hidden">Add to {label(field)}</label>
+      <label htmlFor={id} className="pf-visually-hidden">
+        Add to {label(field)}
+      </label>
       <input
-        id={id} type="text" value={draft} placeholder="Add…" disabled={readOnly} list={offered.length ? listId : undefined}
+        id={id}
+        type="text"
+        value={draft}
+        placeholder="Add…"
+        disabled={readOnly}
+        list={offered.length ? listId : undefined}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
@@ -210,7 +310,13 @@ function Tags({ field, value, readOnly, onChange }: FieldProps) {
           }
         }}
       />
-      {offered.length > 0 && <datalist id={listId}>{offered.map((u) => <option key={u} value={u} />)}</datalist>}
+      {offered.length > 0 && (
+        <datalist id={listId}>
+          {offered.map((u) => (
+            <option key={u} value={u} />
+          ))}
+        </datalist>
+      )}
     </fieldset>
   );
 }
@@ -223,11 +329,24 @@ function ObjectList({ field, value, readOnly, onChange }: FieldProps) {
       {items.map((item, i) => (
         <fieldset key={i} className="pf-item">
           <legend>{`${label(field)} ${i + 1}`}</legend>
-          <SubFields fields={field.fields ?? []} value={item} readOnly={readOnly} onChange={(v) => onChange(items.map((x, j) => (j === i ? v : x)))} />
-          <button type="button" disabled={readOnly} onClick={() => onChange(items.filter((_, j) => j !== i))}>Remove item {i + 1}</button>
+          <SubFields
+            fields={field.fields ?? []}
+            value={item}
+            readOnly={readOnly}
+            onChange={(v) => onChange(items.map((x, j) => (j === i ? v : x)))}
+          />
+          <button
+            type="button"
+            disabled={readOnly}
+            onClick={() => onChange(items.filter((_, j) => j !== i))}
+          >
+            Remove item {i + 1}
+          </button>
         </fieldset>
       ))}
-      <button type="button" disabled={readOnly} onClick={() => onChange([...items, {}])}>Add {label(field)} item</button>
+      <button type="button" disabled={readOnly} onClick={() => onChange([...items, {}])}>
+        Add {label(field)} item
+      </button>
     </fieldset>
   );
 }

@@ -6,10 +6,15 @@ import { colors, cssVariables, states, config, type ThemeName } from "../src";
 
 // Every stylesheet, as text.
 const stylesheets = (): string[] => {
-  const dirs = [...readdirSync("ui").map((p) => join("ui", p, "src", "styles")), "desktop/frontend/src"];
+  const dirs = [
+    ...readdirSync("ui").map((p) => join("ui", p, "src", "styles")),
+    "desktop/frontend/src",
+  ];
   return dirs.flatMap((d) => {
     try {
-      return readdirSync(d).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(d, f), "utf8"));
+      return readdirSync(d)
+        .filter((f) => f.endsWith(".css"))
+        .map((f) => readFileSync(join(d, f), "utf8"));
     } catch {
       return [];
     }
@@ -39,33 +44,58 @@ describe("theme tokens", () => {
     for (const scheme of ["light", "dark"] as const) {
       const css = cssVariables(scheme);
       const sheets = stylesheets();
-      const local = new Set(sheets.flatMap((s) => [...s.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1])));
-      const used = new Set(sheets.flatMap((s) => [...s.matchAll(/var\((--[a-z0-9-]+)\s*\)/g)].map((m) => m[1])));
+      const local = new Set(
+        sheets.flatMap((s) => [...s.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1])),
+      );
+      const used = new Set(
+        sheets.flatMap((s) => [...s.matchAll(/var\((--[a-z0-9-]+)\s*\)/g)].map((m) => m[1])),
+      );
       expect(used.size).toBeGreaterThan(5);
       // --ind-* are set by a component at run time (the travelling tab highlight), not by a theme.
-      for (const v of used) if (!v.startsWith("--ind-") && !local.has(v)) expect(css, `${scheme} ${v}`).toContain(`${v}:`);
+      for (const v of used)
+        if (!v.startsWith("--ind-") && !local.has(v))
+          expect(css, `${scheme} ${v}`).toContain(`${v}:`);
     }
   });
 
   it("makes Tamagui themes for each scheme and state", () => {
     const names = Object.keys(config.themes);
-    for (const t of ["light", "dark", "light_draft", "dark_error", "light_published", "dark_new", "light_warn"]) expect(names).toContain(t);
+    for (const t of [
+      "light",
+      "dark",
+      "light_draft",
+      "dark_error",
+      "light_published",
+      "dark_new",
+      "light_warn",
+    ])
+      expect(names).toContain(t);
   });
 });
 
 describe("first paint", () => {
   it("index.html paints the window colour of both schemes before the bundle runs", () => {
     const html = readFileSync("desktop/frontend/index.html", "utf8");
-    expect(html).toContain(`:root[data-theme="dark"]{background:${colors.dark.win};color-scheme:dark}`);
-    expect(html).toContain(`:root[data-theme="light"]{background:${colors.light.win};color-scheme:light}`);
+    expect(html).toContain(
+      `:root[data-theme="dark"]{background:${colors.dark.win};color-scheme:dark}`,
+    );
+    expect(html).toContain(
+      `:root[data-theme="light"]{background:${colors.light.win};color-scheme:light}`,
+    );
   });
   it("danger ink is readable on the danger colour in both schemes", () => {
     const lum = (hex: string) => {
-      const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      const c = [1, 3, 5]
+        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
       return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     };
-    const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-    for (const s of ["light", "dark"] as const) expect(ratio(colors[s].red, colors[s].dangerInk), s).toBeGreaterThanOrEqual(4.5);
+    const ratio = (a: string, b: string) => {
+      const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    for (const s of ["light", "dark"] as const)
+      expect(ratio(colors[s].red, colors[s].dangerInk), s).toBeGreaterThanOrEqual(4.5);
   });
   it("theme names are typed", () => {
     const ok: ThemeName[] = ["light", "dark_draft", "light_error"];

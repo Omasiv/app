@@ -19,7 +19,13 @@ export interface SignInProps {
 }
 
 /** GitHub sign-in through the device flow: show the code, wait for the browser. */
-export function SignIn({ bridge, host = "github.com", onSignedIn, autoStart, onBack }: SignInProps) {
+export function SignIn({
+  bridge,
+  host = "github.com",
+  onSignedIn,
+  autoStart,
+  onBack,
+}: SignInProps) {
   const name = SIGN_IN_HOSTS[host];
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState("");
@@ -42,7 +48,9 @@ export function SignIn({ bridge, host = "github.com", onSignedIn, autoStart, onB
     const t = setInterval(() => setNow(Date.now()), 15000);
     return () => clearInterval(t);
   }, [pending]);
-  const minutes = pending ? Math.max(0, Math.ceil((Date.parse(pending.expiresAt) - now) / 60000)) : 0;
+  const minutes = pending
+    ? Math.max(0, Math.ceil((Date.parse(pending.expiresAt) - now) / 60000))
+    : 0;
 
   const start = async () => {
     setError("");
@@ -100,9 +108,13 @@ export function SignIn({ bridge, host = "github.com", onSignedIn, autoStart, onB
 
   return (
     <section className="pr-signin as-signin" aria-labelledby="pr-signin-title">
-      <h1 id="pr-signin-title" tabIndex={-1} className="as-focus">Sign in with {name}</h1>
+      <h1 id="pr-signin-title" tabIndex={-1} className="as-focus">
+        Sign in with {name}
+      </h1>
       {error && (
-        <p role="alert" className="pr-error">{error}</p>
+        <p role="alert" className="pr-error">
+          {error}
+        </p>
       )}
       {!pending ? (
         <>
@@ -112,7 +124,11 @@ export function SignIn({ bridge, host = "github.com", onSignedIn, autoStart, onB
             <li>You stay signed in; no tokens to paste.</li>
           </ul>
           <div className="as-actions">
-            {onBack && <button type="button" onClick={onBack}>Back</button>}
+            {onBack && (
+              <button type="button" onClick={onBack}>
+                Back
+              </button>
+            )}
             <button type="button" className="pr-primary" onClick={start} disabled={starting}>
               {error ? "Try again" : starting ? "Starting…" : `Sign in with ${name}`}
             </button>
@@ -121,15 +137,29 @@ export function SignIn({ bridge, host = "github.com", onSignedIn, autoStart, onB
       ) : (
         <>
           <p>Enter this code on {name}:</p>
-          <p className="pr-code as-code" aria-live="polite" tabIndex={0}>{pending.userCode}</p>
+          <p className="pr-code as-code" aria-live="polite" tabIndex={0}>
+            {pending.userCode}
+          </p>
           <div className="as-actions">
-            <button type="button" onClick={copy}>{copied ? "Copied" : "Copy code"} <kbd>⌘C</kbd></button>
-            <button type="button" className="pr-primary" onClick={() => void bridge.openUrl(pending.verificationUri)}>
+            <button type="button" onClick={copy}>
+              {copied ? "Copied" : "Copy code"} <kbd>⌘C</kbd>
+            </button>
+            <button
+              type="button"
+              className="pr-primary"
+              onClick={() => void bridge.openUrl(pending.verificationUri)}
+            >
               Open {pending.verificationUri.replace(/^https:\/\//, "")} ↗
             </button>
-            <button type="button" onClick={cancel}>Cancel</button>
+            <button type="button" onClick={cancel}>
+              Cancel
+            </button>
           </div>
-          <p className="pr-status as-wait"><span className="as-bar" aria-hidden="true" />Waiting for {name}. The code works for {minutes} more {minutes === 1 ? "minute" : "minutes"}.</p>
+          <p className="pr-status as-wait">
+            <span className="as-bar" aria-hidden="true" />
+            Waiting for {name}. The code works for {minutes} more{" "}
+            {minutes === 1 ? "minute" : "minutes"}.
+          </p>
         </>
       )}
     </section>

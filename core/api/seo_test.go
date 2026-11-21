@@ -17,7 +17,11 @@ func TestSaveSEO(t *testing.T) {
 		t.Fatalf("seo = %+v, %v", st, err)
 	}
 	yes := true
-	got, err := s.SaveSEO(context.Background(), site.ID, SEOEdit{Seen: st.Key, Change: SEOChange{Sitemap: &yes, Robots: true}})
+	got, err := s.SaveSEO(
+		context.Background(),
+		site.ID,
+		SEOEdit{Seen: st.Key, Change: SEOChange{Sitemap: &yes, Robots: true}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +31,10 @@ func TestSaveSEO(t *testing.T) {
 	if onServer(t, srv, "main", "robots.txt") == "" {
 		t.Fatal("robots.txt not committed")
 	}
-	if _, err := s.SaveSEO(context.Background(), site.ID, SEOEdit{Seen: st.Key, Change: SEOChange{Robots: true}}); !errors.Is(err, ErrConflict) {
+	if _, err := s.SaveSEO(context.Background(), site.ID, SEOEdit{Seen: st.Key, Change: SEOChange{Robots: true}}); !errors.Is(
+		err,
+		ErrConflict,
+	) {
 		t.Fatalf("stale: %v", err)
 	}
 }

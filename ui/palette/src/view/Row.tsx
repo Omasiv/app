@@ -14,8 +14,19 @@ const Frame = styled(View, {
   cursor: "pointer",
   variants: { selected: { true: { backgroundColor: "$accent" } } } as const,
 });
-const Title = styled(Text, { fontFamily: "body", fontSize: "body", fontWeight: "600", color: "$text", variants: { selected: { true: { color: "$accentInk" } } } as const });
-const Sub = styled(Text, { fontFamily: "body", fontSize: 12, color: "$muted", variants: { selected: { true: { color: "$accentInk", opacity: 0.8 } } } as const });
+const Title = styled(Text, {
+  fontFamily: "body",
+  fontSize: "body",
+  fontWeight: "600",
+  color: "$text",
+  variants: { selected: { true: { color: "$accentInk" } } } as const,
+});
+const Sub = styled(Text, {
+  fontFamily: "body",
+  fontSize: 12,
+  color: "$muted",
+  variants: { selected: { true: { color: "$accentInk", opacity: 0.8 } } } as const,
+});
 
 /** The title with matched ranges in <mark>. */
 function Highlighted({ text, ranges }: { text: string; ranges: [number, number][] }) {
@@ -23,7 +34,11 @@ function Highlighted({ text, ranges }: { text: string; ranges: [number, number][
   let at = 0;
   ranges.forEach(([s, e], i) => {
     if (s > at) parts.push(<Fragment key={`t${i}`}>{text.slice(at, s)}</Fragment>);
-    parts.push(<mark key={`m${i}`} className="pr-match">{text.slice(s, e)}</mark>);
+    parts.push(
+      <mark key={`m${i}`} className="pr-match">
+        {text.slice(s, e)}
+      </mark>,
+    );
     at = e;
   });
   if (at < text.length) parts.push(<Fragment key="end">{text.slice(at)}</Fragment>);
@@ -41,9 +56,18 @@ export interface RowProps {
 /** One result: title with highlights, subtitle, badge and shortcut. */
 export function Row({ id, ranked: { item, highlight }, selected, onHover, onRun }: RowProps) {
   return (
-    <Frame id={id} role="option" aria-selected={selected} selected={selected} onMouseMove={onHover} onPress={onRun}>
+    <Frame
+      id={id}
+      role="option"
+      aria-selected={selected}
+      selected={selected}
+      onMouseMove={onHover}
+      onPress={onRun}
+    >
       <View flex={1} minWidth={0}>
-        <Title selected={selected}><Highlighted text={item.title} ranges={highlight} /></Title>
+        <Title selected={selected}>
+          <Highlighted text={item.title} ranges={highlight} />
+        </Title>
         {item.subtitle && <Sub selected={selected}>{item.subtitle}</Sub>}
       </View>
       {item.badge && <Badge state={item.badge.state}>{item.badge.label}</Badge>}

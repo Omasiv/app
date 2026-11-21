@@ -14,7 +14,11 @@ func photo(w, h int, alpha uint8) image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
-			img.SetNRGBA(x, y, color.NRGBA{uint8(x * 255 / w), uint8(y * 255 / h), uint8((x + y) % 256), alpha})
+			img.SetNRGBA(
+				x,
+				y,
+				color.NRGBA{uint8(x * 255 / w), uint8(y * 255 / h), uint8((x + y) % 256), alpha},
+			)
 		}
 	}
 	return img
@@ -73,7 +77,11 @@ func TestLossyWebPIsSmallerThanJPEGAtSimilarQuality(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(r.Data) >= jb.Len() {
-		t.Errorf("webp %d bytes, jpeg %d bytes: lossy webp should be smaller", len(r.Data), jb.Len())
+		t.Errorf(
+			"webp %d bytes, jpeg %d bytes: lossy webp should be smaller",
+			len(r.Data),
+			jb.Len(),
+		)
 	}
 }
 
@@ -90,16 +98,21 @@ func TestApplyGeometryAndBackground(t *testing.T) {
 		t.Fatal(err)
 	}
 	img, _, _ := Decode(r.Data)
-	if c := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA); c.R != 255 || c.G != 0 || c.A != 255 {
+	if c := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA); c.R != 255 || c.G != 0 ||
+		c.A != 255 {
 		t.Fatalf("pixel = %+v, want solid red", c)
 	}
 	// A canvas pads the image to the size asked for, in the background colour.
-	r, err = Apply(pngOf(t, photo(40, 40, 255)), Edit{CanvasW: 100, CanvasH: 60, Background: "#ffffff", Format: FormatPNG})
+	r, err = Apply(
+		pngOf(t, photo(40, 40, 255)),
+		Edit{CanvasW: 100, CanvasH: 60, Background: "#ffffff", Format: FormatPNG},
+	)
 	if err != nil || r.Width != 100 || r.Height != 60 {
 		t.Fatalf("canvas = %d×%d, %v", r.Width, r.Height, err)
 	}
 	img, _, _ = Decode(r.Data)
-	if c := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA); c.R != 255 || c.G != 255 || c.B != 255 {
+	if c := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA); c.R != 255 || c.G != 255 ||
+		c.B != 255 {
 		t.Fatalf("padding = %+v, want white", c)
 	}
 	// Resizing never enlarges.

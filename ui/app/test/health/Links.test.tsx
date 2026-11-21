@@ -8,21 +8,61 @@ import { renderScreen } from "../support/render";
 
 const NOW = Date.parse("2026-11-18T12:00:00Z");
 const ref = (p: string) => ({ collection: "posts", path: p });
-const health: HealthReport = { issues: [], entries: 12, checkedAt: "2026-11-18T11:59:50Z", rev: "r1", truncated: false, skipped: 0 };
+const health: HealthReport = {
+  issues: [],
+  entries: 12,
+  checkedAt: "2026-11-18T11:59:50Z",
+  rev: "r1",
+  truncated: false,
+  skipped: 0,
+};
 const link = (over: Partial<Link> = {}): Link => ({
-  ref: ref("content/posts/alpha.md"), title: "Alpha", line: 12, bodyLine: 9, col: 4, text: "the guide", url: "/posts/gone/",
-  kind: "internal", status: "broken", detail: "Entry not found", ...over,
+  ref: ref("content/posts/alpha.md"),
+  title: "Alpha",
+  line: 12,
+  bodyLine: 9,
+  col: 4,
+  text: "the guide",
+  url: "/posts/gone/",
+  kind: "internal",
+  status: "broken",
+  detail: "Entry not found",
+  ...over,
 });
 const linkReport = (links: Link[], over: Partial<LinkReport> = {}): LinkReport => ({
-  links, total: 1904, unchecked: [], uncheckedExternal: 0, checkedAt: "2026-11-18T11:59:50Z", rev: "r1", truncated: false, ...over,
+  links,
+  total: 1904,
+  unchecked: [],
+  uncheckedExternal: 0,
+  checkedAt: "2026-11-18T11:59:50Z",
+  rev: "r1",
+  truncated: false,
+  ...over,
 });
 const LINKS: Link[] = [
   link(),
   link({ url: "/posts/hidden/", ignored: true }),
-  link({ url: "/posts/other/#nope", status: "anchor", detail: "Heading #nope not found", line: 20, bodyLine: 17 }),
-  link({ url: "https://old.test/", kind: "external", status: "moved", detail: "Moved permanently", to: "https://new.test/" }),
+  link({
+    url: "/posts/other/#nope",
+    status: "anchor",
+    detail: "Heading #nope not found",
+    line: 20,
+    bodyLine: 17,
+  }),
+  link({
+    url: "https://old.test/",
+    kind: "external",
+    status: "moved",
+    detail: "Moved permanently",
+    to: "https://new.test/",
+  }),
   link({ url: "https://down.test/", kind: "external", status: "unreachable", detail: "Timed out" }),
-  link({ url: "https://wall.test/", kind: "external", status: "unknown", detail: "Can't tell (403)" }),
+  link({
+    url: "https://wall.test/",
+    kind: "external",
+    status: "unknown",
+    detail: "Can't tell (403)",
+  }),
   link({ url: "https://gone.test/", kind: "external", status: "broken", detail: "404" }),
 ];
 
@@ -31,7 +71,9 @@ function setup(report: LinkReport = linkReport(LINKS), onSettings = vi.fn()) {
   b.setHealth(health);
   b.setLinks(report);
   const onOpen = vi.fn();
-  renderScreen(<Health bridge={b} siteId="site1" onOpen={onOpen} onSettings={onSettings} now={() => NOW} />);
+  renderScreen(
+    <Health bridge={b} siteId="site1" onOpen={onOpen} onSettings={onSettings} now={() => NOW} />,
+  );
   return { b, onOpen, onSettings, user: userEvent.setup() };
 }
 
@@ -54,8 +96,11 @@ describe("Links tab", () => {
     for (const h of ["Links to entries that don't exist", "External links failing"]) {
       expect(panel.getByRole("heading", { name: h })).toBeTruthy();
     }
-    const row = panel.getAllByRole("listitem").find((r) => /\/posts\/gone\//.test(r.textContent ?? ""))!;
-    for (const t of ["Alpha", "Line 12", "the guide", "/posts/gone/", "Entry not found"]) expect(within(row).getByText(t)).toBeTruthy();
+    const row = panel
+      .getAllByRole("listitem")
+      .find((r) => /\/posts\/gone\//.test(r.textContent ?? ""))!;
+    for (const t of ["Alpha", "Line 12", "the guide", "/posts/gone/", "Entry not found"])
+      expect(within(row).getByText(t)).toBeTruthy();
     await user.click(within(row).getByRole("button", { name: "Open at line" }));
     expect(onOpen.mock.calls[0][0]).toEqual(ref("content/posts/alpha.md"));
   });
@@ -65,15 +110,33 @@ describe("Links tab", () => {
     const panel = within(await screen.findByRole("tabpanel"));
     expect(panel.queryByText("/posts/hidden/")).toBeNull();
     await user.click(panel.getByRole("button", { name: "Ignored (1)" }));
-    const row = panel.getAllByRole("listitem").find((r) => /\/posts\/hidden\//.test(r.textContent ?? ""))!;
+    const row = panel
+      .getAllByRole("listitem")
+      .find((r) => /\/posts\/hidden\//.test(r.textContent ?? ""))!;
     await user.click(within(row).getByRole("button", { name: "Unignore" }));
-    await vi.waitFor(() => expect(b.calls.some((c) => c.method === "ignoreLink" && c.args[1] === "/posts/hidden/" && c.args[2] === false)).toBe(true));
-    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Ignored (1)" })).toBeNull());
+    await vi.waitFor(() =>
+      expect(
+        b.calls.some(
+          (c) => c.method === "ignoreLink" && c.args[1] === "/posts/hidden/" && c.args[2] === false,
+        ),
+      ).toBe(true),
+    );
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Ignored (1)" })).toBeNull(),
+    );
 
-    const gone = (await screen.findAllByRole("listitem")).find((r) => /\/posts\/gone\//.test(r.textContent ?? ""))!;
+    const gone = (await screen.findAllByRole("listitem")).find((r) =>
+      /\/posts\/gone\//.test(r.textContent ?? ""),
+    )!;
     await user.click(within(gone).getByRole("button", { name: "Ignore" }));
-    expect(b.calls.some((c) => c.method === "ignoreLink" && c.args[1] === "/posts/gone/" && c.args[2] === true)).toBe(true);
-    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Ignored (1)" })).toBeTruthy());
+    expect(
+      b.calls.some(
+        (c) => c.method === "ignoreLink" && c.args[1] === "/posts/gone/" && c.args[2] === true,
+      ),
+    ).toBe(true);
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Ignored (1)" })).toBeTruthy(),
+    );
   });
 
   it("rechecks an external link over the network and an internal one by running the check again", async () => {
@@ -81,11 +144,19 @@ describe("Links tab", () => {
     const panel = within(await screen.findByRole("tabpanel"));
     const ext = panel.getAllByRole("listitem").find((r) => /gone\.test/.test(r.textContent ?? ""))!;
     await user.click(within(ext).getByRole("button", { name: "Recheck" }));
-    await vi.waitFor(() => expect(b.calls.some((c) => c.method === "recheckLink" && c.args[1] === "https://gone.test/")).toBe(true));
+    await vi.waitFor(() =>
+      expect(
+        b.calls.some((c) => c.method === "recheckLink" && c.args[1] === "https://gone.test/"),
+      ).toBe(true),
+    );
     const before = b.calls.filter((c) => c.method === "checkLinks").length;
-    const internal = panel.getAllByRole("listitem").find((r) => /\/posts\/gone\//.test(r.textContent ?? ""))!;
+    const internal = panel
+      .getAllByRole("listitem")
+      .find((r) => /\/posts\/gone\//.test(r.textContent ?? ""))!;
     await user.click(within(internal).getByRole("button", { name: "Recheck" }));
-    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "checkLinks").length).toBeGreaterThan(before));
+    await vi.waitFor(() =>
+      expect(b.calls.filter((c) => c.method === "checkLinks").length).toBeGreaterThan(before),
+    );
     expect(b.calls.filter((c) => c.method === "recheckLink")).toHaveLength(1);
   });
 

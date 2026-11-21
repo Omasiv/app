@@ -26,7 +26,10 @@ func web(t *testing.T) *httptest.Server {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(articleHTML))
 	})
-	mux.HandleFunc("/forbidden", func(w http.ResponseWriter, r *http.Request) { http.Error(w, "no", http.StatusForbidden) })
+	mux.HandleFunc(
+		"/forbidden",
+		func(w http.ResponseWriter, r *http.Request) { http.Error(w, "no", http.StatusForbidden) },
+	)
 	var srv *httptest.Server
 	mux.HandleFunc("/hn/item/42.json", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"title":"HN Title","url":"` + srv.URL + `/article"}`))
@@ -40,7 +43,11 @@ func web(t *testing.T) *httptest.Server {
 func libService(t *testing.T, srv *httptest.Server) (*Service, string) {
 	t.Helper()
 	_, url := seed(t)
-	s, err := New(t.TempDir(), secrets.NewMemory(), Options{HTTPClient: srv.Client(), HNBase: srv.URL + "/hn"})
+	s, err := New(
+		t.TempDir(),
+		secrets.NewMemory(),
+		Options{HTTPClient: srv.Client(), HNBase: srv.URL + "/hn"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,21 +72,31 @@ func remoteFile(t *testing.T, url, path string) (string, bool) {
 func TestSaveItemFetched(t *testing.T) {
 	srv := web(t)
 	s, url := libService(t, srv)
-	it, err := s.SaveItem(context.Background(), SaveItemInput{URL: srv.URL + "/article", Note: "read later", Highlights: []string{"a passage"}})
+	it, err := s.SaveItem(
+		context.Background(),
+		SaveItemInput{
+			URL:        srv.URL + "/article",
+			Note:       "read later",
+			Highlights: []string{"a passage"},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if it.Copy != "fetched" || !strings.Contains(it.CopyText, "first paragraph of the saved article") {
+	if it.Copy != "fetched" ||
+		!strings.Contains(it.CopyText, "first paragraph of the saved article") {
 		t.Errorf("copy = %q, %q", it.Copy, it.CopyText)
 	}
-	if it.Title != "Fixture Article" || it.Note != "read later" || len(it.HighlightList) != 1 || it.Highlights != 1 {
+	if it.Title != "Fixture Article" || it.Note != "read later" || len(it.HighlightList) != 1 ||
+		it.Highlights != 1 {
 		t.Errorf("item = %+v", it)
 	}
 	if !strings.HasPrefix(it.ID, s.now().UTC().Format("20060102")+"-fixture-article-") {
 		t.Errorf("ID = %q", it.ID)
 	}
 	yml, ok := remoteFile(t, url, "saved/"+it.ID+"/item.yml")
-	if !ok || !strings.Contains(yml, "copy: fetched") || !strings.Contains(yml, "note: read later") {
+	if !ok || !strings.Contains(yml, "copy: fetched") ||
+		!strings.Contains(yml, "note: read later") {
 		t.Errorf("item.yml on remote = %q, %v", yml, ok)
 	}
 	if md, ok := remoteFile(t, url, "saved/"+it.ID+"/copy.md"); !ok || md != it.CopyText {
@@ -90,11 +107,15 @@ func TestSaveItemFetched(t *testing.T) {
 func TestSaveItemHN(t *testing.T) {
 	srv := web(t)
 	s, _ := libService(t, srv)
-	it, err := s.SaveItem(context.Background(), SaveItemInput{URL: "https://news.ycombinator.com/item?id=42"})
+	it, err := s.SaveItem(
+		context.Background(),
+		SaveItemInput{URL: "https://news.ycombinator.com/item?id=42"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if it.URL != srv.URL+"/article" || it.Discussion != "https://news.ycombinator.com/item?id=42" || it.Title != "HN Title" {
+	if it.URL != srv.URL+"/article" || it.Discussion != "https://news.ycombinator.com/item?id=42" ||
+		it.Title != "HN Title" {
 		t.Errorf("item = %+v", it.SavedItemSummary)
 	}
 }
@@ -118,11 +139,17 @@ func TestSaveItemDuplicate(t *testing.T) {
 	srv := web(t)
 	s, _ := libService(t, srv)
 	ctx := context.Background()
-	first, err := s.SaveItem(ctx, SaveItemInput{URL: srv.URL + "/article", Highlights: []string{"one"}})
+	first, err := s.SaveItem(
+		ctx,
+		SaveItemInput{URL: srv.URL + "/article", Highlights: []string{"one"}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := s.SaveItem(ctx, SaveItemInput{URL: srv.URL + "/article", Highlights: []string{"two"}, Note: "again"})
+	second, err := s.SaveItem(
+		ctx,
+		SaveItemInput{URL: srv.URL + "/article", Highlights: []string{"two"}, Note: "again"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +248,10 @@ func TestSavedNoLibrary(t *testing.T) {
 	if _, err := s.ListSaved(); !errors.Is(err, ErrNoLibrary) {
 		t.Errorf("ListSaved err = %v", err)
 	}
-	if _, err := s.SaveItem(context.Background(), SaveItemInput{URL: "https://example.com"}); !errors.Is(err, ErrNoLibrary) {
+	if _, err := s.SaveItem(context.Background(), SaveItemInput{URL: "https://example.com"}); !errors.Is(
+		err,
+		ErrNoLibrary,
+	) {
 		t.Errorf("SaveItem err = %v", err)
 	}
 }
@@ -232,7 +262,13 @@ func TestSaveItemRemoteMoved(t *testing.T) {
 	w := t.TempDir()
 	cli(t, w, "clone", url, ".")
 	os.MkdirAll(filepath.Join(w, "saved/20200101-other-0000"), 0o755)
-	os.WriteFile(filepath.Join(w, "saved/20200101-other-0000/item.yml"), []byte("url: https://other.example/\ntitle: Other\nsaved: 2020-01-01T00:00:00Z\ncopy: none\n"), 0o644)
+	os.WriteFile(
+		filepath.Join(w, "saved/20200101-other-0000/item.yml"),
+		[]byte(
+			"url: https://other.example/\ntitle: Other\nsaved: 2020-01-01T00:00:00Z\ncopy: none\n",
+		),
+		0o644,
+	)
 	cli(t, w, "add", ".")
 	cli(t, w, "commit", "-m", "other device")
 	cli(t, w, "push", "origin", "HEAD:main")
@@ -258,7 +294,10 @@ func TestSaveItemRejectsBadURL(t *testing.T) {
 
 func TestEditKeepsLargeCopyOnAnotherDevice(t *testing.T) {
 	big := "<!doctype html><html><head><title>Big</title></head><body><article><h1>Big</h1>" +
-		strings.Repeat("<p>A long paragraph of words, with commas, and clauses, repeated to make the copy larger than the blob limit.</p>", 12000) +
+		strings.Repeat(
+			"<p>A long paragraph of words, with commas, and clauses, repeated to make the copy larger than the blob limit.</p>",
+			12000,
+		) +
 		"</article></body></html>"
 	mux := http.NewServeMux()
 	mux.HandleFunc("/big", func(w http.ResponseWriter, r *http.Request) {
@@ -289,14 +328,25 @@ func TestEditKeepsLargeCopyOnAnotherDevice(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got.CopyText != it.CopyText {
-		t.Errorf("UpdateSaved returned a %d-byte copy, want %d", len(got.CopyText), len(it.CopyText))
+		t.Errorf(
+			"UpdateSaved returned a %d-byte copy, want %d",
+			len(got.CopyText),
+			len(it.CopyText),
+		)
 	}
-	again, err := other.SaveItem(ctx, SaveItemInput{URL: srv.URL + "/big", Highlights: []string{"h"}})
+	again, err := other.SaveItem(
+		ctx,
+		SaveItemInput{URL: srv.URL + "/big", Highlights: []string{"h"}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if again.CopyText != it.CopyText {
-		t.Errorf("SaveItem (existing) returned a %d-byte copy, want %d", len(again.CopyText), len(it.CopyText))
+		t.Errorf(
+			"SaveItem (existing) returned a %d-byte copy, want %d",
+			len(again.CopyText),
+			len(it.CopyText),
+		)
 	}
 }
 

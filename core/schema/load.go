@@ -74,7 +74,12 @@ func load(site fs.FS) (Schema, error) {
 		}
 		data, err := readLimited(site, c.path, MaxConfigBytes)
 		if err != nil {
-			return Schema{}, fmt.Errorf("%s: %w: %w", c.path, ErrConfig, err) // both: callers ask why it could not be read
+			return Schema{}, fmt.Errorf(
+				"%s: %w: %w",
+				c.path,
+				ErrConfig,
+				err,
+			) // both: callers ask why it could not be read
 		}
 		s, err := c.parse(data)
 		if err == nil {
@@ -90,7 +95,10 @@ func load(site fs.FS) (Schema, error) {
 			if err != nil {
 				return Schema{}, err
 			}
-			note := fmt.Sprintf("%s defines no collections this app can edit; the collections were inferred from the site's files", c.path)
+			note := fmt.Sprintf(
+				"%s defines no collections this app can edit; the collections were inferred from the site's files",
+				c.path,
+			)
 			inferred.Warnings = append(append(s.Warnings, note), inferred.Warnings...)
 			inferred.Media = s.Media // e.g. a .pages.yml with media only
 			if len(s.Files) > 0 {

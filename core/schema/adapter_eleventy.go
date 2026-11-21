@@ -9,7 +9,14 @@ type eleventyAdapter struct{}
 func (eleventyAdapter) Name() string { return "eleventy" }
 
 func (eleventyAdapter) Detect(site fs.FS) bool {
-	return anyFile(site, ".eleventy.js", "eleventy.config.js", "eleventy.config.cjs", "eleventy.config.mjs", "eleventy.config.ts") != ""
+	return anyFile(
+		site,
+		".eleventy.js",
+		"eleventy.config.js",
+		"eleventy.config.cjs",
+		"eleventy.config.mjs",
+		"eleventy.config.ts",
+	) != ""
 }
 
 func (eleventyAdapter) Collections(site fs.FS) ([]Collection, []string, error) {

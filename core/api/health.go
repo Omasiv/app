@@ -100,12 +100,23 @@ func missingDescriptions(c schema.Collection, list EntryList) (issues []HealthIs
 		}
 		ref := e.Ref
 		ref.Collection = c.Name
-		issues = append(issues, HealthIssue{Check: "seo", Ref: &ref, Title: e.Title, Detail: "No description"})
+		issues = append(
+			issues,
+			HealthIssue{Check: "seo", Ref: &ref, Title: e.Title, Detail: "No description"},
+		)
 	}
 	return issues, entries
 }
 
-var imageExts = map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".avif": true, ".svg": true}
+var imageExts = map[string]bool{
+	".png":  true,
+	".jpg":  true,
+	".jpeg": true,
+	".gif":  true,
+	".webp": true,
+	".avif": true,
+	".svg":  true,
+}
 
 // largeImages reports images in the repository media folders over largeImageBytes.
 // An image left out of the clone (at least blobLimit) is reported without a
@@ -144,7 +155,13 @@ func largeImages(site fs.FS, targets []schema.Media, usedBy map[string][]EntryRe
 			if !over && size <= largeImageBytes {
 				return nil
 			}
-			is := HealthIssue{Check: "largeImage", File: p, Title: path.Base(p), Size: size, OverLimit: over}
+			is := HealthIssue{
+				Check:     "largeImage",
+				File:      p,
+				Title:     path.Base(p),
+				Size:      size,
+				OverLimit: over,
+			}
 			if over {
 				is.Size, is.Detail = 0, "over 1 MB"
 			} else {
@@ -175,7 +192,13 @@ func humanSize(n int64) string {
 }
 
 // checkHealthIn runs every check over the site at rev. drafts are the site's drafts.
-func checkHealthIn(site fs.FS, sch schema.Schema, rev string, drafts []DraftSummary, now time.Time) (HealthReport, error) {
+func checkHealthIn(
+	site fs.FS,
+	sch schema.Schema,
+	rev string,
+	drafts []DraftSummary,
+	now time.Time,
+) (HealthReport, error) {
 	rep := HealthReport{Issues: []HealthIssue{}, CheckedAt: now, Rev: rev}
 	capped := func(is []HealthIssue) []HealthIssue {
 		if len(is) > maxIssuesPerCheck {
@@ -215,29 +238,39 @@ func checkHealthIn(site fs.FS, sch schema.Schema, rev string, drafts []DraftSumm
 // no network.
 func (s *Service) CheckHealth(siteID string) (HealthReport, error) {
 	var out HealthReport
-	err := s.withSiteRepo(siteID, "check health", func(repo *gitsync.Repo, rev string, site fs.FS) error {
-		drafts, err := draftSummaries(repo, site)
-		if err != nil {
-			return err
-		}
-		sch, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		out, err = checkHealthIn(site, sch, rev, drafts, s.now())
-		if err == nil {
-			s.overviewMu.Lock()
-			defer s.overviewMu.Unlock()
-			cache, cacheErr := s.readOverviewCache(siteID)
-			if cacheErr != nil {
-				return cacheErr
-			}
-			cache.Health = &HealthSnapshot{Rev: out.Rev, CheckedAt: out.CheckedAt, Issues: len(out.Issues), Truncated: out.Truncated, Skipped: out.Skipped}
-			if err := s.writeOverviewCache(siteID, cache); err != nil {
+	err := s.withSiteRepo(
+		siteID,
+		"check health",
+		func(repo *gitsync.Repo, rev string, site fs.FS) error {
+			drafts, err := draftSummaries(repo, site)
+			if err != nil {
 				return err
 			}
-		}
-		return err
-	})
+			sch, err := schema.Load(site)
+			if err != nil {
+				return err
+			}
+			out, err = checkHealthIn(site, sch, rev, drafts, s.now())
+			if err == nil {
+				s.overviewMu.Lock()
+				defer s.overviewMu.Unlock()
+				cache, cacheErr := s.readOverviewCache(siteID)
+				if cacheErr != nil {
+					return cacheErr
+				}
+				cache.Health = &HealthSnapshot{
+					Rev:       out.Rev,
+					CheckedAt: out.CheckedAt,
+					Issues:    len(out.Issues),
+					Truncated: out.Truncated,
+					Skipped:   out.Skipped,
+				}
+				if err := s.writeOverviewCache(siteID, cache); err != nil {
+					return err
+				}
+			}
+			return err
+		},
+	)
 	return out, err
 }

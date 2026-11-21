@@ -2,9 +2,30 @@ import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts/Drafts";
-import { errorText, type Bridge, type Collection, type DraftRef, type EntryList as List, type EntryRef, type EntrySummary } from "@pressroom/bridge";
+import {
+  errorText,
+  type Bridge,
+  type Collection,
+  type DraftRef,
+  type EntryList as List,
+  type EntryRef,
+  type EntrySummary,
+} from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
-import { applyQuery, EntryCard, entryTags, entryWarning, selectionRuns, recallList, rememberList, useSelection, ViewToggle, type EntryView, type Filters, type SortKey } from "./list";
+import {
+  applyQuery,
+  EntryCard,
+  entryTags,
+  entryWarning,
+  selectionRuns,
+  recallList,
+  rememberList,
+  useSelection,
+  ViewToggle,
+  type EntryView,
+  type Filters,
+  type SortKey,
+} from "./list";
 import { SelectionBar } from "./list/SelectionBar";
 import { FilterBar } from "./list/FilterBar";
 import { BulkFlow, type BulkKind } from "./list/BulkFlow";
@@ -29,7 +50,17 @@ export interface EntryListProps {
 }
 
 /** A collection's entries with filters, sort and bulk actions. */
-export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, generation = 0, collections = [collection], term }: EntryListProps) {
+export function EntryList({
+  bridge,
+  siteId,
+  collection,
+  onOpen,
+  onNew,
+  onCount,
+  generation = 0,
+  collections = [collection],
+  term,
+}: EntryListProps) {
   const key = `${siteId}:${collection.name}`;
   const [list, setList] = useState<List | null>(null);
   const [error, setError] = useState("");
@@ -40,13 +71,23 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
   const [reload, setReload] = useState(0);
   // Publish N: the selected rows' drafts, found when the button is pressed.
   const notPublished = useRef<string[]>([]);
-  const [many, setMany] = useState<{ drafts: DraftRef[]; skipped: Array<{ title: string; reason: string }> } | null>(null);
+  const [many, setMany] = useState<{
+    drafts: DraftRef[];
+    skipped: Array<{ title: string; reason: string }>;
+  } | null>(null);
   const now = Date.now();
 
   useEffect(() => {
     let live = true;
     setError("");
-    bridge.listEntries(siteId, collection.name).then((l) => { if (!live) return; setList(l); onCount?.(l.entries.length); }, (e) => live && setError(message(e)));
+    bridge.listEntries(siteId, collection.name).then(
+      (l) => {
+        if (!live) return;
+        setList(l);
+        onCount?.(l.entries.length);
+      },
+      (e) => live && setError(message(e)),
+    );
     return () => {
       live = false;
     };
@@ -67,12 +108,15 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
     setLimit(PAGE);
   }, [key, term?.field, term?.value]);
 
-  const change = useCallback((f: Filters, s: SortKey) => {
-    setFilters(f);
-    setSort(s);
-    setLimit(PAGE);
-    rememberList(key, { filters: f, sort: s, view });
-  }, [key, view]);
+  const change = useCallback(
+    (f: Filters, s: SortKey) => {
+      setFilters(f);
+      setSort(s);
+      setLimit(PAGE);
+      rememberList(key, { filters: f, sort: s, view });
+    },
+    [key, view],
+  );
   const changeView = (v: EntryView) => {
     setView(v);
     rememberList(key, { filters, sort, view: v });
@@ -86,12 +130,31 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
   const [bulk, setBulk] = useState<{ kind: BulkKind; rows: EntrySummary[] } | null>(null);
   // While a dialog is open the list's own shortcuts stand aside, so they cannot change what it applies to.
   const dialogOpen = !!bulk || !!many;
-  const startBulk = (kind: BulkKind) => setBulk({ kind, rows: shown.filter((e) => sel.has(e.ref.path)) });
+  const startBulk = (kind: BulkKind) =>
+    setBulk({ kind, rows: shown.filter((e) => sel.has(e.ref.path)) });
   useCommands([
-    { id: "list.select-all", title: "Select all entries", keys: "$mod+a", group: "Edit", enabled: !dialogOpen, run: () => sel.selectAll() },
-    { id: "list.clear-selection", title: "Clear selection", keys: "Escape", group: "Edit", allowInInputs: true, enabled: sel.selected.size > 0 && !dialogOpen, run: () => sel.clear() },
+    {
+      id: "list.select-all",
+      title: "Select all entries",
+      keys: "$mod+a",
+      group: "Edit",
+      enabled: !dialogOpen,
+      run: () => sel.selectAll(),
+    },
+    {
+      id: "list.clear-selection",
+      title: "Clear selection",
+      keys: "Escape",
+      group: "Edit",
+      allowInInputs: true,
+      enabled: sel.selected.size > 0 && !dialogOpen,
+      run: () => sel.clear(),
+    },
   ]);
-  const runs = selectionRuns(visible.map((e) => e.ref.path), sel.has);
+  const runs = selectionRuns(
+    visible.map((e) => e.ref.path),
+    sel.has,
+  );
   const hasDescription = collection.fields.some((f) => f.name === "description");
   const SORT_LABELS: Record<SortKey, string> = { date: "date", title: "title", state: "state" };
 
@@ -121,96 +184,187 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
     <section aria-label={title}>
       <PageHeader
         title={title}
-        info={list && <span className="pr-header-note" aria-label={`${list.entries.length} ${list.entries.length === 1 ? "entry" : "entries"}`}>{list.entries.length.toLocaleString("en-US")}</span>}
-        actions={<>
-          <ViewToggle value={view} onChange={changeView} />
-          <label className="pr-sort-icon" title="Sort">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg>
-            <select aria-label="Sort by" value={sort} onChange={(e) => change(filters, e.target.value as SortKey)}>
-              <option value="date">Sort: Date</option>
-              <option value="title">Sort: Title</option>
-              <option value="state">Sort: State</option>
-            </select>
-          </label>
-          <button type="button" className="pr-primary" onClick={onNew}><svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus"><path d="M12 5v14M5 12h14" /></svg>New entry</button>
-        </>}
+        info={
+          list && (
+            <span
+              className="pr-header-note"
+              aria-label={`${list.entries.length} ${list.entries.length === 1 ? "entry" : "entries"}`}
+            >
+              {list.entries.length.toLocaleString("en-US")}
+            </span>
+          )
+        }
+        actions={
+          <>
+            <ViewToggle value={view} onChange={changeView} />
+            <label className="pr-sort-icon" title="Sort">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
+              </svg>
+              <select
+                aria-label="Sort by"
+                value={sort}
+                onChange={(e) => change(filters, e.target.value as SortKey)}
+              >
+                <option value="date">Sort: Date</option>
+                <option value="title">Sort: Title</option>
+                <option value="state">Sort: State</option>
+              </select>
+            </label>
+            <button type="button" className="pr-primary" onClick={onNew}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              New entry
+            </button>
+          </>
+        }
       />
-      {error && <p role="alert" className="pr-error">{error}</p>}
+      {error && (
+        <p role="alert" className="pr-error">
+          {error}
+        </p>
+      )}
       {!list && !error && <p className="pr-status">Loading…</p>}
       {list && list.entries.length === 0 && (
         <div className="pr-empty">
           <p>No entries yet.</p>
-          <button type="button" onClick={onNew}>New entry</button>
+          <button type="button" onClick={onNew}>
+            New entry
+          </button>
         </div>
       )}
       {list && list.entries.length > 0 && (
         <div className="pr-list-layout">
           <div>
-            <FilterBar key={key} collection={collection} rows={rows} filters={filters} onFilters={(f) => change(f, sort)} />
-            {list.truncated && <p className="pr-status">Showing the newest {list.entries.length.toLocaleString("en-US")} entries.</p>}
+            <FilterBar
+              key={key}
+              collection={collection}
+              rows={rows}
+              filters={filters}
+              onFilters={(f) => change(f, sort)}
+            />
+            {list.truncated && (
+              <p className="pr-status">
+                Showing the newest {list.entries.length.toLocaleString("en-US")} entries.
+              </p>
+            )}
             {sel.selected.size > 0 && (
               <SelectionBar
-                count={sel.selected.size} busy={!!bulk}
-                onTag={() => startBulk("tag")} onMove={() => startBulk("move")} onSetField={() => startBulk("set")}
-                onDelete={() => startBulk("delete")} onPublish={() => void publishSelected()} onClear={sel.clear}
+                count={sel.selected.size}
+                busy={!!bulk}
+                onTag={() => startBulk("tag")}
+                onMove={() => startBulk("move")}
+                onSetField={() => startBulk("set")}
+                onDelete={() => startBulk("delete")}
+                onPublish={() => void publishSelected()}
+                onClear={sel.clear}
               />
             )}
             <div className={view === "cards" ? "pr-list-cards" : "pr-list-module"}>
-            <p className="pr-list-line">
-              <span>Sorted by {SORT_LABELS[sort]} · <span className="pr-path">{collection.path}</span></span>
-              <span>{shown.length.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")}</span>
-            </p>
-            {view === "cards" ? (
-              <ul className="pr-cards" aria-label="Entries">
-                {visible.map((e) => (
-                  <li key={e.ref.path} className="pr-card-cell">
-                    <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
-                    <EntryCard entry={e} hasDescription={hasDescription} selected={sel.has(e.ref.path)} onOpen={() => onOpen(e.ref)} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <ul className="pr-entries" aria-label="Entries">
-                {visible.map((e, i) => (
-                  <li
-                    key={e.ref.path}
-                    className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}`}
-                  >
-                    <input type="checkbox" aria-label={`Select ${e.title}`} checked={sel.has(e.ref.path)} onChange={() => {}} onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })} />
-                    <button type="button" className="pr-row-open" onClick={() => onOpen(e.ref)}>
-                      <span className="pr-entry-main">
-                        <span className="pr-entry-title" data-title>
-                          {e.title}
-                          {entryWarning(e, hasDescription) && (
-                            <svg className="pr-warn-icon" viewBox="0 0 24 24" role="img" aria-label={entryWarning(e, hasDescription)}><path d="M12 3l10 18H2z" /><path d="M12 10v4M12 17.5v.5" /></svg>
-                          )}
+              <p className="pr-list-line">
+                <span>
+                  Sorted by {SORT_LABELS[sort]} · <span className="pr-path">{collection.path}</span>
+                </span>
+                <span>
+                  {shown.length.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")}
+                </span>
+              </p>
+              {view === "cards" ? (
+                <ul className="pr-cards" aria-label="Entries">
+                  {visible.map((e) => (
+                    <li key={e.ref.path} className="pr-card-cell">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${e.title}`}
+                        checked={sel.has(e.ref.path)}
+                        onChange={() => {}}
+                        onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })}
+                      />
+                      <EntryCard
+                        entry={e}
+                        hasDescription={hasDescription}
+                        selected={sel.has(e.ref.path)}
+                        onOpen={() => onOpen(e.ref)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="pr-entries" aria-label="Entries">
+                  {visible.map((e, i) => (
+                    <li
+                      key={e.ref.path}
+                      className={`pr-draft-row${runs[i] ? ` pr-sel pr-sel-${runs[i]}` : ""}`}
+                    >
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${e.title}`}
+                        checked={sel.has(e.ref.path)}
+                        onChange={() => {}}
+                        onClick={(ev) => sel.toggle(e.ref.path, { range: ev.shiftKey })}
+                      />
+                      <button type="button" className="pr-row-open" onClick={() => onOpen(e.ref)}>
+                        <span className="pr-entry-main">
+                          <span className="pr-entry-title" data-title>
+                            {e.title}
+                            {entryWarning(e, hasDescription) && (
+                              <svg
+                                className="pr-warn-icon"
+                                viewBox="0 0 24 24"
+                                role="img"
+                                aria-label={entryWarning(e, hasDescription)}
+                              >
+                                <path d="M12 3l10 18H2z" />
+                                <path d="M12 10v4M12 17.5v.5" />
+                              </svg>
+                            )}
+                          </span>
+                          <span className="pr-path">{fileName(e)}</span>
                         </span>
-                        <span className="pr-path">{fileName(e)}</span>
+                      </button>
+                      <span className="pr-row-state">
+                        {e.pending === "delete" ? (
+                          <span className="pr-row-chip pr-row-chip-delete">Deleting</span>
+                        ) : e.pending === "move" ? (
+                          <span className="pr-row-chip pr-row-chip-move">Moving</span>
+                        ) : e.draftOnly ? (
+                          <span className="pr-row-chip pr-row-chip-new">New</span>
+                        ) : e.hasDraft ? (
+                          <span className="pr-row-chip">Draft</span>
+                        ) : null}
                       </span>
-                    </button>
-                    <span className="pr-row-state">
-                      {e.pending === "delete" ? <span className="pr-row-chip pr-row-chip-delete">Deleting</span>
-                        : e.pending === "move" ? <span className="pr-row-chip pr-row-chip-move">Moving</span>
-                        : e.draftOnly ? <span className="pr-row-chip pr-row-chip-new">New</span> : e.hasDraft ? <span className="pr-row-chip">Draft</span> : null}
-                    </span>
-                    <span className="pr-entry-date pr-row-date">{e.date}</span>
-                    <span className="pr-row-tags">{entryTags(e).map((t) => <span key={t} className="pr-badge">{t}</span>)}</span>
-                    <span className="pr-entry-date pr-row-saved">{e.editedAt ? `saved ${timeAgo(e.editedAt, now)}` : ""}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+                      <span className="pr-entry-date pr-row-date">{e.date}</span>
+                      <span className="pr-row-tags">
+                        {entryTags(e).map((t) => (
+                          <span key={t} className="pr-badge">
+                            {t}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="pr-entry-date pr-row-saved">
+                        {e.editedAt ? `saved ${timeAgo(e.editedAt, now)}` : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             {shown.length === 0 && <p className="pr-status">No entries match.</p>}
             {shown.length > limit && (
-              <button type="button" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, shown.length - limit)} more</button>
+              <button type="button" onClick={() => setLimit(limit + PAGE)}>
+                Show {Math.min(PAGE, shown.length - limit)} more
+              </button>
             )}
           </div>
-       </div>
+        </div>
       )}
       {many && (
         <PublishMany
-          bridge={bridge} siteId={siteId} drafts={many.drafts} skipped={many.skipped}
+          bridge={bridge}
+          siteId={siteId}
+          drafts={many.drafts}
+          skipped={many.skipped}
           onClose={() => {
             setMany(null);
             sel.keepOnly(notPublished.current);
@@ -224,8 +378,12 @@ export function EntryList({ bridge, siteId, collection, onOpen, onNew, onCount, 
       )}
       {bulk && (
         <BulkFlow
-          kind={bulk.kind} rows={bulk.rows} collection={collection} collections={collections}
-          bridge={bridge} siteId={siteId}
+          kind={bulk.kind}
+          rows={bulk.rows}
+          collection={collection}
+          collections={collections}
+          bridge={bridge}
+          siteId={siteId}
           onClose={(failed) => {
             setBulk(null);
             if (failed) {

@@ -98,7 +98,10 @@ func (s *Service) atprotoStatus(siteID string) (AtprotoSiteStatus, error) {
 		if err != nil {
 			return err
 		}
-		out.Settings, out.Suggestion, out.Error = sc.Atproto, schema.SuggestAtproto(site, sc), sc.AtprotoError
+		out.Settings, out.Suggestion, out.Error = sc.Atproto, schema.SuggestAtproto(
+			site,
+			sc,
+		), sc.AtprotoError
 		return nil
 	})
 	if err != nil {
@@ -157,7 +160,16 @@ func checkSettingsInput(in *AtprotoSettingsInput) error {
 
 // commitAtproto writes the settings and well-known files on the publish
 // branch; a validation error keeps the site unchanged.
-func (s *Service) commitAtproto(ctx context.Context, repo *gitsync.Repo, mainRev string, site fs.FS, a schema.Atproto, msg string, author gitsync.Author, oldWellKnown string) error {
+func (s *Service) commitAtproto(
+	ctx context.Context,
+	repo *gitsync.Repo,
+	mainRev string,
+	site fs.FS,
+	a schema.Atproto,
+	msg string,
+	author gitsync.Author,
+	oldWellKnown string,
+) error {
 	data, err := schema.MarshalAtproto(a)
 	if err != nil {
 		return err
@@ -181,7 +193,10 @@ func (s *Service) commitAtproto(ctx context.Context, repo *gitsync.Repo, mainRev
 	if a.WellKnown != "" {
 		files[a.WellKnown] = []byte(a.Publication)
 	}
-	_, err = repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: files, Message: msg, Author: author})
+	_, err = repo.CommitToMain(
+		ctx,
+		gitsync.Change{Base: mainRev, Files: files, Message: msg, Author: author},
+	)
 	if errors.Is(err, gitsync.ErrConflict) {
 		return conflictErr(err, schema.AtprotoFile)
 	}
@@ -190,7 +205,11 @@ func (s *Service) commitAtproto(ctx context.Context, repo *gitsync.Repo, mainRev
 
 // EnableAtproto creates the publication record as the chosen identity and
 // commits the settings. If the commit fails the record is deleted again.
-func (s *Service) EnableAtproto(ctx context.Context, siteID string, in AtprotoSettingsInput) (AtprotoSiteStatus, error) {
+func (s *Service) EnableAtproto(
+	ctx context.Context,
+	siteID string,
+	in AtprotoSettingsInput,
+) (AtprotoSiteStatus, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return AtprotoSiteStatus{}, ErrNotFound
@@ -208,48 +227,55 @@ func (s *Service) EnableAtproto(ctx context.Context, siteID string, in AtprotoSe
 	if err != nil {
 		return AtprotoSiteStatus{}, err
 	}
-	err = s.withSiteRepo(siteID, "enable atproto", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		sc, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		if sc.Atproto != nil {
-			return errors.New("atproto is already on for this site")
-		}
-		wk := in.WellKnown
-		if wk == "" {
-			wk = schema.SuggestAtproto(site, sc).WellKnown
-		}
-		rkey := s.tids.Next(s.now())
-		if in.Key == "" {
-			in.Key = schema.DefaultAtprotoKey
-		}
-		// Both features keep a record under their own frontmatter key; sharing one would overwrite the fediverse post links.
-		if sc.Fediverse != nil && in.Key == sc.Fediverse.Key {
-			return fmt.Errorf("the frontmatter key %q is used for fediverse posts; choose another", in.Key)
-		}
-		a := schema.Atproto{
-			DID: x.DID, Publication: atproto.RecordURI(x.DID, collPublication, rkey),
-			URL: in.URL, Key: in.Key, WellKnown: wk, Collections: in.Collections,
-		}
-		if a.Collections == nil {
-			a.Collections = map[string]schema.AtprotoCollection{}
-		}
-		// Check before touching the PDS, so a bad input leaves nothing behind.
-		if err := schema.CheckAtproto(&a, sc.Collections); err != nil {
-			return err
-		}
-		if _, err := xc.PutRecord(ctx, sess, collPublication, rkey, publicationRecord(in)); err != nil {
-			return fmt.Errorf("create the publication record: %w", err)
-		}
-		if err := s.commitAtproto(ctx, repo, mainRev, site, a, "Publish this site to atproto", author, ""); err != nil {
-			dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
-			defer cancel()
-			_ = xc.DeleteRecord(dctx, sess, collPublication, rkey)
-			return err
-		}
-		return nil
-	})
+	err = s.withSiteRepo(
+		siteID,
+		"enable atproto",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			sc, err := schema.Load(site)
+			if err != nil {
+				return err
+			}
+			if sc.Atproto != nil {
+				return errors.New("atproto is already on for this site")
+			}
+			wk := in.WellKnown
+			if wk == "" {
+				wk = schema.SuggestAtproto(site, sc).WellKnown
+			}
+			rkey := s.tids.Next(s.now())
+			if in.Key == "" {
+				in.Key = schema.DefaultAtprotoKey
+			}
+			// Both features keep a record under their own frontmatter key; sharing one would overwrite the fediverse post links.
+			if sc.Fediverse != nil && in.Key == sc.Fediverse.Key {
+				return fmt.Errorf(
+					"the frontmatter key %q is used for fediverse posts; choose another",
+					in.Key,
+				)
+			}
+			a := schema.Atproto{
+				DID: x.DID, Publication: atproto.RecordURI(x.DID, collPublication, rkey),
+				URL: in.URL, Key: in.Key, WellKnown: wk, Collections: in.Collections,
+			}
+			if a.Collections == nil {
+				a.Collections = map[string]schema.AtprotoCollection{}
+			}
+			// Check before touching the PDS, so a bad input leaves nothing behind.
+			if err := schema.CheckAtproto(&a, sc.Collections); err != nil {
+				return err
+			}
+			if _, err := xc.PutRecord(ctx, sess, collPublication, rkey, publicationRecord(in)); err != nil {
+				return fmt.Errorf("create the publication record: %w", err)
+			}
+			if err := s.commitAtproto(ctx, repo, mainRev, site, a, "Publish this site to atproto", author, ""); err != nil {
+				dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+				defer cancel()
+				_ = xc.DeleteRecord(dctx, sess, collPublication, rkey)
+				return err
+			}
+			return nil
+		},
+	)
 	if err != nil {
 		return AtprotoSiteStatus{}, err
 	}
@@ -257,7 +283,11 @@ func (s *Service) EnableAtproto(ctx context.Context, siteID string, in AtprotoSe
 }
 
 // UpdateAtproto changes the settings and rewrites the publication record.
-func (s *Service) UpdateAtproto(ctx context.Context, siteID string, in AtprotoSettingsInput) (AtprotoSiteStatus, error) {
+func (s *Service) UpdateAtproto(
+	ctx context.Context,
+	siteID string,
+	in AtprotoSettingsInput,
+) (AtprotoSiteStatus, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return AtprotoSiteStatus{}, ErrNotFound
@@ -265,44 +295,57 @@ func (s *Service) UpdateAtproto(ctx context.Context, siteID string, in AtprotoSe
 	if err := checkSettingsInput(&in); err != nil {
 		return AtprotoSiteStatus{}, err
 	}
-	err := s.withSiteRepo(siteID, "update atproto", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		sc, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		if sc.Atproto == nil {
-			return ErrAtprotoOff
-		}
-		old := *sc.Atproto
-		a := old
-		// The key is fixed once entries use it: changing it would orphan
-		// every entry's record.
-		if in.Key != "" && in.Key != old.Key {
-			return errors.New("the frontmatter key can't be changed once atproto is on")
-		}
-		a.URL, a.Collections = in.URL, in.Collections
-		if a.Collections == nil {
-			a.Collections = map[string]schema.AtprotoCollection{}
-		}
-		if in.WellKnown != "" {
-			a.WellKnown = in.WellKnown
-		}
-		if err := schema.CheckAtproto(&a, sc.Collections); err != nil {
-			return err
-		}
-		sess, xc, err := s.atprotoSession(ctx, a.DID)
-		if err != nil {
-			return err
-		}
-		_, _, rkey, err := atproto.ParseRecordURI(a.Publication)
-		if err != nil {
-			return err
-		}
-		if _, err := xc.PutRecord(ctx, sess, collPublication, rkey, publicationRecord(in)); err != nil {
-			return fmt.Errorf("update the publication record: %w", err)
-		}
-		return s.commitAtproto(ctx, repo, mainRev, site, a, "Update atproto settings", author, old.WellKnown)
-	})
+	err := s.withSiteRepo(
+		siteID,
+		"update atproto",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			sc, err := schema.Load(site)
+			if err != nil {
+				return err
+			}
+			if sc.Atproto == nil {
+				return ErrAtprotoOff
+			}
+			old := *sc.Atproto
+			a := old
+			// The key is fixed once entries use it: changing it would orphan
+			// every entry's record.
+			if in.Key != "" && in.Key != old.Key {
+				return errors.New("the frontmatter key can't be changed once atproto is on")
+			}
+			a.URL, a.Collections = in.URL, in.Collections
+			if a.Collections == nil {
+				a.Collections = map[string]schema.AtprotoCollection{}
+			}
+			if in.WellKnown != "" {
+				a.WellKnown = in.WellKnown
+			}
+			if err := schema.CheckAtproto(&a, sc.Collections); err != nil {
+				return err
+			}
+			sess, xc, err := s.atprotoSession(ctx, a.DID)
+			if err != nil {
+				return err
+			}
+			_, _, rkey, err := atproto.ParseRecordURI(a.Publication)
+			if err != nil {
+				return err
+			}
+			if _, err := xc.PutRecord(ctx, sess, collPublication, rkey, publicationRecord(in)); err != nil {
+				return fmt.Errorf("update the publication record: %w", err)
+			}
+			return s.commitAtproto(
+				ctx,
+				repo,
+				mainRev,
+				site,
+				a,
+				"Update atproto settings",
+				author,
+				old.WellKnown,
+			)
+		},
+	)
 	if err != nil {
 		return AtprotoSiteStatus{}, err
 	}
@@ -316,39 +359,43 @@ func (s *Service) DisableAtproto(ctx context.Context, siteID string) error {
 	if !ok {
 		return ErrNotFound
 	}
-	err := s.withSiteRepo(siteID, "turn off atproto", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		raw, err := fs.ReadFile(site, schema.AtprotoFile)
-		if err != nil {
-			return ErrAtprotoOff
-		}
-		// Works on an invalid file too: that is how a user gets out of one.
-		a, perr := schema.ParseAtproto(raw)
-		if perr != nil {
-			a = &schema.Atproto{}
-		}
-		files := map[string][]byte{schema.AtprotoFile: nil}
-		if a.WellKnown != "" && fs.ValidPath(a.WellKnown) {
-			if _, err := fs.Stat(site, a.WellKnown); err == nil {
-				files[a.WellKnown] = nil
+	err := s.withSiteRepo(
+		siteID,
+		"turn off atproto",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			raw, err := fs.ReadFile(site, schema.AtprotoFile)
+			if err != nil {
+				return ErrAtprotoOff
 			}
-		}
-		if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: files, Message: "Stop publishing this site to atproto", Author: author}); err != nil {
-			if errors.Is(err, gitsync.ErrConflict) {
-				return conflictErr(err, schema.AtprotoFile)
+			// Works on an invalid file too: that is how a user gets out of one.
+			a, perr := schema.ParseAtproto(raw)
+			if perr != nil {
+				a = &schema.Atproto{}
 			}
-			return authErr(err)
-		}
-		// The files are gone; deleting the record is best effort.
-		if a.DID == "" {
+			files := map[string][]byte{schema.AtprotoFile: nil}
+			if a.WellKnown != "" && fs.ValidPath(a.WellKnown) {
+				if _, err := fs.Stat(site, a.WellKnown); err == nil {
+					files[a.WellKnown] = nil
+				}
+			}
+			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: files, Message: "Stop publishing this site to atproto", Author: author}); err != nil {
+				if errors.Is(err, gitsync.ErrConflict) {
+					return conflictErr(err, schema.AtprotoFile)
+				}
+				return authErr(err)
+			}
+			// The files are gone; deleting the record is best effort.
+			if a.DID == "" {
+				return nil
+			}
+			if sess, xc, err := s.atprotoSession(ctx, a.DID); err == nil {
+				if _, _, rkey, err := atproto.ParseRecordURI(a.Publication); err == nil {
+					_ = xc.DeleteRecord(ctx, sess, collPublication, rkey)
+				}
+			}
 			return nil
-		}
-		if sess, xc, err := s.atprotoSession(ctx, a.DID); err == nil {
-			if _, _, rkey, err := atproto.ParseRecordURI(a.Publication); err == nil {
-				_ = xc.DeleteRecord(ctx, sess, collPublication, rkey)
-			}
-		}
-		return nil
-	})
+		},
+	)
 	if err != nil {
 		return err
 	}
@@ -385,7 +432,10 @@ func (s *Service) CheckAtprotoLive(ctx context.Context, siteID string) (LiveChec
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	switch got := string(bytes.TrimSpace(body)); {
 	case resp.StatusCode != http.StatusOK:
-		out.Detail = fmt.Sprintf("the site answered %d; deploy it after turning atproto on", resp.StatusCode)
+		out.Detail = fmt.Sprintf(
+			"the site answered %d; deploy it after turning atproto on",
+			resp.StatusCode,
+		)
 	case got != st.Settings.Publication:
 		out.Detail = "the site serves a different publication: " + truncate(got, 200)
 	default:

@@ -15,7 +15,10 @@ const MAX_EDITS = 1500;
  * Myers' O(ND) greedy algorithm, so a few edits in a long text cost little.
  */
 function middle(a: string[], b: string[]): LineOp[] {
-  const replaced = (): LineOp[] => [...a.map((text): LineOp => ({ kind: "del", text })), ...b.map((text): LineOp => ({ kind: "add", text }))];
+  const replaced = (): LineOp[] => [
+    ...a.map((text): LineOp => ({ kind: "del", text })),
+    ...b.map((text): LineOp => ({ kind: "add", text })),
+  ];
   const n = a.length;
   const m = b.length;
   const max = Math.min(n + m, MAX_EDITS);
@@ -26,7 +29,10 @@ function middle(a: string[], b: string[]): LineOp[] {
   for (let d = 0; d <= max && found < 0; d++) {
     trace.push(v.slice());
     for (let k = -d; k <= d; k += 2) {
-      let x = k === -d || (k !== d && v[off + k - 1] < v[off + k + 1]) ? v[off + k + 1] : v[off + k - 1] + 1;
+      let x =
+        k === -d || (k !== d && v[off + k - 1] < v[off + k + 1])
+          ? v[off + k + 1]
+          : v[off + k - 1] + 1;
       let y = x - k;
       while (x < n && y < m && a[x] === b[y]) {
         x++;
@@ -51,7 +57,13 @@ function middle(a: string[], b: string[]): LineOp[] {
     const pk = down ? k + 1 : k - 1;
     const px = t[off + pk];
     const py = px - pk;
-    while (x > px && y > py && x - 1 >= (down ? px : px + 1) && y - 1 >= (down ? py + 1 : py) && a[x - 1] === b[y - 1]) {
+    while (
+      x > px &&
+      y > py &&
+      x - 1 >= (down ? px : px + 1) &&
+      y - 1 >= (down ? py + 1 : py) &&
+      a[x - 1] === b[y - 1]
+    ) {
       out.push({ kind: "same", text: a[x - 1] });
       x--;
       y--;
@@ -113,7 +125,8 @@ function withContext(ops: LineOp[]): LineOp[] {
       out.push(...run.slice(0, head));
       const hidden = run.length - head - tail;
       // The edges of the text have no change to give context to.
-      if (hidden > 0) out.push({ kind: "gap", text: `${hidden} unchanged line${hidden === 1 ? "" : "s"}` });
+      if (hidden > 0)
+        out.push({ kind: "gap", text: `${hidden} unchanged line${hidden === 1 ? "" : "s"}` });
       out.push(...run.slice(run.length - tail));
     }
     i = j;

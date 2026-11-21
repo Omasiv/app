@@ -101,7 +101,14 @@ type docPlan struct {
 }
 
 // planDocument decides what publishing p does on atproto. nil: nothing.
-func planDocument(sc schema.Schema, collection, p string, data []byte, opt *bool, now time.Time, tids *atproto.TIDClock) (*docPlan, error) {
+func planDocument(
+	sc schema.Schema,
+	collection, p string,
+	data []byte,
+	opt *bool,
+	now time.Time,
+	tids *atproto.TIDClock,
+) (*docPlan, error) {
 	a := sc.Atproto
 	if a == nil {
 		return nil, nil
@@ -119,7 +126,8 @@ func planDocument(sc schema.Schema, collection, p string, data []byte, opt *bool
 		l.Publish = opt
 	}
 	if !publishes(c, l) {
-		if opt != nil && l.raw["publish"] != *opt && (l.URI != "" || *opt != (c.Publish == schema.PublishAll)) {
+		if opt != nil && l.raw["publish"] != *opt &&
+			(l.URI != "" || *opt != (c.Publish == schema.PublishAll)) {
 			// An explicit opt-out is recorded so the next publish keeps it.
 			l.raw["publish"] = *opt
 			if err := doc.Set(a.Key, l.raw); err != nil {
@@ -162,7 +170,14 @@ func (p *docPlan) willPut() bool { return p != nil && p.rkey != "" }
 
 // documentRecord builds the site.standard.document record for an entry.
 // bskyKey is the frontmatter key of the entry's Bluesky post ("" = none); its post is added to the record.
-func documentRecord(a *schema.Atproto, c schema.AtprotoCollection, p string, data []byte, now time.Time, bskyKey string) (map[string]any, error) {
+func documentRecord(
+	a *schema.Atproto,
+	c schema.AtprotoCollection,
+	p string,
+	data []byte,
+	now time.Time,
+	bskyKey string,
+) (map[string]any, error) {
 	doc, err := frontmatter.Parse(data)
 	if err != nil {
 		return nil, err
@@ -178,10 +193,16 @@ func documentRecord(a *schema.Atproto, c schema.AtprotoCollection, p string, dat
 		published = t
 	}
 	r := map[string]any{
-		"$type":       collDocument,
-		"site":        a.Publication,
-		"title":       truncateRunes(title, 500),
-		"path":        schema.EntryURLPath(c.URL, slug, published.Format("2006"), published.Format("01"), published.Format("02")),
+		"$type": collDocument,
+		"site":  a.Publication,
+		"title": truncateRunes(title, 500),
+		"path": schema.EntryURLPath(
+			c.URL,
+			slug,
+			published.Format("2006"),
+			published.Format("01"),
+			published.Format("02"),
+		),
 		"publishedAt": published.Format(time.RFC3339),
 		"updatedAt":   now.UTC().Format(time.RFC3339),
 	}
@@ -300,7 +321,14 @@ func (s *Service) putDocument(ctx context.Context, plan *docPlan) *AtprotoOutcom
 }
 
 // planForDraft plans the document for the entry a draft publishes.
-func planForDraft(repo *gitsync.Repo, site fs.FS, d DraftRef, opt *bool, now time.Time, tids *atproto.TIDClock) (*docPlan, error) {
+func planForDraft(
+	repo *gitsync.Repo,
+	site fs.FS,
+	d DraftRef,
+	opt *bool,
+	now time.Time,
+	tids *atproto.TIDClock,
+) (*docPlan, error) {
 	if strings.HasPrefix(d.Name, taxonomyDraftPrefix) {
 		return nil, nil
 	}
@@ -335,45 +363,53 @@ func draftFile(repo *gitsync.Repo, rev, p string) []byte {
 // RetryAtproto writes the record for a published entry again: after a
 // pending outcome, or to publish an entry that was published while signed
 // out. An entry without a record URI gets one, committed to the publish branch.
-func (s *Service) RetryAtproto(ctx context.Context, siteID string, ref EntryRef) (AtprotoOutcome, error) {
+func (s *Service) RetryAtproto(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+) (AtprotoOutcome, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return AtprotoOutcome{}, ErrNotFound
 	}
 	var out AtprotoOutcome
-	err := s.withSiteRepo(siteID, "publish to atproto", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		sc, _, p, err := entryContext(site, ref)
-		if err != nil {
-			return err
-		}
-		if sc.Atproto == nil {
-			return ErrAtprotoOff
-		}
-		data, err := fs.ReadFile(site, p)
-		if err != nil {
-			return fmt.Errorf("entry %s: %w", p, ErrNotFound)
-		}
-		plan, err := planDocument(sc, ref.Collection, p, data, nil, s.now(), &s.tids)
-		if err != nil {
-			return err
-		}
-		if !plan.willPut() {
-			return errors.New("this entry does not publish to atproto")
-		}
-		if _, _, err := s.atprotoSession(ctx, sc.Atproto.DID); err != nil {
-			return err // don't commit a URI we cannot fill
-		}
-		if plan.changed {
-			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{p: plan.data}, Message: "Link " + p + " to atproto", Author: author}); err != nil {
-				if errors.Is(err, gitsync.ErrConflict) {
-					return conflictErr(err, p)
-				}
-				return authErr(err)
+	err := s.withSiteRepo(
+		siteID,
+		"publish to atproto",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			sc, _, p, err := entryContext(site, ref)
+			if err != nil {
+				return err
 			}
-		}
-		out = *s.putDocument(ctx, plan)
-		return nil
-	})
+			if sc.Atproto == nil {
+				return ErrAtprotoOff
+			}
+			data, err := fs.ReadFile(site, p)
+			if err != nil {
+				return fmt.Errorf("entry %s: %w", p, ErrNotFound)
+			}
+			plan, err := planDocument(sc, ref.Collection, p, data, nil, s.now(), &s.tids)
+			if err != nil {
+				return err
+			}
+			if !plan.willPut() {
+				return errors.New("this entry does not publish to atproto")
+			}
+			if _, _, err := s.atprotoSession(ctx, sc.Atproto.DID); err != nil {
+				return err // don't commit a URI we cannot fill
+			}
+			if plan.changed {
+				if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{p: plan.data}, Message: "Link " + p + " to atproto", Author: author}); err != nil {
+					if errors.Is(err, gitsync.ErrConflict) {
+						return conflictErr(err, p)
+					}
+					return authErr(err)
+				}
+			}
+			out = *s.putDocument(ctx, plan)
+			return nil
+		},
+	)
 	return out, err
 }
 
@@ -393,42 +429,52 @@ func entryContext(site fs.FS, ref EntryRef) (schema.Schema, schema.Collection, s
 
 // GetEntryAtproto reports an entry's atproto state, asking the PDS whether
 // its record exists. source is "main" or "draft" (the draft's tip in rev).
-func (s *Service) GetEntryAtproto(ctx context.Context, siteID string, ref EntryRef, rev string) (EntryAtproto, error) {
+func (s *Service) GetEntryAtproto(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+	rev string,
+) (EntryAtproto, error) {
 	var out EntryAtproto
 	var did, rkey string
-	err := s.withSiteRepo(siteID, "atproto state", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		sc, _, p, err := entryContext(site, ref)
-		if err != nil {
-			return err
-		}
-		a := sc.Atproto
-		if a == nil {
+	err := s.withSiteRepo(
+		siteID,
+		"atproto state",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			sc, _, p, err := entryContext(site, ref)
+			if err != nil {
+				return err
+			}
+			a := sc.Atproto
+			if a == nil {
+				return nil
+			}
+			c, ok := a.Collections[ref.Collection]
+			if !ok {
+				return nil
+			}
+			out.Enabled, out.Mode, out.Key = true, c.Publish, a.Key
+			data := draftFile(repo, rev, p)
+			if rev == "" || data == nil {
+				data = draftFile(repo, mainRev, p)
+			}
+			if data == nil {
+				out.OptedIn = c.Publish == schema.PublishAll
+				return nil
+			}
+			doc, err := frontmatter.Parse(data)
+			if err != nil {
+				return nil
+			}
+			l := readLink(doc.Fields(), a.Key)
+			out.OptedIn = publishes(c, l)
+			if d, coll, k, err := atproto.ParseRecordURI(l.URI); err == nil && d == a.DID &&
+				coll == collDocument {
+				out.URI, did, rkey = l.URI, d, k
+			}
 			return nil
-		}
-		c, ok := a.Collections[ref.Collection]
-		if !ok {
-			return nil
-		}
-		out.Enabled, out.Mode, out.Key = true, c.Publish, a.Key
-		data := draftFile(repo, rev, p)
-		if rev == "" || data == nil {
-			data = draftFile(repo, mainRev, p)
-		}
-		if data == nil {
-			out.OptedIn = c.Publish == schema.PublishAll
-			return nil
-		}
-		doc, err := frontmatter.Parse(data)
-		if err != nil {
-			return nil
-		}
-		l := readLink(doc.Fields(), a.Key)
-		out.OptedIn = publishes(c, l)
-		if d, coll, k, err := atproto.ParseRecordURI(l.URI); err == nil && d == a.DID && coll == collDocument {
-			out.URI, did, rkey = l.URI, d, k
-		}
-		return nil
-	})
+		},
+	)
 	if err != nil || out.URI == "" {
 		return out, err
 	}
@@ -440,7 +486,10 @@ func (s *Service) GetEntryAtproto(ctx context.Context, siteID string, ref EntryR
 		out.State = AtprotoSignedOut
 		return out, nil
 	}
-	if _, err := xc.GetRecord(ctx, sess, did, collDocument, rkey); errors.Is(err, atproto.ErrRecordNotFound) {
+	if _, err := xc.GetRecord(ctx, sess, did, collDocument, rkey); errors.Is(
+		err,
+		atproto.ErrRecordNotFound,
+	) {
 		out.State = AtprotoPending
 	} else if err != nil {
 		return out, fmt.Errorf("api: atproto state: %w", err)

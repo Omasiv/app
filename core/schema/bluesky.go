@@ -67,7 +67,11 @@ func ParseBluesky(data []byte) (*Bluesky, error) {
 		for i := 0; i+1 < len(cs.Content); i += 2 {
 			name, n := cs.Content[i].Value, resolve(cs.Content[i+1])
 			if !isMap(n) {
-				return nil, at(n, "collection %q must be a mapping with post, url, template and linkCard", name)
+				return nil, at(
+					n,
+					"collection %q must be a mapping with post, url, template and linkCard",
+					name,
+				)
 			}
 			var c BlueskyCollection
 			for key, dst := range map[string]*string{"post": &c.Post, "url": &c.URL, "template": &c.Template} {
@@ -102,7 +106,9 @@ func (b *Bluesky) validate(collections []Collection) error {
 	if !didPattern.MatchString(b.DID) {
 		return bad("did must be a did:plc or did:web, got %q", b.DID)
 	}
-	if u, err := url.Parse(b.URL); err != nil || u.Scheme != "https" || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+	if u, err := url.Parse(b.URL); err != nil || u.Scheme != "https" || u.Host == "" ||
+		u.RawQuery != "" ||
+		u.Fragment != "" {
 		return bad("url must be the site's https address, got %q", b.URL)
 	}
 	if !keyPattern.MatchString(b.Key) {
@@ -129,7 +135,11 @@ func (b *Bluesky) validate(collections []Collection) error {
 			switch m[1] {
 			case "title", "url", "summary", "tags":
 			default:
-				return bad("collection %q: template token {%s} is not one of {title} {url} {summary} {tags}", name, m[1])
+				return bad(
+					"collection %q: template token {%s} is not one of {title} {url} {summary} {tags}",
+					name,
+					m[1],
+				)
 			}
 		}
 	}
@@ -168,7 +178,11 @@ func MarshalBluesky(b Bluesky) ([]byte, error) {
 		if c.LinkCard {
 			card = "true"
 		}
-		cm.Content = append(cm.Content, scalar("linkCard"), &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: card})
+		cm.Content = append(
+			cm.Content,
+			scalar("linkCard"),
+			&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: card},
+		)
 		cs.Content = append(cs.Content, scalar(n), cm)
 	}
 	add("collections", cs)
@@ -176,7 +190,9 @@ func MarshalBluesky(b Bluesky) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return append([]byte("# Bluesky cross-post settings for this site (written by the app; see ADR 0055)\n"), out...), nil
+	return append(
+		[]byte("# Bluesky cross-post settings for this site (written by the app; see ADR 0055)\n"),
+		out...), nil
 }
 
 // loadBluesky reads the settings file if the site has one.
@@ -196,10 +212,20 @@ func loadBluesky(site fs.FS, s *Schema) error {
 		return err
 	}
 	if s.Atproto != nil && s.Atproto.Key == b.Key {
-		return fmt.Errorf("%w: %s: key %q is already the atproto key", ErrConfig, BlueskyFile, b.Key)
+		return fmt.Errorf(
+			"%w: %s: key %q is already the atproto key",
+			ErrConfig,
+			BlueskyFile,
+			b.Key,
+		)
 	}
 	if s.Fediverse != nil && s.Fediverse.Key == b.Key {
-		return fmt.Errorf("%w: %s: key %q is already the fediverse key", ErrConfig, BlueskyFile, b.Key)
+		return fmt.Errorf(
+			"%w: %s: key %q is already the fediverse key",
+			ErrConfig,
+			BlueskyFile,
+			b.Key,
+		)
 	}
 	s.Bluesky = b
 	return nil

@@ -12,46 +12,109 @@ interface MediaDetailProps {
 }
 
 /** What is known about one file: its facts, where it is stored and which entries use it. */
-export function MediaDetail({ item, targetStatuses, usageIncomplete, onPreview, onOpenEntry, dimensions }: MediaDetailProps) {
+export function MediaDetail({
+  item,
+  targetStatuses,
+  usageIncomplete,
+  onPreview,
+  onOpenEntry,
+  dimensions,
+}: MediaDetailProps) {
   const path = item.path || item.key || "";
-  const gaps = targetStatuses?.filter((status) => item.targets.includes(status.target) && !status.complete) ?? [];
+  const gaps =
+    targetStatuses?.filter((status) => item.targets.includes(status.target) && !status.complete) ??
+    [];
   return (
     <section aria-label="Media details" className="md-detail">
       <div className="md-kv">
         <span>Path</span>
-        <span className="md-mono" title={path}>{path}
-          <button type="button" className="md-link" onClick={() => void navigator.clipboard?.writeText(path)} aria-label={`Copy path of ${mediaName(item)}`}>Copy</button>
+        <span className="md-mono" title={path}>
+          {path}
+          <button
+            type="button"
+            className="md-link"
+            onClick={() => void navigator.clipboard?.writeText(path)}
+            aria-label={`Copy path of ${mediaName(item)}`}
+          >
+            Copy
+          </button>
         </span>
-        <span>Size</span><span>{formatSize(item.size)}</span>
-        <span>Format</span><span>{formatOf(item)}</span>
-        {item.modified && <><span>Modified</span><span><time dateTime={item.modified}>{new Date(item.modified).toLocaleDateString(undefined, { dateStyle: "medium" })}</time></span></>}
-        {dimensions && <><span>Dimensions</span><span>{dimensions.width} × {dimensions.height} px</span></>}
-        <span>Stored in</span><span>{item.source === "s3" ? "Object storage" : "Repository"}</span>
+        <span>Size</span>
+        <span>{formatSize(item.size)}</span>
+        <span>Format</span>
+        <span>{formatOf(item)}</span>
+        {item.modified && (
+          <>
+            <span>Modified</span>
+            <span>
+              <time dateTime={item.modified}>
+                {new Date(item.modified).toLocaleDateString(undefined, { dateStyle: "medium" })}
+              </time>
+            </span>
+          </>
+        )}
+        {dimensions && (
+          <>
+            <span>Dimensions</span>
+            <span>
+              {dimensions.width} × {dimensions.height} px
+            </span>
+          </>
+        )}
+        <span>Stored in</span>
+        <span>{item.source === "s3" ? "Object storage" : "Repository"}</span>
       </div>
-      {item.lfs && <p className="md-hint">Git LFS {item.lfs === "pointer" ? "pointer" : "tracked path"}</p>}
-      {onPreview && (item.source === "s3" ? (
-        <button type="button" className="md-btn" onClick={() => onPreview(item)}>Preview asset</button>
-      ) : item.versions.filter((version) => !version.deleted).map((version) => (
-        <button type="button" className="md-btn" key={version.draft ?? version.rev} onClick={() => onPreview(item, version)}>
-          {version.draft ? `Preview draft ${version.draft}` : "Preview published asset"}
-        </button>
-      )))}
+      {item.lfs && (
+        <p className="md-hint">Git LFS {item.lfs === "pointer" ? "pointer" : "tracked path"}</p>
+      )}
+      {onPreview &&
+        (item.source === "s3" ? (
+          <button type="button" className="md-btn" onClick={() => onPreview(item)}>
+            Preview asset
+          </button>
+        ) : (
+          item.versions
+            .filter((version) => !version.deleted)
+            .map((version) => (
+              <button
+                type="button"
+                className="md-btn"
+                key={version.draft ?? version.rev}
+                onClick={() => onPreview(item, version)}
+              >
+                {version.draft ? `Preview draft ${version.draft}` : "Preview published asset"}
+              </button>
+            ))
+        ))}
       {gaps.map((status) => (
-        <p key={status.target} className="md-note warn">Incomplete inventory ({status.reason})</p>
+        <p key={status.target} className="md-note warn">
+          Incomplete inventory ({status.reason})
+        </p>
       ))}
-      <h4 className="md-h">Used in <span className="md-chip">{item.usage.length}</span></h4>
+      <h4 className="md-h">
+        Used in <span className="md-chip">{item.usage.length}</span>
+      </h4>
       {item.usage.length > 0 ? (
         <ul aria-label="References" className="md-use">
           {item.usage.map(({ entry, version }) => (
             <li key={JSON.stringify([entry, version])}>
               <button type="button" disabled={!onOpenEntry} onClick={() => onOpenEntry?.(entry)}>
-                <span className="t">{entry.path} ({version.draft ? "Draft" : "Published"})<small>{entry.collection}</small></span>
+                <span className="t">
+                  {entry.path} ({version.draft ? "Draft" : "Published"})
+                  <small>{entry.collection}</small>
+                </span>
               </button>
             </li>
           ))}
         </ul>
-      ) : !usageIncomplete && <p className="md-hint">No references found</p>}
-      {usageIncomplete && <p className="md-note">Some content could not be checked for references. Some uses may be missing.</p>}
+      ) : (
+        !usageIncomplete && <p className="md-hint">No references found</p>
+      )}
+      {usageIncomplete && (
+        <p className="md-note">
+          Some content could not be checked for references. Some uses may be missing.
+        </p>
+      )}
     </section>
   );
 }

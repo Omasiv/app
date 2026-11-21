@@ -51,14 +51,17 @@ func TestFediverseSignInStoresTokenOnlyInKeychain(t *testing.T) {
 	dir, store := t.TempDir(), newFakeStore()
 	s := fediverseService(t, f, dir, store)
 	x := signInFediverse(t, s, f)
-	if x.Instance != fakemasto.URL || x.Acct != "alice@masto.example.com" || x.AccountID != fakemasto.AccountID || x.DisplayName != "Alice" {
+	if x.Instance != fakemasto.URL || x.Acct != "alice@masto.example.com" ||
+		x.AccountID != fakemasto.AccountID ||
+		x.DisplayName != "Alice" {
 		t.Fatalf("identity = %+v", x)
 	}
 	b, err := os.ReadFile(filepath.Join(dir, "fediverse.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(b), fakemasto.Token) || strings.Contains(strings.ToLower(string(b)), "secret") {
+	if strings.Contains(string(b), fakemasto.Token) ||
+		strings.Contains(strings.ToLower(string(b)), "secret") {
 		t.Fatalf("fediverse.json holds a secret:\n%s", b)
 	}
 	v, err := store.Get("fediverse:" + x.ID)
@@ -128,7 +131,8 @@ func TestFediverseRemoveRefusedWhileSiteUses(t *testing.T) {
 	s := fediverseService(t, f, t.TempDir(), store)
 	x := signInFediverse(t, s, f)
 	s.sites["s1"] = SiteSummary{ID: "s1", Name: "Blog", FediverseAcct: x.Acct}
-	if err := s.RemoveFediverse(x.ID); !errors.Is(err, ErrFediverseInUse) || !strings.Contains(err.Error(), "Blog") {
+	if err := s.RemoveFediverse(x.ID); !errors.Is(err, ErrFediverseInUse) ||
+		!strings.Contains(err.Error(), "Blog") {
 		t.Fatalf("remove while used = %v", err)
 	}
 	delete(s.sites, "s1")
@@ -163,7 +167,10 @@ func TestFediverseRevokedTokenGivesNoSession(t *testing.T) {
 		t.Fatalf("the identity must stay, so the user can sign in again: %+v", list)
 	}
 	// A missing secret is the same state.
-	if _, _, err := s.fediverseProvider("nobody@masto.example.com"); !errors.Is(err, ErrFediverseNoSession) {
+	if _, _, err := s.fediverseProvider("nobody@masto.example.com"); !errors.Is(
+		err,
+		ErrFediverseNoSession,
+	) {
 		t.Fatalf("unknown account: %v", err)
 	}
 	_ = fediverse.ErrUnauthorized
@@ -229,7 +236,15 @@ func TestFediverseListSaysWhenThisDeviceHasNoSession(t *testing.T) {
 func TestFediverseRefusedTokenIsRememberedUntilSignedInAgain(t *testing.T) {
 	_, f, s, site, x := fediverseOn(t)
 	ctx := context.Background()
-	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"})
+	post, err := s.PostEntryToFediverse(
+		ctx,
+		site.ID,
+		helloRef,
+		FediversePostInput{
+			Text:       "Hello https://blog.example.com/posts/hello/",
+			Visibility: "public",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +265,8 @@ func TestFediverseRefusedTokenIsRememberedUntilSignedInAgain(t *testing.T) {
 	if again.ID != x.ID || signedOut(t, s) || again.SignedOut {
 		t.Fatalf("after signing in again: %+v, signed out = %v", again, signedOut(t, s))
 	}
-	if st, _ := s.GetEntryFediverse(ctx, site.ID, helloRef); st.State != "posted" || st.Post.ID != post.ID {
+	if st, _ := s.GetEntryFediverse(ctx, site.ID, helloRef); st.State != "posted" ||
+		st.Post.ID != post.ID {
 		t.Fatalf("state after signing in again = %+v", st)
 	}
 }
@@ -258,7 +274,15 @@ func TestFediverseRefusedTokenIsRememberedUntilSignedInAgain(t *testing.T) {
 func TestFediverseRefusedTokenWhilePostingIsRemembered(t *testing.T) {
 	_, f, s, site, _ := fediverseOn(t)
 	f.Revoke()
-	_, err := s.PostEntryToFediverse(context.Background(), site.ID, helloRef, FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"})
+	_, err := s.PostEntryToFediverse(
+		context.Background(),
+		site.ID,
+		helloRef,
+		FediversePostInput{
+			Text:       "Hello https://blog.example.com/posts/hello/",
+			Visibility: "public",
+		},
+	)
 	if !errors.Is(err, ErrFediverseNoSession) {
 		t.Fatalf("post with a refused token = %v, want ErrFediverseNoSession", err)
 	}

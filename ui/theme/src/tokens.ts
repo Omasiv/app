@@ -88,7 +88,14 @@ export const radius = { input: 8, chip: 10, panel: 14, pill: 17, round: 999 } as
 export const space = { 1: 4, 2: 8, 2.5: 10, 3: 12, 4: 16, 5: 24, 6: 32 } as const;
 
 /** px. meta 11, label 11.5, body 13, toolbar title 15, page 18, display 26. */
-export const fontSize = { meta: 11, label: 11.5, body: 13, title: 15, page: 18, display: 26 } as const;
+export const fontSize = {
+  meta: 11,
+  label: 11.5,
+  body: 13,
+  title: 15,
+  page: 18,
+  display: 26,
+} as const;
 
 export const fonts = {
   ui: '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif',
@@ -97,4 +104,11 @@ export const fonts = {
 } as const;
 
 /** Heights in px: toolbar pills, in-panel buttons (and small ones), inputs, nav rows, chips. */
-export const size = { pill: 34, button: 30, buttonSmall: 26, input: 30, row: 30, chip: 20 } as const;
+export const size = {
+  pill: 34,
+  button: 30,
+  buttonSmall: 26,
+  input: 30,
+  row: 30,
+  chip: 20,
+} as const;

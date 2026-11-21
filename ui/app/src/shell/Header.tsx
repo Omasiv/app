@@ -22,20 +22,39 @@ export function Header(p: HeaderProps) {
   return (
     <header className="pr-header">
       <div className="pr-header-where">
-      <nav className="pr-crumbs" aria-label="Breadcrumb">
-        {p.crumbs.map((c, i) => (
-          <span key={i} className="pr-crumb">
-            {c.onClick ? <button type="button" className="pr-no-drag" onClick={c.onClick}>{c.back && <span aria-hidden="true">‹ </span>}{c.label}</button> : <span>{c.label}</span>}
-            <span aria-hidden="true" className="pr-crumb-sep">›</span>
-          </span>
-        ))}
-        <span ref={p.titleRef} className="pr-crumb-title" />
-      </nav>
-      <div ref={p.infoRef} className="pr-header-info" />
+        <nav className="pr-crumbs" aria-label="Breadcrumb">
+          {p.crumbs.map((c, i) => (
+            <span key={i} className="pr-crumb">
+              {c.onClick ? (
+                <button type="button" className="pr-no-drag" onClick={c.onClick}>
+                  {c.back && <span aria-hidden="true">‹ </span>}
+                  {c.label}
+                </button>
+              ) : (
+                <span>{c.label}</span>
+              )}
+              <span aria-hidden="true" className="pr-crumb-sep">
+                ›
+              </span>
+            </span>
+          ))}
+          <span ref={p.titleRef} className="pr-crumb-title" />
+        </nav>
+        <div ref={p.infoRef} className="pr-header-info" />
       </div>
-      <button type="button" className="pr-search pr-no-drag" aria-label="Search" title="Search or run a command (⌘K)" onClick={() => palette.open()}>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" /><path d="m10.5 10.5 3 3" stroke="currentColor" /></svg>
-        <span>Search or run a command</span><kbd aria-hidden="true">⌘K</kbd>
+      <button
+        type="button"
+        className="pr-search pr-no-drag"
+        aria-label="Search"
+        title="Search or run a command (⌘K)"
+        onClick={() => palette.open()}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" />
+          <path d="m10.5 10.5 3 3" stroke="currentColor" />
+        </svg>
+        <span>Search or run a command</span>
+        <kbd aria-hidden="true">⌘K</kbd>
       </button>
       <div ref={p.actionsRef} className="pr-header-group pr-header-actions pr-no-drag" />
     </header>

@@ -55,15 +55,28 @@ func TestRelationFieldsSurviveWriting(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	if !reflect.DeepEqual(back.Collections[0].Fields, s.Collections[0].Fields) {
-		t.Errorf("round trip:\n%s\n%+v\n%+v", out, back.Collections[0].Fields, s.Collections[0].Fields)
+		t.Errorf(
+			"round trip:\n%s\n%+v\n%+v",
+			out,
+			back.Collections[0].Fields,
+			s.Collections[0].Fields,
+		)
 	}
 }
 
 func TestRelationAndRefFieldsAreChecked(t *testing.T) {
 	post := func(f Field) []Collection {
 		return []Collection{
-			{Name: "posts", Path: "content/posts", Fields: []Field{{Name: "title", Type: String}, f}},
-			{Name: "series", Path: "content/series", Fields: []Field{{Name: "title", Type: String}}},
+			{
+				Name:   "posts",
+				Path:   "content/posts",
+				Fields: []Field{{Name: "title", Type: String}, f},
+			},
+			{
+				Name:   "series",
+				Path:   "content/series",
+				Fields: []Field{{Name: "title", Type: String}},
+			},
 		}
 	}
 	for name, f := range map[string]Field{

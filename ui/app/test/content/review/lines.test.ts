@@ -11,9 +11,12 @@ describe("diffLines", () => {
   it("one replaced line is a deletion then an addition, with context", () => {
     const ops = diffLines("# T\nintro\nold\noutro\nend\n", "# T\nintro\nnew\noutro\nend\n");
     expect(ops).toEqual([
-      { kind: "same", text: "# T" }, { kind: "same", text: "intro" },
-      { kind: "del", text: "old" }, { kind: "add", text: "new" },
-      { kind: "same", text: "outro" }, { kind: "same", text: "end" },
+      { kind: "same", text: "# T" },
+      { kind: "same", text: "intro" },
+      { kind: "del", text: "old" },
+      { kind: "add", text: "new" },
+      { kind: "same", text: "outro" },
+      { kind: "same", text: "end" },
     ]);
   });
 
@@ -67,7 +70,10 @@ describe("diffLines", () => {
     const ops = diffLines(base.join("\n"), edited.join("\n"));
     expect(performance.now() - t).toBeLessThan(500);
     expect(ops.filter((o) => o.kind === "del").map((o) => o.text)).toEqual(["line 5"]);
-    expect(ops.filter((o) => o.kind === "add").map((o) => o.text)).toEqual(["fixed typo", "a new closing paragraph"]);
+    expect(ops.filter((o) => o.kind === "add").map((o) => o.text)).toEqual([
+      "fixed typo",
+      "a new closing paragraph",
+    ]);
     expect(ops.length).toBeLessThan(20);
   });
 

@@ -9,8 +9,26 @@ import { librarySource } from "../../src/library/source";
 import type { LibraryFilter } from "../../src/shell/nav";
 import { EntryScreen } from "../../src/content/EntryScreen";
 
-const withLibrary = (): FakeSeed => ({ ...sampleSeed(), library: { repoUrl: "https://github.com/octocat/library.git", branch: "main", accountId: "acc1" } });
-const repos = { repositories: [{ fullName: "octocat/library", cloneUrl: "https://github.com/octocat/library.git", htmlUrl: "", defaultBranch: "main", private: true, archived: false, canPush: true, added: false }], installUrl: "", truncated: false };
+const withLibrary = (): FakeSeed => ({
+  ...sampleSeed(),
+  library: { repoUrl: "https://github.com/octocat/library.git", branch: "main", accountId: "acc1" },
+});
+const repos = {
+  repositories: [
+    {
+      fullName: "octocat/library",
+      cloneUrl: "https://github.com/octocat/library.git",
+      htmlUrl: "",
+      defaultBranch: "main",
+      private: true,
+      archived: false,
+      canPush: true,
+      added: false,
+    },
+  ],
+  installUrl: "",
+  truncated: false,
+};
 
 /** Selects the first occurrence of text inside el, as dragging over it would, and lets the screen see it. */
 function selectIn(el: HTMLElement, text: string) {
@@ -24,7 +42,9 @@ function selectIn(el: HTMLElement, text: string) {
     const sel = window.getSelection()!;
     sel.removeAllRanges();
     sel.addRange(r);
-    act(() => { fireEvent.mouseUp(el); });
+    act(() => {
+      fireEvent.mouseUp(el);
+    });
     return;
   }
   throw new Error(`"${text}" is not in the copy`);
@@ -34,7 +54,15 @@ function open(seed: FakeSeed, itemId?: string, filter?: LibraryFilter) {
   const b = createFakeBridge(seed);
   const onOpen = vi.fn();
   const user = userEvent.setup();
-  const view = renderScreen(<LibraryScreen bridge={b} accounts={seed.accounts ?? []} itemId={itemId} filter={filter} onOpen={onOpen} />);
+  const view = renderScreen(
+    <LibraryScreen
+      bridge={b}
+      accounts={seed.accounts ?? []}
+      itemId={itemId}
+      filter={filter}
+      onOpen={onOpen}
+    />,
+  );
   return { b, onOpen, user, view };
 }
 
@@ -50,13 +78,22 @@ describe("LibraryScreen", () => {
   });
 
   it("offers to install the app on more repositories and to create a new one", async () => {
-    const { b, user } = open({ ...sampleSeed(), repositories: { ...repos, installUrl: "https://github.com/apps/x/installations/new" } });
+    const { b, user } = open({
+      ...sampleSeed(),
+      repositories: { ...repos, installUrl: "https://github.com/apps/x/installations/new" },
+    });
     const open_ = vi.spyOn(b, "openUrl").mockResolvedValue();
-    await user.click(await screen.findByRole("button", { name: "Use a repository I already have" }));
-    await user.click(await screen.findByRole("button", { name: /Install the app on more repositories/ }));
+    await user.click(
+      await screen.findByRole("button", { name: "Use a repository I already have" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Install the app on more repositories/ }),
+    );
     expect(open_).toHaveBeenCalledWith("https://github.com/apps/x/installations/new");
     await user.click(screen.getByRole("button", { name: /Create a new repository/ }));
-    expect(open_).toHaveBeenLastCalledWith(expect.stringContaining("https://github.com/new?name=library"));
+    expect(open_).toHaveBeenLastCalledWith(
+      expect.stringContaining("https://github.com/new?name=library"),
+    );
   });
 
   it("offline: Save is off and says saving a link needs a connection", async () => {
@@ -65,7 +102,9 @@ describe("LibraryScreen", () => {
       const { user } = open(withLibrary());
       await user.type(await screen.findByLabelText("Link"), "https://example.com/a");
       expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
-      expect(screen.getByRole("note").textContent).toBe("You're offline. Saving a link needs a connection.");
+      expect(screen.getByRole("note").textContent).toBe(
+        "You're offline. Saving a link needs a connection.",
+      );
     } finally {
       setOnline(true);
     }
@@ -77,10 +116,16 @@ describe("LibraryScreen", () => {
     await user.type(screen.getByLabelText("Note (optional)"), "for a post");
     const release = b.hold("saveItem");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect((screen.getByRole("button", { name: /saving/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: /saving/i }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     release();
     const list = await screen.findByRole("list", { name: "Saved items" });
-    await waitFor(() => expect(within(list).getAllByRole("listitem")[0].textContent).toMatch(/example\.com\/a.*for a post/));
+    await waitFor(() =>
+      expect(within(list).getAllByRole("listitem")[0].textContent).toMatch(
+        /example\.com\/a.*for a post/,
+      ),
+    );
     expect((screen.getByLabelText("Link") as HTMLInputElement).value).toBe("");
   });
 
@@ -93,7 +138,9 @@ describe("LibraryScreen", () => {
     selectIn(copy, "The text of");
     await user.click(await screen.findByRole("button", { name: /Add highlight/ }));
     expect(await screen.findByText(/“The text of”/)).toBeTruthy();
-    await waitFor(() => expect(copy.querySelector("mark.lib-mark")?.textContent).toBe("The text of"));
+    await waitFor(() =>
+      expect(copy.querySelector("mark.lib-mark")?.textContent).toBe("The text of"),
+    );
     expect((await b.getSaved(item.id)).highlights).toBe(1);
 
     await user.click(screen.getByRole("button", { name: "Paste copy" }));
@@ -106,17 +153,31 @@ describe("LibraryScreen", () => {
     await waitFor(async () => expect((await b.getSaved(item.id)).copy).toBe("fetched"));
 
     await user.click(screen.getByRole("button", { name: "Delete" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
+    );
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith(undefined));
     expect(await b.listSaved()).toHaveLength(0);
   });
 
   it("shows why there is no copy", async () => {
     const seed = withLibrary();
-    seed.saved = [{
-      id: "x", url: "https://blocked.example/", title: "Blocked", site: "blocked.example", discussion: "", note: "", saved: "2026-11-18T10:00:00Z",
-      copy: "none", highlights: 0, copyError: "clip: HTTP 403 Forbidden", copyText: "", highlightList: [],
-    }];
+    seed.saved = [
+      {
+        id: "x",
+        url: "https://blocked.example/",
+        title: "Blocked",
+        site: "blocked.example",
+        discussion: "",
+        note: "",
+        saved: "2026-11-18T10:00:00Z",
+        copy: "none",
+        highlights: 0,
+        copyError: "clip: HTTP 403 Forbidden",
+        copyText: "",
+        highlightList: [],
+      },
+    ];
     open(seed, "x");
     expect(await screen.findByText(/HTTP 403/)).toBeTruthy();
   });
@@ -136,7 +197,9 @@ describe("a library on this device", () => {
     await user.click(screen.getByRole("button", { name: "Sync with a repository…" }));
     await user.click(await screen.findByRole("button", { name: /octocat\/library/ }));
     await user.click(screen.getByRole("button", { name: "Sync library" }));
-    await waitFor(async () => expect((await b.getLibrary()).repoUrl).toBe("https://github.com/octocat/library.git"));
+    await waitFor(async () =>
+      expect((await b.getLibrary()).repoUrl).toBe("https://github.com/octocat/library.git"),
+    );
     expect(screen.queryByText(/Saved on this device only/)).toBeNull();
     expect(await b.listSaved()).toHaveLength(1);
   });
@@ -154,7 +217,9 @@ describe("a library on this device", () => {
   it("says why attaching failed and stays device-only", async () => {
     const { b, user } = open({ ...sampleSeed(), repositories: repos });
     await user.click(await screen.findByRole("button", { name: "Start a library on this device" }));
-    vi.spyOn(b, "attachLibrary").mockRejectedValueOnce(new Error("the remote already holds different content at the same paths: saved/a/item.yml"));
+    vi.spyOn(b, "attachLibrary").mockRejectedValueOnce(
+      new Error("the remote already holds different content at the same paths: saved/a/item.yml"),
+    );
     await user.click(await screen.findByRole("button", { name: "Sync with a repository…" }));
     await user.click(await screen.findByRole("button", { name: /octocat\/library/ }));
     await user.click(screen.getByRole("button", { name: "Sync library" }));
@@ -165,8 +230,19 @@ describe("a library on this device", () => {
 
 describe("LibraryScreen list and item", () => {
   const mk = (id: string, over: Partial<NonNullable<FakeSeed["saved"]>[number]>) => ({
-    id, url: `https://${id}.example/`, title: `Title ${id}`, site: `${id}.example`, discussion: "", note: "", saved: "2026-11-18T10:00:00Z",
-    copy: "fetched" as const, highlights: 0, copyError: "", copyText: "text", highlightList: [], ...over,
+    id,
+    url: `https://${id}.example/`,
+    title: `Title ${id}`,
+    site: `${id}.example`,
+    discussion: "",
+    note: "",
+    saved: "2026-11-18T10:00:00Z",
+    copy: "fetched" as const,
+    highlights: 0,
+    copyError: "",
+    copyText: "text",
+    highlightList: [],
+    ...over,
   });
   const seeded = (): FakeSeed => ({
     ...withLibrary(),
@@ -177,7 +253,10 @@ describe("LibraryScreen list and item", () => {
     ],
   });
 
-  const titles = async () => within(await screen.findByRole("list", { name: "Saved items" })).getAllByRole("listitem").map((li) => li.textContent ?? "");
+  const titles = async () =>
+    within(await screen.findByRole("list", { name: "Saved items" }))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent ?? "");
 
   it("lists everything with no filter, and says it saved a link", async () => {
     open(seeded());
@@ -233,7 +312,10 @@ describe("LibraryScreen list and item", () => {
 
   it("offers no article link for an Ask HN post", async () => {
     const seed = seeded();
-    seed.saved![1] = mk("b", { url: "https://news.ycombinator.com/item?id=1", discussion: "https://news.ycombinator.com/item?id=1" });
+    seed.saved![1] = mk("b", {
+      url: "https://news.ycombinator.com/item?id=1",
+      discussion: "https://news.ycombinator.com/item?id=1",
+    });
     open(seed, "b");
     expect(await screen.findByRole("button", { name: /Open HN discussion/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Open article/ })).toBeNull();
@@ -243,7 +325,9 @@ describe("LibraryScreen list and item", () => {
     const { b, user } = open(seeded(), "a");
     vi.spyOn(b, "refetchCopy").mockRejectedValueOnce(new Error("the site timed out"));
     await user.click(await screen.findByRole("button", { name: "Refetch" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/Refetch failed.*timed out.*earlier copy is kept/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /Refetch failed.*timed out.*earlier copy is kept/,
+    );
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 });
@@ -258,7 +342,9 @@ describe("librarySource", () => {
   });
 
   it("explains a missing library", async () => {
-    await expect(librarySource(createFakeBridge(sampleSeed())).list()).rejects.toThrow("Set up a library to reference saved items");
+    await expect(librarySource(createFakeBridge(sampleSeed())).list()).rejects.toThrow(
+      "Set up a library to reference saved items",
+    );
   });
 });
 
@@ -268,7 +354,16 @@ describe("EntryScreen references", () => {
     await b.saveItem({ url: "https://example.com/a" });
     const user = userEvent.setup();
     const posts = sampleSeed().schemas!.site1.collections[0];
-    renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={{ collection: "posts", path: "content/posts/hello.md" }} onDirty={() => {}} onSaved={() => {}} />);
+    renderScreen(
+      <EntryScreen
+        bridge={b}
+        siteId="site1"
+        collection={posts}
+        entryRef={{ collection: "posts", path: "content/posts/hello.md" }}
+        onDirty={() => {}}
+        onSaved={() => {}}
+      />,
+    );
     await user.click(await screen.findByRole("button", { name: "Reference" }));
     expect(await screen.findByText("Saved https://example.com/a")).toBeTruthy();
   });

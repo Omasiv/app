@@ -62,13 +62,24 @@ func jekyllStatus(site fs.FS) (Status, *config, error) {
 	if gem != nil {
 		st.Files = append(st.Files, "Gemfile")
 		if inGroup && exists(site, "Gemfile.lock") {
-			st.Notes = append(st.Notes, "The Gemfile loads jekyll-feed in its jekyll_plugins group; turning the feed off removes that line too, so run bundle install and commit Gemfile.lock.")
+			st.Notes = append(
+				st.Notes,
+				"The Gemfile loads jekyll-feed in its jekyll_plugins group; turning the feed off removes that line too, so run bundle install and commit Gemfile.lock.",
+			)
 		}
-		if !st.Settings.Enabled && !strings.Contains(string(gem), "jekyll-feed") && !strings.Contains(string(gem), "github-pages") && exists(site, "Gemfile.lock") {
-			st.Notes = append(st.Notes, "Turning the feed on adds jekyll-feed to the Gemfile: run bundle install and commit Gemfile.lock, or the site's build may fail.")
+		if !st.Settings.Enabled && !strings.Contains(string(gem), "jekyll-feed") &&
+			!strings.Contains(string(gem), "github-pages") &&
+			exists(site, "Gemfile.lock") {
+			st.Notes = append(
+				st.Notes,
+				"Turning the feed on adds jekyll-feed to the Gemfile: run bundle install and commit Gemfile.lock, or the site's build may fail.",
+			)
 		}
 	}
-	st.Notes = append(st.Notes, "The title and description are the site's own: changing them changes the whole site's.")
+	st.Notes = append(
+		st.Notes,
+		"The title and description are the site's own: changing them changes the whole site's.",
+	)
 	return st, c, nil
 }
 
@@ -154,7 +165,10 @@ func addGem(gem, name string) string {
 
 func applyJekyll(site fs.FS, st Status, want Settings) (map[string][]byte, error) {
 	if want.Enabled && want.Limit < 1 {
-		return nil, fmt.Errorf("%w: jekyll-feed needs a number of items (it shows 10 by default)", ErrInvalid)
+		return nil, fmt.Errorf(
+			"%w: jekyll-feed needs a number of items (it shows 10 by default)",
+			ErrInvalid,
+		)
 	}
 	_, c, err := jekyllStatus(site)
 	if err != nil {

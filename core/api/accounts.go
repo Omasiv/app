@@ -36,7 +36,11 @@ func loadAccounts(dir string) (map[string]Account, error) {
 		return nil, fmt.Errorf("api: parse accounts %s: %w", accountsFile, err)
 	}
 	if doc.Version > accountsVersion {
-		return nil, fmt.Errorf("api: accounts version %d is newer than this app supports (%d)", doc.Version, accountsVersion)
+		return nil, fmt.Errorf(
+			"api: accounts version %d is newer than this app supports (%d)",
+			doc.Version,
+			accountsVersion,
+		)
 	}
 	for _, a := range doc.Accounts {
 		accounts[a.ID] = a
@@ -49,7 +53,11 @@ func saveAccounts(dir string, accounts map[string]Account) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("api: create data dir: %w", err)
 	}
-	b, err := json.MarshalIndent(accountsDoc{Version: accountsVersion, Accounts: sortedAccounts(accounts)}, "", "  ")
+	b, err := json.MarshalIndent(
+		accountsDoc{Version: accountsVersion, Accounts: sortedAccounts(accounts)},
+		"",
+		"  ",
+	)
 	if err != nil {
 		return fmt.Errorf("api: encode accounts: %w", err)
 	}

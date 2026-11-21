@@ -24,15 +24,27 @@ func TestSEOHugo(t *testing.T) {
 		"layouts/_default/baseof.html": "<html>\n  <head>\n    <title>{{ .Title }}</title>\n  </head>\n</html>\n",
 		"content/posts/a.md":           "---\ntitle: A\n---\n",
 	})
-	cs := []schema.Collection{{Name: "posts", Fields: []schema.Field{{Name: "title", Type: schema.String}, {Name: "description", Type: schema.Text}}}}
+	cs := []schema.Collection{
+		{
+			Name: "posts",
+			Fields: []schema.Field{
+				{Name: "title", Type: schema.String},
+				{Name: "description", Type: schema.Text},
+			},
+		},
+	}
 	st, err := DetectSEO(s, cs)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Sitemap.State != PartOn || st.Robots.State != PartNone || !st.Robots.Can || st.Social.State != PartNone || !st.Social.Can || st.SiteURL != "https://blog.example.com/" {
+	if st.Sitemap.State != PartOn || st.Robots.State != PartNone || !st.Robots.Can ||
+		st.Social.State != PartNone ||
+		!st.Social.Can ||
+		st.SiteURL != "https://blog.example.com/" {
 		t.Fatalf("status = %+v", st)
 	}
-	if len(st.Fields) != 1 || len(st.Fields[0].Missing) != 1 || st.Fields[0].Missing[0].Name != "images" {
+	if len(st.Fields) != 1 || len(st.Fields[0].Missing) != 1 ||
+		st.Fields[0].Missing[0].Name != "images" {
 		t.Fatalf("fields = %+v", st.Fields)
 	}
 	out, err := ApplySEO(s, cs, SEOChange{Sitemap: &off, Robots: true, Social: true})
@@ -57,7 +69,9 @@ func TestSEOJekyll(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Sitemap.State != PartOff || !st.Sitemap.Can || st.Social.State != PartNone || !st.Social.Can || !strings.Contains(st.Social.How, "minima") {
+	if st.Sitemap.State != PartOff || !st.Sitemap.Can || st.Social.State != PartNone ||
+		!st.Social.Can ||
+		!strings.Contains(st.Social.How, "minima") {
 		t.Fatalf("status = %+v", st)
 	}
 	out, err := ApplySEO(s, nil, SEOChange{Sitemap: &on, Robots: true, Social: true})
@@ -134,7 +148,12 @@ func TestSEOEleventySitemap(t *testing.T) {
 }
 
 func TestSEOZolaAstroReportOnly(t *testing.T) {
-	z := site(map[string]string{"config.toml": "base_url = \"https://z.example\"\ncompile_sass = true\n", "content/_index.md": "+++\n+++\n"})
+	z := site(
+		map[string]string{
+			"config.toml":       "base_url = \"https://z.example\"\ncompile_sass = true\n",
+			"content/_index.md": "+++\n+++\n",
+		},
+	)
 	st, err := DetectSEO(z, nil)
 	if err != nil || st.Generator != "zola" || st.Sitemap.State != PartOn || st.Social.Can {
 		t.Fatalf("zola = %+v, %v", st, err)
@@ -146,11 +165,16 @@ func TestSEOZolaAstroReportOnly(t *testing.T) {
 		"src/content/blog/a.md":  "---\ntitle: A\n---\n",
 	})
 	st, err = DetectSEO(a, nil)
-	if err != nil || st.Sitemap.State != PartOwn || st.Social.State != PartOwn || st.Robots.State != PartNone || st.SiteURL != "https://a.example" {
+	if err != nil || st.Sitemap.State != PartOwn || st.Social.State != PartOwn ||
+		st.Robots.State != PartNone ||
+		st.SiteURL != "https://a.example" {
 		t.Fatalf("astro = %+v, %v", st, err)
 	}
 	out, err := ApplySEO(a, nil, SEOChange{Robots: true})
-	if err != nil || string(out["public/robots.txt"]) != "User-agent: *\nAllow: /\n\nSitemap: https://a.example/sitemap-index.xml\n" {
+	if err != nil ||
+		string(
+			out["public/robots.txt"],
+		) != "User-agent: *\nAllow: /\n\nSitemap: https://a.example/sitemap-index.xml\n" {
 		t.Fatalf("robots = %q, %v", out["public/robots.txt"], err)
 	}
 }

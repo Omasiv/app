@@ -12,7 +12,9 @@ import (
 func blueskyInput(x AtprotoIdentity) BlueskySettingsInput {
 	return BlueskySettingsInput{
 		IdentityID: x.ID, URL: "https://blog.example.com/",
-		Collections: map[string]schema.BlueskyCollection{"posts": {Post: schema.BlueskyPostExplicit, URL: "/{year}/{slug}/", LinkCard: true}},
+		Collections: map[string]schema.BlueskyCollection{
+			"posts": {Post: schema.BlueskyPostExplicit, URL: "/{year}/{slug}/", LinkCard: true},
+		},
 	}
 }
 
@@ -20,7 +22,8 @@ func TestBlueskySaveWritesFileOnce(t *testing.T) {
 	srv, _, s, site, x := atprotoSite(t)
 	ctx := context.Background()
 	st, err := s.GetBlueskySettings(site.ID)
-	if err != nil || st.On || st.Suggestion.Collections["posts"].URL != "/posts/{slug}/" || st.Suggestion.Collections["posts"].Post != schema.BlueskyPostOff {
+	if err != nil || st.On || st.Suggestion.Collections["posts"].URL != "/posts/{slug}/" ||
+		st.Suggestion.Collections["posts"].Post != schema.BlueskyPostOff {
 		t.Fatalf("status off: %+v, %v", st, err)
 	}
 	before := commitCount(t, srv)
@@ -82,7 +85,10 @@ func TestBlueskyPostsWithoutStandardSite(t *testing.T) {
 	srv, pds, s, site, x := atprotoSite(t)
 	ctx := context.Background()
 	ref := EntryRef{Collection: "posts", Path: helloPath}
-	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "hi"}); !errors.Is(err, ErrBlueskyOff) {
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "hi"}); !errors.Is(
+		err,
+		ErrBlueskyOff,
+	) {
 		t.Fatalf("post with Bluesky off = %v, want ErrBlueskyOff", err)
 	}
 	if st, _ := s.GetEntryBluesky(ctx, site.ID, ref); st.State != "off" {
@@ -98,10 +104,16 @@ func TestBlueskyPostsWithoutStandardSite(t *testing.T) {
 		t.Fatalf("state ready = %+v", st)
 	}
 	p, err := s.PreviewBlueskyPost(site.ID, ref)
-	if err != nil || p.Link != "https://blog.example.com/2026/hello/" || p.Text != "Hello body." || !p.Whole {
+	if err != nil || p.Link != "https://blog.example.com/2026/hello/" || p.Text != "Hello body." ||
+		!p.Whole {
 		t.Fatalf("preview = %+v, %v", p, err)
 	}
-	post, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: p.Text + " " + p.Link, LinkCard: true})
+	post, err := s.PostToBluesky(
+		ctx,
+		site.ID,
+		ref,
+		BlueskyPostInput{Text: p.Text + " " + p.Link, LinkCard: true},
+	)
 	if err != nil {
 		t.Fatalf("post without Standard.site: %v", err)
 	}
@@ -115,10 +127,15 @@ func TestBlueskyPostsWithoutStandardSite(t *testing.T) {
 	if !strings.Contains(entry, "bluesky:\n") || !strings.Contains(entry, post.URI) {
 		t.Fatalf("entry lacks its own bluesky link:\n%s", entry)
 	}
-	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "again"}); !errors.Is(err, ErrAlreadyPosted) {
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "again"}); !errors.Is(
+		err,
+		ErrAlreadyPosted,
+	) {
 		t.Fatalf("second post: %v", err)
 	}
-	if st, _ := s.GetEntryBluesky(ctx, site.ID, ref); st.State != "posted" || st.Post == nil || st.Post.URI != post.URI || st.Post.URL != post.URL {
+	if st, _ := s.GetEntryBluesky(ctx, site.ID, ref); st.State != "posted" || st.Post == nil ||
+		st.Post.URI != post.URI ||
+		st.Post.URL != post.URL {
 		t.Fatalf("state posted = %+v", st)
 	}
 }
@@ -135,7 +152,10 @@ func TestBlueskyCollectionOffIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	ref := EntryRef{Collection: "posts", Path: helloPath}
-	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "hi"}); !errors.Is(err, ErrBlueskyCollectionOff) {
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "hi"}); !errors.Is(
+		err,
+		ErrBlueskyCollectionOff,
+	) {
 		t.Fatalf("post from an off collection = %v", err)
 	}
 }
@@ -151,7 +171,12 @@ func TestBlueskyAlsoLinksTheStandardSiteDocument(t *testing.T) {
 		t.Fatal(err)
 	}
 	ref := EntryRef{Collection: "posts", Path: helloPath}
-	post, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "Hello https://blog.example.com/2026/hello/"})
+	post, err := s.PostToBluesky(
+		ctx,
+		site.ID,
+		ref,
+		BlueskyPostInput{Text: "Hello https://blog.example.com/2026/hello/"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,12 +185,14 @@ func TestBlueskyAlsoLinksTheStandardSiteDocument(t *testing.T) {
 		t.Fatalf("post key %s is not the document's %s", post.URI, r.Atproto.URI)
 	}
 	doc := docRecord(t, pds, r.Atproto.URI)
-	if ref, _ := doc["bskyPostRef"].(map[string]any); ref["uri"] != post.URI || ref["cid"] != post.CID {
+	if ref, _ := doc["bskyPostRef"].(map[string]any); ref["uri"] != post.URI ||
+		ref["cid"] != post.CID {
 		t.Fatalf("document = %v", doc)
 	}
 	// The link lives under Bluesky's key, not inside Standard.site's.
 	entry := main(helloPath)
-	if i := strings.Index(entry, "atproto:"); i >= 0 && strings.Contains(entry[i:], "bluesky:\n    uri") {
+	if i := strings.Index(entry, "atproto:"); i >= 0 &&
+		strings.Contains(entry[i:], "bluesky:\n    uri") {
 		t.Fatalf("the link is still nested in the atproto key:\n%s", entry)
 	}
 	if !strings.Contains(entry, "bluesky:") || !strings.Contains(entry, post.URI) {

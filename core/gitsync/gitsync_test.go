@@ -68,7 +68,11 @@ func device(t *testing.T, url string) *gitsync.Repo {
 }
 
 func who(name string) gitsync.Author {
-	return gitsync.Author{Name: name, Email: name + "@example.com", When: time.Unix(1_800_000_000, 0)}
+	return gitsync.Author{
+		Name:  name,
+		Email: name + "@example.com",
+		When:  time.Unix(1_800_000_000, 0),
+	}
 }
 
 // serverFile reads path at rev on the remote, via the git CLI.
@@ -104,7 +108,10 @@ func TestCloneIsPartialAndReadsFromObjectDB(t *testing.T) {
 	if err != nil || !strings.Contains(string(got), "Body 3") {
 		t.Fatalf("ReadFile small post = %q, %v", got, err)
 	}
-	if _, err := r.ReadFile(main, "static/images/big.jpg"); !errors.Is(err, gitsync.ErrBlobNotLocal) {
+	if _, err := r.ReadFile(main, "static/images/big.jpg"); !errors.Is(
+		err,
+		gitsync.ErrBlobNotLocal,
+	) {
 		t.Fatalf("ReadFile big image err = %v, want ErrBlobNotLocal", err)
 	}
 	if _, err := r.ReadFile(main, "content/posts/nope.md"); !errors.Is(err, gitsync.ErrNotFound) {
@@ -119,8 +126,10 @@ func TestCommitToMainWithoutWorktree(t *testing.T) {
 	before := cli(t, s.Dir("site"), "rev-parse", "main:static/images/big.jpg")
 
 	rev, err := r.CommitToMain(context.Background(), gitsync.Change{
-		Base:    base,
-		Files:   map[string][]byte{"content/posts/post-1.md": []byte("---\ntitle: Post 1\n---\n\nBody 1 fixed\n")},
+		Base: base,
+		Files: map[string][]byte{
+			"content/posts/post-1.md": []byte("---\ntitle: Post 1\n---\n\nBody 1 fixed\n"),
+		},
 		Message: "Edit: Post 1",
 		Author:  who("desktop"),
 	})
@@ -133,7 +142,10 @@ func TestCommitToMainWithoutWorktree(t *testing.T) {
 	if got := cli(t, s.Dir("site"), "rev-parse", "main^"); got != base {
 		t.Fatalf("parent = %s, want %s", got, base)
 	}
-	if got := serverFile(t, s, "main", "content/posts/post-1.md"); !strings.Contains(got, "Body 1 fixed") {
+	if got := serverFile(t, s, "main", "content/posts/post-1.md"); !strings.Contains(
+		got,
+		"Body 1 fixed",
+	) {
 		t.Fatalf("post-1 = %q", got)
 	}
 	// The large blob was never downloaded, yet the new tree still points at it.
@@ -207,7 +219,9 @@ func TestDraftCoEditingAcrossDevices(t *testing.T) {
 
 	rev1, err := a.SaveDraft(ctx, "posts/hello", gitsync.Change{
 		Message: "draft: hello", Author: who("desktop"),
-		Files: map[string][]byte{"content/posts/hello.md": []byte("---\ntitle: Hello\n---\n\nFrom desktop.\n")},
+		Files: map[string][]byte{
+			"content/posts/hello.md": []byte("---\ntitle: Hello\n---\n\nFrom desktop.\n"),
+		},
 	})
 	if err != nil {
 		t.Fatalf("SaveDraft (new): %v", err)
@@ -242,7 +256,11 @@ func TestDraftCoEditingAcrossDevices(t *testing.T) {
 	if got := cli(t, s.Dir("site"), "rev-parse", branch+"^"); got != rev1 {
 		t.Fatalf("draft parent = %s, want desktop's %s", got, rev1)
 	}
-	if got := serverFile(t, s, rev2, "content/posts/hello.md"); !strings.Contains(got, "From desktop.") || !strings.Contains(got, "And the phone.") {
+	if got := serverFile(t, s, rev2, "content/posts/hello.md"); !strings.Contains(
+		got,
+		"From desktop.",
+	) ||
+		!strings.Contains(got, "And the phone.") {
 		t.Fatalf("hello.md = %q", got)
 	}
 }
@@ -251,7 +269,11 @@ func TestNewDraftRejectedWhenBranchExists(t *testing.T) {
 	_, url := seed(t)
 	a, b := device(t, url), device(t, url)
 	ctx := context.Background()
-	ch := gitsync.Change{Message: "draft", Author: who("x"), Files: map[string][]byte{"content/posts/hello.md": []byte("x\n")}}
+	ch := gitsync.Change{
+		Message: "draft",
+		Author:  who("x"),
+		Files:   map[string][]byte{"content/posts/hello.md": []byte("x\n")},
+	}
 	if _, err := a.SaveDraft(ctx, "posts/hello", ch); err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +283,8 @@ func TestNewDraftRejectedWhenBranchExists(t *testing.T) {
 		t.Fatal(err)
 	}
 	res, err := b.PushDrafts(ctx)
-	if err != nil || len(res.Pushed) != 0 || len(res.Blocked) != 1 || !errors.Is(res.Blocked[0].Err, gitsync.ErrConflict) {
+	if err != nil || len(res.Pushed) != 0 || len(res.Blocked) != 1 ||
+		!errors.Is(res.Blocked[0].Err, gitsync.ErrConflict) {
 		t.Fatalf("PushDrafts = %+v, %v", res, err)
 	}
 }
@@ -299,7 +322,13 @@ func TestPublishSquashesOntoMovedMain(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rev, err := a.Publish(ctx, "posts/hello", draftRev(t, a, "posts/hello"), "Publish: Hello", who("desktop"))
+	rev, err := a.Publish(
+		ctx,
+		"posts/hello",
+		draftRev(t, a, "posts/hello"),
+		"Publish: Hello",
+		who("desktop"),
+	)
 	if err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
@@ -344,7 +373,10 @@ func TestPublishConflictsWhenMainChangedADraftedPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.Publish(ctx, "posts/post-1", draftRev(t, a, "posts/post-1"), "Publish", who("desktop")); !errors.Is(err, gitsync.ErrConflict) {
+	if _, err := a.Publish(ctx, "posts/post-1", draftRev(t, a, "posts/post-1"), "Publish", who("desktop")); !errors.Is(
+		err,
+		gitsync.ErrConflict,
+	) {
 		t.Fatalf("err = %v, want ErrConflict", err)
 	}
 	if head := cli(t, s.Dir("site"), "rev-parse", "main"); head != moved {
@@ -387,7 +419,9 @@ func TestConcurrentNewDraftOneWins(t *testing.T) {
 	revs := make([]string, len(devices))
 	for i, d := range devices {
 		rev, err := d.SaveDraft(context.Background(), "posts/race", gitsync.Change{
-			Files:   map[string][]byte{"content/posts/race.md": []byte(fmt.Sprintf("device %d\n", i))},
+			Files: map[string][]byte{
+				"content/posts/race.md": []byte(fmt.Sprintf("device %d\n", i)),
+			},
 			Message: "start race draft",
 			Author:  who(fmt.Sprintf("device%d", i)),
 		})

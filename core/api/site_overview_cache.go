@@ -47,7 +47,7 @@ func (s *Service) writeOverviewCache(siteID string, out overviewCache) error {
 		return err
 	}
 	file := s.overviewCachePath(siteID)
-	if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return err
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(file), ".overview-*.tmp")

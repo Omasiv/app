@@ -26,7 +26,9 @@
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 0 0 1px var(--hair), var(--shadow);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--shadow);
 }
 
 .pr-header-where .pr-crumbs {
@@ -41,7 +43,9 @@
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 0 0 1px var(--hair), var(--shadow);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--shadow);
 }
 
 .pr-header-actions:empty {
@@ -85,7 +89,9 @@
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 0 0 1px var(--hair), var(--shadow);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--shadow);
   border: 0;
   color: var(--muted);
   font-size: 13px;
@@ -216,8 +222,8 @@
   border-bottom: 0;
 }
 
-.pr-draft-row>button,
-.pr-draft-row>.pr-entry-static {
+.pr-draft-row > button,
+.pr-draft-row > .pr-entry-static {
   flex: 1;
   border-bottom: 0;
 }
@@ -273,7 +279,7 @@
   overflow: auto;
 }
 
-.pr-conflict>p {
+.pr-conflict > p {
   flex-basis: 100%;
 }
 
@@ -299,4 +305,6 @@
 }
 
 /* A page that sets no title leaves the "where you are" box empty: don't draw an empty pill. */
-.pr-header-where:not(:has(.pr-crumb)):has(.pr-crumb-title:empty):has(.pr-header-info:empty) { visibility: hidden; }
+.pr-header-where:not(:has(.pr-crumb)):has(.pr-crumb-title:empty):has(.pr-header-info:empty) {
+  visibility: hidden;
+}

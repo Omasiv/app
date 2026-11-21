@@ -41,14 +41,24 @@ func TestRootScopesEveryPath(t *testing.T) {
 	if st, err := fs.Stat(view, "../static/images/big.jpg"); err == nil {
 		t.Fatalf("view escapes the root: %v", st)
 	}
-	if _, err := r.ReadFile(main, "nope.md"); err == nil || !strings.Contains(err.Error(), ": nope.md") || strings.Contains(err.Error(), "content/") {
+	if _, err := r.ReadFile(main, "nope.md"); err == nil ||
+		!strings.Contains(err.Error(), ": nope.md") ||
+		strings.Contains(err.Error(), "content/") {
 		t.Fatalf("read error names a repository path: %v", err)
 	}
 	if b, err := r.ReadFile(main, "posts/post-3.md"); err != nil || len(b) == 0 {
 		t.Fatalf("ReadFile: %v", err)
 	}
 
-	rev, err := r.CommitToMain(ctx, gitsync.Change{Base: main, Files: map[string][]byte{"posts/new.md": []byte("new\n")}, Message: "m", Author: who("a")})
+	rev, err := r.CommitToMain(
+		ctx,
+		gitsync.Change{
+			Base:    main,
+			Files:   map[string][]byte{"posts/new.md": []byte("new\n")},
+			Message: "m",
+			Author:  who("a"),
+		},
+	)
 	if err != nil || !strings.HasPrefix(serverFile(t, srv, rev, "content/posts/new.md"), "new") {
 		t.Fatalf("CommitToMain: %v", err)
 	}
@@ -56,7 +66,8 @@ func TestRootScopesEveryPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	ds, err := r.ListDrafts()
-	if err != nil || len(ds) != 1 || len(ds[0].Touched) != 1 || ds[0].Touched[0] != "posts/post-3.md" {
+	if err != nil || len(ds) != 1 || len(ds[0].Touched) != 1 ||
+		ds[0].Touched[0] != "posts/post-3.md" {
 		t.Fatalf("drafts = %+v, %v", ds, err)
 	}
 	// A conflict names the path relative to the root.

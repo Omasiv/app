@@ -9,7 +9,9 @@ export async function renderApp(ui: ReactElement) {
   const main = await screen.findByRole("main");
   await within(main).findAllByRole("list");
   const card = await waitFor(() => {
-    const el = main.querySelector<HTMLElement>('[data-site="site1"]') ?? main.querySelector<HTMLElement>("[data-site]");
+    const el =
+      main.querySelector<HTMLElement>('[data-site="site1"]') ??
+      main.querySelector<HTMLElement>("[data-site]");
     if (!el) throw new Error("no site card yet");
     return el;
   });

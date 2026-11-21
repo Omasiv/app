@@ -7,7 +7,9 @@ afterEach(() => vi.useRealTimers());
 
 const setup = (cadence: "balanced" | "manual" = "balanced", added = 0) => {
   const b = createFakeBridge(sampleSeed());
-  const refresh = vi.spyOn(b, "refreshFeeds").mockResolvedValue([{ sourceId: "s", added, error: "" }]);
+  const refresh = vi
+    .spyOn(b, "refreshFeeds")
+    .mockResolvedValue([{ sourceId: "s", added, error: "" }]);
   const hook = renderHook(() => useFeedRefresh({ bridge: b, cadence }));
   return { refresh, hook };
 };
@@ -27,22 +29,30 @@ describe("useFeedRefresh", () => {
     vi.useFakeTimers();
     const { refresh } = setup();
     await act(async () => {});
-    await act(async () => { vi.advanceTimersByTime(5 * 60_000 + 1000); });
+    await act(async () => {
+      vi.advanceTimersByTime(5 * 60_000 + 1000);
+    });
     expect(refresh).toHaveBeenCalledTimes(1);
-    await act(async () => { vi.advanceTimersByTime(5 * 60_000); });
+    await act(async () => {
+      vi.advanceTimersByTime(5 * 60_000);
+    });
     expect(refresh).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
     vi.useFakeTimers();
     const m = setup("manual");
     await act(async () => {});
-    await act(async () => { vi.advanceTimersByTime(60 * 60_000); });
+    await act(async () => {
+      vi.advanceTimersByTime(60 * 60_000);
+    });
     expect(m.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("skips focus within five minutes of the last check, and while offline", async () => {
     const { refresh } = setup();
     await act(async () => {});
-    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 

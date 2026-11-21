@@ -45,7 +45,15 @@ func brokenRelations(sch schema.Schema, lists []EntryList) []HealthIssue {
 					}
 					ref := e.Ref
 					ref.Collection = c.Name
-					out = append(out, HealthIssue{Check: "relation", Ref: &ref, Title: e.Title, Detail: fmt.Sprintf("%s: %s not found", label, v)})
+					out = append(
+						out,
+						HealthIssue{
+							Check:  "relation",
+							Ref:    &ref,
+							Title:  e.Title,
+							Detail: fmt.Sprintf("%s: %s not found", label, v),
+						},
+					)
 				}
 			}
 		}
@@ -79,10 +87,23 @@ func validationIssues(site fs.FS, sch schema.Schema, lists []EntryList) []Health
 		if i >= len(lists) {
 			break
 		}
-		issues, _ := collectionIssues(c, lists[i], func(p string) (map[string]any, bool) { return readValues(site, p) }, nil)
+		issues, _ := collectionIssues(
+			c,
+			lists[i],
+			func(p string) (map[string]any, bool) { return readValues(site, p) },
+			nil,
+		)
 		for _, is := range issues {
 			ref := is.Ref
-			out = append(out, HealthIssue{Check: "validation", Ref: &ref, Title: is.Title, Detail: is.Issue.Message})
+			out = append(
+				out,
+				HealthIssue{
+					Check:  "validation",
+					Ref:    &ref,
+					Title:  is.Title,
+					Detail: is.Issue.Message,
+				},
+			)
 		}
 	}
 	return out

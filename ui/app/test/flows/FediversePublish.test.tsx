@@ -10,20 +10,57 @@ const ref = { collection: "posts", path: "content/posts/hello.md" };
 
 function seed() {
   const s = sampleSeed();
-  s.fediverse = [{ id: "fed1", instance: "https://masto.example.com", acct: "alice@masto.example.com", accountId: "1001", displayName: "Alice", avatar: "", createdAt: "2026-11-21T10:00:00Z" }];
-  s.fediverseSites = { site1: { acct: "alice@masto.example.com", instance: "https://masto.example.com", url: "https://blog.example.com", key: "fediverse", collections: { posts: { post: "explicit", url: "/posts/{slug}/", template: "{title}\n\n{url}", visibility: "public" } } } };
+  s.fediverse = [
+    {
+      id: "fed1",
+      instance: "https://masto.example.com",
+      acct: "alice@masto.example.com",
+      accountId: "1001",
+      displayName: "Alice",
+      avatar: "",
+      createdAt: "2026-11-21T10:00:00Z",
+    },
+  ];
+  s.fediverseSites = {
+    site1: {
+      acct: "alice@masto.example.com",
+      instance: "https://masto.example.com",
+      url: "https://blog.example.com",
+      key: "fediverse",
+      collections: {
+        posts: {
+          post: "explicit",
+          url: "/posts/{slug}/",
+          template: "{title}\n\n{url}",
+          visibility: "public",
+        },
+      },
+    },
+  };
   return s;
 }
 async function draftOf(b: FakeBridge): Promise<DraftRef> {
   const e = await b.getEntry("site1", ref);
-  return (await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Hello again" } })).draft;
+  return (await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Hello again" } }))
+    .draft;
 }
 async function open(show = true, checked = true) {
   const b = createFakeBridge(seed());
   const draft = await draftOf(b);
   const user = userEvent.setup();
   const onPublished = vi.fn();
-  renderScreen(<PublishReview bridge={b} siteId="site1" draft={draft} deployInterval={5} onClose={vi.fn()} onPublished={onPublished} onConflict={vi.fn()} fediverse={{ show, checked, onChange: () => {} }} />);
+  renderScreen(
+    <PublishReview
+      bridge={b}
+      siteId="site1"
+      draft={draft}
+      deployInterval={5}
+      onClose={vi.fn()}
+      onPublished={onPublished}
+      onConflict={vi.fn()}
+      fediverse={{ show, checked, onChange: () => {} }}
+    />,
+  );
   await screen.findByRole("dialog");
   return { b, user, onPublished };
 }
@@ -45,7 +82,9 @@ describe("publishing with a fediverse post", () => {
     expect(onPublished).toHaveBeenCalled();
     const order = b.calls.map((c) => c.method);
     expect(order.indexOf("publish")).toBeLessThan(order.indexOf("postEntryToFediverse"));
-    expect((b.calls.find((c) => c.method === "postEntryToFediverse")!.args[2] as { text: string }).text).toMatch(/blog\.example\.com\/posts\/hello/);
+    expect(
+      (b.calls.find((c) => c.method === "postEntryToFediverse")!.args[2] as { text: string }).text,
+    ).toMatch(/blog\.example\.com\/posts\/hello/);
   });
 
   it("does not post when the box is not ticked", async () => {
@@ -65,7 +104,9 @@ describe("publishing with a fediverse post", () => {
     expect(onPublished).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole("button", { name: /retry/i }));
     expect(await screen.findByText(/posted to the fediverse/i)).toBeTruthy();
-    await waitFor(() => expect(b.calls.filter((c) => c.method === "postEntryToFediverse")).toHaveLength(2));
+    await waitFor(() =>
+      expect(b.calls.filter((c) => c.method === "postEntryToFediverse")).toHaveLength(2),
+    );
     expect(within(screen.getByRole("dialog")).queryByText(/not posted yet/i)).toBeNull();
   });
 

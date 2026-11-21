@@ -29,10 +29,19 @@ func TestMain(m *testing.M) {
 		if os.Getenv("PRESSROOM_PREVIEW_HELPER") == "serve-child" {
 			child := exec.Command("sleep", "60")
 			_ = child.Start()
-			_ = os.WriteFile(os.Getenv("PRESSROOM_PREVIEW_CHILD_PID"), []byte(strconv.Itoa(child.Process.Pid)), 0o644)
+			_ = os.WriteFile(
+				os.Getenv("PRESSROOM_PREVIEW_CHILD_PID"),
+				[]byte(strconv.Itoa(child.Process.Pid)),
+				0o644,
+			)
 		}
 		fmt.Println("listening on", port)
-		_ = http.ListenAndServe("127.0.0.1:"+port, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "hello") }))
+		_ = http.ListenAndServe(
+			"127.0.0.1:"+port,
+			http.HandlerFunc(
+				func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "hello") },
+			),
+		)
 	case "exit":
 		fmt.Fprintln(os.Stderr, "Error: could not read config.toml")
 		os.Exit(3)
@@ -122,7 +131,8 @@ func TestPreviewStartReportsAProcessThatExits(t *testing.T) {
 	r := runner(t, "exit")
 	_, err := r.Start(context.Background(), t.TempDir(), helper("exit"))
 	var se *api.PreviewStartError
-	if !errors.As(err, &se) || !strings.Contains(se.Log, "could not read config.toml") || !strings.Contains(err.Error(), "exit status 3") {
+	if !errors.As(err, &se) || !strings.Contains(se.Log, "could not read config.toml") ||
+		!strings.Contains(err.Error(), "exit status 3") {
 		t.Fatalf("err = %v (%+v)", err, se)
 	}
 }
@@ -133,7 +143,8 @@ func TestPreviewStartTimesOutAndKills(t *testing.T) {
 	started := time.Now()
 	_, err := r.Start(context.Background(), t.TempDir(), helper("hang"))
 	var se *api.PreviewStartError
-	if !errors.As(err, &se) || !strings.Contains(err.Error(), "did not answer") || !strings.Contains(se.Log, "starting up") {
+	if !errors.As(err, &se) || !strings.Contains(err.Error(), "did not answer") ||
+		!strings.Contains(se.Log, "starting up") {
 		t.Fatalf("err = %v (%+v)", err, se)
 	}
 	if time.Since(started) > 10*time.Second {

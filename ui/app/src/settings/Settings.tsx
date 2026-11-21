@@ -47,7 +47,9 @@ export interface SettingsProps {
 }
 
 type SitePane = "general" | "collections" | "media" | "deploy" | "publishing" | "feed" | "seo";
-const SITE_PANES: { id: SitePane; label: string }[] = SETTINGS_TABS.filter((t) => t.group === "site").map((t) => ({ id: t.id as SitePane, label: t.label }));
+const SITE_PANES: { id: SitePane; label: string }[] = SETTINGS_TABS.filter(
+  (t) => t.group === "site",
+).map((t) => ({ id: t.id as SitePane, label: t.label }));
 const isSitePane = (tab: string): tab is SitePane => SITE_PANES.some((t) => t.id === tab);
 
 /** The site's own settings, as the canvas: a header with Save changes, a pill of sections, and a column of cards. */
@@ -59,10 +61,15 @@ function SiteSettingsPage(p: SettingsProps) {
   useEffect(() => {
     if (!site) return;
     let live = true;
-    void bridge.getSchema(site.id).catch(() => null).then((sc) => {
-      if (live) setCounts({ collections: sc?.collections.length });
-    });
-    return () => { live = false; };
+    void bridge
+      .getSchema(site.id)
+      .catch(() => null)
+      .then((sc) => {
+        if (live) setCounts({ collections: sc?.collections.length });
+      });
+    return () => {
+      live = false;
+    };
   }, [bridge, site?.id]);
   const go = (id: SitePane) => {
     setPane(id);
@@ -72,9 +79,21 @@ function SiteSettingsPage(p: SettingsProps) {
   const tabBar = (
     <TabStrip label="Settings sections" choice={pane} className="pr-ss-tabs">
       {SITE_PANES.map((t) => (
-        <button key={t.id} type="button" role="tab" id={`pr-tab-${t.id}`} aria-selected={pane === t.id} aria-controls="pr-settings-panel" onClick={() => go(t.id)}>
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          id={`pr-tab-${t.id}`}
+          aria-selected={pane === t.id}
+          aria-controls="pr-settings-panel"
+          onClick={() => go(t.id)}
+        >
           {t.label}
-          {count(t.id) ? <span className="pr-hl-count" aria-hidden="true">{count(t.id)}</span> : null}
+          {count(t.id) ? (
+            <span className="pr-hl-count" aria-hidden="true">
+              {count(t.id)}
+            </span>
+          ) : null}
         </button>
       ))}
     </TabStrip>
@@ -85,16 +104,45 @@ function SiteSettingsPage(p: SettingsProps) {
         <PageHeader
           title="Site settings"
           info={tabBar}
-          actions={save && (
-            <button type="button" className="pr-primary" aria-disabled={!save.dirty || save.busy} disabled={!save.dirty || save.busy} onClick={() => void save.save()}>
-              {save.busy ? "Saving…" : "Save changes"}
-            </button>
-          )}
+          actions={
+            save && (
+              <button
+                type="button"
+                className="pr-primary"
+                aria-disabled={!save.dirty || save.busy}
+                disabled={!save.dirty || save.busy}
+                onClick={() => void save.save()}
+              >
+                {save.busy ? "Saving…" : "Save changes"}
+              </button>
+            )
+          }
         />
-        <div role="tabpanel" id="pr-settings-panel" aria-labelledby={`pr-tab-${pane}`} className="pr-ss-col" key={pane}>
+        <div
+          role="tabpanel"
+          id="pr-settings-panel"
+          aria-labelledby={`pr-tab-${pane}`}
+          className="pr-ss-col"
+          key={pane}
+        >
           {!site && <p>Add a site first.</p>}
-          {site && pane === "general" && <SiteSettings bridge={bridge} site={site} accounts={p.accounts} onChanged={p.onSitesChanged} onRemoved={p.onSiteRemoved} />}
-          {site && pane === "collections" && <Collections bridge={bridge} site={site} openCollection={p.openCollection} onChanged={() => p.onSchemaChanged?.()} />}
+          {site && pane === "general" && (
+            <SiteSettings
+              bridge={bridge}
+              site={site}
+              accounts={p.accounts}
+              onChanged={p.onSitesChanged}
+              onRemoved={p.onSiteRemoved}
+            />
+          )}
+          {site && pane === "collections" && (
+            <Collections
+              bridge={bridge}
+              site={site}
+              openCollection={p.openCollection}
+              onChanged={() => p.onSchemaChanged?.()}
+            />
+          )}
           {site && pane === "media" && (
             <>
               <MediaSettings bridge={bridge} site={site} onChanged={() => p.onSchemaChanged?.()} />
@@ -103,14 +151,24 @@ function SiteSettingsPage(p: SettingsProps) {
           )}
           {site && pane === "deploy" && (
             <>
-              <DeployHost bridge={bridge} site={site} onOpenAccounts={p.onOpenAccounts ?? (() => undefined)} />
+              <DeployHost
+                bridge={bridge}
+                site={site}
+                onOpenAccounts={p.onOpenAccounts ?? (() => undefined)}
+              />
               <BuildMarkerCard bridge={bridge} site={site} />
             </>
           )}
-          {site && pane === "publishing" && <SiteAtproto bridge={bridge} site={site} onChanged={p.onSitesChanged} />}
-          {site && pane === "publishing" && <SiteFediverse bridge={bridge} site={site} onChanged={p.onSitesChanged} />}
+          {site && pane === "publishing" && (
+            <SiteAtproto bridge={bridge} site={site} onChanged={p.onSitesChanged} />
+          )}
+          {site && pane === "publishing" && (
+            <SiteFediverse bridge={bridge} site={site} onChanged={p.onSitesChanged} />
+          )}
           {site && pane === "feed" && <Feed bridge={bridge} site={site} />}
-          {site && pane === "seo" && <Seo bridge={bridge} site={site} onSchemaChanged={() => p.onSchemaChanged?.()} />}
+          {site && pane === "seo" && (
+            <Seo bridge={bridge} site={site} onSchemaChanged={() => p.onSchemaChanged?.()} />
+          )}
         </div>
       </section>
     </SaveContext.Provider>

@@ -1,53 +1,176 @@
 import { ImageFix as BoundImageFix } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { ActivityQuery as BoundActivityQuery, SearchQuery as BoundSearchQuery } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import {
+  ActivityQuery as BoundActivityQuery,
+  SearchQuery as BoundSearchQuery,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { SearchHit } from "@pressroom/bridge";
 import { AddSiteRequest as BoundAddSiteRequest } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { CloneProgress } from "@pressroom/bridge";
 import { TermEdit as BoundTermEdit } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
-  DraftRef, DraftSummary, FileChange, HealthIssue, Entry, EntryEdit, EntryRef, EntrySummary,
-  Account, AtprotoIdentity, AtprotoOutcome, AtprotoState, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
-  FeedKind, FeedStatus,
-  EntryFediverse, FediverseIdentity, FediverseSettings, FediverseSiteStatus,
-  BlueskySettings, BlueskySiteStatus,
-  CheckState, DeployStatus,
-  FileFormat, SEOPart, SEOPartState, SEOStatus,
-  CopyState, FeedItem, Subscription, SubscriptionKind, ReactionState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue, FieldIssue, SaveHistory, QueueItem,
+  DraftRef,
+  DraftSummary,
+  FileChange,
+  HealthIssue,
+  Entry,
+  EntryEdit,
+  EntryRef,
+  EntrySummary,
+  Account,
+  AtprotoIdentity,
+  AtprotoOutcome,
+  AtprotoState,
+  AtprotoSettings,
+  AtprotoSiteStatus,
+  AuthKind,
+  Bridge,
+  StorageIdentity,
+  Collection,
+  HostKind,
+  Field,
+  FieldType,
+  Format,
+  Schema,
+  SchemaSource,
+  SiteSummary,
+  FeedKind,
+  FeedStatus,
+  EntryFediverse,
+  FediverseIdentity,
+  FediverseSettings,
+  FediverseSiteStatus,
+  BlueskySettings,
+  BlueskySiteStatus,
+  CheckState,
+  DeployStatus,
+  FileFormat,
+  SEOPart,
+  SEOPartState,
+  SEOStatus,
+  CopyState,
+  FeedItem,
+  Subscription,
+  SubscriptionKind,
+  ReactionState,
+  LibraryStatus,
+  SavedItem,
+  SavedItemSummary,
+  Link,
+  PreviewStatus,
+  PreviewState,
+  PreviewLimit,
+  DraftIssue,
+  FieldIssue,
+  SaveHistory,
+  QueueItem,
 } from "@pressroom/bridge";
-import { FileEdit as BoundFileEdit, SEOEdit as BoundSEOEdit, type SEOStatus as BoundSEOStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import {
+  FileEdit as BoundFileEdit,
+  SEOEdit as BoundSEOEdit,
+  type SEOStatus as BoundSEOStatus,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
 import { Browser, Events, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { FeedEdit as BoundFeedEdit, type FeedStatus as BoundFeedStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { Edit as BoundMediaEdit } from "../../bindings/github.com/webxsid/pressroom/core/media";
-import { CollectionsEdit as BoundCollectionsEdit, MediaConfigEdit as BoundMediaConfigEdit, MediaUpload as BoundMediaUpload, MediaFileUpload as BoundMediaFileUpload, MediaReplace as BoundMediaReplace, ImageEdit as BoundImageEdit, MediaQuery as BoundMediaQuery, MediaMetadataEdit as BoundMediaMetadataEdit, MediaMetadata as BoundMediaMetadata } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { LinkFix as BoundLinkFix, type Link as BoundLink } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { DeployHostLink as BoundDeployHostLink, DraftRef as BoundDraftRefModel, EntryEdit as BoundEntryEdit, EntryRef as BoundEntryRef } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type {
-  DraftRef as BoundDraftRef, DraftSummary as BoundDraftSummary, Entry as BoundEntry, EntrySummary as BoundEntrySummary,
+import {
+  FeedEdit as BoundFeedEdit,
+  type FeedStatus as BoundFeedStatus,
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { AddStorageRequest as BoundAddStorage, StorageUpdate as BoundStorageUpdate } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { AtprotoIdentity as BoundAtproto, AtprotoSiteStatus as BoundAtprotoStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import { Edit as BoundMediaEdit } from "../../bindings/github.com/webxsid/pressroom/core/media";
+import {
+  CollectionsEdit as BoundCollectionsEdit,
+  MediaConfigEdit as BoundMediaConfigEdit,
+  MediaUpload as BoundMediaUpload,
+  MediaFileUpload as BoundMediaFileUpload,
+  MediaReplace as BoundMediaReplace,
+  ImageEdit as BoundImageEdit,
+  MediaQuery as BoundMediaQuery,
+  MediaMetadataEdit as BoundMediaMetadataEdit,
+  MediaMetadata as BoundMediaMetadata,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { PreviewStatus as BoundPreviewStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import {
+  LinkFix as BoundLinkFix,
+  type Link as BoundLink,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import {
+  DeployHostLink as BoundDeployHostLink,
+  DraftRef as BoundDraftRefModel,
+  EntryEdit as BoundEntryEdit,
+  EntryRef as BoundEntryRef,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type {
+  DraftRef as BoundDraftRef,
+  DraftSummary as BoundDraftSummary,
+  Entry as BoundEntry,
+  EntrySummary as BoundEntrySummary,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import {
+  AddStorageRequest as BoundAddStorage,
+  StorageUpdate as BoundStorageUpdate,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type {
+  AtprotoIdentity as BoundAtproto,
+  AtprotoSiteStatus as BoundAtprotoStatus,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Atproto as BoundAtprotoSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
-import { BlueskySettingsInput as BoundBlueskyInput, FediverseSettingsInput as BoundFediverseInput, FediversePostInput as BoundFediversePostInput } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { BlueskySiteStatus as BoundBlueskyStatus, EntryFediverse as BoundEntryFediverse, FediverseIdentity as BoundFediverse, FediverseSiteStatus as BoundFediverseStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { Bluesky as BoundBlueskySettings, Fediverse as BoundFediverseSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
+import {
+  BlueskySettingsInput as BoundBlueskyInput,
+  FediverseSettingsInput as BoundFediverseInput,
+  FediversePostInput as BoundFediversePostInput,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type {
+  BlueskySiteStatus as BoundBlueskyStatus,
+  EntryFediverse as BoundEntryFediverse,
+  FediverseIdentity as BoundFediverse,
+  FediverseSiteStatus as BoundFediverseStatus,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type {
+  Bluesky as BoundBlueskySettings,
+  Fediverse as BoundFediverseSettings,
+} from "../../bindings/github.com/webxsid/pressroom/core/schema";
 import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { AccountUpdate as BoundAccountUpdate, AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import { FeedItemQuery as BoundFeedItemQuery, FeedItemRef as BoundFeedItemRef, SubscribeInput as BoundSubscribeInput, SaveItemInput as BoundSaveItemInput, SavedItemEdit as BoundSavedItemEdit, Highlight as BoundHighlight } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { FeedItem as BoundFeedItem, FeedSource as BoundFeedSource, LibraryStatus as BoundLibrary, SavedItem as BoundSavedItem, SavedItemSummary as BoundSavedSummary } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { Account as BoundAccount, SiteSummary as BoundSite } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import {
+  AccountUpdate as BoundAccountUpdate,
+  AddAccountRequest as BoundAddAccount,
+  StartSignInRequest as BoundStartSignIn,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import {
+  FeedItemQuery as BoundFeedItemQuery,
+  FeedItemRef as BoundFeedItemRef,
+  SubscribeInput as BoundSubscribeInput,
+  SaveItemInput as BoundSaveItemInput,
+  SavedItemEdit as BoundSavedItemEdit,
+  Highlight as BoundHighlight,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type {
+  FeedItem as BoundFeedItem,
+  FeedSource as BoundFeedSource,
+  LibraryStatus as BoundLibrary,
+  SavedItem as BoundSavedItem,
+  SavedItemSummary as BoundSavedSummary,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type {
+  Account as BoundAccount,
+  SiteSummary as BoundSite,
+} from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Kind as BoundKind } from "../../bindings/github.com/webxsid/pressroom/core/hosts";
 import type {
-  Collection as BoundCollection, Field as BoundField, Schema as BoundSchema,
+  Collection as BoundCollection,
+  Field as BoundField,
+  Schema as BoundSchema,
 } from "../../bindings/github.com/webxsid/pressroom/core/schema";
 
 // Copy to plain objects so ui/* never sees Wails-generated classes. Optional
 // properties that are empty are left out, as the bridge types describe.
 const toSite = (s: BoundSite): SiteSummary => ({
-  id: s.id, name: s.name, host: s.host, repoUrl: s.repoUrl, branch: s.branch, lastSync: s.lastSync,
+  id: s.id,
+  name: s.name,
+  host: s.host,
+  repoUrl: s.repoUrl,
+  branch: s.branch,
+  lastSync: s.lastSync,
   ...(s.accountId ? { accountId: s.accountId } : {}),
   ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
   ...(s.fediverseAcct ? { fediverseAcct: s.fediverseAcct } : {}),
@@ -55,42 +178,96 @@ const toSite = (s: BoundSite): SiteSummary => ({
   ...(s.root ? { root: s.root } : {}),
   ...(s.liveUrl ? { liveUrl: s.liveUrl } : {}),
   saveHistory: (s.saveHistory === "squash" ? "squash" : "each") as SaveHistory,
-  ...(s.storageBindings && Object.keys(s.storageBindings).length ? { storageBindings: { ...s.storageBindings } as Record<string, string> } : {}),
+  ...(s.storageBindings && Object.keys(s.storageBindings).length
+    ? { storageBindings: { ...s.storageBindings } as Record<string, string> }
+    : {}),
 });
 
 const toSubscription = (x: BoundFeedSource): Subscription => ({
-  id: x.id, kind: x.kind as SubscriptionKind, url: x.url, title: x.title, siteUrl: x.siteURL, folder: x.folder, unread: x.unread,
-  lastFetch: isZeroTime(x.lastFetch) ? "" : String(x.lastFetch), error: x.error, errorStatus: x.errorStatus,
+  id: x.id,
+  kind: x.kind as SubscriptionKind,
+  url: x.url,
+  title: x.title,
+  siteUrl: x.siteURL,
+  folder: x.folder,
+  unread: x.unread,
+  lastFetch: isZeroTime(x.lastFetch) ? "" : String(x.lastFetch),
+  error: x.error,
+  errorStatus: x.errorStatus,
 });
 const toFeedItem = (x: BoundFeedItem): FeedItem => ({
-  id: x.id, sourceId: x.sourceID, sourceTitle: x.sourceTitle, title: x.title, url: x.url, author: x.author,
-  published: isZeroTime(x.published) ? "" : String(x.published), summary: x.summary, read: x.read,
+  id: x.id,
+  sourceId: x.sourceID,
+  sourceTitle: x.sourceTitle,
+  title: x.title,
+  url: x.url,
+  author: x.author,
+  published: isZeroTime(x.published) ? "" : String(x.published),
+  summary: x.summary,
+  read: x.read,
 });
 const isZeroTime = (t: unknown) => !t || String(t).startsWith("0001-");
 
 const toLibrary = (l: BoundLibrary): LibraryStatus => ({
-  set: l.set, repoUrl: l.repoURL, branch: l.branch, accountId: l.accountID, lastSync: String(l.lastSync),
+  set: l.set,
+  repoUrl: l.repoURL,
+  branch: l.branch,
+  accountId: l.accountID,
+  lastSync: String(l.lastSync),
 });
 const toSavedSummary = (x: BoundSavedSummary): SavedItemSummary => ({
-  id: x.id, url: x.url, title: x.title, site: x.site, discussion: x.discussion, note: x.note,
-  saved: String(x.saved), copy: x.copy as CopyState, highlights: x.highlights,
+  id: x.id,
+  url: x.url,
+  title: x.title,
+  site: x.site,
+  discussion: x.discussion,
+  note: x.note,
+  saved: String(x.saved),
+  copy: x.copy as CopyState,
+  highlights: x.highlights,
 });
 const toSaved = (x: BoundSavedItem): SavedItem => ({
-  ...toSavedSummary(x), copyError: x.copyError, copyText: x.copyText,
+  ...toSavedSummary(x),
+  copyError: x.copyError,
+  copyText: x.copyText,
   highlightList: (x.highlightList ?? []).map((h) => ({ text: h.text, added: String(h.added) })),
 });
 
-const toAtproto = (x: BoundAtproto): AtprotoIdentity => ({ id: x.id, handle: x.handle, did: x.did, pds: x.pds, createdAt: String(x.createdAt), canReact: x.canReact });
+const toAtproto = (x: BoundAtproto): AtprotoIdentity => ({
+  id: x.id,
+  handle: x.handle,
+  did: x.did,
+  pds: x.pds,
+  createdAt: String(x.createdAt),
+  canReact: x.canReact,
+});
 
 const toFediverse = (x: BoundFediverse): FediverseIdentity => ({
-  id: x.id, instance: x.instance, acct: x.acct, accountId: x.accountId, displayName: x.displayName, avatar: x.avatar, createdAt: String(x.createdAt),
+  id: x.id,
+  instance: x.instance,
+  acct: x.acct,
+  accountId: x.accountId,
+  displayName: x.displayName,
+  avatar: x.avatar,
+  createdAt: String(x.createdAt),
   ...(x.signedOut ? { signedOut: true } : {}),
 });
 const toFediverseSettings = (f: BoundFediverseSettings): FediverseSettings => ({
-  acct: f.acct, instance: f.instance, url: f.url, key: f.key,
-  collections: Object.fromEntries(Object.entries(f.collections ?? {}).map(([k, c]) => [k, {
-    post: c?.post === "explicit" ? "explicit" : "off", url: c?.url ?? "", template: c?.template ?? "", visibility: c?.visibility === "unlisted" ? "unlisted" : "public",
-  }])),
+  acct: f.acct,
+  instance: f.instance,
+  url: f.url,
+  key: f.key,
+  collections: Object.fromEntries(
+    Object.entries(f.collections ?? {}).map(([k, c]) => [
+      k,
+      {
+        post: c?.post === "explicit" ? "explicit" : "off",
+        url: c?.url ?? "",
+        template: c?.template ?? "",
+        visibility: c?.visibility === "unlisted" ? "unlisted" : "public",
+      },
+    ]),
+  ),
 });
 const toFediverseStatus = (s: BoundFediverseStatus): FediverseSiteStatus => ({
   on: s.on,
@@ -100,10 +277,20 @@ const toFediverseStatus = (s: BoundFediverseStatus): FediverseSiteStatus => ({
   ...(s.problem ? { problem: s.problem } : {}),
 });
 const toBlueskySettings = (b: BoundBlueskySettings): BlueskySettings => ({
-  did: b.did, url: b.url, key: b.key,
-  collections: Object.fromEntries(Object.entries(b.collections ?? {}).map(([k, c]) => [k, {
-    post: c?.post === "explicit" ? "explicit" : "off", url: c?.url ?? "", template: c?.template ?? "", linkCard: !!c?.linkCard,
-  }])),
+  did: b.did,
+  url: b.url,
+  key: b.key,
+  collections: Object.fromEntries(
+    Object.entries(b.collections ?? {}).map(([k, c]) => [
+      k,
+      {
+        post: c?.post === "explicit" ? "explicit" : "off",
+        url: c?.url ?? "",
+        template: c?.template ?? "",
+        linkCard: !!c?.linkCard,
+      },
+    ]),
+  ),
 });
 const toBlueskyStatus = (s: BoundBlueskyStatus): BlueskySiteStatus => ({
   on: s.on,
@@ -116,7 +303,15 @@ const toEntryFediverse = (r: BoundEntryFediverse): EntryFediverse => ({
   state: r.state as EntryFediverse["state"],
   ...(r.post ? { post: { url: r.post.url, id: r.post.id, instance: r.post.instance } } : {}),
   counts: { replies: r.counts.replies, favourites: r.counts.favourites, boosts: r.counts.boosts },
-  replies: (r.replies ?? []).map((x) => ({ id: x.id, url: x.url, authorAcct: x.authorAcct, authorName: x.authorName, avatar: x.avatar, html: x.html, at: String(x.at) })),
+  replies: (r.replies ?? []).map((x) => ({
+    id: x.id,
+    url: x.url,
+    authorAcct: x.authorAcct,
+    authorName: x.authorName,
+    avatar: x.avatar,
+    html: x.html,
+    at: String(x.at),
+  })),
   ...(r.linkPending ? { linkPending: true } : {}),
   ...(r.elsewhere ? { elsewhere: true } : {}),
   ...(r.gone ? { gone: true } : {}),
@@ -124,15 +319,36 @@ const toEntryFediverse = (r: BoundEntryFediverse): EntryFediverse => ({
 });
 
 const toOutcome = (o: { state: string; uri?: string; detail?: string }): AtprotoOutcome => ({
-  state: o.state as AtprotoState, ...(o.uri ? { uri: o.uri } : {}), ...(o.detail ? { detail: o.detail } : {}),
+  state: o.state as AtprotoState,
+  ...(o.uri ? { uri: o.uri } : {}),
+  ...(o.detail ? { detail: o.detail } : {}),
 });
 
-const toReactions = (r: { available: boolean; reason: string; liked: boolean; canReact: boolean; identities: BoundAtproto[] | null }): ReactionState => ({
-  available: r.available, reason: r.reason, liked: r.liked, canReact: r.canReact, identities: (r.identities ?? []).map(toAtproto),
+const toReactions = (r: {
+  available: boolean;
+  reason: string;
+  liked: boolean;
+  canReact: boolean;
+  identities: BoundAtproto[] | null;
+}): ReactionState => ({
+  available: r.available,
+  reason: r.reason,
+  liked: r.liked,
+  canReact: r.canReact,
+  identities: (r.identities ?? []).map(toAtproto),
 });
 const toAtprotoSettings = (a: BoundAtprotoSettings): AtprotoSettings => ({
-  did: a.did, publication: a.publication, url: a.url, key: a.key, wellKnown: a.wellKnown,
-  collections: Object.fromEntries(Object.entries(a.collections ?? {}).map(([k, c]) => [k, { publish: c?.publish === "explicit" ? "explicit" : "all", url: c?.url ?? "" }])),
+  did: a.did,
+  publication: a.publication,
+  url: a.url,
+  key: a.key,
+  wellKnown: a.wellKnown,
+  collections: Object.fromEntries(
+    Object.entries(a.collections ?? {}).map(([k, c]) => [
+      k,
+      { publish: c?.publish === "explicit" ? "explicit" : "all", url: c?.url ?? "" },
+    ]),
+  ),
 });
 const toAtprotoStatus = (s: BoundAtprotoStatus): AtprotoSiteStatus => ({
   ...(s.settings ? { settings: toAtprotoSettings(s.settings) } : {}),
@@ -144,7 +360,12 @@ const toAtprotoStatus = (s: BoundAtprotoStatus): AtprotoSiteStatus => ({
 });
 
 const toStorage = (x: BoundStorage): StorageIdentity => ({
-  id: x.id, label: x.label, kind: "s3", endpoint: x.endpoint, accessKeyHint: x.accessKeyHint, createdAt: String(x.createdAt),
+  id: x.id,
+  label: x.label,
+  kind: "s3",
+  endpoint: x.endpoint,
+  accessKeyHint: x.accessKeyHint,
+  createdAt: String(x.createdAt),
   ...(x.region ? { region: x.region } : {}),
 });
 
@@ -162,26 +383,55 @@ const toAccount = (a: BoundAccount): Account => ({
   ...(a.authorEmail ? { authorEmail: a.authorEmail } : {}),
 });
 
-const toRef = (r: { collection: string; path: string }): EntryRef => ({ collection: r.collection, path: r.path });
+const toRef = (r: { collection: string; path: string }): EntryRef => ({
+  collection: r.collection,
+  path: r.path,
+});
 
 const toEntrySummary = (e: BoundEntrySummary): EntrySummary => ({
-  ref: toRef(e.ref), slug: e.slug, title: e.title, date: e.date, hasDraft: e.hasDraft, draftOnly: e.draftOnly,
+  ref: toRef(e.ref),
+  slug: e.slug,
+  title: e.title,
+  date: e.date,
+  hasDraft: e.hasDraft,
+  draftOnly: e.draftOnly,
   ...(e.pending ? { pending: e.pending as "delete" | "move" } : {}),
-  fields: { ...(e.fields ?? {}) }, words: e.words, ...(e.editedAt ? { editedAt: e.editedAt } : {}),
+  fields: { ...(e.fields ?? {}) },
+  words: e.words,
+  ...(e.editedAt ? { editedAt: e.editedAt } : {}),
 });
 
 const toEntry = (e: BoundEntry): Entry => ({
-  ref: toRef(e.ref), slug: e.slug, fields: { ...(e.fields ?? {}) }, keys: [...(e.keys ?? [])], body: e.body,
-  format: e.format as Format, source: e.source === "draft" || e.source === "history" ? e.source : "main", base: e.base, readOnly: e.readOnly, ...(e.readOnlyReason ? { readOnlyReason: e.readOnlyReason } : {}),
+  ref: toRef(e.ref),
+  slug: e.slug,
+  fields: { ...(e.fields ?? {}) },
+  keys: [...(e.keys ?? [])],
+  body: e.body,
+  format: e.format as Format,
+  source: e.source === "draft" || e.source === "history" ? e.source : "main",
+  base: e.base,
+  readOnly: e.readOnly,
+  ...(e.readOnlyReason ? { readOnlyReason: e.readOnlyReason } : {}),
   ...(e.pending ? { pending: e.pending as "delete" | "move" } : {}),
   ...(e.movedTo ? { movedTo: toRef(e.movedTo) } : {}),
   ...(e.warnings?.length ? { warnings: [...e.warnings] } : {}),
 });
 
 const toLink = (l: BoundLink): Link => ({
-  ref: toRef(l.ref), title: l.title, line: l.line, bodyLine: l.bodyLine, col: l.col, text: l.text, url: l.url,
-  kind: l.kind as Link["kind"], status: l.status as Link["status"], detail: l.detail,
-  ...(l.to ? { to: l.to } : {}), ...(l.target ? { target: toRef(l.target) } : {}), ...(l.ignored ? { ignored: true } : {}), ...(l.stale ? { stale: true } : {}),
+  ref: toRef(l.ref),
+  title: l.title,
+  line: l.line,
+  bodyLine: l.bodyLine,
+  col: l.col,
+  text: l.text,
+  url: l.url,
+  kind: l.kind as Link["kind"],
+  status: l.status as Link["status"],
+  detail: l.detail,
+  ...(l.to ? { to: l.to } : {}),
+  ...(l.target ? { target: toRef(l.target) } : {}),
+  ...(l.ignored ? { ignored: true } : {}),
+  ...(l.stale ? { stale: true } : {}),
 });
 const toPreview = (p: BoundPreviewStatus): PreviewStatus => ({
   state: p.state as PreviewState,
@@ -189,16 +439,33 @@ const toPreview = (p: BoundPreviewStatus): PreviewStatus => ({
   ...(p.url ? { url: p.url } : {}),
   ...(p.message ? { message: p.message } : {}),
   ...(p.log ? { log: p.log } : {}),
-  needs: (p.needs ?? []).map((n) => ({ name: n.name, ...(n.program ? { program: n.program } : {}), ...(n.path ? { path: n.path } : {}), command: n.command, url: n.url })),
+  needs: (p.needs ?? []).map((n) => ({
+    name: n.name,
+    ...(n.program ? { program: n.program } : {}),
+    ...(n.path ? { path: n.path } : {}),
+    command: n.command,
+    url: n.url,
+  })),
   limits: (p.limits ?? []).map((l) => ({
-    kind: l.kind as PreviewLimit["kind"], text: l.text, fetchable: l.fetchable,
-    ...(l.count ? { count: l.count } : {}), ...(l.paths?.length ? { paths: [...l.paths] } : {}),
+    kind: l.kind as PreviewLimit["kind"],
+    text: l.text,
+    fetchable: l.fetchable,
+    ...(l.count ? { count: l.count } : {}),
+    ...(l.paths?.length ? { paths: [...l.paths] } : {}),
   })),
 });
-const toDraftRef = (d: BoundDraftRef): DraftRef => ({ name: d.name, rev: d.rev, entry: toRef(d.entry) });
+const toDraftRef = (d: BoundDraftRef): DraftRef => ({
+  name: d.name,
+  rev: d.rev,
+  entry: toRef(d.entry),
+});
 
 const toDraftSummary = (d: BoundDraftSummary): DraftSummary => ({
-  draft: toDraftRef(d.draft), title: d.title, collection: d.collection, updatedAt: String(d.updatedAt), new: d.new,
+  draft: toDraftRef(d.draft),
+  title: d.title,
+  collection: d.collection,
+  updatedAt: String(d.updatedAt),
+  new: d.new,
   action: (d.action || "edit") as DraftSummary["action"],
   ...(d.file ? { file: d.file } : {}),
   ...(d.pending ? { pending: true } : {}),
@@ -212,9 +479,18 @@ const toFeed = (f: BoundFeedStatus): FeedStatus => ({
   feedPath: f.feedPath,
   files: [...(f.files ?? [])],
   settings: {
-    enabled: f.settings.enabled, title: f.settings.title, description: f.settings.description, limit: f.settings.limit,
-    fullContent: f.settings.fullContent, siteUrl: f.settings.siteUrl,
-    collections: (f.settings.collections ?? []).map((c) => ({ name: c.name, ...(c.path ? { path: c.path } : {}), ...(c.url ? { url: c.url } : {}), ...(c.date ? { date: c.date } : {}) })),
+    enabled: f.settings.enabled,
+    title: f.settings.title,
+    description: f.settings.description,
+    limit: f.settings.limit,
+    fullContent: f.settings.fullContent,
+    siteUrl: f.settings.siteUrl,
+    collections: (f.settings.collections ?? []).map((c) => ({
+      name: c.name,
+      ...(c.path ? { path: c.path } : {}),
+      ...(c.url ? { url: c.url } : {}),
+      ...(c.date ? { date: c.date } : {}),
+    })),
   },
   can: { ...f.can },
   read: { ...f.read },
@@ -224,13 +500,25 @@ const toFeed = (f: BoundFeedStatus): FeedStatus => ({
 });
 
 const toPart = (p: BoundSEOPart): SEOPart => ({
-  state: p.state as SEOPartState, how: p.how, can: p.can,
-  ...(p.path ? { path: p.path } : {}), ...(p.files?.length ? { files: [...p.files] } : {}), ...(p.notes?.length ? { notes: [...p.notes] } : {}),
+  state: p.state as SEOPartState,
+  how: p.how,
+  can: p.can,
+  ...(p.path ? { path: p.path } : {}),
+  ...(p.files?.length ? { files: [...p.files] } : {}),
+  ...(p.notes?.length ? { notes: [...p.notes] } : {}),
 });
 
 const toSeo = (s: BoundSEOStatus): SEOStatus => ({
-  generator: s.generator, sitemap: toPart(s.sitemap), robots: toPart(s.robots), social: toPart(s.social), siteUrl: s.siteUrl, key: s.key,
-  fields: (s.fields ?? []).map((f) => ({ collection: f.collection, missing: (f.missing ?? []).map(toField) })),
+  generator: s.generator,
+  sitemap: toPart(s.sitemap),
+  robots: toPart(s.robots),
+  social: toPart(s.social),
+  siteUrl: s.siteUrl,
+  key: s.key,
+  fields: (s.fields ?? []).map((f) => ({
+    collection: f.collection,
+    missing: (f.missing ?? []).map(toField),
+  })),
   recommended: (s.recommended ?? []).map(toField),
 });
 
@@ -271,38 +559,75 @@ const toSchema = (s: BoundSchema): Schema => ({
   ...(s.generator ? { generator: s.generator } : {}),
   collections: (s.collections ?? []).map(toCollection),
   files: (s.files ?? []).map((f) => ({
-    name: f.name, path: f.path, format: f.format as FileFormat, fields: (f.fields ?? []).map(toField),
-    ...(f.label ? { label: f.label } : {}), ...(f.section ? { section: f.section } : {}),
+    name: f.name,
+    path: f.path,
+    format: f.format as FileFormat,
+    fields: (f.fields ?? []).map(toField),
+    ...(f.label ? { label: f.label } : {}),
+    ...(f.section ? { section: f.section } : {}),
   })),
-  ...(s.media?.length ? {
-    media: s.media.map((m) => ({
-      name: m.name, input: m.input, output: m.output, storage: m.storage === "s3" ? "s3" as const : "repo" as const,
-      ...(m.maxWidth ? { maxWidth: m.maxWidth } : {}), ...(m.inferred ? { inferred: true } : {}),
-      ...(m.s3 ? {
-        s3: {
-          bucket: m.s3.bucket, publicUrl: m.s3.publicUrl, ...(m.s3.endpoint ? { endpoint: m.s3.endpoint } : {}),
-          ...(m.s3.prefix ? { prefix: m.s3.prefix } : {}),
-        },
-      } : {}),
-    })),
-  } : {}),
+  ...(s.media?.length
+    ? {
+        media: s.media.map((m) => ({
+          name: m.name,
+          input: m.input,
+          output: m.output,
+          storage: m.storage === "s3" ? ("s3" as const) : ("repo" as const),
+          ...(m.maxWidth ? { maxWidth: m.maxWidth } : {}),
+          ...(m.inferred ? { inferred: true } : {}),
+          ...(m.s3
+            ? {
+                s3: {
+                  bucket: m.s3.bucket,
+                  publicUrl: m.s3.publicUrl,
+                  ...(m.s3.endpoint ? { endpoint: m.s3.endpoint } : {}),
+                  ...(m.s3.prefix ? { prefix: m.s3.prefix } : {}),
+                },
+              }
+            : {}),
+        })),
+      }
+    : {}),
   ...(s.warnings?.length ? { warnings: [...s.warnings] } : {}),
 });
 
-const toBoundEdit = (edit: EntryEdit) => new BoundEntryEdit({
-  ref: new BoundEntryRef(edit.ref), base: edit.base, new: edit.new ?? false, slug: edit.slug ?? "",
-  fields: { ...edit.fields }, delete: [...(edit.delete ?? [])], body: edit.body ?? null,
-});
+const toBoundEdit = (edit: EntryEdit) =>
+  new BoundEntryEdit({
+    ref: new BoundEntryRef(edit.ref),
+    base: edit.base,
+    new: edit.new ?? false,
+    slug: edit.slug ?? "",
+    fields: { ...edit.fields },
+    delete: [...(edit.delete ?? [])],
+    body: edit.body ?? null,
+  });
 
-const toBoundDraft = (d: DraftRef) => new BoundDraftRefModel({ name: d.name, rev: d.rev, entry: new BoundEntryRef(d.entry) });
+const toBoundDraft = (d: DraftRef) =>
+  new BoundDraftRefModel({ name: d.name, rev: d.rev, entry: new BoundEntryRef(d.entry) });
 
 export const wailsBridge: Bridge = {
   version: () => Service.Version(),
   siteOverview: async (siteId) => {
     const result = await Service.SiteOverview(siteId);
-    return { ...result,
-      health: result.health ? { ...result.health, checkedAt: String(result.health.checkedAt) } : null,
-      deploy: result.deploy ? { checkedAt: String(result.deploy.checkedAt), status: { ...result.deploy.status, state: result.deploy.status.state as DeployStatus["state"], checks: (result.deploy.status.checks ?? []).map((check) => ({ ...check, state: check.state as CheckState })), denied: result.deploy.status.denied ?? [] } } : null,
+    return {
+      ...result,
+      health: result.health
+        ? { ...result.health, checkedAt: String(result.health.checkedAt) }
+        : null,
+      deploy: result.deploy
+        ? {
+            checkedAt: String(result.deploy.checkedAt),
+            status: {
+              ...result.deploy.status,
+              state: result.deploy.status.state as DeployStatus["state"],
+              checks: (result.deploy.status.checks ?? []).map((check) => ({
+                ...check,
+                state: check.state as CheckState,
+              })),
+              denied: result.deploy.status.denied ?? [],
+            },
+          }
+        : null,
     };
   },
   addSiteTracked: async (request, signal) => {
@@ -310,40 +635,92 @@ export const wailsBridge: Bridge = {
     const pending = Service.AddSiteTracked(new BoundAddSiteRequest(request));
     const abort = () => pending.cancel();
     signal?.addEventListener("abort", abort, { once: true });
-    try { return toSite(await pending); }
-    finally { signal?.removeEventListener("abort", abort); }
+    try {
+      return toSite(await pending);
+    } finally {
+      signal?.removeEventListener("abort", abort);
+    }
   },
-  setUnsavedChanges: (dirty) => { void Events.Emit("unsaved-changes", dirty); },
+  setUnsavedChanges: (dirty) => {
+    void Events.Emit("unsaved-changes", dirty);
+  },
   onCloseRequested: (callback) => Events.On("close-requested", () => callback()),
-  confirmClose: () => { void Events.Emit("close-confirmed"); },
-  onCloneProgress: (operationId, callback) => Events.On("clone-progress", (event) => {
-    const progress = event.data as CloneProgress;
-    if (progress.operationId === operationId) callback(progress);
-  }),
+  confirmClose: () => {
+    void Events.Emit("close-confirmed");
+  },
+  onCloneProgress: (operationId, callback) =>
+    Events.On("clone-progress", (event) => {
+      const progress = event.data as CloneProgress;
+      if (progress.operationId === operationId) callback(progress);
+    }),
   listActivity: async (query) => {
     const page = await Service.ListActivity(new BoundActivityQuery(query));
-    return { ...page, items: (page.items ?? []).map((item) => ({ ...item, at: String(item.at), entry: item.entry ?? undefined })) };
+    return {
+      ...page,
+      items: (page.items ?? []).map((item) => ({
+        ...item,
+        at: String(item.at),
+        entry: item.entry ?? undefined,
+      })),
+    };
   },
   listSitesWithStats: async () => {
     const page = await Service.ListSitesWithStats();
-    return { sites: (page.sites ?? []).map((item) => ({ site: toSite(item.site), overview: item.overview ? {
-      ...item.overview,
-      health: item.overview.health ? { ...item.overview.health, checkedAt: String(item.overview.health.checkedAt) } : null,
-      deploy: item.overview.deploy ? { checkedAt: String(item.overview.deploy.checkedAt), status: { ...item.overview.deploy.status, state: item.overview.deploy.status.state as DeployStatus["state"], checks: (item.overview.deploy.status.checks ?? []).map((check) => ({ ...check, state: check.state as CheckState })), denied: item.overview.deploy.status.denied ?? [] } } : null,
-    } : null, unavailable: item.unavailable })) };
+    return {
+      sites: (page.sites ?? []).map((item) => ({
+        site: toSite(item.site),
+        overview: item.overview
+          ? {
+              ...item.overview,
+              health: item.overview.health
+                ? { ...item.overview.health, checkedAt: String(item.overview.health.checkedAt) }
+                : null,
+              deploy: item.overview.deploy
+                ? {
+                    checkedAt: String(item.overview.deploy.checkedAt),
+                    status: {
+                      ...item.overview.deploy.status,
+                      state: item.overview.deploy.status.state as DeployStatus["state"],
+                      checks: (item.overview.deploy.status.checks ?? []).map((check) => ({
+                        ...check,
+                        state: check.state as CheckState,
+                      })),
+                      denied: item.overview.deploy.status.denied ?? [],
+                    },
+                  }
+                : null,
+            }
+          : null,
+        unavailable: item.unavailable,
+      })),
+    };
   },
   searchAll: async (query) => {
     const page = await Service.SearchAll(new BoundSearchQuery(query));
-    return { hits: (page.hits ?? []).map((hit) => ({ ...hit, kind: hit.kind as SearchHit["kind"], entry: hit.entry ?? undefined })), coverage: page.coverage ?? [] };
+    return {
+      hits: (page.hits ?? []).map((hit) => ({
+        ...hit,
+        kind: hit.kind as SearchHit["kind"],
+        entry: hit.entry ?? undefined,
+      })),
+      coverage: page.coverage ?? [],
+    };
   },
   listSites: async () => (await Service.ListSites()).map(toSite),
-  addSite: async (repoUrl, branch, accountId, root) => toSite(await Service.AddSite(repoUrl, branch, accountId ?? "", root ?? "")),
+  addSite: async (repoUrl, branch, accountId, root) =>
+    toSite(await Service.AddSite(repoUrl, branch, accountId ?? "", root ?? "")),
   listRepositories: async (accountId) => {
     const r = await Service.ListRepositories(accountId);
     return {
       repositories: (r.repositories ?? []).map((x) => ({
-        fullName: x.fullName, cloneUrl: x.cloneUrl, htmlUrl: x.htmlUrl, defaultBranch: x.defaultBranch,
-        private: x.private, archived: x.archived, canPush: x.canPush, added: x.added,
+        fullName: x.fullName,
+        cloneUrl: x.cloneUrl,
+        htmlUrl: x.htmlUrl,
+        defaultBranch: x.defaultBranch,
+        private: x.private,
+        archived: x.archived,
+        canPush: x.canPush,
+        added: x.added,
       })),
       installUrl: r.installUrl,
       truncated: r.truncated,
@@ -355,14 +732,27 @@ export const wailsBridge: Bridge = {
   },
   sync: async (siteId) => {
     const r = await Service.Sync(siteId);
-    return { site: toSite(r.site), mainRev: r.mainRev, published: [...(r.published ?? [])], pushed: [...(r.pushed ?? [])], blocked: (r.blocked ?? []).map((b) => ({ draft: b.draft, message: b.message })) };
+    return {
+      site: toSite(r.site),
+      mainRev: r.mainRev,
+      published: [...(r.published ?? [])],
+      pushed: [...(r.pushed ?? [])],
+      blocked: (r.blocked ?? []).map((b) => ({ draft: b.draft, message: b.message })),
+    };
   },
   listAccounts: async () => (await Service.ListAccounts()).map(toAccount),
-  addAccount: async (req) => toAccount(await Service.AddAccount(new BoundAddAccount({ ...req, kind: req.kind as BoundKind | undefined }))),
+  addAccount: async (req) =>
+    toAccount(
+      await Service.AddAccount(
+        new BoundAddAccount({ ...req, kind: req.kind as BoundKind | undefined }),
+      ),
+    ),
   removeAccount: (accountId) => Service.RemoveAccount(accountId),
   atprotoStatus: async (siteId) => toAtprotoStatus(await Service.AtprotoStatus(siteId)),
-  enableAtproto: async (siteId, input) => toAtprotoStatus(await Service.EnableAtproto(siteId, input)),
-  updateAtproto: async (siteId, input) => toAtprotoStatus(await Service.UpdateAtproto(siteId, input)),
+  enableAtproto: async (siteId, input) =>
+    toAtprotoStatus(await Service.EnableAtproto(siteId, input)),
+  updateAtproto: async (siteId, input) =>
+    toAtprotoStatus(await Service.UpdateAtproto(siteId, input)),
   disableAtproto: (siteId) => Service.DisableAtproto(siteId),
   checkAtprotoLive: async (siteId) => {
     const r = await Service.CheckAtprotoLive(siteId);
@@ -371,31 +761,67 @@ export const wailsBridge: Bridge = {
   getFile: async (siteId, name) => {
     const f = await Service.GetFile(siteId, name);
     return {
-      name: f.name, path: f.path, fields: { ...(f.fields ?? {}) }, keys: [...(f.keys ?? [])], body: f.body, format: f.format as FileFormat,
-      source: f.source === "draft" ? "draft" : "main", base: f.base, mainRev: f.mainRev, exists: f.exists, readOnly: f.readOnly,
-      ...(f.why ? { why: f.why } : {}), ...(f.draft ? { draft: f.draft } : {}), ...(f.notes?.length ? { notes: [...f.notes] } : {}),
+      name: f.name,
+      path: f.path,
+      fields: { ...(f.fields ?? {}) },
+      keys: [...(f.keys ?? [])],
+      body: f.body,
+      format: f.format as FileFormat,
+      source: f.source === "draft" ? "draft" : "main",
+      base: f.base,
+      mainRev: f.mainRev,
+      exists: f.exists,
+      readOnly: f.readOnly,
+      ...(f.why ? { why: f.why } : {}),
+      ...(f.draft ? { draft: f.draft } : {}),
+      ...(f.notes?.length ? { notes: [...f.notes] } : {}),
     };
   },
   saveFile: async (siteId, e) => {
-    const r = await Service.SaveFile(siteId, BoundFileEdit.createFrom({ name: e.name, base: e.base, fields: { ...e.fields }, delete: [...(e.delete ?? [])], body: e.body ?? null }));
+    const r = await Service.SaveFile(
+      siteId,
+      BoundFileEdit.createFrom({
+        name: e.name,
+        base: e.base,
+        fields: { ...e.fields },
+        delete: [...(e.delete ?? [])],
+        body: e.body ?? null,
+      }),
+    );
     return { draft: toDraftRef(r.draft), changed: r.changed };
   },
   listTerms: async (siteId, collection, field) => {
     const result = await Service.ListTerms(siteId, collection, field);
-    return { ...result, unreadable: result.unreadable ?? [], terms: (result.terms ?? []).map((term) => ({ ...term, entries: term.entries ?? [], blocked: term.blocked ?? [] })) };
+    return {
+      ...result,
+      unreadable: result.unreadable ?? [],
+      terms: (result.terms ?? []).map((term) => ({
+        ...term,
+        entries: term.entries ?? [],
+        blocked: term.blocked ?? [],
+      })),
+    };
   },
-  renameTerm: async (siteId, edit) => toDraftRef(await Service.RenameTerm(siteId, new BoundTermEdit(edit))),
-  mergeTerms: async (siteId, edit) => toDraftRef(await Service.MergeTerms(siteId, new BoundTermEdit(edit))),
-  suggestValues: async (siteId, collection) => (await Service.SuggestValues(siteId, collection)).map((v) => ({ field: v.field, values: [...(v.values ?? [])] })),
+  renameTerm: async (siteId, edit) =>
+    toDraftRef(await Service.RenameTerm(siteId, new BoundTermEdit(edit))),
+  mergeTerms: async (siteId, edit) =>
+    toDraftRef(await Service.MergeTerms(siteId, new BoundTermEdit(edit))),
+  suggestValues: async (siteId, collection) =>
+    (await Service.SuggestValues(siteId, collection)).map((v) => ({
+      field: v.field,
+      values: [...(v.values ?? [])],
+    })),
   getSeo: async (siteId) => toSeo(await Service.GetSEO(siteId)),
-  saveSeo: async (siteId, seen, change) => toSeo(await Service.SaveSEO(siteId, BoundSEOEdit.createFrom({ seen, change: { ...change } }))),
+  saveSeo: async (siteId, seen, change) =>
+    toSeo(await Service.SaveSEO(siteId, BoundSEOEdit.createFrom({ seen, change: { ...change } }))),
   getFeed: async (siteId) => toFeed(await Service.GetFeed(siteId)),
-  saveFeed: async (siteId, seen, settings) => toFeed(await Service.SaveFeed(siteId, BoundFeedEdit.createFrom({ seen, settings }))),
+  saveFeed: async (siteId, seen, settings) =>
+    toFeed(await Service.SaveFeed(siteId, BoundFeedEdit.createFrom({ seen, settings }))),
   checkFeedLive: async (siteId) => {
     const r = await Service.CheckFeedLive(siteId);
     return { ok: r.ok, url: r.url, detail: r.detail };
   },
-  listAtproto: async () => (await Service.ListAtproto() ?? []).map(toAtproto),
+  listAtproto: async () => ((await Service.ListAtproto()) ?? []).map(toAtproto),
   startAtprotoSignIn: async (handle) => {
     const r = await Service.StartAtprotoSignIn(handle);
     return { id: r.id, authUrl: r.authUrl };
@@ -403,7 +829,7 @@ export const wailsBridge: Bridge = {
   waitAtprotoSignIn: async (id) => toAtproto(await Service.WaitAtprotoSignIn(id)),
   cancelAtprotoSignIn: (id) => Service.CancelAtprotoSignIn(id),
   removeAtproto: (id) => Service.RemoveAtproto(id),
-  listFediverse: async () => (await Service.ListFediverse() ?? []).map(toFediverse),
+  listFediverse: async () => ((await Service.ListFediverse()) ?? []).map(toFediverse),
   startFediverseSignIn: async (instance) => {
     const r = await Service.StartFediverseSignIn(instance);
     return { id: r.id, authUrl: r.authUrl, needsCode: r.needsCode };
@@ -412,35 +838,79 @@ export const wailsBridge: Bridge = {
   waitFediverseSignIn: async (id) => toFediverse(await Service.WaitFediverseSignIn(id)),
   cancelFediverseSignIn: (id) => Service.CancelFediverseSignIn(id),
   removeFediverse: (id) => Service.RemoveFediverse(id),
-  getFediverseSettings: async (siteId) => toFediverseStatus(await Service.GetFediverseSettings(siteId)),
-  saveFediverseSettings: async (siteId, input) => toFediverseStatus(await Service.SaveFediverseSettings(siteId, BoundFediverseInput.createFrom({ ...input, key: input.key ?? "" }))),
+  getFediverseSettings: async (siteId) =>
+    toFediverseStatus(await Service.GetFediverseSettings(siteId)),
+  saveFediverseSettings: async (siteId, input) =>
+    toFediverseStatus(
+      await Service.SaveFediverseSettings(
+        siteId,
+        BoundFediverseInput.createFrom({ ...input, key: input.key ?? "" }),
+      ),
+    ),
   disableFediverse: (siteId) => Service.DisableFediverse(siteId),
   previewFediversePost: async (siteId, ref) => {
     const r = await Service.PreviewFediversePost(siteId, new BoundEntryRef(ref));
-    return { text: r.text, visibility: r.visibility === "unlisted" ? "unlisted" : "public", link: r.link, limit: r.limit, used: r.used };
+    return {
+      text: r.text,
+      visibility: r.visibility === "unlisted" ? "unlisted" : "public",
+      link: r.link,
+      limit: r.limit,
+      used: r.used,
+    };
   },
   postEntryToFediverse: async (siteId, ref, input) => {
-    const r = await Service.PostEntryToFediverse(siteId, new BoundEntryRef(ref), new BoundFediversePostInput(input));
+    const r = await Service.PostEntryToFediverse(
+      siteId,
+      new BoundEntryRef(ref),
+      new BoundFediversePostInput(input),
+    );
     return { url: r.url, id: r.id, instance: r.instance };
   },
-  getEntryFediverse: async (siteId, ref) => toEntryFediverse(await Service.GetEntryFediverse(siteId, new BoundEntryRef(ref))),
+  getEntryFediverse: async (siteId, ref) =>
+    toEntryFediverse(await Service.GetEntryFediverse(siteId, new BoundEntryRef(ref))),
   listStorage: async () => (await Service.ListStorage()).map(toStorage),
-  addStorage: async (req) => toStorage(await Service.AddStorage(new BoundAddStorage({ ...req, region: req.region ?? "" }))),
-  updateStorage: async (id, u) => toStorage(await Service.UpdateStorage(id, new BoundStorageUpdate({
-    label: u.label ?? null, endpoint: u.endpoint ?? null, region: u.region ?? null, accessKey: u.accessKey ?? null, secret: u.secret ?? null,
-  }))),
+  addStorage: async (req) =>
+    toStorage(await Service.AddStorage(new BoundAddStorage({ ...req, region: req.region ?? "" }))),
+  updateStorage: async (id, u) =>
+    toStorage(
+      await Service.UpdateStorage(
+        id,
+        new BoundStorageUpdate({
+          label: u.label ?? null,
+          endpoint: u.endpoint ?? null,
+          region: u.region ?? null,
+          accessKey: u.accessKey ?? null,
+          secret: u.secret ?? null,
+        }),
+      ),
+    ),
   removeStorage: (id) => Service.RemoveStorage(id),
   checkStorage: async (id, bucket) => {
     const r = await Service.CheckStorage(id, bucket);
     return { ok: r.ok, url: r.url, detail: r.detail };
   },
-  updateAccount: async (accountId, u) => toAccount(await Service.UpdateAccount(accountId, new BoundAccountUpdate({
-    label: u.label ?? null, authorName: u.authorName ?? null, authorEmail: u.authorEmail ?? null,
-  }))),
+  updateAccount: async (accountId, u) =>
+    toAccount(
+      await Service.UpdateAccount(
+        accountId,
+        new BoundAccountUpdate({
+          label: u.label ?? null,
+          authorName: u.authorName ?? null,
+          authorEmail: u.authorEmail ?? null,
+        }),
+      ),
+    ),
   setAccountToken: (accountId, token) => Service.SetAccountToken(accountId, token),
   startSignIn: async (req) => {
-    const r = await Service.StartSignIn(new BoundStartSignIn({ host: req.host, accountId: req.accountId ?? "" }));
-    return { id: r.id, userCode: r.userCode, verificationUri: r.verificationUri, expiresAt: String(r.expiresAt) };
+    const r = await Service.StartSignIn(
+      new BoundStartSignIn({ host: req.host, accountId: req.accountId ?? "" }),
+    );
+    return {
+      id: r.id,
+      userCode: r.userCode,
+      verificationUri: r.verificationUri,
+      expiresAt: String(r.expiresAt),
+    };
   },
   waitSignIn: async (signInId) => toAccount(await Service.WaitSignIn(signInId)),
   cancelSignIn: (signInId) => Service.CancelSignIn(signInId),
@@ -449,65 +919,128 @@ export const wailsBridge: Bridge = {
   toggleFullscreen: () => Window.ToggleFullscreen(),
   proposeSchema: async (siteId) => toSchema(await Service.ProposeSchema(siteId)),
   saveMediaConfig: async (siteId, seen, media) =>
-    toSchema(await Service.SaveMediaConfig(siteId, BoundMediaConfigEdit.createFrom(JSON.parse(JSON.stringify({ seen, media }))))),
+    toSchema(
+      await Service.SaveMediaConfig(
+        siteId,
+        BoundMediaConfigEdit.createFrom(JSON.parse(JSON.stringify({ seen, media }))),
+      ),
+    ),
   saveCollections: async (siteId, seen, collections) =>
     // Keys the editor set to undefined are dropped first: the generated createFrom treats a present key as an array to read.
-    toSchema(await Service.SaveCollections(siteId, BoundCollectionsEdit.createFrom(JSON.parse(JSON.stringify({ seen, collections: collections.map((c) => ({ was: c.was ?? "", collection: c.collection })) }))))),
+    toSchema(
+      await Service.SaveCollections(
+        siteId,
+        BoundCollectionsEdit.createFrom(
+          JSON.parse(
+            JSON.stringify({
+              seen,
+              collections: collections.map((c) => ({ was: c.was ?? "", collection: c.collection })),
+            }),
+          ),
+        ),
+      ),
+    ),
   listEntries: async (siteId, collection) => {
     const r = await Service.ListEntries(siteId, collection);
     return { entries: (r.entries ?? []).map(toEntrySummary), truncated: r.truncated, rev: r.rev };
   },
   getEntry: async (siteId, ref) => toEntry(await Service.GetEntry(siteId, new BoundEntryRef(ref))),
-  deleteEntry: async (siteId, ref, base) => toDraftRef(await Service.DeleteEntry(siteId, new BoundEntryRef(ref), base)),
+  deleteEntry: async (siteId, ref, base) =>
+    toDraftRef(await Service.DeleteEntry(siteId, new BoundEntryRef(ref), base)),
   renameEntry: async (siteId, ref, base, to) =>
-    toDraftRef(await Service.RenameEntry(siteId, new BoundEntryRef(ref), base, BoundMoveEntry.createFrom({ collection: to.collection ?? "", slug: to.slug }))),
-  duplicateEntry: async (siteId, ref, slug) => toDraftRef(await Service.DuplicateEntry(siteId, new BoundEntryRef(ref), slug)),
+    toDraftRef(
+      await Service.RenameEntry(
+        siteId,
+        new BoundEntryRef(ref),
+        base,
+        BoundMoveEntry.createFrom({ collection: to.collection ?? "", slug: to.slug }),
+      ),
+    ),
+  duplicateEntry: async (siteId, ref, slug) =>
+    toDraftRef(await Service.DuplicateEntry(siteId, new BoundEntryRef(ref), slug)),
   entryHistory: async (siteId, ref) => {
     const h = await Service.EntryHistory(siteId, new BoundEntryRef(ref));
     return {
       more: h.more,
       commits: (h.commits ?? []).map((c) => ({
-        rev: c.rev, message: c.message, author: c.author, when: String(c.when),
-        ...(c.login ? { login: c.login } : {}), ...(c.avatarUrl ? { avatarUrl: c.avatarUrl } : {}), ...(c.url ? { url: c.url } : {}),
+        rev: c.rev,
+        message: c.message,
+        author: c.author,
+        when: String(c.when),
+        ...(c.login ? { login: c.login } : {}),
+        ...(c.avatarUrl ? { avatarUrl: c.avatarUrl } : {}),
+        ...(c.url ? { url: c.url } : {}),
       })),
     };
   },
-  getEntryAt: async (siteId, ref, rev) => toEntry(await Service.GetEntryAt(siteId, new BoundEntryRef(ref), rev)),
+  getEntryAt: async (siteId, ref, rev) =>
+    toEntry(await Service.GetEntryAt(siteId, new BoundEntryRef(ref), rev)),
   restoreEntry: async (siteId, ref, rev, base) => {
     const r = await Service.RestoreEntry(siteId, new BoundEntryRef(ref), rev, base);
     return { draft: toDraftRef(r.draft), changed: r.changed };
   },
   getDraftChanges: async (siteId, draft) => {
     const c = await Service.GetDraftChanges(siteId, toBoundDraft(draft));
-    return { behind: c.behind, message: c.message, files: (c.files ?? []).map((f) => ({ path: f.path, kind: f.kind as FileChange["kind"], size: f.size, lfs: f.lfs })) };
+    return {
+      behind: c.behind,
+      message: c.message,
+      files: (c.files ?? []).map((f) => ({
+        path: f.path,
+        kind: f.kind as FileChange["kind"],
+        size: f.size,
+        lfs: f.lfs,
+      })),
+    };
   },
   checkHealth: async (siteId) => {
     const r = await Service.CheckHealth(siteId);
     return {
       issues: (r.issues ?? []).map((i) => ({
-        check: i.check as HealthIssue["check"], title: i.title, detail: i.detail,
-        ...(i.ref ? { ref: toRef(i.ref) } : {}), ...(i.file ? { file: i.file } : {}),
+        check: i.check as HealthIssue["check"],
+        title: i.title,
+        detail: i.detail,
+        ...(i.ref ? { ref: toRef(i.ref) } : {}),
+        ...(i.file ? { file: i.file } : {}),
         ...(i.draft ? { draft: toDraftRef(i.draft) } : {}),
-        ...(i.size ? { size: i.size } : {}), ...(i.overLimit ? { overLimit: true } : {}),
+        ...(i.size ? { size: i.size } : {}),
+        ...(i.overLimit ? { overLimit: true } : {}),
         ...(i.usedBy?.length ? { usedBy: i.usedBy.map(toRef), usedByCount: i.usedByCount } : {}),
       })),
-      entries: r.entries, checkedAt: String(r.checkedAt), rev: r.rev, truncated: r.truncated, skipped: r.skipped,
+      entries: r.entries,
+      checkedAt: String(r.checkedAt),
+      rev: r.rev,
+      truncated: r.truncated,
+      skipped: r.skipped,
     };
   },
   checkLinks: async (siteId) => {
     const r = await Service.CheckLinks(siteId);
     return {
-      links: (r.links ?? []).map(toLink), total: r.total, unchecked: [...(r.unchecked ?? [])], uncheckedExternal: r.uncheckedExternal,
-      checkedAt: String(r.checkedAt), ...(r.externalAt ? { externalAt: String(r.externalAt) } : {}), rev: r.rev, truncated: r.truncated,
+      links: (r.links ?? []).map(toLink),
+      total: r.total,
+      unchecked: [...(r.unchecked ?? [])],
+      uncheckedExternal: r.uncheckedExternal,
+      checkedAt: String(r.checkedAt),
+      ...(r.externalAt ? { externalAt: String(r.externalAt) } : {}),
+      rev: r.rev,
+      truncated: r.truncated,
     };
   },
   listQueue: async (siteId) => {
     const q = await Service.ListQueue(siteId);
     return {
-      offline: q.offline, needsSignIn: q.needsSignIn, ...(q.error ? { error: q.error } : {}),
+      offline: q.offline,
+      needsSignIn: q.needsSignIn,
+      ...(q.error ? { error: q.error } : {}),
       items: (q.items ?? []).map((i): QueueItem => ({
-        id: i.id, kind: i.kind as QueueItem["kind"], draft: i.draft, entry: toRef(i.entry), title: i.title,
-        state: i.state as QueueItem["state"], ...(i.reason ? { reason: i.reason } : {}), since: String(i.since),
+        id: i.id,
+        kind: i.kind as QueueItem["kind"],
+        draft: i.draft,
+        entry: toRef(i.entry),
+        title: i.title,
+        state: i.state as QueueItem["state"],
+        ...(i.reason ? { reason: i.reason } : {}),
+        since: String(i.since),
       })),
     };
   },
@@ -515,7 +1048,13 @@ export const wailsBridge: Bridge = {
   discardQueued: (siteId, id) => Service.DiscardQueued(siteId, id),
   retryQueued: async (siteId, id) => {
     const r = await Service.RetryQueued(siteId, id);
-    return { site: toSite(r.site), mainRev: r.mainRev, published: [...(r.published ?? [])], pushed: [...(r.pushed ?? [])], blocked: (r.blocked ?? []).map((b) => ({ draft: b.draft, message: b.message })) };
+    return {
+      site: toSite(r.site),
+      mainRev: r.mainRev,
+      published: [...(r.published ?? [])],
+      pushed: [...(r.pushed ?? [])],
+      blocked: (r.blocked ?? []).map((b) => ({ draft: b.draft, message: b.message })),
+    };
   },
   resolveDraft: (siteId, name, keep) => Service.ResolveDraft(siteId, name, keep),
   setSaveHistory: (siteId, mode) => Service.SetSaveHistory(siteId, mode),
@@ -525,14 +1064,22 @@ export const wailsBridge: Bridge = {
     return { valid: r.valid, matches: r.matches, ...(r.error ? { error: r.error } : {}) };
   },
   validateEntry: async (siteId, edit) =>
-    ((await Service.ValidateEntry(siteId, toBoundEdit(edit))) ?? []).map((i) => ({ field: i.field, rule: i.rule as FieldIssue["rule"], message: i.message })),
+    ((await Service.ValidateEntry(siteId, toBoundEdit(edit))) ?? []).map((i) => ({
+      field: i.field,
+      rule: i.rule as FieldIssue["rule"],
+      message: i.message,
+    })),
   checkDraft: async (siteId, draft) => {
     const r = await Service.CheckDraft(siteId, toBoundDraft(draft));
     return {
       entries: r.entries,
       issues: (r.issues ?? []).map((i) => ({
-        check: i.check as DraftIssue["check"], ref: toRef(i.ref), title: i.title, detail: i.detail,
-        ...(i.line ? { line: i.line } : {}), ...(i.url ? { url: i.url } : {}),
+        check: i.check as DraftIssue["check"],
+        ref: toRef(i.ref),
+        title: i.title,
+        detail: i.detail,
+        ...(i.line ? { line: i.line } : {}),
+        ...(i.url ? { url: i.url } : {}),
       })),
     };
   },
@@ -553,47 +1100,93 @@ export const wailsBridge: Bridge = {
   cancelExternalCheck: (siteId) => Service.CancelExternalCheck(siteId),
   ignoreLink: (siteId, url, ignore) => Service.IgnoreLink(siteId, url, ignore),
   recheckLink: async (siteId, url) => toLink(await Service.RecheckLink(siteId, url)),
-  entryImages: async (siteId, ref) => (await Service.EntryImages(siteId, new BoundEntryRef(ref)) ?? []).map((item) => ({ ...item, ref: toRef(item.ref) })),
+  entryImages: async (siteId, ref) =>
+    ((await Service.EntryImages(siteId, new BoundEntryRef(ref))) ?? []).map((item) => ({
+      ...item,
+      ref: toRef(item.ref),
+    })),
   fixImage: async (siteId, fix) => {
-    const result = await Service.FixImage(siteId, new BoundImageFix({ ...fix, ref: new BoundEntryRef(fix.ref) }));
+    const result = await Service.FixImage(
+      siteId,
+      new BoundImageFix({ ...fix, ref: new BoundEntryRef(fix.ref) }),
+    );
     return { draft: toDraftRef(result.draft), changed: result.changed };
   },
   fixLink: async (siteId, fix) => {
-    const r = await Service.FixLink(siteId, new BoundLinkFix({
-      ref: fix.ref, bodyLine: fix.bodyLine, col: fix.col, old: fix.old, new: fix.new ?? "", to: fix.to ? new BoundEntryRef(fix.to) : null,
-    }));
+    const r = await Service.FixLink(
+      siteId,
+      new BoundLinkFix({
+        ref: fix.ref,
+        bodyLine: fix.bodyLine,
+        col: fix.col,
+        old: fix.old,
+        new: fix.new ?? "",
+        to: fix.to ? new BoundEntryRef(fix.to) : null,
+      }),
+    );
     return { draft: toDraftRef(r.draft), changed: r.changed };
   },
   waybackCopy: (url) => Service.WaybackCopy(url),
-  relationOptions: async (siteId, collection) => (await Service.RelationOptions(siteId, collection) ?? []).map((o) => ({ value: o.value, label: o.label })),
-  dataRefOptions: async (siteId, file, key) => (await Service.DataRefOptions(siteId, file, key ?? "") ?? []).map((o) => ({ value: o.value, label: o.label })),
+  relationOptions: async (siteId, collection) =>
+    ((await Service.RelationOptions(siteId, collection)) ?? []).map((o) => ({
+      value: o.value,
+      label: o.label,
+    })),
+  dataRefOptions: async (siteId, file, key) =>
+    ((await Service.DataRefOptions(siteId, file, key ?? "")) ?? []).map((o) => ({
+      value: o.value,
+      label: o.label,
+    })),
   entryLinks: async (siteId, ref) => {
     const r = await Service.EntryLinks(siteId, new BoundEntryRef(ref));
     return { outgoing: (r.outgoing ?? []).map(toLink), incoming: (r.incoming ?? []).map(toLink) };
   },
-  entryHeadings: async (siteId, ref) => [...((await Service.EntryHeadings(siteId, new BoundEntryRef(ref))) ?? [])],
+  entryHeadings: async (siteId, ref) => [
+    ...((await Service.EntryHeadings(siteId, new BoundEntryRef(ref))) ?? []),
+  ],
   deployStatus: async (siteId, rev) => {
     const d = await Service.DeployStatus(siteId, rev ?? "");
     return {
-      rev: d.rev, state: d.state as DeployStatus["state"],
-      checks: (d.checks ?? []).map((c) => ({ name: c.name, state: c.state as CheckState, ...(c.url ? { url: c.url } : {}), ...(c.detail ? { detail: c.detail } : {}), ...(c.logsId ? { logsId: c.logsId } : {}) })),
-      ...(d.url ? { url: d.url } : {}), ...(d.denied?.length ? { denied: [...d.denied] } : {}),
+      rev: d.rev,
+      state: d.state as DeployStatus["state"],
+      checks: (d.checks ?? []).map((c) => ({
+        name: c.name,
+        state: c.state as CheckState,
+        ...(c.url ? { url: c.url } : {}),
+        ...(c.detail ? { detail: c.detail } : {}),
+        ...(c.logsId ? { logsId: c.logsId } : {}),
+      })),
+      ...(d.url ? { url: d.url } : {}),
+      ...(d.denied?.length ? { denied: [...d.denied] } : {}),
     };
   },
   getDeployHost: async (siteId) => {
     const d = await Service.GetDeployHost(siteId);
-    return { hosts: (d.hosts ?? []).map((h) => ({ ...h })), ...(d.link ? { link: { ...d.link } } : {}) };
+    return {
+      hosts: (d.hosts ?? []).map((h) => ({ ...h })),
+      ...(d.link ? { link: { ...d.link } } : {}),
+    };
   },
-  saveDeployHostToken: (host, token, account) => Service.SaveDeployHostToken(host, token, account ?? ""),
-  listDeployHostProjects: async (host) => (await Service.ListDeployHostProjects(host)).map((p) => ({ ...p })),
+  saveDeployHostToken: (host, token, account) =>
+    Service.SaveDeployHostToken(host, token, account ?? ""),
+  listDeployHostProjects: async (host) =>
+    (await Service.ListDeployHostProjects(host)).map((p) => ({ ...p })),
   linkDeployHost: (siteId, link) => Service.LinkDeployHost(siteId, new BoundDeployHostLink(link)),
   unlinkDeployHost: (siteId) => Service.UnlinkDeployHost(siteId),
   refreshDeployStatus: (siteId) => Service.RefreshDeployStatus(siteId),
   getDeployHistory: async (siteId) => {
     const h = await Service.GetDeployHistory(siteId);
     return {
-      linked: h.linked, runs: (h.runs ?? []).map((r) => ({ ...r, state: r.state as "success" | "failure" | "pending" | "neutral", created: String(r.created) })),
-      ...(h.link ? { link: { ...h.link } } : {}), ...(h.url ? { url: h.url } : {}), ...(h.hostName ? { hostName: h.hostName } : {}), ...(h.label ? { label: h.label } : {}),
+      linked: h.linked,
+      runs: (h.runs ?? []).map((r) => ({
+        ...r,
+        state: r.state as "success" | "failure" | "pending" | "neutral",
+        created: String(r.created),
+      })),
+      ...(h.link ? { link: { ...h.link } } : {}),
+      ...(h.url ? { url: h.url } : {}),
+      ...(h.hostName ? { hostName: h.hostName } : {}),
+      ...(h.label ? { label: h.label } : {}),
     };
   },
   deployLog: async (siteId, id) => ({ ...(await Service.DeployLog(siteId, id)) }),
@@ -601,64 +1194,165 @@ export const wailsBridge: Bridge = {
   saveBuildMarker: async (siteId, on) => ({ ...(await Service.SaveBuildMarker(siteId, on)) }),
   removeSite: (siteId) => Service.RemoveSite(siteId),
   getLibrary: async () => toLibrary(await Service.GetLibrary()),
-  setLibrary: async (repoUrl, branch, accountId) => toLibrary(await Service.SetLibrary(repoUrl, branch, accountId ?? "")),
+  setLibrary: async (repoUrl, branch, accountId) =>
+    toLibrary(await Service.SetLibrary(repoUrl, branch, accountId ?? "")),
   createLibrary: async () => toLibrary(await Service.CreateLibrary()),
-  attachLibrary: async (repoUrl, branch, accountId) => toLibrary(await Service.AttachLibrary(repoUrl, branch, accountId ?? "")),
+  attachLibrary: async (repoUrl, branch, accountId) =>
+    toLibrary(await Service.AttachLibrary(repoUrl, branch, accountId ?? "")),
   unlinkLibrary: async () => toLibrary(await Service.UnlinkLibrary()),
   removeLibrary: () => Service.RemoveLibrary(),
   getReaderRepo: async () => toLibrary(await Service.GetReaderRepo()),
   createReaderRepo: async () => toLibrary(await Service.CreateReaderRepo()),
-  setReaderRepo: async (repoUrl, branch, accountId) => toLibrary(await Service.SetReaderRepo(repoUrl, branch, accountId ?? "")),
-  attachReaderRepo: async (repoUrl, branch, accountId) => toLibrary(await Service.AttachReaderRepo(repoUrl, branch, accountId ?? "")),
+  setReaderRepo: async (repoUrl, branch, accountId) =>
+    toLibrary(await Service.SetReaderRepo(repoUrl, branch, accountId ?? "")),
+  attachReaderRepo: async (repoUrl, branch, accountId) =>
+    toLibrary(await Service.AttachReaderRepo(repoUrl, branch, accountId ?? "")),
   unlinkReaderRepo: async () => toLibrary(await Service.UnlinkReaderRepo()),
   removeReaderRepo: () => Service.RemoveReaderRepo(),
   syncReaderRepo: async () => toLibrary(await Service.SyncReaderRepo()),
   listFeedSources: async () => ((await Service.ListFeedSources()) ?? []).map(toSubscription),
-  discoverFeeds: async (input) => ((await Service.DiscoverFeeds(input)) ?? []).map((c) => ({ kind: c.kind as SubscriptionKind, url: c.url, title: c.title })),
-  subscribe: async (input) => toSubscription(await Service.Subscribe(new BoundSubscribeInput({ kind: input.kind, url: input.url, title: input.title ?? "", folder: input.folder ?? "" }))),
+  discoverFeeds: async (input) =>
+    ((await Service.DiscoverFeeds(input)) ?? []).map((c) => ({
+      kind: c.kind as SubscriptionKind,
+      url: c.url,
+      title: c.title,
+    })),
+  subscribe: async (input) =>
+    toSubscription(
+      await Service.Subscribe(
+        new BoundSubscribeInput({
+          kind: input.kind,
+          url: input.url,
+          title: input.title ?? "",
+          folder: input.folder ?? "",
+        }),
+      ),
+    ),
   unsubscribe: (sourceId) => Service.Unsubscribe(sourceId),
-  updateSubscription: (sourceId, title, folder) => Service.UpdateSubscription(sourceId, title, folder),
+  updateSubscription: (sourceId, title, folder) =>
+    Service.UpdateSubscription(sourceId, title, folder),
   exportSubscriptions: () => Service.ExportSubscriptions(),
   importSubscriptions: (opml) => Service.ImportSubscriptions(opml),
-  listExploreSources: async () => ((await Service.ListExploreSources()) ?? []).map((x) => ({ id: x.id, title: x.title, description: x.description, group: x.group, license: x.license })),
+  listExploreSources: async () =>
+    ((await Service.ListExploreSources()) ?? []).map((x) => ({
+      id: x.id,
+      title: x.title,
+      description: x.description,
+      group: x.group,
+      license: x.license,
+    })),
   getExploreSource: async (id, refresh) => {
     const l = await Service.GetExploreSource(id, refresh ?? false);
     return {
-      source: { id: l.source.id, title: l.source.title, description: l.source.description, group: l.source.group, license: l.source.license },
-      feeds: (l.feeds ?? []).map((f) => ({ id: f.id, kind: f.kind as SubscriptionKind, url: f.url, title: f.title, siteUrl: f.siteURL, category: f.category, followed: f.followed })),
-      fetchedAt: String(l.fetchedAt), stale: l.stale,
+      source: {
+        id: l.source.id,
+        title: l.source.title,
+        description: l.source.description,
+        group: l.source.group,
+        license: l.source.license,
+      },
+      feeds: (l.feeds ?? []).map((f) => ({
+        id: f.id,
+        kind: f.kind as SubscriptionKind,
+        url: f.url,
+        title: f.title,
+        siteUrl: f.siteURL,
+        category: f.category,
+        followed: f.followed,
+      })),
+      fetchedAt: String(l.fetchedAt),
+      stale: l.stale,
     };
   },
   exploreDirectory: async (cursor) => {
     const p = await Service.ExploreDirectory(cursor ?? "");
-    return { next: p.next, publications: (p.publications ?? []).map((x) => ({ id: x.id, name: x.name, description: x.description, siteUrl: x.siteURL, address: x.address, followed: x.followed })) };
+    return {
+      next: p.next,
+      publications: (p.publications ?? []).map((x) => ({
+        id: x.id,
+        name: x.name,
+        description: x.description,
+        siteUrl: x.siteURL,
+        address: x.address,
+        followed: x.followed,
+      })),
+    };
   },
-  followFeeds: (items, folder) => Service.FollowFeeds(items.map((i) => new BoundSubscribeInput({ kind: i.kind, url: i.url, title: i.title ?? "", folder: i.folder ?? "" })), folder),
-  refreshFeeds: async (sourceIds) => ((await Service.RefreshFeeds(sourceIds ?? [])) ?? []).map((r) => ({ sourceId: r.sourceID, added: r.added, error: r.error })),
-  listFeedItems: async (q) => ((await Service.ListFeedItems(new BoundFeedItemQuery({ sourceID: q?.sourceId ?? "", folder: q?.folder ?? "", unreadOnly: q?.unreadOnly ?? false, limit: q?.limit ?? 0 })) ) ?? []).map(toFeedItem),
+  followFeeds: (items, folder) =>
+    Service.FollowFeeds(
+      items.map(
+        (i) =>
+          new BoundSubscribeInput({
+            kind: i.kind,
+            url: i.url,
+            title: i.title ?? "",
+            folder: i.folder ?? "",
+          }),
+      ),
+      folder,
+    ),
+  refreshFeeds: async (sourceIds) =>
+    ((await Service.RefreshFeeds(sourceIds ?? [])) ?? []).map((r) => ({
+      sourceId: r.sourceID,
+      added: r.added,
+      error: r.error,
+    })),
+  listFeedItems: async (q) =>
+    (
+      (await Service.ListFeedItems(
+        new BoundFeedItemQuery({
+          sourceID: q?.sourceId ?? "",
+          folder: q?.folder ?? "",
+          unreadOnly: q?.unreadOnly ?? false,
+          limit: q?.limit ?? 0,
+        }),
+      )) ?? []
+    ).map(toFeedItem),
   getFeedItem: async (sourceId, itemId) => {
     const x = await Service.GetFeedItem(sourceId, itemId);
     return { ...toFeedItem(x), content: x.content };
   },
   markFeedItem: (sourceId, itemId, read) => Service.MarkFeedItem(sourceId, itemId, read),
-  getReactions: async (sourceId, itemId) => toReactions(await Service.GetReactions(sourceId, itemId)),
-  likeFeedItem: async (sourceId, itemId, identityId, like) => toReactions(await Service.LikeFeedItem(sourceId, itemId, identityId, like)),
+  getReactions: async (sourceId, itemId) =>
+    toReactions(await Service.GetReactions(sourceId, itemId)),
+  likeFeedItem: async (sourceId, itemId, identityId, like) =>
+    toReactions(await Service.LikeFeedItem(sourceId, itemId, identityId, like)),
   replyToFeedItem: async (sourceId, itemId, identityId, text) => {
     const r = await Service.ReplyToFeedItem(sourceId, itemId, identityId, text);
     return { uri: r.uri, url: r.url };
   },
-  markFeedItems: (items, read) => Service.MarkFeedItems(items.map((i) => new BoundFeedItemRef({ sourceID: i.sourceId, itemID: i.itemId })), read),
+  markFeedItems: (items, read) =>
+    Service.MarkFeedItems(
+      items.map((i) => new BoundFeedItemRef({ sourceID: i.sourceId, itemID: i.itemId })),
+      read,
+    ),
   markFeedsRead: (sourceId, folder) => Service.MarkFeedsRead(sourceId, folder),
   syncLibrary: async () => toLibrary(await Service.SyncLibrary()),
-  saveItem: async (input) => toSaved(await Service.SaveItem(new BoundSaveItemInput({
-    url: input.url, note: input.note ?? "", highlights: input.highlights ?? [],
-  }))),
+  saveItem: async (input) =>
+    toSaved(
+      await Service.SaveItem(
+        new BoundSaveItemInput({
+          url: input.url,
+          note: input.note ?? "",
+          highlights: input.highlights ?? [],
+        }),
+      ),
+    ),
   listSaved: async () => (await Service.ListSaved()).map(toSavedSummary),
   getSaved: async (id) => toSaved(await Service.GetSaved(id)),
-  updateSaved: async (id, e) => toSaved(await Service.UpdateSaved(id, new BoundSavedItemEdit({
-    note: e.note ?? null, copyText: e.copyText ?? null,
-    highlights: e.highlights ? e.highlights.map((h) => new BoundHighlight({ text: h.text, added: h.added })) : null,
-  }))),
+  updateSaved: async (id, e) =>
+    toSaved(
+      await Service.UpdateSaved(
+        id,
+        new BoundSavedItemEdit({
+          note: e.note ?? null,
+          copyText: e.copyText ?? null,
+          highlights: e.highlights
+            ? e.highlights.map((h) => new BoundHighlight({ text: h.text, added: h.added }))
+            : null,
+        }),
+      ),
+    ),
   refetchCopy: async (id) => toSaved(await Service.RefetchCopy(id)),
   deleteSaved: (id) => Service.DeleteSaved(id),
   saveDraft: async (siteId, edit) => {
@@ -671,73 +1365,157 @@ export const wailsBridge: Bridge = {
       ...(opts?.atproto === undefined ? {} : { atproto: opts.atproto }),
       ...(opts?.message ? { message: opts.message } : {}),
     });
-    return { mainRev: r.mainRev, entry: toRef(r.entry), ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}), ...(r.queued ? { queued: true } : {}) };
+    return {
+      mainRev: r.mainRev,
+      entry: toRef(r.entry),
+      ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}),
+      ...(r.queued ? { queued: true } : {}),
+    };
   },
   getEntryAtproto: async (siteId, ref, rev) => {
     const r = await Service.GetEntryAtproto(siteId, new BoundEntryRef(ref), rev ?? "");
     return {
-      enabled: r.enabled, optedIn: r.optedIn,
+      enabled: r.enabled,
+      optedIn: r.optedIn,
       ...(r.key ? { key: r.key } : {}),
-      ...(r.mode ? { mode: r.mode === "explicit" ? "explicit" as const : "all" as const } : {}),
+      ...(r.mode ? { mode: r.mode === "explicit" ? ("explicit" as const) : ("all" as const) } : {}),
       ...(r.uri ? { uri: r.uri } : {}),
       ...(r.state ? { state: r.state as AtprotoState } : {}),
       ...(r.handle ? { handle: r.handle } : {}),
     };
   },
   getBlueskySettings: async (siteId) => toBlueskyStatus(await Service.GetBlueskySettings(siteId)),
-  saveBlueskySettings: async (siteId, input) => toBlueskyStatus(await Service.SaveBlueskySettings(siteId, BoundBlueskyInput.createFrom({ ...input, key: input.key ?? "" }))),
+  saveBlueskySettings: async (siteId, input) =>
+    toBlueskyStatus(
+      await Service.SaveBlueskySettings(
+        siteId,
+        BoundBlueskyInput.createFrom({ ...input, key: input.key ?? "" }),
+      ),
+    ),
   disableBluesky: (siteId) => Service.DisableBluesky(siteId),
   getEntryBluesky: async (siteId, ref) => {
     const r = await Service.GetEntryBluesky(siteId, new BoundEntryRef(ref));
     return {
-      state: r.state === "posted" || r.state === "ready" || r.state === "signedout" ? r.state : "off",
+      state:
+        r.state === "posted" || r.state === "ready" || r.state === "signedout" ? r.state : "off",
       ...(r.post ? { post: { uri: r.post.uri, cid: r.post.cid, url: r.post.url } } : {}),
       ...(r.key ? { key: r.key } : {}),
     };
   },
   previewBlueskyPost: async (siteId, ref) => {
     const p = await Service.PreviewBlueskyPost(siteId, new BoundEntryRef(ref));
-    return { text: p.text, whole: p.whole, link: p.link, title: p.title, description: p.description, limit: p.limit, ...(p.image ? { image: p.image } : {}) };
+    return {
+      text: p.text,
+      whole: p.whole,
+      link: p.link,
+      title: p.title,
+      description: p.description,
+      limit: p.limit,
+      ...(p.image ? { image: p.image } : {}),
+    };
   },
   postToBluesky: async (siteId, ref, post) => {
     const p = await Service.PostToBluesky(siteId, new BoundEntryRef(ref), post);
     return { uri: p.uri, cid: p.cid, url: p.url };
   },
-  retryAtproto: async (siteId, ref) => toOutcome(await Service.RetryAtproto(siteId, new BoundEntryRef(ref))),
+  retryAtproto: async (siteId, ref) =>
+    toOutcome(await Service.RetryAtproto(siteId, new BoundEntryRef(ref))),
   discardDraft: (siteId, draft) => Service.DiscardDraft(siteId, toBoundDraft(draft)),
-  restartDraft: async (siteId, draft, seenMain) => toDraftRef(await Service.RestartDraft(siteId, toBoundDraft(draft), seenMain)),
+  restartDraft: async (siteId, draft, seenMain) =>
+    toDraftRef(await Service.RestartDraft(siteId, toBoundDraft(draft), seenMain)),
   saveDirect: async (siteId, edit) => {
     const r = await Service.SaveDirect(siteId, toBoundEdit(edit));
-    return { mainRev: r.mainRev, changed: r.changed, ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}) };
-  },
-  getPublished: async (siteId, ref) => toEntry(await Service.GetPublished(siteId, new BoundEntryRef(ref))),
-  addMedia: async (siteId, up) => {
-    const r = await Service.AddMedia(siteId, new BoundMediaUpload({ attachment: up.attachment ?? false, entry: new BoundEntryRef(up.entry), base: up.base, name: up.name, data: up.data, media: up.media ?? "" }));
     return {
-      url: r.url, path: r.path, width: r.width, height: r.height,
+      mainRev: r.mainRev,
+      changed: r.changed,
+      ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}),
+    };
+  },
+  getPublished: async (siteId, ref) =>
+    toEntry(await Service.GetPublished(siteId, new BoundEntryRef(ref))),
+  addMedia: async (siteId, up) => {
+    const r = await Service.AddMedia(
+      siteId,
+      new BoundMediaUpload({
+        attachment: up.attachment ?? false,
+        entry: new BoundEntryRef(up.entry),
+        base: up.base,
+        name: up.name,
+        data: up.data,
+        media: up.media ?? "",
+      }),
+    );
+    return {
+      url: r.url,
+      path: r.path,
+      width: r.width,
+      height: r.height,
       ...(r.draft ? { draft: toDraftRef(r.draft) } : {}),
       ...(r.warnings?.length ? { warnings: [...r.warnings] } : {}),
       ...(r.boundTo ? { boundTo: r.boundTo } : {}),
     };
   },
   uploadMedia: async (siteId, up) => {
-    const r = await Service.UploadMedia(siteId, new BoundMediaFileUpload({ attachment: up.attachment ?? false, name: up.name, data: up.data, media: up.media ?? "", folder: up.folder ?? "" }));
-    return { url: r.url, path: r.path, width: r.width, height: r.height, ...(r.warnings?.length ? { warnings: [...r.warnings] } : {}) };
+    const r = await Service.UploadMedia(
+      siteId,
+      new BoundMediaFileUpload({
+        attachment: up.attachment ?? false,
+        name: up.name,
+        data: up.data,
+        media: up.media ?? "",
+        folder: up.folder ?? "",
+      }),
+    );
+    return {
+      url: r.url,
+      path: r.path,
+      width: r.width,
+      height: r.height,
+      ...(r.warnings?.length ? { warnings: [...r.warnings] } : {}),
+    };
   },
   previewImageEdit: async (siteId, e) => {
-    const r = await Service.PreviewImageEdit(siteId, BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))));
-    return { mime: r.mime, ext: r.ext, data: r.data, width: r.width, height: r.height, size: r.size, originalSize: r.originalSize };
+    const r = await Service.PreviewImageEdit(
+      siteId,
+      BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))),
+    );
+    return {
+      mime: r.mime,
+      ext: r.ext,
+      data: r.data,
+      width: r.width,
+      height: r.height,
+      size: r.size,
+      originalSize: r.originalSize,
+    };
   },
   previewImageData: async (data, edit) => {
-    const r = await Service.PreviewImageData(data, BoundMediaEdit.createFrom(JSON.parse(JSON.stringify(edit))));
-    return { mime: r.mime, ext: r.ext, data: r.data, width: r.width, height: r.height, size: r.size, originalSize: r.originalSize };
+    const r = await Service.PreviewImageData(
+      data,
+      BoundMediaEdit.createFrom(JSON.parse(JSON.stringify(edit))),
+    );
+    return {
+      mime: r.mime,
+      ext: r.ext,
+      data: r.data,
+      width: r.width,
+      height: r.height,
+      size: r.size,
+      originalSize: r.originalSize,
+    };
   },
   saveImageEdit: async (siteId, e) => {
-    const r = await Service.SaveImageEdit(siteId, BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))));
+    const r = await Service.SaveImageEdit(
+      siteId,
+      BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))),
+    );
     return { url: r.url, path: r.path, width: r.width, height: r.height };
   },
   convertImage: async (siteId, e) => {
-    const r = await Service.ConvertImage(siteId, BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))));
+    const r = await Service.ConvertImage(
+      siteId,
+      BoundImageEdit.createFrom(JSON.parse(JSON.stringify(e))),
+    );
     return JSON.parse(JSON.stringify(r));
   },
   deleteMedia: async (siteId, paths) => {
@@ -747,7 +1525,10 @@ export const wailsBridge: Bridge = {
     await Service.DeleteStorageMedia(siteId, target, keys);
   },
   replaceMedia: async (siteId, up) => {
-    const r = await Service.ReplaceMedia(siteId, new BoundMediaReplace({ path: up.path, data: up.data }));
+    const r = await Service.ReplaceMedia(
+      siteId,
+      new BoundMediaReplace({ path: up.path, data: up.data }),
+    );
     return { url: r.url, path: r.path, width: r.width, height: r.height };
   },
   pdfThumbnail: async (siteId, target, name, revision) => {
@@ -762,17 +1543,37 @@ export const wailsBridge: Bridge = {
     const page = await Service.ListMedia(siteId, new BoundMediaQuery(query));
     return {
       ...page,
-      items: (page.items ?? []).map((item) => ({ ...item, targets: item.targets ?? [], versions: item.versions ?? [], usage: item.usage ?? [], modified: item.modified ? String(item.modified) : undefined })),
+      items: (page.items ?? []).map((item) => ({
+        ...item,
+        targets: item.targets ?? [],
+        versions: item.versions ?? [],
+        usage: item.usage ?? [],
+        modified: item.modified ? String(item.modified) : undefined,
+      })),
       targetStatuses: page.targetStatuses ?? [],
     };
   },
-  saveMediaMetadata: async (siteId, edit) => toDraftRef(await Service.SaveMediaMetadata(siteId, new BoundMediaMetadataEdit({
-    ...edit, metadata: new BoundMediaMetadata(edit.metadata),
-  }))),
-  mediaStatus: async (siteId) => (await Service.MediaStatus(siteId) ?? []).map((t) => ({
-    name: t.name, default: t.default, storage: t.storage === "s3" ? "s3" as const : "repo" as const,
-    input: t.input, output: t.output, inferred: t.inferred,
-    ...(t.bucket ? { bucket: t.bucket } : {}), ...(t.endpoint ? { endpoint: t.endpoint } : {}), ...(t.boundTo ? { boundTo: t.boundTo } : {}),
-  })),
+  saveMediaMetadata: async (siteId, edit) =>
+    toDraftRef(
+      await Service.SaveMediaMetadata(
+        siteId,
+        new BoundMediaMetadataEdit({
+          ...edit,
+          metadata: new BoundMediaMetadata(edit.metadata),
+        }),
+      ),
+    ),
+  mediaStatus: async (siteId) =>
+    ((await Service.MediaStatus(siteId)) ?? []).map((t) => ({
+      name: t.name,
+      default: t.default,
+      storage: t.storage === "s3" ? ("s3" as const) : ("repo" as const),
+      input: t.input,
+      output: t.output,
+      inferred: t.inferred,
+      ...(t.bucket ? { bucket: t.bucket } : {}),
+      ...(t.endpoint ? { endpoint: t.endpoint } : {}),
+      ...(t.boundTo ? { boundTo: t.boundTo } : {}),
+    })),
   bindStorage: (siteId, media, storageId) => Service.BindStorage(siteId, media, storageId),
 };

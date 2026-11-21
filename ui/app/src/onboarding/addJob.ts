@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addFailureOf, errorText, isOffline, type AddSiteRequest, type Bridge, type SiteSummary } from "@pressroom/bridge";
+import {
+  addFailureOf,
+  errorText,
+  isOffline,
+  type AddSiteRequest,
+  type Bridge,
+  type SiteSummary,
+} from "@pressroom/bridge";
 
 /** Why adding a site failed, in the terms the person can act on. */
 export type FailureKind = "not-installed" | "no-access" | "offline" | "token" | "folder" | "other";
@@ -15,16 +22,39 @@ export interface Failure {
 /** Sorts the core's error into the few failures the Add site flow explains. `usedToken`: an access token was typed for this host. */
 export function failureOf(e: unknown, usedToken: boolean, repo = "this repository"): Failure {
   const text = errorText(e);
-  if (isOffline(e)) return { kind: "offline", title: "You're offline", text: "Adding a site needs a connection. What you chose is kept." };
+  if (isOffline(e))
+    return {
+      kind: "offline",
+      title: "You're offline",
+      text: "Adding a site needs a connection. What you chose is kept.",
+    };
   const tagged = addFailureOf(e);
   if (tagged?.kind === "not-installed") {
-    return { kind: "not-installed", title: `Couldn't add: the app isn't installed on ${repo}.`, text: "Install the app on this repository on GitHub, then try again. Only the repositories you choose are shared.", installUrl: tagged.detail || undefined };
+    return {
+      kind: "not-installed",
+      title: `Couldn't add: the app isn't installed on ${repo}.`,
+      text: "Install the app on this repository on GitHub, then try again. Only the repositories you choose are shared.",
+      installUrl: tagged.detail || undefined,
+    };
   }
-  if (tagged?.kind === "folder") return { kind: "folder", title: "That folder isn't in the repository", text: "Check the folder's spelling and the branch, then try again." };
+  if (tagged?.kind === "folder")
+    return {
+      kind: "folder",
+      title: "That folder isn't in the repository",
+      text: "Check the folder's spelling and the branch, then try again.",
+    };
   if (tagged?.kind === "auth") {
     return usedToken
-      ? { kind: "token", title: "The host rejected the access token", text: "Check the token has permission to read and write this repository, then try again." }
-      : { kind: "no-access", title: "No access to this repository", text: "Your account can't read it. Check the address, or sign in with an account that can." };
+      ? {
+          kind: "token",
+          title: "The host rejected the access token",
+          text: "Check the token has permission to read and write this repository, then try again.",
+        }
+      : {
+          kind: "no-access",
+          title: "No access to this repository",
+          text: "Your account can't read it. Check the address, or sign in with an account that can.",
+        };
   }
   return { kind: "other", title: "Couldn't add the site", text };
 }
@@ -60,11 +90,16 @@ export function useAddJob(bridge: Bridge, onAdded?: (site: SiteSummary) => void)
   }, []);
 
   const start = useCallback(
-    async (request: AddSiteRequest, label: string, usedToken = false): Promise<SiteSummary | null> => {
+    async (
+      request: AddSiteRequest,
+      label: string,
+      usedToken = false,
+    ): Promise<SiteSummary | null> => {
       last.current = { request, label, usedToken };
       const ctl = new AbortController();
       abort.current = ctl;
-      const set = (patch: Partial<AddJob>) => alive.current && abort.current === ctl && setJob((j) => ({ ...j, ...patch }));
+      const set = (patch: Partial<AddJob>) =>
+        alive.current && abort.current === ctl && setJob((j) => ({ ...j, ...patch }));
       setJob({ status: "running", phase: "validating", label, request });
       const stop = bridge.onCloneProgress(request.operationId, (p) => set({ phase: p.phase }));
       try {
@@ -74,7 +109,16 @@ export function useAddJob(bridge: Bridge, onAdded?: (site: SiteSummary) => void)
         return site;
       } catch (e) {
         if (ctl.signal.aborted) set({ status: "cancelled", phase: "cancelled" });
-        else set({ status: "failed", phase: "failed", failure: failureOf(e, usedToken, request.repoUrl.replace(/^\w+:\/\/[^/]+\//, "").replace(/\.git$/, "") || label) });
+        else
+          set({
+            status: "failed",
+            phase: "failed",
+            failure: failureOf(
+              e,
+              usedToken,
+              request.repoUrl.replace(/^\w+:\/\/[^/]+\//, "").replace(/\.git$/, "") || label,
+            ),
+          });
         return null;
       } finally {
         stop();
@@ -85,7 +129,9 @@ export function useAddJob(bridge: Bridge, onAdded?: (site: SiteSummary) => void)
   /** Try the same add again. */
   const retry = useCallback(() => {
     const l = last.current;
-    return l ? start({ ...l.request, operationId: crypto.randomUUID() }, l.label, l.usedToken) : Promise.resolve(null);
+    return l
+      ? start({ ...l.request, operationId: crypto.randomUUID() }, l.label, l.usedToken)
+      : Promise.resolve(null);
   }, [start]);
   const cancel = useCallback(() => abort.current?.abort(), []);
   const reset = useCallback(() => {

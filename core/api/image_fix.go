@@ -25,7 +25,9 @@ func (s *Service) FixImage(ctx context.Context, siteID string, fix ImageFix) (Sa
 	if fix.New == "" || strings.IndexFunc(fix.New, func(r rune) bool {
 		return unicode.IsSpace(r) || unicode.IsControl(r) || strings.ContainsRune("\"'<>\\", r)
 	}) >= 0 {
-		return SaveResult{}, errors.New("api: image address is empty or contains invalid characters")
+		return SaveResult{}, errors.New(
+			"api: image address is empty or contains invalid characters",
+		)
 	}
 	entry, err := s.GetEntry(siteID, fix.Ref)
 	if err != nil {
@@ -34,7 +36,11 @@ func (s *Service) FixImage(ctx context.Context, siteID string, fix ImageFix) (Sa
 	if entry.ReadOnly {
 		return SaveResult{}, fmt.Errorf("api: entry is read-only: %w", ErrConflict)
 	}
-	stale := &ConflictError{Kind: ConflictStale, Path: fix.Ref.Path, Msg: "The image changed since the check. Run the check again."}
+	stale := &ConflictError{
+		Kind: ConflictStale,
+		Path: fix.Ref.Path,
+		Msg:  "The image changed since the check. Run the check again.",
+	}
 	if fix.BodyLine < 1 || fix.Col < 0 || fix.Old == "" {
 		return SaveResult{}, stale
 	}
@@ -83,14 +89,20 @@ func (s *Service) EntryImages(siteID string, ref EntryRef) ([]ImageLocation, err
 	return imageLocations(entry.Body, ref), nil
 }
 
-var completeMarkdownImage = regexp.MustCompile(`!\[[^\]]*\]\(\s*(?:<([^>\n]+)>|((?:[^()\s\\]|\([^()\s\\]*\))+))(?:\s+"[^"\n]*")?\s*\)`)
+var completeMarkdownImage = regexp.MustCompile(
+	`!\[[^\]]*\]\(\s*(?:<([^>\n]+)>|((?:[^()\s\\]|\([^()\s\\]*\))+))(?:\s+"[^"\n]*")?\s*\)`,
+)
 
-var imageHTMLTag = regexp.MustCompile(`(?s)</?[A-Za-z][A-Za-z0-9:-]*(?:\s+(?:"[^"]*"|'[^']*'|[^'">])*)?\s*/?>`)
+var imageHTMLTag = regexp.MustCompile(
+	`(?s)</?[A-Za-z][A-Za-z0-9:-]*(?:\s+(?:"[^"]*"|'[^']*'|[^'">])*)?\s*/?>`,
+)
 
 type imageSpan struct{ start, end int }
 
 func imageLocations(body string, ref EntryRef) []ImageLocation {
-	visible := maskIndentedCode(maskSpans(body, codeFence, tildeFence, htmlComment, inlineCodeDouble, inlineCode))
+	visible := maskIndentedCode(
+		maskSpans(body, codeFence, tildeFence, htmlComment, inlineCodeDouble, inlineCode),
+	)
 	var matches []imageSpan
 	tags := imageHTMLTag.FindAllStringIndex(visible, -1)
 	for _, m := range completeMarkdownImage.FindAllStringSubmatchIndex(visible, -1) {
@@ -122,7 +134,15 @@ func imageLocations(body string, ref EntryRef) []ImageLocation {
 	out := make([]ImageLocation, 0, len(matches))
 	for _, m := range matches {
 		start := strings.LastIndexByte(visible[:m.start], '\n') + 1
-		out = append(out, ImageLocation{Ref: ref, BodyLine: 1 + strings.Count(visible[:m.start], "\n"), Col: m.start - start, URL: body[m.start:m.end]})
+		out = append(
+			out,
+			ImageLocation{
+				Ref:      ref,
+				BodyLine: 1 + strings.Count(visible[:m.start], "\n"),
+				Col:      m.start - start,
+				URL:      body[m.start:m.end],
+			},
+		)
 	}
 	return out
 }
@@ -152,7 +172,8 @@ func htmlImageSpans(body string) []imageSpan {
 			break
 		}
 		tag := body[i : end+1]
-		if len(tag) >= 5 && strings.EqualFold(tag[:4], "<img") && (unicode.IsSpace(rune(tag[4])) || tag[4] == '>' || tag[4] == '/') {
+		if len(tag) >= 5 && strings.EqualFold(tag[:4], "<img") &&
+			(unicode.IsSpace(rune(tag[4])) || tag[4] == '>' || tag[4] == '/') {
 			for pos := 4; pos < len(tag)-1; {
 				for pos < len(tag)-1 && (unicode.IsSpace(rune(tag[pos])) || tag[pos] == '/') {
 					pos++

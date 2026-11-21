@@ -57,7 +57,10 @@ func polls(w *githubWorld) int {
 
 func start(t *testing.T, w *githubWorld, accountID string) SignIn {
 	t.Helper()
-	si, err := w.s.StartSignIn(context.Background(), StartSignInRequest{Host: w.host, AccountID: accountID})
+	si, err := w.s.StartSignIn(
+		context.Background(),
+		StartSignInRequest{Host: w.host, AccountID: accountID},
+	)
 	if err != nil {
 		t.Fatalf("StartSignIn: %v", err)
 	}
@@ -69,7 +72,8 @@ func TestSignInAddsAnAccount(t *testing.T) {
 	installedOn(w)
 	p := pace(w)
 	si := start(t, w, "")
-	if si.ID == "" || si.UserCode != w.gh.LastUserCode() || si.VerificationURI != "https://github.com/login/device" ||
+	if si.ID == "" || si.UserCode != w.gh.LastUserCode() ||
+		si.VerificationURI != "https://github.com/login/device" ||
 		!si.ExpiresAt.Equal(w.clock.Now().Add(15*time.Minute)) {
 		t.Fatalf("SignIn = %+v", si)
 	}
@@ -85,14 +89,18 @@ func TestSignInAddsAnAccount(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WaitSignIn: %v", err)
 	}
-	if a.Host != w.host || a.Kind != hosts.GitHub || a.Auth != AuthGitHubApp || a.Username != "octocat" ||
-		a.RemoteID != "42" || a.Label != "octocat@"+w.host || a.AvatarURL != "https://avatars.example.com/u/42" {
+	if a.Host != w.host || a.Kind != hosts.GitHub || a.Auth != AuthGitHubApp ||
+		a.Username != "octocat" ||
+		a.RemoteID != "42" ||
+		a.Label != "octocat@"+w.host ||
+		a.AvatarURL != "https://avatars.example.com/u/42" {
 		t.Fatalf("account = %+v", a)
 	}
 	if got := mustAccounts(t, w.s); len(got) != 1 || got[0].ID != a.ID {
 		t.Fatalf("ListAccounts = %+v", got)
 	}
-	if st, err := w.s.readStoredToken(a.ID); err != nil || st.Access != "test-access-1" || st.Refresh != "test-refresh-1" {
+	if st, err := w.s.readStoredToken(a.ID); err != nil || st.Access != "test-access-1" ||
+		st.Refresh != "test-refresh-1" {
 		t.Fatalf("stored = %+v, %v", st, err)
 	}
 	if n := polls(w); n != 2 {
@@ -120,7 +128,11 @@ func TestSignInPace(t *testing.T) { // Review Focus 4
 	}
 	waits := p.recorded()
 	if len(waits) != 6 || polls(w) != 6 {
-		t.Fatalf("%d waits and %d polls, want 6 each (a wait before every poll, the first included)", len(waits), polls(w))
+		t.Fatalf(
+			"%d waits and %d polls, want 6 each (a wait before every poll, the first included)",
+			len(waits),
+			polls(w),
+		)
 	}
 	for i, d := range waits {
 		want := 5 * time.Second
@@ -148,14 +160,22 @@ func TestSignInEndings(t *testing.T) { // Review Focus 3
 		{"GitHub says expired", func(w *githubWorld, p *pacer, si SignIn, _ context.CancelFunc) {
 			p.at[2] = func() { w.gh.Expire(si.UserCode) }
 		}, ErrSignInExpired},
-		{"nobody answers", func(*githubWorld, *pacer, SignIn, context.CancelFunc) {}, ErrSignInExpired},
-		{"cancelled from another call", func(w *githubWorld, p *pacer, si SignIn, _ context.CancelFunc) {
-			p.at[3] = func() {
-				if err := w.s.CancelSignIn(si.ID); err != nil {
-					panic(err)
+		{
+			"nobody answers",
+			func(*githubWorld, *pacer, SignIn, context.CancelFunc) {},
+			ErrSignInExpired,
+		},
+		{
+			"cancelled from another call",
+			func(w *githubWorld, p *pacer, si SignIn, _ context.CancelFunc) {
+				p.at[3] = func() {
+					if err := w.s.CancelSignIn(si.ID); err != nil {
+						panic(err)
+					}
 				}
-			}
-		}, ErrSignInCancelled},
+			},
+			ErrSignInCancelled,
+		},
 		{"context cancelled", func(_ *githubWorld, p *pacer, _ SignIn, cancel context.CancelFunc) {
 			p.at[3] = cancel
 		}, context.Canceled},
@@ -286,7 +306,8 @@ func TestSignInAgainUpdatesTheAccount(t *testing.T) {
 		si := start(t, w, a.ID)
 		p.at[1] = func() { w.gh.Approve(si.UserCode, "octocat-new", 42) }
 		got, err := w.s.WaitSignIn(context.Background(), si.ID)
-		if err != nil || got.ID != a.ID || got.Username != "octocat-new" || got.Label != "octocat-new@"+w.host {
+		if err != nil || got.ID != a.ID || got.Username != "octocat-new" ||
+			got.Label != "octocat-new@"+w.host {
 			t.Fatalf("WaitSignIn = %+v, %v", got, err)
 		}
 	})
@@ -297,10 +318,16 @@ func TestSignInAgainUpdatesTheAccount(t *testing.T) {
 			t.Fatal(err)
 		}
 		d, _, _, _ := w.gh.Counts()
-		if _, err := w.s.StartSignIn(context.Background(), StartSignInRequest{Host: w.host, AccountID: tokenAcc.ID}); !errors.Is(err, ErrAccountMismatch) {
+		if _, err := w.s.StartSignIn(context.Background(), StartSignInRequest{Host: w.host, AccountID: tokenAcc.ID}); !errors.Is(
+			err,
+			ErrAccountMismatch,
+		) {
 			t.Fatalf("StartSignIn for a token account = %v, want ErrAccountMismatch", err)
 		}
-		if _, err := w.s.StartSignIn(context.Background(), StartSignInRequest{Host: w.host, AccountID: "nope"}); !errors.Is(err, ErrNotFound) {
+		if _, err := w.s.StartSignIn(context.Background(), StartSignInRequest{Host: w.host, AccountID: "nope"}); !errors.Is(
+			err,
+			ErrNotFound,
+		) {
 			t.Fatalf("StartSignIn for an unknown account = %v, want ErrNotFound", err)
 		}
 		if after, _, _, _ := w.gh.Counts(); after != d {
@@ -314,11 +341,15 @@ func TestSignInRejects(t *testing.T) {
 	pace(w)
 	ctx := context.Background()
 	for _, host := range []string{"bitbucket.org", "github.example.com"} {
-		if _, err := w.s.StartSignIn(ctx, StartSignInRequest{Host: host}); !errors.Is(err, ErrNotImplemented) {
+		if _, err := w.s.StartSignIn(ctx, StartSignInRequest{Host: host}); !errors.Is(
+			err,
+			ErrNotImplemented,
+		) {
 			t.Errorf("StartSignIn for %s = %v, want ErrNotImplemented", host, err)
 		}
 	}
-	if _, err := w.s.StartSignIn(ctx, StartSignInRequest{Host: " "}); err == nil || errors.Is(err, ErrNotImplemented) {
+	if _, err := w.s.StartSignIn(ctx, StartSignInRequest{Host: " "}); err == nil ||
+		errors.Is(err, ErrNotImplemented) {
 		t.Errorf("StartSignIn with no host = %v, want an error about the host", err)
 	}
 	if _, err := w.s.WaitSignIn(ctx, "nope"); !errors.Is(err, ErrNotFound) {
@@ -333,7 +364,6 @@ func TestSignInRejects(t *testing.T) {
 	if !errors.Is(err, hosts.ErrNotConfigured) || !strings.Contains(err.Error(), "not set up") {
 		t.Errorf("StartSignIn with no client ID = %v, want a clear not-set-up error", err)
 	}
-
 }
 
 // Sign-ins nobody waits for are dropped, oldest first, to make room; only
@@ -375,7 +405,8 @@ func TestAbandonedSignInsMakeRoom(t *testing.T) {
 		go func() { _, _ = w2.s.WaitSignIn(waitCtx, si.ID) }()
 		<-entered
 	}
-	if _, err := w2.s.StartSignIn(ctx, StartSignInRequest{Host: w2.host}); err == nil || !strings.Contains(err.Error(), "too many") {
+	if _, err := w2.s.StartSignIn(ctx, StartSignInRequest{Host: w2.host}); err == nil ||
+		!strings.Contains(err.Error(), "too many") {
 		t.Fatalf("a sign-in beyond %d waiting ones = %v, want a too-many error", maxSignIns, err)
 	}
 }
@@ -440,7 +471,8 @@ func TestWaitSignInOnlyOnce(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { _, err := w.s.WaitSignIn(context.Background(), si.ID); done <- err }()
 	<-entered
-	if _, err := w.s.WaitSignIn(context.Background(), si.ID); err == nil || errors.Is(err, ErrNotFound) {
+	if _, err := w.s.WaitSignIn(context.Background(), si.ID); err == nil ||
+		errors.Is(err, ErrNotFound) {
 		t.Fatalf("a second WaitSignIn at once = %v, want an already-waiting error", err)
 	}
 	if err := w.s.CancelSignIn(si.ID); err != nil {
@@ -459,7 +491,8 @@ func TestDefaultSleep(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	begin := time.Now()
-	if err := defaultSleep(ctx, time.Minute); !errors.Is(err, context.Canceled) || time.Since(begin) > 5*time.Second {
+	if err := defaultSleep(ctx, time.Minute); !errors.Is(err, context.Canceled) ||
+		time.Since(begin) > 5*time.Second {
 		t.Fatalf("defaultSleep with a cancelled context = %v after %v", err, time.Since(begin))
 	}
 }

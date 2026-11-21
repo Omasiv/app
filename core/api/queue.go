@@ -1,17 +1,16 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
-
-	"context"
-	"io/fs"
 
 	"github.com/webxsid/pressroom/core/gitsync"
 )
@@ -77,7 +76,8 @@ func (s *Service) readRequests(siteID string) []publishRequest {
 func (s *Service) writeRequests(siteID string, rs []publishRequest) error {
 	dir, name := s.requestsPath(siteID)
 	if len(rs) == 0 {
-		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err := os.Remove(filepath.Join(dir, name)); err != nil &&
+			!errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 		return nil
@@ -117,15 +117,19 @@ const maxRequests = 200
 // queuePublish records a publish to carry out later; one per draft.
 func (s *Service) queuePublish(siteID string, d DraftRef, opts PublishOptions) error {
 	title := strings.TrimSuffix(filepath.Base(d.Entry.Path), filepath.Ext(d.Entry.Path))
-	_ = s.withSiteRepo(siteID, "queue publish", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		sums, err := draftSummaries(repo, site)
-		for _, sum := range sums {
-			if err == nil && sum.Draft.Name == d.Name && sum.Title != "" {
-				title = sum.Title
+	_ = s.withSiteRepo(
+		siteID,
+		"queue publish",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			sums, err := draftSummaries(repo, site)
+			for _, sum := range sums {
+				if err == nil && sum.Draft.Name == d.Name && sum.Title != "" {
+					title = sum.Title
+				}
 			}
-		}
-		return nil
-	})
+			return nil
+		},
+	)
 	return s.updateRequestsErr(siteID, func(rs []publishRequest) ([]publishRequest, error) {
 		out := rs[:0:0]
 		for _, r := range rs {
@@ -134,13 +138,22 @@ func (s *Service) queuePublish(siteID string, d DraftRef, opts PublishOptions) e
 			}
 		}
 		if len(out) >= maxRequests {
-			return rs, fmt.Errorf("too many publishes are waiting for a connection (%d)", maxRequests)
+			return rs, fmt.Errorf(
+				"too many publishes are waiting for a connection (%d)",
+				maxRequests,
+			)
 		}
-		return append(out, publishRequest{Draft: d, Opts: opts, Title: title, At: s.now(), State: "waiting"}), nil
+		return append(
+			out,
+			publishRequest{Draft: d, Opts: opts, Title: title, At: s.now(), State: "waiting"},
+		), nil
 	})
 }
 
-func (s *Service) updateRequestsErr(siteID string, f func([]publishRequest) ([]publishRequest, error)) error {
+func (s *Service) updateRequestsErr(
+	siteID string,
+	f func([]publishRequest) ([]publishRequest, error),
+) error {
 	s.queueMu.Lock()
 	defer s.queueMu.Unlock()
 	next, err := f(s.readRequests(siteID))
@@ -179,7 +192,16 @@ func (s *Service) runPublishRequests(ctx context.Context, siteID string) ([]stri
 		check, err := s.CheckDraft(ctx, siteID, r.Draft)
 		if err == nil && len(check.Issues) > 0 {
 			n := len(check.Issues)
-			s.setRequestState(siteID, r.Draft.Name, "blocked", fmt.Sprintf("%d %s to fix before publishing", n, map[bool]string{true: "thing", false: "things"}[n == 1]))
+			s.setRequestState(
+				siteID,
+				r.Draft.Name,
+				"blocked",
+				fmt.Sprintf(
+					"%d %s to fix before publishing",
+					n,
+					map[bool]string{true: "thing", false: "things"}[n == 1],
+				),
+			)
 			continue
 		}
 		if err == nil {
@@ -193,9 +215,19 @@ func (s *Service) runPublishRequests(ctx context.Context, siteID string) ([]stri
 		case errors.Is(err, ErrOffline), errors.Is(err, ErrAuth):
 			return published, err
 		case errors.As(err, &ce) && ce.Kind == ConflictPath:
-			s.setRequestState(siteID, r.Draft.Name, "blocked", ce.Path+" changed on the publish branch. Open the entry and choose a version.")
+			s.setRequestState(
+				siteID,
+				r.Draft.Name,
+				"blocked",
+				ce.Path+" changed on the publish branch. Open the entry and choose a version.",
+			)
 		case errors.As(err, &ce):
-			s.setRequestState(siteID, r.Draft.Name, "blocked", "The draft changed since you asked to publish it. Review it and publish again.")
+			s.setRequestState(
+				siteID,
+				r.Draft.Name,
+				"blocked",
+				"The draft changed since you asked to publish it. Review it and publish again.",
+			)
 		default:
 			s.setRequestState(siteID, r.Draft.Name, "failed", errorMessage(err))
 		}
@@ -220,7 +252,11 @@ func (s *Service) noteSync(siteID string, err error) {
 		delete(s.syncErrs, siteID)
 		return
 	}
-	s.syncErrs[siteID] = syncFailure{msg: errorMessage(err), offline: errors.Is(err, ErrOffline), signIn: errors.Is(err, ErrAuth)}
+	s.syncErrs[siteID] = syncFailure{
+		msg:     errorMessage(err),
+		offline: errors.Is(err, ErrOffline),
+		signIn:  errors.Is(err, ErrAuth),
+	}
 }
 
 // ListQueue lists what is not on the host yet: drafts with saves ahead of
@@ -228,38 +264,53 @@ func (s *Service) noteSync(siteID string, err error) {
 // reads this device only; no network.
 func (s *Service) ListQueue(siteID string) (QueueStatus, error) {
 	out := QueueStatus{Items: []QueueItem{}}
-	err := s.withSiteRepo(siteID, "list queue", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		sums, err := draftSummaries(repo, site)
-		if err != nil {
-			return err
-		}
-		s.queueMu.Lock()
-		reqs := s.readRequests(siteID)
-		s.queueMu.Unlock()
-		asked := map[string]bool{}
-		for _, r := range reqs {
-			asked[r.Draft.Name] = true
-			out.Items = append(out.Items, QueueItem{
-				ID: "publish:" + r.Draft.Name, Kind: "publish", Draft: r.Draft.Name, Entry: r.Draft.Entry,
-				Title: r.Title, State: r.State, Reason: r.Reason, Since: r.At,
-			})
-		}
-		for _, d := range sums {
-			if !d.Pending || asked[d.Draft.Name] {
-				continue // a waiting publish covers the draft's saves
+	err := s.withSiteRepo(
+		siteID,
+		"list queue",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			sums, err := draftSummaries(repo, site)
+			if err != nil {
+				return err
 			}
-			it := QueueItem{ID: "save:" + d.Draft.Name, Kind: "save", Draft: d.Draft.Name, Entry: d.Draft.Entry, Title: d.Title, State: "waiting", Since: d.UpdatedAt}
-			if d.Blocked != "" {
-				it.State, it.Reason = "blocked", d.Blocked
+			s.queueMu.Lock()
+			reqs := s.readRequests(siteID)
+			s.queueMu.Unlock()
+			asked := map[string]bool{}
+			for _, r := range reqs {
+				asked[r.Draft.Name] = true
+				out.Items = append(out.Items, QueueItem{
+					ID: "publish:" + r.Draft.Name, Kind: "publish", Draft: r.Draft.Name, Entry: r.Draft.Entry,
+					Title: r.Title, State: r.State, Reason: r.Reason, Since: r.At,
+				})
 			}
-			out.Items = append(out.Items, it)
-		}
-		return nil
-	})
+			for _, d := range sums {
+				if !d.Pending || asked[d.Draft.Name] {
+					continue // a waiting publish covers the draft's saves
+				}
+				it := QueueItem{
+					ID:    "save:" + d.Draft.Name,
+					Kind:  "save",
+					Draft: d.Draft.Name,
+					Entry: d.Draft.Entry,
+					Title: d.Title,
+					State: "waiting",
+					Since: d.UpdatedAt,
+				}
+				if d.Blocked != "" {
+					it.State, it.Reason = "blocked", d.Blocked
+				}
+				out.Items = append(out.Items, it)
+			}
+			return nil
+		},
+	)
 	if err != nil {
 		return QueueStatus{}, err
 	}
-	sort.SliceStable(out.Items, func(i, j int) bool { return out.Items[i].Since.After(out.Items[j].Since) })
+	sort.SliceStable(
+		out.Items,
+		func(i, j int) bool { return out.Items[i].Since.After(out.Items[j].Since) },
+	)
 	s.mu.Lock()
 	if f, ok := s.syncErrs[siteID]; ok {
 		out.Offline, out.NeedsSignIn, out.Error = f.offline, f.signIn, f.msg
@@ -303,13 +354,17 @@ func (s *Service) DiscardQueued(ctx context.Context, siteID, id string) error {
 		return nil
 	}
 	s.dropRequest(siteID, draft)
-	return s.withSiteRepo(siteID, "discard saves", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
-		if err := repo.ResetDraft(draft); errors.Is(err, gitsync.ErrNotFound) {
-			return fmt.Errorf("draft %s: %w", draft, ErrNotFound)
-		} else {
-			return err
-		}
-	})
+	return s.withSiteRepo(
+		siteID,
+		"discard saves",
+		func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+			if err := repo.ResetDraft(draft); errors.Is(err, gitsync.ErrNotFound) {
+				return fmt.Errorf("draft %s: %w", draft, ErrNotFound)
+			} else {
+				return err
+			}
+		},
+	)
 }
 
 // RetryQueued tries the queue again now: a blocked or failed publish is made
@@ -342,7 +397,9 @@ func (s *Service) RetryQueued(ctx context.Context, siteID, id string) (SyncResul
 // the next sync sends them.
 func (s *Service) ResolveDraft(ctx context.Context, siteID, name, keep string) error {
 	if keep == "mine" && strings.HasPrefix(name, taxonomyDraftPrefix) {
-		return fmt.Errorf("taxonomy draft changed elsewhere; discard the local edits and run the term edit again")
+		return fmt.Errorf(
+			"taxonomy draft changed elsewhere; discard the local edits and run the term edit again",
+		)
 	}
 	if keep != "mine" && keep != "theirs" {
 		return fmt.Errorf("keep %q: choose \"mine\" or \"theirs\"", keep)
@@ -351,23 +408,27 @@ func (s *Service) ResolveDraft(ctx context.Context, siteID, name, keep string) e
 	if !ok {
 		return ErrNotFound
 	}
-	return s.withSiteRepo(siteID, "resolve draft", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
-		infos, err := repo.ListDrafts()
-		if err != nil {
-			return err
-		}
-		for _, d := range infos {
-			if d.Name != name {
-				continue
+	return s.withSiteRepo(
+		siteID,
+		"resolve draft",
+		func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+			infos, err := repo.ListDrafts()
+			if err != nil {
+				return err
 			}
-			if keep == "theirs" {
-				return repo.ResetDraft(name)
+			for _, d := range infos {
+				if d.Name != name {
+					continue
+				}
+				if keep == "theirs" {
+					return repo.ResetDraft(name)
+				}
+				_, err := repo.KeepMine(ctx, name, d.Rev, "Keep my version of "+name, author)
+				return authErr(err)
 			}
-			_, err := repo.KeepMine(ctx, name, d.Rev, "Keep my version of "+name, author)
-			return authErr(err)
-		}
-		return fmt.Errorf("draft %s: %w", name, ErrNotFound)
-	})
+			return fmt.Errorf("draft %s: %w", name, ErrNotFound)
+		},
+	)
 }
 
 // dropAllRequests forgets every publish request of a site that was removed.
@@ -384,7 +445,12 @@ func (s *Service) dropAllRequests(siteID string) {
 // choice is kept on this device.
 func (s *Service) SetSaveHistory(siteID, mode string) error {
 	if mode != SaveHistoryEach && mode != SaveHistorySquash {
-		return fmt.Errorf("save history %q: choose %q or %q", mode, SaveHistoryEach, SaveHistorySquash)
+		return fmt.Errorf(
+			"save history %q: choose %q or %q",
+			mode,
+			SaveHistoryEach,
+			SaveHistorySquash,
+		)
 	}
 	sr, err := s.openRepo(siteID)
 	if err != nil {

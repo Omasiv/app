@@ -94,11 +94,14 @@ func TestAddAccount(t *testing.T) {
 	store := newFakeStore()
 	s := newServiceWith(t, t.TempDir(), store)
 
-	a, err := s.AddAccount(AddAccountRequest{Host: "https://GitHub.com/me/blog.git", Token: " test-token-1\n"})
+	a, err := s.AddAccount(
+		AddAccountRequest{Host: "https://GitHub.com/me/blog.git", Token: " test-token-1\n"},
+	)
 	if err != nil {
 		t.Fatalf("AddAccount: %v", err)
 	}
-	if a.Host != "github.com" || a.Kind != hosts.GitHub || a.Username != "" || a.Label != "github@github.com" {
+	if a.Host != "github.com" || a.Kind != hosts.GitHub || a.Username != "" ||
+		a.Label != "github@github.com" {
 		t.Fatalf("account = %+v", a)
 	}
 	if !regexp.MustCompile(`^[0-9a-f]{16}$`).MatchString(a.ID) || a.CreatedAt.IsZero() {
@@ -108,11 +111,19 @@ func TestAddAccount(t *testing.T) {
 		t.Fatalf("stored token = %q, %v", got, err)
 	}
 
-	b, err := s.AddAccount(AddAccountRequest{Host: "git.example.org:8443", Kind: hosts.Gitea, Username: "sid", Token: "test-token-2"})
+	b, err := s.AddAccount(
+		AddAccountRequest{
+			Host:     "git.example.org:8443",
+			Kind:     hosts.Gitea,
+			Username: "sid",
+			Token:    "test-token-2",
+		},
+	)
 	if err != nil {
 		t.Fatalf("AddAccount: %v", err)
 	}
-	if b.Host != "git.example.org:8443" || b.Kind != hosts.Gitea || b.Username != "sid" || b.Label != "sid@git.example.org:8443" {
+	if b.Host != "git.example.org:8443" || b.Kind != hosts.Gitea || b.Username != "sid" ||
+		b.Label != "sid@git.example.org:8443" {
 		t.Fatalf("account = %+v", b)
 	}
 
@@ -136,13 +147,21 @@ func TestAddAccount(t *testing.T) {
 		{"git://git.example.org:9418/x.git", "git.example.org", hosts.Generic},
 	}
 	for _, c := range cases {
-		got, err := s.AddAccount(AddAccountRequest{Host: c.host, Token: "test-token-3", Label: " mine "})
+		got, err := s.AddAccount(
+			AddAccountRequest{Host: c.host, Token: "test-token-3", Label: " mine "},
+		)
 		if err != nil {
 			t.Errorf("AddAccount(%q): %v", c.host, err)
 			continue
 		}
 		if got.Host != c.wantHost || got.Kind != c.wantKind || got.Label != "mine" {
-			t.Errorf("AddAccount(%q) = %+v, want host %q kind %q label mine", c.host, got, c.wantHost, c.wantKind)
+			t.Errorf(
+				"AddAccount(%q) = %+v, want host %q kind %q label mine",
+				c.host,
+				got,
+				c.wantHost,
+				c.wantKind,
+			)
 		}
 	}
 
@@ -166,18 +185,58 @@ func TestAddAccountRejects(t *testing.T) {
 		{"empty host", AddAccountRequest{Host: "  ", Token: "test-token-1"}, nil},
 		{"host with a space", AddAccountRequest{Host: "git hub.com", Token: "test-token-1"}, nil},
 		{"local path", AddAccountRequest{Host: "/srv/git/blog.git", Token: "test-token-1"}, nil},
-		{"unknown kind", AddAccountRequest{Host: "github.com", Kind: "svn", Token: "test-token-1"}, nil},
+		{
+			"unknown kind",
+			AddAccountRequest{Host: "github.com", Kind: "svn", Token: "test-token-1"},
+			nil,
+		},
 		{"empty token", AddAccountRequest{Host: "github.com", Token: ""}, ErrInvalidToken},
 		{"blank token", AddAccountRequest{Host: "github.com", Token: "   "}, ErrInvalidToken},
-		{"token with a space", AddAccountRequest{Host: "github.com", Token: "a b"}, ErrInvalidToken},
-		{"token with a newline", AddAccountRequest{Host: "github.com", Token: "a\nb"}, ErrInvalidToken},
-		{"token with a NUL", AddAccountRequest{Host: "github.com", Token: "a\x00b"}, ErrInvalidToken},
-		{"token with non-ASCII", AddAccountRequest{Host: "github.com", Token: "tökën"}, ErrInvalidToken},
-		{"huge token", AddAccountRequest{Host: "github.com", Token: strings.Repeat("a", 5000)}, ErrInvalidToken},
-		{"credentials in the host URL", AddAccountRequest{Host: "https://user:pw@github.com", Token: "test-token-1"}, ErrCredentialsInURL},
-		{"user name with a colon", AddAccountRequest{Host: "github.com", Username: "a:b", Token: "test-token-1"}, nil},
-		{"user name with a newline", AddAccountRequest{Host: "github.com", Username: "a\nb", Token: "test-token-1"}, nil},
-		{"label with a control character", AddAccountRequest{Host: "github.com", Label: "a\x07b", Token: "test-token-1"}, nil},
+		{
+			"token with a space",
+			AddAccountRequest{Host: "github.com", Token: "a b"},
+			ErrInvalidToken,
+		},
+		{
+			"token with a newline",
+			AddAccountRequest{Host: "github.com", Token: "a\nb"},
+			ErrInvalidToken,
+		},
+		{
+			"token with a NUL",
+			AddAccountRequest{Host: "github.com", Token: "a\x00b"},
+			ErrInvalidToken,
+		},
+		{
+			"token with non-ASCII",
+			AddAccountRequest{Host: "github.com", Token: "tökën"},
+			ErrInvalidToken,
+		},
+		{
+			"huge token",
+			AddAccountRequest{Host: "github.com", Token: strings.Repeat("a", 5000)},
+			ErrInvalidToken,
+		},
+		{
+			"credentials in the host URL",
+			AddAccountRequest{Host: "https://user:pw@github.com", Token: "test-token-1"},
+			ErrCredentialsInURL,
+		},
+		{
+			"user name with a colon",
+			AddAccountRequest{Host: "github.com", Username: "a:b", Token: "test-token-1"},
+			nil,
+		},
+		{
+			"user name with a newline",
+			AddAccountRequest{Host: "github.com", Username: "a\nb", Token: "test-token-1"},
+			nil,
+		},
+		{
+			"label with a control character",
+			AddAccountRequest{Host: "github.com", Label: "a\x07b", Token: "test-token-1"},
+			nil,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -190,7 +249,8 @@ func TestAddAccountRejects(t *testing.T) {
 			if c.want != nil && !errors.Is(err, c.want) {
 				t.Fatalf("AddAccount = %v, want %v", err, c.want)
 			}
-			if c.req.Token != "" && strings.TrimSpace(c.req.Token) != "" && strings.Contains(err.Error(), c.req.Token) {
+			if c.req.Token != "" && strings.TrimSpace(c.req.Token) != "" &&
+				strings.Contains(err.Error(), c.req.Token) {
 				t.Fatalf("error carries the token: %v", err)
 			}
 			if strings.Contains(err.Error(), "pw@") {
@@ -242,7 +302,9 @@ func TestAccountNeverCarriesTheToken(t *testing.T) { // Review Focus 1
 func TestAccountsSurviveRestart(t *testing.T) {
 	dir, store := t.TempDir(), newFakeStore()
 	s := newServiceWith(t, dir, store)
-	a, err := s.AddAccount(AddAccountRequest{Host: "gitlab.com", Username: "sid", Token: "test-token-1"})
+	a, err := s.AddAccount(
+		AddAccountRequest{Host: "gitlab.com", Username: "sid", Token: "test-token-1"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -343,7 +405,10 @@ func TestAccountStoreFailures(t *testing.T) { // Review Focus 5
 		dir, store := t.TempDir(), newFakeStore()
 		s := newServiceWith(t, dir, store)
 		store.fail(nil, locked, nil)
-		if _, err := s.AddAccount(AddAccountRequest{Host: "github.com", Token: "test-token-1"}); !errors.Is(err, locked) {
+		if _, err := s.AddAccount(AddAccountRequest{Host: "github.com", Token: "test-token-1"}); !errors.Is(
+			err,
+			locked,
+		) {
 			t.Fatalf("AddAccount = %v, want the store's error", err)
 		}
 		if n := len(mustAccounts(t, s)); n != 0 {
@@ -368,7 +433,11 @@ func TestAccountStoreFailures(t *testing.T) { // Review Focus 5
 			t.Fatal("AddAccount = nil error")
 		}
 		if n := len(mustAccounts(t, s)); n != 0 || store.len() != 0 {
-			t.Fatalf("after a failed save: %d accounts, %d secrets (the secret must be rolled back)", n, store.len())
+			t.Fatalf(
+				"after a failed save: %d accounts, %d secrets (the secret must be rolled back)",
+				n,
+				store.len(),
+			)
 		}
 	})
 

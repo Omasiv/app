@@ -86,7 +86,11 @@ func loadStorage(dir string) (map[string]StorageIdentity, error) {
 		return nil, fmt.Errorf("api: parse %s: %w", storageFile, err)
 	}
 	if doc.Version > storageVersion {
-		return nil, fmt.Errorf("api: storage identities version %d is newer than this app supports (%d)", doc.Version, storageVersion)
+		return nil, fmt.Errorf(
+			"api: storage identities version %d is newer than this app supports (%d)",
+			doc.Version,
+			storageVersion,
+		)
 	}
 	for _, x := range doc.Storage {
 		out[x.ID] = x
@@ -98,7 +102,11 @@ func saveStorage(dir string, m map[string]StorageIdentity) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("api: create data dir: %w", err)
 	}
-	b, err := json.MarshalIndent(storageDoc{Version: storageVersion, Storage: sortedStorage(m)}, "", "  ")
+	b, err := json.MarshalIndent(
+		storageDoc{Version: storageVersion, Storage: sortedStorage(m)},
+		"",
+		"  ",
+	)
 	if err != nil {
 		return fmt.Errorf("api: encode storage identities: %w", err)
 	}
@@ -149,17 +157,30 @@ func (s *Service) AddStorage(req AddStorageRequest) (StorageIdentity, error) {
 	case label == "":
 		return StorageIdentity{}, errors.New("give the storage a label")
 	case endpoint == "":
-		return StorageIdentity{}, errors.New("the endpoint is needed, e.g. https://<account>.r2.cloudflarestorage.com")
+		return StorageIdentity{}, errors.New(
+			"the endpoint is needed, e.g. https://<account>.r2.cloudflarestorage.com",
+		)
 	case strings.TrimSpace(req.AccessKey) == "" || strings.TrimSpace(req.Secret) == "":
 		return StorageIdentity{}, errors.New("both the access key and the secret are needed")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.addStorageLocked(StorageIdentity{Label: label, Kind: StorageKindS3, Endpoint: endpoint, Region: strings.TrimSpace(req.Region)},
-		strings.TrimSpace(req.AccessKey), strings.TrimSpace(req.Secret))
+	return s.addStorageLocked(
+		StorageIdentity{
+			Label:    label,
+			Kind:     StorageKindS3,
+			Endpoint: endpoint,
+			Region:   strings.TrimSpace(req.Region),
+		},
+		strings.TrimSpace(req.AccessKey),
+		strings.TrimSpace(req.Secret),
+	)
 }
 
-func (s *Service) addStorageLocked(x StorageIdentity, accessKey, secret string) (StorageIdentity, error) {
+func (s *Service) addStorageLocked(
+	x StorageIdentity,
+	accessKey, secret string,
+) (StorageIdentity, error) {
 	id, err := s.newIDLocked(func(id string) bool { _, ok := s.storage[id]; return ok })
 	if err != nil {
 		return StorageIdentity{}, err
@@ -261,7 +282,8 @@ func (s *Service) RemoveStorage(id string) error {
 	if len(users) > 0 {
 		return fmt.Errorf("api: remove storage: %w: %s", ErrStorageInUse, strings.Join(users, ", "))
 	}
-	if err := s.store.Delete(storageSecretKey(id)); err != nil && !errors.Is(err, secrets.ErrNotFound) {
+	if err := s.store.Delete(storageSecretKey(id)); err != nil &&
+		!errors.Is(err, secrets.ErrNotFound) {
 		return fmt.Errorf("api: remove storage: delete keys: %w", err)
 	}
 	delete(s.storage, id)
@@ -285,14 +307,27 @@ func (s *Service) CheckStorage(ctx context.Context, id, bucket string) (LiveChec
 	}
 	keys, ok := s.storageKeys(id)
 	if !ok {
-		return LiveCheck{URL: x.Endpoint, Detail: "this device has no keys for this storage; enter them again"}, nil
+		return LiveCheck{
+			URL:    x.Endpoint,
+			Detail: "this device has no keys for this storage; enter them again",
+		}, nil
 	}
-	up := media.S3{Endpoint: x.Endpoint, Bucket: bucket, Region: x.Region, AccessKey: keys.AccessKey, Secret: keys.Secret, Client: s.httpc}
+	up := media.S3{
+		Endpoint:  x.Endpoint,
+		Bucket:    bucket,
+		Region:    x.Region,
+		AccessKey: keys.AccessKey,
+		Secret:    keys.Secret,
+		Client:    s.httpc,
+	}
 	if _, err := up.ListObjects(ctx, "", ""); err != nil {
 		return LiveCheck{URL: x.Endpoint, Detail: "could not list the bucket: " + err.Error()}, nil
 	}
 	if _, err := up.Put(ctx, ".pressroom-connection-check", []byte("pressroom connection check\n"), "text/plain"); err != nil {
-		return LiveCheck{URL: x.Endpoint, Detail: "listed the bucket but could not write a test file: " + err.Error()}, nil
+		return LiveCheck{
+			URL:    x.Endpoint,
+			Detail: "listed the bucket but could not write a test file: " + err.Error(),
+		}, nil
 	}
 	return LiveCheck{OK: true, URL: x.Endpoint, Detail: "listed and wrote a test file"}, nil
 }

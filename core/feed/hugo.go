@@ -35,9 +35,16 @@ func hugoTemplate(site fs.FS, f map[string]any) string {
 }
 
 func hugoStatus(site fs.FS) (Status, *config, error) {
-	st := Status{Generator: "hugo", Kind: KindBuiltin, How: "Hugo's built-in RSS feed", FeedPath: "/index.xml"}
+	st := Status{
+		Generator: "hugo",
+		Kind:      KindBuiltin,
+		How:       "Hugo's built-in RSS feed",
+		FeedPath:  "/index.xml",
+	}
 	st.Settings.Collections = []Source{}
-	st.Fixed = []string{"Hugo's built-in feed lists the pages of every section, newest first, with their summaries."}
+	st.Fixed = []string{
+		"Hugo's built-in feed lists the pages of every section, newest first, with their summaries.",
+	}
 	name := firstFile(site, hugoConfigs...)
 	if name == "" {
 		st.Files = []string{}
@@ -69,15 +76,22 @@ func hugoStatus(site fs.FS) (Status, *config, error) {
 	if _, o, ok := lookup(c.fields, "outputs"); ok {
 		if _, home, ok := lookup(copyMap(o), "home"); ok && !hasFold(list(home), "rss") {
 			st.Settings.Enabled, st.Can.Enabled = false, false
-			st.Notes = append(st.Notes, "The site's outputs.home leaves out RSS; add it there to have a feed.")
+			st.Notes = append(
+				st.Notes,
+				"The site's outputs.home leaves out RSS; add it there to have a feed.",
+			)
 		}
 	}
-	if probe, err := readConfig(site, name); err == nil && setHugoLimit(probe, st.Settings.Limit+1) == nil {
+	if probe, err := readConfig(site, name); err == nil &&
+		setHugoLimit(probe, st.Settings.Limit+1) == nil {
 		st.Can.Limit = true
 	} else {
 		st.Notes = append(st.Notes, "The feed's length is set in a part of "+name+" the app can't edit safely.")
 	}
-	st.Notes = append(st.Notes, "The title is the site's title: changing it changes the whole site's.")
+	st.Notes = append(
+		st.Notes,
+		"The title is the site's title: changing it changes the whole site's.",
+	)
 	return st, c, nil
 }
 

@@ -3,16 +3,69 @@
 // drafts per entry, stale bases refused, no-op saves reported. As in the core,
 // an entry read from the publish branch has the branch's revision as its base
 // (any commit to it changes every entry's base); conflicts compare the file.
-import type { ReactionState,
-  Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
-  StorageIdentity, AtprotoIdentity, AtprotoSettings, BlueskySettings, EntryBluesky, FediverseIdentity, FediverseSettings, FediversePost, FediverseReply, FediverseCounts, EntryFediverse, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
-  FieldValues, SEOStatus, SiteFile, LibraryStatus, Subscription, FeedItem, SavedItem, HealthReport,
-  FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, SiteOverview, CloneProgress, SearchHit, LinkReport, MediaItem, TermCount, TermEdit
+import type {
+  ReactionState,
+  Account,
+  Bridge,
+  FeedSettings,
+  FeedStatus,
+  Field,
+  DraftRef,
+  DraftSummary,
+  Entry,
+  EntryEdit,
+  EntrySummary,
+  RepositoryList,
+  Schema,
+  SignIn,
+  SiteSummary,
+  StorageIdentity,
+  AtprotoIdentity,
+  AtprotoSettings,
+  BlueskySettings,
+  EntryBluesky,
+  FediverseIdentity,
+  FediverseSettings,
+  FediversePost,
+  FediverseReply,
+  FediverseCounts,
+  EntryFediverse,
+  AtprotoOutcome,
+  DeployStatus,
+  DraftChanges,
+  EntryRef,
+  FieldValues,
+  SEOStatus,
+  SiteFile,
+  LibraryStatus,
+  Subscription,
+  FeedItem,
+  SavedItem,
+  HealthReport,
+  FieldIssue,
+  DraftCheck,
+  EntryLinks,
+  ExternalCheckStatus,
+  Option,
+  PreviewStatus,
+  QueueItem,
+  QueueStatus,
+  SyncResult,
+  PublishOptions,
+  Link,
+  SiteOverview,
+  CloneProgress,
+  SearchHit,
+  LinkReport,
+  MediaItem,
+  TermCount,
+  TermEdit,
 } from "@pressroom/bridge";
 
 /** The default commit message, as core/api builds it. */
 const publishMessage = (path: string, files: number) =>
-  `Publish ${path}` + (files === 2 ? " and 1 other file" : files > 2 ? ` and ${files - 1} other files` : "");
+  `Publish ${path}` +
+  (files === 2 ? " and 1 other file" : files > 2 ? ` and ${files - 1} other files` : "");
 
 /** The collection name single files' drafts and published copies are kept under. */
 const FILES = "_files";
@@ -44,11 +97,43 @@ export interface FakeSeed {
   /** siteId → path → entry as on the publish branch. */
   entries?: Record<string, Record<string, Entry>>;
   /** Feeds the fake internet serves, by address; subscribing fetches from here. */
-  feeds?: Record<string, { kind?: "feed" | "bluesky" | "standard-site"; title: string; siteUrl?: string; items: { id: string; title: string; url?: string; author?: string; published: string; summary?: string; content?: string }[] }>;
+  feeds?: Record<
+    string,
+    {
+      kind?: "feed" | "bluesky" | "standard-site";
+      title: string;
+      siteUrl?: string;
+      items: {
+        id: string;
+        title: string;
+        url?: string;
+        author?: string;
+        published: string;
+        summary?: string;
+        content?: string;
+      }[];
+    }
+  >;
   /** Subscriptions already followed (their feeds must be in `feeds`). */
   subscriptions?: { url: string; folder?: string; title?: string }[];
   /** Explore: curated lists, by source id, and the directory's pages (the first is "", the others are keyed by cursor). */
-  explore?: { sources?: { id: string; title: string; description?: string; group?: string; stale?: boolean; feeds: { title: string; url: string; siteUrl?: string; category?: string }[] }[]; directory?: Record<string, { publications: { name: string; description?: string; siteUrl: string; address: string }[]; next?: string }> };
+  explore?: {
+    sources?: {
+      id: string;
+      title: string;
+      description?: string;
+      group?: string;
+      stale?: boolean;
+      feeds: { title: string; url: string; siteUrl?: string; category?: string }[];
+    }[];
+    directory?: Record<
+      string,
+      {
+        publications: { name: string; description?: string; siteUrl: string; address: string }[];
+        next?: string;
+      }
+    >;
+  };
   /** Reactions: posts (by item id) the device already liked, and the text a reply to refuse. */
   likedPosts?: string[];
   /** Posts with no Bluesky post behind them (a Standard.site document without a link), by item id. */
@@ -80,7 +165,12 @@ export type FakeBridge = Bridge & {
   /** The report checkLinks returns next (default: no links). */
   setLinks(report: LinkReport): void;
   /** Replies and counts the fake instance has for an entry's post. */
-  setFediverseReplies(siteId: string, ref: EntryRef, replies: FediverseReply[], counts?: Partial<FediverseCounts>): void;
+  setFediverseReplies(
+    siteId: string,
+    ref: EntryRef,
+    replies: FediverseReply[],
+    counts?: Partial<FediverseCounts>,
+  ): void;
   /** The instance deletes an entry's post. */
   deleteFediversePost(siteId: string, ref: EntryRef): void;
   /** A post the server has whose link never reached the entry (the write-back failed). */
@@ -140,40 +230,113 @@ interface Draft {
 const conflict = (kind: "stale" | "path" | "has-draft", path: string, msg: string) =>
   new Error(`${msg} [conflict:${kind}:${path}]`);
 
-const clone = <T,>(v: T): T => structuredClone(v);
+const clone = <T>(v: T): T => structuredClone(v);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export function sampleSeed(): FakeSeed {
-  const site: SiteSummary = { id: "site1", name: "octocat/site", host: "github.com", repoUrl: "https://github.com/octocat/site.git", branch: "main", lastSync: "2026-11-16T10:00:00Z", accountId: "acc1" };
+  const site: SiteSummary = {
+    id: "site1",
+    name: "octocat/site",
+    host: "github.com",
+    repoUrl: "https://github.com/octocat/site.git",
+    branch: "main",
+    lastSync: "2026-11-16T10:00:00Z",
+    accountId: "acc1",
+  };
   const entry = (path: string, title: string, date: string, body: string): Entry => ({
-    ref: { collection: "posts", path }, slug: path.split("/").pop()!.replace(/\.md$/, ""),
-    fields: { title, date }, keys: ["title", "date"], body, format: "yaml-frontmatter",
-    source: "main", base: "rev1", readOnly: false,
+    ref: { collection: "posts", path },
+    slug: path.split("/").pop()!.replace(/\.md$/, ""),
+    fields: { title, date },
+    keys: ["title", "date"],
+    body,
+    format: "yaml-frontmatter",
+    source: "main",
+    base: "rev1",
+    readOnly: false,
   });
   return {
     sites: [site],
-    accounts: [{ id: "acc1", host: "github.com", kind: "github", username: "octocat", label: "octocat", createdAt: "2026-11-16T09:00:00Z", auth: "github-app", remoteId: "42" }],
-    repositories: { repositories: [], installUrl: "https://github.com/apps/test/installations/new", truncated: false },
+    accounts: [
+      {
+        id: "acc1",
+        host: "github.com",
+        kind: "github",
+        username: "octocat",
+        label: "octocat",
+        createdAt: "2026-11-16T09:00:00Z",
+        auth: "github-app",
+        remoteId: "42",
+      },
+    ],
+    repositories: {
+      repositories: [],
+      installUrl: "https://github.com/apps/test/installations/new",
+      truncated: false,
+    },
     schemas: {
       site1: {
-        source: "pressroom.yml", sourcePath: "pressroom.yml",
+        source: "pressroom.yml",
+        sourcePath: "pressroom.yml",
         media: [{ name: "default", input: "static/images", output: "/images", storage: "repo" }],
         files: [
-          { name: "site", label: "Site", path: "hugo.toml", format: "toml", fields: [{ name: "title", label: "Title", type: "string" }] },
-          { name: "about", label: "About", path: "content/about.md", format: "yaml-frontmatter", fields: [{ name: "title", label: "Title", type: "string" }, { name: "body", type: "markdown" }] },
+          {
+            name: "site",
+            label: "Site",
+            path: "hugo.toml",
+            format: "toml",
+            fields: [{ name: "title", label: "Title", type: "string" }],
+          },
+          {
+            name: "about",
+            label: "About",
+            path: "content/about.md",
+            format: "yaml-frontmatter",
+            fields: [
+              { name: "title", label: "Title", type: "string" },
+              { name: "body", type: "markdown" },
+            ],
+          },
         ],
         collections: [
-          { name: "posts", label: "Posts", path: "content/posts", filename: "{slug}.md", urlGuess: "/posts/{slug}/", format: "yaml-frontmatter",
-            fields: [{ name: "title", label: "Title", type: "string", required: true }, { name: "date", type: "date" }, { name: "body", type: "markdown" }] },
-          { name: "pages", path: "content/pages", filename: "{slug}.md", format: "yaml-frontmatter", fields: [{ name: "title", type: "string" }] },
+          {
+            name: "posts",
+            label: "Posts",
+            path: "content/posts",
+            filename: "{slug}.md",
+            urlGuess: "/posts/{slug}/",
+            format: "yaml-frontmatter",
+            fields: [
+              { name: "title", label: "Title", type: "string", required: true },
+              { name: "date", type: "date" },
+              { name: "body", type: "markdown" },
+            ],
+          },
+          {
+            name: "pages",
+            path: "content/pages",
+            filename: "{slug}.md",
+            format: "yaml-frontmatter",
+            fields: [{ name: "title", type: "string" }],
+          },
         ],
       },
     },
     entries: {
       site1: {
-        "content/posts/hello.md": entry("content/posts/hello.md", "Hello", "2026-01-05", "\nHello body.\n"),
+        "content/posts/hello.md": entry(
+          "content/posts/hello.md",
+          "Hello",
+          "2026-01-05",
+          "\nHello body.\n",
+        ),
         "content/posts/older.md": entry("content/posts/older.md", "Older", "2025-06-01", "Old.\n"),
-        "hugo.toml": { ...entry("hugo.toml", "My blog", "", ""), ref: { collection: FILES, path: "hugo.toml" }, slug: "site", fields: { title: "My blog" }, keys: ["title"] },
+        "hugo.toml": {
+          ...entry("hugo.toml", "My blog", "", ""),
+          ref: { collection: FILES, path: "hugo.toml" },
+          slug: "site",
+          fields: { title: "My blog" },
+          keys: ["title"],
+        },
       },
     },
   };
@@ -191,12 +354,33 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let deployToken = "";
   const buildMarkers: Record<string, import("@pressroom/bridge").BuildMarker> = {};
   const defaultSeo = (): SEOStatus => ({
-    generator: "hugo", siteUrl: "https://blog.example.com/",
+    generator: "hugo",
+    siteUrl: "https://blog.example.com/",
     sitemap: { state: "on", how: "Hugo's built-in sitemap", path: "/sitemap.xml", can: true },
-    robots: { state: "none", how: "Hugo can make one (enableRobotsTXT)", path: "/robots.txt", can: true },
-    social: { state: "none", how: "no sharing tags were found in the site's templates; the app can add them to layouts/_default/baseof.html", can: true },
-    fields: [{ collection: "posts", missing: [{ name: "description", label: "Description", type: "text" }, { name: "images", label: "Images", type: "list", of: "image" }] }],
-    recommended: [{ name: "description", label: "Description", type: "text" }, { name: "images", label: "Images", type: "list", of: "image" }],
+    robots: {
+      state: "none",
+      how: "Hugo can make one (enableRobotsTXT)",
+      path: "/robots.txt",
+      can: true,
+    },
+    social: {
+      state: "none",
+      how: "no sharing tags were found in the site's templates; the app can add them to layouts/_default/baseof.html",
+      can: true,
+    },
+    fields: [
+      {
+        collection: "posts",
+        missing: [
+          { name: "description", label: "Description", type: "text" },
+          { name: "images", label: "Images", type: "list", of: "image" },
+        ],
+      },
+    ],
+    recommended: [
+      { name: "description", label: "Description", type: "text" },
+      { name: "images", label: "Images", type: "list", of: "image" },
+    ],
     key: "on|none|none|https://blog.example.com/",
   });
   const overviewCache: Record<string, Pick<SiteOverview, "health" | "deploy">> = {};
@@ -204,24 +388,58 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const activity: import("@pressroom/bridge").ActivityItem[] = [];
   const main = clone(seed.entries ?? {});
   let library: LibraryStatus | null = seed.library
-    ? { set: true, repoUrl: seed.library.repoUrl, branch: seed.library.branch, accountId: seed.library.accountId ?? "", lastSync: new Date().toISOString() }
+    ? {
+        set: true,
+        repoUrl: seed.library.repoUrl,
+        branch: seed.library.branch,
+        accountId: seed.library.accountId ?? "",
+        lastSync: new Date().toISOString(),
+      }
     : null;
   let readerRepo: LibraryStatus | null = seed.readerRepo
-    ? { set: true, repoUrl: seed.readerRepo.repoUrl, branch: seed.readerRepo.branch, accountId: seed.readerRepo.accountId ?? "", lastSync: new Date().toISOString() }
+    ? {
+        set: true,
+        repoUrl: seed.readerRepo.repoUrl,
+        branch: seed.readerRepo.branch,
+        accountId: seed.readerRepo.accountId ?? "",
+        lastSync: new Date().toISOString(),
+      }
     : null;
   const needReaderRepo = () => {
     if (!readerRepo) throw new Error("api: no reader repository set up");
   };
-  type FakeFeedItem = { id: string; title: string; url?: string; author?: string; published: string; summary?: string; content?: string };
+  type FakeFeedItem = {
+    id: string;
+    title: string;
+    url?: string;
+    author?: string;
+    published: string;
+    summary?: string;
+    content?: string;
+  };
   const fakeSubs: Subscription[] = [];
   const fakeItems = new Map<string, (FakeFeedItem & { read: boolean })[]>();
   const followFake = (url: string, folder = "", title = "") => {
     const feed = seed.feeds?.[url];
     if (!feed) throw new Error("api: subscribe: not a feed");
     const id = `src-${fakeSubs.length + 1}`;
-    const sub: Subscription = { id, kind: feed.kind ?? "feed", url, title: title || feed.title, siteUrl: feed.siteUrl ?? "", folder, unread: 0, lastFetch: new Date().toISOString(), error: "", errorStatus: 0 };
+    const sub: Subscription = {
+      id,
+      kind: feed.kind ?? "feed",
+      url,
+      title: title || feed.title,
+      siteUrl: feed.siteUrl ?? "",
+      folder,
+      unread: 0,
+      lastFetch: new Date().toISOString(),
+      error: "",
+      errorStatus: 0,
+    };
     fakeSubs.push(sub);
-    fakeItems.set(id, feed.items.map((i) => ({ ...i, read: false })));
+    fakeItems.set(
+      id,
+      feed.items.map((i) => ({ ...i, read: false })),
+    );
     return sub;
   };
   const likedPosts = new Set(seed.likedPosts ?? []);
@@ -230,15 +448,40 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     const sub = fakeSubs.find((x) => x.id === sourceId);
     if (!sub) throw new Error("not found");
     const identities = clone(atproto).map((x) => ({ ...x, canReact: x.canReact ?? true }));
-    const base = { liked: likedPosts.has(itemId), canReact: identities.some((x) => x.canReact), identities };
-    if (sub.kind === "feed") return { ...base, available: false, reason: "Likes and replies work on Bluesky and Standard.site posts." };
-    if (seed.unlinkedPosts?.includes(itemId)) return { ...base, available: false, reason: "This post has no Bluesky post to like or reply to." };
+    const base = {
+      liked: likedPosts.has(itemId),
+      canReact: identities.some((x) => x.canReact),
+      identities,
+    };
+    if (sub.kind === "feed")
+      return {
+        ...base,
+        available: false,
+        reason: "Likes and replies work on Bluesky and Standard.site posts.",
+      };
+    if (seed.unlinkedPosts?.includes(itemId))
+      return {
+        ...base,
+        available: false,
+        reason: "This post has no Bluesky post to like or reply to.",
+      };
     return { ...base, available: true, reason: "" };
   };
   for (const s of seed.subscriptions ?? []) followFake(s.url, s.folder, s.title);
-  const withUnread = (s: Subscription): Subscription => ({ ...s, unread: (fakeItems.get(s.id) ?? []).filter((i) => !i.read).length });
+  const withUnread = (s: Subscription): Subscription => ({
+    ...s,
+    unread: (fakeItems.get(s.id) ?? []).filter((i) => !i.read).length,
+  });
   const toFeedItem = (s: Subscription, i: FakeFeedItem & { read: boolean }): FeedItem => ({
-    id: i.id, sourceId: s.id, sourceTitle: s.title, title: i.title, url: i.url ?? "", author: i.author ?? "", published: i.published, summary: i.summary ?? "", read: i.read,
+    id: i.id,
+    sourceId: s.id,
+    sourceTitle: s.title,
+    title: i.title,
+    url: i.url ?? "",
+    author: i.author ?? "",
+    published: i.published,
+    summary: i.summary ?? "",
+    read: i.read,
   });
   const fakeItem = (sourceId: string, itemId: string) => {
     const s = fakeSubs.find((x) => x.id === sourceId);
@@ -259,7 +502,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const drafts: Record<string, Record<string, Draft>> = {};
   const failures = new Map<Method, { err: Error; times: number }>();
   const holds = new Map<Method, Promise<void>>();
-  const signIns = new Map<string, { host?: string; resolve(a: Account): void; reject(e: Error): void; done?: Account | Error }>();
+  const signIns = new Map<
+    string,
+    { host?: string; resolve(a: Account): void; reject(e: Error): void; done?: Account | Error }
+  >();
   const calls: FakeBridge["calls"] = [];
   let health: HealthReport | undefined;
   let linkReport: LinkReport | undefined;
@@ -272,7 +518,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const unsynced = new Set<string>(); // "<site>:<draft>": saved on this device, not sent to the host yet
   let offline = false;
   const queues: Record<string, QueueStatus> = {};
-  const requests: Record<string, { draft: DraftRef; opts?: PublishOptions; title: string; at: string }[]> = {};
+  const requests: Record<
+    string,
+    { draft: DraftRef; opts?: PublishOptions; title: string; at: string }[]
+  > = {};
   const saveHistory: Record<string, "each" | "squash"> = {};
   const stoppedPreview = (): PreviewStatus => ({ state: "stopped", needs: [], limits: [] });
   const previews: Record<string, PreviewStatus> = {};
@@ -283,43 +532,92 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let storageN = storage.length;
   let atproto: AtprotoIdentity[] = clone(seed.atproto ?? []);
   const atprotoSignIns = new Map<string, string>();
-  const atprotoSites = new Map<string, AtprotoSettings>(Object.entries(clone(seed.atprotoSites ?? {})));
+  const atprotoSites = new Map<string, AtprotoSettings>(
+    Object.entries(clone(seed.atprotoSites ?? {})),
+  );
   const atprotoRecords = new Set<string>();
   const atprotoNames = new Map<string, { name: string; description?: string }>();
   let fediverse: FediverseIdentity[] = clone(seed.fediverse ?? []);
   const fediverseSignIns = new Map<string, { instance: string; code: boolean }>();
-  const fediverseSites = new Map<string, FediverseSettings>(Object.entries(clone(seed.fediverseSites ?? {})));
-  const blueskySites = new Map<string, BlueskySettings>(Object.entries(clone(seed.blueskySites ?? {})));
+  const fediverseSites = new Map<string, FediverseSettings>(
+    Object.entries(clone(seed.fediverseSites ?? {})),
+  );
+  const blueskySites = new Map<string, BlueskySettings>(
+    Object.entries(clone(seed.blueskySites ?? {})),
+  );
   const blueskySuggestion = (siteId: string): BlueskySettings => ({
-    did: "", url: "", key: "bluesky",
-    collections: Object.fromEntries((schemas[siteId]?.collections ?? []).map((c) => [c.name, { post: "off" as const, url: `/${c.name}/{slug}/`, template: "{title} {url}", linkCard: true }])),
+    did: "",
+    url: "",
+    key: "bluesky",
+    collections: Object.fromEntries(
+      (schemas[siteId]?.collections ?? []).map((c) => [
+        c.name,
+        {
+          post: "off" as const,
+          url: `/${c.name}/{slug}/`,
+          template: "{title} {url}",
+          linkCard: true,
+        },
+      ]),
+    ),
   });
   const blueskyStatus = (siteId: string) => {
     const b = blueskySites.get(siteId);
     const x = b && atproto.find((y) => y.did === b.did);
-    return { on: !!b, ...(b ? { settings: clone(b) } : {}), suggestion: blueskySuggestion(siteId), ...(x ? { identity: clone(x) } : {}) };
+    return {
+      on: !!b,
+      ...(b ? { settings: clone(b) } : {}),
+      suggestion: blueskySuggestion(siteId),
+      ...(x ? { identity: clone(x) } : {}),
+    };
   };
   const fediversePosts = new Map<string, FediversePost>(); // siteId + path
   const fediverseUnlinked = new Map<string, FediversePost>(); // posted, link not saved yet
-  const fediverseThreads = new Map<string, { replies: FediverseReply[]; counts: FediverseCounts }>(); // post id
+  const fediverseThreads = new Map<
+    string,
+    { replies: FediverseReply[]; counts: FediverseCounts }
+  >(); // post id
   const fediverseGone = new Set<string>();
   const fediverseRevoked = new Set<string>();
   let fediverseN = 0;
   const fediverseKey = (siteId: string, path: string) => `${siteId}\0${path}`;
   const fediverseSuggestion = (siteId: string): FediverseSettings => ({
-    acct: "", instance: "", url: "", key: "fediverse",
-    collections: Object.fromEntries((schemas[siteId]?.collections ?? []).map((c) => [c.name, { post: "off" as const, url: `/${c.name}/{slug}/`, template: "{title}\n\n{url}", visibility: "public" as const }])),
+    acct: "",
+    instance: "",
+    url: "",
+    key: "fediverse",
+    collections: Object.fromEntries(
+      (schemas[siteId]?.collections ?? []).map((c) => [
+        c.name,
+        {
+          post: "off" as const,
+          url: `/${c.name}/{slug}/`,
+          template: "{title}\n\n{url}",
+          visibility: "public" as const,
+        },
+      ]),
+    ),
   });
   const fediverseStatus = (siteId: string) => {
     const f = fediverseSites.get(siteId);
     const x = f && fediverse.find((y) => y.acct === f.acct);
-    return { on: !!f, ...(f ? { settings: clone(f) } : {}), suggestion: fediverseSuggestion(siteId), ...(x ? { identity: clone(x) } : {}) };
+    return {
+      on: !!f,
+      ...(f ? { settings: clone(f) } : {}),
+      suggestion: fediverseSuggestion(siteId),
+      ...(x ? { identity: clone(x) } : {}),
+    };
   };
   const fediverseCount = (text: string) => text.replace(/https?:\/\/\S+/g, "x".repeat(23)).length;
   /** Fails the next record write, for "pending" (set by tests). */
   let atprotoFailNext = seed.atprotoFailNext ?? 0;
   // Writes the entry's link and "puts" its record, as Publish does.
-  const linkAtproto = (siteId: string, e: Entry, opt: boolean | undefined, retry = false): AtprotoOutcome | undefined => {
+  const linkAtproto = (
+    siteId: string,
+    e: Entry,
+    opt: boolean | undefined,
+    retry = false,
+  ): AtprotoOutcome | undefined => {
     const a = atprotoSites.get(siteId);
     const c = a?.collections[e.ref.collection];
     if (!a || !c) return undefined;
@@ -328,11 +626,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     const publishes = typeof link.publish === "boolean" ? link.publish : c.publish === "all";
     if (!publishes) return undefined;
     if (opt && c.publish === "explicit") link.publish = true;
-    if (typeof link.uri !== "string") link.uri = `at://${a.did}/site.standard.document/3fake${atprotoRecords.size}${Date.now() % 1000}`;
+    if (typeof link.uri !== "string")
+      link.uri = `at://${a.did}/site.standard.document/3fake${atprotoRecords.size}${Date.now() % 1000}`;
     if (!(a.key in e.fields)) e.keys.push(a.key);
     e.fields[a.key] = link;
     const uri = link.uri as string;
-    if (!atproto.some((y) => y.did === a.did)) return { state: "signed-out", uri, detail: "this atproto account needs signing in again" };
+    if (!atproto.some((y) => y.did === a.did))
+      return { state: "signed-out", uri, detail: "this atproto account needs signing in again" };
     if (atprotoFailNext > 0 && !retry) {
       atprotoFailNext--;
       return { state: "pending", uri, detail: "UpstreamFailure" };
@@ -345,9 +645,21 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     const x = a && atproto.find((y) => y.did === a.did);
     return {
       ...(a ? { settings: clone(a) } : {}),
-      suggestion: { did: "", publication: "", url: "", key: "atproto", wellKnown: "static/.well-known/site.standard.publication", collections: { posts: { publish: "all" as const, url: "/posts/{slug}/" } } },
+      suggestion: {
+        did: "",
+        publication: "",
+        url: "",
+        key: "atproto",
+        wellKnown: "static/.well-known/site.standard.publication",
+        collections: { posts: { publish: "all" as const, url: "/posts/{slug}/" } },
+      },
       ...(x ? { identityId: x.id, handle: x.handle } : {}),
-      ...(a ? { name: atprotoNames.get(siteId)?.name, description: atprotoNames.get(siteId)?.description } : {}),
+      ...(a
+        ? {
+            name: atprotoNames.get(siteId)?.name,
+            description: atprotoNames.get(siteId)?.description,
+          }
+        : {}),
     };
   };
   let rev = 1;
@@ -358,7 +670,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const hist: Record<string, Record<string, string>> = {};
   const snap = () => {
     const m: Record<string, string> = {};
-    for (const [sid, files] of Object.entries(main)) for (const [p, e] of Object.entries(files)) m[`${sid}:${p}`] = e.base;
+    for (const [sid, files] of Object.entries(main))
+      for (const [p, e] of Object.entries(files)) m[`${sid}:${p}`] = e.base;
     hist[mainRev] = m;
   };
   snap();
@@ -373,18 +686,31 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const draftsOf = (siteId: string) => (drafts[siteId] ??= {});
   const taxonomyDrafts: Record<string, { ref: DraftRef; edits: Entry[]; updatedAt: string }> = {};
   const taxonomyKey = (siteId: string, name: string) => JSON.stringify([siteId, name]);
-  const taxonomyFor = (siteId: string) => Object.entries(taxonomyDrafts)
-    .filter(([key]) => JSON.parse(key)[0] === siteId).map(([, draft]) => draft);
+  const taxonomyFor = (siteId: string) =>
+    Object.entries(taxonomyDrafts)
+      .filter(([key]) => JSON.parse(key)[0] === siteId)
+      .map(([, draft]) => draft);
   const taxonomyEntry = (siteId: string, path: string): Draft | undefined => {
     for (const bulk of taxonomyFor(siteId)) {
       const entry = bulk.edits.find((item) => item.ref.path === path);
-      if (entry) return { entry: { ...entry, source: "draft", base: bulk.ref.rev }, updatedAt: bulk.updatedAt, isNew: false, mainBase: entry.base };
+      if (entry)
+        return {
+          entry: { ...entry, source: "draft", base: bulk.ref.rev },
+          updatedAt: bulk.updatedAt,
+          isNew: false,
+          mainBase: entry.base,
+        };
     }
   };
   const listTerms = (siteId: string, collection: string, field: string) => {
     site(siteId);
-    const spec = schemas[siteId]?.collections.find((item) => item.name === collection)?.fields.find((item) => item.name === field);
-    if (!spec || (spec.type !== "string" && (spec.type !== "list" || (spec.of ?? "string") !== "string"))) {
+    const spec = schemas[siteId]?.collections
+      .find((item) => item.name === collection)
+      ?.fields.find((item) => item.name === field);
+    if (
+      !spec ||
+      (spec.type !== "string" && (spec.type !== "list" || (spec.of ?? "string") !== "string"))
+    ) {
       throw new Error("field is not a string or list of strings");
     }
     const terms = new Map<string, TermCount>();
@@ -396,22 +722,40 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         const row = terms.get(term) ?? { value: term, count: 0, entries: [], blocked: [] };
         row.count++;
         row.entries.push(entry.ref.path);
-        if (entry.readOnly || draftsOf(siteId)[entry.ref.path] || taxonomyFor(siteId).some((draft) => draft.edits.some((edit) => edit.ref.path === entry.ref.path))) {
+        if (
+          entry.readOnly ||
+          draftsOf(siteId)[entry.ref.path] ||
+          taxonomyFor(siteId).some((draft) =>
+            draft.edits.some((edit) => edit.ref.path === entry.ref.path),
+          )
+        ) {
           row.blocked.push(entry.ref.path);
         }
         terms.set(term, row);
       }
     }
-    return { rev: mainRev, terms: [...terms.values()].sort((a, b) => a.value.localeCompare(b.value)), incomplete: false, unreadable: [] };
+    return {
+      rev: mainRev,
+      terms: [...terms.values()].sort((a, b) => a.value.localeCompare(b.value)),
+      incomplete: false,
+      unreadable: [],
+    };
   };
   const changeTerms = (siteId: string, edit: TermEdit, merge: boolean): DraftRef => {
     const { rev, terms } = listTerms(siteId, edit.collection, edit.field);
     if (rev !== edit.base) throw conflict("stale", "", "published terms changed");
     const sources = new Set(edit.sources);
     const matches = terms.filter((term) => sources.has(term.value));
-    if (!edit.target.trim() || sources.has(edit.target) || sources.size !== edit.sources.length ||
-      !sources.size || (!merge && sources.size !== 1) || matches.length !== sources.size ||
-      terms.some((term) => term.value === edit.target) !== merge) throw new Error("invalid taxonomy edit");
+    if (
+      !edit.target.trim() ||
+      sources.has(edit.target) ||
+      sources.size !== edit.sources.length ||
+      !sources.size ||
+      (!merge && sources.size !== 1) ||
+      matches.length !== sources.size ||
+      terms.some((term) => term.value === edit.target) !== merge
+    )
+      throw new Error("invalid taxonomy edit");
     const blocked = matches.flatMap((term) => term.blocked);
     if (blocked.length) throw conflict("has-draft", blocked[0], "taxonomy edit is blocked");
     const edits = [...new Set(matches.flatMap((term) => term.entries))].map((path) => {
@@ -421,7 +765,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         const hasTarget = original.includes(edit.target);
         let inserted = false;
         entry.fields[edit.field] = original.flatMap((item) => {
-          if (typeof item !== "string" || (item !== edit.target && !sources.has(item))) return [item];
+          if (typeof item !== "string" || (item !== edit.target && !sources.has(item)))
+            return [item];
           if (inserted || (hasTarget && item !== edit.target)) return [];
           inserted = true;
           return [edit.target];
@@ -437,13 +782,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     return clone(ref);
   };
   const draftNamed = (siteId: string, name: string): [string, Draft] => {
-    const hit = Object.entries(draftsOf(siteId)).find(([, d]) => `${d.entry.ref.collection}/${d.entry.slug}` === name);
+    const hit = Object.entries(draftsOf(siteId)).find(
+      ([, d]) => `${d.entry.ref.collection}/${d.entry.slug}` === name,
+    );
     if (!hit) throw new Error(`draft ${name}: not found`);
     return hit;
   };
   const seenDraft = (siteId: string, ref: DraftRef): [string, Draft] => {
     const [path, d] = draftNamed(siteId, ref.name);
-    if (d.entry.base !== ref.rev) throw conflict("stale", path, `draft ${ref.name} changed since it was opened; reload it`);
+    if (d.entry.base !== ref.rev)
+      throw conflict("stale", path, `draft ${ref.name} changed since it was opened; reload it`);
     return [path, d];
   };
   const site = (siteId: string) => {
@@ -463,28 +811,61 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     return e && view(e);
   };
   const summary = (e: Entry, d?: Draft, pending?: "delete" | "move"): EntrySummary => ({
-    ref: clone(e.ref), slug: e.slug, title: String(e.fields.title ?? e.slug), date: String(e.fields.date ?? ""),
-    hasDraft: !!d || !!pending, draftOnly: !!d?.isNew, ...(pending ? { pending } : {}),
-    fields: Object.fromEntries(Object.entries(e.fields).filter(([k, v]) => k !== "body" && (typeof v !== "object" || v === null || (Array.isArray(v) && v.every((x) => typeof x !== "object"))))),
+    ref: clone(e.ref),
+    slug: e.slug,
+    title: String(e.fields.title ?? e.slug),
+    date: String(e.fields.date ?? ""),
+    hasDraft: !!d || !!pending,
+    draftOnly: !!d?.isNew,
+    ...(pending ? { pending } : {}),
+    fields: Object.fromEntries(
+      Object.entries(e.fields).filter(
+        ([k, v]) =>
+          k !== "body" &&
+          (typeof v !== "object" ||
+            v === null ||
+            (Array.isArray(v) && v.every((x) => typeof x !== "object"))),
+      ),
+    ),
     words: e.body.split(/\s+/).filter(Boolean).length,
     ...(d ? { editedAt: d.updatedAt } : {}),
   });
   /** The move draft that takes the entry at path away, if any. */
-  const moveFrom = (siteId: string, path: string) => Object.values(draftsOf(siteId)).find((d) => d.action === "move" && d.from === path);
+  const moveFrom = (siteId: string, path: string) =>
+    Object.values(draftsOf(siteId)).find((d) => d.action === "move" && d.from === path);
   // Published versions per entry, oldest first, for history.
-  const versions: Record<string, { rev: string; entry: Entry; message: string; when: string }[]> = {};
+  const versions: Record<string, { rev: string; entry: Entry; message: string; when: string }[]> =
+    {};
   const record = (siteId: string, path: string, e: Entry, message: string) =>
-    (versions[`${siteId}:${path}`] ??= []).push({ rev: `c${Object.keys(versions).length}${Math.random().toString(36).slice(2, 8)}`, entry: clone(e), message, when: now() });
-  for (const [sid, files] of Object.entries(main)) for (const [p, e] of Object.entries(files)) record(sid, p, e, "Initial version");
-  const slugOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "entry";
+    (versions[`${siteId}:${path}`] ??= []).push({
+      rev: `c${Object.keys(versions).length}${Math.random().toString(36).slice(2, 8)}`,
+      entry: clone(e),
+      message,
+      when: now(),
+    });
+  for (const [sid, files] of Object.entries(main))
+    for (const [p, e] of Object.entries(files)) record(sid, p, e, "Initial version");
+  const slugOf = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9_]+/g, "-")
+      .replace(/^-|-$/g, "") || "entry";
   const claimFree = (siteId: string, path: string) => {
-    if (draftsOf(siteId)[path] || moveFrom(siteId, path)) throw conflict("has-draft", path, `${path} has a draft; publish or discard it first`);
+    if (draftsOf(siteId)[path] || moveFrom(siteId, path))
+      throw conflict("has-draft", path, `${path} has a draft; publish or discard it first`);
   };
-  const copyTo = (siteId: string, ref: EntryRef, to: { collection?: string; slug: string }, move: boolean): DraftRef => {
+  const copyTo = (
+    siteId: string,
+    ref: EntryRef,
+    to: { collection?: string; slug: string },
+    move: boolean,
+  ): DraftRef => {
     const src = move ? main[siteId]?.[ref.path] : current(siteId, ref.path);
     if (!src) throw new Error(`entry ${ref.path}: not found`);
     if (move) claimFree(siteId, ref.path);
-    const col = schemas[siteId]?.collections.find((c) => c.name === (to.collection || ref.collection));
+    const col = schemas[siteId]?.collections.find(
+      (c) => c.name === (to.collection || ref.collection),
+    );
     if (!col) throw new Error(`collection ${to.collection}: not found`);
     if (!to.slug.trim()) throw new Error("the new slug is empty");
     const slug = slugOf(to.slug);
@@ -501,7 +882,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       delete next.fields[key];
       next.keys = next.keys.filter((k) => k !== key);
     }
-    draftsOf(siteId)[path] = { entry: next, updatedAt: now(), isNew: true, mainBase: "", ...(move ? { action: "move" as const, from: ref.path } : {}) };
+    draftsOf(siteId)[path] = {
+      entry: next,
+      updatedAt: now(),
+      isNew: true,
+      mainBase: "",
+      ...(move ? { action: "move" as const, from: ref.path } : {}),
+    };
     return { name: `${col.name}/${slug}`, rev: next.base, entry: clone(next.ref) };
   };
 
@@ -513,97 +900,234 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const ordinary = Object.values(draftsOf(siteId));
       const bulk = taxonomyFor(siteId);
-      return { rev: mainRev, draftCount: ordinary.length + bulk.length,
-        conflictCount: ordinary.filter((draft) => main[siteId]?.[draft.entry.ref.path]?.base !== draft.mainBase).length +
-          bulk.filter((draft) => draft.edits.some((entry) => main[siteId]?.[entry.ref.path]?.base !== entry.base)).length,
-        ...(overviewCache[siteId] ?? { health: null, deploy: null }) };
+      return {
+        rev: mainRev,
+        draftCount: ordinary.length + bulk.length,
+        conflictCount:
+          ordinary.filter((draft) => main[siteId]?.[draft.entry.ref.path]?.base !== draft.mainBase)
+            .length +
+          bulk.filter((draft) =>
+            draft.edits.some((entry) => main[siteId]?.[entry.ref.path]?.base !== entry.base),
+          ).length,
+        ...(overviewCache[siteId] ?? { health: null, deploy: null }),
+      };
     },
     onCloneProgress: (id, callback) => {
       const listeners = cloneListeners.get(id) ?? new Set();
-      listeners.add(callback); cloneListeners.set(id, listeners);
-      return () => { listeners.delete(callback); if (!listeners.size) cloneListeners.delete(id); };
+      listeners.add(callback);
+      cloneListeners.set(id, listeners);
+      return () => {
+        listeners.delete(callback);
+        if (!listeners.size) cloneListeners.delete(id);
+      };
     },
     addSiteTracked: async (request, signal) => {
       if (signal?.aborted) throw new DOMException("Adding site cancelled", "AbortError");
-      const emit = (phase: string, siteId?: string) => cloneListeners.get(request.operationId)?.forEach((callback) => callback({ operationId: request.operationId, phase, siteId }));
-      emit("validating"); emit("cloning");
-      const cancelled = new Promise<never>((_, reject) => signal?.addEventListener("abort", () => reject(new DOMException("Adding site cancelled", "AbortError")), { once: true }));
+      const emit = (phase: string, siteId?: string) =>
+        cloneListeners
+          .get(request.operationId)
+          ?.forEach((callback) => callback({ operationId: request.operationId, phase, siteId }));
+      emit("validating");
+      emit("cloning");
+      const cancelled = new Promise<never>((_, reject) =>
+        signal?.addEventListener(
+          "abort",
+          () => reject(new DOMException("Adding site cancelled", "AbortError")),
+          { once: true },
+        ),
+      );
       try {
-        const result = await Promise.race([bridge.addSite(request.repoUrl, request.branch, request.accountId || undefined, request.root || undefined), cancelled]);
-        if (request.name) sites = sites.map((x) => (x.id === result.id ? { ...x, name: request.name! } : x)), result.name = request.name;
-        emit("checking"); emit("registering"); emit("completed", result.id);
+        const result = await Promise.race([
+          bridge.addSite(
+            request.repoUrl,
+            request.branch,
+            request.accountId || undefined,
+            request.root || undefined,
+          ),
+          cancelled,
+        ]);
+        if (request.name)
+          ((sites = sites.map((x) => (x.id === result.id ? { ...x, name: request.name! } : x))),
+            (result.name = request.name));
+        emit("checking");
+        emit("registering");
+        emit("completed", result.id);
         return result;
-      } catch (error) { emit(signal?.aborted ? "cancelled" : "failed"); throw error; }
+      } catch (error) {
+        emit(signal?.aborted ? "cancelled" : "failed");
+        throw error;
+      }
     },
     listActivity: async (query) => {
-      let items = activity.filter((item) => (!query.siteId || item.siteId === query.siteId) && sites.some((site) => site.id === item.siteId)).slice().reverse();
+      let items = activity
+        .filter(
+          (item) =>
+            (!query.siteId || item.siteId === query.siteId) &&
+            sites.some((site) => site.id === item.siteId),
+        )
+        .slice()
+        .reverse();
       if (query.cursor) {
         let cursor: { site: string; id: string };
-        try { cursor = JSON.parse(atob(query.cursor)); } catch { throw new Error("invalid activity cursor"); }
+        try {
+          cursor = JSON.parse(atob(query.cursor));
+        } catch {
+          throw new Error("invalid activity cursor");
+        }
         if (cursor.site !== (query.siteId ?? "")) throw new Error("invalid activity cursor");
         const index = items.findIndex((item) => item.id === cursor.id);
         if (index < 0) throw new Error("activity cursor expired");
         items = items.slice(index + 1);
       }
       const limit = Math.min(query.limit && query.limit > 0 ? query.limit : 30, 100);
-      return { items: clone(items.slice(0, limit)), available: true, ...(items.length > limit ? { nextCursor: btoa(JSON.stringify({ site: query.siteId ?? "", id: items[limit - 1].id })) } : {}) };
+      return {
+        items: clone(items.slice(0, limit)),
+        available: true,
+        ...(items.length > limit
+          ? {
+              nextCursor: btoa(
+                JSON.stringify({ site: query.siteId ?? "", id: items[limit - 1].id }),
+              ),
+            }
+          : {}),
+      };
     },
-    listSitesWithStats: async () => ({ sites: await Promise.all(sites.map(async (item) => {
-      try { return { site: clone(item), overview: await bridge.siteOverview(item.id) }; }
-      catch { return { site: clone(item), overview: null, unavailable: "site status unavailable" }; }
-    })) }),
+    listSitesWithStats: async () => ({
+      sites: await Promise.all(
+        sites.map(async (item) => {
+          try {
+            return { site: clone(item), overview: await bridge.siteOverview(item.id) };
+          } catch {
+            return { site: clone(item), overview: null, unavailable: "site status unavailable" };
+          }
+        }),
+      ),
+    }),
     searchAll: async (query) => {
       const needle = query.text.trim().toLowerCase();
       const hits: (SearchHit & { score: number })[] = [];
       const seenTags = new Set<string>();
       if (!needle) return { hits: [], coverage: [] };
       if ([...query.text.trim()].length > 200) throw new Error("search query is too long");
-      if (query.kinds?.some((kind) => !["site", "entry", "tag"].includes(kind))) throw new Error("unknown search kind");
-      if (query.siteId && !sites.some((item) => item.id === query.siteId)) throw new Error("site not found");
-      const include = (kind: "site" | "entry" | "tag") => !query.kinds?.length || query.kinds.includes(kind);
+      if (query.kinds?.some((kind) => !["site", "entry", "tag"].includes(kind)))
+        throw new Error("unknown search kind");
+      if (query.siteId && !sites.some((item) => item.id === query.siteId))
+        throw new Error("site not found");
+      const include = (kind: "site" | "entry" | "tag") =>
+        !query.kinds?.length || query.kinds.includes(kind);
       for (const item of sites) {
         if (query.siteId && query.siteId !== item.id) continue;
-        if (include("site") && item.name.toLowerCase().includes(needle)) hits.push({ siteId: item.id, kind: "site", title: item.name, score: 2 });
-        const paths = new Set([...Object.keys(main[item.id] ?? {}), ...Object.keys(draftsOf(item.id))]);
+        if (include("site") && item.name.toLowerCase().includes(needle))
+          hits.push({ siteId: item.id, kind: "site", title: item.name, score: 2 });
+        const paths = new Set([
+          ...Object.keys(main[item.id] ?? {}),
+          ...Object.keys(draftsOf(item.id)),
+        ]);
         for (const path of paths) {
           const draft = draftsOf(item.id)[path];
           if (draft?.action === "delete" || moveFrom(item.id, path)) continue;
-          const value = taxonomyEntry(item.id, path)?.entry ?? draft?.entry ?? main[item.id]?.[path];
+          const value =
+            taxonomyEntry(item.id, path)?.entry ?? draft?.entry ?? main[item.id]?.[path];
           if (!value) continue;
           const title = String(value.fields.title ?? value.slug);
           const lower = title.toLowerCase();
-          const score = lower === needle ? 5 : lower.startsWith(needle) ? 4 : lower.includes(needle) ? 3 : value.body.toLowerCase().includes(needle) ? 1 : 0;
-          if (include("entry") && score) hits.push({ siteId: item.id, kind: "entry", title, entry: value.ref, draft: !!draft || !!taxonomyEntry(item.id, path), snippet: value.body.slice(0, 180), score });
+          const score =
+            lower === needle
+              ? 5
+              : lower.startsWith(needle)
+                ? 4
+                : lower.includes(needle)
+                  ? 3
+                  : value.body.toLowerCase().includes(needle)
+                    ? 1
+                    : 0;
+          if (include("entry") && score)
+            hits.push({
+              siteId: item.id,
+              kind: "entry",
+              title,
+              entry: value.ref,
+              draft: !!draft || !!taxonomyEntry(item.id, path),
+              snippet: value.body.slice(0, 180),
+              score,
+            });
           if (include("tag")) {
-            const collection = schemas[item.id]?.collections.find((col) => col.name === value.ref.collection);
+            const collection = schemas[item.id]?.collections.find(
+              (col) => col.name === value.ref.collection,
+            );
             for (const field of collection?.fields ?? []) {
               if (field.type !== "list" || (field.of ?? "string") !== "string") continue;
               const raw = value.fields[field.name];
               for (const tag of new Set(Array.isArray(raw) ? raw : [raw])) {
                 if (typeof tag === "string" && tag.toLowerCase().includes(needle)) {
                   const id = JSON.stringify([item.id, value.ref.collection, field.name, tag]);
-                  if (!seenTags.has(id)) { seenTags.add(id); hits.push({ siteId: item.id, kind: "tag", title: tag, entry: value.ref, collection: value.ref.collection, field: field.name, score: 2 }); }
+                  if (!seenTags.has(id)) {
+                    seenTags.add(id);
+                    hits.push({
+                      siteId: item.id,
+                      kind: "tag",
+                      title: tag,
+                      entry: value.ref,
+                      collection: value.ref.collection,
+                      field: field.name,
+                      score: 2,
+                    });
+                  }
                 }
               }
             }
           }
         }
       }
-      hits.sort((a, b) => b.score - a.score || a.siteId.localeCompare(b.siteId) || (a.entry?.path ?? "").localeCompare(b.entry?.path ?? "") || a.kind.localeCompare(b.kind));
-      return { hits: hits.slice(0, Math.min(query.limit && query.limit > 0 ? query.limit : 30, 100)).map(({ score: _, ...hit }) => hit), coverage: sites.filter((item) => !query.siteId || query.siteId === item.id).map((item) => ({ siteId: item.id, complete: true, skipped: 0 })) };
+      hits.sort(
+        (a, b) =>
+          b.score - a.score ||
+          a.siteId.localeCompare(b.siteId) ||
+          (a.entry?.path ?? "").localeCompare(b.entry?.path ?? "") ||
+          a.kind.localeCompare(b.kind),
+      );
+      return {
+        hits: hits
+          .slice(0, Math.min(query.limit && query.limit > 0 ? query.limit : 30, 100))
+          .map(({ score: _, ...hit }) => hit),
+        coverage: sites
+          .filter((item) => !query.siteId || query.siteId === item.id)
+          .map((item) => ({ siteId: item.id, complete: true, skipped: 0 })),
+      };
     },
-    listSites: async () => clone(sites).map((s) => ({ ...s, saveHistory: saveHistory[s.id] ?? s.saveHistory ?? "each", ...(liveUrls[s.id] ? { liveUrl: liveUrls[s.id] } : {}) })),
+    listSites: async () =>
+      clone(sites).map((s) => ({
+        ...s,
+        saveHistory: saveHistory[s.id] ?? s.saveHistory ?? "each",
+        ...(liveUrls[s.id] ? { liveUrl: liveUrls[s.id] } : {}),
+      })),
     addSite: async (repoUrl, branch, accountId, rawRoot) => {
       const root = (rawRoot ?? "").trim().replace(/^\/+|\/+$/g, "");
-      if (root.split("/").some((p) => p === ".." || p.startsWith("."))) throw new Error(`api: site folder "${root}" must be a relative path in the repository, like apps/blog`);
-      const overlap = (a: string, b: string) => a === "" || b === "" || a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
-      if (sites.some((s) => s.repoUrl === repoUrl && overlap(s.root ?? "", root))) throw new Error(`${repoUrl} is already a site`);
-      const name = repoUrl.replace(/^https:\/\/[^/]+\//, "").replace(/\.git$/, "") + (root ? `/${root}` : "");
-      const s: SiteSummary = { id: `site${sites.length + 1}`, name, host: new URL(repoUrl).host, repoUrl, branch, lastSync: now(), ...(accountId ? { accountId } : {}), ...(root ? { root } : {}) };
+      if (root.split("/").some((p) => p === ".." || p.startsWith(".")))
+        throw new Error(
+          `api: site folder "${root}" must be a relative path in the repository, like apps/blog`,
+        );
+      const overlap = (a: string, b: string) =>
+        a === "" || b === "" || a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+      if (sites.some((s) => s.repoUrl === repoUrl && overlap(s.root ?? "", root)))
+        throw new Error(`${repoUrl} is already a site`);
+      const name =
+        repoUrl.replace(/^https:\/\/[^/]+\//, "").replace(/\.git$/, "") + (root ? `/${root}` : "");
+      const s: SiteSummary = {
+        id: `site${sites.length + 1}`,
+        name,
+        host: new URL(repoUrl).host,
+        repoUrl,
+        branch,
+        lastSync: now(),
+        ...(accountId ? { accountId } : {}),
+        ...(root ? { root } : {}),
+      };
       sites = [...sites, s];
       return clone(s);
     },
-    listRepositories: async () => clone(seed.repositories ?? { repositories: [], installUrl: "", truncated: false }),
+    listRepositories: async () =>
+      clone(seed.repositories ?? { repositories: [], installUrl: "", truncated: false }),
     remoteInfo: async (repoUrl) => {
       const r = seed.repositories?.repositories.find((x) => x.cloneUrl === repoUrl);
       const b = r?.defaultBranch ?? "main";
@@ -624,13 +1148,25 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     listAccounts: async () => clone(accounts),
     addAccount: async (req) => {
-      const a: Account = { id: `acc${accounts.length + 1}`, host: req.host, kind: req.kind ?? "generic", label: req.label || req.host, createdAt: now(), auth: "token", ...(req.username ? { username: req.username } : {}) };
+      const a: Account = {
+        id: `acc${accounts.length + 1}`,
+        host: req.host,
+        kind: req.kind ?? "generic",
+        label: req.label || req.host,
+        createdAt: now(),
+        auth: "token",
+        ...(req.username ? { username: req.username } : {}),
+      };
       accounts = [...accounts, a];
       return clone(a);
     },
     removeAccount: async (id) => {
-      const users = sites.filter((s) => s.accountId === id).map((s) => s.name).sort();
-      if (users.length) throw new Error(`api: remove account: account is used by a site: ${users.join(", ")}`);
+      const users = sites
+        .filter((s) => s.accountId === id)
+        .map((s) => s.name)
+        .sort();
+      if (users.length)
+        throw new Error(`api: remove account: account is used by a site: ${users.join(", ")}`);
       accounts = accounts.filter((a) => a.id !== id);
     },
     listAtproto: async () => clone(atproto),
@@ -640,10 +1176,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!x) throw new Error("api: enable atproto: identity: not found");
       if (atprotoSites.has(siteId)) throw new Error("atproto is already on for this site");
       if (!input.name.trim()) throw new Error("the site needs a name (up to 300 characters)");
-      if (!/^https:\/\/[^/]+/.test(input.url)) throw new Error(`schema: invalid config: .pressroom/atproto.yml: url must be the site's https address, got "${input.url}"`);
+      if (!/^https:\/\/[^/]+/.test(input.url))
+        throw new Error(
+          `schema: invalid config: .pressroom/atproto.yml: url must be the site's https address, got "${input.url}"`,
+        );
       atprotoSites.set(siteId, {
-        did: x.did, publication: `at://${x.did}/site.standard.publication/3fake${atprotoSites.size}`, url: input.url.replace(/\/$/, ""),
-        key: input.key || "atproto", wellKnown: input.wellKnown || "static/.well-known/site.standard.publication", collections: clone(input.collections),
+        did: x.did,
+        publication: `at://${x.did}/site.standard.publication/3fake${atprotoSites.size}`,
+        url: input.url.replace(/\/$/, ""),
+        key: input.key || "atproto",
+        wellKnown: input.wellKnown || "static/.well-known/site.standard.publication",
+        collections: clone(input.collections),
       });
       sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: x.did } : s));
       atprotoNames.set(siteId, { name: input.name, description: input.description });
@@ -652,9 +1195,15 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     updateAtproto: async (siteId, input) => {
       const a = atprotoSites.get(siteId);
       if (!a) throw new Error("atproto is not turned on for this site");
-      if (input.key && input.key !== a.key) throw new Error("the frontmatter key can't be changed once atproto is on");
+      if (input.key && input.key !== a.key)
+        throw new Error("the frontmatter key can't be changed once atproto is on");
       atprotoNames.set(siteId, { name: input.name, description: input.description });
-      atprotoSites.set(siteId, { ...a, url: input.url.replace(/\/$/, ""), key: input.key || a.key, collections: clone(input.collections) });
+      atprotoSites.set(siteId, {
+        ...a,
+        url: input.url.replace(/\/$/, ""),
+        key: input.key || a.key,
+        collections: clone(input.collections),
+      });
       return atprotoStatus(siteId);
     },
     disableAtproto: async (siteId) => {
@@ -663,11 +1212,21 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     listFediverse: async () => clone(fediverse),
     startFediverseSignIn: async (instance) => {
-      const host = instance.trim().replace(/^https?:\/\//, "").replace(/^@?[^@/]*@/, "").replace(/\/.*$/, "").toLowerCase();
-      if (!host.includes(".")) throw new Error("enter the address of your server, like mastodon.social");
+      const host = instance
+        .trim()
+        .replace(/^https?:\/\//, "")
+        .replace(/^@?[^@/]*@/, "")
+        .replace(/\/.*$/, "")
+        .toLowerCase();
+      if (!host.includes("."))
+        throw new Error("enter the address of your server, like mastodon.social");
       const id = `fsi${fediverseSignIns.size + 1}`;
       fediverseSignIns.set(id, { instance: `https://${host}`, code: !seed.fediverseNeedsCode });
-      return { id, authUrl: `https://${host}/oauth/authorize?fake=1`, needsCode: !!seed.fediverseNeedsCode };
+      return {
+        id,
+        authUrl: `https://${host}/oauth/authorize?fake=1`,
+        needsCode: !!seed.fediverseNeedsCode,
+      };
     },
     submitFediverseCode: async (id, code) => {
       const si = fediverseSignIns.get(id);
@@ -678,12 +1237,21 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     waitFediverseSignIn: async (id) => {
       const si = fediverseSignIns.get(id);
       if (!si) throw new Error("not found");
-      if (!si.code) throw new Error("api: fediverse sign-in: the sign-in was cancelled or timed out");
+      if (!si.code)
+        throw new Error("api: fediverse sign-in: the sign-in was cancelled or timed out");
       fediverseSignIns.delete(id);
       const host = si.instance.replace("https://", "");
       const known = fediverse.find((y) => y.instance === si.instance);
       if (known) return clone(known);
-      const x: FediverseIdentity = { id: `fed${++fediverseN}`, instance: si.instance, acct: `alice@${host}`, accountId: "1001", displayName: "Alice", avatar: "", createdAt: now() };
+      const x: FediverseIdentity = {
+        id: `fed${++fediverseN}`,
+        instance: si.instance,
+        acct: `alice@${host}`,
+        accountId: "1001",
+        displayName: "Alice",
+        avatar: "",
+        createdAt: now(),
+      };
       fediverse.push(x);
       return clone(x);
     },
@@ -693,8 +1261,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     removeFediverse: async (id) => {
       const x = fediverse.find((y) => y.id === id);
       if (!x) throw new Error("not found");
-      const users = sites.filter((s) => s.fediverseAcct === x.acct).map((s) => s.name).sort();
-      if (users.length) throw new Error(`api: remove fediverse account: fediverse account is used by a site: ${users.join(", ")}`);
+      const users = sites
+        .filter((s) => s.fediverseAcct === x.acct)
+        .map((s) => s.name)
+        .sort();
+      if (users.length)
+        throw new Error(
+          `api: remove fediverse account: fediverse account is used by a site: ${users.join(", ")}`,
+        );
       fediverse = fediverse.filter((y) => y.id !== id);
     },
     getFediverseSettings: async (siteId) => fediverseStatus(siteId),
@@ -702,50 +1276,76 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const cur = fediverseSites.get(siteId);
       const x = input.identityId ? fediverse.find((y) => y.id === input.identityId) : undefined;
-      if (input.identityId && !x) throw new Error("api: save fediverse settings: account: not found");
+      if (input.identityId && !x)
+        throw new Error("api: save fediverse settings: account: not found");
       const acct = x?.acct ?? cur?.acct;
       if (!acct) throw new Error("choose the account to post as");
       const url = (input.url.trim() || cur?.url || "").replace(/\/$/, "");
-      if (!url) throw new Error("enter the site's address (https://…), so posts can link to entries");
-      if (!/^https:\/\/[^/]+/.test(url)) throw new Error(`schema: invalid config: .pressroom/fediverse.yml: url must be the site's https address, got "${url}"`);
-      if (cur && input.key && input.key !== cur.key) throw new Error(`the frontmatter key "${cur.key}" can't be changed once fediverse posting is on`);
-      fediverseSites.set(siteId, { acct, instance: x?.instance ?? cur?.instance ?? "", url, key: cur?.key ?? (input.key || "fediverse"), collections: clone(input.collections) });
+      if (!url)
+        throw new Error("enter the site's address (https://…), so posts can link to entries");
+      if (!/^https:\/\/[^/]+/.test(url))
+        throw new Error(
+          `schema: invalid config: .pressroom/fediverse.yml: url must be the site's https address, got "${url}"`,
+        );
+      if (cur && input.key && input.key !== cur.key)
+        throw new Error(
+          `the frontmatter key "${cur.key}" can't be changed once fediverse posting is on`,
+        );
+      fediverseSites.set(siteId, {
+        acct,
+        instance: x?.instance ?? cur?.instance ?? "",
+        url,
+        key: cur?.key ?? (input.key || "fediverse"),
+        collections: clone(input.collections),
+      });
       sites = sites.map((s) => (s.id === siteId ? { ...s, fediverseAcct: acct } : s));
       return fediverseStatus(siteId);
     },
     disableFediverse: async (siteId) => {
-      if (!fediverseSites.delete(siteId)) throw new Error("fediverse posting is not turned on for this site");
+      if (!fediverseSites.delete(siteId))
+        throw new Error("fediverse posting is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, fediverseAcct: undefined } : s));
     },
     previewFediversePost: async (siteId, ref) => {
       const f = fediverseSites.get(siteId);
       const c = f?.collections[ref.collection];
       if (!f) throw new Error("fediverse posting is not turned on for this site");
-      if (!c || c.post !== "explicit") throw new Error("this collection does not post to the fediverse");
+      if (!c || c.post !== "explicit")
+        throw new Error("this collection does not post to the fediverse");
       const e = main[siteId]?.[ref.path];
       const slug = ref.path.replace(/^.*\//, "").replace(/\.[^.]*$/, "");
       const title = String(e?.fields.title ?? slug);
       const link = f.url + c.url.replace("{slug}", slug);
-      const text = c.template.replace("{title}", title).replace("{url}", link).replace("{summary}", "").replace("{tags}", "").trim();
+      const text = c.template
+        .replace("{title}", title)
+        .replace("{url}", link)
+        .replace("{summary}", "")
+        .replace("{tags}", "")
+        .trim();
       return { text, visibility: c.visibility, link, limit: 500, used: fediverseCount(text) };
     },
     postEntryToFediverse: async (siteId, ref, input) => {
       const f = fediverseSites.get(siteId);
       const c = f?.collections[ref.collection];
       if (!f) throw new Error("fediverse posting is not turned on for this site");
-      if (!c || c.post !== "explicit") throw new Error("this collection does not post to the fediverse");
-      if (fediversePosts.has(fediverseKey(siteId, ref.path))) throw new Error("this entry is already posted to the fediverse");
+      if (!c || c.post !== "explicit")
+        throw new Error("this collection does not post to the fediverse");
+      if (fediversePosts.has(fediverseKey(siteId, ref.path)))
+        throw new Error("this entry is already posted to the fediverse");
       const unlinked = fediverseUnlinked.get(fediverseKey(siteId, ref.path));
-      if (unlinked) { // only the link is missing: no new post, whatever the text
+      if (unlinked) {
+        // only the link is missing: no new post, whatever the text
         fediverseUnlinked.delete(fediverseKey(siteId, ref.path));
         fediversePosts.set(fediverseKey(siteId, ref.path), unlinked);
         return clone(unlinked);
       }
       const text = input.text.trim();
       if (!text) throw new Error("write something to post");
-      if (fediverseCount(text) > 500) throw new Error(`the post is too long: ${fediverseCount(text)} of 500 characters`);
+      if (fediverseCount(text) > 500)
+        throw new Error(`the post is too long: ${fediverseCount(text)} of 500 characters`);
       const x = fediverse.find((y) => y.acct === f.acct);
-      if (!x || fediverseRevoked.has(x.id)) throw new Error("this fediverse account needs signing in again");
+      if (!x || fediverseRevoked.has(x.id))
+        throw new Error("this fediverse account needs signing in again");
       const id = `s${++fediverseN}`;
       const post = { url: `${x.instance}/@alice/${id}`, id, instance: x.instance };
       fediversePosts.set(fediverseKey(siteId, ref.path), post);
@@ -754,18 +1354,39 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     getEntryFediverse: async (siteId, ref) => {
       const f = fediverseSites.get(siteId);
       const c = f?.collections[ref.collection];
-      if (!f || !c || c.post !== "explicit") return { state: "off", counts: { replies: 0, favourites: 0, boosts: 0 }, replies: [] } as EntryFediverse;
+      if (!f || !c || c.post !== "explicit")
+        return {
+          state: "off",
+          counts: { replies: 0, favourites: 0, boosts: 0 },
+          replies: [],
+        } as EntryFediverse;
       const unlinked = fediverseUnlinked.get(fediverseKey(siteId, ref.path));
       const post = fediversePosts.get(fediverseKey(siteId, ref.path)) ?? unlinked;
       const x = fediverse.find((y) => y.acct === f.acct);
-      const out: EntryFediverse = { state: "ready", counts: { replies: 0, favourites: 0, boosts: 0 }, replies: [] };
-      if (post) { out.state = "posted"; out.post = clone(post); }
+      const out: EntryFediverse = {
+        state: "ready",
+        counts: { replies: 0, favourites: 0, boosts: 0 },
+        replies: [],
+      };
+      if (post) {
+        out.state = "posted";
+        out.post = clone(post);
+      }
       if (unlinked && !fediversePosts.has(fediverseKey(siteId, ref.path))) out.linkPending = true;
-      if (!x || fediverseRevoked.has(x.id)) { out.state = "signedout"; return out; }
+      if (!x || fediverseRevoked.has(x.id)) {
+        out.state = "signedout";
+        return out;
+      }
       if (!post) return out;
-      if (fediverseGone.has(post.id)) { out.gone = true; return out; }
+      if (fediverseGone.has(post.id)) {
+        out.gone = true;
+        return out;
+      }
       const t = fediverseThreads.get(post.id);
-      if (t) { out.counts = clone(t.counts); out.replies = clone(t.replies); }
+      if (t) {
+        out.counts = clone(t.counts);
+        out.replies = clone(t.replies);
+      }
       return out;
     },
     getFile: async (siteId, name) => {
@@ -775,8 +1396,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const d = draftsOf(siteId)[f.path];
       const e = d?.entry ?? (main[siteId]?.[f.path] && view(main[siteId][f.path]));
       const out: SiteFile = {
-        name, path: f.path, fields: clone(e?.fields ?? {}), keys: [...(e?.keys ?? [])], body: e?.body ?? "", format: f.format,
-        source: d ? "draft" : "main", base: d ? d.entry.base : mainRev, mainRev, exists: !!e, readOnly: false,
+        name,
+        path: f.path,
+        fields: clone(e?.fields ?? {}),
+        keys: [...(e?.keys ?? [])],
+        body: e?.body ?? "",
+        format: f.format,
+        source: d ? "draft" : "main",
+        base: d ? d.entry.base : mainRev,
+        mainRev,
+        exists: !!e,
+        readOnly: false,
         ...(d ? { draft: `${FILES}/${d.entry.slug}` } : {}),
       };
       return out;
@@ -789,12 +1419,28 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const d = ds[f.path];
       const pub = main[siteId]?.[f.path];
       if (d ? edit.base !== d.entry.base : fileAt(edit.base, siteId, f.path) !== pub?.base) {
-        throw conflict(d ? "stale" : "path", f.path, "changed elsewhere since it was opened; reload it");
+        throw conflict(
+          d ? "stale" : "path",
+          f.path,
+          "changed elsewhere since it was opened; reload it",
+        );
       }
       const slug = edit.name.toLowerCase().replace(/[^a-z0-9_]+/g, "-");
-      const src: Entry = d?.entry ?? (pub ? clone(pub) : {
-        ref: { collection: FILES, path: f.path }, slug, fields: {}, keys: [], body: "", format: "yaml-frontmatter", source: "draft", base: "", readOnly: false,
-      });
+      const src: Entry =
+        d?.entry ??
+        (pub
+          ? clone(pub)
+          : {
+              ref: { collection: FILES, path: f.path },
+              slug,
+              fields: {},
+              keys: [],
+              body: "",
+              format: "yaml-frontmatter",
+              source: "draft",
+              base: "",
+              readOnly: false,
+            });
       const next = clone(src);
       for (const [k, v] of Object.entries(edit.fields)) {
         if (!(k in next.fields)) next.keys.push(k);
@@ -807,13 +1453,29 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (edit.body !== undefined) next.body = edit.body;
       const name = `${FILES}/${slug}`;
       if (pub && same(next.fields, src.fields) && next.body === src.body) {
-        return { draft: { name, rev: d ? d.entry.base : edit.base, entry: { collection: "", path: f.path } }, changed: false };
+        return {
+          draft: {
+            name,
+            rev: d ? d.entry.base : edit.base,
+            entry: { collection: "", path: f.path },
+          },
+          changed: false,
+        };
       }
       next.source = "draft";
       next.slug = slug;
       next.base = nextRev();
-      ds[f.path] = { entry: next, updatedAt: now(), isNew: !pub, mainBase: pub?.base ?? "", file: edit.name };
-      return { draft: { name, rev: next.base, entry: { collection: "", path: f.path } }, changed: true };
+      ds[f.path] = {
+        entry: next,
+        updatedAt: now(),
+        isNew: !pub,
+        mainBase: pub?.base ?? "",
+        file: edit.name,
+      };
+      return {
+        draft: { name, rev: next.base, entry: { collection: "", path: f.path } },
+        changed: true,
+      };
     },
     listTerms: async (siteId, collection, field) => listTerms(siteId, collection, field),
     renameTerm: async (siteId, edit) => changeTerms(siteId, edit, false),
@@ -830,9 +1492,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         for (const e of Object.values(main[siteId] ?? {})) {
           if (e.ref.collection !== collection) continue;
           const v = e.fields[f.name];
-          for (const x of Array.isArray(v) ? v : [v]) if (typeof x === "string" && x.trim()) n.set(x.trim(), (n.get(x.trim()) ?? 0) + 1);
+          for (const x of Array.isArray(v) ? v : [v])
+            if (typeof x === "string" && x.trim()) n.set(x.trim(), (n.get(x.trim()) ?? 0) + 1);
         }
-        const values = [...n].filter(([, c]) => list || c > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
+        const values = [...n]
+          .filter(([, c]) => list || c > 1)
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .map(([v]) => v);
         if (values.length) out.push({ field: f.name, values });
       }
       return out;
@@ -840,15 +1506,46 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     getDeployHost: async (siteId) => {
       if (siteId) site(siteId);
       const l = deployLinks[siteId];
-      return { hosts: [{ id: "cloudflare-pages", name: "Cloudflare", hasToken: !!deployToken, tokenHelp: "The token needs Pages: Read.", accountLabel: "Account ID", accountHelp: "A token with only Pages: Read can't list accounts." }], ...(l ? { link: clone(l) } : {}) };
+      return {
+        hosts: [
+          {
+            id: "cloudflare-pages",
+            name: "Cloudflare",
+            hasToken: !!deployToken,
+            tokenHelp: "The token needs Pages: Read.",
+            accountLabel: "Account ID",
+            accountHelp: "A token with only Pages: Read can't list accounts.",
+          },
+        ],
+        ...(l ? { link: clone(l) } : {}),
+      };
     },
     saveDeployHostToken: async (_host, token, _account) => {
-      if (token && token !== "good-token") throw new Error("Cloudflare refused the token; check it and its Pages permission");
+      if (token && token !== "good-token")
+        throw new Error("Cloudflare refused the token; check it and its Pages permission");
       deployToken = token;
     },
     listDeployHostProjects: async (_host) => {
       if (!deployToken) throw new Error("no Cloudflare token is saved");
-      return [{ accountId: "acc1", accountName: "Me", project: "blog", domain: "blog.pages.dev", source: "github", kind: "pages" }, { accountId: "acc1", accountName: "Me", project: "site-worker", tag: "t1", domain: "", source: "", kind: "worker" }];
+      return [
+        {
+          accountId: "acc1",
+          accountName: "Me",
+          project: "blog",
+          domain: "blog.pages.dev",
+          source: "github",
+          kind: "pages",
+        },
+        {
+          accountId: "acc1",
+          accountName: "Me",
+          project: "site-worker",
+          tag: "t1",
+          domain: "",
+          source: "",
+          kind: "worker",
+        },
+      ];
     },
     linkDeployHost: async (siteId, link) => {
       site(siteId);
@@ -858,36 +1555,88 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       delete deployLinks[siteId];
     },
-    refreshDeployStatus: async (siteId) => (siteId ? !!deployLinks[siteId] : Object.keys(deployLinks).length > 0),
+    refreshDeployStatus: async (siteId) =>
+      siteId ? !!deployLinks[siteId] : Object.keys(deployLinks).length > 0,
     getDeployHistory: async (siteId) => {
       site(siteId);
       const l = deployLinks[siteId];
       if (!l) return { linked: false, runs: [] };
-      return { linked: true, link: clone(l), hostName: "Cloudflare", label: l.kind === "worker" ? "Cloudflare Worker" : "Cloudflare Pages", url: "https://dash.cloudflare.com/acc1/pages/view/blog", runs: [
-        { id: "d2", state: "failure", detail: "Failed at the build step", branch: "main", commit: "abc1234def", message: "Publish: Hello", trigger: "push", created: "2026-11-21T10:00:00Z" },
-        { id: "d1", state: "success", detail: "Live", branch: "main", commit: "9999999aaa", message: "Earlier", trigger: "direct upload", created: "2026-11-20T10:00:00Z" },
-      ] };
+      return {
+        linked: true,
+        link: clone(l),
+        hostName: "Cloudflare",
+        label: l.kind === "worker" ? "Cloudflare Worker" : "Cloudflare Pages",
+        url: "https://dash.cloudflare.com/acc1/pages/view/blog",
+        runs: [
+          {
+            id: "d2",
+            state: "failure",
+            detail: "Failed at the build step",
+            branch: "main",
+            commit: "abc1234def",
+            message: "Publish: Hello",
+            trigger: "push",
+            created: "2026-11-21T10:00:00Z",
+          },
+          {
+            id: "d1",
+            state: "success",
+            detail: "Live",
+            branch: "main",
+            commit: "9999999aaa",
+            message: "Earlier",
+            trigger: "direct upload",
+            created: "2026-11-20T10:00:00Z",
+          },
+        ],
+      };
     },
-    deployLog: async () => ({ lines: ["npm run build", "Error: build failed"], total: 2, truncated: false, url: "https://dash.cloudflare.com/acc1/pages/view/blog/d1" }),
+    deployLog: async () => ({
+      lines: ["npm run build", "Error: build failed"],
+      total: 2,
+      truncated: false,
+      url: "https://dash.cloudflare.com/acc1/pages/view/blog/d1",
+    }),
     getBuildMarker: async (siteId) => {
       site(siteId);
-      const m = (buildMarkers[siteId] ??= { generator: "hugo", supported: true, file: "static/pressroom-build.json", path: "/pressroom-build.json", on: false, siteUrl: "", configUrl: "https://example.org/" });
+      const m = (buildMarkers[siteId] ??= {
+        generator: "hugo",
+        supported: true,
+        file: "static/pressroom-build.json",
+        path: "/pressroom-build.json",
+        on: false,
+        siteUrl: "",
+        configUrl: "https://example.org/",
+      });
       return { ...clone(m), siteUrl: liveUrls[siteId] || m.configUrl };
     },
     saveBuildMarker: async (siteId, on) => {
       site(siteId);
-      const m = (buildMarkers[siteId] ??= { generator: "hugo", supported: true, file: "static/pressroom-build.json", path: "/pressroom-build.json", on: false, siteUrl: "", configUrl: "https://example.org/" });
+      const m = (buildMarkers[siteId] ??= {
+        generator: "hugo",
+        supported: true,
+        file: "static/pressroom-build.json",
+        path: "/pressroom-build.json",
+        on: false,
+        siteUrl: "",
+        configUrl: "https://example.org/",
+      });
       m.on = on;
       return { ...clone(m), siteUrl: liveUrls[siteId] || m.configUrl };
     },
     getSeo: async (siteId) => {
       site(siteId);
-      return clone(seo[siteId] ??= defaultSeo());
+      return clone((seo[siteId] ??= defaultSeo()));
     },
     saveSeo: async (siteId, seen, change) => {
       site(siteId);
       const st = (seo[siteId] ??= defaultSeo());
-      if (st.key !== seen) throw conflict("stale", "SEO", "the site's SEO setup changed since it was opened; reload it");
+      if (st.key !== seen)
+        throw conflict(
+          "stale",
+          "SEO",
+          "the site's SEO setup changed since it was opened; reload it",
+        );
       if (change.sitemap !== undefined) {
         if (!st.sitemap.can) throw new Error("the app can't change this site's sitemap");
         st.sitemap.state = change.sitemap ? "on" : "off";
@@ -904,49 +1653,109 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     getFeed: async (siteId) => {
       site(siteId);
-      return clone(feeds[siteId] ?? {
-        generator: "", kind: "unknown", how: "The app doesn't know how this site builds a feed.", feedPath: "", files: [],
-        settings: { enabled: false, title: "", description: "", limit: 0, fullContent: false, collections: [], siteUrl: "" },
-        can: { enabled: false, title: false, description: false, limit: false, fullContent: false, collections: false, siteUrl: false },
-        read: { enabled: false, title: false, description: false, limit: false, fullContent: false, collections: false, siteUrl: false },
-      });
+      return clone(
+        feeds[siteId] ?? {
+          generator: "",
+          kind: "unknown",
+          how: "The app doesn't know how this site builds a feed.",
+          feedPath: "",
+          files: [],
+          settings: {
+            enabled: false,
+            title: "",
+            description: "",
+            limit: 0,
+            fullContent: false,
+            collections: [],
+            siteUrl: "",
+          },
+          can: {
+            enabled: false,
+            title: false,
+            description: false,
+            limit: false,
+            fullContent: false,
+            collections: false,
+            siteUrl: false,
+          },
+          read: {
+            enabled: false,
+            title: false,
+            description: false,
+            limit: false,
+            fullContent: false,
+            collections: false,
+            siteUrl: false,
+          },
+        },
+      );
     },
     saveFeed: async (siteId, seen, want) => {
       site(siteId);
       const cur = feeds[siteId];
       if (!cur) throw new Error("feed: the app can't set up a feed for this site");
-      if (JSON.stringify(cur.settings) !== JSON.stringify(seen)) throw conflict("stale", cur.files[0] ?? "feed", "the site's feed changed since it was opened; reload it");
+      if (JSON.stringify(cur.settings) !== JSON.stringify(seen))
+        throw conflict(
+          "stale",
+          cur.files[0] ?? "feed",
+          "the site's feed changed since it was opened; reload it",
+        );
       for (const k of Object.keys(cur.can) as (keyof FeedSettings)[]) {
-        if (!cur.can[k] && JSON.stringify(cur.settings[k]) !== JSON.stringify(want[k])) throw new Error(`feed: invalid settings: this site's feed doesn't let the app change ${k}`);
+        if (!cur.can[k] && JSON.stringify(cur.settings[k]) !== JSON.stringify(want[k]))
+          throw new Error(
+            `feed: invalid settings: this site's feed doesn't let the app change ${k}`,
+          );
       }
-      if (want.limit < 0 || want.limit > 10000) throw new Error("feed: invalid settings: the number of items must be between 0 (all) and 10000");
+      if (want.limit < 0 || want.limit > 10000)
+        throw new Error(
+          "feed: invalid settings: the number of items must be between 0 (all) and 10000",
+        );
       if ((cur.kind === "none" || cur.kind === "app") && want.enabled) {
         if (!want.title.trim()) throw new Error("feed: invalid settings: the feed needs a title");
-        if (!/^https?:\/\/[^/]+/.test(want.siteUrl)) throw new Error("feed: invalid settings: the site address must be a full URL, like https://example.com");
-        if (!want.collections.length) throw new Error("feed: invalid settings: pick at least one collection for the feed");
+        if (!/^https?:\/\/[^/]+/.test(want.siteUrl))
+          throw new Error(
+            "feed: invalid settings: the site address must be a full URL, like https://example.com",
+          );
+        if (!want.collections.length)
+          throw new Error("feed: invalid settings: pick at least one collection for the feed");
       }
-      const kind = cur.kind === "none" && want.enabled ? "app" : cur.kind === "app" && !want.enabled ? "none" : cur.kind;
+      const kind =
+        cur.kind === "none" && want.enabled
+          ? "app"
+          : cur.kind === "app" && !want.enabled
+            ? "none"
+            : cur.kind;
       feeds[siteId] = { ...cur, kind, settings: clone(want) };
       return clone(feeds[siteId]);
     },
     checkStorage: async (id, bucket) => {
       if (!bucket.trim()) throw new Error("name the bucket to test");
-      if (bucket === "refused") return { ok: false, url: "", detail: "could not list the bucket: access denied" };
+      if (bucket === "refused")
+        return { ok: false, url: "", detail: "could not list the bucket: access denied" };
       return { ok: true, url: id, detail: "listed and wrote a test file" };
     },
     checkFeedLive: async (siteId) => {
       const f = feeds[siteId];
       if (!f?.settings.enabled) throw new Error("this site has no feed to check");
-      return { ok: true, url: f.settings.siteUrl.replace(/\/$/, "") + f.feedPath, detail: "the site serves the feed" };
+      return {
+        ok: true,
+        url: f.settings.siteUrl.replace(/\/$/, "") + f.feedPath,
+        detail: "the site serves the feed",
+      };
     },
     checkAtprotoLive: async (siteId) => {
       const a = atprotoSites.get(siteId);
       if (!a) throw new Error("atproto is not turned on for this site");
-      return { ok: false, url: `${a.url}/.well-known/site.standard.publication`, detail: "the site answered 404; deploy it after turning atproto on" };
+      return {
+        ok: false,
+        url: `${a.url}/.well-known/site.standard.publication`,
+        detail: "the site answered 404; deploy it after turning atproto on",
+      };
     },
     startAtprotoSignIn: async (handle) => {
       const h = handle.trim().replace(/^@/, "").toLowerCase();
-      if (!/^[a-z0-9.-]+\.[a-z]+$/.test(h)) throw new Error("api: atproto sign-in: failed to resolve handle");
+      if (!/^[a-z0-9.-]+\.[a-z]+$/.test(h))
+        throw new Error("api: atproto sign-in: failed to resolve handle");
       const id = `as${atprotoSignIns.size + 1}`;
       atprotoSignIns.set(id, h);
       return { id, authUrl: `https://bsky.social/oauth/authorize?request_uri=${id}` };
@@ -958,7 +1767,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const did = `did:plc:${h.replace(/[^a-z0-9]/g, "")}`;
       let x = atproto.find((a) => a.did === did);
       if (!x) {
-        x = { id: `at${atproto.length + 1}`, handle: h, did, pds: "https://bsky.social", createdAt: now() };
+        x = {
+          id: `at${atproto.length + 1}`,
+          handle: h,
+          did,
+          pds: "https://bsky.social",
+          createdAt: now(),
+        };
         atproto = [...atproto, x];
       }
       return clone(x);
@@ -969,18 +1784,31 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     removeAtproto: async (id) => {
       const x = atproto.find((a) => a.id === id);
       if (!x) throw new Error("not found");
-      const users = sites.filter((s) => s.atprotoDid === x.did).map((s) => s.name).sort();
-      if (users.length) throw new Error(`api: remove atproto identity: atproto identity is used by a site: ${users.join(", ")}`);
+      const users = sites
+        .filter((s) => s.atprotoDid === x.did)
+        .map((s) => s.name)
+        .sort();
+      if (users.length)
+        throw new Error(
+          `api: remove atproto identity: atproto identity is used by a site: ${users.join(", ")}`,
+        );
       atproto = atproto.filter((a) => a.id !== id);
     },
     listStorage: async () => clone(storage),
     addStorage: async (req) => {
       if (!req.label.trim()) throw new Error("give the storage a label");
-      if (!/^https?:\/\//.test(req.endpoint)) throw new Error("the endpoint must be an http(s) URL");
-      if (!req.accessKey || !req.secret) throw new Error("both the access key and the secret are needed");
+      if (!/^https?:\/\//.test(req.endpoint))
+        throw new Error("the endpoint must be an http(s) URL");
+      if (!req.accessKey || !req.secret)
+        throw new Error("both the access key and the secret are needed");
       const x: StorageIdentity = {
-        id: `st${++storageN}`, label: req.label.trim(), kind: "s3", endpoint: req.endpoint.replace(/\/$/, ""),
-        ...(req.region ? { region: req.region } : {}), accessKeyHint: req.accessKey.slice(-4), createdAt: now(),
+        id: `st${++storageN}`,
+        label: req.label.trim(),
+        kind: "s3",
+        endpoint: req.endpoint.replace(/\/$/, ""),
+        ...(req.region ? { region: req.region } : {}),
+        accessKeyHint: req.accessKey.slice(-4),
+        createdAt: now(),
       };
       storage = [...storage, x];
       return clone(x);
@@ -988,8 +1816,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     updateStorage: async (id, u) => {
       const x = storage.find((s) => s.id === id);
       if (!x) throw new Error("not found");
-      if ((u.accessKey === undefined) !== (u.secret === undefined)) throw new Error("change the access key and the secret together");
-      if (u.accessKey !== undefined && (!u.accessKey.trim() || !u.secret?.trim())) throw new Error("both the access key and the secret are needed");
+      if ((u.accessKey === undefined) !== (u.secret === undefined))
+        throw new Error("change the access key and the secret together");
+      if (u.accessKey !== undefined && (!u.accessKey.trim() || !u.secret?.trim()))
+        throw new Error("both the access key and the secret are needed");
       if (u.label !== undefined) x.label = u.label.trim();
       if (u.endpoint !== undefined) {
         if (!u.endpoint.trim()) throw new Error("the endpoint is needed");
@@ -1000,8 +1830,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return clone(x);
     },
     removeStorage: async (id) => {
-      const users = sites.filter((s) => Object.values(s.storageBindings ?? {}).includes(id)).map((s) => s.name).sort();
-      if (users.length) throw new Error(`api: remove storage: storage identity is used by a site: ${users.join(", ")}`);
+      const users = sites
+        .filter((s) => Object.values(s.storageBindings ?? {}).includes(id))
+        .map((s) => s.name)
+        .sort();
+      if (users.length)
+        throw new Error(
+          `api: remove storage: storage identity is used by a site: ${users.join(", ")}`,
+        );
       storage = storage.filter((s) => s.id !== id);
     },
     updateAccount: async (id, u) => {
@@ -1009,7 +1845,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!a) throw new Error("not found");
       for (const k of ["label", "authorName", "authorEmail"] as const) {
         // eslint-disable-next-line no-control-regex
-        if (/[<>\u0000-\u001f\u007f]/.test(u[k]?.trim() ?? "")) throw new Error(`the ${k} cannot contain < > or control characters`);
+        if (/[<>\u0000-\u001f\u007f]/.test(u[k]?.trim() ?? ""))
+          throw new Error(`the ${k} cannot contain < > or control characters`);
       }
       if (u.label !== undefined) {
         if (!u.label.trim()) throw new Error("the label cannot be empty");
@@ -1018,7 +1855,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       for (const k of ["authorName", "authorEmail"] as const) {
         if (u[k] === undefined) continue;
         const v = u[k]!.trim();
-        if (k === "authorEmail" && v && !v.includes("@")) throw new Error(`"${v}" is not an email address`);
+        if (k === "authorEmail" && v && !v.includes("@"))
+          throw new Error(`"${v}" is not an email address`);
         if (v) a[k] = v;
         else delete a[k];
       }
@@ -1028,8 +1866,19 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     startSignIn: async (req) => {
       const id = `signin${signIns.size + 1}`;
       const gitlab = req?.host === "gitlab.com";
-      const s: SignIn = { id, userCode: "WDJB-MJHT", verificationUri: gitlab ? "https://gitlab.com/oauth/device" : "https://github.com/login/device", expiresAt: "2026-11-16T10:15:00Z" };
-      signIns.set(id, { resolve: () => {}, reject: () => {}, host: gitlab ? "gitlab.com" : "github.com" });
+      const s: SignIn = {
+        id,
+        userCode: "WDJB-MJHT",
+        verificationUri: gitlab
+          ? "https://gitlab.com/oauth/device"
+          : "https://github.com/login/device",
+        expiresAt: "2026-11-16T10:15:00Z",
+      };
+      signIns.set(id, {
+        resolve: () => {},
+        reject: () => {},
+        host: gitlab ? "gitlab.com" : "github.com",
+      });
       return s;
     },
     waitSignIn: (id) =>
@@ -1058,54 +1907,94 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const cur = schemas[siteId];
       if (!cur) throw new Error(`site ${siteId}: no schema`);
-      if (JSON.stringify(cur.collections) !== JSON.stringify(seen)) throw conflict("stale", "pressroom.yml", "the site's collections changed since they were opened; reload them");
+      if (JSON.stringify(cur.collections) !== JSON.stringify(seen))
+        throw conflict(
+          "stale",
+          "pressroom.yml",
+          "the site's collections changed since they were opened; reload them",
+        );
       const names = new Set<string>();
       for (const { collection: c } of edits) {
         if (!c.name.trim()) throw new Error("every collection needs a name");
-        if (names.has(c.name)) throw new Error(`schema: invalid config: collection "${c.name}" is defined twice`);
+        if (names.has(c.name))
+          throw new Error(`schema: invalid config: collection "${c.name}" is defined twice`);
         names.add(c.name);
-        if (!c.path.trim() || c.path.includes("..")) throw new Error(`collection "${c.name}": the folder must be a path in the site, like content/posts`);
+        if (!c.path.trim() || c.path.includes(".."))
+          throw new Error(
+            `collection "${c.name}": the folder must be a path in the site, like content/posts`,
+          );
         const check = (fs: Field[]) => {
           for (const f of fs) {
             if (!f.name.trim()) throw new Error(`collection "${c.name}": every field needs a name`);
-            if (f.type === "select" && !f.options?.length) throw new Error(`collection "${c.name}": select field "${f.name}" needs options`);
+            if (f.type === "select" && !f.options?.length)
+              throw new Error(`collection "${c.name}": select field "${f.name}" needs options`);
             check(f.fields ?? []);
           }
         };
         check(c.fields);
       }
-      schemas[siteId] = { ...cur, source: "pressroom.yml", sourcePath: "pressroom.yml", collections: clone(edits.map((e) => ({ ...e.collection, label: e.collection.label || e.collection.name, filename: e.collection.filename || "{slug}.md", urlGuess: e.collection.url ? undefined : e.collection.urlGuess }))) };
+      schemas[siteId] = {
+        ...cur,
+        source: "pressroom.yml",
+        sourcePath: "pressroom.yml",
+        collections: clone(
+          edits.map((e) => ({
+            ...e.collection,
+            label: e.collection.label || e.collection.name,
+            filename: e.collection.filename || "{slug}.md",
+            urlGuess: e.collection.url ? undefined : e.collection.urlGuess,
+          })),
+        ),
+      };
       return clone(schemas[siteId]);
     },
     saveMediaConfig: async (siteId, seen, media) => {
       site(siteId);
       const cur = schemas[siteId];
       if (!cur) throw new Error(`site ${siteId}: no schema`);
-      if (JSON.stringify(cur.media ?? []) !== JSON.stringify(seen)) throw conflict("stale", "pressroom.yml", "the site's media settings changed since they were opened; reload them");
+      if (JSON.stringify(cur.media ?? []) !== JSON.stringify(seen))
+        throw conflict(
+          "stale",
+          "pressroom.yml",
+          "the site's media settings changed since they were opened; reload them",
+        );
       const names = new Set<string>();
       for (const m of media) {
         if (!m.name.trim()) throw new Error("a media target needs a name");
         if (names.has(m.name)) throw new Error(`media: two media targets are named "${m.name}"`);
         names.add(m.name);
-        if (m.storage === "repo" && !m.input.trim()) throw new Error("media: input must be a folder inside the site");
-        if (m.storage === "s3" && (!m.s3?.bucket || !m.s3.publicUrl)) throw new Error(`media "${m.name}": s3 needs bucket and publicUrl`);
+        if (m.storage === "repo" && !m.input.trim())
+          throw new Error("media: input must be a folder inside the site");
+        if (m.storage === "s3" && (!m.s3?.bucket || !m.s3.publicUrl))
+          throw new Error(`media "${m.name}": s3 needs bucket and publicUrl`);
       }
-      schemas[siteId] = { ...cur, source: "pressroom.yml", sourcePath: "pressroom.yml", media: clone(media.map((m) => ({ ...m, inferred: undefined }))) };
+      schemas[siteId] = {
+        ...cur,
+        source: "pressroom.yml",
+        sourcePath: "pressroom.yml",
+        media: clone(media.map((m) => ({ ...m, inferred: undefined }))),
+      };
       return clone(schemas[siteId]);
     },
-    proposeSchema: async (siteId) => clone(schemas[siteId] ?? { source: "inferred", collections: [] }),
+    proposeSchema: async (siteId) =>
+      clone(schemas[siteId] ?? { source: "inferred", collections: [] }),
     listEntries: async (siteId, collection) => {
       site(siteId);
       const rows: EntrySummary[] = [];
       const ds = draftsOf(siteId);
       for (const [p, e] of Object.entries(main[siteId] ?? {})) {
         if (e.ref.collection !== collection) continue;
-        const pending = ds[p]?.action === "delete" ? "delete" : moveFrom(siteId, p) ? "move" : undefined;
+        const pending =
+          ds[p]?.action === "delete" ? "delete" : moveFrom(siteId, p) ? "move" : undefined;
         const draft = ds[p] ?? taxonomyEntry(siteId, p);
-        rows.push(summary(pending ? e : draft?.entry ?? e, draft, pending));
+        rows.push(summary(pending ? e : (draft?.entry ?? e), draft, pending));
       }
-      for (const [p, d] of Object.entries(ds)) if (d.isNew && d.entry.ref.collection === collection && !main[siteId]?.[p]) rows.push(summary(d.entry, d));
-      rows.sort((a, b) => (a.date === b.date ? a.title.localeCompare(b.title) : a.date < b.date ? 1 : -1));
+      for (const [p, d] of Object.entries(ds))
+        if (d.isNew && d.entry.ref.collection === collection && !main[siteId]?.[p])
+          rows.push(summary(d.entry, d));
+      rows.sort((a, b) =>
+        a.date === b.date ? a.title.localeCompare(b.title) : a.date < b.date ? 1 : -1,
+      );
       return { entries: rows, truncated: false, rev: mainRev };
     },
     getEntry: async (siteId, ref) => {
@@ -1115,10 +2004,18 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const pub = main[siteId]?.[ref.path];
       if (pub && (d?.action === "delete" || mv)) {
         const base = d?.action === "delete" ? d.entry.base : mv!.entry.base;
-        return { ...clone(pub), source: "draft", base, readOnly: true, pending: mv ? "move" : "delete", ...(mv ? { movedTo: clone(mv.entry.ref) } : {}) };
+        return {
+          ...clone(pub),
+          source: "draft",
+          base,
+          readOnly: true,
+          pending: mv ? "move" : "delete",
+          ...(mv ? { movedTo: clone(mv.entry.ref) } : {}),
+        };
       }
       const e = taxonomyEntry(siteId, ref.path)?.entry ?? current(siteId, ref.path);
-      if (!e || e.ref.collection !== ref.collection) throw new Error(`entry ${ref.path}: not found`);
+      if (!e || e.ref.collection !== ref.collection)
+        throw new Error(`entry ${ref.path}: not found`);
       return clone(e);
     },
     deleteEntry: async (siteId, ref, base) => {
@@ -1126,15 +2023,23 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const e = main[siteId]?.[ref.path];
       if (!e) throw new Error(`entry ${ref.path}: not found`);
       claimFree(siteId, ref.path);
-      if (fileAt(base, siteId, ref.path) !== e.base) throw conflict("path", ref.path, `${ref.path} changed on the publish branch`);
+      if (fileAt(base, siteId, ref.path) !== e.base)
+        throw conflict("path", ref.path, `${ref.path} changed on the publish branch`);
       const next = { ...clone(e), source: "draft" as const, base: nextRev() };
-      draftsOf(siteId)[ref.path] = { entry: next, updatedAt: now(), isNew: false, mainBase: e.base, action: "delete" };
+      draftsOf(siteId)[ref.path] = {
+        entry: next,
+        updatedAt: now(),
+        isNew: false,
+        mainBase: e.base,
+        action: "delete",
+      };
       return { name: `${e.ref.collection}/${e.slug}`, rev: next.base, entry: clone(e.ref) };
     },
     renameEntry: async (siteId, ref, base, to) => {
       site(siteId);
       const e = main[siteId]?.[ref.path];
-      if (e && fileAt(base, siteId, ref.path) !== e.base) throw conflict("path", ref.path, `${ref.path} changed on the publish branch`);
+      if (e && fileAt(base, siteId, ref.path) !== e.base)
+        throw conflict("path", ref.path, `${ref.path} changed on the publish branch`);
       return copyTo(siteId, ref, to, true);
     },
     duplicateEntry: async (siteId, ref, slug) => {
@@ -1144,7 +2049,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     entryHistory: async (siteId, ref) => {
       site(siteId);
       const vs = versions[`${siteId}:${ref.path}`] ?? [];
-      return { more: false, commits: [...vs].reverse().map((v) => ({ rev: v.rev, message: v.message, author: "Octo Cat", login: "octocat", when: v.when })) };
+      return {
+        more: false,
+        commits: [...vs].reverse().map((v) => ({
+          rev: v.rev,
+          message: v.message,
+          author: "Octo Cat",
+          login: "octocat",
+          when: v.when,
+        })),
+      };
     },
     getEntryAt: async (siteId, ref, rev) => {
       site(siteId);
@@ -1157,23 +2071,59 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!v) throw new Error(`entry ${ref.path} at ${rev}: not found`);
       const cur = current(siteId, ref.path);
       const del = Object.keys(cur?.fields ?? {}).filter((k) => !(k in v.entry.fields));
-      return impl.saveDraft(siteId, { ref, base, fields: clone(v.entry.fields), delete: del, body: v.entry.body });
+      return impl.saveDraft(siteId, {
+        ref,
+        base,
+        fields: clone(v.entry.fields),
+        delete: del,
+        body: v.entry.body,
+      });
     },
     checkHealth: async (siteId) => {
       site(siteId);
-      const result = clone(health ?? { issues: [], entries: 0, checkedAt: now(), rev: mainRev, truncated: false, skipped: 0 });
-      const cache = overviewCache[siteId] ??= { health: null, deploy: null };
-      cache.health = { rev: result.rev, checkedAt: result.checkedAt, issues: result.issues.length, truncated: result.truncated, skipped: result.skipped };
+      const result = clone(
+        health ?? {
+          issues: [],
+          entries: 0,
+          checkedAt: now(),
+          rev: mainRev,
+          truncated: false,
+          skipped: 0,
+        },
+      );
+      const cache = (overviewCache[siteId] ??= { health: null, deploy: null });
+      cache.health = {
+        rev: result.rev,
+        checkedAt: result.checkedAt,
+        issues: result.issues.length,
+        truncated: result.truncated,
+        skipped: result.skipped,
+      };
       return result;
     },
     checkLinks: async (siteId) => {
       site(siteId);
-      return clone(linkReport ?? { links: [], total: 0, unchecked: [], uncheckedExternal: 0, checkedAt: now(), rev: "", truncated: false });
+      return clone(
+        linkReport ?? {
+          links: [],
+          total: 0,
+          unchecked: [],
+          uncheckedExternal: 0,
+          checkedAt: now(),
+          rev: "",
+          truncated: false,
+        },
+      );
     },
     startExternalCheck: async (siteId) => {
       site(siteId);
       if (externalRuns[siteId]?.running) return;
-      externalRuns[siteId] = { running: true, done: 0, total: linkReport?.uncheckedExternal ?? 0, cancelled: false };
+      externalRuns[siteId] = {
+        running: true,
+        done: 0,
+        total: linkReport?.uncheckedExternal ?? 0,
+        cancelled: false,
+      };
     },
     externalCheckStatus: async (siteId) => {
       site(siteId);
@@ -1192,18 +2142,39 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const hit = linkReport?.links.find((l) => l.url === url);
       if (hit) return clone(hit);
-      return { ref: { collection: "", path: "" }, title: "", line: 0, bodyLine: 0, col: 0, text: "", url, kind: "external", status: "ok", detail: "" } satisfies Link;
+      return {
+        ref: { collection: "", path: "" },
+        title: "",
+        line: 0,
+        bodyLine: 0,
+        col: 0,
+        text: "",
+        url,
+        kind: "external",
+        status: "ok",
+        detail: "",
+      } satisfies Link;
     },
     entryImages: async (siteId, ref) => {
       const entry = await bridge.getEntry(siteId, ref);
       const result: import("@pressroom/bridge").ImageLocation[] = [];
       let fenced = false;
       for (const [index, line] of entry.body.split("\n").entries()) {
-        if (/^\s{0,3}(```|~~~)/.test(line)) { fenced = !fenced; continue; }
+        if (/^\s{0,3}(```|~~~)/.test(line)) {
+          fenced = !fenced;
+          continue;
+        }
         if (fenced || /^ {4}|^\t/.test(line)) continue;
         const visible = line.replace(/<!--.*?-->|`[^`]*`/g, (match) => " ".repeat(match.length));
-        const record = (offset: number, url: string) => result.push({ ref: clone(ref), bodyLine: index + 1, col: new TextEncoder().encode(line.slice(0, offset)).length, url });
-        const markdown = /!\[[^\]]*\]\(\s*(?:<([^>\n]+)>|((?:[^()\s\\]|\([^()\s\\]*\))+))(?:\s+"[^"\n]*")?\s*\)/g;
+        const record = (offset: number, url: string) =>
+          result.push({
+            ref: clone(ref),
+            bodyLine: index + 1,
+            col: new TextEncoder().encode(line.slice(0, offset)).length,
+            url,
+          });
+        const markdown =
+          /!\[[^\]]*\]\(\s*(?:<([^>\n]+)>|((?:[^()\s\\]|\([^()\s\\]*\))+))(?:\s+"[^"\n]*")?\s*\)/g;
         for (const match of visible.matchAll(markdown)) {
           const url = match[1] ?? match[2];
           record(match.index! + match[0].indexOf(url), url);
@@ -1218,7 +2189,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
             while (/\s|\//.test(tag[attributes.lastIndex] ?? "")) attributes.lastIndex++;
             const attr = attributes.exec(tag);
             if (!attr) break;
-            if (attr[1].toLowerCase() !== "src" || (attr[2] === undefined && attr[3] === undefined)) continue;
+            if (attr[1].toLowerCase() !== "src" || (attr[2] === undefined && attr[3] === undefined))
+              continue;
             const url = attr[2] ?? attr[3];
             record(match.index! + attr.index + attr[0].lastIndexOf(url), url);
             break;
@@ -1230,28 +2202,72 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     fixImage: async (siteId, fix) => {
       const images = await bridge.entryImages(siteId, fix.ref);
-      if (!images.some((image) => image.bodyLine === fix.bodyLine && image.col === fix.col && image.url === fix.old)) throw conflict("stale", fix.ref.path, "The image changed since the check. Run the check again.");
-      if (!fix.new || /[\s)"'<>\\]/u.test(fix.new)) throw new Error("image address is empty or contains invalid characters");
+      if (
+        !images.some(
+          (image) =>
+            image.bodyLine === fix.bodyLine && image.col === fix.col && image.url === fix.old,
+        )
+      )
+        throw conflict(
+          "stale",
+          fix.ref.path,
+          "The image changed since the check. Run the check again.",
+        );
+      if (!fix.new || /[\s)"'<>\\]/u.test(fix.new))
+        throw new Error("image address is empty or contains invalid characters");
       const entry = await bridge.getEntry(siteId, fix.ref);
       const lines = entry.body.split("\n");
       const bytes = new TextEncoder().encode(lines[fix.bodyLine - 1]);
-      const line = new TextDecoder().decode(bytes.slice(0, fix.col)) + fix.new + new TextDecoder().decode(bytes.slice(fix.col + new TextEncoder().encode(fix.old).length));
+      const line =
+        new TextDecoder().decode(bytes.slice(0, fix.col)) +
+        fix.new +
+        new TextDecoder().decode(bytes.slice(fix.col + new TextEncoder().encode(fix.old).length));
       lines[fix.bodyLine - 1] = line;
-      return bridge.saveDraft(siteId, { ref: fix.ref, base: entry.base, fields: {}, body: lines.join("\n") });
+      return bridge.saveDraft(siteId, {
+        ref: fix.ref,
+        base: entry.base,
+        fields: {},
+        body: lines.join("\n"),
+      });
     },
     fixLink: async (siteId, fix) => {
       site(siteId);
-      const i = linkReport?.links.findIndex((l) => l.ref.path === fix.ref.path && l.bodyLine === fix.bodyLine && l.col === fix.col && l.url === fix.old) ?? -1;
-      if (!linkReport || i < 0) throw conflict("stale", fix.ref.path, "the link is no longer where it was; run the check again");
+      const i =
+        linkReport?.links.findIndex(
+          (l) =>
+            l.ref.path === fix.ref.path &&
+            l.bodyLine === fix.bodyLine &&
+            l.col === fix.col &&
+            l.url === fix.old,
+        ) ?? -1;
+      if (!linkReport || i < 0)
+        throw conflict(
+          "stale",
+          fix.ref.path,
+          "the link is no longer where it was; run the check again",
+        );
       linkReport.links.splice(i, 1);
-      return { draft: { name: `${fix.ref.collection}/${fix.ref.path}`, rev: `fix${calls.length}`, entry: clone(fix.ref) }, changed: true };
+      return {
+        draft: {
+          name: `${fix.ref.collection}/${fix.ref.path}`,
+          rev: `fix${calls.length}`,
+          entry: clone(fix.ref),
+        },
+        changed: true,
+      };
     },
     waybackCopy: async (url) => `https://web.archive.org/web/2020/${url}`,
     listQueue: async (siteId) => {
       site(siteId);
       if (queues[siteId]) return clone(queues[siteId]);
       const items: QueueItem[] = (requests[siteId] ?? []).map((r) => ({
-        id: `publish:${r.draft.name}`, kind: "publish", draft: r.draft.name, entry: clone(r.draft.entry), title: r.title, state: "waiting", since: r.at,
+        id: `publish:${r.draft.name}`,
+        kind: "publish",
+        draft: r.draft.name,
+        entry: clone(r.draft.entry),
+        title: r.title,
+        state: "waiting",
+        since: r.at,
       }));
       return { items, offline, needsSignIn: false };
     },
@@ -1270,7 +2286,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     setLiveUrl: async (siteId, address) => {
       site(siteId);
-      if (address && !/^https?:\/\/[^/]+/.test(address.trim())) throw new Error("the live site's address must start with https:// or http://");
+      if (address && !/^https?:\/\/[^/]+/.test(address.trim()))
+        throw new Error("the live site's address must start with https:// or http://");
       liveUrls[siteId] = address.trim();
     },
     setSaveHistory: async (siteId, mode) => {
@@ -1292,11 +2309,20 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const bulk = taxonomyDrafts[taxonomyKey(siteId, draft.name)];
       if (bulk) {
-        if (bulk.ref.rev !== draft.rev) throw conflict("stale", draft.entry.path, "taxonomy draft changed");
+        if (bulk.ref.rev !== draft.rev)
+          throw conflict("stale", draft.entry.path, "taxonomy draft changed");
         return { issues: [], entries: bulk.edits.length };
       }
-      if (!Object.values(draftsOf(siteId)).some((x) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name)) {
-        throw conflict("stale", draft.entry.path, `draft ${draft.name} was published or discarded elsewhere; reload it`);
+      if (
+        !Object.values(draftsOf(siteId)).some(
+          (x) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name,
+        )
+      ) {
+        throw conflict(
+          "stale",
+          draft.entry.path,
+          `draft ${draft.name} was published or discarded elsewhere; reload it`,
+        );
       }
       return clone(draftChecks[draft.entry.path] ?? { issues: [], entries: 1 });
     },
@@ -1308,7 +2334,15 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const cur = previews[siteId]?.state;
       if (cur === "starting" || cur === "ready") return;
-      previews[siteId] = clone(previewOutcomes[siteId] ?? { state: "ready", generator: "hugo", url: "http://127.0.0.1:4321", needs: [], limits: [] });
+      previews[siteId] = clone(
+        previewOutcomes[siteId] ?? {
+          state: "ready",
+          generator: "hugo",
+          url: "http://127.0.0.1:4321",
+          needs: [],
+          limits: [],
+        },
+      );
     },
     stopPreview: async (siteId) => {
       site(siteId);
@@ -1323,7 +2357,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const p = previews[siteId];
       if (p?.state !== "ready" || !p.url) throw new Error("the preview is not running");
-      const slug = main[siteId]?.[ref.path]?.slug ?? ref.path.split("/").pop()?.replace(/\.[^.]+$/, "") ?? "";
+      const slug =
+        main[siteId]?.[ref.path]?.slug ??
+        ref.path
+          .split("/")
+          .pop()
+          ?.replace(/\.[^.]+$/, "") ??
+        "";
       return { url: `${p.url}/${slug}/` };
     },
     getCompleteSite: async (siteId) => {
@@ -1358,33 +2398,75 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       const bulk = taxonomyDrafts[taxonomyKey(siteId, draft.name)];
       if (bulk) {
-        if (bulk.ref.rev !== draft.rev) throw conflict("stale", draft.entry.path, "taxonomy draft changed");
+        if (bulk.ref.rev !== draft.rev)
+          throw conflict("stale", draft.entry.path, "taxonomy draft changed");
         const files = bulk.edits.map((entry) => ({
-          path: entry.ref.path, kind: "changed" as const, size: JSON.stringify(entry.fields).length + entry.body.length, lfs: false,
+          path: entry.ref.path,
+          kind: "changed" as const,
+          size: JSON.stringify(entry.fields).length + entry.body.length,
+          lfs: false,
         }));
-        const behind = bulk.edits.some((entry) => main[siteId]?.[entry.ref.path]?.base !== entry.base);
+        const behind = bulk.edits.some(
+          (entry) => main[siteId]?.[entry.ref.path]?.base !== entry.base,
+        );
         return { behind, files, message: publishMessage(draft.entry.path, files.length) };
       }
-      const hit = Object.entries(draftsOf(siteId)).find(([, x]) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name);
-      if (!hit) throw conflict("stale", draft.entry.path, `draft ${draft.name} was published or discarded elsewhere; reload it`);
+      const hit = Object.entries(draftsOf(siteId)).find(
+        ([, x]) => `${x.entry.ref.collection}/${x.entry.slug}` === draft.name,
+      );
+      if (!hit)
+        throw conflict(
+          "stale",
+          draft.entry.path,
+          `draft ${draft.name} was published or discarded elsewhere; reload it`,
+        );
       const [path, d] = hit;
       const pub = main[siteId]?.[path];
-      const files: DraftChanges["files"] = [{ path, kind: d.action === "delete" ? "deleted" : d.isNew ? "added" : "changed", size: d.action === "delete" ? 0 : JSON.stringify(d.entry.fields).length + d.entry.body.length, lfs: false }];
-      for (const [p, im] of Object.entries(imagesOf(siteId))) if (im.draftOf === path) files.push({ path: p, kind: "added", size: Math.floor(im.data.length * 0.75), lfs: false });
-      return { behind: !!pub && pub.base !== d.mainBase, files: files.sort((a, b) => (a.path < b.path ? -1 : 1)), message: publishMessage(path, files.length) };
+      const files: DraftChanges["files"] = [
+        {
+          path,
+          kind: d.action === "delete" ? "deleted" : d.isNew ? "added" : "changed",
+          size:
+            d.action === "delete" ? 0 : JSON.stringify(d.entry.fields).length + d.entry.body.length,
+          lfs: false,
+        },
+      ];
+      for (const [p, im] of Object.entries(imagesOf(siteId)))
+        if (im.draftOf === path)
+          files.push({
+            path: p,
+            kind: "added",
+            size: Math.floor(im.data.length * 0.75),
+            lfs: false,
+          });
+      return {
+        behind: !!pub && pub.base !== d.mainBase,
+        files: files.sort((a, b) => (a.path < b.path ? -1 : 1)),
+        message: publishMessage(path, files.length),
+      };
     },
     deployStatus: async (siteId, rev) => {
       site(siteId);
-      const result = { rev: rev || mainRev, ...clone(seed.deploys?.[siteId] ?? { state: "none" as const, checks: [] }) };
+      const result = {
+        rev: rev || mainRev,
+        ...clone(seed.deploys?.[siteId] ?? { state: "none" as const, checks: [] }),
+      };
       if (result.rev === mainRev) {
-        const cache = overviewCache[siteId] ??= { health: null, deploy: null };
+        const cache = (overviewCache[siteId] ??= { health: null, deploy: null });
         cache.deploy = { status: clone(result), checkedAt: now() };
       }
       return result;
     },
-    getLibrary: async () => clone(library ?? { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" }),
+    getLibrary: async () =>
+      clone(library ?? { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" }),
     setLibrary: async (repoUrl, branch, accountId) => {
-      library = { set: true, repoUrl, branch, accountId: accountId ?? "", lastSync: new Date().toISOString() };
+      library = {
+        set: true,
+        repoUrl,
+        branch,
+        accountId: accountId ?? "",
+        lastSync: new Date().toISOString(),
+      };
       saved = [];
       return clone(library);
     },
@@ -1396,7 +2478,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     attachLibrary: async (repoUrl, branch, accountId) => {
       needLibrary();
       if (library!.repoUrl) throw new Error("api: the library already has a repository");
-      library = { set: true, repoUrl, branch: branch || "main", accountId: accountId ?? "", lastSync: new Date().toISOString() };
+      library = {
+        set: true,
+        repoUrl,
+        branch: branch || "main",
+        accountId: accountId ?? "",
+        lastSync: new Date().toISOString(),
+      };
       return clone(library);
     },
     unlinkLibrary: async () => {
@@ -1405,24 +2493,39 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       library = { ...library!, repoUrl: "", accountId: "", lastSync: "" };
       return clone(library);
     },
-    getReaderRepo: async () => clone(readerRepo ?? { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" }),
+    getReaderRepo: async () =>
+      clone(readerRepo ?? { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" }),
     createReaderRepo: async () => {
       readerRepo = { set: true, repoUrl: "", branch: "main", accountId: "", lastSync: "" };
       return clone(readerRepo);
     },
     setReaderRepo: async (repoUrl, branch, accountId) => {
-      readerRepo = { set: true, repoUrl, branch, accountId: accountId ?? "", lastSync: new Date().toISOString() };
+      readerRepo = {
+        set: true,
+        repoUrl,
+        branch,
+        accountId: accountId ?? "",
+        lastSync: new Date().toISOString(),
+      };
       return clone(readerRepo);
     },
     attachReaderRepo: async (repoUrl, branch, accountId) => {
       needReaderRepo();
-      if (readerRepo!.repoUrl) throw new Error("api: the reader repository already has a repository; unlink it first");
-      readerRepo = { set: true, repoUrl, branch: branch || "main", accountId: accountId ?? "", lastSync: new Date().toISOString() };
+      if (readerRepo!.repoUrl)
+        throw new Error("api: the reader repository already has a repository; unlink it first");
+      readerRepo = {
+        set: true,
+        repoUrl,
+        branch: branch || "main",
+        accountId: accountId ?? "",
+        lastSync: new Date().toISOString(),
+      };
       return clone(readerRepo);
     },
     unlinkReaderRepo: async () => {
       needReaderRepo();
-      if (!readerRepo!.repoUrl) throw new Error("api: the reader repository has no repository to unlink");
+      if (!readerRepo!.repoUrl)
+        throw new Error("api: the reader repository has no repository to unlink");
       readerRepo = { ...readerRepo!, repoUrl: "", accountId: "", lastSync: "" };
       return clone(readerRepo);
     },
@@ -1440,8 +2543,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return [{ kind: feed.kind ?? "feed", url: input, title: feed.title }];
     },
     subscribe: async (input) => {
-      if (fakeSubs.some((x) => x.url === input.url)) return withUnread(fakeSubs.find((x) => x.url === input.url)!);
-      if (!readerRepo) readerRepo = { set: true, repoUrl: "", branch: "main", accountId: "", lastSync: "" };
+      if (fakeSubs.some((x) => x.url === input.url))
+        return withUnread(fakeSubs.find((x) => x.url === input.url)!);
+      if (!readerRepo)
+        readerRepo = { set: true, repoUrl: "", branch: "main", accountId: "", lastSync: "" };
       return withUnread(followFake(input.url, input.folder ?? "", input.title ?? ""));
     },
     unsubscribe: async (sourceId) => {
@@ -1456,7 +2561,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (title) s.title = title;
       s.folder = folder;
     },
-    exportSubscriptions: async () => `<opml>${fakeSubs.map((s) => `<outline text="${s.title}" xmlUrl="${s.url}"/>`).join("")}</opml>`,
+    exportSubscriptions: async () =>
+      `<opml>${fakeSubs.map((s) => `<outline text="${s.title}" xmlUrl="${s.url}"/>`).join("")}</opml>`,
     importSubscriptions: async (opml) => {
       let n = 0;
       for (const m of opml.matchAll(/xmlUrl="([^"]+)"/g)) {
@@ -1467,35 +2573,82 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       return n;
     },
-    listExploreSources: async () => (seed.explore?.sources ?? []).map((x) => ({ id: x.id, title: x.title, description: x.description ?? "", group: x.group ?? "Topics", license: "" })),
+    listExploreSources: async () =>
+      (seed.explore?.sources ?? []).map((x) => ({
+        id: x.id,
+        title: x.title,
+        description: x.description ?? "",
+        group: x.group ?? "Topics",
+        license: "",
+      })),
     getExploreSource: async (id) => {
       const x = seed.explore?.sources?.find((s) => s.id === id);
       if (!x) throw new Error("api: explore: no list");
       return {
-        source: { id: x.id, title: x.title, description: x.description ?? "", group: x.group ?? "Topics", license: "" },
-        feeds: x.feeds.map((f) => ({ id: `ex-${f.url}`, kind: "feed" as const, url: f.url, title: f.title, siteUrl: f.siteUrl ?? "", category: f.category ?? "", followed: fakeSubs.some((s) => s.url === f.url) })),
-        fetchedAt: new Date().toISOString(), stale: !!x.stale,
+        source: {
+          id: x.id,
+          title: x.title,
+          description: x.description ?? "",
+          group: x.group ?? "Topics",
+          license: "",
+        },
+        feeds: x.feeds.map((f) => ({
+          id: `ex-${f.url}`,
+          kind: "feed" as const,
+          url: f.url,
+          title: f.title,
+          siteUrl: f.siteUrl ?? "",
+          category: f.category ?? "",
+          followed: fakeSubs.some((s) => s.url === f.url),
+        })),
+        fetchedAt: new Date().toISOString(),
+        stale: !!x.stale,
       };
     },
     exploreDirectory: async (cursor) => {
       const p = seed.explore?.directory?.[cursor ?? ""] ?? { publications: [] };
-      return { next: p.next ?? "", publications: p.publications.map((x) => ({ id: `pub-${x.address}`, name: x.name, description: x.description ?? "", siteUrl: x.siteUrl, address: x.address, followed: fakeSubs.some((s) => s.url === x.address) })) };
+      return {
+        next: p.next ?? "",
+        publications: p.publications.map((x) => ({
+          id: `pub-${x.address}`,
+          name: x.name,
+          description: x.description ?? "",
+          siteUrl: x.siteUrl,
+          address: x.address,
+          followed: fakeSubs.some((s) => s.url === x.address),
+        })),
+      };
     },
     followFeeds: async (items, folder) => {
       let n = 0;
       for (const i of items) {
         if (fakeSubs.some((s) => s.url === i.url)) continue;
-        fakeSubs.push({ id: `src-${fakeSubs.length + 1}`, kind: i.kind, url: i.url, title: i.title ?? i.url, siteUrl: "", folder: folder || i.folder || "", unread: 0, lastFetch: "", error: "", errorStatus: 0 });
+        fakeSubs.push({
+          id: `src-${fakeSubs.length + 1}`,
+          kind: i.kind,
+          url: i.url,
+          title: i.title ?? i.url,
+          siteUrl: "",
+          folder: folder || i.folder || "",
+          unread: 0,
+          lastFetch: "",
+          error: "",
+          errorStatus: 0,
+        });
         n++;
       }
       return n;
     },
-    refreshFeeds: async (ids) => fakeSubs.filter((s) => !ids?.length || ids.includes(s.id)).map((s) => ({ sourceId: s.id, added: 0, error: "" })),
+    refreshFeeds: async (ids) =>
+      fakeSubs
+        .filter((s) => !ids?.length || ids.includes(s.id))
+        .map((s) => ({ sourceId: s.id, added: 0, error: "" })),
     listFeedItems: async (q) => {
       const out: FeedItem[] = [];
       for (const s of fakeSubs) {
         if ((q?.sourceId && s.id !== q.sourceId) || (q?.folder && s.folder !== q.folder)) continue;
-        for (const i of fakeItems.get(s.id) ?? []) if (!(q?.unreadOnly && i.read)) out.push(toFeedItem(s, i));
+        for (const i of fakeItems.get(s.id) ?? [])
+          if (!(q?.unreadOnly && i.read)) out.push(toFeedItem(s, i));
       }
       return out.sort((a, b) => b.published.localeCompare(a.published)).slice(0, q?.limit || 200);
     },
@@ -1510,7 +2663,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     likeFeedItem: async (sourceId, itemId, identityId, like) => {
       const st = reactionsFor(sourceId, itemId);
       if (!st.available) throw new Error(st.reason);
-      if (!st.identities.some((x) => x.canReact !== false && (!identityId || x.id === identityId))) throw new Error("this account needs to allow likes and replies: sign in again");
+      if (!st.identities.some((x) => x.canReact !== false && (!identityId || x.id === identityId)))
+        throw new Error("this account needs to allow likes and replies: sign in again");
       if (like) likedPosts.add(itemId);
       else likedPosts.delete(itemId);
       return reactionsFor(sourceId, itemId);
@@ -1519,8 +2673,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const st = reactionsFor(sourceId, itemId);
       if (!st.available) throw new Error(st.reason);
       if (!text.trim()) throw new Error("write something to reply");
-      if ([...text.trim()].length > 300) throw new Error("the reply is too long: up to 300 characters");
-      return { uri: `at://did:plc:me/app.bsky.feed.post/${replies.push(text)}`, url: `https://bsky.app/profile/did:plc:me/post/${replies.length}` };
+      if ([...text.trim()].length > 300)
+        throw new Error("the reply is too long: up to 300 characters");
+      return {
+        uri: `at://did:plc:me/app.bsky.feed.post/${replies.push(text)}`,
+        url: `https://bsky.app/profile/did:plc:me/post/${replies.length}`,
+      };
     },
     markFeedItems: async (items, read) => {
       for (const x of items) fakeItem(x.sourceId, x.itemId).i.read = read;
@@ -1542,7 +2700,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     saveItem: async (input) => {
       needLibrary();
       const added = new Date().toISOString();
-      const hl = (input.highlights ?? []).map((t) => t.trim()).filter(Boolean).map((text) => ({ text, added }));
+      const hl = (input.highlights ?? [])
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .map((text) => ({ text, added }));
       const hn = /^https?:\/\/news\.ycombinator\.com\/item\?id=(\d+)$/.exec(input.url);
       const url = hn ? `https://example.com/hn-${hn[1]}` : input.url;
       const existing = saved.find((x) => x.url === url);
@@ -1554,16 +2715,27 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       const title = hn ? `HN story ${hn[1]}` : `Saved ${url}`;
       const it: SavedItem = {
-        id: `item${++savedSeq}`, url, title, site: new URL(url).hostname.replace(/^www\./, ""),
-        discussion: hn ? input.url : "", note: input.note?.trim() ?? "", saved: added, copy: "fetched",
-        highlights: hl.length, copyError: "", copyText: `The text of ${title}.\n\nA second paragraph.\n`, highlightList: hl,
+        id: `item${++savedSeq}`,
+        url,
+        title,
+        site: new URL(url).hostname.replace(/^www\./, ""),
+        discussion: hn ? input.url : "",
+        note: input.note?.trim() ?? "",
+        saved: added,
+        copy: "fetched",
+        highlights: hl.length,
+        copyError: "",
+        copyText: `The text of ${title}.\n\nA second paragraph.\n`,
+        highlightList: hl,
       };
       saved = [it, ...saved];
       return clone(it);
     },
     listSaved: async () => {
       needLibrary();
-      return saved.map(({ copyError: _e, copyText: _t, highlightList: _h, ...rest }) => clone(rest));
+      return saved.map(({ copyError: _e, copyText: _t, highlightList: _h, ...rest }) =>
+        clone(rest),
+      );
     },
     getSaved: async (id) => {
       needLibrary();
@@ -1611,17 +2783,40 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (edit.new) {
         const col = schemas[siteId]?.collections.find((c) => c.name === edit.ref.collection);
         if (!col) throw new Error(`collection ${edit.ref.collection}: not found`);
-        const slug = (edit.slug || "entry").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "entry";
+        const slug =
+          (edit.slug || "entry")
+            .toLowerCase()
+            .replace(/[^a-z0-9_]+/g, "-")
+            .replace(/^-|-$/g, "") || "entry";
         path = `${col.path}/${col.filename.replace("{slug}", slug)}`;
-        if (current(siteId, path)) throw new Error(`an entry with this name already exists: ${path}`);
-        src = { ref: { collection: col.name, path }, slug, fields: {}, keys: [], body: "", format: col.format, source: "draft", base: "", readOnly: false };
+        if (current(siteId, path))
+          throw new Error(`an entry with this name already exists: ${path}`);
+        src = {
+          ref: { collection: col.name, path },
+          slug,
+          fields: {},
+          keys: [],
+          body: "",
+          format: col.format,
+          source: "draft",
+          base: "",
+          readOnly: false,
+        };
         isNew = true;
       } else {
         const e = current(siteId, path);
         if (!e) throw new Error(`entry ${path}: not found`);
         if (e.readOnly) throw new Error("this entry can be read but not edited here");
-        if (ds[path] ? edit.base !== e.base : fileAt(edit.base, siteId, path) !== main[siteId][path].base) {
-          throw conflict(ds[path] ? "stale" : "path", path, "changed elsewhere since it was opened; reload it");
+        if (
+          ds[path]
+            ? edit.base !== e.base
+            : fileAt(edit.base, siteId, path) !== main[siteId][path].base
+        ) {
+          throw conflict(
+            ds[path] ? "stale" : "path",
+            path,
+            "changed elsewhere since it was opened; reload it",
+          );
         }
         src = e;
         isNew = !!ds[path]?.isNew;
@@ -1642,23 +2837,52 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       next.source = "draft";
       next.base = nextRev();
-      ds[path] = { entry: next, updatedAt: now(), isNew, mainBase: ds[path]?.mainBase ?? main[siteId]?.[path]?.base ?? "" };
+      ds[path] = {
+        entry: next,
+        updatedAt: now(),
+        isNew,
+        mainBase: ds[path]?.mainBase ?? main[siteId]?.[path]?.base ?? "",
+      };
       return { draft: { name, rev: next.base, entry: clone(next.ref) }, changed: true };
     },
     listDrafts: async (siteId) => {
       site(siteId);
       const out: DraftSummary[] = Object.values(draftsOf(siteId)).map((d) => ({
-        draft: { name: `${d.entry.ref.collection}/${d.entry.slug}`, rev: d.entry.base, entry: clone(d.entry.ref) },
-        title: String(d.entry.fields.title ?? d.entry.slug), collection: d.entry.ref.collection, updatedAt: d.updatedAt,
-        new: d.isNew && d.action !== "move", action: d.action ?? (d.isNew ? "create" as const : "edit" as const),
-        ...(unsynced.has(`${siteId}:${d.entry.ref.collection}/${d.entry.slug}`) ? { pending: true } : {}),
-        ...(d.file ? {
-          file: d.file, title: schemas[siteId]?.files?.find((x) => x.name === d.file)?.label ?? d.file, collection: "",
-          draft: { name: `${FILES}/${d.entry.slug}`, rev: d.entry.base, entry: { collection: "", path: d.entry.ref.path } },
-        } : {}),
+        draft: {
+          name: `${d.entry.ref.collection}/${d.entry.slug}`,
+          rev: d.entry.base,
+          entry: clone(d.entry.ref),
+        },
+        title: String(d.entry.fields.title ?? d.entry.slug),
+        collection: d.entry.ref.collection,
+        updatedAt: d.updatedAt,
+        new: d.isNew && d.action !== "move",
+        action: d.action ?? (d.isNew ? ("create" as const) : ("edit" as const)),
+        ...(unsynced.has(`${siteId}:${d.entry.ref.collection}/${d.entry.slug}`)
+          ? { pending: true }
+          : {}),
+        ...(d.file
+          ? {
+              file: d.file,
+              title: schemas[siteId]?.files?.find((x) => x.name === d.file)?.label ?? d.file,
+              collection: "",
+              draft: {
+                name: `${FILES}/${d.entry.slug}`,
+                rev: d.entry.base,
+                entry: { collection: "", path: d.entry.ref.path },
+              },
+            }
+          : {}),
       }));
       for (const draft of taxonomyFor(siteId)) {
-        out.push({ draft: clone(draft.ref), title: "Update taxonomy terms", collection: draft.ref.entry.collection, updatedAt: draft.updatedAt, new: false, action: "edit" });
+        out.push({
+          draft: clone(draft.ref),
+          title: "Update taxonomy terms",
+          collection: draft.ref.entry.collection,
+          updatedAt: draft.updatedAt,
+          new: false,
+          action: "edit",
+        });
       }
       return out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
     },
@@ -1672,9 +2896,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       const bulk = taxonomyDrafts[taxonomyKey(siteId, ref.name)];
       if (bulk) {
-        if (bulk.ref.rev !== ref.rev) throw conflict("stale", ref.entry.path, "taxonomy draft changed");
+        if (bulk.ref.rev !== ref.rev)
+          throw conflict("stale", ref.entry.path, "taxonomy draft changed");
         for (const edit of bulk.edits) {
-          if (main[siteId]?.[edit.ref.path]?.base !== edit.base) throw conflict("path", edit.ref.path, "entry changed on the publish branch");
+          if (main[siteId]?.[edit.ref.path]?.base !== edit.base)
+            throw conflict("path", edit.ref.path, "entry changed on the publish branch");
         }
         for (const edit of bulk.edits) main[siteId][edit.ref.path] = { ...edit, base: nextRev() };
         delete taxonomyDrafts[taxonomyKey(siteId, ref.name)];
@@ -1683,7 +2909,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       const [path, d] = seenDraft(siteId, ref);
       const pub = main[siteId]?.[path];
-      if (pub && pub.base !== d.mainBase) throw conflict("path", path, `${path} changed on the publish branch`);
+      if (pub && pub.base !== d.mainBase)
+        throw conflict("path", path, `${path} changed on the publish branch`);
       if (d.action === "delete") {
         delete main[siteId][path];
         delete draftsOf(siteId)[path];
@@ -1710,8 +2937,20 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const optedIn = link.publish ?? c.publish === "all";
       const x = atproto.find((y) => y.did === a.did);
       return {
-        enabled: true, key: a.key, mode: c.publish, optedIn,
-        ...(link.uri ? { uri: link.uri, state: atprotoRecords.has(link.uri) ? "published" as const : x ? "pending" as const : "signed-out" as const } : {}),
+        enabled: true,
+        key: a.key,
+        mode: c.publish,
+        optedIn,
+        ...(link.uri
+          ? {
+              uri: link.uri,
+              state: atprotoRecords.has(link.uri)
+                ? ("published" as const)
+                : x
+                  ? ("pending" as const)
+                  : ("signed-out" as const),
+            }
+          : {}),
         ...(x ? { handle: x.handle } : {}),
       };
     },
@@ -1724,15 +2963,28 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const did = x?.did ?? cur?.did;
       if (!did) throw new Error("choose the account to post as");
       const url = (input.url.trim() || cur?.url || "").replace(/\/$/, "");
-      if (!url) throw new Error("enter the site's address (https://…), so posts can link to entries");
-      if (!/^https:\/\/[^/]+/.test(url)) throw new Error(`schema: invalid config: .pressroom/bluesky.yml: url must be the site's https address, got "${url}"`);
-      if (cur && input.key && input.key !== cur.key) throw new Error(`the frontmatter key "${cur.key}" can't be changed once Bluesky posting is on`);
-      blueskySites.set(siteId, { did, url, key: cur?.key ?? (input.key || "bluesky"), collections: clone(input.collections) });
+      if (!url)
+        throw new Error("enter the site's address (https://…), so posts can link to entries");
+      if (!/^https:\/\/[^/]+/.test(url))
+        throw new Error(
+          `schema: invalid config: .pressroom/bluesky.yml: url must be the site's https address, got "${url}"`,
+        );
+      if (cur && input.key && input.key !== cur.key)
+        throw new Error(
+          `the frontmatter key "${cur.key}" can't be changed once Bluesky posting is on`,
+        );
+      blueskySites.set(siteId, {
+        did,
+        url,
+        key: cur?.key ?? (input.key || "bluesky"),
+        collections: clone(input.collections),
+      });
       sites = sites.map((s) => (s.id === siteId ? { ...s, blueskyDid: did } : s));
       return blueskyStatus(siteId);
     },
     disableBluesky: async (siteId) => {
-      if (!blueskySites.delete(siteId)) throw new Error("Bluesky posting is not turned on for this site");
+      if (!blueskySites.delete(siteId))
+        throw new Error("Bluesky posting is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, blueskyDid: undefined } : s));
     },
     getEntryBluesky: async (siteId, ref): Promise<EntryBluesky> => {
@@ -1740,10 +2992,21 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const c = b?.collections[ref.collection];
       if (!b) return { state: "off" };
       if (c?.post !== "explicit") return { state: "off", key: b.key };
-      const posted = (main[siteId]?.[ref.path]?.fields[b.key] ?? {}) as { uri?: string; cid?: string };
+      const posted = (main[siteId]?.[ref.path]?.fields[b.key] ?? {}) as {
+        uri?: string;
+        cid?: string;
+      };
       if (posted.uri) {
         const [, , did, , rkey] = posted.uri.split("/");
-        return { state: "posted", key: b.key, post: { uri: posted.uri, cid: posted.cid ?? "", url: `https://bsky.app/profile/${did}/post/${rkey}` } };
+        return {
+          state: "posted",
+          key: b.key,
+          post: {
+            uri: posted.uri,
+            cid: posted.cid ?? "",
+            url: `https://bsky.app/profile/${did}/post/${rkey}`,
+          },
+        };
       }
       return { state: atproto.some((y) => y.did === b.did) ? "ready" : "signedout", key: b.key };
     },
@@ -1751,21 +3014,31 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const b = blueskySites.get(siteId);
       const e = main[siteId]?.[ref.path];
       if (!b) throw new Error("Bluesky posting is not turned on for this site");
-      if (b.collections[ref.collection]?.post !== "explicit") throw new Error("this collection does not post to Bluesky");
+      if (b.collections[ref.collection]?.post !== "explicit")
+        throw new Error("this collection does not post to Bluesky");
       if (!e) throw new Error(`entry ${ref.path}: not found`);
       const link = `${b.url}${b.collections[ref.collection].url.replace("{slug}", e.slug)}`;
       const title = String(e.fields.title ?? e.slug);
       const body = e.body.trim();
       const whole = body !== "" && [...body].length <= 300;
-      return { text: whole ? body : `${title} ${link}`, whole, link, title, description: "", limit: 300 };
+      return {
+        text: whole ? body : `${title} ${link}`,
+        whole,
+        link,
+        title,
+        description: "",
+        limit: 300,
+      };
     },
     postToBluesky: async (siteId, ref, { text }) => {
       const b = blueskySites.get(siteId);
       const e = main[siteId]?.[ref.path];
       if (!b) throw new Error("Bluesky posting is not turned on for this site");
-      if (b.collections[ref.collection]?.post !== "explicit") throw new Error("this collection does not post to Bluesky");
+      if (b.collections[ref.collection]?.post !== "explicit")
+        throw new Error("this collection does not post to Bluesky");
       if (!e) throw new Error(`entry ${ref.path}: not found`);
-      if ((e.fields[b.key] as { uri?: string } | undefined)?.uri) throw new Error("this entry is already posted to Bluesky");
+      if ((e.fields[b.key] as { uri?: string } | undefined)?.uri)
+        throw new Error("this entry is already posted to Bluesky");
       if ([...text].length > 300) throw new Error("the post is too long: up to 300 characters");
       const rkey = `3post${atprotoRecords.size}`;
       const uri = `at://${b.did}/app.bsky.feed.post/${rkey}`;
@@ -1788,7 +3061,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const key = taxonomyKey(siteId, ref.name);
       const bulk = taxonomyDrafts[key];
       if (bulk) {
-        if (bulk.ref.rev !== ref.rev) throw conflict("stale", ref.entry.path, "taxonomy draft changed");
+        if (bulk.ref.rev !== ref.rev)
+          throw conflict("stale", ref.entry.path, "taxonomy draft changed");
         delete taxonomyDrafts[key];
         return;
       }
@@ -1800,7 +3074,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     restartDraft: async (siteId, ref, seenMain) => {
       site(siteId);
       const [path, d] = seenDraft(siteId, ref);
-      if (fileAt(seenMain, siteId, path) !== main[siteId]?.[path]?.base) throw conflict("path", path, `${path} changed on the publish branch`);
+      if (fileAt(seenMain, siteId, path) !== main[siteId]?.[path]?.base)
+        throw conflict("path", path, `${path} changed on the publish branch`);
       d.entry.base = nextRev();
       d.mainBase = main[siteId]?.[d.entry.ref.path]?.base ?? "";
       d.updatedAt = now();
@@ -1810,11 +3085,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       site(siteId);
       if (edit.new) throw new Error("a new entry starts as a draft; save a draft instead");
       const path = edit.ref.path;
-      if (draftsOf(siteId)[path]) throw conflict("has-draft", path, `${path} has a draft; publish or discard it first`);
+      if (draftsOf(siteId)[path])
+        throw conflict("has-draft", path, `${path} has a draft; publish or discard it first`);
       const e = main[siteId]?.[path];
       if (!e) throw new Error(`entry ${path}: not found`);
       if (e.readOnly) throw new Error("this entry can be read but not edited here");
-      if (fileAt(edit.base, siteId, path) !== e.base) throw conflict("path", path, `${path} changed on the publish branch`);
+      if (fileAt(edit.base, siteId, path) !== e.base)
+        throw conflict("path", path, `${path} changed on the publish branch`);
       const next = clone(e);
       for (const [k, v] of Object.entries(edit.fields)) {
         if (!(k in next.fields)) next.keys.push(k);
@@ -1825,7 +3102,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         next.keys = next.keys.filter((x) => x !== k);
       }
       if (edit.body !== undefined) next.body = edit.body;
-      if (same(next.fields, e.fields) && next.body === e.body) return { mainRev: edit.base, changed: false };
+      if (same(next.fields, e.fields) && next.body === e.body)
+        return { mainRev: edit.base, changed: false };
       next.base = nextRev();
       main[siteId][path] = next;
       record(siteId, path, next, `Update ${path}`);
@@ -1838,39 +3116,89 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!all.length) throw new Error("this site has no media folder; add one to its config");
       const m = up.media ? all.find((t) => t.name === up.media) : all[0];
       if (!m) throw new Error(`media "${up.media}": no such media target`);
-      if (!up.attachment && !imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
-      const ext = up.attachment ? up.name.match(/\.(pdf|txt|csv|zip)$/i)?.[0].toLowerCase() : ".jpg";
+      if (!up.attachment && !imageMime(up.data))
+        throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
+      const ext = up.attachment
+        ? up.name.match(/\.(pdf|txt|csv|zip)$/i)?.[0].toLowerCase()
+        : ".jpg";
       if (!ext) throw new Error("Choose a PDF, TXT, CSV, or ZIP attachment");
-      const name = (up.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "image") + ext;
+      const name =
+        (up.name
+          .replace(/\.[^.]*$/, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9_]+/g, "-")
+          .replace(/^-|-$/g, "") || "image") + ext;
       if (m.storage === "s3") {
         const s = site(siteId);
         let id = boundOf(s, m.name);
         let boundTo: string | undefined;
         if (!id) {
-          const fit = m.s3?.endpoint ? storage.filter((x) => x.endpoint === m.s3!.endpoint) : storage.length === 1 ? storage : [];
-          if (fit.length !== 1) throw new Error(`media "${m.name}": no storage identity is chosen for this media on this device [media-unbound:${m.name}]`);
+          const fit = m.s3?.endpoint
+            ? storage.filter((x) => x.endpoint === m.s3!.endpoint)
+            : storage.length === 1
+              ? storage
+              : [];
+          if (fit.length !== 1)
+            throw new Error(
+              `media "${m.name}": no storage identity is chosen for this media on this device [media-unbound:${m.name}]`,
+            );
           id = boundTo = fit[0].id;
           s.storageBindings = { ...s.storageBindings, [m.name]: id };
         }
         const base = m.s3?.publicUrl ?? "https://img.example.com";
-        return { url: `${base}/${name}`, path: "", width: up.attachment ? 0 : 10, height: up.attachment ? 0 : 10, ...(boundTo ? { boundTo, warnings: [`media "${m.name}" now uses storage "${storage.find((x) => x.id === boundTo)!.label}" on this device`] } : {}) };
+        return {
+          url: `${base}/${name}`,
+          path: "",
+          width: up.attachment ? 0 : 10,
+          height: up.attachment ? 0 : 10,
+          ...(boundTo
+            ? {
+                boundTo,
+                warnings: [
+                  `media "${m.name}" now uses storage "${storage.find((x) => x.id === boundTo)!.label}" on this device`,
+                ],
+              }
+            : {}),
+        };
       }
       const ds = draftsOf(siteId);
       const path = up.entry.path;
       const d = ds[path];
       const e = d ? d.entry : main[siteId]?.[path];
       if (!e) throw new Error(`entry ${path}: not found`);
-      if (d ? up.base !== d.entry.base : fileAt(up.base, siteId, path) !== main[siteId][path].base) {
-        throw conflict(d ? "stale" : "path", path, "changed elsewhere since it was opened; reload it");
+      if (
+        d ? up.base !== d.entry.base : fileAt(up.base, siteId, path) !== main[siteId][path].base
+      ) {
+        throw conflict(
+          d ? "stale" : "path",
+          path,
+          "changed elsewhere since it was opened; reload it",
+        );
       }
       const ims = imagesOf(siteId);
       let file = name;
-      for (let n = 2; ims[`${m.input}/${file}`]; n++) file = `${name.slice(0, -ext.length)}-${n}${ext}`;
+      for (let n = 2; ims[`${m.input}/${file}`]; n++)
+        file = `${name.slice(0, -ext.length)}-${n}${ext}`;
       ims[`${m.input}/${file}`] = { data: up.data, draftOf: path };
       const next: Entry = d ? d.entry : { ...view(e), source: "draft" };
       next.base = nextRev();
-      ds[path] = { entry: next, updatedAt: now(), isNew: d?.isNew ?? false, mainBase: d?.mainBase ?? main[siteId][path].base };
-      return { url: `${m.output}/${file}`, path: `${m.input}/${file}`, width: up.attachment ? 0 : 10, height: up.attachment ? 0 : 10, draft: { name: `${next.ref.collection}/${next.slug}`, rev: next.base, entry: clone(next.ref) } };
+      ds[path] = {
+        entry: next,
+        updatedAt: now(),
+        isNew: d?.isNew ?? false,
+        mainBase: d?.mainBase ?? main[siteId][path].base,
+      };
+      return {
+        url: `${m.output}/${file}`,
+        path: `${m.input}/${file}`,
+        width: up.attachment ? 0 : 10,
+        height: up.attachment ? 0 : 10,
+        draft: {
+          name: `${next.ref.collection}/${next.slug}`,
+          rev: next.base,
+          entry: clone(next.ref),
+        },
+      };
     },
     uploadMedia: async (siteId, up) => {
       site(siteId);
@@ -1878,48 +3206,138 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!all.length) throw new Error("this site has no media folder; add one to its config");
       const m = up.media ? all.find((t) => t.name === up.media) : all[0];
       if (!m) throw new Error(`media "${up.media}": no such media target`);
-      if (!up.attachment && !imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
+      if (!up.attachment && !imageMime(up.data))
+        throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
       if (m.storage === "s3") {
         const s = site(siteId);
-        if (!boundOf(s, m.name)) throw new Error(`media "${m.name}": no storage identity is chosen for this media on this device [media-unbound:${m.name}]`);
-        return { url: `${m.s3?.publicUrl ?? "https://img.example.com"}/${up.name}`, path: "", width: up.attachment ? 0 : 10, height: up.attachment ? 0 : 10 };
+        if (!boundOf(s, m.name))
+          throw new Error(
+            `media "${m.name}": no storage identity is chosen for this media on this device [media-unbound:${m.name}]`,
+          );
+        return {
+          url: `${m.s3?.publicUrl ?? "https://img.example.com"}/${up.name}`,
+          path: "",
+          width: up.attachment ? 0 : 10,
+          height: up.attachment ? 0 : 10,
+        };
       }
-      if (up.folder?.includes("..")) throw new Error(`the folder "${up.folder}" must be a path inside the media folder, like 2026/travel`);
-      const stem = up.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "-").replace(/^-|-$/g, "") || "image";
+      if (up.folder?.includes(".."))
+        throw new Error(
+          `the folder "${up.folder}" must be a path inside the media folder, like 2026/travel`,
+        );
+      const stem =
+        up.name
+          .replace(/\.[^.]*$/, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9_]+/g, "-")
+          .replace(/^-|-$/g, "") || "image";
       const dir = [m.input, up.folder?.replace(/^\/|\/$/g, "")].filter(Boolean).join("/");
       const items = (mediaItems[siteId] ??= []);
-      const ext = up.attachment ? up.name.match(/\.(pdf|txt|csv|zip)$/i)?.[0].toLowerCase() : ".jpg";
+      const ext = up.attachment
+        ? up.name.match(/\.(pdf|txt|csv|zip)$/i)?.[0].toLowerCase()
+        : ".jpg";
       if (!ext) throw new Error("Choose a PDF, TXT, CSV, or ZIP attachment");
       let file = `${stem}${ext}`;
-      for (let n = 2; items.some((i) => i.path === `${dir}/${file}`); n++) file = `${stem}-${n}${ext}`;
+      for (let n = 2; items.some((i) => i.path === `${dir}/${file}`); n++)
+        file = `${stem}-${n}${ext}`;
       const path = `${dir}/${file}`;
-      items.push({ id: `git:${path}`, path, source: "repo", targets: [m.name], kind: up.attachment ? "file" : "image", size: up.data.length, exists: true, versions: [{ rev: nextRev() }], usage: [], metadata: { alt: null, focal: null }, metadataBase: nextRev() });
-      return { url: `${m.output}/${path.slice(m.input.length + 1)}`, path, width: up.attachment ? 0 : 10, height: up.attachment ? 0 : 10 };
+      items.push({
+        id: `git:${path}`,
+        path,
+        source: "repo",
+        targets: [m.name],
+        kind: up.attachment ? "file" : "image",
+        size: up.data.length,
+        exists: true,
+        versions: [{ rev: nextRev() }],
+        usage: [],
+        metadata: { alt: null, focal: null },
+        metadataBase: nextRev(),
+      });
+      return {
+        url: `${m.output}/${path.slice(m.input.length + 1)}`,
+        path,
+        width: up.attachment ? 0 : 10,
+        height: up.attachment ? 0 : 10,
+      };
     },
     previewImageEdit: async (siteId, e) => {
       site(siteId);
-      const item = mediaItems[siteId]?.find((i) => e.target ? i.source === "s3" && i.key === e.key && i.targets.includes(e.target) : i.path === e.path && i.source === "repo");
+      const item = mediaItems[siteId]?.find((i) =>
+        e.target
+          ? i.source === "s3" && i.key === e.key && i.targets.includes(e.target)
+          : i.path === e.path && i.source === "repo",
+      );
       if (!item) throw new Error(`${e.path}: not found`);
-      if (!["jpeg", "png", "webp", "avif"].includes(e.edit.format)) throw new Error("media: cannot apply this edit: the format must be jpeg, png, webp or avif");
+      if (!["jpeg", "png", "webp", "avif"].includes(e.edit.format))
+        throw new Error(
+          "media: cannot apply this edit: the format must be jpeg, png, webp or avif",
+        );
       const original = item.size ?? 1000;
       const q = e.edit.quality ?? 80;
-      const factor = e.edit.format === "png" ? 1.4 : e.edit.format === "webp" ? 0.55 : e.edit.format === "avif" ? 0.4 : 0.8;
-      const size = Math.max(100, Math.round(original * factor * (q / 100) * (e.edit.width ? 0.5 : 1)));
-      return { mime: `image/${e.edit.format}`, ext: e.edit.format === "jpeg" ? ".jpg" : `.${e.edit.format}`, data: "/9j/4AAQSkZJRg==", width: e.edit.width ?? 100, height: 60, size, originalSize: original };
+      const factor =
+        e.edit.format === "png"
+          ? 1.4
+          : e.edit.format === "webp"
+            ? 0.55
+            : e.edit.format === "avif"
+              ? 0.4
+              : 0.8;
+      const size = Math.max(
+        100,
+        Math.round(original * factor * (q / 100) * (e.edit.width ? 0.5 : 1)),
+      );
+      return {
+        mime: `image/${e.edit.format}`,
+        ext: e.edit.format === "jpeg" ? ".jpg" : `.${e.edit.format}`,
+        data: "/9j/4AAQSkZJRg==",
+        width: e.edit.width ?? 100,
+        height: 60,
+        size,
+        originalSize: original,
+      };
     },
     previewImageData: async (data, edit) => {
-      if (!["jpeg", "png", "webp", "avif"].includes(edit.format)) throw new Error("media: cannot apply this edit: the format must be jpeg, png, webp or avif");
-      if (edit.background && edit.gradient) throw new Error("media: cannot apply this edit: choose a background colour or a gradient, not both");
+      if (!["jpeg", "png", "webp", "avif"].includes(edit.format))
+        throw new Error(
+          "media: cannot apply this edit: the format must be jpeg, png, webp or avif",
+        );
+      if (edit.background && edit.gradient)
+        throw new Error(
+          "media: cannot apply this edit: choose a background colour or a gradient, not both",
+        );
       const original = Math.floor((data.length * 3) / 4);
       const q = edit.quality ?? 80;
-      const factor = edit.format === "png" ? 1.4 : edit.format === "webp" ? 0.55 : edit.format === "avif" ? 0.4 : 0.8;
-      const size = Math.max(100, Math.round(original * factor * (q / 100) * (edit.width ? 0.5 : 1)));
-      return { mime: `image/${edit.format}`, ext: edit.format === "jpeg" ? ".jpg" : `.${edit.format}`, data: "/9j/4AAQSkZJRg==", width: edit.canvasW ?? edit.width ?? 100, height: edit.canvasH ?? 60, size, originalSize: original };
+      const factor =
+        edit.format === "png"
+          ? 1.4
+          : edit.format === "webp"
+            ? 0.55
+            : edit.format === "avif"
+              ? 0.4
+              : 0.8;
+      const size = Math.max(
+        100,
+        Math.round(original * factor * (q / 100) * (edit.width ? 0.5 : 1)),
+      );
+      return {
+        mime: `image/${edit.format}`,
+        ext: edit.format === "jpeg" ? ".jpg" : `.${edit.format}`,
+        data: "/9j/4AAQSkZJRg==",
+        width: edit.canvasW ?? edit.width ?? 100,
+        height: edit.canvasH ?? 60,
+        size,
+        originalSize: original,
+      };
     },
     saveImageEdit: async (siteId, e) => {
       site(siteId);
       const items = (mediaItems[siteId] ??= []);
-      const item = items.find((i) => e.target ? i.source === "s3" && i.key === e.key && i.targets.includes(e.target) : i.path === e.path && i.source === "repo");
+      const item = items.find((i) =>
+        e.target
+          ? i.source === "s3" && i.key === e.key && i.targets.includes(e.target)
+          : i.path === e.path && i.source === "repo",
+      );
       if (!item) throw new Error(`${e.path}: not found`);
       const ext = e.edit.format === "jpeg" ? ".jpg" : `.${e.edit.format}`;
       if (e.target && item.key) {
@@ -1929,37 +3347,57 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         return { url, path: "", width: e.edit.width ?? 100, height: 60 };
       }
       const dir = e.path.split("/").slice(0, -1).join("/");
-      const stem = e.path.split("/").at(-1)!.replace(/\.[^.]*$/, "");
+      const stem = e.path
+        .split("/")
+        .at(-1)!
+        .replace(/\.[^.]*$/, "");
       const same = e.path.toLowerCase().endsWith(ext);
       let file = `${stem}${same ? "-edited" : ""}${ext}`;
-      for (let n = 2; items.some((i) => i.path === `${dir}/${file}`); n++) file = `${stem}${same ? "-edited" : ""}-${n}${ext}`;
+      for (let n = 2; items.some((i) => i.path === `${dir}/${file}`); n++)
+        file = `${stem}${same ? "-edited" : ""}-${n}${ext}`;
       const path = `${dir}/${file}`;
-      items.push({ ...item, id: `git:${path}`, path, versions: [{ rev: nextRev() }], usage: [], size: Math.round((item.size ?? 1000) * 0.6) });
+      items.push({
+        ...item,
+        id: `git:${path}`,
+        path,
+        versions: [{ rev: nextRev() }],
+        usage: [],
+        size: Math.round((item.size ?? 1000) * 0.6),
+      });
       return { url: `/${path}`, path, width: e.edit.width ?? 100, height: 60 };
     },
     convertImage: async (siteId, e) => {
       const media = await bridge.saveImageEdit(siteId, e);
       const item = mediaItems[siteId]?.find((i) => i.path === e.path);
-      const drafts = (item?.usage ?? []).filter((u) => !u.version.draft).map((u) => ({ name: `${u.entry.collection}/converted`, rev: nextRev(), entry: u.entry }));
+      const drafts = (item?.usage ?? [])
+        .filter((u) => !u.version.draft)
+        .map((u) => ({ name: `${u.entry.collection}/converted`, rev: nextRev(), entry: u.entry }));
       return { media, drafts, skipped: [] };
     },
     deleteMedia: async (siteId, paths) => {
       site(siteId);
       const items = mediaItems[siteId] ?? [];
-      for (const p of paths) if (!items.some((i) => i.path === p && i.source === "repo")) throw new Error(`${p}: not found`);
+      for (const p of paths)
+        if (!items.some((i) => i.path === p && i.source === "repo"))
+          throw new Error(`${p}: not found`);
       mediaItems[siteId] = items.filter((i) => !paths.includes(i.path));
     },
     deleteStorageMedia: async (siteId, target, keys) => {
       site(siteId);
       const items = mediaItems[siteId] ?? [];
-      for (const k of keys) if (!items.some((i) => i.source === "s3" && i.key === k && i.targets.includes(target))) throw new Error(`${k}: not found`);
-      mediaItems[siteId] = items.filter((i) => !(i.source === "s3" && i.key && keys.includes(i.key) && i.targets.includes(target)));
+      for (const k of keys)
+        if (!items.some((i) => i.source === "s3" && i.key === k && i.targets.includes(target)))
+          throw new Error(`${k}: not found`);
+      mediaItems[siteId] = items.filter(
+        (i) => !(i.source === "s3" && i.key && keys.includes(i.key) && i.targets.includes(target)),
+      );
     },
     replaceMedia: async (siteId, up) => {
       site(siteId);
       const item = mediaItems[siteId]?.find((i) => i.path === up.path);
       if (!item) throw new Error(`${up.path}: not found`);
-      if (!imageMime(up.data)) throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
+      if (!imageMime(up.data))
+        throw new Error("media: not a supported image (JPEG, PNG, GIF, WebP, AVIF or SVG)");
       item.size = up.data.length;
       return { url: `/${up.path}`, path: up.path, width: 10, height: 10 };
     },
@@ -1973,38 +3411,58 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     },
     listMedia: async (siteId, query) => {
       site(siteId);
-      let items = (mediaItems[siteId] ?? []).filter((item) =>
-        (!query.target || item.targets.includes(query.target)) && (!query.kind || item.kind === query.kind));
-      items.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+      let items = (mediaItems[siteId] ?? []).filter(
+        (item) =>
+          (!query.target || item.targets.includes(query.target)) &&
+          (!query.kind || item.kind === query.kind),
+      );
+      items.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       if (query.cursor) {
         const index = items.findIndex((item) => item.id === query.cursor);
         if (index < 0) throw new Error("invalid media cursor, start again from the first page");
         items = items.slice(index + 1);
       }
       const limit = Math.min(query.limit && query.limit > 0 ? query.limit : 50, 100);
-      return { items: clone(items.slice(0, limit)), usageIncomplete: false, targetStatuses: [],
-        ...(items.length > limit ? { nextCursor: items[limit - 1].id } : {}) };
+      return {
+        items: clone(items.slice(0, limit)),
+        usageIncomplete: false,
+        targetStatuses: [],
+        ...(items.length > limit ? { nextCursor: items[limit - 1].id } : {}),
+      };
     },
     saveMediaMetadata: async (siteId, edit) => {
       site(siteId);
       const item = mediaItems[siteId]?.find((item) => item.id === edit.id);
       if (!item) throw new Error("media asset not found");
-      if (item.metadataBase !== edit.base) throw conflict("stale", item.path, "media metadata changed since it was opened");
+      if (item.metadataBase !== edit.base)
+        throw conflict("stale", item.path, "media metadata changed since it was opened");
       const point = edit.metadata.focal;
       if (point && ![point.x, point.y].every((value) => value >= 0 && value <= 1)) {
         throw new Error("media focal point coordinates must be between 0 and 1");
       }
       item.metadata = clone(edit.metadata);
       item.metadataBase = nextRev();
-      return { name: item.metadataOwner ?? `_media/${item.id}`, rev: item.metadataBase, entry: { collection: "", path: item.path } };
+      return {
+        name: item.metadataOwner ?? `_media/${item.id}`,
+        rev: item.metadataBase,
+        entry: { collection: "", path: item.path },
+      };
     },
     mediaStatus: async (siteId) => {
       const s = site(siteId);
       return (schemas[siteId]?.media ?? []).map((m, i) => {
         const b = m.storage === "s3" ? boundOf(s, m.name) : undefined;
         return {
-          name: m.name, default: i === 0, storage: m.storage, input: m.input, output: m.output, inferred: !!m.inferred,
-          ...(m.s3 ? { bucket: m.s3.bucket, ...(m.s3.endpoint ? { endpoint: m.s3.endpoint } : {}) } : {}), ...(b ? { boundTo: b } : {}),
+          name: m.name,
+          default: i === 0,
+          storage: m.storage,
+          input: m.input,
+          output: m.output,
+          inferred: !!m.inferred,
+          ...(m.s3
+            ? { bucket: m.s3.bucket, ...(m.s3.endpoint ? { endpoint: m.s3.endpoint } : {}) }
+            : {}),
+          ...(b ? { boundTo: b } : {}),
         };
       });
     },
@@ -2012,12 +3470,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const s = site(siteId);
       const m = schemas[siteId]?.media?.find((t) => t.name === media);
       if (!m) throw new Error(`media "${media}": no such media target`);
-      if (m.storage !== "s3") throw new Error(`media "${media}" is a folder in the repository; it needs no storage`);
+      if (m.storage !== "s3")
+        throw new Error(`media "${media}" is a folder in the repository; it needs no storage`);
       const b = { ...s.storageBindings };
       if (storageId) {
         const x = storage.find((t) => t.id === storageId);
         if (!x) throw new Error("storage identity: not found");
-        if (m.s3?.endpoint && m.s3.endpoint !== x.endpoint) throw new Error(`media "${media}" is on ${m.s3.endpoint}, but storage "${x.label}" is for ${x.endpoint}`);
+        if (m.s3?.endpoint && m.s3.endpoint !== x.endpoint)
+          throw new Error(
+            `media "${media}" is on ${m.s3.endpoint}, but storage "${x.label}" is for ${x.endpoint}`,
+          );
         b[media] = storageId;
       } else delete b[media];
       s.storageBindings = b;
@@ -2025,7 +3487,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     getPublished: async (siteId, ref) => {
       site(siteId);
       const e = main[siteId]?.[ref.path];
-      if (!e || e.ref.collection !== ref.collection) throw new Error(`entry ${ref.path}: not found`);
+      if (!e || e.ref.collection !== ref.collection)
+        throw new Error(`entry ${ref.path}: not found`);
       return view(e);
     },
   };
@@ -2033,10 +3496,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const bridge = {} as FakeBridge;
   for (const m of Object.keys(impl) as Method[]) {
     // A subscription is synchronous and takes a function: it can't be recorded or awaited like a call.
-    if (m === "onCloneProgress") { (bridge as unknown as Record<string, unknown>)[m] = impl[m]; continue; }
+    if (m === "onCloneProgress") {
+      (bridge as unknown as Record<string, unknown>)[m] = impl[m];
+      continue;
+    }
     (bridge as unknown as Record<string, unknown>)[m] = async (...args: unknown[]) => {
       // An abort signal can't be cloned; the recorded call keeps only its data.
-      calls.push({ method: m, args: clone(args.map((a) => (a instanceof AbortSignal ? "[signal]" : a))) });
+      calls.push({
+        method: m,
+        args: clone(args.map((a) => (a instanceof AbortSignal ? "[signal]" : a))),
+      });
       const h = holds.get(m);
       if (h) {
         holds.delete(m);
@@ -2050,16 +3519,91 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const result = await (impl[m] as (...a: unknown[]) => Promise<unknown>)(...args);
       const siteId = String(args[0] ?? "");
       let event: import("@pressroom/bridge").ActivityItem | undefined;
-      if (m === "addSite") { const added = result as SiteSummary; event = { id: nextRev(), siteId: added.id, at: now(), kind: "site-added" }; }
-      if (m === "saveDraft" && (result as { changed: boolean }).changed) { const draft = (result as { draft: DraftRef }).draft; event = { id: nextRev(), siteId, at: now(), kind: "save", entry: draft.entry, draft: draft.name, files: 1 }; }
-      if (m === "saveDirect" && (result as { changed: boolean }).changed) { const edit = args[1] as EntryEdit; event = { id: nextRev(), siteId, at: now(), kind: "save", entry: edit.ref, files: 1 }; }
-      if (m === "saveFile" && (result as { changed: boolean }).changed) { const draft = (result as { draft: DraftRef }).draft; event = { id: nextRev(), siteId, at: now(), kind: "save", entry: draft.entry, draft: draft.name, files: 1 }; }
-      if (m === "sync") { const synced = result as SyncResult; if (synced.pushed.length || synced.published.length) event = { id: nextRev(), siteId, at: now(), kind: "sync", files: synced.pushed.length + synced.published.length }; }
-      if (m === "publish" && !(result as { queued?: boolean }).queued) { const draft = args[1] as DraftRef; event = { id: nextRev(), siteId, at: now(), kind: "publish", entry: draft.entry, draft: draft.name }; }
-      if (m === "discardDraft") { const draft = args[1] as DraftRef; event = { id: nextRev(), siteId, at: now(), kind: "discard", entry: draft.entry, draft: draft.name }; }
-      if (m === "renameTerm" || m === "mergeTerms") { const draft = result as DraftRef; event = { id: nextRev(), siteId, at: now(), kind: "save", entry: draft.entry, draft: draft.name, files: taxonomyDrafts[taxonomyKey(siteId, draft.name)]?.edits.length }; }
-      if (event) { activity.push(event); if (activity.length > 1000) activity.shift(); }
-      if (m === "removeSite") { for (let i = activity.length - 1; i >= 0; i--) if (activity[i].siteId === siteId) activity.splice(i, 1); }
+      if (m === "addSite") {
+        const added = result as SiteSummary;
+        event = { id: nextRev(), siteId: added.id, at: now(), kind: "site-added" };
+      }
+      if (m === "saveDraft" && (result as { changed: boolean }).changed) {
+        const draft = (result as { draft: DraftRef }).draft;
+        event = {
+          id: nextRev(),
+          siteId,
+          at: now(),
+          kind: "save",
+          entry: draft.entry,
+          draft: draft.name,
+          files: 1,
+        };
+      }
+      if (m === "saveDirect" && (result as { changed: boolean }).changed) {
+        const edit = args[1] as EntryEdit;
+        event = { id: nextRev(), siteId, at: now(), kind: "save", entry: edit.ref, files: 1 };
+      }
+      if (m === "saveFile" && (result as { changed: boolean }).changed) {
+        const draft = (result as { draft: DraftRef }).draft;
+        event = {
+          id: nextRev(),
+          siteId,
+          at: now(),
+          kind: "save",
+          entry: draft.entry,
+          draft: draft.name,
+          files: 1,
+        };
+      }
+      if (m === "sync") {
+        const synced = result as SyncResult;
+        if (synced.pushed.length || synced.published.length)
+          event = {
+            id: nextRev(),
+            siteId,
+            at: now(),
+            kind: "sync",
+            files: synced.pushed.length + synced.published.length,
+          };
+      }
+      if (m === "publish" && !(result as { queued?: boolean }).queued) {
+        const draft = args[1] as DraftRef;
+        event = {
+          id: nextRev(),
+          siteId,
+          at: now(),
+          kind: "publish",
+          entry: draft.entry,
+          draft: draft.name,
+        };
+      }
+      if (m === "discardDraft") {
+        const draft = args[1] as DraftRef;
+        event = {
+          id: nextRev(),
+          siteId,
+          at: now(),
+          kind: "discard",
+          entry: draft.entry,
+          draft: draft.name,
+        };
+      }
+      if (m === "renameTerm" || m === "mergeTerms") {
+        const draft = result as DraftRef;
+        event = {
+          id: nextRev(),
+          siteId,
+          at: now(),
+          kind: "save",
+          entry: draft.entry,
+          draft: draft.name,
+          files: taxonomyDrafts[taxonomyKey(siteId, draft.name)]?.edits.length,
+        };
+      }
+      if (event) {
+        activity.push(event);
+        if (activity.length > 1000) activity.shift();
+      }
+      if (m === "removeSite") {
+        for (let i = activity.length - 1; i >= 0; i--)
+          if (activity[i].siteId === siteId) activity.splice(i, 1);
+      }
       return result;
     };
   }
@@ -2073,13 +3617,20 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.setFediverseReplies = (siteId, ref, replies, counts) => {
     const post = fediversePosts.get(fediverseKey(siteId, ref.path));
     if (!post) throw new Error("the entry has no post");
-    fediverseThreads.set(post.id, { replies: clone(replies), counts: { replies: replies.length, favourites: 0, boosts: 0, ...counts } });
+    fediverseThreads.set(post.id, {
+      replies: clone(replies),
+      counts: { replies: replies.length, favourites: 0, boosts: 0, ...counts },
+    });
   };
   bridge.setFediverseUnlinked = (siteId, ref) => {
     const f = fediverseSites.get(siteId);
     const x = fediverse.find((y) => y.acct === f?.acct);
     const id = `s${++fediverseN}`;
-    fediverseUnlinked.set(fediverseKey(siteId, ref.path), { url: `${x?.instance ?? ""}/@alice/${id}`, id, instance: x?.instance ?? "" });
+    fediverseUnlinked.set(fediverseKey(siteId, ref.path), {
+      url: `${x?.instance ?? ""}/@alice/${id}`,
+      id,
+      instance: x?.instance ?? "",
+    });
   };
   bridge.deleteFediversePost = (siteId, ref) => {
     const post = fediversePosts.get(fediverseKey(siteId, ref.path));
@@ -2093,7 +3644,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   bridge.finishExternalCheck = (r) => {
     if (r) linkReport = clone(r);
-    for (const id of Object.keys(externalRuns)) externalRuns[id] = { ...externalRuns[id], running: false };
+    for (const id of Object.keys(externalRuns))
+      externalRuns[id] = { ...externalRuns[id], running: false };
   };
   bridge.setOffline = (on) => {
     offline = on;
@@ -2130,8 +3682,26 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     if (!s || s.done) return;
     const gitlab = s.host === "gitlab.com";
     const a: Account = gitlab
-      ? { id: `acc${accounts.length + 1}`, host: "gitlab.com", kind: "gitlab", username: "sid", label: "sid@gitlab.com", createdAt: now(), auth: "gitlab-oauth", remoteId: "77" }
-      : { id: `acc${accounts.length + 1}`, host: "github.com", kind: "github", username: "octocat", label: "octocat", createdAt: now(), auth: "github-app", remoteId: "42" };
+      ? {
+          id: `acc${accounts.length + 1}`,
+          host: "gitlab.com",
+          kind: "gitlab",
+          username: "sid",
+          label: "sid@gitlab.com",
+          createdAt: now(),
+          auth: "gitlab-oauth",
+          remoteId: "77",
+        }
+      : {
+          id: `acc${accounts.length + 1}`,
+          host: "github.com",
+          kind: "github",
+          username: "octocat",
+          label: "octocat",
+          createdAt: now(),
+          auth: "github-app",
+          remoteId: "42",
+        };
     accounts = [...accounts, a];
     s.done = a;
     s.resolve(clone(a));
@@ -2166,4 +3736,3 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   }
   return bridge;
 }
-

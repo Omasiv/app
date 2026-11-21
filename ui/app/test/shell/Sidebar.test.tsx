@@ -7,17 +7,55 @@ import type { Screen } from "../../src/shell";
 import { renderScreen } from "../support/render";
 import { ReaderSourcesProvider, usePublishReaderSources } from "../../src/reader/sources";
 
-const site = (id: string, name: string): SiteSummary => ({ id, name, host: "github.com", repoUrl: `https://github.com/o/${name}.git`, branch: "main", lastSync: "" });
-const posts = { name: "posts", label: "Posts", path: "content/posts", filename: "{slug}.md", format: "yaml-frontmatter", fields: [] } as Collection;
-const account = { id: "a", host: "github.com", kind: "github", label: "Sid", createdAt: "", auth: "github-app" } as never;
+const site = (id: string, name: string): SiteSummary => ({
+  id,
+  name,
+  host: "github.com",
+  repoUrl: `https://github.com/o/${name}.git`,
+  branch: "main",
+  lastSync: "",
+});
+const posts = {
+  name: "posts",
+  label: "Posts",
+  path: "content/posts",
+  filename: "{slug}.md",
+  format: "yaml-frontmatter",
+  fields: [],
+} as Collection;
+const account = {
+  id: "a",
+  host: "github.com",
+  kind: "github",
+  label: "Sid",
+  createdAt: "",
+  auth: "github-app",
+} as never;
 
-function show(over: Partial<Parameters<typeof Sidebar>[0]> = {}, screenNow: Screen = { kind: "collection", siteId: "s1", collection: "posts" }) {
+function show(
+  over: Partial<Parameters<typeof Sidebar>[0]> = {},
+  screenNow: Screen = { kind: "collection", siteId: "s1", collection: "posts" },
+) {
   const onGo = vi.fn();
   renderScreen(
     <Sidebar
-      sites={[site("s1", "Field Notes"), site("s2", "Darkroom")]} siteId="s1" collections={[posts]} draftCount={3}
-      counts={{ s2: { drafts: 1, conflicts: 1 } }} entryCounts={{ posts: 142 }} healthIssues={12} account={account}
-      screen={screenNow} mode={screenNow.kind === "home" ? "home" : screenNow.kind === "settings" ? "settings" : "site"} onSite={() => {}} onGo={onGo} onAddSite={() => {}} onToggle={() => {}} {...over}
+      sites={[site("s1", "Field Notes"), site("s2", "Darkroom")]}
+      siteId="s1"
+      collections={[posts]}
+      draftCount={3}
+      counts={{ s2: { drafts: 1, conflicts: 1 } }}
+      entryCounts={{ posts: 142 }}
+      healthIssues={12}
+      account={account}
+      screen={screenNow}
+      mode={
+        screenNow.kind === "home" ? "home" : screenNow.kind === "settings" ? "settings" : "site"
+      }
+      onSite={() => {}}
+      onGo={onGo}
+      onAddSite={() => {}}
+      onToggle={() => {}}
+      {...over}
     />,
   );
   return { onGo, user: userEvent.setup() };
@@ -26,15 +64,28 @@ function show(over: Partial<Parameters<typeof Sidebar>[0]> = {}, screenNow: Scre
 test("spaces row: Home, Library, then a tile per site; Library is a place, not a site section", async () => {
   const { onGo, user } = show();
   const spaces = within(screen.getByRole("list", { name: "Spaces" }));
-  expect(spaces.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Home", "Library", "Reader", "Field Notes, 3 drafts", "Darkroom, 1 drafts, conflict", "Add site"]);
+  expect(spaces.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+    "Home",
+    "Library",
+    "Reader",
+    "Field Notes, 3 drafts",
+    "Darkroom, 1 drafts, conflict",
+    "Add site",
+  ]);
   await user.click(spaces.getByRole("button", { name: "Library" }));
   expect(onGo).toHaveBeenCalledWith({ kind: "library" });
-  expect(within(screen.getByRole("navigation", { name: "Site" })).queryByRole("button", { name: "Library" })).toBe(spaces.getByRole("button", { name: "Library" }));
+  expect(
+    within(screen.getByRole("navigation", { name: "Site" })).queryByRole("button", {
+      name: "Library",
+    }),
+  ).toBe(spaces.getByRole("button", { name: "Library" }));
 });
 
 test("marks the current place: Home is filled on Home, a site is the current page, and on the Library the filter is", () => {
   show({ mode: "home" }, { kind: "library" });
-  expect(screen.getByRole("button", { name: /All saved/ }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("button", { name: /All saved/ }).getAttribute("aria-current")).toBe(
+    "page",
+  );
   expect(screen.queryByRole("button", { name: "Library" })).toBeNull();
   expect(screen.getByRole("button", { name: "Home" }).getAttribute("aria-current")).toBeNull();
 });
@@ -46,13 +97,17 @@ test("lists the site's places with counts as descriptions and a health badge", (
   expect(nav.getByText("142")).toBeTruthy();
   expect(nav.getByRole("button", { name: "Drafts" }).getAttribute("aria-describedby")).toBeTruthy();
   expect(nav.getByText("12")).toBeTruthy();
-  for (const name of ["Overview", "Media", "Settings"]) expect(nav.getByRole("button", { name })).toBeTruthy();
+  for (const name of ["Overview", "Media", "Settings"])
+    expect(nav.getByRole("button", { name })).toBeTruthy();
   expect(nav.getByRole("heading", { name: "Content" })).toBeTruthy();
   expect(nav.getByRole("heading", { name: "Site" })).toBeTruthy();
 });
 
 test("an entry of a collection keeps the collection marked", () => {
-  show({}, { kind: "entry", siteId: "s1", ref: { collection: "posts", path: "content/posts/a.md" } });
+  show(
+    {},
+    { kind: "entry", siteId: "s1", ref: { collection: "posts", path: "content/posts/a.md" } },
+  );
   expect(screen.getByRole("button", { name: "Posts" }).getAttribute("aria-current")).toBe("page");
 });
 
@@ -93,7 +148,10 @@ test("in the Reader and Library the sidebar leaves out the sites", () => {
 });
 
 test("in Settings the sidebar lists the sections in two groups and marks the open one", async () => {
-  const { onGo, user } = show({ accounts: [account, { ...(account as object), id: "b", authorEmail: "x@y.z" } as never] }, { kind: "settings", siteId: "s1", tab: "services" });
+  const { onGo, user } = show(
+    { accounts: [account, { ...(account as object), id: "b", authorEmail: "x@y.z" } as never] },
+    { kind: "settings", siteId: "s1", tab: "services" },
+  );
   const nav = within(screen.getByRole("navigation", { name: "Site" }));
   expect(nav.queryByRole("heading", { name: "Content" })).toBeNull();
   for (const g of ["Accounts", "App"]) expect(nav.getByRole("heading", { name: g })).toBeTruthy();
@@ -114,7 +172,9 @@ test("collapsed: hovering an icon shows its name beside it at once", async () =>
 test("on the Library the sidebar lists its filters, and picking one asks for that list", async () => {
   const { onGo, user } = show({ mode: "home" }, { kind: "library", filter: "nocopy" });
   const nav = within(screen.getByRole("navigation", { name: "Site" }));
-  expect(nav.getByRole("button", { name: /No saved copy/ }).getAttribute("aria-current")).toBe("page");
+  expect(nav.getByRole("button", { name: /No saved copy/ }).getAttribute("aria-current")).toBe(
+    "page",
+  );
   expect(nav.getByRole("button", { name: /All saved/ }).getAttribute("aria-current")).toBeNull();
   await user.click(nav.getByRole("button", { name: /Hacker News/ }));
   expect(onGo).toHaveBeenCalledWith({ kind: "library", filter: "hn" });
@@ -124,38 +184,87 @@ test("on the Library the sidebar lists its filters, and picking one asks for tha
 
 test("the Reader is a space too: its tile opens it, and shows its repository under the feeds", async () => {
   const { onGo, user } = show();
-  await user.click(within(screen.getByRole("list", { name: "Spaces" })).getByRole("button", { name: "Reader" }));
+  await user.click(
+    within(screen.getByRole("list", { name: "Spaces" })).getByRole("button", { name: "Reader" }),
+  );
   expect(onGo).toHaveBeenCalledWith({ kind: "reader" });
 });
 
 test("on the Reader the sidebar names where the subscriptions are kept", () => {
-  const sources = [{ id: "s", kind: "feed", url: "https://a.example/f", title: "Field Notes", siteUrl: "", folder: "", unread: 2, lastFetch: "", error: "", errorStatus: 0 }] as never;
-  const Feed = ({ repo }: { repo: { set: boolean; repoUrl: string; branch: string; accountId: string; lastSync: string } }) => {
+  const sources = [
+    {
+      id: "s",
+      kind: "feed",
+      url: "https://a.example/f",
+      title: "Field Notes",
+      siteUrl: "",
+      folder: "",
+      unread: 2,
+      lastFetch: "",
+      error: "",
+      errorStatus: 0,
+    },
+  ] as never;
+  const Feed = ({
+    repo,
+  }: {
+    repo: { set: boolean; repoUrl: string; branch: string; accountId: string; lastSync: string };
+  }) => {
     usePublishReaderSources(sources, repo);
     return null;
   };
-  const Both = ({ repo }: { repo: { set: boolean; repoUrl: string; branch: string; accountId: string; lastSync: string } }) => (
+  const Both = ({
+    repo,
+  }: {
+    repo: { set: boolean; repoUrl: string; branch: string; accountId: string; lastSync: string };
+  }) => (
     <ReaderSourcesProvider>
       <Feed repo={repo} />
       <Sidebar
-        sites={[]} siteId="" collections={[]} draftCount={0} counts={{}} entryCounts={{}} healthIssues={0} account={account}
-        screen={{ kind: "reader" }} mode="home" onSite={() => {}} onGo={() => {}} onAddSite={() => {}} onToggle={() => {}}
+        sites={[]}
+        siteId=""
+        collections={[]}
+        draftCount={0}
+        counts={{}}
+        entryCounts={{}}
+        healthIssues={0}
+        account={account}
+        screen={{ kind: "reader" }}
+        mode="home"
+        onSite={() => {}}
+        onGo={() => {}}
+        onAddSite={() => {}}
+        onToggle={() => {}}
       />
     </ReaderSourcesProvider>
   );
-  const { unmount } = renderScreen(<Both repo={{ set: true, repoUrl: "https://github.com/sid/reader.git", branch: "main", accountId: "a", lastSync: new Date(Date.now() - 5 * 60_000).toISOString() }} />);
+  const { unmount } = renderScreen(
+    <Both
+      repo={{
+        set: true,
+        repoUrl: "https://github.com/sid/reader.git",
+        branch: "main",
+        accountId: "a",
+        lastSync: new Date(Date.now() - 5 * 60_000).toISOString(),
+      }}
+    />,
+  );
   const box = screen.getByLabelText("Reader repository");
   expect(box.textContent).toMatch(/sid\/reader/);
   expect(box.textContent).toMatch(/main/);
   expect(box.textContent).toMatch(/Synced 5 min/);
   unmount();
-  renderScreen(<Both repo={{ set: true, repoUrl: "", branch: "main", accountId: "", lastSync: "" }} />);
+  renderScreen(
+    <Both repo={{ set: true, repoUrl: "", branch: "main", accountId: "", lastSync: "" }} />,
+  );
   expect(screen.getByLabelText("Reader repository").textContent).toMatch(/On this device only/);
 });
 
 test("account settings list their sections even when no site is selected", async () => {
   const { onGo, user } = show({ siteId: "" }, { kind: "settings", siteId: "", tab: "library" });
-  expect(screen.getByRole("button", { name: "Library & Reader" }).getAttribute("aria-current")).toBe("page");
+  expect(
+    screen.getByRole("button", { name: "Library & Reader" }).getAttribute("aria-current"),
+  ).toBe("page");
   await user.click(screen.getByRole("button", { name: "Services" }));
   expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "", tab: "services" });
 });

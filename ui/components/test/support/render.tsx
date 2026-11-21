@@ -19,6 +19,13 @@ export function css(el: Element, prop: string): string {
     v = cs.getPropertyValue(m[1]).trim() || (m[2] ?? "");
   }
   const rgb = v.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-  if (rgb) return "#" + rgb.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+  if (rgb)
+    return (
+      "#" +
+      rgb
+        .slice(1, 4)
+        .map((n) => Number(n).toString(16).padStart(2, "0"))
+        .join("")
+    );
   return v.toLowerCase();
 }

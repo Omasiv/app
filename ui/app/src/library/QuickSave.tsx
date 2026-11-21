@@ -5,7 +5,8 @@ import { explain } from "../sync";
 import { Icon } from "../reader/icons";
 
 const looksLikeLink = (s: string) => /^https?:\/\/\S+\.\S+/i.test(s.trim());
-const sameLink = (a: string, b: string) => a.trim().replace(/\/$/, "") === b.trim().replace(/\/$/, "");
+const sameLink = (a: string, b: string) =>
+  a.trim().replace(/\/$/, "") === b.trim().replace(/\/$/, "");
 
 /**
  * Save a link to the Library from anywhere (⌘⇧L or the palette): a small popover, with the link
@@ -24,7 +25,9 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
 
   useCommands([
     {
-      id: "library.quick-save", title: "Save link to Library…", keys: "$mod+Shift+l",
+      id: "library.quick-save",
+      title: "Save link to Library…",
+      keys: "$mod+Shift+l",
       run: () => {
         setOpen(true);
         setUrl("");
@@ -65,34 +68,91 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
     }
   };
 
-  const savedOn = existing?.saved ? new Date(existing.saved).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "";
+  const savedOn = existing?.saved
+    ? new Date(existing.saved).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+    : "";
   return (
     <div className="qs-scrim" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <form
-        role="dialog" aria-modal="true" aria-labelledby="qs-title" className="qs" noValidate
-        onKeyDown={(e) => e.key === "Escape" && close()} onSubmit={(e) => { e.preventDefault(); if (!busy && !done) void save(); }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="qs-title"
+        className="qs"
+        noValidate
+        onKeyDown={(e) => e.key === "Escape" && close()}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy && !done) void save();
+        }}
       >
-        <div className="qs-h"><Icon name="star" /><b id="qs-title">Save to Library</b><kbd>⌘⇧L</kbd></div>
+        <div className="qs-h">
+          <Icon name="star" />
+          <b id="qs-title">Save to Library</b>
+          <kbd>⌘⇧L</kbd>
+        </div>
         <div>
           <span className="ctl-flab">Link</span>
           <label className={`ctl-field${error ? " err" : ""}`}>
             <Icon name="link" />
-            <input ref={input} type="url" value={url} onChange={(e) => { setUrl(e.target.value); setError(""); }} placeholder="Paste a link" spellCheck={false} aria-label="Link" aria-invalid={!!error} />
+            <input
+              ref={input}
+              type="url"
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setError("");
+              }}
+              placeholder="Paste a link"
+              spellCheck={false}
+              aria-label="Link"
+              aria-invalid={!!error}
+            />
           </label>
         </div>
-        {existing && <p className="ctl-msg warn"><Icon name="warn" />Already saved{savedOn ? ` on ${savedOn}` : ""}. This updates it.</p>}
+        {existing && (
+          <p className="ctl-msg warn">
+            <Icon name="warn" />
+            Already saved{savedOn ? ` on ${savedOn}` : ""}. This updates it.
+          </p>
+        )}
         <div>
           <span className="ctl-flab">Note</span>
-          <textarea className="ctl-ta" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why it caught your eye (optional)" aria-label="Note" />
+          <textarea
+            className="ctl-ta"
+            rows={2}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Why it caught your eye (optional)"
+            aria-label="Note"
+          />
         </div>
-        {error && <p role="alert" className="ctl-msg err"><Icon name="warn" />{error}</p>}
-        {done && <p role="status" className="ctl-msg ok"><Icon name="check" />{done}</p>}
+        {error && (
+          <p role="alert" className="ctl-msg err">
+            <Icon name="warn" />
+            {error}
+          </p>
+        )}
+        {done && (
+          <p role="status" className="ctl-msg ok">
+            <Icon name="check" />
+            {done}
+          </p>
+        )}
         <div className="qs-f">
           <span className="ctl-muted grow">esc to close</span>
-          <button type="button" className="ctl-btn" onClick={close}>Cancel</button>
-          {busy
-            ? <button type="button" className="ctl-cta off" disabled><span className="ctl-spin" />Saving…</button>
-            : <button type="submit" className="ctl-cta" disabled={!url.trim() || !!done}>{existing ? "Update" : "Save"} <kbd>↵</kbd></button>}
+          <button type="button" className="ctl-btn" onClick={close}>
+            Cancel
+          </button>
+          {busy ? (
+            <button type="button" className="ctl-cta off" disabled>
+              <span className="ctl-spin" />
+              Saving…
+            </button>
+          ) : (
+            <button type="submit" className="ctl-cta" disabled={!url.trim() || !!done}>
+              {existing ? "Update" : "Save"} <kbd>↵</kbd>
+            </button>
+          )}
         </div>
       </form>
     </div>
