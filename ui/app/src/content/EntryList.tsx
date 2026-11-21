@@ -300,8 +300,6 @@ export function EntryList({
                 onSetField={() => startBulk("set")}
                 onDelete={() => startBulk("delete")}
                 onPublish={() => void publishSelected()}
-                  Object.keys(cross).length > 0 ? () => startBulk("crossskip") : undefined
-                }
                 onCrossPost={
                   Object.keys(cross).length > 0
                     ? () => setCrossing(shown.filter((e) => sel.has(e.ref.path)).map((e) => e.ref))
