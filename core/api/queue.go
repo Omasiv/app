@@ -205,7 +205,7 @@ func (s *Service) runPublishRequests(ctx context.Context, siteID string) ([]stri
 			continue
 		}
 		if err == nil {
-			_, err = s.publishNow(ctx, siteID, r.Draft, r.Opts)
+			_, err = s.publishAndCross(ctx, siteID, r.Draft, r.Opts)
 		}
 		var ce *ConflictError
 		switch {

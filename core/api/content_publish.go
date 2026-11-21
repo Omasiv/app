@@ -70,6 +70,9 @@ type PublishResult struct {
 	// Atproto is what happened to the entry's document record; nil when
 	// the entry does not publish to atproto.
 	Atproto *AtprotoOutcome `json:"atproto,omitempty"`
+	// Crosspost is what happened to each destination the entry goes to
+	// automatically (ADR 0056); a failure here never fails the publish.
+	Crosspost []CrossOutcome `json:"crosspost,omitempty"`
 	// Queued: there was no connection, so nothing was published yet. The
 	// request is kept and the next sync carries it out (ADR 0032); MainRev is
 	// empty.
@@ -112,7 +115,7 @@ func (s *Service) Publish(
 	d DraftRef,
 	opts PublishOptions,
 ) (PublishResult, error) {
-	res, err := s.publishNow(ctx, siteID, d, opts)
+	res, err := s.publishAndCross(ctx, siteID, d, opts)
 	switch {
 	case err == nil:
 		s.dropRequest(siteID, d.Name) // an old request for this draft is settled

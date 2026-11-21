@@ -129,7 +129,7 @@ func (s *Service) loadFediverseEntry(
 		return nil, ErrFediverseOff
 	}
 	c, ok := f.Collections[ref.Collection]
-	if !ok || c.Post != schema.FediversePostExplicit {
+	if !ok || !postsOn(c.Post) {
 		return nil, ErrFediverseCollectionOff
 	}
 	if forPost {

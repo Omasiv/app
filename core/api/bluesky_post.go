@@ -132,7 +132,7 @@ func (s *Service) loadPostEntry(site fs.FS, repo *gitsync.Repo, ref EntryRef) (*
 		return nil, ErrBlueskyOff
 	}
 	c, ok := b.Collections[ref.Collection]
-	if !ok || c.Post != schema.BlueskyPostExplicit {
+	if !ok || !postsOn(c.Post) {
 		return nil, ErrBlueskyCollectionOff
 	}
 	drafts, err := draftViews(repo)
@@ -407,7 +407,7 @@ func (s *Service) GetEntryBluesky(
 			return nil
 		}
 		out.Key = b.Key
-		if c, ok := b.Collections[ref.Collection]; !ok || c.Post != schema.BlueskyPostExplicit {
+		if c, ok := b.Collections[ref.Collection]; !ok || !postsOn(c.Post) {
 			out.State = "off"
 			return nil
 		}
