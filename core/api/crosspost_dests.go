@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"unicode/utf8"
 
 	"github.com/webxsid/pressroom/core/fediverse"
 )
@@ -110,4 +111,57 @@ func (fediverseDest) post(
 		return crossFail(crossFediverse, err)
 	}
 	return CrossOutcome{Dest: crossFediverse, State: "posted", URL: p.URL}
+}
+
+const crossMicropub = "micropub"
+
+type micropubDest struct{}
+
+func (micropubDest) id() string { return crossMicropub }
+
+// A Micropub server sets no limit: the text is counted, never cut.
+func (micropubDest) rules() textRules {
+	return textRules{count: utf8.RuneCountInString}
+}
+
+func (micropubDest) describe(s *Service, c crossCtx) (crossInfo, bool) {
+	m := c.sc.Micropub
+	if m == nil {
+		return crossInfo{}, false
+	}
+	d := crossInfo{
+		CrossDest: CrossDest{
+			ID:   crossMicropub,
+			Name: "Micropub",
+			Mode: modeOf(m.Collections[c.ref.Collection].Post),
+		},
+		key:   m.Key,
+		probe: map[string]any{"url": ""},
+	}
+	if u := readMicropubLink(c.fields, m.Key); u != "" {
+		d.Post = &CrossPost{URL: u}
+	} else if u := s.micropubPendingURL(c.siteID, c.path); u != "" {
+		d.Post = &CrossPost{URL: u}
+	}
+	_, _, err := s.micropubClient(m.Endpoint)
+	d.signedIn = err == nil
+	return d, true
+}
+
+func (micropubDest) post(
+	ctx context.Context,
+	s *Service,
+	siteID string,
+	ref EntryRef,
+	_ crossInfo,
+) CrossOutcome {
+	prev, err := s.PreviewMicropubPost(ctx, siteID, ref)
+	if err != nil {
+		return crossFail(crossMicropub, err)
+	}
+	p, err := s.PostEntryToMicropub(ctx, siteID, ref, MicropubPostInput{Text: prev.Text})
+	if err != nil {
+		return crossFail(crossMicropub, err)
+	}
+	return CrossOutcome{Dest: crossMicropub, State: "posted", URL: p.URL}
 }
