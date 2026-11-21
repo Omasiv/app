@@ -3,7 +3,7 @@ import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
 import { Note } from "./ss";
 
-export type CrossKind = "bluesky" | "fediverse";
+export type CrossKind = "bluesky" | "fediverse" | "micropub";
 
 /** How one collection cross-posts. Bluesky uses linkCard, the fediverse visibility. */
 export interface CrossColl {
@@ -12,6 +12,9 @@ export interface CrossColl {
   template: string;
   visibility?: "public" | "unlisted";
   linkCard?: boolean;
+  /** Micropub: also send the title as the post's name, and the tags as categories. */
+  title?: boolean;
+  tags?: boolean;
 }
 export interface CrossAccount {
   id: string;
@@ -27,7 +30,9 @@ const DEFAULT_TEMPLATE = "{title} {url}";
 /** The values every post text can use; a collection's own fields come after them. */
 const BUILTIN = ["title", "url", "summary", "body", "tags", "date"];
 
-type CollForm = Required<Pick<CrossColl, "post" | "template" | "visibility" | "linkCard">>;
+type CollForm = Required<
+  Pick<CrossColl, "post" | "template" | "visibility" | "linkCard" | "title" | "tags">
+>;
 type Shown = PostTemplatePreview | { error: string };
 
 const MODE_SUMMARY: Record<CrossColl["post"], string> = {
@@ -164,6 +169,8 @@ export function CrossPostPanel({
             template: c.template || DEFAULT_TEMPLATE,
             visibility: c.visibility ?? "public",
             linkCard: c.linkCard ?? true,
+            title: c.title ?? false,
+            tags: c.tags ?? false,
           },
         ]),
       ),
@@ -261,7 +268,11 @@ export function CrossPostPanel({
                 ...initial.collections[n],
                 post: c.post,
                 template: c.template,
-                ...(kind === "fediverse" ? { visibility: c.visibility } : { linkCard: c.linkCard }),
+                ...(kind === "fediverse"
+                  ? { visibility: c.visibility }
+                  : kind === "micropub"
+                    ? { title: c.title, tags: c.tags }
+                    : { linkCard: c.linkCard }),
               },
             ];
           }),
@@ -356,7 +367,8 @@ export function CrossPostPanel({
           const ok = p && !("error" in p) ? p : undefined;
           const limit = ok?.limit ?? 0;
           const count = ok?.count ?? 0;
-          const level = count > limit ? "over" : count > limit * 0.9 ? "near" : "";
+          const level =
+            limit === 0 ? "" : count > limit ? "over" : count > limit * 0.9 ? "near" : "";
           const mark = level === "over" ? "✕ " : level === "near" ? "! " : "";
           const word =
             level === "over"
@@ -429,7 +441,9 @@ export function CrossPostPanel({
                         {"{body}"} is the entry's text without markup, cut to fit.{" "}
                         {kind === "fediverse"
                           ? "Each link counts as 23 characters."
-                          : "A link counts in full."}
+                          : kind === "micropub"
+                            ? "Your server sets no length limit."
+                            : "A link counts in full."}
                       </span>
                     </div>
                     {kind === "fediverse" ? (
@@ -453,6 +467,25 @@ export function CrossPostPanel({
                             </button>
                           ))}
                         </span>
+                      </div>
+                    ) : kind === "micropub" ? (
+                      <div className="ow-opt col">
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={c.title}
+                            onChange={(ev) => setColl(n, { title: ev.target.checked })}
+                          />
+                          Send the title as the post's name
+                        </label>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={c.tags}
+                            onChange={(ev) => setColl(n, { tags: ev.target.checked })}
+                          />
+                          Send the tags as categories
+                        </label>
                       </div>
                     ) : (
                       <label className="ow-opt">
@@ -507,17 +540,27 @@ export function CrossPostPanel({
                       <div
                         className={`ow-lim ${level}`}
                         role="status"
-                        aria-label={`${count} of ${limit} characters, ${level === "over" ? "over the limit" : level === "near" ? "near the limit" : "fits"}`}
+                        aria-label={
+                          limit === 0
+                            ? `${count} characters, no limit`
+                            : `${count} of ${limit} characters, ${level === "over" ? "over the limit" : level === "near" ? "near the limit" : "fits"}`
+                        }
                       >
-                        <b>{`${mark}${count} / ${limit}`}</b>
-                        <span className="ow-bar">
-                          <i
-                            style={{
-                              width: `${Math.min(100, Math.round((count / limit) * 100))}%`,
-                            }}
-                          />
-                        </span>
-                        <span>{word}</span>
+                        {limit === 0 ? (
+                          <b>{`${count} characters`}</b>
+                        ) : (
+                          <>
+                            <b>{`${mark}${count} / ${limit}`}</b>
+                            <span className="ow-bar">
+                              <i
+                                style={{
+                                  width: `${Math.min(100, Math.round((count / limit) * 100))}%`,
+                                }}
+                              />
+                            </span>
+                            <span>{word}</span>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>

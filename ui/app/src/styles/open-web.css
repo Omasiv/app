@@ -455,6 +455,23 @@ button.ow-chip:focus-visible {
   font-size: 12.5px;
 }
 
+.ow-opt.col {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ow-opt label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ow-opt input[type="checkbox"] {
+  margin: 0;
+  flex: none;
+}
+
 .ow-seg {
   display: inline-flex;
   gap: 2px;
@@ -529,6 +546,10 @@ button.ow-chip:focus-visible {
   background: #2252b8;
 }
 
+.ow-av.micropub {
+  background: #b5532a;
+}
+
 .ow-av.fediverse {
   background: #5b4b8a;
 }
@@ -548,6 +569,11 @@ button.ow-chip:focus-visible {
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  /* A long preview is clipped to ten lines, ending in an ellipsis; the count below stays true. */
+  display: -webkit-box;
+  -webkit-line-clamp: 10;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .ow-link {

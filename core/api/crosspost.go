@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"strings"
 	"time"
@@ -60,15 +61,71 @@ type CrossOutcome struct {
 	Detail string `json:"detail,omitempty"`
 }
 
+// crossDest is one cross-post destination (ADR 0058). Bluesky, the fediverse
+// and Micropub implement it; the code that lists, posts and previews loops
+// over the registry, so a new destination adds no case here.
+type crossDest interface {
+	id() string
+	// describe reads what the site and the entry say about the destination, with
+	// no network call. ok is false when the site has no settings for it.
+	describe(s *Service, c crossCtx) (info crossInfo, ok bool)
+	// post posts the entry with the collection's text.
+	post(ctx context.Context, s *Service, siteID string, ref EntryRef, info crossInfo) CrossOutcome
+	// rules are how the service counts and limits a post's text.
+	rules() textRules
+}
+
+// crossDests is the registry, in the order the screens list them.
+var crossDests = []crossDest{blueskyDest{}, fediverseDest{}, micropubDest{}}
+
+func destByID(id string) (crossDest, bool) {
+	for _, d := range crossDests {
+		if d.id() == id {
+			return d, true
+		}
+	}
+	return nil, false
+}
+
+// crossCtx is what describe may read.
+type crossCtx struct {
+	ref    EntryRef
+	siteID string
+	sc     schema.Schema
+	path   string
+	fields map[string]any // the published entry's frontmatter; nil if it is not published
+}
+
+// crossInfo is a destination as it applies to one entry.
+type crossInfo struct {
+	CrossDest // ID, Name, Mode and Post are set by describe; the rest by crossState
+	// key and probe are the entry's link key and the shape of its value, to tell
+	// whether the frontmatter can take the link (JSON can't).
+	key      string
+	probe    map[string]any
+	signedIn bool
+	linkCard bool // Bluesky: attach a link card
+}
+
+// textRules are how a service counts and limits a post's text.
+type textRules struct {
+	limit     int // 0 = no limit
+	linkChars int // what a link counts as; 0 = its full length
+	count     func(text string) int
+}
+
 type crossState struct {
 	EntryCrosspost
-	linkCard bool
-	exists   bool // the entry is a file on the publish branch
+	infos  map[string]crossInfo
+	exists bool // the entry is a file on the publish branch
 }
 
 // crossState reads an entry's destinations with no network call.
 func (s *Service) crossState(siteID string, ref EntryRef) (crossState, error) {
-	out := crossState{EntryCrosspost: EntryCrosspost{Key: schema.CrosspostKey}}
+	out := crossState{
+		EntryCrosspost: EntryCrosspost{Key: schema.CrosspostKey},
+		infos:          map[string]crossInfo{},
+	}
 	err := s.withSiteFS(siteID, "cross-post state", func(site fs.FS) error {
 		sc, _, p, err := entryContext(site, ref)
 		if err != nil {
@@ -83,9 +140,14 @@ func (s *Service) crossState(siteID string, ref EntryRef) (crossState, error) {
 			}
 		}
 		skips := schema.CrosspostSkips(fields)
-		add := func(d CrossDest, key string, probe map[string]any, signedIn bool) {
+		c := crossCtx{ref: ref, siteID: siteID, sc: sc, path: p, fields: fields}
+		for _, dest := range crossDests {
+			d, ok := dest.describe(s, c)
+			if !ok {
+				continue
+			}
 			d.Skipped = skips[d.ID]
-			readOnly := doc != nil && doc.Set(key, probe) != nil // in memory only
+			readOnly := doc != nil && doc.Set(d.key, d.probe) != nil // in memory only
 			switch {
 			case d.Mode == schema.FediversePostOff:
 				d.State = "off"
@@ -93,47 +155,14 @@ func (s *Service) crossState(siteID string, ref EntryRef) (crossState, error) {
 				d.State = "posted"
 			case readOnly: // JSON frontmatter can't take the link
 				d.State = "off"
-			case !signedIn:
+			case !d.signedIn:
 				d.State = "signedout"
 			default:
 				d.State = "ready"
 			}
 			d.WillAuto = d.Mode == schema.FediversePostAuto && !d.Skipped && d.State == "ready"
-			out.Destinations = append(out.Destinations, d)
-		}
-		if b := sc.Bluesky; b != nil {
-			d := CrossDest{
-				ID:   crossBluesky,
-				Name: "Bluesky",
-				Mode: modeOf(b.Collections[ref.Collection].Post),
-			}
-			if m, _ := fields[b.Key].(map[string]any); m != nil {
-				if uri, _ := m["uri"].(string); uri != "" {
-					d.Post = &CrossPost{URL: blueskyURL(uri)}
-				}
-			}
-			_, ok := s.atprotoIdentityForDID(b.DID)
-			out.linkCard = b.Collections[ref.Collection].LinkCard
-			add(d, b.Key, map[string]any{"uri": "", "cid": ""}, ok)
-		}
-		if f := sc.Fediverse; f != nil {
-			d := CrossDest{
-				ID:   crossFediverse,
-				Name: "Fediverse",
-				Mode: modeOf(f.Collections[ref.Collection].Post),
-			}
-			if l := readFediverseLink(fields, f.Key); l.URL != "" {
-				d.Post = &CrossPost{URL: l.URL}
-			} else if pend, _ := s.pendingFor(siteID, p, false); pend.Post != nil {
-				d.Post = &CrossPost{URL: pend.Post.URL}
-			}
-			x, _, err := s.fediverseProvider(f.Acct)
-			add(
-				d,
-				f.Key,
-				map[string]any{"url": "", "id": "", "instance": ""},
-				err == nil && !x.SignedOut,
-			)
+			out.Destinations = append(out.Destinations, d.CrossDest)
+			out.infos[d.ID] = d
 		}
 		return nil
 	})
@@ -190,53 +219,21 @@ func (s *Service) autoCrosspost(ctx context.Context, siteID string, ref EntryRef
 		case "signedout":
 			out = append(out, CrossOutcome{Dest: d.ID, State: "signedout"})
 		case "ready":
-			out = append(out, s.crossPost(ctx, siteID, ref, d.ID, st.linkCard))
+			dest, _ := destByID(d.ID)
+			out = append(out, dest.post(ctx, s, siteID, ref, st.infos[d.ID]))
 		}
 	}
 	return out
 }
 
-func (s *Service) crossPost(
-	ctx context.Context,
-	siteID string,
-	ref EntryRef,
-	dest string,
-	linkCard bool,
-) CrossOutcome {
-	fail := func(err error) CrossOutcome {
-		if errors.Is(err, ErrFediverseNoSession) || errors.Is(err, ErrAtprotoNoSession) {
-			return CrossOutcome{Dest: dest, State: "signedout"}
-		}
-		return CrossOutcome{Dest: dest, State: "failed", Detail: err.Error()}
+// crossFail is the outcome of a post that did not happen: signed out when the
+// account has no working sign-in, else failed with the reason.
+func crossFail(dest string, err error) CrossOutcome {
+	if errors.Is(err, ErrFediverseNoSession) || errors.Is(err, ErrAtprotoNoSession) ||
+		errors.Is(err, ErrMicropubNoSession) {
+		return CrossOutcome{Dest: dest, State: "signedout"}
 	}
-	switch dest {
-	case crossBluesky:
-		prev, err := s.PreviewBlueskyPost(siteID, ref)
-		if err != nil {
-			return fail(err)
-		}
-		p, err := s.PostToBluesky(
-			ctx,
-			siteID,
-			ref,
-			BlueskyPostInput{Text: prev.Text, LinkCard: linkCard},
-		)
-		if err != nil {
-			return fail(err)
-		}
-		return CrossOutcome{Dest: dest, State: "posted", URL: p.URL}
-	case crossFediverse:
-		prev, err := s.PreviewFediversePost(ctx, siteID, ref)
-		if err != nil {
-			return fail(err)
-		}
-		p, err := s.PostEntryToFediverse(ctx, siteID, ref, FediversePostInput{Text: prev.Text})
-		if err != nil {
-			return fail(err)
-		}
-		return CrossOutcome{Dest: dest, State: "posted", URL: p.URL}
-	}
-	return CrossOutcome{Dest: dest, State: "failed", Detail: "unknown destination"}
+	return CrossOutcome{Dest: dest, State: "failed", Detail: err.Error()}
 }
 
 // blueskyURL is a post's address on bsky.app, from its record URI ("" if it is not one).
@@ -308,10 +305,12 @@ func (s *Service) PreviewPostTemplate(
 	in PostTemplateInput,
 ) (PostTemplatePreview, error) {
 	var out PostTemplatePreview
-	limit, urlChars := maxPostGraphemes, 0
-	if in.Kind == crossFediverse {
-		limit, urlChars = 500, 23
+	dest, ok := destByID(in.Kind)
+	if !ok {
+		return out, errors.New("unknown destination: " + in.Kind)
 	}
+	rules := dest.rules()
+	limit, urlChars := rules.limit, rules.linkChars
 	out.Limit = limit
 	list, err := s.ListEntries(siteID, in.Collection)
 	if err != nil {
@@ -374,10 +373,19 @@ func (s *Service) PreviewPostTemplate(
 	if err != nil {
 		return out, err
 	}
-	if in.Kind == crossFediverse {
-		out.Count = fediverse.CountChars(out.Text, 23)
-	} else {
-		out.Count = Graphemes(out.Text)
-	}
+	out.Count = rules.count(out.Text)
 	return out, nil
+}
+
+// keyClash refuses a frontmatter key another feature already uses for its links.
+func keyClash(sc schema.Schema, owner, key string) error {
+	other := sc.KeyOwner(key, owner)
+	if other == "" {
+		return nil
+	}
+	names := map[string]string{
+		"atproto": "Standard.site", "bluesky": "Bluesky", "fediverse": "the fediverse",
+		"micropub": "Micropub",
+	}
+	return fmt.Errorf("the frontmatter key %q is already used by %s", key, names[other])
 }

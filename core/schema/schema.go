@@ -104,9 +104,12 @@ type Schema struct {
 	FediverseError string   `json:"fediverseError,omitempty"`
 	Bluesky        *Bluesky `json:"bluesky,omitempty"` // .pressroom/bluesky.yml; nil = Bluesky cross-posting is off
 	// BlueskyError: the Bluesky file exists but is invalid (Bluesky is nil).
-	BlueskyError string   `json:"blueskyError,omitempty"`
-	Media        []Media  `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
-	Warnings     []string `json:"warnings,omitempty"` // things skipped or not understood
+	BlueskyError string    `json:"blueskyError,omitempty"`
+	Micropub     *Micropub `json:"micropub,omitempty"` // .pressroom/micropub.yml; nil = Micropub cross-posting is off
+	// MicropubError: the Micropub file exists but is invalid (Micropub is nil).
+	MicropubError string   `json:"micropubError,omitempty"`
+	Media         []Media  `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
+	Warnings      []string `json:"warnings,omitempty"` // things skipped or not understood
 }
 
 // ErrConfig: a config file is not valid.

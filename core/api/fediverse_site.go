@@ -200,8 +200,8 @@ func (s *Service) SaveFediverseSettings(
 			if err := schema.CheckFediverse(parsed, sc.Collections); err != nil {
 				return err
 			}
-			if sc.Atproto != nil && sc.Atproto.Key == parsed.Key {
-				return fmt.Errorf("the frontmatter key %q is already used by atproto", parsed.Key)
+			if err := keyClash(sc, "fediverse", parsed.Key); err != nil {
+				return err
 			}
 			if old, err := fs.ReadFile(site, schema.FediverseFile); err == nil &&
 				bytes.Equal(old, data) {

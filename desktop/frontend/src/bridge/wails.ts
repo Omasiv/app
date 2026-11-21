@@ -40,6 +40,9 @@ import type {
   FediverseIdentity,
   FediverseSettings,
   FediverseSiteStatus,
+  MicropubIdentity,
+  MicropubSettings,
+  MicropubSiteStatus,
   BlueskySettings,
   BlueskySiteStatus,
   CheckState,
@@ -120,6 +123,10 @@ import type { Atproto as BoundAtprotoSettings } from "../../bindings/github.com/
 import {
   BlueskySettingsInput as BoundBlueskyInput,
   FediverseSettingsInput as BoundFediverseInput,
+  MicropubSettingsInput as BoundMicropubInput,
+  MicropubPostInput as BoundMicropubPostInput,
+  MicropubIdentity as BoundMicropub,
+  MicropubSiteStatus as BoundMicropubStatus,
   FediversePostInput as BoundFediversePostInput,
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
@@ -131,6 +138,7 @@ import type {
 import type {
   Bluesky as BoundBlueskySettings,
   Fediverse as BoundFediverseSettings,
+  Micropub as BoundMicropubSettings,
 } from "../../bindings/github.com/webxsid/pressroom/core/schema";
 import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import {
@@ -176,6 +184,7 @@ const toSite = (s: BoundSite): SiteSummary => ({
   ...(s.accountId ? { accountId: s.accountId } : {}),
   ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
   ...(s.fediverseAcct ? { fediverseAcct: s.fediverseAcct } : {}),
+  ...(s.micropubEndpoint ? { micropubEndpoint: s.micropubEndpoint } : {}),
   ...(s.blueskyDid ? { blueskyDid: s.blueskyDid } : {}),
   ...(s.root ? { root: s.root } : {}),
   ...(s.liveUrl ? { liveUrl: s.liveUrl } : {}),
@@ -278,6 +287,37 @@ const toFediverseStatus = (s: BoundFediverseStatus): FediverseSiteStatus => ({
   ...(s.settings ? { settings: toFediverseSettings(s.settings) } : {}),
   suggestion: toFediverseSettings(s.suggestion),
   ...(s.identity ? { identity: toFediverse(s.identity) } : {}),
+  ...(s.problem ? { problem: s.problem } : {}),
+});
+const toMicropub = (x: BoundMicropub): MicropubIdentity => ({
+  id: x.id,
+  endpoint: x.endpoint,
+  label: x.label,
+  createdAt: String(x.createdAt),
+  ...(x.signedOut ? { signedOut: true } : {}),
+});
+const toMicropubSettings = (m: BoundMicropubSettings): MicropubSettings => ({
+  endpoint: m.endpoint,
+  url: m.url,
+  key: m.key,
+  collections: Object.fromEntries(
+    Object.entries(m.collections ?? {}).map(([k, c]) => [
+      k,
+      {
+        post: toPostMode(c?.post),
+        url: c?.url ?? "",
+        template: c?.template ?? "",
+        title: !!c?.title,
+        tags: !!c?.tags,
+      },
+    ]),
+  ),
+});
+const toMicropubStatus = (s: BoundMicropubStatus): MicropubSiteStatus => ({
+  on: s.on,
+  ...(s.settings ? { settings: toMicropubSettings(s.settings) } : {}),
+  suggestion: toMicropubSettings(s.suggestion),
+  ...(s.identity ? { identity: toMicropub(s.identity) } : {}),
   ...(s.problem ? { problem: s.problem } : {}),
 });
 const toBlueskySettings = (b: BoundBlueskySettings): BlueskySettings => ({
@@ -884,6 +924,38 @@ export const wailsBridge: Bridge = {
   },
   getEntryFediverse: async (siteId, ref) =>
     toEntryFediverse(await Service.GetEntryFediverse(siteId, new BoundEntryRef(ref))),
+  listMicropub: async () => ((await Service.ListMicropub()) ?? []).map(toMicropub),
+  addMicropub: async (endpoint, token) => toMicropub(await Service.AddMicropub(endpoint, token)),
+  removeMicropub: (id) => Service.RemoveMicropub(id),
+  getMicropubSettings: async (siteId) =>
+    toMicropubStatus(await Service.GetMicropubSettings(siteId)),
+  saveMicropubSettings: async (siteId, input) =>
+    toMicropubStatus(
+      await Service.SaveMicropubSettings(
+        siteId,
+        BoundMicropubInput.createFrom({ ...input, key: input.key ?? "" }),
+      ),
+    ),
+  disableMicropub: (siteId) => Service.DisableMicropub(siteId),
+  previewMicropubPost: async (siteId, ref) => {
+    const r = await Service.PreviewMicropubPost(siteId, new BoundEntryRef(ref));
+    return {
+      text: r.text,
+      link: r.link,
+      title: r.title,
+      name: r.name,
+      tags: r.tags ?? [],
+      limit: r.limit,
+    };
+  },
+  postEntryToMicropub: async (siteId, ref, input) => {
+    const r = await Service.PostEntryToMicropub(
+      siteId,
+      new BoundEntryRef(ref),
+      new BoundMicropubPostInput(input),
+    );
+    return { url: r.url };
+  },
   listStorage: async () => (await Service.ListStorage()).map(toStorage),
   addStorage: async (req) =>
     toStorage(await Service.AddStorage(new BoundAddStorage({ ...req, region: req.region ?? "" }))),

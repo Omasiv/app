@@ -63,6 +63,9 @@ func Load(site fs.FS) (Schema, error) {
 		if berr := loadBluesky(site, &s); berr != nil {
 			s.Bluesky, s.BlueskyError = nil, berr.Error()
 		}
+		if merr := loadMicropub(site, &s); merr != nil {
+			s.Micropub, s.MicropubError = nil, merr.Error()
+		}
 	}
 	return s, err
 }

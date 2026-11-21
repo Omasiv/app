@@ -17,6 +17,8 @@ export interface SiteSummary {
   atprotoDid?: string;
   /** The fediverse account the site posts as, from its settings as last read. */
   fediverseAcct?: string;
+  /** The Micropub endpoint the site posts to; absent = off. */
+  micropubEndpoint?: string;
   /** The account the site cross-posts to Bluesky as; absent = off. */
   blueskyDid?: string;
   /** How unsynced saves are kept, on this device: "each" (default) sends every save as a commit; "squash" one commit per sync. */

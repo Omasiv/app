@@ -5068,6 +5068,266 @@ export class MediaVersion {
 }
 
 /**
+ * MicropubIdentity is a Micropub endpoint with a token on this device. It never holds the token.
+ */
+export class MicropubIdentity {
+    "id": string;
+
+    /**
+     * https address of the Micropub endpoint
+     */
+    "endpoint": string;
+
+    /**
+     * the endpoint's host, to tell accounts apart
+     */
+    "label": string;
+    "createdAt": string;
+
+    /**
+     * SignedOut: this device has no working token (the keychain has none, or the server refused it).
+     */
+    "signedOut"?: boolean;
+
+    /** Creates a new MicropubIdentity instance. */
+    constructor($$source: Partial<MicropubIdentity> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("endpoint" in $$source)) {
+            this["endpoint"] = "";
+        }
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+        if (!("createdAt" in $$source)) {
+            this["createdAt"] = "0001-01-01T00:00:00.000Z";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MicropubIdentity instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MicropubIdentity {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MicropubIdentity($$parsedSource as Partial<MicropubIdentity>);
+    }
+}
+
+/**
+ * MicropubPost is a post the server made.
+ */
+export class MicropubPost {
+    "url": string;
+
+    /** Creates a new MicropubPost instance. */
+    constructor($$source: Partial<MicropubPost> = {}) {
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MicropubPost instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MicropubPost {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MicropubPost($$parsedSource as Partial<MicropubPost>);
+    }
+}
+
+/**
+ * MicropubPostInput is what the user posts.
+ */
+export class MicropubPostInput {
+    "text": string;
+
+    /** Creates a new MicropubPostInput instance. */
+    constructor($$source: Partial<MicropubPostInput> = {}) {
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MicropubPostInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MicropubPostInput {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MicropubPostInput($$parsedSource as Partial<MicropubPostInput>);
+    }
+}
+
+/**
+ * MicropubPreview is the suggested post for an entry.
+ */
+export class MicropubPreview {
+    /**
+     * the collection's text filled in for the entry
+     */
+    "text": string;
+
+    /**
+     * the entry's address on the site
+     */
+    "link": string;
+
+    /**
+     * sent as the post's name when the collection asks for it
+     */
+    "title": string;
+
+    /**
+     * Name and Tags say what else will be sent: the title as the post's name, the tags as categories.
+     */
+    "name": boolean;
+    "tags"?: string[];
+
+    /**
+     * 0: the server sets none
+     */
+    "limit": number;
+
+    /** Creates a new MicropubPreview instance. */
+    constructor($$source: Partial<MicropubPreview> = {}) {
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("link" in $$source)) {
+            this["link"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = false;
+        }
+        if (!("limit" in $$source)) {
+            this["limit"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MicropubPreview instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MicropubPreview {
+        const $$createField4_0 = $$createType30;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("tags" in $$parsedSource) {
+            $$parsedSource["tags"] = $$createField4_0($$parsedSource["tags"]);
+        }
+        return new MicropubPreview($$parsedSource as Partial<MicropubPreview>);
+    }
+}
+
+/**
+ * MicropubSettingsInput turns Micropub posting on or changes it.
+ */
+export class MicropubSettingsInput {
+    /**
+     * "" keeps the current account
+     */
+    "identityId": string;
+
+    /**
+     * the deployed site, https; "" keeps the current one
+     */
+    "url": string;
+
+    /**
+     * "" = the current key, or "micropub"
+     */
+    "key"?: string;
+    "collections": { [_ in string]?: schema$0.MicropubCollection };
+
+    /** Creates a new MicropubSettingsInput instance. */
+    constructor($$source: Partial<MicropubSettingsInput> = {}) {
+        if (!("identityId" in $$source)) {
+            this["identityId"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("collections" in $$source)) {
+            this["collections"] = {};
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MicropubSettingsInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MicropubSettingsInput {
+        const $$createField3_0 = $$createType87;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("collections" in $$parsedSource) {
+            $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
+        }
+        return new MicropubSettingsInput($$parsedSource as Partial<MicropubSettingsInput>);
+    }
+}
+
+/**
+ * MicropubSiteStatus is a site's Micropub state as committed, plus a suggestion for turning it on.
+ */
+export class MicropubSiteStatus {
+    "on": boolean;
+    "settings"?: schema$0.Micropub | null;
+    "suggestion": schema$0.Micropub;
+
+    /**
+     * this device's account for Settings.Endpoint; nil = add its token
+     */
+    "identity"?: MicropubIdentity | null;
+
+    /**
+     * Problem: the settings file exists but is invalid; posting is off until fixed or turned off.
+     */
+    "problem"?: string;
+
+    /** Creates a new MicropubSiteStatus instance. */
+    constructor($$source: Partial<MicropubSiteStatus> = {}) {
+        if (!("on" in $$source)) {
+            this["on"] = false;
+        }
+        if (!("suggestion" in $$source)) {
+            this["suggestion"] = (new schema$0.Micropub());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MicropubSiteStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MicropubSiteStatus {
+        const $$createField1_0 = $$createType89;
+        const $$createField2_0 = $$createType88;
+        const $$createField3_0 = $$createType91;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("settings" in $$parsedSource) {
+            $$parsedSource["settings"] = $$createField1_0($$parsedSource["settings"]);
+        }
+        if ("suggestion" in $$parsedSource) {
+            $$parsedSource["suggestion"] = $$createField2_0($$parsedSource["suggestion"]);
+        }
+        if ("identity" in $$parsedSource) {
+            $$parsedSource["identity"] = $$createField3_0($$parsedSource["identity"]);
+        }
+        return new MicropubSiteStatus($$parsedSource as Partial<MicropubSiteStatus>);
+    }
+}
+
+/**
  * MoveEntry is where an entry goes: another slug, collection or both.
  */
 export class MoveEntry {
@@ -5449,8 +5709,8 @@ export class PreviewStatus {
      * Creates a new PreviewStatus instance from a string or object.
      */
     static createFrom($$source: any = {}): PreviewStatus {
-        const $$createField5_0 = $$createType87;
-        const $$createField6_0 = $$createType89;
+        const $$createField5_0 = $$createType93;
+        const $$createField6_0 = $$createType95;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("needs" in $$parsedSource) {
             $$parsedSource["needs"] = $$createField5_0($$parsedSource["needs"]);
@@ -5540,7 +5800,7 @@ export class PublishResult {
     static createFrom($$source: any = {}): PublishResult {
         const $$createField1_0 = $$createType0;
         const $$createField2_0 = $$createType35;
-        const $$createField3_0 = $$createType91;
+        const $$createField3_0 = $$createType97;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("entry" in $$parsedSource) {
             $$parsedSource["entry"] = $$createField1_0($$parsedSource["entry"]);
@@ -5658,7 +5918,7 @@ export class QueueStatus {
      * Creates a new QueueStatus instance from a string or object.
      */
     static createFrom($$source: any = {}): QueueStatus {
-        const $$createField0_0 = $$createType93;
+        const $$createField0_0 = $$createType99;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
@@ -5713,7 +5973,7 @@ export class ReactionState {
      * Creates a new ReactionState instance from a string or object.
      */
     static createFrom($$source: any = {}): ReactionState {
-        const $$createField4_0 = $$createType94;
+        const $$createField4_0 = $$createType100;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("identities" in $$parsedSource) {
             $$parsedSource["identities"] = $$createField4_0($$parsedSource["identities"]);
@@ -5904,7 +6164,7 @@ export class RepositoryList {
      * Creates a new RepositoryList instance from a string or object.
      */
     static createFrom($$source: any = {}): RepositoryList {
-        const $$createField0_0 = $$createType96;
+        const $$createField0_0 = $$createType102;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("repositories" in $$parsedSource) {
             $$parsedSource["repositories"] = $$createField0_0($$parsedSource["repositories"]);
@@ -5937,7 +6197,7 @@ export class SEOEdit {
      * Creates a new SEOEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SEOEdit {
-        const $$createField1_0 = $$createType97;
+        const $$createField1_0 = $$createType103;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("change" in $$parsedSource) {
             $$parsedSource["change"] = $$createField1_0($$parsedSource["change"]);
@@ -6096,7 +6356,7 @@ export class SavedItem {
      * Creates a new SavedItem instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItem {
-        const $$createField11_0 = $$createType99;
+        const $$createField11_0 = $$createType105;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlightList" in $$parsedSource) {
             $$parsedSource["highlightList"] = $$createField11_0($$parsedSource["highlightList"]);
@@ -6133,7 +6393,7 @@ export class SavedItemEdit {
      * Creates a new SavedItemEdit instance from a string or object.
      */
     static createFrom($$source: any = {}): SavedItemEdit {
-        const $$createField1_0 = $$createType100;
+        const $$createField1_0 = $$createType106;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("highlights" in $$parsedSource) {
             $$parsedSource["highlights"] = $$createField1_0($$parsedSource["highlights"]);
@@ -6315,8 +6575,8 @@ export class SearchPage {
      * Creates a new SearchPage instance from a string or object.
      */
     static createFrom($$source: any = {}): SearchPage {
-        const $$createField0_0 = $$createType102;
-        const $$createField1_0 = $$createType104;
+        const $$createField0_0 = $$createType108;
+        const $$createField1_0 = $$createType110;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("hits" in $$parsedSource) {
             $$parsedSource["hits"] = $$createField0_0($$parsedSource["hits"]);
@@ -6547,8 +6807,8 @@ export class SiteOverview {
      * Creates a new SiteOverview instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteOverview {
-        const $$createField3_0 = $$createType106;
-        const $$createField4_0 = $$createType108;
+        const $$createField3_0 = $$createType112;
+        const $$createField4_0 = $$createType114;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("health" in $$parsedSource) {
             $$parsedSource["health"] = $$createField3_0($$parsedSource["health"]);
@@ -6584,8 +6844,8 @@ export class SiteStats {
      * Creates a new SiteStats instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteStats {
-        const $$createField0_0 = $$createType109;
-        const $$createField1_0 = $$createType111;
+        const $$createField0_0 = $$createType115;
+        const $$createField1_0 = $$createType117;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -6616,7 +6876,7 @@ export class SiteStatsPage {
      * Creates a new SiteStatsPage instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteStatsPage {
-        const $$createField0_0 = $$createType113;
+        const $$createField0_0 = $$createType119;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("sites" in $$parsedSource) {
             $$parsedSource["sites"] = $$createField0_0($$parsedSource["sites"]);
@@ -6662,6 +6922,12 @@ export class SiteSummary {
      * .pressroom/bluesky.yml as last read); "" = Bluesky posting is off.
      */
     "blueskyDid"?: string;
+
+    /**
+     * MicropubEndpoint is the endpoint the site cross-posts to (from its
+     * .pressroom/micropub.yml as last read); "" = Micropub posting is off.
+     */
+    "micropubEndpoint"?: string;
 
     /**
      * Root is the site's folder in the repository; "" = the whole repository.
@@ -6720,14 +6986,14 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType114;
-        const $$createField14_0 = $$createType25;
+        const $$createField7_0 = $$createType120;
+        const $$createField15_0 = $$createType25;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
             $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
         }
         if ("deployHost" in $$parsedSource) {
-            $$parsedSource["deployHost"] = $$createField14_0($$parsedSource["deployHost"]);
+            $$parsedSource["deployHost"] = $$createField15_0($$parsedSource["deployHost"]);
         }
         return new SiteSummary($$parsedSource as Partial<SiteSummary>);
     }
@@ -6971,10 +7237,10 @@ export class SyncResult {
      * Creates a new SyncResult instance from a string or object.
      */
     static createFrom($$source: any = {}): SyncResult {
-        const $$createField0_0 = $$createType109;
+        const $$createField0_0 = $$createType115;
         const $$createField2_0 = $$createType30;
         const $$createField3_0 = $$createType30;
-        const $$createField4_0 = $$createType116;
+        const $$createField4_0 = $$createType122;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("site" in $$parsedSource) {
             $$parsedSource["site"] = $$createField0_0($$parsedSource["site"]);
@@ -7111,7 +7377,7 @@ export class TermList {
      * Creates a new TermList instance from a string or object.
      */
     static createFrom($$source: any = {}): TermList {
-        const $$createField1_0 = $$createType118;
+        const $$createField1_0 = $$createType124;
         const $$createField3_0 = $$createType30;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("terms" in $$parsedSource) {
@@ -7211,36 +7477,42 @@ const $$createType82 = $Create.Array($$createType81);
 const $$createType83 = MediaItem.createFrom;
 const $$createType84 = $Create.Array($$createType83);
 const $$createType85 = $Create.Nullable($$createType74);
-const $$createType86 = PreviewNeed.createFrom;
-const $$createType87 = $Create.Array($$createType86);
-const $$createType88 = PreviewLimit.createFrom;
-const $$createType89 = $Create.Array($$createType88);
-const $$createType90 = CrossOutcome.createFrom;
-const $$createType91 = $Create.Array($$createType90);
-const $$createType92 = QueueItem.createFrom;
+const $$createType86 = schema$0.MicropubCollection.createFrom;
+const $$createType87 = $Create.Map($Create.Any, $$createType86);
+const $$createType88 = schema$0.Micropub.createFrom;
+const $$createType89 = $Create.Nullable($$createType88);
+const $$createType90 = MicropubIdentity.createFrom;
+const $$createType91 = $Create.Nullable($$createType90);
+const $$createType92 = PreviewNeed.createFrom;
 const $$createType93 = $Create.Array($$createType92);
-const $$createType94 = $Create.Array($$createType12);
-const $$createType95 = Repository.createFrom;
-const $$createType96 = $Create.Array($$createType95);
-const $$createType97 = feed$0.SEOChange.createFrom;
-const $$createType98 = Highlight.createFrom;
+const $$createType94 = PreviewLimit.createFrom;
+const $$createType95 = $Create.Array($$createType94);
+const $$createType96 = CrossOutcome.createFrom;
+const $$createType97 = $Create.Array($$createType96);
+const $$createType98 = QueueItem.createFrom;
 const $$createType99 = $Create.Array($$createType98);
-const $$createType100 = $Create.Nullable($$createType99);
-const $$createType101 = SearchHit.createFrom;
+const $$createType100 = $Create.Array($$createType12);
+const $$createType101 = Repository.createFrom;
 const $$createType102 = $Create.Array($$createType101);
-const $$createType103 = SearchCoverage.createFrom;
-const $$createType104 = $Create.Array($$createType103);
-const $$createType105 = HealthSnapshot.createFrom;
+const $$createType103 = feed$0.SEOChange.createFrom;
+const $$createType104 = Highlight.createFrom;
+const $$createType105 = $Create.Array($$createType104);
 const $$createType106 = $Create.Nullable($$createType105);
-const $$createType107 = DeploySnapshot.createFrom;
-const $$createType108 = $Create.Nullable($$createType107);
-const $$createType109 = SiteSummary.createFrom;
-const $$createType110 = SiteOverview.createFrom;
-const $$createType111 = $Create.Nullable($$createType110);
-const $$createType112 = SiteStats.createFrom;
-const $$createType113 = $Create.Array($$createType112);
-const $$createType114 = $Create.Map($Create.Any, $Create.Any);
-const $$createType115 = SyncBlock.createFrom;
-const $$createType116 = $Create.Array($$createType115);
-const $$createType117 = TermCount.createFrom;
-const $$createType118 = $Create.Array($$createType117);
+const $$createType107 = SearchHit.createFrom;
+const $$createType108 = $Create.Array($$createType107);
+const $$createType109 = SearchCoverage.createFrom;
+const $$createType110 = $Create.Array($$createType109);
+const $$createType111 = HealthSnapshot.createFrom;
+const $$createType112 = $Create.Nullable($$createType111);
+const $$createType113 = DeploySnapshot.createFrom;
+const $$createType114 = $Create.Nullable($$createType113);
+const $$createType115 = SiteSummary.createFrom;
+const $$createType116 = SiteOverview.createFrom;
+const $$createType117 = $Create.Nullable($$createType116);
+const $$createType118 = SiteStats.createFrom;
+const $$createType119 = $Create.Array($$createType118);
+const $$createType120 = $Create.Map($Create.Any, $Create.Any);
+const $$createType121 = SyncBlock.createFrom;
+const $$createType122 = $Create.Array($$createType121);
+const $$createType123 = TermCount.createFrom;
+const $$createType124 = $Create.Array($$createType123);

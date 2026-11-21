@@ -58,6 +58,8 @@ type Service struct {
 	fediverseSignIns map[string]*fediverseSignIn
 	// fediversePending holds posts in progress by site and entry; guarded by mu.
 	fediversePending map[string]fediversePending
+	// micropub accounts (tokens in store); guarded by mu.
+	micropub map[string]MicropubIdentity
 	// atprotoMu holds one lock per atproto identity: one refresh at a time.
 	atprotoMu      map[string]*sync.Mutex
 	atprotoSignIns map[string]*atprotoSignIn // in progress; guarded by mu
@@ -171,6 +173,10 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	mpub, err := loadMicropubIdentities(dataDir)
+	if err != nil {
+		return nil, err
+	}
 	lib, err := loadLibrary(dataDir)
 	if err != nil {
 		return nil, err
@@ -195,7 +201,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		cloneProgress: opts.CloneProgress, renderPDF: opts.RenderPDF,
 		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
-		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending,
+		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending, micropub: mpub,
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
 		gh: hosts.NewGitHub(
 			opts.GitHub,

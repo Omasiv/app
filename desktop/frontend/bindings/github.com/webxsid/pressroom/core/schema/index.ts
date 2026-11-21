@@ -14,6 +14,8 @@ export {
     File,
     Format,
     Media,
+    Micropub,
+    MicropubCollection,
     S3Config,
     Schema,
     Source,

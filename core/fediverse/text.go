@@ -65,7 +65,7 @@ func BuildText(template string, f TextFields, limit, urlChars int) string {
 		}))
 	}
 	out := render()
-	for {
+	for limit > 0 { // a limit of 0 means none: nothing is cut
 		over := CountChars(out, urlChars) - limit
 		if over <= 0 {
 			return out
@@ -84,6 +84,7 @@ func BuildText(template string, f TextFields, limit, urlChars int) string {
 		}
 		out = render()
 	}
+	return out
 }
 
 // shorten cuts over characters from s; if that makes no progress (a trailing

@@ -29,6 +29,9 @@ type SiteSummary struct {
 	// BlueskyDID is the account the site cross-posts to Bluesky as (from its
 	// .pressroom/bluesky.yml as last read); "" = Bluesky posting is off.
 	BlueskyDID string `json:"blueskyDid,omitempty"`
+	// MicropubEndpoint is the endpoint the site cross-posts to (from its
+	// .pressroom/micropub.yml as last read); "" = Micropub posting is off.
+	MicropubEndpoint string `json:"micropubEndpoint,omitempty"`
 	// Root is the site's folder in the repository; "" = the whole repository.
 	Root string `json:"root,omitempty"`
 	// SaveHistory is how a draft's saves that are not on the host yet are

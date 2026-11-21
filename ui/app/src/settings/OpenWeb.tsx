@@ -9,6 +9,9 @@ import {
   type FediverseCollection,
   type FediverseIdentity,
   type FediverseSiteStatus,
+  type MicropubCollection,
+  type MicropubIdentity,
+  type MicropubSiteStatus,
   type SiteSummary,
 } from "@pressroom/bridge";
 import { CrossPostPanel, type CrossColl } from "./CrossPostPanel";
@@ -16,20 +19,24 @@ import { DestRow, type DestTone } from "./DestRow";
 import { LinkPanel, StandardSitePanel } from "./StandardSitePanel";
 import { Card, Note, Sec } from "./ss";
 
-type Key = "std" | "link" | "bsky" | "fedi";
+type Key = "std" | "link" | "bsky" | "fedi" | "micro";
 
 interface Loaded {
   atp: AtprotoSiteStatus;
   bs: BlueskySiteStatus;
   fd: FediverseSiteStatus;
+  mp: MicropubSiteStatus;
   atpIds: AtprotoIdentity[];
   fedIds: FediverseIdentity[];
+  mpIds: MicropubIdentity[];
   /** Each collection's field names, offered as post text values. */
   fieldNames: Record<string, string[]>;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const asColl = (c: BlueskyCollection | FediverseCollection): CrossColl => ({ ...c });
+const asColl = (c: BlueskyCollection | FediverseCollection | MicropubCollection): CrossColl => ({
+  ...c,
+});
 
 /** Settings > Open web: how this site's entries reach the open web (Publish) and where they are announced (Cross-post). */
 export function OpenWeb({
@@ -51,18 +58,20 @@ export function OpenWeb({
   const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
-    const [atp, bs, fd, atpIds, fedIds] = await Promise.all([
+    const [atp, bs, fd, mp, atpIds, fedIds, mpIds] = await Promise.all([
       bridge.atprotoStatus(site.id),
       bridge.getBlueskySettings(site.id),
       bridge.getFediverseSettings(site.id),
+      bridge.getMicropubSettings(site.id),
       bridge.listAtproto(),
       bridge.listFediverse(),
+      bridge.listMicropub(),
     ]);
     const fieldNames: Record<string, string[]> = {};
     for (const c of (await bridge.getSchema(site.id).catch(() => null))?.collections ?? []) {
       fieldNames[c.name] = c.fields.map((f) => f.name);
     }
-    setData({ atp, bs, fd, atpIds, fedIds, fieldNames });
+    setData({ atp, bs, fd, mp, atpIds, fedIds, mpIds, fieldNames });
   }, [bridge, site.id]);
   useEffect(() => {
     void load().catch((e) => setError(errorText(e)));
@@ -88,11 +97,13 @@ export function OpenWeb({
       <p className="pr-status">Loading…</p>
     );
   }
-  const { atp, bs, fd, atpIds, fedIds, fieldNames } = data;
+  const { atp, bs, fd, mp, atpIds, fedIds, mpIds, fieldNames } = data;
 
   const stdOn = !!atp.settings;
   const bsOn = !!bs.settings;
   const bsOut = bsOn && !bs.identity;
+  const mpOn = !!mp.settings;
+  const mpOut = mpOn && (!mp.identity || !!mp.identity.signedOut);
   const fdOn = !!fd.settings;
   const fdOut = fdOn && (!fd.identity || !!fd.identity.signedOut);
   // How a destination posts: the collections that do, and whether on request, on publish or both.
@@ -114,6 +125,11 @@ export function OpenWeb({
   const fdAcct = fd.identity?.acct ?? fd.settings?.acct ?? "";
   const bsPosting = posting(bs.settings?.collections ?? {});
   const fdPosting = posting(fd.settings?.collections ?? {});
+  const mpPosting = posting(mp.settings?.collections ?? {});
+  const mpHost =
+    mp.identity?.label ??
+    mp.settings?.endpoint.replace(/^https?:\/\//, "").replace(/\/.*$/, "") ??
+    "";
   const fdVisibility = Object.values(fd.settings?.collections ?? {}).find(
     (c) => c.post !== "off",
   )?.visibility;
@@ -283,6 +299,60 @@ export function OpenWeb({
               }}
               onTurnOff={async () => {
                 await bridge.disableFediverse(site.id);
+                setOpen("");
+                await saved();
+              }}
+              onDirty={setDirty}
+            />
+          </DestRow>
+          <DestRow
+            name="Micropub"
+            icon="µ"
+            iconColor="#b5532a"
+            pill={mpOut ? "Signed out" : mp.problem ? "Fix needed" : mpOn ? "On" : "Off"}
+            tone={mp.problem ? "warn" : tone(mpOn, mpOut)}
+            fact={
+              mpOn
+                ? `${mpHost} · ${mpPosting.count} · ${mpPosting.how}`
+                : "Post to Micro.blog and other Micropub servers"
+            }
+            button={mpOn ? "Edit" : "Set up"}
+            extra={mpOut ? signInAgain : undefined}
+            open={open === "micro"}
+            onToggle={() => request("micro")}
+          >
+            <CrossPostPanel
+              key={version}
+              kind="micropub"
+              name="Micropub"
+              on={mpOn}
+              accounts={mpIds.map((x) => ({ id: x.id, label: x.label }))}
+              current={mpHost}
+              signedOutAs={mpOut ? mpHost : undefined}
+              noAccount="No Micropub account on this device."
+              initial={{
+                url: (mp.settings ?? mp.suggestion).url,
+                collections: Object.fromEntries(
+                  Object.entries((mp.settings ?? mp.suggestion).collections).map(([k, c]) => [
+                    k,
+                    asColl(c),
+                  ]),
+                ),
+              }}
+              fieldNames={fieldNames}
+              preview={(input) => bridge.previewPostTemplate(site.id, input)}
+              invalid={mp.problem}
+              onOpenServices={onOpenServices}
+              onSave={async (input) => {
+                await bridge.saveMicropubSettings(site.id, {
+                  identityId: input.identityId,
+                  url: input.url,
+                  collections: input.collections as Record<string, MicropubCollection>,
+                });
+                await saved();
+              }}
+              onTurnOff={async () => {
+                await bridge.disableMicropub(site.id);
                 setOpen("");
                 await saved();
               }}

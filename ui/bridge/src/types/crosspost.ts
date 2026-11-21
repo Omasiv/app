@@ -4,7 +4,7 @@ export interface CrossPost {
 }
 /** One cross-post destination as it applies to one entry (ADR 0056). */
 export interface CrossDest {
-  /** "bluesky" or "fediverse"; the key a skip uses. */
+  /** "bluesky", "fediverse" or "micropub"; the key a skip uses. */
   id: string;
   name: string;
   /** The collection's mode: "off", "explicit" (when asked) or "auto" (on publish). */
@@ -33,7 +33,7 @@ export interface CrossOutcome {
 
 /** A post template to try on a collection's latest entry, as the settings form has it (not saved). */
 export interface PostTemplateInput {
-  kind: "bluesky" | "fediverse";
+  kind: "bluesky" | "fediverse" | "micropub";
   collection: string;
   template: string;
   siteUrl: string;
@@ -44,6 +44,7 @@ export interface PostTemplatePreview {
   text: string;
   /** As the service counts it. */
   count: number;
+  /** 0: the destination sets none. */
   limit: number;
   /** False when the collection has no published entry: the text uses a placeholder. */
   hasEntry: boolean;
