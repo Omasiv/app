@@ -287,7 +287,13 @@ describe("Open web", () => {
     const panel = within(screen.getByRole("group", { name: "Fediverse settings" }));
     await user.type(panel.getByLabelText("Site address"), "http://blog.example.com");
     await user.click(panel.getByRole("button", { name: "Save" }));
-    expect((await panel.findByRole("alert")).textContent).toMatch(/https/);
+    const alert = await panel.findByRole("alert");
+    expect(alert.textContent).toMatch(/https/);
+    // It sits after the collection cards, by the Save button, not above them.
+    const follows = (a: Node, b: Node) =>
+      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(panel.getByRole("group", { name: "Collections" }), alert)).toBe(true);
+    expect(follows(alert, panel.getByRole("button", { name: "Save" }))).toBe(true);
   });
 
   it("offers a way out of an invalid settings file", async () => {

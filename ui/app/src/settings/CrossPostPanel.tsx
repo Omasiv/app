@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
 import { Note } from "./ss";
@@ -173,6 +173,11 @@ export function CrossPostPanel({
   const [form, setForm] = useState(start);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  // A refusal shows by the Save button; bring it into view if the cards pushed it off screen.
+  const problemRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (problem) problemRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [problem]);
   const [confirmOff, setConfirmOff] = useState(false);
   const dirty = JSON.stringify(form) !== JSON.stringify(start);
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
@@ -302,11 +307,6 @@ export function CrossPostPanel({
         void save();
       }}
     >
-      {problem && (
-        <Note tone="r" role="alert">
-          {problem}
-        </Note>
-      )}
       {invalidNote}
       <OfflineNote online={online} needs={`Changing the ${name} settings`} />
       {signedOutAs && (
@@ -527,6 +527,13 @@ export function CrossPostPanel({
           );
         })}
       </div>
+      {problem && (
+        <div ref={problemRef}>
+          <Note tone="r" role="alert">
+            {problem}
+          </Note>
+        </div>
+      )}
       <div className="ow-foot">
         <span className="pr-muted">
           {dirty ? "Unsaved changes. " : ""}Saved to the site's settings file.
