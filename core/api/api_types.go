@@ -32,6 +32,8 @@ type SiteSummary struct {
 	// MicropubEndpoint is the endpoint the site cross-posts to (from its
 	// .pressroom/micropub.yml as last read); "" = Micropub posting is off.
 	MicropubEndpoint string `json:"micropubEndpoint,omitempty"`
+	// DevtoOn: the site posts to dev.to (from its .pressroom/devto.yml as last read).
+	DevtoOn bool `json:"devtoOn,omitempty"`
 	// Root is the site's folder in the repository; "" = the whole repository.
 	Root string `json:"root,omitempty"`
 	// SaveHistory is how a draft's saves that are not on the host yet are

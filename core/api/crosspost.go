@@ -76,7 +76,7 @@ type crossDest interface {
 }
 
 // crossDests is the registry, in the order the screens list them.
-var crossDests = []crossDest{blueskyDest{}, fediverseDest{}, micropubDest{}}
+var crossDests = []crossDest{blueskyDest{}, fediverseDest{}, micropubDest{}, devtoDest{}}
 
 func destByID(id string) (crossDest, bool) {
 	for _, d := range crossDests {
@@ -230,7 +230,7 @@ func (s *Service) autoCrosspost(ctx context.Context, siteID string, ref EntryRef
 // account has no working sign-in, else failed with the reason.
 func crossFail(dest string, err error) CrossOutcome {
 	if errors.Is(err, ErrFediverseNoSession) || errors.Is(err, ErrAtprotoNoSession) ||
-		errors.Is(err, ErrMicropubNoSession) {
+		errors.Is(err, ErrMicropubNoSession) || errors.Is(err, ErrDevtoNoSession) {
 		return CrossOutcome{Dest: dest, State: "signedout"}
 	}
 	return CrossOutcome{Dest: dest, State: "failed", Detail: err.Error()}
