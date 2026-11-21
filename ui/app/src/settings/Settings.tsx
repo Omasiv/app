@@ -9,6 +9,7 @@ import { MediaBindings } from "./MediaBindings";
 import { DeployHost } from "./DeployHost";
 import { BuildMarkerCard } from "./DeployCheck";
 import { SiteAtproto } from "./SiteAtproto";
+import { SiteFediverse } from "./SiteFediverse";
 import { Feed } from "./Feed";
 import type { SyncCadenceId } from "../sync/cadence";
 import { SETTINGS_TABS, type SettingsTab } from "./settingsTabs";
@@ -107,6 +108,7 @@ function SiteSettingsPage(p: SettingsProps) {
             </>
           )}
           {site && pane === "publishing" && <SiteAtproto bridge={bridge} site={site} onChanged={p.onSitesChanged} />}
+          {site && pane === "publishing" && <SiteFediverse bridge={bridge} site={site} onChanged={p.onSitesChanged} />}
           {site && pane === "feed" && <Feed bridge={bridge} site={site} />}
           {site && pane === "seo" && <Seo bridge={bridge} site={site} onSchemaChanged={() => p.onSchemaChanged?.()} />}
         </div>

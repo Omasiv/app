@@ -142,8 +142,9 @@ describe("Settings", () => {
     const s = seed();
     s.sites![0].atprotoDid = "did:plc:alicebskysocial";
     const { b, user } = await show("services", s);
-    await user.type(screen.getByLabelText(/^handle/i), "@alice.bsky.social");
-    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
+    const atp = within(await screen.findByRole("region", { name: "atproto" }));
+    await user.type(atp.getByLabelText(/^handle/i), "@alice.bsky.social");
+    await user.click(atp.getByRole("button", { name: /^sign in$/i }));
     expect(await screen.findByText("@alice.bsky.social")).toBeTruthy();
     expect(b.calls.some((c) => c.method === "openUrl")).toBe(true);
     await user.click(screen.getByRole("button", { name: /remove @alice/i }));
