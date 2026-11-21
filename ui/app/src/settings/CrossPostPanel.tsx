@@ -5,7 +5,7 @@ import { countPost, fillTemplate, POST_LIMIT, type CrossKind } from "./openWebTe
 
 /** How one collection cross-posts. Bluesky uses linkCard, the fediverse visibility. */
 export interface CrossColl {
-  post: "explicit" | "off";
+  post: "explicit" | "auto" | "off";
   url: string;
   template: string;
   visibility?: "public" | "unlisted";

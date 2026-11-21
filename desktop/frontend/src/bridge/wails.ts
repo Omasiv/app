@@ -19,6 +19,7 @@ import type {
   Account,
   AtprotoIdentity,
   AtprotoOutcome,
+  CrossOutcome,
   AtprotoState,
   AtprotoSettings,
   AtprotoSiteStatus,
@@ -321,6 +322,18 @@ const toEntryFediverse = (r: BoundEntryFediverse): EntryFediverse => ({
 const toOutcome = (o: { state: string; uri?: string; detail?: string }): AtprotoOutcome => ({
   state: o.state as AtprotoState,
   ...(o.uri ? { uri: o.uri } : {}),
+  ...(o.detail ? { detail: o.detail } : {}),
+});
+
+const toCrossOutcome = (o: {
+  dest: string;
+  state: string;
+  url?: string;
+  detail?: string;
+}): CrossOutcome => ({
+  dest: o.dest,
+  state: o.state === "posted" || o.state === "signedout" ? o.state : "failed",
+  ...(o.url ? { url: o.url } : {}),
   ...(o.detail ? { detail: o.detail } : {}),
 });
 
@@ -1369,6 +1382,7 @@ export const wailsBridge: Bridge = {
       mainRev: r.mainRev,
       entry: toRef(r.entry),
       ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}),
+      ...(r.crosspost?.length ? { crosspost: r.crosspost.map(toCrossOutcome) } : {}),
       ...(r.queued ? { queued: true } : {}),
     };
   },
@@ -1400,6 +1414,24 @@ export const wailsBridge: Bridge = {
         r.state === "posted" || r.state === "ready" || r.state === "signedout" ? r.state : "off",
       ...(r.post ? { post: { uri: r.post.uri, cid: r.post.cid, url: r.post.url } } : {}),
       ...(r.key ? { key: r.key } : {}),
+    };
+  },
+  getEntryCrosspost: async (siteId, ref) => {
+    const r = await Service.GetEntryCrosspost(siteId, new BoundEntryRef(ref));
+    return {
+      key: r.key,
+      destinations: (r.destinations ?? []).map((d) => ({
+        id: d.id,
+        name: d.name,
+        mode: d.mode === "auto" || d.mode === "explicit" ? d.mode : ("off" as const),
+        state:
+          d.state === "posted" || d.state === "ready" || d.state === "signedout"
+            ? d.state
+            : ("off" as const),
+        skipped: d.skipped,
+        willAuto: d.willAuto,
+        ...(d.post ? { post: { url: d.post.url } } : {}),
+      })),
     };
   },
   previewBlueskyPost: async (siteId, ref) => {

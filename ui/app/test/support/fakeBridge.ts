@@ -23,7 +23,10 @@ import type {
   AtprotoIdentity,
   AtprotoSettings,
   BlueskySettings,
+  CrossDest,
+  CrossOutcome,
   EntryBluesky,
+  EntryCrosspost,
   FediverseIdentity,
   FediverseSettings,
   FediversePost,
@@ -341,6 +344,9 @@ export function sampleSeed(): FakeSeed {
     },
   };
 }
+
+/** A collection posts (by hand with "explicit", on publish with "auto"). */
+const postsOn = (mode?: string) => mode === "explicit" || mode === "auto";
 
 export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const mediaItems = clone(seed.mediaItems ?? {});
@@ -1310,8 +1316,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const f = fediverseSites.get(siteId);
       const c = f?.collections[ref.collection];
       if (!f) throw new Error("fediverse posting is not turned on for this site");
-      if (!c || c.post !== "explicit")
-        throw new Error("this collection does not post to the fediverse");
+      if (!c || !postsOn(c.post)) throw new Error("this collection does not post to the fediverse");
       const e = main[siteId]?.[ref.path];
       const slug = ref.path.replace(/^.*\//, "").replace(/\.[^.]*$/, "");
       const title = String(e?.fields.title ?? slug);
@@ -1328,8 +1333,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const f = fediverseSites.get(siteId);
       const c = f?.collections[ref.collection];
       if (!f) throw new Error("fediverse posting is not turned on for this site");
-      if (!c || c.post !== "explicit")
-        throw new Error("this collection does not post to the fediverse");
+      if (!c || !postsOn(c.post)) throw new Error("this collection does not post to the fediverse");
       if (fediversePosts.has(fediverseKey(siteId, ref.path)))
         throw new Error("this entry is already posted to the fediverse");
       const unlinked = fediverseUnlinked.get(fediverseKey(siteId, ref.path));
@@ -1354,7 +1358,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     getEntryFediverse: async (siteId, ref) => {
       const f = fediverseSites.get(siteId);
       const c = f?.collections[ref.collection];
-      if (!f || !c || c.post !== "explicit")
+      if (!f || !c || !postsOn(c.post))
         return {
           state: "off",
           counts: { replies: 0, favourites: 0, boosts: 0 },
@@ -2926,7 +2930,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       delete draftsOf(siteId)[path];
       for (const im of Object.values(imagesOf(siteId))) if (im.draftOf === path) delete im.draftOf;
       bumpMain();
-      return { mainRev, entry: clone(d.entry.ref), ...(outcome ? { atproto: outcome } : {}) };
+      const crosspost = await autoCross(siteId, d.entry.ref);
+      return {
+        mainRev,
+        entry: clone(d.entry.ref),
+        ...(outcome ? { atproto: outcome } : {}),
+        ...(crosspost.length ? { crosspost } : {}),
+      };
     },
     getEntryAtproto: async (siteId, ref) => {
       const a = atprotoSites.get(siteId);
@@ -2987,11 +2997,56 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         throw new Error("Bluesky posting is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, blueskyDid: undefined } : s));
     },
+    getEntryCrosspost: async (siteId, ref): Promise<EntryCrosspost> => {
+      const skips = (main[siteId]?.[ref.path]?.fields.crosspost ?? {}) as Record<string, unknown>;
+      const destinations: CrossDest[] = [];
+      const add = (
+        id: string,
+        name: string,
+        mode: string,
+        state: CrossDest["state"],
+        url?: string,
+      ) => {
+        const skipped = skips[id] === false;
+        destinations.push({
+          id,
+          name,
+          mode: mode === "auto" || mode === "explicit" ? mode : "off",
+          state,
+          skipped,
+          willAuto: mode === "auto" && !skipped && state === "ready",
+          ...(url ? { post: { url } } : {}),
+        });
+      };
+      const b = blueskySites.get(siteId);
+      if (b) {
+        const st = await bridge.getEntryBluesky(siteId, ref);
+        add(
+          "bluesky",
+          "Bluesky",
+          b.collections[ref.collection]?.post ?? "off",
+          st.state,
+          st.post?.url,
+        );
+      }
+      const f = fediverseSites.get(siteId);
+      if (f) {
+        const st = await bridge.getEntryFediverse(siteId, ref);
+        add(
+          "fediverse",
+          "Fediverse",
+          f.collections[ref.collection]?.post ?? "off",
+          st.state,
+          st.post?.url,
+        );
+      }
+      return { key: "crosspost", destinations };
+    },
     getEntryBluesky: async (siteId, ref): Promise<EntryBluesky> => {
       const b = blueskySites.get(siteId);
       const c = b?.collections[ref.collection];
       if (!b) return { state: "off" };
-      if (c?.post !== "explicit") return { state: "off", key: b.key };
+      if (!postsOn(c?.post)) return { state: "off", key: b.key };
       const posted = (main[siteId]?.[ref.path]?.fields[b.key] ?? {}) as {
         uri?: string;
         cid?: string;
@@ -3014,7 +3069,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const b = blueskySites.get(siteId);
       const e = main[siteId]?.[ref.path];
       if (!b) throw new Error("Bluesky posting is not turned on for this site");
-      if (b.collections[ref.collection]?.post !== "explicit")
+      if (!postsOn(b.collections[ref.collection]?.post))
         throw new Error("this collection does not post to Bluesky");
       if (!e) throw new Error(`entry ${ref.path}: not found`);
       const link = `${b.url}${b.collections[ref.collection].url.replace("{slug}", e.slug)}`;
@@ -3034,7 +3089,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const b = blueskySites.get(siteId);
       const e = main[siteId]?.[ref.path];
       if (!b) throw new Error("Bluesky posting is not turned on for this site");
-      if (b.collections[ref.collection]?.post !== "explicit")
+      if (!postsOn(b.collections[ref.collection]?.post))
         throw new Error("this collection does not post to Bluesky");
       if (!e) throw new Error(`entry ${ref.path}: not found`);
       if ((e.fields[b.key] as { uri?: string } | undefined)?.uri)
@@ -3492,6 +3547,42 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return view(e);
     },
   };
+
+  /** After a publish: post to the destinations set to auto that the entry has not skipped. */
+  async function autoCross(siteId: string, ref: EntryRef): Promise<CrossOutcome[]> {
+    const st = await bridge.getEntryCrosspost(siteId, ref);
+    const out: CrossOutcome[] = [];
+    for (const d of st.destinations) {
+      if (d.mode !== "auto" || d.skipped || d.post) continue;
+      if (d.state === "signedout") out.push({ dest: d.id, state: "signedout" });
+      if (d.state !== "ready") continue;
+      try {
+        const url =
+          d.id === "bluesky"
+            ? (
+                await bridge.postToBluesky(siteId, ref, {
+                  text: (await bridge.previewBlueskyPost(siteId, ref)).text,
+                  linkCard: true,
+                })
+              ).url
+            : (
+                await bridge.postEntryToFediverse(siteId, ref, {
+                  text: (await bridge.previewFediversePost(siteId, ref)).text,
+                  visibility: "",
+                })
+              ).url;
+        out.push({ dest: d.id, state: "posted", url });
+      } catch (e) {
+        const detail = e instanceof Error ? e.message : String(e);
+        out.push({
+          dest: d.id,
+          state: /signing in again/.test(detail) ? "signedout" : "failed",
+          detail,
+        });
+      }
+    }
+    return out;
+  }
 
   const bridge = {} as FakeBridge;
   for (const m of Object.keys(impl) as Method[]) {

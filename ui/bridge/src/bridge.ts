@@ -19,6 +19,7 @@ import type {
   StorageUpdate,
 } from "./types/accounts";
 import type { BlueskySettingsInput, BlueskySiteStatus, EntryBluesky } from "./types/bluesky";
+import type { EntryCrosspost } from "./types/crosspost";
 import type {
   EntryFediverse,
   FediverseIdentity,
@@ -461,6 +462,8 @@ export interface Bridge {
   disableBluesky(siteId: string): Promise<void>;
   /** Whether the entry can be posted to Bluesky, or has been. No network. */
   getEntryBluesky(siteId: string, ref: EntryRef): Promise<EntryBluesky>;
+  /** Where an entry goes and where it has gone, for every cross-post destination (no network). */
+  getEntryCrosspost(siteId: string, ref: EntryRef): Promise<EntryCrosspost>;
   previewBlueskyPost(siteId: string, ref: EntryRef): Promise<BlueskyPreview>;
   /** Posts once, for a published entry with a document record. */
   postToBluesky(
