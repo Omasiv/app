@@ -35,6 +35,8 @@ import type {
   EntryFediverse,
   MicropubIdentity,
   MicropubSettings,
+  DevtoIdentity,
+  DevtoSettings,
   AtprotoOutcome,
   DeployStatus,
   DraftChanges,
@@ -87,6 +89,10 @@ export interface FakeSeed {
   fediverse?: FediverseIdentity[];
   /** Site ID -> fediverse settings, as if turned on. */
   fediverseSites?: Record<string, FediverseSettings>;
+  /** The dev.to account on this device. */
+  devto?: DevtoIdentity;
+  /** Site ID -> dev.to settings, as if turned on. */
+  devtoSites?: Record<string, DevtoSettings>;
   /** Micropub accounts signed in on this device. */
   micropub?: MicropubIdentity[];
   /** Site ID -> Micropub settings, as if turned on. */
@@ -581,6 +587,34 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       ...(b ? { settings: clone(b) } : {}),
       suggestion: blueskySuggestion(siteId),
       ...(x ? { identity: clone(x) } : {}),
+    };
+  };
+  let devto: DevtoIdentity | null = seed.devto ? clone(seed.devto) : null;
+  const devtoSites = new Map<string, DevtoSettings>(Object.entries(clone(seed.devtoSites ?? {})));
+  const devtoPosts = new Map<string, { url: string; id: number }>(); // siteId + path
+  let devtoN = 0;
+  const devtoStatus = (siteId: string) => {
+    const d = devtoSites.get(siteId);
+    return {
+      on: !!d,
+      ...(d ? { settings: clone(d) } : {}),
+      suggestion: {
+        url: "",
+        key: "devto",
+        collections: Object.fromEntries(
+          (schemas[siteId]?.collections ?? []).map((c) => [
+            c.name,
+            {
+              post: "off" as const,
+              url: `/${c.name}/{slug}/`,
+              publish: false,
+              tags: false,
+              cover: false,
+            },
+          ]),
+        ),
+      },
+      ...(devto ? { identity: clone(devto) } : {}),
     };
   };
   let micropub: MicropubIdentity[] = clone(seed.micropub ?? []);
@@ -1253,6 +1287,79 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     disableAtproto: async (siteId) => {
       if (!atprotoSites.delete(siteId)) throw new Error("atproto is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: undefined } : s));
+    },
+    listDevto: async () => (devto ? [clone(devto)] : []),
+    addDevto: async (key) => {
+      if (!key.trim()) throw new Error("paste the API key from your dev.to settings");
+      if (key.trim() === "wrong") throw new Error("dev.to refused this key");
+      devto = devto
+        ? { ...devto, signedOut: undefined }
+        : { id: "devto", label: "dev.to", createdAt: "2026-11-22T00:00:00Z" };
+      return clone(devto);
+    },
+    removeDevto: async (id) => {
+      if (!devto || devto.id !== id) throw new Error("not found");
+      const users = sites.filter((s) => s.devtoOn).map((s) => s.name);
+      if (users.length)
+        throw new Error(
+          `api: remove dev.to account: the dev.to account is used by a site: ${users.join(", ")}`,
+        );
+      devto = null;
+    },
+    getDevtoSettings: async (siteId) => devtoStatus(siteId),
+    saveDevtoSettings: async (siteId, input) => {
+      site(siteId);
+      const cur = devtoSites.get(siteId);
+      const url = (input.url.trim() || cur?.url || "").replace(/\/$/, "");
+      if (!url)
+        throw new Error(
+          "enter the site's address (https://…), so articles can link back to entries",
+        );
+      if (!/^https:\/\/[^/]+/.test(url))
+        throw new Error(
+          `schema: invalid config: .pressroom/devto.yml: url must be the site's https address, got "${url}"`,
+        );
+      devtoSites.set(siteId, {
+        url,
+        key: cur?.key ?? (input.key || "devto"),
+        collections: clone(input.collections),
+      });
+      sites = sites.map((s) => (s.id === siteId ? { ...s, devtoOn: true } : s));
+      return devtoStatus(siteId);
+    },
+    disableDevto: async (siteId) => {
+      if (!devtoSites.delete(siteId))
+        throw new Error("dev.to posting is not turned on for this site");
+      sites = sites.map((s) => (s.id === siteId ? { ...s, devtoOn: undefined } : s));
+    },
+    previewDevtoArticle: async (siteId, ref) => {
+      const d = devtoSites.get(siteId);
+      const c = d?.collections[ref.collection];
+      if (!d) throw new Error("dev.to posting is not turned on for this site");
+      if (!c || !postsOn(c.post)) throw new Error("this collection does not post to dev.to");
+      const e = main[siteId]?.[ref.path];
+      if (!e) throw new Error(`entry ${ref.path}: not found`);
+      const markdown = e.body.trim();
+      if (!markdown) throw new Error("the entry has no text to post");
+      return {
+        title: String(e.fields.title ?? e.slug),
+        markdown,
+        canonicalUrl: d.url + c.url.replace("{slug}", e.slug),
+        tags: c.tags && Array.isArray(e.fields.tags) ? (e.fields.tags as string[]).slice(0, 4) : [],
+        publish: c.publish,
+        warnings: [...markdown.matchAll(/\{\{[<%].*?[>%]\}\}|\{%.*?%\}/g)].map(
+          (m) => `${m[0]} is a site shortcode and will not render on the platform`,
+        ),
+      };
+    },
+    postEntryToDevto: async (siteId, ref) => {
+      const d = devtoSites.get(siteId);
+      if (!d) throw new Error("dev.to posting is not turned on for this site");
+      const k = `${siteId}\0${ref.path}`;
+      if (devtoPosts.has(k)) throw new Error("this entry is already posted to dev.to");
+      const p = { url: `https://dev.to/tester/post-${++devtoN}`, id: devtoN };
+      devtoPosts.set(k, p);
+      return clone(p);
     },
     listMicropub: async () => clone(micropub),
     addMicropub: async (endpoint, token) => {
@@ -3154,6 +3261,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           f.collections[ref.collection]?.post ?? "off",
           st.state,
           st.post?.url,
+        );
+      }
+      const dt = devtoSites.get(siteId);
+      if (dt) {
+        const p = devtoPosts.get(`${siteId}\0${ref.path}`);
+        add(
+          "devto",
+          "dev.to",
+          dt.collections[ref.collection]?.post ?? "off",
+          p ? "posted" : devto && !devto.signedOut ? "ready" : "signedout",
+          p?.url,
         );
       }
       const mp = micropubSites.get(siteId);

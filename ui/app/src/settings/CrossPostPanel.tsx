@@ -3,18 +3,22 @@ import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
 import { Note } from "./ss";
 
-export type CrossKind = "bluesky" | "fediverse" | "micropub";
+export type CrossKind = "bluesky" | "fediverse" | "micropub" | "devto";
 
 /** How one collection cross-posts. Bluesky uses linkCard, the fediverse visibility. */
 export interface CrossColl {
   post: "explicit" | "auto" | "off";
   url: string;
-  template: string;
+  /** Not used by dev.to, which posts the whole entry. */
+  template?: string;
   visibility?: "public" | "unlisted";
   linkCard?: boolean;
   /** Micropub: also send the title as the post's name, and the tags as categories. */
   title?: boolean;
   tags?: boolean;
+  /** dev.to: publish at once (else a draft), and send the cover; tags as above. */
+  publish?: boolean;
+  cover?: boolean;
 }
 export interface CrossAccount {
   id: string;
@@ -31,7 +35,10 @@ const DEFAULT_TEMPLATE = "{title} {url}";
 const BUILTIN = ["title", "url", "summary", "body", "tags", "date"];
 
 type CollForm = Required<
-  Pick<CrossColl, "post" | "template" | "visibility" | "linkCard" | "title" | "tags">
+  Pick<
+    CrossColl,
+    "post" | "template" | "visibility" | "linkCard" | "title" | "tags" | "publish" | "cover"
+  >
 >;
 type Shown = PostTemplatePreview | { error: string };
 
@@ -171,6 +178,8 @@ export function CrossPostPanel({
             linkCard: c.linkCard ?? true,
             title: c.title ?? false,
             tags: c.tags ?? false,
+            publish: c.publish ?? false,
+            cover: c.cover ?? false,
           },
         ]),
       ),
@@ -216,7 +225,7 @@ export function CrossPostPanel({
     const timer = setTimeout(() => {
       for (const n of names) {
         const c = form.colls[n];
-        if (c.post === "off") continue;
+        if (c.post === "off" || kind === "devto") continue;
         preview({
           kind,
           collection: n,
@@ -262,6 +271,17 @@ export function CrossPostPanel({
         collections: Object.fromEntries(
           names.map((n) => {
             const c = form.colls[n];
+            if (kind === "devto")
+              return [
+                n,
+                {
+                  ...initial.collections[n],
+                  post: c.post,
+                  publish: c.publish,
+                  tags: c.tags,
+                  cover: c.cover,
+                },
+              ];
             return [
               n,
               {
@@ -390,7 +410,49 @@ export function CrossPostPanel({
                   onChange={(post) => setColl(n, { post })}
                 />
               </div>
-              {!off && (
+              {!off && kind === "devto" && (
+                <div className="ow-cbody">
+                  {c.post === "auto" && (
+                    <span className="ow-auto">
+                      <BoltIcon />
+                      Posts automatically each time you publish {n}, without asking.
+                    </span>
+                  )}
+                  <div className="ow-opt col">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={c.publish}
+                        onChange={(ev) => setColl(n, { publish: ev.target.checked })}
+                      />
+                      Publish at once instead of saving a draft
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={c.tags}
+                        onChange={(ev) => setColl(n, { tags: ev.target.checked })}
+                      />
+                      Send the tags
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={c.cover}
+                        onChange={(ev) => setColl(n, { cover: ev.target.checked })}
+                      />
+                      Send the entry's image as the cover
+                    </label>
+                  </div>
+                  <span className="ow-hint">
+                    {c.publish
+                      ? "The whole entry is published on dev.to with a canonical link back to your site."
+                      : "The whole entry is saved as a draft on dev.to with a canonical link back to your site. Check it there, then publish it yourself."}{" "}
+                    The article is shown in the Cross-post dialog before it is sent.
+                  </span>
+                </div>
+              )}
+              {!off && kind !== "devto" && (
                 <div className="ow-cbody">
                   {c.post === "auto" && (
                     <span className="ow-auto">

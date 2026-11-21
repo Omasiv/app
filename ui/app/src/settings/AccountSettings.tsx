@@ -8,6 +8,7 @@ import { StorageIdentities } from "./StorageIdentities";
 import { AtprotoIdentities } from "./AtprotoIdentities";
 import { FediverseIdentities } from "./FediverseIdentities";
 import { MicropubIdentities } from "./MicropubIdentities";
+import { DevtoIdentities } from "./DevtoIdentities";
 import { DeployHostAccounts } from "./DeployHost";
 import { SyncSettings } from "./SyncSettings";
 import { RepositorySettings } from "./RepositorySettings";
@@ -40,6 +41,7 @@ type Part =
   | "atproto"
   | "fediverse"
   | "micropub"
+  | "devto"
   | "deploy-hosts"
   | "library"
   | "reader"
@@ -79,6 +81,11 @@ const PAGES: Record<string, { part: Part; title: string; help?: string }[]> = {
       part: "micropub",
       title: "Micropub",
       help: "Micro.blog and other Micropub servers, for posting entries with an access token.",
+    },
+    {
+      part: "devto",
+      title: "dev.to",
+      help: "Copy entries to dev.to as articles, with a link back to your site. Uses an API key.",
     },
     {
       part: "deploy-hosts",
@@ -155,6 +162,8 @@ export function AccountSettings(p: AccountSettingsProps) {
         return <AtprotoIdentities bridge={p.bridge} sites={p.sites} onOpenSite={p.onOpenSite} />;
       case "fediverse":
         return <FediverseIdentities bridge={p.bridge} sites={p.sites} onOpenSite={p.onOpenSite} />;
+      case "devto":
+        return <DevtoIdentities bridge={p.bridge} sites={p.sites} onOpenSite={p.onOpenSite} />;
       case "micropub":
         return <MicropubIdentities bridge={p.bridge} sites={p.sites} onOpenSite={p.onOpenSite} />;
       case "deploy-hosts":
