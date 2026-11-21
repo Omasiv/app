@@ -210,3 +210,21 @@ func TestFediverseStateWithoutSecretIsSignedOut(t *testing.T) {
 		t.Fatalf("post without a sign-in = %v", err)
 	}
 }
+
+func TestFediverseStateForUnpublishedEntry(t *testing.T) {
+	_, _, s, site, _ := fediverseOn(t)
+	ctx := context.Background()
+	ref := EntryRef{Collection: "posts", Path: "content/posts/brand-new.md"}
+	// A new entry has no file on the publish branch yet, but it can be posted once it is published.
+	st, err := s.GetEntryFediverse(ctx, site.ID, ref)
+	if err != nil || st.State != "ready" || st.Post != nil {
+		t.Fatalf("unpublished entry = %+v, %v; want ready", st, err)
+	}
+	// Previewing or posting it before it is published is still refused.
+	if _, err := s.PreviewFediversePost(ctx, site.ID, ref); !errors.Is(err, ErrNotFound) {
+		t.Errorf("preview before publish = %v, want ErrNotFound", err)
+	}
+	if _, err := s.PostEntryToFediverse(ctx, site.ID, ref, FediversePostInput{Text: "x https://blog.example.com/p/", Visibility: "public"}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("post before publish = %v, want ErrNotFound", err)
+	}
+}

@@ -134,7 +134,11 @@ func (s *Service) loadFediverseEntry(site fs.FS, repo *gitsync.Repo, ref EntryRe
 	}
 	data, err := fs.ReadFile(site, p)
 	if err != nil {
-		return nil, fmt.Errorf("entry %s: %w", p, ErrNotFound)
+		if forPost {
+			return nil, fmt.Errorf("entry %s: %w", p, ErrNotFound)
+		}
+		// Not published yet: its state is still known (it can be posted once published).
+		return &fediverseEntry{settings: f, coll: c, path: p}, nil
 	}
 	doc, err := frontmatter.Parse(data)
 	if err != nil {
@@ -174,6 +178,9 @@ func (s *Service) PreviewFediversePost(ctx context.Context, siteID string, ref E
 	})
 	if err != nil {
 		return FediversePreview{}, err
+	}
+	if e.data == nil {
+		return FediversePreview{}, fmt.Errorf("entry %s: %w", e.path, ErrNotFound)
 	}
 	limit, urlChars := defaultFediverseLimit, defaultFediverseURLChars
 	if _, p, err := s.fediverseProvider(e.settings.Acct); err == nil {
