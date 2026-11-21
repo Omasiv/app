@@ -20,6 +20,7 @@ import { Menu } from "../shell/Menu";
 import { RepairImages } from "../media/RepairImages";
 import { EntryOps } from "./EntryOps";
 import { BlueskyDialog } from "./BlueskyDialog";
+import { FediversePanel } from "./FediversePanel";
 import { librarySource } from "../library/source";
 
 const message = errorText;
@@ -193,6 +194,9 @@ export function EntryScreen({
   // The entry's atproto state; refreshed whenever the entry is (re)loaded.
   const [atp, setAtp] = useState<EntryAtproto | null>(null);
   const [alsoAtproto, setAlsoAtproto] = useState(false);
+  // Whether the entry can be posted to the fediverse (explicit collection, signed in, not posted yet); the Publish dialog offers the opt-in.
+  const [fedReady, setFedReady] = useState(false);
+  const [alsoFediverse, setAlsoFediverse] = useState(false);
   const [posting, setPosting] = useState(false);
   const loadAtproto = useCallback(async (e: Entry) => {
     try {
@@ -205,6 +209,14 @@ export function EntryScreen({
   useEffect(() => {
     if (entryNow.current) void loadAtproto(entryNow.current);
   }, [entryKey, loadAtproto]);
+  useEffect(() => {
+    if (!entryNow.current) return;
+    let live = true;
+    bridge.getEntryFediverse(siteId, entryNow.current.ref).then((f) => live && setFedReady(f.state === "ready"), () => live && setFedReady(false));
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, entryKey]);
   const atprotoNote = (o?: AtprotoOutcome) =>
     !o ? "" : o.state === "published" ? " and on atproto" : o.state === "deleted" ? "; its atproto document was deleted too" : o.state === "pending" ? "; the atproto record is waiting (Retry)" : "; sign in to atproto to publish the record";
   useEffect(() => {
@@ -408,6 +420,7 @@ export function EntryScreen({
 
   const published = async (r: PublishResult) => {
     setAlsoAtproto(false);
+    setAlsoFediverse(false);
     setDeployRev(r.mainRev);
     onChanged?.();
     if (entry?.pending === "delete") {
@@ -629,10 +642,12 @@ export function EntryScreen({
         onKeepEditing={() => setConfirm("overwrite")}
         onLoadNewer={() => void reload()}
       />
+      {entry.source === "main" && !entry.pending && <FediversePanel bridge={bridge} siteId={siteId} entryRef={entry.ref} onChanged={onChanged} />}
       {reviewing && (
         <PublishReview
           bridge={bridge} siteId={siteId} draft={reviewing}
           atproto={{ show: !!atp?.enabled && atp.mode === "explicit" && !atp.optedIn, checked: alsoAtproto, onChange: setAlsoAtproto }}
+          fediverse={{ show: fedReady, checked: alsoFediverse, onChange: setAlsoFediverse }}
           onClose={closeReview}
           onOpenEntry={(r, line) => {
             if (r.path !== entry.ref.path || !line) return;

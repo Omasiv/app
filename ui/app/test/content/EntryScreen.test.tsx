@@ -478,4 +478,24 @@ describe("NewEntry (review fixes)", () => {
     await user.type(slug, "Résumé");
     expect(slug.value).toBe("resume");
   });
+
+  it("shows the fediverse panel for a published entry of a posting collection, and the publish opt-in", async () => {
+    const s = sampleSeed();
+    s.fediverse = [{ id: "fed1", instance: "https://masto.example.com", acct: "alice@masto.example.com", accountId: "1001", displayName: "Alice", avatar: "", createdAt: "2026-11-21T10:00:00Z" }];
+    s.fediverseSites = { site1: { acct: "alice@masto.example.com", instance: "https://masto.example.com", url: "https://blog.example.com", key: "fediverse", collections: { posts: { post: "explicit", url: "/posts/{slug}/", template: "{title}\n\n{url}", visibility: "public" } } } };
+    const { user } = open(s);
+    expect(await screen.findByRole("region", { name: "Fediverse" })).toBeTruthy();
+    await user.type(screen.getByLabelText(/^Title/), "!");
+    await user.click(screen.getByRole("button", { name: /save draft/i }));
+    await screen.findByText("Draft");
+    // A draft is not published yet: the panel is for the published entry; the Publish dialog offers the opt-in.
+    await user.click(screen.getByRole("button", { name: /^publish/i }));
+    expect(await screen.findByRole("checkbox", { name: /also post to the fediverse/i })).toBeTruthy();
+  });
+
+  it("shows nothing about the fediverse when the site does not post", async () => {
+    open();
+    await screen.findByText("Published");
+    expect(screen.queryByRole("region", { name: "Fediverse" })).toBeNull();
+  });
 });

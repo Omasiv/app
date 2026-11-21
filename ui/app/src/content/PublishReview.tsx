@@ -15,6 +15,8 @@ export interface PublishReviewProps {
   draft: DraftRef;
   /** The "Also publish to atproto" opt-in; `show` only for entries of an explicit collection. */
   atproto?: { show: boolean; checked: boolean; onChange(v: boolean): void };
+  /** The "Also post to the fediverse" opt-in; `show` only for an entry that can be posted. The post follows a successful publish and never fails it. */
+  fediverse?: { show: boolean; checked: boolean; onChange(v: boolean): void };
   /** Poll interval for the deploy steps, ms. */
   deployInterval?: number;
   onClose(): void;
@@ -31,13 +33,14 @@ export interface PublishReviewProps {
 }
 
 /** The step before publishing: what changes (fields, body, files), what to check, then the deploy. */
-export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, onClose, onPublished, onQueued, onConflict, onOpenEntry, onStale }: PublishReviewProps) {
+export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deployInterval, onClose, onPublished, onQueued, onConflict, onOpenEntry, onStale }: PublishReviewProps) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState("");
   const [phase, setPhase] = useState<"review" | "publishing" | "published" | "queued">("review");
   const [error, setError] = useState("");
   const [result, setResult] = useState<PublishResult | null>(null);
   const [message, setMessage] = useState("");
+  const [fedPost, setFedPost] = useState<{ phase: "posting" | "posted" | "failed"; url?: string; error?: string } | null>(null);
   const [check, setCheck] = useState<DraftCheck | null>(null);
   const [checkError, setCheckError] = useState("");
   const online = useOnline();
@@ -74,6 +77,18 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
     };
   }, [bridge, siteId, draft]);
 
+  // The post follows the publish: a failure here leaves the entry published and offers a retry.
+  const postToFediverse = useCallback(async (entry: EntryRef) => {
+    setFedPost({ phase: "posting" });
+    try {
+      const prev = await bridge.previewFediversePost(siteId, entry);
+      const p = await bridge.postEntryToFediverse(siteId, entry, { text: prev.text, visibility: "" });
+      setFedPost({ phase: "posted", url: p.url });
+    } catch (e) {
+      setFedPost({ phase: "failed", error: errorText(e) });
+    }
+  }, [bridge, siteId]);
+
   const go = useCallback(async () => {
     setPhase("publishing");
     setError("");
@@ -92,6 +107,7 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
       }
       setPhase("published");
       onPublished(r);
+      if (fediverse?.show && fediverse.checked) void postToFediverse(r.entry);
     } catch (e) {
       const kind = conflictOf(e)?.kind;
       if (kind === "path") {
@@ -107,7 +123,7 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
       setError(errorText(e));
       setPhase("review");
     }
-  }, [bridge, siteId, draft, atproto, message, loaded, onPublished, onQueued, onConflict, onStale, onClose]);
+  }, [bridge, siteId, draft, atproto, fediverse, postToFediverse, message, loaded, onPublished, onQueued, onConflict, onStale, onClose]);
 
   const ready = !!loaded && phase === "review"; // offline, a publish waits for a connection
   useCommands([{ id: "publish-review.confirm", title: "Publish", keys: "$mod+Enter", group: "Publish", allowInInputs: true, enabled: ready, run: () => void go() }]);
@@ -171,7 +187,19 @@ export function PublishReview({ bridge, siteId, draft, atproto, deployInterval, 
             <input type="checkbox" checked={atproto.checked} onChange={(e) => atproto.onChange(e.target.checked)} /> Also publish to atproto
           </label>
         )}
+        {fediverse?.show && phase !== "published" && phase !== "queued" && (
+          <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
+            <input type="checkbox" checked={fediverse.checked} onChange={(e) => fediverse.onChange(e.target.checked)} /> Also post to the fediverse
+          </label>
+        )}
         {phase === "published" && <Steps branch={branch} deploy={deploy} />}
+        {phase === "published" && fedPost?.phase === "posting" && <Spinner label="Posting to the fediverse" />}
+        {phase === "published" && fedPost?.phase === "posted" && <Notice kind="info" title="Posted to the fediverse.">{fedPost.url}</Notice>}
+        {phase === "published" && fedPost?.phase === "failed" && (
+          <Notice kind="warn" title="Not posted yet." actions={<Button onPress={() => result && void postToFediverse(result.entry)}>Retry</Button>}>
+            The entry is published. {fedPost.error}
+          </Notice>
+        )}
       </View>
     </Dialog>
   );
