@@ -19,6 +19,8 @@
 
 **The settings preview comes from the core.** `PreviewPostTemplate(siteID, {kind, collection, template, siteUrl, urlPattern})` builds the post for the collection's latest published entry (or an example when there is none) with `BuildText` and counts it as the service does; it makes no network call and saves nothing. The form calls it as the text changes, so the preview is the post, not a second copy of the rules in the interface. The old interface-side `fillTemplate`/`countPost` are deleted.
 
+**One card per collection** (the design in the Open web canvas, without its accent edge on Auto cards). The header holds the name, a plain summary ("Not cross-posted", "Asks in the Publish dialog", "Posts on every publish") and an Off / Ask / Auto radio group (arrow keys move; Auto has a bolt and a line saying it posts without asking). An Off collection is only its header. Below it: writing on the left (text, value chips, link card or visibility) and on the right a preview that looks like the post (account, text with its links picked out, a link card for Bluesky) with a limit bar and "Fits / N left / N over the limit".
+
 **Values are offered, not remembered.** Under each text, one chip per value (the six fixed ones and the collection's fields) inserts `{name}` at the cursor.
 
 ## Consequences
