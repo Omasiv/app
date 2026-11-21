@@ -30,3 +30,23 @@ export interface CrossOutcome {
   url?: string;
   detail?: string;
 }
+
+/** A post template to try on a collection's latest entry, as the settings form has it (not saved). */
+export interface PostTemplateInput {
+  kind: "bluesky" | "fediverse";
+  collection: string;
+  template: string;
+  siteUrl: string;
+  urlPattern: string;
+}
+/** The post a template makes. */
+export interface PostTemplatePreview {
+  text: string;
+  /** As the service counts it. */
+  count: number;
+  limit: number;
+  /** False when the collection has no published entry: the text uses a placeholder. */
+  hasEntry: boolean;
+  /** The title of the entry used. */
+  entry: string;
+}

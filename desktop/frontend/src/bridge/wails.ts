@@ -100,6 +100,7 @@ import {
   DraftRef as BoundDraftRefModel,
   EntryEdit as BoundEntryEdit,
   EntryRef as BoundEntryRef,
+  PostTemplateInput as BoundPostTemplateInput,
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   DraftRef as BoundDraftRef,
@@ -1434,11 +1435,14 @@ export const wailsBridge: Bridge = {
       })),
     };
   },
+  previewPostTemplate: async (siteId, input) => {
+    const p = await Service.PreviewPostTemplate(siteId, new BoundPostTemplateInput(input));
+    return { text: p.text, count: p.count, limit: p.limit, hasEntry: p.hasEntry, entry: p.entry };
+  },
   previewBlueskyPost: async (siteId, ref) => {
     const p = await Service.PreviewBlueskyPost(siteId, new BoundEntryRef(ref));
     return {
       text: p.text,
-      whole: p.whole,
       link: p.link,
       title: p.title,
       description: p.description,

@@ -41,8 +41,7 @@ type BlueskyPreview struct {
 	// post, else its title and description. It never contains the link;
 	// the link goes in the card, if the user attaches one.
 	Text        string `json:"text"`
-	Whole       bool   `json:"whole"` // Text is the entry's whole body
-	Link        string `json:"link"`  // the entry's address on the site
+	Link        string `json:"link"` // the entry's address on the site
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Image       string `json:"image,omitempty"` // repo path of the card thumbnail
@@ -182,16 +181,9 @@ func (s *Service) loadPostEntry(site fs.FS, repo *gitsync.Repo, ref EntryRef) (*
 		Image:       thumbPath(site, f),
 		Limit:       maxPostGraphemes,
 	}
-	if body := strings.TrimSpace(markdownText(fmBody(data))); body != "" &&
-		Graphemes(body) <= maxPostGraphemes &&
-		len(body) <= maxPostBytes {
-		e.preview.Text, e.preview.Whole = body, true
-		return e, nil
-	}
-	// The count is by characters, which is never fewer than graphemes: a text that fits here fits there.
 	e.preview.Text = fediverse.BuildText(
 		c.Template,
-		fediverse.TextFields{Title: title, URL: link, Summary: desc, Tags: stringList(f["tags"])},
+		postFields(f, data, title, link, desc, when, ok),
 		maxPostGraphemes,
 		utf8.RuneCountInString(link),
 	)

@@ -133,7 +133,7 @@ func (b *Bluesky) validate(collections []Collection) error {
 				return bad("collection %q: %v", name, err)
 			}
 		}
-		if err := checkTemplateTokens(c.Template, col); err != nil {
+		if err := CheckTemplateTokens(c.Template, col); err != nil {
 			return bad("collection %q: %v", name, err)
 		}
 	}

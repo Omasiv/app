@@ -159,8 +159,8 @@ func (s *Service) loadFediverseEntry(
 	}
 	fields := doc.Fields()
 	slug := entrySlug(p)
-	when, ok := entryTime(fields)
-	if !ok {
+	when, dated := entryTime(fields)
+	if !dated {
 		when = s.now()
 	}
 	title := firstText(fields, "title", "name", "heading")
@@ -186,12 +186,15 @@ func (s *Service) loadFediverseEntry(
 		f.Key,
 		map[string]any{"url": "", "id": "", "instance": ""},
 	) != nil // in memory only
-	e.template = fediverse.TextFields{
-		Title:   title,
-		URL:     link,
-		Summary: firstText(fields, "description", "summary", "excerpt", "subtitle"),
-		Tags:    stringList(fields["tags"]),
-	}
+	e.template = postFields(
+		fields,
+		data,
+		title,
+		link,
+		firstText(fields, "description", "summary", "excerpt", "subtitle"),
+		when,
+		dated,
+	)
 	for _, k := range []string{"lang", "language"} {
 		if v, _ := fields[k].(string); v != "" {
 			e.lang = v

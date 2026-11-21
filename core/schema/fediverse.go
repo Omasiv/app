@@ -49,9 +49,9 @@ type FediverseCollection struct {
 
 var fediverseToken = regexp.MustCompile(`\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 
-// checkTemplateTokens: a post template may use {title} {url} {summary} {body}
+// CheckTemplateTokens: a post template may use {title} {url} {summary} {body}
 // {tags} {date}, or the name of one of the collection's fields.
-func checkTemplateTokens(template string, col Collection) error {
+func CheckTemplateTokens(template string, col Collection) error {
 	for _, m := range fediverseToken.FindAllStringSubmatch(template, -1) {
 		switch m[1] {
 		case "title", "url", "summary", "body", "tags", "date":
@@ -171,7 +171,7 @@ func (f *Fediverse) validate(collections []Collection) error {
 		if !strings.Contains(c.Template, "{url}") {
 			return bad("collection %q: template must contain {url}", name)
 		}
-		if err := checkTemplateTokens(c.Template, col); err != nil {
+		if err := CheckTemplateTokens(c.Template, col); err != nil {
 			return bad("collection %q: %v", name, err)
 		}
 	}

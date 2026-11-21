@@ -3065,6 +3065,41 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       }
       return { state: atproto.some((y) => y.did === b.did) ? "ready" : "signedout", key: b.key };
     },
+    previewPostTemplate: async (siteId, input) => {
+      const e = Object.values(main[siteId] ?? {}).find(
+        (x) => x.ref.collection === input.collection,
+      );
+      const limit = input.kind === "fediverse" ? 500 : 300;
+      const value = (name: string, body: string): string => {
+        if (!e) return name === "url" ? `${input.siteUrl}/your-entry/` : `[${name}]`;
+        if (name === "title") return String(e.fields.title ?? e.slug);
+        if (name === "body") return body;
+        if (name === "url")
+          return `${input.siteUrl.replace(/\/$/, "")}${input.urlPattern.replace("{slug}", e.slug)}`;
+        if (name === "date") return String(e.fields.date ?? "").slice(0, 10);
+        if (!(name in e.fields))
+          throw new Error(`template token {${name}} is not a value or a field of the collection`);
+        const v = e.fields[name];
+        return Array.isArray(v) ? v.join(", ") : v === undefined ? "" : String(v);
+      };
+      const make = (body: string) =>
+        input.template.replace(/\{(\w+)\}/g, (_, n: string) => value(n, body)).trim();
+      let body = e?.body.trim() ?? "The text of your entry goes here.";
+      let text = make(body);
+      // The real core cuts the body first, at a word, and keeps the link whole.
+      while ([...text].length > limit && body !== "") {
+        const cut = body.slice(0, Math.max(0, body.length - ([...text].length - limit) - 1));
+        body = cut.replace(/\s+\S*$/, "").trimEnd();
+        text = make(body ? `${body}…` : "");
+      }
+      return {
+        text,
+        count: [...text].length,
+        limit,
+        hasEntry: !!e,
+        entry: e ? String(e.fields.title ?? e.slug) : "",
+      };
+    },
     previewBlueskyPost: async (siteId, ref) => {
       const b = blueskySites.get(siteId);
       const e = main[siteId]?.[ref.path];
@@ -3074,11 +3109,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!e) throw new Error(`entry ${ref.path}: not found`);
       const link = `${b.url}${b.collections[ref.collection].url.replace("{slug}", e.slug)}`;
       const title = String(e.fields.title ?? e.slug);
-      const body = e.body.trim();
-      const whole = body !== "" && [...body].length <= 300;
+      const template = b.collections[ref.collection].template || "{title} {url}";
       return {
-        text: whole ? body : `${title} ${link}`,
-        whole,
+        text: template.replace("{title}", title).replace("{url}", link),
         link,
         title,
         description: "",

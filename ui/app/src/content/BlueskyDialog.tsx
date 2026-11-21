@@ -75,9 +75,7 @@ export function BlueskyDialog({
             {n} / {limit}
           </p>
           <p className="pr-muted">
-            {preview.whole
-              ? "The whole entry fits in one post."
-              : "The entry is too long for one post, so this is its title and description."}
+            Made from the collection's post text; edit it here for this post.
           </p>
           <label>
             <input

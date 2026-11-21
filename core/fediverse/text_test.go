@@ -163,7 +163,11 @@ func TestBuildTextBodyAndFields(t *testing.T) {
 	t.Run("date and any field by name", func(t *testing.T) {
 		got := BuildText(
 			"{date} by {author} in {read_time}: {missing}{url}",
-			TextFields{Date: "2026-11-21", Fields: map[string]string{"author": "Ana", "read_time": "4 min"}, URL: url},
+			TextFields{
+				Date:   "2026-11-21",
+				Fields: map[string]string{"author": "Ana", "read_time": "4 min"},
+				URL:    url,
+			},
 			500,
 			23,
 		)

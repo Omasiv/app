@@ -123,8 +123,7 @@ describe("Atproto in the entry screen", () => {
     await pick(user, "More actions", /cross-post/i);
     await user.click(await screen.findByRole("button", { name: "Post to Bluesky" }));
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
-    expect(screen.getByText(/whole entry fits/i)).toBeTruthy();
-    expect(box.value).not.toMatch(/https:/);
+    expect(box.value).toMatch(/https:/);
     expect(box.value.length).toBeGreaterThan(0);
     await user.click(screen.getByLabelText(/attach a link card/i));
     await user.clear(box);

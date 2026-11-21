@@ -256,3 +256,30 @@ button.ow-turnoff {
     padding-left: 14px;
   }
 }
+
+/* A collection's own settings sit under its row: mode, visibility or card, text, values, preview. */
+.ow-coll-body {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 8px;
+}
+
+.ow-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+button.ow-chip {
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}

@@ -4,8 +4,12 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"strings"
+	"time"
+	"unicode/utf8"
 
 	"github.com/webxsid/pressroom/core/atproto"
+	"github.com/webxsid/pressroom/core/fediverse"
 	"github.com/webxsid/pressroom/core/frontmatter"
 	"github.com/webxsid/pressroom/core/schema"
 )
@@ -242,4 +246,138 @@ func blueskyURL(uri string) string {
 		return ""
 	}
 	return "https://bsky.app/profile/" + d + "/post/" + k
+}
+
+// postFields are the values a collection's post template can use for an entry:
+// its title, link, summary and tags, its body as plain text, its date (when it
+// has one) and every other field it holds, by name.
+func postFields(
+	f map[string]any,
+	data []byte,
+	title, link, summary string,
+	when time.Time,
+	dated bool,
+) fediverse.TextFields {
+	out := fediverse.TextFields{
+		Title:   title,
+		URL:     link,
+		Summary: summary,
+		Body:    markdownText(fmBody(data)),
+		Tags:    stringList(f["tags"]),
+		Fields:  map[string]string{},
+	}
+	if dated {
+		out.Date = when.Format("2006-01-02")
+	}
+	for k, v := range f {
+		if l, ok := v.([]any); ok {
+			out.Fields[k] = strings.Join(stringList(l), ", ")
+		} else {
+			out.Fields[k] = firstText(f, k)
+		}
+	}
+	return out
+}
+
+// PostTemplateInput is a template to try on a collection's latest entry, with
+// the site address and page rule as the settings form has them (not saved yet).
+type PostTemplateInput struct {
+	Kind       string `json:"kind"` // "bluesky" or "fediverse"
+	Collection string `json:"collection"`
+	Template   string `json:"template"`
+	SiteURL    string `json:"siteUrl"`
+	URLPattern string `json:"urlPattern"`
+}
+
+// PostTemplatePreview is the post a template makes.
+type PostTemplatePreview struct {
+	Text  string `json:"text"`
+	Count int    `json:"count"` // as the service counts it
+	Limit int    `json:"limit"`
+	// HasEntry is false when the collection has no published entry; the text
+	// then uses a placeholder.
+	HasEntry bool   `json:"hasEntry"`
+	Entry    string `json:"entry"` // the title of the entry used
+}
+
+// PreviewPostTemplate builds the post a template makes for the collection's
+// latest published entry. It makes no network call and changes nothing.
+func (s *Service) PreviewPostTemplate(
+	_ context.Context,
+	siteID string,
+	in PostTemplateInput,
+) (PostTemplatePreview, error) {
+	var out PostTemplatePreview
+	limit, urlChars := maxPostGraphemes, 0
+	if in.Kind == crossFediverse {
+		limit, urlChars = 500, 23
+	}
+	out.Limit = limit
+	list, err := s.ListEntries(siteID, in.Collection)
+	if err != nil {
+		return out, err
+	}
+	var ref *EntryRef
+	for i := range list.Entries {
+		if !list.Entries[i].DraftOnly {
+			ref = &list.Entries[i].Ref
+			break
+		}
+	}
+	err = s.withSiteFS(siteID, "preview post text", func(site fs.FS) error {
+		col, err := findCollection(site, in.Collection)
+		if err != nil {
+			return err
+		}
+		if err := schema.CheckTemplateTokens(in.Template, col); err != nil {
+			return err
+		}
+		f := fediverse.TextFields{
+			Title:   "Your entry's title",
+			Summary: "A sentence that says what it is about.",
+			Body:    "The text of your entry goes here, as plain text.",
+			URL:     strings.TrimRight(in.SiteURL, "/") + "/your-entry/",
+			Tags:    []string{"tag"},
+		}
+		if ref != nil {
+			if data, err := fs.ReadFile(site, ref.Path); err == nil {
+				if doc, err := frontmatter.Parse(data); err == nil {
+					fields := doc.Fields()
+					slug := entrySlug(ref.Path)
+					when, dated := entryTime(fields)
+					if !dated {
+						when = s.now()
+					}
+					title := firstText(fields, "title", "name", "heading")
+					if title == "" {
+						title = slug
+					}
+					link := strings.TrimRight(in.SiteURL, "/") + schema.EntryURLPath(
+						in.URLPattern, slug,
+						when.Format("2006"), when.Format("01"), when.Format("02"),
+					)
+					f = postFields(
+						fields, data, title, link,
+						firstText(fields, "description", "summary", "excerpt", "subtitle"),
+						when, dated,
+					)
+					out.HasEntry, out.Entry = true, title
+				}
+			}
+		}
+		if urlChars == 0 {
+			urlChars = utf8.RuneCountInString(f.URL)
+		}
+		out.Text = fediverse.BuildText(in.Template, f, limit, urlChars)
+		return nil
+	})
+	if err != nil {
+		return out, err
+	}
+	if in.Kind == crossFediverse {
+		out.Count = fediverse.CountChars(out.Text, 23)
+	} else {
+		out.Count = Graphemes(out.Text)
+	}
+	return out, nil
 }

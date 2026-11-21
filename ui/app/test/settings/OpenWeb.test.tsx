@@ -168,14 +168,14 @@ describe("Open web", () => {
     const { user } = await mount(allOn());
     await user.click(await screen.findByRole("button", { name: "Edit Fediverse" }));
     const panel = within(screen.getByRole("group", { name: "Fediverse settings" }));
-    const text = panel.getByLabelText("Post text");
+    const text = panel.getByLabelText("Post text for posts");
     // A link counts as 23 characters, so a short template is far from the limit.
-    expect(panel.getByText(/\/ 500$/)).toBeTruthy();
+    expect(await panel.findByText(/\/ 500$/)).toBeTruthy();
     expect(panel.getByRole("status").textContent).not.toMatch(/✕/);
-    fireEvent.change(text, { target: { value: `{title} ${"x".repeat(520)} {url}` } });
-    const count = panel.getByRole("status");
-    expect(count.textContent).toMatch(/✕/);
-    expect(count.className).toMatch(/over/);
+    // Only the body is cut to fit; a title that is too long on its own still goes over.
+    fireEvent.change(text, { target: { value: `${"x".repeat(520)} {url}` } });
+    await waitFor(() => expect(panel.getByRole("status").textContent).toMatch(/✕/));
+    expect(panel.getByRole("status").className).toMatch(/over/);
   });
 
   it("flags a signed-out account on its row and sends you to Services", async () => {
@@ -246,7 +246,7 @@ describe("Open web", () => {
     let panel = within(screen.getByRole("group", { name: "Fediverse settings" }));
     await user.type(panel.getByLabelText("Site address"), URL);
     await user.selectOptions(panel.getByLabelText("Cross-post posts"), "explicit");
-    await user.selectOptions(panel.getByLabelText("Visibility"), "unlisted");
+    await user.selectOptions(panel.getByLabelText("Visibility for posts"), "unlisted");
     await user.click(panel.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(row("Fediverse").getByText("On")).toBeTruthy());
     const st = await b.getFediverseSettings("site1");
@@ -369,5 +369,89 @@ describe("Open web", () => {
     });
     expect(row("Bluesky").getByText(/posts automatically/)).toBeTruthy();
     expect(row("Fediverse").getByText(/2 collections · .*some automatic/)).toBeTruthy();
+  });
+
+  describe("post text per collection", () => {
+    const two = {
+      ...allOn(),
+      blueskySites: {
+        site1: {
+          ...bsky,
+          collections: {
+            posts: bsky.collections.posts,
+            notes: { ...bsky.collections.posts, url: "/notes/{slug}/", template: "{title} {url}" },
+          },
+        },
+      },
+    };
+    const open = async (seed: Seed) => {
+      const m = await mount(seed);
+      await m.user.click(await screen.findByRole("button", { name: "Edit Bluesky" }));
+      return { ...m, panel: within(screen.getByRole("group", { name: "Bluesky settings" })) };
+    };
+
+    it("gives each collection its own text and saves them apart", async () => {
+      const { b, user, panel } = await open(two);
+      fireEvent.change(panel.getByLabelText("Post text for notes"), {
+        target: { value: "{body}\n\n{url}" },
+      });
+      await user.click(panel.getByRole("button", { name: "Save" }));
+      await waitFor(async () => {
+        const c = (await b.getBlueskySettings("site1")).settings?.collections;
+        expect(c?.notes.template).toBe("{body}\n\n{url}");
+        expect(c?.posts.template).toBe("{title} {url}");
+      });
+    });
+
+    it("inserts a value where the cursor is", async () => {
+      const { user, panel } = await open(two);
+      const box = panel.getByLabelText("Post text for posts") as HTMLTextAreaElement;
+      box.focus();
+      box.setSelectionRange(5, 5);
+      await user.click(panel.getByRole("button", { name: "Insert body in posts" }));
+      expect(box.value).toBe("{titl{body}e} {url}");
+      expect(panel.getByRole("button", { name: "Insert date in notes" })).toBeTruthy();
+    });
+
+    it("previews the body cut to the limit, on the collection's latest entry", async () => {
+      const long = "A long sentence about things. ".repeat(20);
+      const { panel } = await open({
+        ...two,
+        entries: {
+          site1: {
+            "content/posts/long.md": {
+              ref: { collection: "posts", path: "content/posts/long.md" },
+              slug: "long",
+              fields: { title: "Long one", date: "2026-11-01" },
+              keys: ["title", "date"],
+              body: long,
+              format: "yaml-frontmatter",
+              source: "main",
+              base: "rev1",
+              readOnly: false,
+            },
+          },
+        },
+      });
+      fireEvent.change(panel.getByLabelText("Post text for posts"), {
+        target: { value: "{body}\n\n{url}" },
+      });
+      const prev = within(await screen.findByLabelText("Preview for posts"));
+      await waitFor(() => expect(prev.getByText(/using “Long one”/)).toBeTruthy());
+      await waitFor(() => expect(prev.getByRole("status").textContent).toMatch(/\d+ \/ 300$/));
+      const n = Number(/(\d+) \/ 300$/.exec(prev.getByRole("status").textContent!)![1]);
+      expect(n).toBeLessThanOrEqual(300);
+      expect(n).toBeGreaterThan(250);
+    });
+
+    it("shows why a text is refused", async () => {
+      const { panel } = await open(two);
+      fireEvent.change(panel.getByLabelText("Post text for posts"), {
+        target: { value: "{nope}" },
+      });
+      expect(
+        await within(await screen.findByLabelText("Preview for posts")).findByRole("alert"),
+      ).toBeTruthy();
+    });
   });
 });

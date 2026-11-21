@@ -11,7 +11,7 @@ import {
   type FediverseSiteStatus,
   type SiteSummary,
 } from "@pressroom/bridge";
-import { CrossPostPanel, type CrossColl, type CrossSample } from "./CrossPostPanel";
+import { CrossPostPanel, type CrossColl } from "./CrossPostPanel";
 import { DestRow, type DestTone } from "./DestRow";
 import { LinkPanel, StandardSitePanel } from "./StandardSitePanel";
 import { Card, Note, Sec } from "./ss";
@@ -24,7 +24,8 @@ interface Loaded {
   fd: FediverseSiteStatus;
   atpIds: AtprotoIdentity[];
   fedIds: FediverseIdentity[];
-  sample?: CrossSample;
+  /** Each collection's field names, offered as post text values. */
+  fieldNames: Record<string, string[]>;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -57,24 +58,11 @@ export function OpenWeb({
       bridge.listAtproto(),
       bridge.listFediverse(),
     ]);
-    // The latest entry makes the post preview real; without one the preview uses a placeholder.
-    let sample: CrossSample | undefined;
-    const first = Object.keys(bs.suggestion.collections)[0];
-    if (first) {
-      const e = (await bridge.listEntries(site.id, first).catch(() => null))?.entries[0];
-      if (e) {
-        const text = (k: string) =>
-          typeof e.fields[k] === "string" ? (e.fields[k] as string) : "";
-        sample = {
-          title: e.title,
-          slug: e.slug,
-          summary: text("description") || text("summary"),
-          tags: Array.isArray(e.fields.tags) ? e.fields.tags.map(String) : [],
-          date: e.date,
-        };
-      }
+    const fieldNames: Record<string, string[]> = {};
+    for (const c of (await bridge.getSchema(site.id).catch(() => null))?.collections ?? []) {
+      fieldNames[c.name] = c.fields.map((f) => f.name);
     }
-    setData({ atp, bs, fd, atpIds, fedIds, sample });
+    setData({ atp, bs, fd, atpIds, fedIds, fieldNames });
   }, [bridge, site.id]);
   useEffect(() => {
     void load().catch((e) => setError(errorText(e)));
@@ -100,7 +88,7 @@ export function OpenWeb({
       <p className="pr-status">Loading…</p>
     );
   }
-  const { atp, bs, fd, atpIds, fedIds, sample } = data;
+  const { atp, bs, fd, atpIds, fedIds, fieldNames } = data;
 
   const stdOn = !!atp.settings;
   const bsOn = !!bs.settings;
@@ -227,7 +215,8 @@ export function OpenWeb({
                   ]),
                 ),
               }}
-              sample={sample}
+              fieldNames={fieldNames}
+              preview={(input) => bridge.previewPostTemplate(site.id, input)}
               invalid={bs.problem}
               onOpenServices={onOpenServices}
               onSave={async (input) => {
@@ -280,7 +269,8 @@ export function OpenWeb({
                   ]),
                 ),
               }}
-              sample={sample}
+              fieldNames={fieldNames}
+              preview={(input) => bridge.previewPostTemplate(site.id, input)}
               invalid={fd.problem}
               onOpenServices={onOpenServices}
               onSave={async (input) => {
