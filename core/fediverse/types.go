@@ -1,0 +1,55 @@
+package fediverse
+
+import (
+	"context"
+	"errors"
+	"time"
+)
+
+var (
+	// ErrUnauthorized: the token was refused (revoked or expired); sign in again.
+	ErrUnauthorized = errors.New("the fediverse server refused the sign-in")
+	// ErrNotFound: the post is gone or not visible to this account.
+	ErrNotFound = errors.New("the post was not found")
+)
+
+// Provider is one signed-in account on one instance.
+type Provider interface {
+	Instance(ctx context.Context) (InstanceInfo, error)
+	Verify(ctx context.Context) (Account, error)
+	Post(ctx context.Context, in PostInput) (Post, error)
+	Replies(ctx context.Context, id string) (Thread, error)
+}
+
+// InstanceInfo is what the editor needs to size a post.
+type InstanceInfo struct {
+	// MaxChars is the post length limit; URLChars is how many each link counts as.
+	MaxChars, URLChars int
+}
+
+// Account is the signed-in user.
+type Account struct {
+	ID, Acct, DisplayName, Avatar string
+}
+
+// PostInput is a post to send. IdempotencyKey makes a retry return the same post.
+type PostInput struct {
+	Text, Visibility, Language, IdempotencyKey string
+}
+
+// Post is a post on the instance.
+type Post struct {
+	ID, URL string
+}
+
+// Reply is one reply to a post. HTML is the server's markup and must be sanitized before display.
+type Reply struct {
+	ID, URL, AuthorAcct, AuthorName, Avatar, HTML string
+	At                                            time.Time
+}
+
+// Thread is a post's replies and counts.
+type Thread struct {
+	Replies                        []Reply
+	ReplyCount, Favourites, Boosts int
+}
