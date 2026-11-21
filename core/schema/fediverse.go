@@ -24,6 +24,7 @@ const DefaultFediverseTemplate = "{title}\n\n{url}"
 // Per-collection posting modes and visibilities.
 const (
 	FediversePostExplicit = "explicit" // only entries the user posts from the editor
+	FediversePostAuto     = "auto"     // every published entry that is not skipped (ADR 0056)
 	FediversePostOff      = "off"
 	VisibilityPublic      = "public"
 	VisibilityUnlisted    = "unlisted"
@@ -133,13 +134,14 @@ func (f *Fediverse) validate(collections []Collection) error {
 		if !ok {
 			return bad("collection %q does not exist", name)
 		}
-		if c.Post != FediversePostExplicit && c.Post != FediversePostOff {
-			return bad("collection %q: post must be explicit or off", name)
+		if c.Post != FediversePostExplicit && c.Post != FediversePostAuto &&
+			c.Post != FediversePostOff {
+			return bad("collection %q: post must be explicit, auto or off", name)
 		}
 		if c.Visibility != VisibilityPublic && c.Visibility != VisibilityUnlisted {
 			return bad("collection %q: visibility must be public or unlisted", name)
 		}
-		if c.URL != "" || c.Post == FediversePostExplicit {
+		if c.URL != "" || c.Post != FediversePostOff {
 			if err := checkURLPattern(c.URL, col); err != nil {
 				return bad("collection %q: %v", name, err)
 			}
@@ -225,6 +227,14 @@ func loadFediverse(site fs.FS, s *Schema) error {
 	}
 	if err := f.validate(s.Collections); err != nil {
 		return err
+	}
+	if f.Key == CrosspostKey {
+		return fmt.Errorf(
+			"%w: %s: key %q is reserved for cross-post skips",
+			ErrConfig,
+			FediverseFile,
+			f.Key,
+		)
 	}
 	if s.Atproto != nil && s.Atproto.Key == f.Key {
 		return fmt.Errorf(

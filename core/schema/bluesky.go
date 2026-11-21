@@ -24,6 +24,7 @@ const DefaultBlueskyTemplate = "{title} {url}"
 // Per-collection posting modes (the fediverse's, so a screen treats them alike).
 const (
 	BlueskyPostExplicit = FediversePostExplicit
+	BlueskyPostAuto     = FediversePostAuto
 	BlueskyPostOff      = FediversePostOff
 )
 
@@ -123,10 +124,11 @@ func (b *Bluesky) validate(collections []Collection) error {
 		if !ok {
 			return bad("collection %q does not exist", name)
 		}
-		if c.Post != BlueskyPostExplicit && c.Post != BlueskyPostOff {
-			return bad("collection %q: post must be explicit or off", name)
+		if c.Post != BlueskyPostExplicit && c.Post != BlueskyPostAuto &&
+			c.Post != BlueskyPostOff {
+			return bad("collection %q: post must be explicit, auto or off", name)
 		}
-		if c.URL != "" || c.Post == BlueskyPostExplicit {
+		if c.URL != "" || c.Post != BlueskyPostOff {
 			if err := checkURLPattern(c.URL, col); err != nil {
 				return bad("collection %q: %v", name, err)
 			}
@@ -210,6 +212,14 @@ func loadBluesky(site fs.FS, s *Schema) error {
 	}
 	if err := b.validate(s.Collections); err != nil {
 		return err
+	}
+	if b.Key == CrosspostKey {
+		return fmt.Errorf(
+			"%w: %s: key %q is reserved for cross-post skips",
+			ErrConfig,
+			BlueskyFile,
+			b.Key,
+		)
 	}
 	if s.Atproto != nil && s.Atproto.Key == b.Key {
 		return fmt.Errorf(
