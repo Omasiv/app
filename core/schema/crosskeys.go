@@ -14,6 +14,9 @@ func (s Schema) CrossKeys() map[string]string {
 	if s.Fediverse != nil && s.Fediverse.Key != "" {
 		out["fediverse"] = s.Fediverse.Key
 	}
+	if s.Micropub != nil && s.Micropub.Key != "" {
+		out["micropub"] = s.Micropub.Key
+	}
 	return out
 }
 
