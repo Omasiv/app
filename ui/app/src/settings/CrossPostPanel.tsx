@@ -380,13 +380,13 @@ export function CrossPostPanel({
               </div>
               {!off && (
                 <div className="ow-cbody">
+                  {c.post === "auto" && (
+                    <span className="ow-auto">
+                      <BoltIcon />
+                      Posts automatically each time you publish {n}, without asking.
+                    </span>
+                  )}
                   <div className="ow-wcol">
-                    {c.post === "auto" && (
-                      <span className="ow-auto">
-                        <BoltIcon />
-                        Posts automatically each time you publish {n}, without asking.
-                      </span>
-                    )}
                     <div className="ow-text">
                       <label htmlFor={`ow-text-${kind}-${n}`}>Post text for {n}</label>
                       <textarea
@@ -397,37 +397,41 @@ export function CrossPostPanel({
                         onChange={(ev) => setColl(n, { template: ev.target.value })}
                       />
                     </div>
-                    <div className="ow-chips" role="group" aria-label={`Values for ${n}`}>
-                      <span className="ow-lab">Values</span>
-                      {BUILTIN.map((v) => (
-                        <button
-                          key={v}
-                          type="button"
-                          className="ow-chip"
-                          aria-label={`Insert ${v} in ${n}`}
-                          onClick={() => insert(n, `{${v}}`)}
-                        >{`{${v}}`}</button>
-                      ))}
+                    <div className="ow-vals">
+                      <div className="ow-chips" role="group" aria-label={`Values for ${n}`}>
+                        <span className="ow-lab">Values</span>
+                        {BUILTIN.map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            className="ow-chip"
+                            aria-label={`Insert ${v} in ${n}`}
+                            onClick={() => insert(n, `{${v}}`)}
+                          >{`{${v}}`}</button>
+                        ))}
+                      </div>
+                      <div className="ow-chips" role="group" aria-label={`${n} fields`}>
+                        <span className="ow-lab">{n} fields</span>
+                        {values.length === 0 && (
+                          <span className="ow-none">no fields of its own</span>
+                        )}
+                        {values.map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            className="ow-chip fm"
+                            aria-label={`Insert ${v} in ${n}`}
+                            onClick={() => insert(n, `{${v}}`)}
+                          >{`{${v}}`}</button>
+                        ))}
+                      </div>
+                      <span className="ow-hint">
+                        {"{body}"} is the entry's text without markup, cut to fit.{" "}
+                        {kind === "fediverse"
+                          ? "Each link counts as 23 characters."
+                          : "A link counts in full."}
+                      </span>
                     </div>
-                    <div className="ow-chips" role="group" aria-label={`${n} fields`}>
-                      <span className="ow-lab">{n} fields</span>
-                      {values.length === 0 && <span className="ow-none">no fields of its own</span>}
-                      {values.map((v) => (
-                        <button
-                          key={v}
-                          type="button"
-                          className="ow-chip fm"
-                          aria-label={`Insert ${v} in ${n}`}
-                          onClick={() => insert(n, `{${v}}`)}
-                        >{`{${v}}`}</button>
-                      ))}
-                    </div>
-                    <span className="ow-hint">
-                      {"{body}"} is the entry's text without markup, cut to fit.{" "}
-                      {kind === "fediverse"
-                        ? "Each link counts as 23 characters."
-                        : "A link counts in full."}
-                    </span>
                     {kind === "fediverse" ? (
                       <div className="ow-opt">
                         <span className="ow-lab">Visibility</span>
