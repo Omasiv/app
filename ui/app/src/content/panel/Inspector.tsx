@@ -3,7 +3,7 @@ import { outline, OutlinePanel } from "@pressroom/editor";
 import type { EntryLinks, EntryRef } from "@pressroom/bridge";
 import { LinksPanel } from "./LinksPanel";
 
-export type InspectorTab = "preview" | "outline" | "links" | "relations" | "history";
+export type InspectorTab = "preview" | "outline" | "links" | "relations" | "history" | "crosspost";
 
 const TABS: { id: InspectorTab; label: string }[] = [
   { id: "preview", label: "Preview" },
@@ -11,6 +11,7 @@ const TABS: { id: InspectorTab; label: string }[] = [
   { id: "links", label: "Links" },
   { id: "relations", label: "Relations" },
   { id: "history", label: "History" },
+  { id: "crosspost", label: "Cross-posts" },
 ];
 
 export interface InspectorProps {
@@ -28,6 +29,8 @@ export interface InspectorProps {
   preview: ReactNode;
   relations: ReactNode;
   history: ReactNode;
+  /** The entry's cross-posts; without it the tab is not shown. */
+  crossposts?: ReactNode;
 }
 
 /** The panel beside the editor: preview, outline and links of the entry being edited. */
@@ -43,6 +46,7 @@ export function Inspector({
   preview,
   relations,
   history,
+  crossposts,
 }: InspectorProps) {
   const broken = links
     ? links.outgoing.filter((l) => l.status !== "ok" && l.status !== "unchecked").length
@@ -50,7 +54,7 @@ export function Inspector({
   return (
     <div className="pr-inspector-in">
       <div className="pr-seg" role="tablist" aria-label="Inspector">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t.id !== "crosspost" || crossposts).map((t) => (
           <button
             key={t.id}
             type="button"
@@ -81,6 +85,7 @@ export function Inspector({
         )}
         {tab === "relations" && relations}
         {tab === "history" && history}
+        {tab === "crosspost" && crossposts}
         {tab === "links" && (
           <LinksPanel links={links} error={linksError} onOpen={onOpenEntry} onReveal={onReveal} />
         )}

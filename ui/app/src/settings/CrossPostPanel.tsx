@@ -1,3 +1,4 @@
+import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
@@ -42,12 +43,6 @@ type CollForm = Required<
 >;
 type Shown = PostTemplatePreview | { error: string };
 
-const MODE_SUMMARY: Record<CrossColl["post"], string> = {
-  off: "Not cross-posted",
-  explicit: "Asks in the Publish dialog",
-  auto: "Posts on every publish",
-};
-
 const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/.*$/, "") || "example.com";
 
 /** Text with its links picked out, as a post shows them. */
@@ -72,12 +67,12 @@ function BoltIcon() {
 }
 
 const MODES: { value: CrossColl["post"]; label: string }[] = [
-  { value: "off", label: "Off" },
-  { value: "explicit", label: "Ask" },
-  { value: "auto", label: "Auto" },
+  { value: "off", label: ruleWord("off") },
+  { value: "explicit", label: ruleWord("explicit") },
+  { value: "auto", label: ruleWord("auto") },
 ];
 
-/** Off / Ask / Auto as one radio group: arrows move between them. */
+/** Never / Ask me / Always as one radio group: arrows move between them. */
 function ModeControl({
   name,
   value,
@@ -402,7 +397,7 @@ export function CrossPostPanel({
             <section key={n} className={`ow-ccard${off ? " off" : ""}`} aria-label={n}>
               <div className="ow-chd">
                 <span className="ow-cn">{n}</span>
-                <span className="ow-cs">{MODE_SUMMARY[c.post]}</span>
+                <span className="ow-cs">{ruleSummary(c.post)}</span>
                 <ModeControl
                   name={n}
                   value={c.post}

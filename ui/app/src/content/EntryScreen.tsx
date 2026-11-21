@@ -928,6 +928,17 @@ export function EntryScreen({
                           },
                         ]
                       : []),
+                    ...(!entry.pending && cross?.destinations.some((d) => d.state !== "off")
+                      ? [
+                          {
+                            label: "Cross-posts…",
+                            onSelect: () => {
+                              setShowInspector(true);
+                              setInspector("crosspost");
+                            },
+                          },
+                        ]
+                      : []),
                     ...(entry.pending
                       ? []
                       : [
@@ -1069,30 +1080,6 @@ export function EntryScreen({
         onKeepEditing={() => setConfirm("overwrite")}
         onLoadNewer={() => void reload()}
       />
-      {entry.source === "main" && !entry.pending && (
-        <FediversePanel
-          bridge={bridge}
-          siteId={siteId}
-          entryRef={entry.ref}
-          onChanged={onChanged}
-        />
-      )}
-      {!entry.pending && entry.source !== "history" && (
-        <CrossPostCards
-          bridge={bridge}
-          siteId={siteId}
-          entryRef={entry.ref}
-          draftInProgress={entry.source === "draft" || dirty}
-          refreshKey={`${entryKey}:${JSON.stringify(skipsOf(entry.fields))}`}
-          onSkip={(id, skipped) => setCrossSkip(id, skipped, false)}
-          onOpenServices={onOpenServices}
-          onChanged={() => {
-            onChanged?.();
-            void load();
-            void loadBluesky(entry);
-          }}
-        />
-      )}
       {reviewing && (
         <PublishReview
           bridge={bridge}
@@ -1298,6 +1285,34 @@ export function EntryScreen({
               if (line && r.path === entry.ref.path) setReveal({ line });
               else onOpen?.(r);
             }}
+            crossposts={
+              !entry.pending && cross?.destinations.some((d) => d.state !== "off") ? (
+                <>
+                  <CrossPostCards
+                    bridge={bridge}
+                    siteId={siteId}
+                    entryRef={entry.ref}
+                    draftInProgress={entry.source === "draft" || dirty}
+                    refreshKey={`${entryKey}:${JSON.stringify(skipsOf(entry.fields))}`}
+                    onSkip={(id, skipped) => setCrossSkip(id, skipped, false)}
+                    onOpenServices={onOpenServices}
+                    onChanged={() => {
+                      onChanged?.();
+                      void load();
+                      void loadBluesky(entry);
+                    }}
+                  />
+                  {entry.source === "main" && (
+                    <FediversePanel
+                      bridge={bridge}
+                      siteId={siteId}
+                      entryRef={entry.ref}
+                      onChanged={onChanged}
+                    />
+                  )}
+                </>
+              ) : undefined
+            }
             relations={
               <RelationsPanel
                 bridge={bridge}

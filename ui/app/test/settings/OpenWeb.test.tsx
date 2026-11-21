@@ -84,8 +84,12 @@ async function mount(
   await screen.findByRole("region", { name: "Cross-post" });
   return { b, user: userEvent.setup() };
 }
-/** Picks a collection's mode in its Off / Ask / Auto control. */
-const pickMode = (panel: ReturnType<typeof within>, coll: string, mode: "Off" | "Ask" | "Auto") =>
+/** Picks a collection's mode in its Never / Ask me / Always control. */
+const pickMode = (
+  panel: ReturnType<typeof within>,
+  coll: string,
+  mode: "Never" | "Ask me" | "Always",
+) =>
   userEvent.click(
     within(panel.getByRole("radiogroup", { name: `Cross-post mode for ${coll}` })).getByRole(
       "radio",
@@ -147,7 +151,7 @@ describe("Open web", () => {
     await user.click(screen.getByRole("button", { name: "Set up Bluesky" }));
     const panel = within(screen.getByRole("group", { name: "Bluesky settings" }));
     await user.type(panel.getByLabelText("Site address"), URL);
-    await pickMode(panel, "posts", "Ask");
+    await pickMode(panel, "posts", "Ask me");
     await user.click(panel.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(row("Bluesky").getByText("On")).toBeTruthy());
     const call = b.calls.find((c) => c.method === "saveBlueskySettings");
@@ -205,7 +209,7 @@ describe("Open web", () => {
     const panel = within(screen.getByRole("group", { name: "Bluesky settings" }));
     expect(panel.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
     expect(panel.queryByRole("button", { name: "Discard" })).toBeNull();
-    await pickMode(panel, "posts", "Off");
+    await pickMode(panel, "posts", "Never");
     expect(panel.getByRole("button", { name: "Save" })).toHaveProperty("disabled", false);
     expect(panel.getByText(/Unsaved changes/)).toBeTruthy();
 
@@ -254,7 +258,7 @@ describe("Open web", () => {
     await user.click(screen.getByRole("button", { name: "Set up Fediverse" }));
     let panel = within(screen.getByRole("group", { name: "Fediverse settings" }));
     await user.type(panel.getByLabelText("Site address"), URL);
-    await pickMode(panel, "posts", "Ask");
+    await pickMode(panel, "posts", "Ask me");
     await user.click(
       within(panel.getByRole("radiogroup", { name: "Visibility for posts posts" })).getByRole(
         "radio",
@@ -347,19 +351,23 @@ describe("Open web", () => {
     );
   });
 
-  it("offers Off, Ask and Auto per collection, and says what each does", async () => {
+  it("offers Never, Ask me and Always per collection, and says what each does", async () => {
     const { user } = await mount({ atproto: [alice], fediverse: [masto] });
     await user.click(screen.getByRole("button", { name: "Set up Bluesky" }));
     const panel = within(screen.getByRole("group", { name: "Bluesky settings" }));
     const card = within(panel.getByRole("region", { name: "posts" }));
     const group = within(panel.getByRole("radiogroup", { name: "Cross-post mode for posts" }));
-    expect(group.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Off", "Ask", "Auto"]);
-    expect(card.getByText("Not cross-posted")).toBeTruthy();
-    await pickMode(panel, "posts", "Auto");
-    expect(card.getByText("Posts on every publish")).toBeTruthy();
+    expect(group.getAllByRole("radio").map((r) => r.textContent)).toEqual([
+      "Never",
+      "Ask me",
+      "Always",
+    ]);
+    expect(card.getByText("Never sent")).toBeTruthy();
+    await pickMode(panel, "posts", "Always");
+    expect(card.getByText("Sent every time you publish")).toBeTruthy();
     expect(card.getByText(/without asking/)).toBeTruthy();
-    await pickMode(panel, "posts", "Ask");
-    expect(card.getByText("Asks in the Publish dialog")).toBeTruthy();
+    await pickMode(panel, "posts", "Ask me");
+    expect(card.getByText("Asks each time you publish")).toBeTruthy();
   });
 
   it("moves between modes with the arrow keys", async () => {
@@ -368,22 +376,22 @@ describe("Open web", () => {
     const panel = within(screen.getByRole("group", { name: "Bluesky settings" }));
     const ask = within(
       panel.getByRole("radiogroup", { name: "Cross-post mode for posts" }),
-    ).getByRole("radio", { name: "Ask" });
+    ).getByRole("radio", { name: "Ask me" });
     ask.focus();
     await user.keyboard("{ArrowRight}");
     expect(
       within(panel.getByRole("radiogroup", { name: "Cross-post mode for posts" }))
-        .getByRole("radio", { name: "Auto" })
+        .getByRole("radio", { name: "Always" })
         .getAttribute("aria-checked"),
     ).toBe("true");
   });
 
-  it("saves Auto as the collection's mode and says so on the row", async () => {
+  it("saves Always as the collection's mode and says so on the row", async () => {
     const { b, user } = await mount({ atproto: [alice], fediverse: [masto] });
     await user.click(screen.getByRole("button", { name: "Set up Fediverse" }));
     const panel = within(screen.getByRole("group", { name: "Fediverse settings" }));
     await user.type(panel.getByLabelText("Site address"), URL);
-    await pickMode(panel, "posts", "Auto");
+    await pickMode(panel, "posts", "Always");
     await user.click(panel.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(row("Fediverse").getByText("On")).toBeTruthy());
     expect((await b.getFediverseSettings("site1")).settings?.collections.posts.post).toBe("auto");

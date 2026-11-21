@@ -713,7 +713,7 @@ describe("NewEntry (review fixes)", () => {
       },
     };
     const { user } = open(s);
-    expect(await screen.findByRole("region", { name: "Fediverse" })).toBeTruthy();
+    expect(await screen.findByRole("tab", { name: "Cross-posts" })).toBeTruthy();
     await user.type(screen.getByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: /save draft/i }));
     await screen.findByText("Draft");

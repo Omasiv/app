@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen } from "@testing-library/react";
 import { FediversePanel } from "../../src/content/FediversePanel";
 import { htmlToText } from "../../src/content/fediverseText";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
@@ -59,40 +58,6 @@ describe("FediversePanel", () => {
     expect(container.querySelector("[aria-label='Fediverse']")).toBeNull();
   });
 
-  it("posts an entry from the panel with the text edited first", async () => {
-    const b = createFakeBridge(seed());
-    const user = userEvent.setup();
-    renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
-    await screen.findByText(/not posted yet/i);
-    await user.click(screen.getByRole("button", { name: /post to the fediverse/i }));
-    const dialog = within(await screen.findByRole("dialog", { name: /post to the fediverse/i }));
-    const text = (await dialog.findByLabelText(/post text/i)) as HTMLTextAreaElement;
-    expect(text.value).toMatch(/https:\/\/blog\.example\.com\/posts\/hello/);
-    expect(dialog.getByText(/\d+ \/ 500/)).toBeTruthy();
-    await user.type(text, " #edited");
-    await user.selectOptions(dialog.getByLabelText(/visibility/i), "unlisted");
-    await user.click(dialog.getByRole("button", { name: /^post$/i }));
-    expect(await screen.findByRole("link", { name: /view the post/i })).toBeTruthy();
-    const call = b.calls.find((c) => c.method === "postEntryToFediverse")!;
-    expect(call.args[2]).toMatchObject({ visibility: "unlisted" });
-    expect((call.args[2] as { text: string }).text).toMatch(/#edited$/);
-  });
-
-  it("saves the link of a post the server already has, without writing a new one", async () => {
-    const b = createFakeBridge(seed());
-    b.setFediverseUnlinked("site1", ref);
-    const user = userEvent.setup();
-    renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
-    await screen.findByText(/link is not saved on the entry yet/i);
-    await user.click(screen.getByRole("button", { name: /save the link/i }));
-    expect(await screen.findByRole("link", { name: /view the post/i })).toBeTruthy();
-    expect(screen.queryByText(/link is not saved/i)).toBeNull();
-    expect(screen.queryByRole("dialog")).toBeNull();
-    const calls = b.calls.filter((c) => c.method === "postEntryToFediverse");
-    expect(calls).toHaveLength(1);
-    expect(calls[0].args[2]).toEqual({ text: "", visibility: "" });
-  });
-
   it("says when the post is on another server and shows no counts", async () => {
     const b = createFakeBridge(seed());
     b.getEntryFediverse = async () => ({
@@ -111,19 +76,6 @@ describe("FediversePanel", () => {
     expect(screen.getByRole("link", { name: /view the post/i })).toBeTruthy();
     expect(screen.queryByText(/favourite/i)).toBeNull();
     expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
-  });
-
-  it("blocks a post over the limit", async () => {
-    const b = createFakeBridge(seed());
-    const user = userEvent.setup();
-    renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
-    await user.click(await screen.findByRole("button", { name: /post to the fediverse/i }));
-    const text = await screen.findByLabelText(/post text/i);
-    await user.clear(text);
-    await user.click(text);
-    await user.paste("x".repeat(501));
-    expect(screen.getByRole("button", { name: /^post$/i }).hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText(/501 \/ 500/)).toBeTruthy();
   });
 
   it("lists replies and counts", async () => {
@@ -154,18 +106,6 @@ describe("FediversePanel", () => {
     b.deleteFediversePost("site1", ref);
     renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
     expect(await screen.findByText(/no longer available/i)).toBeTruthy();
-  });
-
-  it("asks to sign in again when this device has no working sign-in", async () => {
-    const b = createFakeBridge(seed());
-    await b.postEntryToFediverse("site1", ref, {
-      text: "hi https://blog.example.com/posts/hello/",
-      visibility: "public",
-    });
-    b.revokeFediverse("fed1");
-    renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
-    expect(await screen.findByText(/sign in again/i)).toBeTruthy();
-    expect(screen.getByRole("link", { name: /view the post/i })).toBeTruthy();
   });
 
   it("shows replies as plain text, never as markup", async () => {

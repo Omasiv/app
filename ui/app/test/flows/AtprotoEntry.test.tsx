@@ -104,6 +104,7 @@ describe("Atproto in the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
+    await user.click(await screen.findByRole("tab", { name: "Cross-posts" }));
     await user.click(await screen.findByRole("button", { name: "Post to Bluesky…" }));
     await user.click(await screen.findByRole("button", { name: "Post" }));
     expect(await screen.findByText(/Posted to Bluesky: https:\/\/bsky.app\//)).toBeTruthy();
@@ -118,6 +119,7 @@ describe("Atproto in the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
+    await user.click(await screen.findByRole("tab", { name: "Cross-posts" }));
     await user.click(await screen.findByRole("button", { name: "Post to Bluesky…" }));
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
     expect(box.value).toMatch(/https:/);

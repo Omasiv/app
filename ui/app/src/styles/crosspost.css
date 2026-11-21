@@ -1,10 +1,6 @@
 /* The entry's cross-post panel (ADR 0060). */
 .xc-panel {
-  margin: 12px 0;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel, transparent);
+  padding: 4px 2px;
 }
 .xc-head {
   display: flex;
