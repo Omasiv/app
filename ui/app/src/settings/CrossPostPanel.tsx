@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
 import { Note } from "./ss";
-import { countPost, fillTemplate, POST_LIMIT, type CrossKind } from "./openWebText";
+
+export type CrossKind = "bluesky" | "fediverse";
 
 /** How one collection cross-posts. Bluesky uses linkCard, the fediverse visibility. */
 export interface CrossColl {
@@ -20,24 +22,92 @@ export interface CrossSave {
   url: string;
   collections: Record<string, CrossColl>;
 }
-/** The latest entry, so the preview shows a real post. */
-export interface CrossSample {
-  title: string;
-  slug: string;
-  summary: string;
-  tags: string[];
-  date: string;
-}
 
 const DEFAULT_TEMPLATE = "{title} {url}";
+/** The values every post text can use; a collection's own fields come after them. */
+const BUILTIN = ["title", "url", "summary", "body", "tags", "date"];
 
-const entryLink = (base: string, pattern: string, s: CrossSample) => {
-  const [y = "2026", m = "01", d = "01"] = (s.date.slice(0, 10) || "2026-01-01").split("-");
-  return (
-    base.replace(/\/$/, "") +
-    pattern.replace("{slug}", s.slug).replace("{year}", y).replace("{month}", m).replace("{day}", d)
-  );
+type CollForm = Required<Pick<CrossColl, "post" | "template" | "visibility" | "linkCard">>;
+type Shown = PostTemplatePreview | { error: string };
+
+const MODE_SUMMARY: Record<CrossColl["post"], string> = {
+  off: "Not cross-posted",
+  explicit: "Asks in the Publish dialog",
+  auto: "Posts on every publish",
 };
+
+const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/.*$/, "") || "example.com";
+
+/** Text with its links picked out, as a post shows them. */
+function linkify(text: string) {
+  return text.split(/(https?:\/\/\S+)/g).map((part, i) =>
+    i % 2 ? (
+      <span key={i} className="ow-link">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
+function BoltIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" className="ow-bolt">
+      <path d="M13 3L5 14h6l-1 7 8-11h-6z" />
+    </svg>
+  );
+}
+
+const MODES: { value: CrossColl["post"]; label: string }[] = [
+  { value: "off", label: "Off" },
+  { value: "explicit", label: "Ask" },
+  { value: "auto", label: "Auto" },
+];
+
+/** Off / Ask / Auto as one radio group: arrows move between them. */
+function ModeControl({
+  name,
+  value,
+  disabled,
+  onChange,
+}: {
+  name: string;
+  value: CrossColl["post"];
+  disabled: boolean;
+  onChange(v: CrossColl["post"]): void;
+}) {
+  const move = (dir: number) => {
+    const at = MODES.findIndex((m) => m.value === value);
+    onChange(MODES[(at + dir + MODES.length) % MODES.length].value);
+  };
+  return (
+    <span className="ow-mseg" role="radiogroup" aria-label={`Cross-post mode for ${name}`}>
+      {MODES.map((m) => (
+        <button
+          key={m.value}
+          type="button"
+          role="radio"
+          aria-checked={value === m.value}
+          aria-disabled={disabled || undefined}
+          tabIndex={value === m.value ? 0 : -1}
+          className={`${value === m.value ? "on" : ""}${m.value === "auto" ? " auto" : ""}`.trim()}
+          onClick={() => !disabled && onChange(m.value)}
+          onKeyDown={(ev) => {
+            if (disabled) return;
+            if (ev.key === "ArrowRight" || ev.key === "ArrowDown") move(1);
+            else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") move(-1);
+            else return;
+            ev.preventDefault();
+          }}
+        >
+          {m.value === "auto" && <BoltIcon />}
+          {m.label}
+        </button>
+      ))}
+    </span>
+  );
+}
 
 /** A cross-post destination's settings (Bluesky, the fediverse): account, collections, post text and a preview. */
 export function CrossPostPanel({
@@ -49,7 +119,8 @@ export function CrossPostPanel({
   signedOutAs,
   noAccount,
   initial,
-  sample,
+  fieldNames,
+  preview,
   invalid,
   onOpenServices,
   onSave,
@@ -66,7 +137,10 @@ export function CrossPostPanel({
   signedOutAs?: string;
   noAccount: string;
   initial: { url: string; collections: Record<string, CrossColl> };
-  sample?: CrossSample;
+  /** Each collection's field names, offered as post text values. */
+  fieldNames: Record<string, string[]>;
+  /** The post a text makes for the collection's latest entry (the core builds it, so it matches the real post). */
+  preview(input: PostTemplateInput): Promise<PostTemplatePreview>;
   /** The settings file exists but is invalid: nothing is posted until it is fixed or turned off. */
   invalid?: string;
   onOpenServices(): void;
@@ -76,47 +150,91 @@ export function CrossPostPanel({
 }) {
   const online = useOnline();
   const names = Object.keys(initial.collections);
-  const start = useMemo(() => {
-    const all = Object.values(initial.collections);
-    const base = all.find((c) => c.post !== "off") ?? all[0];
-    return {
+  const start = useMemo(
+    () => ({
       identityId: on
         ? (accounts.find((a) => a.label === current)?.id ?? "")
         : (accounts[0]?.id ?? ""),
       url: initial.url,
-      modes: Object.fromEntries(Object.entries(initial.collections).map(([k, c]) => [k, c.post])),
-      template: base?.template || DEFAULT_TEMPLATE,
-      visibility: base?.visibility ?? ("public" as const),
-      linkCard: base?.linkCard ?? true,
-    };
-  }, [initial, on, accounts, current]);
+      colls: Object.fromEntries(
+        Object.entries(initial.collections).map(([k, c]): [string, CollForm] => [
+          k,
+          {
+            post: c.post,
+            template: c.template || DEFAULT_TEMPLATE,
+            visibility: c.visibility ?? "public",
+            linkCard: c.linkCard ?? true,
+          },
+        ]),
+      ),
+    }),
+    [initial, on, accounts, current],
+  );
   const [form, setForm] = useState(start);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  // A refusal shows by the Save button; bring it into view if the cards pushed it off screen.
+  const problemRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (problem) problemRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [problem]);
   const [confirmOff, setConfirmOff] = useState(false);
   const dirty = JSON.stringify(form) !== JSON.stringify(start);
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
   useEffect(() => () => onDirty(false), [onDirty]);
+  const account =
+    accounts.find((a) => a.id === form.identityId)?.label ??
+    current ??
+    (kind === "bluesky" ? "@you" : "you");
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
-  const sampleEntry: CrossSample = sample ?? {
-    title: "Your entry's title",
-    slug: "your-entry",
-    summary: "",
-    tags: [],
-    date: "",
+  const setColl = (n: string, patch: Partial<CollForm>) =>
+    setForm((f) => ({ ...f, colls: { ...f.colls, [n]: { ...f.colls[n], ...patch } } }));
+  const insert = (n: string, token: string) => {
+    const el = document.getElementById(`ow-text-${kind}-${n}`) as HTMLTextAreaElement | null;
+    const t = form.colls[n].template;
+    const at = el?.selectionStart ?? t.length;
+    setColl(n, { template: t.slice(0, at) + token + t.slice(el?.selectionEnd ?? at) });
+    el?.focus();
   };
-  const firstPattern = Object.values(initial.collections).find((c) => c.url)?.url ?? "/{slug}/";
-  const preview = fillTemplate(form.template, {
-    title: sampleEntry.title,
-    summary: sampleEntry.summary,
-    tags: sampleEntry.tags,
-    url: entryLink(form.url || "https://example.com", firstPattern, sampleEntry),
-  });
-  const limit = POST_LIMIT[kind];
-  const count = countPost(kind, preview);
-  const level = count > limit ? "over" : count > limit * 0.9 ? "near" : "";
-  const mark = level === "over" ? "✕ " : level === "near" ? "! " : "";
+
+  // The preview of each posting collection, from the core, once typing pauses.
+  const [shown, setShown] = useState<Record<string, Shown>>({});
+  const watched = JSON.stringify([
+    form.url,
+    names.map((n) => [n, form.colls[n].post !== "off", form.colls[n].template]),
+  ]);
+  useEffect(() => {
+    let live = true;
+    const timer = setTimeout(() => {
+      for (const n of names) {
+        const c = form.colls[n];
+        if (c.post === "off") continue;
+        preview({
+          kind,
+          collection: n,
+          template: c.template,
+          siteUrl: form.url || "https://example.com",
+          urlPattern: initial.collections[n].url || "/{slug}/",
+        })
+          .then((p) => live && setShown((o) => ({ ...o, [n]: p })))
+          .catch(
+            (e) =>
+              live &&
+              setShown((o) => ({
+                ...o,
+                [n]: { error: e instanceof Error ? e.message : String(e) },
+              })),
+          );
+      }
+    }, 200);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // watched stands for form.url and every collection's mode and text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watched, kind]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -136,16 +254,14 @@ export function CrossPostPanel({
         url: form.url,
         collections: Object.fromEntries(
           names.map((n) => {
-            const c = initial.collections[n];
+            const c = form.colls[n];
             return [
               n,
               {
-                ...c,
-                post: form.modes[n],
-                template: form.template,
-                ...(kind === "fediverse"
-                  ? { visibility: form.visibility }
-                  : { linkCard: form.linkCard }),
+                ...initial.collections[n],
+                post: c.post,
+                template: c.template,
+                ...(kind === "fediverse" ? { visibility: c.visibility } : { linkCard: c.linkCard }),
               },
             ];
           }),
@@ -191,11 +307,6 @@ export function CrossPostPanel({
         void save();
       }}
     >
-      {problem && (
-        <Note tone="r" role="alert">
-          {problem}
-        </Note>
-      )}
       {invalidNote}
       <OfflineNote online={online} needs={`Changing the ${name} settings`} />
       {signedOutAs && (
@@ -237,71 +348,192 @@ export function CrossPostPanel({
             onChange={(ev) => set({ url: ev.target.value })}
           />
         </label>
-        {kind === "fediverse" && (
-          <label>
-            Visibility
-            <select
-              className="ss-inp"
-              value={form.visibility}
-              onChange={(ev) => set({ visibility: ev.target.value as "public" | "unlisted" })}
-            >
-              <option value="public">Public</option>
-              <option value="unlisted">Unlisted</option>
-            </select>
-          </label>
-        )}
-        {kind === "bluesky" && (
-          <label className="ow-check">
-            <input
-              type="checkbox"
-              checked={form.linkCard}
-              onChange={(ev) => set({ linkCard: ev.target.checked })}
-            />
-            Attach a link card
-          </label>
-        )}
       </div>
-      <fieldset className="ow-colls">
-        <legend>Collections</legend>
-        {names.map((n) => (
-          <div key={n} className="ow-coll">
-            <span>{n}</span>
-            <select
-              className="ss-inp"
-              aria-label={`Cross-post ${n}`}
-              value={form.modes[n]}
-              onChange={(ev) =>
-                set({ modes: { ...form.modes, [n]: ev.target.value as CrossColl["post"] } })
-              }
-            >
-              <option value="off">Off</option>
-              <option value="explicit">Ask on each publish</option>
-              <option value="auto">Auto (posts on publish)</option>
-            </select>
-          </div>
-        ))}
-      </fieldset>
-      <div className="ow-text">
-        <label htmlFor={`ow-text-${kind}`}>Post text</label>
-        <textarea
-          id={`ow-text-${kind}`}
-          className="ss-inp m"
-          rows={3}
-          value={form.template}
-          onChange={(ev) => set({ template: ev.target.value })}
-        />
-        <small className="pr-muted">
-          Use {"{title} {url} {summary} {tags}"}.{" "}
-          {kind === "fediverse"
-            ? "Each link counts as 23 characters."
-            : "A link counts in full, as part of the text."}
-        </small>
+      <div className="ow-colls" role="group" aria-label="Collections">
+        {names.map((n) => {
+          const c = form.colls[n];
+          const p = shown[n];
+          const ok = p && !("error" in p) ? p : undefined;
+          const limit = ok?.limit ?? 0;
+          const count = ok?.count ?? 0;
+          const level = count > limit ? "over" : count > limit * 0.9 ? "near" : "";
+          const mark = level === "over" ? "✕ " : level === "near" ? "! " : "";
+          const word =
+            level === "over"
+              ? `${count - limit} over the limit`
+              : level === "near"
+                ? `${limit - count} left`
+                : "Fits";
+          const values = (fieldNames[n] ?? []).filter((f) => !BUILTIN.includes(f));
+          const off = c.post === "off";
+          return (
+            <section key={n} className={`ow-ccard${off ? " off" : ""}`} aria-label={n}>
+              <div className="ow-chd">
+                <span className="ow-cn">{n}</span>
+                <span className="ow-cs">{MODE_SUMMARY[c.post]}</span>
+                <ModeControl
+                  name={n}
+                  value={c.post}
+                  disabled={!online}
+                  onChange={(post) => setColl(n, { post })}
+                />
+              </div>
+              {!off && (
+                <div className="ow-cbody">
+                  {c.post === "auto" && (
+                    <span className="ow-auto">
+                      <BoltIcon />
+                      Posts automatically each time you publish {n}, without asking.
+                    </span>
+                  )}
+                  <div className="ow-wcol">
+                    <div className="ow-text">
+                      <label htmlFor={`ow-text-${kind}-${n}`}>Post text for {n}</label>
+                      <textarea
+                        id={`ow-text-${kind}-${n}`}
+                        className={`ss-inp m${p && "error" in p ? " bad" : ""}`}
+                        rows={3}
+                        value={c.template}
+                        onChange={(ev) => setColl(n, { template: ev.target.value })}
+                      />
+                    </div>
+                    <div className="ow-vals">
+                      <div className="ow-chips" role="group" aria-label={`Values for ${n}`}>
+                        <span className="ow-lab">Values</span>
+                        {BUILTIN.map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            className="ow-chip"
+                            aria-label={`Insert ${v} in ${n}`}
+                            onClick={() => insert(n, `{${v}}`)}
+                          >{`{${v}}`}</button>
+                        ))}
+                      </div>
+                      <div className="ow-chips" role="group" aria-label={`${n} fields`}>
+                        <span className="ow-lab">{n} fields</span>
+                        {values.length === 0 && (
+                          <span className="ow-none">no fields of its own</span>
+                        )}
+                        {values.map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            className="ow-chip fm"
+                            aria-label={`Insert ${v} in ${n}`}
+                            onClick={() => insert(n, `{${v}}`)}
+                          >{`{${v}}`}</button>
+                        ))}
+                      </div>
+                      <span className="ow-hint">
+                        {"{body}"} is the entry's text without markup, cut to fit.{" "}
+                        {kind === "fediverse"
+                          ? "Each link counts as 23 characters."
+                          : "A link counts in full."}
+                      </span>
+                    </div>
+                    {kind === "fediverse" ? (
+                      <div className="ow-opt">
+                        <span className="ow-lab">Visibility</span>
+                        <span
+                          className="ow-seg"
+                          role="radiogroup"
+                          aria-label={`Visibility for ${n} posts`}
+                        >
+                          {(["public", "unlisted"] as const).map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              role="radio"
+                              aria-checked={c.visibility === v}
+                              className={c.visibility === v ? "on" : ""}
+                              onClick={() => setColl(n, { visibility: v })}
+                            >
+                              {v === "public" ? "Public" : "Unlisted"}
+                            </button>
+                          ))}
+                        </span>
+                      </div>
+                    ) : (
+                      <label className="ow-opt">
+                        <input
+                          type="checkbox"
+                          checked={c.linkCard}
+                          onChange={(ev) => setColl(n, { linkCard: ev.target.checked })}
+                        />
+                        Attach a link card to {n}
+                      </label>
+                    )}
+                  </div>
+                  <div className="ow-pcol" aria-live="polite" aria-label={`Preview for ${n}`}>
+                    <span className="ow-lab">
+                      {ok
+                        ? ok.hasEntry
+                          ? `Preview, using “${ok.entry}”`
+                          : `Example preview: no published entry in ${n} yet`
+                        : "Preview…"}
+                    </span>
+                    <div className={`ow-post${p && "error" in p ? " err" : ""}`}>
+                      {p && "error" in p ? (
+                        <span className="ow-perr" role="alert">
+                          {p.error}
+                        </span>
+                      ) : ok ? (
+                        <>
+                          <span className="ow-ph">
+                            <span className={`ow-av ${kind}`} aria-hidden="true">
+                              {account.replace(/^@/, "").slice(0, 1).toUpperCase()}
+                            </span>
+                            <b>{account}</b>
+                            <span className="ow-when">now</span>
+                            {kind === "fediverse" && c.visibility === "unlisted" && (
+                              <span className="ow-badge">Unlisted</span>
+                            )}
+                          </span>
+                          <span className="ow-pt">{linkify(ok.text)}</span>
+                          {kind === "bluesky" && c.linkCard && (
+                            <span className="ow-lcard">
+                              <span className="ow-im" aria-hidden="true" />
+                              <span className="ow-tx">
+                                <b>{ok.entry || "Your entry's title"}</b>
+                                <span>{host(form.url)}</span>
+                              </span>
+                            </span>
+                          )}
+                        </>
+                      ) : null}
+                    </div>
+                    {ok && (
+                      <div
+                        className={`ow-lim ${level}`}
+                        role="status"
+                        aria-label={`${count} of ${limit} characters, ${level === "over" ? "over the limit" : level === "near" ? "near the limit" : "fits"}`}
+                      >
+                        <b>{`${mark}${count} / ${limit}`}</b>
+                        <span className="ow-bar">
+                          <i
+                            style={{
+                              width: `${Math.min(100, Math.round((count / limit) * 100))}%`,
+                            }}
+                          />
+                        </span>
+                        <span>{word}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+          );
+        })}
       </div>
-      <div className={`ow-prev${level === "over" ? " over" : ""}`} aria-label="Preview">
-        <span className="pr-muted">Preview, using the latest entry</span>
-        <p>{preview}</p>
-        <span role="status" className={`ow-cnt ${level}`}>{`${mark}${count} / ${limit}`}</span>
-      </div>
+      {problem && (
+        <div ref={problemRef}>
+          <Note tone="r" role="alert">
+            {problem}
+          </Note>
+        </div>
+      )}
       <div className="ow-foot">
         <span className="pr-muted">
           {dirty ? "Unsaved changes. " : ""}Saved to the site's settings file.

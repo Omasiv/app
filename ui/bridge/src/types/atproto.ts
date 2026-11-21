@@ -61,10 +61,8 @@ export interface AtprotoOutcome {
 }
 /** The suggested Bluesky post for an entry. */
 export interface BlueskyPreview {
-  /** The entry's own text when it fits in a post, else the collection's template filled in. */
+  /** The collection's template filled in for the entry. */
   text: string;
-  /** text is the entry's whole body. */
-  whole: boolean;
   /** The entry's address on the site; the post's card links it. */
   link: string;
   title: string;

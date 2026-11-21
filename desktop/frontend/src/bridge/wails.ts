@@ -100,6 +100,7 @@ import {
   DraftRef as BoundDraftRefModel,
   EntryEdit as BoundEntryEdit,
   EntryRef as BoundEntryRef,
+  PostTemplateInput as BoundPostTemplateInput,
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   DraftRef as BoundDraftRef,
@@ -253,6 +254,8 @@ const toFediverse = (x: BoundFediverse): FediverseIdentity => ({
   createdAt: String(x.createdAt),
   ...(x.signedOut ? { signedOut: true } : {}),
 });
+/** A collection's cross-post mode: asked for on each publish, posted on publish, or off. */
+const toPostMode = (m?: string) => (m === "explicit" || m === "auto" ? m : ("off" as const));
 const toFediverseSettings = (f: BoundFediverseSettings): FediverseSettings => ({
   acct: f.acct,
   instance: f.instance,
@@ -262,7 +265,7 @@ const toFediverseSettings = (f: BoundFediverseSettings): FediverseSettings => ({
     Object.entries(f.collections ?? {}).map(([k, c]) => [
       k,
       {
-        post: c?.post === "explicit" ? "explicit" : "off",
+        post: toPostMode(c?.post),
         url: c?.url ?? "",
         template: c?.template ?? "",
         visibility: c?.visibility === "unlisted" ? "unlisted" : "public",
@@ -285,7 +288,7 @@ const toBlueskySettings = (b: BoundBlueskySettings): BlueskySettings => ({
     Object.entries(b.collections ?? {}).map(([k, c]) => [
       k,
       {
-        post: c?.post === "explicit" ? "explicit" : "off",
+        post: toPostMode(c?.post),
         url: c?.url ?? "",
         template: c?.template ?? "",
         linkCard: !!c?.linkCard,
@@ -1434,11 +1437,14 @@ export const wailsBridge: Bridge = {
       })),
     };
   },
+  previewPostTemplate: async (siteId, input) => {
+    const p = await Service.PreviewPostTemplate(siteId, new BoundPostTemplateInput(input));
+    return { text: p.text, count: p.count, limit: p.limit, hasEntry: p.hasEntry, entry: p.entry };
+  },
   previewBlueskyPost: async (siteId, ref) => {
     const p = await Service.PreviewBlueskyPost(siteId, new BoundEntryRef(ref));
     return {
       text: p.text,
-      whole: p.whole,
       link: p.link,
       title: p.title,
       description: p.description,

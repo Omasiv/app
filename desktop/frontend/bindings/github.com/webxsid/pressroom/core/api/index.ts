@@ -121,6 +121,8 @@ export {
     MoveEntry,
     Option,
     PatternTest,
+    PostTemplateInput,
+    PostTemplatePreview,
     PreviewLimit,
     PreviewNeed,
     PreviewPage,

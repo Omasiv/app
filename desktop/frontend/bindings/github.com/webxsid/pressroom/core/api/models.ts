@@ -676,11 +676,6 @@ export class BlueskyPreview {
     "text": string;
 
     /**
-     * Text is the entry's whole body
-     */
-    "whole": boolean;
-
-    /**
      * the entry's address on the site
      */
     "link": string;
@@ -701,9 +696,6 @@ export class BlueskyPreview {
     constructor($$source: Partial<BlueskyPreview> = {}) {
         if (!("text" in $$source)) {
             this["text"] = "";
-        }
-        if (!("whole" in $$source)) {
-            this["whole"] = false;
         }
         if (!("link" in $$source)) {
             this["link"] = "";
@@ -5174,6 +5166,103 @@ export class PatternTest {
     static createFrom($$source: any = {}): PatternTest {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new PatternTest($$parsedSource as Partial<PatternTest>);
+    }
+}
+
+/**
+ * PostTemplateInput is a template to try on a collection's latest entry, with
+ * the site address and page rule as the settings form has them (not saved yet).
+ */
+export class PostTemplateInput {
+    /**
+     * "bluesky" or "fediverse"
+     */
+    "kind": string;
+    "collection": string;
+    "template": string;
+    "siteUrl": string;
+    "urlPattern": string;
+
+    /** Creates a new PostTemplateInput instance. */
+    constructor($$source: Partial<PostTemplateInput> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("collection" in $$source)) {
+            this["collection"] = "";
+        }
+        if (!("template" in $$source)) {
+            this["template"] = "";
+        }
+        if (!("siteUrl" in $$source)) {
+            this["siteUrl"] = "";
+        }
+        if (!("urlPattern" in $$source)) {
+            this["urlPattern"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PostTemplateInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PostTemplateInput {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PostTemplateInput($$parsedSource as Partial<PostTemplateInput>);
+    }
+}
+
+/**
+ * PostTemplatePreview is the post a template makes.
+ */
+export class PostTemplatePreview {
+    "text": string;
+
+    /**
+     * as the service counts it
+     */
+    "count": number;
+    "limit": number;
+
+    /**
+     * HasEntry is false when the collection has no published entry; the text
+     * then uses a placeholder.
+     */
+    "hasEntry": boolean;
+
+    /**
+     * the title of the entry used
+     */
+    "entry": string;
+
+    /** Creates a new PostTemplatePreview instance. */
+    constructor($$source: Partial<PostTemplatePreview> = {}) {
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("count" in $$source)) {
+            this["count"] = 0;
+        }
+        if (!("limit" in $$source)) {
+            this["limit"] = 0;
+        }
+        if (!("hasEntry" in $$source)) {
+            this["hasEntry"] = false;
+        }
+        if (!("entry" in $$source)) {
+            this["entry"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PostTemplatePreview instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PostTemplatePreview {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PostTemplatePreview($$parsedSource as Partial<PostTemplatePreview>);
     }
 }
 

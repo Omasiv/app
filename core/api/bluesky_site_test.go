@@ -104,8 +104,8 @@ func TestBlueskyPostsWithoutStandardSite(t *testing.T) {
 		t.Fatalf("state ready = %+v", st)
 	}
 	p, err := s.PreviewBlueskyPost(site.ID, ref)
-	if err != nil || p.Link != "https://blog.example.com/2026/hello/" || p.Text != "Hello body." ||
-		!p.Whole {
+	if err != nil || p.Link != "https://blog.example.com/2026/hello/" ||
+		p.Text != "Post me https://blog.example.com/2026/hello/" {
 		t.Fatalf("preview = %+v, %v", p, err)
 	}
 	post, err := s.PostToBluesky(

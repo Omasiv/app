@@ -26,28 +26,43 @@ func CountChars(text string, urlChars int) int {
 // TextFields are the values a post template can use.
 type TextFields struct {
 	Title, URL, Summary string
+	Body                string // the entry's text without markup
+	Date                string // "2006-01-02"
 	Tags                []string
+	// Fields are the entry's other frontmatter values by name, for {name}.
+	Fields map[string]string
 }
 
-// BuildText fills a template ({title} {url} {summary} {tags}) and shortens it
-// to limit characters. Shortening goes in order: the summary, then tags from
-// the end, then the title, each ending in an ellipsis where text was cut. The
-// link is never cut.
+var tokenPattern = regexp.MustCompile(`\{([A-Za-z_][A-Za-z0-9_]*)\}`)
+
+// BuildText fills a template ({title} {url} {summary} {body} {tags} {date}, or
+// the name of one of the entry's fields) and shortens it to limit characters.
+// Shortening goes in order: the body (cut at a word), the summary, tags from the
+// end, then the title, each ending in an ellipsis where text was cut. The link
+// is never cut. A value is never read again as a token.
 func BuildText(template string, f TextFields, limit, urlChars int) string {
 	title, summary := strings.TrimSpace(f.Title), strings.TrimSpace(f.Summary)
+	body := strings.TrimSpace(f.Body)
 	tags := hashtags(f.Tags)
 	render := func() string {
-		r := strings.NewReplacer(
-			"{title}",
-			title,
-			"{summary}",
-			summary,
-			"{tags}",
-			strings.Join(tags, " "),
-			"{url}",
-			f.URL,
-		)
-		return tidy(r.Replace(template))
+		return tidy(tokenPattern.ReplaceAllStringFunc(template, func(tok string) string {
+			switch name := tok[1 : len(tok)-1]; name {
+			case "title":
+				return title
+			case "summary":
+				return summary
+			case "body":
+				return body
+			case "tags":
+				return strings.Join(tags, " ")
+			case "url":
+				return f.URL
+			case "date":
+				return f.Date
+			default:
+				return strings.TrimSpace(f.Fields[name])
+			}
+		}))
 	}
 	out := render()
 	for {
@@ -56,25 +71,48 @@ func BuildText(template string, f TextFields, limit, urlChars int) string {
 			return out
 		}
 		switch {
+		case body != "":
+			body = shorten(body, over, cutWords)
 		case summary != "":
-			cut := cutRunes(summary, over)
-			if utf8.RuneCountInString(cut) >= utf8.RuneCountInString(summary) {
-				cut = "" // no progress (a trailing link keeps the ellipsis apart): drop it
-			}
-			summary = cut
+			summary = shorten(summary, over, cutRunes)
 		case len(tags) > 0:
 			tags = tags[:len(tags)-1]
 		case title != "":
-			cut := cutRunes(title, over)
-			if utf8.RuneCountInString(cut) >= utf8.RuneCountInString(title) {
-				cut = ""
-			}
-			title = cut
+			title = shorten(title, over, cutRunes)
 		default:
 			return out
 		}
 		out = render()
 	}
+}
+
+// shorten cuts over characters from s; if that makes no progress (a trailing
+// link keeps the ellipsis apart) it drops s.
+func shorten(s string, over int, cut func(string, int) string) string {
+	c := cut(s, over)
+	if utf8.RuneCountInString(c) >= utf8.RuneCountInString(s) {
+		return ""
+	}
+	return c
+}
+
+// cutWords is cutRunes, backed off to the end of a whole word.
+func cutWords(s string, over int) string {
+	c := cutRunes(s, over)
+	if c == "" {
+		return ""
+	}
+	tail := "…"
+	head := strings.TrimSuffix(c, "…")
+	if strings.HasSuffix(head, " ") {
+		head, tail = strings.TrimRight(head, " "), " …"
+	}
+	if rest := s[len(head):]; rest != "" && !unicode.IsSpace([]rune(rest)[0]) {
+		if i := strings.LastIndexFunc(head, unicode.IsSpace); i > 0 {
+			head = strings.TrimRightFunc(head[:i], unicode.IsSpace)
+		}
+	}
+	return head + tail
 }
 
 // cutRunes removes over characters from s, leaving room for an ellipsis. A

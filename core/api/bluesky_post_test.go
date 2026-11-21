@@ -50,9 +50,9 @@ func TestPostToBluesky(t *testing.T) {
 		t.Fatal(err)
 	}
 	p, err := s.PreviewBlueskyPost(site.ID, ref)
-	// A short entry is suggested whole, without the link (that's the card's).
-	if err != nil || p.Link != "https://blog.example.com/2026/hello/" || p.Text != "Hello body." ||
-		!p.Whole {
+	// The collection's template decides the text, however short the entry is.
+	if err != nil || p.Link != "https://blog.example.com/2026/hello/" ||
+		p.Text != "Post me https://blog.example.com/2026/hello/" {
 		t.Fatalf("preview = %+v, %v", p, err)
 	}
 	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: strings.Repeat("x", 301)}); err == nil {
@@ -124,7 +124,7 @@ func TestBlueskyWithoutCardAndLongEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	p, err := s.PreviewBlueskyPost(site.ID, ref)
-	if err != nil || p.Whole || p.Text != "Long one https://blog.example.com/2026/hello/" {
+	if err != nil || p.Text != "Long one https://blog.example.com/2026/hello/" {
 		t.Fatalf("preview = %+v, %v", p, err)
 	}
 	post, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "Just text"})
@@ -175,5 +175,35 @@ func TestBlueskyRetryReusesItsKey(t *testing.T) {
 	}
 	if n := len(pds.Records(collPost)); n != 1 {
 		t.Fatalf("%d posts", n)
+	}
+}
+
+// A collection's own template can use the body and any field, and the body is
+// cut so the whole post, link included, fits.
+func TestBlueskyTemplateBodyAndFields(t *testing.T) {
+	_, _, s, site, _, x, _ := enabled(t, schema.PublishExplicit)
+	ctx := context.Background()
+	in := blueskyInput(x)
+	in.Collections["posts"] = schema.BlueskyCollection{
+		Post: schema.BlueskyPostExplicit, URL: "/{year}/{slug}/", LinkCard: true,
+		Template: "{body}\n\n{url}",
+	}
+	if _, err := s.SaveBlueskySettings(ctx, site.ID, in); err != nil {
+		t.Fatal(err)
+	}
+	ref := EntryRef{Collection: "posts", Path: helloPath}
+	e := open(t, s, site.ID, "posts", helloPath)
+	body := strings.Repeat("A long sentence about things. ", 20)
+	d := save(t, s, site.ID, EntryEdit{
+		Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Long one"}, Body: &body,
+	}).Draft
+	if _, err := s.Publish(ctx, site.ID, d, PublishOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.PreviewBlueskyPost(site.ID, ref)
+	link := "https://blog.example.com/2026/hello/"
+	if err != nil || !strings.HasSuffix(p.Text, "…\n\n"+link) || Graphemes(p.Text) > 300 ||
+		Graphemes(p.Text) < 250 {
+		t.Fatalf("preview = %q (%d), %v", p.Text, Graphemes(p.Text), err)
 	}
 }
