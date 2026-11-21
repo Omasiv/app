@@ -17,6 +17,12 @@ import (
 	"github.com/webxsid/pressroom/desktop/platform"
 )
 
+// How far the macOS window buttons move right and down from the corner (points).
+const (
+	trafficLightDX = 10
+	trafficLightDY = 11
+)
+
 // githubClientID is the client ID of the GitHub App users sign in to. It is
 // not a secret (the device flow uses none). The default is the development
 // app; a release build replaces it:
@@ -103,10 +109,23 @@ func main() {
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 50,
 			Backdrop:                application.MacBackdropTranslucent,
-			TitleBar:                application.MacTitleBarHiddenInset,
+			TitleBar:                application.MacTitleBarHidden,
 		},
 		URL: "/",
 	})
+
+	// MacTitleBarHidden has no toolbar, so full screen shows no strip on hover; it seats the
+	// window buttons in the corner, so they are moved to where the inset style had them.
+	nudgeLights := func(*application.WindowEvent) {
+		platform.NudgeTrafficLights(window.NativeWindow(), trafficLightDX, trafficLightDY)
+	}
+	for _, ev := range []events.WindowEventType{
+		events.Mac.WindowDidBecomeMain,
+		events.Mac.WindowDidResize,
+		events.Mac.WindowDidExitFullScreen,
+	} {
+		window.OnWindowEvent(ev, nudgeLights)
+	}
 
 	app.Event.On("unsaved-changes", func(e *application.CustomEvent) {
 		dirty, _ := e.Data.(bool)
