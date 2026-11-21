@@ -383,8 +383,8 @@ export function DiscoverFeeds(input: string): $CancellablePromise<$models.FeedCa
 
 /**
  * DuplicateEntry starts a draft with a copy of the entry under a new slug,
- * in the same collection. The copy drops the atproto link, so it becomes a
- * document of its own when published.
+ * in the same collection. The copy drops the links to the original's atproto
+ * document and posts, so it becomes a document of its own, and posts of its own, when published.
  */
 export function DuplicateEntry(siteID: string, ref: $models.EntryRef, slug: string): $CancellablePromise<$models.DraftRef> {
     return $Call.ByID(2303021246, siteID, ref, slug).then(($result: any) => {

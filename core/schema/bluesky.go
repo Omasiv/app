@@ -133,16 +133,8 @@ func (b *Bluesky) validate(collections []Collection) error {
 				return bad("collection %q: %v", name, err)
 			}
 		}
-		for _, m := range fediverseToken.FindAllStringSubmatch(c.Template, -1) {
-			switch m[1] {
-			case "title", "url", "summary", "tags":
-			default:
-				return bad(
-					"collection %q: template token {%s} is not one of {title} {url} {summary} {tags}",
-					name,
-					m[1],
-				)
-			}
+		if err := checkTemplateTokens(c.Template, col); err != nil {
+			return bad("collection %q: %v", name, err)
 		}
 	}
 	return nil

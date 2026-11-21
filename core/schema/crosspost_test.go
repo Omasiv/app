@@ -3,6 +3,7 @@ package schema
 import (
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 func TestAutoModeParsesForBothServices(t *testing.T) {
@@ -73,6 +74,27 @@ func TestCrosspostSkips(t *testing.T) {
 			if !got[k] {
 				t.Errorf("%s: %s not skipped in %v", c.name, k, got)
 			}
+		}
+	}
+}
+
+func TestTemplateTokens(t *testing.T) {
+	site := func(file, tmpl string) fstest.MapFS {
+		return fstest.MapFS{
+			"content/posts/a.md": {Data: []byte("---\ntitle: A\nauthor: Ana\n---\n")},
+			".pressroom/" + file: {Data: []byte("did: did:plc:abcdefghijklmnopqrstuvwx\nacct: me@masto.example.com\ninstance: https://masto.example.com\nurl: https://example.com\ncollections:\n  posts: {post: explicit, url: \"/{slug}/\", template: \"" + tmpl + "\"}\n")},
+		}
+	}
+	for _, file := range []string{"bluesky.yml", "fediverse.yml"} {
+		for _, ok := range []string{"{title} {url}", "{body} {url}", "{date} {author} {url}"} {
+			s, _ := Load(site(file, ok))
+			if err := s.BlueskyError + s.FediverseError; err != "" {
+				t.Errorf("%s %q refused: %s", file, ok, err)
+			}
+		}
+		s, _ := Load(site(file, "{nope} {url}"))
+		if err := s.BlueskyError + s.FediverseError; !strings.Contains(err, "{nope}") {
+			t.Errorf("%s: unknown token accepted, error %q", file, err)
 		}
 	}
 }

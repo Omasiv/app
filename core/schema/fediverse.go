@@ -47,7 +47,29 @@ type FediverseCollection struct {
 	Visibility string `json:"visibility"` // public or unlisted
 }
 
-var fediverseToken = regexp.MustCompile(`\{([a-z]+)\}`)
+var fediverseToken = regexp.MustCompile(`\{([A-Za-z_][A-Za-z0-9_]*)\}`)
+
+// checkTemplateTokens: a post template may use {title} {url} {summary} {body}
+// {tags} {date}, or the name of one of the collection's fields.
+func checkTemplateTokens(template string, col Collection) error {
+	for _, m := range fediverseToken.FindAllStringSubmatch(template, -1) {
+		switch m[1] {
+		case "title", "url", "summary", "body", "tags", "date":
+			continue
+		}
+		known := false
+		for _, f := range col.Fields {
+			known = known || f.Name == m[1]
+		}
+		if !known {
+			return fmt.Errorf(
+				"template token {%s} is not {title} {url} {summary} {body} {tags} {date} or a field of the collection",
+				m[1],
+			)
+		}
+	}
+	return nil
+}
 
 // ParseFediverse reads .pressroom/fediverse.yml.
 func ParseFediverse(data []byte) (*Fediverse, error) {
@@ -149,16 +171,8 @@ func (f *Fediverse) validate(collections []Collection) error {
 		if !strings.Contains(c.Template, "{url}") {
 			return bad("collection %q: template must contain {url}", name)
 		}
-		for _, m := range fediverseToken.FindAllStringSubmatch(c.Template, -1) {
-			switch m[1] {
-			case "title", "url", "summary", "tags":
-			default:
-				return bad(
-					"collection %q: template token {%s} is not one of {title} {url} {summary} {tags}",
-					name,
-					m[1],
-				)
-			}
+		if err := checkTemplateTokens(c.Template, col); err != nil {
+			return bad("collection %q: %v", name, err)
 		}
 	}
 	return nil

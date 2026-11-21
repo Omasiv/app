@@ -131,3 +131,50 @@ func TestBuildTextNeverCutsALinkInTheSummary(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildTextBodyAndFields(t *testing.T) {
+	url := "https://example.com/n/1/"
+	body := strings.Repeat("word ", 100) // 500 characters
+	t.Run("the body fills the room the rest leaves, cut at a word", func(t *testing.T) {
+		got := BuildText(
+			"{body}\n\n{url}",
+			TextFields{Body: body, URL: url},
+			300,
+			utf8.RuneCountInString(url),
+		)
+		if n := CountChars(got, utf8.RuneCountInString(url)); n > 300 || n < 250 {
+			t.Errorf("%d characters in %q", n, got)
+		}
+		if !strings.HasSuffix(got, "…\n\n"+url) || strings.Contains(got, "wor…") {
+			t.Errorf("cut badly: %q", got)
+		}
+	})
+	t.Run("the body goes before the summary, tags and title", func(t *testing.T) {
+		got := BuildText(
+			"{title} {summary} {tags} {body} {url}",
+			TextFields{Title: "T", Summary: "S", Tags: []string{"go"}, Body: body, URL: url},
+			120,
+			23,
+		)
+		if !strings.HasPrefix(got, "T S #go ") || CountChars(got, 23) > 120 {
+			t.Errorf("got %q", got)
+		}
+	})
+	t.Run("date and any field by name", func(t *testing.T) {
+		got := BuildText(
+			"{date} by {author} in {read_time}: {missing}{url}",
+			TextFields{Date: "2026-11-21", Fields: map[string]string{"author": "Ana", "read_time": "4 min"}, URL: url},
+			500,
+			23,
+		)
+		if got != "2026-11-21 by Ana in 4 min: "+url {
+			t.Errorf("got %q", got)
+		}
+	})
+	t.Run("a value that looks like a token is not filled twice", func(t *testing.T) {
+		got := BuildText("{title} {body}", TextFields{Title: "{body}", Body: "x"}, 500, 23)
+		if got != "{body} x" {
+			t.Errorf("got %q", got)
+		}
+	})
+}
