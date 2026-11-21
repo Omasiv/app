@@ -11,6 +11,7 @@ import {
   type Entry,
   type EntryAtproto,
   type EntryBluesky,
+  type EntryCrosspost,
   type EntryLinks,
   type EntryRef,
   type FieldIssue,
@@ -43,7 +44,7 @@ import { EntryHistory } from "./EntryHistory";
 import { Menu } from "../shell/Menu";
 import { RepairImages } from "../media/RepairImages";
 import { EntryOps } from "./EntryOps";
-import { BlueskyDialog } from "./BlueskyDialog";
+import { CrosspostDialog } from "./CrosspostDialog";
 import { FediversePanel } from "./FediversePanel";
 import { librarySource } from "../library/source";
 
@@ -81,6 +82,12 @@ export interface EntryScreenProps {
   /** Opens with this body line revealed (from Health). */
   initialLine?: number;
 }
+
+/** The entry's cross-post skips: `crosspost: {bluesky: false}` (ADR 0056). */
+const skipsOf = (fields: Record<string, unknown>): Record<string, unknown> =>
+  typeof fields.crosspost === "object" && fields.crosspost !== null
+    ? (fields.crosspost as Record<string, unknown>)
+    : {};
 
 /** Edit one entry: the form, the body and its preview, Save draft. */
 export function EntryScreen({
@@ -264,12 +271,11 @@ export function EntryScreen({
   // The entry's atproto state; refreshed whenever the entry is (re)loaded.
   const [atp, setAtp] = useState<EntryAtproto | null>(null);
   const [alsoAtproto, setAlsoAtproto] = useState(false);
-  // Whether the entry can be posted to the fediverse (explicit collection, signed in, not posted yet); the Publish dialog offers the opt-in.
-  const [fedReady, setFedReady] = useState(false);
-  const [alsoFediverse, setAlsoFediverse] = useState(false);
+  // Where the entry goes and has gone, for every cross-post destination (ADR 0056).
+  const [cross, setCross] = useState<EntryCrosspost | null>(null);
+  const [crossOpen, setCrossOpen] = useState(false);
   // The entry's Bluesky state: its own, with no need for Standard.site (ADR 0055).
   const [bsky, setBsky] = useState<EntryBluesky | null>(null);
-  const [posting, setPosting] = useState(false);
   const loadAtproto = useCallback(
     async (e: Entry) => {
       try {
@@ -289,9 +295,9 @@ export function EntryScreen({
   useEffect(() => {
     if (!entryNow.current) return;
     let live = true;
-    bridge.getEntryFediverse(siteId, entryNow.current.ref).then(
-      (f) => live && setFedReady(f.state === "ready"),
-      () => live && setFedReady(false),
+    bridge.getEntryCrosspost(siteId, entryNow.current.ref).then(
+      (c) => live && setCross(c),
+      () => live && setCross(null),
     );
     return () => {
       live = false;
@@ -412,6 +418,56 @@ export function EntryScreen({
       setSaving(false);
     }
   }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
+  // Records or clears a skip on the entry from the publish review. The review only opens on a saved
+  // draft, so this saves just that field, then points the review at the new draft revision.
+  const setCrossSkip = async (id: string, skipped: boolean) => {
+    if (!entry || dirty || saving) return;
+    const next = { ...skipsOf(entry.fields) };
+    if (skipped) next[id] = false;
+    else delete next[id];
+    const has = Object.keys(next).length > 0;
+    setSaving(true);
+    setError("");
+    try {
+      const r = await serial(async () => {
+        const out = await bridge.saveDraft(siteId, {
+          ref: entry.ref,
+          base: base.current,
+          fields: has ? { crosspost: next } : {},
+          delete: has ? [] : ["crosspost"],
+        });
+        base.current = out.draft.rev;
+        ownRevs.current.add(out.draft.rev);
+        return out;
+      });
+      const fields = { ...entry.fields };
+      if (has) fields.crosspost = next;
+      else delete fields.crosspost;
+      setValues(structuredClone(fields));
+      if (r.changed) setDraftName(r.draft.name);
+      setEntry(
+        (e) =>
+          e && {
+            ...e,
+            fields,
+            keys: has
+              ? e.keys.includes("crosspost")
+                ? e.keys
+                : [...e.keys, "crosspost"]
+              : e.keys.filter((k) => k !== "crosspost"),
+            base: r.draft.rev,
+            source: r.changed ? "draft" : e.source,
+          },
+      );
+      onSaved(r);
+      setReviewing({ name: r.draft.name, rev: r.draft.rev, entry: entry.ref });
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // Tells the app about unsaved work, so leaving or anything destructive asks first (Save draft, Discard, Cancel).
   const saved = useRef(true);
   useDirtyGuard(`entry:${entryRef.path}`, {
@@ -554,7 +610,6 @@ export function EntryScreen({
 
   const published = async (r: PublishResult) => {
     setAlsoAtproto(false);
-    setAlsoFediverse(false);
     setDeployRev(r.mainRev);
     onChanged?.();
     if (entry?.pending === "delete") {
@@ -714,7 +769,9 @@ export function EntryScreen({
   const crlf = loadedBody.includes("\r\n");
   const title = typeof values.title === "string" && values.title ? values.title : entry.slug;
   // Keys the app owns for its own links: the form never shows them.
-  const ownedKeys = [atp?.key, bsky?.key].filter((k): k is string => !!k);
+  const ownedKeys = [atp?.key, bsky?.key, cross?.key ?? "crosspost"].filter(
+    (k): k is string => !!k,
+  );
   const hasFields =
     collection.fields.some(
       (f) => !(f.name === "body" && f.type === "markdown") && !ownedKeys.includes(f.name),
@@ -869,13 +926,14 @@ export function EntryScreen({
                           },
                         ]
                       : []),
-                    ...(entry.source === "main" && bsky?.state === "ready" && !dirty
+                    ...(entry.source === "main" &&
+                    !dirty &&
+                    cross?.destinations.some((d) => d.state === "ready" || d.state === "signedout")
                       ? [
                           {
-                            label: "Post to Bluesky…",
-                            disabled: busy || !online,
-                            title: online ? undefined : "Posting to Bluesky needs a connection",
-                            onSelect: () => setPosting(true),
+                            label: "Cross-post…",
+                            disabled: busy,
+                            onSelect: () => setCrossOpen(true),
                           },
                         ]
                       : []),
@@ -1038,7 +1096,14 @@ export function EntryScreen({
             checked: alsoAtproto,
             onChange: setAlsoAtproto,
           }}
-          fediverse={{ show: fedReady, checked: alsoFediverse, onChange: setAlsoFediverse }}
+          crosspost={{
+            // The skips are the entry's own, as saved in the draft being reviewed.
+            destinations: (cross?.destinations ?? []).map((d) => ({
+              ...d,
+              skipped: skipsOf(entry.fields)[d.id] === false,
+            })),
+            onSkip: (id, skipped) => void setCrossSkip(id, skipped),
+          }}
           onClose={closeReview}
           onOpenEntry={(r, line) => {
             if (r.path !== entry.ref.path || !line) return;
@@ -1052,19 +1117,20 @@ export function EntryScreen({
           }}
         />
       )}
-      {posting && (
-        <BlueskyDialog
+      {crossOpen && cross && (
+        <CrosspostDialog
           bridge={bridge}
           siteId={siteId}
           entryRef={entry.ref}
-          onCancel={() => setPosting(false)}
-          onDone={(p) => {
-            setPosting(false);
+          destinations={cross.destinations}
+          onClose={() => setCrossOpen(false)}
+          onPosted={(d, url) => {
+            setCrossOpen(false);
             onChanged?.();
             void (async () => {
               await load();
               await loadBluesky(entry);
-              setStatus(`Posted to Bluesky: ${p.url}`);
+              setStatus(`Posted to ${d.id === "fediverse" ? "the fediverse" : d.name}: ${url}`);
             })();
           }}
         />

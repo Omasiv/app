@@ -683,7 +683,7 @@ describe("NewEntry (review fixes)", () => {
     expect(slug.value).toBe("resume");
   });
 
-  it("shows the fediverse panel for a published entry of a posting collection, and the publish opt-in", async () => {
+  it("shows the fediverse panel for a published entry of a posting collection, and where a publish goes", async () => {
     const s = sampleSeed();
     s.fediverse = [
       {
@@ -704,7 +704,7 @@ describe("NewEntry (review fixes)", () => {
         key: "fediverse",
         collections: {
           posts: {
-            post: "explicit",
+            post: "auto",
             url: "/posts/{slug}/",
             template: "{title}\n\n{url}",
             visibility: "public",
@@ -717,11 +717,9 @@ describe("NewEntry (review fixes)", () => {
     await user.type(screen.getByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: /save draft/i }));
     await screen.findByText("Draft");
-    // A draft is not published yet: the panel is for the published entry; the Publish dialog offers the opt-in.
+    // A draft is not published yet: the panel is for the published entry; the Publish dialog says where it goes.
     await user.click(screen.getByRole("button", { name: /^publish/i }));
-    expect(
-      await screen.findByRole("checkbox", { name: /also post to the fediverse/i }),
-    ).toBeTruthy();
+    expect(await screen.findByText("Also goes to the fediverse")).toBeTruthy();
   });
 
   it("shows nothing about the fediverse when the site does not post", async () => {

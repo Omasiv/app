@@ -6,6 +6,8 @@ import {
   conflictOf,
   errorText,
   type Bridge,
+  type CrossDest,
+  type CrossOutcome,
   type DraftCheck,
   type DraftRef,
   type EntryRef,
@@ -23,8 +25,12 @@ export interface PublishReviewProps {
   draft: DraftRef;
   /** The "Also publish to atproto" opt-in; `show` only for entries of an explicit collection. */
   atproto?: { show: boolean; checked: boolean; onChange(v: boolean): void };
-  /** The "Also post to the fediverse" opt-in; `show` only for an entry that can be posted. The post follows a successful publish and never fails it. */
-  fediverse?: { show: boolean; checked: boolean; onChange(v: boolean): void };
+  /**
+   * Where the entry goes on its own (ADR 0056): the destinations its collection posts to when it is
+   * published, with the entry's own skips. The posts follow a successful publish and never fail it.
+   * `onSkip` records (true) or clears (false) a skip on the entry.
+   */
+  crosspost?: { destinations: CrossDest[]; onSkip(id: string, skipped: boolean): void };
   /** Poll interval for the deploy steps, ms. */
   deployInterval?: number;
   onClose(): void;
@@ -46,7 +52,7 @@ export function PublishReview({
   siteId,
   draft,
   atproto,
-  fediverse,
+  crosspost,
   deployInterval,
   onClose,
   onPublished,
@@ -61,11 +67,7 @@ export function PublishReview({
   const [error, setError] = useState("");
   const [result, setResult] = useState<PublishResult | null>(null);
   const [message, setMessage] = useState("");
-  const [fedPost, setFedPost] = useState<{
-    phase: "posting" | "posted" | "failed";
-    url?: string;
-    error?: string;
-  } | null>(null);
+  const [changing, setChanging] = useState(false);
   const [check, setCheck] = useState<DraftCheck | null>(null);
   const [checkError, setCheckError] = useState("");
   const online = useOnline();
@@ -105,24 +107,6 @@ export function PublishReview({
     };
   }, [bridge, siteId, draft]);
 
-  // The post follows the publish: a failure here leaves the entry published and offers a retry.
-  const postToFediverse = useCallback(
-    async (entry: EntryRef) => {
-      setFedPost({ phase: "posting" });
-      try {
-        const prev = await bridge.previewFediversePost(siteId, entry);
-        const p = await bridge.postEntryToFediverse(siteId, entry, {
-          text: prev.text,
-          visibility: "",
-        });
-        setFedPost({ phase: "posted", url: p.url });
-      } catch (e) {
-        setFedPost({ phase: "failed", error: errorText(e) });
-      }
-    },
-    [bridge, siteId],
-  );
-
   const go = useCallback(async () => {
     setPhase("publishing");
     setError("");
@@ -141,7 +125,6 @@ export function PublishReview({
       }
       setPhase("published");
       onPublished(r);
-      if (fediverse?.show && fediverse.checked) void postToFediverse(r.entry);
     } catch (e) {
       const kind = conflictOf(e)?.kind;
       if (kind === "path") {
@@ -162,8 +145,6 @@ export function PublishReview({
     siteId,
     draft,
     atproto,
-    fediverse,
-    postToFediverse,
     message,
     loaded,
     onPublished,
@@ -185,6 +166,12 @@ export function PublishReview({
       run: () => void go(),
     },
   ]);
+
+  // The destinations this entry is set to post to when it is published, minus the ones it skips.
+  const autos = (crosspost?.destinations ?? []).filter(
+    (d) => d.mode === "auto" && !d.post && (d.state === "ready" || d.state === "signedout"),
+  );
+  const active = autos.filter((d) => !d.skipped);
 
   const view = useMemo(() => (loaded ? describeChange(loaded) : null), [loaded]);
 
@@ -269,9 +256,8 @@ export function PublishReview({
         {phase === "queued" && (
           <Notice kind="info" title="Waiting for a connection">
             It will publish when you're back online. Nothing has gone live yet.
-            {fediverse?.show &&
-              fediverse.checked &&
-              " The entry won't be posted to the fediverse yet: do that from the entry once it is published."}
+            {active.length > 0 &&
+              ` The entry will be posted to ${say(active)} once it is published.`}
           </Notice>
         )}
         {error && (
@@ -289,38 +275,72 @@ export function PublishReview({
             Also publish to atproto
           </label>
         )}
-        {fediverse?.show && phase !== "published" && phase !== "queued" && (
-          <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
-            <input
-              type="checkbox"
-              checked={fediverse.checked}
-              onChange={(e) => fediverse.onChange(e.target.checked)}
-            />{" "}
-            Also post to the fediverse
-          </label>
+        {autos.length > 0 && phase === "review" && (
+          <View gap="2">
+            <Text fontSize={12}>
+              <span>
+                {active.length ? `Also goes to ${say(active)}` : "Not cross-posting this entry"}
+              </span>{" "}
+              <Button onPress={() => setChanging((c) => !c)}>Change</Button>
+            </Text>
+            {changing && (
+              <div role="group" aria-label="Cross-post this entry">
+                {autos.map((d) => (
+                  <label
+                    key={d.id}
+                    style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}
+                  >
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      aria-checked={!d.skipped}
+                      checked={!d.skipped}
+                      onChange={(e) => crosspost?.onSkip(d.id, !e.target.checked)}
+                    />
+                    {d.name}
+                    {d.state === "signedout" && " (signed out)"}
+                  </label>
+                ))}
+              </div>
+            )}
+          </View>
         )}
         {phase === "published" && <Steps branch={branch} deploy={deploy} />}
-        {phase === "published" && fedPost?.phase === "posting" && (
-          <Spinner label="Posting to the fediverse" />
-        )}
-        {phase === "published" && fedPost?.phase === "posted" && (
-          <Notice kind="info" title="Posted to the fediverse.">
-            {fedPost.url}
-          </Notice>
-        )}
-        {phase === "published" && fedPost?.phase === "failed" && (
-          <Notice
-            kind="warn"
-            title="Not posted yet."
-            actions={
-              <Button onPress={() => result && void postToFediverse(result.entry)}>Retry</Button>
-            }
-          >
-            The entry is published. {fedPost.error}
-          </Notice>
-        )}
+        {phase === "published" &&
+          result?.crosspost?.map((o) => <CrossOutcomeNotice key={o.dest} outcome={o} />)}
       </View>
     </Dialog>
+  );
+}
+
+const destName = (id: string, name: string) => (id === "fediverse" ? "the fediverse" : name);
+
+/** "Bluesky", "Bluesky and the fediverse", "a, b and c". */
+function say(list: CrossDest[]): string {
+  const names = list.map((d) => destName(d.id, d.name));
+  return names.length < 2
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+function CrossOutcomeNotice({ outcome: o }: { outcome: CrossOutcome }) {
+  const where = destName(o.dest, o.dest === "bluesky" ? "Bluesky" : o.dest);
+  if (o.state === "posted")
+    return (
+      <Notice kind="info" title={`Posted to ${where}.`}>
+        {o.url}
+      </Notice>
+    );
+  if (o.state === "signedout")
+    return (
+      <Notice kind="warn" title={`Not posted to ${where}: signed out.`}>
+        The entry is published. Sign in again in Settings, then use Cross-post… on the entry.
+      </Notice>
+    );
+  return (
+    <Notice kind="warn" title={`Not posted to ${where} yet.`}>
+      The entry is published. {o.detail} Try again from Cross-post… on the entry.
+    </Notice>
   );
 }
 

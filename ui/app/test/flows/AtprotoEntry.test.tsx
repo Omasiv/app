@@ -105,7 +105,8 @@ describe("Atproto in the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More actions", /post to bluesky/i);
+    await pick(user, "More actions", /cross-post/i);
+    await user.click(await screen.findByRole("button", { name: "Post to Bluesky" }));
     await user.click(await screen.findByRole("button", { name: "Post" }));
     expect(await screen.findByText(/Posted to Bluesky: https:\/\/bsky.app\//)).toBeTruthy();
     expect(await screen.findByText("On Bluesky")).toBeTruthy();
@@ -119,7 +120,8 @@ describe("Atproto in the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More actions", /post to bluesky/i);
+    await pick(user, "More actions", /cross-post/i);
+    await user.click(await screen.findByRole("button", { name: "Post to Bluesky" }));
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
     expect(screen.getByText(/whole entry fits/i)).toBeTruthy();
     expect(box.value).not.toMatch(/https:/);
@@ -140,6 +142,6 @@ describe("Atproto in the entry screen", () => {
     });
     expect(await screen.findByText("On Bluesky")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "More actions" }));
-    expect(screen.queryByRole("menuitem", { name: /post to bluesky/i })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /cross-post/i })).toBeNull();
   });
 });

@@ -7,3 +7,4 @@ export * from "./EntryOps";
 export * from "./EntryScreen";
 export * from "./media";
 export * from "./NewEntry";
+export * from "./CrosspostDialog";
