@@ -6088,6 +6088,12 @@ export class PublishOptions {
      */
     "crosspostText"?: { [_ in string]?: string };
 
+    /**
+     * CrosspostAsk lists the Ask me destinations to post to with this publish; an Always
+     * destination posts without being listed. Skips still win.
+     */
+    "crosspostAsk"?: string[];
+
     /** Creates a new PublishOptions instance. */
     constructor($$source: Partial<PublishOptions> = {}) {
 
@@ -6099,9 +6105,13 @@ export class PublishOptions {
      */
     static createFrom($$source: any = {}): PublishOptions {
         const $$createField2_0 = $$createType102;
+        const $$createField3_0 = $$createType24;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("crosspostText" in $$parsedSource) {
             $$parsedSource["crosspostText"] = $$createField2_0($$parsedSource["crosspostText"]);
+        }
+        if ("crosspostAsk" in $$parsedSource) {
+            $$parsedSource["crosspostAsk"] = $$createField3_0($$parsedSource["crosspostAsk"]);
         }
         return new PublishOptions($$parsedSource as Partial<PublishOptions>);
     }

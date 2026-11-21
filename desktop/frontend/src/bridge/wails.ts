@@ -1518,6 +1518,7 @@ export const wailsBridge: Bridge = {
       ...(opts?.atproto === undefined ? {} : { atproto: opts.atproto }),
       ...(opts?.message ? { message: opts.message } : {}),
       ...(opts?.crosspostText ? { crosspostText: opts.crosspostText } : {}),
+      ...(opts?.crosspostAsk ? { crosspostAsk: opts.crosspostAsk } : {}),
     });
     return {
       mainRev: r.mainRev,

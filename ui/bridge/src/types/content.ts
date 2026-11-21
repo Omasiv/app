@@ -224,6 +224,8 @@ export interface PublishOptions {
   message?: string;
   /** Text to post for this publish, by destination id, in place of the collection's. */
   crosspostText?: Record<string, string>;
+  /** The Ask me destinations to post to with this publish; Always ones post without being listed. */
+  crosspostAsk?: string[];
 }
 export interface DirectResult {
   /** The publish branch after the save: the entry's new base. */

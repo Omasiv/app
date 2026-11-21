@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -213,7 +214,7 @@ func (s *Service) publishAndCross(
 	if err != nil {
 		return res, err
 	}
-	res.Crosspost = s.autoCrosspost(ctx, siteID, d.Entry, opts.CrosspostText)
+	res.Crosspost = s.autoCrosspost(ctx, siteID, d.Entry, opts.CrosspostText, opts.CrosspostAsk)
 	return res, nil
 }
 
@@ -224,6 +225,7 @@ func (s *Service) autoCrosspost(
 	siteID string,
 	ref EntryRef,
 	texts map[string]string,
+	ask []string,
 ) []CrossOutcome {
 	st, err := s.crossState(siteID, ref)
 	if err != nil || !st.exists { // a deleted or moved entry has nothing to announce
@@ -231,7 +233,8 @@ func (s *Service) autoCrosspost(
 	}
 	var out []CrossOutcome
 	for _, d := range st.Destinations {
-		if d.Mode != schema.FediversePostAuto || d.Skipped || d.Post != nil {
+		asked := d.Mode == schema.FediversePostExplicit && slices.Contains(ask, d.ID)
+		if (d.Mode != schema.FediversePostAuto && !asked) || d.Skipped || d.Post != nil {
 			continue
 		}
 		switch d.State {

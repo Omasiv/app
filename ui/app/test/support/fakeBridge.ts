@@ -3155,7 +3155,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       delete draftsOf(siteId)[path];
       for (const im of Object.values(imagesOf(siteId))) if (im.draftOf === path) delete im.draftOf;
       bumpMain();
-      const crosspost = await autoCross(siteId, d.entry.ref, opts?.crosspostText);
+      const crosspost = await autoCross(
+        siteId,
+        d.entry.ref,
+        opts?.crosspostText,
+        opts?.crosspostAsk,
+      );
       return {
         mainRev,
         entry: clone(d.entry.ref),
@@ -3866,11 +3871,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     siteId: string,
     ref: EntryRef,
     texts: Record<string, string> = {},
+    ask: string[] = [],
   ): Promise<CrossOutcome[]> {
     const st = await bridge.getEntryCrosspost(siteId, ref);
     const out: CrossOutcome[] = [];
     for (const d of st.destinations) {
-      if (d.mode !== "auto" || d.skipped || d.post) continue;
+      const asked = d.mode === "explicit" && ask.includes(d.id);
+      if ((d.mode !== "auto" && !asked) || d.skipped || d.post) continue;
       if (d.state === "signedout") out.push({ dest: d.id, state: "signedout" });
       if (d.state !== "ready") continue;
       try {

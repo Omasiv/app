@@ -44,6 +44,9 @@ type PublishOptions struct {
 	// CrosspostText is the text to post for this publish, by destination ID,
 	// in place of the collection's. Empty or absent means the collection's.
 	CrosspostText map[string]string `json:"crosspostText,omitempty"`
+	// CrosspostAsk lists the Ask me destinations to post to with this publish; an Always
+	// destination posts without being listed. Skips still win.
+	CrosspostAsk []string `json:"crosspostAsk,omitempty"`
 }
 
 // AtprotoOutcome is what happened to an entry's document record.

@@ -1104,12 +1104,8 @@ export function EntryScreen({
             onChange: setAlsoAtproto,
           }}
           crosspost={{
-            // The skips are the entry's own, as saved in the draft being reviewed.
-            destinations: (cross?.destinations ?? []).map((d) => ({
-              ...d,
-              skipped: skipsOf(entry.fields)[d.id] === false,
-            })),
             onSkip: (id, skipped) => void setCrossSkip(id, skipped),
+            onSignIn: onOpenServices,
           }}
           onClose={closeReview}
           onOpenEntry={(r, line) => {

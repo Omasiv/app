@@ -719,7 +719,7 @@ describe("NewEntry (review fixes)", () => {
     await screen.findByText("Draft");
     // A draft is not published yet: the panel is for the published entry; the Publish dialog says where it goes.
     await user.click(screen.getByRole("button", { name: /^publish/i }));
-    expect(await screen.findByText("Also goes to the fediverse")).toBeTruthy();
+    expect(await screen.findByRole("switch", { name: "Post to Fediverse" })).toBeTruthy();
   });
 
   it("shows nothing about the fediverse when the site does not post", async () => {

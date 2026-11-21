@@ -123,3 +123,19 @@ func TestPreviewCrosspostDevtoIsTheWholeArticle(t *testing.T) {
 		t.Fatalf("preview = %+v", p)
 	}
 }
+
+func TestPublishPostsAnAskMeDestinationOnlyWhenTicked(t *testing.T) {
+	_, _, masto, s, site := crossSite(t, schema.BlueskyPostOff, schema.FediversePostExplicit)
+	d := draftOf(t, s, site.ID, "Ask", nil)
+	r, err := s.Publish(context.Background(), site.ID, d, PublishOptions{})
+	if err != nil || len(r.Crosspost) != 0 || len(masto.Posts()) != 0 {
+		t.Fatalf("posted without being ticked: %+v, %v", r.Crosspost, err)
+	}
+	d = draftOf(t, s, site.ID, "Ask again", nil)
+	r, err = s.Publish(context.Background(), site.ID, d, PublishOptions{
+		CrosspostAsk: []string{"fediverse"},
+	})
+	if err != nil || outcomes(r)["fediverse"] != "posted" || len(masto.Posts()) != 1 {
+		t.Fatalf("ticked: %+v, %v", r.Crosspost, err)
+	}
+}
