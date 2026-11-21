@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MarkdownEditor } from "../../src/editor/MarkdownEditor";
 import { Preview } from "../../src/preview/Preview";
@@ -301,6 +301,26 @@ describe("MarkdownEditor image button", () => {
 });
 
 describe("MarkdownEditor attachments", () => {
+  it("has one paperclip button, with no text buttons between the icons", async () => {
+    const pickMedia = vi.fn();
+    render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} uploadImage={async () => "/x.png"} uploadAttachment={async () => "/f.pdf"} pickMedia={pickMedia} />);
+    const bar = screen.getByRole("toolbar");
+    expect(within(bar).getAllByRole("button", { name: /attach/i })).toHaveLength(1);
+    expect(within(bar).queryByText("Choose attachment")).toBeNull();
+    for (const b of within(bar).getAllByRole("button")) expect(b.textContent?.trim()).toBe(""); // icons only
+    await userEvent.click(within(bar).getByRole("button", { name: "Attach file" }));
+    expect(pickMedia).toHaveBeenCalledOnce();
+    expect(pickMedia.mock.calls[0][0].attachment).toBe(true);
+  });
+
+  it("the paperclip opens the file chooser directly when there is no picker", async () => {
+    render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} uploadAttachment={async () => "/f.pdf"} />);
+    const input = screen.getByLabelText("Choose attachment to upload") as HTMLInputElement;
+    const click = vi.spyOn(input, "click");
+    await userEvent.click(screen.getByRole("button", { name: "Attach file" }));
+    expect(click).toHaveBeenCalledOnce();
+  });
+
   it("inserts an escaped download link after upload", async () => {
     const onChange = vi.fn();
     const uploadAttachment = vi.fn(async () => "/files/my (notes).txt");

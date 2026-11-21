@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { Card, Chip, Note, Row, Sec } from "./ss";
-import { errorText, type Bridge, type DeployHostInfo, type DeployHostProject, type SiteSummary } from "@pressroom/bridge";
+import { errorText, type Bridge, type DeployHostInfo, type DeployHostLink, type DeployHostProject, type SiteSummary } from "@pressroom/bridge";
 
 function useInfo(bridge: Bridge, siteId: string) {
   const [info, setInfo] = useState<DeployHostInfo | null>(null);
@@ -13,12 +13,27 @@ function useInfo(bridge: Bridge, siteId: string) {
   return { info, error, setError, load };
 }
 
+/** Each site's linked hosting project (read on this device, no network), for the account-wide list of who uses what. */
+function useSiteLinks(bridge: Bridge, sites: SiteSummary[]) {
+  const [links, setLinks] = useState<{ site: SiteSummary; link: DeployHostLink }[]>([]);
+  const key = sites.map((s) => `${s.id}:${s.name}`).join("|");
+  useEffect(() => {
+    let live = true;
+    void Promise.all(sites.map((site) => bridge.getDeployHost(site.id).then((i) => (i.link ? { site, link: i.link } : null), () => null))).then((r) => {
+      if (live) setLinks(r.filter((x): x is { site: SiteSummary; link: DeployHostLink } => x !== null));
+    });
+    return () => { live = false; };
+  }, [bridge, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return links;
+}
+
 /**
  * Settings > Deploy hosts (account-wide): connect a hosting provider with a read-only token, kept in this device's
  * keychain. Which project a site deploys to is chosen in that site's Settings > Deploy (ADR 0052).
  */
-export function DeployHostAccounts({ bridge }: { bridge: Bridge }) {
+export function DeployHostAccounts({ bridge, sites = [], onOpenSite }: { bridge: Bridge; sites?: SiteSummary[]; onOpenSite?(siteId: string, tab?: "deploy"): void }) {
   const { info, error, setError, load } = useInfo(bridge, "");
+  const links = useSiteLinks(bridge, sites);
   const [token, setToken] = useState<Record<string, string>>({});
   const [account, setAccount] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
@@ -36,9 +51,12 @@ export function DeployHostAccounts({ bridge }: { bridge: Bridge }) {
       {info.hosts.map((h) => (
         <Card key={h.id}>
           {h.hasToken ? (
+            <>
             <Row sub="The token only reads build status and logs, and stays on this device." action={<button type="button" className="ss-self" disabled={busy === h.id} onClick={() => void run(h.id, "Removing the token", () => bridge.saveDeployHostToken(h.id, ""))}>Remove token</button>}>
               <b>{h.name}</b> <Chip tone="g">Connected</Chip>
             </Row>
+            <HostSites name={h.name} items={links.filter((x) => x.link.host === h.id)} onOpenSite={onOpenSite} />
+            </>
           ) : (
             <>
               <Row sub="Not connected."><b>{h.name}</b></Row>
@@ -63,6 +81,30 @@ export function DeployHostAccounts({ bridge }: { bridge: Bridge }) {
         </Card>
       ))}
     </>
+  );
+}
+
+/** The sites deploying to one host, with their project: what the host's token is used for. */
+function HostSites({ name, items, onOpenSite }: { name: string; items: { site: SiteSummary; link: DeployHostLink }[]; onOpenSite?(siteId: string, tab?: "deploy"): void }) {
+  return (
+    <div className="pr-host-sub">
+      <p className="pr-host-sub-title">{`Sites using ${name}`}</p>
+      {items.length === 0 ? (
+        <div className="pr-host-empty">
+          <span>No site is linked to a project yet.</span> <span>Pick one in a site&apos;s Settings &gt; Deploy.</span>
+        </div>
+      ) : (
+        <ul className="pr-host-sites" aria-label={`Sites using ${name}`}>
+          {items.map(({ site, link }) => (
+            <li key={site.id}>
+              <b>{site.name}</b>
+              <span className="pr-muted">{`${link.project}${link.kind === "worker" ? " (Worker)" : ""}${link.domain ? ` · ${link.domain}` : ""}`}</span>
+              {onOpenSite && <button type="button" className="ss-self" onClick={() => onOpenSite(site.id, "deploy")}>{`Open ${site.name} settings`}</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

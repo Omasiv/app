@@ -5,7 +5,7 @@
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type { ReactionState,
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
-  StorageIdentity, AtprotoIdentity, AtprotoSettings, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
+  StorageIdentity, AtprotoIdentity, AtprotoSettings, FediverseIdentity, FediverseSettings, FediversePost, FediverseReply, FediverseCounts, EntryFediverse, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, Subscription, FeedItem, SavedItem, HealthReport,
   FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, SiteOverview, CloneProgress, SearchHit, LinkReport, MediaItem, TermCount, TermEdit
 } from "@pressroom/bridge";
@@ -25,6 +25,12 @@ export interface FakeSeed {
   /** Site ID -> atproto settings, as if turned on. */
   atprotoSites?: Record<string, AtprotoSettings>;
   atprotoFailNext?: number;
+  /** Fediverse accounts signed in on this device. */
+  fediverse?: FediverseIdentity[];
+  /** Site ID -> fediverse settings, as if turned on. */
+  fediverseSites?: Record<string, FediverseSettings>;
+  /** The server refuses the usual redirect: sign-in needs the pasted code. */
+  fediverseNeedsCode?: boolean;
   repositories?: RepositoryList;
   schemas?: Record<string, Schema>;
   /** Site ID -> deploy status of the publish branch's newest commit. */
@@ -71,6 +77,14 @@ export type FakeBridge = Bridge & {
   setHealth(report: HealthReport): void;
   /** The report checkLinks returns next (default: no links). */
   setLinks(report: LinkReport): void;
+  /** Replies and counts the fake instance has for an entry's post. */
+  setFediverseReplies(siteId: string, ref: EntryRef, replies: FediverseReply[], counts?: Partial<FediverseCounts>): void;
+  /** The instance deletes an entry's post. */
+  deleteFediversePost(siteId: string, ref: EntryRef): void;
+  /** A post the server has whose link never reached the entry (the write-back failed). */
+  setFediverseUnlinked(siteId: string, ref: EntryRef): void;
+  /** Another device's sign-in is gone: the account stays listed but its session is refused. */
+  revokeFediverse(id: string): void;
   /** Progress shown by externalCheckStatus while a check runs. */
   setExternalProgress(siteId: string, done: number, total: number): void;
   /** Ends the running external check; the report is replaced when one is given. */
@@ -270,6 +284,26 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const atprotoSites = new Map<string, AtprotoSettings>(Object.entries(clone(seed.atprotoSites ?? {})));
   const atprotoRecords = new Set<string>();
   const atprotoNames = new Map<string, { name: string; description?: string }>();
+  let fediverse: FediverseIdentity[] = clone(seed.fediverse ?? []);
+  const fediverseSignIns = new Map<string, { instance: string; code: boolean }>();
+  const fediverseSites = new Map<string, FediverseSettings>(Object.entries(clone(seed.fediverseSites ?? {})));
+  const fediversePosts = new Map<string, FediversePost>(); // siteId + path
+  const fediverseUnlinked = new Map<string, FediversePost>(); // posted, link not saved yet
+  const fediverseThreads = new Map<string, { replies: FediverseReply[]; counts: FediverseCounts }>(); // post id
+  const fediverseGone = new Set<string>();
+  const fediverseRevoked = new Set<string>();
+  let fediverseN = 0;
+  const fediverseKey = (siteId: string, path: string) => `${siteId}\0${path}`;
+  const fediverseSuggestion = (siteId: string): FediverseSettings => ({
+    acct: "", instance: "", url: "", key: "fediverse",
+    collections: Object.fromEntries((schemas[siteId]?.collections ?? []).map((c) => [c.name, { post: "off" as const, url: `/${c.name}/{slug}/`, template: "{title}\n\n{url}", visibility: "public" as const }])),
+  });
+  const fediverseStatus = (siteId: string) => {
+    const f = fediverseSites.get(siteId);
+    const x = f && fediverse.find((y) => y.acct === f.acct);
+    return { on: !!f, ...(f ? { settings: clone(f) } : {}), suggestion: fediverseSuggestion(siteId), ...(x ? { identity: clone(x) } : {}) };
+  };
+  const fediverseCount = (text: string) => text.replace(/https?:\/\/\S+/g, "x".repeat(23)).length;
   /** Fails the next record write, for "pending" (set by tests). */
   let atprotoFailNext = seed.atprotoFailNext ?? 0;
   // Writes the entry's link and "puts" its record, as Publish does.
@@ -614,6 +648,113 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     disableAtproto: async (siteId) => {
       if (!atprotoSites.delete(siteId)) throw new Error("atproto is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: undefined } : s));
+    },
+    listFediverse: async () => clone(fediverse),
+    startFediverseSignIn: async (instance) => {
+      const host = instance.trim().replace(/^https?:\/\//, "").replace(/^@?[^@/]*@/, "").replace(/\/.*$/, "").toLowerCase();
+      if (!host.includes(".")) throw new Error("enter the address of your server, like mastodon.social");
+      const id = `fsi${fediverseSignIns.size + 1}`;
+      fediverseSignIns.set(id, { instance: `https://${host}`, code: !seed.fediverseNeedsCode });
+      return { id, authUrl: `https://${host}/oauth/authorize?fake=1`, needsCode: !!seed.fediverseNeedsCode };
+    },
+    submitFediverseCode: async (id, code) => {
+      const si = fediverseSignIns.get(id);
+      if (!si) throw new Error("not found");
+      if (!code.trim()) throw new Error("paste the code the server showed");
+      si.code = true;
+    },
+    waitFediverseSignIn: async (id) => {
+      const si = fediverseSignIns.get(id);
+      if (!si) throw new Error("not found");
+      if (!si.code) throw new Error("api: fediverse sign-in: the sign-in was cancelled or timed out");
+      fediverseSignIns.delete(id);
+      const host = si.instance.replace("https://", "");
+      const known = fediverse.find((y) => y.instance === si.instance);
+      if (known) return clone(known);
+      const x: FediverseIdentity = { id: `fed${++fediverseN}`, instance: si.instance, acct: `alice@${host}`, accountId: "1001", displayName: "Alice", avatar: "", createdAt: now() };
+      fediverse.push(x);
+      return clone(x);
+    },
+    cancelFediverseSignIn: async (id) => {
+      fediverseSignIns.delete(id);
+    },
+    removeFediverse: async (id) => {
+      const x = fediverse.find((y) => y.id === id);
+      if (!x) throw new Error("not found");
+      const users = sites.filter((s) => s.fediverseAcct === x.acct).map((s) => s.name).sort();
+      if (users.length) throw new Error(`api: remove fediverse account: fediverse account is used by a site: ${users.join(", ")}`);
+      fediverse = fediverse.filter((y) => y.id !== id);
+    },
+    getFediverseSettings: async (siteId) => fediverseStatus(siteId),
+    saveFediverseSettings: async (siteId, input) => {
+      site(siteId);
+      const cur = fediverseSites.get(siteId);
+      const x = input.identityId ? fediverse.find((y) => y.id === input.identityId) : undefined;
+      if (input.identityId && !x) throw new Error("api: save fediverse settings: account: not found");
+      const acct = x?.acct ?? cur?.acct;
+      if (!acct) throw new Error("choose the account to post as");
+      const url = (input.url.trim() || cur?.url || "").replace(/\/$/, "");
+      if (!url) throw new Error("enter the site's address (https://…), so posts can link to entries");
+      if (!/^https:\/\/[^/]+/.test(url)) throw new Error(`schema: invalid config: .pressroom/fediverse.yml: url must be the site's https address, got "${url}"`);
+      if (cur && input.key && input.key !== cur.key) throw new Error(`the frontmatter key "${cur.key}" can't be changed once fediverse posting is on`);
+      fediverseSites.set(siteId, { acct, instance: x?.instance ?? cur?.instance ?? "", url, key: cur?.key ?? (input.key || "fediverse"), collections: clone(input.collections) });
+      sites = sites.map((s) => (s.id === siteId ? { ...s, fediverseAcct: acct } : s));
+      return fediverseStatus(siteId);
+    },
+    disableFediverse: async (siteId) => {
+      if (!fediverseSites.delete(siteId)) throw new Error("fediverse posting is not turned on for this site");
+      sites = sites.map((s) => (s.id === siteId ? { ...s, fediverseAcct: undefined } : s));
+    },
+    previewFediversePost: async (siteId, ref) => {
+      const f = fediverseSites.get(siteId);
+      const c = f?.collections[ref.collection];
+      if (!f) throw new Error("fediverse posting is not turned on for this site");
+      if (!c || c.post !== "explicit") throw new Error("this collection does not post to the fediverse");
+      const e = main[siteId]?.[ref.path];
+      const slug = ref.path.replace(/^.*\//, "").replace(/\.[^.]*$/, "");
+      const title = String(e?.fields.title ?? slug);
+      const link = f.url + c.url.replace("{slug}", slug);
+      const text = c.template.replace("{title}", title).replace("{url}", link).replace("{summary}", "").replace("{tags}", "").trim();
+      return { text, visibility: c.visibility, link, limit: 500, used: fediverseCount(text) };
+    },
+    postEntryToFediverse: async (siteId, ref, input) => {
+      const f = fediverseSites.get(siteId);
+      const c = f?.collections[ref.collection];
+      if (!f) throw new Error("fediverse posting is not turned on for this site");
+      if (!c || c.post !== "explicit") throw new Error("this collection does not post to the fediverse");
+      if (fediversePosts.has(fediverseKey(siteId, ref.path))) throw new Error("this entry is already posted to the fediverse");
+      const unlinked = fediverseUnlinked.get(fediverseKey(siteId, ref.path));
+      if (unlinked) { // only the link is missing: no new post, whatever the text
+        fediverseUnlinked.delete(fediverseKey(siteId, ref.path));
+        fediversePosts.set(fediverseKey(siteId, ref.path), unlinked);
+        return clone(unlinked);
+      }
+      const text = input.text.trim();
+      if (!text) throw new Error("write something to post");
+      if (fediverseCount(text) > 500) throw new Error(`the post is too long: ${fediverseCount(text)} of 500 characters`);
+      const x = fediverse.find((y) => y.acct === f.acct);
+      if (!x || fediverseRevoked.has(x.id)) throw new Error("this fediverse account needs signing in again");
+      const id = `s${++fediverseN}`;
+      const post = { url: `${x.instance}/@alice/${id}`, id, instance: x.instance };
+      fediversePosts.set(fediverseKey(siteId, ref.path), post);
+      return clone(post);
+    },
+    getEntryFediverse: async (siteId, ref) => {
+      const f = fediverseSites.get(siteId);
+      const c = f?.collections[ref.collection];
+      if (!f || !c || c.post !== "explicit") return { state: "off", counts: { replies: 0, favourites: 0, boosts: 0 }, replies: [] } as EntryFediverse;
+      const unlinked = fediverseUnlinked.get(fediverseKey(siteId, ref.path));
+      const post = fediversePosts.get(fediverseKey(siteId, ref.path)) ?? unlinked;
+      const x = fediverse.find((y) => y.acct === f.acct);
+      const out: EntryFediverse = { state: "ready", counts: { replies: 0, favourites: 0, boosts: 0 }, replies: [] };
+      if (post) { out.state = "posted"; out.post = clone(post); }
+      if (unlinked && !fediversePosts.has(fediverseKey(siteId, ref.path))) out.linkPending = true;
+      if (!x || fediverseRevoked.has(x.id)) { out.state = "signedout"; return out; }
+      if (!post) return out;
+      if (fediverseGone.has(post.id)) { out.gone = true; return out; }
+      const t = fediverseThreads.get(post.id);
+      if (t) { out.counts = clone(t.counts); out.replies = clone(t.replies); }
+      return out;
     },
     getFile: async (siteId, name) => {
       site(siteId);
@@ -1883,6 +2024,24 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   bridge.setLinks = (r) => {
     linkReport = clone(r);
+  };
+  bridge.setFediverseReplies = (siteId, ref, replies, counts) => {
+    const post = fediversePosts.get(fediverseKey(siteId, ref.path));
+    if (!post) throw new Error("the entry has no post");
+    fediverseThreads.set(post.id, { replies: clone(replies), counts: { replies: replies.length, favourites: 0, boosts: 0, ...counts } });
+  };
+  bridge.setFediverseUnlinked = (siteId, ref) => {
+    const f = fediverseSites.get(siteId);
+    const x = fediverse.find((y) => y.acct === f?.acct);
+    const id = `s${++fediverseN}`;
+    fediverseUnlinked.set(fediverseKey(siteId, ref.path), { url: `${x?.instance ?? ""}/@alice/${id}`, id, instance: x?.instance ?? "" });
+  };
+  bridge.deleteFediversePost = (siteId, ref) => {
+    const post = fediversePosts.get(fediverseKey(siteId, ref.path));
+    if (post) fediverseGone.add(post.id);
+  };
+  bridge.revokeFediverse = (id) => {
+    fediverseRevoked.add(id);
   };
   bridge.setExternalProgress = (siteId, done, total) => {
     externalRuns[siteId] = { running: true, done, total, cancelled: false };

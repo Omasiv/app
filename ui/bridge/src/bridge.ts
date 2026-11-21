@@ -3,6 +3,7 @@ import type { ActivityPage, ActivityQuery, SearchPage, SearchQuery, SiteStatsPag
 import type { AddSiteRequest, CloneProgress, SiteOverview } from "./types/overview";
 import type { TermEdit, TermList } from "./types/taxonomy";
 import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, SignIn, StartSignInRequest, StorageIdentity, StorageUpdate } from "./types/accounts";
+import type { EntryFediverse, FediverseIdentity, FediversePost, FediversePostInput, FediversePreview, FediverseSettingsInput, FediverseSignIn, FediverseSiteStatus } from "./types/fediverse";
 import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
 import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
 import type { FeedSettings, FeedStatus } from "./types/feed";
@@ -96,6 +97,27 @@ export interface Bridge {
   cancelAtprotoSignIn(signInId: string): Promise<void>;
   /** Refused while a site publishes as it; the error names the sites. */
   removeAtproto(id: string): Promise<void>;
+  /** Fediverse accounts signed in on this device (ADR 0054). */
+  listFediverse(): Promise<FediverseIdentity[]>;
+  /** Registers the app on the server and returns the page to open; then waitFediverseSignIn. */
+  startFediverseSignIn(instance: string): Promise<FediverseSignIn>;
+  /** Finishes a sign-in whose server needs the pasted code (needsCode). */
+  submitFediverseCode(signInId: string, code: string): Promise<void>;
+  waitFediverseSignIn(signInId: string): Promise<FediverseIdentity>;
+  cancelFediverseSignIn(signInId: string): Promise<void>;
+  /** Refused while a site posts as the account. */
+  removeFediverse(id: string): Promise<void>;
+  /** The site's fediverse settings (.pressroom/fediverse.yml) and a suggestion for turning them on. */
+  getFediverseSettings(siteId: string): Promise<FediverseSiteStatus>;
+  /** Writes the settings file as one local commit; the key is fixed once on. */
+  saveFediverseSettings(siteId: string, input: FediverseSettingsInput): Promise<FediverseSiteStatus>;
+  disableFediverse(siteId: string): Promise<void>;
+  /** The suggested post for a published entry, sized to the server's limit. */
+  previewFediversePost(siteId: string, ref: EntryRef): Promise<FediversePreview>;
+  /** Posts a published entry and commits the link to it; a retry after a lost response returns the same post. */
+  postEntryToFediverse(siteId: string, ref: EntryRef, input: FediversePostInput): Promise<FediversePost>;
+  /** The entry's post, with replies and counts from the server. */
+  getEntryFediverse(siteId: string, ref: EntryRef): Promise<EntryFediverse>;
   listStorage(): Promise<StorageIdentity[]>;
   addStorage(req: AddStorageRequest): Promise<StorageIdentity>;
   updateStorage(id: string, update: StorageUpdate): Promise<StorageIdentity>;

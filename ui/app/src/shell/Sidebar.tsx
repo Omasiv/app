@@ -203,7 +203,7 @@ export function Sidebar(p: SidebarProps) {
             </div>
           )}
           {(["accounts", "app"] as const).map((g) => (
-            <NavSection key={g} title={compact ? undefined : g === "accounts" ? "Accounts & identities" : "App"}>
+            <NavSection key={g} title={compact ? undefined : g === "accounts" ? "Accounts" : "App"}>
               {SETTINGS_TABS.filter((t) => t.group === g).map((t) => (
                 <NavItem
                   key={t.id} label={t.label} compact={compact}

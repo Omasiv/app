@@ -79,8 +79,8 @@ describe("Settings", () => {
 
   it("adds, edits and removes object storage", async () => {
     const { b, user } = await show("services");
-    await user.click(await screen.findByRole("button", { name: /add object storage/i }));
-    await user.type(screen.getByLabelText(/^label/i), "My R2");
+    // An empty section opens the add form straight away.
+    await user.type(await screen.findByLabelText(/^label/i), "My R2");
     await user.type(screen.getByLabelText(/^endpoint/i), "https://acc.r2.example.com");
     await user.type(screen.getByLabelText(/^access key/i), "AKIA1234");
     await user.type(screen.getByLabelText(/^secret/i), "s");
@@ -97,10 +97,11 @@ describe("Settings", () => {
     await user.type(within(form).getByLabelText(/new secret/i), "t");
     await user.click(within(form).getByRole("button", { name: /save/i }));
     await user.click(await screen.findByRole("button", { name: /edit my r2/i }));
-    expect(await screen.findByText(/9999/)).toBeTruthy();
+    expect(await within(await screen.findByRole("form", { name: /edit my r2/i })).findByText(/9999/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     await user.click(screen.getByRole("button", { name: /remove my r2/i }));
+    await user.click(within(screen.getByRole("group", { name: /remove my r2/i })).getByRole("button", { name: "Remove" }));
     await screen.findByText(/no object storage yet/i);
     expect(await b.listStorage()).toHaveLength(0);
   });
@@ -138,16 +139,19 @@ describe("Settings", () => {
     expect((await b.listSites())[0].atprotoDid).toBeUndefined();
   });
 
-  it("signs in with atproto and refuses removing an identity a site uses", async () => {
+  it("signs in with atproto and refuses removing an account a site uses", async () => {
     const s = seed();
     s.sites![0].atprotoDid = "did:plc:alicebskysocial";
     const { b, user } = await show("services", s);
-    await user.type(screen.getByLabelText(/^handle/i), "@alice.bsky.social");
-    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
-    expect(await screen.findByText("@alice.bsky.social")).toBeTruthy();
+    const atp = within(await screen.findByRole("region", { name: "Bluesky and Standard.site" }));
+    await user.type(await atp.findByLabelText("Bluesky handle"), "@alice.bsky.social");
+    await user.click(atp.getByRole("button", { name: "Sign in" }));
+    expect(await atp.findByText("@alice.bsky.social")).toBeTruthy();
     expect(b.calls.some((c) => c.method === "openUrl")).toBe(true);
-    await user.click(screen.getByRole("button", { name: /remove @alice/i }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site/);
+    expect(await atp.findByText(`Used by ${s.sites![0].name}`)).toBeTruthy();
+    await user.click(atp.getByRole("button", { name: "Remove @alice.bsky.social" }));
+    expect(await atp.findByText(/post with this account|posts with this account/)).toBeTruthy();
+    expect(b.calls.some((c) => c.method === "removeAtproto")).toBe(false);
   });
 });
 

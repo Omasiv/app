@@ -57,6 +57,9 @@ func Load(site fs.FS) (Schema, error) {
 		if aerr := loadAtproto(site, &s); aerr != nil {
 			s.Atproto, s.AtprotoError = nil, aerr.Error()
 		}
+		if ferr := loadFediverse(site, &s); ferr != nil {
+			s.Fediverse, s.FediverseError = nil, ferr.Error()
+		}
 	}
 	return s, err
 }

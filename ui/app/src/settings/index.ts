@@ -1,4 +1,5 @@
 export * from "./AtprotoIdentities";
+export * from "./FediverseIdentities";
 export * from "./ChooseStorage";
 export * from "./Collections";
 export * from "./Feed";
@@ -6,6 +7,7 @@ export * from "./GitIdentities";
 export * from "./Seo";
 export * from "./Settings";
 export * from "./SiteAtproto";
+export * from "./SiteFediverse";
 export * from "./SiteSettings";
 export * from "./StorageForm";
 export * from "./StorageIdentities";

@@ -367,4 +367,49 @@ describe("offline errors", () => {
     expect(errorText(err)).toBe("api: sync x: dial tcp: connection refused");
     expect(isOffline(new Error("repository is busy"))).toBe(false);
   });
+
+  describe("fediverse", () => {
+    const fedSeed = () => {
+      const seed = sampleSeed();
+      seed.fediverse = [{ id: "fed1", instance: "https://masto.example.com", acct: "alice@masto.example.com", accountId: "1001", displayName: "Alice", avatar: "", createdAt: "2026-11-21T10:00:00Z" }];
+      seed.fediverseSites = { site1: { acct: "alice@masto.example.com", instance: "https://masto.example.com", url: "https://blog.example.com", key: "fediverse", collections: { posts: { post: "explicit", url: "/posts/{slug}/", template: "{title}\n\n{url}", visibility: "public" } } } };
+      return seed;
+    };
+
+    it("posts an entry, then reports it posted with its replies", async () => {
+      const b = createFakeBridge(fedSeed());
+      expect((await b.getEntryFediverse("site1", ref)).state).toBe("ready");
+      const prev = await b.previewFediversePost("site1", ref);
+      const post = await b.postEntryToFediverse("site1", ref, { text: prev.text, visibility: "" });
+      expect(post.url).toContain("https://masto.example.com/@alice/");
+      b.setFediverseReplies("site1", ref, [{ id: "r1", url: "https://other.example/r1", authorAcct: "bob@other.example", authorName: "Bob", avatar: "", html: "<p>nice</p>", at: "2026-11-21T11:00:00Z" }], { favourites: 3 });
+      const st = await b.getEntryFediverse("site1", ref);
+      expect(st).toMatchObject({ state: "posted", post, counts: { replies: 1, favourites: 3, boosts: 0 } });
+      expect(st.replies).toHaveLength(1);
+      await expect(b.postEntryToFediverse("site1", ref, { text: "again", visibility: "public" })).rejects.toThrow(/already posted/);
+    });
+
+    it("reports a deleted post and a refused sign-in", async () => {
+      const b = createFakeBridge(fedSeed());
+      await b.postEntryToFediverse("site1", ref, { text: "hi https://blog.example.com/posts/hello/", visibility: "public" });
+      b.deleteFediversePost("site1", ref);
+      expect(await b.getEntryFediverse("site1", ref)).toMatchObject({ state: "posted", gone: true });
+      b.revokeFediverse("fed1");
+      expect((await b.getEntryFediverse("site1", ref)).state).toBe("signedout");
+    });
+
+    it("refuses removing an account a site posts as, and signs in with a pasted code", async () => {
+      const seed = fedSeed();
+      seed.fediverseNeedsCode = true;
+      const b = createFakeBridge(seed);
+      await b.saveFediverseSettings("site1", { identityId: "fed1", url: "", collections: seed.fediverseSites!.site1.collections });
+      await expect(b.removeFediverse("fed1")).rejects.toThrow(/used by a site/);
+      const si = await b.startFediverseSignIn("@bob@other.example");
+      expect(si.needsCode).toBe(true);
+      await expect(b.waitFediverseSignIn(si.id)).rejects.toThrow();
+      const si2 = await b.startFediverseSignIn("other.example");
+      await b.submitFediverseCode(si2.id, "abc");
+      expect((await b.waitFediverseSignIn(si2.id)).acct).toBe("alice@other.example");
+    });
+  });
 });

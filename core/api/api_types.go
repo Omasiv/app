@@ -23,6 +23,9 @@ type SiteSummary struct {
 	// AtprotoDID is the DID the site publishes as (from its
 	// .pressroom/atproto.yml as last read); "" = atproto is off.
 	AtprotoDID string `json:"atprotoDid,omitempty"`
+	// FediverseAcct is the account the site posts as (from its
+	// .pressroom/fediverse.yml as last read); "" = fediverse posting is off.
+	FediverseAcct string `json:"fediverseAcct,omitempty"`
 	// Root is the site's folder in the repository; "" = the whole repository.
 	Root string `json:"root,omitempty"`
 	// SaveHistory is how a draft's saves that are not on the host yet are
