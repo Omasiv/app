@@ -6,7 +6,10 @@ import type { PreferenceStore } from "@pressroom/theme";
 import { App } from "../../src/App";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
-const makeStore = (data: Record<string, string>): PreferenceStore => ({ get: (k) => data[k] ?? null, set: (k, v) => void (data[k] = v) });
+const makeStore = (data: Record<string, string>): PreferenceStore => ({
+  get: (k) => data[k] ?? null,
+  set: (k, v) => void (data[k] = v),
+});
 
 async function openSyncSettings(user: ReturnType<typeof userEvent.setup>) {
   // Account and app settings open from the account at the foot of the sidebar.
@@ -18,9 +21,13 @@ describe("sync settings in the app", () => {
   it("starts on balanced, remembers the choice on this device, and shows it next time", async () => {
     const data: Record<string, string> = {};
     const user = userEvent.setup();
-    const first = await renderApp(<App bridge={createFakeBridge(sampleSeed())} preferences={makeStore(data)} />);
+    const first = await renderApp(
+      <App bridge={createFakeBridge(sampleSeed())} preferences={makeStore(data)} />,
+    );
     await openSyncSettings(user);
-    expect((screen.getByRole("radio", { name: /Balanced/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("radio", { name: /Balanced/ }) as HTMLInputElement).checked).toBe(
+      true,
+    );
     await user.click(screen.getByRole("radio", { name: /Relaxed/ }));
     expect(data["sync-cadence"]).toBe("relaxed");
     expect((screen.getByRole("radio", { name: /Relaxed/ }) as HTMLInputElement).checked).toBe(true);
@@ -39,6 +46,8 @@ describe("sync settings in the app", () => {
     await user.click(await screen.findByRole("radio", { name: /One commit per sync/ }));
     await screen.findByRole("radio", { name: /One commit per sync/ });
     expect(b.calls.find((c) => c.method === "setSaveHistory")?.args).toEqual(["site1", "squash"]);
-    expect((screen.getByRole("radio", { name: /One commit per sync/ }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      (screen.getByRole("radio", { name: /One commit per sync/ }) as HTMLInputElement).checked,
+    ).toBe(true);
   });
 });

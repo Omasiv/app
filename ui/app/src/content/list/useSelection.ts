@@ -32,23 +32,28 @@ export function useSelection(rows: EntrySummary[], resetKey: string): Selection 
     });
   }, [order]);
 
-  const toggle = useCallback((path: string, opts?: { range?: boolean }) => {
-    // Read before the update runs: it may run after `last` has moved on.
-    const from = opts?.range && last.current ? order.indexOf(last.current) : -1;
-    const to = order.indexOf(path);
-    setSelected((cur) => {
-      const next = new Set(cur);
-      if (from >= 0 && to >= 0) {
-        for (const p of order.slice(Math.min(from, to), Math.max(from, to) + 1)) next.add(p);
-      } else if (next.has(path) && !opts?.range) next.delete(path);
-      else next.add(path);
-      return next;
-    });
-    last.current = path;
-  }, [order]);
+  const toggle = useCallback(
+    (path: string, opts?: { range?: boolean }) => {
+      // Read before the update runs: it may run after `last` has moved on.
+      const from = opts?.range && last.current ? order.indexOf(last.current) : -1;
+      const to = order.indexOf(path);
+      setSelected((cur) => {
+        const next = new Set(cur);
+        if (from >= 0 && to >= 0) {
+          for (const p of order.slice(Math.min(from, to), Math.max(from, to) + 1)) next.add(p);
+        } else if (next.has(path) && !opts?.range) next.delete(path);
+        else next.add(path);
+        return next;
+      });
+      last.current = path;
+    },
+    [order],
+  );
 
   return {
-    selected, toggle, has: (p) => selected.has(p),
+    selected,
+    toggle,
+    has: (p) => selected.has(p),
     selectAll: () => setSelected(new Set(order)),
     keepOnly: (paths) => setSelected((cur) => new Set([...cur].filter((p) => paths.includes(p)))),
     clear: () => {

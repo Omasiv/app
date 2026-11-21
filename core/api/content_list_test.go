@@ -35,9 +35,14 @@ func TestListEntriesFieldsAndWords(t *testing.T) {
 		t.Fatal("the markdown body is in fields")
 	}
 	if e.Words != 2 || e.EditedAt != "" {
-		t.Fatalf("words = %d, editedAt = %q; want 2 and none for a published row", e.Words, e.EditedAt)
+		t.Fatalf(
+			"words = %d, editedAt = %q; want 2 and none for a published row",
+			e.Words,
+			e.EditedAt,
+		)
 	}
-	if u := rowOf(t, s, site.ID, "content/posts/nodate.md"); len(u.Fields) != 1 || u.Fields["title"] != "Undated" {
+	if u := rowOf(t, s, site.ID, "content/posts/nodate.md"); len(u.Fields) != 1 ||
+		u.Fields["title"] != "Undated" {
 		t.Fatalf("undated fields = %#v", u.Fields)
 	}
 }
@@ -46,7 +51,17 @@ func TestListEntriesDraftRowReadsTheDraft(t *testing.T) {
 	_, _, s, site := contentSite(t)
 	e := open(t, s, site.ID, "posts", helloPath)
 	long := strings.Repeat("x", 500)
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": long}, Body: strp("one two three four\n")})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{
+			Ref:    e.Ref,
+			Base:   e.Base,
+			Fields: map[string]any{"title": long},
+			Body:   strp("one two three four\n"),
+		},
+	)
 	row := rowOf(t, s, site.ID, helloPath)
 	if !row.HasDraft || row.Words != 4 {
 		t.Fatalf("row = %+v; want a draft row of 4 words", row)

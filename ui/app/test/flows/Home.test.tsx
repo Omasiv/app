@@ -10,7 +10,9 @@ test("Home lists every site with its counts and opens one", async () => {
   render(<App bridge={bridge} />);
   const nav = await screen.findByRole("navigation", { name: "Site" });
   await user.click(within(nav).getByRole("button", { name: "Home" }));
-  expect(await within(screen.getByRole("banner")).findByRole("heading", { name: "Sites" })).toBeTruthy();
+  expect(
+    await within(screen.getByRole("banner")).findByRole("heading", { name: "Sites" }),
+  ).toBeTruthy();
   const stats = await bridge.listSitesWithStats();
   const first = stats.sites[0].site.name;
   await user.click(await within(screen.getByRole("main")).findByRole("button", { name: first }));

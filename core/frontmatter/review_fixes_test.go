@@ -91,15 +91,25 @@ func TestSpanEndsByHand(t *testing.T) {
 		{"toml: multi-line string whose last line looks like a comment", tomlCodec{}, []string{
 			`desc = """`, `hello`, `# heading"""`, `title = "x"`,
 		}, []want{{"desc", 0, 3}, {"title", 3, 4}}},
-		{"toml: literal multi-line string, indented comment-like last line, then real comments", tomlCodec{}, []string{
-			`desc = '''`, `  # heading'''`, ``, `# real comment`, `title = "x"`,
-		}, []want{{"desc", 0, 2}, {"title", 4, 5}}},
+		{
+			"toml: literal multi-line string, indented comment-like last line, then real comments",
+			tomlCodec{},
+			[]string{
+				`desc = '''`, `  # heading'''`, ``, `# real comment`, `title = "x"`,
+			},
+			[]want{{"desc", 0, 2}, {"title", 4, 5}},
+		},
 		{"toml: array whose last line carries a comment", tomlCodec{}, []string{
 			`tags = [`, `  "a",`, `] # done`, `# next`, `n = 1`,
 		}, []want{{"tags", 0, 3}, {"n", 4, 5}}},
-		{"yaml: quoted scalar continued on an unindented line that looks like a comment", yamlCodec{}, []string{
-			`title: "one`, `# two"`, `next: 1`,
-		}, []want{{"title", 0, 2}, {"next", 2, 3}}},
+		{
+			"yaml: quoted scalar continued on an unindented line that looks like a comment",
+			yamlCodec{},
+			[]string{
+				`title: "one`, `# two"`, `next: 1`,
+			},
+			[]want{{"title", 0, 2}, {"next", 2, 3}},
+		},
 		{"yaml: single-quoted scalar with a blank line, then a real comment", yamlCodec{}, []string{
 			`title: 'one`, ``, `# it''s two'`, `# real`, `next: 1`,
 		}, []want{{"title", 0, 3}, {"next", 4, 5}}},
@@ -115,9 +125,14 @@ func TestSpanEndsByHand(t *testing.T) {
 		{"yaml: trailing comment after a list", yamlCodec{}, []string{
 			`tags:`, `  - a`, `  # - b`, `  - c`, `  # trailing`, `n: 1`,
 		}, []want{{"tags", 0, 4}, {"n", 5, 6}}},
-		{"yaml: block scalar keeps deeper comment-like text, not a comment at the key's indent", yamlCodec{}, []string{
-			`  d: |`, `    text`, `    # still text`, `  # about n`, `  n: 1`,
-		}, []want{{"d", 0, 3}, {"n", 4, 5}}},
+		{
+			"yaml: block scalar keeps deeper comment-like text, not a comment at the key's indent",
+			yamlCodec{},
+			[]string{
+				`  d: |`, `    text`, `    # still text`, `  # about n`, `  n: 1`,
+			},
+			[]want{{"d", 0, 3}, {"n", 4, 5}},
+		},
 		{"yaml: nested block scalar last in a map", yamlCodec{}, []string{
 			`a:`, `  b: |`, `    text`, `    # text`, `  # comment`, `c: 1`,
 		}, []want{{"a", 0, 4}, {"c", 5, 6}}},
@@ -148,14 +163,22 @@ func TestEditsLeaveNoOrphanLines(t *testing.T) {
 		set, del string // result after Set(key, "new") and after Delete(key)
 		key      string
 	}{
-		{"+++\ndesc = \"\"\"\nhello\n# heading\"\"\"\ntitle = \"x\"\n+++\nbody\n",
-			"+++\ndesc = \"new\"\ntitle = \"x\"\n+++\nbody\n", "+++\ntitle = \"x\"\n+++\nbody\n", "desc"},
-		{"---\ntitle: \"one\n# two\"\nnext: 1\n---\nbody\n",
-			"---\ntitle: \"new\"\nnext: 1\n---\nbody\n", "---\nnext: 1\n---\nbody\n", "title"},
-		{"---\nt: old\n  # note\nn: 1\n---\n",
-			"---\nt: new\n  # note\nn: 1\n---\n", "---\n  # note\nn: 1\n---\n", "t"},
-		{"---\n  t: old\n  # about n\n  n: 1\n---\n",
-			"---\n  t: new\n  # about n\n  n: 1\n---\n", "---\n  # about n\n  n: 1\n---\n", "t"},
+		{
+			"+++\ndesc = \"\"\"\nhello\n# heading\"\"\"\ntitle = \"x\"\n+++\nbody\n",
+			"+++\ndesc = \"new\"\ntitle = \"x\"\n+++\nbody\n", "+++\ntitle = \"x\"\n+++\nbody\n", "desc",
+		},
+		{
+			"---\ntitle: \"one\n# two\"\nnext: 1\n---\nbody\n",
+			"---\ntitle: \"new\"\nnext: 1\n---\nbody\n", "---\nnext: 1\n---\nbody\n", "title",
+		},
+		{
+			"---\nt: old\n  # note\nn: 1\n---\n",
+			"---\nt: new\n  # note\nn: 1\n---\n", "---\n  # note\nn: 1\n---\n", "t",
+		},
+		{
+			"---\n  t: old\n  # about n\n  n: 1\n---\n",
+			"---\n  t: new\n  # about n\n  n: 1\n---\n", "---\n  # about n\n  n: 1\n---\n", "t",
+		},
 	}
 	for _, tt := range tests {
 		d := mustParse(t, tt.src)
@@ -186,7 +209,11 @@ func TestFloatsAreWrittenPlainly(t *testing.T) {
 		{"---\nviews: 10\n---\n", -2.5, "---\nviews: -2.5\n---\n"},
 		{"---\nrating: 4.5\n---\n", float64(5), "---\nrating: 5.0\n---\n"},
 		{"---\nl: [1]\n---\n", []any{float64(1000000), 0.5}, "---\nl: [1000000, 0.5]\n---\n"},
-		{"---\nm: x\n---\n", map[string]any{"views": float64(3000000), "f": 0.25}, "---\nm:\n  f: 0.25\n  views: 3000000\n---\n"},
+		{
+			"---\nm: x\n---\n",
+			map[string]any{"views": float64(3000000), "f": 0.25},
+			"---\nm:\n  f: 0.25\n  views: 3000000\n---\n",
+		},
 		{"---\na: 1\n---\n", 1e300, ""},
 		{"+++\nweight = 3\n+++\n", float64(4), "+++\nweight = 4\n+++\n"},
 		{"+++\nweight = 3\n+++\n", float64(1000000), "+++\nweight = 1000000\n+++\n"},
@@ -241,11 +268,19 @@ func TestStringsOtherParsersMisreadAreQuoted(t *testing.T) {
 
 // I5: TOML dates come back as written, and can be edited in the same form.
 func TestTOMLDatesAsWritten(t *testing.T) {
-	d := tomlDoc(t, "date = 2026-01-01 10:00:00Z\nfrac = 2026-01-01T10:00:00.50+05:30\nlower = 2026-01-01t10:00:00z\nday = 2026-01-01\n[extra]\nwhen = 2026-02-02 08:00:00\n[extra.deep]\nat = 08:00:00.250\n[[list]]\nd = 2026-03-03 09:00:00Z\n")
+	d := tomlDoc(
+		t,
+		"date = 2026-01-01 10:00:00Z\nfrac = 2026-01-01T10:00:00.50+05:30\nlower = 2026-01-01t10:00:00z\nday = 2026-01-01\n[extra]\nwhen = 2026-02-02 08:00:00\n[extra.deep]\nat = 08:00:00.250\n[[list]]\nd = 2026-03-03 09:00:00Z\n",
+	)
 	want := map[string]any{
 		"date": "2026-01-01 10:00:00Z", "frac": "2026-01-01T10:00:00.50+05:30", "lower": "2026-01-01t10:00:00z", "day": "2026-01-01",
-		"extra": map[string]any{"when": "2026-02-02 08:00:00", "deep": map[string]any{"at": "08:00:00.250"}},
-		"list":  []any{map[string]any{"d": "2026-03-03T09:00:00Z"}}, // inside an array table: normalised
+		"extra": map[string]any{
+			"when": "2026-02-02 08:00:00",
+			"deep": map[string]any{"at": "08:00:00.250"},
+		},
+		"list": []any{
+			map[string]any{"d": "2026-03-03T09:00:00Z"},
+		}, // inside an array table: normalised
 	}
 	if got := d.Fields(); !reflect.DeepEqual(got, want) {
 		t.Errorf("Fields = %#v\nwant     %#v", got, want)
@@ -253,7 +288,8 @@ func TestTOMLDatesAsWritten(t *testing.T) {
 	if err := d.Set("date", "2026-03-01 10:00:00Z"); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(d.Bytes()), "\ndate = 2026-03-01 10:00:00Z\n") || d.Fields()["date"] != "2026-03-01 10:00:00Z" {
+	if !strings.Contains(string(d.Bytes()), "\ndate = 2026-03-01 10:00:00Z\n") ||
+		d.Fields()["date"] != "2026-03-01 10:00:00Z" {
 		t.Errorf("after Set: %q", d.Bytes())
 	}
 }

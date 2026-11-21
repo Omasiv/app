@@ -50,7 +50,12 @@ func saveFediversePending(dir string, m map[string]fediversePending) error {
 	if err != nil {
 		return fmt.Errorf("api: encode fediverse posts in progress: %w", err)
 	}
-	return writeFileAtomic(dir, fediversePendingFile, append(b, '\n'), "fediverse posts in progress")
+	return writeFileAtomic(
+		dir,
+		fediversePendingFile,
+		append(b, '\n'),
+		"fediverse posts in progress",
+	)
 }
 
 // pendingFor returns the entry's record, starting one (saved before any network call) if there is none.
@@ -76,9 +81,12 @@ func (s *Service) pendingFor(siteID, path string, create bool) (fediversePending
 
 // setPending stores (or, with nil, drops) an entry's record.
 func (s *Service) setPending(siteID, path string, p *fediversePending) error {
+	return s.setPendingID(fediversePendingKey(siteID, path), p)
+}
+
+func (s *Service) setPendingID(k string, p *fediversePending) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	k := fediversePendingKey(siteID, path)
 	old, had := s.fediversePending[k]
 	if p == nil {
 		delete(s.fediversePending, k)

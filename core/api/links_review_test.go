@@ -37,7 +37,11 @@ func byURL(ls []Link) map[string]Link {
 
 // Review finding 1: Zola's @/ links point at content files.
 func TestScanLinksZolaInternal(t *testing.T) {
-	got := scanOne(t, "[a](@/posts/other.md)\n[b](@/posts/other.md#nope)\n[c](@/posts/missing.md)\n[d](@/posts/other.md#setup)", nil)
+	got := scanOne(
+		t,
+		"[a](@/posts/other.md)\n[b](@/posts/other.md#nope)\n[c](@/posts/missing.md)\n[d](@/posts/other.md#setup)",
+		nil,
+	)
 	m := byURL(got.Internal)
 	if _, ok := m["@/posts/other.md"]; ok {
 		t.Errorf("an existing @/ link is reported: %+v", m["@/posts/other.md"])
@@ -111,7 +115,8 @@ func TestLinkStoreSharedPerSite(t *testing.T) {
 		go func() { defer wg.Done(); _ = st.SetIgnored(fmt.Sprintf("https://i%d.test/", i), true) }()
 		go func() {
 			defer wg.Done()
-			_ = s.linkStoreFor("a").PutAll(map[string]linkResult{fmt.Sprintf("https://r%d.test/", i): {Status: "ok", Checked: time.Now()}})
+			_ = s.linkStoreFor("a").
+				PutAll(map[string]linkResult{fmt.Sprintf("https://r%d.test/", i): {Status: "ok", Checked: time.Now()}})
 		}()
 	}
 	wg.Wait()
@@ -160,7 +165,16 @@ func TestFixLinkFindsLinkMovedInDraft(t *testing.T) {
 	s, site := fixSite(t, body)
 	e := open(t, s, site.ID, "posts", helloPath)
 	// The draft adds a line above and changes the first link, leaving "/old/" once.
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Body: strp("\nadded above\n[a](/else/) and [b](/old/)\n")})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{
+			Ref:  e.Ref,
+			Base: e.Base,
+			Body: strp("\nadded above\n[a](/else/) and [b](/old/)\n"),
+		},
+	)
 	if _, err := s.FixLink(context.Background(), site.ID, LinkFix{Ref: e.Ref, BodyLine: 2, Col: strings.LastIndex(fixLine, "/old/"), Old: "/old/", New: "/new/"}); err != nil {
 		t.Fatalf("FixLink: %v", err)
 	}
@@ -187,8 +201,17 @@ func TestFixLinkSecondLinkOnALineAfterTheFirstChanged(t *testing.T) {
 func TestFixLinkAmbiguousInDraftIsAConflictThatSaysWhat(t *testing.T) {
 	s, site := fixSite(t, "\n"+fixLine+"\n")
 	e := open(t, s, site.ID, "posts", helloPath)
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Body: strp("\nmore\n" + fixLine + "\n")})
-	_, err := s.FixLink(context.Background(), site.ID, LinkFix{Ref: e.Ref, BodyLine: 2, Col: 4, Old: "/old/", New: "/new/"})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Body: strp("\nmore\n" + fixLine + "\n")},
+	)
+	_, err := s.FixLink(
+		context.Background(),
+		site.ID,
+		LinkFix{Ref: e.Ref, BodyLine: 2, Col: 4, Old: "/old/", New: "/new/"},
+	)
 	var ce *ConflictError
 	if !errors.As(err, &ce) || !strings.Contains(ce.Msg, "Edit it in the entry") {
 		t.Fatalf("err = %v", err)
@@ -205,6 +228,8 @@ func (l *localServer) hits() int { return int(l.n.Load()) }
 func newLocalServer(t *testing.T) *localServer {
 	t.Helper()
 	l := &localServer{}
-	l.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { l.n.Add(1) }))
+	l.Server = httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { l.n.Add(1) }),
+	)
 	return l
 }

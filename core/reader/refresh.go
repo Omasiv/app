@@ -19,7 +19,14 @@ type Outcome struct {
 
 // Refresh fetches sources, parallel at a time, merges their items into the store and records each
 // source's validators or error. One failing source never stops the others; its stored items stay.
-func Refresh(ctx context.Context, st *Store, f *Fetcher, sources []Source, parallel int, now time.Time) []Outcome {
+func Refresh(
+	ctx context.Context,
+	st *Store,
+	f *Fetcher,
+	sources []Source,
+	parallel int,
+	now time.Time,
+) []Outcome {
 	if parallel < 1 {
 		parallel = 4
 	}

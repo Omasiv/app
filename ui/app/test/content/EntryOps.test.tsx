@@ -11,7 +11,10 @@ import { closeReview, publishThroughReview } from "../support/review";
 
 const hello: EntryRef = { collection: "posts", path: "content/posts/hello.md" };
 
-async function setup(ref = hello, before?: (b: ReturnType<typeof createFakeBridge>) => Promise<unknown>) {
+async function setup(
+  ref = hello,
+  before?: (b: ReturnType<typeof createFakeBridge>) => Promise<unknown>,
+) {
   const s = sampleSeed();
   const b = createFakeBridge(s);
   await before?.(b);
@@ -21,8 +24,17 @@ async function setup(ref = hello, before?: (b: ReturnType<typeof createFakeBridg
   const user = userEvent.setup();
   const r = renderScreen(
     <EntryScreen
-      bridge={b} siteId="site1" collection={collections[0]} entryRef={ref} collections={collections}
-      onDirty={() => {}} onSaved={() => {}} onOpen={(x) => opened.push(x)} onGone={() => { gone = true; }}
+      bridge={b}
+      siteId="site1"
+      collection={collections[0]}
+      entryRef={ref}
+      collections={collections}
+      onDirty={() => {}}
+      onSaved={() => {}}
+      onOpen={(x) => opened.push(x)}
+      onGone={() => {
+        gone = true;
+      }}
     />,
   );
   await screen.findByText(ref.path);
@@ -33,7 +45,9 @@ describe("Entry operations", () => {
   it("deletes an entry through a draft and publishes the deletion", async () => {
     const { b, user, isGone } = await setup();
     await pick(user, "More actions", "Delete…");
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete entry" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete entry" }),
+    );
     expect(await screen.findByText(/deleted from the site when you publish/)).toBeTruthy();
     const list = await b.listEntries("site1", "posts");
     expect(list.entries.find((e) => e.ref.path === hello.path)?.pending).toBe("delete");
@@ -42,7 +56,9 @@ describe("Entry operations", () => {
     await publishThroughReview(user);
     await closeReview(user);
     await waitFor(() => expect(isGone()).toBe(true));
-    expect((await b.listEntries("site1", "posts")).entries.map((e) => e.ref.path)).not.toContain(hello.path);
+    expect((await b.listEntries("site1", "posts")).entries.map((e) => e.ref.path)).not.toContain(
+      hello.path,
+    );
   });
 
   it("moves an entry and opens it at its new path", async () => {
@@ -53,16 +69,24 @@ describe("Entry operations", () => {
     await user.type(d.getByLabelText(/New slug/), "greetings");
     await user.selectOptions(d.getByLabelText(/Collection/), "pages");
     await user.click(d.getByRole("button", { name: "Move" }));
-    await waitFor(() => expect(opened).toEqual([{ collection: "pages", path: "content/pages/greetings.md" }]));
+    await waitFor(() =>
+      expect(opened).toEqual([{ collection: "pages", path: "content/pages/greetings.md" }]),
+    );
     const old = await b.getEntry("site1", hello);
-    expect(old).toMatchObject({ pending: "move", readOnly: true, movedTo: { path: "content/pages/greetings.md" } });
+    expect(old).toMatchObject({
+      pending: "move",
+      readOnly: true,
+      movedTo: { path: "content/pages/greetings.md" },
+    });
     expect((await b.listDrafts("site1"))[0].action).toBe("move");
   });
 
   it("duplicates an entry", async () => {
     const { b, user, opened } = await setup();
     await pick(user, "More actions", "Duplicate…");
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Duplicate" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Duplicate" }),
+    );
     await waitFor(() => expect(opened[0]?.path).toBe("content/posts/hello-copy.md"));
     expect((await b.getEntry("site1", opened[0])).fields.title).toBe("Hello");
     expect((await b.getEntry("site1", hello)).source).toBe("main");
@@ -89,14 +113,27 @@ describe("Entry operations", () => {
 describe("DeployStatus", () => {
   it("polls until the deploy settles and lists the checks", async () => {
     const s = sampleSeed();
-    s.deploys = { site1: { state: "pending", checks: [{ name: "netlify/deploy", state: "pending" }], denied: ["checks"] } };
+    s.deploys = {
+      site1: {
+        state: "pending",
+        checks: [{ name: "netlify/deploy", state: "pending" }],
+        denied: ["checks"],
+      },
+    };
     const b = createFakeBridge(s);
     const user = userEvent.setup();
     render(<DeployStatus bridge={b} siteId="site1" rev="r9" interval={10} />);
     expect(await screen.findByText("Deploying…")).toBeTruthy();
-    s.deploys.site1 = { state: "success", checks: [{ name: "netlify/deploy", state: "success", detail: "Deploy ready" }] };
+    s.deploys.site1 = {
+      state: "success",
+      checks: [{ name: "netlify/deploy", state: "success", detail: "Deploy ready" }],
+    };
     // The fake reads the seed it was created with: swap the call to report success.
-    b.deployStatus = async (_id, rev) => ({ rev: rev ?? "", state: "success", checks: [{ name: "netlify/deploy", state: "success", detail: "Deploy ready" }] });
+    b.deployStatus = async (_id, rev) => ({
+      rev: rev ?? "",
+      state: "success",
+      checks: [{ name: "netlify/deploy", state: "success", detail: "Deploy ready" }],
+    });
     expect(await screen.findByText("Deployed")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Deployed" }));
     expect(screen.getByText(/Deploy ready/)).toBeTruthy();

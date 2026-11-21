@@ -66,7 +66,13 @@ type codeInfo struct {
 
 // New returns a fake with the one test user.
 func New() *Server {
-	return &Server{byKey: map[string]Post{}, replies: map[string][]reply{}, counts: map[string]counts{}, apps: map[string]string{}, codes: map[string]codeInfo{}}
+	return &Server{
+		byKey:   map[string]Post{},
+		replies: map[string][]reply{},
+		counts:  map[string]counts{},
+		apps:    map[string]string{},
+		codes:   map[string]codeInfo{},
+	}
 }
 
 // Client returns an http.Client whose every request to a non-loopback host
@@ -115,7 +121,10 @@ func (s *Server) AddReply(statusID, acct, name, html string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.next++
-	s.replies[statusID] = append(s.replies[statusID], reply{id: "r" + itoa(s.next), acct: acct, name: name, html: html})
+	s.replies[statusID] = append(
+		s.replies[statusID],
+		reply{id: "r" + itoa(s.next), acct: acct, name: name, html: html},
+	)
 }
 
 // SetCounts sets a status's reply, favourite and boost counts.
@@ -147,7 +156,18 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	switch p := r.URL.Path; {
 	case p == "/api/v2/instance":
-		writeJSON(w, 200, map[string]any{"configuration": map[string]any{"statuses": map[string]any{"max_characters": 500, "characters_reserved_per_url": 23}}})
+		writeJSON(
+			w,
+			200,
+			map[string]any{
+				"configuration": map[string]any{
+					"statuses": map[string]any{
+						"max_characters":              500,
+						"characters_reserved_per_url": 23,
+					},
+				},
+			},
+		)
 	case p == "/api/v1/apps" && r.Method == http.MethodPost:
 		s.registerApp(w, r)
 	case p == "/oauth/authorize":
@@ -179,7 +199,16 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
 	switch {
 	case p == "/api/v1/accounts/verify_credentials":
-		writeJSON(w, 200, map[string]any{"id": AccountID, "acct": Acct, "display_name": "Alice", "avatar": URL + "/avatar.png"})
+		writeJSON(
+			w,
+			200,
+			map[string]any{
+				"id":           AccountID,
+				"acct":         Acct,
+				"display_name": "Alice",
+				"avatar":       URL + "/avatar.png",
+			},
+		)
 	case p == "/api/v1/statuses" && r.Method == http.MethodPost:
 		s.postStatus(w, r)
 	case strings.HasPrefix(p, "/api/v1/statuses/"):
@@ -204,13 +233,27 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			if c.replies == 0 {
 				c.replies = len(rs)
 			}
-			writeJSON(w, 200, map[string]any{"id": id, "url": URL + "/@" + Acct + "/" + id, "replies_count": c.replies, "favourites_count": c.favs, "reblogs_count": c.boosts})
+			writeJSON(
+				w,
+				200,
+				map[string]any{
+					"id":               id,
+					"url":              URL + "/@" + Acct + "/" + id,
+					"replies_count":    c.replies,
+					"favourites_count": c.favs,
+					"reblogs_count":    c.boosts,
+				},
+			)
 		case "context":
 			desc := []map[string]any{}
 			for _, x := range rs {
 				desc = append(desc, map[string]any{
 					"id": x.id, "url": URL + "/@" + x.acct + "/" + x.id, "content": x.html, "created_at": "2026-11-21T10:00:00.000Z",
-					"account": map[string]any{"acct": x.acct, "display_name": x.name, "avatar": URL + "/a.png"},
+					"account": map[string]any{
+						"acct":         x.acct,
+						"display_name": x.name,
+						"avatar":       URL + "/a.png",
+					},
 				})
 			}
 			writeJSON(w, 200, map[string]any{"ancestors": []any{}, "descendants": desc})
@@ -240,7 +283,13 @@ func (s *Server) postStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.next++
-	p := Post{ID: "s" + itoa(s.next), Key: key, Text: in.Status, Visibility: in.Visibility, Language: in.Language}
+	p := Post{
+		ID:         "s" + itoa(s.next),
+		Key:        key,
+		Text:       in.Status,
+		Visibility: in.Visibility,
+		Language:   in.Language,
+	}
 	s.posts = append(s.posts, p)
 	if key != "" {
 		s.byKey[key] = p
@@ -257,7 +306,11 @@ func (s *Server) registerApp(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(r.Body).Decode(&in)
 	if s.RefuseLoopback && strings.HasPrefix(in.RedirectURIs, "http://") {
-		writeJSON(w, 422, map[string]string{"error": "Validation failed: Redirect URI must be an HTTPS URI"})
+		writeJSON(
+			w,
+			422,
+			map[string]string{"error": "Validation failed: Redirect URI must be an HTTPS URI"},
+		)
 		return
 	}
 	id, secret := randHex(8), randHex(16)
@@ -265,7 +318,11 @@ func (s *Server) registerApp(w http.ResponseWriter, r *http.Request) {
 	s.apps[id] = secret
 	s.registered++
 	s.mu.Unlock()
-	writeJSON(w, 200, map[string]any{"client_id": id, "client_secret": secret, "redirect_uri": in.RedirectURIs})
+	writeJSON(
+		w,
+		200,
+		map[string]any{"client_id": id, "client_secret": secret, "redirect_uri": in.RedirectURIs},
+	)
 }
 
 // authorize approves at once: it redirects to the redirect URI with a code (or shows it, for the out-of-band flow).
@@ -274,13 +331,18 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	_, ok := s.apps[q.Get("client_id")]
 	s.mu.Unlock()
-	if !ok || q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" || q.Get("code_challenge") == "" {
+	if !ok || q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" ||
+		q.Get("code_challenge") == "" {
 		writeJSON(w, 400, map[string]string{"error": "invalid_request"})
 		return
 	}
 	code := randHex(12)
 	s.mu.Lock()
-	s.codes[code] = codeInfo{clientID: q.Get("client_id"), challenge: q.Get("code_challenge"), redirect: q.Get("redirect_uri")}
+	s.codes[code] = codeInfo{
+		clientID:  q.Get("client_id"),
+		challenge: q.Get("code_challenge"),
+		redirect:  q.Get("redirect_uri"),
+	}
 	s.mu.Unlock()
 	redirect := q.Get("redirect_uri")
 	if redirect == "urn:ietf:wg:oauth:2.0:oob" {
@@ -309,11 +371,22 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	sum := sha256.Sum256([]byte(f.Get("code_verifier")))
 	if !ok || info.clientID != f.Get("client_id") || secret != f.Get("client_secret") ||
-		base64.RawURLEncoding.EncodeToString(sum[:]) != info.challenge || info.redirect != f.Get("redirect_uri") {
+		base64.RawURLEncoding.EncodeToString(
+			sum[:],
+		) != info.challenge || info.redirect != f.Get("redirect_uri") {
 		writeJSON(w, 400, map[string]string{"error": "invalid_grant"})
 		return
 	}
-	writeJSON(w, 200, map[string]any{"access_token": Token, "token_type": "Bearer", "scope": f.Get("scope"), "created_at": 1}) // #nosec
+	writeJSON(
+		w,
+		200,
+		map[string]any{
+			"access_token": Token,
+			"token_type":   "Bearer",
+			"scope":        f.Get("scope"),
+			"created_at":   1,
+		},
+	) // #nosec
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -357,7 +430,9 @@ func (s *Server) Browser(authURL string) (string, error) {
 	}
 	loc := resp.Header.Get("Location")
 	if loc == "" {
-		return "", errors.New("fakemasto: authorize answered " + resp.Status + " without a redirect")
+		return "", errors.New(
+			"fakemasto: authorize answered " + resp.Status + " without a redirect",
+		)
 	}
 	go func() {
 		if r, err := http.Get(loc); err == nil {

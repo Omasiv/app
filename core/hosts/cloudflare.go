@@ -37,7 +37,12 @@ type CFProject struct {
 	Source                            string // "github", "gitlab" or "" for direct upload
 }
 
-func (c *CloudflareClient) get(ctx context.Context, token, path string, q url.Values, out any) error {
+func (c *CloudflareClient) get(
+	ctx context.Context,
+	token, path string,
+	q url.Values,
+	out any,
+) error {
 	u := c.api + path
 	if len(q) > 0 {
 		u += "?" + q.Encode()
@@ -113,7 +118,10 @@ func (c *CloudflareClient) Accounts(ctx context.Context, token string) ([]CFAcco
 }
 
 // Projects lists an account's Pages projects.
-func (c *CloudflareClient) Projects(ctx context.Context, token, accountID string) ([]CFProject, error) {
+func (c *CloudflareClient) Projects(
+	ctx context.Context,
+	token, accountID string,
+) ([]CFProject, error) {
 	var out struct {
 		cfEnvelope
 		Result []struct {
@@ -150,7 +158,8 @@ func appendCFProjects(projects []CFProject, result []struct {
 	Source           *struct {
 		Type string `json:"type"`
 	} `json:"source"`
-}) []CFProject {
+},
+) []CFProject {
 	for _, p := range result {
 		cp := CFProject{Name: p.Name, Subdomain: p.Subdomain, ProductionBranch: p.ProductionBranch}
 		if p.Source != nil {
@@ -162,11 +171,19 @@ func appendCFProjects(projects []CFProject, result []struct {
 }
 
 func deploymentsPath(accountID, project string) string {
-	return "/accounts/" + url.PathEscape(accountID) + "/pages/projects/" + url.PathEscape(project) + "/deployments"
+	return "/accounts/" + url.PathEscape(
+		accountID,
+	) + "/pages/projects/" + url.PathEscape(
+		project,
+	) + "/deployments"
 }
 
 // Deployments lists a project's newest deployments, newest first, up to limit (at most 100).
-func (c *CloudflareClient) Deployments(ctx context.Context, token, accountID, project string, limit int) ([]DeployBuild, error) {
+func (c *CloudflareClient) Deployments(
+	ctx context.Context,
+	token, accountID, project string,
+	limit int,
+) ([]DeployBuild, error) {
 	if limit <= 0 || limit > 100 {
 		limit = 100
 	}
@@ -214,7 +231,11 @@ func (c *CloudflareClient) Deployments(ctx context.Context, token, accountID, pr
 }
 
 // Logs reads a deployment's build log: the last tail lines (all of them when tail <= 0) and how many there are in all.
-func (c *CloudflareClient) Logs(ctx context.Context, token, accountID, project, deploymentID string, tail int) ([]DeployLogLine, int, error) {
+func (c *CloudflareClient) Logs(
+	ctx context.Context,
+	token, accountID, project, deploymentID string,
+	tail int,
+) ([]DeployLogLine, int, error) {
 	var out struct {
 		cfEnvelope
 		Result json.RawMessage `json:"result"`
@@ -243,7 +264,10 @@ func (c *CloudflareClient) Logs(ctx context.Context, token, accountID, project, 
 type CFWorker struct{ Name, Tag string }
 
 // Workers lists an account's Worker scripts. Needs "Workers Scripts: Read".
-func (c *CloudflareClient) Workers(ctx context.Context, token, accountID string) ([]CFWorker, error) {
+func (c *CloudflareClient) Workers(
+	ctx context.Context,
+	token, accountID string,
+) ([]CFWorker, error) {
 	var out struct {
 		cfEnvelope
 		Result []struct {
@@ -270,7 +294,10 @@ func (c *CloudflareClient) Workers(ctx context.Context, token, accountID string)
 
 // WorkerBuilds lists a Worker's newest builds (Workers Builds), newest first, as deployments: Stage is
 // "build" while running or failed and "deploy" once it succeeded. Needs "Workers Builds Configuration: Read".
-func (c *CloudflareClient) WorkerBuilds(ctx context.Context, token, accountID, workerTag string) ([]DeployBuild, error) {
+func (c *CloudflareClient) WorkerBuilds(
+	ctx context.Context,
+	token, accountID, workerTag string,
+) ([]DeployBuild, error) {
 	var out struct {
 		cfEnvelope
 		Result []struct {
@@ -286,7 +313,11 @@ func (c *CloudflareClient) WorkerBuilds(ctx context.Context, token, accountID, w
 			} `json:"build_trigger_metadata"`
 		} `json:"result"`
 	}
-	path := "/accounts/" + url.PathEscape(accountID) + "/builds/workers/" + url.PathEscape(workerTag) + "/builds"
+	path := "/accounts/" + url.PathEscape(
+		accountID,
+	) + "/builds/workers/" + url.PathEscape(
+		workerTag,
+	) + "/builds"
 	if err := c.get(ctx, token, path, nil, &out); err != nil {
 		return nil, fmt.Errorf("hosts: Cloudflare Workers Builds: %w", err)
 	}
@@ -325,12 +356,20 @@ func (c *CloudflareClient) WorkerBuilds(ctx context.Context, token, accountID, w
 
 // WorkerBuildLogs reads a build's log: the last tail lines. The response shape is read tolerantly (a list of
 // lines, or an object holding one; each line a string or an object with line, message or text).
-func (c *CloudflareClient) WorkerBuildLogs(ctx context.Context, token, accountID, buildUUID string, tail int) ([]DeployLogLine, int, error) {
+func (c *CloudflareClient) WorkerBuildLogs(
+	ctx context.Context,
+	token, accountID, buildUUID string,
+	tail int,
+) ([]DeployLogLine, int, error) {
 	var out struct {
 		cfEnvelope
 		Result json.RawMessage `json:"result"`
 	}
-	path := "/accounts/" + url.PathEscape(accountID) + "/builds/builds/" + url.PathEscape(buildUUID) + "/logs"
+	path := "/accounts/" + url.PathEscape(
+		accountID,
+	) + "/builds/builds/" + url.PathEscape(
+		buildUUID,
+	) + "/logs"
 	if err := c.get(ctx, token, path, nil, &out); err != nil {
 		return nil, 0, fmt.Errorf("hosts: Cloudflare Workers Builds log: %w", err)
 	}

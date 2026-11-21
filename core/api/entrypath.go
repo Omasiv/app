@@ -47,7 +47,8 @@ func collectionDir(c schema.Collection) string {
 // and is not trusted.
 func checkEntryPath(c schema.Collection, p string) (string, error) {
 	bad := fmt.Errorf("api: %q is not an entry of collection %q: %w", p, c.Name, ErrNotFound)
-	if p == "" || strings.ContainsAny(p, "\\\x00") || strings.HasPrefix(p, "/") || path.Clean(p) != p {
+	if p == "" || strings.ContainsAny(p, "\\\x00") || strings.HasPrefix(p, "/") ||
+		path.Clean(p) != p {
 		return "", bad
 	}
 	for _, r := range p {

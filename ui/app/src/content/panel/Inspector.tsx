@@ -31,24 +31,59 @@ export interface InspectorProps {
 }
 
 /** The panel beside the editor: preview, outline and links of the entry being edited. */
-export function Inspector({ tab, onTab, body, currentLine, links, linksError, onReveal, onOpenEntry, preview, relations, history }: InspectorProps) {
-  const broken = links ? links.outgoing.filter((l) => l.status !== "ok" && l.status !== "unchecked").length : 0;
+export function Inspector({
+  tab,
+  onTab,
+  body,
+  currentLine,
+  links,
+  linksError,
+  onReveal,
+  onOpenEntry,
+  preview,
+  relations,
+  history,
+}: InspectorProps) {
+  const broken = links
+    ? links.outgoing.filter((l) => l.status !== "ok" && l.status !== "unchecked").length
+    : 0;
   return (
     <div className="pr-inspector-in">
       <div className="pr-seg" role="tablist" aria-label="Inspector">
         {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" id={`pr-insp-${t.id}`} aria-selected={tab === t.id} aria-controls="pr-insp-panel" onClick={() => onTab(t.id)}>
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`pr-insp-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls="pr-insp-panel"
+            onClick={() => onTab(t.id)}
+          >
             {t.label}
             {t.id === "links" && broken > 0 && <span className="pr-seg-count">{broken}</span>}
           </button>
         ))}
       </div>
-      <div id="pr-insp-panel" role="tabpanel" aria-labelledby={`pr-insp-${tab}`} className="pr-inspector-body">
+      <div
+        id="pr-insp-panel"
+        role="tabpanel"
+        aria-labelledby={`pr-insp-${tab}`}
+        className="pr-inspector-body"
+      >
         {tab === "preview" && preview}
-        {tab === "outline" && <OutlinePanel items={outline(body)} currentLine={currentLine} onSelect={(item) => onReveal(item.line)} />}
+        {tab === "outline" && (
+          <OutlinePanel
+            items={outline(body)}
+            currentLine={currentLine}
+            onSelect={(item) => onReveal(item.line)}
+          />
+        )}
         {tab === "relations" && relations}
         {tab === "history" && history}
-        {tab === "links" && <LinksPanel links={links} error={linksError} onOpen={onOpenEntry} onReveal={onReveal} />}
+        {tab === "links" && (
+          <LinksPanel links={links} error={linksError} onOpen={onOpenEntry} onReveal={onReveal} />
+        )}
       </div>
     </div>
   );

@@ -3,20 +3,27 @@ package api
 import (
 	"context"
 	"fmt"
-	"github.com/webxsid/pressroom/core/secrets"
 	"strings"
 	"testing"
+
+	"github.com/webxsid/pressroom/core/secrets"
 )
 
 func TestCloneProgressLifecycle(t *testing.T) {
 	_, remote := seed(t)
 	s := newServiceWith(t, t.TempDir(), secrets.NewMemory())
 	var events []CloneProgress
-	site, err := s.AddSiteWithProgress(context.Background(), AddSiteRequest{OperationID: "request-1", RepoURL: remote, Branch: "main"}, func(event CloneProgress) { events = append(events, event) })
+	site, err := s.AddSiteWithProgress(
+		context.Background(),
+		AddSiteRequest{OperationID: "request-1", RepoURL: remote, Branch: "main"},
+		func(event CloneProgress) { events = append(events, event) },
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(events) < 4 || events[0].Phase != "validating" || events[len(events)-1].Phase != "completed" || events[len(events)-1].SiteID != site.ID {
+	if len(events) < 4 || events[0].Phase != "validating" ||
+		events[len(events)-1].Phase != "completed" ||
+		events[len(events)-1].SiteID != site.ID {
 		t.Fatalf("events = %+v", events)
 	}
 	for _, event := range events {
@@ -27,7 +34,11 @@ func TestCloneProgressLifecycle(t *testing.T) {
 	events = nil
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err = s.AddSiteWithProgress(ctx, AddSiteRequest{OperationID: "cancel", RepoURL: remote, Branch: "main"}, func(event CloneProgress) { events = append(events, event) })
+	_, err = s.AddSiteWithProgress(
+		ctx,
+		AddSiteRequest{OperationID: "cancel", RepoURL: remote, Branch: "main"},
+		func(event CloneProgress) { events = append(events, event) },
+	)
 	if err == nil || events[len(events)-1].Phase != "cancelled" {
 		t.Fatalf("events=%+v, %v", events, err)
 	}
@@ -39,12 +50,16 @@ func TestCloneProgressCancelRegistration(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var terminal string
-	_, err := s.AddSiteWithProgress(ctx, AddSiteRequest{OperationID: "cancel-register", RepoURL: remote, Branch: "main"}, func(event CloneProgress) {
-		terminal = event.Phase
-		if event.Phase == "registering" {
-			cancel()
-		}
-	})
+	_, err := s.AddSiteWithProgress(
+		ctx,
+		AddSiteRequest{OperationID: "cancel-register", RepoURL: remote, Branch: "main"},
+		func(event CloneProgress) {
+			terminal = event.Phase
+			if event.Phase == "registering" {
+				cancel()
+			}
+		},
+	)
 	if err == nil || terminal != "cancelled" {
 		t.Fatalf("terminal=%s, err=%v", terminal, err)
 	}
@@ -61,7 +76,11 @@ func TestCloneProgressIndependentOperations(t *testing.T) {
 	for _, id := range []string{"first", "second"} {
 		go func(id string) {
 			var events []CloneProgress
-			_, _ = s.AddSiteWithProgress(context.Background(), AddSiteRequest{OperationID: id, RepoURL: remote, Branch: "main"}, func(event CloneProgress) { events = append(events, event) })
+			_, _ = s.AddSiteWithProgress(
+				context.Background(),
+				AddSiteRequest{OperationID: id, RepoURL: remote, Branch: "main"},
+				func(event CloneProgress) { events = append(events, event) },
+			)
 			results <- events
 		}(id)
 	}
@@ -93,7 +112,11 @@ func TestCloneProgressIndependentOperations(t *testing.T) {
 func TestAddSiteNameOverridesTheRepositoryName(t *testing.T) {
 	_, remote := seed(t)
 	s := newServiceWith(t, t.TempDir(), secrets.NewMemory())
-	site, err := s.AddSiteWithProgress(context.Background(), AddSiteRequest{RepoURL: remote, Branch: "main", Name: "  Garden Notes "}, nil)
+	site, err := s.AddSiteWithProgress(
+		context.Background(),
+		AddSiteRequest{RepoURL: remote, Branch: "main", Name: "  Garden Notes "},
+		nil,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -21,7 +21,10 @@ func TestJSONReadOnly(t *testing.T) {
 	if got := d.Fields(); !reflect.DeepEqual(got, want) {
 		t.Errorf("Fields = %#v\nwant     %#v", got, want)
 	}
-	if got, want := d.Keys(), []string{"title", "date", "draft", "tags", "weight", "params"}; !reflect.DeepEqual(got, want) {
+	if got, want := d.Keys(), []string{"title", "date", "draft", "tags", "weight", "params"}; !reflect.DeepEqual(
+		got,
+		want,
+	) {
 		t.Errorf("Keys = %v, want %v", got, want)
 	}
 	if err := d.Set("title", "x"); !errors.Is(err, ErrReadOnly) {
@@ -47,15 +50,23 @@ func TestJSONReadOnly(t *testing.T) {
 }
 
 func TestJSONValues(t *testing.T) {
-	d := mustParse(t, `{"i": 12, "big": 12345678901234567890, "f": 1.5, "e": 1e2, "n": null, "s": "x", "l": [1, {"k": 2}], "s": "last wins"}`+"\nbody\n")
+	d := mustParse(
+		t,
+		`{"i": 12, "big": 12345678901234567890, "f": 1.5, "e": 1e2, "n": null, "s": "x", "l": [1, {"k": 2}], "s": "last wins"}`+"\nbody\n",
+	)
 	want := map[string]any{
-		"i": int64(12), "big": 12345678901234567890.0, "f": 1.5, "e": 100.0, "n": nil, "s": "last wins",
+		"i": int64(
+			12,
+		), "big": 12345678901234567890.0, "f": 1.5, "e": 100.0, "n": nil, "s": "last wins",
 		"l": []any{int64(1), map[string]any{"k": int64(2)}},
 	}
 	if got := d.Fields(); !reflect.DeepEqual(got, want) {
 		t.Errorf("Fields = %#v\nwant     %#v", got, want)
 	}
-	if got, want := d.Keys(), []string{"i", "big", "f", "e", "n", "s", "l"}; !reflect.DeepEqual(got, want) {
+	if got, want := d.Keys(), []string{"i", "big", "f", "e", "n", "s", "l"}; !reflect.DeepEqual(
+		got,
+		want,
+	) {
 		t.Errorf("Keys = %v, want %v", got, want)
 	}
 	for name, src := range map[string]string{

@@ -30,15 +30,31 @@ func feedService(t *testing.T) (*Service, string) {
 		fmt.Fprint(w, feedXML)
 	})
 	mux.HandleFunc("/blog", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `<html><head><link rel="alternate" type="application/rss+xml" title="Posts" href="/feed.xml"></head></html>`)
+		fmt.Fprint(
+			w,
+			`<html><head><link rel="alternate" type="application/rss+xml" title="Posts" href="/feed.xml"></head></html>`,
+		)
 	})
-	mux.HandleFunc("/page", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `<html>not a feed</html>`) })
-	mux.HandleFunc("/xrpc/app.bsky.feed.getAuthorFeed", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `{"feed":[{"post":{"uri":"at://did:plc:jo/app.bsky.feed.post/3kaaa","author":{"handle":"jo.example","displayName":"Jo"},"record":{"text":"New darkroom!","createdAt":"2026-11-19T12:00:00Z"}}}]}`)
-	})
+	mux.HandleFunc(
+		"/page",
+		func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `<html>not a feed</html>`) },
+	)
+	mux.HandleFunc(
+		"/xrpc/app.bsky.feed.getAuthorFeed",
+		func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(
+				w,
+				`{"feed":[{"post":{"uri":"at://did:plc:jo/app.bsky.feed.post/3kaaa","author":{"handle":"jo.example","displayName":"Jo"},"record":{"text":"New darkroom!","createdAt":"2026-11-19T12:00:00Z"}}}]}`,
+			)
+		},
+	)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	s, err := New(t.TempDir(), secrets.NewMemory(), Options{HTTPClient: srv.Client(), AppViewBase: srv.URL})
+	s, err := New(
+		t.TempDir(),
+		secrets.NewMemory(),
+		Options{HTTPClient: srv.Client(), AppViewBase: srv.URL},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,11 +110,15 @@ func TestSubscribeReadAndUnsubscribe(t *testing.T) {
 		t.Fatal("a refused subscription set up the repository")
 	}
 
-	src, err := s.Subscribe(ctx, SubscribeInput{Kind: "feed", URL: web + "/feed.xml", Folder: "Friends"})
+	src, err := s.Subscribe(
+		ctx,
+		SubscribeInput{Kind: "feed", URL: web + "/feed.xml", Folder: "Friends"},
+	)
 	if err != nil {
 		t.Fatalf("Subscribe: %v", err)
 	}
-	if src.Title != "Field Notes" || src.Unread != 2 || src.Folder != "Friends" || src.SiteURL != "https://fn.example/" {
+	if src.Title != "Field Notes" || src.Unread != 2 || src.Folder != "Friends" ||
+		src.SiteURL != "https://fn.example/" {
 		t.Fatalf("source = %+v", src)
 	}
 	if st, _ := s.GetReaderRepo(); !st.Set || st.RepoURL != "" {
@@ -109,7 +129,8 @@ func TestSubscribeReadAndUnsubscribe(t *testing.T) {
 	}
 
 	items, err := s.ListFeedItems(FeedItemQuery{})
-	if err != nil || len(items) != 3 || items[0].Title != "New darkroom!" || items[1].Title != "Owning your words" {
+	if err != nil || len(items) != 3 || items[0].Title != "New darkroom!" ||
+		items[1].Title != "Owning your words" {
 		t.Fatalf("items = %+v, %v", items, err)
 	}
 	if only, _ := s.ListFeedItems(FeedItemQuery{Folder: "Friends"}); len(only) != 2 {
@@ -147,7 +168,8 @@ func TestSubscribeReadAndUnsubscribe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if list, _ := again.ListFeedSources(); len(list) != 2 || list[0].Title != "Field Notes" || list[0].Unread != 0 {
+	if list, _ := again.ListFeedSources(); len(list) != 2 || list[0].Title != "Field Notes" ||
+		list[0].Unread != 0 {
 		t.Fatalf("after restart: %+v", list)
 	}
 
@@ -223,7 +245,8 @@ func TestSubscriptionsReachAnAttachedRepository(t *testing.T) {
 	if _, err := s.AttachReaderRepo(ctx, url, "", ""); err != nil {
 		t.Fatal(err)
 	}
-	if got, ok := remoteFile(t, url, SubscriptionsPath); !ok || !strings.Contains(got, "/feed.xml") {
+	if got, ok := remoteFile(t, url, SubscriptionsPath); !ok ||
+		!strings.Contains(got, "/feed.xml") {
 		t.Fatalf("remote subscriptions = %q %v", got, ok)
 	}
 	if _, err := s.Subscribe(ctx, SubscribeInput{Kind: "bluesky", URL: "at://jo.example"}); err != nil {
@@ -245,7 +268,11 @@ func TestMarkFeedItemsInBulk(t *testing.T) {
 	if len(items) != 2 {
 		t.Fatalf("items = %d", len(items))
 	}
-	refs := []FeedItemRef{{SourceID: src.ID, ItemID: items[0].ID}, {SourceID: src.ID, ItemID: items[1].ID}, {SourceID: src.ID, ItemID: "gone"}}
+	refs := []FeedItemRef{
+		{SourceID: src.ID, ItemID: items[0].ID},
+		{SourceID: src.ID, ItemID: items[1].ID},
+		{SourceID: src.ID, ItemID: "gone"},
+	}
 	if err := s.MarkFeedItems(refs, true); err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +282,10 @@ func TestMarkFeedItemsInBulk(t *testing.T) {
 	if err := s.MarkFeedItems(refs[:1], false); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := s.ListFeedItems(FeedItemQuery{SourceID: src.ID, UnreadOnly: true}); len(got) != 1 || got[0].ID != items[0].ID {
+	if got, _ := s.ListFeedItems(FeedItemQuery{SourceID: src.ID, UnreadOnly: true}); len(
+		got,
+	) != 1 ||
+		got[0].ID != items[0].ID {
 		t.Fatalf("unread after marking one unread: %+v", got)
 	}
 }

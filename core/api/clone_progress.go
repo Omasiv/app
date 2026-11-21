@@ -35,7 +35,11 @@ func (s *Service) AddSiteTracked(ctx context.Context, request AddSiteRequest) (S
 // AddSiteWithProgress adds a site with a request-scoped lifecycle reporter.
 //
 //wails:ignore
-func (s *Service) AddSiteWithProgress(ctx context.Context, request AddSiteRequest, reporter func(CloneProgress)) (out SiteSummary, err error) {
+func (s *Service) AddSiteWithProgress(
+	ctx context.Context,
+	request AddSiteRequest,
+	reporter func(CloneProgress),
+) (out SiteSummary, err error) {
 	emit := func(phase string) {
 		if reporter != nil {
 			reporter(CloneProgress{OperationID: request.OperationID, Phase: phase, SiteID: out.ID})
@@ -55,7 +59,15 @@ func (s *Service) AddSiteWithProgress(ctx context.Context, request AddSiteReques
 	if err = ctx.Err(); err != nil {
 		return out, err
 	}
-	site, err := s.addSite(ctx, request.RepoURL, request.Branch, request.AccountID, request.Root, request.Name, emit)
+	site, err := s.addSite(
+		ctx,
+		request.RepoURL,
+		request.Branch,
+		request.AccountID,
+		request.Root,
+		request.Name,
+		emit,
+	)
 	return site, tagAddFailure(err)
 }
 

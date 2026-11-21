@@ -16,7 +16,15 @@ import (
 
 func addRepos(gh *fakegithub.Server, inst int64, owner string, n int) {
 	for i := range n {
-		gh.AddRepo(inst, fakegithub.Repo{ID: int64(inst*10000) + int64(i), Owner: owner, Name: fmt.Sprintf("repo-%03d", i), Push: true})
+		gh.AddRepo(
+			inst,
+			fakegithub.Repo{
+				ID:    int64(inst*10000) + int64(i),
+				Owner: owner,
+				Name:  fmt.Sprintf("repo-%03d", i),
+				Push:  true,
+			},
+		)
 	}
 }
 
@@ -31,7 +39,8 @@ func TestInstallationsPaginate(t *testing.T) {
 		t.Fatalf("Installations = %d, %v, %v; want 3, false, nil", len(got), truncated, err)
 	}
 	if got[0] != (hosts.Installation{ID: 1000, Account: "octocat", AccountType: "User", AllRepositories: true}) ||
-		got[1].Account != "acme" || got[1].AllRepositories {
+		got[1].Account != "acme" ||
+		got[1].AllRepositories {
 		t.Fatalf("Installations = %+v", got)
 	}
 	if n := gh.ListRequests("/user/installations"); n != 2 {
@@ -107,14 +116,27 @@ func TestNextLinkOffOrigin(t *testing.T) { // Review Focus 1
 func TestRepoFields(t *testing.T) {
 	gh, g, tok := signedIn(t)
 	inst := gh.AddInstallation("acme", "Organization", false)
-	gh.AddRepo(inst, fakegithub.Repo{ID: 9, Owner: "acme", Name: "site", DefaultBranch: "trunk", Private: true, Archived: true, Push: false})
+	gh.AddRepo(
+		inst,
+		fakegithub.Repo{
+			ID:            9,
+			Owner:         "acme",
+			Name:          "site",
+			DefaultBranch: "trunk",
+			Private:       true,
+			Archived:      true,
+			Push:          false,
+		},
+	)
 	got, _, err := g.InstallationRepos(context.Background(), tok.Access, inst, 10)
 	if err != nil || len(got) != 1 {
 		t.Fatalf("InstallationRepos = %+v, %v", got, err)
 	}
-	want := hosts.Repository{ID: 9, FullName: "acme/site", Owner: "acme", Name: "site",
+	want := hosts.Repository{
+		ID: 9, FullName: "acme/site", Owner: "acme", Name: "site",
 		CloneURL: "https://github.com/acme/site.git", HTMLURL: "https://github.com/acme/site",
-		DefaultBranch: "trunk", Private: true, Archived: true, CanPush: false}
+		DefaultBranch: "trunk", Private: true, Archived: true, CanPush: false,
+	}
 	if got[0] != want {
 		t.Fatalf("repo = %+v\nwant   %+v", got[0], want)
 	}
@@ -124,10 +146,16 @@ func TestListUnauthorized(t *testing.T) {
 	gh, g, _ := signedIn(t)
 	inst := gh.AddInstallation("octocat", "User", true)
 	ctx := context.Background()
-	if _, _, err := g.Installations(ctx, "test-access-dead"); !errors.Is(err, hosts.ErrUnauthorized) {
+	if _, _, err := g.Installations(ctx, "test-access-dead"); !errors.Is(
+		err,
+		hosts.ErrUnauthorized,
+	) {
 		t.Errorf("Installations with a dead token = %v, want ErrUnauthorized", err)
 	}
-	if _, _, err := g.InstallationRepos(ctx, "test-access-dead", inst, 10); !errors.Is(err, hosts.ErrUnauthorized) {
+	if _, _, err := g.InstallationRepos(ctx, "test-access-dead", inst, 10); !errors.Is(
+		err,
+		hosts.ErrUnauthorized,
+	) {
 		t.Errorf("InstallationRepos with a dead token = %v, want ErrUnauthorized", err)
 	}
 }
@@ -139,7 +167,10 @@ func TestListErrorsQuoteNothing(t *testing.T) {
 			w.WriteHeader(status)
 			_, _ = w.Write([]byte(`{"message":"no: ` + r.Header.Get("Authorization") + `"}`))
 		}))
-		g := hosts.NewGitHub(hosts.GitHubConfig{ClientID: clientID, LoginURL: srv.URL, APIURL: srv.URL}, nil)
+		g := hosts.NewGitHub(
+			hosts.GitHubConfig{ClientID: clientID, LoginURL: srv.URL, APIURL: srv.URL},
+			nil,
+		)
 		_, _, err := g.Installations(context.Background(), "test-access-SECRET")
 		if err == nil || errors.Is(err, hosts.ErrUnauthorized) {
 			t.Errorf("HTTP %d: Installations = %v, want a plain error", status, err)

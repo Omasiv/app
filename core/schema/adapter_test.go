@@ -31,18 +31,34 @@ func TestInferWith(t *testing.T) {
 	site := fstest.MapFS{"content/notes/a.md": yamlFile("title: A")}
 	cCalled := false
 	a := fakeAdapter{name: "a", cols: []Collection{{Name: "a", Path: "a"}}}
-	b := fakeAdapter{name: "b", detect: true, cols: []Collection{{Name: "b", Path: "stuff/", Fields: []Field{{Name: "tags", Type: List}}}}, warnings: []string{"careful"}}
-	c := fakeAdapter{name: "c", detect: true, cols: []Collection{{Name: "c", Path: "c"}}, called: &cCalled}
+	b := fakeAdapter{
+		name:   "b",
+		detect: true,
+		cols: []Collection{
+			{Name: "b", Path: "stuff/", Fields: []Field{{Name: "tags", Type: List}}},
+		},
+		warnings: []string{"careful"},
+	}
+	c := fakeAdapter{
+		name:   "c",
+		detect: true,
+		cols:   []Collection{{Name: "c", Path: "c"}},
+		called: &cCalled,
+	}
 
 	s, err := InferWith(site, []Adapter{a, b, c})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Source != SourceInferred || s.Generator != "b" || len(s.Collections) != 1 || !reflect.DeepEqual(s.Warnings, []string{"careful"}) || cCalled {
+	if s.Source != SourceInferred || s.Generator != "b" || len(s.Collections) != 1 ||
+		!reflect.DeepEqual(s.Warnings, []string{"careful"}) ||
+		cCalled {
 		t.Fatalf("schema = %+v, c called: %v", s, cCalled)
 	}
 	// Collections are finished like a parsed config's.
-	if got := s.Collections[0]; got.Path != "stuff" || got.Label != "B" || got.Filename != "{slug}.md" || got.Fields[0].Of != String {
+	if got := s.Collections[0]; got.Path != "stuff" || got.Label != "B" ||
+		got.Filename != "{slug}.md" ||
+		got.Fields[0].Of != String {
 		t.Errorf("collection = %+v", got)
 	}
 	if err := s.Validate(); err != nil {
@@ -52,13 +68,16 @@ func TestInferWith(t *testing.T) {
 	// The detected adapter finds nothing: the generic one answers.
 	b.cols = nil
 	s, err = InferWith(site, []Adapter{a, b, c})
-	if err != nil || s.Generator != "generic" || len(s.Collections) != 1 || s.Collections[0].Path != "content/notes" || !reflect.DeepEqual(s.Warnings, []string{"careful"}) {
+	if err != nil || s.Generator != "generic" || len(s.Collections) != 1 ||
+		s.Collections[0].Path != "content/notes" ||
+		!reflect.DeepEqual(s.Warnings, []string{"careful"}) {
 		t.Errorf("fallback: %+v, %v", s, err)
 	}
 
 	boom := errors.New("boom")
 	b.err = boom
-	if _, err = InferWith(site, []Adapter{a, b, c}); !errors.Is(err, boom) || !strings.Contains(err.Error(), "b") {
+	if _, err = InferWith(site, []Adapter{a, b, c}); !errors.Is(err, boom) ||
+		!strings.Contains(err.Error(), "b") {
 		t.Errorf("adapter error: %v", err)
 	}
 
@@ -69,7 +88,9 @@ func TestInferWith(t *testing.T) {
 	}
 
 	s, err = InferWith(fstest.MapFS{}, []Adapter{a})
-	if err != nil || s.Source != SourceInferred || s.Generator != "generic" || s.Collections == nil || len(s.Collections) != 0 {
+	if err != nil || s.Source != SourceInferred || s.Generator != "generic" ||
+		s.Collections == nil ||
+		len(s.Collections) != 0 {
 		t.Errorf("empty site: %+v, %v", s, err)
 	}
 	if err := s.Validate(); err != nil {
@@ -97,7 +118,8 @@ func TestGenericAdapter(t *testing.T) {
 	if err := s.Validate(); err != nil {
 		t.Error(err)
 	}
-	if as := Adapters(); len(as) == 0 || as[len(as)-1].Name() != "generic" || !Generic().Detect(fstest.MapFS{}) {
+	if as := Adapters(); len(as) == 0 || as[len(as)-1].Name() != "generic" ||
+		!Generic().Detect(fstest.MapFS{}) {
 		t.Errorf("Adapters() must end with the generic adapter")
 	}
 }

@@ -69,7 +69,12 @@ func TestWritePressroomURL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := strings.Replace(writeBase, "    path: content/posts\n", "    path: content/posts\n    url: /blog/{slug}/\n", 1)
+	want := strings.Replace(
+		writeBase,
+		"    path: content/posts\n",
+		"    path: content/posts\n    url: /blog/{slug}/\n",
+		1,
+	)
 	if !strings.Contains(string(out), "    path: content/posts\n    url: /blog/{slug}/\n") {
 		t.Fatalf("url not after path:\n%s", out)
 	}

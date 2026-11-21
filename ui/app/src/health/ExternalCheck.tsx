@@ -23,19 +23,22 @@ export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps
   const live = useRef(true);
   const running = useRef(false);
 
-  const refresh = useCallback(async (opened = false) => {
-    try {
-      const s = await bridge.externalCheckStatus(siteId);
-      if (!live.current) return;
-      const was = running.current;
-      running.current = s.running;
-      setStatus(s);
-      // A pass that ended while this was not on screen: the report is out of date.
-      if ((was || opened) && !s.running && (was || s.total > 0)) finished.current();
-    } catch (e) {
-      if (live.current) setError(errorText(e));
-    }
-  }, [bridge, siteId]);
+  const refresh = useCallback(
+    async (opened = false) => {
+      try {
+        const s = await bridge.externalCheckStatus(siteId);
+        if (!live.current) return;
+        const was = running.current;
+        running.current = s.running;
+        setStatus(s);
+        // A pass that ended while this was not on screen: the report is out of date.
+        if ((was || opened) && !s.running && (was || s.total > 0)) finished.current();
+      } catch (e) {
+        if (live.current) setError(errorText(e));
+      }
+    },
+    [bridge, siteId],
+  );
 
   useEffect(() => {
     live.current = true;
@@ -72,8 +75,17 @@ export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps
 
   return (
     <div className="pr-row">
-      <button type="button" className="pr-icon-btn" aria-label="Check external links" title={online ? "Check external links" : "Checking external links needs a connection"} disabled={status.running || !online} onClick={() => void start()}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" /></svg>
+      <button
+        type="button"
+        className="pr-icon-btn"
+        aria-label="Check external links"
+        title={online ? "Check external links" : "Checking external links needs a connection"}
+        disabled={status.running || !online}
+        onClick={() => void start()}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" />
+        </svg>
       </button>
       {status.running && (
         <>
@@ -82,7 +94,11 @@ export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps
         </>
       )}
       <OfflineNote online={online} needs="Checking external links" />
-      {error && <Notice kind="error" title="Could not check external links">{error}</Notice>}
+      {error && (
+        <Notice kind="error" title="Could not check external links">
+          {error}
+        </Notice>
+      )}
     </div>
   );
 }

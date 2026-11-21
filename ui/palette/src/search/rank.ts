@@ -15,5 +15,7 @@ function ranges(indexes: ReadonlyArray<number>): [number, number][] {
 /** Best fuzzy matches on the title, at most `limit`; with no text, the first items as they are. */
 export function rank(items: PaletteItem[], text: string, limit: number): Ranked[] {
   if (!text) return items.slice(0, limit).map((item) => ({ item, highlight: [] }));
-  return fuzzysort.go(text, items, { key: "title", limit }).map((r) => ({ item: r.obj, highlight: ranges(r.indexes) }));
+  return fuzzysort
+    .go(text, items, { key: "title", limit })
+    .map((r) => ({ item: r.obj, highlight: ranges(r.indexes) }));
 }

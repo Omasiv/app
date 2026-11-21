@@ -54,10 +54,24 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
   const shown = (items ?? []).filter((r) => !q || matches(r, q));
 
   return (
-    <div className="pe-refs" role="dialog" aria-label="Reference a saved item" onKeyDown={(e) => e.key === "Escape" && onClose()}>
+    <div
+      className="pe-refs"
+      role="dialog"
+      aria-label="Reference a saved item"
+      onKeyDown={(e) => e.key === "Escape" && onClose()}
+    >
       <div className="pe-refs-head">
-        <input type="search" aria-label="Search saved items" placeholder="Search saved items" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
-        <button type="button" onClick={onClose}>Close</button>
+        <input
+          type="search"
+          aria-label="Search saved items"
+          placeholder="Search saved items"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          autoFocus
+        />
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
       </div>
       {error && <p role="alert">{error}</p>}
       {items === null && !error && <p>Loading…</p>}
@@ -65,7 +79,15 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
       <ul className="pe-refs-list">
         {shown.map((r) => (
           <li key={r.id}>
-            <button type="button" aria-pressed={picked?.id === r.id} onClick={() => { setPicked(r); setQuoting(false); setCopy(null); }}>
+            <button
+              type="button"
+              aria-pressed={picked?.id === r.id}
+              onClick={() => {
+                setPicked(r);
+                setQuoting(false);
+                setCopy(null);
+              }}
+            >
               <span>{r.title}</span> <small>{r.site}</small>
             </button>
           </li>
@@ -73,9 +95,17 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
       </ul>
       {picked && (
         <div className="pe-refs-actions">
-          <button type="button" onClick={() => onInsert(formatLink(picked, false))}>Insert link</button>
-          {picked.discussion && <button type="button" onClick={() => onInsert(formatLink(picked, true))}>Link discussion</button>}
-          <button type="button" onClick={quote}>Quote</button>
+          <button type="button" onClick={() => onInsert(formatLink(picked, false))}>
+            Insert link
+          </button>
+          {picked.discussion && (
+            <button type="button" onClick={() => onInsert(formatLink(picked, true))}>
+              Link discussion
+            </button>
+          )}
+          <button type="button" onClick={quote}>
+            Quote
+          </button>
         </div>
       )}
       {picked && quoting && copy === null && !error && <p>Loading the saved copy…</p>}
@@ -85,15 +115,29 @@ export function ReferencePicker({ source, onInsert, onClose }: ReferencePickerPr
             <ul>
               {copy.highlights.map((h, i) => (
                 <li key={i}>
-                  <button type="button" aria-label={`Quote highlight: ${h}`} onClick={() => onInsert(formatQuote(h, picked))}>“{h}”</button>
+                  <button
+                    type="button"
+                    aria-label={`Quote highlight: ${h}`}
+                    onClick={() => onInsert(formatQuote(h, picked))}
+                  >
+                    “{h}”
+                  </button>
                 </li>
               ))}
             </ul>
           )}
           {copy.text ? (
             <>
-              <textarea ref={copyRef} aria-label="Saved copy" readOnly value={copy.text} rows={12} />
-              <button type="button" onClick={quoteSelection}>Quote selection</button>
+              <textarea
+                ref={copyRef}
+                aria-label="Saved copy"
+                readOnly
+                value={copy.text}
+                rows={12}
+              />
+              <button type="button" onClick={quoteSelection}>
+                Quote selection
+              </button>
             </>
           ) : (
             <p>No saved copy</p>

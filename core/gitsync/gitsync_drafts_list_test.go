@@ -10,7 +10,11 @@ import (
 
 func saveDraft(t *testing.T, r *gitsync.Repo, name string, files map[string]string) string {
 	t.Helper()
-	ch := gitsync.Change{Message: "draft: " + name, Author: who("desktop"), Files: map[string][]byte{}}
+	ch := gitsync.Change{
+		Message: "draft: " + name,
+		Author:  who("desktop"),
+		Files:   map[string][]byte{},
+	}
 	for p, c := range files {
 		ch.Files[p] = []byte(c)
 	}
@@ -43,7 +47,12 @@ func TestListDraftsAfterSaves(t *testing.T) {
 	_, url := seed(t)
 	r := device(t, url)
 	main := mustRev(t)(r.MainRev())
-	revA := saveDraft(t, r, "posts/a", map[string]string{"content/posts/a.md": "---\ntitle: A\n---\n", "static/a.jpg": "x"})
+	revA := saveDraft(
+		t,
+		r,
+		"posts/a",
+		map[string]string{"content/posts/a.md": "---\ntitle: A\n---\n", "static/a.jpg": "x"},
+	)
 	saveDraft(t, r, "pages/b", map[string]string{"content/pages/b.md": "---\ntitle: B\n---\n"})
 	got, err := r.ListDrafts()
 	if err != nil || len(got) != 2 {

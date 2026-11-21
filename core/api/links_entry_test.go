@@ -47,7 +47,15 @@ func TestEntryLinksOutgoing(t *testing.T) {
 		urls = append(urls, l.URL)
 		byURL[l.URL] = l
 	}
-	want := []string{"/posts/b/", "/posts/b/#setup", "/posts/gone/", "https://ext.test/x", "https://ok.test/", "https://new.test/", "#intro"}
+	want := []string{
+		"/posts/b/",
+		"/posts/b/#setup",
+		"/posts/gone/",
+		"https://ext.test/x",
+		"https://ok.test/",
+		"https://new.test/",
+		"#intro",
+	}
 	if len(urls) != len(want) {
 		t.Fatalf("outgoing urls = %v", urls)
 	}
@@ -56,7 +64,9 @@ func TestEntryLinksOutgoing(t *testing.T) {
 			t.Fatalf("outgoing urls = %v, want %v", urls, want)
 		}
 	}
-	if l := byURL["/posts/b/"]; l.Status != "ok" || l.Target == nil || l.Target.Path != "content/posts/b.md" || l.Line != 5 {
+	if l := byURL["/posts/b/"]; l.Status != "ok" || l.Target == nil ||
+		l.Target.Path != "content/posts/b.md" ||
+		l.Line != 5 {
 		t.Errorf("/posts/b/ = %+v", l)
 	}
 	if l := byURL["/posts/b/#setup"]; l.Status != "ok" || l.Target == nil {
@@ -89,7 +99,11 @@ func TestEntryLinksIncoming(t *testing.T) {
 	for _, l := range got.Incoming {
 		from = append(from, l.Ref.Path+"|"+l.URL)
 	}
-	want := []string{"content/posts/a.md|/posts/b/", "content/posts/a.md|/posts/b/#setup", "content/posts/c.md|/posts/b/"}
+	want := []string{
+		"content/posts/a.md|/posts/b/",
+		"content/posts/a.md|/posts/b/#setup",
+		"content/posts/c.md|/posts/b/",
+	}
 	if len(from) != len(want) {
 		t.Fatalf("incoming = %v", from)
 	}
@@ -119,7 +133,10 @@ func TestEntryLinksNeverNilAndUnknown(t *testing.T) {
 	if err != nil || c.Outgoing == nil || c.Incoming == nil || len(c.Incoming) != 0 {
 		t.Fatalf("%+v %v", c, err)
 	}
-	if _, err := s.EntryLinks(site.ID, EntryRef{Collection: "posts", Path: "content/posts/zzz.md"}); !errors.Is(err, ErrNotFound) {
+	if _, err := s.EntryLinks(site.ID, EntryRef{Collection: "posts", Path: "content/posts/zzz.md"}); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Errorf("missing entry: %v", err)
 	}
 	if _, err := s.EntryLinks("nope", EntryRef{}); !errors.Is(err, ErrNotFound) {

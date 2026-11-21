@@ -27,7 +27,11 @@ type opmlOutline struct {
 	Children []opmlOutline `xml:"outline"`
 }
 
-var opmlType = map[Kind]string{KindFeed: "rss", KindBluesky: "bluesky", KindStandard: "standard-site"}
+var opmlType = map[Kind]string{
+	KindFeed:     "rss",
+	KindBluesky:  "bluesky",
+	KindStandard: "standard-site",
+}
 
 // ReadOPML reads subscriptions. A top-level outline with children is a folder; deeper nesting
 // is flattened into the top-level folder. Outlines without an address are ignored.
@@ -73,7 +77,13 @@ func WriteOPML(w io.Writer, title string, sources []Source) error {
 	d.Head.Title = title
 	folders := map[string]int{}
 	for _, s := range sources {
-		o := opmlOutline{Type: opmlType[s.Kind], Text: s.Title, Title: s.Title, XMLURL: s.URL, HTMLURL: s.SiteURL}
+		o := opmlOutline{
+			Type:    opmlType[s.Kind],
+			Text:    s.Title,
+			Title:   s.Title,
+			XMLURL:  s.URL,
+			HTMLURL: s.SiteURL,
+		}
 		if o.Text == "" {
 			o.Text = s.URL
 		}

@@ -8,7 +8,11 @@ import { css, renderThemed } from "../support/render";
 describe("Popover", () => {
   it("opens from its trigger and closes on Escape", async () => {
     const user = userEvent.setup();
-    renderThemed(<Popover trigger={<Button>More</Button>}><span>Inside</span></Popover>);
+    renderThemed(
+      <Popover trigger={<Button>More</Button>}>
+        <span>Inside</span>
+      </Popover>,
+    );
     expect(screen.queryByText("Inside")).toBeNull();
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(await screen.findByText("Inside")).toBeTruthy();
@@ -17,7 +21,11 @@ describe("Popover", () => {
   });
   it("dark variant inverts the surface", async () => {
     const user = userEvent.setup();
-    renderThemed(<Popover dark trigger={<Button>More</Button>}><span>Inside</span></Popover>);
+    renderThemed(
+      <Popover dark trigger={<Button>More</Button>}>
+        <span>Inside</span>
+      </Popover>,
+    );
     await user.click(screen.getByRole("button", { name: "More" }));
     await screen.findByText("Inside");
     const bg = css(screen.getByTestId("popover-content"), "background-color");

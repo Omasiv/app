@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { parseQuery, rank, visibleWhenEmpty, wanted, type PaletteItem, type PaletteSource, type Ranked } from "../search";
+import {
+  parseQuery,
+  rank,
+  visibleWhenEmpty,
+  wanted,
+  type PaletteItem,
+  type PaletteSource,
+  type Ranked,
+} from "../search";
 
 export interface ResultGroup {
   source: PaletteSource;
@@ -12,8 +20,14 @@ const DEBOUNCE = 80;
 /** Ranked groups for a query; async sources answer after a short pause, and only for the latest query. */
 export function useResults(query: string, sources: PaletteSource[]): ResultGroup[] {
   const { prefix, text } = useMemo(() => parseQuery(query), [query]);
-  const active = useMemo(() => sources.filter((s) => wanted(s, prefix) && visibleWhenEmpty(s, text)), [sources, prefix, text]);
-  const [async, setAsync] = useState<{ key: string; bySource: Map<string, { source: PaletteSource; rows: Ranked[]; notice?: string }> }>({ key: "", bySource: new Map() });
+  const active = useMemo(
+    () => sources.filter((s) => wanted(s, prefix) && visibleWhenEmpty(s, text)),
+    [sources, prefix, text],
+  );
+  const [async, setAsync] = useState<{
+    key: string;
+    bySource: Map<string, { source: PaletteSource; rows: Ranked[]; notice?: string }>;
+  }>({ key: "", bySource: new Map() });
   const key = `${prefix ?? ""}\u0000${text}`;
 
   useEffect(() => {
@@ -23,7 +37,7 @@ export function useResults(query: string, sources: PaletteSource[]): ResultGroup
     const timer = setTimeout(() => {
       for (const s of remote) {
         const search = s.items as (q: string) => Promise<PaletteItem[]>;
-            // A source that throws at once counts as a failed one.
+        // A source that throws at once counts as a failed one.
         new Promise<PaletteItem[]>((resolve) => resolve(search(text))).then(
           (items) => {
             if (!live) return; // a newer query took over
@@ -31,7 +45,13 @@ export function useResults(query: string, sources: PaletteSource[]): ResultGroup
               const bySource = new Map(cur.key === key ? cur.bySource : []);
               const notice = items.find((item) => item.status)?.title;
               const selectable = items.filter((item) => !item.status);
-              bySource.set(s.id, { source: s, notice, rows: s.ranked ? selectable.slice(0, s.limit ?? 5).map((item) => ({ item, highlight: [] })) : rank(selectable, text, s.limit ?? 5) });
+              bySource.set(s.id, {
+                source: s,
+                notice,
+                rows: s.ranked
+                  ? selectable.slice(0, s.limit ?? 5).map((item) => ({ item, highlight: [] }))
+                  : rank(selectable, text, s.limit ?? 5),
+              });
               return { key, bySource };
             });
           },

@@ -52,7 +52,8 @@ func TestFixturesRoundTripUnchanged(t *testing.T) {
 // The edge fixtures only test anything if they still have their odd bytes.
 func TestEdgeFixturesKeepTheirBytes(t *testing.T) {
 	f := fixtures(t)
-	if b := f["edge/crlf.md"]; !bytes.Contains(b, []byte("\r\n")) || bytes.Contains(bytes.ReplaceAll(b, []byte("\r\n"), nil), []byte("\n")) {
+	if b := f["edge/crlf.md"]; !bytes.Contains(b, []byte("\r\n")) ||
+		bytes.Contains(bytes.ReplaceAll(b, []byte("\r\n"), nil), []byte("\n")) {
 		t.Error("edge/crlf.md must use CRLF on every line")
 	}
 	if !bytes.HasPrefix(f["edge/bom.md"], []byte("\xef\xbb\xbf---")) {
@@ -115,7 +116,8 @@ func TestFixtureEditsTouchOnlyTheKeySpan(t *testing.T) {
 				}
 				edits++
 				out := e.Bytes()
-				if !bytes.HasPrefix(out, head) || !bytes.HasSuffix(out, tail) || len(out) < len(head)+len(tail) {
+				if !bytes.HasPrefix(out, head) || !bytes.HasSuffix(out, tail) ||
+					len(out) < len(head)+len(tail) {
 					t.Errorf("%s: %s %q changed lines outside the key:\n%s", name, op, s.key, out)
 				}
 			}

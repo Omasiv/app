@@ -13,7 +13,8 @@ export function splitName(name: string): { stem: string; ext: string } {
 
 /** Health flags images over this (500 KB) too: they slow pages down. */
 export const LARGE_BYTES = 500 * 1024;
-export const isLarge = (item: MediaItem) => item.kind === "image" && item.size !== null && item.size > LARGE_BYTES;
+export const isLarge = (item: MediaItem) =>
+  item.kind === "image" && item.size !== null && item.size > LARGE_BYTES;
 
 export const isDotfile = (item: MediaItem) => mediaName(item).startsWith(".");
 
@@ -29,19 +30,37 @@ export function formatOf(item: MediaItem): string {
   return ext === "JPG" ? "JPEG" : ext || "File";
 }
 
-export const folderOf = (item: MediaItem) => (item.path || item.key || "").split("/").slice(0, -1).join("/");
+export const folderOf = (item: MediaItem) =>
+  (item.path || item.key || "").split("/").slice(0, -1).join("/");
 
 export type KindTab = "all" | "image" | "video" | "document" | "other";
-export const KIND_TABS: Array<[KindTab, string]> = [["all", "All"], ["image", "Images"], ["video", "Video"], ["document", "Documents"], ["other", "Other"]];
+export const KIND_TABS: Array<[KindTab, string]> = [
+  ["all", "All"],
+  ["image", "Images"],
+  ["video", "Video"],
+  ["document", "Documents"],
+  ["other", "Other"],
+];
 
 export function kindTab(item: MediaItem): Exclude<KindTab, "all"> {
   if (item.kind === "image" || item.kind === "video") return item.kind;
-  if (item.kind === "document" || /\.(pdf|docx?|xlsx?|pptx?|txt|md|epub|csv)$/i.test(mediaName(item))) return "document";
+  if (
+    item.kind === "document" ||
+    /\.(pdf|docx?|xlsx?|pptx?|txt|md|epub|csv)$/i.test(mediaName(item))
+  )
+    return "document";
   return "other";
 }
 
 export type SortKey = "name" | "size" | "used" | "type" | "newest" | "listed";
-export const SORTS: Array<[SortKey, string]> = [["listed", "Default"], ["name", "Name"], ["size", "Size"], ["used", "Most used"], ["type", "Type"], ["newest", "Newest"]];
+export const SORTS: Array<[SortKey, string]> = [
+  ["listed", "Default"],
+  ["name", "Name"],
+  ["size", "Size"],
+  ["used", "Most used"],
+  ["type", "Type"],
+  ["newest", "Newest"],
+];
 
 /** Files with no date (older than this device's records, in a repository) always come last, whichever way the sort runs. */
 const stamp = (i: MediaItem) => (i.modified ? Date.parse(i.modified) : NaN);
@@ -51,12 +70,19 @@ export function sortItems(items: MediaItem[], by: SortKey, oldestFirst = false):
   const out = [...items];
   if (by === "newest") {
     const dir = oldestFirst ? 1 : -1;
-    out.sort((a, b) => (Number.isNaN(stamp(a)) ? 1 : 0) - (Number.isNaN(stamp(b)) ? 1 : 0) || dir * ((stamp(a) || 0) - (stamp(b) || 0)));
+    out.sort(
+      (a, b) =>
+        (Number.isNaN(stamp(a)) ? 1 : 0) - (Number.isNaN(stamp(b)) ? 1 : 0) ||
+        dir * ((stamp(a) || 0) - (stamp(b) || 0)),
+    );
     return out;
   }
   if (by === "name") out.sort((a, b) => mediaName(a).localeCompare(mediaName(b)));
   if (by === "size") out.sort((a, b) => (b.size ?? -1) - (a.size ?? -1));
-  if (by === "type") out.sort((a, b) => formatOf(a).localeCompare(formatOf(b)) || mediaName(a).localeCompare(mediaName(b)));
+  if (by === "type")
+    out.sort(
+      (a, b) => formatOf(a).localeCompare(formatOf(b)) || mediaName(a).localeCompare(mediaName(b)),
+    );
   if (by === "used") out.sort((a, b) => b.usage.length - a.usage.length);
   return out;
 }

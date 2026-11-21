@@ -36,7 +36,8 @@ var ErrS3 = errors.New("media: upload failed")
 
 // Key joins a prefix (with {year} and {month} filled in) and a file name.
 func Key(prefix, name string, now time.Time) string {
-	prefix = strings.NewReplacer("{year}", now.Format("2006"), "{month}", now.Format("01")).Replace(strings.Trim(prefix, "/"))
+	prefix = strings.NewReplacer("{year}", now.Format("2006"), "{month}", now.Format("01")).
+		Replace(strings.Trim(prefix, "/"))
 	if prefix == "" {
 		return name
 	}
@@ -158,10 +159,17 @@ func (s S3) sign(req *http.Request, body []byte, t time.Time) {
 	amzDate := t.Format("20060102T150405Z")
 	req.Header.Set("X-Amz-Date", amzDate)
 	req.Header.Set("X-Amz-Content-Sha256", hex.EncodeToString(payload[:]))
-	req.Header.Set("Authorization", authorization(req, s.AccessKey, s.Secret, region, hex.EncodeToString(payload[:]), t))
+	req.Header.Set(
+		"Authorization",
+		authorization(req, s.AccessKey, s.Secret, region, hex.EncodeToString(payload[:]), t),
+	)
 }
 
-func authorization(req *http.Request, accessKey, secret, region, payloadHash string, t time.Time) string {
+func authorization(
+	req *http.Request,
+	accessKey, secret, region, payloadHash string,
+	t time.Time,
+) string {
 	headers := map[string]string{"host": req.URL.Host}
 	for k, v := range req.Header {
 		if lk := strings.ToLower(k); lk != "authorization" {
@@ -182,11 +190,25 @@ func authorization(req *http.Request, accessKey, secret, region, payloadHash str
 	if uri == "" {
 		uri = "/"
 	}
-	canonical := strings.Join([]string{req.Method, uri, canonicalQuery(req.URL.Query()), canonHeaders.String(), signed, payloadHash}, "\n")
+	canonical := strings.Join(
+		[]string{
+			req.Method,
+			uri,
+			canonicalQuery(req.URL.Query()),
+			canonHeaders.String(),
+			signed,
+			payloadHash,
+		},
+		"\n",
+	)
 	day := t.Format("20060102")
 	scope := day + "/" + region + "/s3/aws4_request"
 	sum := sha256.Sum256([]byte(canonical))
-	toSign := "AWS4-HMAC-SHA256\n" + t.Format("20060102T150405Z") + "\n" + scope + "\n" + hex.EncodeToString(sum[:])
+	toSign := "AWS4-HMAC-SHA256\n" + t.Format(
+		"20060102T150405Z",
+	) + "\n" + scope + "\n" + hex.EncodeToString(
+		sum[:],
+	)
 	key := hmacSHA([]byte("AWS4"+secret), day)
 	key = hmacSHA(key, region)
 	key = hmacSHA(key, "s3")
@@ -222,7 +244,10 @@ func hmacSHA(key []byte, data string) []byte {
 func uriEncode(s string) string {
 	var b strings.Builder
 	for _, c := range []byte(s) {
-		if c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '_' || c == '.' || c == '~' {
+		if c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' ||
+			c == '_' ||
+			c == '.' ||
+			c == '~' {
 			b.WriteByte(c)
 		} else {
 			fmt.Fprintf(&b, "%%%02X", c)

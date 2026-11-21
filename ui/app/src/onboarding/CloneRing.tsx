@@ -15,16 +15,31 @@ export function CloneRing({ phase }: { phase: string }) {
   const failed = phase === "failed";
   return (
     <div className="pr-ring" role={failed ? "alert" : "status"} data-phase={phase}>
-      <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" className={active ? "pr-ring-turn" : undefined}>
+      <svg
+        viewBox="0 0 40 40"
+        width="40"
+        height="40"
+        aria-hidden="true"
+        className={active ? "pr-ring-turn" : undefined}
+      >
         <circle cx="20" cy="20" r={R} className="pr-ring-track" />
         <circle
-          cx="20" cy="20" r={R} className="pr-ring-arc" strokeDasharray={`${C * filled} ${C}`}
+          cx="20"
+          cy="20"
+          r={R}
+          className="pr-ring-arc"
+          strokeDasharray={`${C * filled} ${C}`}
           transform="rotate(-90 20 20)"
         />
       </svg>
       <span>
         {cloneLabels[phase] ?? phase}
-        {active && <small className="pr-muted"> · step {at + 1} of {CLONE_STEPS.length}</small>}
+        {active && (
+          <small className="pr-muted">
+            {" "}
+            · step {at + 1} of {CLONE_STEPS.length}
+          </small>
+        )}
       </span>
     </div>
   );

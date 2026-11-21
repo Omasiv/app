@@ -2,7 +2,14 @@ import { useState } from "react";
 import { useAddSite } from "../onboarding";
 import { ADD_STEPS } from "../onboarding/AddingStep";
 import { collectionIcon } from "./collectionIcon";
-import { NavIcon, NavItem, NavSection, SiteTile, SpacesRow, type NavIconName } from "@pressroom/components";
+import {
+  NavIcon,
+  NavItem,
+  NavSection,
+  SiteTile,
+  SpacesRow,
+  type NavIconName,
+} from "@pressroom/components";
 import type { Account, Collection, SchemaFile, SiteSummary } from "@pressroom/bridge";
 import { SETTINGS_TABS, isAccountTab } from "../settings/settingsTabs";
 import { identityCount } from "../settings/uses";
@@ -41,10 +48,28 @@ export interface SidebarProps {
 }
 
 /** The Library's filters: which saved items the screen lists. */
-function LibraryNav({ screen, counts, onGo, compact }: { screen: Extract<Screen, { kind: "library" }>; counts: LibraryCounts | null; onGo(s: Screen): void; compact: boolean }) {
+function LibraryNav({
+  screen,
+  counts,
+  onGo,
+  compact,
+}: {
+  screen: Extract<Screen, { kind: "library" }>;
+  counts: LibraryCounts | null;
+  onGo(s: Screen): void;
+  compact: boolean;
+}) {
   const go = (filter?: LibraryFilter) => onGo({ kind: "library", ...(filter ? { filter } : {}) });
   const row = (label: string, icon: NavIconName, filter: LibraryFilter | undefined, n?: number) => (
-    <NavItem key={label} label={label} icon={<NavIcon name={icon} />} count={n || undefined} compact={compact} selected={screen.filter === filter} onPress={() => go(filter)} />
+    <NavItem
+      key={label}
+      label={label}
+      icon={<NavIcon name={icon} />}
+      count={n || undefined}
+      compact={compact}
+      selected={screen.filter === filter}
+      onPress={() => go(filter)}
+    />
   );
   return (
     <>
@@ -63,33 +88,92 @@ function LibraryNav({ screen, counts, onGo, compact }: { screen: Extract<Screen,
 }
 
 /** The Reader's feeds: everything, what is unread, then each folder's subscriptions. */
-function ReaderNav({ screen, sources, onGo, compact }: { screen: Extract<Screen, { kind: "reader" | "explore" }>; sources: Subscription[] | null; onGo(s: Screen): void; compact: boolean }) {
+function ReaderNav({
+  screen,
+  sources,
+  onGo,
+  compact,
+}: {
+  screen: Extract<Screen, { kind: "reader" | "explore" }>;
+  sources: Subscription[] | null;
+  onGo(s: Screen): void;
+  compact: boolean;
+}) {
   const repo = useReaderRepo();
   const list = sources ?? [];
   const total = list.reduce((n, s) => n + s.unread, 0);
   const exploring = screen.kind === "explore";
-  const rs = screen.kind === "reader" ? screen : { source: undefined, folder: undefined, all: false };
+  const rs =
+    screen.kind === "reader" ? screen : { source: undefined, folder: undefined, all: false };
   const wide = !exploring && !rs.source && !rs.folder;
-  const folders = [...new Set(list.map((s) => s.folder))].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));
+  const folders = [...new Set(list.map((s) => s.folder))].sort((a, b) =>
+    a === "" ? 1 : b === "" ? -1 : a.localeCompare(b),
+  );
   return (
     <>
       <NavSection title={compact ? undefined : "Reader"}>
-        <NavItem label="Unread" icon={<NavIcon name="feed" />} count={total || undefined} compact={compact} selected={wide && !rs.all} onPress={() => onGo({ kind: "reader" })} />
-        <NavItem label="All items" icon={<NavIcon name="doc" />} compact={compact} selected={wide && !!rs.all} onPress={() => onGo({ kind: "reader", all: true })} />
-        <NavItem label="Explore" icon={<NavIcon name="plus" />} compact={compact} selected={exploring} onPress={() => onGo({ kind: "explore" })} />
+        <NavItem
+          label="Unread"
+          icon={<NavIcon name="feed" />}
+          count={total || undefined}
+          compact={compact}
+          selected={wide && !rs.all}
+          onPress={() => onGo({ kind: "reader" })}
+        />
+        <NavItem
+          label="All items"
+          icon={<NavIcon name="doc" />}
+          compact={compact}
+          selected={wide && !!rs.all}
+          onPress={() => onGo({ kind: "reader", all: true })}
+        />
+        <NavItem
+          label="Explore"
+          icon={<NavIcon name="plus" />}
+          compact={compact}
+          selected={exploring}
+          onPress={() => onGo({ kind: "explore" })}
+        />
       </NavSection>
       {folders.map((f) => (
         <NavSection key={f || "__none"} title={compact ? undefined : f || "Feeds"}>
-          {list.filter((s) => s.folder === f).map((s) => (
-            <NavItem key={s.id} label={s.title} tag={<KindIcon kind={s.kind} />} icon={<FeedTile title={s.title} />} count={s.unread || undefined} alert={s.error ? 1 : undefined} compact={compact}
-              selected={rs.source === s.id} onPress={() => onGo({ kind: "reader", source: s.id, ...(rs.all ? { all: true } : {}) })} />
-          ))}
+          {list
+            .filter((s) => s.folder === f)
+            .map((s) => (
+              <NavItem
+                key={s.id}
+                label={s.title}
+                tag={<KindIcon kind={s.kind} />}
+                icon={<FeedTile title={s.title} />}
+                count={s.unread || undefined}
+                alert={s.error ? 1 : undefined}
+                compact={compact}
+                selected={rs.source === s.id}
+                onPress={() =>
+                  onGo({ kind: "reader", source: s.id, ...(rs.all ? { all: true } : {}) })
+                }
+              />
+            ))}
         </NavSection>
       ))}
       {repo && !compact && (
         <div className="rd-repo" aria-label="Reader repository">
-          <span><span className="rd-repo-dot" aria-hidden="true" /><b>{repo.repoUrl ? repo.repoUrl.replace(/^https?:\/\/[^/]+\//, "").replace(/\.git$/, "") : "On this device only"}</b>{repo.repoUrl && <span className="rd-repo-branch">{repo.branch}</span>}</span>
-          <span className="rd-repo-sub">{repo.repoUrl ? (repo.lastSync ? `Synced ${timeAgo(repo.lastSync, Date.now())}` : "Not synced yet") : "Nothing is backed up yet"}</span>
+          <span>
+            <span className="rd-repo-dot" aria-hidden="true" />
+            <b>
+              {repo.repoUrl
+                ? repo.repoUrl.replace(/^https?:\/\/[^/]+\//, "").replace(/\.git$/, "")
+                : "On this device only"}
+            </b>
+            {repo.repoUrl && <span className="rd-repo-branch">{repo.branch}</span>}
+          </span>
+          <span className="rd-repo-sub">
+            {repo.repoUrl
+              ? repo.lastSync
+                ? `Synced ${timeAgo(repo.lastSync, Date.now())}`
+                : "Not synced yet"
+              : "Nothing is backed up yet"}
+          </span>
         </div>
       )}
     </>
@@ -126,117 +210,237 @@ export function Sidebar(p: SidebarProps) {
     if (el && !el.getAttribute("title")) el.setAttribute("title", el.dataset.tip ?? "");
     setTip(null);
   };
-  const item = (label: string, icon: NavIconName, to: Screen, extra: { count?: number; alert?: number; on?: boolean } = {}) => (
-    <NavItem key={label} label={label} icon={<NavIcon name={icon} />} count={extra.count} alert={extra.alert} compact={compact}
-      selected={extra.on ?? same(s, to)} onPress={() => p.onGo(to)} />
+  const item = (
+    label: string,
+    icon: NavIconName,
+    to: Screen,
+    extra: { count?: number; alert?: number; on?: boolean } = {},
+  ) => (
+    <NavItem
+      key={label}
+      label={label}
+      icon={<NavIcon name={icon} />}
+      count={extra.count}
+      alert={extra.alert}
+      compact={compact}
+      selected={extra.on ?? same(s, to)}
+      onPress={() => p.onGo(to)}
+    />
   );
   const inCollection = (name: string) =>
-    (s.kind === "collection" && s.collection === name) || (s.kind === "new-entry" && s.collection === name) || (s.kind === "entry" && s.ref.collection === name);
+    (s.kind === "collection" && s.collection === name) ||
+    (s.kind === "new-entry" && s.collection === name) ||
+    (s.kind === "entry" && s.ref.collection === name);
   const person = p.account?.username || p.account?.label || "";
   const settings: Screen = { kind: "settings", siteId: p.siteId, tab: "git" };
 
   return (
     <nav
-      className={`pr-sidebar${compact ? " pr-sidebar-rail" : ""}`} aria-label={compact ? "Sidebar, collapsed" : "Site"}
+      className={`pr-sidebar${compact ? " pr-sidebar-rail" : ""}`}
+      aria-label={compact ? "Sidebar, collapsed" : "Site"}
       onMouseOver={compact ? (e) => showTip(e.target as HTMLElement) : undefined}
       onMouseOut={compact ? (e) => hideTip(e.target as HTMLElement) : undefined}
     >
-      {compact && tip && <span className="pr-tip" role="presentation" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>}
+      {compact && tip && (
+        <span className="pr-tip" role="presentation" style={{ left: tip.x, top: tip.y }}>
+          {tip.text}
+        </span>
+      )}
       <button
-        type="button" className="pr-sidebar-toggle" aria-expanded={!compact}
-        aria-label={compact ? "Show sidebar" : "Hide sidebar"} title={compact ? "Show sidebar (⌘\\)" : "Hide sidebar (⌘\\)"} onClick={p.onToggle}
+        type="button"
+        className="pr-sidebar-toggle"
+        aria-expanded={!compact}
+        aria-label={compact ? "Show sidebar" : "Hide sidebar"}
+        title={compact ? "Show sidebar (⌘\\)" : "Hide sidebar (⌘\\)"}
+        onClick={p.onToggle}
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" /><line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" /></svg>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" />
+          <line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" />
+        </svg>
       </button>
       <div className="pr-sidebar-scroll">
-      {away && !compact ? (
-        <>
-          <NavSection>
-            {item("Home", "home", { kind: "home" }, { on: s.kind === "home" })}
-            {s.kind !== "library" && item("Library", "library", { kind: "library" })}
-            {s.kind !== "reader" && s.kind !== "explore" && item("Reader", "feed", { kind: "reader" })}
-          </NavSection>
-          {(s.kind === "reader" || s.kind === "explore") && <ReaderNav screen={s} sources={readerSources} onGo={p.onGo} compact={compact} />}
-          {s.kind === "library" && <LibraryNav screen={s} counts={libCounts} onGo={p.onGo} compact={compact} />}
-          {/* Reader and Library lists grow long; the sites are one click away on Home. */}
-          {s.kind === "home" && <NavSection title="Sites">
-            {p.sites.map((x) => {
-              const n = x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts;
-              return (
-                <NavItem key={x.id} label={x.name} icon={<SiteTile name={x.name} small />} count={n || undefined}
-                  alert={p.counts?.[x.id]?.conflicts || undefined} selected={false} onPress={() => p.onSite(x.id)} />
-              );
-            })}
-            <NavItem label="Add site" icon={<NavIcon name="plus" />} onPress={p.onAddSite} />
-          </NavSection>}
-        </>
-      ) : (
-      <SpacesRow
-        rail={compact}
-        sites={[
-          ...p.sites.map((x) => ({ id: x.id, name: x.name, drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts, conflicts: p.counts?.[x.id]?.conflicts })),
-          ...(adding && adding.job.status === "running" ? [{ id: ADDING, name: adding.job.label, cloning: true, status: ADD_STEPS.find((x) => x.id === adding.job.phase)?.label.toLowerCase() }] : []),
-        ]}
-        currentId={p.siteId} homeCurrent={s.kind === "home"} libraryCurrent={s.kind === "library"} readerCurrent={s.kind === "reader" || s.kind === "explore"}
-        onHome={() => p.onGo({ kind: "home" })} onLibrary={() => p.onGo({ kind: "library" })} onReader={() => p.onGo({ kind: "reader" })}
-        onSite={(id) => (id === ADDING ? adding?.open() : p.onSite(id))} onAdd={p.onAddSite}
-      />
-      )}
-      {site && !compact && p.mode !== "settings" && (
-        <div className="pr-sidebar-site">
-          <SiteTile name={site.name} />
-          <span className="pr-sidebar-site-text">
-            <span className="pr-site-name">{site.name}</span>
-            <span className="pr-path">{site.repoUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "")}</span>
-          </span>
-        </div>
-      )}
-      {p.mode === "settings" && (
-        <>
-          {!compact && (
-            <div className="pr-sidebar-me">
-              <span className="pr-avatar pr-avatar-lg" aria-hidden="true">{(person || "?").slice(0, 1).toUpperCase()}</span>
-              <span className="pr-sidebar-site-text">
-                <span className="pr-site-name">{person || "Accounts"}</span>
-                <span className="pr-sub-plain">{(p.accounts ?? []).length} {(p.accounts ?? []).length === 1 ? "account" : "accounts"} · {identityCount(p.accounts ?? [])} {identityCount(p.accounts ?? []) === 1 ? "identity" : "identities"}</span>
-              </span>
-            </div>
-          )}
-          {(["accounts", "app"] as const).map((g) => (
-            <NavSection key={g} title={compact ? undefined : g === "accounts" ? "Accounts" : "App"}>
-              {SETTINGS_TABS.filter((t) => t.group === g).map((t) => (
-                <NavItem
-                  key={t.id} label={t.label} compact={compact}
-                  icon={<span className="pr-set-ic" style={{ background: t.color }}><NavIcon name={t.icon} /></span>}
-                  selected={s.kind === "settings" && s.tab === t.id}
-                  onPress={() => p.onGo({ kind: "settings", siteId: p.siteId, tab: t.id })}
-                />
-              ))}
+        {away && !compact ? (
+          <>
+            <NavSection>
+              {item("Home", "home", { kind: "home" }, { on: s.kind === "home" })}
+              {s.kind !== "library" && item("Library", "library", { kind: "library" })}
+              {s.kind !== "reader" &&
+                s.kind !== "explore" &&
+                item("Reader", "feed", { kind: "reader" })}
             </NavSection>
-          ))}
-        </>
-      )}
-      {site && p.mode !== "settings" && (
-        <>
-          <NavSection>{item("Overview", "overview", { kind: "overview", siteId: p.siteId })}</NavSection>
-          <NavSection title={compact ? undefined : "Content"}>
-            {p.collections.map((c) => item(c.label || c.name, collectionIcon(c), { kind: "collection", siteId: p.siteId, collection: c.name }, { count: p.entryCounts?.[c.name], on: inCollection(c.name) }))}
-          </NavSection>
-          <NavSection title={compact ? undefined : "Site"}>
-            {p.files?.map((f) => item(f.label || f.name, "folder", { kind: "file", siteId: p.siteId, name: f.name }))}
-            {item("Media", "media", { kind: "media", siteId: p.siteId })}
-            {item("Drafts", "drafts", { kind: "drafts", siteId: p.siteId }, { count: p.draftCount })}
-            {item("Health", "health", { kind: "health", siteId: p.siteId }, { alert: p.healthIssues })}
-            {item("Deploys", "sync", { kind: "deploys", siteId: p.siteId })}
-            {item("Taxonomies", "tag", { kind: "taxonomies", siteId: p.siteId })}
-            {item("Settings", "settings", { kind: "settings", siteId: p.siteId, tab: "general" }, { on: s.kind === "settings" && !isAccountTab(s.tab) })}
-          </NavSection>
-        </>
-      )}
+            {(s.kind === "reader" || s.kind === "explore") && (
+              <ReaderNav screen={s} sources={readerSources} onGo={p.onGo} compact={compact} />
+            )}
+            {s.kind === "library" && (
+              <LibraryNav screen={s} counts={libCounts} onGo={p.onGo} compact={compact} />
+            )}
+            {/* Reader and Library lists grow long; the sites are one click away on Home. */}
+            {s.kind === "home" && (
+              <NavSection title="Sites">
+                {p.sites.map((x) => {
+                  const n = x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts;
+                  return (
+                    <NavItem
+                      key={x.id}
+                      label={x.name}
+                      icon={<SiteTile name={x.name} small />}
+                      count={n || undefined}
+                      alert={p.counts?.[x.id]?.conflicts || undefined}
+                      selected={false}
+                      onPress={() => p.onSite(x.id)}
+                    />
+                  );
+                })}
+                <NavItem label="Add site" icon={<NavIcon name="plus" />} onPress={p.onAddSite} />
+              </NavSection>
+            )}
+          </>
+        ) : (
+          <SpacesRow
+            rail={compact}
+            sites={[
+              ...p.sites.map((x) => ({
+                id: x.id,
+                name: x.name,
+                drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts,
+                conflicts: p.counts?.[x.id]?.conflicts,
+              })),
+              ...(adding && adding.job.status === "running"
+                ? [
+                    {
+                      id: ADDING,
+                      name: adding.job.label,
+                      cloning: true,
+                      status: ADD_STEPS.find((x) => x.id === adding.job.phase)?.label.toLowerCase(),
+                    },
+                  ]
+                : []),
+            ]}
+            currentId={p.siteId}
+            homeCurrent={s.kind === "home"}
+            libraryCurrent={s.kind === "library"}
+            readerCurrent={s.kind === "reader" || s.kind === "explore"}
+            onHome={() => p.onGo({ kind: "home" })}
+            onLibrary={() => p.onGo({ kind: "library" })}
+            onReader={() => p.onGo({ kind: "reader" })}
+            onSite={(id) => (id === ADDING ? adding?.open() : p.onSite(id))}
+            onAdd={p.onAddSite}
+          />
+        )}
+        {site && !compact && p.mode !== "settings" && (
+          <div className="pr-sidebar-site">
+            <SiteTile name={site.name} />
+            <span className="pr-sidebar-site-text">
+              <span className="pr-site-name">{site.name}</span>
+              <span className="pr-path">
+                {site.repoUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "")}
+              </span>
+            </span>
+          </div>
+        )}
+        {p.mode === "settings" && (
+          <>
+            {!compact && (
+              <div className="pr-sidebar-me">
+                <span className="pr-avatar pr-avatar-lg" aria-hidden="true">
+                  {(person || "?").slice(0, 1).toUpperCase()}
+                </span>
+                <span className="pr-sidebar-site-text">
+                  <span className="pr-site-name">{person || "Accounts"}</span>
+                  <span className="pr-sub-plain">
+                    {(p.accounts ?? []).length}{" "}
+                    {(p.accounts ?? []).length === 1 ? "account" : "accounts"} ·{" "}
+                    {identityCount(p.accounts ?? [])}{" "}
+                    {identityCount(p.accounts ?? []) === 1 ? "identity" : "identities"}
+                  </span>
+                </span>
+              </div>
+            )}
+            {(["accounts", "app"] as const).map((g) => (
+              <NavSection
+                key={g}
+                title={compact ? undefined : g === "accounts" ? "Accounts" : "App"}
+              >
+                {SETTINGS_TABS.filter((t) => t.group === g).map((t) => (
+                  <NavItem
+                    key={t.id}
+                    label={t.label}
+                    compact={compact}
+                    icon={
+                      <span className="pr-set-ic" style={{ background: t.color }}>
+                        <NavIcon name={t.icon} />
+                      </span>
+                    }
+                    selected={s.kind === "settings" && s.tab === t.id}
+                    onPress={() => p.onGo({ kind: "settings", siteId: p.siteId, tab: t.id })}
+                  />
+                ))}
+              </NavSection>
+            ))}
+          </>
+        )}
+        {site && p.mode !== "settings" && (
+          <>
+            <NavSection>
+              {item("Overview", "overview", { kind: "overview", siteId: p.siteId })}
+            </NavSection>
+            <NavSection title={compact ? undefined : "Content"}>
+              {p.collections.map((c) =>
+                item(
+                  c.label || c.name,
+                  collectionIcon(c),
+                  { kind: "collection", siteId: p.siteId, collection: c.name },
+                  { count: p.entryCounts?.[c.name], on: inCollection(c.name) },
+                ),
+              )}
+            </NavSection>
+            <NavSection title={compact ? undefined : "Site"}>
+              {p.files?.map((f) =>
+                item(f.label || f.name, "folder", { kind: "file", siteId: p.siteId, name: f.name }),
+              )}
+              {item("Media", "media", { kind: "media", siteId: p.siteId })}
+              {item(
+                "Drafts",
+                "drafts",
+                { kind: "drafts", siteId: p.siteId },
+                { count: p.draftCount },
+              )}
+              {item(
+                "Health",
+                "health",
+                { kind: "health", siteId: p.siteId },
+                { alert: p.healthIssues },
+              )}
+              {item("Deploys", "sync", { kind: "deploys", siteId: p.siteId })}
+              {item("Taxonomies", "tag", { kind: "taxonomies", siteId: p.siteId })}
+              {item(
+                "Settings",
+                "settings",
+                { kind: "settings", siteId: p.siteId, tab: "general" },
+                { on: s.kind === "settings" && !isAccountTab(s.tab) },
+              )}
+            </NavSection>
+          </>
+        )}
       </div>
-      <button type="button" className="pr-sidebar-foot" hidden={p.mode === "settings" && !compact} aria-label={compact ? "Accounts and identities" : undefined} title={compact ? "Accounts and identities" : undefined} onClick={() => p.onGo(settings)}>
-        <span className="pr-avatar" aria-hidden="true">{(person || "?").slice(0, 1).toUpperCase()}</span>
-        {!compact && <><span className="pr-sidebar-foot-name">{person || "Accounts"}</span><NavIcon name="settings" /></>}
+      <button
+        type="button"
+        className="pr-sidebar-foot"
+        hidden={p.mode === "settings" && !compact}
+        aria-label={compact ? "Accounts and identities" : undefined}
+        title={compact ? "Accounts and identities" : undefined}
+        onClick={() => p.onGo(settings)}
+      >
+        <span className="pr-avatar" aria-hidden="true">
+          {(person || "?").slice(0, 1).toUpperCase()}
+        </span>
+        {!compact && (
+          <>
+            <span className="pr-sidebar-foot-name">{person || "Accounts"}</span>
+            <NavIcon name="settings" />
+          </>
+        )}
       </button>
     </nav>
   );

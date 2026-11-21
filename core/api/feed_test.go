@@ -18,13 +18,31 @@ func (m feedSiteRT) RoundTrip(r *http.Request) (*http.Response, error) {
 	if !ok {
 		code = http.StatusNotFound
 	}
-	return &http.Response{StatusCode: code, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}, Request: r}, nil
+	return &http.Response{
+		StatusCode: code,
+		Body:       io.NopCloser(strings.NewReader(body)),
+		Header:     http.Header{},
+		Request:    r,
+	}, nil
 }
 
 func TestFeed(t *testing.T) {
 	const cfg = "baseURL = \"https://h.example/blog/\"\ntitle = \"H\"\n"
-	srv, url := seedFiles(t, map[string]string{"hugo.toml": cfg, "content/posts/a.md": "---\ntitle: A\n---\n"})
-	s, err := New(t.TempDir(), secrets.NewMemory(), Options{HTTPClient: &http.Client{Transport: feedSiteRT{"https://h.example/blog/index.xml": "<rss version=\"2.0\"></rss>"}}})
+	srv, url := seedFiles(
+		t,
+		map[string]string{"hugo.toml": cfg, "content/posts/a.md": "---\ntitle: A\n---\n"},
+	)
+	s, err := New(
+		t.TempDir(),
+		secrets.NewMemory(),
+		Options{
+			HTTPClient: &http.Client{
+				Transport: feedSiteRT{
+					"https://h.example/blog/index.xml": "<rss version=\"2.0\"></rss>",
+				},
+			},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +76,8 @@ func TestFeed(t *testing.T) {
 	}
 	w = got.Settings
 	w.FullContent = true
-	if _, err := s.SaveFeed(ctx, site.ID, FeedEdit{Seen: got.Settings, Settings: w}); err == nil || !strings.Contains(err.Error(), "full content") {
+	if _, err := s.SaveFeed(ctx, site.ID, FeedEdit{Seen: got.Settings, Settings: w}); err == nil ||
+		!strings.Contains(err.Error(), "full content") {
 		t.Fatalf("fixed setting changed: %v", err)
 	}
 }

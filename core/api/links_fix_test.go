@@ -39,7 +39,11 @@ func TestFixLinkReplacesOneLink(t *testing.T) {
 	s, site := fixSite(t, body)
 	col := strings.LastIndex(fixLine, "/old/")
 	e := open(t, s, site.ID, "posts", helloPath)
-	r, err := s.FixLink(context.Background(), site.ID, LinkFix{Ref: e.Ref, BodyLine: 2, Col: col, Old: "/old/", New: "/new/"})
+	r, err := s.FixLink(
+		context.Background(),
+		site.ID,
+		LinkFix{Ref: e.Ref, BodyLine: 2, Col: col, Old: "/old/", New: "/new/"},
+	)
 	if err != nil || !r.Changed {
 		t.Fatalf("FixLink: %+v %v", r, err)
 	}
@@ -84,7 +88,12 @@ func TestFixLinkEditsExistingDraft(t *testing.T) {
 	body := "\n" + fixLine + "\n"
 	s, site := fixSite(t, body)
 	e := open(t, s, site.ID, "posts", helloPath)
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Body: strp(body + "added in the draft\n")})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Body: strp(body + "added in the draft\n")},
+	)
 	if _, err := s.FixLink(context.Background(), site.ID, LinkFix{Ref: e.Ref, BodyLine: 2, Col: 4, Old: "/old/", New: "/new/"}); err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +118,11 @@ func TestFixLinkTo(t *testing.T) {
 	s2, site2 := fixSite(t, "\n[a](/old/)\n")
 	e2 := open(t, s2, site2.ID, "posts", helloPath)
 	none := EntryRef{Collection: "notes", Path: "notes/n.md"}
-	_, err := s2.FixLink(context.Background(), site2.ID, LinkFix{Ref: e2.Ref, BodyLine: 2, Col: 4, Old: "/old/", To: &none})
+	_, err := s2.FixLink(
+		context.Background(),
+		site2.ID,
+		LinkFix{Ref: e2.Ref, BodyLine: 2, Col: 4, Old: "/old/", To: &none},
+	)
 	if err == nil || !strings.Contains(err.Error(), "notes") {
 		t.Errorf("want an error naming the collection, got %v", err)
 	}
@@ -122,7 +135,8 @@ func TestFixLinkRefusesBadReplacement(t *testing.T) {
 	s, site := fixSite(t, "\n[a](/old/)\n")
 	e := open(t, s, site.ID, "posts", helloPath)
 	for _, bad := range []string{"", "/a b/", "/a\n/", "/a)/"} {
-		if _, err := s.FixLink(context.Background(), site.ID, LinkFix{Ref: e.Ref, BodyLine: 2, Col: 4, Old: "/old/", New: bad}); err == nil || errors.Is(err, ErrConflict) {
+		if _, err := s.FixLink(context.Background(), site.ID, LinkFix{Ref: e.Ref, BodyLine: 2, Col: 4, Old: "/old/", New: bad}); err == nil ||
+			errors.Is(err, ErrConflict) {
 			t.Errorf("New %q: %v", bad, err)
 		}
 	}
@@ -132,7 +146,15 @@ func TestWaybackCopy(t *testing.T) {
 	var got struct{ query, auth, cookie, referer string }
 	reply := `{"archived_snapshots":{"closest":{"available":true,"url":"http://web.archive.org/web/2020/https://x.test/"}}}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got.query, got.auth, got.cookie, got.referer = r.URL.Query().Get("url"), r.Header.Get("Authorization"), r.Header.Get("Cookie"), r.Header.Get("Referer")
+		got.query, got.auth, got.cookie, got.referer = r.URL.Query().
+			Get("url"),
+			r.Header.Get(
+				"Authorization",
+			), r.Header.Get(
+				"Cookie",
+			), r.Header.Get(
+				"Referer",
+			)
 		if r.URL.Path != "/wayback/available" {
 			http.NotFound(w, r)
 			return
@@ -140,7 +162,11 @@ func TestWaybackCopy(t *testing.T) {
 		w.Write([]byte(reply))
 	}))
 	defer srv.Close()
-	s, err := New(t.TempDir(), secrets.NewMemory(), Options{WaybackBase: srv.URL, LinkClient: srv.Client()})
+	s, err := New(
+		t.TempDir(),
+		secrets.NewMemory(),
+		Options{WaybackBase: srv.URL, LinkClient: srv.Client()},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +178,10 @@ func TestWaybackCopy(t *testing.T) {
 		t.Errorf("request = %+v", got)
 	}
 	reply = `{"archived_snapshots":{}}`
-	if _, err := s.WaybackCopy(context.Background(), "https://x.test/"); !errors.Is(err, ErrNotFound) {
+	if _, err := s.WaybackCopy(context.Background(), "https://x.test/"); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Errorf("no snapshot: %v", err)
 	}
 	if _, err := s.WaybackCopy(context.Background(), "/posts/x/"); err == nil {

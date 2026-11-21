@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { errorText, type Bridge, type EntryRef, type EntrySummary, type Link } from "@pressroom/bridge";
+import {
+  errorText,
+  type Bridge,
+  type EntryRef,
+  type EntrySummary,
+  type Link,
+} from "@pressroom/bridge";
 
 export type PointChoice = { to: EntryRef } | { heading: string };
 
@@ -25,10 +31,24 @@ export function PointTo({ bridge, siteId, link, onPick, onCancel }: PointToProps
   useEffect(() => {
     let live = true;
     const load = async () => {
-      if (headingMode) return { headings: await bridge.entryHeadings(siteId, link.target!), entries: [] as EntrySummary[] };
+      if (headingMode)
+        return {
+          headings: await bridge.entryHeadings(siteId, link.target!),
+          entries: [] as EntrySummary[],
+        };
       const schema = await bridge.getSchema(siteId);
-      const lists = await Promise.all(schema.collections.map((c) => bridge.listEntries(siteId, c.name)));
-      return { headings: [] as string[], entries: lists.flatMap((l, i) => l.entries.map((e) => ({ ...e, ref: { ...e.ref, collection: schema.collections[i].name } }))) };
+      const lists = await Promise.all(
+        schema.collections.map((c) => bridge.listEntries(siteId, c.name)),
+      );
+      return {
+        headings: [] as string[],
+        entries: lists.flatMap((l, i) =>
+          l.entries.map((e) => ({
+            ...e,
+            ref: { ...e.ref, collection: schema.collections[i].name },
+          })),
+        ),
+      };
     };
     load().then(
       (r) => {
@@ -49,29 +69,48 @@ export function PointTo({ bridge, siteId, link, onPick, onCancel }: PointToProps
   }, [bridge, siteId, link, headingMode]);
 
   const q = filter.trim().toLowerCase();
-  const shownEntries = entries.filter((e) => !q || `${e.title} ${e.ref.path}`.toLowerCase().includes(q));
+  const shownEntries = entries.filter(
+    (e) => !q || `${e.title} ${e.ref.path}`.toLowerCase().includes(q),
+  );
   const shownHeadings = headings.filter((h) => !q || h.toLowerCase().includes(q));
   return (
-    <div role="dialog" aria-label={headingMode ? "Point to a heading" : "Point to an entry"} className="pr-dialog pr-pointto" onKeyDown={(e) => e.key === "Escape" && onCancel()}>
-      <p>{headingMode ? `Which heading should ${link.url} point to?` : `Where should ${link.url} point to?`}</p>
+    <div
+      role="dialog"
+      aria-label={headingMode ? "Point to a heading" : "Point to an entry"}
+      className="pr-dialog pr-pointto"
+      onKeyDown={(e) => e.key === "Escape" && onCancel()}
+    >
+      <p>
+        {headingMode
+          ? `Which heading should ${link.url} point to?`
+          : `Where should ${link.url} point to?`}
+      </p>
       <label>
         {headingMode ? "Find a heading" : "Find an entry"}{" "}
         <input type="text" value={filter} onChange={(e) => setFilter(e.target.value)} autoFocus />
       </label>
       {error && <p role="alert">{error}</p>}
-      {!loading && !error && (headingMode ? shownHeadings.length : shownEntries.length) === 0 && <p className="pr-muted">Nothing matches.</p>}
+      {!loading && !error && (headingMode ? shownHeadings.length : shownEntries.length) === 0 && (
+        <p className="pr-muted">Nothing matches.</p>
+      )}
       <ul className="pr-entries">
         {headingMode
           ? shownHeadings.map((h) => (
-              <li key={h}><button type="button" onClick={() => onPick({ heading: h })}>{`#${h}`}</button></li>
+              <li key={h}>
+                <button type="button" onClick={() => onPick({ heading: h })}>{`#${h}`}</button>
+              </li>
             ))
           : shownEntries.slice(0, MAX_SHOWN).map((e) => (
               <li key={`${e.ref.collection}:${e.ref.path}`}>
-                <button type="button" onClick={() => onPick({ to: e.ref })}>{e.title} <span className="pr-muted">{e.ref.path}</span></button>
+                <button type="button" onClick={() => onPick({ to: e.ref })}>
+                  {e.title} <span className="pr-muted">{e.ref.path}</span>
+                </button>
               </li>
             ))}
       </ul>
-      <button type="button" onClick={onCancel}>Cancel</button>
+      <button type="button" onClick={onCancel}>
+        Cancel
+      </button>
     </div>
   );
 }

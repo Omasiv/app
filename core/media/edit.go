@@ -91,7 +91,11 @@ func Decode(data []byte) (image.Image, string, error) {
 		return nil, "", fmt.Errorf("%w: %v", ErrUnsupported, err)
 	}
 	if b := img.Bounds(); b.Dx()*b.Dy() > MaxEditPixels {
-		return nil, "", fmt.Errorf("media: the image is %d×%d pixels, too big to edit", b.Dx(), b.Dy())
+		return nil, "", fmt.Errorf(
+			"media: the image is %d×%d pixels, too big to edit",
+			b.Dx(),
+			b.Dy(),
+		)
 	}
 	return img, kind, nil
 }
@@ -119,7 +123,10 @@ func Apply(data []byte, e Edit) (Result, error) {
 		return Result{}, err
 	}
 	if e.Background != "" && e.Gradient != nil {
-		return Result{}, fmt.Errorf("%w: choose a background colour or a gradient, not both", ErrEdit)
+		return Result{}, fmt.Errorf(
+			"%w: choose a background colour or a gradient, not both",
+			ErrEdit,
+		)
 	}
 	var bg func(w, h int) (image.Image, error)
 	if e.Background != "" {
@@ -142,14 +149,18 @@ func Apply(data []byte, e Edit) (Result, error) {
 	img = transform(img, e.Rotate, e.FlipH, e.FlipV)
 	if e.Crop != nil {
 		b := img.Bounds()
-		c := image.Rect(e.Crop.X, e.Crop.Y, e.Crop.X+e.Crop.W, e.Crop.Y+e.Crop.H).Intersect(image.Rect(0, 0, b.Dx(), b.Dy()))
+		c := image.Rect(e.Crop.X, e.Crop.Y, e.Crop.X+e.Crop.W, e.Crop.Y+e.Crop.H).
+			Intersect(image.Rect(0, 0, b.Dx(), b.Dy()))
 		if c.Empty() {
 			return Result{}, fmt.Errorf("%w: the crop is outside the image", ErrEdit)
 		}
 		img = crop(img, c.Add(b.Min))
 	}
 	if e.Width < 0 || e.CanvasW < 0 || e.CanvasH < 0 || (e.CanvasW > 0) != (e.CanvasH > 0) {
-		return Result{}, fmt.Errorf("%w: width and canvas sizes must be positive, and the canvas needs both sides", ErrEdit)
+		return Result{}, fmt.Errorf(
+			"%w: width and canvas sizes must be positive, and the canvas needs both sides",
+			ErrEdit,
+		)
 	}
 	if e.Width > 0 {
 		img = shrink(img, e.Width)
@@ -213,7 +224,11 @@ func crop(src image.Image, r image.Rectangle) image.Image {
 }
 
 // flatten puts img on a w×h background (a flat colour or a gradient).
-func flatten(img image.Image, bg func(w, h int) (image.Image, error), w, h int) (image.Image, error) {
+func flatten(
+	img image.Image,
+	bg func(w, h int) (image.Image, error),
+	w, h int,
+) (image.Image, error) {
 	fill, err := bg(w, h)
 	if err != nil {
 		return nil, err
@@ -226,7 +241,11 @@ func flatten(img image.Image, bg func(w, h int) (image.Image, error), w, h int) 
 }
 
 // onCanvas centres img on a w×h canvas, scaled down to fit (never up).
-func onCanvas(img image.Image, w, h int, bg func(w, h int) (image.Image, error)) (image.Image, error) {
+func onCanvas(
+	img image.Image,
+	w, h int,
+	bg func(w, h int) (image.Image, error),
+) (image.Image, error) {
 	b := img.Bounds()
 	iw, ih := b.Dx(), b.Dy()
 	if iw > w || ih > h {
@@ -274,7 +293,12 @@ func encode(img image.Image, e Edit) (Result, error) {
 		if hasAlpha(img) {
 			white := color.NRGBA{255, 255, 255, 255}
 			b := img.Bounds()
-			img, err = flatten(img, func(int, int) (image.Image, error) { return image.NewUniform(white), nil }, b.Dx(), b.Dy())
+			img, err = flatten(
+				img,
+				func(int, int) (image.Image, error) { return image.NewUniform(white), nil },
+				b.Dx(),
+				b.Dy(),
+			)
 			if err != nil {
 				return Result{}, err
 			}
@@ -294,7 +318,17 @@ func encode(img image.Image, e Edit) (Result, error) {
 		if q == 0 {
 			q = 60
 		}
-		err = avif.Encode(&out, img, avif.Options{Quality: q, QualityAlpha: q, Speed: 8, Lossless: e.Lossless, ChromaSubsampling: image.YCbCrSubsampleRatio420})
+		err = avif.Encode(
+			&out,
+			img,
+			avif.Options{
+				Quality:           q,
+				QualityAlpha:      q,
+				Speed:             8,
+				Lossless:          e.Lossless,
+				ChromaSubsampling: image.YCbCrSubsampleRatio420,
+			},
+		)
 	default:
 		return Result{}, fmt.Errorf("%w: the format must be jpeg, png, webp or avif", ErrEdit)
 	}
@@ -302,5 +336,12 @@ func encode(img image.Image, e Edit) (Result, error) {
 		return Result{}, fmt.Errorf("media: encode %s: %w", e.Format, err)
 	}
 	b := img.Bounds()
-	return Result{Data: out.Bytes(), Ext: ext, MIME: mime, Width: b.Dx(), Height: b.Dy(), Changed: true}, nil
+	return Result{
+		Data:    out.Bytes(),
+		Ext:     ext,
+		MIME:    mime,
+		Width:   b.Dx(),
+		Height:  b.Dy(),
+		Changed: true,
+	}, nil
 }

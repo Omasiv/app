@@ -49,7 +49,8 @@ func resolve(n *yaml.Node) *yaml.Node {
 func get(m *yaml.Node, key string) *yaml.Node { return getMerged(m, key, 0) }
 
 func getMerged(m *yaml.Node, key string, depth int) *yaml.Node {
-	if m == nil || m.Kind != yaml.MappingNode || depth > 8 { // 8: merges of merges, and an end to a merge of itself
+	if m == nil || m.Kind != yaml.MappingNode ||
+		depth > 8 { // 8: merges of merges, and an end to a merge of itself
 		return nil
 	}
 	for i := 0; i+1 < len(m.Content); i += 2 {
@@ -122,13 +123,25 @@ func (w *walk) body(f *Field, where string) {
 	case String, Text, Markdown:
 		f.Type = Markdown
 	default:
-		w.warnf("%s: field \"body\" is the file body but has type %q; it is kept as a frontmatter key", where, f.Type)
+		w.warnf(
+			"%s: field \"body\" is the file body but has type %q; it is kept as a frontmatter key",
+			where,
+			f.Type,
+		)
 	}
 }
 
 var (
 	filenameToken = regexp.MustCompile(`\{([^{}]*)\}`)
-	knownTokens   = map[string]bool{"slug": true, "year": true, "month": true, "day": true, "hour": true, "minute": true, "second": true}
+	knownTokens   = map[string]bool{
+		"slug":   true,
+		"year":   true,
+		"month":  true,
+		"day":    true,
+		"hour":   true,
+		"minute": true,
+		"second": true,
+	}
 )
 
 // checkFilename warns about tokens in a collection's filename pattern that
@@ -143,7 +156,11 @@ func (w *walk) checkFilename(c Collection) {
 		}
 	}
 	if len(unknown) > 0 {
-		w.warnf("collection %q: filename uses %s, which is not filled in yet", c.Name, strings.Join(unknown, ", "))
+		w.warnf(
+			"collection %q: filename uses %s, which is not filled in yet",
+			c.Name,
+			strings.Join(unknown, ", "),
+		)
 	}
 }
 
@@ -198,7 +215,8 @@ func number(m *yaml.Node, key string) (*float64, error) {
 		return nil, nil
 	}
 	var v float64
-	if n.Kind != yaml.ScalarNode || (n.ShortTag() != "!!int" && n.ShortTag() != "!!float") || n.Decode(&v) != nil {
+	if n.Kind != yaml.ScalarNode || (n.ShortTag() != "!!int" && n.ShortTag() != "!!float") ||
+		n.Decode(&v) != nil {
 		return nil, at(n, "%q must be a number", key)
 	}
 	return &v, nil

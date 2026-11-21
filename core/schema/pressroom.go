@@ -16,7 +16,10 @@ func ParsePressroom(data []byte) (Schema, error) {
 		if v != nil {
 			line = v.Line
 		}
-		return Schema{}, at(&yaml.Node{Line: line}, "\"version: 1\" is required; this app reads version 1 only")
+		return Schema{}, at(
+			&yaml.Node{Line: line},
+			"\"version: 1\" is required; this app reads version 1 only",
+		)
 	}
 	if s.Media, err = pressroomMedia(root); err != nil {
 		return Schema{}, err

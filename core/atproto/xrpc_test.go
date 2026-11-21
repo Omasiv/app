@@ -16,12 +16,15 @@ func (f *fakeXRPCSessions) LoadActiveSession(
 ) (Session, error) {
 	return f.session, nil
 }
+
 func (f *fakeXRPCSessions) LoadSession(context.Context, string) (Session, error) {
 	return f.session, nil
 }
+
 func (f *fakeXRPCSessions) RefreshSession(context.Context, *Client, string) (Session, error) {
 	return f.session, nil
 }
+
 func (f *fakeXRPCSessions) SaveSession(_ context.Context, session Session, _ bool) error {
 	f.session = session
 	return nil

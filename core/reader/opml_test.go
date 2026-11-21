@@ -8,7 +8,14 @@ import (
 
 func TestOPMLRoundTrip(t *testing.T) {
 	in := []Source{
-		{ID: SourceID(KindFeed, "https://a.example/feed"), Kind: KindFeed, URL: "https://a.example/feed", Title: "A", SiteURL: "https://a.example/", Folder: "Friends"},
+		{
+			ID:      SourceID(KindFeed, "https://a.example/feed"),
+			Kind:    KindFeed,
+			URL:     "https://a.example/feed",
+			Title:   "A",
+			SiteURL: "https://a.example/",
+			Folder:  "Friends",
+		},
 		func() Source {
 			s := NewSource(KindBluesky, "at://jo.example", "jo.example")
 			s.Folder = "Friends"
@@ -49,13 +56,20 @@ func TestReadOPMLFromAnotherApp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || got[0].Folder != "Tech" || got[0].Title != "Hugo" || got[1].Folder != "" || got[1].Title != "Loose" {
+	if len(got) != 2 || got[0].Folder != "Tech" || got[0].Title != "Hugo" || got[1].Folder != "" ||
+		got[1].Title != "Loose" {
 		t.Fatalf("sources = %+v", got)
 	}
 }
 
 func TestSourceIDIsStable(t *testing.T) {
-	if SourceID(KindFeed, "https://a.example/feed/") != SourceID(KindFeed, " https://a.example/feed") {
+	if SourceID(
+		KindFeed,
+		"https://a.example/feed/",
+	) != SourceID(
+		KindFeed,
+		" https://a.example/feed",
+	) {
 		t.Error("a trailing slash or space changed the id")
 	}
 	if SourceID(KindFeed, "x") == SourceID(KindBluesky, "x") {

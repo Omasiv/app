@@ -3,7 +3,8 @@ import type { PaletteSource, Prefix } from "./types";
 /** "> new" → prefix ">" and text "new"; a prefix counts only as the first character. */
 export function parseQuery(raw: string): { prefix: Prefix; text: string } {
   const first = raw.trimStart()[0];
-  if (first === ">" || first === "@" || first === "#") return { prefix: first, text: raw.trimStart().slice(1).trim() };
+  if (first === ">" || first === "@" || first === "#")
+    return { prefix: first, text: raw.trimStart().slice(1).trim() };
   return { prefix: null, text: raw.trim() };
 }
 

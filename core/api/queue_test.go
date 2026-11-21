@@ -32,7 +32,9 @@ func TestQueueListsUnsyncedSavesAndEmptiesAfterASync(t *testing.T) {
 		t.Fatalf("queue = %+v", q)
 	}
 	it := q.Items[0]
-	if it.Kind != "save" || it.State != "waiting" || it.Draft != d.Name || it.Entry != d.Entry || it.Title != "Queued title" || it.ID != "save:"+d.Name {
+	if it.Kind != "save" || it.State != "waiting" || it.Draft != d.Name || it.Entry != d.Entry ||
+		it.Title != "Queued title" ||
+		it.ID != "save:"+d.Name {
 		t.Fatalf("item = %+v", it)
 	}
 	if n, _ := s.QueueCount(site.ID); n != 1 {
@@ -57,11 +59,13 @@ func TestPublishOfflineBecomesARequestAndRunsOnTheNextSync(t *testing.T) {
 		t.Fatalf("offline publish = %+v, %v", res, err)
 	}
 	q := queueOf(t, s, site.ID)
-	if len(q.Items) != 1 || q.Items[0].Kind != "publish" || q.Items[0].State != "waiting" || q.Items[0].ID != "publish:"+d.Name {
+	if len(q.Items) != 1 || q.Items[0].Kind != "publish" || q.Items[0].State != "waiting" ||
+		q.Items[0].ID != "publish:"+d.Name {
 		t.Fatalf("queue = %+v", q)
 	}
 	// Asking again replaces the request; it does not double it.
-	if res, err := s.Publish(ctx, site.ID, d, PublishOptions{Message: "Fix the title again"}); err != nil || !res.Queued {
+	if res, err := s.Publish(ctx, site.ID, d, PublishOptions{Message: "Fix the title again"}); err != nil ||
+		!res.Queued {
 		t.Fatalf("again: %+v %v", res, err)
 	}
 	if n, _ := s.QueueCount(site.ID); n != 1 {
@@ -102,7 +106,14 @@ func TestPublishOfflineBecomesARequestAndRunsOnTheNextSync(t *testing.T) {
 
 func TestQueuedPublishRunsTheDraftCheckFirst(t *testing.T) {
 	srv, s, site := draftCheckServer(t)
-	d := saveDraftOf(t, s, site.ID, "content/posts/a.md", map[string]any{"description": "Fine"}, "A [broken](/posts/gone/) link.\n")
+	d := saveDraftOf(
+		t,
+		s,
+		site.ID,
+		"content/posts/a.md",
+		map[string]any{"description": "Fine"},
+		"A [broken](/posts/gone/) link.\n",
+	)
 	ctx := context.Background()
 	srv.Stop()
 	if res, err := s.Publish(ctx, site.ID, d, PublishOptions{}); err != nil || !res.Queued {
@@ -117,7 +128,8 @@ func TestQueuedPublishRunsTheDraftCheckFirst(t *testing.T) {
 		t.Fatalf("published despite the check: %+v", sr)
 	}
 	q := queueOf(t, s, site.ID)
-	if len(q.Items) != 1 || q.Items[0].Kind != "publish" || q.Items[0].State != "blocked" || !strings.Contains(q.Items[0].Reason, "1 thing to fix") {
+	if len(q.Items) != 1 || q.Items[0].Kind != "publish" || q.Items[0].State != "blocked" ||
+		!strings.Contains(q.Items[0].Reason, "1 thing to fix") {
 		t.Fatalf("queue = %+v", q)
 	}
 	if got := onServer(t, srv, "main", "content/posts/a.md"); strings.Contains(got, "broken") {
@@ -144,14 +156,20 @@ func TestQueuedPublishOfADraftThatChangedIsBlocked(t *testing.T) {
 	}
 	// Edited again after asking to publish: that is not what was asked for.
 	e := open(t, s, site.ID, "posts", helloPath)
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Second"}})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Second"}},
+	)
 	srv.Restart()
 	sr, err := s.Sync(ctx, site.ID)
 	if err != nil || len(sr.Published) != 0 {
 		t.Fatalf("%+v %v", sr, err)
 	}
 	q := queueOf(t, s, site.ID)
-	if len(q.Items) != 1 || q.Items[0].State != "blocked" || !strings.Contains(q.Items[0].Reason, "changed since") {
+	if len(q.Items) != 1 || q.Items[0].State != "blocked" ||
+		!strings.Contains(q.Items[0].Reason, "changed since") {
 		t.Fatalf("queue = %+v", q)
 	}
 }
@@ -168,7 +186,10 @@ func TestDiscardQueuedPublishKeepsTheDraft(t *testing.T) {
 	if len(q.Items) != 1 || q.Items[0].Kind != "save" { // the draft is still unsynced
 		t.Fatalf("queue = %+v", q)
 	}
-	if err := s.DiscardQueued(context.Background(), site.ID, "publish:"+d.Name); !errors.Is(err, ErrNotFound) {
+	if err := s.DiscardQueued(context.Background(), site.ID, "publish:"+d.Name); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Errorf("discarding twice: %v", err)
 	}
 }
@@ -182,7 +203,8 @@ func TestDiscardQueuedSaveDropsTheLocalWork(t *testing.T) {
 	if n, _ := s.QueueCount(site.ID); n != 0 {
 		t.Fatalf("count = %d", n)
 	}
-	if e := open(t, s, site.ID, "posts", helloPath); e.Source != "main" || e.Fields["title"] != "Hello" {
+	if e := open(t, s, site.ID, "posts", helloPath); e.Source != "main" ||
+		e.Fields["title"] != "Hello" {
 		t.Fatalf("entry = %+v", e)
 	}
 }
@@ -203,7 +225,12 @@ func blockedSave(t *testing.T) (*Service, SiteSummary, DraftRef, string) {
 		t.Fatal(err)
 	}
 	e := open(t, s, site.ID, "posts", helloPath)
-	r := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine 2"}})
+	r := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine 2"}},
+	)
 	sr, err := s.Sync(ctx, site.ID)
 	if err != nil || len(sr.Blocked) != 1 {
 		t.Fatalf("sync = %+v %v", sr, err)
@@ -214,7 +241,8 @@ func blockedSave(t *testing.T) (*Service, SiteSummary, DraftRef, string) {
 func TestBlockedDraftIsInTheQueueWithItsReason(t *testing.T) {
 	s, site, d, _ := blockedSave(t)
 	q := queueOf(t, s, site.ID)
-	if len(q.Items) != 1 || q.Items[0].State != "blocked" || q.Items[0].ID != "save:"+d.Name || !strings.Contains(q.Items[0].Reason, "another device") {
+	if len(q.Items) != 1 || q.Items[0].State != "blocked" || q.Items[0].ID != "save:"+d.Name ||
+		!strings.Contains(q.Items[0].Reason, "another device") {
 		t.Fatalf("queue = %+v", q)
 	}
 }
@@ -269,7 +297,10 @@ func TestRetryQueuedSyncsAndReturnsTheResult(t *testing.T) {
 	if err != nil || len(res.Pushed) != 1 {
 		t.Fatalf("%+v %v", res, err)
 	}
-	if _, err := s.RetryQueued(context.Background(), site.ID, "save:nope"); !errors.Is(err, ErrNotFound) {
+	if _, err := s.RetryQueued(context.Background(), site.ID, "save:nope"); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Errorf("unknown item: %v", err)
 	}
 }

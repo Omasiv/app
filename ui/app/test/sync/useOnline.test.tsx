@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useOnline } from "../../src/sync";
 
-const setOnline = (v: boolean) => Object.defineProperty(navigator, "onLine", { value: v, configurable: true });
+const setOnline = (v: boolean) =>
+  Object.defineProperty(navigator, "onLine", { value: v, configurable: true });
 
 describe("useOnline", () => {
   afterEach(() => setOnline(true));

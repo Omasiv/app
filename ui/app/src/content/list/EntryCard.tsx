@@ -16,7 +16,13 @@ export interface EntryCardProps {
 }
 
 /** One entry as a card: the same facts as a list row (title, state, slug, date, tags, last saved). */
-export function EntryCard({ entry, onOpen, selected, image, hasDescription = false }: EntryCardProps) {
+export function EntryCard({
+  entry,
+  onOpen,
+  selected,
+  image,
+  hasDescription = false,
+}: EntryCardProps) {
   const warning = entryWarning(entry, hasDescription);
   const tags = entryTags(entry);
   return (
@@ -25,18 +31,39 @@ export function EntryCard({ entry, onOpen, selected, image, hasDescription = fal
       <span className="pr-card-head">
         <span className="pr-entry-title">
           {entry.title}
-          {warning && <svg className="pr-warn-icon" viewBox="0 0 24 24" role="img" aria-label={warning}><path d="M12 3l10 18H2z" /><path d="M12 10v4M12 17.5v.5" /></svg>}
+          {warning && (
+            <svg className="pr-warn-icon" viewBox="0 0 24 24" role="img" aria-label={warning}>
+              <path d="M12 3l10 18H2z" />
+              <path d="M12 10v4M12 17.5v.5" />
+            </svg>
+          )}
         </span>
       </span>
       <span className="pr-path">{fileName(entry)}</span>
       <span className="pr-card-meta">
-        {entry.pending === "delete" ? <Badge state="error">Deleting</Badge>
-          : entry.pending === "move" ? <Badge state="warn">Moving</Badge>
-          : entry.draftOnly ? <Badge state="new">New</Badge> : entry.hasDraft ? <Badge state="draft">Draft</Badge> : null}
+        {entry.pending === "delete" ? (
+          <Badge state="error">Deleting</Badge>
+        ) : entry.pending === "move" ? (
+          <Badge state="warn">Moving</Badge>
+        ) : entry.draftOnly ? (
+          <Badge state="new">New</Badge>
+        ) : entry.hasDraft ? (
+          <Badge state="draft">Draft</Badge>
+        ) : null}
         {entry.date && <span className="pr-entry-date">{entry.date}</span>}
-        {entry.editedAt && <span className="pr-entry-date">saved {timeAgo(entry.editedAt, Date.now())}</span>}
+        {entry.editedAt && (
+          <span className="pr-entry-date">saved {timeAgo(entry.editedAt, Date.now())}</span>
+        )}
       </span>
-      {tags.length > 0 && <span className="pr-card-foot">{tags.map((t) => <span key={t} className="pr-badge">{t}</span>)}</span>}
+      {tags.length > 0 && (
+        <span className="pr-card-foot">
+          {tags.map((t) => (
+            <span key={t} className="pr-badge">
+              {t}
+            </span>
+          ))}
+        </span>
+      )}
     </button>
   );
 }

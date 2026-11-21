@@ -24,7 +24,8 @@ func TestDeleteEntry(t *testing.T) {
 	}
 	// Not deleted yet: the entry shows as pending, read-only, as on main.
 	got, err := s.GetEntry(site.ID, ref)
-	if err != nil || got.Pending != "delete" || !got.ReadOnly || got.Source != "draft" || got.Fields["title"] != "Hello" {
+	if err != nil || got.Pending != "delete" || !got.ReadOnly || got.Source != "draft" ||
+		got.Fields["title"] != "Hello" {
 		t.Fatalf("entry = %+v, %v", got, err)
 	}
 	list, _ := s.ListEntries(site.ID, "posts")
@@ -105,7 +106,8 @@ func TestRenameEntry(t *testing.T) {
 	if _, err := s.Publish(ctx, site.ID, d, PublishOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if onServer(t, srv, "main", helloPath) != "" || onServer(t, srv, "main", d.Entry.Path) != contentFiles[helloPath] {
+	if onServer(t, srv, "main", helloPath) != "" ||
+		onServer(t, srv, "main", d.Entry.Path) != contentFiles[helloPath] {
 		t.Fatal("not moved byte for byte")
 	}
 }
@@ -125,14 +127,22 @@ func TestRenameBundleAndAcrossCollections(t *testing.T) {
 	if _, err := s.Publish(ctx, site.ID, d, PublishOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if onServer(t, srv, "main", "content/posts/voyage/photo.jpg") != "jpg" || onServer(t, srv, "main", "content/posts/trip/photo.jpg") != "" {
+	if onServer(t, srv, "main", "content/posts/voyage/photo.jpg") != "jpg" ||
+		onServer(t, srv, "main", "content/posts/trip/photo.jpg") != "" {
 		t.Fatal("bundle files not moved")
 	}
 	// Into another collection.
 	ref = EntryRef{Collection: "posts", Path: "content/posts/nodate.md"}
 	e, _ = s.GetEntry(site.ID, ref)
-	d, err = s.RenameEntry(ctx, site.ID, ref, e.Base, MoveEntry{Collection: "pages", Slug: "undated"})
-	if err != nil || d.Entry.Collection != "pages" || !strings.HasPrefix(d.Entry.Path, "content/pages/") {
+	d, err = s.RenameEntry(
+		ctx,
+		site.ID,
+		ref,
+		e.Base,
+		MoveEntry{Collection: "pages", Slug: "undated"},
+	)
+	if err != nil || d.Entry.Collection != "pages" ||
+		!strings.HasPrefix(d.Entry.Path, "content/pages/") {
 		t.Fatalf("across = %+v, %v", d, err)
 	}
 	// Stale: opened before someone else changed it.
@@ -168,7 +178,11 @@ func TestDeletePublishDeletesAtprotoRecord(t *testing.T) {
 	ref := EntryRef{Collection: "posts", Path: helloPath}
 	e, _ := s.GetEntry(site.ID, ref)
 	// Publish once so the entry has a record.
-	r, err := s.SaveDraft(ctx, site.ID, EntryEdit{Ref: ref, Base: e.Base, Fields: map[string]any{"title": "Hello!"}})
+	r, err := s.SaveDraft(
+		ctx,
+		site.ID,
+		EntryEdit{Ref: ref, Base: e.Base, Fields: map[string]any{"title": "Hello!"}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +205,8 @@ func TestDeletePublishDeletesAtprotoRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	pr, err = s.Publish(ctx, site.ID, d, PublishOptions{})
-	if err != nil || pr.Atproto == nil || pr.Atproto.State != AtprotoDeleted || pr.Atproto.URI != uri {
+	if err != nil || pr.Atproto == nil || pr.Atproto.State != AtprotoDeleted ||
+		pr.Atproto.URI != uri {
 		t.Fatalf("delete publish = %+v, %v", pr.Atproto, err)
 	}
 	if pds.Record(uri) != nil {
@@ -224,7 +239,8 @@ func TestEntryFilesRootCollection(t *testing.T) {
 func TestSectionIndexIsNotMoved(t *testing.T) {
 	_, _, s, site := contentSite(t)
 	ref := EntryRef{Collection: "posts", Path: "content/posts/trip/_index.md"}
-	if _, err := s.RenameEntry(context.Background(), site.ID, ref, "", MoveEntry{Slug: "x"}); err == nil || !strings.Contains(err.Error(), "_index") {
+	if _, err := s.RenameEntry(context.Background(), site.ID, ref, "", MoveEntry{Slug: "x"}); err == nil ||
+		!strings.Contains(err.Error(), "_index") {
 		t.Fatalf("err = %v", err)
 	}
 	if _, err := s.DuplicateEntry(context.Background(), site.ID, ref, "x"); err == nil {

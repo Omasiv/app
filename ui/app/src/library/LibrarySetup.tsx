@@ -32,19 +32,41 @@ export function LibrarySetup({ bridge, accounts, onSet }: LibrarySetupProps) {
       <PageHeader title="Library" />
       <h2 id="pr-libsetup-title">Set up your library</h2>
       <p className="pr-muted">
-        Save links now, sync later. The library starts on this device as a git repository of its own; connect a GitHub repository whenever you want it on your other devices.
+        Save links now, sync later. The library starts on this device as a git repository of its
+        own; connect a GitHub repository whenever you want it on your other devices.
       </p>
-      {error && <p role="alert" className="pr-error">{error}</p>}
+      {error && (
+        <p role="alert" className="pr-error">
+          {error}
+        </p>
+      )}
       <div className="lib-row-btns">
-        <button type="button" className="lib-btn primary" onClick={() => void start()} disabled={busy}>{busy ? "Starting…" : "Start a library on this device"}</button>
-        {!existing && <button type="button" className="lib-btn" onClick={() => setExisting(true)}>Use a repository I already have</button>}
+        <button
+          type="button"
+          className="lib-btn primary"
+          onClick={() => void start()}
+          disabled={busy}
+        >
+          {busy ? "Starting…" : "Start a library on this device"}
+        </button>
+        {!existing && (
+          <button type="button" className="lib-btn" onClick={() => setExisting(true)}>
+            Use a repository I already have
+          </button>
+        )}
       </div>
       {existing && (
         <>
           <h3 className="lib-setup-sub">Use an existing library</h3>
-          <p className="pr-muted">Pick the repository that already holds your saved items, with at least one commit (a README is enough).</p>
+          <p className="pr-muted">
+            Pick the repository that already holds your saved items, with at least one commit (a
+            README is enough).
+          </p>
           <RepositoryPicker
-            bridge={bridge} accounts={accounts} confirmLabel="Use as library" busyLabel="Setting up…"
+            bridge={bridge}
+            accounts={accounts}
+            confirmLabel="Use as library"
+            busyLabel="Setting up…"
             onConfirm={async (c) => onSet(await bridge.setLibrary(c.url, c.branch, c.accountId))}
             onCancel={() => setExisting(false)}
           />

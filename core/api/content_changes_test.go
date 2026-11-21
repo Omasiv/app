@@ -32,8 +32,13 @@ func TestGetDraftChangesLists(t *testing.T) {
 		t.Fatalf("GetDraftChanges: %v", err)
 	}
 	want := map[string]FileChange{
-		helloPath:                 {Path: helloPath, Kind: "changed"},
-		"static/images/desk.jpg":  {Path: "static/images/desk.jpg", Kind: "added", Size: 212000, LFS: true},
+		helloPath: {Path: helloPath, Kind: "changed"},
+		"static/images/desk.jpg": {
+			Path: "static/images/desk.jpg",
+			Kind: "added",
+			Size: 212000,
+			LFS:  true,
+		},
 		"static/images/small.jpg": {Path: "static/images/small.jpg", Kind: "added", Size: 9},
 		"content/posts/crlf.md":   {Path: "content/posts/crlf.md", Kind: "deleted"},
 	}
@@ -42,7 +47,8 @@ func TestGetDraftChangesLists(t *testing.T) {
 	}
 	for _, f := range got.Files {
 		w := want[f.Path]
-		if f.Kind != w.Kind || f.LFS != w.LFS || (w.Size != 0 && f.Size != w.Size) || (f.Kind == "changed" && f.Size == 0) {
+		if f.Kind != w.Kind || f.LFS != w.LFS || (w.Size != 0 && f.Size != w.Size) ||
+			(f.Kind == "changed" && f.Size == 0) {
 			t.Errorf("%s = %+v, want %+v", f.Path, f, w)
 		}
 	}

@@ -37,49 +37,74 @@ type ImagePreview struct {
 	OriginalSize int    `json:"originalSize"` // bytes of the file being edited
 }
 
-func (s *Service) editSource(siteID string, p string, fn func(repo *gitsync.Repo, mainRev string, site fs.FS, cfgPath string, data []byte) error) error {
-	return s.withSiteRepo(siteID, "edit image", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		sch, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		_, clean, err := checkMediaPath(sch, p)
-		if err != nil {
-			return err
-		}
-		data, err := fs.ReadFile(site, clean)
-		if err != nil {
-			return fmt.Errorf("%s: %w", clean, ErrNotFound)
-		}
-		return fn(repo, mainRev, site, clean, data)
-	})
+func (s *Service) editSource(
+	siteID string,
+	p string,
+	fn func(repo *gitsync.Repo, mainRev string, site fs.FS, cfgPath string, data []byte) error,
+) error {
+	return s.withSiteRepo(
+		siteID,
+		"edit image",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			sch, err := schema.Load(site)
+			if err != nil {
+				return err
+			}
+			_, clean, err := checkMediaPath(sch, p)
+			if err != nil {
+				return err
+			}
+			data, err := fs.ReadFile(site, clean)
+			if err != nil {
+				return fmt.Errorf("%s: %w", clean, ErrNotFound)
+			}
+			return fn(repo, mainRev, site, clean, data)
+		},
+	)
 }
 
 // PreviewImageEdit applies an edit in memory and returns the result, with its
 // size next to the original's. Nothing is saved.
-func (s *Service) PreviewImageEdit(ctx context.Context, siteID string, e ImageEdit) (ImagePreview, error) {
+func (s *Service) PreviewImageEdit(
+	ctx context.Context,
+	siteID string,
+	e ImageEdit,
+) (ImagePreview, error) {
 	if e.Target != "" {
 		_, data, err := s.storageImageSource(ctx, siteID, e)
 		if err != nil {
 			return ImagePreview{}, err
 		}
 		if e.Original {
-			return ImagePreview{MIME: media.MIMEOf(data), Data: data, Size: len(data), OriginalSize: len(data)}, nil
+			return ImagePreview{
+				MIME:         media.MIMEOf(data),
+				Data:         data,
+				Size:         len(data),
+				OriginalSize: len(data),
+			}, nil
 		}
 		return applyImagePreview(data, e.Edit)
 	}
 	var out ImagePreview
-	err := s.editSource(siteID, e.Path, func(_ *gitsync.Repo, _ string, _ fs.FS, _ string, data []byte) error {
-		var err error
-		out, err = applyImagePreview(data, e.Edit)
-		return err
-	})
+	err := s.editSource(
+		siteID,
+		e.Path,
+		func(_ *gitsync.Repo, _ string, _ fs.FS, _ string, data []byte) error {
+			var err error
+			out, err = applyImagePreview(data, e.Edit)
+			return err
+		},
+	)
 	return out, err
 }
 
 // PreviewImageData applies an edit to an image that is not stored yet (a file about to be uploaded) and
 // returns the result. Nothing is saved and no site is involved; the UI uploads the result like any file.
-func (s *Service) PreviewImageData(_ context.Context, data []byte, edit media.Edit) (ImagePreview, error) {
+func (s *Service) PreviewImageData(
+	_ context.Context,
+	data []byte,
+	edit media.Edit,
+) (ImagePreview, error) {
 	return applyImagePreview(data, edit)
 }
 
@@ -107,55 +132,71 @@ func (s *Service) SaveImageEdit(ctx context.Context, siteID string, e ImageEdit)
 		return MediaRef{}, ErrNotFound
 	}
 	var out MediaRef
-	err := s.editSource(siteID, e.Path, func(repo *gitsync.Repo, mainRev string, site fs.FS, clean string, data []byte) error {
-		sch, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		cfg, _, err := checkMediaPath(sch, clean)
-		if err != nil {
-			return err
-		}
-		r, err := media.Apply(data, e.Edit)
-		if err != nil {
-			return err
-		}
-		dir := path.Dir(clean)
-		stem := strings.TrimSuffix(path.Base(clean), path.Ext(clean))
-		if strings.EqualFold(path.Ext(clean), r.Ext) || (r.Ext == ".jpg" && strings.EqualFold(path.Ext(clean), ".jpeg")) {
-			stem += "-edited"
-		}
-		if lfsTracked(repo, mainRev, site, s.siteRoot(siteID), path.Join(dir, "x"+r.Ext)) {
-			return ErrLFS
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		file := media.FileName(stem, r.Ext, func(n string) bool {
-			target := path.Join(dir, n)
-			if _, err := fs.Stat(site, target); err == nil {
-				return true
+	err := s.editSource(
+		siteID,
+		e.Path,
+		func(repo *gitsync.Repo, mainRev string, site fs.FS, clean string, data []byte) error {
+			sch, err := schema.Load(site)
+			if err != nil {
+				return err
 			}
-			for _, d := range drafts {
-				if _, err := fs.Stat(d.fs, target); err == nil {
+			cfg, _, err := checkMediaPath(sch, clean)
+			if err != nil {
+				return err
+			}
+			r, err := media.Apply(data, e.Edit)
+			if err != nil {
+				return err
+			}
+			dir := path.Dir(clean)
+			stem := strings.TrimSuffix(path.Base(clean), path.Ext(clean))
+			if strings.EqualFold(path.Ext(clean), r.Ext) ||
+				(r.Ext == ".jpg" && strings.EqualFold(path.Ext(clean), ".jpeg")) {
+				stem += "-edited"
+			}
+			if lfsTracked(repo, mainRev, site, s.siteRoot(siteID), path.Join(dir, "x"+r.Ext)) {
+				return ErrLFS
+			}
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			file := media.FileName(stem, r.Ext, func(n string) bool {
+				target := path.Join(dir, n)
+				if _, err := fs.Stat(site, target); err == nil {
 					return true
 				}
+				for _, d := range drafts {
+					if _, err := fs.Stat(d.fs, target); err == nil {
+						return true
+					}
+				}
+				return false
+			})
+			saved := path.Join(dir, file)
+			if _, err := repo.CommitToMain(ctx, gitsync.Change{
+				Base: mainRev, Files: map[string][]byte{saved: r.Data}, Message: "Edit image " + clean + " as " + saved, Author: author,
+			}); err != nil {
+				if errors.Is(err, gitsync.ErrConflict) {
+					return conflictErr(err, saved)
+				}
+				return authErr(err)
 			}
-			return false
-		})
-		saved := path.Join(dir, file)
-		if _, err := repo.CommitToMain(ctx, gitsync.Change{
-			Base: mainRev, Files: map[string][]byte{saved: r.Data}, Message: "Edit image " + clean + " as " + saved, Author: author,
-		}); err != nil {
-			if errors.Is(err, gitsync.ErrConflict) {
-				return conflictErr(err, saved)
+			out = MediaRef{
+				URL: strings.TrimSuffix(
+					cfg.Output,
+					"/",
+				) + "/" + strings.TrimPrefix(
+					saved,
+					strings.TrimSuffix(cfg.Input, "/")+"/",
+				),
+				Path:   saved,
+				Width:  r.Width,
+				Height: r.Height,
 			}
-			return authErr(err)
-		}
-		out = MediaRef{URL: strings.TrimSuffix(cfg.Output, "/") + "/" + strings.TrimPrefix(saved, strings.TrimSuffix(cfg.Input, "/")+"/"), Path: saved, Width: r.Width, Height: r.Height}
-		return nil
-	})
+			return nil
+		},
+	)
 	s.noteMediaTime(siteID, out.Path, err)
 	return out, err
 }
@@ -165,22 +206,38 @@ func applyImagePreview(data []byte, edit media.Edit) (ImagePreview, error) {
 	if err != nil {
 		return ImagePreview{}, err
 	}
-	return ImagePreview{MIME: result.MIME, Ext: result.Ext, Data: result.Data, Width: result.Width, Height: result.Height, Size: len(result.Data), OriginalSize: len(data)}, nil
+	return ImagePreview{
+		MIME:         result.MIME,
+		Ext:          result.Ext,
+		Data:         result.Data,
+		Width:        result.Width,
+		Height:       result.Height,
+		Size:         len(result.Data),
+		OriginalSize: len(data),
+	}, nil
 }
 
-func (s *Service) storageImageSource(ctx context.Context, siteID string, edit ImageEdit) (schema.Media, []byte, error) {
+func (s *Service) storageImageSource(
+	ctx context.Context,
+	siteID string,
+	edit ImageEdit,
+) (schema.Media, []byte, error) {
 	if !fs.ValidPath(edit.Key) || strings.Contains(edit.Key, `\`) {
 		return schema.Media{}, nil, ErrNotFound
 	}
 	var cfg schema.Media
-	err := s.withSiteRepo(siteID, "find object storage image", func(_ *gitsync.Repo, _ string, site fs.FS) error {
-		sch, err := schema.Load(site)
-		if err != nil {
+	err := s.withSiteRepo(
+		siteID,
+		"find object storage image",
+		func(_ *gitsync.Repo, _ string, site fs.FS) error {
+			sch, err := schema.Load(site)
+			if err != nil {
+				return err
+			}
+			cfg, err = mediaTarget(sch, edit.Target)
 			return err
-		}
-		cfg, err = mediaTarget(sch, edit.Target)
-		return err
-	})
+		},
+	)
 	if err != nil {
 		return cfg, nil, err
 	}

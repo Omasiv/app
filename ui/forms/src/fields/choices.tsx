@@ -23,7 +23,9 @@ const isList = (f: Field) => f.type === "list";
 const kindOf = (f: Field) => (isList(f) ? f.of : f.type);
 
 function optionsFor(f: Field, c: Choices): Option[] {
-  return kindOf(f) === "relation" ? c.relation?.[f.to ?? ""] ?? [] : c.ref?.[choiceKey(f.file ?? "", f.key)] ?? [];
+  return kindOf(f) === "relation"
+    ? (c.relation?.[f.to ?? ""] ?? [])
+    : (c.ref?.[choiceKey(f.file ?? "", f.key)] ?? []);
 }
 
 /** A relation field: pick an entry of another collection. Stores its repository path. */
@@ -49,10 +51,22 @@ function ChoiceField({ field, value, readOnly, onChange }: ChoiceProps) {
           {label(field)}
           {field.required && <span aria-hidden="true"> *</span>}
         </label>
-        <select id={id} disabled={readOnly} aria-required={field.required || undefined} value={current} onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)}>
+        <select
+          id={id}
+          disabled={readOnly}
+          aria-required={field.required || undefined}
+          value={current}
+          onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)}
+        >
           <option value="">—</option>
-          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          {current !== "" && !options.some((o) => o.value === current) && <option value={current}>{name(current)}</option>}
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+          {current !== "" && !options.some((o) => o.value === current) && (
+            <option value={current}>{name(current)}</option>
+          )}
         </select>
         {options.length === 0 && <span className="pf-hint">No choices yet</span>}
       </div>
@@ -65,16 +79,37 @@ function ChoiceField({ field, value, readOnly, onChange }: ChoiceProps) {
       <legend>{label(field)}</legend>
       <ul className="pf-tags">
         {items.map((v, i) => (
-          <li key={`${i}-${v}`} data-missing={options.some((o) => o.value === v) ? undefined : "true"}>
+          <li
+            key={`${i}-${v}`}
+            data-missing={options.some((o) => o.value === v) ? undefined : "true"}
+          >
             {name(v)}
-            <button type="button" disabled={readOnly} aria-label={`Remove ${name(v)}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>×</button>
+            <button
+              type="button"
+              disabled={readOnly}
+              aria-label={`Remove ${name(v)}`}
+              onClick={() => onChange(items.filter((_, j) => j !== i))}
+            >
+              ×
+            </button>
           </li>
         ))}
       </ul>
-      <label htmlFor={id} className="pf-visually-hidden">Add to {label(field)}</label>
-      <select id={id} disabled={readOnly} value="" onChange={(e) => e.target.value && onChange([...items, e.target.value])}>
+      <label htmlFor={id} className="pf-visually-hidden">
+        Add to {label(field)}
+      </label>
+      <select
+        id={id}
+        disabled={readOnly}
+        value=""
+        onChange={(e) => e.target.value && onChange([...items, e.target.value])}
+      >
         <option value="">Add…</option>
-        {left.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {left.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
       </select>
       {options.length === 0 && <span className="pf-hint">No choices yet</span>}
     </fieldset>

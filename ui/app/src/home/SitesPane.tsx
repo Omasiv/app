@@ -16,13 +16,24 @@ const tone = (s: SiteStats) => {
 
 function Badges({ s }: { s: SiteStats }) {
   const o = s.overview;
-  if (!o) return s.unavailable ? <span className="hm-b b-amb">{s.unavailable}</span> : <span className="hm-b b-amb">Counts unavailable</span>;
+  if (!o)
+    return s.unavailable ? (
+      <span className="hm-b b-amb">{s.unavailable}</span>
+    ) : (
+      <span className="hm-b b-amb">Counts unavailable</span>
+    );
   return (
     <>
       {o.conflictCount > 0 && <span className="hm-b b-red">Conflict</span>}
       {o.deploy?.status.state === "failure" && <span className="hm-b b-red">Deploy failed</span>}
-      {o.conflictCount === 0 && o.deploy?.status.state !== "failure" && (o.health?.issues ?? 0) > 0 && <span className="hm-b b-amb">Health needs attention</span>}
-      {o.draftCount > 0 && <span className="hm-b b-grey">{o.draftCount} {o.draftCount === 1 ? "draft" : "drafts"}</span>}
+      {o.conflictCount === 0 &&
+        o.deploy?.status.state !== "failure" &&
+        (o.health?.issues ?? 0) > 0 && <span className="hm-b b-amb">Health needs attention</span>}
+      {o.draftCount > 0 && (
+        <span className="hm-b b-grey">
+          {o.draftCount} {o.draftCount === 1 ? "draft" : "drafts"}
+        </span>
+      )}
     </>
   );
 }
@@ -30,7 +41,9 @@ function Badges({ s }: { s: SiteStats }) {
 const num = (s: SiteStats, k: "d" | "c" | "h") => {
   const o = s.overview;
   if (!o) return "—";
-  return String(k === "d" ? o.draftCount : k === "c" ? o.conflictCount : o.health ? o.health.issues : "–");
+  return String(
+    k === "d" ? o.draftCount : k === "c" ? o.conflictCount : o.health ? o.health.issues : "–",
+  );
 };
 const cls = (s: SiteStats, k: "c" | "h") => {
   const o = s.overview;
@@ -38,7 +51,20 @@ const cls = (s: SiteStats, k: "c" | "h") => {
   return k === "c" ? (o.conflictCount > 0 ? "e" : "") : (o.health?.issues ?? 0) > 0 ? "w" : "";
 };
 
-const Star = () => <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg>;
+const Star = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="14"
+    height="14"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinejoin="round"
+  >
+    <path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" />
+  </svg>
+);
 
 export interface SitesPaneProps {
   groups: SiteGroup[];
@@ -50,7 +76,15 @@ export interface SitesPaneProps {
   query: string;
   loading: boolean;
   filterRef: React.RefObject<HTMLInputElement | null>;
-  adding?: { label: string; running: boolean; phase: string; failure?: string; onOpen(): void; onCancel(): void; onDismiss(): void } | null;
+  adding?: {
+    label: string;
+    running: boolean;
+    phase: string;
+    failure?: string;
+    onOpen(): void;
+    onCancel(): void;
+    onDismiss(): void;
+  } | null;
   onQuery(q: string): void;
   onSort(s: SortKey): void;
   onOpen(siteId: string): void;
@@ -76,7 +110,8 @@ export function SitesPane(p: SitesPaneProps) {
     }
   };
   const now = Date.now();
-  const lastText = (id: string) => (p.last.get(id) ? `Active ${timeAgo(p.last.get(id)!, now)}` : "No activity yet");
+  const lastText = (id: string) =>
+    p.last.get(id) ? `Active ${timeAgo(p.last.get(id)!, now)}` : "No activity yet";
   const matches = p.groups.reduce((n, g) => n + g.items.length, 0);
   return (
     <section className="hm-sites ctl-panel" aria-label="Site list">
@@ -84,13 +119,32 @@ export function SitesPane(p: SitesPaneProps) {
         <div className="hm-bar">
           <label className="hm-filter">
             <span className="hm-sr">Filter sites</span>
-            <input ref={p.filterRef} value={p.query} placeholder={`Filter ${p.total} sites`} onChange={(e) => p.onQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape" && p.query) { e.stopPropagation(); p.onQuery(""); } }} />
+            <input
+              ref={p.filterRef}
+              value={p.query}
+              placeholder={`Filter ${p.total} sites`}
+              onChange={(e) => p.onQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && p.query) {
+                  e.stopPropagation();
+                  p.onQuery("");
+                }
+              }}
+            />
             <kbd aria-hidden="true">/</kbd>
           </label>
           <label className="hm-sort">
             <span>Sort</span>
-            <select className="ctl-inp" value={p.sort} onChange={(e) => p.onSort(e.target.value as SortKey)}>
-              {SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+            <select
+              className="ctl-inp"
+              value={p.sort}
+              onChange={(e) => p.onSort(e.target.value as SortKey)}
+            >
+              {SORTS.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
             </select>
           </label>
         </div>
@@ -98,34 +152,98 @@ export function SitesPane(p: SitesPaneProps) {
       <div className="hm-scroll" ref={list} onKeyDown={key}>
         {p.loading && (
           <div className="hm-cards" aria-busy="true">
-            {[0, 1, 2, 3].map((i) => <div key={i} className="hm-card hm-skel"><span className="hm-sk" /><span className="hm-sk" /></div>)}
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="hm-card hm-skel">
+                <span className="hm-sk" />
+                <span className="hm-sk" />
+              </div>
+            ))}
           </div>
         )}
         {p.adding && (
           <div className="hm-card hm-adding">
-            <button type="button" className="hm-open" onClick={p.adding.onOpen}><span className="hm-tile" aria-hidden="true">{p.adding.label.slice(0, 2)}</span><b>{p.adding.label}</b></button>
-            {p.adding.running ? <><span className="hm-muted" role="status">{p.adding.phase}</span><span className="hm-prog"><i /></span><button type="button" className="ctl-btn sm" onClick={p.adding.onCancel}>Cancel</button></> : <><span role="alert" className="hm-muted">{p.adding.failure ?? "Couldn't add the site"}</span><button type="button" className="ctl-btn sm" onClick={p.adding.onDismiss}>Dismiss</button></>}
+            <button type="button" className="hm-open" onClick={p.adding.onOpen}>
+              <span className="hm-tile" aria-hidden="true">
+                {p.adding.label.slice(0, 2)}
+              </span>
+              <b>{p.adding.label}</b>
+            </button>
+            {p.adding.running ? (
+              <>
+                <span className="hm-muted" role="status">
+                  {p.adding.phase}
+                </span>
+                <span className="hm-prog">
+                  <i />
+                </span>
+                <button type="button" className="ctl-btn sm" onClick={p.adding.onCancel}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <span role="alert" className="hm-muted">
+                  {p.adding.failure ?? "Couldn't add the site"}
+                </span>
+                <button type="button" className="ctl-btn sm" onClick={p.adding.onDismiss}>
+                  Dismiss
+                </button>
+              </>
+            )}
           </div>
         )}
         {p.groups.map((g) => (
           <div key={g.id}>
-            <h3 className="hm-grp">{g.title}<span>{g.items.length}</span></h3>
+            <h3 className="hm-grp">
+              {g.title}
+              <span>{g.items.length}</span>
+            </h3>
             {p.view === "grid" ? (
               <ul className="hm-cards">
                 {g.items.map((s) => (
                   <li key={s.site.id}>
                     <div className={`hm-card${tone(s)}${s.overview ? "" : " unav"}`}>
-                      <button type="button" className="hm-open" data-site={s.site.id} aria-label={s.site.name} onClick={() => p.onOpen(s.site.id)}>
-                        <span className="hm-tile" aria-hidden="true">{s.site.name.slice(0, 2)}</span>
-                        <span className="hm-nm"><b>{s.site.name}</b><span className="hm-mono">{repoOf(s)}</span></span>
+                      <button
+                        type="button"
+                        className="hm-open"
+                        data-site={s.site.id}
+                        aria-label={s.site.name}
+                        onClick={() => p.onOpen(s.site.id)}
+                      >
+                        <span className="hm-tile" aria-hidden="true">
+                          {s.site.name.slice(0, 2)}
+                        </span>
+                        <span className="hm-nm">
+                          <b>{s.site.name}</b>
+                          <span className="hm-mono">{repoOf(s)}</span>
+                        </span>
                       </button>
-                      <button type="button" className={`hm-pin${p.pins.has(s.site.id) ? " on" : ""}`} aria-pressed={p.pins.has(s.site.id)} aria-label={`${p.pins.has(s.site.id) ? "Unpin" : "Pin"} ${s.site.name}`} onClick={() => p.onPin(s.site.id)}><Star /></button>
+                      <button
+                        type="button"
+                        className={`hm-pin${p.pins.has(s.site.id) ? " on" : ""}`}
+                        aria-pressed={p.pins.has(s.site.id)}
+                        aria-label={`${p.pins.has(s.site.id) ? "Unpin" : "Pin"} ${s.site.name}`}
+                        onClick={() => p.onPin(s.site.id)}
+                      >
+                        <Star />
+                      </button>
                       <dl className="hm-st3">
-                        <div><dd>{num(s, "d")}</dd><dt>Drafts</dt></div>
-                        <div className={cls(s, "c")}><dd>{num(s, "c")}</dd><dt>Conflicts</dt></div>
-                        <div className={cls(s, "h")}><dd>{num(s, "h")}</dd><dt>Health</dt></div>
+                        <div>
+                          <dd>{num(s, "d")}</dd>
+                          <dt>Drafts</dt>
+                        </div>
+                        <div className={cls(s, "c")}>
+                          <dd>{num(s, "c")}</dd>
+                          <dt>Conflicts</dt>
+                        </div>
+                        <div className={cls(s, "h")}>
+                          <dd>{num(s, "h")}</dd>
+                          <dt>Health</dt>
+                        </div>
                       </dl>
-                      <div className="hm-bdg"><Badges s={s} /></div>
+                      <div className="hm-bdg">
+                        <Badges s={s} />
+                      </div>
                       <span className="hm-muted">{lastText(s.site.id)}</span>
                     </div>
                   </li>
@@ -133,18 +251,51 @@ export function SitesPane(p: SitesPaneProps) {
               </ul>
             ) : (
               <div className="hm-rows" role="list">
-                <div className="hm-head" aria-hidden="true"><span /><span>Site</span><span>Drafts</span><span>Conflicts</span><span>Health</span><span>Status</span><span /></div>
+                <div className="hm-head" aria-hidden="true">
+                  <span />
+                  <span>Site</span>
+                  <span>Drafts</span>
+                  <span>Conflicts</span>
+                  <span>Health</span>
+                  <span>Status</span>
+                  <span />
+                </div>
                 {g.items.map((s) => (
-                  <div key={s.site.id} role="listitem" className={`hm-row${tone(s)}${s.overview ? "" : " unav"}`}>
-                    <button type="button" className="hm-rowopen" data-site={s.site.id} aria-label={s.site.name} onClick={() => p.onOpen(s.site.id)}>
-                      <span className="hm-tile" aria-hidden="true">{s.site.name.slice(0, 2)}</span>
-                      <span className="hm-nm"><b>{s.site.name}</b><span>{lastText(s.site.id)}</span></span>
+                  <div
+                    key={s.site.id}
+                    role="listitem"
+                    className={`hm-row${tone(s)}${s.overview ? "" : " unav"}`}
+                  >
+                    <button
+                      type="button"
+                      className="hm-rowopen"
+                      data-site={s.site.id}
+                      aria-label={s.site.name}
+                      onClick={() => p.onOpen(s.site.id)}
+                    >
+                      <span className="hm-tile" aria-hidden="true">
+                        {s.site.name.slice(0, 2)}
+                      </span>
+                      <span className="hm-nm">
+                        <b>{s.site.name}</b>
+                        <span>{lastText(s.site.id)}</span>
+                      </span>
                       <span className="hm-num">{num(s, "d")}</span>
                       <span className={`hm-num ${cls(s, "c")}`}>{num(s, "c")}</span>
                       <span className={`hm-num ${cls(s, "h")}`}>{num(s, "h")}</span>
-                      <span className="hm-bdg"><Badges s={s} /></span>
+                      <span className="hm-bdg">
+                        <Badges s={s} />
+                      </span>
                     </button>
-                    <button type="button" className={`hm-pin${p.pins.has(s.site.id) ? " on" : ""}`} aria-pressed={p.pins.has(s.site.id)} aria-label={`${p.pins.has(s.site.id) ? "Unpin" : "Pin"} ${s.site.name}`} onClick={() => p.onPin(s.site.id)}><Star /></button>
+                    <button
+                      type="button"
+                      className={`hm-pin${p.pins.has(s.site.id) ? " on" : ""}`}
+                      aria-pressed={p.pins.has(s.site.id)}
+                      aria-label={`${p.pins.has(s.site.id) ? "Unpin" : "Pin"} ${s.site.name}`}
+                      onClick={() => p.onPin(s.site.id)}
+                    >
+                      <Star />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -152,7 +303,12 @@ export function SitesPane(p: SitesPaneProps) {
           </div>
         ))}
         {p.query && (
-          <p className="hm-muted hm-clear">{matches} of {p.total} match “{p.query}”. <button type="button" className="ctl-btn sm" onClick={() => p.onQuery("")}>Clear filter</button></p>
+          <p className="hm-muted hm-clear">
+            {matches} of {p.total} match “{p.query}”.{" "}
+            <button type="button" className="ctl-btn sm" onClick={() => p.onQuery("")}>
+              Clear filter
+            </button>
+          </p>
         )}
       </div>
     </section>

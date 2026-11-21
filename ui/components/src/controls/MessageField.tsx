@@ -17,8 +17,18 @@ const Area = styled(View, {
   outlineWidth: 0,
 });
 
-const Hint = styled(Text, { name: "MessageFieldHint", fontFamily: "body", fontSize: 11, color: "$muted" });
-const Row = styled(View, { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: "2" });
+const Hint = styled(Text, {
+  name: "MessageFieldHint",
+  fontFamily: "body",
+  fontSize: 11,
+  color: "$muted",
+});
+const Row = styled(View, {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: "2",
+});
 
 export interface MessageFieldProps {
   value: string;
@@ -32,12 +42,20 @@ export interface MessageFieldProps {
 const LONG_FIRST_LINE = 72;
 
 /** A commit message box: a suggestion to fall back to, and a note when the first line runs long. */
-export function MessageField({ value, onChange, suggested, label = "Commit message" }: MessageFieldProps) {
+export function MessageField({
+  value,
+  onChange,
+  suggested,
+  label = "Commit message",
+}: MessageFieldProps) {
   const first = value.split("\n", 1)[0] ?? "";
   const differs = value.trim() !== "" && value !== suggested && suggested !== "";
   return (
     <Frame>
-      <Area aria-label={label} render={<textarea rows={3} value={value} onChange={(e) => onChange(e.target.value)} />} />
+      <Area
+        aria-label={label}
+        render={<textarea rows={3} value={value} onChange={(e) => onChange(e.target.value)} />}
+      />
       <Row>
         <Hint>
           {first.length > LONG_FIRST_LINE

@@ -15,7 +15,9 @@ import (
 var ErrForbidden = errors.New("hosts: the token may not do this")
 
 // ErrRateLimited: the host's API limit is used up for now; try again later.
-var ErrRateLimited = errors.New("hosts: GitHub's API limit is used up for now; try again in a while")
+var ErrRateLimited = errors.New(
+	"hosts: GitHub's API limit is used up for now; try again in a while",
+)
 
 // ErrNotFound is a repository, branch or commit the host doesn't have (or
 // won't show this token).
@@ -67,7 +69,11 @@ func repoPath(owner, repo string) string {
 
 // Commits lists the newest commits on branch that change path, up to limit
 // (at most 100); more reports that there are older ones.
-func (g *GitHubClient) Commits(ctx context.Context, access, owner, repo, branch, path string, limit int) (_ []Commit, more bool, _ error) {
+func (g *GitHubClient) Commits(
+	ctx context.Context,
+	access, owner, repo, branch, path string,
+	limit int,
+) (_ []Commit, more bool, _ error) {
 	if limit <= 0 || limit > perPage {
 		limit = perPage
 	}
@@ -95,7 +101,13 @@ func (g *GitHubClient) Commits(ctx context.Context, access, owner, repo, branch,
 	}
 	out := make([]Commit, 0, len(raw))
 	for _, r := range raw {
-		c := Commit{SHA: r.SHA, HTMLURL: r.HTMLURL, Message: r.Commit.Message, AuthorName: r.Commit.Author.Name, Date: r.Commit.Author.Date}
+		c := Commit{
+			SHA:        r.SHA,
+			HTMLURL:    r.HTMLURL,
+			Message:    r.Commit.Message,
+			AuthorName: r.Commit.Author.Name,
+			Date:       r.Commit.Author.Date,
+		}
 		if r.Author != nil {
 			c.AuthorLogin, c.AvatarURL = r.Author.Login, r.Author.AvatarURL
 		}
@@ -115,7 +127,10 @@ type Check struct {
 // Checks lists a commit's commit statuses (posted by Netlify, Vercel,
 // Cloudflare Pages and others) and check runs (GitHub Actions, Pages).
 // Either list may be refused for lack of permission; denied names them.
-func (g *GitHubClient) Checks(ctx context.Context, access, owner, repo, sha string) (checks []Check, denied []string, _ error) {
+func (g *GitHubClient) Checks(
+	ctx context.Context,
+	access, owner, repo, sha string,
+) (checks []Check, denied []string, _ error) {
 	var st struct {
 		Statuses []struct {
 			Context     string `json:"context"`
@@ -136,7 +151,10 @@ func (g *GitHubClient) Checks(ctx context.Context, access, owner, repo, sha stri
 		if state == "error" {
 			state = "failure"
 		}
-		checks = append(checks, Check{Name: s.Context, State: state, URL: s.TargetURL, Detail: s.Description})
+		checks = append(
+			checks,
+			Check{Name: s.Context, State: state, URL: s.TargetURL, Detail: s.Description},
+		)
 	}
 	var runs struct {
 		CheckRuns []struct {
@@ -167,7 +185,15 @@ func (g *GitHubClient) Checks(ctx context.Context, access, owner, repo, sha stri
 				state = "neutral"
 			}
 		}
-		checks = append(checks, Check{Name: r.Name, State: state, URL: r.HTMLURL, Detail: strings.TrimSpace(r.Output.Title)})
+		checks = append(
+			checks,
+			Check{
+				Name:   r.Name,
+				State:  state,
+				URL:    r.HTMLURL,
+				Detail: strings.TrimSpace(r.Output.Title),
+			},
+		)
 	}
 	return checks, denied, nil
 }

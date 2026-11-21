@@ -57,7 +57,9 @@ func (s *Service) AddAccount(req AddAccountRequest) (Account, error) {
 		return Account{}, err
 	}
 	if strings.ContainsAny(username, ": \t") {
-		return Account{}, errors.New("api: add account: user name must not contain a colon or a space")
+		return Account{}, errors.New(
+			"api: add account: user name must not contain a colon or a space",
+		)
 	}
 	label, err := cleanName("label", req.Label)
 	if err != nil {
@@ -82,7 +84,15 @@ func (s *Service) AddAccount(req AddAccountRequest) (Account, error) {
 	if err != nil {
 		return Account{}, err
 	}
-	a := Account{ID: id, Host: host, Kind: kind, Username: username, Label: label, CreatedAt: time.Now().UTC(), Auth: AuthToken}
+	a := Account{
+		ID:        id,
+		Host:      host,
+		Kind:      kind,
+		Username:  username,
+		Label:     label,
+		CreatedAt: time.Now().UTC(),
+		Auth:      AuthToken,
+	}
 	// Secret first: an account without a token is worse than a stray secret,
 	// and the secret is taken back if the account cannot be saved.
 	if err := s.store.Set(secretKey(id), token); err != nil {
@@ -206,12 +216,15 @@ func (s *Service) RemoveAccount(accountID string) error {
 	if !ok {
 		return ErrNotFound
 	}
-	if users := s.sitesUsingLocked(func(site SiteSummary) bool { return site.AccountID == accountID }); len(users) > 0 {
+	if users := s.sitesUsingLocked(func(site SiteSummary) bool { return site.AccountID == accountID }); len(
+		users,
+	) > 0 {
 		return fmt.Errorf("api: remove account: %w: %s", ErrAccountInUse, strings.Join(users, ", "))
 	}
 	// The secret goes first: if the keychain refuses, the account stays listed
 	// and can be removed again. A secret that is already gone is fine.
-	if err := s.store.Delete(secretKey(accountID)); err != nil && !errors.Is(err, secrets.ErrNotFound) {
+	if err := s.store.Delete(secretKey(accountID)); err != nil &&
+		!errors.Is(err, secrets.ErrNotFound) {
 		return fmt.Errorf("api: remove account: delete token: %w", err)
 	}
 	delete(s.accounts, accountID)

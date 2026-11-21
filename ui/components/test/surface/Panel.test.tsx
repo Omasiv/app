@@ -11,11 +11,26 @@ describe("Panel", () => {
     expect(css(screen.getByTestId("p"), "background-color")).toBe("#ffffff");
   });
   it("floats with a stronger shadow", () => {
-    renderThemed(<><Panel testID="a">a</Panel><Panel testID="b" floating>b</Panel></>);
-    expect(css(screen.getByTestId("b"), "box-shadow")).not.toBe(css(screen.getByTestId("a"), "box-shadow"));
+    renderThemed(
+      <>
+        <Panel testID="a">a</Panel>
+        <Panel testID="b" floating>
+          b
+        </Panel>
+      </>,
+    );
+    expect(css(screen.getByTestId("b"), "box-shadow")).not.toBe(
+      css(screen.getByTestId("a"), "box-shadow"),
+    );
   });
   it("panels and default buttons take the panel colour of each scheme", () => {
-    renderThemed(<><Panel testID="p">x</Panel><Button>b</Button></>, { scheme: "dark" });
+    renderThemed(
+      <>
+        <Panel testID="p">x</Panel>
+        <Button>b</Button>
+      </>,
+      { scheme: "dark" },
+    );
     expect(css(screen.getByTestId("p"), "background-color")).toBe(colors.dark.panel);
     expect(css(screen.getByRole("button"), "background-color")).toBe(colors.dark.panel);
   });

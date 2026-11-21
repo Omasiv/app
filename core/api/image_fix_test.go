@@ -15,7 +15,17 @@ func TestFixImageMarkdownAndHTML(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s, site := fixSite(t, "\r\n"+tc.line+"\r\nTail\r\n")
 			entry := open(t, s, site.ID, "posts", helloPath)
-			result, err := s.FixImage(context.Background(), site.ID, ImageFix{Ref: entry.Ref, BodyLine: 2, Col: strings.Index(tc.line, "/old.png"), Old: "/old.png", New: "/new.png"})
+			result, err := s.FixImage(
+				context.Background(),
+				site.ID,
+				ImageFix{
+					Ref:      entry.Ref,
+					BodyLine: 2,
+					Col:      strings.Index(tc.line, "/old.png"),
+					Old:      "/old.png",
+					New:      "/new.png",
+				},
+			)
 			if err != nil || !result.Changed {
 				t.Fatalf("fix=%+v, %v", result, err)
 			}
@@ -25,12 +35,17 @@ func TestFixImageMarkdownAndHTML(t *testing.T) {
 		})
 	}
 }
+
 func TestFixImageRefusesStaleAndNonImage(t *testing.T) {
 	body := "\n![alt](/old.png) [link](/old.png) `![code](/old.png)`\n"
 	s, site := fixSite(t, body)
 	entry := open(t, s, site.ID, "posts", helloPath)
 	for _, col := range []int{strings.Index(strings.Split(body, "\n")[1], "/old.png") + 1, strings.LastIndex(strings.Split(body, "\n")[1], "/old.png")} {
-		_, err := s.FixImage(context.Background(), site.ID, ImageFix{Ref: entry.Ref, BodyLine: 2, Col: col, Old: "/old.png", New: "/new.png"})
+		_, err := s.FixImage(
+			context.Background(),
+			site.ID,
+			ImageFix{Ref: entry.Ref, BodyLine: 2, Col: col, Old: "/old.png", New: "/new.png"},
+		)
 		if !errors.Is(err, ErrConflict) {
 			t.Fatalf("col %d: %v", col, err)
 		}
@@ -49,7 +64,8 @@ func TestEntryImagesReportsLocations(t *testing.T) {
 	if err != nil || len(images) != 2 {
 		t.Fatalf("images=%+v %v", images, err)
 	}
-	if images[0].BodyLine != 2 || images[0].Col != strings.Index(line, "/a.png") || images[1].Col != strings.Index(line, "/b.png") {
+	if images[0].BodyLine != 2 || images[0].Col != strings.Index(line, "/a.png") ||
+		images[1].Col != strings.Index(line, "/b.png") {
 		t.Fatalf("images=%+v", images)
 	}
 }
@@ -59,10 +75,17 @@ func TestImageReferencesRespectHTMLAttributesAndParentheses(t *testing.T) {
 	s, site := fixSite(t, body)
 	entry := open(t, s, site.ID, "posts", helloPath)
 	images, err := s.EntryImages(site.ID, entry.Ref)
-	if err != nil || len(images) != 2 || images[0].URL != "/real.png" || images[1].URL != "/img/foo(bar).png" {
+	if err != nil || len(images) != 2 || images[0].URL != "/real.png" ||
+		images[1].URL != "/img/foo(bar).png" {
 		t.Fatalf("images=%+v %v", images, err)
 	}
-	fix := ImageFix{Ref: entry.Ref, BodyLine: images[1].BodyLine, Col: images[1].Col, Old: images[1].URL, New: "/new.png"}
+	fix := ImageFix{
+		Ref:      entry.Ref,
+		BodyLine: images[1].BodyLine,
+		Col:      images[1].Col,
+		Old:      images[1].URL,
+		New:      "/new.png",
+	}
 	if _, err = s.FixImage(context.Background(), site.ID, fix); err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +125,11 @@ func TestFixImageEscapesHTMLAddress(t *testing.T) {
 	body := "\n<img src=\"/old.png\">\n"
 	s, site := fixSite(t, body)
 	entry := open(t, s, site.ID, "posts", helloPath)
-	_, err := s.FixImage(context.Background(), site.ID, ImageFix{Ref: entry.Ref, BodyLine: 2, Col: 10, Old: "/old.png", New: "/new.png?x=1&copy=2"})
+	_, err := s.FixImage(
+		context.Background(),
+		site.ID,
+		ImageFix{Ref: entry.Ref, BodyLine: 2, Col: 10, Old: "/old.png", New: "/new.png?x=1&copy=2"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +142,17 @@ func TestFixImageEscapesMarkdownAddress(t *testing.T) {
 	body := "\n![alt](/old.png)\n"
 	s, site := fixSite(t, body)
 	entry := open(t, s, site.ID, "posts", helloPath)
-	_, err := s.FixImage(context.Background(), site.ID, ImageFix{Ref: entry.Ref, BodyLine: 2, Col: 7, Old: "/old.png", New: "/new(1).png?x=1&copy=2"})
+	_, err := s.FixImage(
+		context.Background(),
+		site.ID,
+		ImageFix{
+			Ref:      entry.Ref,
+			BodyLine: 2,
+			Col:      7,
+			Old:      "/old.png",
+			New:      "/new(1).png?x=1&copy=2",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -142,7 +142,12 @@ func (l *linkStore) SetIgnored(url string, ignored bool) error {
 // applyCache fills Status, Detail, To, Stale and Ignored on external links
 // from the cache. Links with no result count in unchecked and are not listed;
 // "ok" links are dropped; ignored links stay listed with Ignored set.
-func applyCache(ext []Link, results map[string]linkResult, ignored map[string]bool, now time.Time) (listed []Link, unchecked int) {
+func applyCache(
+	ext []Link,
+	results map[string]linkResult,
+	ignored map[string]bool,
+	now time.Time,
+) (listed []Link, unchecked int) {
 	listed = []Link{}
 	for _, l := range ext {
 		r, ok := results[l.URL]

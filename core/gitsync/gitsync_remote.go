@@ -19,7 +19,11 @@ type RemoteInfo struct {
 
 // ListRemote asks the repository at url for its branches without cloning it.
 // It is how a URL and a credential are checked before a site is added.
-func ListRemote(ctx context.Context, url string, creds CredentialsFunc) (info RemoteInfo, err error) {
+func ListRemote(
+	ctx context.Context,
+	url string,
+	creds CredentialsFunc,
+) (info RemoteInfo, err error) {
 	if err := ctx.Err(); err != nil {
 		return RemoteInfo{}, err
 	}
@@ -31,7 +35,8 @@ func ListRemote(ctx context.Context, url string, creds CredentialsFunc) (info Re
 	if err != nil {
 		return RemoteInfo{}, err
 	}
-	sess, err := client.New(auth.opts...).Handshake(ctx, &transport.Request{URL: u, Command: transport.UploadPackService})
+	sess, err := client.New(auth.opts...).
+		Handshake(ctx, &transport.Request{URL: u, Command: transport.UploadPackService})
 	if err != nil {
 		return RemoteInfo{}, fmt.Errorf("gitsync: list remote: %w", auth.err(err))
 	}
@@ -58,7 +63,8 @@ func ListRemote(ctx context.Context, url string, creds CredentialsFunc) (info Re
 	}
 	sort.Strings(info.Branches)
 	// HEAD may name a branch that does not exist (an unborn default branch).
-	if i := sort.SearchStrings(info.Branches, info.DefaultBranch); i == len(info.Branches) || info.Branches[i] != info.DefaultBranch {
+	if i := sort.SearchStrings(info.Branches, info.DefaultBranch); i == len(info.Branches) ||
+		info.Branches[i] != info.DefaultBranch {
 		info.DefaultBranch = ""
 	}
 	return info, nil

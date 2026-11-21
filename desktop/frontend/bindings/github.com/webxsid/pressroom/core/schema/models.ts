@@ -105,6 +105,108 @@ export class AtprotoCollection {
 }
 
 /**
+ * Bluesky is a site's Bluesky cross-posting settings.
+ */
+export class Bluesky {
+    /**
+     * the account's DID
+     */
+    "did": string;
+
+    /**
+     * the deployed site, https
+     */
+    "url": string;
+
+    /**
+     * frontmatter key
+     */
+    "key": string;
+    "collections": { [_ in string]?: BlueskyCollection };
+
+    /** Creates a new Bluesky instance. */
+    constructor($$source: Partial<Bluesky> = {}) {
+        if (!("did" in $$source)) {
+            this["did"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("key" in $$source)) {
+            this["key"] = "";
+        }
+        if (!("collections" in $$source)) {
+            this["collections"] = {};
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Bluesky instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Bluesky {
+        const $$createField3_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("collections" in $$parsedSource) {
+            $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
+        }
+        return new Bluesky($$parsedSource as Partial<Bluesky>);
+    }
+}
+
+/**
+ * BlueskyCollection is how one collection posts.
+ */
+export class BlueskyCollection {
+    /**
+     * explicit or off
+     */
+    "post": string;
+
+    /**
+     * path pattern on the site: /blog/{slug}/
+     */
+    "url": string;
+
+    /**
+     * {title} {url} {summary} {tags}
+     */
+    "template": string;
+
+    /**
+     * attach a card linking the entry
+     */
+    "linkCard": boolean;
+
+    /** Creates a new BlueskyCollection instance. */
+    constructor($$source: Partial<BlueskyCollection> = {}) {
+        if (!("post" in $$source)) {
+            this["post"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("template" in $$source)) {
+            this["template"] = "";
+        }
+        if (!("linkCard" in $$source)) {
+            this["linkCard"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BlueskyCollection instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BlueskyCollection {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new BlueskyCollection($$parsedSource as Partial<BlueskyCollection>);
+    }
+}
+
+/**
  * Collection is a folder of entries that share fields.
  */
 export class Collection {
@@ -163,7 +265,7 @@ export class Collection {
      * Creates a new Collection instance from a string or object.
      */
     static createFrom($$source: any = {}): Collection {
-        const $$createField8_0 = $$createType3;
+        const $$createField8_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("fields" in $$parsedSource) {
             $$parsedSource["fields"] = $$createField8_0($$parsedSource["fields"]);
@@ -222,7 +324,7 @@ export class Fediverse {
      * Creates a new Fediverse instance from a string or object.
      */
     static createFrom($$source: any = {}): Fediverse {
-        const $$createField4_0 = $$createType5;
+        const $$createField4_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField4_0($$parsedSource["collections"]);
@@ -368,8 +470,8 @@ export class Field {
      * Creates a new Field instance from a string or object.
      */
     static createFrom($$source: any = {}): Field {
-        const $$createField9_0 = $$createType6;
-        const $$createField11_0 = $$createType3;
+        const $$createField9_0 = $$createType8;
+        const $$createField11_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
             $$parsedSource["options"] = $$createField9_0($$parsedSource["options"]);
@@ -489,7 +591,7 @@ export class File {
      * Creates a new File instance from a string or object.
      */
     static createFrom($$source: any = {}): File {
-        const $$createField5_0 = $$createType3;
+        const $$createField5_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("fields" in $$parsedSource) {
             $$parsedSource["fields"] = $$createField5_0($$parsedSource["fields"]);
@@ -574,7 +676,7 @@ export class Media {
      * Creates a new Media instance from a string or object.
      */
     static createFrom($$source: any = {}): Media {
-        const $$createField5_0 = $$createType8;
+        const $$createField5_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("s3" in $$parsedSource) {
             $$parsedSource["s3"] = $$createField5_0($$parsedSource["s3"]);
@@ -670,6 +772,16 @@ export class Schema {
     "fediverseError"?: string;
 
     /**
+     * .pressroom/bluesky.yml; nil = Bluesky cross-posting is off
+     */
+    "bluesky"?: Bluesky | null;
+
+    /**
+     * BlueskyError: the Bluesky file exists but is invalid (Bluesky is nil).
+     */
+    "blueskyError"?: string;
+
+    /**
      * the first is the default; none: the site has no media folder known
      */
     "media"?: Media[];
@@ -698,12 +810,13 @@ export class Schema {
      * Creates a new Schema instance from a string or object.
      */
     static createFrom($$source: any = {}): Schema {
-        const $$createField3_0 = $$createType10;
-        const $$createField4_0 = $$createType12;
-        const $$createField5_0 = $$createType14;
-        const $$createField7_0 = $$createType16;
-        const $$createField9_0 = $$createType18;
-        const $$createField10_0 = $$createType6;
+        const $$createField3_0 = $$createType12;
+        const $$createField4_0 = $$createType14;
+        const $$createField5_0 = $$createType16;
+        const $$createField7_0 = $$createType18;
+        const $$createField9_0 = $$createType20;
+        const $$createField11_0 = $$createType22;
+        const $$createField12_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
@@ -717,11 +830,14 @@ export class Schema {
         if ("fediverse" in $$parsedSource) {
             $$parsedSource["fediverse"] = $$createField7_0($$parsedSource["fediverse"]);
         }
+        if ("bluesky" in $$parsedSource) {
+            $$parsedSource["bluesky"] = $$createField9_0($$parsedSource["bluesky"]);
+        }
         if ("media" in $$parsedSource) {
-            $$parsedSource["media"] = $$createField9_0($$parsedSource["media"]);
+            $$parsedSource["media"] = $$createField11_0($$parsedSource["media"]);
         }
         if ("warnings" in $$parsedSource) {
-            $$parsedSource["warnings"] = $$createField10_0($$parsedSource["warnings"]);
+            $$parsedSource["warnings"] = $$createField12_0($$parsedSource["warnings"]);
         }
         return new Schema($$parsedSource as Partial<Schema>);
     }
@@ -765,20 +881,24 @@ export enum Storage {
 // Private type creation functions
 const $$createType0 = AtprotoCollection.createFrom;
 const $$createType1 = $Create.Map($Create.Any, $$createType0);
-const $$createType2 = Field.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = FediverseCollection.createFrom;
-const $$createType5 = $Create.Map($Create.Any, $$createType4);
-const $$createType6 = $Create.Array($Create.Any);
-const $$createType7 = S3Config.createFrom;
-const $$createType8 = $Create.Nullable($$createType7);
-const $$createType9 = Collection.createFrom;
-const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = File.createFrom;
+const $$createType2 = BlueskyCollection.createFrom;
+const $$createType3 = $Create.Map($Create.Any, $$createType2);
+const $$createType4 = Field.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = FediverseCollection.createFrom;
+const $$createType7 = $Create.Map($Create.Any, $$createType6);
+const $$createType8 = $Create.Array($Create.Any);
+const $$createType9 = S3Config.createFrom;
+const $$createType10 = $Create.Nullable($$createType9);
+const $$createType11 = Collection.createFrom;
 const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = Atproto.createFrom;
-const $$createType14 = $Create.Nullable($$createType13);
-const $$createType15 = Fediverse.createFrom;
+const $$createType13 = File.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = Atproto.createFrom;
 const $$createType16 = $Create.Nullable($$createType15);
-const $$createType17 = Media.createFrom;
-const $$createType18 = $Create.Array($$createType17);
+const $$createType17 = Fediverse.createFrom;
+const $$createType18 = $Create.Nullable($$createType17);
+const $$createType19 = Bluesky.createFrom;
+const $$createType20 = $Create.Nullable($$createType19);
+const $$createType21 = Media.createFrom;
+const $$createType22 = $Create.Array($$createType21);

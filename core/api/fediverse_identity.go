@@ -95,7 +95,11 @@ func loadFediverse(dir string) (map[string]FediverseIdentity, error) {
 		return nil, fmt.Errorf("api: parse %s: %w", fediverseFile, err)
 	}
 	if doc.Version > fediverseVersion {
-		return nil, fmt.Errorf("api: fediverse identities version %d is newer than this app supports (%d)", doc.Version, fediverseVersion)
+		return nil, fmt.Errorf(
+			"api: fediverse identities version %d is newer than this app supports (%d)",
+			doc.Version,
+			fediverseVersion,
+		)
 	}
 	for _, x := range doc.Identities {
 		out[x.ID] = x
@@ -112,7 +116,11 @@ func saveFediverse(dir string, m map[string]FediverseIdentity) error {
 		list = append(list, x)
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].ID < list[j].ID })
-	b, err := json.MarshalIndent(fediverseDoc{Version: fediverseVersion, Identities: list}, "", "  ")
+	b, err := json.MarshalIndent(
+		fediverseDoc{Version: fediverseVersion, Identities: list},
+		"",
+		"  ",
+	)
 	if err != nil {
 		return fmt.Errorf("api: encode fediverse identities: %w", err)
 	}
@@ -156,7 +164,10 @@ func (s *Service) fediverseUnauthorized(acct string, err error) error {
 
 // StartFediverseSignIn registers the app on the user's server and returns the
 // address to open in the browser; follow it with WaitFediverseSignIn.
-func (s *Service) StartFediverseSignIn(ctx context.Context, instance string) (FediverseSignIn, error) {
+func (s *Service) StartFediverseSignIn(
+	ctx context.Context,
+	instance string,
+) (FediverseSignIn, error) {
 	s.mu.Lock()
 	if len(s.fediverseSignIns) >= maxSignIns {
 		s.mu.Unlock()
@@ -211,7 +222,10 @@ func (s *Service) SubmitFediverseCode(signInID, code string) error {
 
 // WaitFediverseSignIn waits for the browser to finish and saves the identity.
 // Signing in again as a known account replaces its session.
-func (s *Service) WaitFediverseSignIn(ctx context.Context, signInID string) (FediverseIdentity, error) {
+func (s *Service) WaitFediverseSignIn(
+	ctx context.Context,
+	signInID string,
+) (FediverseIdentity, error) {
 	si, ok := s.fediverseSignIn(signInID)
 	if !ok {
 		return FediverseIdentity{}, ErrNotFound
@@ -252,7 +266,10 @@ func (s *Service) CancelFediverseSignIn(signInID string) error {
 	return nil
 }
 
-func (s *Service) saveFediverseLogin(sess fediverse.Session, acc fediverse.Account) (FediverseIdentity, error) {
+func (s *Service) saveFediverseLogin(
+	sess fediverse.Session,
+	acc fediverse.Account,
+) (FediverseIdentity, error) {
 	host := sess.Instance
 	if u, err := url.Parse(sess.Instance); err == nil && u.Host != "" {
 		host = u.Host
@@ -276,12 +293,24 @@ func (s *Service) saveFediverseLogin(sess fediverse.Session, acc fediverse.Accou
 		if err != nil {
 			return FediverseIdentity{}, err
 		}
-		x = FediverseIdentity{ID: id, Instance: sess.Instance, AccountID: acc.ID, CreatedAt: s.now().UTC()}
+		x = FediverseIdentity{
+			ID:        id,
+			Instance:  sess.Instance,
+			AccountID: acc.ID,
+			CreatedAt: s.now().UTC(),
+		}
 	}
 	old := x
 	x.Acct, x.DisplayName, x.Avatar = full, acc.DisplayName, acc.Avatar
 	x.SignedOut = false
-	b, err := json.Marshal(fediverseSecret{Instance: sess.Instance, ClientID: sess.App.ClientID, ClientSecret: sess.App.ClientSecret, AccessToken: sess.AccessToken})
+	b, err := json.Marshal(
+		fediverseSecret{
+			Instance:     sess.Instance,
+			ClientID:     sess.App.ClientID,
+			ClientSecret: sess.App.ClientSecret,
+			AccessToken:  sess.AccessToken,
+		},
+	)
 	if err != nil {
 		return FediverseIdentity{}, fmt.Errorf("api: save fediverse session: %w", err)
 	}
@@ -311,11 +340,16 @@ func (s *Service) RemoveFediverse(id string) error {
 		return ErrNotFound
 	}
 	if users := s.sitesPostingAs(x.Acct); len(users) > 0 {
-		return fmt.Errorf("api: remove fediverse account: %w: %s", ErrFediverseInUse, strings.Join(users, ", "))
+		return fmt.Errorf(
+			"api: remove fediverse account: %w: %s",
+			ErrFediverseInUse,
+			strings.Join(users, ", "),
+		)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.store.Delete(fediverseSecretKey(id)); err != nil && !errors.Is(err, secrets.ErrNotFound) {
+	if err := s.store.Delete(fediverseSecretKey(id)); err != nil &&
+		!errors.Is(err, secrets.ErrNotFound) {
 		return fmt.Errorf("api: remove fediverse account: %w", err)
 	}
 	delete(s.fediverse, id)

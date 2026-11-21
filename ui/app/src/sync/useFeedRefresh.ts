@@ -15,7 +15,13 @@ export const FEED_MIN_EVERY_MS = 10 * 60_000;
  * here: the core keeps its error for the sidebar. `generation` goes up when a check brought
  * new posts or left a feed in error, so an open Reader reloads.
  */
-export function useFeedRefresh({ bridge, cadence = "balanced" }: { bridge: Bridge; cadence?: SyncCadenceId }): { generation: number; refreshing: boolean } {
+export function useFeedRefresh({
+  bridge,
+  cadence = "balanced",
+}: {
+  bridge: Bridge;
+  cadence?: SyncCadenceId;
+}): { generation: number; refreshing: boolean } {
   const [generation, setGeneration] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const running = useRef(false);

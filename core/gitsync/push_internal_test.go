@@ -41,8 +41,15 @@ func run(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
-	cmd.Env = append(cmd.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
-		"GIT_AUTHOR_NAME=s", "GIT_AUTHOR_EMAIL=s@x", "GIT_COMMITTER_NAME=s", "GIT_COMMITTER_EMAIL=s@x")
+	cmd.Env = append(
+		cmd.Environ(),
+		"GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_CONFIG_NOSYSTEM=1",
+		"GIT_AUTHOR_NAME=s",
+		"GIT_AUTHOR_EMAIL=s@x",
+		"GIT_COMMITTER_NAME=s",
+		"GIT_COMMITTER_EMAIL=s@x",
+	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("git %v: %v\n%s", args, err, out)
@@ -147,7 +154,12 @@ func TestPushLoopRetriesOnlyLeaseRejections(t *testing.T) {
 		return cb, []pushRef{{"main", base, cb}}, nil
 	})
 	if err == nil || builds != maxAttempts {
-		t.Fatalf("rejected lease: err = %v after %d builds, want an error after %d", err, builds, maxAttempts)
+		t.Fatalf(
+			"rejected lease: err = %v after %d builds, want an error after %d",
+			err,
+			builds,
+			maxAttempts,
+		)
 	}
 
 	// A push that fails before the server judges it would fail again the same way.

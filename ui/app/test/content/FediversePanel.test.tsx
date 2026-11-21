@@ -10,11 +10,44 @@ const ref = { collection: "posts", path: "content/posts/hello.md" };
 
 function seed(extra: Partial<FakeSeed> = {}): FakeSeed {
   const s = sampleSeed();
-  s.fediverse = [{ id: "fed1", instance: "https://masto.example.com", acct: "alice@masto.example.com", accountId: "1001", displayName: "Alice", avatar: "", createdAt: "2026-11-21T10:00:00Z" }];
-  s.fediverseSites = { site1: { acct: "alice@masto.example.com", instance: "https://masto.example.com", url: "https://blog.example.com", key: "fediverse", collections: { posts: { post: "explicit", url: "/posts/{slug}/", template: "{title}\n\n{url}", visibility: "public" } } } };
+  s.fediverse = [
+    {
+      id: "fed1",
+      instance: "https://masto.example.com",
+      acct: "alice@masto.example.com",
+      accountId: "1001",
+      displayName: "Alice",
+      avatar: "",
+      createdAt: "2026-11-21T10:00:00Z",
+    },
+  ];
+  s.fediverseSites = {
+    site1: {
+      acct: "alice@masto.example.com",
+      instance: "https://masto.example.com",
+      url: "https://blog.example.com",
+      key: "fediverse",
+      collections: {
+        posts: {
+          post: "explicit",
+          url: "/posts/{slug}/",
+          template: "{title}\n\n{url}",
+          visibility: "public",
+        },
+      },
+    },
+  };
   return { ...s, ...extra };
 }
-const reply = (html: string, id = "r1") => ({ id, url: `https://other.example/${id}`, authorAcct: "bob@other.example", authorName: "Bob", avatar: "", html, at: "2026-11-21T11:00:00Z" });
+const reply = (html: string, id = "r1") => ({
+  id,
+  url: `https://other.example/${id}`,
+  authorAcct: "bob@other.example",
+  authorName: "Bob",
+  avatar: "",
+  html,
+  at: "2026-11-21T11:00:00Z",
+});
 
 describe("FediversePanel", () => {
   it("renders nothing when the collection does not post", async () => {
@@ -62,7 +95,17 @@ describe("FediversePanel", () => {
 
   it("says when the post is on another server and shows no counts", async () => {
     const b = createFakeBridge(seed());
-    b.getEntryFediverse = async () => ({ state: "posted", post: { url: "https://old.example.org/@alice/9", id: "9", instance: "https://old.example.org" }, counts: { replies: 0, favourites: 0, boosts: 0 }, replies: [], elsewhere: true });
+    b.getEntryFediverse = async () => ({
+      state: "posted",
+      post: {
+        url: "https://old.example.org/@alice/9",
+        id: "9",
+        instance: "https://old.example.org",
+      },
+      counts: { replies: 0, favourites: 0, boosts: 0 },
+      replies: [],
+      elsewhere: true,
+    });
     renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
     expect(await screen.findByText(/on another server than this site's account/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: /view the post/i })).toBeTruthy();
@@ -85,8 +128,14 @@ describe("FediversePanel", () => {
 
   it("lists replies and counts", async () => {
     const b = createFakeBridge(seed());
-    await b.postEntryToFediverse("site1", ref, { text: "hi https://blog.example.com/posts/hello/", visibility: "public" });
-    b.setFediverseReplies("site1", ref, [reply("<p>nice <strong>post</strong></p>")], { favourites: 4, boosts: 2 });
+    await b.postEntryToFediverse("site1", ref, {
+      text: "hi https://blog.example.com/posts/hello/",
+      visibility: "public",
+    });
+    b.setFediverseReplies("site1", ref, [reply("<p>nice <strong>post</strong></p>")], {
+      favourites: 4,
+      boosts: 2,
+    });
     renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
     expect(await screen.findByText("nice post")).toBeTruthy();
     expect(screen.getByText("Bob")).toBeTruthy();
@@ -98,7 +147,10 @@ describe("FediversePanel", () => {
 
   it("says the post is no longer available", async () => {
     const b = createFakeBridge(seed());
-    await b.postEntryToFediverse("site1", ref, { text: "hi https://blog.example.com/posts/hello/", visibility: "public" });
+    await b.postEntryToFediverse("site1", ref, {
+      text: "hi https://blog.example.com/posts/hello/",
+      visibility: "public",
+    });
     b.deleteFediversePost("site1", ref);
     renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
     expect(await screen.findByText(/no longer available/i)).toBeTruthy();
@@ -106,7 +158,10 @@ describe("FediversePanel", () => {
 
   it("asks to sign in again when this device has no working sign-in", async () => {
     const b = createFakeBridge(seed());
-    await b.postEntryToFediverse("site1", ref, { text: "hi https://blog.example.com/posts/hello/", visibility: "public" });
+    await b.postEntryToFediverse("site1", ref, {
+      text: "hi https://blog.example.com/posts/hello/",
+      visibility: "public",
+    });
     b.revokeFediverse("fed1");
     renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
     expect(await screen.findByText(/sign in again/i)).toBeTruthy();
@@ -115,8 +170,15 @@ describe("FediversePanel", () => {
 
   it("shows replies as plain text, never as markup", async () => {
     const b = createFakeBridge(seed());
-    await b.postEntryToFediverse("site1", ref, { text: "hi https://blog.example.com/posts/hello/", visibility: "public" });
-    b.setFediverseReplies("site1", ref, [reply('<p>hello</p><script>window.__pwned = 1</script><img src="x" onerror="window.__pwned = 2"><a href="javascript:window.__pwned = 3">click</a>')]);
+    await b.postEntryToFediverse("site1", ref, {
+      text: "hi https://blog.example.com/posts/hello/",
+      visibility: "public",
+    });
+    b.setFediverseReplies("site1", ref, [
+      reply(
+        '<p>hello</p><script>window.__pwned = 1</script><img src="x" onerror="window.__pwned = 2"><a href="javascript:window.__pwned = 3">click</a>',
+      ),
+    ]);
     const { container } = renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
     await screen.findByText(/hello/);
     expect(container.querySelector("script, img, a[href^='javascript']")).toBeNull();
@@ -128,7 +190,9 @@ describe("FediversePanel", () => {
 describe("htmlToText", () => {
   it("keeps paragraphs and line breaks and drops everything else", () => {
     expect(htmlToText("<p>one</p><p>two<br>three</p>")).toBe("one\n\ntwo\nthree");
-    expect(htmlToText('<p>a <a href="https://x.example">link</a> &amp; more</p>')).toBe("a link & more");
+    expect(htmlToText('<p>a <a href="https://x.example">link</a> &amp; more</p>')).toBe(
+      "a link & more",
+    );
     expect(htmlToText("<style>p{}</style><p>kept</p>")).toBe("kept");
     expect(htmlToText("")).toBe("");
   });

@@ -6,35 +6,99 @@ import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBrid
 import { renderScreen } from "../support/render";
 import { ReaderScreen } from "../../src/reader/ReaderScreen";
 
-const me = { id: "id1", handle: "alice.example.com", did: "did:plc:alice", pds: "https://pds.example.com", createdAt: "2026-11-01T00:00:00Z" };
+const me = {
+  id: "id1",
+  handle: "alice.example.com",
+  did: "did:plc:alice",
+  pds: "https://pds.example.com",
+  createdAt: "2026-11-01T00:00:00Z",
+};
 const feeds: NonNullable<FakeSeed["feeds"]> = {
-  "at://jo.example": { kind: "bluesky", title: "Jo", items: [{ id: "at://did:plc:jo/app.bsky.feed.post/1", title: "New darkroom", published: "2026-11-19T10:00:00Z", content: "New darkroom!" }] },
-  "at://did:plc:leaf/site.standard.publication/1": { kind: "standard-site", title: "Leaf Journal", items: [{ id: "at://did:plc:leaf/site.standard.document/d1", title: "Unlinked essay", published: "2026-11-18T10:00:00Z", content: "Words." }] },
-  "https://fn.example/feed": { title: "Field Notes", items: [{ id: "g1", title: "An RSS post", published: "2026-11-17T10:00:00Z", content: "Plain." }] },
+  "at://jo.example": {
+    kind: "bluesky",
+    title: "Jo",
+    items: [
+      {
+        id: "at://did:plc:jo/app.bsky.feed.post/1",
+        title: "New darkroom",
+        published: "2026-11-19T10:00:00Z",
+        content: "New darkroom!",
+      },
+    ],
+  },
+  "at://did:plc:leaf/site.standard.publication/1": {
+    kind: "standard-site",
+    title: "Leaf Journal",
+    items: [
+      {
+        id: "at://did:plc:leaf/site.standard.document/d1",
+        title: "Unlinked essay",
+        published: "2026-11-18T10:00:00Z",
+        content: "Words.",
+      },
+    ],
+  },
+  "https://fn.example/feed": {
+    title: "Field Notes",
+    items: [
+      { id: "g1", title: "An RSS post", published: "2026-11-17T10:00:00Z", content: "Plain." },
+    ],
+  },
 };
 const seed = (over: Partial<FakeSeed> = {}): FakeSeed => ({
-  ...sampleSeed(), feeds, atproto: [me], unlinkedPosts: ["at://did:plc:leaf/site.standard.document/d1"],
+  ...sampleSeed(),
+  feeds,
+  atproto: [me],
+  unlinkedPosts: ["at://did:plc:leaf/site.standard.document/d1"],
   library: { repoUrl: "https://github.com/octocat/library.git", branch: "main", accountId: "acc1" },
-  subscriptions: [{ url: "at://jo.example" }, { url: "at://did:plc:leaf/site.standard.publication/1" }, { url: "https://fn.example/feed" }],
+  subscriptions: [
+    { url: "at://jo.example" },
+    { url: "at://did:plc:leaf/site.standard.publication/1" },
+    { url: "https://fn.example/feed" },
+  ],
   ...over,
 });
 
-function Harness({ b, source, onSettings }: { b: ReturnType<typeof createFakeBridge>; source?: string; onSettings?: () => void }) {
+function Harness({
+  b,
+  source,
+  onSettings,
+}: {
+  b: ReturnType<typeof createFakeBridge>;
+  source?: string;
+  onSettings?: () => void;
+}) {
   const [item, setItem] = useState<string | undefined>();
-  return <ReaderScreen bridge={b} source={source} itemId={item} all onOpen={setItem} onView={() => {}} onOpenSettings={onSettings} />;
+  return (
+    <ReaderScreen
+      bridge={b}
+      source={source}
+      itemId={item}
+      all
+      onOpen={setItem}
+      onView={() => {}}
+      onOpenSettings={onSettings}
+    />
+  );
 }
 const show = async (s: FakeSeed, title: string, onSettings?: () => void) => {
   const b = createFakeBridge(s);
   const src = (await b.listFeedSources()).find((x) => x.title === title)!;
   renderScreen(<Harness b={b} source={src.id} onSettings={onSettings} />);
-  await screen.findByRole("heading", { name: new RegExp(title === "Jo" ? "New darkroom" : title === "Leaf Journal" ? "Unlinked essay" : "An RSS post") });
+  await screen.findByRole("heading", {
+    name: new RegExp(
+      title === "Jo" ? "New darkroom" : title === "Leaf Journal" ? "Unlinked essay" : "An RSS post",
+    ),
+  });
   return { b, user: userEvent.setup() };
 };
 
 describe("Reader reactions", () => {
   it("labels a post with where its feed comes from", async () => {
     await show(seed(), "Jo");
-    expect(within(await screen.findByRole("article")).getByRole("img", { name: "Source: Bluesky" })).toBeTruthy();
+    expect(
+      within(await screen.findByRole("article")).getByRole("img", { name: "Source: Bluesky" }),
+    ).toBeTruthy();
   });
 
   it("has no Like or Comment on an RSS post", async () => {
@@ -48,9 +112,13 @@ describe("Reader reactions", () => {
     const like = await screen.findByRole("button", { name: "Like" });
     expect(like.getAttribute("aria-pressed")).toBe("false");
     await user.click(like);
-    expect((await screen.findByRole("button", { name: "Liked" })).getAttribute("aria-pressed")).toBe("true");
+    expect(
+      (await screen.findByRole("button", { name: "Liked" })).getAttribute("aria-pressed"),
+    ).toBe("true");
     const [src] = await b.listFeedSources();
-    expect((await b.getReactions(src!.id, "at://did:plc:jo/app.bsky.feed.post/1")).liked).toBe(true);
+    expect((await b.getReactions(src!.id, "at://did:plc:jo/app.bsky.feed.post/1")).liked).toBe(
+      true,
+    );
     await user.click(screen.getByRole("button", { name: "Liked" }));
     expect(await screen.findByRole("button", { name: "Like" })).toBeTruthy();
   });
@@ -83,7 +151,9 @@ describe("Reader reactions", () => {
     await show(seed(), "Leaf Journal");
     expect(await screen.findByText(/no Bluesky post to like or reply to/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Like" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Comment" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Comment" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 
   it("asks to sign in when there is no atproto account, and opens Settings", async () => {
@@ -96,10 +166,14 @@ describe("Reader reactions", () => {
 
   it("asks an older sign-in to allow likes and replies, then reloads", async () => {
     const { b, user } = await show(seed({ atproto: [{ ...me, canReact: false }] }), "Jo");
-    const start = vi.spyOn(b, "startAtprotoSignIn").mockResolvedValue({ id: "s1", authUrl: "https://pds.example.com/auth" });
+    const start = vi
+      .spyOn(b, "startAtprotoSignIn")
+      .mockResolvedValue({ id: "s1", authUrl: "https://pds.example.com/auth" });
     const open = vi.spyOn(b, "openUrl").mockResolvedValue();
     const wait = vi.spyOn(b, "waitAtprotoSignIn").mockResolvedValue({ ...me, canReact: true });
-    expect(((await screen.findByRole("button", { name: "Like" })) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      ((await screen.findByRole("button", { name: "Like" })) as HTMLButtonElement).disabled,
+    ).toBe(true);
     await user.click(await screen.findByRole("button", { name: "Allow likes and replies" }));
     await waitFor(() => expect(wait).toHaveBeenCalledWith("s1"));
     expect(start).toHaveBeenCalledWith("alice.example.com");
@@ -115,6 +189,8 @@ describe("Reader reactions", () => {
     await user.click(screen.getByRole("button", { name: "Like" }));
     await waitFor(() => expect(like).toHaveBeenCalled());
     expect(like.mock.calls[0]![2]).toBe("id2");
-    expect(within(screen.getByRole("group", { name: "Reactions" })).getByRole("combobox")).toBeTruthy();
+    expect(
+      within(screen.getByRole("group", { name: "Reactions" })).getByRole("combobox"),
+    ).toBeTruthy();
   });
 });

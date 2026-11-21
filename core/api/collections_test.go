@@ -32,18 +32,37 @@ func TestSaveCollections(t *testing.T) {
 	}
 	e := edits(sc.Collections)
 	e[0].Collection.Name = "articles"
-	e[0].Collection.Fields = append(e[0].Collection.Fields, schema.Field{Name: "summary", Type: schema.Text})
+	e[0].Collection.Fields = append(
+		e[0].Collection.Fields,
+		schema.Field{Name: "summary", Type: schema.Text},
+	)
 	e = e[:1] // drop pages
-	e = append(e, CollectionEdit{Collection: schema.Collection{Name: "notes", Path: "content/notes", Fields: []schema.Field{{Name: "title", Type: schema.String}}}})
-	got, err := s.SaveCollections(ctx, site.ID, CollectionsEdit{Seen: sc.Collections, Collections: e})
+	e = append(
+		e,
+		CollectionEdit{
+			Collection: schema.Collection{
+				Name:   "notes",
+				Path:   "content/notes",
+				Fields: []schema.Field{{Name: "title", Type: schema.String}},
+			},
+		},
+	)
+	got, err := s.SaveCollections(
+		ctx,
+		site.ID,
+		CollectionsEdit{Seen: sc.Collections, Collections: e},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Collections) != 2 || got.Collections[0].Name != "articles" || got.Collections[1].Name != "notes" {
+	if len(got.Collections) != 2 || got.Collections[0].Name != "articles" ||
+		got.Collections[1].Name != "notes" {
 		t.Fatalf("schema = %+v", got.Collections)
 	}
 	file := onServer(t, srv, "main", "pressroom.yml")
-	if !strings.HasPrefix(file, "version: 1\ncollections:\n  - name: articles\n") || !strings.Contains(file, "{name: summary, type: text}") || strings.Contains(file, "name: pages") {
+	if !strings.HasPrefix(file, "version: 1\ncollections:\n  - name: articles\n") ||
+		!strings.Contains(file, "{name: summary, type: text}") ||
+		strings.Contains(file, "name: pages") {
 		t.Fatalf("pressroom.yml:\n%s", file)
 	}
 	// Entries were not touched.
@@ -58,8 +77,12 @@ func TestSaveCollections(t *testing.T) {
 	}
 	// Invalid input never reaches git.
 	bad := edits(got.Collections)
-	bad[0].Collection.Fields = append(bad[0].Collection.Fields, schema.Field{Name: "kind", Type: schema.Select})
-	if _, err := s.SaveCollections(ctx, site.ID, CollectionsEdit{Seen: got.Collections, Collections: bad}); err == nil || !strings.Contains(err.Error(), "needs options") {
+	bad[0].Collection.Fields = append(
+		bad[0].Collection.Fields,
+		schema.Field{Name: "kind", Type: schema.Select},
+	)
+	if _, err := s.SaveCollections(ctx, site.ID, CollectionsEdit{Seen: got.Collections, Collections: bad}); err == nil ||
+		!strings.Contains(err.Error(), "needs options") {
 		t.Fatalf("select without options: %v", err)
 	}
 }
@@ -76,7 +99,11 @@ func TestSaveCollectionsWritesPressroomForInferredSites(t *testing.T) {
 	if err != nil || sc.Source != schema.SourceInferred {
 		t.Fatalf("schema = %+v, %v", sc, err)
 	}
-	got, err := s.SaveCollections(context.Background(), site.ID, CollectionsEdit{Seen: sc.Collections, Collections: edits(sc.Collections)})
+	got, err := s.SaveCollections(
+		context.Background(),
+		site.ID,
+		CollectionsEdit{Seen: sc.Collections, Collections: edits(sc.Collections)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +124,8 @@ func TestSaveCollectionsFollowsAtproto(t *testing.T) {
 	if _, err := s.SaveCollections(ctx, site.ID, CollectionsEdit{Seen: sc.Collections, Collections: e}); err != nil {
 		t.Fatal(err)
 	}
-	if f := main(schema.AtprotoFile); !strings.Contains(f, "articles:") || strings.Contains(f, "posts:") {
+	if f := main(schema.AtprotoFile); !strings.Contains(f, "articles:") ||
+		strings.Contains(f, "posts:") {
 		t.Fatalf("atproto settings:\n%s", f)
 	}
 	st, err := s.AtprotoStatus(ctx, site.ID)

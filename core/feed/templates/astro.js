@@ -5,7 +5,11 @@ export const prerender = true;
 
 const settings = {};
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
+const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c],
+  );
 
 export async function GET(context) {
   // The site's root, including any folder it is served from (base), with a trailing slash.
@@ -27,15 +31,36 @@ export async function GET(context) {
   }
   items.sort((a, b) => (b.date ?? 0) - (a.date ?? 0));
   const shown = settings.limit > 0 ? items.slice(0, settings.limit) : items;
-  const body = shown.map((i) => "<item>" +
-    "<title>" + esc(i.title) + "</title>" +
-    "<link>" + esc(i.link) + "</link>" +
-    "<guid>" + esc(i.link) + "</guid>" +
-    (i.date ? "<pubDate>" + i.date.toUTCString() + "</pubDate>" : "") +
-    "<description>" + esc(settings.fullContent && i.html ? i.html : i.summary) + "</description>" +
-    "</item>").join("\n");
-  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>' +
-    "<title>" + esc(settings.title) + "</title><link>" + esc(root) + "</link><description>" + esc(settings.description) + "</description>\n" +
-    body + "\n</channel></rss>\n";
+  const body = shown
+    .map(
+      (i) =>
+        "<item>" +
+        "<title>" +
+        esc(i.title) +
+        "</title>" +
+        "<link>" +
+        esc(i.link) +
+        "</link>" +
+        "<guid>" +
+        esc(i.link) +
+        "</guid>" +
+        (i.date ? "<pubDate>" + i.date.toUTCString() + "</pubDate>" : "") +
+        "<description>" +
+        esc(settings.fullContent && i.html ? i.html : i.summary) +
+        "</description>" +
+        "</item>",
+    )
+    .join("\n");
+  const xml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>' +
+    "<title>" +
+    esc(settings.title) +
+    "</title><link>" +
+    esc(root) +
+    "</link><description>" +
+    esc(settings.description) +
+    "</description>\n" +
+    body +
+    "\n</channel></rss>\n";
   return new Response(xml, { headers: { "Content-Type": "application/rss+xml; charset=utf-8" } });
 }

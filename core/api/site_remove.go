@@ -58,7 +58,10 @@ func (s *Service) RemoveSite(siteID string) error {
 	delete(s.deployApplied, siteID)
 	s.overviewMu.Unlock()
 	if err := os.RemoveAll(s.siteDir(siteID)); err != nil {
-		return fmt.Errorf("api: the site was removed, but its local copy could not be deleted: %w", err)
+		return fmt.Errorf(
+			"api: the site was removed, but its local copy could not be deleted: %w",
+			err,
+		)
 	}
 	return nil
 }

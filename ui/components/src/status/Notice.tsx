@@ -20,7 +20,13 @@ const Frame = styled(View, {
   } as const,
 });
 
-const Actions = styled(View, { name: "NoticeActions", flexDirection: "row", flexWrap: "wrap", gap: "2", alignItems: "center" });
+const Actions = styled(View, {
+  name: "NoticeActions",
+  flexDirection: "row",
+  flexWrap: "wrap",
+  gap: "2",
+  alignItems: "center",
+});
 
 const Body = styled(Text, {
   fontFamily: "body",
@@ -48,7 +54,9 @@ export function Notice({ kind, title, children, busy, actions }: NoticeProps) {
     <Frame kind={kind} role={kind === "error" ? "alert" : "status"}>
       {busy && <Spinner />}
       <Body kind={kind}>
-        <Text fontWeight="600" color={kind === "info" ? "$text" : undefined}>{title}</Text>
+        <Text fontWeight="600" color={kind === "info" ? "$text" : undefined}>
+          {title}
+        </Text>
         {children != null && <> {children}</>}
       </Body>
       {actions != null && <Actions>{actions}</Actions>}

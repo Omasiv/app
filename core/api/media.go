@@ -18,7 +18,9 @@ import (
 
 var (
 	// ErrNoMedia: the site has no media folder or storage configured.
-	ErrNoMedia = errors.New("this site has no media folder; add one to its config (media in .pages.yml or pressroom.yml, media_folder for Decap)")
+	ErrNoMedia = errors.New(
+		"this site has no media folder; add one to its config (media in .pages.yml or pressroom.yml, media_folder for Decap)",
+	)
 	// ErrNoMediaTarget: a field names a media target the config does not have.
 	ErrNoMediaTarget = errors.New("no such media target")
 	// ErrLFS: the media folder is tracked by Git LFS, which this app cannot write yet.
@@ -81,22 +83,33 @@ type s3Keys struct {
 // MediaStatus lists the site's media targets, the default first.
 func (s *Service) MediaStatus(siteID string) ([]MediaTarget, error) {
 	out := []MediaTarget{}
-	err := s.withSiteRepo(siteID, "media status", func(_ *gitsync.Repo, _ string, site fs.FS) error {
-		sch, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		s.settleBindings(siteID, sch)
-		for i, m := range sch.Media {
-			t := MediaTarget{Name: m.Name, Default: i == 0, Storage: string(m.Storage), Input: m.Input, Output: m.Output, Inferred: m.Inferred}
-			if m.Storage == schema.StorageS3 && m.S3 != nil {
-				t.Bucket, t.Endpoint = m.S3.Bucket, m.S3.Endpoint
-				t.BoundTo, _ = s.boundStorage(siteID, m.Name)
+	err := s.withSiteRepo(
+		siteID,
+		"media status",
+		func(_ *gitsync.Repo, _ string, site fs.FS) error {
+			sch, err := schema.Load(site)
+			if err != nil {
+				return err
 			}
-			out = append(out, t)
-		}
-		return nil
-	})
+			s.settleBindings(siteID, sch)
+			for i, m := range sch.Media {
+				t := MediaTarget{
+					Name:     m.Name,
+					Default:  i == 0,
+					Storage:  string(m.Storage),
+					Input:    m.Input,
+					Output:   m.Output,
+					Inferred: m.Inferred,
+				}
+				if m.Storage == schema.StorageS3 && m.S3 != nil {
+					t.Bucket, t.Endpoint = m.S3.Bucket, m.S3.Endpoint
+					t.BoundTo, _ = s.boundStorage(siteID, m.Name)
+				}
+				out = append(out, t)
+			}
+			return nil
+		},
+	)
 	return out, err
 }
 
@@ -156,26 +169,33 @@ func (s *Service) BindStorage(siteID, target, storageID string) error {
 		return fmt.Errorf("media %q: %w", target, ErrNoMediaTarget)
 	}
 	var cfg schema.Media
-	err := s.withSiteRepo(siteID, "bind storage", func(_ *gitsync.Repo, _ string, site fs.FS) error {
-		sch, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		s.settleBindings(siteID, sch)
-		m, err := mediaTarget(sch, target)
-		if errors.Is(err, ErrNoMediaTarget) && storageID == "" {
-			cfg = schema.Media{Name: target} // gone from the config: unbinding is fine
+	err := s.withSiteRepo(
+		siteID,
+		"bind storage",
+		func(_ *gitsync.Repo, _ string, site fs.FS) error {
+			sch, err := schema.Load(site)
+			if err != nil {
+				return err
+			}
+			s.settleBindings(siteID, sch)
+			m, err := mediaTarget(sch, target)
+			if errors.Is(err, ErrNoMediaTarget) && storageID == "" {
+				cfg = schema.Media{Name: target} // gone from the config: unbinding is fine
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if m.Storage != schema.StorageS3 {
+				return fmt.Errorf(
+					"media %q is a folder in the repository; it needs no storage",
+					m.Name,
+				)
+			}
+			cfg = m
 			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if m.Storage != schema.StorageS3 {
-			return fmt.Errorf("media %q is a folder in the repository; it needs no storage", m.Name)
-		}
-		cfg = m
-		return nil
-	})
+		},
+	)
 	if err != nil {
 		return err
 	}
@@ -226,12 +246,19 @@ func sameEndpoint(a, b string) bool {
 	// An endpoint written path-style ("https://host/bucket") is the same storage as "https://host".
 	ua, errA := url.Parse(a)
 	ub, errB := url.Parse(b)
-	return errA == nil && errB == nil && ua.Host != "" && strings.EqualFold(ua.Scheme, ub.Scheme) && strings.EqualFold(ua.Host, ub.Host)
+	return errA == nil && errB == nil && ua.Host != "" && strings.EqualFold(ua.Scheme, ub.Scheme) &&
+		strings.EqualFold(ua.Host, ub.Host)
 }
 
 func endpointsAgree(cfg schema.Media, x StorageIdentity) error {
 	if cfg.S3 != nil && cfg.S3.Endpoint != "" && !sameEndpoint(cfg.S3.Endpoint, x.Endpoint) {
-		return fmt.Errorf("media %q is on %s, but storage %q is for %s", cfg.Name, cfg.S3.Endpoint, x.Label, x.Endpoint)
+		return fmt.Errorf(
+			"media %q is on %s, but storage %q is for %s",
+			cfg.Name,
+			cfg.S3.Endpoint,
+			x.Label,
+			x.Endpoint,
+		)
 	}
 	return nil
 }
@@ -262,93 +289,110 @@ func (s *Service) AddMedia(ctx context.Context, siteID string, m MediaUpload) (M
 		return MediaRef{}, ErrNotFound
 	}
 	var out MediaRef
-	err := s.withSiteRepo(siteID, "add media", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		sch, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		cfg, err := mediaTarget(sch, m.Media)
-		if err != nil {
-			return err
-		}
-		s.settleBindings(siteID, sch)
-		maxWidth := cfg.MaxWidth
-		if maxWidth == 0 {
-			maxWidth = schema.DefaultMaxWidth
-		}
-		img, err := processUpload(m.Name, m.Data, maxWidth, m.Attachment)
-		if err != nil {
-			return err
-		}
-		out.Width, out.Height = img.Width, img.Height
-		if cfg.Inferred {
-			out.Warnings = append(out.Warnings, fmt.Sprintf("no media folder is configured; the file went to %s, guessed from the site's folders", cfg.Input))
-		}
-		if cfg.Storage == schema.StorageS3 {
-			return s.uploadS3(ctx, siteID, cfg, m.Name, img, &out)
-		}
-
-		var c schema.Collection
-		for _, x := range sch.Collections {
-			if x.Name == m.Entry.Collection {
-				c = x
+	err := s.withSiteRepo(
+		siteID,
+		"add media",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			sch, err := schema.Load(site)
+			if err != nil {
+				return err
 			}
-		}
-		if c.Name == "" {
-			return fmt.Errorf("collection %q: %w", m.Entry.Collection, ErrNotFound)
-		}
-		p, err := checkEntryPath(c, m.Entry.Path)
-		if err != nil {
-			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		if _, name, base, err := openForSave(repo, c, p, m.Base, mainRev, site, drafts); err != nil {
-			return err
-		} else {
-			file := media.FileName(m.Name, img.Ext, func(n string) bool {
-				target := path.Join(cfg.Input, n)
-				if _, err := fs.Stat(site, target); err == nil {
-					return true
+			cfg, err := mediaTarget(sch, m.Media)
+			if err != nil {
+				return err
+			}
+			s.settleBindings(siteID, sch)
+			maxWidth := cfg.MaxWidth
+			if maxWidth == 0 {
+				maxWidth = schema.DefaultMaxWidth
+			}
+			img, err := processUpload(m.Name, m.Data, maxWidth, m.Attachment)
+			if err != nil {
+				return err
+			}
+			out.Width, out.Height = img.Width, img.Height
+			if cfg.Inferred {
+				out.Warnings = append(
+					out.Warnings,
+					fmt.Sprintf(
+						"no media folder is configured; the file went to %s, guessed from the site's folders",
+						cfg.Input,
+					),
+				)
+			}
+			if cfg.Storage == schema.StorageS3 {
+				return s.uploadS3(ctx, siteID, cfg, m.Name, img, &out)
+			}
+
+			var c schema.Collection
+			for _, x := range sch.Collections {
+				if x.Name == m.Entry.Collection {
+					c = x
 				}
-				for _, d := range drafts {
-					if _, err := fs.Stat(d.fs, target); err == nil {
+			}
+			if c.Name == "" {
+				return fmt.Errorf("collection %q: %w", m.Entry.Collection, ErrNotFound)
+			}
+			p, err := checkEntryPath(c, m.Entry.Path)
+			if err != nil {
+				return err
+			}
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			if _, name, base, err := openForSave(repo, c, p, m.Base, mainRev, site, drafts); err != nil {
+				return err
+			} else {
+				file := media.FileName(m.Name, img.Ext, func(n string) bool {
+					target := path.Join(cfg.Input, n)
+					if _, err := fs.Stat(site, target); err == nil {
 						return true
 					}
+					for _, d := range drafts {
+						if _, err := fs.Stat(d.fs, target); err == nil {
+							return true
+						}
+					}
+					return false
+				})
+				imgPath := path.Join(cfg.Input, file)
+				if lfsTracked(repo, mainRev, site, s.siteRoot(siteID), imgPath) {
+					return ErrLFS
 				}
-				return false
-			})
-			imgPath := path.Join(cfg.Input, file)
-			if lfsTracked(repo, mainRev, site, s.siteRoot(siteID), imgPath) {
-				return ErrLFS
-			}
-			from := ""
-			if base == "" {
-				from = m.Base
-			}
-			rev, err := repo.SaveDraft(ctx, name, gitsync.Change{
-				Base: base, From: from, Files: map[string][]byte{imgPath: img.Data}, Touch: []string{p},
-				Message: "Add media " + imgPath, Author: author,
-			})
-			if err != nil {
-				if errors.Is(err, gitsync.ErrConflict) {
-					return conflictErr(err, p)
+				from := ""
+				if base == "" {
+					from = m.Base
 				}
-				return authErr(err)
+				rev, err := repo.SaveDraft(ctx, name, gitsync.Change{
+					Base: base, From: from, Files: map[string][]byte{imgPath: img.Data}, Touch: []string{p},
+					Message: "Add media " + imgPath, Author: author,
+				})
+				if err != nil {
+					if errors.Is(err, gitsync.ErrConflict) {
+						return conflictErr(err, p)
+					}
+					return authErr(err)
+				}
+				out.URL = strings.TrimSuffix(cfg.Output, "/") + "/" + file
+				out.Path = imgPath
+				out.Draft = &DraftRef{Name: name, Rev: rev, Entry: EntryRef{Collection: c.Name, Path: p}}
 			}
-			out.URL = strings.TrimSuffix(cfg.Output, "/") + "/" + file
-			out.Path = imgPath
-			out.Draft = &DraftRef{Name: name, Rev: rev, Entry: EntryRef{Collection: c.Name, Path: p}}
-		}
-		return nil
-	})
+			return nil
+		},
+	)
 	s.noteMediaTime(siteID, out.Path, err)
 	return out, err
 }
 
-func (s *Service) uploadS3(ctx context.Context, siteID string, cfg schema.Media, name string, img media.Result, out *MediaRef) error {
+func (s *Service) uploadS3(
+	ctx context.Context,
+	siteID string,
+	cfg schema.Media,
+	name string,
+	img media.Result,
+	out *MediaRef,
+) error {
 	x, keys, err := s.storageFor(siteID, cfg, out)
 	if err != nil {
 		return err
@@ -365,7 +409,15 @@ func (s *Service) uploadS3(ctx context.Context, siteID string, cfg schema.Media,
 		return err
 	}
 	file := media.FileName(name, img.Ext, func(string) bool { return false })
-	file = strings.TrimSuffix(file, img.Ext) + "-" + s.now().UTC().Format("20060102T150405") + "-" + hex.EncodeToString(rnd[:]) + img.Ext
+	file = strings.TrimSuffix(
+		file,
+		img.Ext,
+	) + "-" + s.now().
+		UTC().
+		Format("20060102T150405") +
+		"-" + hex.EncodeToString(
+		rnd[:],
+	) + img.Ext
 	key := media.Key(cfg.S3.Prefix, file, s.now())
 	u, err := up.Put(ctx, key, img.Data, img.MIME)
 	if err != nil {
@@ -379,7 +431,11 @@ func (s *Service) uploadS3(ctx context.Context, siteID string, cfg schema.Media,
 // exactly one fits: one whose endpoint matches the config's, or the only one
 // when the config names no endpoint. Otherwise ErrStorageNotBound, tagged
 // [media-unbound:<name>] for the interface.
-func (s *Service) storageFor(siteID string, cfg schema.Media, out *MediaRef) (StorageIdentity, s3Keys, error) {
+func (s *Service) storageFor(
+	siteID string,
+	cfg schema.Media,
+	out *MediaRef,
+) (StorageIdentity, s3Keys, error) {
 	if id, ok := s.boundStorage(siteID, cfg.Name); ok {
 		s.mu.Lock()
 		x := s.storage[id]
@@ -389,7 +445,10 @@ func (s *Service) storageFor(siteID string, cfg schema.Media, out *MediaRef) (St
 		}
 		keys, ok := s.storageKeys(id)
 		if !ok {
-			return x, s3Keys{}, fmt.Errorf("storage %q has no keys on this device; enter them in Settings", x.Label)
+			return x, s3Keys{}, fmt.Errorf(
+				"storage %q has no keys on this device; enter them in Settings",
+				x.Label,
+			)
 		}
 		return x, keys, nil
 	}
@@ -405,7 +464,12 @@ func (s *Service) storageFor(siteID string, cfg schema.Media, out *MediaRef) (St
 	}
 	if len(fit) != 1 {
 		s.mu.Unlock()
-		return StorageIdentity{}, s3Keys{}, fmt.Errorf("media %q: %w [media-unbound:%s]", cfg.Name, ErrStorageNotBound, cfg.Name)
+		return StorageIdentity{}, s3Keys{}, fmt.Errorf(
+			"media %q: %w [media-unbound:%s]",
+			cfg.Name,
+			ErrStorageNotBound,
+			cfg.Name,
+		)
 	}
 	err := s.bindLocked(siteID, cfg, fit[0].ID)
 	s.mu.Unlock()
@@ -413,10 +477,16 @@ func (s *Service) storageFor(siteID string, cfg schema.Media, out *MediaRef) (St
 		return StorageIdentity{}, s3Keys{}, err
 	}
 	out.BoundTo = fit[0].ID
-	out.Warnings = append(out.Warnings, fmt.Sprintf("media %q now uses storage %q on this device", cfg.Name, fit[0].Label))
+	out.Warnings = append(
+		out.Warnings,
+		fmt.Sprintf("media %q now uses storage %q on this device", cfg.Name, fit[0].Label),
+	)
 	keys, ok := s.storageKeys(fit[0].ID)
 	if !ok {
-		return fit[0], s3Keys{}, fmt.Errorf("storage %q has no keys on this device; enter them in Settings", fit[0].Label)
+		return fit[0], s3Keys{}, fmt.Errorf(
+			"storage %q has no keys on this device; enter them in Settings",
+			fit[0].Label,
+		)
 	}
 	return fit[0], keys, nil
 }
@@ -427,44 +497,53 @@ func (s *Service) storageFor(siteID string, cfg schema.Media, out *MediaRef) (St
 // path under the media output, a site-root path, or a path relative to the
 // entry. External URLs are ErrNotFound (the interface loads them itself);
 // only images are returned.
-func (s *Service) GetMedia(ctx context.Context, siteID string, ref EntryRef, src string) (MediaData, error) {
+func (s *Service) GetMedia(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+	src string,
+) (MediaData, error) {
 	var out MediaData
-	err := s.withSiteRepo(siteID, "get image", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		sch, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		candidates := mediaPaths(sch.Media, ref.Path, src)
-		if len(candidates) == 0 {
-			return fmt.Errorf("image %q: %w", src, ErrNotFound)
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		revs := []string{mainRev}
-		if d, ok := draftFor(drafts, ref.Path); ok {
-			revs = []string{d.info.Rev, mainRev}
-		}
-		for _, p := range candidates {
-			for _, rev := range revs {
-				data, err := repo.FetchFile(ctx, rev, p)
-				if err != nil {
-					continue
-				}
-				if len(data) > maxPreview {
-					return fmt.Errorf("image %s is too large to preview", p)
-				}
-				mime := media.MIMEOf(data)
-				if mime == "" {
-					return fmt.Errorf("%s is not an image: %w", p, ErrNotFound)
-				}
-				out = MediaData{MIME: mime, Data: data}
-				return nil
+	err := s.withSiteRepo(
+		siteID,
+		"get image",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			sch, err := schema.Load(site)
+			if err != nil {
+				return err
 			}
-		}
-		return fmt.Errorf("image %q: %w", src, ErrNotFound)
-	})
+			candidates := mediaPaths(sch.Media, ref.Path, src)
+			if len(candidates) == 0 {
+				return fmt.Errorf("image %q: %w", src, ErrNotFound)
+			}
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			revs := []string{mainRev}
+			if d, ok := draftFor(drafts, ref.Path); ok {
+				revs = []string{d.info.Rev, mainRev}
+			}
+			for _, p := range candidates {
+				for _, rev := range revs {
+					data, err := repo.FetchFile(ctx, rev, p)
+					if err != nil {
+						continue
+					}
+					if len(data) > maxPreview {
+						return fmt.Errorf("image %s is too large to preview", p)
+					}
+					mime := media.MIMEOf(data)
+					if mime == "" {
+						return fmt.Errorf("%s is not an image: %w", p, ErrNotFound)
+					}
+					out = MediaData{MIME: mime, Data: data}
+					return nil
+				}
+			}
+			return fmt.Errorf("image %q: %w", src, ErrNotFound)
+		},
+	)
 	return out, err
 }
 
@@ -474,7 +553,8 @@ func mediaPaths(ms []schema.Media, entryPath, src string) []string {
 	if i := strings.IndexAny(src, "?#"); i >= 0 {
 		src = src[:i]
 	}
-	if src == "" || strings.Contains(src, "://") || strings.HasPrefix(src, "//") || strings.HasPrefix(src, "data:") {
+	if src == "" || strings.Contains(src, "://") || strings.HasPrefix(src, "//") ||
+		strings.HasPrefix(src, "data:") {
 		return nil
 	}
 	decoded, err := url.PathUnescape(src)

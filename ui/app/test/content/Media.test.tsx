@@ -6,7 +6,8 @@ import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBrid
 import { renderScreen } from "../support/render";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
-const jpeg = (name = "Cover.jpg") => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], name, { type: "image/jpeg" });
+const jpeg = (name = "Cover.jpg") =>
+  new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], name, { type: "image/jpeg" });
 
 function seedWithCover(storage: "repo" | "s3" = "repo"): FakeSeed {
   const seed = sampleSeed();
@@ -20,7 +21,16 @@ async function openEntry(seed = seedWithCover()) {
   const b = createFakeBridge(seed);
   const user = userEvent.setup();
   const posts = seed.schemas!.site1.collections[0];
-  renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
+  renderScreen(
+    <EntryScreen
+      bridge={b}
+      siteId="site1"
+      collection={posts}
+      entryRef={ref}
+      onDirty={() => {}}
+      onSaved={() => {}}
+    />,
+  );
   await screen.findByLabelText(/^Title/);
   await screen.findByRole("textbox", { name: /body/i });
   return { b, user };
@@ -30,7 +40,9 @@ const body = () => screen.getByRole("textbox", { name: /body/i }).textContent ??
 
 function paste(file: File) {
   const ev = new Event("paste", { bubbles: true, cancelable: true });
-  Object.defineProperty(ev, "clipboardData", { value: { files: [file], types: ["Files"], getData: () => "" } });
+  Object.defineProperty(ev, "clipboardData", {
+    value: { files: [file], types: ["Files"], getData: () => "" },
+  });
   fireEvent(screen.getByRole("textbox", { name: /body/i }), ev);
 }
 
@@ -38,7 +50,9 @@ describe("images", () => {
   it("choosing an image fills the field, shows it and moves the entry to its draft", async () => {
     const { b, user } = await openEntry();
     await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
-    await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("/images/cover.jpg"));
+    await vi.waitFor(() =>
+      expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("/images/cover.jpg"),
+    );
     const thumb = await screen.findByAltText("Cover preview");
     await vi.waitFor(() => expect(thumb.getAttribute("src")).toMatch(/^data:image\/jpeg;base64,/));
     expect(screen.getByText("Draft")).toBeTruthy();
@@ -69,9 +83,16 @@ describe("images", () => {
 
   it("an upload to object storage with no connection says so and removes its placeholder", async () => {
     const { b } = await openEntry();
-    b.fail("addMedia", new Error("api: add image: media: upload failed: could not reach cdn.example.com: dial tcp: no such host [offline]"));
+    b.fail(
+      "addMedia",
+      new Error(
+        "api: add image: media: upload failed: could not reach cdn.example.com: dial tcp: no such host [offline]",
+      ),
+    );
     paste(jpeg());
-    expect((await screen.findByRole("alert")).textContent).toMatch(/Image not added: You're offline\. Uploading to object storage needs a connection\./);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /Image not added: You're offline\. Uploading to object storage needs a connection\./,
+    );
     expect(body()).not.toMatch(/Uploading|!\[/);
   });
 
@@ -94,37 +115,82 @@ describe("images", () => {
     await user.type(within(dialog).getByLabelText(/access key/i), "AKIA1234");
     await user.type(within(dialog).getByLabelText(/secret/i), "SECRET");
     await user.click(within(dialog).getByRole("button", { name: /add storage/i }));
-    await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://img.example.com/cover.jpg"));
+    await vi.waitFor(() =>
+      expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe(
+        "https://img.example.com/cover.jpg",
+      ),
+    );
     expect(b.calls.filter((c) => c.method === "bindStorage")).toHaveLength(1);
     expect((await b.listStorage())[0]).toMatchObject({ label: "My R2", accessKeyHint: "1234" });
     await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg("b.jpg"));
-    await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://img.example.com/b.jpg"));
+    await vi.waitFor(() =>
+      expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe(
+        "https://img.example.com/b.jpg",
+      ),
+    );
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("an image field uploads to its own media target", async () => {
     const seed = seedWithCover();
     const s = seed.schemas!.site1;
-    s.media!.push({ name: "covers", input: "", output: "", storage: "s3", s3: { bucket: "covers", publicUrl: "https://cdn.example.com", endpoint: "https://e.example.com" } });
+    s.media!.push({
+      name: "covers",
+      input: "",
+      output: "",
+      storage: "s3",
+      s3: {
+        bucket: "covers",
+        publicUrl: "https://cdn.example.com",
+        endpoint: "https://e.example.com",
+      },
+    });
     s.collections[0].fields.find((f) => f.name === "cover")!.media = "covers";
-    seed.storage = [{ id: "st1", label: "E", kind: "s3", endpoint: "https://e.example.com", accessKeyHint: "1234", createdAt: "2026-11-17T00:00:00Z" }];
+    seed.storage = [
+      {
+        id: "st1",
+        label: "E",
+        kind: "s3",
+        endpoint: "https://e.example.com",
+        accessKeyHint: "1234",
+        createdAt: "2026-11-17T00:00:00Z",
+      },
+    ];
     const { b, user } = await openEntry(seed);
     await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
-    await vi.waitFor(() => expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe("https://cdn.example.com/cover.jpg"));
-    expect(b.calls.find((c) => c.method === "addMedia")!.args[1]).toMatchObject({ media: "covers" });
+    await vi.waitFor(() =>
+      expect((screen.getByLabelText(/^Cover/) as HTMLInputElement).value).toBe(
+        "https://cdn.example.com/cover.jpg",
+      ),
+    );
+    expect(b.calls.find((c) => c.method === "addMedia")!.args[1]).toMatchObject({
+      media: "covers",
+    });
     // The body still goes to the default (repo) target.
     paste(jpeg("in-body.jpg"));
     await vi.waitFor(() => expect(body()).toContain("![in-body](/images/in-body.jpg)"));
   });
 
   const cat = {
-    id: "git:static/images/cat.jpg", path: "static/images/cat.jpg", url: "/images/cat.jpg", source: "repo", targets: ["default"], kind: "image", size: 2048,
-    exists: true, versions: [{ rev: "tip" }], usage: [], metadata: { alt: "A sleepy cat", focal: null }, metadataBase: "m1",
+    id: "git:static/images/cat.jpg",
+    path: "static/images/cat.jpg",
+    url: "/images/cat.jpg",
+    source: "repo",
+    targets: ["default"],
+    kind: "image",
+    size: 2048,
+    exists: true,
+    versions: [{ rev: "tip" }],
+    usage: [],
+    metadata: { alt: "A sleepy cat", focal: null },
+    metadataBase: "m1",
   } as const;
 
   it("/media opens a dialog of the site's images with previews, and the one you pick goes in the text", async () => {
     const seed = seedWithCover();
-    seed.mediaItems = { site1: [{ ...cat, versions: [...cat.versions], usage: [], targets: [...cat.targets] }] };
+    seed.mediaItems = {
+      site1: [{ ...cat, versions: [...cat.versions], usage: [], targets: [...cat.targets] }],
+    };
     const { user } = await openEntry(seed);
     await user.click(screen.getByRole("textbox", { name: /body/i }));
     await user.keyboard("{Control>}{End}{/Control}{Enter}/media");
@@ -142,11 +208,29 @@ describe("images", () => {
 
   it("the dialog shows object storage images with their bucket, and says what is not listed", async () => {
     const seed = seedWithCover();
-    seed.schemas!.site1.media!.push({ name: "covers", input: "", output: "", storage: "s3", s3: { bucket: "cover-bucket", publicUrl: "https://cdn.example.com" } });
-    seed.mediaItems = { site1: [
-      { ...cat, versions: [...cat.versions], usage: [], targets: [...cat.targets] },
-      { ...cat, id: "s3:covers:a.jpg", path: "", key: "a.jpg", url: "https://cdn.example.com/a.jpg", source: "s3", targets: ["covers"], versions: [], usage: [] },
-    ] };
+    seed.schemas!.site1.media!.push({
+      name: "covers",
+      input: "",
+      output: "",
+      storage: "s3",
+      s3: { bucket: "cover-bucket", publicUrl: "https://cdn.example.com" },
+    });
+    seed.mediaItems = {
+      site1: [
+        { ...cat, versions: [...cat.versions], usage: [], targets: [...cat.targets] },
+        {
+          ...cat,
+          id: "s3:covers:a.jpg",
+          path: "",
+          key: "a.jpg",
+          url: "https://cdn.example.com/a.jpg",
+          source: "s3",
+          targets: ["covers"],
+          versions: [],
+          usage: [],
+        },
+      ],
+    };
     const { user } = await openEntry(seed);
     await user.click(screen.getByRole("button", { name: "Add image" }));
     const dialog = await screen.findByRole("dialog", { name: /add an image/i });
@@ -166,7 +250,10 @@ describe("images", () => {
     expect(screen.queryByRole("dialog", { name: /add an image/i })).toBeNull();
     expect(body()).toBe(before);
     await user.click(screen.getByRole("button", { name: "Add image" }));
-    const click = vi.spyOn(screen.getByLabelText("Choose images to add") as HTMLInputElement, "click");
+    const click = vi.spyOn(
+      screen.getByLabelText("Choose images to add") as HTMLInputElement,
+      "click",
+    );
     await user.click(await screen.findByRole("button", { name: /upload a new image/i }));
     expect(click).toHaveBeenCalled();
     expect(screen.queryByRole("dialog", { name: /add an image/i })).toBeNull();
@@ -202,8 +289,22 @@ describe("images", () => {
   it("two uploads waiting for storage share one question", async () => {
     const seed = seedWithCover("s3");
     seed.storage = [
-      { id: "st1", label: "First", kind: "s3", endpoint: "https://a.example.com", accessKeyHint: "1111", createdAt: "2026-11-17T00:00:00Z" },
-      { id: "st2", label: "Second", kind: "s3", endpoint: "https://b.example.com", accessKeyHint: "2222", createdAt: "2026-11-17T00:00:00Z" },
+      {
+        id: "st1",
+        label: "First",
+        kind: "s3",
+        endpoint: "https://a.example.com",
+        accessKeyHint: "1111",
+        createdAt: "2026-11-17T00:00:00Z",
+      },
+      {
+        id: "st2",
+        label: "Second",
+        kind: "s3",
+        endpoint: "https://b.example.com",
+        accessKeyHint: "2222",
+        createdAt: "2026-11-17T00:00:00Z",
+      },
     ];
     const { b, user } = await openEntry(seed);
     paste(jpeg("a.jpg"));
@@ -219,9 +320,21 @@ describe("images", () => {
 
   it("keys a bucket refuses point to Settings", async () => {
     const seed = seedWithCover("s3");
-    seed.storage = [{ id: "st1", label: "R2", kind: "s3", endpoint: "https://r2.example.com", accessKeyHint: "1111", createdAt: "2026-11-17T00:00:00Z" }];
+    seed.storage = [
+      {
+        id: "st1",
+        label: "R2",
+        kind: "s3",
+        endpoint: "https://r2.example.com",
+        accessKeyHint: "1111",
+        createdAt: "2026-11-17T00:00:00Z",
+      },
+    ];
     const { b, user } = await openEntry(seed);
-    b.fail("addMedia", new Error("media: upload failed: bucket site answered 403 SignatureDoesNotMatch"));
+    b.fail(
+      "addMedia",
+      new Error("media: upload failed: bucket site answered 403 SignatureDoesNotMatch"),
+    );
     await user.upload(screen.getByLabelText(/choose image for cover/i), jpeg());
     expect(await screen.findByText(/settings → object storage/i)).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();

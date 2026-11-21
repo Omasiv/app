@@ -23,7 +23,9 @@ describe("MessageField", () => {
     expect(screen.queryByRole("button", { name: "Use suggested message" })).toBeNull();
     await userEvent.type(screen.getByRole("textbox", { name: "Commit message" }), "!");
     await userEvent.click(screen.getByRole("button", { name: "Use suggested message" }));
-    expect((screen.getByRole("textbox", { name: "Commit message" }) as HTMLTextAreaElement).value).toBe("Publish a.md");
+    expect(
+      (screen.getByRole("textbox", { name: "Commit message" }) as HTMLTextAreaElement).value,
+    ).toBe("Publish a.md");
   });
   it("says when the first line is long", () => {
     renderThemed(<MessageField value={"x".repeat(73)} onChange={() => {}} suggested="" />);

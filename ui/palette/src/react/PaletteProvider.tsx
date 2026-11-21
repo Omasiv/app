@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { formatKeys, useCommandList, useCommands, usePlatform } from "@pressroom/commands";
 import type { PaletteItem, PaletteSource } from "../search";
 import { Palette } from "../view";
@@ -50,7 +59,16 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
   const pending = useRef<PaletteItem | null>(null);
   const platform = usePlatform();
 
-  useCommands([{ id: OPEN_ID, title: "Open command palette", keys: "$mod+k", group: "General", allowInInputs: true, run: () => ctx.open() }]);
+  useCommands([
+    {
+      id: OPEN_ID,
+      title: "Open command palette",
+      keys: "$mod+k",
+      group: "General",
+      allowInInputs: true,
+      run: () => ctx.open(),
+    },
+  ]);
 
   // Commands become the Actions source, with their shortcuts as hints.
   const commands = useCommandList();
@@ -60,7 +78,14 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
       title: "Actions",
       emptyQuery: true,
       limit: 8,
-      items: commands.filter((c) => c.id !== OPEN_ID).map((c) => ({ id: c.id, title: c.title, keys: c.keys ? formatKeys(c.keys, platform) : undefined, run: () => void c.run() })),
+      items: commands
+        .filter((c) => c.id !== OPEN_ID)
+        .map((c) => ({
+          id: c.id,
+          title: c.title,
+          keys: c.keys ? formatKeys(c.keys, platform) : undefined,
+          run: () => void c.run(),
+        })),
     }),
     [commands, platform],
   );
@@ -85,7 +110,6 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
     }),
     [store, isOpen],
   );
-
 
   return (
     <PaletteCtx.Provider value={ctx}>

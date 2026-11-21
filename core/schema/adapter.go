@@ -19,7 +19,14 @@ type Adapter interface {
 // before Hugo because both use config.toml and Zola's check is the narrower
 // one. The generic adapter is last and always detects.
 func Adapters() []Adapter {
-	return []Adapter{astroAdapter{}, eleventyAdapter{}, jekyllAdapter{}, zolaAdapter{}, hugoAdapter{}, Generic()}
+	return []Adapter{
+		astroAdapter{},
+		eleventyAdapter{},
+		jekyllAdapter{},
+		zolaAdapter{},
+		hugoAdapter{},
+		Generic(),
+	}
 }
 
 // Generic returns the adapter for sites whose generator is not recognised. It
@@ -31,7 +38,10 @@ type genericAdapter struct{}
 func (genericAdapter) Name() string      { return "generic" }
 func (genericAdapter) Detect(fs.FS) bool { return true }
 func (genericAdapter) Collections(site fs.FS) ([]Collection, []string, error) {
-	return ScanCollections(site, ScanOptions{Roots: []string{"content", "_posts", "src/content", "posts", "blog", "docs"}})
+	return ScanCollections(
+		site,
+		ScanOptions{Roots: []string{"content", "_posts", "src/content", "posts", "blog", "docs"}},
+	)
 }
 
 // Infer proposes a schema for a site that has no config file, using the

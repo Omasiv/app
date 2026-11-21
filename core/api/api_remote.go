@@ -46,7 +46,12 @@ func (s *Service) RemoteInfo(ctx context.Context, repoURL, accountID string) (Re
 	}
 	info, err := gitsync.ListRemote(ctx, repoURL, s.credentials(accountID))
 	if err != nil {
-		return RemoteInfo{}, s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: remote info: %w", authErr(err)))
+		return RemoteInfo{}, s.explainNotInstalled(
+			ctx,
+			acc,
+			repoURL,
+			fmt.Errorf("api: remote info: %w", authErr(err)),
+		)
 	}
 	if err := s.requireInstalled(ctx, acc, repoURL); err != nil {
 		return RemoteInfo{}, err
@@ -127,7 +132,10 @@ func (s *Service) credentials(accountID string) gitsync.CredentialsFunc {
 		a, ok := s.accounts[accountID]
 		s.mu.Unlock()
 		if !ok {
-			return gitsync.Credential{}, fmt.Errorf("%w: the site's account no longer exists", ErrAuth)
+			return gitsync.Credential{}, fmt.Errorf(
+				"%w: the site's account no longer exists",
+				ErrAuth,
+			)
 		}
 		if a.Auth.managed() {
 			access, err := s.freshToken(ctx, a)
@@ -136,16 +144,30 @@ func (s *Service) credentials(accountID string) gitsync.CredentialsFunc {
 			}
 			// The host wants its own fixed user name with an OAuth token
 			// (x-access-token, oauth2); the account's Username is the login, for display only.
-			return gitsync.Credential{Username: hosts.GitUsername(a.Kind, ""), Password: access}, nil
+			return gitsync.Credential{
+				Username: hosts.GitUsername(a.Kind, ""),
+				Password: access,
+			}, nil
 		}
 		token, err := s.store.Get(secretKey(accountID))
 		if errors.Is(err, secrets.ErrNotFound) || err == nil && token == "" {
-			return gitsync.Credential{}, fmt.Errorf("%w: account %q has no stored token", ErrAuth, a.Label)
+			return gitsync.Credential{}, fmt.Errorf(
+				"%w: account %q has no stored token",
+				ErrAuth,
+				a.Label,
+			)
 		}
 		if err != nil {
-			return gitsync.Credential{}, fmt.Errorf("read the token of account %q: %w", a.Label, err)
+			return gitsync.Credential{}, fmt.Errorf(
+				"read the token of account %q: %w",
+				a.Label,
+				err,
+			)
 		}
-		return gitsync.Credential{Username: hosts.GitUsername(a.Kind, a.Username), Password: token}, nil
+		return gitsync.Credential{
+			Username: hosts.GitUsername(a.Kind, a.Username),
+			Password: token,
+		}, nil
 	}
 }
 

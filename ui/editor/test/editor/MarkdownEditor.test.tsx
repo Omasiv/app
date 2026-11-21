@@ -13,7 +13,13 @@ describe("MarkdownEditor", () => {
   });
 
   it("highlights the Markdown: marked-up spans, and plain text stays unmarked", () => {
-    render(<MarkdownEditor value={"## Heading\n\nplain and **bold** and [a link](https://x.example)"} readOnly={false} onChange={() => {}} />);
+    render(
+      <MarkdownEditor
+        value={"## Heading\n\nplain and **bold** and [a link](https://x.example)"}
+        readOnly={false}
+        onChange={() => {}}
+      />,
+    );
     const spans = Array.from(document.querySelectorAll(".cm-line span")).map((e) => e.textContent);
     expect(spans).toEqual(expect.arrayContaining(["##", " Heading", "**", "bold"]));
     expect(spans).toContain("https://x.example");
@@ -21,16 +27,33 @@ describe("MarkdownEditor", () => {
   });
 
   it("the line it jumps to glows for a moment", () => {
-    const { rerender } = render(<MarkdownEditor value={"one\ntwo\nthree"} readOnly={false} onChange={() => {}} />);
+    const { rerender } = render(
+      <MarkdownEditor value={"one\ntwo\nthree"} readOnly={false} onChange={() => {}} />,
+    );
     expect(document.querySelector(".pe-flash")).toBeNull();
-    rerender(<MarkdownEditor value={"one\ntwo\nthree"} readOnly={false} onChange={() => {}} revealLine={{ line: 2 }} />);
+    rerender(
+      <MarkdownEditor
+        value={"one\ntwo\nthree"}
+        readOnly={false}
+        onChange={() => {}}
+        revealLine={{ line: 2 }}
+      />,
+    );
     expect(document.querySelector(".pe-flash")?.textContent).toBe("two");
   });
 
   it("highlights fenced code in the language it names", async () => {
-    render(<MarkdownEditor value={"```python\ndef hi():\n    return 1\n```"} readOnly={false} onChange={() => {}} />);
+    render(
+      <MarkdownEditor
+        value={"```python\ndef hi():\n    return 1\n```"}
+        readOnly={false}
+        onChange={() => {}}
+      />,
+    );
     await waitFor(() => {
-      const spans = Array.from(document.querySelectorAll(".cm-line span")).map((e) => e.textContent);
+      const spans = Array.from(document.querySelectorAll(".cm-line span")).map(
+        (e) => e.textContent,
+      );
       expect(spans).toEqual(expect.arrayContaining(["def", "return"]));
     });
   });
@@ -46,7 +69,9 @@ describe("MarkdownEditor", () => {
 
   it("read-only cannot be edited", () => {
     render(<MarkdownEditor value="Hi" readOnly onChange={() => {}} />);
-    expect(screen.getByRole("textbox", { name: /body/i }).getAttribute("contenteditable")).toBe("false");
+    expect(screen.getByRole("textbox", { name: /body/i }).getAttribute("contenteditable")).toBe(
+      "false",
+    );
   });
 });
 
@@ -64,7 +89,9 @@ describe("MarkdownEditor references", () => {
   it("inserts a link from the picker at the cursor", async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<MarkdownEditor value="See " readOnly={false} onChange={onChange} references={source} />);
+    render(
+      <MarkdownEditor value="See " readOnly={false} onChange={onChange} references={source} />,
+    );
     await user.click(screen.getByRole("textbox", { name: /body/i }));
     await user.keyboard("{Control>}{End}{/Control}");
     await user.click(screen.getByRole("button", { name: "Reference" }));
@@ -78,14 +105,23 @@ describe("MarkdownEditor references", () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
     const quoting = { ...source, copy: async () => ({ text: "", highlights: ["A passage."] }) };
-    render(<MarkdownEditor value="Some text" readOnly={false} onChange={onChange} references={quoting} />);
+    render(
+      <MarkdownEditor
+        value="Some text"
+        readOnly={false}
+        onChange={onChange}
+        references={quoting}
+      />,
+    );
     await user.click(screen.getByRole("textbox", { name: /body/i }));
     await user.keyboard("{Control>}{End}{/Control}");
     await user.click(screen.getByRole("button", { name: "Reference" }));
     await user.click(await screen.findByText("Go generics"));
     await user.click(screen.getByRole("button", { name: "Quote" }));
     await user.click(await screen.findByRole("button", { name: /quote highlight/i }));
-    expect(onChange).toHaveBeenLastCalledWith("Some text\n\n> A passage.\n>\n> — [Go generics](https://go.dev/a)\n");
+    expect(onChange).toHaveBeenLastCalledWith(
+      "Some text\n\n> A passage.\n>\n> — [Go generics](https://go.dev/a)\n",
+    );
   });
 
   it("opens the picker with Mod-Shift-k", async () => {
@@ -109,7 +145,14 @@ describe("MarkdownEditor revealLine", () => {
   it("puts the cursor at the start of the line and focuses the editor", async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<MarkdownEditor value={"a\nb\nc"} readOnly={false} onChange={onChange} revealLine={{ line: 2 }} />);
+    render(
+      <MarkdownEditor
+        value={"a\nb\nc"}
+        readOnly={false}
+        onChange={onChange}
+        revealLine={{ line: 2 }}
+      />,
+    );
     await user.keyboard("X");
     expect(onChange).toHaveBeenLastCalledWith("a\nXb\nc");
   });
@@ -117,9 +160,23 @@ describe("MarkdownEditor revealLine", () => {
   it("moves again when asked for the same line with a new request", async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
-    const { rerender } = render(<MarkdownEditor value={"a\nb\nc"} readOnly={false} onChange={onChange} revealLine={{ line: 3 }} />);
+    const { rerender } = render(
+      <MarkdownEditor
+        value={"a\nb\nc"}
+        readOnly={false}
+        onChange={onChange}
+        revealLine={{ line: 3 }}
+      />,
+    );
     await user.keyboard("{ArrowUp}");
-    rerender(<MarkdownEditor value={"a\nb\nc"} readOnly={false} onChange={onChange} revealLine={{ line: 3 }} />);
+    rerender(
+      <MarkdownEditor
+        value={"a\nb\nc"}
+        readOnly={false}
+        onChange={onChange}
+        revealLine={{ line: 3 }}
+      />,
+    );
     await user.keyboard("Y");
     expect(onChange).toHaveBeenLastCalledWith("a\nb\nYc");
   });
@@ -127,7 +184,14 @@ describe("MarkdownEditor revealLine", () => {
   it("clamps a line past the end to the last line", async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<MarkdownEditor value={"a\nb"} readOnly={false} onChange={onChange} revealLine={{ line: 99 }} />);
+    render(
+      <MarkdownEditor
+        value={"a\nb"}
+        readOnly={false}
+        onChange={onChange}
+        revealLine={{ line: 99 }}
+      />,
+    );
     await user.keyboard("Z");
     expect(onChange).toHaveBeenLastCalledWith("a\nZb");
   });
@@ -168,7 +232,14 @@ describe("MarkdownEditor formatting", () => {
   it("reports the cursor line", async () => {
     const onCursor = vi.fn();
     const user = userEvent.setup();
-    render(<MarkdownEditor value={"one\ntwo\nthree"} readOnly={false} onChange={() => {}} onCursor={onCursor} />);
+    render(
+      <MarkdownEditor
+        value={"one\ntwo\nthree"}
+        readOnly={false}
+        onChange={() => {}}
+        onCursor={onCursor}
+      />,
+    );
     await user.click(screen.getByRole("textbox", { name: /body/i }));
     await user.keyboard("{Control>}{End}{/Control}");
     expect(onCursor).toHaveBeenLastCalledWith(3);
@@ -178,7 +249,10 @@ describe("MarkdownEditor formatting", () => {
 describe("MarkdownEditor slash menu", () => {
   // CodeMirror ignores Enter for 75 ms after a menu opens; a person is always slower.
   const settle = () => new Promise((r) => setTimeout(r, 100));
-  const open = async (props: Partial<React.ComponentProps<typeof MarkdownEditor>> = {}, value = "") => {
+  const open = async (
+    props: Partial<React.ComponentProps<typeof MarkdownEditor>> = {},
+    value = "",
+  ) => {
     const onChange = vi.fn();
     const user = userEvent.setup();
     render(<MarkdownEditor value={value} readOnly={false} onChange={onChange} {...props} />);
@@ -252,7 +326,10 @@ describe("MarkdownEditor slash menu", () => {
   it("the dialog's api can send you to the file picker", async () => {
     const pickMedia = vi.fn();
     const { user } = await open({ uploadImage: async () => "/x.png", pickMedia });
-    const click = vi.spyOn(screen.getByLabelText("Choose images to add") as HTMLInputElement, "click");
+    const click = vi.spyOn(
+      screen.getByLabelText("Choose images to add") as HTMLInputElement,
+      "click",
+    );
     await user.keyboard("/media");
     await screen.findByRole("option", { name: /Media/ });
     await settle();
@@ -264,7 +341,10 @@ describe("MarkdownEditor slash menu", () => {
 
   it("with no library to choose from, Media goes straight to the file picker", async () => {
     const { user } = await open({ uploadImage: async () => "/x.png" });
-    const click = vi.spyOn(screen.getByLabelText("Choose images to add") as HTMLInputElement, "click");
+    const click = vi.spyOn(
+      screen.getByLabelText("Choose images to add") as HTMLInputElement,
+      "click",
+    );
     await user.keyboard("/image");
     await screen.findByRole("option", { name: /Media/ });
     await settle();
@@ -281,8 +361,19 @@ describe("MarkdownEditor slash menu", () => {
 describe("MarkdownEditor image button", () => {
   it("opens the app's media dialog when there is one, not the file picker", async () => {
     const pickMedia = vi.fn();
-    render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} uploadImage={async () => "/x.png"} pickMedia={pickMedia} />);
-    const click = vi.spyOn(screen.getByLabelText("Choose images to add") as HTMLInputElement, "click");
+    render(
+      <MarkdownEditor
+        value=""
+        readOnly={false}
+        onChange={() => {}}
+        uploadImage={async () => "/x.png"}
+        pickMedia={pickMedia}
+      />,
+    );
+    const click = vi.spyOn(
+      screen.getByLabelText("Choose images to add") as HTMLInputElement,
+      "click",
+    );
     await userEvent.setup().click(screen.getByRole("button", { name: "Add image" }));
     expect(pickMedia).toHaveBeenCalledOnce();
     expect(click).not.toHaveBeenCalled();
@@ -292,7 +383,14 @@ describe("MarkdownEditor image button", () => {
     const { rerender } = render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} />);
     expect(screen.queryByRole("button", { name: "Add image" })).toBeNull();
     const onChange = vi.fn();
-    rerender(<MarkdownEditor value="" readOnly={false} onChange={onChange} uploadImage={async () => "/images/a.png"} />);
+    rerender(
+      <MarkdownEditor
+        value=""
+        readOnly={false}
+        onChange={onChange}
+        uploadImage={async () => "/images/a.png"}
+      />,
+    );
     expect(screen.getByRole("button", { name: "Add image" })).toBeTruthy();
     const file = new File([new Uint8Array([1, 2, 3])], "A shot.png", { type: "image/png" });
     await userEvent.setup().upload(screen.getByLabelText("Choose images to add"), file);
@@ -303,7 +401,16 @@ describe("MarkdownEditor image button", () => {
 describe("MarkdownEditor attachments", () => {
   it("has one paperclip button, with no text buttons between the icons", async () => {
     const pickMedia = vi.fn();
-    render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} uploadImage={async () => "/x.png"} uploadAttachment={async () => "/f.pdf"} pickMedia={pickMedia} />);
+    render(
+      <MarkdownEditor
+        value=""
+        readOnly={false}
+        onChange={() => {}}
+        uploadImage={async () => "/x.png"}
+        uploadAttachment={async () => "/f.pdf"}
+        pickMedia={pickMedia}
+      />,
+    );
     const bar = screen.getByRole("toolbar");
     expect(within(bar).getAllByRole("button", { name: /attach/i })).toHaveLength(1);
     expect(within(bar).queryByText("Choose attachment")).toBeNull();
@@ -314,7 +421,14 @@ describe("MarkdownEditor attachments", () => {
   });
 
   it("the paperclip opens the file chooser directly when there is no picker", async () => {
-    render(<MarkdownEditor value="" readOnly={false} onChange={() => {}} uploadAttachment={async () => "/f.pdf"} />);
+    render(
+      <MarkdownEditor
+        value=""
+        readOnly={false}
+        onChange={() => {}}
+        uploadAttachment={async () => "/f.pdf"}
+      />,
+    );
     const input = screen.getByLabelText("Choose attachment to upload") as HTMLInputElement;
     const click = vi.spyOn(input, "click");
     await userEvent.click(screen.getByRole("button", { name: "Attach file" }));
@@ -324,17 +438,41 @@ describe("MarkdownEditor attachments", () => {
   it("inserts an escaped download link after upload", async () => {
     const onChange = vi.fn();
     const uploadAttachment = vi.fn(async () => "/files/my (notes).txt");
-    render(<MarkdownEditor value="" readOnly={false} onChange={onChange} uploadAttachment={uploadAttachment} />);
-    await userEvent.upload(screen.getByLabelText("Choose attachment to upload"), new File(["hello"], "my [notes].txt"));
-    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith("[my \\[notes\\].txt](</files/my%20(notes).txt>)"));
+    render(
+      <MarkdownEditor
+        value=""
+        readOnly={false}
+        onChange={onChange}
+        uploadAttachment={uploadAttachment}
+      />,
+    );
+    await userEvent.upload(
+      screen.getByLabelText("Choose attachment to upload"),
+      new File(["hello"], "my [notes].txt"),
+    );
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith("[my \\[notes\\].txt](</files/my%20(notes).txt>)"),
+    );
   });
 
   it("leaves the document alone when upload fails", async () => {
     const onChange = vi.fn();
     const onUploadError = vi.fn();
-    render(<MarkdownEditor value="Draft" readOnly={false} onChange={onChange}
-      uploadAttachment={async () => { throw new Error("Upload failed"); }} onUploadError={onUploadError} />);
-    await userEvent.upload(screen.getByLabelText("Choose attachment to upload"), new File(["hello"], "notes.txt"));
+    render(
+      <MarkdownEditor
+        value="Draft"
+        readOnly={false}
+        onChange={onChange}
+        uploadAttachment={async () => {
+          throw new Error("Upload failed");
+        }}
+        onUploadError={onUploadError}
+      />,
+    );
+    await userEvent.upload(
+      screen.getByLabelText("Choose attachment to upload"),
+      new File(["hello"], "notes.txt"),
+    );
     await waitFor(() => expect(onUploadError).toHaveBeenCalledWith("Upload failed"));
     expect(onChange).not.toHaveBeenCalled();
   });

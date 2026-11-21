@@ -22,7 +22,15 @@ var feedTypes = map[string]bool{
 }
 
 // commonPaths are tried when a page names no feed.
-var commonPaths = []string{"/feed", "/feed.xml", "/rss.xml", "/atom.xml", "/index.xml", "/feed.json", "/rss"}
+var commonPaths = []string{
+	"/feed",
+	"/feed.xml",
+	"/rss.xml",
+	"/atom.xml",
+	"/index.xml",
+	"/feed.json",
+	"/rss",
+}
 
 // Discover turns what someone typed into subscribable sources: a feed address (itself), a page
 // (the feeds it names, or the usual paths), a Bluesky handle ("@x.bsky.social", "at://x.bsky.social")
@@ -39,7 +47,9 @@ func (f *Fetcher) Discover(ctx context.Context, input string) ([]Candidate, erro
 			return nil, ErrNoFeed
 		}
 		if strings.HasPrefix(rest, "site.standard.publication/") {
-			return []Candidate{{Kind: KindStandard, URL: "at://" + actor + "/" + rest, Title: actor}}, nil
+			return []Candidate{
+				{Kind: KindStandard, URL: "at://" + actor + "/" + rest, Title: actor},
+			}, nil
 		}
 		return []Candidate{{Kind: KindBluesky, URL: "at://" + actor, Title: actor}}, nil
 	}
@@ -48,7 +58,12 @@ func (f *Fetcher) Discover(ctx context.Context, input string) ([]Candidate, erro
 	}
 	ctx, cancel := context.WithTimeout(ctx, fetchTimeout)
 	defer cancel()
-	resp, err := f.get(ctx, input, "text/html, application/rss+xml, application/atom+xml, application/feed+json, */*;q=0.5", Validators{})
+	resp, err := f.get(
+		ctx,
+		input,
+		"text/html, application/rss+xml, application/atom+xml, application/feed+json, */*;q=0.5",
+		Validators{},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +104,12 @@ func (f *Fetcher) Discover(ctx context.Context, input string) ([]Candidate, erro
 }
 
 func (f *Fetcher) tryFeed(ctx context.Context, u string) (Feed, bool) {
-	resp, err := f.get(ctx, u, "application/rss+xml, application/atom+xml, application/feed+json, */*;q=0.5", Validators{})
+	resp, err := f.get(
+		ctx,
+		u,
+		"application/rss+xml, application/atom+xml, application/feed+json, */*;q=0.5",
+		Validators{},
+	)
 	if err != nil {
 		return Feed{}, false
 	}
@@ -129,7 +149,14 @@ func feedLinks(page []byte, base string) []Candidate {
 				}
 			}
 			if strings.Contains(" "+rel+" ", " alternate ") && feedTypes[typ] && href != "" {
-				out = append(out, Candidate{Kind: KindFeed, URL: resolve(base, href), Title: strings.TrimSpace(title)})
+				out = append(
+					out,
+					Candidate{
+						Kind:  KindFeed,
+						URL:   resolve(base, href),
+						Title: strings.TrimSpace(title),
+					},
+				)
 			}
 		}
 		for c := n.FirstChild; c != nil; c = c.NextSibling {

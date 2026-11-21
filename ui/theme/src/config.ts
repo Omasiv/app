@@ -1,10 +1,22 @@
 import { createAnimations } from "@tamagui/animations-css/extras";
 import { createFont, createTamagui, createTokens } from "@tamagui/core";
-import { colors, fontSize, fonts, radius, size, space, states, type Scheme, type StateName } from "./tokens";
+import {
+  colors,
+  fontSize,
+  fonts,
+  radius,
+  size,
+  space,
+  states,
+  type Scheme,
+  type StateName,
+} from "./tokens";
 
 const tokens = createTokens({
   color: Object.fromEntries(
-    (["light", "dark"] as const).flatMap((s) => Object.entries(colors[s]).map(([k, v]) => [`${s}_${k}`, v])),
+    (["light", "dark"] as const).flatMap((s) =>
+      Object.entries(colors[s]).map(([k, v]) => [`${s}_${k}`, v]),
+    ),
   ),
   space,
   size,
@@ -56,7 +68,9 @@ const themes = {
   light: base("light"),
   dark: base("dark"),
   ...Object.fromEntries(
-    (["light", "dark"] as const).flatMap((s) => states.map((st) => [`${s}_${st.name}`, state(s, st.fg, st.bg)])),
+    (["light", "dark"] as const).flatMap((s) =>
+      states.map((st) => [`${s}_${st.name}`, state(s, st.fg, st.bg)]),
+    ),
   ),
 } as Record<ThemeName, ReturnType<typeof base>>;
 
@@ -70,7 +84,12 @@ export const config = createTamagui({
   animations,
   tokens,
   themes,
-  fonts: { body: font(fonts.ui), heading: font(fonts.ui), reading: font(fonts.reading), mono: font(fonts.mono) },
+  fonts: {
+    body: font(fonts.ui),
+    heading: font(fonts.ui),
+    reading: font(fonts.reading),
+    mono: font(fonts.mono),
+  },
   defaultFont: "body",
   shorthands: {},
   settings: { allowedStyleValues: "somewhat-strict-web" },

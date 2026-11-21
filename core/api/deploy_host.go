@@ -96,7 +96,17 @@ func (s *Service) GetDeployHost(siteID string) (DeployHostInfo, error) {
 	for _, id := range s.deployProviderIDs() {
 		p := s.deployProviders[id]
 		_, has := s.deployToken(id)
-		info.Hosts = append(info.Hosts, DeployHostOption{ID: id, Name: p.Name(), HasToken: has, TokenHelp: p.TokenHelp(), AccountLabel: p.AccountLabel(), AccountHelp: p.AccountHelp()})
+		info.Hosts = append(
+			info.Hosts,
+			DeployHostOption{
+				ID:           id,
+				Name:         p.Name(),
+				HasToken:     has,
+				TokenHelp:    p.TokenHelp(),
+				AccountLabel: p.AccountLabel(),
+				AccountHelp:  p.AccountHelp(),
+			},
+		)
 	}
 	if site.DeployHost != nil {
 		l := *site.DeployHost
@@ -138,7 +148,10 @@ func (s *Service) SaveDeployHostToken(ctx context.Context, host, token, account 
 }
 
 // ListDeployHostProjects lists the projects the host's saved token can see.
-func (s *Service) ListDeployHostProjects(ctx context.Context, host string) ([]DeployHostProject, error) {
+func (s *Service) ListDeployHostProjects(
+	ctx context.Context,
+	host string,
+) ([]DeployHostProject, error) {
 	p, err := s.deployProvider(host)
 	if err != nil {
 		return nil, err
@@ -161,7 +174,11 @@ func (s *Service) ListDeployHostProjects(ctx context.Context, host string) ([]De
 		out = append(out, ps...)
 	}
 	sort.SliceStable(out, func(i, j int) bool {
-		return strings.ToLower(out[i].AccountName+"/"+out[i].Project) < strings.ToLower(out[j].AccountName+"/"+out[j].Project)
+		return strings.ToLower(
+			out[i].AccountName+"/"+out[i].Project,
+		) < strings.ToLower(
+			out[j].AccountName+"/"+out[j].Project,
+		)
 	})
 	return out, nil
 }
@@ -200,7 +217,9 @@ func (s *Service) LinkDeployHost(siteID string, link DeployHostLink) error {
 func (s *Service) UnlinkDeployHost(siteID string) error { return s.setDeployHost(siteID, nil) }
 
 // linkedDeployHost is the site's link with its provider and saved token; ok is false when any is missing.
-func (s *Service) linkedDeployHost(siteID string) (l DeployHostLink, p deployProvider, token string, ok bool) {
+func (s *Service) linkedDeployHost(
+	siteID string,
+) (l DeployHostLink, p deployProvider, token string, ok bool) {
 	s.mu.Lock()
 	site, found := s.sites[siteID]
 	s.mu.Unlock()
@@ -222,13 +241,21 @@ func (s *Service) linkedDeployHost(siteID string) (l DeployHostLink, p deployPro
 func (s *Service) DeployLog(ctx context.Context, siteID, deploymentID string) (DeployLog, error) {
 	link, p, token, ok := s.linkedDeployHost(siteID)
 	if !ok {
-		return DeployLog{}, fmt.Errorf("%w: this site isn't linked to a hosting project", ErrNotFound)
+		return DeployLog{}, fmt.Errorf(
+			"%w: this site isn't linked to a hosting project",
+			ErrNotFound,
+		)
 	}
 	lines, total, err := p.Log(ctx, token, link, deploymentID, deployLogTail)
 	if err != nil {
 		return DeployLog{}, err
 	}
-	return DeployLog{Lines: lines, Total: total, Truncated: total > len(lines), URL: p.URL(link, deploymentID)}, nil
+	return DeployLog{
+		Lines:     lines,
+		Total:     total,
+		Truncated: total > len(lines),
+		URL:       p.URL(link, deploymentID),
+	}, nil
 }
 
 // directFallback is how long after a commit a direct upload (which carries no commit) still counts as its deploy.
@@ -237,16 +264,23 @@ const directFallback = 3 * time.Hour
 // deployHostCheck compares the commit rev with the linked project's builds. It matches by commit hash; a
 // project deployed by direct upload has none, so the newest upload after the commit counts. ok is false when
 // the site has no connection, or nothing can be said (an old commit with no build).
-func (s *Service) deployHostCheck(ctx context.Context, siteID, rev string) (c DeployCheck, ok bool) {
+func (s *Service) deployHostCheck(
+	ctx context.Context,
+	siteID, rev string,
+) (c DeployCheck, ok bool) {
 	link, p, token, linked := s.linkedDeployHost(siteID)
 	if !linked {
 		return c, false
 	}
 	var committed time.Time
-	_ = s.withSiteRepo(siteID, "read commit time", func(repo *gitsync.Repo, _ string, _ fs.FS) error {
-		committed, _ = repo.CommitTime(rev)
-		return nil
-	})
+	_ = s.withSiteRepo(
+		siteID,
+		"read commit time",
+		func(repo *gitsync.Repo, _ string, _ fs.FS) error {
+			committed, _ = repo.CommitTime(rev)
+			return nil
+		},
+	)
 	c = DeployCheck{Name: p.CheckName(link)}
 	ds, err := p.Builds(ctx, token, link)
 	if err != nil {
@@ -256,7 +290,8 @@ func (s *Service) deployHostCheck(ctx context.Context, siteID, rev string) (c De
 	var match *hosts.DeployBuild
 	for i := range ds {
 		d := &ds[i]
-		if d.CommitHash != "" && (strings.HasPrefix(rev, d.CommitHash) || strings.HasPrefix(d.CommitHash, rev)) {
+		if d.CommitHash != "" &&
+			(strings.HasPrefix(rev, d.CommitHash) || strings.HasPrefix(d.CommitHash, rev)) {
 			match = d
 			break
 		}
@@ -264,7 +299,9 @@ func (s *Service) deployHostCheck(ctx context.Context, siteID, rev string) (c De
 	if match == nil && !committed.IsZero() {
 		for i := range ds {
 			d := &ds[i]
-			if d.CommitHash == "" && d.Environment == "production" && !d.Created.Before(committed.Add(-time.Minute)) && d.Created.Before(committed.Add(directFallback)) {
+			if d.CommitHash == "" && d.Environment == "production" &&
+				!d.Created.Before(committed.Add(-time.Minute)) &&
+				d.Created.Before(committed.Add(directFallback)) {
 				match = d
 			}
 		}
@@ -337,13 +374,27 @@ func (s *Service) GetDeployHistory(ctx context.Context, siteID string) (DeployHi
 	if !ok {
 		return DeployHistory{Runs: []DeployRun{}}, nil
 	}
-	out := DeployHistory{Linked: true, Link: &link, HostName: p.Name(), Label: p.Label(link), Runs: []DeployRun{}, URL: p.URL(link, "")}
+	out := DeployHistory{
+		Linked:   true,
+		Link:     &link,
+		HostName: p.Name(),
+		Label:    p.Label(link),
+		Runs:     []DeployRun{},
+		URL:      p.URL(link, ""),
+	}
 	ds, err := p.Builds(ctx, token, link)
 	if err != nil {
 		return DeployHistory{}, err
 	}
 	for _, d := range ds {
-		r := DeployRun{ID: d.ID, Branch: d.Branch, Commit: d.CommitHash, Message: firstLine(d.Message), Created: d.Created, URL: p.URL(link, d.ID)}
+		r := DeployRun{
+			ID:      d.ID,
+			Branch:  d.Branch,
+			Commit:  d.CommitHash,
+			Message: firstLine(d.Message),
+			Created: d.Created,
+			URL:     p.URL(link, d.ID),
+		}
 		switch d.Trigger {
 		case "push":
 			r.Trigger = "push"

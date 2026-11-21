@@ -40,6 +40,10 @@ export function markText(root: HTMLElement, needle: string): boolean {
 
 /** A passage as a Markdown quote that names its source: what "Copy as quote" puts on the clipboard. */
 export function asQuote(text: string, title: string, url: string): string {
-  const body = text.trim().split(/\n+/).map((l) => `> ${l}`).join("\n>\n");
+  const body = text
+    .trim()
+    .split(/\n+/)
+    .map((l) => `> ${l}`)
+    .join("\n>\n");
   return `${body}\n>\n> — [${title}](${url})\n`;
 }

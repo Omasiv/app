@@ -2,9 +2,10 @@ package api
 
 import (
 	"errors"
-	"github.com/webxsid/pressroom/core/frontmatter"
 	"io/fs"
 	"regexp"
+
+	"github.com/webxsid/pressroom/core/frontmatter"
 
 	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/schema"
@@ -77,7 +78,12 @@ type entryIssue struct {
 // read from the files, not the list summaries, which cut long text. The unique
 // rule compares every entry listed, whether or not it is reported. unread
 // counts entries whose file could not be read.
-func collectionIssues(c schema.Collection, list EntryList, read func(path string) (map[string]any, bool), only func(path string) bool) (issues []entryIssue, unread int) {
+func collectionIssues(
+	c schema.Collection,
+	list EntryList,
+	read func(path string) (map[string]any, bool),
+	only func(path string) bool,
+) (issues []entryIssue, unread int) {
 	if !hasRules(c.Fields) {
 		return nil, 0
 	}
@@ -103,7 +109,14 @@ func collectionIssues(c schema.Collection, list EntryList, read func(path string
 			continue
 		}
 		for _, is := range validate.Entry(c.Fields, v, e.Ref.Path, idx) {
-			issues = append(issues, entryIssue{Ref: EntryRef{Collection: c.Name, Path: e.Ref.Path}, Title: e.Title, Issue: is})
+			issues = append(
+				issues,
+				entryIssue{
+					Ref:   EntryRef{Collection: c.Name, Path: e.Ref.Path},
+					Title: e.Title,
+					Issue: is,
+				},
+			)
 		}
 	}
 	return issues, unread
@@ -116,67 +129,71 @@ func collectionIssues(c schema.Collection, list EntryList, read func(path string
 // checked as the file it would be.
 func (s *Service) ValidateEntry(siteID string, e EntryEdit) ([]FieldIssue, error) {
 	out := []FieldIssue{}
-	err := s.withSiteRepo(siteID, "validate entry", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		c, err := findCollection(site, e.Ref.Collection)
-		if err != nil {
-			return err
-		}
-		if !hasRules(c.Fields) {
-			return nil
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		var p string
-		var src []byte
-		if e.New {
-			if p, _, err = s.newEntryPath(c, e.Slug, e.Fields, site, drafts); err != nil {
-				return err
-			}
-		} else {
-			if p, err = checkEntryPath(c, e.Ref.Path); err != nil {
-				return err
-			}
-			from := site
-			if d, ok := draftFor(drafts, p); ok {
-				from = d.fs
-			}
-			if src, err = fs.ReadFile(from, p); err != nil && !errors.Is(err, fs.ErrNotExist) {
-				return err
-			}
-		}
-		data, err := applyEdit(c, src, e)
-		if err != nil {
-			return err
-		}
-		vals, err := validationValues(data)
-		if err != nil {
-			return err
-		}
-		var idx *validate.Index
-		if hasUnique(c.Fields) {
-			list, err := listEntries(site, c, drafts, maxEntries)
+	err := s.withSiteRepo(
+		siteID,
+		"validate entry",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			c, err := findCollection(site, e.Ref.Collection)
 			if err != nil {
 				return err
 			}
-			idx = validate.NewIndex(c.Fields)
-			for _, other := range list.Entries {
-				if other.Ref.Path == p {
-					continue
+			if !hasRules(c.Fields) {
+				return nil
+			}
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			var p string
+			var src []byte
+			if e.New {
+				if p, _, err = s.newEntryPath(c, e.Slug, e.Fields, site, drafts); err != nil {
+					return err
+				}
+			} else {
+				if p, err = checkEntryPath(c, e.Ref.Path); err != nil {
+					return err
 				}
 				from := site
-				if d, ok := draftFor(drafts, other.Ref.Path); ok {
+				if d, ok := draftFor(drafts, p); ok {
 					from = d.fs
 				}
-				if v, ok := readValues(from, other.Ref.Path); ok {
-					idx.Add(other.Ref.Path, v)
+				if src, err = fs.ReadFile(from, p); err != nil && !errors.Is(err, fs.ErrNotExist) {
+					return err
 				}
 			}
-		}
-		out = append(out, validate.Entry(c.Fields, vals, p, idx)...)
-		return nil
-	})
+			data, err := applyEdit(c, src, e)
+			if err != nil {
+				return err
+			}
+			vals, err := validationValues(data)
+			if err != nil {
+				return err
+			}
+			var idx *validate.Index
+			if hasUnique(c.Fields) {
+				list, err := listEntries(site, c, drafts, maxEntries)
+				if err != nil {
+					return err
+				}
+				idx = validate.NewIndex(c.Fields)
+				for _, other := range list.Entries {
+					if other.Ref.Path == p {
+						continue
+					}
+					from := site
+					if d, ok := draftFor(drafts, other.Ref.Path); ok {
+						from = d.fs
+					}
+					if v, ok := readValues(from, other.Ref.Path); ok {
+						idx.Add(other.Ref.Path, v)
+					}
+				}
+			}
+			out = append(out, validate.Entry(c.Fields, vals, p, idx)...)
+			return nil
+		},
+	)
 	return out, err
 }
 

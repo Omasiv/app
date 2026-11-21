@@ -18,10 +18,17 @@ type MediaTargetStatus struct {
 	Reason   string `json:"reason,omitempty"`
 }
 
-func (s *Service) listS3Media(ctx context.Context, siteID string, targets []schema.Media, query MediaQuery, items map[string]*MediaItem) ([]MediaTargetStatus, error) {
+func (s *Service) listS3Media(
+	ctx context.Context,
+	siteID string,
+	targets []schema.Media,
+	query MediaQuery,
+	items map[string]*MediaItem,
+) ([]MediaTargetStatus, error) {
 	statuses := []MediaTargetStatus{}
 	for _, target := range targets {
-		if target.Storage != schema.StorageS3 || (query.Target != "" && query.Target != target.Name) {
+		if target.Storage != schema.StorageS3 ||
+			(query.Target != "" && query.Target != target.Name) {
 			continue
 		}
 		if err := ctx.Err(); err != nil {
@@ -48,7 +55,13 @@ func (s *Service) listS3Media(ctx context.Context, siteID string, targets []sche
 	return statuses, nil
 }
 
-func (s *Service) fillS3Media(ctx context.Context, siteID string, target schema.Media, prefix string, items map[string]*MediaItem) string {
+func (s *Service) fillS3Media(
+	ctx context.Context,
+	siteID string,
+	target schema.Media,
+	prefix string,
+	items map[string]*MediaItem,
+) string {
 	id, bound := s.boundStorage(siteID, target.Name)
 	if !bound {
 		return "storage identity not bound"
@@ -63,7 +76,15 @@ func (s *Service) fillS3Media(ctx context.Context, siteID string, target schema.
 	if !ok {
 		return "storage credentials unavailable"
 	}
-	client := media.S3{Endpoint: identity.Endpoint, Bucket: target.S3.Bucket, Region: identity.Region, AccessKey: keys.AccessKey, Secret: keys.Secret, Client: s.httpc, Now: s.now}
+	client := media.S3{
+		Endpoint:  identity.Endpoint,
+		Bucket:    target.S3.Bucket,
+		Region:    identity.Region,
+		AccessKey: keys.AccessKey,
+		Secret:    keys.Secret,
+		Client:    s.httpc,
+		Now:       s.now,
+	}
 	token := ""
 	seen := map[string]bool{}
 	for range 20 {
@@ -106,7 +127,15 @@ func s3MediaItem(items map[string]*MediaItem, target schema.Media, key string) *
 			ref.RawPath = ""
 			urlString = ref.String()
 		}
-		item = &MediaItem{ID: id, Source: "s3", Key: key, URL: urlString, Kind: mediaKind(key), Targets: []string{target.Name}, Usage: []MediaUsage{}}
+		item = &MediaItem{
+			ID:      id,
+			Source:  "s3",
+			Key:     key,
+			URL:     urlString,
+			Kind:    mediaKind(key),
+			Targets: []string{target.Name},
+			Usage:   []MediaUsage{},
+		}
 		items[id] = item
 	}
 	return item
@@ -115,7 +144,8 @@ func s3MediaItem(items map[string]*MediaItem, target schema.Media, key string) *
 func staticS3Prefix(pattern string) string {
 	var prefix string
 	for _, segment := range strings.Split(strings.Trim(pattern, "/"), "/") {
-		if strings.Contains(segment, "{year}") || strings.Contains(segment, "{month}") || segment == "" {
+		if strings.Contains(segment, "{year}") || strings.Contains(segment, "{month}") ||
+			segment == "" {
 			break
 		}
 		prefix += segment + "/"
@@ -129,7 +159,8 @@ func matchesS3Prefix(pattern, key string) bool {
 		return key != "" && !strings.HasSuffix(key, "/")
 	}
 	rule := regexp.QuoteMeta(pattern)
-	rule = strings.NewReplacer(`\{year\}`, `[0-9]{4}`, `\{month\}`, `(?:0[1-9]|1[0-2])`).Replace(rule)
+	rule = strings.NewReplacer(`\{year\}`, `[0-9]{4}`, `\{month\}`, `(?:0[1-9]|1[0-2])`).
+		Replace(rule)
 	ok, _ := regexp.MatchString("^"+rule+"/.+$", key)
 	return ok && !strings.HasSuffix(key, "/")
 }
@@ -140,7 +171,8 @@ func referencedS3Key(publicURL, ref string) (string, bool) {
 		return "", false
 	}
 	u, err := url.Parse(ref)
-	if err != nil || !strings.EqualFold(u.Host, base.Host) || (u.Scheme != "" && u.Scheme != base.Scheme) {
+	if err != nil || !strings.EqualFold(u.Host, base.Host) ||
+		(u.Scheme != "" && u.Scheme != base.Scheme) {
 		return "", false
 	}
 	key, ok := strings.CutPrefix(u.Path, strings.TrimSuffix(base.Path, "/")+"/")
@@ -149,5 +181,6 @@ func referencedS3Key(publicURL, ref string) (string, bool) {
 
 func validMediaPublicURL(raw string) bool {
 	u, err := url.Parse(raw)
-	return err == nil && u.Host != "" && u.User == nil && (u.Scheme == "http" || u.Scheme == "https")
+	return err == nil && u.Host != "" && u.User == nil &&
+		(u.Scheme == "http" || u.Scheme == "https")
 }

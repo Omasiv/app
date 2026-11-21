@@ -45,7 +45,10 @@ func TestSetLibrary(t *testing.T) {
 
 func TestSetLibraryCredentials(t *testing.T) {
 	s := newService(t, t.TempDir())
-	if _, err := s.SetLibrary(context.Background(), "https://u:p@example.com/r.git", "main", ""); !errors.Is(err, ErrCredentialsInURL) {
+	if _, err := s.SetLibrary(context.Background(), "https://u:p@example.com/r.git", "main", ""); !errors.Is(
+		err,
+		ErrCredentialsInURL,
+	) {
 		t.Errorf("err = %v, want ErrCredentialsInURL", err)
 	}
 }

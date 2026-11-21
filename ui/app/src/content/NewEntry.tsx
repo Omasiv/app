@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { isOffline, unboundMediaOf, type Bridge, type Collection, type DraftRef, type EntryRef } from "@pressroom/bridge";
+import {
+  isOffline,
+  unboundMediaOf,
+  type Bridge,
+  type Collection,
+  type DraftRef,
+  type EntryRef,
+} from "@pressroom/bridge";
 import { EntryForm, SuggestionsContext } from "@pressroom/forms";
 import { MarkdownEditor, Preview, StatusLine, type MediaPickerApi } from "@pressroom/editor";
 import { PageHeader } from "../shell/PageHeader";
@@ -11,7 +18,13 @@ import { useStoragePrompt } from "./useStoragePrompt";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */
-export const slugTyping = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/-{2,}/g, "-");
+export const slugTyping = (s: string) =>
+  s
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/-{2,}/g, "-");
 /** A finished slug: as slugTyping, without dashes at the ends. */
 export const slugOf = (s: string) => slugTyping(s).replace(/^-+|-+$/g, "");
 
@@ -45,34 +58,66 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
   const [used, setUsed] = useState<Record<string, string[]>>({});
   useEffect(() => {
     let live = true;
-    void bridge.suggestValues(siteId, collection.name).then((vs) => live && setUsed(Object.fromEntries(vs.map((v) => [v.field, v.values]))), () => {});
+    void bridge.suggestValues(siteId, collection.name).then(
+      (vs) => live && setUsed(Object.fromEntries(vs.map((v) => [v.field, v.values]))),
+      () => {},
+    );
     return () => {
       live = false;
     };
   }, [bridge, siteId, collection.name]);
   const latest = useRef({ values, body: "", slug: "" });
-  const shownSlug = slugEdited ? slug : slugOf(typeof values.title === "string" ? values.title : "");
+  const shownSlug = slugEdited
+    ? slug
+    : slugOf(typeof values.title === "string" ? values.title : "");
   latest.current = { values, body, slug: slugOf(shownSlug) };
-  const dirty = Object.values(values).some((v) => v !== undefined && v !== "") || (slugEdited && slug !== "") || body !== "";
+  const dirty =
+    Object.values(values).some((v) => v !== undefined && v !== "") ||
+    (slugEdited && slug !== "") ||
+    body !== "";
   useEffect(() => {
     onDirty?.(dirty);
   }, [dirty, onDirty]);
 
   const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
-  const bodyMedia = collection.fields.find((f) => f.name === "body" && f.type === "markdown")?.media;
+  const bodyMedia = collection.fields.find(
+    (f) => f.name === "body" && f.type === "markdown",
+  )?.media;
   const uploadImage = (file: File, attachment = false): Promise<string> => {
     const run = async (): Promise<string> => {
       const data = await fileToBase64(file);
       const { values: v, body: b, slug: sl } = latest.current;
       if (!draft.current) {
-        if (!sl) throw new Error("Give the entry a title or a slug first, then add the image: the image needs a draft to belong to.");
+        if (!sl)
+          throw new Error(
+            "Give the entry a title or a slug first, then add the image: the image needs a draft to belong to.",
+          );
         const fields = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined));
-        draft.current = bridge.saveDraft(siteId, { ref: { collection: collection.name, path: "" }, base: "", new: true, slug: sl, fields, body: b }).then((r) => r.draft);
-        draft.current.catch(() => { draft.current = null; });
+        draft.current = bridge
+          .saveDraft(siteId, {
+            ref: { collection: collection.name, path: "" },
+            base: "",
+            new: true,
+            slug: sl,
+            fields,
+            body: b,
+          })
+          .then((r) => r.draft);
+        draft.current.catch(() => {
+          draft.current = null;
+        });
       }
       const d = await draft.current;
       try {
-        const send = (base: string) => bridge.addMedia(siteId, { entry: d.entry, base, name: file.name, data, attachment, ...(bodyMedia ? { media: bodyMedia } : {}) });
+        const send = (base: string) =>
+          bridge.addMedia(siteId, {
+            entry: d.entry,
+            base,
+            name: file.name,
+            data,
+            attachment,
+            ...(bodyMedia ? { media: bodyMedia } : {}),
+          });
         let r;
         try {
           r = await send(d.rev);
@@ -80,7 +125,8 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
           // A storage target nobody has picked an identity for on this device: ask once, then try again.
           const unbound = unboundMediaOf(e);
           if (unbound === null) throw e;
-          if (!(await askForStorage(unbound))) throw new Error("Upload cancelled: no storage chosen");
+          if (!(await askForStorage(unbound)))
+            throw new Error("Upload cancelled: no storage chosen");
           r = await send(d.rev);
         }
         if (r.draft) draft.current = Promise.resolve(r.draft);
@@ -102,8 +148,14 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
     handedOff.current = true;
     const fields = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
     bridge.saveDraft(siteId, { ref: handoff.ref, base: handoff.base, fields, body }).then(
-      () => { onDirty?.(false); onCreated(handoff.ref); },
-      (e) => { handedOff.current = false; setError(message(e)); },
+      () => {
+        onDirty?.(false);
+        onCreated(handoff.ref);
+      },
+      (e) => {
+        handedOff.current = false;
+        setError(message(e));
+      },
     );
   }, [handoff, body, values, bridge, siteId, onCreated, onDirty]);
 
@@ -120,7 +172,16 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
         await bridge.saveDraft(siteId, { ref: d.entry, base: d.rev, fields, body });
         entry = d.entry;
       } else {
-        entry = (await bridge.saveDraft(siteId, { ref: { collection: collection.name, path: "" }, base: "", new: true, slug: slugOf(shownSlug), fields, body })).draft.entry;
+        entry = (
+          await bridge.saveDraft(siteId, {
+            ref: { collection: collection.name, path: "" },
+            base: "",
+            new: true,
+            slug: slugOf(shownSlug),
+            fields,
+            body,
+          })
+        ).draft.entry;
       }
       onDirty?.(false);
       if (!stay) onCreated(entry);
@@ -143,32 +204,106 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
     <section className="pr-entry" aria-label="New entry">
       <PageHeader
         title="New entry"
-        info={<span className="pr-badge pr-badge-draft">{collection.label ?? collection.name}</span>}
+        info={
+          <span className="pr-badge pr-badge-draft">{collection.label ?? collection.name}</span>
+        }
         actions={
           <>
-            <button type="button" className="pr-icon" aria-pressed={focusMode} aria-label="Focus" onClick={() => setFocusMode(!focusMode)} title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves.">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+            <button
+              type="button"
+              className="pr-icon"
+              aria-pressed={focusMode}
+              aria-label="Focus"
+              onClick={() => setFocusMode(!focusMode)}
+              title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves."
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+              </svg>
             </button>
-            <button type="button" className="pr-icon" aria-pressed={showPreview} aria-label="Preview" onClick={() => setShowPreview(!showPreview)} title="Show or hide the preview">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" /><line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" /></svg>
+            <button
+              type="button"
+              className="pr-icon"
+              aria-pressed={showPreview}
+              aria-label="Preview"
+              onClick={() => setShowPreview(!showPreview)}
+              title="Show or hide the preview"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <rect
+                  x="1.5"
+                  y="2.5"
+                  width="13"
+                  height="11"
+                  rx="2"
+                  fill="none"
+                  stroke="currentColor"
+                />
+                <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
+              </svg>
             </button>
-            <button type="button" className="pr-primary" onClick={() => void create()} disabled={busy || !slugOf(shownSlug)} title={slugOf(shownSlug) ? undefined : "Give it a title or a slug first"}>{busy ? "Creating…" : "Create draft"}</button>
+            <button
+              type="button"
+              className="pr-primary"
+              onClick={() => void create()}
+              disabled={busy || !slugOf(shownSlug)}
+              title={slugOf(shownSlug) ? undefined : "Give it a title or a slug first"}
+            >
+              {busy ? "Creating…" : "Create draft"}
+            </button>
           </>
         }
       />
-      {error && <p role="alert" className="pr-error">{error}</p>}
-      <div className={`pr-work${focusMode ? " pr-focus" : ""}${showPreview ? "" : " pr-no-inspector"}`}>
+      {error && (
+        <p role="alert" className="pr-error">
+          {error}
+        </p>
+      )}
+      <div
+        className={`pr-work${focusMode ? " pr-focus" : ""}${showPreview ? "" : " pr-no-inspector"}`}
+      >
         <section className="pr-module pr-fields" aria-label="Fields">
           <SuggestionsContext.Provider value={used}>
-            <EntryForm fields={collection.fields} values={values} keys={[]} readOnly={false} onChange={setValues} />
+            <EntryForm
+              fields={collection.fields}
+              values={values}
+              keys={[]}
+              readOnly={false}
+              onChange={setValues}
+            />
           </SuggestionsContext.Provider>
           <label className="pr-field">
             <span>Slug (used in the file name)</span>
-            <input type="text" value={shownSlug} onChange={(e) => { setSlug(slugTyping(e.target.value)); setSlugEdited(true); }} />
+            <input
+              type="text"
+              value={shownSlug}
+              onChange={(e) => {
+                setSlug(slugTyping(e.target.value));
+                setSlugEdited(true);
+              }}
+            />
           </label>
         </section>
         <section className="pr-module pr-body-module" aria-label="Body">
-          <MarkdownEditor value="" readOnly={false} focus={focusMode} onExitFocus={() => setFocusMode(false)} onChange={setBody} onCursor={setCursorLine} revealLine={focusBody} uploadImage={uploadImage} uploadAttachment={(f) => uploadImage(f, true)} pickMedia={setMediaPick} onAttachmentError={(m) => setError(`Attachment not added: ${m}`)} onUploadError={(m) => setError(`Image not added: ${m}`)} />
+          <MarkdownEditor
+            value=""
+            readOnly={false}
+            focus={focusMode}
+            onExitFocus={() => setFocusMode(false)}
+            onChange={setBody}
+            onCursor={setCursorLine}
+            revealLine={focusBody}
+            uploadImage={uploadImage}
+            uploadAttachment={(f) => uploadImage(f, true)}
+            pickMedia={setMediaPick}
+            onAttachmentError={(m) => setError(`Attachment not added: ${m}`)}
+            onUploadError={(m) => setError(`Image not added: ${m}`)}
+          />
           <div className="pr-foot">
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>
@@ -186,10 +321,19 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
       </div>
       {storageDialog}
       {mediaPick && (
-        <MediaPicker attachment={mediaPick.attachment}
-          bridge={bridge} siteId={siteId} entryPath={`${collection.path}/${slugOf(shownSlug) || "new"}.md`}
-          onPick={(c) => { mediaPick.insert(c); setMediaPick(null); }}
-          onUpload={() => { mediaPick.upload(); setMediaPick(null); }}
+        <MediaPicker
+          attachment={mediaPick.attachment}
+          bridge={bridge}
+          siteId={siteId}
+          entryPath={`${collection.path}/${slugOf(shownSlug) || "new"}.md`}
+          onPick={(c) => {
+            mediaPick.insert(c);
+            setMediaPick(null);
+          }}
+          onUpload={() => {
+            mediaPick.upload();
+            setMediaPick(null);
+          }}
           onClose={() => setMediaPick(null)}
         />
       )}

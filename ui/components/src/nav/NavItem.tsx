@@ -15,7 +15,16 @@ const Row = styled(View, {
   cursor: "pointer",
   variants: {
     selected: { true: { backgroundColor: "$accent" } },
-    compact: { true: { width: 36, height: 36, justifyContent: "center", paddingHorizontal: 0, borderRadius: 10, position: "relative" } },
+    compact: {
+      true: {
+        width: 36,
+        height: 36,
+        justifyContent: "center",
+        paddingHorizontal: 0,
+        borderRadius: 10,
+        position: "relative",
+      },
+    },
   } as const,
 });
 
@@ -44,7 +53,17 @@ const Alert = styled(Text, {
   paddingHorizontal: 6,
 });
 
-const Dot = styled(View, { position: "absolute", top: 4, right: 4, width: 9, height: 9, borderRadius: 5, backgroundColor: "$red", borderWidth: 2, borderColor: "$panel" });
+const Dot = styled(View, {
+  position: "absolute",
+  top: 4,
+  right: 4,
+  width: 9,
+  height: 9,
+  borderRadius: 5,
+  backgroundColor: "$red",
+  borderWidth: 2,
+  borderColor: "$panel",
+});
 
 export interface NavItemProps {
   label: string;
@@ -59,14 +78,29 @@ export interface NavItemProps {
 }
 
 /** One row of the side navigation. The current item is a solid accent. */
-export function NavItem({ label, icon, count, alert, selected, compact, tag, onPress }: NavItemProps) {
+export function NavItem({
+  label,
+  icon,
+  count,
+  alert,
+  selected,
+  compact,
+  tag,
+  onPress,
+}: NavItemProps) {
   const detail = useId();
   const note = alert ? `${alert} to fix` : count != null ? `${count}` : "";
   const ink = selected ? "$accentInk" : "$accent";
   return (
     <View render="li">
       <Row
-        render={<button type="button" title={compact ? [label, note].filter(Boolean).join(" · ") : undefined} aria-describedby={note && !compact ? detail : undefined} />}
+        render={
+          <button
+            type="button"
+            title={compact ? [label, note].filter(Boolean).join(" · ") : undefined}
+            aria-describedby={note && !compact ? detail : undefined}
+          />
+        }
         selected={!!selected}
         compact={!!compact}
         onPress={onPress}
@@ -76,8 +110,20 @@ export function NavItem({ label, icon, count, alert, selected, compact, tag, onP
         {icon && <Text color={ink}>{icon}</Text>}
         {!compact && <Label color={selected ? "$accentInk" : "$text"}>{label}</Label>}
         {!compact && tag ? <Tag color={selected ? "$accentInk" : "$muted"}>{tag}</Tag> : null}
-        {!compact && alert ? <Alert id={detail} color={selected ? "$accent" : "$red"} backgroundColor={selected ? "$accentInk" : "$redBg"}>{alert}</Alert> : null}
-        {!compact && !alert && count != null ? <Count id={detail} color={selected ? "$accentInk" : "$faint"}>{count}</Count> : null}
+        {!compact && alert ? (
+          <Alert
+            id={detail}
+            color={selected ? "$accent" : "$red"}
+            backgroundColor={selected ? "$accentInk" : "$redBg"}
+          >
+            {alert}
+          </Alert>
+        ) : null}
+        {!compact && !alert && count != null ? (
+          <Count id={detail} color={selected ? "$accentInk" : "$faint"}>
+            {count}
+          </Count>
+        ) : null}
         {compact && !!alert && <Dot aria-hidden />}
       </Row>
     </View>

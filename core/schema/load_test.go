@@ -27,8 +27,15 @@ func TestLoadPrecedence(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", what, err)
 		}
-		if s.Source != source || s.SourcePath != path || len(s.Collections) != 1 || s.Collections[0].Name != collection {
-			t.Errorf("%s: source %q, path %q, collections %q", what, s.Source, s.SourcePath, describe(s.Collections))
+		if s.Source != source || s.SourcePath != path || len(s.Collections) != 1 ||
+			s.Collections[0].Name != collection {
+			t.Errorf(
+				"%s: source %q, path %q, collections %q",
+				what,
+				s.Source,
+				s.SourcePath,
+				describe(s.Collections),
+			)
 		}
 	}
 	check("all three", SourcePressroom, "pressroom.yml", "pressroom")
@@ -65,8 +72,16 @@ func TestLoadPrecedence(t *testing.T) {
 		{"hugo", SourceInferred, "hugo", 1},
 	} {
 		s, err := Load(os.DirFS(fixtures + tt.fixture))
-		if err != nil || s.Source != tt.source || s.Generator != tt.generator || len(s.Collections) != tt.n {
-			t.Errorf("%s: source %q, generator %q, %d collections, err %v", tt.fixture, s.Source, s.Generator, len(s.Collections), err)
+		if err != nil || s.Source != tt.source || s.Generator != tt.generator ||
+			len(s.Collections) != tt.n {
+			t.Errorf(
+				"%s: source %q, generator %q, %d collections, err %v",
+				tt.fixture,
+				s.Source,
+				s.Generator,
+				len(s.Collections),
+				err,
+			)
 		}
 		if err := s.Validate(); err != nil {
 			t.Errorf("%s: %v", tt.fixture, err)
@@ -86,21 +101,46 @@ func TestLoadBrokenConfigIsAnError(t *testing.T) { // Review Focus 1 and 2
 		prefix string
 		has    string
 	}{
-		{"pressroom.yml of the wrong shape",
-			fstest.MapFS{"pressroom.yml": file("version: 1\ncollections: {a: 1}\n"), ".pages.yml": file(pages)},
-			"pressroom.yml:", "line 2"},
-		{".pages.yml of the wrong shape",
-			fstest.MapFS{".pages.yml": file("content: 5\n"), "static/admin/config.yml": file(decap)},
-			".pages.yml:", "line 1"},
-		{"decap config that is not YAML",
-			fstest.MapFS{"admin/config.yml": file("collections: [unclosed\n"), "content/posts/a.md": yamlFile("title: A")},
-			"admin/config.yml:", ""},
-		{"a field with no name",
-			fstest.MapFS{"pressroom.yml": file("version: 1\ncollections:\n  - name: a\n    path: a\n    fields:\n      - {type: string}\n")},
-			"pressroom.yml:", "line 6"},
-		{"a path that leaves the site",
-			fstest.MapFS{"pressroom.yml": file("version: 1\ncollections:\n  - name: a\n    path: ../a\n")},
-			"pressroom.yml:", ""},
+		{
+			"pressroom.yml of the wrong shape",
+			fstest.MapFS{
+				"pressroom.yml": file("version: 1\ncollections: {a: 1}\n"),
+				".pages.yml":    file(pages),
+			},
+			"pressroom.yml:", "line 2",
+		},
+		{
+			".pages.yml of the wrong shape",
+			fstest.MapFS{
+				".pages.yml":              file("content: 5\n"),
+				"static/admin/config.yml": file(decap),
+			},
+			".pages.yml:", "line 1",
+		},
+		{
+			"decap config that is not YAML",
+			fstest.MapFS{
+				"admin/config.yml":   file("collections: [unclosed\n"),
+				"content/posts/a.md": yamlFile("title: A"),
+			},
+			"admin/config.yml:", "",
+		},
+		{
+			"a field with no name",
+			fstest.MapFS{
+				"pressroom.yml": file(
+					"version: 1\ncollections:\n  - name: a\n    path: a\n    fields:\n      - {type: string}\n",
+				),
+			},
+			"pressroom.yml:", "line 6",
+		},
+		{
+			"a path that leaves the site",
+			fstest.MapFS{
+				"pressroom.yml": file("version: 1\ncollections:\n  - name: a\n    path: ../a\n"),
+			},
+			"pressroom.yml:", "",
+		},
 	}
 	for _, tt := range tests {
 		s, err := Load(tt.site)
@@ -119,19 +159,26 @@ func TestLoadBrokenConfigIsAnError(t *testing.T) { // Review Focus 1 and 2
 
 func TestLoadEmptySite(t *testing.T) {
 	s, err := Load(fstest.MapFS{})
-	if err != nil || s.Source != SourceInferred || s.Generator != "generic" || s.Collections == nil || len(s.Collections) != 0 {
+	if err != nil || s.Source != SourceInferred || s.Generator != "generic" ||
+		s.Collections == nil ||
+		len(s.Collections) != 0 {
 		t.Errorf("empty site: %+v, %v", s, err)
 	}
 
 	// An empty config file is a broken config, not a reason to infer.
-	_, err = Load(fstest.MapFS{"pressroom.yml": {Data: nil}, "content/posts/a.md": yamlFile("title: A")})
+	_, err = Load(
+		fstest.MapFS{"pressroom.yml": {Data: nil}, "content/posts/a.md": yamlFile("title: A")},
+	)
 	if !errors.Is(err, ErrConfig) || !strings.HasPrefix(err.Error(), "pressroom.yml:") {
 		t.Errorf("empty pressroom.yml: %v", err)
 	}
 
 	// A config too large to be one is refused, not read.
-	huge := &fstest.MapFile{Data: []byte("version: 1\n# " + strings.Repeat("x", MaxConfigBytes) + "\n")}
-	if _, err = Load(fstest.MapFS{"pressroom.yml": huge}); !errors.Is(err, ErrConfig) || !strings.Contains(err.Error(), "pressroom.yml") {
+	huge := &fstest.MapFile{
+		Data: []byte("version: 1\n# " + strings.Repeat("x", MaxConfigBytes) + "\n"),
+	}
+	if _, err = Load(fstest.MapFS{"pressroom.yml": huge}); !errors.Is(err, ErrConfig) ||
+		!strings.Contains(err.Error(), "pressroom.yml") {
 		t.Errorf("huge pressroom.yml: %v", err)
 	}
 }

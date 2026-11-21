@@ -11,20 +11,61 @@ import { closeReview, publishThroughReview } from "../support/review";
 const posts = sampleSeed().schemas!.site1.collections[0];
 const ref = { collection: "posts", path: "content/posts/hello.md" };
 const settings = (publish: "all" | "explicit"): AtprotoSettings => ({
-  did: "did:plc:alice", publication: "at://did:plc:alice/site.standard.publication/3p", url: "https://blog.example.com",
-  key: "atproto", wellKnown: "static/.well-known/site.standard.publication", collections: { posts: { publish, url: "/posts/{slug}/" } },
+  did: "did:plc:alice",
+  publication: "at://did:plc:alice/site.standard.publication/3p",
+  url: "https://blog.example.com",
+  key: "atproto",
+  wellKnown: "static/.well-known/site.standard.publication",
+  collections: { posts: { publish, url: "/posts/{slug}/" } },
 });
 
-async function openDraft(publish: "all" | "explicit", failNext = 0) {
+async function openDraft(
+  publish: "all" | "explicit",
+  failNext = 0,
+  on: { atproto?: boolean; bluesky?: boolean } = {},
+) {
   const seed = sampleSeed();
-  seed.atproto = [{ id: "at1", handle: "alice.bsky.social", did: "did:plc:alice", pds: "https://bsky.social", createdAt: "2026-11-17T00:00:00Z" }];
-  seed.atprotoSites = { site1: settings(publish) };
+  seed.atproto = [
+    {
+      id: "at1",
+      handle: "alice.bsky.social",
+      did: "did:plc:alice",
+      pds: "https://bsky.social",
+      createdAt: "2026-11-17T00:00:00Z",
+    },
+  ];
+  if (on.atproto !== false) seed.atprotoSites = { site1: settings(publish) };
+  if (on.bluesky)
+    seed.blueskySites = {
+      site1: {
+        did: "did:plc:alice",
+        url: "https://blog.example.com",
+        key: "bluesky",
+        collections: {
+          posts: {
+            post: "explicit",
+            url: "/posts/{slug}/",
+            template: "{title} {url}",
+            linkCard: true,
+          },
+        },
+      },
+    };
   seed.atprotoFailNext = failNext;
   const b = createFakeBridge(seed);
   const e = await b.getEntry("site1", ref);
   await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Hello draft" } });
   const user = userEvent.setup();
-  renderScreen(<EntryScreen bridge={b} siteId="site1" collection={posts} entryRef={ref} onDirty={() => {}} onSaved={() => {}} />);
+  renderScreen(
+    <EntryScreen
+      bridge={b}
+      siteId="site1"
+      collection={posts}
+      entryRef={ref}
+      onDirty={() => {}}
+      onSaved={() => {}}
+    />,
+  );
   await screen.findByText("Draft");
   return { b, user };
 }
@@ -59,12 +100,28 @@ describe("Atproto in the entry screen", () => {
     expect(b.calls.find((c) => c.method === "publish")?.args[2]).toEqual({ atproto: true });
   });
 
-  it("posts a published entry to Bluesky once", async () => {
-    const { b, user } = await openDraft("all");
+  it("posts to Bluesky with Standard.site off, and hides Bluesky's key", async () => {
+    const { b, user } = await openDraft("all", 0, { atproto: false, bluesky: true });
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More actions", /post to bluesky/i);
+    await pick(user, "More actions", /cross-post/i);
+    await user.click(await screen.findByRole("button", { name: "Post to Bluesky" }));
+    await user.click(await screen.findByRole("button", { name: "Post" }));
+    expect(await screen.findByText(/Posted to Bluesky: https:\/\/bsky.app\//)).toBeTruthy();
+    expect(await screen.findByText("On Bluesky")).toBeTruthy();
+    expect(screen.queryByText("On atproto")).toBeNull();
+    expect(screen.queryByText("bluesky")).toBeNull(); // not under "Other fields"
+    expect(b.calls.some((c) => c.method === "getEntryAtproto")).toBe(true);
+  });
+
+  it("posts a published entry to Bluesky once", async () => {
+    const { b, user } = await openDraft("all", 0, { bluesky: true });
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
+    await closeReview(user);
+    await pick(user, "More actions", /cross-post/i);
+    await user.click(await screen.findByRole("button", { name: "Post to Bluesky" }));
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
     expect(screen.getByText(/whole entry fits/i)).toBeTruthy();
     expect(box.value).not.toMatch(/https:/);
@@ -79,9 +136,12 @@ describe("Atproto in the entry screen", () => {
     expect(screen.getByText("10 / 300")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Post" }));
     expect(await screen.findByText(/Posted to Bluesky: https:\/\/bsky.app\//)).toBeTruthy();
-    expect(b.calls.find((c) => c.method === "postToBluesky")?.args[2]).toEqual({ text: "New post 👍🏽", linkCard: false });
+    expect(b.calls.find((c) => c.method === "postToBluesky")?.args[2]).toEqual({
+      text: "New post 👍🏽",
+      linkCard: false,
+    });
     expect(await screen.findByText("On Bluesky")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "More actions" }));
-    expect(screen.queryByRole("menuitem", { name: /post to bluesky/i })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /cross-post/i })).toBeNull();
   });
 });

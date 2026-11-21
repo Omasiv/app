@@ -70,14 +70,17 @@ func TestSyncWorkspaceWritesTheSite(t *testing.T) {
 			t.Errorf("%s was written", p)
 		}
 	}
-	if !reflect.DeepEqual(res.NotOnDevice, []string{"static/img/big.jpg"}) || !reflect.DeepEqual(res.Submodules, []string{"themes/t"}) {
+	if !reflect.DeepEqual(res.NotOnDevice, []string{"static/img/big.jpg"}) ||
+		!reflect.DeepEqual(res.Submodules, []string{"themes/t"}) {
 		t.Errorf("result = %+v", res)
 	}
 }
 
 func TestSyncWorkspaceKeepsWhatTheGeneratorMade(t *testing.T) {
 	dir := t.TempDir()
-	site := partialFS{MapFS: fstest.MapFS{"a.md": file("one"), "docs/b.md": file("two"), "keep.md": file("same")}}
+	site := partialFS{
+		MapFS: fstest.MapFS{"a.md": file("one"), "docs/b.md": file("two"), "keep.md": file("same")},
+	}
 	if _, err := syncWorkspace(site, dir); err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +138,8 @@ func TestWriteWorkspaceFileStaysInside(t *testing.T) {
 			t.Errorf("%q accepted", bad)
 		}
 	}
-	if err := writeWorkspaceFile(dir, "content/a.md", []byte("x")); err != nil || read(t, dir, "content/a.md") != "x" {
+	if err := writeWorkspaceFile(dir, "content/a.md", []byte("x")); err != nil ||
+		read(t, dir, "content/a.md") != "x" {
 		t.Errorf("good path: %v", err)
 	}
 }

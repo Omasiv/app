@@ -41,7 +41,16 @@ func TestRealGitHubSignIn(t *testing.T) {
 	if clientID == "" || repo == "" {
 		t.Fatal("PRESSROOM_GITHUB_CLIENT_ID and PRESSROOM_GITHUB_REPO are required")
 	}
-	s, err := New(t.TempDir(), secrets.NewMemory(), Options{GitHub: hosts.GitHubConfig{ClientID: clientID, AppSlug: os.Getenv("PRESSROOM_GITHUB_APP_SLUG")}})
+	s, err := New(
+		t.TempDir(),
+		secrets.NewMemory(),
+		Options{
+			GitHub: hosts.GitHubConfig{
+				ClientID: clientID,
+				AppSlug:  os.Getenv("PRESSROOM_GITHUB_APP_SLUG"),
+			},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +61,12 @@ func TestRealGitHubSignIn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("StartSignIn: %v", err)
 	}
-	t.Logf("\n\n  Open %s and enter the code %s\n  (waiting until %s)\n", si.VerificationURI, si.UserCode, si.ExpiresAt.Local().Format(time.Kitchen))
+	t.Logf(
+		"\n\n  Open %s and enter the code %s\n  (waiting until %s)\n",
+		si.VerificationURI,
+		si.UserCode,
+		si.ExpiresAt.Local().Format(time.Kitchen),
+	)
 
 	a, err := s.WaitSignIn(ctx, si.ID)
 	if err != nil {
@@ -64,21 +78,37 @@ func TestRealGitHubSignIn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListRepositories: %v", err)
 	}
-	t.Logf("%d repositories reachable (truncated %v); install link %q", len(list.Repositories), list.Truncated, list.InstallURL)
+	t.Logf(
+		"%d repositories reachable (truncated %v); install link %q",
+		len(list.Repositories),
+		list.Truncated,
+		list.InstallURL,
+	)
 	listed := false
 	for _, r := range list.Repositories {
 		listed = listed || githubRepoKey(r.CloneURL) == githubRepoKey(repo)
 	}
 	if !listed {
-		t.Fatalf("%s is not among the listed repositories; is the GitHub App installed on it?", repo)
+		t.Fatalf(
+			"%s is not among the listed repositories; is the GitHub App installed on it?",
+			repo,
+		)
 	}
 	if other := os.Getenv("PRESSROOM_GITHUB_UNINSTALLED_REPO"); other != "" {
 		// Records what git really answers for a repository the app is not on.
 		_, err := s.RemoteInfo(ctx, other, a.ID)
 		if !errors.Is(err, ErrAppNotInstalled) {
-			t.Fatalf("RemoteInfo on a repository the app is not installed on = %v, want ErrAppNotInstalled", err)
+			t.Fatalf(
+				"RemoteInfo on a repository the app is not installed on = %v, want ErrAppNotInstalled",
+				err,
+			)
 		}
-		t.Logf("not installed: ErrAuth %v, ErrRepoNotFound %v: %v", errors.Is(err, ErrAuth), errors.Is(err, gitsync.ErrRepoNotFound), err)
+		t.Logf(
+			"not installed: ErrAuth %v, ErrRepoNotFound %v: %v",
+			errors.Is(err, ErrAuth),
+			errors.Is(err, gitsync.ErrRepoNotFound),
+			err,
+		)
 	}
 
 	// This is the check that "x-access-token" is the right git user name for
@@ -120,7 +150,16 @@ func realPublishCheck(ctx context.Context, t *testing.T, s *Service, siteID stri
 	file := ".pressroom-check/" + stamp + ".md"
 	draft := func(name string, content []byte) string {
 		t.Helper()
-		rev, err := savePushed(repo, ctx, name, gitsync.Change{Message: "check " + name, Author: author, Files: map[string][]byte{file: content}})
+		rev, err := savePushed(
+			repo,
+			ctx,
+			name,
+			gitsync.Change{
+				Message: "check " + name,
+				Author:  author,
+				Files:   map[string][]byte{file: content},
+			},
+		)
 		if err != nil {
 			t.Fatalf("SaveDraft %s: %v", name, err)
 		}
@@ -134,7 +173,10 @@ func realPublishCheck(ctx context.Context, t *testing.T, s *Service, siteID stri
 	t.Logf("published %s", file)
 
 	rev = draft("check/"+stamp+"-discard", []byte("never published\n"))
-	if _, err := repo.Publish(ctx, "check/"+stamp+"-discard", "0000000000000000000000000000000000000000", "stale", author); !errors.Is(err, gitsync.ErrConflict) {
+	if _, err := repo.Publish(ctx, "check/"+stamp+"-discard", "0000000000000000000000000000000000000000", "stale", author); !errors.Is(
+		err,
+		gitsync.ErrConflict,
+	) {
 		t.Fatalf("Publish with a stale rev = %v, want ErrConflict", err)
 	}
 	if err := repo.DiscardDraft(ctx, "check/"+stamp+"-discard", rev); err != nil {

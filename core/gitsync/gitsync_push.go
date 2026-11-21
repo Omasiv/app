@@ -27,12 +27,18 @@ type pushRef struct {
 // the server refused a ref because its lease no longer held. Anything else
 // (auth, network, no atomic support) would fail the same way again, so it is
 // returned at once.
-func (r *Repo) pushLoop(ctx context.Context, build func() (plumbing.Hash, []pushRef, error)) (string, error) {
+func (r *Repo) pushLoop(
+	ctx context.Context,
+	build func() (plumbing.Hash, []pushRef, error),
+) (string, error) {
 	rev, err := r.pushLoopRaw(ctx, build)
 	return rev, r.unscope(err)
 }
 
-func (r *Repo) pushLoopRaw(ctx context.Context, build func() (plumbing.Hash, []pushRef, error)) (string, error) {
+func (r *Repo) pushLoopRaw(
+	ctx context.Context,
+	build func() (plumbing.Hash, []pushRef, error),
+) (string, error) {
 	var lastErr error
 	for range maxAttempts {
 		if err := r.Fetch(ctx); err != nil {
@@ -85,7 +91,8 @@ func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
 	if err != nil {
 		return err
 	}
-	sess, err := client.New(auth.opts...).Handshake(ctx, &transport.Request{URL: u, Command: transport.ReceivePackService})
+	sess, err := client.New(auth.opts...).
+		Handshake(ctx, &transport.Request{URL: u, Command: transport.ReceivePackService})
 	if err != nil {
 		return fmt.Errorf("gitsync: connect: %w", auth.err(err))
 	}
@@ -102,7 +109,10 @@ func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
 	cmds := make([]*packp.Command, 0, len(refs))
 	var wants []plumbing.Hash
 	for _, p := range refs {
-		cmds = append(cmds, &packp.Command{Name: plumbing.NewBranchReferenceName(p.branch), Old: p.old, New: p.new})
+		cmds = append(
+			cmds,
+			&packp.Command{Name: plumbing.NewBranchReferenceName(p.branch), Old: p.old, New: p.new},
+		)
 		if !p.new.IsZero() {
 			wants = append(wants, p.new)
 		}

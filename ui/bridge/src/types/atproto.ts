@@ -61,7 +61,7 @@ export interface AtprotoOutcome {
 }
 /** The suggested Bluesky post for an entry. */
 export interface BlueskyPreview {
-  /** The entry's own text when it fits in a post, else its title and description. Never the link. */
+  /** The entry's own text when it fits in a post, else the collection's template filled in. */
   text: string;
   /** text is the entry's whole body. */
   whole: boolean;
@@ -91,6 +91,5 @@ export interface EntryAtproto {
   uri?: string;
   /** Absent: never published to atproto. */
   state?: AtprotoState;
-  bluesky?: string;
   handle?: string;
 }

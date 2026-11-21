@@ -44,7 +44,11 @@ func (s *Service) FixLink(ctx context.Context, siteID string, fix LinkFix) (Save
 			repl += fix.Old[i:]
 		}
 	}
-	if repl == "" || strings.IndexFunc(repl, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) || r == ')' }) >= 0 {
+	if repl == "" ||
+		strings.IndexFunc(
+			repl,
+			func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) || r == ')' },
+		) >= 0 {
 		return SaveResult{}, errors.New("api: the new address is empty or holds spaces or ')'")
 	}
 	entry, err := s.GetEntry(siteID, fix.Ref)
@@ -52,13 +56,23 @@ func (s *Service) FixLink(ctx context.Context, siteID string, fix LinkFix) (Save
 		return SaveResult{}, err
 	}
 	if entry.ReadOnly {
-		return SaveResult{}, fmt.Errorf("api: %s is being %sd in a draft: %w", fix.Ref.Path, entry.Pending, ErrConflict)
+		return SaveResult{}, fmt.Errorf(
+			"api: %s is being %sd in a draft: %w",
+			fix.Ref.Path,
+			entry.Pending,
+			ErrConflict,
+		)
 	}
-	stale := &ConflictError{Kind: ConflictStale, Path: fix.Ref.Path, Msg: "The entry changed since the check. Run the check again."}
+	stale := &ConflictError{
+		Kind: ConflictStale,
+		Path: fix.Ref.Path,
+		Msg:  "The entry changed since the check. Run the check again.",
+	}
 	lines := strings.Split(entry.Body, "\n") // a "\r" stays at the end of its line
 	at := -1                                 // byte offset of Old in entry.Body
 	if fix.BodyLine >= 1 && fix.BodyLine <= len(lines) && fix.Old != "" && fix.Col >= 0 {
-		if line := lines[fix.BodyLine-1]; fix.Col+len(fix.Old) <= len(line) && line[fix.Col:fix.Col+len(fix.Old)] == fix.Old {
+		if line := lines[fix.BodyLine-1]; fix.Col+len(fix.Old) <= len(line) &&
+			line[fix.Col:fix.Col+len(fix.Old)] == fix.Old {
 			at = len(strings.Join(lines[:fix.BodyLine-1], "\n")) + fix.Col
 			if fix.BodyLine > 1 {
 				at++ // the newline before the line
@@ -69,7 +83,11 @@ func (s *Service) FixLink(ctx context.Context, siteID string, fix LinkFix) (Save
 		// The draft moved the link since the check, which read the published
 		// body. Take the one place the old text still is.
 		if strings.Count(entry.Body, fix.Old) != 1 {
-			return SaveResult{}, &ConflictError{Kind: ConflictStale, Path: fix.Ref.Path, Msg: "The link moved in the draft. Edit it in the entry."}
+			return SaveResult{}, &ConflictError{
+				Kind: ConflictStale,
+				Path: fix.Ref.Path,
+				Msg:  "The link moved in the draft. Edit it in the entry.",
+			}
 		}
 		at = strings.Index(entry.Body, fix.Old)
 	}
@@ -100,7 +118,10 @@ func (s *Service) pointAddress(siteID string, ref EntryRef) (string, error) {
 		if addrs := entryAddresses(c, ref.Path, entry.Fields); len(addrs) > 0 {
 			return addrs[0], nil
 		}
-		return "", fmt.Errorf("api: collection %q has no page address, so a link to it cannot be written; set one in Settings > Collections", c.Name)
+		return "", fmt.Errorf(
+			"api: collection %q has no page address, so a link to it cannot be written; set one in Settings > Collections",
+			c.Name,
+		)
 	}
 	return "", fmt.Errorf("api: collection %q: %w", ref.Collection, ErrNotFound)
 }
@@ -119,7 +140,12 @@ func (s *Service) WaybackCopy(ctx context.Context, rawURL string) (string, error
 	if base == "" {
 		base = "https://archive.org"
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/wayback/available?url="+url.QueryEscape(rawURL), nil)
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		base+"/wayback/available?url="+url.QueryEscape(rawURL),
+		nil,
+	)
 	if err != nil {
 		return "", err
 	}

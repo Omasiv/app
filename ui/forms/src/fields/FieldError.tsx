@@ -10,7 +10,9 @@ export function FieldError({ id, messages }: FieldErrorProps) {
   return (
     <div id={id} className="pf-error" aria-live="polite">
       {messages.map((m) => (
-        <p key={m} data-field-error className="pf-error-line">{m}</p>
+        <p key={m} data-field-error className="pf-error-line">
+          {m}
+        </p>
       ))}
     </div>
   );

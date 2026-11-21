@@ -24,18 +24,34 @@ func TestSaveMediaConfig(t *testing.T) {
 	}
 	// Two targets: a repository folder and a bucket. The collections block is untouched.
 	two := []schema.Media{
-		{Name: "images", Input: "static/images", Output: "/images", Storage: schema.StorageRepo, MaxWidth: 1600},
-		{Name: "photos", Storage: schema.StorageS3, S3: &schema.S3Config{Bucket: "photos", PublicURL: "https://cdn.example.com", Prefix: "{year}/{month}"}},
+		{
+			Name:     "images",
+			Input:    "static/images",
+			Output:   "/images",
+			Storage:  schema.StorageRepo,
+			MaxWidth: 1600,
+		},
+		{
+			Name:    "photos",
+			Storage: schema.StorageS3,
+			S3: &schema.S3Config{
+				Bucket:    "photos",
+				PublicURL: "https://cdn.example.com",
+				Prefix:    "{year}/{month}",
+			},
+		},
 	}
 	got, err := s.SaveMediaConfig(ctx, site.ID, MediaConfigEdit{Seen: sc.Media, Media: two})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Media) != 2 || got.Media[1].S3 == nil || got.Media[1].S3.Bucket != "photos" || got.Media[0].MaxWidth != 1600 {
+	if len(got.Media) != 2 || got.Media[1].S3 == nil || got.Media[1].S3.Bucket != "photos" ||
+		got.Media[0].MaxWidth != 1600 {
 		t.Fatalf("media = %+v", got.Media)
 	}
 	file := onServer(t, srv, "main", "pressroom.yml")
-	if !strings.Contains(file, "collections:") || !strings.Contains(file, "bucket: photos") || !strings.Contains(file, "name: images") {
+	if !strings.Contains(file, "collections:") || !strings.Contains(file, "bucket: photos") ||
+		!strings.Contains(file, "name: images") {
 		t.Fatalf("pressroom.yml:\n%s", file)
 	}
 	// An old view is stale.
@@ -46,7 +62,8 @@ func TestSaveMediaConfig(t *testing.T) {
 	}
 	// Invalid input never reaches git; two targets cannot share a name.
 	dup := []schema.Media{two[0], two[0]}
-	if _, err := s.SaveMediaConfig(ctx, site.ID, MediaConfigEdit{Seen: got.Media, Media: dup}); err == nil || !strings.Contains(err.Error(), "named") {
+	if _, err := s.SaveMediaConfig(ctx, site.ID, MediaConfigEdit{Seen: got.Media, Media: dup}); err == nil ||
+		!strings.Contains(err.Error(), "named") {
 		t.Fatalf("duplicate names: %v", err)
 	}
 	// Removing every target removes the key.

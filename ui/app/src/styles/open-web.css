@@ -1,0 +1,258 @@
+/* Settings > Open web: destinations as one-line rows that unfold their settings underneath. */
+.ow-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.ow-dest + .ow-dest,
+.ow-card > .ow-add {
+  border-top: 1px solid var(--line);
+}
+
+.ow-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+}
+
+/* The link row belongs to Standard.site above it: smaller and indented. */
+.ow-sm .ow-row {
+  min-height: 40px;
+  padding-left: 58px;
+}
+
+.ow-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ow-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ow-name {
+  font-size: 13px;
+}
+
+.ow-fact {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ow-pill {
+  flex: none;
+  height: 20px;
+  padding: 0 9px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.ow-ok {
+  color: var(--green);
+  background: var(--green-bg);
+}
+
+.ow-off {
+  color: var(--muted);
+  background: var(--sunk);
+}
+
+.ow-warn {
+  color: var(--amber);
+  background: var(--amber-bg);
+}
+
+.ow-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 12.5px;
+}
+
+.ow-btn.focus {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.ow-sign {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border: 0;
+}
+
+.ow-chev {
+  width: 10px;
+  height: 10px;
+  transition: transform 0.15s ease;
+}
+
+.ow-add .ow-fact {
+  white-space: normal;
+}
+
+.ow-add[aria-disabled="true"] {
+  opacity: 0.6;
+}
+
+/* The unfolded settings: a sunk panel under the row. */
+.ow-panel {
+  background: var(--sunk);
+  border-top: 1px solid var(--line);
+}
+
+.ow-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 14px 14px 58px;
+}
+
+.ow-sm .ow-body {
+  padding-left: 58px;
+}
+
+.ow-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ow-grid label,
+.ow-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ow-check {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+  align-self: end;
+  color: var(--text) !important;
+  font-weight: 500 !important;
+}
+
+.ow-colls {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ow-colls legend {
+  padding: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ow-coll {
+  display: grid;
+  grid-template-columns: 1fr minmax(160px, 220px);
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+.ow-coll-wide {
+  grid-template-columns: 1fr minmax(160px, 200px) minmax(140px, 1fr);
+}
+
+.ow-text textarea {
+  font-family: var(--mono, ui-monospace, monospace);
+  resize: vertical;
+}
+
+.ow-prev {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.ow-prev p {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.ow-prev.over {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+
+/* The count says near and over with a mark as well as a colour. */
+.ow-cnt {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.ow-cnt.near {
+  color: var(--amber);
+}
+
+.ow-cnt.over {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.ow-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.ow-foot > .pr-muted {
+  margin-right: auto;
+}
+
+button.ow-turnoff {
+  color: var(--red);
+  background: none;
+}
+
+@media (max-width: 760px) {
+  .ow-grid,
+  .ow-coll,
+  .ow-coll-wide {
+    grid-template-columns: 1fr;
+  }
+
+  .ow-body,
+  .ow-sm .ow-row,
+  .ow-sm .ow-body {
+    padding-left: 14px;
+  }
+}

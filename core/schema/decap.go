@@ -66,7 +66,11 @@ func ParseDecap(data []byte) (Schema, error) {
 					return Schema{}, err
 				}
 				if name == "" || f.Path == "" {
-					return Schema{}, at(fn, "a file of collection %q needs a name and a file", c.Name)
+					return Schema{}, at(
+						fn,
+						"a file of collection %q needs a name and a file",
+						c.Name,
+					)
 				}
 				if f.Fields, err = decapFields(fn, f.Name, 1, w); err != nil {
 					return Schema{}, err
@@ -121,7 +125,11 @@ func ParseDecap(data []byte) (Schema, error) {
 		case string(TOMLFrontmatter), string(JSONFrontmatter):
 			c.Format = Format(format)
 		default:
-			w.warnf("collection %q stores data files (format %q), which is not supported yet; skipped", c.Name, format)
+			w.warnf(
+				"collection %q stores data files (format %q), which is not supported yet; skipped",
+				c.Name,
+				format,
+			)
 			continue
 		}
 		if c.Fields, err = decapFields(n, c.Name, 1, w); err != nil {
@@ -197,7 +205,8 @@ func decapField(n *yaml.Node, where string, depth int, w *walk) (Field, error) {
 	case "datetime":
 		f.Type = DateTime
 		// time_format: false means the widget only picks a day.
-		if tf := get(n, "time_format"); tf != nil && tf.ShortTag() == "!!bool" && tf.Value == "false" {
+		if tf := get(n, "time_format"); tf != nil && tf.ShortTag() == "!!bool" &&
+			tf.Value == "false" {
 			f.Type = Date
 		}
 	case "select":
@@ -224,7 +233,11 @@ func decapField(n *yaml.Node, where string, depth int, w *walk) (Field, error) {
 		if get(n, "types") != nil {
 			// Items of several shapes, told apart by a type key.
 			f.Type, f.Of = Raw, ""
-			w.warnf("%s: field %q is a list of several item types, which has no editor yet; shown as raw YAML", where, f.Name)
+			w.warnf(
+				"%s: field %q is a list of several item types, which has no editor yet; shown as raw YAML",
+				where,
+				f.Name,
+			)
 		} else if single := get(n, "field"); single != nil {
 			item, err := decapField(single, where+"."+f.Name, depth+1, w)
 			if err != nil {
@@ -250,7 +263,12 @@ func decapField(n *yaml.Node, where string, depth int, w *walk) (Field, error) {
 		}
 	default:
 		f.Type = Raw
-		w.warnf("%s: field %q uses the %q widget, which has no editor yet; shown as raw YAML", where, f.Name, widget)
+		w.warnf(
+			"%s: field %q uses the %q widget, which has no editor yet; shown as raw YAML",
+			where,
+			f.Name,
+			widget,
+		)
 	}
 	return f, nil
 }

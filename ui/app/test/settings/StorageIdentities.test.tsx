@@ -6,7 +6,15 @@ import { StorageIdentities } from "../../src/settings/StorageIdentities";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 import { renderScreen as render } from "../support/render";
 
-const r2: StorageIdentity = { id: "st1", label: "My R2 account", kind: "s3", endpoint: "https://acc.r2.cloudflarestorage.com", region: "auto", accessKeyHint: "9f3a", createdAt: "2026-11-01T00:00:00Z" };
+const r2: StorageIdentity = {
+  id: "st1",
+  label: "My R2 account",
+  kind: "s3",
+  endpoint: "https://acc.r2.cloudflarestorage.com",
+  region: "auto",
+  accessKeyHint: "9f3a",
+  createdAt: "2026-11-01T00:00:00Z",
+};
 const seed = (extra: Partial<FakeSeed> = {}): FakeSeed => ({ ...sampleSeed(), ...extra });
 
 describe("object storage (Settings > Services)", () => {
@@ -26,7 +34,9 @@ describe("object storage (Settings > Services)", () => {
     render(<StorageIdentities bridge={b} />);
     const row = await screen.findByRole("listitem");
     expect(within(row).getByText("My R2 account")).toBeTruthy();
-    expect(within(row).getByText("acc.r2.cloudflarestorage.com · auto · key ending 9f3a")).toBeTruthy();
+    expect(
+      within(row).getByText("acc.r2.cloudflarestorage.com · auto · key ending 9f3a"),
+    ).toBeTruthy();
     expect(within(row).getByText("Not used by any site yet")).toBeTruthy();
     expect(screen.queryByLabelText("Endpoint")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Add a bucket" }));
@@ -82,7 +92,9 @@ describe("object storage (Settings > Services)", () => {
     render(<StorageIdentities bridge={b} sites={await b.listSites()} />);
     await user.click(await screen.findByRole("button", { name: "Remove My R2 account" }));
     expect(await screen.findByText(`${s.sites![0].name} uses this storage.`)).toBeTruthy();
-    expect(screen.getByText(/Pick another storage in each site's Settings > Media first/)).toBeTruthy();
+    expect(
+      screen.getByText(/Pick another storage in each site's Settings > Media first/),
+    ).toBeTruthy();
     expect(b.calls.some((c) => c.method === "removeStorage")).toBe(false);
   });
 

@@ -33,7 +33,11 @@ func TestSingleFileDraftAndPublish(t *testing.T) {
 	if err != nil || f.Fields["title"] != "Old title" || f.Source != "main" || f.ReadOnly {
 		t.Fatalf("file = %+v, %v", f, err)
 	}
-	r, err := s.SaveFile(ctx, site.ID, FileEdit{Name: "site", Base: f.Base, Fields: map[string]any{"title": "New title"}})
+	r, err := s.SaveFile(
+		ctx,
+		site.ID,
+		FileEdit{Name: "site", Base: f.Base, Fields: map[string]any{"title": "New title"}},
+	)
 	if err != nil || !r.Changed {
 		t.Fatalf("save = %+v, %v", r, err)
 	}
@@ -42,7 +46,10 @@ func TestSingleFileDraftAndPublish(t *testing.T) {
 		t.Fatalf("draft = %+v", got)
 	}
 	// A save from the old base is stale.
-	if _, err := s.SaveFile(ctx, site.ID, FileEdit{Name: "site", Base: f.Base, Fields: map[string]any{"title": "X"}}); !errors.Is(err, ErrConflict) {
+	if _, err := s.SaveFile(ctx, site.ID, FileEdit{Name: "site", Base: f.Base, Fields: map[string]any{"title": "X"}}); !errors.Is(
+		err,
+		ErrConflict,
+	) {
 		t.Fatalf("stale save: %v", err)
 	}
 	ds, _ := s.ListDrafts(site.ID)
@@ -78,7 +85,11 @@ func TestSingleFileSectionFromConfig(t *testing.T) {
 	if err != nil || f.Fields["author"] != "Sid" {
 		t.Fatalf("params = %+v, %v", f, err)
 	}
-	r, err := s.SaveFile(ctx, site.ID, FileEdit{Name: "params", Base: f.Base, Fields: map[string]any{"author": "Sam"}})
+	r, err := s.SaveFile(
+		ctx,
+		site.ID,
+		FileEdit{Name: "params", Base: f.Base, Fields: map[string]any{"author": "Sam"}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,11 +135,16 @@ func TestCollectionsEditorKeepsDecapFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.SaveCollections(context.Background(), site.ID, CollectionsEdit{Seen: sc.Collections, Collections: edits(sc.Collections)})
+	got, err := s.SaveCollections(
+		context.Background(),
+		site.ID,
+		CollectionsEdit{Seen: sc.Collections, Collections: edits(sc.Collections)},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Files) != 1 || got.Files[0].Name != "pages/about" || got.Files[0].Label != "About us" {
+	if len(got.Files) != 1 || got.Files[0].Name != "pages/about" ||
+		got.Files[0].Label != "About us" {
 		t.Fatalf("files = %+v", got.Files)
 	}
 }

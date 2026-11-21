@@ -28,7 +28,11 @@ func seedAt(t *testing.T, name string) (*testgit.Server, string) {
 	w := t.TempDir()
 	cli(t, w, "clone", url, ".")
 	os.MkdirAll(filepath.Join(w, "content/posts"), 0o755)
-	os.WriteFile(filepath.Join(w, "content/posts/hello.md"), []byte("---\ntitle: Hello\n---\n\nBody\n"), 0o644)
+	os.WriteFile(
+		filepath.Join(w, "content/posts/hello.md"),
+		[]byte("---\ntitle: Hello\n---\n\nBody\n"),
+		0o644,
+	)
 	cli(t, w, "add", ".")
 	cli(t, w, "commit", "-m", "seed")
 	cli(t, w, "push", "origin", "HEAD:main")
@@ -40,7 +44,11 @@ func pushPost(t *testing.T, url, name string) string {
 	t.Helper()
 	w := t.TempDir()
 	cli(t, w, "clone", url, ".")
-	os.WriteFile(filepath.Join(w, "content/posts", name), []byte("---\ntitle: "+name+"\n---\n"), 0o644)
+	os.WriteFile(
+		filepath.Join(w, "content/posts", name),
+		[]byte("---\ntitle: "+name+"\n---\n"),
+		0o644,
+	)
 	cli(t, w, "add", ".")
 	cli(t, w, "commit", "-m", "add "+name)
 	cli(t, w, "push", "origin", "HEAD:main")
@@ -160,7 +168,10 @@ func TestAddSiteFailureLeavesNothing(t *testing.T) {
 }
 
 func TestSyncUnknownSite(t *testing.T) {
-	if _, err := newService(t, t.TempDir()).Sync(context.Background(), "missing"); !errors.Is(err, ErrNotFound) {
+	if _, err := newService(t, t.TempDir()).Sync(context.Background(), "missing"); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Fatalf("Sync unknown site err = %v, want ErrNotFound", err)
 	}
 }
@@ -180,13 +191,19 @@ func TestAddSiteRejectsSameRepo(t *testing.T) {
 		{"same repo with trailing slash", url + "/", "main"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := svc.AddSite(context.Background(), tt.url, tt.branch, "", ""); !errors.Is(err, ErrSiteExists) {
+			if _, err := svc.AddSite(context.Background(), tt.url, tt.branch, "", ""); !errors.Is(
+				err,
+				ErrSiteExists,
+			) {
 				t.Fatalf("AddSite again err = %v, want ErrSiteExists", err)
 			}
 		})
 	}
 	// A restart must remember the site too.
-	if _, err := newService(t, dir).AddSite(context.Background(), url, "main", "", ""); !errors.Is(err, ErrSiteExists) {
+	if _, err := newService(t, dir).AddSite(context.Background(), url, "main", "", ""); !errors.Is(
+		err,
+		ErrSiteExists,
+	) {
 		t.Fatalf("AddSite after restart err = %v, want ErrSiteExists", err)
 	}
 	if sites, _ := svc.ListSites(); len(sites) != 1 {
@@ -256,7 +273,8 @@ func TestSyncMissingClone(t *testing.T) {
 	// The clone was deleted behind the app's back, e.g. by the user.
 	os.RemoveAll(filepath.Join(dir, "sites", site.ID))
 
-	if _, err := newService(t, dir).Sync(context.Background(), site.ID); err == nil || errors.Is(err, ErrNotFound) {
+	if _, err := newService(t, dir).Sync(context.Background(), site.ID); err == nil ||
+		errors.Is(err, ErrNotFound) {
 		t.Fatalf("Sync with clone gone err = %v, want a non-ErrNotFound error", err)
 	}
 }

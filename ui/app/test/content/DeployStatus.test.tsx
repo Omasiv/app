@@ -11,10 +11,14 @@ describe("useDeployStatus offline", () => {
     const b = createFakeBridge(sampleSeed());
     b.fail("deployStatus", new Error("api: deploy status: dial tcp: no such host [offline]"), 2);
     const { result } = renderHook(() => useDeployStatus(b, "site1", "rev2", 1000));
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(result.current.error).toBe("You're offline. Checking the deploy needs a connection.");
     expect(result.current.settled).toBe(false); // it is not given up on
-    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
     expect(result.current.error).toBe("");
     expect(result.current.status).toBeTruthy();
   });
@@ -23,7 +27,9 @@ describe("useDeployStatus offline", () => {
     const b = createFakeBridge(sampleSeed());
     b.fail("deployStatus", new Error("this needs a site on GitHub for now"), 1);
     const { result } = renderHook(() => useDeployStatus(b, "site1", "rev2", 1000));
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(result.current.error).toMatch(/needs a site on GitHub/);
     expect(result.current.settled).toBe(true);
   });

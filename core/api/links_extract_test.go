@@ -79,7 +79,14 @@ func TestHeadingAnchors(t *testing.T) {
 		"## The `code` flag",
 	}, "\n")
 	got := headingAnchors(body)
-	want := map[string]bool{"setup": true, "hello-world": true, "setup-1": true, "custom-id": true, "raw": true, "the-code-flag": true}
+	want := map[string]bool{
+		"setup":         true,
+		"hello-world":   true,
+		"setup-1":       true,
+		"custom-id":     true,
+		"raw":           true,
+		"the-code-flag": true,
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}

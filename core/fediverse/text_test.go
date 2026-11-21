@@ -61,25 +61,50 @@ func TestBuildText(t *testing.T) {
 		}
 	})
 	t.Run("tags become hashtags", func(t *testing.T) {
-		got := BuildText("{title}\n\n{url}\n\n{tags}", TextFields{Title: "Hi", URL: url, Tags: []string{"go", "static site", "c++", "  "}}, 200, 23)
+		got := BuildText(
+			"{title}\n\n{url}\n\n{tags}",
+			TextFields{Title: "Hi", URL: url, Tags: []string{"go", "static site", "c++", "  "}},
+			200,
+			23,
+		)
 		if got != "Hi\n\n"+url+"\n\n#go #staticsite #c" {
 			t.Errorf("got %q", got)
 		}
 	})
 	t.Run("the summary is shortened before the title", func(t *testing.T) {
-		got := BuildText("{title}\n\n{summary}\n\n{url}", TextFields{Title: "A good title", URL: url, Summary: strings.Repeat("word ", 60)}, 100, 23)
-		if !strings.HasPrefix(got, "A good title\n\n") || !strings.Contains(got, "…\n\n"+url) || CountChars(got, 23) > 100 {
+		got := BuildText(
+			"{title}\n\n{summary}\n\n{url}",
+			TextFields{Title: "A good title", URL: url, Summary: strings.Repeat("word ", 60)},
+			100,
+			23,
+		)
+		if !strings.HasPrefix(got, "A good title\n\n") || !strings.Contains(got, "…\n\n"+url) ||
+			CountChars(got, 23) > 100 {
 			t.Errorf("got %q (%d)", got, CountChars(got, 23))
 		}
 	})
 	t.Run("tags go before the title is cut", func(t *testing.T) {
-		got := BuildText("{title}\n\n{url}\n\n{tags}", TextFields{Title: strings.Repeat("t", 60), URL: url, Tags: []string{"alpha", "beta", "gamma", "delta"}}, 100, 23)
+		got := BuildText(
+			"{title}\n\n{url}\n\n{tags}",
+			TextFields{
+				Title: strings.Repeat("t", 60),
+				URL:   url,
+				Tags:  []string{"alpha", "beta", "gamma", "delta"},
+			},
+			100,
+			23,
+		)
 		if !strings.HasPrefix(got, strings.Repeat("t", 60)+"\n\n") || CountChars(got, 23) > 100 {
 			t.Errorf("got %q (%d)", got, CountChars(got, 23))
 		}
 	})
 	t.Run("an empty summary leaves no gap", func(t *testing.T) {
-		got := BuildText("{title}\n\n{summary}\n\n{url}", TextFields{Title: "Hello", URL: url}, 100, 23)
+		got := BuildText(
+			"{title}\n\n{summary}\n\n{url}",
+			TextFields{Title: "Hello", URL: url},
+			100,
+			23,
+		)
 		if got != "Hello\n\n"+url {
 			t.Errorf("got %q", got)
 		}
@@ -88,7 +113,11 @@ func TestBuildText(t *testing.T) {
 
 func TestBuildTextNeverCutsALinkInTheSummary(t *testing.T) {
 	const link = "https://example.com/a/very/long/path/that/goes/on/and/on/forever"
-	f := TextFields{Title: "T", URL: "https://blog.example.com/p/", Summary: "Notes from the trip, more at " + link + " and then some more words"}
+	f := TextFields{
+		Title:   "T",
+		URL:     "https://blog.example.com/p/",
+		Summary: "Notes from the trip, more at " + link + " and then some more words",
+	}
 	// Every limit that forces a cut around the link must leave whole links or none.
 	for limit := 40; limit <= 120; limit++ {
 		got := BuildText("{title}\n\n{summary}\n\n{url}", f, limit, 23)

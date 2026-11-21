@@ -58,7 +58,10 @@ type found struct {
 // files and proposes one collection for each, with fields from SampleFields.
 // Collections come back sorted by Path. The site root (".") can be a root but
 // is never a collection itself.
-func ScanCollections(site fs.FS, o ScanOptions) (collections []Collection, warnings []string, err error) {
+func ScanCollections(
+	site fs.FS,
+	o ScanOptions,
+) (collections []Collection, warnings []string, err error) {
 	exts := o.Extensions
 	if exts == nil {
 		exts = defaultExtensions
@@ -206,10 +209,20 @@ walk:
 		}
 	}
 	if exhausted {
-		warnings = append(warnings, fmt.Sprintf("more than %d folders: the rest were not scanned", maxScanDirs))
+		warnings = append(
+			warnings,
+			fmt.Sprintf("more than %d folders: the rest were not scanned", maxScanDirs),
+		)
 	}
 	if full {
-		warnings = append(warnings, fmt.Sprintf("more than %d content folders: only the first %d are proposed", MaxCollections, MaxCollections))
+		warnings = append(
+			warnings,
+			fmt.Sprintf(
+				"more than %d content folders: only the first %d are proposed",
+				MaxCollections,
+				MaxCollections,
+			),
+		)
 	}
 
 	sort.Slice(all, func(i, j int) bool { return all[i].path < all[j].path })

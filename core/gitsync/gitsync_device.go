@@ -26,7 +26,9 @@ func localHold(branch string) plumbing.ReferenceName {
 // Init creates a device-only repository in dir whose branch holds one commit with files.
 func Init(dir string, opts Options, files map[string][]byte, msg string, a Author) (*Repo, error) {
 	if opts.URL != "" {
-		return nil, errors.New("gitsync: Init makes a repository without a remote; Options.URL must be empty")
+		return nil, errors.New(
+			"gitsync: Init makes a repository without a remote; Options.URL must be empty",
+		)
 	}
 	if err := opts.validate(); err != nil {
 		return nil, err
@@ -91,7 +93,9 @@ func (r *Repo) pushLocal(refs []pushRef) error {
 }
 
 // ErrRemoteNotEmpty: the remote already has the files this device-only repository holds, with other content.
-var ErrRemoteNotEmpty = errors.New("gitsync: the remote already holds different content at the same paths")
+var ErrRemoteNotEmpty = errors.New(
+	"gitsync: the remote already holds different content at the same paths",
+)
 
 // AttachRemote gives a device-only repository an origin and sends its files there.
 //
@@ -102,7 +106,14 @@ var ErrRemoteNotEmpty = errors.New("gitsync: the remote already holds different 
 //
 // branch is the remote's publish branch; "" keeps the repository's own. If it differs the history
 // moves to it (a host whose default branch is not the one the repository started on).
-func (r *Repo) AttachRemote(ctx context.Context, url string, branch string, creds CredentialsFunc, msg string, a Author) (err error) {
+func (r *Repo) AttachRemote(
+	ctx context.Context,
+	url string,
+	branch string,
+	creds CredentialsFunc,
+	msg string,
+	a Author,
+) (err error) {
 	if r.opts.URL != "" {
 		return errors.New("gitsync: already has a remote")
 	}
@@ -123,7 +134,8 @@ func (r *Repo) AttachRemote(ctx context.Context, url string, branch string, cred
 	if err != nil {
 		return err
 	}
-	have := sort.SearchStrings(info.Branches, branch) < len(info.Branches) && info.Branches[sort.SearchStrings(info.Branches, branch)] == branch
+	have := sort.SearchStrings(info.Branches, branch) < len(info.Branches) &&
+		info.Branches[sort.SearchStrings(info.Branches, branch)] == branch
 
 	// Keep the device-only tip under a name nothing prunes, and work as a clone would.
 	if err := r.r.Storer.SetReference(plumbing.NewHashReference(localHold(branch), local)); err != nil {
@@ -202,7 +214,11 @@ func (r *Repo) treeFiles(commit plumbing.Hash) (map[string]plumbing.Hash, error)
 		return nil, err
 	}
 	out := map[string]plumbing.Hash{}
-	w := object.NewTreeWalker(t, true, nil) // entries only: no blob is opened, so a partial clone's missing ones are fine
+	w := object.NewTreeWalker(
+		t,
+		true,
+		nil,
+	) // entries only: no blob is opened, so a partial clone's missing ones are fine
 	defer w.Close()
 	for {
 		name, e, err := w.Next()

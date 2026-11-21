@@ -49,9 +49,15 @@ type taxonomyEntry struct {
 	blocked bool
 }
 
-func readTaxonomy(site fs.FS, collection schema.Collection, field string, drafts []draftView) ([]taxonomyEntry, bool, []string, error) {
+func readTaxonomy(
+	site fs.FS,
+	collection schema.Collection,
+	field string,
+	drafts []draftView,
+) ([]taxonomyEntry, bool, []string, error) {
 	if !slices.ContainsFunc(collection.Fields, func(f schema.Field) bool {
-		return f.Name == field && (f.Type == schema.String || (f.Type == schema.List && (f.Of == "" || f.Of == schema.String)))
+		return f.Name == field &&
+			(f.Type == schema.String || (f.Type == schema.List && (f.Of == "" || f.Of == schema.String)))
 	}) {
 		return nil, false, nil, fmt.Errorf("field %q is not a string or list of strings", field)
 	}
@@ -76,10 +82,13 @@ func readTaxonomy(site fs.FS, collection schema.Collection, field string, drafts
 			continue
 		}
 		fields := doc.Fields()
-		fields["body"] = string(doc.Body()) // a markdown "body" field is the file body; the rules read it from here
+		fields["body"] = string(
+			doc.Body(),
+		) // a markdown "body" field is the file body; the rules read it from here
 		e := taxonomyEntry{ref: row.Ref, data: data, fields: fields}
 		_, e.blocked = draftFor(drafts, row.Ref.Path)
-		e.blocked = e.blocked || doc.Format() == frontmatter.JSON || strings.EqualFold(path.Ext(row.Ref.Path), ".mdx")
+		e.blocked = e.blocked || doc.Format() == frontmatter.JSON ||
+			strings.EqualFold(path.Ext(row.Ref.Path), ".mdx")
 		switch value := fields[field].(type) {
 		case string:
 			if strings.TrimSpace(value) != "" {
@@ -100,41 +109,48 @@ func readTaxonomy(site fs.FS, collection schema.Collection, field string, drafts
 // ListTerms lists terms from the locally synced published revision.
 func (s *Service) ListTerms(siteID, collection, field string) (TermList, error) {
 	out := TermList{Terms: []TermCount{}}
-	err := s.withSiteRepo(siteID, "list terms", func(repo *gitsync.Repo, rev string, site fs.FS) error {
-		c, err := findCollection(site, collection)
-		if err != nil {
-			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		entries, incomplete, unreadable, err := readTaxonomy(site, c, field, drafts)
-		if err != nil {
-			return err
-		}
-		out.Rev, out.Incomplete, out.Unreadable = rev, incomplete, unreadable
-		terms := map[string]*TermCount{}
-		for _, e := range entries {
-			for _, value := range e.terms {
-				term := terms[value]
-				if term == nil {
-					term = &TermCount{Value: value, Blocked: []string{}}
-					terms[value] = term
-				}
-				term.Count++
-				term.Entries = append(term.Entries, e.ref.Path)
-				if e.blocked {
-					term.Blocked = append(term.Blocked, e.ref.Path)
+	err := s.withSiteRepo(
+		siteID,
+		"list terms",
+		func(repo *gitsync.Repo, rev string, site fs.FS) error {
+			c, err := findCollection(site, collection)
+			if err != nil {
+				return err
+			}
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			entries, incomplete, unreadable, err := readTaxonomy(site, c, field, drafts)
+			if err != nil {
+				return err
+			}
+			out.Rev, out.Incomplete, out.Unreadable = rev, incomplete, unreadable
+			terms := map[string]*TermCount{}
+			for _, e := range entries {
+				for _, value := range e.terms {
+					term := terms[value]
+					if term == nil {
+						term = &TermCount{Value: value, Blocked: []string{}}
+						terms[value] = term
+					}
+					term.Count++
+					term.Entries = append(term.Entries, e.ref.Path)
+					if e.blocked {
+						term.Blocked = append(term.Blocked, e.ref.Path)
+					}
 				}
 			}
-		}
-		for _, term := range terms {
-			out.Terms = append(out.Terms, *term)
-		}
-		slices.SortFunc(out.Terms, func(a, b TermCount) int { return strings.Compare(a.Value, b.Value) })
-		return nil
-	})
+			for _, term := range terms {
+				out.Terms = append(out.Terms, *term)
+			}
+			slices.SortFunc(
+				out.Terms,
+				func(a, b TermCount) int { return strings.Compare(a.Value, b.Value) },
+			)
+			return nil
+		},
+	)
 	return out, err
 }
 
@@ -151,7 +167,12 @@ func (s *Service) MergeTerms(ctx context.Context, siteID string, edit TermEdit) 
 	return s.changeTerms(ctx, siteID, edit, true)
 }
 
-func (s *Service) changeTerms(ctx context.Context, siteID string, edit TermEdit, merge bool) (DraftRef, error) {
+func (s *Service) changeTerms(
+	ctx context.Context,
+	siteID string,
+	edit TermEdit,
+	merge bool,
+) (DraftRef, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return DraftRef{}, ErrNotFound
@@ -168,95 +189,125 @@ func (s *Service) changeTerms(ctx context.Context, siteID string, edit TermEdit,
 	}
 	var out DraftRef
 	changedFiles := 0
-	err := s.withSiteRepo(siteID, "edit taxonomy", func(repo *gitsync.Repo, rev string, site fs.FS) error {
-		if rev != edit.Base {
-			return &ConflictError{Kind: ConflictStale, Msg: "published terms changed since they were listed; reload them"}
-		}
-		c, err := findCollection(site, edit.Collection)
-		if err != nil {
-			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		entries, incomplete, unreadable, err := readTaxonomy(site, c, edit.Field, drafts)
-		if err != nil {
-			return err
-		}
-		if incomplete {
-			if len(unreadable) > 0 {
-				return fmt.Errorf("taxonomy scan could not read: %s", strings.Join(unreadable, ", "))
+	err := s.withSiteRepo(
+		siteID,
+		"edit taxonomy",
+		func(repo *gitsync.Repo, rev string, site fs.FS) error {
+			if rev != edit.Base {
+				return &ConflictError{
+					Kind: ConflictStale,
+					Msg:  "published terms changed since they were listed; reload them",
+				}
 			}
-			return fmt.Errorf("taxonomy scan reached the entry limit; narrow the collection before retrying")
-		}
-		seen := map[string]bool{}
-		for _, e := range entries {
-			for _, value := range e.terms {
-				seen[value] = true
-			}
-		}
-		if merge && !seen[edit.Target] {
-			return fmt.Errorf("destination term %q must already exist for a merge", edit.Target)
-		}
-		if !merge && seen[edit.Target] {
-			return fmt.Errorf("destination term %q already exists; merge the terms instead", edit.Target)
-		}
-		for _, source := range edit.Sources {
-			if !seen[source] {
-				return fmt.Errorf("source term %q: %w", source, ErrNotFound)
-			}
-		}
-		files := map[string][]byte{}
-		var first EntryRef
-		for _, e := range entries {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if !slices.ContainsFunc(e.terms, func(term string) bool { return sources[term] }) {
-				continue
-			}
-			if _, found := draftFor(drafts, e.ref.Path); found {
-				return &ConflictError{Kind: ConflictHasDraft, Path: e.ref.Path, Msg: "taxonomy edit overlaps an existing draft"}
-			}
-			if e.blocked {
-				return fmt.Errorf("%s: %w", e.ref.Path, ErrReadOnly)
-			}
-			value := replaceTerms(e.fields[edit.Field], sources, edit.Target)
-			doc, err := frontmatter.Parse(e.data)
+			c, err := findCollection(site, edit.Collection)
 			if err != nil {
 				return err
 			}
-			if err := doc.SetPreservingComments(edit.Field, value); err != nil {
-				return fmt.Errorf("%s: %w", e.ref.Path, err)
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
 			}
-			files[e.ref.Path] = doc.Bytes()
-			e.fields[edit.Field] = value
-			if first.Path == "" {
-				first = e.ref
+			entries, incomplete, unreadable, err := readTaxonomy(site, c, edit.Field, drafts)
+			if err != nil {
+				return err
 			}
-		}
-		index := validate.NewIndex(c.Fields)
-		for _, e := range entries {
-			index.Add(e.ref.Path, e.fields)
-		}
-		for _, e := range entries {
-			if _, changed := files[e.ref.Path]; !changed {
-				continue
+			if incomplete {
+				if len(unreadable) > 0 {
+					return fmt.Errorf(
+						"taxonomy scan could not read: %s",
+						strings.Join(unreadable, ", "),
+					)
+				}
+				return fmt.Errorf(
+					"taxonomy scan reached the entry limit; narrow the collection before retrying",
+				)
 			}
-			if issues := validate.Entry(c.Fields, e.fields, e.ref.Path, index); len(issues) > 0 {
-				return fmt.Errorf("%s: %s", e.ref.Path, issues[0].Message)
+			seen := map[string]bool{}
+			for _, e := range entries {
+				for _, value := range e.terms {
+					seen[value] = true
+				}
 			}
-		}
-		name := uniqueDraftName(taxonomyDraftPrefix+slugify(c.Name+"-"+edit.Field), drafts)
-		tip, err := repo.SaveDraft(ctx, name, gitsync.Change{From: rev, Files: files, Message: "Update " + edit.Field + " terms", Author: author})
-		if err != nil {
-			return conflictErr(err, first.Path)
-		}
-		out = DraftRef{Name: name, Rev: tip, Entry: first}
-		changedFiles = len(files)
-		return nil
-	})
+			if merge && !seen[edit.Target] {
+				return fmt.Errorf("destination term %q must already exist for a merge", edit.Target)
+			}
+			if !merge && seen[edit.Target] {
+				return fmt.Errorf(
+					"destination term %q already exists; merge the terms instead",
+					edit.Target,
+				)
+			}
+			for _, source := range edit.Sources {
+				if !seen[source] {
+					return fmt.Errorf("source term %q: %w", source, ErrNotFound)
+				}
+			}
+			files := map[string][]byte{}
+			var first EntryRef
+			for _, e := range entries {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				if !slices.ContainsFunc(e.terms, func(term string) bool { return sources[term] }) {
+					continue
+				}
+				if _, found := draftFor(drafts, e.ref.Path); found {
+					return &ConflictError{
+						Kind: ConflictHasDraft,
+						Path: e.ref.Path,
+						Msg:  "taxonomy edit overlaps an existing draft",
+					}
+				}
+				if e.blocked {
+					return fmt.Errorf("%s: %w", e.ref.Path, ErrReadOnly)
+				}
+				value := replaceTerms(e.fields[edit.Field], sources, edit.Target)
+				doc, err := frontmatter.Parse(e.data)
+				if err != nil {
+					return err
+				}
+				if err := doc.SetPreservingComments(edit.Field, value); err != nil {
+					return fmt.Errorf("%s: %w", e.ref.Path, err)
+				}
+				files[e.ref.Path] = doc.Bytes()
+				e.fields[edit.Field] = value
+				if first.Path == "" {
+					first = e.ref
+				}
+			}
+			index := validate.NewIndex(c.Fields)
+			for _, e := range entries {
+				index.Add(e.ref.Path, e.fields)
+			}
+			for _, e := range entries {
+				if _, changed := files[e.ref.Path]; !changed {
+					continue
+				}
+				if issues := validate.Entry(c.Fields, e.fields, e.ref.Path, index); len(
+					issues,
+				) > 0 {
+					return fmt.Errorf("%s: %s", e.ref.Path, issues[0].Message)
+				}
+			}
+			name := uniqueDraftName(taxonomyDraftPrefix+slugify(c.Name+"-"+edit.Field), drafts)
+			tip, err := repo.SaveDraft(
+				ctx,
+				name,
+				gitsync.Change{
+					From:    rev,
+					Files:   files,
+					Message: "Update " + edit.Field + " terms",
+					Author:  author,
+				},
+			)
+			if err != nil {
+				return conflictErr(err, first.Path)
+			}
+			out = DraftRef{Name: name, Rev: tip, Entry: first}
+			changedFiles = len(files)
+			return nil
+		},
+	)
 	if err == nil {
 		s.recordActivity(siteID, "save", &out.Entry, out.Name, changedFiles)
 	}
@@ -268,7 +319,10 @@ func replaceTerms(value any, sources map[string]bool, target string) any {
 	if !ok {
 		return target
 	}
-	hasTarget := slices.ContainsFunc(list, func(v any) bool { term, ok := v.(string); return ok && term == target })
+	hasTarget := slices.ContainsFunc(
+		list,
+		func(v any) bool { term, ok := v.(string); return ok && term == target },
+	)
 	out := make([]any, 0, len(list))
 	inserted := false
 	for _, item := range list {

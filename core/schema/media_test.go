@@ -24,8 +24,10 @@ func TestMediaFromConfigs(t *testing.T) {
 		{"decap", ParseDecap, "media_folder: static/uploads\npublic_folder: /uploads\ncollections:\n  - name: posts\n    folder: content/posts\n    fields:\n      - {name: title, widget: string}\n", []Media{{Name: "default", Input: "static/uploads", Output: "/uploads", Storage: StorageRepo}}},
 		{"decap no public", ParseDecap, "media_folder: assets/img\ncollections:\n  - name: posts\n    folder: content/posts\n    fields:\n      - {name: title, widget: string}\n", []Media{{Name: "default", Input: "assets/img", Output: "/assets/img", Storage: StorageRepo}}},
 		{"pressroom repo", ParsePressroom, "version: 1\nmedia:\n  input: static/images\n  output: /images\n  maxWidth: 1600\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n", []Media{{Name: "default", Input: "static/images", Output: "/images", Storage: StorageRepo, MaxWidth: 1600}}},
-		{"pressroom s3", ParsePressroom, "version: 1\nmedia:\n  storage: s3\n  s3:\n    endpoint: https://acc.r2.cloudflarestorage.com/\n    bucket: site\n    region: auto\n    publicUrl: https://img.example.com/\n    prefix: /{year}/{month}/\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n",
-			[]Media{{Name: "default", Storage: StorageS3, S3: &S3Config{Endpoint: "https://acc.r2.cloudflarestorage.com", Bucket: "site", PublicURL: "https://img.example.com", Prefix: "{year}/{month}"}}}},
+		{
+			"pressroom s3", ParsePressroom, "version: 1\nmedia:\n  storage: s3\n  s3:\n    endpoint: https://acc.r2.cloudflarestorage.com/\n    bucket: site\n    region: auto\n    publicUrl: https://img.example.com/\n    prefix: /{year}/{month}/\ncollections:\n  - name: posts\n    path: content/posts\n    fields:\n      - {name: title, type: string}\n",
+			[]Media{{Name: "default", Storage: StorageS3, S3: &S3Config{Endpoint: "https://acc.r2.cloudflarestorage.com", Bucket: "site", PublicURL: "https://img.example.com", Prefix: "{year}/{month}"}}},
+		},
 	} {
 		s, err := c.parse([]byte(c.in))
 		if err != nil {
@@ -81,7 +83,8 @@ func TestMediaTargets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(s.Media) != 2 || s.Media[0].Name != "images" || s.Media[1].Name != "covers" || s.Media[1].S3.Endpoint != "" {
+	if len(s.Media) != 2 || s.Media[0].Name != "images" || s.Media[1].Name != "covers" ||
+		s.Media[1].S3.Endpoint != "" {
 		t.Fatalf("media = %+v", s.Media)
 	}
 	if s.Collections[0].Fields[0].Media != "covers" {
@@ -112,15 +115,31 @@ func TestWriteMediaChangesOnlyTheMediaKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := WriteMedia([]byte(src), old.Collections, []Media{{Name: "images", Input: "public/images", Storage: StorageRepo}, {Name: "cdn", Storage: StorageS3, S3: &S3Config{Bucket: "b", PublicURL: "https://x.example"}}})
+	got, err := WriteMedia(
+		[]byte(src),
+		old.Collections,
+		[]Media{
+			{Name: "images", Input: "public/images", Storage: StorageRepo},
+			{
+				Name:    "cdn",
+				Storage: StorageS3,
+				S3:      &S3Config{Bucket: "b", PublicURL: "https://x.example"},
+			},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := "# my site\nversion: 1\n"
-	if !strings.HasPrefix(string(got), want) || !strings.Contains(string(got), "collections:\n  - name: posts   # keep me\n    path: content/posts\n    fields: [{name: title, type: string}]\nfiles: []\n") {
+	if !strings.HasPrefix(string(got), want) ||
+		!strings.Contains(
+			string(got),
+			"collections:\n  - name: posts   # keep me\n    path: content/posts\n    fields: [{name: title, type: string}]\nfiles: []\n",
+		) {
 		t.Fatalf("other lines changed:\n%s", got)
 	}
-	if strings.Contains(string(got), "static/img") || !strings.Contains(string(got), "public/images") {
+	if strings.Contains(string(got), "static/img") ||
+		!strings.Contains(string(got), "public/images") {
 		t.Fatalf("media not replaced:\n%s", got)
 	}
 }

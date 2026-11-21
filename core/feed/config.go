@@ -61,7 +61,10 @@ func readConfig(site fs.FS, name string) (*config, error) {
 	for i, l := range lines {
 		t := strings.TrimRight(l, " \t\r\n")
 		if (t == delim || (delim == "---" && t == "...")) && !(i == 0 && firstIsDelim) {
-			return c.fallback(src, fmt.Sprintf("%s has a %q line, which the app doesn't edit around", name, t))
+			return c.fallback(
+				src,
+				fmt.Sprintf("%s has a %q line, which the app doesn't edit around", name, t),
+			)
 		}
 	}
 	if !firstIsDelim {

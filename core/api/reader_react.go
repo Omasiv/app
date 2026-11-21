@@ -25,8 +25,10 @@ type reactionTarget struct {
 	RootURI, RootCID string
 }
 
-const reasonNotAtproto = "Likes and replies work on Bluesky and Standard.site posts."
-const reasonNoBskyPost = "This post has no Bluesky post to like or reply to."
+const (
+	reasonNotAtproto = "Likes and replies work on Bluesky and Standard.site posts."
+	reasonNoBskyPost = "This post has no Bluesky post to like or reply to."
+)
 
 type bskyPostView struct {
 	URI    string `json:"uri"`
@@ -84,7 +86,11 @@ func (s *Service) bskyPost(ctx context.Context, uri string) (reactionTarget, err
 
 // reactionTarget finds what a reaction to the item points at. A non-empty reason says why it
 // cannot be reacted to (not an error: the UI shows it); an error means the lookup failed.
-func (s *Service) reactionTarget(ctx context.Context, src reader.Source, item reader.Item) (reactionTarget, string, error) {
+func (s *Service) reactionTarget(
+	ctx context.Context,
+	src reader.Source,
+	item reader.Item,
+) (reactionTarget, string, error) {
 	switch src.Kind {
 	case reader.KindBluesky:
 		t, err := s.bskyPost(ctx, item.Ref)
@@ -224,7 +230,11 @@ func (s *Service) reactionIdentity(identityID string) (AtprotoIdentity, error) {
 	return *pick, nil
 }
 
-func (s *Service) reactionState(ctx context.Context, src reader.Source, item reader.Item) (ReactionState, reactionTarget, error) {
+func (s *Service) reactionState(
+	ctx context.Context,
+	src reader.Source,
+	item reader.Item,
+) (ReactionState, reactionTarget, error) {
 	list, err := s.ListAtproto()
 	if err != nil {
 		return ReactionState{}, reactionTarget{}, err
@@ -252,7 +262,10 @@ func (s *Service) reactionState(ctx context.Context, src reader.Source, item rea
 
 // GetReactions says whether a post can be liked and replied to, and whether this device liked it.
 // A lookup that fails is reported as unavailable with the reason, not as an error.
-func (s *Service) GetReactions(ctx context.Context, sourceID, itemID string) (ReactionState, error) {
+func (s *Service) GetReactions(
+	ctx context.Context,
+	sourceID, itemID string,
+) (ReactionState, error) {
 	src, item, _, err := s.findFeedItem(sourceID, itemID)
 	if err != nil {
 		return ReactionState{}, err
@@ -260,14 +273,21 @@ func (s *Service) GetReactions(ctx context.Context, sourceID, itemID string) (Re
 	st, _, err := s.reactionState(ctx, src, item)
 	if err != nil {
 		list, _ := s.ListAtproto()
-		return ReactionState{Reason: "Could not check this post right now: " + err.Error(), Identities: list}, nil
+		return ReactionState{
+			Reason:     "Could not check this post right now: " + err.Error(),
+			Identities: list,
+		}, nil
 	}
 	return st, nil
 }
 
 // LikeFeedItem likes (like = true) or unlikes a post as the chosen account (""= the only one).
 // Liking a post already liked on this device, or unliking one that is not, changes nothing.
-func (s *Service) LikeFeedItem(ctx context.Context, sourceID, itemID, identityID string, like bool) (ReactionState, error) {
+func (s *Service) LikeFeedItem(
+	ctx context.Context,
+	sourceID, itemID, identityID string,
+	like bool,
+) (ReactionState, error) {
 	src, item, _, err := s.findFeedItem(sourceID, itemID)
 	if err != nil {
 		return ReactionState{}, err
@@ -330,7 +350,10 @@ func (s *Service) LikeFeedItem(ctx context.Context, sourceID, itemID, identityID
 
 // ReplyToFeedItem posts a comment on a post as the chosen account: a Bluesky reply, up to 300
 // characters. In a thread it points at the thread's root and at this post as the parent.
-func (s *Service) ReplyToFeedItem(ctx context.Context, sourceID, itemID, identityID, text string) (ReplyResult, error) {
+func (s *Service) ReplyToFeedItem(
+	ctx context.Context,
+	sourceID, itemID, identityID, text string,
+) (ReplyResult, error) {
 	text = strings.TrimSpace(text)
 	switch {
 	case text == "":
@@ -338,7 +361,10 @@ func (s *Service) ReplyToFeedItem(ctx context.Context, sourceID, itemID, identit
 	case !utf8.ValidString(text):
 		return ReplyResult{}, errors.New("the reply is not valid text")
 	case Graphemes(text) > maxReplyChars:
-		return ReplyResult{}, fmt.Errorf("the reply is too long: up to %d characters", maxReplyChars)
+		return ReplyResult{}, fmt.Errorf(
+			"the reply is too long: up to %d characters",
+			maxReplyChars,
+		)
 	}
 	src, item, _, err := s.findFeedItem(sourceID, itemID)
 	if err != nil {
@@ -374,5 +400,8 @@ func (s *Service) ReplyToFeedItem(ctx context.Context, sourceID, itemID, identit
 	if err != nil {
 		return ReplyResult{}, fmt.Errorf("api: reply: %w", err)
 	}
-	return ReplyResult{URI: res.URI, URL: "https://bsky.app/profile/" + id.DID + "/post/" + rkey}, nil
+	return ReplyResult{
+		URI: res.URI,
+		URL: "https://bsky.app/profile/" + id.DID + "/post/" + rkey,
+	}, nil
 }

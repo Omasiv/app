@@ -26,7 +26,17 @@ func TestTaxonomyCountsAndMerge(t *testing.T) {
 		}
 	}
 	ctx := context.Background()
-	d, err := s.MergeTerms(ctx, site.ID, TermEdit{Collection: "posts", Field: "tags", Base: got.Rev, Sources: []string{"Go"}, Target: "go"})
+	d, err := s.MergeTerms(
+		ctx,
+		site.ID,
+		TermEdit{
+			Collection: "posts",
+			Field:      "tags",
+			Base:       got.Rev,
+			Sources:    []string{"Go"},
+			Target:     "go",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +47,10 @@ func TestTaxonomyCountsAndMerge(t *testing.T) {
 	if _, err := s.Publish(ctx, site.ID, d, PublishOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if want := "---\ntitle: Hello\n# keep me\ntags: [go, other]\n---\nHello.\n"; read("main", helloPath) != want {
+	if want := "---\ntitle: Hello\n# keep me\ntags: [go, other]\n---\nHello.\n"; read(
+		"main",
+		helloPath,
+	) != want {
 		t.Fatalf("published = %q", read("main", helloPath))
 	}
 }
@@ -46,20 +59,31 @@ func TestTaxonomyDraftIsAtomic(t *testing.T) {
 	const second = "content/posts/hugo.md"
 	const firstData = "---\ntitle: Hello\ntags: [old, untouched]\n---\nFirst body.\n"
 	const secondData = "+++\ntitle = \"Hugo\"\n# Keep TOML comment\ntags = \"old\"\n+++\nSecond body.\n"
-	s, site, _, read := mediaSite(t, repoMediaYAML, map[string]string{helloPath: firstData, second: secondData})
+	s, site, _, read := mediaSite(
+		t,
+		repoMediaYAML,
+		map[string]string{helloPath: firstData, second: secondData},
+	)
 	ctx := context.Background()
 	terms, err := s.ListTerms(site.ID, "posts", "tags")
 	if err != nil {
 		t.Fatal(err)
 	}
-	edit := TermEdit{Collection: "posts", Field: "tags", Base: terms.Rev, Sources: []string{"old"}, Target: "new"}
+	edit := TermEdit{
+		Collection: "posts",
+		Field:      "tags",
+		Base:       terms.Rev,
+		Sources:    []string{"old"},
+		Target:     "new",
+	}
 	entry := open(t, s, site.ID, "posts", helloPath)
 	body := "A pending edit."
 	pending := save(t, s, site.ID, EntryEdit{Ref: entry.Ref, Base: entry.Base, Body: &body})
 	if _, err := s.RenameTerm(ctx, site.ID, edit); !errors.Is(err, ErrConflict) {
 		t.Fatalf("overlapping edit = %v", err)
 	}
-	if ds, err := s.ListDrafts(site.ID); err != nil || len(ds) != 1 || ds[0].Draft.Name != pending.Draft.Name {
+	if ds, err := s.ListDrafts(site.ID); err != nil || len(ds) != 1 ||
+		ds[0].Draft.Name != pending.Draft.Name {
 		t.Fatalf("unexpected drafts after conflict: %+v, %v", ds, err)
 	}
 	if err := s.DiscardDraft(ctx, site.ID, pending.Draft); err != nil {
@@ -111,11 +135,18 @@ func TestTaxonomyRefusesReadOnlyJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	edit := TermEdit{Collection: "posts", Field: "tags", Base: list.Rev, Sources: []string{"old"}, Target: "new"}
+	edit := TermEdit{
+		Collection: "posts",
+		Field:      "tags",
+		Base:       list.Rev,
+		Sources:    []string{"old"},
+		Target:     "new",
+	}
 	if _, err := s.RenameTerm(context.Background(), site.ID, edit); !errors.Is(err, ErrReadOnly) {
 		t.Fatalf("JSON edit = %v", err)
 	}
-	if drafts, err := s.ListDrafts(site.ID); err != nil || len(drafts) != 0 || read("main", name) != data {
+	if drafts, err := s.ListDrafts(site.ID); err != nil || len(drafts) != 0 ||
+		read("main", name) != data {
 		t.Fatalf("JSON edit changed state: %+v, %v", drafts, err)
 	}
 }
@@ -128,11 +159,18 @@ func TestTaxonomyRefusesCommentLoss(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	edit := TermEdit{Collection: "posts", Field: "tags", Base: list.Rev, Sources: []string{"old"}, Target: "new"}
+	edit := TermEdit{
+		Collection: "posts",
+		Field:      "tags",
+		Base:       list.Rev,
+		Sources:    []string{"old"},
+		Target:     "new",
+	}
 	if _, err := s.RenameTerm(context.Background(), site.ID, edit); err == nil {
 		t.Fatal("rename would remove a comment")
 	}
-	if drafts, err := s.ListDrafts(site.ID); err != nil || len(drafts) != 0 || read("main", name) != data {
+	if drafts, err := s.ListDrafts(site.ID); err != nil || len(drafts) != 0 ||
+		read("main", name) != data {
 		t.Fatalf("unsafe edit changed state: %+v, %v", drafts, err)
 	}
 }

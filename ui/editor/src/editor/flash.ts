@@ -8,7 +8,10 @@ const field = StateField.define({
     deco = deco.map(tr.changes);
     for (const e of tr.effects) {
       if (e.is(flash)) {
-        deco = e.value === null ? Decoration.none : Decoration.set([Decoration.line({ class: "pe-flash" }).range(e.value)]);
+        deco =
+          e.value === null
+            ? Decoration.none
+            : Decoration.set([Decoration.line({ class: "pe-flash" }).range(e.value)]);
       }
     }
     return deco;
@@ -24,6 +27,10 @@ export function flashLine(view: EditorView, at: number, ms = 1800) {
   view.dispatch({ effects: flash.of(null) });
   view.dispatch({ effects: flash.of(at) });
   setTimeout(() => {
-    try { view.dispatch({ effects: flash.of(null) }); } catch { /* the editor was torn down meanwhile */ }
+    try {
+      view.dispatch({ effects: flash.of(null) });
+    } catch {
+      /* the editor was torn down meanwhile */
+    }
   }, ms);
 }

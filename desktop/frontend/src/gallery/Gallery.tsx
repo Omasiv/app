@@ -2,11 +2,31 @@ import { useState, type ReactNode } from "react";
 import type { ThemeMode } from "@pressroom/theme";
 import { ThemeProvider, useThemeMode } from "@pressroom/theme/web";
 import {
-  Badge, Button, Card, Dialog, Kbd, NavItem, NavSection, Notice, Panel, Pill, Popover, SearchPill,
-  Sidebar, Spinner, ToastProvider, Toolbar, useToast,
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  Kbd,
+  NavItem,
+  NavSection,
+  Notice,
+  Panel,
+  Pill,
+  Popover,
+  SearchPill,
+  Sidebar,
+  Spinner,
+  ToastProvider,
+  Toolbar,
+  useToast,
 } from "@pressroom/components";
 import { CommandProvider, useCommands } from "@pressroom/commands";
-import { PaletteProvider, usePalette, usePaletteSource, type PaletteSource } from "@pressroom/palette";
+import {
+  PaletteProvider,
+  usePalette,
+  usePaletteSource,
+  type PaletteSource,
+} from "@pressroom/palette";
 
 /** Dev-only page showing every component (open /gallery.html under `pnpm dev`). */
 export function Gallery() {
@@ -27,16 +47,36 @@ const sampleEntries: PaletteSource = {
   id: "entries",
   title: "Entries",
   items: [
-    { id: "1", title: "Writing in plain text, ten years on", subtitle: "Posts", badge: { state: "draft", label: "Draft" }, run: () => {} },
-    { id: "2", title: "Why my notes live in git", subtitle: "Posts", badge: { state: "published", label: "Published" }, run: () => {} },
+    {
+      id: "1",
+      title: "Writing in plain text, ten years on",
+      subtitle: "Posts",
+      badge: { state: "draft", label: "Draft" },
+      run: () => {},
+    },
+    {
+      id: "2",
+      title: "Why my notes live in git",
+      subtitle: "Posts",
+      badge: { state: "published", label: "Published" },
+      run: () => {},
+    },
   ],
 };
-const sampleSites: PaletteSource = { id: "sites", title: "Sites", prefix: "@", emptyQuery: true, items: [{ id: "dr", title: "Darkroom", run: () => {} }] };
+const sampleSites: PaletteSource = {
+  id: "sites",
+  title: "Sites",
+  prefix: "@",
+  emptyQuery: true,
+  items: [{ id: "dr", title: "Darkroom", run: () => {} }],
+};
 
 /** Sample palette groups and a command for the gallery. */
 function PaletteDemo() {
   const { toast } = useToast();
-  useCommands([{ id: "new", title: "New post", keys: "$mod+n", run: () => void toast({ title: "New post" }) }]);
+  useCommands([
+    { id: "new", title: "New post", keys: "$mod+n", run: () => void toast({ title: "New post" }) },
+  ]);
   usePaletteSource(sampleEntries);
   usePaletteSource(sampleSites);
   const { open } = usePalette();
@@ -47,7 +87,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <h2 style={{ margin: 0, fontSize: 13, color: "var(--faint)" }}>{title}</h2>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>{children}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -64,11 +106,25 @@ function Page() {
         <Sidebar label="Sites">
           <NavSection title="Library">
             <NavItem label="Home" selected={sel === "Home"} onPress={() => setSel("Home")} />
-            <NavItem label="Saved" count={24} selected={sel === "Saved"} onPress={() => setSel("Saved")} />
+            <NavItem
+              label="Saved"
+              count={24}
+              selected={sel === "Saved"}
+              onPress={() => setSel("Saved")}
+            />
           </NavSection>
           <NavSection title="Sites">
-            <NavItem label="Field Notes" count={12} selected={sel === "Field Notes"} onPress={() => setSel("Field Notes")} />
-            <NavItem label="Darkroom" selected={sel === "Darkroom"} onPress={() => setSel("Darkroom")} />
+            <NavItem
+              label="Field Notes"
+              count={12}
+              selected={sel === "Field Notes"}
+              onPress={() => setSel("Field Notes")}
+            />
+            <NavItem
+              label="Darkroom"
+              selected={sel === "Darkroom"}
+              onPress={() => setSel("Darkroom")}
+            />
           </NavSection>
         </Sidebar>
       </div>
@@ -76,7 +132,11 @@ function Page() {
         <Toolbar
           title="Components"
           trailing={
-            <select aria-label="Theme" value={mode} onChange={(e) => setMode(e.target.value as ThemeMode)}>
+            <select
+              aria-label="Theme"
+              value={mode}
+              onChange={(e) => setMode(e.target.value as ThemeMode)}
+            >
               <option value="system">System</option>
               <option value="light">Light</option>
               <option value="dark">Dark</option>
@@ -92,8 +152,17 @@ function Page() {
           <Button disabled>Disabled</Button>
         </Section>
         <Section title="Pills and search">
-          <Pill><Button variant="ghost" size="small">Back</Button><Button variant="ghost" size="small">Forward</Button></Pill>
-          <div style={{ width: 280 }}><SearchPill label="Search" value={q} onChange={setQ} shortcut="⌘K" /></div>
+          <Pill>
+            <Button variant="ghost" size="small">
+              Back
+            </Button>
+            <Button variant="ghost" size="small">
+              Forward
+            </Button>
+          </Pill>
+          <div style={{ width: 280 }}>
+            <SearchPill label="Search" value={q} onChange={setQ} shortcut="⌘K" />
+          </div>
           <Kbd>⌘S</Kbd>
         </Section>
         <Section title="Badges">
@@ -106,41 +175,96 @@ function Page() {
         </Section>
         <Section title="Notices">
           <div style={{ display: "grid", gap: 8, width: 420 }}>
-            <Notice kind="info" title="Fetching a fresh copy…" busy>The current copy stays until the new one arrives.</Notice>
-            <Notice kind="warn" title="No saved copy.">The site answered HTTP 403.</Notice>
-            <Notice kind="error" title="Push failed.">The remote has newer commits.</Notice>
-            <Notice kind="warn" title="This post changed on the published site since your draft began." actions={<><Button size="small">Compare</Button><Button size="small" variant="primary">Keep mine</Button></>}>Choose which version to keep before publishing.</Notice>
+            <Notice kind="info" title="Fetching a fresh copy…" busy>
+              The current copy stays until the new one arrives.
+            </Notice>
+            <Notice kind="warn" title="No saved copy.">
+              The site answered HTTP 403.
+            </Notice>
+            <Notice kind="error" title="Push failed.">
+              The remote has newer commits.
+            </Notice>
+            <Notice
+              kind="warn"
+              title="This post changed on the published site since your draft began."
+              actions={
+                <>
+                  <Button size="small">Compare</Button>
+                  <Button size="small" variant="primary">
+                    Keep mine
+                  </Button>
+                </>
+              }
+            >
+              Choose which version to keep before publishing.
+            </Notice>
           </div>
           <Spinner />
         </Section>
         <Section title="Surfaces">
           <Card style={{ width: 220 }}>A card</Card>
-          <Panel floating style={{ width: 220 }}>A floating panel</Panel>
+          <Panel floating style={{ width: 220 }}>
+            A floating panel
+          </Panel>
         </Section>
         <Section title="Palette">
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}><PaletteDemo /><Kbd>⌘K</Kbd></div>
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <PaletteDemo />
+            <Kbd>⌘K</Kbd>
+          </div>
         </Section>
         <Section title="Overlays">
           <Button onPress={() => setDialog("plain")}>Dialog</Button>
           <Button onPress={() => setDialog("alert")}>Alert dialog</Button>
-          <Popover trigger={<Button>Popover</Button>}><div style={{ padding: 8 }}>Popover content</div></Popover>
+          <Popover trigger={<Button>Popover</Button>}>
+            <div style={{ padding: 8 }}>Popover content</div>
+          </Popover>
           <Popover dark trigger={<Button>Dark popover</Button>}>
-            <Button size="small" variant="primary">+ Add highlight</Button>
-            <Button size="small" variant="ghost">Copy as quote</Button>
+            <Button size="small" variant="primary">
+              + Add highlight
+            </Button>
+            <Button size="small" variant="ghost">
+              Copy as quote
+            </Button>
           </Popover>
         </Section>
         <Section title="Toasts">
           <Button onPress={() => toast({ title: "Synced" })}>Info</Button>
-          <Button onPress={() => toast({ title: "Published", kind: "success", action: { label: "View", onPress: () => {} } })}>Success</Button>
-          <Button onPress={() => toast({ title: "Copy blocked", body: "HTTP 403", kind: "warn" })}>Warn</Button>
-          <Button onPress={() => toast({ title: "Push failed", body: "Stays until dismissed", kind: "error" })}>Error</Button>
+          <Button
+            onPress={() =>
+              toast({
+                title: "Published",
+                kind: "success",
+                action: { label: "View", onPress: () => {} },
+              })
+            }
+          >
+            Success
+          </Button>
+          <Button onPress={() => toast({ title: "Copy blocked", body: "HTTP 403", kind: "warn" })}>
+            Warn
+          </Button>
+          <Button
+            onPress={() =>
+              toast({ title: "Push failed", body: "Stays until dismissed", kind: "error" })
+            }
+          >
+            Error
+          </Button>
         </Section>
         <Dialog
           open={dialog === "plain"}
           onOpenChange={(o) => !o && setDialog("")}
           title="Rename entry"
           description="The file moves on publish."
-          actions={<><Button onPress={() => setDialog("")}>Cancel</Button><Button variant="primary" onPress={() => setDialog("")}>Rename</Button></>}
+          actions={
+            <>
+              <Button onPress={() => setDialog("")}>Cancel</Button>
+              <Button variant="primary" onPress={() => setDialog("")}>
+                Rename
+              </Button>
+            </>
+          }
         >
           <input aria-label="Name" defaultValue="hello-world" />
         </Dialog>
@@ -150,7 +274,14 @@ function Page() {
           onOpenChange={(o) => !o && setDialog("")}
           title="Delete “Small web, big feelings”?"
           description="This removes it from your library on every device."
-          actions={<><Button onPress={() => setDialog("")}>Cancel</Button><Button variant="danger" onPress={() => setDialog("")}>Delete</Button></>}
+          actions={
+            <>
+              <Button onPress={() => setDialog("")}>Cancel</Button>
+              <Button variant="danger" onPress={() => setDialog("")}>
+                Delete
+              </Button>
+            </>
+          }
         />
       </main>
     </div>

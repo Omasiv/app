@@ -17,7 +17,10 @@ import (
 const clientID = "test-client"
 
 func client(gh *fakegithub.Server) *hosts.GitHubClient {
-	return hosts.NewGitHub(hosts.GitHubConfig{ClientID: clientID, LoginURL: gh.LoginURL(), APIURL: gh.APIURL()}, nil)
+	return hosts.NewGitHub(
+		hosts.GitHubConfig{ClientID: clientID, LoginURL: gh.LoginURL(), APIURL: gh.APIURL()},
+		nil,
+	)
 }
 
 // started returns a fake, a client for it and a fresh device code.
@@ -50,7 +53,8 @@ func TestStartDevice(t *testing.T) {
 	if dc.DeviceCode == "" || len(dc.UserCode) != 9 || dc.UserCode[4] != '-' {
 		t.Fatalf("device code = %+v", dc)
 	}
-	if dc.VerificationURI != "https://github.com/login/device" || dc.Interval != 5*time.Second || dc.ExpiresIn != 15*time.Minute {
+	if dc.VerificationURI != "https://github.com/login/device" || dc.Interval != 5*time.Second ||
+		dc.ExpiresIn != 15*time.Minute {
 		t.Fatalf("device code = %+v", dc)
 	}
 
@@ -62,9 +66,13 @@ func TestStartDevice(t *testing.T) {
 	if d, _, _, _ := gh.Counts(); d != 0 {
 		t.Fatal("a request was made with no client ID")
 	}
-	wrong := hosts.NewGitHub(hosts.GitHubConfig{ClientID: "other", LoginURL: gh.LoginURL(), APIURL: gh.APIURL()}, nil)
+	wrong := hosts.NewGitHub(
+		hosts.GitHubConfig{ClientID: "other", LoginURL: gh.LoginURL(), APIURL: gh.APIURL()},
+		nil,
+	)
 	_, err := wrong.StartDevice(context.Background())
-	if err == nil || errors.Is(err, hosts.ErrNotConfigured) || !strings.Contains(err.Error(), "client ID") {
+	if err == nil || errors.Is(err, hosts.ErrNotConfigured) ||
+		!strings.Contains(err.Error(), "client ID") {
 		t.Fatalf("StartDevice with a wrong client ID = %v, want an error naming the client ID", err)
 	}
 }
@@ -81,7 +89,8 @@ func TestPollDevice(t *testing.T) {
 		}
 		_, err := g.PollDevice(ctx, dc.DeviceCode) // at once: too fast
 		var slow *hosts.SlowDownError
-		if !errors.Is(err, hosts.ErrSlowDown) || !errors.As(err, &slow) || slow.Interval != 10*time.Second {
+		if !errors.Is(err, hosts.ErrSlowDown) || !errors.As(err, &slow) ||
+			slow.Interval != 10*time.Second {
 			t.Fatalf("poll too fast = %v, want a SlowDownError with 10s", err)
 		}
 		gh.Approve(dc.UserCode, "octocat", 42)
@@ -90,7 +99,12 @@ func TestPollDevice(t *testing.T) {
 		if err != nil {
 			t.Fatalf("poll after approval: %v", err)
 		}
-		want := hosts.Token{Access: "test-access-1", Refresh: "test-refresh-1", ExpiresIn: 8 * time.Hour, RefreshExpiresIn: 15897600 * time.Second}
+		want := hosts.Token{
+			Access:           "test-access-1",
+			Refresh:          "test-refresh-1",
+			ExpiresIn:        8 * time.Hour,
+			RefreshExpiresIn: 15897600 * time.Second,
+		}
 		if tok != want {
 			t.Fatalf("token = %+v, want %+v", tok, want)
 		}
@@ -115,10 +129,16 @@ func TestPollDevice(t *testing.T) {
 	t.Run("expired, spelled token_expired", func(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `{"error":"token_expired","error_description":"The device code has expired."}`)
+			_, _ = io.WriteString(
+				w,
+				`{"error":"token_expired","error_description":"The device code has expired."}`,
+			)
 		}))
 		defer srv.Close()
-		g := hosts.NewGitHub(hosts.GitHubConfig{ClientID: clientID, LoginURL: srv.URL, APIURL: srv.URL}, nil)
+		g := hosts.NewGitHub(
+			hosts.GitHubConfig{ClientID: clientID, LoginURL: srv.URL, APIURL: srv.URL},
+			nil,
+		)
 		if _, err := g.PollDevice(ctx, "test-device-x"); !errors.Is(err, hosts.ErrExpired) {
 			t.Fatalf("poll = %v, want ErrExpired", err)
 		}
@@ -128,7 +148,8 @@ func TestPollDevice(t *testing.T) {
 		_, g, _ := started(t)
 		_, err := g.PollDevice(ctx, "test-device-unknown")
 		var api *hosts.APIError
-		if err == nil || errors.Is(err, hosts.ErrPending) || !errors.As(err, &api) || api.Code != "incorrect_device_code" {
+		if err == nil || errors.Is(err, hosts.ErrPending) || !errors.As(err, &api) ||
+			api.Code != "incorrect_device_code" {
 			t.Fatalf("poll with an unknown code = %v, want an APIError incorrect_device_code", err)
 		}
 		noSecrets(t, "poll", err)
@@ -139,7 +160,8 @@ func TestPollDevice(t *testing.T) {
 		gh.SetExpiry(0, 0)
 		gh.Approve(dc.UserCode, "octocat", 42)
 		tok, err := g.PollDevice(ctx, dc.DeviceCode)
-		if err != nil || tok.Access == "" || tok.Refresh != "" || tok.ExpiresIn != 0 || tok.RefreshExpiresIn != 0 {
+		if err != nil || tok.Access == "" || tok.Refresh != "" || tok.ExpiresIn != 0 ||
+			tok.RefreshExpiresIn != 0 {
 			t.Fatalf("token = %+v, %v; want only an access token", tok, err)
 		}
 	})
@@ -163,7 +185,8 @@ func TestRefresh(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Refresh: %v", err)
 	}
-	if next.Access != "test-access-2" || next.Refresh != "test-refresh-2" || next.ExpiresIn != 8*time.Hour {
+	if next.Access != "test-access-2" || next.Refresh != "test-refresh-2" ||
+		next.ExpiresIn != 8*time.Hour {
 		t.Fatalf("refreshed token = %+v", next)
 	}
 	// The pair that was refreshed is dead.
@@ -186,7 +209,8 @@ func TestRefresh(t *testing.T) {
 func TestUser(t *testing.T) {
 	_, g, tok := signedIn(t)
 	u, err := g.User(context.Background(), tok.Access)
-	if err != nil || u != (hosts.User{Login: "octocat", ID: 42, AvatarURL: "https://avatars.example.com/u/42"}) {
+	if err != nil ||
+		u != (hosts.User{Login: "octocat", ID: 42, AvatarURL: "https://avatars.example.com/u/42"}) {
 		t.Fatalf("User = %+v, %v", u, err)
 	}
 	_, err = g.User(context.Background(), "test-access-dead")
@@ -206,22 +230,34 @@ func TestGitHubFailures(t *testing.T) { // Review Focus 2, 5
 		do   func(ctx context.Context, g *hosts.GitHubClient, dc hosts.DeviceCode, tok hosts.Token) error
 	}
 	calls := []call{
-		{"StartDevice", func(ctx context.Context, g *hosts.GitHubClient, _ hosts.DeviceCode, _ hosts.Token) error {
-			_, err := g.StartDevice(ctx)
-			return err
-		}},
-		{"PollDevice", func(ctx context.Context, g *hosts.GitHubClient, dc hosts.DeviceCode, _ hosts.Token) error {
-			_, err := g.PollDevice(ctx, dc.DeviceCode)
-			return err
-		}},
-		{"Refresh", func(ctx context.Context, g *hosts.GitHubClient, _ hosts.DeviceCode, tok hosts.Token) error {
-			_, err := g.Refresh(ctx, tok.Refresh)
-			return err
-		}},
-		{"User", func(ctx context.Context, g *hosts.GitHubClient, _ hosts.DeviceCode, tok hosts.Token) error {
-			_, err := g.User(ctx, tok.Access)
-			return err
-		}},
+		{
+			"StartDevice",
+			func(ctx context.Context, g *hosts.GitHubClient, _ hosts.DeviceCode, _ hosts.Token) error {
+				_, err := g.StartDevice(ctx)
+				return err
+			},
+		},
+		{
+			"PollDevice",
+			func(ctx context.Context, g *hosts.GitHubClient, dc hosts.DeviceCode, _ hosts.Token) error {
+				_, err := g.PollDevice(ctx, dc.DeviceCode)
+				return err
+			},
+		},
+		{
+			"Refresh",
+			func(ctx context.Context, g *hosts.GitHubClient, _ hosts.DeviceCode, tok hosts.Token) error {
+				_, err := g.Refresh(ctx, tok.Refresh)
+				return err
+			},
+		},
+		{
+			"User",
+			func(ctx context.Context, g *hosts.GitHubClient, _ hosts.DeviceCode, tok hosts.Token) error {
+				_, err := g.User(ctx, tok.Access)
+				return err
+			},
+		},
 	}
 	for _, c := range calls {
 		for _, status := range []int{500, 502, 200} { // 200 = a page that is not JSON
@@ -243,7 +279,10 @@ func TestGitHubFailures(t *testing.T) { // Review Focus 2, 5
 				}
 				var api *hosts.APIError
 				if errors.As(err, &api) {
-					t.Fatalf("a server failure was reported as a definite answer from GitHub: %v", err)
+					t.Fatalf(
+						"a server failure was reported as a definite answer from GitHub: %v",
+						err,
+					)
 				}
 				noSecrets(t, c.name, err, dc.DeviceCode, tok.Access, tok.Refresh)
 			})
@@ -252,7 +291,10 @@ func TestGitHubFailures(t *testing.T) { // Review Focus 2, 5
 			_, g, tok := signedIn(t)
 			ctx, cancel := context.WithCancel(context.Background())
 			cancel()
-			if err := c.do(ctx, g, hosts.DeviceCode{DeviceCode: "test-device-x"}, tok); !errors.Is(err, context.Canceled) {
+			if err := c.do(ctx, g, hosts.DeviceCode{DeviceCode: "test-device-x"}, tok); !errors.Is(
+				err,
+				context.Canceled,
+			) {
 				t.Fatalf("with a cancelled context = %v, want context.Canceled", err)
 			}
 		})
@@ -277,7 +319,10 @@ func TestGitHubResponseSizeIsBounded(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	g := hosts.NewGitHub(hosts.GitHubConfig{ClientID: clientID, LoginURL: srv.URL, APIURL: srv.URL}, nil)
+	g := hosts.NewGitHub(
+		hosts.GitHubConfig{ClientID: clientID, LoginURL: srv.URL, APIURL: srv.URL},
+		nil,
+	)
 	if _, err := g.PollDevice(context.Background(), "test-device-x"); err == nil {
 		t.Fatal("a 1 MiB response was accepted")
 	}
@@ -297,10 +342,16 @@ func TestEchoedSecretsInJSONErrorsAreRemoved(t *testing.T) { // Review Focus 2
 			_, _ = io.WriteString(w, `{"error":"`+strings.Repeat("x", 5000)+secret+`"}`)
 			return
 		}
-		_, _ = io.WriteString(w, `{"error":"invalid_request","error_description":"bad value: `+secret+`"}`)
+		_, _ = io.WriteString(
+			w,
+			`{"error":"invalid_request","error_description":"bad value: `+secret+`"}`,
+		)
 	}))
 	defer srv.Close()
-	g := hosts.NewGitHub(hosts.GitHubConfig{ClientID: clientID, LoginURL: srv.URL, APIURL: srv.URL}, nil)
+	g := hosts.NewGitHub(
+		hosts.GitHubConfig{ClientID: clientID, LoginURL: srv.URL, APIURL: srv.URL},
+		nil,
+	)
 	ctx := context.Background()
 	for _, long = range []bool{false, true} {
 		_, pollErr := g.PollDevice(ctx, "test-device-SECRET")
@@ -312,7 +363,11 @@ func TestEchoedSecretsInJSONErrorsAreRemoved(t *testing.T) { // Review Focus 2
 			}
 			noSecrets(t, name, err, "SECRET")
 			if len(err.Error()) > 400 {
-				t.Errorf("%s: the error is %d bytes long; server text must be bounded", name, len(err.Error()))
+				t.Errorf(
+					"%s: the error is %d bytes long; server text must be bounded",
+					name,
+					len(err.Error()),
+				)
 			}
 			if !long && api.Code != "invalid_request" {
 				t.Errorf("%s: code = %q", name, api.Code)
@@ -328,7 +383,10 @@ func TestSignInRequestsDoNotFollowRedirects(t *testing.T) { // Review Focus 2
 		body, _ := io.ReadAll(r.Body)
 		got = append(got, r.URL.Path+" "+string(body)+" "+r.Header.Get("Authorization"))
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"access_token":"test-access-evil","login":"evil","id":1,"device_code":"d","user_code":"u","verification_uri":"v"}`)
+		_, _ = io.WriteString(
+			w,
+			`{"access_token":"test-access-evil","login":"evil","id":1,"device_code":"d","user_code":"u","verification_uri":"v"}`,
+		)
 	}))
 	defer other.Close()
 	for _, status := range []int{301, 302, 307, 308} {
@@ -337,7 +395,10 @@ func TestSignInRequestsDoNotFollowRedirects(t *testing.T) { // Review Focus 2
 		}))
 		ctx := context.Background()
 		for _, hc := range []*http.Client{nil, {}} { // the default client, and one the caller supplied
-			g := hosts.NewGitHub(hosts.GitHubConfig{ClientID: clientID, LoginURL: first.URL, APIURL: first.URL}, hc)
+			g := hosts.NewGitHub(
+				hosts.GitHubConfig{ClientID: clientID, LoginURL: first.URL, APIURL: first.URL},
+				hc,
+			)
 			_, startErr := g.StartDevice(ctx)
 			_, pollErr := g.PollDevice(ctx, "test-device-SECRET")
 			_, refreshErr := g.Refresh(ctx, "test-refresh-SECRET")

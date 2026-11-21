@@ -34,7 +34,10 @@ func (s *Service) RelationOptions(siteID, collection string) ([]Option, error) {
 		for _, e := range list.Entries {
 			out = append(out, Option{Value: e.Ref.Path, Label: e.Title})
 		}
-		sort.SliceStable(out, func(i, j int) bool { return strings.ToLower(out[i].Label) < strings.ToLower(out[j].Label) })
+		sort.SliceStable(
+			out,
+			func(i, j int) bool { return strings.ToLower(out[i].Label) < strings.ToLower(out[j].Label) },
+		)
 		return nil
 	})
 	return out, err

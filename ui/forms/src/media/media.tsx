@@ -25,7 +25,10 @@ export function useResolved(src: string): string | undefined {
       setUrl(src);
       return;
     }
-    media?.resolve(src).then((u) => live && setUrl(u), () => {});
+    media?.resolve(src).then(
+      (u) => live && setUrl(u),
+      () => {},
+    );
     return () => {
       live = false;
     };
@@ -33,7 +36,17 @@ export function useResolved(src: string): string | undefined {
   return url;
 }
 
-export function ImageField({ field, value, readOnly, onChange }: { field: Field; value: unknown; readOnly: boolean; onChange(v: unknown): void }) {
+export function ImageField({
+  field,
+  value,
+  readOnly,
+  onChange,
+}: {
+  field: Field;
+  value: unknown;
+  readOnly: boolean;
+  onChange(v: unknown): void;
+}) {
   const id = useId();
   const media = useContext(MediaContext);
   const src = typeof value === "string" ? value : "";
@@ -65,17 +78,39 @@ export function ImageField({ field, value, readOnly, onChange }: { field: Field;
       </label>
       {shown && <img className="pf-thumb" src={shown} alt={`${label} preview`} />}
       <input
-        type="text" id={id} disabled={readOnly} value={src}
-        onChange={(e) => onChange(e.target.value === "" && value === undefined ? undefined : e.target.value)}
+        type="text"
+        id={id}
+        disabled={readOnly}
+        value={src}
+        onChange={(e) =>
+          onChange(e.target.value === "" && value === undefined ? undefined : e.target.value)
+        }
       />
       {media && !readOnly && (
         <span className="pf-image-actions">
-          <input ref={input} type="file" accept="image/*" aria-label={`Choose image for ${label}`} className="pf-visually-hidden" onChange={(e) => void choose(e.target.files?.[0])} />
-          <button type="button" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Uploading…" : "Choose image…"}</button>
-          {src && <button type="button" disabled={busy} onClick={() => onChange(undefined)}>Remove</button>}
+          <input
+            ref={input}
+            type="file"
+            accept="image/*"
+            aria-label={`Choose image for ${label}`}
+            className="pf-visually-hidden"
+            onChange={(e) => void choose(e.target.files?.[0])}
+          />
+          <button type="button" disabled={busy} onClick={() => input.current?.click()}>
+            {busy ? "Uploading…" : "Choose image…"}
+          </button>
+          {src && (
+            <button type="button" disabled={busy} onClick={() => onChange(undefined)}>
+              Remove
+            </button>
+          )}
         </span>
       )}
-      {error && <span role="alert" className="pf-error">{error}</span>}
+      {error && (
+        <span role="alert" className="pf-error">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

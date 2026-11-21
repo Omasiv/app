@@ -34,13 +34,13 @@ func TestReactionsScopeAndGrants(t *testing.T) {
 		t.Fatal("the like scope is missing")
 	}
 	for granted, want := range map[string]bool{
-		"atproto transition:generic":                                  true,
+		"atproto transition:generic": true,
 		"atproto repo:app.bsky.feed.like?action=create&action=update&action=delete": true,
-		"atproto repo:app.bsky.feed.like":                             true,
-		"atproto repo:app.bsky.feed.like?action=create":               false,
+		"atproto repo:app.bsky.feed.like":                                           true,
+		"atproto repo:app.bsky.feed.like?action=create":                             false,
 		"atproto repo:app.bsky.feed.post?action=create&action=update":               false,
-		"atproto":                                                     false,
-		"":                                                            false,
+		"atproto": false,
+		"":        false,
 	} {
 		if got := ScopeAllowsLikes(granted); got != want {
 			t.Errorf("ScopeAllowsLikes(%q) = %v, want %v", granted, got, want)

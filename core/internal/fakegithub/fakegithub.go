@@ -213,7 +213,13 @@ func (s *Server) failing(w http.ResponseWriter, r *http.Request) bool {
 	body, _ := io.ReadAll(io.LimitReader(r.Body, 1<<16))
 	w.Header().Set("Content-Type", "text/html")
 	w.WriteHeader(status)
-	fmt.Fprintf(w, "<html>upstream trouble. request was: %s %s auth=%s</html>", body, r.URL.RawQuery, r.Header.Get("Authorization"))
+	fmt.Fprintf(
+		w,
+		"<html>upstream trouble. request was: %s %s auth=%s</html>",
+		body,
+		r.URL.RawQuery,
+		r.Header.Get("Authorization"),
+	)
 	return true
 }
 
@@ -224,7 +230,11 @@ func reply(w http.ResponseWriter, status int, v any) {
 }
 
 func oauthError(w http.ResponseWriter, code, description string, extra map[string]any) {
-	m := map[string]any{"error": code, "error_description": description, "error_uri": "https://docs.github.com"}
+	m := map[string]any{
+		"error":             code,
+		"error_description": description,
+		"error_uri":         "https://docs.github.com",
+	}
 	for k, v := range extra {
 		m[k] = v
 	}
@@ -239,7 +249,11 @@ func (s *Server) form(r *http.Request) {
 		s.t.Errorf("fakegithub: %s carried a client_secret", r.URL.Path)
 	}
 	if !strings.Contains(r.Header.Get("Accept"), "application/json") {
-		s.t.Errorf("fakegithub: %s was not asked for JSON (Accept: %q)", r.URL.Path, r.Header.Get("Accept"))
+		s.t.Errorf(
+			"fakegithub: %s was not asked for JSON (Accept: %q)",
+			r.URL.Path,
+			r.Header.Get("Accept"),
+		)
 	}
 }
 
@@ -277,7 +291,12 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 	}()
 	if r.Form.Get("client_id") != s.clientID {
 		s.cPoll++
-		oauthError(w, "incorrect_client_credentials", "The client_id and/or client_secret passed are incorrect.", nil)
+		oauthError(
+			w,
+			"incorrect_client_credentials",
+			"The client_id and/or client_secret passed are incorrect.",
+			nil,
+		)
 		return
 	}
 	switch r.Form.Get("grant_type") {
@@ -289,17 +308,28 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		now := s.now()
-		tooFast := !d.lastPoll.IsZero() && now.Sub(d.lastPoll) < time.Duration(d.interval)*time.Second
+		tooFast := !d.lastPoll.IsZero() &&
+			now.Sub(d.lastPoll) < time.Duration(d.interval)*time.Second
 		d.lastPoll = now
 		if tooFast {
 			d.interval += 5
 			s.cSlow++
-			oauthError(w, "slow_down", "Too many requests have been made in the same timeframe.", map[string]any{"interval": d.interval})
+			oauthError(
+				w,
+				"slow_down",
+				"Too many requests have been made in the same timeframe.",
+				map[string]any{"interval": d.interval},
+			)
 			return
 		}
 		switch d.state {
 		case "pending":
-			oauthError(w, "authorization_pending", "The authorization request is still pending.", nil)
+			oauthError(
+				w,
+				"authorization_pending",
+				"The authorization request is still pending.",
+				nil,
+			)
 		case "denied":
 			delete(s.devices, r.Form.Get("device_code"))
 			oauthError(w, "access_denied", "The authorization request was denied.", nil)
@@ -315,7 +345,12 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 		old := r.Form.Get("refresh_token")
 		u, ok := s.refresh[old]
 		if !ok {
-			oauthError(w, "bad_refresh_token", "The refresh token passed is incorrect or expired.", nil)
+			oauthError(
+				w,
+				"bad_refresh_token",
+				"The refresh token passed is incorrect or expired.",
+				nil,
+			)
 			return
 		}
 		delete(s.access, s.pair[old])
@@ -365,7 +400,15 @@ func (s *Server) user(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusUnauthorized, map[string]any{"message": "Bad credentials"})
 		return
 	}
-	reply(w, http.StatusOK, map[string]any{"login": u.login, "id": u.id, "avatar_url": fmt.Sprintf("https://avatars.example.com/u/%d", u.id)})
+	reply(
+		w,
+		http.StatusOK,
+		map[string]any{
+			"login":      u.login,
+			"id":         u.id,
+			"avatar_url": fmt.Sprintf("https://avatars.example.com/u/%d", u.id),
+		},
+	)
 }
 
 // AddInstallation installs the app on an account (accountType "User" or
@@ -373,7 +416,12 @@ func (s *Server) user(w http.ResponseWriter, r *http.Request) {
 func (s *Server) AddInstallation(account, accountType string, all bool) int64 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	in := &install{id: int64(1000 + len(s.installs)), account: account, accountType: accountType, all: all}
+	in := &install{
+		id:          int64(1000 + len(s.installs)),
+		account:     account,
+		accountType: accountType,
+		all:         all,
+	}
 	s.installs = append(s.installs, in)
 	return in.id
 }
@@ -414,8 +462,13 @@ func (s *Server) ListRequests(path string) int {
 // listAuth checks the bearer token and API headers. Callers hold s.mu.
 func (s *Server) listAuth(w http.ResponseWriter, r *http.Request) bool {
 	s.listReqs[strings.TrimPrefix(r.URL.Path, "/api")]++
-	if r.Header.Get("X-GitHub-Api-Version") == "" || r.Header.Get("Accept") != "application/vnd.github+json" {
-		reply(w, http.StatusBadRequest, map[string]any{"message": "fakegithub: missing API version or Accept header"})
+	if r.Header.Get("X-GitHub-Api-Version") == "" ||
+		r.Header.Get("Accept") != "application/vnd.github+json" {
+		reply(
+			w,
+			http.StatusBadRequest,
+			map[string]any{"message": "fakegithub: missing API version or Accept header"},
+		)
 		return false
 	}
 	if _, ok := s.access[strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")]; !ok {
@@ -448,7 +501,8 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request, n int) (lo, hi int
 		}
 		q := r.URL.Query()
 		q.Set("page", strconv.Itoa(pg+1))
-		w.Header().Set("Link", fmt.Sprintf(`<http://%s%s?%s>; rel="next", <http://%s%s?page=1>; rel="first"`, host, r.URL.Path, q.Encode(), host, r.URL.Path))
+		w.Header().
+			Set("Link", fmt.Sprintf(`<http://%s%s?%s>; rel="next", <http://%s%s?page=1>; rel="first"`, host, r.URL.Path, q.Encode(), host, r.URL.Path))
 	}
 	return lo, hi
 }
@@ -505,12 +559,28 @@ func (s *Server) installationRepos(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, map[string]any{
 			"id": rp.ID, "name": rp.Name, "full_name": rp.Owner + "/" + rp.Name,
-			"owner": map[string]any{"login": rp.Owner}, "private": rp.Private, "archived": rp.Archived,
+			"owner": map[string]any{
+				"login": rp.Owner,
+			}, "private": rp.Private, "archived": rp.Archived,
 			"default_branch": branch, "clone_url": clone, "html_url": "https://github.com/" + rp.Owner + "/" + rp.Name,
-			"permissions": map[string]any{"admin": false, "maintain": false, "push": rp.Push, "triage": rp.Push, "pull": true},
+			"permissions": map[string]any{
+				"admin":    false,
+				"maintain": false,
+				"push":     rp.Push,
+				"triage":   rp.Push,
+				"pull":     true,
+			},
 			// Padding like a real repository object, so page sizes are realistic.
 			"description": strings.Repeat("d", 2000),
 		})
 	}
-	reply(w, http.StatusOK, map[string]any{"total_count": len(in.repos), "repository_selection": "selected", "repositories": out})
+	reply(
+		w,
+		http.StatusOK,
+		map[string]any{
+			"total_count":          len(in.repos),
+			"repository_selection": "selected",
+			"repositories":         out,
+		},
+	)
 }

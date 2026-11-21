@@ -22,7 +22,26 @@ type bskyFacet struct {
 	} `json:"features"`
 }
 
-var mdEscaper = strings.NewReplacer(`\`, `\\`, "*", `\*`, "_", `\_`, "`", "\\`", "[", `\[`, "]", `\]`, "<", `\<`, ">", `\>`, "#", `\#`)
+var mdEscaper = strings.NewReplacer(
+	`\`,
+	`\\`,
+	"*",
+	`\*`,
+	"_",
+	`\_`,
+	"`",
+	"\\`",
+	"[",
+	`\[`,
+	"]",
+	`\]`,
+	"<",
+	`\<`,
+	">",
+	`\>`,
+	"#",
+	`\#`,
+)
 
 // escapeMD makes plain text safe inside Markdown, keeping line breaks.
 func escapeMD(s string) string {
@@ -39,7 +58,8 @@ func richText(text string, facets []bskyFacet) string {
 	}
 	var spans []span
 	for _, f := range facets {
-		if f.Index.ByteStart < 0 || f.Index.ByteEnd > len(b) || f.Index.ByteStart >= f.Index.ByteEnd {
+		if f.Index.ByteStart < 0 || f.Index.ByteEnd > len(b) ||
+			f.Index.ByteStart >= f.Index.ByteEnd {
 			continue
 		}
 		href := ""
@@ -68,7 +88,15 @@ func richText(text string, facets []bskyFacet) string {
 			continue
 		}
 		out.WriteString(escapeMD(string(b[pos:sp.start])))
-		out.WriteString("[" + escapeMD(string(b[sp.start:sp.end])) + "](" + strings.ReplaceAll(sp.href, ")", "%29") + ")")
+		out.WriteString(
+			"[" + escapeMD(
+				string(b[sp.start:sp.end]),
+			) + "](" + strings.ReplaceAll(
+				sp.href,
+				")",
+				"%29",
+			) + ")",
+		)
 		pos = sp.end
 	}
 	out.WriteString(escapeMD(string(b[pos:])))
@@ -123,7 +151,9 @@ func bskyEmbedMarkdown(raw json.RawMessage, postURL string) string {
 		for _, im := range e.Images {
 			src := firstNonEmpty(im.Fullsize, im.Thumb)
 			if src != "" {
-				out.WriteString("\n\n![" + escapeMD(strings.ReplaceAll(im.Alt, "\n", " ")) + "](" + src + ")")
+				out.WriteString(
+					"\n\n![" + escapeMD(strings.ReplaceAll(im.Alt, "\n", " ")) + "](" + src + ")",
+				)
 			}
 		}
 	case "app.bsky.embed.external#view":
@@ -140,7 +170,11 @@ func bskyEmbedMarkdown(raw json.RawMessage, postURL string) string {
 		}
 	case "app.bsky.embed.video#view":
 		if e.Thumbnail != "" {
-			out.WriteString("\n\n[![" + escapeMD(firstNonEmpty(e.Alt, "Video")) + "](" + e.Thumbnail + ")](" + postURL + ")\n\n[Watch the video on Bluesky](" + postURL + ")")
+			out.WriteString(
+				"\n\n[![" + escapeMD(
+					firstNonEmpty(e.Alt, "Video"),
+				) + "](" + e.Thumbnail + ")](" + postURL + ")\n\n[Watch the video on Bluesky](" + postURL + ")",
+			)
 		}
 	case "app.bsky.embed.record#view":
 		out.WriteString(quotedMarkdown(e.Record))
@@ -159,7 +193,8 @@ func bskyEmbedMarkdown(raw json.RawMessage, postURL string) string {
 // quotedMarkdown is a quoted post as a blockquote with a link to it.
 func quotedMarkdown(raw json.RawMessage) string {
 	var q bskyQuoted
-	if len(raw) == 0 || json.Unmarshal(raw, &q) != nil || q.Type != "app.bsky.embed.record#viewRecord" {
+	if len(raw) == 0 || json.Unmarshal(raw, &q) != nil ||
+		q.Type != "app.bsky.embed.record#viewRecord" {
 		return ""
 	}
 	_, _, rkey := splitURI(q.URI)

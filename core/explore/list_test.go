@@ -88,7 +88,8 @@ func TestListServesStaleWhenOffline(t *testing.T) {
 	status.Store(500)
 	now = now.Add(48 * time.Hour)
 	l, err := c.List(context.Background(), src, false)
-	if err != nil || !l.Stale || len(l.Feeds) != 2 || !l.FetchedAt.Equal(time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)) {
+	if err != nil || !l.Stale || len(l.Feeds) != 2 ||
+		!l.FetchedAt.Equal(time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)) {
 		t.Fatalf("stale: %+v %v", l, err)
 	}
 }

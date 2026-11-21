@@ -6,16 +6,58 @@ import { LinksPanel } from "../../../src/content/panel/LinksPanel";
 
 const ref = (p: string) => ({ collection: "posts", path: `content/posts/${p}.md` });
 const link = (over: Partial<Link>): Link => ({
-  ref: ref("a"), title: "Alpha", line: 5, bodyLine: 2, col: 0, text: "to b", url: "/posts/b/", kind: "internal", status: "ok", detail: "", ...over,
+  ref: ref("a"),
+  title: "Alpha",
+  line: 5,
+  bodyLine: 2,
+  col: 0,
+  text: "to b",
+  url: "/posts/b/",
+  kind: "internal",
+  status: "ok",
+  detail: "",
+  ...over,
 });
 const links: EntryLinks = {
   outgoing: [
     link({ target: ref("b"), text: "to b" }),
-    link({ url: "/posts/gone/", text: "gone", status: "broken", detail: "Entry not found", line: 7, bodyLine: 4 }),
-    link({ url: "https://x.test/", text: "", kind: "external", status: "unchecked", line: 9, bodyLine: 6 }),
-    link({ url: "https://y.test/", text: "why", kind: "external", status: "unreachable", detail: "timeout", line: 10, bodyLine: 7 }),
+    link({
+      url: "/posts/gone/",
+      text: "gone",
+      status: "broken",
+      detail: "Entry not found",
+      line: 7,
+      bodyLine: 4,
+    }),
+    link({
+      url: "https://x.test/",
+      text: "",
+      kind: "external",
+      status: "unchecked",
+      line: 9,
+      bodyLine: 6,
+    }),
+    link({
+      url: "https://y.test/",
+      text: "why",
+      kind: "external",
+      status: "unreachable",
+      detail: "timeout",
+      line: 10,
+      bodyLine: 7,
+    }),
   ],
-  incoming: [link({ ref: ref("c"), title: "Gamma", url: "/posts/a/", line: 12, bodyLine: 3, target: ref("a"), text: "see a" })],
+  incoming: [
+    link({
+      ref: ref("c"),
+      title: "Gamma",
+      url: "/posts/a/",
+      line: 12,
+      bodyLine: 3,
+      target: ref("a"),
+      text: "see a",
+    }),
+  ],
 };
 
 describe("LinksPanel", () => {
@@ -47,14 +89,18 @@ describe("LinksPanel", () => {
     expect(onOpen).toHaveBeenCalledWith(ref("c"), 3);
   });
   it("says when there is nothing in a list", () => {
-    render(<LinksPanel links={{ outgoing: [], incoming: [] }} onOpen={() => {}} onReveal={() => {}} />);
+    render(
+      <LinksPanel links={{ outgoing: [], incoming: [] }} onOpen={() => {}} onReveal={() => {}} />,
+    );
     expect(screen.getByText("No links in this entry")).toBeTruthy();
     expect(screen.getByText("No other entry links here")).toBeTruthy();
   });
   it("shows loading and error states", () => {
     const { rerender } = render(<LinksPanel links={null} onOpen={() => {}} onReveal={() => {}} />);
     expect(screen.getByRole("status").textContent).toMatch(/Loading/);
-    rerender(<LinksPanel links={null} error="repository is busy" onOpen={() => {}} onReveal={() => {}} />);
+    rerender(
+      <LinksPanel links={null} error="repository is busy" onOpen={() => {}} onReveal={() => {}} />,
+    );
     expect(screen.getByRole("alert").textContent).toMatch(/repository is busy/);
   });
   it("notes that it shows the published version", () => {

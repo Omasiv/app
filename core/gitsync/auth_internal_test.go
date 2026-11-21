@@ -20,7 +20,15 @@ func TestAuthErr(t *testing.T) {
 		{"403", fmt.Errorf("handshake: %w", transport.ErrAuthorizationFailed), true},
 		{"network", other, false},
 		{"already ErrAuth", fmt.Errorf("x: %w", ErrAuth), true},
-		{"credential withheld on a redirect", fmt.Errorf("%w: %w", transport.ErrAuthenticationRequired, &transport.CredentialsDroppedError{}), false},
+		{
+			"credential withheld on a redirect",
+			fmt.Errorf(
+				"%w: %w",
+				transport.ErrAuthenticationRequired,
+				&transport.CredentialsDroppedError{},
+			),
+			false,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

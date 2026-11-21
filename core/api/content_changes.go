@@ -45,51 +45,63 @@ func defaultPublishMessage(entryPath string, files int) string {
 
 // GetDraftChanges lists the files draft d changes against the publish branch
 // and says whether it is behind it. No network: it reads the last synced state.
-func (s *Service) GetDraftChanges(ctx context.Context, siteID string, d DraftRef) (DraftChanges, error) {
+func (s *Service) GetDraftChanges(
+	ctx context.Context,
+	siteID string,
+	d DraftRef,
+) (DraftChanges, error) {
 	out := DraftChanges{Files: []FileChange{}}
-	err := s.withSiteRepo(siteID, "draft changes", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		var dv *draftView
-		for i := range drafts {
-			if drafts[i].info.Name == d.Name {
-				dv = &drafts[i]
+	err := s.withSiteRepo(
+		siteID,
+		"draft changes",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
 			}
-		}
-		if dv == nil {
-			return &ConflictError{Kind: ConflictStale, Path: d.Entry.Path, Msg: "draft " + d.Name + " was published or discarded elsewhere; reload it"}
-		}
-		if out.Behind, err = repo.DraftBehind(dv.info); err != nil {
-			return err
-		}
-		for _, p := range dv.info.Touched {
-			f := FileChange{Path: p, Kind: "changed"}
-			_, statErr := fs.Stat(site, p)
-			data, rerr := fs.ReadFile(dv.fs, p)
-			switch {
-			case errors.Is(rerr, fs.ErrNotExist):
-				f.Kind = "deleted"
-			case rerr != nil:
-				// The blob is not stored here (a large file left out of the partial clone): size from the tree.
-				if st, serr := fs.Stat(dv.fs, p); serr == nil {
-					f.Size = st.Size()
-				}
-			default:
-				f.Size = int64(len(data))
-				if size, ok := lfsPointerSize(data); ok {
-					f.Size, f.LFS = size, true
+			var dv *draftView
+			for i := range drafts {
+				if drafts[i].info.Name == d.Name {
+					dv = &drafts[i]
 				}
 			}
-			if f.Kind != "deleted" && statErr != nil {
-				f.Kind = "added"
+			if dv == nil {
+				return &ConflictError{
+					Kind: ConflictStale,
+					Path: d.Entry.Path,
+					Msg:  "draft " + d.Name + " was published or discarded elsewhere; reload it",
+				}
 			}
-			out.Files = append(out.Files, f)
-		}
-		out.Message = defaultPublishMessage(d.Entry.Path, len(dv.info.Touched))
-		return nil
-	})
+			if out.Behind, err = repo.DraftBehind(dv.info); err != nil {
+				return err
+			}
+			for _, p := range dv.info.Touched {
+				f := FileChange{Path: p, Kind: "changed"}
+				_, statErr := fs.Stat(site, p)
+				data, rerr := fs.ReadFile(dv.fs, p)
+				switch {
+				case errors.Is(rerr, fs.ErrNotExist):
+					f.Kind = "deleted"
+				case rerr != nil:
+					// The blob is not stored here (a large file left out of the partial clone): size from the tree.
+					if st, serr := fs.Stat(dv.fs, p); serr == nil {
+						f.Size = st.Size()
+					}
+				default:
+					f.Size = int64(len(data))
+					if size, ok := lfsPointerSize(data); ok {
+						f.Size, f.LFS = size, true
+					}
+				}
+				if f.Kind != "deleted" && statErr != nil {
+					f.Kind = "added"
+				}
+				out.Files = append(out.Files, f)
+			}
+			out.Message = defaultPublishMessage(d.Entry.Path, len(dv.info.Touched))
+			return nil
+		},
+	)
 	return out, err
 }
 

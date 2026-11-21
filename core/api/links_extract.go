@@ -20,7 +20,9 @@ type rawLink struct {
 const linkTextRunes = 80
 
 var (
-	mdLinkRef   = regexp.MustCompile(`(!?)\[([^\]]*)\]\(\s*(?:<([^>]+)>|((?:[^()\s]|\([^()\s]*\))+))`)
+	mdLinkRef = regexp.MustCompile(
+		`(!?)\[([^\]]*)\]\(\s*(?:<([^>]+)>|((?:[^()\s]|\([^()\s]*\))+))`,
+	)
 	mdImageSpan = regexp.MustCompile(`!\[[^\]]*\]\([^)]*\)`)
 	htmlAnchor  = regexp.MustCompile(`(?i)<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["']`)
 	autolinkRef = regexp.MustCompile(`<(https?://[^>\s]+)>`)
@@ -51,7 +53,9 @@ func maskSpans(s string, res ...*regexp.Regexp) string {
 // kept: markdown links, HTML anchors, autolinks, bare URLs and reference
 // definitions. Images, code blocks, inline code and HTML comments are left out.
 func extractLinks(body string) []rawLink {
-	vis := maskIndentedCode(maskSpans(body, codeFence, tildeFence, htmlComment, inlineCodeDouble, inlineCode))
+	vis := maskIndentedCode(
+		maskSpans(body, codeFence, tildeFence, htmlComment, inlineCodeDouble, inlineCode),
+	)
 	type hit struct {
 		at        int
 		url, text string
@@ -108,7 +112,15 @@ func extractLinks(body string) []rawLink {
 	out := make([]rawLink, 0, len(hits))
 	for _, h := range hits {
 		start := strings.LastIndexByte(vis[:h.at], '\n') + 1
-		out = append(out, rawLink{URL: h.url, Text: h.text, Line: 1 + strings.Count(vis[:h.at], "\n"), Col: h.at - start})
+		out = append(
+			out,
+			rawLink{
+				URL:  h.url,
+				Text: h.text,
+				Line: 1 + strings.Count(vis[:h.at], "\n"),
+				Col:  h.at - start,
+			},
+		)
 	}
 	return out
 }
@@ -159,10 +171,12 @@ func cutRunes(s string, n int) string {
 
 var (
 	atxHeading    = regexp.MustCompile(`(?m)^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$`)
-	setextHeading = regexp.MustCompile("(?m)^ {0,3}([^\\s#>*+\\-=`|][^\\n]*)\\n {0,3}(?:=+|-+)[ \\t]*$")
-	customID      = regexp.MustCompile(`[ \t]*\{#([^}\s]+)\}[ \t]*$`)
-	htmlID        = regexp.MustCompile(`(?i)\bid\s*=\s*["']([^"']+)["']`)
-	mdLinkInTxt   = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
+	setextHeading = regexp.MustCompile(
+		"(?m)^ {0,3}([^\\s#>*+\\-=`|][^\\n]*)\\n {0,3}(?:=+|-+)[ \\t]*$",
+	)
+	customID    = regexp.MustCompile(`[ \t]*\{#([^}\s]+)\}[ \t]*$`)
+	htmlID      = regexp.MustCompile(`(?i)\bid\s*=\s*["']([^"']+)["']`)
+	mdLinkInTxt = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
 )
 
 // headingAnchors lists the fragments a body answers to: GitHub/Goldmark-style
@@ -256,7 +270,8 @@ func bodyStartLine(file, body []byte) int {
 // isExternal reports whether u points off the site: http://, https:// or //host.
 func isExternal(u string) bool {
 	l := strings.ToLower(u)
-	return strings.HasPrefix(l, "http://") || strings.HasPrefix(l, "https://") || (strings.HasPrefix(u, "//") && !strings.HasPrefix(u, "///"))
+	return strings.HasPrefix(l, "http://") || strings.HasPrefix(l, "https://") ||
+		(strings.HasPrefix(u, "//") && !strings.HasPrefix(u, "///"))
 }
 
 // skipScheme reports whether u uses a scheme that is never checked.

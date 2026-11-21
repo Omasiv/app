@@ -37,7 +37,11 @@ export interface MediaReplace {
 export type ImageGradient =
   /** angle in degrees as in CSS: 0 is bottom to top, 90 left to right. */
   | { kind: "linear"; angle: number; stops: { color: string; pos: number }[] }
-  | { kind: "radial"; center?: "middle" | "top" | "corner"; stops: { color: string; pos: number }[] }
+  | {
+      kind: "radial";
+      center?: "middle" | "top" | "corner";
+      stops: { color: string; pos: number }[];
+    }
   /** four #rrggbb corners: top left, top right, bottom left, bottom right. */
   | { kind: "mesh"; colors: [string, string, string, string] };
 

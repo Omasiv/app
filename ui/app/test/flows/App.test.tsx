@@ -8,7 +8,9 @@ import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 describe("App", () => {
   it("starts onboarding with no sites", async () => {
     render(<App bridge={createFakeBridge({})} />);
-    expect(await screen.findByRole("heading", { name: /straight into its repository/i })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: /straight into its repository/i }),
+    ).toBeTruthy();
   });
 
   it("runs first-time setup: sign in, add a site, land in it", async () => {
@@ -16,7 +18,22 @@ describe("App", () => {
     const sites = seed.sites!;
     seed.sites = [];
     seed.accounts = [];
-    seed.repositories = { repositories: [{ fullName: "octocat/site", cloneUrl: sites[0].repoUrl, htmlUrl: "", defaultBranch: "main", private: false, archived: false, canPush: true, added: false }], installUrl: "", truncated: false };
+    seed.repositories = {
+      repositories: [
+        {
+          fullName: "octocat/site",
+          cloneUrl: sites[0].repoUrl,
+          htmlUrl: "",
+          defaultBranch: "main",
+          private: false,
+          archived: false,
+          canPush: true,
+          added: false,
+        },
+      ],
+      installUrl: "",
+      truncated: false,
+    };
     const b = createFakeBridge(seed);
     const user = userEvent.setup();
     render(<App bridge={b} />);
@@ -66,10 +83,15 @@ describe("App", () => {
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: "pages" }));
-    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }),
+    );
     expect(await screen.findByRole("heading", { name: "pages", level: 1 })).toBeTruthy();
     expect(b.calls.filter((c) => c.method === "saveDraft")).toHaveLength(1);
-    expect((await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" })).fields.title).toBe("Hello!");
+    expect(
+      (await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" })).fields
+        .title,
+    ).toBe("Hello!");
   });
 
   it("a save that fails keeps you where you are and says so", async () => {
@@ -80,7 +102,9 @@ describe("App", () => {
     await user.type(await screen.findByLabelText(/^Title/), "!");
     b.fail("saveDraft", new Error("the host is down"));
     await user.click(screen.getByRole("button", { name: "pages" }));
-    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }),
+    );
     const dialog = await screen.findByRole("alertdialog");
     expect(await within(dialog).findByText(/could not be saved/i)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "pages", level: 1 })).toBeNull();
@@ -103,8 +127,14 @@ describe("App", () => {
     await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
     await user.type(screen.getByLabelText(/^Title/), "Fresh");
     await user.click(screen.getByRole("button", { name: "pages" }));
-    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }));
-    await vi.waitFor(async () => expect((await b.listDrafts("site1")).some((d) => d.draft.entry.path.endsWith("fresh.md"))).toBe(true));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }),
+    );
+    await vi.waitFor(async () =>
+      expect(
+        (await b.listDrafts("site1")).some((d) => d.draft.entry.path.endsWith("fresh.md")),
+      ).toBe(true),
+    );
   });
 
   it("saving updates the drafts count and the drafts screen opens entries", async () => {
@@ -120,7 +150,12 @@ describe("App", () => {
 
   it("dirty guard covers new entries, drafts and site switch", async () => {
     const seed = sampleSeed();
-    seed.sites!.push({ ...seed.sites![0], id: "site2", name: "octocat/other", repoUrl: "https://github.com/octocat/other.git" });
+    seed.sites!.push({
+      ...seed.sites![0],
+      id: "site2",
+      name: "octocat/other",
+      repoUrl: "https://github.com/octocat/other.git",
+    });
     seed.schemas!.site2 = seed.schemas!.site1;
     const user = userEvent.setup();
     await renderApp(<App bridge={createFakeBridge(seed)} />);
@@ -128,7 +163,13 @@ describe("App", () => {
     await user.type(await screen.findByLabelText(/^Title/), "Draft title");
     for (const leave of [
       () => user.click(screen.getByRole("button", { name: /^drafts$/i })),
-      () => user.click(within(screen.getByRole("navigation", { name: "Sidebar, collapsed" })).getByRole("button", { name: /octocat\/other/ })),
+      () =>
+        user.click(
+          within(screen.getByRole("navigation", { name: "Sidebar, collapsed" })).getByRole(
+            "button",
+            { name: /octocat\/other/ },
+          ),
+        ),
     ]) {
       await leave();
       expect(await screen.findByText(/you have unsaved changes/i)).toBeTruthy();
@@ -145,7 +186,9 @@ describe("App", () => {
     await user.click(screen.getByRole("button", { name: /add site/i }));
     const sheet = await screen.findByRole("dialog", { name: "Add site" });
     expect(within(sheet).getByRole("heading", { name: /which repository/i })).toBeTruthy();
-    expect(within(sheet).getByRole("button", { name: /^back to hello|^back to .*/i }).textContent).not.toMatch(/the app/);
+    expect(
+      within(sheet).getByRole("button", { name: /^back to hello|^back to .*/i }).textContent,
+    ).not.toMatch(/the app/);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Add site" })).toBeNull();
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("HelloKeep");
@@ -164,7 +207,22 @@ describe("App", () => {
 
   it("a copy keeps running after the sheet is closed: capsule, then Open", async () => {
     const seed = sampleSeed();
-    seed.repositories = { repositories: [{ fullName: "octocat/other", cloneUrl: "https://github.com/octocat/other.git", htmlUrl: "", defaultBranch: "main", private: false, archived: false, canPush: true, added: false }], installUrl: "", truncated: false };
+    seed.repositories = {
+      repositories: [
+        {
+          fullName: "octocat/other",
+          cloneUrl: "https://github.com/octocat/other.git",
+          htmlUrl: "",
+          defaultBranch: "main",
+          private: false,
+          archived: false,
+          canPush: true,
+          added: false,
+        },
+      ],
+      installUrl: "",
+      truncated: false,
+    };
     const b = createFakeBridge(seed);
     const release = b.hold("addSite");
     const user = userEvent.setup();
@@ -186,8 +244,25 @@ describe("App", () => {
 
   it("a slow schema for the previous site does not replace the current one", async () => {
     const seed = sampleSeed();
-    seed.sites!.push({ ...seed.sites![0], id: "site2", name: "octocat/other", repoUrl: "https://github.com/octocat/other.git" });
-    seed.schemas!.site2 = { source: "inferred", files: [], collections: [{ name: "notes", path: "notes", filename: "{slug}.md", format: "yaml-frontmatter", fields: [] }] };
+    seed.sites!.push({
+      ...seed.sites![0],
+      id: "site2",
+      name: "octocat/other",
+      repoUrl: "https://github.com/octocat/other.git",
+    });
+    seed.schemas!.site2 = {
+      source: "inferred",
+      files: [],
+      collections: [
+        {
+          name: "notes",
+          path: "notes",
+          filename: "{slug}.md",
+          format: "yaml-frontmatter",
+          fields: [],
+        },
+      ],
+    };
     const b = createFakeBridge(seed);
     const user = userEvent.setup();
     await renderApp(<App bridge={b} />);
@@ -196,7 +271,11 @@ describe("App", () => {
     await screen.findByRole("heading", { name: "Sites", level: 1 });
     const release = b.hold("getSchema");
     await user.click((await screen.findAllByRole("button", { name: /octocat\/site/ }))[0]);
-    await user.click(await within(await screen.findByRole("navigation", { name: "Site" })).findByRole("button", { name: /octocat\/other/ }));
+    await user.click(
+      await within(await screen.findByRole("navigation", { name: "Site" })).findByRole("button", {
+        name: /octocat\/other/,
+      }),
+    );
     expect(await screen.findByRole("button", { name: "notes" })).toBeTruthy();
     release();
     await new Promise((r) => setTimeout(r, 20));
@@ -214,7 +293,9 @@ describe("App", () => {
     const before = b.calls.filter((c) => c.method === "listEntries").length;
     fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
     await screen.findByRole("status");
-    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "listEntries").length).toBe(before + 1));
+    await vi.waitFor(() =>
+      expect(b.calls.filter((c) => c.method === "listEntries").length).toBe(before + 1),
+    );
   });
 
   it("syncs and reports the result", async () => {
@@ -222,11 +303,17 @@ describe("App", () => {
     await renderApp(<App bridge={b} />);
     await screen.findByRole("banner");
     fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
-    expect(await screen.findByRole("status")).toHaveProperty("textContent", expect.stringMatching(/synced/i));
+    expect(await screen.findByRole("status")).toHaveProperty(
+      "textContent",
+      expect.stringMatching(/synced/i),
+    );
     expect(b.calls.some((c) => c.method === "sync" && c.args[0] === "site1")).toBe(true);
     b.fail("sync", new Error("could not reach github.com"));
     fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/could not reach github.com/));
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      expect.stringMatching(/could not reach github.com/),
+    );
   });
 
   it("a broken config shows one clear error and still counts drafts", async () => {
@@ -246,7 +333,10 @@ describe("App", () => {
     const b = createFakeBridge(sampleSeed());
     b.fail("getSchema", new Error("pressroom.yml: line 3: bad indentation"), 10);
     await renderApp(<App bridge={b} />);
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringMatching(/bad indentation/));
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      expect.stringMatching(/bad indentation/),
+    );
   });
 
   it("after a background sync the entry list re-fetches", async () => {
@@ -256,7 +346,9 @@ describe("App", () => {
     await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync")).toHaveLength(1));
     const before = b.calls.filter((c) => c.method === "listEntries").length;
     fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true }); // a focus this soon after the first sync is skipped (15 s minimum gap)
-    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "listEntries").length).toBeGreaterThan(before));
+    await vi.waitFor(() =>
+      expect(b.calls.filter((c) => c.method === "listEntries").length).toBeGreaterThan(before),
+    );
     expect(await screen.findByText(/^Synced /)).toBeTruthy();
   });
 
@@ -266,7 +358,9 @@ describe("App", () => {
     await renderApp(<App bridge={b} />);
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     const title = (await screen.findByLabelText(/^Title/)) as HTMLInputElement;
-    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
+    await vi.waitFor(() =>
+      expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0),
+    );
     await user.type(title, " mine");
     b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
     fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
@@ -280,10 +374,14 @@ describe("App", () => {
     await renderApp(<App bridge={b} />);
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await screen.findByLabelText(/^Title/);
-    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
+    await vi.waitFor(() =>
+      expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0),
+    );
     b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Changed elsewhere" });
     fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
-    await vi.waitFor(() => expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Changed elsewhere"));
+    await vi.waitFor(() =>
+      expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Changed elsewhere"),
+    );
     expect(screen.queryByText(/updated from another device/i)).toBeNull();
   });
 
@@ -293,12 +391,16 @@ describe("App", () => {
     await renderApp(<App bridge={b} />);
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     const title = (await screen.findByLabelText(/^Title/)) as HTMLInputElement;
-    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0));
+    await vi.waitFor(() =>
+      expect(b.calls.filter((c) => c.method === "sync").length).toBeGreaterThan(0),
+    );
     await user.type(title, " mine");
     b.editMainElsewhere("site1", "content/posts/older.md", { title: "Other" });
     const before = b.calls.filter((c) => c.method === "getEntry").length;
     fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
-    await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "getEntry").length).toBeGreaterThan(before));
+    await vi.waitFor(() =>
+      expect(b.calls.filter((c) => c.method === "getEntry").length).toBeGreaterThan(before),
+    );
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByText(/updated from another device/i)).toBeNull();
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("Hello mine");

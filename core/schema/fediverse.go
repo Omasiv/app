@@ -24,6 +24,7 @@ const DefaultFediverseTemplate = "{title}\n\n{url}"
 // Per-collection posting modes and visibilities.
 const (
 	FediversePostExplicit = "explicit" // only entries the user posts from the editor
+	FediversePostAuto     = "auto"     // every published entry that is not skipped (ADR 0056)
 	FediversePostOff      = "off"
 	VisibilityPublic      = "public"
 	VisibilityUnlisted    = "unlisted"
@@ -73,7 +74,11 @@ func ParseFediverse(data []byte) (*Fediverse, error) {
 		for i := 0; i+1 < len(cs.Content); i += 2 {
 			name, n := cs.Content[i].Value, resolve(cs.Content[i+1])
 			if !isMap(n) {
-				return nil, at(n, "collection %q must be a mapping with post, template and visibility", name)
+				return nil, at(
+					n,
+					"collection %q must be a mapping with post, template and visibility",
+					name,
+				)
 			}
 			var c FediverseCollection
 			for key, dst := range map[string]*string{"post": &c.Post, "url": &c.URL, "template": &c.Template, "visibility": &c.Visibility} {
@@ -106,10 +111,15 @@ func (f *Fediverse) validate(collections []Collection) error {
 	if f.Acct == "" || strings.ContainsAny(f.Acct, " \t\n") {
 		return bad("acct must be the account, like alice@example.social, got %q", f.Acct)
 	}
-	if u, err := url.Parse(f.Instance); err != nil || u.Scheme != "https" || u.Host == "" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+	if u, err := url.Parse(f.Instance); err != nil || u.Scheme != "https" || u.Host == "" ||
+		(u.Path != "" && u.Path != "/") ||
+		u.RawQuery != "" ||
+		u.Fragment != "" {
 		return bad("instance must be the server's https address, got %q", f.Instance)
 	}
-	if u, err := url.Parse(f.URL); err != nil || u.Scheme != "https" || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+	if u, err := url.Parse(f.URL); err != nil || u.Scheme != "https" || u.Host == "" ||
+		u.RawQuery != "" ||
+		u.Fragment != "" {
 		return bad("url must be the site's https address, got %q", f.URL)
 	}
 	if !keyPattern.MatchString(f.Key) {
@@ -124,13 +134,14 @@ func (f *Fediverse) validate(collections []Collection) error {
 		if !ok {
 			return bad("collection %q does not exist", name)
 		}
-		if c.Post != FediversePostExplicit && c.Post != FediversePostOff {
-			return bad("collection %q: post must be explicit or off", name)
+		if c.Post != FediversePostExplicit && c.Post != FediversePostAuto &&
+			c.Post != FediversePostOff {
+			return bad("collection %q: post must be explicit, auto or off", name)
 		}
 		if c.Visibility != VisibilityPublic && c.Visibility != VisibilityUnlisted {
 			return bad("collection %q: visibility must be public or unlisted", name)
 		}
-		if c.URL != "" || c.Post == FediversePostExplicit {
+		if c.URL != "" || c.Post != FediversePostOff {
 			if err := checkURLPattern(c.URL, col); err != nil {
 				return bad("collection %q: %v", name, err)
 			}
@@ -142,7 +153,11 @@ func (f *Fediverse) validate(collections []Collection) error {
 			switch m[1] {
 			case "title", "url", "summary", "tags":
 			default:
-				return bad("collection %q: template token {%s} is not one of {title} {url} {summary} {tags}", name, m[1])
+				return bad(
+					"collection %q: template token {%s} is not one of {title} {url} {summary} {tags}",
+					name,
+					m[1],
+				)
 			}
 		}
 	}
@@ -178,7 +193,13 @@ func MarshalFediverse(f Fediverse) ([]byte, error) {
 		if c.URL != "" {
 			cm.Content = append(cm.Content, scalar("url"), scalar(c.URL))
 		}
-		cm.Content = append(cm.Content, scalar("template"), scalar(c.Template), scalar("visibility"), scalar(c.Visibility))
+		cm.Content = append(
+			cm.Content,
+			scalar("template"),
+			scalar(c.Template),
+			scalar("visibility"),
+			scalar(c.Visibility),
+		)
 		cs.Content = append(cs.Content, scalar(n), cm)
 	}
 	add("collections", cs)
@@ -186,7 +207,9 @@ func MarshalFediverse(f Fediverse) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return append([]byte("# fediverse settings for this site (written by the app; see ADR 0054)\n"), b...), nil
+	return append(
+		[]byte("# fediverse settings for this site (written by the app; see ADR 0054)\n"),
+		b...), nil
 }
 
 // loadFediverse reads the settings file if the site has one.
@@ -205,8 +228,21 @@ func loadFediverse(site fs.FS, s *Schema) error {
 	if err := f.validate(s.Collections); err != nil {
 		return err
 	}
+	if f.Key == CrosspostKey {
+		return fmt.Errorf(
+			"%w: %s: key %q is reserved for cross-post skips",
+			ErrConfig,
+			FediverseFile,
+			f.Key,
+		)
+	}
 	if s.Atproto != nil && s.Atproto.Key == f.Key {
-		return fmt.Errorf("%w: %s: key %q is already the atproto key", ErrConfig, FediverseFile, f.Key)
+		return fmt.Errorf(
+			"%w: %s: key %q is already the atproto key",
+			ErrConfig,
+			FediverseFile,
+			f.Key,
+		)
 	}
 	s.Fediverse = f
 	return nil

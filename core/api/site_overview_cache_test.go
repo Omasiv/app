@@ -3,10 +3,11 @@ package api
 import (
 	"context"
 	"errors"
-	"github.com/webxsid/pressroom/core/secrets"
 	"io/fs"
 	"os"
 	"testing"
+
+	"github.com/webxsid/pressroom/core/secrets"
 )
 
 func TestSiteOverviewPersistsHealth(t *testing.T) {

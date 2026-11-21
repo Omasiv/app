@@ -131,7 +131,8 @@ func tomlExprs(block []byte) (exprs []tomlExpr, err error) {
 	}
 	for p.NextExpression() {
 		e := p.Expression()
-		if e.Kind != unstable.KeyValue && e.Kind != unstable.Table && e.Kind != unstable.ArrayTable {
+		if e.Kind != unstable.KeyValue && e.Kind != unstable.Table &&
+			e.Kind != unstable.ArrayTable {
 			continue
 		}
 		x := tomlExpr{table: e.Kind != unstable.KeyValue}
@@ -242,7 +243,8 @@ func (tomlCodec) encode(key string, v any, old []byte, eol string) ([]byte, erro
 				if end := tomlTokenEnd(first, start); end >= 0 && tomlOnlyComment(first[end:]) {
 					suffix = first[end:]
 					tok := first[start:end]
-					literal = len(tok) >= 2 && tok[0] == '\'' && !bytes.HasPrefix(tok, []byte("'''"))
+					literal = len(tok) >= 2 && tok[0] == '\'' &&
+						!bytes.HasPrefix(tok, []byte("'''"))
 					wasDate = tomlIsDate(string(tok))
 					wasFloat = tomlIsFloat(string(tok))
 				}

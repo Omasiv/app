@@ -45,12 +45,19 @@ func (s *Service) ProposeSchema(siteID string) (Schema, error) {
 // under the reader. An unknown site is ErrNotFound, returned as it is; every
 // later failure is wrapped with what was being done.
 func (s *Service) withSiteFS(siteID, doing string, fn func(site fs.FS) error) error {
-	return s.withSiteRepo(siteID, doing, func(_ *gitsync.Repo, _ string, site fs.FS) error { return fn(site) })
+	return s.withSiteRepo(
+		siteID,
+		doing,
+		func(_ *gitsync.Repo, _ string, site fs.FS) error { return fn(site) },
+	)
 }
 
 // withSiteRepo is withSiteFS that also hands fn the clone and the revision
 // of the view, for reading drafts. fn runs under the site's lock.
-func (s *Service) withSiteRepo(siteID, doing string, fn func(repo *gitsync.Repo, mainRev string, site fs.FS) error) error {
+func (s *Service) withSiteRepo(
+	siteID, doing string,
+	fn func(repo *gitsync.Repo, mainRev string, site fs.FS) error,
+) error {
 	sr, err := s.openRepo(siteID)
 	if err != nil {
 		return err
@@ -66,7 +73,11 @@ func (s *Service) withSiteRepo(siteID, doing string, fn func(repo *gitsync.Repo,
 	}
 	rev, err := sr.repo.MainRev()
 	if errors.Is(err, gitsync.ErrNotFound) {
-		err = fmt.Errorf("publish branch %q has not been fetched; sync the site first: %w", branch, err)
+		err = fmt.Errorf(
+			"publish branch %q has not been fetched; sync the site first: %w",
+			branch,
+			err,
+		)
 	}
 	var site fs.FS
 	if err == nil {
@@ -77,7 +88,11 @@ func (s *Service) withSiteRepo(siteID, doing string, fn func(repo *gitsync.Repo,
 	}
 	if errors.Is(err, gitsync.ErrBlobNotLocal) {
 		// The clone leaves out files of blobLimit bytes or more.
-		err = fmt.Errorf("%w (the file is too large: %d KiB or more, so it is not kept on this device)", err, blobLimit>>10)
+		err = fmt.Errorf(
+			"%w (the file is too large: %d KiB or more, so it is not kept on this device)",
+			err,
+			blobLimit>>10,
+		)
 	}
 	if err != nil {
 		return fmt.Errorf("api: %s %s: %w", doing, siteID, err)

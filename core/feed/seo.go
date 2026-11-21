@@ -72,7 +72,9 @@ type SEOChange struct {
 const maxTemplates = 400
 
 // socialMarker is what a template that writes sharing tags contains.
-var socialMarker = regexp.MustCompile(`(?i)og:title|og:image|twitter:card|_internal/opengraph|"opengraph\.html"|_internal/twitter_cards|\{%-?\s*seo\b|<SEO\b|astro-seo|@astrolib/seo`)
+var socialMarker = regexp.MustCompile(
+	`(?i)og:title|og:image|twitter:card|_internal/opengraph|"opengraph\.html"|_internal/twitter_cards|\{%-?\s*seo\b|<SEO\b|astro-seo|@astrolib/seo`,
+)
 
 var headClose = regexp.MustCompile(`(?i)</head>`)
 
@@ -84,7 +86,10 @@ const (
 // DetectSEO reports the site's sitemap, robots.txt and social tags.
 func DetectSEO(site fs.FS, cs []schema.Collection) (SEOStatus, error) {
 	st := SEOStatus{Generator: Generator(site), Fields: []SEOFields{}}
-	unknown := Part{State: PartUnknown, How: "the app doesn't know how this site's generator does it"}
+	unknown := Part{
+		State: PartUnknown,
+		How:   "the app doesn't know how this site's generator does it",
+	}
 	st.Sitemap, st.Robots, st.Social = unknown, unknown, unknown
 	var err error
 	switch st.Generator {
@@ -103,7 +108,10 @@ func DetectSEO(site fs.FS, cs []schema.Collection) (SEOStatus, error) {
 		return SEOStatus{}, err
 	}
 	st.Recommended = recommended(st.Generator)
-	st.Key = strings.Join([]string{st.Sitemap.State, st.Robots.State, st.Social.State, st.SiteURL}, "|")
+	st.Key = strings.Join(
+		[]string{st.Sitemap.State, st.Robots.State, st.Social.State, st.SiteURL},
+		"|",
+	)
 	for _, c := range cs {
 		var missing []schema.Field
 		for _, r := range st.Recommended {
@@ -123,7 +131,10 @@ func recommended(gen string) []schema.Field {
 	desc := schema.Field{Name: "description", Label: "Description", Type: schema.Text}
 	switch gen {
 	case "hugo":
-		return []schema.Field{desc, {Name: "images", Label: "Images", Type: schema.List, Of: schema.Image}}
+		return []schema.Field{
+			desc,
+			{Name: "images", Label: "Images", Type: schema.List, Of: schema.Image},
+		}
 	case "jekyll", "astro", "eleventy":
 		return []schema.Field{desc, {Name: "image", Label: "Image", Type: schema.Image}}
 	case "zola":
@@ -199,9 +210,16 @@ func socialPart(tagged string, heads []string, can bool, snippet string) Part {
 		p.Can, p.Files = true, heads
 		p.How += "; the app can add them to " + heads[0]
 	case len(heads) > 1:
-		p.Notes = []string{"More than one of the site's templates closes <head> (" + strings.Join(heads, ", ") + "), so the app doesn't pick one. Add this before </head> in the base one: " + snippet}
+		p.Notes = []string{
+			"More than one of the site's templates closes <head> (" + strings.Join(
+				heads,
+				", ",
+			) + "), so the app doesn't pick one. Add this before </head> in the base one: " + snippet,
+		}
 	default:
-		p.Notes = []string{"The site's <head> comes from its theme. Copy the theme's head template into the site and add this before </head>: " + snippet}
+		p.Notes = []string{
+			"The site's <head> comes from its theme. Copy the theme's head template into the site and add this before </head>: " + snippet,
+		}
 	}
 	return p
 }
@@ -254,21 +272,46 @@ func hugoSEO(site fs.FS, st *SEOStatus) error {
 	st.SiteURL = str(b)
 	editable := c.readOnly == ""
 	_, dk, _ := lookup(c.fields, "disableKinds")
-	st.Sitemap = Part{State: PartOn, How: "Hugo's built-in sitemap", Path: "/sitemap.xml", Files: []string{name}, Can: editable}
+	st.Sitemap = Part{
+		State: PartOn,
+		How:   "Hugo's built-in sitemap",
+		Path:  "/sitemap.xml",
+		Files: []string{name},
+		Can:   editable,
+	}
 	if hasFold(list(dk), "sitemap") {
 		st.Sitemap.State = PartOff
 	}
 	if t := firstFile(site, "layouts/sitemap.xml", "layouts/_default/sitemap.xml"); t != "" {
-		st.Sitemap.How, st.Sitemap.Files = "Hugo's sitemap, with the site's template "+t, []string{name, t}
+		st.Sitemap.How, st.Sitemap.Files = "Hugo's sitemap, with the site's template "+t, []string{
+			name,
+			t,
+		}
 	}
 	_, rb, _ := lookup(c.fields, "enableRobotsTXT")
 	switch on, _ := rb.(bool); {
 	case exists(site, "static/robots.txt"):
-		st.Robots = Part{State: PartOwn, How: "static/robots.txt", Path: "/robots.txt", Files: []string{"static/robots.txt"}}
+		st.Robots = Part{
+			State: PartOwn,
+			How:   "static/robots.txt",
+			Path:  "/robots.txt",
+			Files: []string{"static/robots.txt"},
+		}
 	case on:
-		st.Robots = Part{State: PartOn, How: "made by Hugo (enableRobotsTXT)", Path: "/robots.txt", Files: []string{name}}
+		st.Robots = Part{
+			State: PartOn,
+			How:   "made by Hugo (enableRobotsTXT)",
+			Path:  "/robots.txt",
+			Files: []string{name},
+		}
 	default:
-		st.Robots = Part{State: PartNone, How: "Hugo can make one (enableRobotsTXT)", Path: "/robots.txt", Files: []string{name}, Can: editable}
+		st.Robots = Part{
+			State: PartNone,
+			How:   "Hugo can make one (enableRobotsTXT)",
+			Path:  "/robots.txt",
+			Files: []string{name},
+			Can:   editable,
+		}
 	}
 	_, th, _ := lookup(c.fields, "theme")
 	var theirs []string
@@ -296,12 +339,20 @@ func zolaSEO(site fs.FS, st *SEOStatus) error {
 	st.Sitemap = Part{State: PartOn, How: "Zola always builds a sitemap", Path: "/sitemap.xml"}
 	st.Robots = Part{State: PartOn, How: "Zola always builds robots.txt", Path: "/robots.txt"}
 	if t := firstFile(site, "templates/robots.txt"); t != "" {
-		st.Robots.State, st.Robots.How, st.Robots.Files = PartOwn, "Zola, with the site's template "+t, []string{t}
+		st.Robots.State, st.Robots.How, st.Robots.Files = PartOwn, "Zola, with the site's template "+t, []string{
+			t,
+		}
 	}
-	tagged, _ := findSocial(site, templates(site, []string{".html"}, "templates"), templates(site, []string{".html"}, "themes"))
+	tagged, _ := findSocial(
+		site,
+		templates(site, []string{".html"}, "templates"),
+		templates(site, []string{".html"}, "themes"),
+	)
 	st.Social = socialPart(tagged, nil, false, "")
 	if tagged == "" {
-		st.Social.Notes = []string{"Zola has no built-in sharing tags: add <meta property=\"og:title\"> and friends to the site's base template."}
+		st.Social.Notes = []string{
+			"Zola has no built-in sharing tags: add <meta property=\"og:title\"> and friends to the site's base template.",
+		}
 	}
 	return nil
 }
@@ -332,17 +383,30 @@ func jekyllSEO(site fs.FS, st *SEOStatus) error {
 	if gemB != nil {
 		files = append(files, "Gemfile")
 	}
-	st.Sitemap = Part{State: PartOff, How: "the jekyll-sitemap plugin", Path: "/sitemap.xml", Files: files, Can: editable}
+	st.Sitemap = Part{
+		State: PartOff,
+		How:   "the jekyll-sitemap plugin",
+		Path:  "/sitemap.xml",
+		Files: files,
+		Can:   editable,
+	}
 	if on("jekyll-sitemap") {
 		st.Sitemap.State = PartOn
 	} else if own := firstFile(site, "sitemap.xml"); own != "" {
 		st.Sitemap = Part{State: PartOwn, How: own, Path: "/sitemap.xml", Files: []string{own}}
 	}
 	if gemB != nil && exists(site, "Gemfile.lock") {
-		st.Sitemap.Notes = []string{"Turning plugins on or off changes the Gemfile: run bundle install and commit Gemfile.lock."}
+		st.Sitemap.Notes = []string{
+			"Turning plugins on or off changes the Gemfile: run bundle install and commit Gemfile.lock.",
+		}
 	}
 	if exists(site, "robots.txt") {
-		st.Robots = Part{State: PartOwn, How: "robots.txt", Path: "/robots.txt", Files: []string{"robots.txt"}}
+		st.Robots = Part{
+			State: PartOwn,
+			How:   "robots.txt",
+			Path:  "/robots.txt",
+			Files: []string{"robots.txt"},
+		}
 	} else {
 		st.Robots = Part{State: PartNone, How: "the app can add a robots.txt", Path: "/robots.txt", Files: []string{"robots.txt"}, Can: true}
 	}
@@ -360,10 +424,17 @@ func jekyllSEO(site fs.FS, st *SEOStatus) error {
 	case tagged != "":
 		st.Social = Part{State: PartOwn, How: "sharing tags in " + tagged, Files: []string{tagged}}
 		if strings.Contains(mustRead(site, tagged), "seo") && !on("jekyll-seo-tag") {
-			st.Social.Notes = []string{tagged + " uses {% seo %}, but the jekyll-seo-tag plugin isn't turned on."}
+			st.Social.Notes = []string{
+				tagged + " uses {% seo %}, but the jekyll-seo-tag plugin isn't turned on.",
+			}
 		}
 	case minima:
-		st.Social = Part{State: PartNone, How: "the jekyll-seo-tag plugin (the minima theme already places it)", Files: files, Can: editable}
+		st.Social = Part{
+			State: PartNone,
+			How:   "the jekyll-seo-tag plugin (the minima theme already places it)",
+			Files: files,
+			Can:   editable,
+		}
 	default:
 		st.Social = socialPart("", heads, editable, jekyllSocial)
 		st.Social.How = "the jekyll-seo-tag plugin; " + st.Social.How
@@ -393,9 +464,18 @@ func astroSEO(site fs.FS, st *SEOStatus) {
 		}
 	}
 	pkg := mustRead(site, "package.json")
-	st.Sitemap = Part{State: PartNone, How: "Astro's sitemap integration: run npx astro add sitemap (it needs the site address set as site in astro.config)", Path: "/sitemap-index.xml"}
+	st.Sitemap = Part{
+		State: PartNone,
+		How:   "Astro's sitemap integration: run npx astro add sitemap (it needs the site address set as site in astro.config)",
+		Path:  "/sitemap-index.xml",
+	}
 	if strings.Contains(pkg, "@astrojs/sitemap") || strings.Contains(cfg, "@astrojs/sitemap") {
-		st.Sitemap = Part{State: PartOwn, How: "Astro's sitemap integration", Path: "/sitemap-index.xml", Files: []string{"package.json"}}
+		st.Sitemap = Part{
+			State: PartOwn,
+			How:   "Astro's sitemap integration",
+			Path:  "/sitemap-index.xml",
+			Files: []string{"package.json"},
+		}
 	} else if own := firstFile(site, "src/pages/sitemap.xml.js", "src/pages/sitemap.xml.ts", "public/sitemap.xml"); own != "" {
 		st.Sitemap = Part{State: PartOwn, How: own, Path: "/sitemap.xml", Files: []string{own}}
 	}
@@ -404,10 +484,16 @@ func astroSEO(site fs.FS, st *SEOStatus) {
 	} else {
 		st.Robots = Part{State: PartNone, How: "the app can add public/robots.txt", Path: "/robots.txt", Files: []string{"public/robots.txt"}, Can: true}
 	}
-	tagged, _ := findSocial(site, templates(site, []string{".astro"}, "src/layouts", "src/components", "src/pages"), nil)
+	tagged, _ := findSocial(
+		site,
+		templates(site, []string{".astro"}, "src/layouts", "src/components", "src/pages"),
+		nil,
+	)
 	st.Social = socialPart(tagged, nil, false, "")
 	if tagged == "" {
-		st.Social.Notes = []string{"Add <meta property=\"og:title\"> and friends to the layout that writes <head>, from the page's title, description and image."}
+		st.Social.Notes = []string{
+			"Add <meta property=\"og:title\"> and friends to the layout that writes <head>, from the page's title, description and image.",
+		}
 	}
 }
 
@@ -421,7 +507,13 @@ func eleventySitemapFile(site fs.FS) string {
 func eleventySEO(site fs.FS, st *SEOStatus) {
 	file := eleventySitemapFile(site)
 	dir := path.Dir(file)
-	st.Sitemap = Part{State: PartNone, How: "Eleventy has no built-in sitemap; the app can add " + file + ", with no new dependencies", Path: "/sitemap.xml", Files: []string{file}, Can: true}
+	st.Sitemap = Part{
+		State: PartNone,
+		How:   "Eleventy has no built-in sitemap; the app can add " + file + ", with no new dependencies",
+		Path:  "/sitemap.xml",
+		Files: []string{file},
+		Can:   true,
+	}
 	if b, err := fs.ReadFile(site, file); err == nil {
 		if s, ok := (appFeed{template: eleventySitemap}).parse(b); ok {
 			st.Sitemap.State, st.Sitemap.How, st.SiteURL = PartApp, "a sitemap file the app wrote ("+file+")", s.SiteURL
@@ -447,10 +539,21 @@ func eleventySEO(site fs.FS, st *SEOStatus) {
 	} else {
 		st.Robots = Part{State: PartNone, How: "the app can add " + path.Join(dir, "robots.11ty.cjs"), Path: "/robots.txt", Files: []string{path.Join(dir, "robots.11ty.cjs")}, Can: true}
 	}
-	tagged, _ := findSocial(site, templates(site, []string{".njk", ".liquid", ".html", ".11ty.js", ".11ty.cjs"}, path.Join(dir, "_includes"), path.Join(dir, "_layouts")), nil)
+	tagged, _ := findSocial(
+		site,
+		templates(
+			site,
+			[]string{".njk", ".liquid", ".html", ".11ty.js", ".11ty.cjs"},
+			path.Join(dir, "_includes"),
+			path.Join(dir, "_layouts"),
+		),
+		nil,
+	)
 	st.Social = socialPart(tagged, nil, false, "")
 	if tagged == "" {
-		st.Social.Notes = []string{"Add <meta property=\"og:title\"> and friends to the layout that writes <head>, from the page's title, description and image."}
+		st.Social.Notes = []string{
+			"Add <meta property=\"og:title\"> and friends to the layout that writes <head>, from the page's title, description and image.",
+		}
 	}
 }
 
@@ -470,7 +573,11 @@ func ApplySEO(site fs.FS, cs []schema.Collection, want SEOChange) (map[string][]
 		on := st.Sitemap.State == PartOn || st.Sitemap.State == PartApp
 		if *want.Sitemap != on {
 			if !st.Sitemap.Can {
-				return nil, fmt.Errorf("%w: the app can't change this site's sitemap: %s", ErrInvalid, st.Sitemap.How)
+				return nil, fmt.Errorf(
+					"%w: the app can't change this site's sitemap: %s",
+					ErrInvalid,
+					st.Sitemap.How,
+				)
 			}
 			if err := applySitemap(site, st, *want.Sitemap, siteURL, out); err != nil {
 				return nil, err
@@ -487,7 +594,11 @@ func ApplySEO(site fs.FS, cs []schema.Collection, want SEOChange) (map[string][]
 	}
 	if want.Social && st.Social.State != PartOn && st.Social.State != PartOwn {
 		if !st.Social.Can {
-			return nil, fmt.Errorf("%w: the app can't set up sharing tags here: %s", ErrInvalid, strings.Join(st.Social.Notes, " "))
+			return nil, fmt.Errorf(
+				"%w: the app can't set up sharing tags here: %s",
+				ErrInvalid,
+				strings.Join(st.Social.Notes, " "),
+			)
 		}
 		if err := applySocial(site, st, out); err != nil {
 			return nil, err
@@ -534,7 +645,10 @@ func applySitemap(site fs.FS, st SEOStatus, on bool, siteURL string, out map[str
 			return nil
 		}
 		if err := checkSiteURL(siteURL); err != nil || siteURL == "" {
-			return fmt.Errorf("%w: a sitemap needs the site's full URL, like https://example.com/", ErrInvalid)
+			return fmt.Errorf(
+				"%w: a sitemap needs the site's full URL, like https://example.com/",
+				ErrInvalid,
+			)
 		}
 		b, err := renderWith(eleventySitemap, Settings{SiteURL: siteURL, Collections: []Source{}})
 		if err != nil {
@@ -548,7 +662,8 @@ func applySitemap(site fs.FS, st SEOStatus, on bool, siteURL string, out map[str
 
 func applyRobots(site fs.FS, st SEOStatus, siteURL string, out map[string][]byte) error {
 	sitemap := ""
-	if st.Sitemap.State == PartOn || st.Sitemap.State == PartApp || st.Sitemap.State == PartOwn || out[st.Sitemap.Files0()] != nil {
+	if st.Sitemap.State == PartOn || st.Sitemap.State == PartApp || st.Sitemap.State == PartOwn ||
+		out[st.Sitemap.Files0()] != nil {
 		sitemap = st.Sitemap.Path
 	}
 	switch st.Generator {
@@ -572,7 +687,11 @@ func applyRobots(site fs.FS, st SEOStatus, siteURL string, out map[string][]byte
 		return nil
 	case "eleventy":
 		text := robotsText(siteURL, sitemap)
-		out[st.Robots.Files[0]] = []byte("// robots.txt written by the app (Settings > SEO).\nmodule.exports = class Robots {\n  data() {\n    return { permalink: \"/robots.txt\", eleventyExcludeFromCollections: true };\n  }\n\n  render() {\n    return " + jsString(text) + ";\n  }\n};\n")
+		out[st.Robots.Files[0]] = []byte(
+			"// robots.txt written by the app (Settings > SEO).\nmodule.exports = class Robots {\n  data() {\n    return { permalink: \"/robots.txt\", eleventyExcludeFromCollections: true };\n  }\n\n  render() {\n    return " + jsString(
+				text,
+			) + ";\n  }\n};\n",
+		)
 		return nil
 	}
 	return fmt.Errorf("%w: no robots.txt setup for %s", ErrInvalid, st.Generator)

@@ -34,10 +34,14 @@ func TestParseDecapFixture(t *testing.T) {
 	if notes.Name != "notes" || notes.Filename != "{slug}.mdx" || notes.Format != TOMLFrontmatter {
 		t.Errorf("notes = %+v", notes)
 	}
-	if got, want := shapes(notes.Fields), []string{"title: string required"}; !reflect.DeepEqual(got, want) {
+	if got, want := shapes(notes.Fields), []string{"title: string required"}; !reflect.DeepEqual(
+		got,
+		want,
+	) {
 		t.Errorf("notes fields = %q, want %q", got, want)
 	}
-	if len(s.Warnings) != 1 || !strings.Contains(s.Warnings[0], "author") || !strings.Contains(s.Warnings[0], "relation") {
+	if len(s.Warnings) != 1 || !strings.Contains(s.Warnings[0], "author") ||
+		!strings.Contains(s.Warnings[0], "relation") {
 		t.Errorf("Warnings = %q", s.Warnings)
 	}
 	if len(s.Files) == 0 || !strings.HasPrefix(s.Files[0].Name, "pages/") || s.Files[0].Path == "" {
@@ -101,11 +105,19 @@ func TestParseDecapMapping(t *testing.T) {
 func TestParseDecapErrors(t *testing.T) {
 	tests := []struct{ name, in, want string }{
 		{"collections is not a list", "collections: 5\n", "line 1"},
-		{"field without a name", "collections:\n  - name: a\n    folder: x\n    fields:\n      - { widget: string }\n", "line 5"},
+		{
+			"field without a name",
+			"collections:\n  - name: a\n    folder: x\n    fields:\n      - { widget: string }\n",
+			"line 5",
+		},
 		{"collection without a name", "collections:\n  - folder: x\n", "name"},
 		{"collection is not a map", "collections:\n  - text\n", "line 2"},
 		{"invalid YAML", "collections: [\n", "line"},
-		{"required is not a bool", "collections:\n  - name: a\n    folder: x\n    fields:\n      - { name: t, required: 5 }\n", "required"},
+		{
+			"required is not a bool",
+			"collections:\n  - name: a\n    folder: x\n    fields:\n      - { name: t, required: 5 }\n",
+			"required",
+		},
 	}
 	for _, tt := range tests {
 		_, err := ParseDecap([]byte(tt.in))

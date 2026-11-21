@@ -13,7 +13,9 @@ import (
 )
 
 // fediverseSite is the content site on a Service signed in to the fake server.
-func fediverseSite(t *testing.T) (*testgit.Server, *fakemasto.Server, *Service, SiteSummary, FediverseIdentity) {
+func fediverseSite(
+	t *testing.T,
+) (*testgit.Server, *fakemasto.Server, *Service, SiteSummary, FediverseIdentity) {
 	t.Helper()
 	srv, url := seedFiles(t, contentFiles)
 	f := fakemasto.New()
@@ -28,7 +30,13 @@ func fediverseSite(t *testing.T) (*testgit.Server, *fakemasto.Server, *Service, 
 func fediverseInput(x FediverseIdentity) FediverseSettingsInput {
 	return FediverseSettingsInput{
 		IdentityID: x.ID, URL: "https://blog.example.com/",
-		Collections: map[string]schema.FediverseCollection{"posts": {Post: schema.FediversePostExplicit, URL: "/posts/{slug}/", Visibility: "unlisted"}},
+		Collections: map[string]schema.FediverseCollection{
+			"posts": {
+				Post:       schema.FediversePostExplicit,
+				URL:        "/posts/{slug}/",
+				Visibility: "unlisted",
+			},
+		},
 	}
 }
 
@@ -98,7 +106,8 @@ func TestFediverseSaveRefusedWithoutSiteAddress(t *testing.T) {
 	in := fediverseInput(x)
 	in.URL = ""
 	before := commitCount(t, srv)
-	if _, err := s.SaveFediverseSettings(context.Background(), site.ID, in); err == nil || !strings.Contains(err.Error(), "address") {
+	if _, err := s.SaveFediverseSettings(context.Background(), site.ID, in); err == nil ||
+		!strings.Contains(err.Error(), "address") {
 		t.Fatalf("err = %v, want a message about the site address", err)
 	}
 	if commitCount(t, srv) != before {
@@ -115,11 +124,13 @@ func TestFediverseKeyFixedOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	in.Key = "other"
-	if _, err := s.SaveFediverseSettings(ctx, site.ID, in); err == nil || !strings.Contains(err.Error(), "key") {
+	if _, err := s.SaveFediverseSettings(ctx, site.ID, in); err == nil ||
+		!strings.Contains(err.Error(), "key") {
 		t.Fatalf("changing the key = %v", err)
 	}
 	in.Key = ""
-	if st, err := s.SaveFediverseSettings(ctx, site.ID, in); err != nil || st.Settings.Key != "social" {
+	if st, err := s.SaveFediverseSettings(ctx, site.ID, in); err != nil ||
+		st.Settings.Key != "social" {
 		t.Fatalf("an empty key keeps it: %+v, %v", st, err)
 	}
 }

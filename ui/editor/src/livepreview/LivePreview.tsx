@@ -18,12 +18,32 @@ export interface LivePreviewProps {
 }
 
 /** The live preview in whatever state the generator is in. */
-export function LivePreview({ status, page, busy, error, onStart, onCheckAgain, onCopy, onOpenUrl, onOpenBrowser, onGetComplete }: LivePreviewProps) {
+export function LivePreview({
+  status,
+  page,
+  busy,
+  error,
+  onStart,
+  onCheckAgain,
+  onCopy,
+  onOpenUrl,
+  onOpenBrowser,
+  onGetComplete,
+}: LivePreviewProps) {
   switch (status.state) {
     case "unavailable":
-      return <p className="pe-live-note">{status.message || "The live preview isn't available here."}</p>;
+      return (
+        <p className="pe-live-note">{status.message || "The live preview isn't available here."}</p>
+      );
     case "missing":
-      return <PreviewMissing needs={status.needs} onCopy={onCopy} onOpenUrl={onOpenUrl} onCheckAgain={onCheckAgain} />;
+      return (
+        <PreviewMissing
+          needs={status.needs}
+          onCopy={onCopy}
+          onOpenUrl={onOpenUrl}
+          onCheckAgain={onCheckAgain}
+        />
+      );
     case "starting":
       return <p role="status">Starting the preview…</p>;
     case "failed":
@@ -31,17 +51,32 @@ export function LivePreview({ status, page, busy, error, onStart, onCheckAgain, 
         <div className="pe-live-failed">
           <p>{status.message || "The preview could not start."}</p>
           {status.log && <pre>{status.log}</pre>}
-          <button type="button" onClick={onStart}>Try again</button>
+          <button type="button" onClick={onStart}>
+            Try again
+          </button>
         </div>
       );
     case "ready":
       return (
         <div>
-          {page ? <PreviewFrame url={page.url} note={page.note} onOpenBrowser={onOpenBrowser} /> : <p role="status">Loading the page…</p>}
-          <PreviewLimits limits={status.limits} busy={busy} error={error} onGetComplete={onGetComplete} />
+          {page ? (
+            <PreviewFrame url={page.url} note={page.note} onOpenBrowser={onOpenBrowser} />
+          ) : (
+            <p role="status">Loading the page…</p>
+          )}
+          <PreviewLimits
+            limits={status.limits}
+            busy={busy}
+            error={error}
+            onGetComplete={onGetComplete}
+          />
         </div>
       );
     default:
-      return <button type="button" onClick={onStart}>Start preview</button>;
+      return (
+        <button type="button" onClick={onStart}>
+          Start preview
+        </button>
+      );
   }
 }

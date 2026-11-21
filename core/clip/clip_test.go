@@ -24,7 +24,10 @@ func TestFetch(t *testing.T) {
 	article := fixture(t, "article.html")
 	var gotUA string
 	mux := http.NewServeMux()
-	mux.HandleFunc("/old", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/article", http.StatusFound) })
+	mux.HandleFunc(
+		"/old",
+		func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/article", http.StatusFound) },
+	)
 	mux.HandleFunc("/article", func(w http.ResponseWriter, r *http.Request) {
 		gotUA = r.UserAgent()
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -38,7 +41,10 @@ func TestFetch(t *testing.T) {
 		w.Header().Set("Content-Type", "text/html")
 		_, _ = w.Write(bytes.Repeat([]byte("a"), 6<<20))
 	})
-	mux.HandleFunc("/forbidden", func(w http.ResponseWriter, r *http.Request) { http.Error(w, "no", http.StatusForbidden) })
+	mux.HandleFunc(
+		"/forbidden",
+		func(w http.ResponseWriter, r *http.Request) { http.Error(w, "no", http.StatusForbidden) },
+	)
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
@@ -79,7 +85,13 @@ func TestFetch(t *testing.T) {
 }
 
 func TestExtract(t *testing.T) {
-	a, err := Extract(Page{URL: "https://www.example.com/a", HTML: fixture(t, "article.html"), ContentType: "text/html; charset=utf-8"})
+	a, err := Extract(
+		Page{
+			URL:         "https://www.example.com/a",
+			HTML:        fixture(t, "article.html"),
+			ContentType: "text/html; charset=utf-8",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +110,13 @@ func TestExtract(t *testing.T) {
 		t.Errorf("Markdown keeps the navigation:\n%s", a.Markdown)
 	}
 
-	l, err := Extract(Page{URL: "https://example.com/l", HTML: fixture(t, "latin1.html"), ContentType: "text/html"})
+	l, err := Extract(
+		Page{
+			URL:         "https://example.com/l",
+			HTML:        fixture(t, "latin1.html"),
+			ContentType: "text/html",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +124,10 @@ func TestExtract(t *testing.T) {
 		t.Errorf("windows-1252 page not decoded:\n%s", l.Markdown)
 	}
 
-	if _, err := Extract(Page{URL: "https://example.com/e", HTML: []byte("<html><body></body></html>")}); !errors.Is(err, ErrNoContent) {
+	if _, err := Extract(Page{URL: "https://example.com/e", HTML: []byte("<html><body></body></html>")}); !errors.Is(
+		err,
+		ErrNoContent,
+	) {
 		t.Errorf("empty page: err = %v, want ErrNoContent", err)
 	}
 }

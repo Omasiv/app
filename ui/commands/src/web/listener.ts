@@ -8,7 +8,11 @@ function inField(t: EventTarget | null): boolean {
 }
 
 /** One keydown listener for every shortcut in the registry; re-bound when the set of keys changes. */
-export function attachKeys(target: Window | Document | Element | undefined, registry: Registry, platform: "mac" | "other"): () => void {
+export function attachKeys(
+  target: Window | Document | Element | undefined,
+  registry: Registry,
+  platform: "mac" | "other",
+): () => void {
   const on = target ?? document;
   // $mod resolved here, not by tinykeys (which reads the platform once at import), so hints and matching agree.
   const mod = platform === "mac" ? "Meta" : "Control";

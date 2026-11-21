@@ -9,10 +9,19 @@ export function toggleWrap(view: EditorView, marker: string): void {
   const before = doc.sliceString(Math.max(0, from - n), from);
   const after = doc.sliceString(to, Math.min(doc.length, to + n));
   if (before === marker && after === marker) {
-    view.dispatch({ changes: [{ from: from - n, to: from }, { from: to, to: to + n }], selection: { anchor: from - n, head: to - n } });
+    view.dispatch({
+      changes: [
+        { from: from - n, to: from },
+        { from: to, to: to + n },
+      ],
+      selection: { anchor: from - n, head: to - n },
+    });
   } else {
     const text = doc.sliceString(from, to);
-    view.dispatch({ changes: { from, to, insert: marker + text + marker }, selection: { anchor: from + n, head: from + n + text.length } });
+    view.dispatch({
+      changes: { from, to, insert: marker + text + marker },
+      selection: { anchor: from + n, head: from + n + text.length },
+    });
   }
   view.focus();
 }
@@ -27,7 +36,9 @@ export function toggleLinePrefix(view: EditorView, prefix: string): void {
   for (let i = first; i <= last; i++) lines.push(doc.line(i));
   const all = lines.every((l) => l.text.startsWith(prefix));
   view.dispatch({
-    changes: lines.map((l) => (all ? { from: l.from, to: l.from + prefix.length } : { from: l.from, insert: prefix })),
+    changes: lines.map((l) =>
+      all ? { from: l.from, to: l.from + prefix.length } : { from: l.from, insert: prefix },
+    ),
   });
   view.focus();
 }

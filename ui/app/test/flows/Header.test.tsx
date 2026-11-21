@@ -79,7 +79,9 @@ describe("Header", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     await user.click(toggle);
     expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
-    expect(screen.getByRole("button", { name: /show sidebar/i }).getAttribute("aria-expanded")).toBe("false");
+    expect(
+      screen.getByRole("button", { name: /show sidebar/i }).getAttribute("aria-expanded"),
+    ).toBe("false");
     await user.click(screen.getByRole("button", { name: /show sidebar/i }));
     expect(screen.getByRole("navigation", { name: "Site" })).toBeTruthy();
     expect(within(header()).queryByRole("button", { name: /full screen/i })).toBeNull();
@@ -106,7 +108,9 @@ describe("Header search", () => {
   it("opens the command palette from the search pill", async () => {
     const user = userEvent.setup();
     await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
-    await user.click(await within(await screen.findByRole("banner")).findByRole("button", { name: "Search" }));
+    await user.click(
+      await within(await screen.findByRole("banner")).findByRole("button", { name: "Search" }),
+    );
     expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 });

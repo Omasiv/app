@@ -39,7 +39,9 @@ type deviceHost interface {
 }
 
 // deviceHostFor returns the sign-in client for a host name, and the account kind and host kind it makes.
-func (s *Service) deviceHostFor(host string) (dh deviceHost, auth AuthKind, kind hosts.Kind, ok bool) {
+func (s *Service) deviceHostFor(
+	host string,
+) (dh deviceHost, auth AuthKind, kind hosts.Kind, ok bool) {
 	switch {
 	case host == s.gh.Host():
 		return s.gh, AuthGitHubApp, hosts.GitHub, true
@@ -149,7 +151,11 @@ func (s *Service) freshToken(ctx context.Context, a Account) (string, error) {
 	st, err := s.readStoredToken(a.ID)
 	switch {
 	case errors.Is(err, secrets.ErrNotFound):
-		return "", fmt.Errorf("%w: account %q has no stored sign-in; sign in again", ErrAuth, a.Label)
+		return "", fmt.Errorf(
+			"%w: account %q has no stored sign-in; sign in again",
+			ErrAuth,
+			a.Label,
+		)
 	case errors.Is(err, ErrAuth):
 		return "", err
 	case err != nil:
@@ -159,7 +165,11 @@ func (s *Service) freshToken(ctx context.Context, a Account) (string, error) {
 	if st.AccessExpires.IsZero() || now.Before(st.AccessExpires.Add(-refreshBefore)) {
 		return st.Access, nil
 	}
-	again := fmt.Errorf("%w: the sign-in of account %q has expired; sign in again", ErrAuth, a.Label)
+	again := fmt.Errorf(
+		"%w: the sign-in of account %q has expired; sign in again",
+		ErrAuth,
+		a.Label,
+	)
 	if st.Refresh == "" || !st.RefreshExpires.IsZero() && !now.Before(st.RefreshExpires) {
 		return "", again
 	}
@@ -188,7 +198,14 @@ func (s *Service) freshToken(ctx context.Context, a Account) (string, error) {
 // the GitHub user u and writes its tokens: secret first, accounts.json second,
 // as AddAccount does. An update is refused with ErrAccountMismatch if the
 // account belongs to another GitHub user.
-func (s *Service) saveSignInAccount(dh deviceHost, auth AuthKind, kind hosts.Kind, accountID string, u hosts.User, t hosts.Token) (Account, error) {
+func (s *Service) saveSignInAccount(
+	dh deviceHost,
+	auth AuthKind,
+	kind hosts.Kind,
+	accountID string,
+	u hosts.User,
+	t hosts.Token,
+) (Account, error) {
 	host := dh.Host()
 	remoteID := strconv.FormatInt(u.ID, 10)
 	st := newStoredToken(t, s.now())

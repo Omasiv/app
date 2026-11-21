@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { createRegistry, type Command } from "../../src";
 
-const cmd = (id: string, extra: Partial<Command> = {}): Command => ({ id, title: id, run: () => {}, ...extra });
+const cmd = (id: string, extra: Partial<Command> = {}): Command => ({
+  id,
+  title: id,
+  run: () => {},
+  ...extra,
+});
 
 describe("registry", () => {
   it("the newest context wins a shortcut; removing it brings back the older", () => {

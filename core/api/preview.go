@@ -65,37 +65,112 @@ func previewCommandFor(generator, dir string) (previewCommand, bool) {
 	switch generator {
 	case "hugo":
 		return previewCommand{
-			Argv:  []string{"hugo", "server", "--bind", "127.0.0.1", "--port", "{port}", "--disableFastRender"},
-			Needs: []PreviewNeed{{Name: "Hugo", Program: "hugo", Command: "brew install hugo", URL: "https://gohugo.io/installation/"}},
+			Argv: []string{
+				"hugo",
+				"server",
+				"--bind",
+				"127.0.0.1",
+				"--port",
+				"{port}",
+				"--disableFastRender",
+			},
+			Needs: []PreviewNeed{
+				{
+					Name:    "Hugo",
+					Program: "hugo",
+					Command: "brew install hugo",
+					URL:     "https://gohugo.io/installation/",
+				},
+			},
 		}, true
 	case "zola":
 		return previewCommand{
-			Argv:  []string{"zola", "serve", "--interface", "127.0.0.1", "--port", "{port}"},
-			Needs: []PreviewNeed{{Name: "Zola", Program: "zola", Command: "brew install zola", URL: "https://www.getzola.org/documentation/getting-started/installation/"}},
+			Argv: []string{"zola", "serve", "--interface", "127.0.0.1", "--port", "{port}"},
+			Needs: []PreviewNeed{
+				{
+					Name:    "Zola",
+					Program: "zola",
+					Command: "brew install zola",
+					URL:     "https://www.getzola.org/documentation/getting-started/installation/",
+				},
+			},
 		}, true
 	case "jekyll":
 		return previewCommand{
-			Argv: []string{"bundle", "exec", "jekyll", "serve", "--host", "127.0.0.1", "--port", "{port}", "--livereload"},
+			Argv: []string{
+				"bundle",
+				"exec",
+				"jekyll",
+				"serve",
+				"--host",
+				"127.0.0.1",
+				"--port",
+				"{port}",
+				"--livereload",
+			},
 			Needs: []PreviewNeed{
-				{Name: "Ruby and Bundler", Program: "bundle", Command: "brew install ruby && gem install bundler", URL: "https://jekyllrb.com/docs/installation/"},
-				{Name: "Gems", Path: "Gemfile.lock", Command: in + "bundle install", URL: "https://jekyllrb.com/docs/installation/"},
+				{
+					Name:    "Ruby and Bundler",
+					Program: "bundle",
+					Command: "brew install ruby && gem install bundler",
+					URL:     "https://jekyllrb.com/docs/installation/",
+				},
+				{
+					Name:    "Gems",
+					Path:    "Gemfile.lock",
+					Command: in + "bundle install",
+					URL:     "https://jekyllrb.com/docs/installation/",
+				},
 			},
 		}, true
 	case "astro":
 		return previewCommand{
-			Argv: []string{"node", "node_modules/astro/astro.js", "dev", "--host", "127.0.0.1", "--port", "{port}"},
+			Argv: []string{
+				"node",
+				"node_modules/astro/astro.js",
+				"dev",
+				"--host",
+				"127.0.0.1",
+				"--port",
+				"{port}",
+			},
 			Needs: []PreviewNeed{
-				{Name: "Node.js", Program: "node", Command: "brew install node", URL: "https://nodejs.org/en/download"},
-				{Name: "Packages", Path: "node_modules", Command: in + "npm install", URL: "https://docs.astro.build/en/install-and-setup/"},
+				{
+					Name:    "Node.js",
+					Program: "node",
+					Command: "brew install node",
+					URL:     "https://nodejs.org/en/download",
+				},
+				{
+					Name:    "Packages",
+					Path:    "node_modules",
+					Command: in + "npm install",
+					URL:     "https://docs.astro.build/en/install-and-setup/",
+				},
 			},
 		}, true
 	case "eleventy":
 		return previewCommand{
-			Argv:    []string{"node", "node_modules/@11ty/eleventy/cmd.cjs", "--serve", "--port={port}"},
+			Argv: []string{
+				"node",
+				"node_modules/@11ty/eleventy/cmd.cjs",
+				"--serve",
+				"--port={port}",
+			},
 			Exposed: true, // Eleventy's dev server has no host option on the command line
 			Needs: []PreviewNeed{
-				{Name: "Node.js", Program: "node", Command: "brew install node", URL: "https://nodejs.org/en/download"},
-				{Name: "Packages", Path: "node_modules", Command: in + "npm install", URL: "https://www.11ty.dev/docs/getting-started/"},
+				{
+					Name:    "Node.js",
+					Program: "node",
+					Command: "brew install node",
+					URL:     "https://nodejs.org/en/download",
+				},
+				{
+					Name:    "Packages",
+					Path:    "node_modules",
+					Command: in + "npm install",
+					URL:     "https://www.11ty.dev/docs/getting-started/",
+				},
 			},
 		}, true
 	}
@@ -171,8 +246,10 @@ type previewRun struct {
 }
 
 func (r *previewRun) status() PreviewStatus {
-	st := PreviewStatus{State: r.state, Generator: r.generator, URL: r.url, Message: r.message, Log: r.log,
-		Needs: append([]PreviewNeed{}, r.needs...), Limits: append([]PreviewLimit{}, r.limits...)}
+	st := PreviewStatus{
+		State: r.state, Generator: r.generator, URL: r.url, Message: r.message, Log: r.log,
+		Needs: append([]PreviewNeed{}, r.needs...), Limits: append([]PreviewLimit{}, r.limits...),
+	}
 	if st.State == "" {
 		st.State = PreviewStopped
 	}
@@ -185,21 +262,50 @@ func previewLimits(res workspaceResult, generator string, exposed bool) []Previe
 	out := []PreviewLimit{}
 	first := func(p []string) []string { return append([]string(nil), p[:min(len(p), maxLimitPaths)]...) }
 	if n := len(res.NotOnDevice); n > 0 {
-		text := fmt.Sprintf("%d files over 1 MB are not on this device; the preview will show them missing.", n)
+		text := fmt.Sprintf(
+			"%d files over 1 MB are not on this device; the preview will show them missing.",
+			n,
+		)
 		if n == 1 {
 			text = "1 file over 1 MB is not on this device; the preview will show it missing."
 		}
-		out = append(out, PreviewLimit{Kind: "large", Text: text, Count: n, Paths: first(res.NotOnDevice), Fetchable: true})
+		out = append(
+			out,
+			PreviewLimit{
+				Kind:      "large",
+				Text:      text,
+				Count:     n,
+				Paths:     first(res.NotOnDevice),
+				Fetchable: true,
+			},
+		)
 	}
 	if n := len(res.Submodules); n > 0 {
-		text := fmt.Sprintf("%d folders are submodules, which this app does not fetch. A site that needs them may fail to build or look bare.", n)
+		text := fmt.Sprintf(
+			"%d folders are submodules, which this app does not fetch. A site that needs them may fail to build or look bare.",
+			n,
+		)
 		if n == 1 {
-			text = fmt.Sprintf("The folder %s is a submodule, which this app does not fetch. A site that needs it may fail to build or look bare.", res.Submodules[0])
+			text = fmt.Sprintf(
+				"The folder %s is a submodule, which this app does not fetch. A site that needs it may fail to build or look bare.",
+				res.Submodules[0],
+			)
 		}
-		out = append(out, PreviewLimit{Kind: "submodule", Text: text, Count: n, Paths: first(res.Submodules)})
+		out = append(
+			out,
+			PreviewLimit{Kind: "submodule", Text: text, Count: n, Paths: first(res.Submodules)},
+		)
 	}
 	if exposed {
-		out = append(out, PreviewLimit{Kind: "network", Text: strings.ToUpper(generator[:1]) + generator[1:] + "'s preview server cannot be limited to this computer, so other devices on your network can open the preview."})
+		out = append(
+			out,
+			PreviewLimit{
+				Kind: "network",
+				Text: strings.ToUpper(
+					generator[:1],
+				) + generator[1:] + "'s preview server cannot be limited to this computer, so other devices on your network can open the preview.",
+			},
+		)
 	}
 	return out
 }
@@ -271,7 +377,9 @@ func (s *Service) StartPreview(ctx context.Context, siteID string) error {
 	}
 	missing, err := s.previewRunner.Missing(ctx, dir, cmd.Needs)
 	if err != nil {
-		set(func(r *previewRun) { r.state, r.message, r.generator = PreviewFailed, err.Error(), gen })
+		set(
+			func(r *previewRun) { r.state, r.message, r.generator = PreviewFailed, err.Error(), gen },
+		)
 		return nil
 	}
 	limits := previewLimits(res, gen, cmd.Exposed)
@@ -294,7 +402,13 @@ func (s *Service) StartPreview(ctx context.Context, siteID string) error {
 // runPreview starts the process and then watches it. gn is the run's
 // generation when it started: if it has changed, the preview was stopped or
 // restarted and this goroutine must not touch the state.
-func (s *Service) runPreview(ctx context.Context, run *previewRun, gn int, dir string, cmd previewCommand) {
+func (s *Service) runPreview(
+	ctx context.Context,
+	run *previewRun,
+	gn int,
+	dir string,
+	cmd previewCommand,
+) {
 	proc, err := s.previewRunner.Start(ctx, dir, cmd.Argv)
 	s.mu.Lock()
 	if run.gen != gn {
@@ -376,42 +490,46 @@ func (s *Service) UpdatePreview(siteID string, e EntryEdit) error {
 	if dir == "" {
 		return errors.New("the preview has not started")
 	}
-	return s.withSiteRepo(siteID, "update preview", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		c, err := findCollection(site, e.Ref.Collection)
-		if err != nil {
-			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		var p string
-		var src []byte
-		if e.New {
-			if p, _, err = s.newEntryPath(c, e.Slug, e.Fields, site, drafts); err != nil {
+	return s.withSiteRepo(
+		siteID,
+		"update preview",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			c, err := findCollection(site, e.Ref.Collection)
+			if err != nil {
 				return err
 			}
-		} else {
-			if p, err = checkEntryPath(c, e.Ref.Path); err != nil {
+			drafts, err := draftViews(repo)
+			if err != nil {
 				return err
 			}
-			from := site
-			if d, ok := draftFor(drafts, p); ok {
-				from = d.fs
+			var p string
+			var src []byte
+			if e.New {
+				if p, _, err = s.newEntryPath(c, e.Slug, e.Fields, site, drafts); err != nil {
+					return err
+				}
+			} else {
+				if p, err = checkEntryPath(c, e.Ref.Path); err != nil {
+					return err
+				}
+				from := site
+				if d, ok := draftFor(drafts, p); ok {
+					from = d.fs
+				}
+				if src, err = fs.ReadFile(from, p); err != nil {
+					return err
+				}
 			}
-			if src, err = fs.ReadFile(from, p); err != nil {
+			data, err := applyEdit(c, src, e)
+			if err != nil {
 				return err
 			}
-		}
-		data, err := applyEdit(c, src, e)
-		if err != nil {
-			return err
-		}
-		if err := writeWorkspaceFile(dir, p, data); err != nil {
-			return err
-		}
-		return addToManifest(dir, p)
-	})
+			if err := writeWorkspaceFile(dir, p, data); err != nil {
+				return err
+			}
+			return addToManifest(dir, p)
+		},
+	)
 }
 
 // PreviewPage is the address to show for an entry: the preview's address plus
@@ -423,7 +541,10 @@ func (s *Service) PreviewPage(siteID string, ref EntryRef) (PreviewPage, error) 
 		return PreviewPage{}, errors.New("the preview is not running")
 	}
 	base := strings.TrimRight(st.URL, "/")
-	page := PreviewPage{URL: base + "/", Note: "This entry has no page address, so the front page is shown. Set the collection's page address in Settings."}
+	page := PreviewPage{
+		URL:  base + "/",
+		Note: "This entry has no page address, so the front page is shown. Set the collection's page address in Settings.",
+	}
 	err := s.withSiteFS(siteID, "preview page", func(site fs.FS) error {
 		c, err := findCollection(site, ref.Collection)
 		if errors.Is(err, ErrNotFound) {
@@ -460,19 +581,23 @@ func (s *Service) GetCompleteSite(ctx context.Context, siteID string) (PreviewSt
 		return PreviewStatus{}, errors.New("the preview has not started")
 	}
 	var res workspaceResult
-	err := s.withSiteRepo(siteID, "get complete site", func(repo *gitsync.Repo, rev string, site fs.FS) error {
-		first, err := syncWorkspace(site, dir)
-		if err != nil {
-			return err
-		}
-		for _, p := range first.NotOnDevice {
-			if _, err := repo.FetchFile(ctx, rev, p); err != nil {
-				return fmt.Errorf("fetch %s: %w", p, err)
+	err := s.withSiteRepo(
+		siteID,
+		"get complete site",
+		func(repo *gitsync.Repo, rev string, site fs.FS) error {
+			first, err := syncWorkspace(site, dir)
+			if err != nil {
+				return err
 			}
-		}
-		res, err = syncWorkspace(site, dir)
-		return err
-	})
+			for _, p := range first.NotOnDevice {
+				if _, err := repo.FetchFile(ctx, rev, p); err != nil {
+					return fmt.Errorf("fetch %s: %w", p, err)
+				}
+			}
+			res, err = syncWorkspace(site, dir)
+			return err
+		},
+	)
 	if err != nil {
 		return PreviewStatus{}, err
 	}

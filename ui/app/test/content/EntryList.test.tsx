@@ -8,10 +8,21 @@ import { renderScreen } from "../support/render";
 import { resetListMemory } from "../../src/content/list";
 
 const base: Collection = sampleSeed().schemas!.site1.collections[0];
-const posts: Collection = { ...base, fields: [...base.fields, { name: "tags", type: "list", of: "string" }] };
+const posts: Collection = {
+  ...base,
+  fields: [...base.fields, { name: "tags", type: "list", of: "string" }],
+};
 beforeEach(() => resetListMemory());
 const row = (i: number, extra: Partial<EntrySummary> = {}): EntrySummary => ({
-  ref: { collection: "posts", path: `content/posts/p${i}.md` }, slug: `p${i}`, title: `Post ${i}`, date: "", hasDraft: false, draftOnly: false, fields: {}, words: 0, ...extra,
+  ref: { collection: "posts", path: `content/posts/p${i}.md` },
+  slug: `p${i}`,
+  title: `Post ${i}`,
+  date: "",
+  hasDraft: false,
+  draftOnly: false,
+  fields: {},
+  words: 0,
+  ...extra,
 });
 
 function withRows(rows: EntrySummary[], truncated = false) {
@@ -22,9 +33,17 @@ function withRows(rows: EntrySummary[], truncated = false) {
 
 describe("EntryList", () => {
   it("shows title, date and badges, newest first with undated last", async () => {
-    const b = withRows([row(1, { date: "2026-02-01", hasDraft: true }), row(2, { draftOnly: true, hasDraft: true }), row(3, { date: "2025-01-01" })]);
-    renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
-    const items = within(await screen.findByRole("list", { name: /entries/i })).getAllByRole("listitem");
+    const b = withRows([
+      row(1, { date: "2026-02-01", hasDraft: true }),
+      row(2, { draftOnly: true, hasDraft: true }),
+      row(3, { date: "2025-01-01" }),
+    ]);
+    renderScreen(
+      <EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />,
+    );
+    const items = within(await screen.findByRole("list", { name: /entries/i })).getAllByRole(
+      "listitem",
+    );
     expect(items.map((i) => i.textContent)).toEqual([
       expect.stringMatching(/Post 1.*Draft.*2026-02-01/),
       expect.stringMatching(/Post 3.*2025-01-01/),
@@ -37,18 +56,38 @@ describe("EntryList", () => {
     const rows = Array.from({ length: 5000 }, (_, i) => row(i));
     rows[1234] = row(1234, { title: "Needle in a haystack", slug: "needle" });
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={withRows(rows, true)} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={withRows(rows, true)}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     expect(await screen.findByText(/showing the newest 5,000 entries/i)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "+ Text" }));
     await user.type(screen.getByRole("searchbox", { name: /filter/i }), "NEEDLE");
-    expect(within(screen.getByRole("list", { name: /entries/i })).getAllByRole("listitem")).toHaveLength(1);
+    expect(
+      within(screen.getByRole("list", { name: /entries/i })).getAllByRole("listitem"),
+    ).toHaveLength(1);
     await user.clear(screen.getByRole("searchbox", { name: /filter/i }));
     await user.type(screen.getByRole("searchbox", { name: /filter/i }), "p4999");
-    expect(within(screen.getByRole("list", { name: /entries/i })).getAllByRole("listitem")).toHaveLength(1); // by slug
+    expect(
+      within(screen.getByRole("list", { name: /entries/i })).getAllByRole("listitem"),
+    ).toHaveLength(1); // by slug
   });
 
   it("title is text", async () => {
-    const { container } = renderScreen(<EntryList bridge={withRows([row(1, { title: "<img src=x onerror=alert(1)>" })])} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    const { container } = renderScreen(
+      <EntryList
+        bridge={withRows([row(1, { title: "<img src=x onerror=alert(1)>" })])}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     expect(await screen.findByText("<img src=x onerror=alert(1)>")).toBeTruthy();
     expect(container.querySelector("img")).toBeNull();
   });
@@ -56,7 +95,15 @@ describe("EntryList", () => {
   it("empty collection offers a new entry", async () => {
     const onNew = vi.fn();
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={withRows([])} siteId="site1" collection={posts} onOpen={() => {}} onNew={onNew} />);
+    renderScreen(
+      <EntryList
+        bridge={withRows([])}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={onNew}
+      />,
+    );
     expect(await screen.findByText(/no entries yet/i)).toBeTruthy();
     await user.click(screen.getAllByRole("button", { name: /new entry/i })[0]);
     expect(onNew).toHaveBeenCalled();
@@ -65,28 +112,58 @@ describe("EntryList", () => {
   it("opens by click and keyboard", async () => {
     const onOpen = vi.fn();
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={createFakeBridge(sampleSeed())} siteId="site1" collection={posts} onOpen={onOpen} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={createFakeBridge(sampleSeed())}
+        siteId="site1"
+        collection={posts}
+        onOpen={onOpen}
+        onNew={() => {}}
+      />,
+    );
     await user.click(await screen.findByRole("button", { name: /^Hello/ }));
-    expect(onOpen).toHaveBeenLastCalledWith({ collection: "posts", path: "content/posts/hello.md" });
+    expect(onOpen).toHaveBeenLastCalledWith({
+      collection: "posts",
+      path: "content/posts/hello.md",
+    });
     screen.getByRole("button", { name: /^Older/ }).focus();
     await user.keyboard("{Enter}");
-    expect(onOpen).toHaveBeenLastCalledWith({ collection: "posts", path: "content/posts/older.md" });
+    expect(onOpen).toHaveBeenLastCalledWith({
+      collection: "posts",
+      path: "content/posts/older.md",
+    });
   });
 
   it("shows a load error", async () => {
     const b = createFakeBridge(sampleSeed());
     b.fail("listEntries", new Error("publish branch has not been fetched; sync the site first"));
-    renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />,
+    );
     expect((await screen.findByRole("alert")).textContent).toMatch(/sync the site first/);
   });
 
   const tagged = () =>
     withRows([
-      row(1, { title: "Plain text", date: "2026-03-01", fields: { tags: ["writing", "tools"] }, words: 420 }),
-      row(2, { title: "Why git", date: "2026-01-10", hasDraft: true, editedAt: new Date(Date.now() - 4 * 60_000).toISOString(), fields: { tags: ["git"] } }),
+      row(1, {
+        title: "Plain text",
+        date: "2026-03-01",
+        fields: { tags: ["writing", "tools"] },
+        words: 420,
+      }),
+      row(2, {
+        title: "Why git",
+        date: "2026-01-10",
+        hasDraft: true,
+        editedAt: new Date(Date.now() - 4 * 60_000).toISOString(),
+        fields: { tags: ["git"] },
+      }),
       row(3, { title: "Archive", date: "2025-12-24", fields: {} }),
     ]);
-  const titles = () => within(screen.getByRole("list", { name: /entries/i })).getAllByRole("listitem").map((li) => li.querySelector("[data-title]")?.textContent);
+  const titles = () =>
+    within(screen.getByRole("list", { name: /entries/i }))
+      .getAllByRole("listitem")
+      .map((li) => li.querySelector("[data-title]")?.textContent);
 
   async function addFilter(user: ReturnType<typeof userEvent.setup>, field: string, value: string) {
     await user.click(await screen.findByRole("button", { name: "+ Field" }));
@@ -97,7 +174,15 @@ describe("EntryList", () => {
 
   it("filters by a field chip and removes it again", async () => {
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await addFilter(user, "tags", "git");
     expect(titles()).toEqual(["Why git"]);
     expect(screen.getByText("tags: git")).toBeTruthy();
@@ -107,7 +192,15 @@ describe("EntryList", () => {
 
   it("state chips toggle", async () => {
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await user.click(await screen.findByRole("button", { name: "+ State" }));
     await user.click(await screen.findByRole("button", { name: "Draft" }));
     expect(titles()).toEqual(["Why git"]);
@@ -118,14 +211,30 @@ describe("EntryList", () => {
 
   it("sorts by title", async () => {
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await user.selectOptions(await screen.findByLabelText("Sort by"), "title");
     expect(titles()).toEqual(["Archive", "Plain text", "Why git"]);
   });
 
   it("date range keeps only dated entries inside it", async () => {
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await user.click(await screen.findByRole("button", { name: "+ Date" }));
     await user.type(await screen.findByLabelText("From"), "2026-01-01");
     expect(titles()).toEqual(["Plain text", "Why git"]);
@@ -133,17 +242,41 @@ describe("EntryList", () => {
 
   it("remembers its filters when you come back to the collection", async () => {
     const user = userEvent.setup();
-    const first = renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    const first = renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await addFilter(user, "tags", "git");
     first.unmount();
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await screen.findByRole("list", { name: /entries/i });
     expect(titles()).toEqual(["Why git"]);
   });
 
   it("shows 200 rows and loads more", async () => {
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={withRows(Array.from({ length: 450 }, (_, i) => row(i)))} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={withRows(Array.from({ length: 450 }, (_, i) => row(i)))}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await screen.findByRole("list", { name: /entries/i });
     expect(titles()).toHaveLength(200);
     await user.click(screen.getByRole("button", { name: "Show 200 more" }));
@@ -154,8 +287,18 @@ describe("EntryList", () => {
   }, 20000); // 450 rows in jsdom are slow while the whole suite runs
 
   it("a row shows tags, and saved time for a draft", async () => {
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
-    const items = within(await screen.findByRole("list", { name: /entries/i })).getAllByRole("listitem");
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
+    const items = within(await screen.findByRole("list", { name: /entries/i })).getAllByRole(
+      "listitem",
+    );
     expect(items[0].textContent).toMatch(/writing/);
     expect(items[0].textContent).toMatch(/tools/);
     expect(items[1].textContent).toMatch(/saved 4 minutes ago/);
@@ -164,29 +307,57 @@ describe("EntryList", () => {
 
   it("says when nothing matches the filters", async () => {
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await user.click(await screen.findByRole("button", { name: "+ Text" }));
     await user.type(await screen.findByRole("searchbox", { name: /filter/i }), "zzzz");
     expect(screen.getByText(/no entries match/i)).toBeTruthy();
   });
 
-  const check = (title: string) => within((screen.getByText(title)).closest("li") as HTMLElement).getByRole("checkbox", { name: `Select ${title}` });
+  const check = (title: string) =>
+    within(screen.getByText(title).closest("li") as HTMLElement).getByRole("checkbox", {
+      name: `Select ${title}`,
+    });
 
   it("a checkbox selects a row and the bar shows the count", async () => {
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await screen.findByRole("list", { name: /entries/i });
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
     await user.click(check("Plain text"));
     await user.click(check("Why git"));
     const bar = screen.getByRole("toolbar", { name: "Selection" });
     expect(bar.textContent).toMatch(/2 selected/);
-    for (const name of ["Tag", "Move", "Set field", "Delete", "Publish 2", "Clear selection"]) expect(within(bar).getByRole("button", { name })).toBeTruthy();
+    for (const name of ["Tag", "Move", "Set field", "Delete", "Publish 2", "Clear selection"])
+      expect(within(bar).getByRole("button", { name })).toBeTruthy();
   });
 
   it("shift-click selects a range", async () => {
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await screen.findByRole("list", { name: /entries/i });
     await user.click(check("Plain text"));
     await user.keyboard("{Shift>}");
@@ -197,7 +368,15 @@ describe("EntryList", () => {
 
   it("Escape clears the selection and Cmd/Ctrl+A selects every filtered row", async () => {
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await screen.findByRole("list", { name: /entries/i });
     await user.click(check("Archive"));
     await user.keyboard("{Escape}");
@@ -211,7 +390,15 @@ describe("EntryList", () => {
 
   it("changing a filter clears the selection", async () => {
     const user = userEvent.setup();
-    renderScreen(<EntryList bridge={tagged()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={tagged()}
+        siteId="site1"
+        collection={posts}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await screen.findByRole("list", { name: /entries/i });
     await user.click(check("Archive"));
     await user.click(screen.getByRole("button", { name: "+ State" }));
@@ -229,7 +416,15 @@ describe("EntryList", () => {
     it("Tag from the bar tags every selected entry and reports each", async () => {
       const b = real();
       const user = userEvent.setup();
-      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      renderScreen(
+        <EntryList
+          bridge={b}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />,
+      );
       await pick(user, "Hello", "Older");
       await user.click(screen.getByRole("button", { name: "Tag" }));
       const dialog = await screen.findByRole("dialog", { name: "Tag 2 entries" });
@@ -237,7 +432,10 @@ describe("EntryList", () => {
       await user.type(within(dialog).getByLabelText("Value"), "writing");
       await user.click(within(dialog).getByRole("button", { name: "Apply" }));
       expect(await within(dialog).findByText("2 done")).toBeTruthy();
-      expect((await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" })).fields.tags).toEqual(["writing"]);
+      expect(
+        (await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" })).fields
+          .tags,
+      ).toEqual(["writing"]);
       await user.click(within(dialog).getByRole("button", { name: "Close" }));
       expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
     });
@@ -246,7 +444,15 @@ describe("EntryList", () => {
       const b = real();
       b.fail("saveDraft", new Error("the host said no"));
       const user = userEvent.setup();
-      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      renderScreen(
+        <EntryList
+          bridge={b}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />,
+      );
       await pick(user, "Hello", "Older");
       await user.click(screen.getByRole("button", { name: "Tag" }));
       const dialog = await screen.findByRole("dialog");
@@ -262,7 +468,15 @@ describe("EntryList", () => {
     it("Delete asks first and does nothing until confirmed", async () => {
       const b = real();
       const user = userEvent.setup();
-      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      renderScreen(
+        <EntryList
+          bridge={b}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />,
+      );
       await pick(user, "Hello", "Older");
       await user.click(screen.getByRole("button", { name: "Delete" }));
       const dialog = await screen.findByRole("dialog", { name: "Delete 2 entries?" });
@@ -270,7 +484,9 @@ describe("EntryList", () => {
       await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
       expect(b.calls.some((c) => c.method === "deleteEntry")).toBe(false);
       await user.click(screen.getByRole("button", { name: "Delete" }));
-      await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete 2 entries" }));
+      await user.click(
+        within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete 2 entries" }),
+      );
       expect(await screen.findByText("2 done")).toBeTruthy();
       expect(b.calls.filter((c) => c.method === "deleteEntry")).toHaveLength(2);
     });
@@ -278,7 +494,16 @@ describe("EntryList", () => {
     it("Move picks the other collection and Set field writes the value", async () => {
       const b = real();
       const user = userEvent.setup();
-      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} collections={[posts, { name: "pages", fields: [] } as unknown as Collection]} onOpen={() => {}} onNew={() => {}} />);
+      renderScreen(
+        <EntryList
+          bridge={b}
+          siteId="site1"
+          collection={posts}
+          collections={[posts, { name: "pages", fields: [] } as unknown as Collection]}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />,
+      );
       await pick(user, "Hello");
       await user.click(screen.getByRole("button", { name: "Set field" }));
       let dialog = await screen.findByRole("dialog");
@@ -286,7 +511,10 @@ describe("EntryList", () => {
       await user.type(within(dialog).getByLabelText("Value"), "Renamed");
       await user.click(within(dialog).getByRole("button", { name: "Apply" }));
       await within(dialog).findByText("1 done");
-      expect((await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" })).fields.title).toBe("Renamed");
+      expect(
+        (await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" })).fields
+          .title,
+      ).toBe("Renamed");
       await user.click(within(dialog).getByRole("button", { name: "Close" }));
       await user.click(await screen.findByLabelText("Select Older"));
       await user.click(screen.getByRole("button", { name: "Move" }));
@@ -294,7 +522,9 @@ describe("EntryList", () => {
       await user.selectOptions(within(dialog).getByLabelText("To collection"), "pages");
       await user.click(within(dialog).getByRole("button", { name: "Apply" }));
       await within(dialog).findByText("1 done");
-      expect((await b.listDrafts("site1")).some((d) => d.action === "move" && d.collection === "pages")).toBe(true);
+      expect(
+        (await b.listDrafts("site1")).some((d) => d.action === "move" && d.collection === "pages"),
+      ).toBe(true);
     });
 
     it("Publish N reviews the selected drafts, skips entries without one, and refreshes the list", async () => {
@@ -302,22 +532,47 @@ describe("EntryList", () => {
       const e = await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" });
       await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: "Hello again" } });
       const user = userEvent.setup();
-      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      renderScreen(
+        <EntryList
+          bridge={b}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />,
+      );
       await pick(user, "Hello again", "Older");
       await user.click(screen.getByRole("button", { name: "Publish 2" }));
       const dialog = await screen.findByRole("dialog", { name: /Publish 1 change/ });
       expect(within(dialog).getByText(/Skipped Older: no draft to publish/)).toBeTruthy();
-      await vi.waitFor(() => expect(within(dialog).getByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", false));
+      await vi.waitFor(() =>
+        expect(within(dialog).getByRole("button", { name: /^Publish/ })).toHaveProperty(
+          "disabled",
+          false,
+        ),
+      );
       await user.click(within(dialog).getByRole("button", { name: /^Publish/ }));
       await within(dialog).findByText("Published");
       await user.click(within(dialog).getByRole("button", { name: "Close" }));
       expect(b.calls.filter((c) => c.method === "publish")).toHaveLength(1);
-      await vi.waitFor(() => expect(within(screen.getByRole("list", { name: /entries/i })).queryByText("Draft")).toBeNull());
+      await vi.waitFor(() =>
+        expect(
+          within(screen.getByRole("list", { name: /entries/i })).queryByText("Draft"),
+        ).toBeNull(),
+      );
     });
 
     it("Escape in a bulk dialog keeps the selection", async () => {
       const user = userEvent.setup();
-      renderScreen(<EntryList bridge={real()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      renderScreen(
+        <EntryList
+          bridge={real()}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />,
+      );
       await pick(user, "Hello", "Older");
       await user.click(screen.getByRole("button", { name: "Tag" }));
       await screen.findByRole("dialog");
@@ -328,7 +583,15 @@ describe("EntryList", () => {
 
     it("select-all behind an open dialog does not change what it applies to", async () => {
       const user = userEvent.setup();
-      renderScreen(<EntryList bridge={real()} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      renderScreen(
+        <EntryList
+          bridge={real()}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />,
+      );
       await pick(user, "Hello");
       await user.click(screen.getByRole("button", { name: "Tag" }));
       await screen.findByRole("dialog", { name: "Tag 1 entry" });
@@ -338,26 +601,53 @@ describe("EntryList", () => {
 
     it("select-all covers every filtered row, not just the page shown", async () => {
       const user = userEvent.setup();
-      renderScreen(<EntryList bridge={withRows(Array.from({ length: 450 }, (_, i) => row(i)))} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      renderScreen(
+        <EntryList
+          bridge={withRows(Array.from({ length: 450 }, (_, i) => row(i)))}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />,
+      );
       await screen.findByRole("list", { name: /entries/i });
       await user.click(document.body);
       await user.keyboard("{Control>}a{/Control}");
-      expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toMatch(/450 selected/);
+      expect(screen.getByRole("toolbar", { name: "Selection" }).textContent).toMatch(
+        /450 selected/,
+      );
     });
 
     it("entries that did not publish stay selected after Publish N closes", async () => {
       const b = real();
       for (const path of ["content/posts/hello.md", "content/posts/older.md"]) {
         const e = await b.getEntry("site1", { collection: "posts", path });
-        await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: `${e.fields.title} v2` } });
+        await b.saveDraft("site1", {
+          ref: e.ref,
+          base: e.base,
+          fields: { title: `${e.fields.title} v2` },
+        });
       }
       b.editMainElsewhere("site1", "content/posts/hello.md", { title: "Theirs" });
       const user = userEvent.setup();
-      renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      renderScreen(
+        <EntryList
+          bridge={b}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />,
+      );
       await pick(user, "Hello v2", "Older v2");
       await user.click(screen.getByRole("button", { name: "Publish 2" }));
       const dialog = await screen.findByRole("dialog", { name: /Publish 2 changes/ });
-      await vi.waitFor(() => expect(within(dialog).getByRole("button", { name: /^Publish/ })).toHaveProperty("disabled", false));
+      await vi.waitFor(() =>
+        expect(within(dialog).getByRole("button", { name: /^Publish/ })).toHaveProperty(
+          "disabled",
+          false,
+        ),
+      );
       await user.click(within(dialog).getByRole("button", { name: /^Publish/ }));
       await within(dialog).findByText(/Not published/);
       await user.click(within(dialog).getByRole("button", { name: "Close" }));
@@ -368,10 +658,20 @@ describe("EntryList", () => {
   it("the date boxes follow the collection when it changes", async () => {
     const user = userEvent.setup();
     const b = tagged();
-    const view = renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    const view = renderScreen(
+      <EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />,
+    );
     await user.click(await screen.findByRole("button", { name: "+ Date" }));
     await user.type(await screen.findByLabelText("From"), "2026-01-01");
-    view.rerender(<EntryList bridge={b} siteId="site1" collection={{ ...posts, name: "pages", label: "Pages" }} onOpen={() => {}} onNew={() => {}} />);
+    view.rerender(
+      <EntryList
+        bridge={b}
+        siteId="site1"
+        collection={{ ...posts, name: "pages", label: "Pages" }}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     await screen.findByRole("list", { name: /entries/i });
     await user.click(await screen.findByRole("button", { name: "+ Date" }));
     expect((screen.getByLabelText("From") as HTMLInputElement).value).toBe("");
@@ -380,7 +680,15 @@ describe("EntryList", () => {
   it("repeated tag values do not break the row", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      renderScreen(<EntryList bridge={withRows([row(1, { fields: { tags: ["a", "a"] } })])} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+      renderScreen(
+        <EntryList
+          bridge={withRows([row(1, { fields: { tags: ["a", "a"] } })])}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />,
+      );
       await screen.findByRole("list", { name: /entries/i });
       expect(spy.mock.calls.filter((c) => String(c[0]).includes("same key"))).toHaveLength(0);
     } finally {
@@ -390,16 +698,29 @@ describe("EntryList", () => {
 });
 
 describe("EntryList views", () => {
-  const three = [row(1, { title: "First", date: "2026-03-01", fields: { description: "About the first" }, words: 400 }), row(2, { title: "Second" }), row(3, { title: "Third" })];
+  const three = [
+    row(1, {
+      title: "First",
+      date: "2026-03-01",
+      fields: { description: "About the first" },
+      words: 400,
+    }),
+    row(2, { title: "Second" }),
+    row(3, { title: "Third" }),
+  ];
   it("switches to cards, remembers the choice for the collection, and back", async () => {
     const user = userEvent.setup();
     const b = withRows(three);
-    const { unmount } = renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    const { unmount } = renderScreen(
+      <EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />,
+    );
     await screen.findByRole("list", { name: /entries/i });
     await user.click(screen.getByRole("button", { name: "Cards" }));
     expect(document.querySelector(".pr-card")).toBeTruthy();
     unmount();
-    renderScreen(<EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />);
+    renderScreen(
+      <EntryList bridge={b} siteId="site1" collection={posts} onOpen={() => {}} onNew={() => {}} />,
+    );
     await vi.waitFor(() => expect(document.querySelector(".pr-card")).toBeTruthy());
     await user.click(screen.getByRole("button", { name: "List" }));
     expect(document.querySelector(".pr-card")).toBeNull();
@@ -408,7 +729,15 @@ describe("EntryList views", () => {
   it("opens an entry from a card and selects cards for bulk actions", async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
-    renderScreen(<EntryList bridge={withRows(three)} siteId="site1" collection={posts} onOpen={onOpen} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={withRows(three)}
+        siteId="site1"
+        collection={posts}
+        onOpen={onOpen}
+        onNew={() => {}}
+      />,
+    );
     await screen.findByRole("list", { name: /entries/i });
     await user.click(screen.getByRole("button", { name: "Cards" }));
     await user.click(screen.getByRole("checkbox", { name: "Select First" }));
@@ -423,7 +752,9 @@ import { entryWarning, selectionRuns } from "../../src/content/list";
 
 describe("row details", () => {
   it("warns about a long or missing description", () => {
-    expect(entryWarning(row(1, { fields: { description: "x".repeat(161) } }), true)).toMatch(/longer than 160/);
+    expect(entryWarning(row(1, { fields: { description: "x".repeat(161) } }), true)).toMatch(
+      /longer than 160/,
+    );
     expect(entryWarning(row(1), true)).toBe("Missing description");
     expect(entryWarning(row(1), false)).toBe("");
     expect(entryWarning(row(1, { fields: { description: "fine" } }), true)).toBe("");
@@ -431,12 +762,29 @@ describe("row details", () => {
 
   it("joins neighbouring selected rows into one block", () => {
     const picked = new Set(["a", "b", "c", "e"]);
-    expect(selectionRuns(["a", "b", "c", "d", "e"], (p) => picked.has(p))).toEqual(["top", "mid", "bot", "", "only"]);
+    expect(selectionRuns(["a", "b", "c", "d", "e"], (p) => picked.has(p))).toEqual([
+      "top",
+      "mid",
+      "bot",
+      "",
+      "only",
+    ]);
   });
 
   it("shows the file name, the warning icon and how many of the entries are listed", async () => {
-    const b = withRows([row(1, { title: "Long one", fields: { description: "x".repeat(200) } }), row(2)]);
-    renderScreen(<EntryList bridge={b} siteId="site1" collection={{ ...posts, fields: [...posts.fields, { name: "description", type: "text" }] }} onOpen={() => {}} onNew={() => {}} />);
+    const b = withRows([
+      row(1, { title: "Long one", fields: { description: "x".repeat(200) } }),
+      row(2),
+    ]);
+    renderScreen(
+      <EntryList
+        bridge={b}
+        siteId="site1"
+        collection={{ ...posts, fields: [...posts.fields, { name: "description", type: "text" }] }}
+        onOpen={() => {}}
+        onNew={() => {}}
+      />,
+    );
     expect(await screen.findByRole("img", { name: /longer than 160/ })).toBeTruthy();
     expect(screen.getByText("p1.md")).toBeTruthy();
     expect(screen.getByText(/2 of 2/)).toBeTruthy();
@@ -448,7 +796,15 @@ describe("row interaction", () => {
   it("clicking the title opens the entry; the view switch is two icon buttons", async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
-    renderScreen(<EntryList bridge={withRows(some)} siteId="site1" collection={posts} onOpen={onOpen} onNew={() => {}} />);
+    renderScreen(
+      <EntryList
+        bridge={withRows(some)}
+        siteId="site1"
+        collection={posts}
+        onOpen={onOpen}
+        onNew={() => {}}
+      />,
+    );
     await user.click(await screen.findByText("First"));
     expect(onOpen).toHaveBeenCalledWith({ collection: "posts", path: "content/posts/p1.md" });
     expect(screen.getByRole("button", { name: "List" }).textContent).toBe("");

@@ -10,7 +10,10 @@ export interface OutlinePanelProps {
 /** The headings of the entry being edited, to jump between. */
 export function OutlinePanel({ items, currentLine, onSelect }: OutlinePanelProps) {
   let current = -1;
-  if (currentLine !== undefined) items.forEach((it, i) => { if (it.line <= currentLine) current = i; });
+  if (currentLine !== undefined)
+    items.forEach((it, i) => {
+      if (it.line <= currentLine) current = i;
+    });
   return (
     <nav className="pe-outline" aria-label="Outline">
       {items.length === 0 ? (
@@ -19,7 +22,12 @@ export function OutlinePanel({ items, currentLine, onSelect }: OutlinePanelProps
         <ul>
           {items.map((it, i) => (
             <li key={`${it.line}`} style={{ paddingInlineStart: `${(it.level - 1) * 12}px` }}>
-              <button type="button" data-level={it.level} aria-current={i === current ? "location" : undefined} onClick={() => onSelect(it)}>
+              <button
+                type="button"
+                data-level={it.level}
+                aria-current={i === current ? "location" : undefined}
+                onClick={() => onSelect(it)}
+              >
                 {it.text}
               </button>
             </li>

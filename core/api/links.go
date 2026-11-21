@@ -82,7 +82,13 @@ func (e *scanEntry) hasAnchor(frag string) bool {
 // collection of sch, in order) and resolves internal ones against the entries'
 // addresses and the files of site. It never touches the network.
 func scanLinks(site fs.FS, sch schema.Schema, lists []EntryList) linkScan {
-	out := linkScan{Internal: []Link{}, External: []Link{}, Unchecked: []string{}, Edges: []Link{}, Paths: map[string]bool{}}
+	out := linkScan{
+		Internal:  []Link{},
+		External:  []Link{},
+		Unchecked: []string{},
+		Edges:     []Link{},
+		Paths:     map[string]bool{},
+	}
 	zola := isZola(site)
 	partial := map[string]bool{} // sections with an entry the rule gives no address
 	var entries []*scanEntry
@@ -128,10 +134,18 @@ func scanLinks(site fs.FS, sch schema.Schema, lists []EntryList) linkScan {
 		}
 	}
 
-	r := resolver{site: site, sch: sch, byAddress: byAddress, byPath: byPath, sections: sections, partial: partial}
+	r := resolver{
+		site:      site,
+		sch:       sch,
+		byAddress: byAddress,
+		byPath:    byPath,
+		sections:  sections,
+		partial:   partial,
+	}
 	for _, e := range entries {
 		for _, rl := range extractLinks(e.body) {
-			if skipScheme(rl.URL) || strings.Contains(rl.URL, "{{") || strings.Contains(rl.URL, "{%") {
+			if skipScheme(rl.URL) || strings.Contains(rl.URL, "{{") ||
+				strings.Contains(rl.URL, "{%") {
 				continue
 			}
 			out.Total++
@@ -157,7 +171,10 @@ func scanLinks(site fs.FS, sch schema.Schema, lists []EntryList) linkScan {
 			}
 		}
 	}
-	sort.SliceStable(out.Internal, func(i, j int) bool { return linkLess(out.Internal[i], out.Internal[j]) })
+	sort.SliceStable(
+		out.Internal,
+		func(i, j int) bool { return linkLess(out.Internal[i], out.Internal[j]) },
+	)
 	return out
 }
 
@@ -433,7 +450,14 @@ func (s *Service) CheckLinks(siteID string) (LinkReport, error) {
 	}
 	now := s.now()
 	ext, unchecked := applyCache(scan.External, results, ignored, now)
-	rep := LinkReport{Links: []Link{}, Total: scan.Total, Unchecked: scan.Unchecked, UncheckedExternal: unchecked, CheckedAt: now, Rev: rev}
+	rep := LinkReport{
+		Links:             []Link{},
+		Total:             scan.Total,
+		Unchecked:         scan.Unchecked,
+		UncheckedExternal: unchecked,
+		CheckedAt:         now,
+		Rev:               rev,
+	}
 	all := append(append([]Link{}, scan.Internal...), ext...)
 	for i := range all {
 		if ignored[all[i].URL] {

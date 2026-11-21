@@ -1,0 +1,18 @@
+# Generated or someone else's files: never reformatted by hand or by Prettier.
+desktop/frontend/bindings/
+core/schema/models.ts
+pnpm-lock.yaml
+dist/
+node_modules/
+
+# Test fixtures are byte-exact (some are deliberately not UTF-8), and the HTML shell is read by tests.
+**/testdata/
+*.html
+
+# Prose keeps its own layout.
+*.md
+docs/
+spec/
+examples/
+.handoff/
+.superpowers/

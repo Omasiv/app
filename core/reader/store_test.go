@@ -42,7 +42,19 @@ func TestMergeDedupesSortsAndCaps(t *testing.T) {
 
 func TestReadState(t *testing.T) {
 	st := NewStore(t.TempDir())
-	old, mid, fresh := item("s", "old", day), item("s", "mid", day.Add(time.Hour)), item("s", "new", day.Add(48*time.Hour))
+	old, mid, fresh := item(
+		"s",
+		"old",
+		day,
+	), item(
+		"s",
+		"mid",
+		day.Add(time.Hour),
+	), item(
+		"s",
+		"new",
+		day.Add(48*time.Hour),
+	)
 	if _, err := st.Merge("s", []Item{old, mid, fresh}); err != nil {
 		t.Fatal(err)
 	}

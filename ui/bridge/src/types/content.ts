@@ -1,4 +1,5 @@
 import type { AtprotoOutcome } from "./atproto";
+import type { CrossOutcome } from "./crosspost";
 import type { Format } from "./schema";
 
 /** Names an entry by its file, e.g. "content/posts/hello.md". */
@@ -211,6 +212,8 @@ export interface PublishResult {
   entry: EntryRef;
   /** The entry's document record; absent when the entry does not publish to atproto. */
   atproto?: AtprotoOutcome;
+  /** What each automatic cross-post did (ADR 0056); absent when nothing was posted. */
+  crosspost?: CrossOutcome[];
   /** No connection: nothing was published yet. The request is kept and the next sync carries it out; mainRev is empty. */
   queued?: boolean;
 }

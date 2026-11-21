@@ -27,7 +27,8 @@ func TestAtprotoSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := s.Atproto
-	if a == nil || a.URL != "https://example.com" || a.Key != "atproto" || a.Collections["posts"].URL != "/blog/{year}/{slug}/" {
+	if a == nil || a.URL != "https://example.com" || a.Key != "atproto" ||
+		a.Collections["posts"].URL != "/blog/{year}/{slug}/" {
 		t.Fatalf("atproto = %+v", a)
 	}
 	if got := EntryURLPath(a.Collections["posts"].URL, "hello", "2026", "11", "17"); got != "/blog/2026/hello/" {
@@ -76,7 +77,8 @@ func TestSuggestAtproto(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := SuggestAtproto(site, s)
-	if a.WellKnown != "static/.well-known/site.standard.publication" || a.Collections[s.Collections[0].Name].URL != "/posts/{slug}/" {
+	if a.WellKnown != "static/.well-known/site.standard.publication" ||
+		a.Collections[s.Collections[0].Name].URL != "/posts/{slug}/" {
 		t.Fatalf("suggested %+v", a)
 	}
 }

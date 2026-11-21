@@ -261,7 +261,11 @@ func (c *oauthClient) authorize(
 	// RFC 9207, required by atproto OAuth: the response names the server
 	// that issued it, so a code from another server is never exchanged.
 	if callback.Issuer != server.Issuer {
-		return authorizationResult{}, fmt.Errorf("authorization response issuer %q is not %q", callback.Issuer, server.Issuer)
+		return authorizationResult{}, fmt.Errorf(
+			"authorization response issuer %q is not %q",
+			callback.Issuer,
+			server.Issuer,
+		)
 	}
 
 	return authorizationResult{

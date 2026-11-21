@@ -8,10 +8,27 @@ import { QueueRow } from "../../src/sync/QueueRow";
 
 const ref = { collection: "posts", path: "content/posts/a.md" };
 const item = (over: Partial<QueueItem> = {}): QueueItem => ({
-  id: "save:posts/a", kind: "save", draft: "posts/a", entry: ref, title: "Alpha", state: "waiting", since: "2026-11-19T10:00:00Z", ...over,
+  id: "save:posts/a",
+  kind: "save",
+  draft: "posts/a",
+  entry: ref,
+  title: "Alpha",
+  state: "waiting",
+  since: "2026-11-19T10:00:00Z",
+  ...over,
 });
-const handlers = () => ({ onOpen: vi.fn(), onRetry: vi.fn(), onDiscard: vi.fn(), onResolve: vi.fn() });
-const status = (items: QueueItem[], over: Partial<QueueStatus> = {}): QueueStatus => ({ items, offline: false, needsSignIn: false, ...over });
+const handlers = () => ({
+  onOpen: vi.fn(),
+  onRetry: vi.fn(),
+  onDiscard: vi.fn(),
+  onResolve: vi.fn(),
+});
+const status = (items: QueueItem[], over: Partial<QueueStatus> = {}): QueueStatus => ({
+  items,
+  offline: false,
+  needsSignIn: false,
+  ...over,
+});
 
 describe("QueueCount", () => {
   it("shows how many are waiting, and nothing when none are", () => {
@@ -44,7 +61,17 @@ describe("QueueRow", () => {
   });
   it("a blocked or failed item shows why and can be retried", async () => {
     const h = handlers();
-    const { rerender } = render(<QueueRow item={item({ id: "publish:posts/a", kind: "publish", state: "blocked", reason: "2 things to fix before publishing" })} {...h} />);
+    const { rerender } = render(
+      <QueueRow
+        item={item({
+          id: "publish:posts/a",
+          kind: "publish",
+          state: "blocked",
+          reason: "2 things to fix before publishing",
+        })}
+        {...h}
+      />,
+    );
     expect(screen.getByText("2 things to fix before publishing")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Retry Alpha" }));
     expect(h.onRetry).toHaveBeenCalledWith("publish:posts/a");
@@ -57,14 +84,26 @@ describe("QueueRow", () => {
   });
   it("a save blocked by another device offers mine or theirs", async () => {
     const h = handlers();
-    render(<QueueRow item={item({ state: "blocked", reason: "changed on another device since it was opened here" })} {...h} />);
+    render(
+      <QueueRow
+        item={item({
+          state: "blocked",
+          reason: "changed on another device since it was opened here",
+        })}
+        {...h}
+      />,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Keep my version of Alpha" }));
     expect(h.onResolve).toHaveBeenLastCalledWith("posts/a", "mine");
-    await userEvent.click(screen.getByRole("button", { name: "Use the other device's version of Alpha" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Use the other device's version of Alpha" }),
+    );
     expect(h.onResolve).toHaveBeenLastCalledWith("posts/a", "theirs");
   });
   it("a blocked publish has no mine or theirs", () => {
-    render(<QueueRow item={item({ kind: "publish", state: "blocked", reason: "x" })} {...handlers()} />);
+    render(
+      <QueueRow item={item({ kind: "publish", state: "blocked", reason: "x" })} {...handlers()} />,
+    );
     expect(screen.queryByRole("button", { name: /Keep my version/ })).toBeNull();
   });
   it("asks before throwing away saves, and not before forgetting a publish", async () => {
@@ -90,24 +129,44 @@ describe("QueueList", () => {
     expect(screen.getByRole("status").textContent).toMatch(/Everything is synced/);
   });
   it("lists the items", () => {
-    render(<QueueList status={status([item(), item({ id: "save:posts/b", draft: "posts/b", title: "Beta" })])} onSyncNow={() => {}} {...handlers()} />);
+    render(
+      <QueueList
+        status={status([item(), item({ id: "save:posts/b", draft: "posts/b", title: "Beta" })])}
+        onSyncNow={() => {}}
+        {...handlers()}
+      />,
+    );
     const list = within(screen.getByRole("list", { name: "Waiting to sync" }));
     expect(list.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("2 waiting to sync")).toBeTruthy();
   });
   it("says it is offline, or that sign-in is needed, and can sync now", async () => {
     const onSyncNow = vi.fn();
-    const { rerender } = render(<QueueList status={status([item()], { offline: true, error: "dial tcp: refused" })} onSyncNow={onSyncNow} {...handlers()} />);
+    const { rerender } = render(
+      <QueueList
+        status={status([item()], { offline: true, error: "dial tcp: refused" })}
+        onSyncNow={onSyncNow}
+        {...handlers()}
+      />,
+    );
     expect(screen.getByText(/You're offline/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Sync now" }));
     expect(onSyncNow).toHaveBeenCalled();
-    rerender(<QueueList status={status([item()], { needsSignIn: true })} onSyncNow={onSyncNow} {...handlers()} />);
+    rerender(
+      <QueueList
+        status={status([item()], { needsSignIn: true })}
+        onSyncNow={onSyncNow}
+        {...handlers()}
+      />,
+    );
     expect(screen.getByText(/Sign in again/)).toBeTruthy();
   });
   it("shows a loading state and an error", () => {
     const { rerender } = render(<QueueList status={null} onSyncNow={() => {}} {...handlers()} />);
     expect(screen.getByRole("status").textContent).toMatch(/Loading/);
-    rerender(<QueueList status={null} error="repository is busy" onSyncNow={() => {}} {...handlers()} />);
+    rerender(
+      <QueueList status={null} error="repository is busy" onSyncNow={() => {}} {...handlers()} />,
+    );
     expect(screen.getByRole("alert").textContent).toMatch(/repository is busy/);
   });
 });

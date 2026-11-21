@@ -56,8 +56,14 @@ type githubWorld struct {
 
 func (w *githubWorld) options() Options {
 	return Options{
-		GitHub: hosts.GitHubConfig{ClientID: testClientID, AppSlug: "test-app", Host: w.host, LoginURL: w.gh.LoginURL(), APIURL: w.gh.APIURL()},
-		Now:    w.clock.Now,
+		GitHub: hosts.GitHubConfig{
+			ClientID: testClientID,
+			AppSlug:  "test-app",
+			Host:     w.host,
+			LoginURL: w.gh.LoginURL(),
+			APIURL:   w.gh.APIURL(),
+		},
+		Now: w.clock.Now,
 	}
 }
 
@@ -76,7 +82,10 @@ func githubSeed(t *testing.T) *githubWorld {
 	srv, u := seedAt(t, "octocat/site") // owner/name, as on GitHub
 	w := &githubWorld{
 		git: srv, url: u, host: strings.TrimPrefix(strings.TrimSuffix(u, "/octocat/site.git"), "http://"),
-		gh: fakegithub.New(t, testClientID), clock: newClock(), store: newFakeStore(), dir: t.TempDir(),
+		gh: fakegithub.New(
+			t,
+			testClientID,
+		), clock: newClock(), store: newFakeStore(), dir: t.TempDir(),
 	}
 	w.gh.SetNow(w.clock.Now)
 	// Until someone signs in, nothing is accepted.
@@ -162,7 +171,9 @@ func TestSaveGitHubAccount(t *testing.T) {
 	w := githubSeed(t)
 	a := githubAccount(t, w, "octocat", 42)
 	if a.Host != w.host || a.Kind != hosts.GitHub || a.Auth != AuthGitHubApp || a.Username != "octocat" ||
-		a.RemoteID != "42" || a.Label != "octocat@"+w.host || len(a.ID) != 16 {
+		a.RemoteID != "42" ||
+		a.Label != "octocat@"+w.host ||
+		len(a.ID) != 16 {
 		t.Fatalf("account = %+v", a)
 	}
 	st, err := w.s.readStoredToken(a.ID)
@@ -213,7 +224,13 @@ func TestTokenIsRefreshedBeforeItExpires(t *testing.T) {
 
 func TestOneRefreshForConcurrentSyncs(t *testing.T) { // Review Focus 1
 	w, a, site := signedInSite(t)
-	second, err := w.s.AddSite(context.Background(), w.secondRepo(t, "test-access-1"), "main", a.ID, "")
+	second, err := w.s.AddSite(
+		context.Background(),
+		w.secondRepo(t, "test-access-1"),
+		"main",
+		a.ID,
+		"",
+	)
 	if err != nil {
 		t.Fatalf("AddSite second: %v", err)
 	}
@@ -332,7 +349,10 @@ func TestGitHubSignInOffWithoutClientID(t *testing.T) {
 	}
 	_, err = off.Sync(context.Background(), site.ID)
 	if !errors.Is(err, hosts.ErrNotConfigured) || errors.Is(err, ErrAuth) {
-		t.Fatalf("Sync needing a refresh with no client ID = %v, want ErrNotConfigured and not ErrAuth", err)
+		t.Fatalf(
+			"Sync needing a refresh with no client ID = %v, want ErrNotConfigured and not ErrAuth",
+			err,
+		)
 	}
 	if n := refreshes(w); n != 0 {
 		t.Fatal("a refresh was attempted with no client ID")
@@ -453,7 +473,10 @@ func TestRemoveAccountDuringRefresh(t *testing.T) {
 			t.Fatal("the account is still listed")
 		}
 	}
-	if _, err := w.s.RemoteInfo(context.Background(), w.url, extra.ID); !errors.Is(err, ErrNotFound) {
+	if _, err := w.s.RemoteInfo(context.Background(), w.url, extra.ID); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Fatalf("RemoteInfo with the removed account = %v, want ErrNotFound", err)
 	}
 	w.s.mu.Lock()

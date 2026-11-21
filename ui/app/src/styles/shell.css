@@ -76,11 +76,11 @@
   border: 0;
 }
 
-.pr-sidebar li>button:hover:not([aria-current="page"]) {
+.pr-sidebar li > button:hover:not([aria-current="page"]) {
   background: var(--hair);
 }
 
-.pr-sidebar>ul:first-child {
+.pr-sidebar > ul:first-child {
   padding-bottom: 10px;
 }
 
@@ -317,7 +317,7 @@ textarea::placeholder {
   margin: 0 0 var(--space-3);
 }
 
-.pr-field>span {
+.pr-field > span {
   font-size: var(--text-sm);
   color: var(--color-muted);
 }

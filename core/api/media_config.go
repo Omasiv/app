@@ -24,7 +24,11 @@ type MediaConfigEdit struct {
 // publish branch (a site without one gets a pressroom.yml holding its
 // collections too, as when saving collections) and returns the schema as it
 // now loads.
-func (s *Service) SaveMediaConfig(ctx context.Context, siteID string, e MediaConfigEdit) (Schema, error) {
+func (s *Service) SaveMediaConfig(
+	ctx context.Context,
+	siteID string,
+	e MediaConfigEdit,
+) (Schema, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return Schema{}, ErrNotFound
@@ -36,7 +40,15 @@ func (s *Service) SaveMediaConfig(ctx context.Context, siteID string, e MediaCon
 		m.Output = strings.TrimSpace(m.Output)
 		if m.S3 != nil {
 			c := *m.S3
-			c.Bucket, c.PublicURL, c.Endpoint, c.Prefix = strings.TrimSpace(c.Bucket), strings.TrimSpace(c.PublicURL), strings.TrimSpace(c.Endpoint), strings.TrimSpace(c.Prefix)
+			c.Bucket, c.PublicURL, c.Endpoint, c.Prefix = strings.TrimSpace(
+				c.Bucket,
+			), strings.TrimSpace(
+				c.PublicURL,
+			), strings.TrimSpace(
+				c.Endpoint,
+			), strings.TrimSpace(
+				c.Prefix,
+			)
 			m.S3 = &c
 		}
 		if m.Storage == schema.StorageS3 {
@@ -44,48 +56,58 @@ func (s *Service) SaveMediaConfig(ctx context.Context, siteID string, e MediaCon
 		}
 		targets[i] = m
 	}
-	err := s.withSiteRepo(siteID, "save media", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		cur, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		if !sameMedia(cur.Media, e.Seen) {
-			return &ConflictError{Kind: ConflictStale, Path: "pressroom.yml", Msg: "the site's media settings changed since they were opened; reload them"}
-		}
-		target := "pressroom.yml"
-		var existing []byte
-		for _, name := range []string{"pressroom.yml", "pressroom.yaml"} {
-			if b, err := fs.ReadFile(site, name); err == nil {
-				target, existing = name, b
-				break
-			}
-		}
-		data, err := schema.WriteMedia(existing, cur.Collections, targets)
-		if err != nil {
-			return err
-		}
-		if existing == nil && cur.Source != schema.SourceInferred && cur.Source != schema.SourcePressroom && len(cur.Files) > 0 {
-			fb, err := schema.FilesBlock(cur.Files)
+	err := s.withSiteRepo(
+		siteID,
+		"save media",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			cur, err := schema.Load(site)
 			if err != nil {
 				return err
 			}
-			data = append(data, fb...)
-		}
-		if existing != nil && string(data) == string(existing) {
-			return nil
-		}
-		msg := "Update media settings"
-		if existing == nil {
-			msg = "Add pressroom.yml with this site's media settings"
-		}
-		if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{target: data}, Message: msg, Author: author}); err != nil {
-			if errors.Is(err, gitsync.ErrConflict) {
-				return conflictErr(err, target)
+			if !sameMedia(cur.Media, e.Seen) {
+				return &ConflictError{
+					Kind: ConflictStale,
+					Path: "pressroom.yml",
+					Msg:  "the site's media settings changed since they were opened; reload them",
+				}
 			}
-			return authErr(err)
-		}
-		return nil
-	})
+			target := "pressroom.yml"
+			var existing []byte
+			for _, name := range []string{"pressroom.yml", "pressroom.yaml"} {
+				if b, err := fs.ReadFile(site, name); err == nil {
+					target, existing = name, b
+					break
+				}
+			}
+			data, err := schema.WriteMedia(existing, cur.Collections, targets)
+			if err != nil {
+				return err
+			}
+			if existing == nil && cur.Source != schema.SourceInferred &&
+				cur.Source != schema.SourcePressroom &&
+				len(cur.Files) > 0 {
+				fb, err := schema.FilesBlock(cur.Files)
+				if err != nil {
+					return err
+				}
+				data = append(data, fb...)
+			}
+			if existing != nil && string(data) == string(existing) {
+				return nil
+			}
+			msg := "Update media settings"
+			if existing == nil {
+				msg = "Add pressroom.yml with this site's media settings"
+			}
+			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{target: data}, Message: msg, Author: author}); err != nil {
+				if errors.Is(err, gitsync.ErrConflict) {
+					return conflictErr(err, target)
+				}
+				return authErr(err)
+			}
+			return nil
+		},
+	)
 	if err != nil {
 		return Schema{}, err
 	}

@@ -15,7 +15,9 @@ import (
 var helloRef = EntryRef{Collection: "posts", Path: helloPath}
 
 // fediverseOn is a site with fediverse posting on for the posts collection.
-func fediverseOn(t *testing.T) (*testgit.Server, *fakemasto.Server, *Service, SiteSummary, FediverseIdentity) {
+func fediverseOn(
+	t *testing.T,
+) (*testgit.Server, *fakemasto.Server, *Service, SiteSummary, FediverseIdentity) {
 	t.Helper()
 	srv, f, s, site, x := fediverseSite(t)
 	if _, err := s.SaveFediverseSettings(context.Background(), site.ID, fediverseInput(x)); err != nil {
@@ -32,7 +34,9 @@ func TestPreviewFediversePost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Text != "Hello\n\nhttps://blog.example.com/posts/hello/" || p.Visibility != "unlisted" || p.Limit != 500 || p.Used != 5+2+23 {
+	if p.Text != "Hello\n\nhttps://blog.example.com/posts/hello/" || p.Visibility != "unlisted" ||
+		p.Limit != 500 ||
+		p.Used != 5+2+23 {
 		t.Fatalf("preview = %+v", p)
 	}
 }
@@ -42,11 +46,17 @@ func TestFediversePostWritesLinkBack(t *testing.T) {
 	ctx := context.Background()
 	before := commitCount(t, srv)
 	prev, _ := s.PreviewFediversePost(ctx, site.ID, helloRef)
-	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: prev.Text, Visibility: prev.Visibility})
+	post, err := s.PostEntryToFediverse(
+		ctx,
+		site.ID,
+		helloRef,
+		FediversePostInput{Text: prev.Text, Visibility: prev.Visibility},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if post.URL != "https://masto.example.com/@alice/s1" || post.ID != "s1" || post.Instance != fakemasto.URL {
+	if post.URL != "https://masto.example.com/@alice/s1" || post.ID != "s1" ||
+		post.Instance != fakemasto.URL {
 		t.Fatalf("post = %+v", post)
 	}
 	if ps := f.Posts(); len(ps) != 1 || ps[0].Text != prev.Text || ps[0].Visibility != "unlisted" {
@@ -80,7 +90,10 @@ func TestFediversePostWritesLinkBackToml(t *testing.T) {
 func TestFediversePostRetryNoDuplicate(t *testing.T) {
 	srv, f, s, site, _ := fediverseOn(t)
 	ctx := context.Background()
-	in := FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"}
+	in := FediversePostInput{
+		Text:       "Hello https://blog.example.com/posts/hello/",
+		Visibility: "public",
+	}
 	f.DropNextResponse()
 	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, in); err == nil {
 		t.Fatal("the first call should fail: the response was lost")
@@ -95,7 +108,10 @@ func TestFediversePostRetryNoDuplicate(t *testing.T) {
 	if n := len(f.Posts()); n != 1 || post.ID != f.Posts()[0].ID {
 		t.Fatalf("posts on the server = %d, retry returned %q", n, post.ID)
 	}
-	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, in); !errors.Is(err, ErrFediverseAlreadyPosted) {
+	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, in); !errors.Is(
+		err,
+		ErrFediverseAlreadyPosted,
+	) {
 		t.Fatalf("third call = %v, want ErrFediverseAlreadyPosted", err)
 	}
 	if len(f.Posts()) != 1 {
@@ -108,13 +124,17 @@ func TestFediversePostRefused(t *testing.T) {
 	ctx := context.Background()
 	ok := FediversePostInput{Text: "x https://blog.example.com/p/", Visibility: "public"}
 
-	if _, err := s.PostEntryToFediverse(ctx, site.ID, EntryRef{Collection: "posts", Path: "content/posts/missing.md"}, ok); !errors.Is(err, ErrNotFound) {
+	if _, err := s.PostEntryToFediverse(ctx, site.ID, EntryRef{Collection: "posts", Path: "content/posts/missing.md"}, ok); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Errorf("unpublished entry = %v, want ErrNotFound", err)
 	}
 	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: "  ", Visibility: "public"}); err == nil {
 		t.Error("an empty post was accepted")
 	}
-	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: strings.Repeat("x", 600), Visibility: "public"}); err == nil || !strings.Contains(err.Error(), "500") {
+	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: strings.Repeat("x", 600), Visibility: "public"}); err == nil ||
+		!strings.Contains(err.Error(), "500") {
 		t.Errorf("a 600-character post = %v, want a too-long message naming the limit", err)
 	}
 	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: "x", Visibility: "followers"}); err == nil {
@@ -122,7 +142,12 @@ func TestFediversePostRefused(t *testing.T) {
 	}
 	// A draft is not published yet.
 	e := open(t, s, site.ID, "posts", helloPath)
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Changed"}})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Changed"}},
+	)
 	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, ok); !errors.Is(err, ErrConflict) {
 		t.Errorf("entry with a draft = %v, want a conflict", err)
 	}
@@ -138,7 +163,8 @@ func TestFediversePostRefused(t *testing.T) {
 	if _, err := s.SaveFediverseSettings(ctx, site.ID, in); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.PostEntryToFediverse(ctx, site.ID, EntryRef{Collection: "posts", Path: "content/posts/hugo.md"}, ok); err == nil || !strings.Contains(err.Error(), "does not post") {
+	if _, err := s.PostEntryToFediverse(ctx, site.ID, EntryRef{Collection: "posts", Path: "content/posts/hugo.md"}, ok); err == nil ||
+		!strings.Contains(err.Error(), "does not post") {
 		t.Errorf("collection off = %v", err)
 	}
 	_ = srv
@@ -147,7 +173,12 @@ func TestFediversePostRefused(t *testing.T) {
 func TestFediversePostSignedOut(t *testing.T) {
 	srv, f, s, site, _ := fediverseOn(t)
 	f.Revoke()
-	_, err := s.PostEntryToFediverse(context.Background(), site.ID, helloRef, FediversePostInput{Text: "x https://blog.example.com/p/", Visibility: "public"})
+	_, err := s.PostEntryToFediverse(
+		context.Background(),
+		site.ID,
+		helloRef,
+		FediversePostInput{Text: "x https://blog.example.com/p/", Visibility: "public"},
+	)
 	if !errors.Is(err, ErrFediverseNoSession) {
 		t.Fatalf("revoked token = %v, want ErrFediverseNoSession", err)
 	}
@@ -176,7 +207,15 @@ func TestFediverseStates(t *testing.T) {
 	if st := state(); st.State != "ready" || st.Post != nil {
 		t.Fatalf("ready: %+v", st)
 	}
-	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"})
+	post, err := s.PostEntryToFediverse(
+		ctx,
+		site.ID,
+		helloRef,
+		FediversePostInput{
+			Text:       "Hello https://blog.example.com/posts/hello/",
+			Visibility: "public",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +224,9 @@ func TestFediverseStates(t *testing.T) {
 	st := state()
 	if st.State != "posted" || st.Post == nil || st.Post.URL != post.URL || st.Gone ||
 		st.Counts.Replies != 1 || st.Counts.Favourites != 4 || st.Counts.Boosts != 2 ||
-		len(st.Replies) != 1 || st.Replies[0].AuthorAcct != "bob@other.example" || st.Replies[0].HTML != "<p>nice</p>" {
+		len(
+			st.Replies,
+		) != 1 || st.Replies[0].AuthorAcct != "bob@other.example" || st.Replies[0].HTML != "<p>nice</p>" {
 		t.Fatalf("posted: %+v", st)
 	}
 	f.DeletePost(post.ID)
@@ -208,7 +249,10 @@ func TestFediverseStateWithoutSecretIsSignedOut(t *testing.T) {
 	if err != nil || st.State != "signedout" {
 		t.Fatalf("no sign-in on this device: %+v, %v", st, err)
 	}
-	if _, err := s.PostEntryToFediverse(context.Background(), site.ID, helloRef, FediversePostInput{Text: "x https://blog.example.com/p/", Visibility: "public"}); !errors.Is(err, ErrFediverseNoSession) {
+	if _, err := s.PostEntryToFediverse(context.Background(), site.ID, helloRef, FediversePostInput{Text: "x https://blog.example.com/p/", Visibility: "public"}); !errors.Is(
+		err,
+		ErrFediverseNoSession,
+	) {
 		t.Fatalf("post without a sign-in = %v", err)
 	}
 }
@@ -226,7 +270,10 @@ func TestFediverseStateForUnpublishedEntry(t *testing.T) {
 	if _, err := s.PreviewFediversePost(ctx, site.ID, ref); !errors.Is(err, ErrNotFound) {
 		t.Errorf("preview before publish = %v, want ErrNotFound", err)
 	}
-	if _, err := s.PostEntryToFediverse(ctx, site.ID, ref, FediversePostInput{Text: "x https://blog.example.com/p/", Visibility: "public"}); !errors.Is(err, ErrNotFound) {
+	if _, err := s.PostEntryToFediverse(ctx, site.ID, ref, FediversePostInput{Text: "x https://blog.example.com/p/", Visibility: "public"}); !errors.Is(
+		err,
+		ErrNotFound,
+	) {
 		t.Errorf("post before publish = %v, want ErrNotFound", err)
 	}
 }
@@ -234,8 +281,16 @@ func TestFediverseStateForUnpublishedEntry(t *testing.T) {
 func TestFediversePostRefusedWhenTheLinkCannotBeSaved(t *testing.T) {
 	_, f, s, site, _ := fediverseOn(t)
 	ctx := context.Background()
-	ref := EntryRef{Collection: "posts", Path: "content/posts/data.md"} // JSON frontmatter is read-only
-	_, err := s.PostEntryToFediverse(ctx, site.ID, ref, FediversePostInput{Text: "x https://blog.example.com/posts/data/", Visibility: "public"})
+	ref := EntryRef{
+		Collection: "posts",
+		Path:       "content/posts/data.md",
+	} // JSON frontmatter is read-only
+	_, err := s.PostEntryToFediverse(
+		ctx,
+		site.ID,
+		ref,
+		FediversePostInput{Text: "x https://blog.example.com/posts/data/", Visibility: "public"},
+	)
 	if err == nil || !strings.Contains(err.Error(), "can't be edited") {
 		t.Fatalf("post for a JSON entry = %v, want a refusal before anything is posted", err)
 	}
@@ -250,9 +305,13 @@ func TestFediversePostRefusedWhenTheLinkCannotBeSaved(t *testing.T) {
 func TestFediversePostRemembersWhenTheLinkWriteBackFails(t *testing.T) {
 	srv, f, s, site, _ := fediverseOn(t)
 	ctx := context.Background()
-	in := FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"}
+	in := FediversePostInput{
+		Text:       "Hello https://blog.example.com/posts/hello/",
+		Visibility: "public",
+	}
 	srv.FailNextPush()
-	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, in); err == nil || !strings.Contains(err.Error(), "posted (") {
+	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, in); err == nil ||
+		!strings.Contains(err.Error(), "posted (") {
 		t.Fatalf("first call = %v, want an error naming the post", err)
 	}
 	if len(f.Posts()) != 1 {
@@ -260,7 +319,8 @@ func TestFediversePostRemembersWhenTheLinkWriteBackFails(t *testing.T) {
 	}
 	// The post is known even though the entry has no link yet.
 	st, err := s.GetEntryFediverse(ctx, site.ID, helloRef)
-	if err != nil || st.State != "posted" || !st.LinkPending || st.Post == nil || st.Post.ID != f.Posts()[0].ID {
+	if err != nil || st.State != "posted" || !st.LinkPending || st.Post == nil ||
+		st.Post.ID != f.Posts()[0].ID {
 		t.Fatalf("state after a failed write-back = %+v, %v", st, err)
 	}
 	// Saving the link again does not post again, whatever the text.
@@ -274,7 +334,8 @@ func TestFediversePostRemembersWhenTheLinkWriteBackFails(t *testing.T) {
 	if got := onServer(t, srv, "main", helloPath); !strings.Contains(got, "fediverse:") {
 		t.Fatalf("link not written: %q", got)
 	}
-	if st, _ := s.GetEntryFediverse(ctx, site.ID, helloRef); st.LinkPending || st.State != "posted" {
+	if st, _ := s.GetEntryFediverse(ctx, site.ID, helloRef); st.LinkPending ||
+		st.State != "posted" {
 		t.Fatalf("state after saving the link = %+v", st)
 	}
 }
@@ -282,7 +343,10 @@ func TestFediversePostRemembersWhenTheLinkWriteBackFails(t *testing.T) {
 func TestFediverseRepostAfterTheLinkIsRemoved(t *testing.T) {
 	srv, f, s, site, _ := fediverseOn(t)
 	ctx := context.Background()
-	in := FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"}
+	in := FediversePostInput{
+		Text:       "Hello https://blog.example.com/posts/hello/",
+		Visibility: "public",
+	}
 	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, in); err != nil {
 		t.Fatal(err)
 	}
@@ -295,11 +359,21 @@ func TestFediverseRepostAfterTheLinkIsRemoved(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: "New words https://blog.example.com/posts/hello/", Visibility: "public"})
+	post, err := s.PostEntryToFediverse(
+		ctx,
+		site.ID,
+		helloRef,
+		FediversePostInput{
+			Text:       "New words https://blog.example.com/posts/hello/",
+			Visibility: "public",
+		},
+	)
 	if err != nil {
 		t.Fatalf("posting again after removing the link: %v", err)
 	}
-	if ps := f.Posts(); len(ps) != 1 || ps[0].Text != "New words https://blog.example.com/posts/hello/" || post.ID != ps[0].ID {
+	if ps := f.Posts(); len(ps) != 1 ||
+		ps[0].Text != "New words https://blog.example.com/posts/hello/" ||
+		post.ID != ps[0].ID {
 		t.Fatalf("server posts = %+v, returned %+v", ps, post)
 	}
 	if got := onServer(t, srv, "main", helloPath); !strings.Contains(got, post.ID) {
@@ -310,14 +384,27 @@ func TestFediverseRepostAfterTheLinkIsRemoved(t *testing.T) {
 func TestFediversePostFromAnotherServerIsNotAskedAboutHere(t *testing.T) {
 	srv, f, s, site, _ := fediverseOn(t)
 	ctx := context.Background()
-	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"})
+	post, err := s.PostEntryToFediverse(
+		ctx,
+		site.ID,
+		helloRef,
+		FediversePostInput{
+			Text:       "Hello https://blog.example.com/posts/hello/",
+			Visibility: "public",
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	f.AddReply(post.ID, "bob@other.example", "Bob", "<p>an unrelated post's reply</p>")
 	// The site later moved to an account on another server: this entry's post is from the old one.
 	linked := onServer(t, srv, "main", helloPath)
-	moved := strings.Replace(linked, "instance: "+post.Instance, "instance: https://old.example.org", 1)
+	moved := strings.Replace(
+		linked,
+		"instance: "+post.Instance,
+		"instance: https://old.example.org",
+		1,
+	)
 	if moved == linked {
 		t.Fatalf("link not found in %q", linked)
 	}
@@ -332,7 +419,8 @@ func TestFediversePostFromAnotherServerIsNotAskedAboutHere(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.State != "posted" || st.Post == nil || !st.Elsewhere || st.Gone || len(st.Replies) != 0 || st.Counts.Replies != 0 {
+	if st.State != "posted" || st.Post == nil || !st.Elsewhere || st.Gone || len(st.Replies) != 0 ||
+		st.Counts.Replies != 0 {
 		t.Fatalf("a post from another server: %+v", st)
 	}
 }

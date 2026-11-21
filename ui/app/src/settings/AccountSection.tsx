@@ -12,7 +12,11 @@ export interface AccountRow {
   /** The sites that use this account (it can't be removed while any do). */
   sites: { id: string; name: string }[];
   /** This device's session can't do everything yet; signing in again with `value` fixes it. */
-  reauth?: { value: string; note: string; /** The pill's word: "Signed out", "Needs sign-in". */ label: string };
+  reauth?: {
+    value: string;
+    note: string;
+    /** The pill's word: "Signed out", "Needs sign-in". */ label: string;
+  };
   /** The letters in the avatar; "@" by default. */
   avatar?: string;
   /** The "can't remove" strip's two lines, when "post with this account" doesn't fit the service. */
@@ -73,36 +77,67 @@ export function AccountRowView(v: AccountRowViewProps) {
   const used = r.sites.length > 0;
   return (
     <li className="pr-acct-row">
-      <span className="pr-avatar pr-avatar-md pr-avatar-at" aria-hidden="true">{r.avatar ?? "@"}</span>
+      <span className="pr-avatar pr-avatar-md pr-avatar-at" aria-hidden="true">
+        {r.avatar ?? "@"}
+      </span>
       <span className="pr-acct-main">
         <strong>{r.name}</strong>
         <span className="pr-sub">{r.sub}</span>
-        <span className="pr-acct-uses">{used ? `Used by ${siteNames(r.sites)}` : "Not used by any site yet"}</span>
+        <span className="pr-acct-uses">
+          {used ? `Used by ${siteNames(r.sites)}` : "Not used by any site yet"}
+        </span>
         {r.reauth && <span className="pr-acct-uses pr-acct-warn">{r.reauth.note}</span>}
       </span>
       {v.pill ?? <span />}
       {v.actions}
-      <button type="button" aria-label={`Remove ${r.name}`} onClick={v.onAskRemove}>Remove</button>
+      <button type="button" aria-label={`Remove ${r.name}`} onClick={v.onAskRemove}>
+        Remove
+      </button>
       {v.below}
       {v.confirming && (
-        <div role="group" aria-label={`Remove ${r.name}`} className={`pr-acct-strip ${used ? "pr-acct-strip-warn" : "pr-acct-strip-bad"}`}>
+        <div
+          role="group"
+          aria-label={`Remove ${r.name}`}
+          className={`pr-acct-strip ${used ? "pr-acct-strip-warn" : "pr-acct-strip-bad"}`}
+        >
           {used ? (
             <>
-              <p>{r.blocked?.text ?? `${siteNames(r.sites)} ${r.sites.length === 1 ? "posts" : "post"} with this account.`}</p>
-              <p>{r.blocked?.help ?? "Pick another account in each site's settings first, then you can remove it."}</p>
+              <p>
+                {r.blocked?.text ??
+                  `${siteNames(r.sites)} ${r.sites.length === 1 ? "posts" : "post"} with this account.`}
+              </p>
+              <p>
+                {r.blocked?.help ??
+                  "Pick another account in each site's settings first, then you can remove it."}
+              </p>
               <span className="pr-acct-strip-actions">
-                {v.onOpenSite && <button type="button" onClick={() => v.onOpenSite!(r.sites[0]!.id)}>{`Open ${r.sites[0]!.name} settings`}</button>}
-                <button type="button" onClick={v.onCancelRemove}>OK</button>
+                {v.onOpenSite && (
+                  <button
+                    type="button"
+                    onClick={() => v.onOpenSite!(r.sites[0]!.id)}
+                  >{`Open ${r.sites[0]!.name} settings`}</button>
+                )}
+                <button type="button" onClick={v.onCancelRemove}>
+                  OK
+                </button>
               </span>
             </>
           ) : (
             <>
               <p>{`Remove ${r.name} from this device?`}</p>
               <p>{r.keeps ?? "You can sign in again later. Nothing on the server is deleted."}</p>
-              {v.removeError && <p role="alert" className="pr-error">{v.removeError}</p>}
+              {v.removeError && (
+                <p role="alert" className="pr-error">
+                  {v.removeError}
+                </p>
+              )}
               <span className="pr-acct-strip-actions">
-                <button type="button" onClick={v.onCancelRemove}>Cancel</button>
-                <button type="button" className="pr-danger" onClick={v.onConfirmRemove}>Remove</button>
+                <button type="button" onClick={v.onCancelRemove}>
+                  Cancel
+                </button>
+                <button type="button" className="pr-danger" onClick={v.onConfirmRemove}>
+                  Remove
+                </button>
               </span>
             </>
           )}
@@ -140,7 +175,10 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
 
   useEffect(() => {
     live.current = true;
-    props.current.list().then((l) => live.current && (setItems(l), setLoaded(true)), (e) => live.current && (setError(errorText(e)), setLoaded(true)));
+    props.current.list().then(
+      (l) => live.current && (setItems(l), setLoaded(true)),
+      (e) => live.current && (setError(errorText(e)), setLoaded(true)),
+    );
     return () => {
       live.current = false;
     };
@@ -153,7 +191,9 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
     try {
       const x = await props.current.wait(si.id);
       if (!live.current || cancelled.current.has(si.id)) return;
-      setItems((l) => (l.some((y) => y.id === x.id) ? l.map((y) => (y.id === x.id ? x : y)) : [...l, x]));
+      setItems((l) =>
+        l.some((y) => y.id === x.id) ? l.map((y) => (y.id === x.id ? x : y)) : [...l, x],
+      );
       setValue("");
       setCode("");
       setWaiting(null);
@@ -225,11 +265,32 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
         <ul className="pr-acct-list">
           {rows.map(({ r }) => (
             <AccountRowView
-              key={r.id} row={r} onOpenSite={p.onOpenSite}
-              pill={<span className={`pr-chip ${r.reauth ? "pr-chip-warn" : "pr-chip-ok"}`}>{r.reauth ? r.reauth.label : "Connected"}</span>}
-              actions={r.reauth ? <button type="button" className="pr-primary" disabled={busy} onClick={() => void signIn(r.reauth!.value)}>Sign in again</button> : undefined}
-              confirming={confirm === r.id} removeError={removeError}
-              onAskRemove={() => { setConfirm(r.id); setRemoveError(""); }}
+              key={r.id}
+              row={r}
+              onOpenSite={p.onOpenSite}
+              pill={
+                <span className={`pr-chip ${r.reauth ? "pr-chip-warn" : "pr-chip-ok"}`}>
+                  {r.reauth ? r.reauth.label : "Connected"}
+                </span>
+              }
+              actions={
+                r.reauth ? (
+                  <button
+                    type="button"
+                    className="pr-primary"
+                    disabled={busy}
+                    onClick={() => void signIn(r.reauth!.value)}
+                  >
+                    Sign in again
+                  </button>
+                ) : undefined
+              }
+              confirming={confirm === r.id}
+              removeError={removeError}
+              onAskRemove={() => {
+                setConfirm(r.id);
+                setRemoveError("");
+              }}
               onCancelRemove={() => setConfirm(null)}
               onConfirmRemove={() => void confirmRemove(r.id)}
             />
@@ -237,7 +298,9 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
         </ul>
       )}
       {loaded && rows.length > 0 && !formShown && (
-        <button type="button" className="pr-add-row" onClick={() => setOpen(true)}>{p.addLabel}</button>
+        <button type="button" className="pr-add-row" onClick={() => setOpen(true)}>
+          {p.addLabel}
+        </button>
       )}
       {formShown && (
         <div className="pr-acct-foot">
@@ -246,45 +309,105 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
               <div>
                 <p className="pr-acct-foot-title">Paste the code from your browser.</p>
                 <p className="pr-muted">{`${value.trim()} shows a code after you allow access.`}</p>
-                <form className="pr-acct-form" onSubmit={(ev) => { ev.preventDefault(); void submitCode(); }}>
+                <form
+                  className="pr-acct-form"
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    void submitCode();
+                  }}
+                >
                   <label htmlFor={fieldId}>Code</label>
-                  <input id={fieldId} value={code} onChange={(ev) => setCode(ev.target.value)} autoComplete="off" aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
+                  <input
+                    id={fieldId}
+                    value={code}
+                    onChange={(ev) => setCode(ev.target.value)}
+                    autoComplete="off"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? errId : undefined}
+                  />
                   <span className="pr-acct-actions">
-                    <button type="submit" className="pr-primary" disabled={!code.trim()}>Submit</button>
-                    <button type="button" onClick={() => void cancel()}>Cancel</button>
+                    <button type="submit" className="pr-primary" disabled={!code.trim()}>
+                      Submit
+                    </button>
+                    <button type="button" onClick={() => void cancel()}>
+                      Cancel
+                    </button>
                   </span>
                 </form>
-                {error && <p id={errId} role="alert" className="pr-error">{error}</p>}
+                {error && (
+                  <p id={errId} role="alert" className="pr-error">
+                    {error}
+                  </p>
+                )}
               </div>
             ) : (
               <div>
-                <p className="pr-acct-foot-title"><Spinner label="Waiting for approval" /> Approve in your browser.</p>
+                <p className="pr-acct-foot-title">
+                  <Spinner label="Waiting for approval" /> Approve in your browser.
+                </p>
                 <p className="pr-muted">{`We opened ${value.trim()} in your browser. Come back here when you've allowed access.`}</p>
                 <span className="pr-acct-actions">
-                  <button type="button" onClick={() => p.openUrl(waiting.authUrl)}>Open again</button>
-                  <button type="button" onClick={() => void cancel()}>Cancel</button>
+                  <button type="button" onClick={() => p.openUrl(waiting.authUrl)}>
+                    Open again
+                  </button>
+                  <button type="button" onClick={() => void cancel()}>
+                    Cancel
+                  </button>
                 </span>
               </div>
             )
           ) : (
-            <form className="pr-acct-form" onSubmit={(ev) => { ev.preventDefault(); void signIn(value); }}>
+            <form
+              className="pr-acct-form"
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                void signIn(value);
+              }}
+            >
               <p className="pr-acct-foot-title">Sign in to add one</p>
               <label htmlFor={fieldId}>{p.fieldLabel}</label>
               <input
-                id={fieldId} value={value} onChange={(ev) => setValue(ev.target.value)} placeholder={p.placeholder} autoComplete={p.autoComplete ?? "off"}
-                aria-invalid={error ? true : undefined} aria-describedby={error ? `${helpId} ${errId}` : helpId}
+                id={fieldId}
+                value={value}
+                onChange={(ev) => setValue(ev.target.value)}
+                placeholder={p.placeholder}
+                autoComplete={p.autoComplete ?? "off"}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${helpId} ${errId}` : helpId}
               />
               <span className="pr-acct-actions">
-                <button type="submit" className="pr-primary" disabled={busy || !value.trim()}>Sign in</button>
-                {rows.length > 0 && <button type="button" onClick={() => { setOpen(false); setError(""); }}>Cancel</button>}
+                <button type="submit" className="pr-primary" disabled={busy || !value.trim()}>
+                  Sign in
+                </button>
+                {rows.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      setError("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
               </span>
-              <p id={helpId} className="pr-muted pr-acct-help">{p.help}</p>
-              {error && <p id={errId} role="alert" className="pr-error">{error}</p>}
+              <p id={helpId} className="pr-muted pr-acct-help">
+                {p.help}
+              </p>
+              {error && (
+                <p id={errId} role="alert" className="pr-error">
+                  {error}
+                </p>
+              )}
             </form>
           )}
         </div>
       )}
-      {!formShown && loaded && rows.length > 0 && error && <p role="alert" className="pr-error pr-row-note">{error}</p>}
+      {!formShown && loaded && rows.length > 0 && error && (
+        <p role="alert" className="pr-error pr-row-note">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

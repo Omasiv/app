@@ -3,7 +3,11 @@ import type { ActivityItem } from "@pressroom/bridge";
 import { timeAgo } from "../drafts";
 
 const labels: Record<string, string> = {
-  "site-added": "Added site", save: "Saved draft", publish: "Published", discard: "Discarded draft", sync: "Synced",
+  "site-added": "Added site",
+  save: "Saved draft",
+  publish: "Published",
+  discard: "Discarded draft",
+  sync: "Synced",
 };
 
 export interface ActivityCardProps {
@@ -27,7 +31,11 @@ export function ActivityCard({ title, items, siteName, onOpen }: ActivityCardPro
             <li key={item.id}>
               <button type="button" onClick={() => onOpen(item)}>
                 <b>{item.entry?.path ?? labels[item.kind] ?? item.kind}</b>
-                <span className="pr-status"> {labels[item.kind] ?? item.kind}{siteName ? ` on ${siteName(item.siteId)}` : ""}</span>
+                <span className="pr-status">
+                  {" "}
+                  {labels[item.kind] ?? item.kind}
+                  {siteName ? ` on ${siteName(item.siteId)}` : ""}
+                </span>
                 <time dateTime={item.at}>{timeAgo(item.at, Date.now())}</time>
               </button>
             </li>

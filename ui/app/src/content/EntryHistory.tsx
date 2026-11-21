@@ -3,8 +3,18 @@ import { explain } from "../sync/offline";
 import { type Bridge, type Entry, type EntryCommit } from "@pressroom/bridge";
 
 /** The entry's changes on the publish branch; view one and restore it as a draft. */
-export function EntryHistory({ bridge, siteId, entry, onRestored, onClose }: {
-  bridge: Bridge; siteId: string; entry: Entry; onRestored(): void; onClose?(): void;
+export function EntryHistory({
+  bridge,
+  siteId,
+  entry,
+  onRestored,
+  onClose,
+}: {
+  bridge: Bridge;
+  siteId: string;
+  entry: Entry;
+  onRestored(): void;
+  onClose?(): void;
 }) {
   const [commits, setCommits] = useState<EntryCommit[] | null>(null);
   const [more, setMore] = useState(false);
@@ -12,7 +22,13 @@ export function EntryHistory({ bridge, siteId, entry, onRestored, onClose }: {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    void bridge.entryHistory(siteId, entry.ref).then((h) => { setCommits(h.commits); setMore(h.more); }, (e) => setError(explain(e, "Viewing the history")));
+    void bridge.entryHistory(siteId, entry.ref).then(
+      (h) => {
+        setCommits(h.commits);
+        setMore(h.more);
+      },
+      (e) => setError(explain(e, "Viewing the history")),
+    );
   }, [bridge, siteId, entry.ref]);
 
   const open = async (c: EntryCommit) => {
@@ -39,18 +55,41 @@ export function EntryHistory({ bridge, siteId, entry, onRestored, onClose }: {
 
   return (
     <section className="pr-card pr-history" aria-label="History">
-      <h3>History{onClose && <> <button type="button" className="pr-link" onClick={onClose}>Close</button></>}</h3>
-      {error && <p role="alert" className="pr-error">{error}</p>}
+      <h3>
+        History
+        {onClose && (
+          <>
+            {" "}
+            <button type="button" className="pr-link" onClick={onClose}>
+              Close
+            </button>
+          </>
+        )}
+      </h3>
+      {error && (
+        <p role="alert" className="pr-error">
+          {error}
+        </p>
+      )}
       {!commits && !error && <p>Loading…</p>}
       {commits?.length === 0 && <p>No published changes yet.</p>}
       {commits && commits.length > 0 && (
         <ol className="pr-history-list">
           {commits.map((c, i) => (
             <li key={c.rev}>
-              <button type="button" className="pr-link" aria-current={viewing?.commit.rev === c.rev} onClick={() => void open(c)}>
+              <button
+                type="button"
+                className="pr-link"
+                aria-current={viewing?.commit.rev === c.rev}
+                onClick={() => void open(c)}
+              >
                 {new Date(c.when).toLocaleString()}
               </button>{" "}
-              <span>{c.message.split("\n")[0]}</span> <span className="pr-muted">{c.login ? `@${c.login}` : c.author}{i === 0 ? " · current" : ""}</span>
+              <span>{c.message.split("\n")[0]}</span>{" "}
+              <span className="pr-muted">
+                {c.login ? `@${c.login}` : c.author}
+                {i === 0 ? " · current" : ""}
+              </span>
             </li>
           ))}
         </ol>
@@ -61,7 +100,12 @@ export function EntryHistory({ bridge, siteId, entry, onRestored, onClose }: {
           <h4>As of {new Date(viewing.commit.when).toLocaleString()}</h4>
           <pre className="pr-history-fields">{JSON.stringify(viewing.entry.fields, null, 2)}</pre>
           <pre className="pr-history-body">{viewing.entry.body}</pre>
-          <button type="button" className="pr-primary" disabled={busy || entry.readOnly} onClick={() => void restore()}>
+          <button
+            type="button"
+            className="pr-primary"
+            disabled={busy || entry.readOnly}
+            onClick={() => void restore()}
+          >
             {busy ? "Restoring…" : "Restore this version as a draft"}
           </button>
         </div>

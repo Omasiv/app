@@ -34,7 +34,7 @@ Users have existing fediverse accounts and want to post entries there and see re
 ## Decided while building
 
 - **The site file also holds the entry address.** `.pressroom/fediverse.yml` has `url` (the site's https address) and, per collection, `url` (a path pattern with `{slug}`, as atproto's), because a post needs the entry's link. Settings suggest atproto's values when it is on.
-- **The Publish checkbox posts the suggested text.** The preview is read after the publish (the entry must be on the publish branch). Editing the text and the visibility is in the entry panel's "Post to the fediverse…" dialog, which also posts later or after a failure. A new entry reports "ready" before its first publish so the checkbox can be offered; preview and post still refuse it until it is published.
+- **(Superseded by ADR 0056: a collection posts automatically, and the checkbox is gone.) The Publish checkbox posts the suggested text.** The preview is read after the publish (the entry must be on the publish branch). Editing the text and the visibility is in the entry panel's "Post to the fediverse…" dialog, which also posts later or after a failure. A new entry reports "ready" before its first publish so the checkbox can be offered; preview and post still refuse it until it is published.
 - **Replies are shown as plain text**, never markup (`htmlToText`), so nothing a remote server sends can run in the app.
 - **An invalid or revoked token** shows as "sign in again" (`ErrFediverseNoSession`); the account stays listed.
 - **No delete.** The app can't delete a post; the real-instance check logs the address of its scratch post for manual deletion.

@@ -102,7 +102,11 @@ func TestGolden(t *testing.T) {
 }
 
 func TestSectionFieldsAndNotes(t *testing.T) {
-	f, err := Open("hugo.toml", []byte("title = 'x'\n[params]\na = 1\n[params.social]\ngh = 'x'\n"), "params")
+	f, err := Open(
+		"hugo.toml",
+		[]byte("title = 'x'\n[params]\na = 1\n[params.social]\ngh = 'x'\n"),
+		"params",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

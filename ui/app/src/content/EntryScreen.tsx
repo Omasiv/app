@@ -1,6 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryLinks, type EntryRef, type FieldIssue, type PublishResult, type SaveResult } from "@pressroom/bridge";
-import { EntryForm, formDiff, MediaContext, SuggestionsContext, ValidationList, type MediaHooks } from "@pressroom/forms";
+import {
+  conflictOf,
+  errorText,
+  isOffline,
+  unboundMediaOf,
+  type AtprotoOutcome,
+  type Bridge,
+  type Collection,
+  type DraftRef,
+  type Entry,
+  type EntryAtproto,
+  type EntryBluesky,
+  type EntryCrosspost,
+  type EntryLinks,
+  type EntryRef,
+  type FieldIssue,
+  type PublishResult,
+  type SaveResult,
+} from "@pressroom/bridge";
+import {
+  EntryForm,
+  formDiff,
+  MediaContext,
+  SuggestionsContext,
+  ValidationList,
+  type MediaHooks,
+} from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview, StatusLine, type MediaPickerApi } from "@pressroom/editor";
 import { Inspector, LivePreviewPane, PreviewTab, RelationsPanel, type InspectorTab } from "./panel";
@@ -19,14 +44,17 @@ import { EntryHistory } from "./EntryHistory";
 import { Menu } from "../shell/Menu";
 import { RepairImages } from "../media/RepairImages";
 import { EntryOps } from "./EntryOps";
-import { BlueskyDialog } from "./BlueskyDialog";
+import { CrosspostDialog } from "./CrosspostDialog";
 import { FediversePanel } from "./FediversePanel";
 import { librarySource } from "../library/source";
 
 const message = errorText;
-const offlineText = (e: unknown, needs: string) => (isOffline(e) ? explain(e, needs) : errorText(e));
+const offlineText = (e: unknown, needs: string) =>
+  isOffline(e) ? explain(e, needs) : errorText(e);
 const sameContent = (a: Entry, b: Entry) =>
-  a.body === b.body && JSON.stringify(a.fields) === JSON.stringify(b.fields) && JSON.stringify(a.keys) === JSON.stringify(b.keys);
+  a.body === b.body &&
+  JSON.stringify(a.fields) === JSON.stringify(b.fields) &&
+  JSON.stringify(a.keys) === JSON.stringify(b.keys);
 
 export interface EntryScreenProps {
   bridge: Bridge;
@@ -55,10 +83,29 @@ export interface EntryScreenProps {
   initialLine?: number;
 }
 
+/** The entry's cross-post skips: `crosspost: {bluesky: false}` (ADR 0056). */
+const skipsOf = (fields: Record<string, unknown>): Record<string, unknown> =>
+  typeof fields.crosspost === "object" && fields.crosspost !== null
+    ? (fields.crosspost as Record<string, unknown>)
+    : {};
+
 /** Edit one entry: the form, the body and its preview, Save draft. */
 export function EntryScreen({
-  bridge, siteId, collection, entryRef, onDirty, onSaved, onChanged, onGone, directConfirmed = false, onDirectConfirmed,
-  generation = 0, onBusy, collections = [], onOpen, initialLine,
+  bridge,
+  siteId,
+  collection,
+  entryRef,
+  onDirty,
+  onSaved,
+  onChanged,
+  onGone,
+  directConfirmed = false,
+  onDirectConfirmed,
+  generation = 0,
+  onBusy,
+  collections = [],
+  onOpen,
+  initialLine,
 }: EntryScreenProps) {
   const references = useMemo(() => librarySource(bridge), [bridge]);
   const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
@@ -89,15 +136,20 @@ export function EntryScreen({
   const [cursorLine, setCursorLine] = useState(1);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [repairRequest, setRepairRequest] = useState(0);
-  const [opRequest, setOpRequest] = useState<{ op: "duplicate" | "move" | "delete"; n: number } | undefined>();
-  const askOp = (op: "duplicate" | "move" | "delete") => setOpRequest((r) => ({ op, n: (r?.n ?? 0) + 1 }));
+  const [opRequest, setOpRequest] = useState<
+    { op: "duplicate" | "move" | "delete"; n: number } | undefined
+  >();
+  const askOp = (op: "duplicate" | "move" | "delete") =>
+    setOpRequest((r) => ({ op, n: (r?.n ?? 0) + 1 }));
   const [brokenImages, setBrokenImages] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [showInspector, setShowInspector] = useState(true);
   const [links, setLinks] = useState<EntryLinks | null>(null);
   const [linksError, setLinksError] = useState("");
   // Moves the editor to a body line (from the publish review's fix-first list).
-  const [reveal, setReveal] = useState<{ line: number } | undefined>(initialLine ? { line: initialLine } : undefined);
+  const [reveal, setReveal] = useState<{ line: number } | undefined>(
+    initialLine ? { line: initialLine } : undefined,
+  );
   // The body the editor was mounted with; saves do not remount it.
   const [loadedBody, setLoadedBody] = useState("");
   const [draftName, setDraftName] = useState("");
@@ -134,34 +186,41 @@ export function EntryScreen({
   // Preview and thumbnails: one fetch per image while the screen is open.
   const imageCache = useRef(new Map<string, Promise<string | undefined>>());
 
-  const load = useCallback(async (ifClean = false) => {
-    try {
-      const e = await bridge.getEntry(siteId, entryRef);
-      if (e.source === "draft") {
-        const ds = await bridge.listDrafts(siteId);
-        setDraftName(ds.find((d) => d.draft.rev === e.base)?.draft.name ?? ds.find((d) => d.draft.entry.path === e.ref.path)?.draft.name ?? "");
-      }
-      if (ifClean && dirtyRef.current) {
-        setChangedElsewhere(true);
+  const load = useCallback(
+    async (ifClean = false) => {
+      try {
+        const e = await bridge.getEntry(siteId, entryRef);
+        if (e.source === "draft") {
+          const ds = await bridge.listDrafts(siteId);
+          setDraftName(
+            ds.find((d) => d.draft.rev === e.base)?.draft.name ??
+              ds.find((d) => d.draft.entry.path === e.ref.path)?.draft.name ??
+              "",
+          );
+        }
+        if (ifClean && dirtyRef.current) {
+          setChangedElsewhere(true);
+          return false;
+        }
+        base.current = e.base;
+        imageCache.current.clear();
+        setEntry(e);
+        setValues(structuredClone(e.fields));
+        setBody(e.body);
+        setLoadedBody(e.body);
+        setBodyTouched(false);
+        setEditorKey((k) => k + 1);
+        setError("");
+        setConflict(false);
+        setChangedElsewhere(false);
+        return true;
+      } catch (e) {
+        setError(message(e));
         return false;
       }
-      base.current = e.base;
-      imageCache.current.clear();
-      setEntry(e);
-      setValues(structuredClone(e.fields));
-      setBody(e.body);
-      setLoadedBody(e.body);
-      setBodyTouched(false);
-      setEditorKey((k) => k + 1);
-      setError("");
-      setConflict(false);
-      setChangedElsewhere(false);
-      return true;
-    } catch (e) {
-      setError(message(e));
-      return false;
-    }
-  }, [bridge, siteId, entryRef]);
+    },
+    [bridge, siteId, entryRef],
+  );
 
   useEffect(() => {
     setEntry(null);
@@ -171,19 +230,37 @@ export function EntryScreen({
   }, [load]);
 
   // The body's images go to the body field's media target, if it names one.
-  const bodyMedia = collection.fields.find((f) => f.name === "body" && f.type === "markdown")?.media;
-  const diff = useMemo(() => (entry ? formDiff(entry.fields, values) : { fields: {}, delete: [] }), [entry, values]);
+  const bodyMedia = collection.fields.find(
+    (f) => f.name === "body" && f.type === "markdown",
+  )?.media;
+  const diff = useMemo(
+    () => (entry ? formDiff(entry.fields, values) : { fields: {}, delete: [] }),
+    [entry, values],
+  );
   const bodyChanged = !!entry && bodyTouched && body !== entry.body;
   // The rules the entry breaks as it stands (ADR 0033): asked of the core, which owns them, after a pause in typing.
   const [issues, setIssues] = useState<FieldIssue[]>([]);
   const asked = useRef(false);
-  const validationKey = entry ? JSON.stringify([entry.ref.path, entry.base, diff, bodyChanged ? body : null]) : "";
+  const validationKey = entry
+    ? JSON.stringify([entry.ref.path, entry.base, diff, bodyChanged ? body : null])
+    : "";
   useEffect(() => {
     if (!entry || entry.readOnly) return;
     const e = entry;
-    const timer = setTimeout(() => {
-      bridge.validateEntry(siteId, { ref: e.ref, base: e.base, fields: diff.fields, delete: diff.delete, body: bodyChanged ? body : undefined }).then(setIssues, () => {});
-    }, asked.current ? 400 : 0);
+    const timer = setTimeout(
+      () => {
+        bridge
+          .validateEntry(siteId, {
+            ref: e.ref,
+            base: e.base,
+            fields: diff.fields,
+            delete: diff.delete,
+            body: bodyChanged ? body : undefined,
+          })
+          .then(setIssues, () => {});
+      },
+      asked.current ? 400 : 0,
+    );
     asked.current = true;
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -194,17 +271,23 @@ export function EntryScreen({
   // The entry's atproto state; refreshed whenever the entry is (re)loaded.
   const [atp, setAtp] = useState<EntryAtproto | null>(null);
   const [alsoAtproto, setAlsoAtproto] = useState(false);
-  // Whether the entry can be posted to the fediverse (explicit collection, signed in, not posted yet); the Publish dialog offers the opt-in.
-  const [fedReady, setFedReady] = useState(false);
-  const [alsoFediverse, setAlsoFediverse] = useState(false);
-  const [posting, setPosting] = useState(false);
-  const loadAtproto = useCallback(async (e: Entry) => {
-    try {
-      setAtp(await bridge.getEntryAtproto(siteId, e.ref, e.source === "draft" ? e.base : undefined));
-    } catch {
-      setAtp(null); // the PDS is unreachable: the editor works without it
-    }
-  }, [bridge, siteId]);
+  // Where the entry goes and has gone, for every cross-post destination (ADR 0056).
+  const [cross, setCross] = useState<EntryCrosspost | null>(null);
+  const [crossOpen, setCrossOpen] = useState(false);
+  // The entry's Bluesky state: its own, with no need for Standard.site (ADR 0055).
+  const [bsky, setBsky] = useState<EntryBluesky | null>(null);
+  const loadAtproto = useCallback(
+    async (e: Entry) => {
+      try {
+        setAtp(
+          await bridge.getEntryAtproto(siteId, e.ref, e.source === "draft" ? e.base : undefined),
+        );
+      } catch {
+        setAtp(null); // the PDS is unreachable: the editor works without it
+      }
+    },
+    [bridge, siteId],
+  );
   const entryKey = entry ? `${entry.source}:${entry.base}` : "";
   useEffect(() => {
     if (entryNow.current) void loadAtproto(entryNow.current);
@@ -212,13 +295,33 @@ export function EntryScreen({
   useEffect(() => {
     if (!entryNow.current) return;
     let live = true;
-    bridge.getEntryFediverse(siteId, entryNow.current.ref).then((f) => live && setFedReady(f.state === "ready"), () => live && setFedReady(false));
+    bridge.getEntryCrosspost(siteId, entryNow.current.ref).then(
+      (c) => live && setCross(c),
+      () => live && setCross(null),
+    );
     return () => {
       live = false;
     };
   }, [bridge, siteId, entryKey]);
+  const loadBluesky = useCallback(
+    async (e: Entry) => {
+      setBsky(await bridge.getEntryBluesky(siteId, e.ref).catch(() => null));
+    },
+    [bridge, siteId],
+  );
+  useEffect(() => {
+    if (entryNow.current) void loadBluesky(entryNow.current);
+  }, [entryKey, loadBluesky]);
   const atprotoNote = (o?: AtprotoOutcome) =>
-    !o ? "" : o.state === "published" ? " and on atproto" : o.state === "deleted" ? "; its atproto document was deleted too" : o.state === "pending" ? "; the atproto record is waiting (Retry)" : "; sign in to atproto to publish the record";
+    !o
+      ? ""
+      : o.state === "published"
+        ? " and on atproto"
+        : o.state === "deleted"
+          ? "; its atproto document was deleted too"
+          : o.state === "pending"
+            ? "; the atproto record is waiting (Retry)"
+            : "; sign in to atproto to publish the record";
   useEffect(() => {
     onBusy?.(busy || !!reviewing);
   }, [busy, reviewing, onBusy]);
@@ -244,9 +347,9 @@ export function EntryScreen({
     bridge.getEntry(siteId, entryRef).then(
       (e) => {
         if (ownRevs.current.has(e.base)) return;
-        const moved = e.source !== opened.source || (e.source === "draft"
-          ? e.base !== opened.base
-          : !sameContent(e, opened));
+        const moved =
+          e.source !== opened.source ||
+          (e.source === "draft" ? e.base !== opened.base : !sameContent(e, opened));
         if (!moved) return;
         if (dirtyRef.current) setChangedElsewhere(true);
         else void load();
@@ -270,12 +373,17 @@ export function EntryScreen({
     setStatus("");
     // What this save sends becomes the new baseline. The form is not reloaded,
     // so anything typed while the save is in flight stays (and stays dirty).
-    const sentFields = Object.fromEntries(Object.entries(structuredClone(values)).filter(([, v]) => v !== undefined));
+    const sentFields = Object.fromEntries(
+      Object.entries(structuredClone(values)).filter(([, v]) => v !== undefined),
+    );
     const sentBody = bodyChanged ? body : undefined;
     try {
       const r = await serial(async () => {
         const out = await bridge.saveDraft(siteId, {
-          ref: entry.ref, base: base.current, fields: diff.fields, delete: diff.delete,
+          ref: entry.ref,
+          base: base.current,
+          fields: diff.fields,
+          delete: diff.delete,
           // Only a body the user edited is sent, so untouched line endings stay as they are.
           body: sentBody,
         });
@@ -287,10 +395,20 @@ export function EntryScreen({
       if (r.changed) setSavedAt(new Date());
       if (r.changed) setDraftName(r.draft.name);
       setKept(null);
-      setEntry((e) => e && {
-        ...e, fields: sentFields, keys: [...e.keys.filter((k) => k in sentFields), ...Object.keys(sentFields).filter((k) => !e.keys.includes(k))],
-        body: sentBody ?? e.body, base: r.draft.rev, source: r.changed ? "draft" : e.source,
-      });
+      setEntry(
+        (e) =>
+          e && {
+            ...e,
+            fields: sentFields,
+            keys: [
+              ...e.keys.filter((k) => k in sentFields),
+              ...Object.keys(sentFields).filter((k) => !e.keys.includes(k)),
+            ],
+            body: sentBody ?? e.body,
+            base: r.draft.rev,
+            source: r.changed ? "draft" : e.source,
+          },
+      );
       onSaved(r);
       saved.current = true;
     } catch (e) {
@@ -300,6 +418,56 @@ export function EntryScreen({
       setSaving(false);
     }
   }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
+  // Records or clears a skip on the entry from the publish review. The review only opens on a saved
+  // draft, so this saves just that field, then points the review at the new draft revision.
+  const setCrossSkip = async (id: string, skipped: boolean) => {
+    if (!entry || dirty || saving) return;
+    const next = { ...skipsOf(entry.fields) };
+    if (skipped) next[id] = false;
+    else delete next[id];
+    const has = Object.keys(next).length > 0;
+    setSaving(true);
+    setError("");
+    try {
+      const r = await serial(async () => {
+        const out = await bridge.saveDraft(siteId, {
+          ref: entry.ref,
+          base: base.current,
+          fields: has ? { crosspost: next } : {},
+          delete: has ? [] : ["crosspost"],
+        });
+        base.current = out.draft.rev;
+        ownRevs.current.add(out.draft.rev);
+        return out;
+      });
+      const fields = { ...entry.fields };
+      if (has) fields.crosspost = next;
+      else delete fields.crosspost;
+      setValues(structuredClone(fields));
+      if (r.changed) setDraftName(r.draft.name);
+      setEntry(
+        (e) =>
+          e && {
+            ...e,
+            fields,
+            keys: has
+              ? e.keys.includes("crosspost")
+                ? e.keys
+                : [...e.keys, "crosspost"]
+              : e.keys.filter((k) => k !== "crosspost"),
+            base: r.draft.rev,
+            source: r.changed ? "draft" : e.source,
+          },
+      );
+      onSaved(r);
+      setReviewing({ name: r.draft.name, rev: r.draft.rev, entry: entry.ref });
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // Tells the app about unsaved work, so leaving or anything destructive asks first (Save draft, Discard, Cancel).
   const saved = useRef(true);
   useDirtyGuard(`entry:${entryRef.path}`, {
@@ -313,16 +481,28 @@ export function EntryScreen({
     },
   });
 
-
   const media = useMemo<MediaHooks>(() => {
-    const refused = (m: string) => /answered 40[13]|InvalidAccessKeyId|SignatureDoesNotMatch/.test(m);
-    const upload = async (file: File, target: string | undefined, retried: boolean, attachment?: boolean): Promise<string> => {
+    const refused = (m: string) =>
+      /answered 40[13]|InvalidAccessKeyId|SignatureDoesNotMatch/.test(m);
+    const upload = async (
+      file: File,
+      target: string | undefined,
+      retried: boolean,
+      attachment?: boolean,
+    ): Promise<string> => {
       const data = await fileToBase64(file);
       try {
         return await serial(async () => {
           const e = entryNow.current;
           if (!e) throw new Error("The entry is not loaded");
-          const r = await bridge.addMedia(siteId, { entry: e.ref, base: base.current, name: file.name, data, attachment, ...(target ? { media: target } : {}) });
+          const r = await bridge.addMedia(siteId, {
+            entry: e.ref,
+            base: base.current,
+            name: file.name,
+            data,
+            attachment,
+            ...(target ? { media: target } : {}),
+          });
           if (r.draft) {
             const d = r.draft;
             base.current = d.rev;
@@ -342,7 +522,8 @@ export function EntryScreen({
           if (await askForStorage(unbound)) return upload(file, target, true, attachment);
           throw new Error("Upload cancelled: no storage chosen");
         }
-        if (refused(msg)) throw new Error(`${msg}. Check this storage's keys in Settings → Object storage.`);
+        if (refused(msg))
+          throw new Error(`${msg}. Check this storage's keys in Settings → Object storage.`);
         if (conflictOf(err)) {
           setError(msg);
           setConflict(true);
@@ -364,7 +545,10 @@ export function EntryScreen({
         if (!e) return Promise.resolve(undefined);
         let hit = imageCache.current.get(src);
         if (!hit) {
-          hit = bridge.getMedia(siteId, e.ref, src).then((m) => `data:${m.mime};base64,${m.data}`, () => undefined);
+          hit = bridge.getMedia(siteId, e.ref, src).then(
+            (m) => `data:${m.mime};base64,${m.data}`,
+            () => undefined,
+          );
           imageCache.current.set(src, hit);
         }
         return hit;
@@ -372,7 +556,10 @@ export function EntryScreen({
     };
   }, [bridge, siteId, serial, askForStorage]);
 
-  const draftRef = (): DraftRef | null => (entry && entry.source === "draft" && draftName ? { name: draftName, rev: entry.base, entry: entry.ref } : null);
+  const draftRef = (): DraftRef | null =>
+    entry && entry.source === "draft" && draftName
+      ? { name: draftName, rev: entry.base, entry: entry.ref }
+      : null;
 
   // Whether the published file moved under this draft: checked after every load and sync.
   useEffect(() => {
@@ -382,7 +569,10 @@ export function EntryScreen({
       return;
     }
     let live = true;
-    bridge.getDraftChanges(siteId, d).then((c) => live && setBehind(c.behind), () => live && setBehind(false));
+    bridge.getDraftChanges(siteId, d).then(
+      (c) => live && setBehind(c.behind),
+      () => live && setBehind(false),
+    );
     return () => {
       live = false;
     };
@@ -420,7 +610,6 @@ export function EntryScreen({
 
   const published = async (r: PublishResult) => {
     setAlsoAtproto(false);
-    setAlsoFediverse(false);
     setDeployRev(r.mainRev);
     onChanged?.();
     if (entry?.pending === "delete") {
@@ -442,10 +631,14 @@ export function EntryScreen({
   const discard = () => {
     const d = draftRef();
     if (!d) return;
-    void run("Discard failed", async () => {
-      await bridge.discardDraft(siteId, d);
-      await afterDiscard();
-    }, "Discarding a draft that is on your host");
+    void run(
+      "Discard failed",
+      async () => {
+        await bridge.discardDraft(siteId, d);
+        await afterDiscard();
+      },
+      "Discarding a draft that is on your host",
+    );
   };
 
   const afterDiscard = async () => {
@@ -467,18 +660,51 @@ export function EntryScreen({
       return;
     }
     onDirectConfirmed?.();
-    void run("Save & publish failed", async () => {
-      const r = await bridge.saveDirect(siteId, { ref: entry.ref, base: entry.base, fields: diff.fields, delete: diff.delete, body: bodyChanged ? body : undefined });
-      setDeployRev(r.mainRev);
-      await load();
-      setStatus(`Saved and published${atprotoNote(r.atproto)}`);
-    }, "Saving to the published site");
+    void run(
+      "Save & publish failed",
+      async () => {
+        const r = await bridge.saveDirect(siteId, {
+          ref: entry.ref,
+          base: entry.base,
+          fields: diff.fields,
+          delete: diff.delete,
+          body: bodyChanged ? body : undefined,
+        });
+        setDeployRev(r.mainRev);
+        await load();
+        setStatus(`Saved and published${atprotoNote(r.atproto)}`);
+      },
+      "Saving to the published site",
+    );
   };
 
   useCommands([
-    { id: "save", title: "Save draft", keys: "$mod+s", group: "Edit", allowInInputs: true, run: () => void save() },
-    { id: "focus", title: focusMode ? "Leave focus mode" : "Focus mode", keys: "$mod+Shift+f", group: "Edit", allowInInputs: true, enabled: !entry?.readOnly, run: () => setFocusMode((v) => !v) },
-    { id: "focus-exit", title: "Leave focus mode", keys: "Escape", group: "Edit", allowInInputs: true, enabled: focusMode, run: () => setFocusMode(false) },
+    {
+      id: "save",
+      title: "Save draft",
+      keys: "$mod+s",
+      group: "Edit",
+      allowInInputs: true,
+      run: () => void save(),
+    },
+    {
+      id: "focus",
+      title: focusMode ? "Leave focus mode" : "Focus mode",
+      keys: "$mod+Shift+f",
+      group: "Edit",
+      allowInInputs: true,
+      enabled: !entry?.readOnly,
+      run: () => setFocusMode((v) => !v),
+    },
+    {
+      id: "focus-exit",
+      title: "Leave focus mode",
+      keys: "Escape",
+      group: "Edit",
+      allowInInputs: true,
+      enabled: focusMode,
+      run: () => setFocusMode(false),
+    },
   ]);
 
   const keepMineDraft = () => {
@@ -512,13 +738,19 @@ export function EntryScreen({
     let live = true;
     setLinks(null);
     setLinksError("");
-    bridge.entryLinks(siteId, entry.ref).then((l) => live && setLinks(l), (e) => live && setLinksError(e instanceof Error ? e.message : String(e)));
+    bridge.entryLinks(siteId, entry.ref).then(
+      (l) => live && setLinks(l),
+      (e) => live && setLinksError(e instanceof Error ? e.message : String(e)),
+    );
     return () => {
       live = false;
     };
   }, [bridge, siteId, entry?.ref.path, inspector]);
 
-  const liveEdit = useMemo(() => ({ base: entry?.base ?? "", fields: values, body }), [entry?.base, values, body]);
+  const liveEdit = useMemo(
+    () => ({ base: entry?.base ?? "", fields: values, body }),
+    [entry?.base, values, body],
+  );
 
   const reload = async () => {
     if (dirty) setKept({ fields: values, body });
@@ -526,115 +758,319 @@ export function EntryScreen({
   };
 
   if (!entry) {
-    return error ? <p role="alert" className="pr-error">{error}</p> : <p className="pr-status">Loading…</p>;
+    return error ? (
+      <p role="alert" className="pr-error">
+        {error}
+      </p>
+    ) : (
+      <p className="pr-status">Loading…</p>
+    );
   }
   const crlf = loadedBody.includes("\r\n");
   const title = typeof values.title === "string" && values.title ? values.title : entry.slug;
-  const atpKey = atp?.key;
-  const hasFields = collection.fields.some((f) => !(f.name === "body" && f.type === "markdown") && f.name !== atpKey) || entry.keys.some((k) => k !== "body" && !collection.fields.some((f) => f.name === k) && k !== atpKey);
+  // Keys the app owns for its own links: the form never shows them.
+  const ownedKeys = [atp?.key, bsky?.key, cross?.key ?? "crosspost"].filter(
+    (k): k is string => !!k,
+  );
+  const hasFields =
+    collection.fields.some(
+      (f) => !(f.name === "body" && f.type === "markdown") && !ownedKeys.includes(f.name),
+    ) ||
+    entry.keys.some(
+      (k) => k !== "body" && !collection.fields.some((f) => f.name === k) && !ownedKeys.includes(k),
+    );
   return (
     <section className="pr-entry" aria-label={title}>
       <PageHeader
         title={title}
         info={
           <>
-            <span className={`pr-badge pr-badge-${entry.source === "draft" ? "draft" : "live"}`}>{entry.source === "draft" ? "Draft" : "Published"}</span>
-            {status && <span role="status" className="pr-header-note">{status}</span>}
-            {deployRev && <DeployStatus bridge={bridge} siteId={siteId} rev={deployRev} />}
-            {dirty && <span className="pr-header-note pr-header-dirty">Unsaved changes</span>}
-            {atp?.enabled && atp.state === "published" && entry.source === "main" && <span className="pr-badge" title={atp.uri}>On atproto</span>}
-            {atp?.bluesky && <span className="pr-badge" title={atp.bluesky}>On Bluesky</span>}
-            {atp?.enabled && (atp.state === "pending" || atp.state === "signed-out") && entry.source === "main" && (
-              <span className="pr-header-note">
-                {atp.state === "pending" ? "Atproto record waiting" : "Sign in to atproto to publish the record"}{" "}
-                <button type="button" disabled={busy || !online} title={online ? undefined : "Needs a connection"} onClick={() => void run("Atproto failed", async () => {
-                  const o = await bridge.retryAtproto(siteId, entry.ref);
-                  await load();
-                  setAtp(await bridge.getEntryAtproto(siteId, entry.ref));
-                  setStatus(o.state === "published" ? "Published on atproto" : `Atproto: ${o.detail ?? o.state}`);
-                })}>Retry</button>
+            <span className={`pr-badge pr-badge-${entry.source === "draft" ? "draft" : "live"}`}>
+              {entry.source === "draft" ? "Draft" : "Published"}
+            </span>
+            {status && (
+              <span role="status" className="pr-header-note">
+                {status}
               </span>
             )}
+            {deployRev && <DeployStatus bridge={bridge} siteId={siteId} rev={deployRev} />}
+            {dirty && <span className="pr-header-note pr-header-dirty">Unsaved changes</span>}
+            {atp?.enabled && atp.state === "published" && entry.source === "main" && (
+              <span className="pr-badge" title={atp.uri}>
+                On atproto
+              </span>
+            )}
+            {bsky?.state === "posted" && (
+              <span className="pr-badge" title={bsky.post?.url}>
+                On Bluesky
+              </span>
+            )}
+            {atp?.enabled &&
+              (atp.state === "pending" || atp.state === "signed-out") &&
+              entry.source === "main" && (
+                <span className="pr-header-note">
+                  {atp.state === "pending"
+                    ? "Atproto record waiting"
+                    : "Sign in to atproto to publish the record"}{" "}
+                  <button
+                    type="button"
+                    disabled={busy || !online}
+                    title={online ? undefined : "Needs a connection"}
+                    onClick={() =>
+                      void run("Atproto failed", async () => {
+                        const o = await bridge.retryAtproto(siteId, entry.ref);
+                        await load();
+                        setAtp(await bridge.getEntryAtproto(siteId, entry.ref));
+                        setStatus(
+                          o.state === "published"
+                            ? "Published on atproto"
+                            : `Atproto: ${o.detail ?? o.state}`,
+                        );
+                      })
+                    }
+                  >
+                    Retry
+                  </button>
+                </span>
+              )}
           </>
         }
         actions={
           entry.pending === "delete" && draftName ? (
             <>
-              <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>Keep the entry</button>
-              <button type="button" className="pr-danger" onClick={openReview} disabled={busy}>Publish the deletion</button>
+              <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>
+                Keep the entry
+              </button>
+              <button type="button" className="pr-danger" onClick={openReview} disabled={busy}>
+                Publish the deletion
+              </button>
             </>
-          ) : !entry.readOnly && (
-            <>
-              <button type="button" className="pr-icon" aria-pressed={focusMode} aria-label="Focus" onClick={() => setFocusMode(!focusMode)} title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves.">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
-              </button>
-              <button type="button" className="pr-icon" aria-pressed={showInspector} aria-label="Inspector" onClick={() => setShowInspector(!showInspector)} title="Show or hide the inspector">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" /><line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" /></svg>
-              </button>
-              <button type="button" className={entry.source === "draft" ? undefined : "pr-primary"} onClick={() => void save()} disabled={!dirty || saving} title={online ? "Save draft (⌘S)" : "Save draft (⌘S). You're offline: it is kept on this device and sent when you're back online"}>
-                {saving ? "Saving…" : "Save draft"}<kbd aria-hidden="true" className="pr-kbd">⌘S</kbd>
-              </button>
-              <Menu
-                label="More actions"
-                items={[
-                  ...(entry.source === "main" ? [{ label: "Save & publish", disabled: !dirty || busy || !online, title: online ? "Save straight to the published site, without a draft" : "Saving straight to the published site needs a connection", onSelect: saveDirect }] : []),
-                  ...(entry.source === "draft" && draftName ? [{ label: "Discard draft", disabled: busy, onSelect: () => setConfirm("discard") }] : []),
-                  ...(entry.source === "main" && atp?.state === "published" && !atp.bluesky && !dirty ? [{ label: "Post to Bluesky…", disabled: busy || !online, title: online ? undefined : "Posting to Bluesky needs a connection", onSelect: () => setPosting(true) }] : []),
-                  ...(entry.pending ? [] : [
-                    { label: "Duplicate…", disabled: busy || dirty, onSelect: () => askOp("duplicate") },
-                    { label: "Rename or move…", disabled: busy || dirty || entry.source !== "main", title: entry.source === "main" ? undefined : "Publish or discard the draft first", onSelect: () => askOp("move") },
-                  ]),
-                  { label: "Repair image…", disabled: busy || dirty, onSelect: () => setRepairRequest((n) => n + 1) },
-                  ...(entry.pending ? [] : [
-                    { label: "Delete…", danger: true, disabled: busy || dirty || entry.source !== "main", title: entry.source === "main" ? undefined : "Publish or discard the draft first", onSelect: () => askOp("delete") },
-                  ]),
-                ]}
-              />
-              {entry.source === "draft" && draftName && (
-                <button type="button" className="pr-primary" onClick={openReview} disabled={dirty || busy} title={dirty ? "Save first" : uploading ? "Wait for the images to upload" : "Publish this draft"}>
-                  Publish<kbd aria-hidden="true" className="pr-kbd">⌘⇧P</kbd>
+          ) : (
+            !entry.readOnly && (
+              <>
+                <button
+                  type="button"
+                  className="pr-icon"
+                  aria-pressed={focusMode}
+                  aria-label="Focus"
+                  onClick={() => setFocusMode(!focusMode)}
+                  title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves."
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path
+                      d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
                 </button>
-              )}
-            </>
+                <button
+                  type="button"
+                  className="pr-icon"
+                  aria-pressed={showInspector}
+                  aria-label="Inspector"
+                  onClick={() => setShowInspector(!showInspector)}
+                  title="Show or hide the inspector"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <rect
+                      x="1.5"
+                      y="2.5"
+                      width="13"
+                      height="11"
+                      rx="2"
+                      fill="none"
+                      stroke="currentColor"
+                    />
+                    <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={entry.source === "draft" ? undefined : "pr-primary"}
+                  onClick={() => void save()}
+                  disabled={!dirty || saving}
+                  title={
+                    online
+                      ? "Save draft (⌘S)"
+                      : "Save draft (⌘S). You're offline: it is kept on this device and sent when you're back online"
+                  }
+                >
+                  {saving ? "Saving…" : "Save draft"}
+                  <kbd aria-hidden="true" className="pr-kbd">
+                    ⌘S
+                  </kbd>
+                </button>
+                <Menu
+                  label="More actions"
+                  items={[
+                    ...(entry.source === "main"
+                      ? [
+                          {
+                            label: "Save & publish",
+                            disabled: !dirty || busy || !online,
+                            title: online
+                              ? "Save straight to the published site, without a draft"
+                              : "Saving straight to the published site needs a connection",
+                            onSelect: saveDirect,
+                          },
+                        ]
+                      : []),
+                    ...(entry.source === "draft" && draftName
+                      ? [
+                          {
+                            label: "Discard draft",
+                            disabled: busy,
+                            onSelect: () => setConfirm("discard"),
+                          },
+                        ]
+                      : []),
+                    ...(entry.source === "main" &&
+                    !dirty &&
+                    cross?.destinations.some((d) => d.state === "ready" || d.state === "signedout")
+                      ? [
+                          {
+                            label: "Cross-post…",
+                            disabled: busy,
+                            onSelect: () => setCrossOpen(true),
+                          },
+                        ]
+                      : []),
+                    ...(entry.pending
+                      ? []
+                      : [
+                          {
+                            label: "Duplicate…",
+                            disabled: busy || dirty,
+                            onSelect: () => askOp("duplicate"),
+                          },
+                          {
+                            label: "Rename or move…",
+                            disabled: busy || dirty || entry.source !== "main",
+                            title:
+                              entry.source === "main"
+                                ? undefined
+                                : "Publish or discard the draft first",
+                            onSelect: () => askOp("move"),
+                          },
+                        ]),
+                    {
+                      label: "Repair image…",
+                      disabled: busy || dirty,
+                      onSelect: () => setRepairRequest((n) => n + 1),
+                    },
+                    ...(entry.pending
+                      ? []
+                      : [
+                          {
+                            label: "Delete…",
+                            danger: true,
+                            disabled: busy || dirty || entry.source !== "main",
+                            title:
+                              entry.source === "main"
+                                ? undefined
+                                : "Publish or discard the draft first",
+                            onSelect: () => askOp("delete"),
+                          },
+                        ]),
+                  ]}
+                />
+                {entry.source === "draft" && draftName && (
+                  <button
+                    type="button"
+                    className="pr-primary"
+                    onClick={openReview}
+                    disabled={dirty || busy}
+                    title={
+                      dirty
+                        ? "Save first"
+                        : uploading
+                          ? "Wait for the images to upload"
+                          : "Publish this draft"
+                    }
+                  >
+                    Publish
+                    <kbd aria-hidden="true" className="pr-kbd">
+                      ⌘⇧P
+                    </kbd>
+                  </button>
+                )}
+              </>
+            )
           )
         }
       />
       <div className="pr-entry-bar">
-        {!entry.readOnly && <RepairImages bridge={bridge} siteId={siteId} entry={entry.ref} draft={draftName || undefined} disabled={dirty || busy} request={repairRequest} checkKey={entry.base} onBroken={setBrokenImages}
-          onFixed={(result) => {
-            ownRevs.current.add(result.draft.rev);
-            setDraftName(result.draft.name);
-            onSaved(result);
-            void load(true);
-          }} />}
+        {!entry.readOnly && (
+          <RepairImages
+            bridge={bridge}
+            siteId={siteId}
+            entry={entry.ref}
+            draft={draftName || undefined}
+            disabled={dirty || busy}
+            request={repairRequest}
+            checkKey={entry.base}
+            onBroken={setBrokenImages}
+            onFixed={(result) => {
+              ownRevs.current.add(result.draft.rev);
+              setDraftName(result.draft.name);
+              onSaved(result);
+              void load(true);
+            }}
+          />
+        )}
         {!entry.pending && (
           <EntryOps
-            bridge={bridge} siteId={siteId} entry={entry} collections={collections}
+            bridge={bridge}
+            siteId={siteId}
+            entry={entry}
+            collections={collections}
             request={opRequest}
             onDone={(d, op) => {
               onChanged?.();
-              if (op === "delete") void load().then(() => setStatus("Deletion saved as a draft; publish it to delete the entry"));
+              if (op === "delete")
+                void load().then(() =>
+                  setStatus("Deletion saved as a draft; publish it to delete the entry"),
+                );
               else onOpen?.(d.entry);
             }}
           />
         )}
       </div>
 
-      {entry.pending === "delete" && <p className="pr-warning">This entry is deleted from the site when you publish this draft{entry.ref.path.endsWith("/index.md") ? ", with every file in its folder" : ""}.</p>}
+      {entry.pending === "delete" && (
+        <p className="pr-warning">
+          This entry is deleted from the site when you publish this draft
+          {entry.ref.path.endsWith("/index.md") ? ", with every file in its folder" : ""}.
+        </p>
+      )}
       {entry.pending === "move" && (
         <p className="pr-warning">
-          A draft moves this entry to <code>{entry.movedTo?.path}</code>. Publish or discard it there.{" "}
-          {entry.movedTo && onOpen && <button type="button" className="pr-link" onClick={() => onOpen(entry.movedTo!)}>Open the moved entry</button>}
+          A draft moves this entry to <code>{entry.movedTo?.path}</code>. Publish or discard it
+          there.{" "}
+          {entry.movedTo && onOpen && (
+            <button type="button" className="pr-link" onClick={() => onOpen(entry.movedTo!)}>
+              Open the moved entry
+            </button>
+          )}
         </p>
       )}
       {error && (
         <div role="alert" className="pr-error">
           <p>{error}</p>
-          {conflict && <button type="button" onClick={() => void reload()}>Reload (your changes are kept below to copy)</button>}
+          {conflict && (
+            <button type="button" onClick={() => void reload()}>
+              Reload (your changes are kept below to copy)
+            </button>
+          )}
         </div>
       )}
       <EntryBanners
-        entry={entry} behind={behind} offline={!online} changedElsewhere={changedElsewhere && !error}
+        entry={entry}
+        behind={behind}
+        offline={!online}
+        changedElsewhere={changedElsewhere && !error}
         busy={busy || dirty}
         onCompare={() => setResolving(draftRef())}
         onKeepMine={keepMineDraft}
@@ -642,12 +1078,32 @@ export function EntryScreen({
         onKeepEditing={() => setConfirm("overwrite")}
         onLoadNewer={() => void reload()}
       />
-      {entry.source === "main" && !entry.pending && <FediversePanel bridge={bridge} siteId={siteId} entryRef={entry.ref} onChanged={onChanged} />}
+      {entry.source === "main" && !entry.pending && (
+        <FediversePanel
+          bridge={bridge}
+          siteId={siteId}
+          entryRef={entry.ref}
+          onChanged={onChanged}
+        />
+      )}
       {reviewing && (
         <PublishReview
-          bridge={bridge} siteId={siteId} draft={reviewing}
-          atproto={{ show: !!atp?.enabled && atp.mode === "explicit" && !atp.optedIn, checked: alsoAtproto, onChange: setAlsoAtproto }}
-          fediverse={{ show: fedReady, checked: alsoFediverse, onChange: setAlsoFediverse }}
+          bridge={bridge}
+          siteId={siteId}
+          draft={reviewing}
+          atproto={{
+            show: !!atp?.enabled && atp.mode === "explicit" && !atp.optedIn,
+            checked: alsoAtproto,
+            onChange: setAlsoAtproto,
+          }}
+          crosspost={{
+            // The skips are the entry's own, as saved in the draft being reviewed.
+            destinations: (cross?.destinations ?? []).map((d) => ({
+              ...d,
+              skipped: skipsOf(entry.fields)[d.id] === false,
+            })),
+            onSkip: (id, skipped) => void setCrossSkip(id, skipped),
+          }}
           onClose={closeReview}
           onOpenEntry={(r, line) => {
             if (r.path !== entry.ref.path || !line) return;
@@ -661,17 +1117,20 @@ export function EntryScreen({
           }}
         />
       )}
-      {posting && (
-        <BlueskyDialog
-          bridge={bridge} siteId={siteId} entryRef={entry.ref}
-          onCancel={() => setPosting(false)}
-          onDone={(p) => {
-            setPosting(false);
+      {crossOpen && cross && (
+        <CrosspostDialog
+          bridge={bridge}
+          siteId={siteId}
+          entryRef={entry.ref}
+          destinations={cross.destinations}
+          onClose={() => setCrossOpen(false)}
+          onPosted={(d, url) => {
+            setCrossOpen(false);
             onChanged?.();
             void (async () => {
               await load();
-              setAtp(await bridge.getEntryAtproto(siteId, entry.ref).catch(() => null));
-              setStatus(`Posted to Bluesky: ${p.url}`);
+              await loadBluesky(entry);
+              setStatus(`Posted to ${d.id === "fediverse" ? "the fediverse" : d.name}: ${url}`);
             })();
           }}
         />
@@ -679,37 +1138,65 @@ export function EntryScreen({
       {storageDialog}
       {mediaPick && (
         <MediaPicker
-          bridge={bridge} siteId={siteId} entryPath={entryRef.path} draft={draftName || undefined}
+          bridge={bridge}
+          siteId={siteId}
+          entryPath={entryRef.path}
+          draft={draftName || undefined}
           attachment={mediaPick.attachment}
-          onPick={(c) => { mediaPick.insert(c); setMediaPick(null); }}
-          onUpload={() => { mediaPick.upload(); setMediaPick(null); }}
+          onPick={(c) => {
+            mediaPick.insert(c);
+            setMediaPick(null);
+          }}
+          onUpload={() => {
+            mediaPick.upload();
+            setMediaPick(null);
+          }}
           onClose={() => setMediaPick(null)}
         />
       )}
       {confirm === "discard" && (
         <div role="alertdialog" aria-labelledby="pr-discard-title" className="pr-dialog">
           <p id="pr-discard-title">Discard this draft? Its changes are deleted for every device.</p>
-          <button type="button" onClick={() => setConfirm("")}>Cancel</button>
-          <button type="button" className="pr-danger" onClick={discard}>Discard draft</button>
+          <button type="button" onClick={() => setConfirm("")}>
+            Cancel
+          </button>
+          <button type="button" className="pr-danger" onClick={discard}>
+            Discard draft
+          </button>
         </div>
       )}
       {confirm === "overwrite" && (
         <div role="alertdialog" aria-labelledby="pr-overwrite-title" className="pr-dialog">
-          <p id="pr-overwrite-title">Your version will replace the newer version saved on another device the next time you save. Replace it?</p>
-          <button type="button" onClick={() => setConfirm("")}>Cancel</button>
-          <button type="button" className="pr-danger" onClick={() => void overwriteNewer()}>Replace newer version</button>
+          <p id="pr-overwrite-title">
+            Your version will replace the newer version saved on another device the next time you
+            save. Replace it?
+          </p>
+          <button type="button" onClick={() => setConfirm("")}>
+            Cancel
+          </button>
+          <button type="button" className="pr-danger" onClick={() => void overwriteNewer()}>
+            Replace newer version
+          </button>
         </div>
       )}
       {confirm === "direct" && (
         <div role="alertdialog" aria-labelledby="pr-direct-title" className="pr-dialog">
-          <p id="pr-direct-title">Save straight to the published site? Your changes go live without a draft.</p>
-          <button type="button" onClick={() => setConfirm("")}>Cancel</button>
-          <button type="button" className="pr-primary" onClick={saveDirect}>Save &amp; publish</button>
+          <p id="pr-direct-title">
+            Save straight to the published site? Your changes go live without a draft.
+          </p>
+          <button type="button" onClick={() => setConfirm("")}>
+            Cancel
+          </button>
+          <button type="button" className="pr-primary" onClick={saveDirect}>
+            Save &amp; publish
+          </button>
         </div>
       )}
       {resolving && (
         <ConflictDialog
-          bridge={bridge} siteId={siteId} draft={resolving}
+          bridge={bridge}
+          siteId={siteId}
+          draft={resolving}
           onCancel={() => setResolving(null)}
           onResolved={(kind) => {
             setResolving(null);
@@ -724,7 +1211,11 @@ export function EntryScreen({
           }}
         />
       )}
-      {entry.warnings?.map((w) => <p key={w} className="pr-warning">{w}</p>)}
+      {entry.warnings?.map((w) => (
+        <p key={w} className="pr-warning">
+          {w}
+        </p>
+      ))}
       {kept && (
         <details className="pr-kept" open>
           <summary>Your unsaved text</summary>
@@ -732,27 +1223,53 @@ export function EntryScreen({
           <pre>{kept.body}</pre>
         </details>
       )}
-      <div className={`pr-work${focusMode ? " pr-focus" : ""}${showInspector ? "" : " pr-no-inspector"}`}>
+      <div
+        className={`pr-work${focusMode ? " pr-focus" : ""}${showInspector ? "" : " pr-no-inspector"}`}
+      >
         {/* A file with no front matter fields (a raw collection, like notes) has nothing to put here. */}
-        {(hasFields || issues.length > 0) && <section className="pr-module pr-fields" aria-label="Fields">
-          <MediaContext.Provider value={media}>
-            <SuggestionsContext.Provider value={used}>
-              <ValidationList
-                issues={issues}
-                onGoTo={(f) => document.querySelector<HTMLElement>(`[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`)?.focus()}
-              />
-              <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} issues={issues} />
-            </SuggestionsContext.Provider>
-          </MediaContext.Provider>
-          <p className="pr-path pr-fields-file">{entry.ref.path}</p>
-        </section>}
+        {(hasFields || issues.length > 0) && (
+          <section className="pr-module pr-fields" aria-label="Fields">
+            <MediaContext.Provider value={media}>
+              <SuggestionsContext.Provider value={used}>
+                <ValidationList
+                  issues={issues}
+                  onGoTo={(f) =>
+                    document
+                      .querySelector<HTMLElement>(
+                        `[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`,
+                      )
+                      ?.focus()
+                  }
+                />
+                <EntryForm
+                  fields={collection.fields}
+                  values={values}
+                  keys={entry.keys}
+                  readOnly={entry.readOnly}
+                  onChange={setValues}
+                  hidden={ownedKeys}
+                  issues={issues}
+                />
+              </SuggestionsContext.Provider>
+            </MediaContext.Provider>
+            <p className="pr-path pr-fields-file">{entry.ref.path}</p>
+          </section>
+        )}
         <section className="pr-module pr-body-module" aria-label="Body">
           <MarkdownEditor
-            key={editorKey} value={loadedBody} readOnly={entry.readOnly} focus={focusMode} onExitFocus={() => setFocusMode(false)} revealLine={reveal} onCursor={setCursorLine}
+            key={editorKey}
+            value={loadedBody}
+            readOnly={entry.readOnly}
+            focus={focusMode}
+            onExitFocus={() => setFocusMode(false)}
+            revealLine={reveal}
+            onCursor={setCursorLine}
             uploadImage={(f) => media.upload(f, bodyMedia)}
             uploadAttachment={(f) => media.upload(f, bodyMedia, true)}
-            references={references} pickMedia={setMediaPick}
-            onAttachmentError={(m) => setError(`Attachment not added: ${m}`)} onUploadError={(m) => setError(`Image not added: ${m}`)}
+            references={references}
+            pickMedia={setMediaPick}
+            onAttachmentError={(m) => setError(`Attachment not added: ${m}`)}
+            onUploadError={(m) => setError(`Image not added: ${m}`)}
             onChange={(v) => {
               // The editor joins lines with "\n"; a CRLF file keeps CRLF.
               setBody(crlf ? v.replace(/\r?\n/g, "\r\n") : v);
@@ -762,31 +1279,80 @@ export function EntryScreen({
           <div className="pr-foot">
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>
-            {brokenImages > 0 && !entry.readOnly && <button type="button" className="pr-foot-fix" disabled={dirty || busy} title={dirty ? "Save first" : undefined} onClick={() => setRepairRequest((n) => n + 1)}>{brokenImages} broken {brokenImages === 1 ? "image" : "images"} · Repair…</button>}
+            {brokenImages > 0 && !entry.readOnly && (
+              <button
+                type="button"
+                className="pr-foot-fix"
+                disabled={dirty || busy}
+                title={dirty ? "Save first" : undefined}
+                onClick={() => setRepairRequest((n) => n + 1)}
+              >
+                {brokenImages} broken {brokenImages === 1 ? "image" : "images"} · Repair…
+              </button>
+            )}
             <span className="pr-spacer" />
-            {(dirty || savedAt) && <span className="pr-foot-item">{dirty ? "Not saved yet" : `Saved ${savedAt!.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}</span>}
+            {(dirty || savedAt) && (
+              <span className="pr-foot-item">
+                {dirty
+                  ? "Not saved yet"
+                  : `Saved ${savedAt!.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
+              </span>
+            )}
           </div>
         </section>
         <aside className="pr-module pr-inspector" aria-label="Inspector" hidden={!showInspector}>
           <Inspector
-            tab={inspector} onTab={setInspector} body={body} currentLine={cursorLine} links={links} linksError={linksError}
+            tab={inspector}
+            onTab={setInspector}
+            body={body}
+            currentLine={cursorLine}
+            links={links}
+            linksError={linksError}
             onReveal={(line) => setReveal({ line })}
-            onOpenEntry={(r, line) => { if (line && r.path === entry.ref.path) setReveal({ line }); else onOpen?.(r); }}
-            relations={<RelationsPanel bridge={bridge} siteId={siteId} fields={collection.fields} values={values} onOpen={(r) => onOpen?.(r)} />}
+            onOpenEntry={(r, line) => {
+              if (line && r.path === entry.ref.path) setReveal({ line });
+              else onOpen?.(r);
+            }}
+            relations={
+              <RelationsPanel
+                bridge={bridge}
+                siteId={siteId}
+                fields={collection.fields}
+                values={values}
+                onOpen={(r) => onOpen?.(r)}
+              />
+            }
             history={
               <EntryHistory
-                bridge={bridge} siteId={siteId} entry={entry}
+                bridge={bridge}
+                siteId={siteId}
+                entry={entry}
                 onRestored={() => {
                   setInspector("preview");
                   onChanged?.();
-                  void load().then(() => setStatus("Old version restored as a draft; publish it to make it live"));
+                  void load().then(() =>
+                    setStatus("Old version restored as a draft; publish it to make it live"),
+                  );
                 }}
               />
             }
             preview={
               <PreviewTab
-                clean={<Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} resolveImage={media.resolve} />}
-                site={<LivePreviewPane bridge={bridge} siteId={siteId} entryRef={entry.ref} edit={liveEdit} />}
+                clean={
+                  <Preview
+                    source={body}
+                    onLink={(url) => void bridge.openUrl(url).catch(() => {})}
+                    resolveImage={media.resolve}
+                  />
+                }
+                site={
+                  <LivePreviewPane
+                    bridge={bridge}
+                    siteId={siteId}
+                    entryRef={entry.ref}
+                    edit={liveEdit}
+                  />
+                }
               />
             }
           />

@@ -15,13 +15,23 @@ import (
 func linkTestSchema(rule string) schema.Schema {
 	f := []schema.Field{{Name: "title", Type: schema.String}}
 	return schema.Schema{Collections: []schema.Collection{
-		{Name: "posts", Path: "content/posts", URL: rule, Format: schema.YAMLFrontmatter, Fields: f},
+		{
+			Name:   "posts",
+			Path:   "content/posts",
+			URL:    rule,
+			Format: schema.YAMLFrontmatter,
+			Fields: f,
+		},
 		{Name: "pages", Path: "content/pages", Format: schema.YAMLFrontmatter, Fields: f},
 	}}
 }
 
 func entryFile(title, extra string, body ...string) *fstest.MapFile {
-	return &fstest.MapFile{Data: []byte("---\ntitle: " + title + "\n" + extra + "---\n" + strings.Join(body, "\n") + "\n")}
+	return &fstest.MapFile{
+		Data: []byte(
+			"---\ntitle: " + title + "\n" + extra + "---\n" + strings.Join(body, "\n") + "\n",
+		),
+	}
 }
 
 func scanTestSite(files map[string]*fstest.MapFile, rule string) linkScan {
@@ -78,12 +88,15 @@ func TestScanLinksInternal(t *testing.T) {
 		if !ok || l.Status != w[0] || l.Detail != w[1] || l.Kind != "internal" {
 			t.Errorf("%s: %+v, want %v", l.URL, l, w)
 		}
-		if l.Title != "Hello" || l.Ref != (EntryRef{Collection: "posts", Path: "content/posts/hello.md"}) {
+		if l.Title != "Hello" ||
+			l.Ref != (EntryRef{Collection: "posts", Path: "content/posts/hello.md"}) {
 			t.Errorf("%s: entry %+v %q", l.URL, l.Ref, l.Title)
 		}
 	}
 	first := got.Internal[0] // ordered by position: body line 2
-	if first.URL != "/posts/missing/" || first.BodyLine != 2 || first.Line != 2+3 || first.Col != 4 || first.Text != "a" {
+	if first.URL != "/posts/missing/" || first.BodyLine != 2 || first.Line != 2+3 ||
+		first.Col != 4 ||
+		first.Text != "a" {
 		t.Errorf("position: %+v", first)
 	}
 	if fmt.Sprint(got.Unchecked) != "[pages]" {
@@ -93,7 +106,14 @@ func TestScanLinksInternal(t *testing.T) {
 
 func TestScanLinksInCodeNotIndexed(t *testing.T) {
 	got := scanTestSite(map[string]*fstest.MapFile{
-		"content/posts/hello.md": entryFile("Hello", "", "```", "[a](/posts/missing/)", "```", "plain"),
+		"content/posts/hello.md": entryFile(
+			"Hello",
+			"",
+			"```",
+			"[a](/posts/missing/)",
+			"```",
+			"plain",
+		),
 	}, "/posts/{slug}/")
 	if got.Total != 0 || len(got.Internal) != 0 || len(got.External) != 0 {
 		t.Errorf("%+v", got)
@@ -111,7 +131,12 @@ func TestScanLinksSelfFragment(t *testing.T) {
 
 func TestScanLinksExternalCollected(t *testing.T) {
 	got := scanTestSite(map[string]*fstest.MapFile{
-		"content/posts/hello.md": entryFile("Hello", "", "[a](https://e.test/a)", "again https://e.test/a"),
+		"content/posts/hello.md": entryFile(
+			"Hello",
+			"",
+			"[a](https://e.test/a)",
+			"again https://e.test/a",
+		),
 	}, "/posts/{slug}/")
 	if len(got.External) != 2 || got.Total != 2 || len(got.Internal) != 0 {
 		t.Fatalf("%+v", got)
@@ -189,7 +214,10 @@ func TestEntryHeadings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.EntryHeadings(site.ID, EntryRef{Collection: "posts", Path: "content/posts/2026-01-05-hello.md"})
+	got, err := s.EntryHeadings(
+		site.ID,
+		EntryRef{Collection: "posts", Path: "content/posts/2026-01-05-hello.md"},
+	)
 	if err != nil || strings.Join(got, ",") != "intro,setup,setup-1" {
 		t.Errorf("headings = %v, %v", got, err)
 	}
@@ -205,10 +233,13 @@ func TestCheckLinksService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rep.Links) != 1 || rep.Links[0].URL != "/posts/missing/" || rep.Links[0].Status != "broken" {
+	if len(rep.Links) != 1 || rep.Links[0].URL != "/posts/missing/" ||
+		rep.Links[0].Status != "broken" {
 		t.Fatalf("links = %+v", rep.Links)
 	}
-	if rep.UncheckedExternal != 1 || rep.Total != 2 || rep.Rev == "" || rep.Unchecked == nil || rep.ExternalAt != nil || rep.CheckedAt.IsZero() {
+	if rep.UncheckedExternal != 1 || rep.Total != 2 || rep.Rev == "" || rep.Unchecked == nil ||
+		rep.ExternalAt != nil ||
+		rep.CheckedAt.IsZero() {
 		t.Errorf("report = %+v", rep)
 	}
 	at := time.Now().Add(-time.Hour)
@@ -220,7 +251,8 @@ func TestCheckLinksService(t *testing.T) {
 		t.Fatalf("with cache: %+v %v", rep, err)
 	}
 	ext := rep.Links[1]
-	if ext.Kind != "external" || ext.Status != "broken" || ext.Title != "Post" || ext.Ref.Path != "content/posts/post.md" {
+	if ext.Kind != "external" || ext.Status != "broken" || ext.Title != "Post" ||
+		ext.Ref.Path != "content/posts/post.md" {
 		t.Errorf("external = %+v", ext)
 	}
 	if rep.ExternalAt == nil || !rep.ExternalAt.Equal(at) {
@@ -232,7 +264,11 @@ func TestCheckLinksService(t *testing.T) {
 }
 
 func TestIgnoreLink(t *testing.T) {
-	s, site := linkSite(t, Options{}, []string{"/posts/missing/", "/posts/missing/", "/posts/other-missing/"})
+	s, site := linkSite(
+		t,
+		Options{},
+		[]string{"/posts/missing/", "/posts/missing/", "/posts/other-missing/"},
+	)
 	if err := s.IgnoreLink(site.ID, "/posts/missing/", true); err != nil {
 		t.Fatal(err)
 	}

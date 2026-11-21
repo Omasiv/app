@@ -18,7 +18,15 @@ type MediaUsage struct {
 	Version MediaVersion `json:"version"`
 }
 
-func scanMediaUsage(ctx context.Context, config schema.Schema, site fs.FS, rev string, drafts []draftView, items map[string]*MediaItem, add func(fs.FS, MediaVersion, string, string)) (bool, error) {
+func scanMediaUsage(
+	ctx context.Context,
+	config schema.Schema,
+	site fs.FS,
+	rev string,
+	drafts []draftView,
+	items map[string]*MediaItem,
+	add func(fs.FS, MediaVersion, string, string),
+) (bool, error) {
 	incomplete := false
 	scan := func(view fs.FS, use MediaUsage, collection schema.Collection) error {
 		if err := ctx.Err(); err != nil {
@@ -60,16 +68,25 @@ func scanMediaUsage(ctx context.Context, config schema.Schema, site fs.FS, rev s
 				}
 				item := items["git:"+candidate]
 				dir := path.Dir(use.Entry.Path)
-				if dir != "." && strings.HasPrefix(candidate, dir+"/") && (path.Base(use.Entry.Path) == "index.md" || path.Base(use.Entry.Path) == "_index.md") && !isEntryName(path.Base(candidate)) {
-					if info, err := fs.Stat(site, candidate); err == nil && info.Mode().IsRegular() {
+				if dir != "." && strings.HasPrefix(candidate, dir+"/") &&
+					(path.Base(use.Entry.Path) == "index.md" || path.Base(use.Entry.Path) == "_index.md") &&
+					!isEntryName(path.Base(candidate)) {
+					if info, err := fs.Stat(site, candidate); err == nil &&
+						info.Mode().IsRegular() {
 						add(site, MediaVersion{Rev: rev}, "", candidate)
 					}
 					for _, draft := range drafts {
 						if !slices.Contains(draft.info.Touched, candidate) {
 							continue
 						}
-						if info, err := fs.Stat(draft.fs, candidate); err == nil && info.Mode().IsRegular() {
-							add(draft.fs, MediaVersion{Rev: draft.info.Rev, Draft: draft.info.Name}, "", candidate)
+						if info, err := fs.Stat(draft.fs, candidate); err == nil &&
+							info.Mode().IsRegular() {
+							add(
+								draft.fs,
+								MediaVersion{Rev: draft.info.Rev, Draft: draft.info.Name},
+								"",
+								candidate,
+							)
 						}
 					}
 					item = items["git:"+candidate]
@@ -101,7 +118,10 @@ func scanMediaUsage(ctx context.Context, config schema.Schema, site fs.FS, rev s
 				if _, err := fs.Stat(draft.fs, name); errors.Is(err, fs.ErrNotExist) {
 					continue
 				}
-				use := MediaUsage{Entry: EntryRef{Collection: collection.Name, Path: name}, Version: MediaVersion{Rev: draft.info.Rev, Draft: draft.info.Name}}
+				use := MediaUsage{
+					Entry:   EntryRef{Collection: collection.Name, Path: name},
+					Version: MediaVersion{Rev: draft.info.Rev, Draft: draft.info.Name},
+				}
 				if err := scan(draft.fs, use, collection); err != nil {
 					return true, err
 				}

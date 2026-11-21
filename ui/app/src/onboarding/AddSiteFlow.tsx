@@ -10,7 +10,14 @@ import { useAddJob } from "./addJob";
 import { useAddSite } from "./AddSiteProvider";
 
 type Step = "welcome" | "signin" | "repository" | "setup" | "adding" | "found";
-const DOT: Record<Step, number> = { welcome: -1, signin: 0, repository: 1, setup: 2, adding: 3, found: 3 };
+const DOT: Record<Step, number> = {
+  welcome: -1,
+  signin: 0,
+  repository: 1,
+  setup: 2,
+  adding: 3,
+  found: 3,
+};
 const GENERATORS = ["Hugo", "Zola", "Jekyll", "Astro", "Eleventy"];
 
 export interface AddSiteFlowProps {
@@ -32,19 +39,45 @@ export interface AddSiteFlowProps {
 }
 
 /** Add a site: sign in, pick the repository, set it up, wait for the copy, confirm what was found. */
-export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSignedIn, onAdded, onRemoved, onOpen, onClose, backTo }: AddSiteFlowProps) {
+export function AddSiteFlow({
+  bridge,
+  accounts,
+  sites,
+  entry: entryNow,
+  onSignedIn,
+  onAdded,
+  onRemoved,
+  onOpen,
+  onClose,
+  backTo,
+}: AddSiteFlowProps) {
   // Adding the first site must not turn "first run" into "from the app" halfway through.
   const [entry] = useState(entryNow);
   const [signed, setSigned] = useState<Account | null>(null);
   // The host the person is signing in to or choosing repositories from; the first signed-in account decides when they have one.
-  const [host, setHost] = useState<SignInHost>(() => (accounts.find((a) => a.auth === "github-app") ? "github.com" : accounts.find((a) => a.auth === "gitlab-oauth") ? "gitlab.com" : "github.com"));
+  const [host, setHost] = useState<SignInHost>(() =>
+    accounts.find((a) => a.auth === "github-app")
+      ? "github.com"
+      : accounts.find((a) => a.auth === "gitlab-oauth")
+        ? "gitlab.com"
+        : "github.com",
+  );
   const wanted = host === "gitlab.com" ? "gitlab-oauth" : "github-app";
-  const github = accounts.find((a) => a.auth === wanted) ?? (signed?.auth === wanted ? signed : undefined);
+  const github =
+    accounts.find((a) => a.auth === wanted) ?? (signed?.auth === wanted ? signed : undefined);
   const shared = useAddSite();
   const local = useAddJob(bridge);
   const { job, start, cancel, reset, retry } = shared ?? local;
   // Reopened while a copy is running, failed or ready: pick up where it is.
-  const [step, setStep] = useState<Step>(job.status === "done" && job.site ? "found" : job.status !== "idle" ? "adding" : github ? "repository" : "welcome");
+  const [step, setStep] = useState<Step>(
+    job.status === "done" && job.site
+      ? "found"
+      : job.status !== "idle"
+        ? "adding"
+        : github
+          ? "repository"
+          : "welcome",
+  );
   const [otherHost, setOtherHost] = useState(false);
   const [choice, setChoice] = useState<RepoChoice | null>(null);
   const [values, setValues] = useState<SetupValues | undefined>();
@@ -69,7 +102,14 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
     setValues(v);
     go("adding");
     const site = await start(
-      { operationId: crypto.randomUUID(), repoUrl: choice.cloneUrl, branch: v.branch, accountId: choice.accountId ?? "", root: v.root, name: v.name },
+      {
+        operationId: crypto.randomUUID(),
+        repoUrl: choice.cloneUrl,
+        branch: v.branch,
+        accountId: choice.accountId ?? "",
+        root: v.root,
+        name: v.name,
+      },
       v.name,
       choice.usedToken,
     );
@@ -103,94 +143,158 @@ export function AddSiteFlow({ bridge, accounts, sites, entry: entryNow, onSigned
     >
       {entry === "first-run" && <StepList at={step === "found" ? 4 : Math.max(DOT[step], 0)} />}
       <main className="as-stage">
-      <div className="as-card" key={step} data-step={step}>
-        {entry === "app" && DOT[step] >= 0 && step !== "found" && (
-          <div className="as-shtop">
-            <StepDots at={DOT[step]} />
-            {onClose && <button type="button" className="as-ghost" onClick={onClose}>Back to {backTo ?? "the app"}</button>}
-          </div>
-        )}
-        {step === "welcome" && (
-          <section className="as-step as-welcome" aria-labelledby="as-welcome-title">
-            <h1 id="as-welcome-title" tabIndex={-1} className="as-focus">Write for your site, straight into its repository</h1>
-            <p>Connect your git host, pick the repository your site lives in, and start writing. Publishing pushes to it, and your host builds the site as it always has. There's no server in between.</p>
-            <ul className="as-points">
-              <li><strong>Your files stay yours.</strong> Edits keep your formatting. Nothing is copied to a service.</li>
-              <li><strong>Drafts sync privately.</strong> Unfinished posts move between your devices without going live.</li>
-              <li><strong>Works offline.</strong> Write anywhere. Changes go out when you're back.</li>
-            </ul>
-            <p className="as-works">Works with {GENERATORS.map((g) => <span key={g} className="as-chip">{g}</span>)}</p>
-            <div className="as-actions">
-              <button type="button" className="pr-primary" onClick={() => { setHost("github.com"); go("signin"); }}>Continue with GitHub <kbd>↵</kbd></button>
-              <button type="button" onClick={() => { setHost("gitlab.com"); go("signin"); }}>Continue with GitLab</button>
-              <button type="button" className="pr-link" onClick={() => { setOtherHost(true); go("repository"); }}>Bitbucket or another host</button>
+        <div className="as-card" key={step} data-step={step}>
+          {entry === "app" && DOT[step] >= 0 && step !== "found" && (
+            <div className="as-shtop">
+              <StepDots at={DOT[step]} />
+              {onClose && (
+                <button type="button" className="as-ghost" onClick={onClose}>
+                  Back to {backTo ?? "the app"}
+                </button>
+              )}
             </div>
-            <p className="as-foot">No server in between. The app talks to your git host directly, and your sign-in stays in the system keychain.</p>
-          </section>
-        )}
-        {step === "signin" && (
-          <SignIn
-            bridge={bridge}
-            host={host}
-            autoStart
-            onBack={() => go("welcome")}
-            onSignedIn={(a) => {
-              setSigned(a);
-              onSignedIn(a);
-              setOtherHost(false);
-              go("repository");
-            }}
-          />
-        )}
-        {step === "repository" && (
-          <RepositoryStep
-            bridge={bridge}
-            github={github}
-            other={otherHost}
-            onBack={back}
-            onSwitchAccount={() => go("signin")}
-            onChosen={(c) => {
-              setChoice(c);
-              setValues(undefined);
-              go("setup");
-            }}
-          />
-        )}
-        {step === "setup" && choice && <SetupStep choice={choice} sites={sites} initial={values} onBack={() => go("repository")} onAdd={(v) => void add(v)} />}
-        {step === "adding" && (
-          <AddingStep
-            bridge={bridge}
-            job={job}
-            onCancel={cancel}
-            onBack={() => {
-              reset();
-              go(choice ? "setup" : "repository");
-            }}
-            onRetry={() => void retry().then((site) => {
-              if (site) {
-                setAdded(site);
-                onAdded(site);
-                go("found");
+          )}
+          {step === "welcome" && (
+            <section className="as-step as-welcome" aria-labelledby="as-welcome-title">
+              <h1 id="as-welcome-title" tabIndex={-1} className="as-focus">
+                Write for your site, straight into its repository
+              </h1>
+              <p>
+                Connect your git host, pick the repository your site lives in, and start writing.
+                Publishing pushes to it, and your host builds the site as it always has. There's no
+                server in between.
+              </p>
+              <ul className="as-points">
+                <li>
+                  <strong>Your files stay yours.</strong> Edits keep your formatting. Nothing is
+                  copied to a service.
+                </li>
+                <li>
+                  <strong>Drafts sync privately.</strong> Unfinished posts move between your devices
+                  without going live.
+                </li>
+                <li>
+                  <strong>Works offline.</strong> Write anywhere. Changes go out when you're back.
+                </li>
+              </ul>
+              <p className="as-works">
+                Works with{" "}
+                {GENERATORS.map((g) => (
+                  <span key={g} className="as-chip">
+                    {g}
+                  </span>
+                ))}
+              </p>
+              <div className="as-actions">
+                <button
+                  type="button"
+                  className="pr-primary"
+                  onClick={() => {
+                    setHost("github.com");
+                    go("signin");
+                  }}
+                >
+                  Continue with GitHub <kbd>↵</kbd>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHost("gitlab.com");
+                    go("signin");
+                  }}
+                >
+                  Continue with GitLab
+                </button>
+                <button
+                  type="button"
+                  className="pr-link"
+                  onClick={() => {
+                    setOtherHost(true);
+                    go("repository");
+                  }}
+                >
+                  Bitbucket or another host
+                </button>
+              </div>
+              <p className="as-foot">
+                No server in between. The app talks to your git host directly, and your sign-in
+                stays in the system keychain.
+              </p>
+            </section>
+          )}
+          {step === "signin" && (
+            <SignIn
+              bridge={bridge}
+              host={host}
+              autoStart
+              onBack={() => go("welcome")}
+              onSignedIn={(a) => {
+                setSigned(a);
+                onSignedIn(a);
+                setOtherHost(false);
+                go("repository");
+              }}
+            />
+          )}
+          {step === "repository" && (
+            <RepositoryStep
+              bridge={bridge}
+              github={github}
+              other={otherHost}
+              onBack={back}
+              onSwitchAccount={() => go("signin")}
+              onChosen={(c) => {
+                setChoice(c);
+                setValues(undefined);
+                go("setup");
+              }}
+            />
+          )}
+          {step === "setup" && choice && (
+            <SetupStep
+              choice={choice}
+              sites={sites}
+              initial={values}
+              onBack={() => go("repository")}
+              onAdd={(v) => void add(v)}
+            />
+          )}
+          {step === "adding" && (
+            <AddingStep
+              bridge={bridge}
+              job={job}
+              onCancel={cancel}
+              onBack={() => {
+                reset();
+                go(choice ? "setup" : "repository");
+              }}
+              onRetry={() =>
+                void retry().then((site) => {
+                  if (site) {
+                    setAdded(site);
+                    onAdded(site);
+                    go("found");
+                  }
+                })
               }
-            })}
-            onBackground={entry === "app" ? onClose : undefined}
-          />
-        )}
-        {step === "found" && added && (
-          <FoundStep
-            bridge={bridge}
-            site={added}
-            onOpen={() => onOpen(added)}
-            onChooseFolder={async () => {
-              await bridge.removeSite(added.id).catch(() => {});
-              onRemoved(added.id);
-              setAdded(null);
-              reset();
-              go("setup");
-            }}
-          />
-        )}
-      </div>
+              onBackground={entry === "app" ? onClose : undefined}
+            />
+          )}
+          {step === "found" && added && (
+            <FoundStep
+              bridge={bridge}
+              site={added}
+              onOpen={() => onOpen(added)}
+              onChooseFolder={async () => {
+                await bridge.removeSite(added.id).catch(() => {});
+                onRemoved(added.id);
+                setAdded(null);
+                reset();
+                go("setup");
+              }}
+            />
+          )}
+        </div>
       </main>
     </div>
   );

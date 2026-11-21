@@ -20,7 +20,9 @@ describe("OutlinePanel", () => {
   });
   it("marks the heading the cursor is under", () => {
     render(<OutlinePanel items={items} currentLine={8} onSelect={() => {}} />);
-    expect(screen.getByRole("button", { name: "Setup" }).getAttribute("aria-current")).toBe("location");
+    expect(screen.getByRole("button", { name: "Setup" }).getAttribute("aria-current")).toBe(
+      "location",
+    );
     expect(screen.getByRole("button", { name: "Intro" }).getAttribute("aria-current")).toBeNull();
   });
   it("marks nothing before the first heading", () => {

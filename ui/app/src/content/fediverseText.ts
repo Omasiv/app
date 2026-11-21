@@ -1,5 +1,19 @@
 const DROP = new Set(["SCRIPT", "STYLE", "TEMPLATE", "IFRAME", "OBJECT", "EMBED", "NOSCRIPT"]);
-const BLOCK = new Set(["P", "DIV", "BLOCKQUOTE", "LI", "UL", "OL", "PRE", "H1", "H2", "H3", "H4", "H5", "H6"]);
+const BLOCK = new Set([
+  "P",
+  "DIV",
+  "BLOCKQUOTE",
+  "LI",
+  "UL",
+  "OL",
+  "PRE",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+]);
 
 /**
  * A server's reply markup as plain text: paragraphs and line breaks kept,

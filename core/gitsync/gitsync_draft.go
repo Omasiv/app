@@ -66,7 +66,10 @@ func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, e
 			}
 		}
 	case !exists:
-		return "", &ConflictError{Kind: ConflictStale, Msg: "draft " + name + " was published or discarded"}
+		return "", &ConflictError{
+			Kind: ConflictStale,
+			Msg:  "draft " + name + " was published or discarded",
+		}
 	default:
 		if err := r.checkUnchanged(plumbing.NewHash(ch.Base), tip, checked); err != nil {
 			return "", err
@@ -112,7 +115,10 @@ func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, e
 
 // staleDraft is the conflict for a draft that moved since the caller saw rev.
 func staleDraft(name string) error {
-	return &ConflictError{Kind: ConflictStale, Msg: "draft " + name + " changed since it was opened"}
+	return &ConflictError{
+		Kind: ConflictStale,
+		Msg:  "draft " + name + " changed since it was opened",
+	}
 }
 
 // seenDraft returns the tips of draft name, whose effective tip must be rev.
@@ -128,7 +134,10 @@ func (r *Repo) seenDraft(name, rev string) (draftTips, error) {
 }
 
 // draftBlobs returns the draft's touched paths as they are at its tip.
-func (r *Repo) draftBlobs(draft plumbing.Hash, touched map[string]bool) (map[string]plumbing.Hash, error) {
+func (r *Repo) draftBlobs(
+	draft plumbing.Hash,
+	touched map[string]bool,
+) (map[string]plumbing.Hash, error) {
 	blobs := map[string]plumbing.Hash{}
 	for _, p := range keys(touched) {
 		h, err := r.entry(draft, p)
@@ -145,7 +154,11 @@ func (r *Repo) draftBlobs(draft plumbing.Hash, touched map[string]bool) (map[str
 // caller saw: if the draft moved since, it is ErrConflict (ConflictStale). It
 // is also ErrConflict (ConflictPath) if the publish branch changed any path
 // the draft touched.
-func (r *Repo) Publish(ctx context.Context, name, rev, message string, author Author) (string, error) {
+func (r *Repo) Publish(
+	ctx context.Context,
+	name, rev, message string,
+	author Author,
+) (string, error) {
 	return r.PublishWith(ctx, name, rev, message, author, nil)
 }
 
@@ -153,13 +166,23 @@ func (r *Repo) Publish(ctx context.Context, name, rev, message string, author Au
 // the squash commit (e.g. a link the app writes at publish time). The draft
 // branch is not written, so a failure leaves it exactly as the caller saw it.
 // Paths the draft does not touch are refused.
-func (r *Repo) PublishWith(ctx context.Context, name, rev, message string, author Author, override map[string][]byte) (string, error) {
+func (r *Repo) PublishWith(
+	ctx context.Context,
+	name, rev, message string,
+	author Author,
+	override map[string][]byte,
+) (string, error) {
 	return r.PublishWithExtra(ctx, name, rev, message, author, override, nil)
 }
 
 // PublishWithExtra is PublishWith that also writes files the draft does not touch (a build marker, say):
 // they are added to the squash commit as they are, with no conflict check, and a nil value deletes the path.
-func (r *Repo) PublishWithExtra(ctx context.Context, name, rev, message string, author Author, override, add map[string][]byte) (string, error) {
+func (r *Repo) PublishWithExtra(
+	ctx context.Context,
+	name, rev, message string,
+	author Author,
+	override, add map[string][]byte,
+) (string, error) {
 	branch := r.draftBranch(name)
 	extra, err := r.writeBlobs(r.scope(Change{Files: override}).Files)
 	if err != nil {
@@ -196,7 +219,11 @@ func (r *Repo) PublishWithExtra(ctx context.Context, name, rev, message string, 
 		for p, h := range extra {
 			if !touched[p] {
 				lp, _ := r.local(p)
-				return plumbing.ZeroHash, nil, fmt.Errorf("gitsync: publish: %s is not part of draft %s", lp, name)
+				return plumbing.ZeroHash, nil, fmt.Errorf(
+					"gitsync: publish: %s is not part of draft %s",
+					lp,
+					name,
+				)
 			}
 			blobs[p] = h
 		}
@@ -253,7 +280,11 @@ func (r *Repo) DiscardDraft(ctx context.Context, name, rev string) error {
 // publish branch since, it is ErrConflict (ConflictPath), so another device's
 // publish is never overwritten unseen. The push rewrites the draft branch, so
 // a host that protects draft branches against force pushes refuses it.
-func (r *Repo) RestartDraft(ctx context.Context, name, rev, seenMain, message string, author Author) (string, error) {
+func (r *Repo) RestartDraft(
+	ctx context.Context,
+	name, rev, seenMain, message string,
+	author Author,
+) (string, error) {
 	branch := r.draftBranch(name)
 	out, err := r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
 		dt, err := r.seenDraft(name, rev)
@@ -324,7 +355,11 @@ func (r *Repo) draftMeta(tip plumbing.Hash) (plumbing.Hash, map[string]bool, err
 		}
 	}
 	if base.IsZero() {
-		return plumbing.ZeroHash, nil, fmt.Errorf("gitsync: draft commit %s has no %q trailer", tip, strings.TrimSpace(trailerBase))
+		return plumbing.ZeroHash, nil, fmt.Errorf(
+			"gitsync: draft commit %s has no %q trailer",
+			tip,
+			strings.TrimSpace(trailerBase),
+		)
 	}
 	return base, touched, nil
 }
@@ -358,7 +393,8 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 	prefix := plumbing.NewRemoteReferenceName(remoteName, r.draftBranch("")).String()
 	remotes := map[string]plumbing.Hash{}
 	err = refs.ForEach(func(ref *plumbing.Reference) error {
-		if name, ok := strings.CutPrefix(ref.Name().String(), prefix); ok && name != "" && ref.Type() == plumbing.HashReference {
+		if name, ok := strings.CutPrefix(ref.Name().String(), prefix); ok && name != "" &&
+			ref.Type() == plumbing.HashReference {
 			remotes[name] = ref.Hash()
 		}
 		return nil
@@ -398,11 +434,21 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 				paths = append(paths, lp)
 			}
 		}
-		info := DraftInfo{Name: name, Rev: tip.String(), Base: base.String(), Touched: paths, When: c.Committer.When, Pending: hasLocal && (!hasRemote || remote != tip)}
+		info := DraftInfo{
+			Name:    name,
+			Rev:     tip.String(),
+			Base:    base.String(),
+			Touched: paths,
+			When:    c.Committer.When,
+			Pending: hasLocal && (!hasRemote || remote != tip),
+		}
 		if hasRemote {
 			info.Remote = remote.String()
 		}
-		info.Blocked = r.blockReason(name, draftTips{local: tip, remote: remote, hasLocal: hasLocal, hasRemote: hasRemote})
+		info.Blocked = r.blockReason(
+			name,
+			draftTips{local: tip, remote: remote, hasLocal: hasLocal, hasRemote: hasRemote},
+		)
 		out = append(out, info)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

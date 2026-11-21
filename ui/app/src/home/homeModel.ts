@@ -26,12 +26,19 @@ export function lastActive(items: ActivityItem[]): Map<string, string> {
   return out;
 }
 
-export interface SiteGroup { id: string; title: string; items: SiteStats[] }
+export interface SiteGroup {
+  id: string;
+  title: string;
+  items: SiteStats[];
+}
 
 const rank = { red: 0, amber: 1, none: 2 } as const;
 
 /** Pinned › Needs attention › Other sites; a filter replaces them with one Matching group. */
-export function groupSites(stats: SiteStats[], o: { pins: Set<string>; sort: SortKey; query: string; last: Map<string, string> }): SiteGroup[] {
+export function groupSites(
+  stats: SiteStats[],
+  o: { pins: Set<string>; sort: SortKey; query: string; last: Map<string, string> },
+): SiteGroup[] {
   const q = o.query.trim().toLowerCase();
   const order = (a: SiteStats, b: SiteStats) => {
     if (o.sort === "attention") {
@@ -45,7 +52,9 @@ export function groupSites(stats: SiteStats[], o: { pins: Set<string>; sort: Sor
     return a.site.name.localeCompare(b.site.name);
   };
   if (q) {
-    const hit = stats.filter((s) => s.site.name.toLowerCase().includes(q) || repoOf(s).toLowerCase().includes(q)).sort(order);
+    const hit = stats
+      .filter((s) => s.site.name.toLowerCase().includes(q) || repoOf(s).toLowerCase().includes(q))
+      .sort(order);
     return hit.length ? [{ id: "match", title: "Matching", items: hit }] : [];
   }
   const sorted = [...stats].sort(order);
@@ -60,9 +69,21 @@ export function groupSites(stats: SiteStats[], o: { pins: Set<string>; sort: Sor
   ].filter((g) => g.items.length > 0);
 }
 
-export interface ActivityRow { id: string; item: ActivityItem; kind: string }
-export interface ActivityCollapsed { id: string; collapsed: ActivityItem[]; kind: "sync-group" }
-export interface ActivityDay { id: string; label: string; rows: (ActivityRow | ActivityCollapsed)[] }
+export interface ActivityRow {
+  id: string;
+  item: ActivityItem;
+  kind: string;
+}
+export interface ActivityCollapsed {
+  id: string;
+  collapsed: ActivityItem[];
+  kind: "sync-group";
+}
+export interface ActivityDay {
+  id: string;
+  label: string;
+  rows: (ActivityRow | ActivityCollapsed)[];
+}
 
 const dayKey = (at: string) => at.slice(0, 10);
 export function dayLabel(at: string, now: Date): string {
@@ -76,7 +97,10 @@ export function dayLabel(at: string, now: Date): string {
 }
 
 /** Newest first, grouped by day; runs of two or more syncs collapse into one row. Failures never collapse. */
-export function groupActivity(items: ActivityItem[], o: { type: ActivityType; siteId: string; days: number; now: Date }): { days: ActivityDay[]; more: boolean } {
+export function groupActivity(
+  items: ActivityItem[],
+  o: { type: ActivityType; siteId: string; days: number; now: Date },
+): { days: ActivityDay[]; more: boolean } {
   const kept = items
     .filter((i) => (o.type === "all" || i.kind === o.type) && (!o.siteId || i.siteId === o.siteId))
     .sort((a, b) => b.at.localeCompare(a.at));
@@ -98,7 +122,11 @@ export function groupActivity(items: ActivityItem[], o: { type: ActivityType; si
         continue;
       }
       if (prev && prev.kind === "sync") {
-        day.rows[day.rows.length - 1] = { id: `${prev.id}+`, kind: "sync-group", collapsed: [(prev as ActivityRow).item, it] };
+        day.rows[day.rows.length - 1] = {
+          id: `${prev.id}+`,
+          kind: "sync-group",
+          collapsed: [(prev as ActivityRow).item, it],
+        };
         continue;
       }
     }

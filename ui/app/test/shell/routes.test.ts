@@ -7,9 +7,18 @@ const screens: Screen[] = [
   { kind: "onboarding", step: "sign-in" },
   { kind: "onboarding", step: "add-site", fromSettings: "s 1" },
   { kind: "collection", siteId: "s1", collection: "posts" },
-  { kind: "collection", siteId: "s1", collection: "posts", term: { field: "tags", value: "a/b & c" } },
+  {
+    kind: "collection",
+    siteId: "s1",
+    collection: "posts",
+    term: { field: "tags", value: "a/b & c" },
+  },
   { kind: "new-entry", siteId: "s1", collection: "posts" },
-  { kind: "entry", siteId: "s1", ref: { collection: "posts", path: "content/posts/héllo world.md" } },
+  {
+    kind: "entry",
+    siteId: "s1",
+    ref: { collection: "posts", path: "content/posts/héllo world.md" },
+  },
   { kind: "overview", siteId: "s1" },
   { kind: "media", siteId: "s1" },
   { kind: "taxonomies", siteId: "s1" },
@@ -45,7 +54,14 @@ describe("routes", () => {
     expect(screenPath({ kind: "drafts", siteId: "s1" })).toMatch(/^\/sites\/s1\//);
   });
   it("treats unknown addresses as loading", () => {
-    for (const p of ["/", "/nope", "/sites", "/sites/s1", "/sites/s1/settings/bogus", "/sites/s1/entry"]) {
+    for (const p of [
+      "/",
+      "/nope",
+      "/sites",
+      "/sites/s1",
+      "/sites/s1/settings/bogus",
+      "/sites/s1/entry",
+    ]) {
       expect(parseScreen(p)).toEqual({ kind: "loading" });
     }
   });

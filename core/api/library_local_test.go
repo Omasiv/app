@@ -16,7 +16,11 @@ func localLibService(t *testing.T) (*Service, string) {
 	t.Helper()
 	srv := web(t)
 	dir := t.TempDir()
-	s, err := New(dir, secrets.NewMemory(), Options{HTTPClient: srv.Client(), HNBase: srv.URL + "/hn"})
+	s, err := New(
+		dir,
+		secrets.NewMemory(),
+		Options{HTTPClient: srv.Client(), HNBase: srv.URL + "/hn"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +74,8 @@ func TestAttachLibrarySendsSavedItemsToAnEmptyRepository(t *testing.T) {
 	if st.RepoURL != url || st.Branch != "main" || st.LastSync.IsZero() {
 		t.Fatalf("status = %+v", st)
 	}
-	if got, ok := remoteFile(t, url, "saved/"+it.ID+"/item.yml"); !ok || !strings.Contains(got, "article") {
+	if got, ok := remoteFile(t, url, "saved/"+it.ID+"/item.yml"); !ok ||
+		!strings.Contains(got, "article") {
 		t.Fatalf("the item did not reach the host: %q %v", got, ok)
 	}
 	if _, err := os.Stat(filepath.Join(s.dataDir, libraryFile)); err != nil {

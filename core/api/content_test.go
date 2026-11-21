@@ -88,7 +88,11 @@ func contentSite(t *testing.T) (*testgit.Server, string, *Service, SiteSummary) 
 // otherDevice is a second clone of the site, for saving drafts behind the Service's back.
 func otherDevice(t *testing.T, url string) *gitsync.Repo {
 	t.Helper()
-	r, err := gitsync.Clone(context.Background(), t.TempDir(), gitsync.Options{URL: url, Branch: "main", DraftPrefix: draftPrefix, BlobLimit: blobLimit})
+	r, err := gitsync.Clone(
+		context.Background(),
+		t.TempDir(),
+		gitsync.Options{URL: url, Branch: "main", DraftPrefix: draftPrefix, BlobLimit: blobLimit},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +130,8 @@ func TestListEntriesFixture(t *testing.T) {
 		t.Errorf("Truncated %v, Rev %q", got.Truncated, got.Rev)
 	}
 	pages, err := s.ListEntries(site.ID, "pages")
-	if err != nil || len(pages.Entries) != 1 || pages.Entries[0].Title != "About" || pages.Entries[0].Date != "2024-06-01" {
+	if err != nil || len(pages.Entries) != 1 || pages.Entries[0].Title != "About" ||
+		pages.Entries[0].Date != "2024-06-01" {
 		t.Fatalf("pages = %+v, %v", pages, err)
 	}
 }
@@ -177,8 +182,13 @@ func TestListEntriesTruncated(t *testing.T) { // Review Focus 4
 	}
 	// Exactly limit entries plus a non-entry file is not truncated.
 	small := fstest.MapFS{"posts/a.md": {}, "posts/b.md": {}, "posts/c.jpg": {}}
-	if got, _ := listEntries(small, schema.Collection{Name: "posts", Path: "posts"}, nil, 2); got.Truncated || len(got.Entries) != 2 {
-		t.Fatalf("2 entries and an image at limit 2 = %d, truncated %v", len(got.Entries), got.Truncated)
+	if got, _ := listEntries(small, schema.Collection{Name: "posts", Path: "posts"}, nil, 2); got.Truncated ||
+		len(got.Entries) != 2 {
+		t.Fatalf(
+			"2 entries and an image at limit 2 = %d, truncated %v",
+			len(got.Entries),
+			got.Truncated,
+		)
 	}
 }
 
@@ -190,8 +200,12 @@ func TestGetEntryMainAndDraft(t *testing.T) {
 		t.Fatalf("GetEntry: %v", err)
 	}
 	list, _ := s.ListEntries(site.ID, "posts")
-	if e.Source != "main" || e.Base != list.Rev || e.Slug != "hello" || e.Fields["title"] != "Hello" ||
-		e.Body != "\nHello body.\n" || strings.Join(e.Keys, ",") != "title,date,tags" || e.Format != schema.YAMLFrontmatter || e.ReadOnly {
+	if e.Source != "main" || e.Base != list.Rev || e.Slug != "hello" ||
+		e.Fields["title"] != "Hello" ||
+		e.Body != "\nHello body.\n" ||
+		strings.Join(e.Keys, ",") != "title,date,tags" ||
+		e.Format != schema.YAMLFrontmatter ||
+		e.ReadOnly {
 		t.Fatalf("from main = %+v", e)
 	}
 
@@ -208,9 +222,14 @@ func TestGetEntryMainAndDraft(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A draft that adds a file and then removes it again lists nothing for it.
-	gone, err := savePushed(other, context.Background(), "posts/gone", gitsync.Change{Message: "draft", Files: map[string][]byte{
-		"content/posts/gone.md": []byte("---\ntitle: Gone\n---\n"),
-	}})
+	gone, err := savePushed(
+		other,
+		context.Background(),
+		"posts/gone",
+		gitsync.Change{Message: "draft", Files: map[string][]byte{
+			"content/posts/gone.md": []byte("---\ntitle: Gone\n---\n"),
+		}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,12 +242,14 @@ func TestGetEntryMainAndDraft(t *testing.T) {
 		t.Fatal(err)
 	}
 	e, err = s.GetEntry(site.ID, ref)
-	if err != nil || e.Source != "draft" || e.Fields["title"] != "Hello again" || e.Base == list.Rev {
+	if err != nil || e.Source != "draft" || e.Fields["title"] != "Hello again" ||
+		e.Base == list.Rev {
 		t.Fatalf("from draft = %+v, %v", e, err)
 	}
 	list, _ = s.ListEntries(site.ID, "posts")
 	first := list.Entries[0]
-	if first.Ref.Path != "content/posts/new-one.md" || !first.DraftOnly || !first.HasDraft || first.Title != "Brand new" {
+	if first.Ref.Path != "content/posts/new-one.md" || !first.DraftOnly || !first.HasDraft ||
+		first.Title != "Brand new" {
 		t.Fatalf("first entry = %+v, want the draft-only new entry", first)
 	}
 	seen, draftOnly := map[string]bool{}, 0
@@ -245,9 +266,14 @@ func TestGetEntryMainAndDraft(t *testing.T) {
 		}
 	}
 	if draftOnly != 1 || seen["content/posts/gone.md"] {
-		t.Errorf("%d draft-only entries (gone.md listed: %v), want only new-one.md", draftOnly, seen["content/posts/gone.md"])
+		t.Errorf(
+			"%d draft-only entries (gone.md listed: %v), want only new-one.md",
+			draftOnly,
+			seen["content/posts/gone.md"],
+		)
 	}
-	if e, err := s.GetEntry(site.ID, EntryRef{Collection: "posts", Path: "content/posts/new-one.md"}); err != nil || e.Source != "draft" {
+	if e, err := s.GetEntry(site.ID, EntryRef{Collection: "posts", Path: "content/posts/new-one.md"}); err != nil ||
+		e.Source != "draft" {
 		t.Fatalf("draft-only entry = %+v, %v", e, err)
 	}
 }
@@ -255,18 +281,23 @@ func TestGetEntryMainAndDraft(t *testing.T) {
 func TestGetEntryFormats(t *testing.T) {
 	_, _, s, site := contentSite(t)
 	page, err := s.GetEntry(site.ID, EntryRef{Collection: "pages", Path: "content/pages/about.md"})
-	if err != nil || page.Format != schema.TOMLFrontmatter || page.Fields["date"] != "2024-06-01" || page.ReadOnly {
+	if err != nil || page.Format != schema.TOMLFrontmatter || page.Fields["date"] != "2024-06-01" ||
+		page.ReadOnly {
 		t.Fatalf("TOML = %+v, %v", page, err)
 	}
 	js, err := s.GetEntry(site.ID, EntryRef{Collection: "posts", Path: "content/posts/data.md"})
-	if err != nil || js.Format != schema.JSONFrontmatter || !js.ReadOnly || js.Fields["title"] != "From JSON" {
+	if err != nil || js.Format != schema.JSONFrontmatter || !js.ReadOnly ||
+		js.Fields["title"] != "From JSON" {
 		t.Fatalf("JSON = %+v, %v", js, err)
 	}
-	if mdx, err := s.GetEntry(site.ID, EntryRef{Collection: "posts", Path: "content/posts/comp.mdx"}); err != nil || !mdx.ReadOnly {
+	if mdx, err := s.GetEntry(site.ID, EntryRef{Collection: "posts", Path: "content/posts/comp.mdx"}); err != nil ||
+		!mdx.ReadOnly {
 		t.Fatalf("MDX = %+v, %v; want read-only", mdx, err)
 	}
 	plain, err := s.GetEntry(site.ID, EntryRef{Collection: "posts", Path: "content/posts/plain.md"})
-	if err != nil || plain.Body != "Just text, no frontmatter.\n" || len(plain.Keys) != 0 || plain.Keys == nil || plain.Format != schema.YAMLFrontmatter {
+	if err != nil || plain.Body != "Just text, no frontmatter.\n" || len(plain.Keys) != 0 ||
+		plain.Keys == nil ||
+		plain.Format != schema.YAMLFrontmatter {
 		t.Fatalf("no frontmatter = %+v, %v", plain, err)
 	}
 	for _, bad := range []EntryRef{
@@ -297,7 +328,12 @@ func TestContentNoNetwork(t *testing.T) {
 
 // savePushed is a save from another device that has reached the host: it
 // commits locally and pushes. ctx and the arguments are those of SaveDraft.
-func savePushed(r *gitsync.Repo, ctx context.Context, name string, ch gitsync.Change) (string, error) {
+func savePushed(
+	r *gitsync.Repo,
+	ctx context.Context,
+	name string,
+	ch gitsync.Change,
+) (string, error) {
 	rev, err := r.SaveDraft(ctx, name, ch)
 	if err != nil {
 		return "", err

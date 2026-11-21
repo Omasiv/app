@@ -31,7 +31,12 @@ func gitFails(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0")
+	cmd.Env = append(
+		os.Environ(),
+		"GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_CONFIG_NOSYSTEM=1",
+		"GIT_TERMINAL_PROMPT=0",
+	)
 	if out, err := cmd.CombinedOutput(); err == nil {
 		t.Fatalf("git %s: expected failure, got success\n%s", strings.Join(args, " "), out)
 	}
@@ -120,11 +125,23 @@ func TestRequireAuth(t *testing.T) {
 		t.Fatalf("AuthAttempts = %d after an anonymous clone, want 0", n)
 	}
 	gitFails(t, t.TempDir(), "clone", strings.Replace(url, "http://", "http://user:wrong@", 1), ".")
-	git(t, t.TempDir(), "clone", strings.Replace(url, "http://", "http://user:test-token-1@", 1), ".")
+	git(
+		t,
+		t.TempDir(),
+		"clone",
+		strings.Replace(url, "http://", "http://user:test-token-1@", 1),
+		".",
+	)
 	if s.AuthAttempts() == 0 {
 		t.Fatal("AuthAttempts = 0 after clones that sent credentials")
 	}
 
 	s.RequireAuth("user", "test-token-2")
-	gitFails(t, t.TempDir(), "clone", strings.Replace(url, "http://", "http://user:test-token-1@", 1), ".")
+	gitFails(
+		t,
+		t.TempDir(),
+		"clone",
+		strings.Replace(url, "http://", "http://user:test-token-1@", 1),
+		".",
+	)
 }

@@ -28,8 +28,12 @@ describe("Sidebar nav", () => {
   });
   it("marks only the selected item as current", () => {
     nav();
-    expect(screen.getByRole("button", { name: /Field Notes/ }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("button", { name: /Darkroom/ }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("button", { name: /Field Notes/ }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(
+      screen.getByRole("button", { name: /Darkroom/ }).getAttribute("aria-current"),
+    ).toBeNull();
   });
   it("activates items from the keyboard", async () => {
     const onPress = vi.fn();

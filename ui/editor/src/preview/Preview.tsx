@@ -29,9 +29,16 @@ export function Preview({ source, onLink, resolveImage }: PreviewProps) {
       return [{ img, src }];
     });
     // Typing re-renders the preview: wait for a pause before asking for images.
-    const timer = setTimeout(() => {
-      for (const { img, src } of imgs) resolveImage(src).then((u) => live && u && img.setAttribute("src", u), () => {});
-    }, imgs.length ? 150 : 0);
+    const timer = setTimeout(
+      () => {
+        for (const { img, src } of imgs)
+          resolveImage(src).then(
+            (u) => live && u && img.setAttribute("src", u),
+            () => {},
+          );
+      },
+      imgs.length ? 150 : 0,
+    );
     return () => {
       live = false;
       clearTimeout(timer);
@@ -43,5 +50,13 @@ export function Preview({ source, onLink, resolveImage }: PreviewProps) {
     e.preventDefault();
     if (/^https?:\/\//i.test(a.getAttribute("href") ?? "")) onLink?.(a.href);
   };
-  return <div ref={box} className="pe-preview" aria-label="Preview" onClick={click} dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <div
+      ref={box}
+      className="pe-preview"
+      aria-label="Preview"
+      onClick={click}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
 }

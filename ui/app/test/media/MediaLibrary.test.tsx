@@ -2,13 +2,26 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { MediaItem } from "@pressroom/bridge";
-import { AltTextEditor, FocalPointPicker, MediaDetail, MediaGrid, PickFromMedia } from "../../src/media";
+import {
+  AltTextEditor,
+  FocalPointPicker,
+  MediaDetail,
+  MediaGrid,
+  PickFromMedia,
+} from "../../src/media";
 
 const asset: MediaItem = {
-  id: "git:static/img/a.jpg", path: "static/img/a.jpg", source: "repo",
-  targets: ["default"], kind: "image", size: null, exists: true,
-  versions: [{ rev: "tip", draft: "posts/draft" }], usage: [],
-  metadata: { alt: null, focal: null }, metadataBase: "tip",
+  id: "git:static/img/a.jpg",
+  path: "static/img/a.jpg",
+  source: "repo",
+  targets: ["default"],
+  kind: "image",
+  size: null,
+  exists: true,
+  versions: [{ rev: "tip", draft: "posts/draft" }],
+  usage: [],
+  metadata: { alt: null, focal: null },
+  metadataBase: "tip",
 };
 
 test("selects an asset by keyboard", async () => {
@@ -22,7 +35,14 @@ test("selects an asset by keyboard", async () => {
 
 test("blocks assets from another draft", async () => {
   const onPick = vi.fn();
-  render(<PickFromMedia items={[asset]} entryPath="posts/other.md" draft="posts/other" onPick={onPick} />);
+  render(
+    <PickFromMedia
+      items={[asset]}
+      entryPath="posts/other.md"
+      draft="posts/other"
+      onPick={onPick}
+    />,
+  );
   expect((screen.getByRole("button", { name: "a.jpg" }) as HTMLButtonElement).disabled).toBe(true);
   await userEvent.setup().tab();
   await userEvent.setup().keyboard("{Enter}");
@@ -30,7 +50,12 @@ test("blocks assets from another draft", async () => {
 });
 
 test("shows unknown byte size and incomplete inventory", () => {
-  render(<MediaDetail item={asset} targetStatuses={[{ target: "default", complete: false, reason: "storage unavailable" }]} />);
+  render(
+    <MediaDetail
+      item={asset}
+      targetStatuses={[{ target: "default", complete: false, reason: "storage unavailable" }]}
+    />,
+  );
   expect(screen.getByText("Size unknown")).toBeTruthy();
   expect(screen.getByText(/storage unavailable/)).toBeTruthy();
 });
@@ -49,7 +74,9 @@ test("exposes a keyboard-focusable focal point range", async () => {
   await user.tab();
   expect(document.activeElement).toBe(screen.getByRole("slider", { name: "Horizontal position" }));
   expect(screen.getByRole("slider", { name: "Horizontal position" }).getAttribute("max")).toBe("1");
-  expect(screen.getByRole("slider", { name: "Horizontal position" }).getAttribute("step")).toBe("0.01");
+  expect(screen.getByRole("slider", { name: "Horizontal position" }).getAttribute("step")).toBe(
+    "0.01",
+  );
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -58,7 +85,14 @@ test("cannot pick a published asset deleted in the destination draft", () => {
     ...asset,
     versions: [{ rev: "main" }, { rev: "tip", draft: "posts/draft", deleted: true }],
   };
-  render(<PickFromMedia items={[deleted]} entryPath="posts/draft.md" draft="posts/draft" onPick={vi.fn()} />);
+  render(
+    <PickFromMedia
+      items={[deleted]}
+      entryPath="posts/draft.md"
+      draft="posts/draft"
+      onPick={vi.fn()}
+    />,
+  );
   expect((screen.getByRole("button", { name: "a.jpg" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
@@ -72,9 +106,18 @@ test("uses metadata from the destination draft's copy", async () => {
       { rev: "second", draft: "posts/second", metadata: { alt: "Second", focal: null } },
     ],
   };
-  render(<PickFromMedia items={[item]} entryPath="posts/second.md" draft="posts/second" onPick={onPick} />);
+  render(
+    <PickFromMedia
+      items={[item]}
+      entryPath="posts/second.md"
+      draft="posts/second"
+      onPick={onPick}
+    />,
+  );
   await userEvent.setup().click(screen.getByRole("button", { name: "a.jpg" }));
-  expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ alt: "Second", url: "/media/a.jpg" }));
+  expect(onPick).toHaveBeenCalledWith(
+    expect.objectContaining({ alt: "Second", url: "/media/a.jpg" }),
+  );
 });
 
 import { MediaLibrary } from "../../src/media";
@@ -83,8 +126,18 @@ import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 
 const item = (n: number, extra: Partial<MediaItem> = {}): MediaItem => ({
-  id: `git:static/img/${n}.jpg`, path: `static/img/${n}.jpg`, source: "repo", targets: ["default"], kind: "image", size: 10,
-  exists: true, versions: [{ rev: "tip" }], usage: [], metadata: { alt: null, focal: null }, metadataBase: "m1", ...extra,
+  id: `git:static/img/${n}.jpg`,
+  path: `static/img/${n}.jpg`,
+  source: "repo",
+  targets: ["default"],
+  kind: "image",
+  size: 10,
+  exists: true,
+  versions: [{ rev: "tip" }],
+  usage: [],
+  metadata: { alt: null, focal: null },
+  metadataBase: "m1",
+  ...extra,
 });
 
 function library(items: MediaItem[]) {
@@ -97,12 +150,16 @@ function library(items: MediaItem[]) {
 }
 
 test("the screen lists the site's media and says when there is none", async () => {
-  const { } = library([]);
+  const {} = library([]);
   expect(await screen.findByText(/no media yet/i)).toBeTruthy();
 });
 
 test("the screen filters to media nothing refers to", async () => {
-  const used = item(1, { usage: [{ entry: { collection: "posts", path: "content/posts/a.md" }, version: { rev: "tip" } }] });
+  const used = item(1, {
+    usage: [
+      { entry: { collection: "posts", path: "content/posts/a.md" }, version: { rev: "tip" } },
+    ],
+  });
   const { user } = library([used, item(2)]);
   await screen.findByRole("button", { name: "1.jpg" });
   await user.click(screen.getByRole("button", { name: /not used anywhere/i }));
@@ -117,11 +174,19 @@ test("selecting an asset lets you set its alt text, saved as a draft", async () 
   await user.type(screen.getByLabelText("Default alt text"), "A desk");
   await user.click(screen.getByRole("button", { name: "Save as draft" }));
   await vi.waitFor(() => expect(changed).toHaveBeenCalled());
-  expect(b.calls.find((c) => c.method === "saveMediaMetadata")?.args[1]).toMatchObject({ id: "git:static/img/1.jpg", base: "m1", metadata: { alt: "A desk" } });
+  expect(b.calls.find((c) => c.method === "saveMediaMetadata")?.args[1]).toMatchObject({
+    id: "git:static/img/1.jpg",
+    base: "m1",
+    metadata: { alt: "A desk" },
+  });
 });
 
 test("dotfiles are hidden until asked for, and missing files get a banner that filters to them", async () => {
-  const { user } = library([item(1), item(2, { path: "static/img/.gitkeep", id: "git:static/img/.gitkeep", kind: "other" }), item(3, { exists: false })]);
+  const { user } = library([
+    item(1),
+    item(2, { path: "static/img/.gitkeep", id: "git:static/img/.gitkeep", kind: "other" }),
+    item(3, { exists: false }),
+  ]);
   await screen.findByRole("button", { name: "1.jpg" });
   expect(screen.queryByRole("button", { name: ".gitkeep" })).toBeNull();
   await user.click(screen.getByRole("button", { name: /hide dotfiles/i }));
@@ -133,7 +198,10 @@ test("dotfiles are hidden until asked for, and missing files get a banner that f
 });
 
 test("the kind tabs filter the grid and the list view shows a row per file", async () => {
-  const { user } = library([item(1), item(2, { kind: "document", path: "static/a.pdf", id: "git:static/a.pdf" })]);
+  const { user } = library([
+    item(1),
+    item(2, { kind: "document", path: "static/a.pdf", id: "git:static/a.pdf" }),
+  ]);
   await screen.findByRole("button", { name: "1.jpg" });
   await user.click(screen.getByRole("tab", { name: /documents/i }));
   expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull();
@@ -151,7 +219,10 @@ test("images over 500 KB are flagged, with a banner and a filter", async () => {
   expect(screen.getByRole("button", { name: "1.jpg" })).toBeTruthy();
 });
 
-const jpeg = (name: string) => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1])], name, { type: "image/jpeg" });
+const jpeg = (name: string) =>
+  new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1])], name, {
+    type: "image/jpeg",
+  });
 
 test("adding images: choose files, pick a folder, see them added and listed", async () => {
   const { b, user } = library([item(1)]);
@@ -162,17 +233,26 @@ test("adding images: choose files, pick a folder, see them added and listed", as
   await user.type(await screen.findByLabelText("Folder"), "2026/travel");
   await user.click(screen.getByRole("button", { name: "Add 1 file" }));
   expect(await screen.findByText(/Added · 10×10/)).toBeTruthy();
-  expect(b.calls.find((c) => c.method === "uploadMedia")?.args[1]).toMatchObject({ name: "Harbour Dawn.jpg", folder: "2026/travel" });
+  expect(b.calls.find((c) => c.method === "uploadMedia")?.args[1]).toMatchObject({
+    name: "Harbour Dawn.jpg",
+    folder: "2026/travel",
+  });
   expect(await screen.findByRole("button", { name: "harbour-dawn.jpg" })).toBeTruthy();
 });
 
 test("a failed upload says why and can be retried", async () => {
   const { user } = library([item(1)]);
   await screen.findByRole("button", { name: "1.jpg" });
-  await user.upload(screen.getByLabelText("Choose media"), [new File([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], "broken.png", { type: "image/png" })]);
+  await user.upload(screen.getByLabelText("Choose media"), [
+    new File([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], "broken.png", { type: "image/png" }),
+  ]);
   await screen.findByRole("dialog", { name: "Add media" });
   await user.click(screen.getByRole("button", { name: "Add 1 file" }));
-  await vi.waitFor(() => expect(screen.getByRole("status", { name: "Adding media" }).textContent).toMatch(/not a supported image/));
+  await vi.waitFor(() =>
+    expect(screen.getByRole("status", { name: "Adding media" }).textContent).toMatch(
+      /not a supported image/,
+    ),
+  );
   expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
 });
 
@@ -181,14 +261,26 @@ test("an object-storage source with no storage chosen asks which to use, then up
   seed.mediaItems = { site1: [item(1)] };
   const b = createFakeBridge(seed);
   const cur = await b.getSchema("site1");
-  await b.saveMediaConfig("site1", cur.media ?? [], [{ name: "CDN", input: "", output: "", storage: "s3", s3: { bucket: "b", publicUrl: "https://cdn.example.com" } }]);
+  await b.saveMediaConfig("site1", cur.media ?? [], [
+    {
+      name: "CDN",
+      input: "",
+      output: "",
+      storage: "s3",
+      s3: { bucket: "b", publicUrl: "https://cdn.example.com" },
+    },
+  ]);
   const user = userEvent.setup();
   renderScreen(<MediaLibrary bridge={b} siteId="site1" />);
   await screen.findByRole("button", { name: "1.jpg" });
   await user.upload(screen.getByLabelText("Choose media"), [jpeg("a.jpg")]);
   await screen.findByRole("dialog", { name: "Add media" });
   await user.click(screen.getByRole("button", { name: "Add 1 file" }));
-  await vi.waitFor(() => expect(screen.getByRole("status", { name: "Adding media" }).textContent).toMatch(/No storage is chosen for “CDN”/));
+  await vi.waitFor(() =>
+    expect(screen.getByRole("status", { name: "Adding media" }).textContent).toMatch(
+      /No storage is chosen for “CDN”/,
+    ),
+  );
   const storage = await b.listStorage();
   if (storage.length === 0) return; // the seed has no saved storage to choose
   await user.selectOptions(screen.getByLabelText("Storage for CDN"), storage[0].id);
@@ -197,7 +289,11 @@ test("an object-storage source with no storage chosen asks which to use, then up
 });
 
 test("picking files shows a bar; removing asks first and says what still uses them", async () => {
-  const used = item(1, { usage: [{ entry: { collection: "posts", path: "content/posts/a.md" }, version: { rev: "tip" } }] });
+  const used = item(1, {
+    usage: [
+      { entry: { collection: "posts", path: "content/posts/a.md" }, version: { rev: "tip" } },
+    ],
+  });
   const { b, user } = library([used, item(2), item(3)]);
   await screen.findByRole("button", { name: "1.jpg" });
   await user.click(screen.getByRole("checkbox", { name: "Select 1.jpg" }));
@@ -207,18 +303,32 @@ test("picking files shows a bar; removing asks first and says what still uses th
   const dialog = screen.getByRole("alertdialog");
   expect(dialog.textContent).toMatch(/still used in 1 entry/);
   await user.click(screen.getByRole("button", { name: "Remove 2 files" }));
-  await vi.waitFor(() => expect(b.calls.find((c) => c.method === "deleteMedia")?.args[1]).toEqual(["static/img/1.jpg", "static/img/2.jpg"]));
+  await vi.waitFor(() =>
+    expect(b.calls.find((c) => c.method === "deleteMedia")?.args[1]).toEqual([
+      "static/img/1.jpg",
+      "static/img/2.jpg",
+    ]),
+  );
   await vi.waitFor(() => expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull());
   expect(screen.getByRole("button", { name: "3.jpg" })).toBeTruthy();
 });
 
 test("Newest puts dated files first, and files with no date stay last either way", async () => {
-  const { user } = library([item(1, { modified: "2026-01-01T00:00:00Z" }), item(2), item(3, { modified: "2026-06-01T00:00:00Z" })]);
+  const { user } = library([
+    item(1, { modified: "2026-01-01T00:00:00Z" }),
+    item(2),
+    item(3, { modified: "2026-06-01T00:00:00Z" }),
+  ]);
   await screen.findByRole("button", { name: "1.jpg" });
   await user.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), "newest");
-  const names = () => screen.getAllByRole("button", { name: /^\d\.jpg$/ }).map((x) => x.getAttribute("aria-label") ?? x.textContent?.match(/\d\.jpg/)?.[0]);
+  const names = () =>
+    screen
+      .getAllByRole("button", { name: /^\d\.jpg$/ })
+      .map((x) => x.getAttribute("aria-label") ?? x.textContent?.match(/\d\.jpg/)?.[0]);
   expect(names()).toEqual(["3.jpg", "1.jpg", "2.jpg"]);
-  await user.click(screen.getByRole("button", { name: /switch to ascending|switch to descending/ }));
+  await user.click(
+    screen.getByRole("button", { name: /switch to ascending|switch to descending/ }),
+  );
   expect(names()).toEqual(["1.jpg", "3.jpg", "2.jpg"]);
 });
 
@@ -235,14 +345,26 @@ test("the panel shows the pixel size once the picture has loaded", async () => {
 });
 
 test("an object in a bucket can be removed, with a warning that it is permanent", async () => {
-  const obj = item(1, { id: "s3:CDN:uploads/cat.jpg", path: "", source: "s3", key: "uploads/cat.jpg", targets: ["CDN"], url: "https://cdn.example.com/uploads/cat.jpg" });
+  const obj = item(1, {
+    id: "s3:CDN:uploads/cat.jpg",
+    path: "",
+    source: "s3",
+    key: "uploads/cat.jpg",
+    targets: ["CDN"],
+    url: "https://cdn.example.com/uploads/cat.jpg",
+  });
   const { b, user } = library([obj, item(2)]);
   await screen.findByRole("button", { name: "cat.jpg" });
   await user.click(screen.getByRole("checkbox", { name: "Select cat.jpg" }));
   await user.click(screen.getByRole("button", { name: "Remove" }));
   expect(screen.getByRole("alertdialog").textContent).toMatch(/deleted for good/);
   await user.click(screen.getByRole("button", { name: "Remove file" }));
-  await vi.waitFor(() => expect(b.calls.find((c) => c.method === "deleteStorageMedia")?.args.slice(1)).toEqual(["CDN", ["uploads/cat.jpg"]]));
+  await vi.waitFor(() =>
+    expect(b.calls.find((c) => c.method === "deleteStorageMedia")?.args.slice(1)).toEqual([
+      "CDN",
+      ["uploads/cat.jpg"],
+    ]),
+  );
   expect(b.calls.some((c) => c.method === "deleteMedia")).toBe(false);
   await vi.waitFor(() => expect(screen.queryByRole("button", { name: "cat.jpg" })).toBeNull());
 });
@@ -253,7 +375,11 @@ test("a file can be replaced from the panel, keeping its path", async () => {
   await user.click(screen.getByRole("button", { name: "More" }));
   await user.click(screen.getByRole("menuitem", { name: /replace file/i }));
   await user.upload(screen.getByLabelText("Choose the replacement file"), jpeg("new.jpg"));
-  await vi.waitFor(() => expect(b.calls.find((c) => c.method === "replaceMedia")?.args[1]).toMatchObject({ path: "static/img/1.jpg" }));
+  await vi.waitFor(() =>
+    expect(b.calls.find((c) => c.method === "replaceMedia")?.args[1]).toMatchObject({
+      path: "static/img/1.jpg",
+    }),
+  );
   expect(await screen.findByText("File replaced")).toBeTruthy();
 });
 
@@ -262,7 +388,9 @@ test("sorting by name can be reversed", async () => {
   await screen.findByRole("button", { name: "1.jpg" });
   await user.selectOptions(screen.getByLabelText("Sort by"), "name");
   await user.click(screen.getByRole("button", { name: /switch to descending/i }));
-  const names = screen.getAllByRole("button", { name: /^\d\.jpg$/ }).map((b) => b.getAttribute("aria-label"));
+  const names = screen
+    .getAllByRole("button", { name: /^\d\.jpg$/ })
+    .map((b) => b.getAttribute("aria-label"));
   expect(names).toEqual(["2.jpg", "1.jpg"]);
 });
 
@@ -272,17 +400,34 @@ test("an image can be converted in the editor and saved as a copy", async () => 
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
   await user.click(within(dialog).getByRole("radio", { name: "AVIF" }));
-  await vi.waitFor(() => expect(b.calls.some((c) => c.method === "previewImageEdit" && (c.args[1] as { edit: { format: string } }).edit.format === "avif")).toBe(true));
+  await vi.waitFor(() =>
+    expect(
+      b.calls.some(
+        (c) =>
+          c.method === "previewImageEdit" &&
+          (c.args[1] as { edit: { format: string } }).edit.format === "avif",
+      ),
+    ).toBe(true),
+  );
   const savePreview = await within(dialog).findByRole("button", { name: "Save…" });
   await vi.waitFor(() => expect((savePreview as HTMLButtonElement).disabled).toBe(false));
   await user.click(savePreview);
-  await user.click(within(await screen.findByRole("dialog", { name: "Save the edited image" })).getByRole("button", { name: "Save" }));
+  await user.click(
+    within(await screen.findByRole("dialog", { name: "Save the edited image" })).getByRole(
+      "button",
+      { name: "Save" },
+    ),
+  );
   await vi.waitFor(() => expect(b.calls.find((c) => c.method === "saveImageEdit")).toBeTruthy());
   expect(await screen.findByText("Saved as a copy")).toBeTruthy();
 });
 
 test("converting can update the entries that use the image, as drafts", async () => {
-  const used = item(1, { usage: [{ entry: { collection: "posts", path: "content/posts/a.md" }, version: { rev: "tip" } }] });
+  const used = item(1, {
+    usage: [
+      { entry: { collection: "posts", path: "content/posts/a.md" }, version: { rev: "tip" } },
+    ],
+  });
   const { b, user } = library([used]);
   await user.click(await screen.findByRole("button", { name: "1.jpg" }));
   await user.click(screen.getByRole("button", { name: "Edit image" }));
@@ -301,23 +446,55 @@ test("converting can update the entries that use the image, as drafts", async ()
 test("adds a downloadable file from the library", async () => {
   const { b, user } = library([]);
   await screen.findByText(/no media yet/i);
-  await user.upload(screen.getByLabelText("Choose media"), new File(["%PDF-1.7\nexample"], "report.pdf", { type: "application/pdf" }));
+  await user.upload(
+    screen.getByLabelText("Choose media"),
+    new File(["%PDF-1.7\nexample"], "report.pdf", { type: "application/pdf" }),
+  );
   const dialog = screen.getByRole("dialog", { name: "Add media" });
-  await vi.waitFor(() => expect((within(dialog).getByRole("button", { name: "Add 1 file" }) as HTMLButtonElement).disabled).toBe(false));
+  await vi.waitFor(() =>
+    expect(
+      (within(dialog).getByRole("button", { name: "Add 1 file" }) as HTMLButtonElement).disabled,
+    ).toBe(false),
+  );
   await user.click(within(dialog).getByRole("button", { name: "Add 1 file" }));
-  await vi.waitFor(async () => expect((await b.listMedia("site1", { kind: "file" })).items[0]?.path).toMatch(/\/report\.pdf$/));
+  await vi.waitFor(async () =>
+    expect((await b.listMedia("site1", { kind: "file" })).items[0]?.path).toMatch(/\/report\.pdf$/),
+  );
 });
 
 test("the attachment picker keeps files from other drafts unavailable", async () => {
-  const own = item(1, { id: "git:static/img/notes.txt", path: "static/img/notes.txt", kind: "file", url: "/img/notes.txt", versions: [{ rev: "main" }] });
-  const other = item(2, { id: "git:static/img/private.pdf", path: "static/img/private.pdf", kind: "file", versions: [{ rev: "tip", draft: "posts/other" }] });
+  const own = item(1, {
+    id: "git:static/img/notes.txt",
+    path: "static/img/notes.txt",
+    kind: "file",
+    url: "/img/notes.txt",
+    versions: [{ rev: "main" }],
+  });
+  const other = item(2, {
+    id: "git:static/img/private.pdf",
+    path: "static/img/private.pdf",
+    kind: "file",
+    versions: [{ rev: "tip", draft: "posts/other" }],
+  });
   const seed = sampleSeed();
   seed.mediaItems = { site1: [own, other, item(3)] };
   const onPick = vi.fn();
-  render(<MediaPicker attachment bridge={createFakeBridge(seed)} siteId="site1" entryPath="posts/current.md"
-    draft="posts/current" onPick={onPick} onUpload={vi.fn()} onClose={vi.fn()} />);
+  render(
+    <MediaPicker
+      attachment
+      bridge={createFakeBridge(seed)}
+      siteId="site1"
+      entryPath="posts/current.md"
+      draft="posts/current"
+      onPick={onPick}
+      onUpload={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
   const notes = await screen.findByRole("button", { name: "notes.txt" });
-  expect((screen.getByRole("button", { name: "private.pdf" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "private.pdf" }) as HTMLButtonElement).disabled).toBe(
+    true,
+  );
   expect(screen.queryByRole("button", { name: "3.jpg" })).toBeNull();
   await userEvent.click(notes);
   expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ url: "/img/notes.txt" }));
@@ -345,21 +522,30 @@ test("uploads a PDF and an image dropped together", async () => {
 
 test("uses the PDF thumbnail for the published version of a file", async () => {
   const pdf = item(1, {
-    id: "git:static/img/report.pdf", path: "static/img/report.pdf", kind: "file",
+    id: "git:static/img/report.pdf",
+    path: "static/img/report.pdf",
+    kind: "file",
     versions: [{ rev: "draft-tip", draft: "posts/edit" }, { rev: "published" }],
   });
   const seed = sampleSeed();
   seed.mediaItems = { site1: [pdf] };
   const pdfThumbnail = vi.fn(async () => ({ mime: "image/png", data: "cG5n" }));
-  renderScreen(<MediaLibrary bridge={{ ...createFakeBridge(seed), pdfThumbnail }} siteId="site1" />);
+  renderScreen(
+    <MediaLibrary bridge={{ ...createFakeBridge(seed), pdfThumbnail }} siteId="site1" />,
+  );
   const tile = await screen.findByRole("button", { name: "report.pdf" });
-  await vi.waitFor(() => expect(tile.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,cG5n"));
+  await vi.waitFor(() =>
+    expect(tile.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,cG5n"),
+  );
   expect(pdfThumbnail).toHaveBeenCalledWith("site1", "", pdf.path, "published");
 });
 
 test("edits an object storage image and saves a separate copy", async () => {
   const source = item(1, {
-    id: "s3:default:images/photo.jpg", path: "", key: "images/photo.jpg", source: "s3",
+    id: "s3:default:images/photo.jpg",
+    path: "",
+    key: "images/photo.jpg",
+    source: "s3",
     url: "https://img.example.com/images/photo.jpg",
   });
   const { b, user } = library([source]);
@@ -369,10 +555,18 @@ test("edits an object storage image and saves a separate copy", async () => {
   const save = within(dialog).getByRole("button", { name: "Save…" }) as HTMLButtonElement;
   await vi.waitFor(() => expect(save.disabled).toBe(false));
   await user.click(save);
-  await user.click(within(await screen.findByRole("dialog", { name: "Save the edited image" })).getByRole("button", { name: "Save" }));
+  await user.click(
+    within(await screen.findByRole("dialog", { name: "Save the edited image" })).getByRole(
+      "button",
+      { name: "Save" },
+    ),
+  );
   await vi.waitFor(async () => {
     const { items } = await b.listMedia("site1", {});
-    expect(items.map((asset) => asset.key)).toEqual(["images/photo-edited.webp", "images/photo.jpg"]);
+    expect(items.map((asset) => asset.key)).toEqual([
+      "images/photo-edited.webp",
+      "images/photo.jpg",
+    ]);
   });
 });
 
@@ -381,19 +575,40 @@ test("the editor puts a gradient behind the picture and a canvas size around it"
   await user.click(await screen.findByRole("button", { name: "1.jpg" }));
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
-  const lastEdit = () => (b.calls.filter((c) => c.method === "previewImageEdit").at(-1)!.args[1] as { edit: Record<string, unknown> }).edit;
+  const lastEdit = () =>
+    (
+      b.calls.filter((c) => c.method === "previewImageEdit").at(-1)!.args[1] as {
+        edit: Record<string, unknown>;
+      }
+    ).edit;
 
   await user.click(within(dialog).getByRole("radio", { name: "Link card" }));
   await user.click(within(dialog).getByRole("radio", { name: "Mesh" }));
-  await vi.waitFor(() => expect(lastEdit().gradient).toMatchObject({ kind: "mesh", colors: ["#7ef2c8", "#5b6cf0", "#c38bff", "#1d2a6b"] }));
+  await vi.waitFor(() =>
+    expect(lastEdit().gradient).toMatchObject({
+      kind: "mesh",
+      colors: ["#7ef2c8", "#5b6cf0", "#c38bff", "#1d2a6b"],
+    }),
+  );
   expect(lastEdit()).toMatchObject({ canvasW: 1200, canvasH: 630 });
   expect(lastEdit().background).toBeUndefined();
 
   await user.click(within(dialog).getByRole("radio", { name: "Linear" }));
   await user.click(within(dialog).getByRole("radio", { name: "Sea" }));
-  await vi.waitFor(() => expect(lastEdit().gradient).toMatchObject({ kind: "linear", angle: 135, stops: [{ color: "#9fe2d6", pos: 0 }, { color: "#2f6f8e", pos: 100 }] }));
+  await vi.waitFor(() =>
+    expect(lastEdit().gradient).toMatchObject({
+      kind: "linear",
+      angle: 135,
+      stops: [
+        { color: "#9fe2d6", pos: 0 },
+        { color: "#2f6f8e", pos: 100 },
+      ],
+    }),
+  );
   await user.click(within(dialog).getByRole("button", { name: "+ Stop" }));
-  await vi.waitFor(() => expect((lastEdit().gradient as { stops: unknown[] }).stops).toHaveLength(3));
+  await vi.waitFor(() =>
+    expect((lastEdit().gradient as { stops: unknown[] }).stops).toHaveLength(3),
+  );
 
   await user.click(within(dialog).getByRole("radio", { name: "Solid" }));
   await vi.waitFor(() => expect(lastEdit()).toMatchObject({ background: "#ffffff" }));
@@ -405,16 +620,28 @@ test("the editor puts a gradient behind the picture and a canvas size around it"
 test("an image can be edited before it is uploaded, and the edited file is what is added", async () => {
   const { b, user } = library([item(1)]);
   await screen.findByRole("button", { name: "1.jpg" });
-  await user.upload(screen.getByLabelText("Choose media"), [jpeg("Harbour Dawn.jpg"), new File(["%PDF-1.7\nexample"], "report.pdf", { type: "application/pdf" })]);
+  await user.upload(screen.getByLabelText("Choose media"), [
+    jpeg("Harbour Dawn.jpg"),
+    new File(["%PDF-1.7\nexample"], "report.pdf", { type: "application/pdf" }),
+  ]);
   const add = await screen.findByRole("dialog", { name: "Add media" });
   // Only images can be edited.
   expect(within(add).queryByRole("button", { name: "Edit report.pdf" })).toBeNull();
   await user.click(within(add).getByRole("button", { name: "Edit Harbour Dawn.jpg" }));
   const editor = await screen.findByRole("dialog", { name: "Edit Harbour Dawn.jpg" });
   await user.click(within(editor).getByRole("radio", { name: "WebP" }));
-  await vi.waitFor(() => expect(b.calls.some((c) => c.method === "previewImageData" && (c.args[1] as { format: string }).format === "webp")).toBe(true));
+  await vi.waitFor(() =>
+    expect(
+      b.calls.some(
+        (c) =>
+          c.method === "previewImageData" && (c.args[1] as { format: string }).format === "webp",
+      ),
+    ).toBe(true),
+  );
   expect(b.calls.some((c) => c.method === "previewImageEdit")).toBe(false); // nothing stored is touched
-  const useFirst = within(editor).getByRole("button", { name: "Use edited image" }) as HTMLButtonElement;
+  const useFirst = within(editor).getByRole("button", {
+    name: "Use edited image",
+  }) as HTMLButtonElement;
   await vi.waitFor(() => expect(useFirst.disabled).toBe(false));
   await user.click(useFirst);
   expect(screen.queryByRole("dialog", { name: /^Edit / })).toBeNull();
@@ -424,12 +651,26 @@ test("an image can be edited before it is uploaded, and the edited file is what 
   await user.click(within(add).getByRole("button", { name: "Undo edit of Harbour Dawn.webp" }));
   expect(within(add).getByText("Harbour Dawn.jpg")).toBeTruthy();
   await user.click(within(add).getByRole("button", { name: "Edit Harbour Dawn.jpg" }));
-  await user.click(within(await screen.findByRole("dialog", { name: "Edit Harbour Dawn.jpg" })).getByRole("radio", { name: "AVIF" }));
-  const use = within(screen.getByRole("dialog", { name: "Edit Harbour Dawn.jpg" })).getByRole("button", { name: "Use edited image" }) as HTMLButtonElement;
+  await user.click(
+    within(await screen.findByRole("dialog", { name: "Edit Harbour Dawn.jpg" })).getByRole(
+      "radio",
+      { name: "AVIF" },
+    ),
+  );
+  const use = within(screen.getByRole("dialog", { name: "Edit Harbour Dawn.jpg" })).getByRole(
+    "button",
+    { name: "Use edited image" },
+  ) as HTMLButtonElement;
   await vi.waitFor(() => expect(use.disabled).toBe(false));
   await user.click(use);
   await user.click(within(add).getByRole("button", { name: "Add 2 files" }));
-  await vi.waitFor(() => expect(b.calls.filter((c) => c.method === "uploadMedia").map((c) => (c.args[1] as { name: string }).name)).toContain("Harbour Dawn.avif"));
+  await vi.waitFor(() =>
+    expect(
+      b.calls
+        .filter((c) => c.method === "uploadMedia")
+        .map((c) => (c.args[1] as { name: string }).name),
+    ).toContain("Harbour Dawn.avif"),
+  );
 });
 
 test("closing the editor with changes asks first; an untouched editor closes at once", async () => {
@@ -451,7 +692,13 @@ test("closing the editor with changes asks first; an untouched editor closes at 
   expect(await screen.findByRole("alertdialog", { name: "Discard this edit?" })).toBeTruthy();
   await user.keyboard("{Escape}"); // and a second one closes the question
   expect(screen.queryByRole("alertdialog")).toBeNull();
-  await user.click(within(screen.getByRole("dialog", { name: /edit 1\.jpg/i })).getByRole("button", { name: "Cancel" }));
-  await user.click(await within(await screen.findByRole("alertdialog")).findByRole("button", { name: "Discard" }));
+  await user.click(
+    within(screen.getByRole("dialog", { name: /edit 1\.jpg/i })).getByRole("button", {
+      name: "Cancel",
+    }),
+  );
+  await user.click(
+    await within(await screen.findByRole("alertdialog")).findByRole("button", { name: "Discard" }),
+  );
   expect(screen.queryByRole("dialog", { name: /edit 1\.jpg/i })).toBeNull();
 });

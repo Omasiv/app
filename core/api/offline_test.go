@@ -45,7 +45,8 @@ func TestIsNetworkError(t *testing.T) {
 func TestRemoteErrTagsOfflineAndKeepsTheCause(t *testing.T) {
 	_, dialErr := net.Dial("tcp", "127.0.0.1:1")
 	err := authErr(fmt.Errorf("api: sync: %w", dialErr))
-	if !errors.Is(err, ErrOffline) || !strings.HasSuffix(err.Error(), "[offline]") || !strings.Contains(err.Error(), "refused") {
+	if !errors.Is(err, ErrOffline) || !strings.HasSuffix(err.Error(), "[offline]") ||
+		!strings.Contains(err.Error(), "refused") {
 		t.Fatalf("err = %v", err)
 	}
 	var ne net.Error
@@ -63,7 +64,12 @@ func TestRemoteErrTagsOfflineAndKeepsTheCause(t *testing.T) {
 func TestSyncOfflineIsErrOfflineAndKeepsLocalWork(t *testing.T) {
 	srv, _, s, site := contentSite(t)
 	e := open(t, s, site.ID, "posts", "content/posts/crlf.md")
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Offline edit"}})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Offline edit"}},
+	)
 	srv.Stop()
 	_, err := s.Sync(context.Background(), site.ID)
 	if !errors.Is(err, ErrOffline) {
@@ -74,13 +80,25 @@ func TestSyncOfflineIsErrOfflineAndKeepsLocalWork(t *testing.T) {
 	if again.Source != "draft" || again.Fields["title"] != "Offline edit" {
 		t.Fatalf("entry offline = %+v", again)
 	}
-	save(t, s, site.ID, EntryEdit{Ref: again.Ref, Base: again.Base, Fields: map[string]any{"title": "Still offline"}})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{
+			Ref:    again.Ref,
+			Base:   again.Base,
+			Fields: map[string]any{"title": "Still offline"},
+		},
+	)
 	srv.Restart()
 	res, err := s.Sync(context.Background(), site.ID)
 	if err != nil || len(res.Pushed) != 1 || len(res.Blocked) != 0 {
 		t.Fatalf("sync back online = %+v, %v", res, err)
 	}
-	if got := onServer(t, srv, draftBranch("posts/crlf"), e.Ref.Path); !strings.Contains(got, "Still offline") {
+	if got := onServer(t, srv, draftBranch("posts/crlf"), e.Ref.Path); !strings.Contains(
+		got,
+		"Still offline",
+	) {
 		t.Fatalf("host has %q", got)
 	}
 }

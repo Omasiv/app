@@ -18,7 +18,10 @@ import (
 // any extra repositories) and returns the installation ID.
 func installedOn(w *githubWorld, extra ...fakegithub.Repo) int64 {
 	inst := w.gh.AddInstallation("octocat", "User", false)
-	w.gh.AddRepo(inst, fakegithub.Repo{ID: 1, Owner: "octocat", Name: "site", CloneURL: w.url, Push: true})
+	w.gh.AddRepo(
+		inst,
+		fakegithub.Repo{ID: 1, Owner: "octocat", Name: "site", CloneURL: w.url, Push: true},
+	)
 	for _, r := range extra {
 		w.gh.AddRepo(inst, r)
 	}
@@ -29,8 +32,14 @@ func TestListRepositories(t *testing.T) {
 	w, a, _ := signedInSite(t) // the site for w.url is already added
 	installedOn(w, fakegithub.Repo{ID: 3, Owner: "octocat", Name: "Zeta", Archived: true})
 	org := w.gh.AddInstallation("acme", "Organization", true)
-	w.gh.AddRepo(org, fakegithub.Repo{ID: 2, Owner: "acme", Name: "blog", Private: true, Push: true})
-	w.gh.AddRepo(org, fakegithub.Repo{ID: 3, Owner: "octocat", Name: "Zeta", Archived: true}) // also via the org: listed once
+	w.gh.AddRepo(
+		org,
+		fakegithub.Repo{ID: 2, Owner: "acme", Name: "blog", Private: true, Push: true},
+	)
+	w.gh.AddRepo(
+		org,
+		fakegithub.Repo{ID: 3, Owner: "octocat", Name: "Zeta", Archived: true},
+	) // also via the org: listed once
 
 	got, err := w.s.ListRepositories(context.Background(), a.ID)
 	if err != nil {
@@ -41,10 +50,15 @@ func TestListRepositories(t *testing.T) {
 		names = append(names, r.FullName)
 	}
 	if strings.Join(names, ",") != "acme/blog,octocat/site,octocat/Zeta" {
-		t.Fatalf("repositories = %v, want acme/blog, octocat/site, octocat/Zeta (once each, sorted ignoring case)", names)
+		t.Fatalf(
+			"repositories = %v, want acme/blog, octocat/site, octocat/Zeta (once each, sorted ignoring case)",
+			names,
+		)
 	}
 	blog, site, zeta := got.Repositories[0], got.Repositories[1], got.Repositories[2]
-	if !blog.Private || !blog.CanPush || blog.Added || blog.CloneURL != "https://github.com/acme/blog.git" || blog.DefaultBranch != "main" {
+	if !blog.Private || !blog.CanPush || blog.Added ||
+		blog.CloneURL != "https://github.com/acme/blog.git" ||
+		blog.DefaultBranch != "main" {
 		t.Errorf("blog = %+v", blog)
 	}
 	if !site.Added || site.CloneURL != w.url {
@@ -63,7 +77,11 @@ func TestListRepositoriesEmpty(t *testing.T) {
 	a := githubAccount(t, w, "octocat", 42)
 	got, err := w.s.ListRepositories(context.Background(), a.ID)
 	if err != nil || got.Repositories == nil || len(got.Repositories) != 0 || got.InstallURL == "" {
-		t.Fatalf("ListRepositories with no installation = %+v, %v; want an empty, non-nil list and the install link", got, err)
+		t.Fatalf(
+			"ListRepositories with no installation = %+v, %v; want an empty, non-nil list and the install link",
+			got,
+			err,
+		)
 	}
 }
 
@@ -73,12 +91,25 @@ func TestListRepositoriesTruncated(t *testing.T) {
 	for i := range 3 {
 		inst := w.gh.AddInstallation(fmt.Sprint("org", i), "Organization", true)
 		for j := range 400 {
-			w.gh.AddRepo(inst, fakegithub.Repo{ID: int64(i*1000 + j), Owner: fmt.Sprint("org", i), Name: fmt.Sprint("r", j)})
+			w.gh.AddRepo(
+				inst,
+				fakegithub.Repo{
+					ID:    int64(i*1000 + j),
+					Owner: fmt.Sprint("org", i),
+					Name:  fmt.Sprint("r", j),
+				},
+			)
 		}
 	}
 	got, err := w.s.ListRepositories(context.Background(), a.ID)
 	if err != nil || len(got.Repositories) != maxRepositories || !got.Truncated {
-		t.Fatalf("1 200 repositories = %d listed, truncated %v, %v; want %d and true", len(got.Repositories), got.Truncated, err, maxRepositories)
+		t.Fatalf(
+			"1 200 repositories = %d listed, truncated %v, %v; want %d and true",
+			len(got.Repositories),
+			got.Truncated,
+			err,
+			maxRepositories,
+		)
 	}
 }
 
@@ -111,7 +142,10 @@ func TestListRepositoriesTokenAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.s.ListRepositories(context.Background(), a.ID); !errors.Is(err, ErrNotImplemented) {
+	if _, err := w.s.ListRepositories(context.Background(), a.ID); !errors.Is(
+		err,
+		ErrNotImplemented,
+	) {
 		t.Fatalf("ListRepositories for a token account = %v, want ErrNotImplemented", err)
 	}
 	if _, err := w.s.ListRepositories(context.Background(), "nope"); !errors.Is(err, ErrNotFound) {
@@ -123,19 +157,29 @@ func TestAddSiteNotInstalled(t *testing.T) { // Review Focus 3, 4
 	w := githubSeed(t)
 	a := githubAccount(t, w, "octocat", 42)
 	installedOn(w)
-	missing := w.git.URL("octocat/second") // the owner's installation exists but does not include it
+	missing := w.git.URL(
+		"octocat/second",
+	) // the owner's installation exists but does not include it
 	ctx := context.Background()
 
 	_, remoteErr := w.s.RemoteInfo(ctx, missing, a.ID)
 	_, addErr := w.s.AddSite(ctx, missing, "main", a.ID, "")
 	for name, err := range map[string]error{"RemoteInfo": remoteErr, "AddSite": addErr} {
 		if !errors.Is(err, ErrAppNotInstalled) {
-			t.Fatalf("%s for a repository the app cannot see = %v, want ErrAppNotInstalled", name, err)
+			t.Fatalf(
+				"%s for a repository the app cannot see = %v, want ErrAppNotInstalled",
+				name,
+				err,
+			)
 		}
 		msg := err.Error()
 		if !strings.Contains(msg, "octocat/second") || !strings.Contains(msg, "not found, or") ||
 			!strings.Contains(msg, w.gh.LoginURL()+"/apps/test-app/installations/new") {
-			t.Errorf("%s message = %q; want the repository, \"not found or\" and the install link", name, msg)
+			t.Errorf(
+				"%s message = %q; want the repository, \"not found or\" and the install link",
+				name,
+				msg,
+			)
 		}
 		noGitHubToken(t, name, err)
 	}
@@ -162,7 +206,10 @@ func TestNotInstalledOnlyWhenNotListed(t *testing.T) {
 	// Not listed: explained, and still ErrAuth.
 	got := w.s.explainNotInstalled(ctx, &a, w.git.URL("octocat/other"), refused)
 	if !errors.Is(got, ErrAppNotInstalled) || !errors.Is(got, ErrAuth) {
-		t.Errorf("a refusal for an unlisted repository = %v, want ErrAppNotInstalled and ErrAuth", got)
+		t.Errorf(
+			"a refusal for an unlisted repository = %v, want ErrAppNotInstalled and ErrAuth",
+			got,
+		)
 	}
 	// Other failures, token accounts and anonymous use are left alone.
 	other := errors.New("network down")
@@ -232,13 +279,22 @@ func TestListRepositoriesFullAfterOneInstallation(t *testing.T) {
 	a := githubAccount(t, w, "octocat", 42)
 	first := w.gh.AddInstallation("big", "Organization", true)
 	for j := range maxRepositories {
-		w.gh.AddRepo(first, fakegithub.Repo{ID: int64(j + 1), Owner: "big", Name: fmt.Sprint("r", j)})
+		w.gh.AddRepo(
+			first,
+			fakegithub.Repo{ID: int64(j + 1), Owner: "big", Name: fmt.Sprint("r", j)},
+		)
 	}
 	second := w.gh.AddInstallation("small", "Organization", true)
 	w.gh.AddRepo(second, fakegithub.Repo{ID: 99999, Owner: "small", Name: "one"})
 	got, err := w.s.ListRepositories(context.Background(), a.ID)
 	if err != nil || len(got.Repositories) != maxRepositories || !got.Truncated {
-		t.Fatalf("= %d listed, truncated %v, %v; want %d and true", len(got.Repositories), got.Truncated, err, maxRepositories)
+		t.Fatalf(
+			"= %d listed, truncated %v, %v; want %d and true",
+			len(got.Repositories),
+			got.Truncated,
+			err,
+			maxRepositories,
+		)
 	}
 	if n := w.gh.ListRequests(fmt.Sprintf("/user/installations/%d/repositories", second)); n != 0 {
 		t.Fatalf("the second installation was fetched %d times after the budget was spent", n)
@@ -269,7 +325,10 @@ func TestNotInstalledChecksOnlyTheOwner(t *testing.T) { // review: cost of the c
 	all := w.gh.AddInstallation("acme", "Organization", true)
 	_, err = w.s.RemoteInfo(context.Background(), w.git.URL("ACME/missing"), a.ID)
 	if err == nil || errors.Is(err, ErrAppNotInstalled) {
-		t.Fatalf("RemoteInfo under an all-repositories installation = %v, want the original error", err)
+		t.Fatalf(
+			"RemoteInfo under an all-repositories installation = %v, want the original error",
+			err,
+		)
 	}
 	if n := w.gh.ListRequests(fmt.Sprintf("/user/installations/%d/repositories", all)); n != 0 {
 		t.Fatalf("an all-repositories installation's list was fetched %d times", n)
@@ -282,12 +341,18 @@ func TestNotInstalledUnknownWhenTruncated(t *testing.T) {
 	a := githubAccount(t, w, "octocat", 42)
 	inst := w.gh.AddInstallation("octocat", "User", false)
 	for j := range maxRepositories {
-		w.gh.AddRepo(inst, fakegithub.Repo{ID: int64(j + 10), Owner: "octocat", Name: fmt.Sprint("r", j)})
+		w.gh.AddRepo(
+			inst,
+			fakegithub.Repo{ID: int64(j + 10), Owner: "octocat", Name: fmt.Sprint("r", j)},
+		)
 	}
 	w.gh.AddRepo(inst, fakegithub.Repo{ID: 5, Owner: "octocat", Name: "zzz-last"})
 	_, err := w.s.RemoteInfo(context.Background(), w.git.URL("octocat/zzz-last"), a.ID)
 	if err == nil || errors.Is(err, ErrAppNotInstalled) {
-		t.Fatalf("RemoteInfo for a repository beyond the listing cap = %v, want the original error", err)
+		t.Fatalf(
+			"RemoteInfo for a repository beyond the listing cap = %v, want the original error",
+			err,
+		)
 	}
 }
 
@@ -298,8 +363,12 @@ func TestRefusedTokenAndSyncAreExplained(t *testing.T) { // Review Focus 3
 	w.gh.RemoveInstallations() // uninstalled after the site was added
 	w.git.RequireAuth("x-access-token", "only-another-token")
 	_, err := w.s.Sync(context.Background(), site.ID)
-	if !errors.Is(err, ErrAppNotInstalled) || !errors.Is(err, ErrAuth) || !strings.Contains(err.Error(), "octocat/site") {
-		t.Fatalf("Sync refused for a repository the app is not on = %v, want ErrAppNotInstalled and ErrAuth", err)
+	if !errors.Is(err, ErrAppNotInstalled) || !errors.Is(err, ErrAuth) ||
+		!strings.Contains(err.Error(), "octocat/site") {
+		t.Fatalf(
+			"Sync refused for a repository the app is not on = %v, want ErrAppNotInstalled and ErrAuth",
+			err,
+		)
 	}
 	noGitHubToken(t, "Sync", err)
 }
@@ -311,7 +380,11 @@ func TestReadableRepoWithoutAppIsRefused(t *testing.T) {
 	w := githubSeed(t)
 	a := githubAccount(t, w, "octocat", 42)
 	installedOn(w)
-	public := w.repoAt(t, "someone/public", "test-access-1") // the git server accepts the token: readable
+	public := w.repoAt(
+		t,
+		"someone/public",
+		"test-access-1",
+	) // the git server accepts the token: readable
 	ctx := context.Background()
 	before := len(mustAccounts(t, w.s))
 
@@ -319,9 +392,15 @@ func TestReadableRepoWithoutAppIsRefused(t *testing.T) {
 	_, addErr := w.s.AddSite(ctx, public, "main", a.ID, "")
 	for name, err := range map[string]error{"RemoteInfo": remoteErr, "AddSite": addErr} {
 		if !errors.Is(err, ErrAppNotInstalled) || errors.Is(err, ErrAuth) {
-			t.Fatalf("%s for a readable repository the app is not on = %v, want ErrAppNotInstalled and not ErrAuth", name, err)
+			t.Fatalf(
+				"%s for a readable repository the app is not on = %v, want ErrAppNotInstalled and not ErrAuth",
+				name,
+				err,
+			)
 		}
-		if msg := err.Error(); !strings.Contains(msg, "someone/public") || !strings.Contains(msg, "installations/new") || !strings.Contains(msg, "without an account") {
+		if msg := err.Error(); !strings.Contains(msg, "someone/public") ||
+			!strings.Contains(msg, "installations/new") ||
+			!strings.Contains(msg, "without an account") {
 			t.Errorf("%s message = %q", name, msg)
 		}
 	}

@@ -7,7 +7,9 @@ const AS_KEY = "pressroom.reactAs";
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const count = (s: string): number => {
-  const Seg = (Intl as unknown as { Segmenter?: new () => { segment(s: string): Iterable<unknown> } }).Segmenter;
+  const Seg = (
+    Intl as unknown as { Segmenter?: new () => { segment(s: string): Iterable<unknown> } }
+  ).Segmenter;
   return Seg ? [...new Seg().segment(s)].length : [...s].length;
 };
 const remembered = () => {
@@ -41,7 +43,14 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
   );
   useEffect(() => void load(), [load]);
 
-  if (!st) return error ? <p role="alert" className="rd-react-note err">{error}</p> : <div className="rd-react" aria-busy="true" />;
+  if (!st)
+    return error ? (
+      <p role="alert" className="rd-react-note err">
+        {error}
+      </p>
+    ) : (
+      <div className="rd-react" aria-busy="true" />
+    );
 
   const usable = st.identities.filter((x) => x.canReact !== false);
   const me: AtprotoIdentity | undefined = usable.find((x) => x.id === asId) ?? usable[0];
@@ -71,9 +80,11 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
       await bridge.waitAtprotoSignIn(si.id);
       await load();
     });
-  const like = () => me && run(async () => setSt(await bridge.likeFeedItem(sourceId, itemId, me.id, !st.liked)));
+  const like = () =>
+    me && run(async () => setSt(await bridge.likeFeedItem(sourceId, itemId, me.id, !st.liked)));
   const reply = () =>
-    me && run(async () => {
+    me &&
+    run(async () => {
       const r = await bridge.replyToFeedItem(sourceId, itemId, me.id, text);
       setSent(r);
       setText("");
@@ -88,7 +99,11 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
     gate = (
       <p className="rd-react-note">
         Sign in with an atproto account to like or reply.{" "}
-        {onOpenSettings && <button type="button" className="ctl-btn sm" onClick={onOpenSettings}>Open Settings</button>}
+        {onOpenSettings && (
+          <button type="button" className="ctl-btn sm" onClick={onOpenSettings}>
+            Open Settings
+          </button>
+        )}
       </p>
     );
   } else if (!me) {
@@ -96,7 +111,14 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
     gate = (
       <p className="rd-react-note">
         Allow likes and replies as <b>@{who.handle}</b>. It needs one more sign-in.{" "}
-        <button type="button" className="ctl-btn sm" disabled={busy} onClick={() => void allow(who)}>{busy ? "Waiting for the browser…" : "Allow likes and replies"}</button>
+        <button
+          type="button"
+          className="ctl-btn sm"
+          disabled={busy}
+          onClick={() => void allow(who)}
+        >
+          {busy ? "Waiting for the browser…" : "Allow likes and replies"}
+        </button>
       </p>
     );
   }
@@ -104,37 +126,100 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
   return (
     <div className="rd-react" role="group" aria-label="Reactions">
       <div className="rd-react-row">
-        <button type="button" className="ctl-btn" aria-pressed={st.liked} disabled={!!gate || busy} onClick={() => void like()}>
+        <button
+          type="button"
+          className="ctl-btn"
+          aria-pressed={st.liked}
+          disabled={!!gate || busy}
+          onClick={() => void like()}
+        >
           <Icon name="like" /> {st.liked ? "Liked" : "Like"}
         </button>
-        <button type="button" className="ctl-btn" aria-expanded={composing} disabled={!!gate || busy} onClick={() => { setComposing((v) => !v); setSent(null); }}>
+        <button
+          type="button"
+          className="ctl-btn"
+          aria-expanded={composing}
+          disabled={!!gate || busy}
+          onClick={() => {
+            setComposing((v) => !v);
+            setSent(null);
+          }}
+        >
           <Icon name="reply" /> Comment
         </button>
         {usable.length > 1 && me && (
           <label className="rd-react-as">
             <span>As</span>
-            <select className="ctl-inp" value={me.id} onChange={(e) => chooseAccount(e.target.value)}>
-              {usable.map((x) => <option key={x.id} value={x.id}>@{x.handle}</option>)}
+            <select
+              className="ctl-inp"
+              value={me.id}
+              onChange={(e) => chooseAccount(e.target.value)}
+            >
+              {usable.map((x) => (
+                <option key={x.id} value={x.id}>
+                  @{x.handle}
+                </option>
+              ))}
             </select>
           </label>
         )}
       </div>
       {gate}
-      {error && <p role="alert" className="rd-react-note err">{error}</p>}
+      {error && (
+        <p role="alert" className="rd-react-note err">
+          {error}
+        </p>
+      )}
       {sent && (
         <p role="status" className="rd-react-note">
-          Reply posted. <button type="button" className="ctl-btn sm" onClick={() => void bridge.openUrl(sent.url).catch(() => {})}>View on Bluesky <Icon name="open" /></button>
+          Reply posted.{" "}
+          <button
+            type="button"
+            className="ctl-btn sm"
+            onClick={() => void bridge.openUrl(sent.url).catch(() => {})}
+          >
+            View on Bluesky <Icon name="open" />
+          </button>
         </p>
       )}
       {composing && me && (
-        <form className="rd-compose" onSubmit={(e) => { e.preventDefault(); if (!over && n > 0) void reply(); }}>
-          <label className="ctl-flab" htmlFor="rd-reply">Reply as @{me.handle}</label>
-          <textarea id="rd-reply" className="ctl-ta" rows={3} value={text} onChange={(e) => setText(e.target.value)} autoFocus aria-describedby="rd-reply-n" />
+        <form
+          className="rd-compose"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!over && n > 0) void reply();
+          }}
+        >
+          <label className="ctl-flab" htmlFor="rd-reply">
+            Reply as @{me.handle}
+          </label>
+          <textarea
+            id="rd-reply"
+            className="ctl-ta"
+            rows={3}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            autoFocus
+            aria-describedby="rd-reply-n"
+          />
           <div className="rd-compose-foot">
-            <span id="rd-reply-n" className={`rd-count${over ? " over" : ""}`}>{n}/{MAX}</span>
+            <span id="rd-reply-n" className={`rd-count${over ? " over" : ""}`}>
+              {n}/{MAX}
+            </span>
             <span className="ex-grow" />
-            <button type="button" className="ctl-btn" onClick={() => { setComposing(false); setText(""); }}>Cancel</button>
-            <button type="submit" className="ctl-cta" disabled={busy || over || n === 0}>{busy ? "Sending…" : "Reply"}</button>
+            <button
+              type="button"
+              className="ctl-btn"
+              onClick={() => {
+                setComposing(false);
+                setText("");
+              }}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="ctl-cta" disabled={busy || over || n === 0}>
+              {busy ? "Sending…" : "Reply"}
+            </button>
           </div>
         </form>
       )}

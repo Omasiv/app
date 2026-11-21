@@ -24,20 +24,33 @@ export function PreviewTab({ clean, site }: PreviewTabProps) {
     <div className="pr-preview-tab">
       <div className="pr-preview-bar">
         <div className="pr-seg" role="group" aria-label="Preview mode">
-          <button type="button" aria-pressed={mode === "site"} onClick={() => setMode("site")}>Site</button>
-          <button type="button" aria-pressed={mode === "clean"} onClick={() => setMode("clean")}>Clean</button>
+          <button type="button" aria-pressed={mode === "site"} onClick={() => setMode("site")}>
+            Site
+          </button>
+          <button type="button" aria-pressed={mode === "clean"} onClick={() => setMode("clean")}>
+            Clean
+          </button>
         </div>
         {mode === "site" && (
           <div className="pr-seg" role="group" aria-label="Width">
             {(Object.keys(WIDTHS) as PreviewWidth[]).map((w) => (
-              <button key={w} type="button" aria-label={WIDTHS[w].label} aria-pressed={width === w} onClick={() => setWidth(w)}>
+              <button
+                key={w}
+                type="button"
+                aria-label={WIDTHS[w].label}
+                aria-pressed={width === w}
+                onClick={() => setWidth(w)}
+              >
                 {w === "desktop" ? "Desktop" : w === "tablet" ? "Tablet" : "Phone"}
               </button>
             ))}
           </div>
         )}
       </div>
-      <div className="pr-preview-stage" style={mode === "site" && WIDTHS[width].px ? { maxWidth: WIDTHS[width].px } : undefined}>
+      <div
+        className="pr-preview-stage"
+        style={mode === "site" && WIDTHS[width].px ? { maxWidth: WIDTHS[width].px } : undefined}
+      >
         {mode === "site" ? site : clean}
       </div>
     </div>

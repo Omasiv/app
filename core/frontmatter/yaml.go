@@ -39,7 +39,12 @@ func yamlRoot(block []byte) (*yaml.Node, error) {
 			return nil, fmt.Errorf("%w: line %d: key is not a plain value", ErrSyntax, k.Line)
 		}
 		if seen[k.Value] {
-			return nil, fmt.Errorf("%w: line %d: key %q is defined twice", ErrSyntax, k.Line, k.Value)
+			return nil, fmt.Errorf(
+				"%w: line %d: key %q is defined twice",
+				ErrSyntax,
+				k.Line,
+				k.Value,
+			)
 		}
 		seen[k.Value] = true
 	}
@@ -92,7 +97,11 @@ func (yamlCodec) spans(block []byte) ([]keySpan, error) {
 		//    comment, so never trim above the line of its closing quote;
 		//  - under a block scalar (| or >), a "#" line indented deeper than
 		//    the scalar's key is text.
-		floor := max(out[i].start+1, yamlQuotedEnd(k, block, lines, starts), yamlQuotedEnd(v, block, lines, starts))
+		floor := max(
+			out[i].start+1,
+			yamlQuotedEnd(k, block, lines, starts),
+			yamlQuotedEnd(v, block, lines, starts),
+		)
 		blockScalar, indent := yamlEndsInBlockScalar(v, k.Column-1)
 		for end > floor {
 			line := lines[end-1]
@@ -121,7 +130,8 @@ func yamlQuotedEnd(n *yaml.Node, block []byte, lines [][]byte, starts []int) int
 			end = max(end, yamlQuotedEnd(c, block, lines, starts))
 		}
 	case yaml.ScalarNode:
-		if n.Style&(yaml.DoubleQuotedStyle|yaml.SingleQuotedStyle) == 0 || n.Line < 1 || n.Line > len(lines) {
+		if n.Style&(yaml.DoubleQuotedStyle|yaml.SingleQuotedStyle) == 0 || n.Line < 1 ||
+			n.Line > len(lines) {
 			return 0
 		}
 		open := starts[n.Line-1] + colOffset(lines[n.Line-1], n.Column)

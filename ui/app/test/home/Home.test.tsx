@@ -8,19 +8,40 @@ import { Home } from "../../src/home";
 
 const many = (n: number): SiteStats[] =>
   Array.from({ length: n }, (_, i) => ({
-    site: { id: `s${i}`, name: `Site ${String(i).padStart(2, "0")}`, repoUrl: `https://github.com/me/site-${i}.git` } as SiteStats["site"],
-    overview: { rev: "r", draftCount: i % 3, conflictCount: i === 5 ? 1 : 0, health: { rev: "r", checkedAt: "", issues: 0, truncated: false, skipped: 0 }, deploy: null },
+    site: {
+      id: `s${i}`,
+      name: `Site ${String(i).padStart(2, "0")}`,
+      repoUrl: `https://github.com/me/site-${i}.git`,
+    } as SiteStats["site"],
+    overview: {
+      rev: "r",
+      draftCount: i % 3,
+      conflictCount: i === 5 ? 1 : 0,
+      health: { rev: "r", checkedAt: "", issues: 0, truncated: false, skipped: 0 },
+      deploy: null,
+    },
   }));
 
 const show = (n: number) => {
   const b = createFakeBridge(sampleSeed());
   b.listSitesWithStats = async () => ({ sites: many(n) });
-  b.listActivity = async () => ({ available: true, items: [
-    { id: "a1", siteId: "s1", kind: "sync", at: new Date().toISOString() },
-    { id: "a2", siteId: "s2", kind: "sync", at: new Date().toISOString() },
-    { id: "a3", siteId: "s3", kind: "publish", at: new Date().toISOString(), entry: { collection: "posts", path: "content/posts/x.md" } },
-  ] });
-  renderScreen(<Home bridge={b} onOpenSite={() => {}} onOpenActivity={() => {}} onAddSite={() => {}} />);
+  b.listActivity = async () => ({
+    available: true,
+    items: [
+      { id: "a1", siteId: "s1", kind: "sync", at: new Date().toISOString() },
+      { id: "a2", siteId: "s2", kind: "sync", at: new Date().toISOString() },
+      {
+        id: "a3",
+        siteId: "s3",
+        kind: "publish",
+        at: new Date().toISOString(),
+        entry: { collection: "posts", path: "content/posts/x.md" },
+      },
+    ],
+  });
+  renderScreen(
+    <Home bridge={b} onOpenSite={() => {}} onOpenActivity={() => {}} onAddSite={() => {}} />,
+  );
   return userEvent.setup();
 };
 
@@ -31,7 +52,11 @@ describe("Home at scale", () => {
     show(8);
     const sites = await screen.findByRole("region", { name: "Site list" });
     expect(within(sites).getByRole("heading", { name: /Needs attention/ })).toBeTruthy();
-    expect(within(screen.getByRole("complementary", { name: "Activity across sites" })).getByText("Today")).toBeTruthy();
+    expect(
+      within(screen.getByRole("complementary", { name: "Activity across sites" })).getByText(
+        "Today",
+      ),
+    ).toBeTruthy();
   });
 
   it("a few sites show as cards with no filter bar; many show as rows with one", async () => {
@@ -63,9 +88,15 @@ describe("Home at scale", () => {
   it("pins a site to the top group and remembers it", async () => {
     const user = show(8);
     await user.click(await screen.findByRole("button", { name: "Pin Site 03" }));
-    expect(within(screen.getByRole("region", { name: "Site list" })).getByRole("heading", { name: /Pinned/ })).toBeTruthy();
+    expect(
+      within(screen.getByRole("region", { name: "Site list" })).getByRole("heading", {
+        name: /Pinned/,
+      }),
+    ).toBeTruthy();
     expect(localStorage.getItem("pressroom.home.pins")).toBe('["s3"]');
-    expect(screen.getByRole("button", { name: "Unpin Site 03" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Unpin Site 03" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
   });
 
   it("collapses a run of syncs and filters activity by type", async () => {

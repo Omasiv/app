@@ -18,7 +18,11 @@ export interface FeedSettings {
 }
 
 /** Which settings the site's feed lets the app change. */
-export type FeedCan = { [K in "enabled" | "title" | "description" | "limit" | "fullContent" | "collections" | "siteUrl"]: boolean };
+export type FeedCan = {
+  [
+    K in "enabled" | "title" | "description" | "limit" | "fullContent" | "collections" | "siteUrl"
+  ]: boolean;
+};
 
 /**
  * builtin: the generator's own feed (Hugo, Zola, jekyll-feed); app: a feed file the app wrote;

@@ -32,7 +32,9 @@ func TestParseRules(t *testing.T) {
 	if f[0].Min == nil || *f[0].Min != 3 || *f[0].Max != 80 || !f[0].Required {
 		t.Errorf("title = %+v", f[0])
 	}
-	if f[1].Pattern != "^[a-z0-9-]+$" || !f[1].Unique || !strings.HasPrefix(f[1].Message, "Use lower-case") || f[1].Min != nil {
+	if f[1].Pattern != "^[a-z0-9-]+$" || !f[1].Unique ||
+		!strings.HasPrefix(f[1].Message, "Use lower-case") ||
+		f[1].Min != nil {
 		t.Errorf("slug = %+v", f[1])
 	}
 	if !reflect.DeepEqual(f[2].Min, f64(0)) || !reflect.DeepEqual(f[2].Max, f64(5.5)) {
@@ -60,7 +62,12 @@ func TestRulesSurviveWriting(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	if !reflect.DeepEqual(back.Collections[0].Fields, s.Collections[0].Fields) {
-		t.Errorf("round trip:\n%s\n%+v\n%+v", out, back.Collections[0].Fields, s.Collections[0].Fields)
+		t.Errorf(
+			"round trip:\n%s\n%+v\n%+v",
+			out,
+			back.Collections[0].Fields,
+			s.Collections[0].Fields,
+		)
 	}
 	if strings.Contains(string(out), "min: 0\n") && !strings.Contains(string(out), "rating") {
 		t.Error("odd output")
@@ -70,7 +77,13 @@ func TestRulesSurviveWriting(t *testing.T) {
 func TestRulesAreChecked(t *testing.T) {
 	n := func(v float64) *float64 { return &v }
 	post := func(f Field) []Collection {
-		return []Collection{{Name: "posts", Path: "content/posts", Fields: []Field{{Name: "title", Type: String}, f}}}
+		return []Collection{
+			{
+				Name:   "posts",
+				Path:   "content/posts",
+				Fields: []Field{{Name: "title", Type: String}, f},
+			},
+		}
 	}
 	bad := map[string]Field{
 		"min on a boolean":          {Name: "x", Type: Boolean, Min: n(1)},
@@ -93,16 +106,22 @@ func TestRulesAreChecked(t *testing.T) {
 		}
 	}
 	good := map[string]Field{
-		"length":             {Name: "x", Type: String, Min: n(1), Max: n(10)},
-		"text length":        {Name: "x", Type: Text, Max: n(160)},
-		"value":              {Name: "x", Type: Number, Min: n(-2.5), Max: n(2.5)},
-		"count":              {Name: "x", Type: List, Max: n(3)},
-		"pattern":            {Name: "x", Type: String, Pattern: `^\d{4}-\d{2}$`},
-		"unique string":      {Name: "x", Type: String, Unique: true},
-		"unique number":      {Name: "x", Type: Number, Unique: true},
-		"message with rule":  {Name: "x", Type: String, Max: n(3), Message: "Too long"},
-		"required alone":     {Name: "x", Type: Boolean, Required: true},
-		"a count of objects": {Name: "x", Type: List, Of: Object, Fields: []Field{{Name: "y", Type: String}}, Max: n(3)},
+		"length":            {Name: "x", Type: String, Min: n(1), Max: n(10)},
+		"text length":       {Name: "x", Type: Text, Max: n(160)},
+		"value":             {Name: "x", Type: Number, Min: n(-2.5), Max: n(2.5)},
+		"count":             {Name: "x", Type: List, Max: n(3)},
+		"pattern":           {Name: "x", Type: String, Pattern: `^\d{4}-\d{2}$`},
+		"unique string":     {Name: "x", Type: String, Unique: true},
+		"unique number":     {Name: "x", Type: Number, Unique: true},
+		"message with rule": {Name: "x", Type: String, Max: n(3), Message: "Too long"},
+		"required alone":    {Name: "x", Type: Boolean, Required: true},
+		"a count of objects": {
+			Name:   "x",
+			Type:   List,
+			Of:     Object,
+			Fields: []Field{{Name: "y", Type: String}},
+			Max:    n(3),
+		},
 	}
 	for name, f := range good {
 		if err := (Schema{Collections: post(f)}).Validate(); err != nil {

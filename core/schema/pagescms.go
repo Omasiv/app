@@ -121,7 +121,11 @@ func ParsePagesCMS(data []byte) (Schema, error) {
 		case "", YAMLFrontmatter, TOMLFrontmatter, JSONFrontmatter:
 			c.Format = Format(format)
 		default:
-			w.warnf("collection %q stores data files (format %q), which is not supported yet; skipped", c.Name, format)
+			w.warnf(
+				"collection %q stores data files (format %q), which is not supported yet; skipped",
+				c.Name,
+				format,
+			)
 			continue
 		}
 		if c.Fields, err = pagesCMSFields(n, c.Name, 1, w); err != nil {
@@ -210,7 +214,12 @@ func pagesCMSFields(parent *yaml.Node, where string, depth int, w *walk) ([]Fiel
 			}
 		default:
 			f.Type = Raw
-			w.warnf("%s: field %q has type %q, which has no editor yet; shown as raw YAML", where, f.Name, typ)
+			w.warnf(
+				"%s: field %q has type %q, which has no editor yet; shown as raw YAML",
+				where,
+				f.Name,
+				typ,
+			)
 		}
 		if f.Type == Image || f.Type == Markdown {
 			if f.Media, err = str(options, "media"); err != nil {

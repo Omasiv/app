@@ -13,6 +13,7 @@ func inOwnGroup(*exec.Cmd) {}
 func terminate(cmd *exec.Cmd) {
 	_ = exec.Command("taskkill", "/T", "/PID", strconv.Itoa(cmd.Process.Pid)).Run()
 }
+
 func kill(cmd *exec.Cmd) {
 	_ = exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(cmd.Process.Pid)).Run()
 }

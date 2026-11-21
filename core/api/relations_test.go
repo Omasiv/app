@@ -79,9 +79,17 @@ func TestDataRefOptions(t *testing.T) {
 		file, key string
 		want      []Option
 	}{
-		{"data/authors.yml", "", []Option{{"sid", "Sid"}, {"ana", "Ana B"}, {"lee", "lee"}}}, // file order
+		{
+			"data/authors.yml",
+			"",
+			[]Option{{"sid", "Sid"}, {"ana", "Ana B"}, {"lee", "lee"}},
+		}, // file order
 		{"data/people.yml", "people", []Option{{"p1", "Pat"}, {"p2", "Quinn"}, {"plain", "plain"}}},
-		{"data/teams.json", "teams", []Option{{"a", "Alpha"}, {"b", "Beta"}}}, // no order inside: sorted
+		{
+			"data/teams.json",
+			"teams",
+			[]Option{{"a", "Alpha"}, {"b", "Beta"}},
+		}, // no order inside: sorted
 	}
 	for _, c := range cases {
 		got, err := s.DataRefOptions(site.ID, c.file, c.key)
@@ -89,13 +97,17 @@ func TestDataRefOptions(t *testing.T) {
 			t.Errorf("%s %q = %+v, %v; want %+v", c.file, c.key, got, err, c.want)
 		}
 	}
-	if got, err := s.DataRefOptions(site.ID, "data/scalars.yml", "count"); err != nil || got == nil || len(got) != 0 {
+	if got, err := s.DataRefOptions(site.ID, "data/scalars.yml", "count"); err != nil ||
+		got == nil ||
+		len(got) != 0 {
 		t.Errorf("not a list of records: %#v %v", got, err)
 	}
-	if got, err := s.DataRefOptions(site.ID, "data/scalars.yml", ""); err != nil || !reflect.DeepEqual(got, []Option{{"de", "Deutsch"}}) {
+	if got, err := s.DataRefOptions(site.ID, "data/scalars.yml", ""); err != nil ||
+		!reflect.DeepEqual(got, []Option{{"de", "Deutsch"}}) {
 		t.Errorf("id to label: %#v %v", got, err)
 	}
-	if got, err := s.DataRefOptions(site.ID, "data/authors.yml", "missing"); err != nil || len(got) != 0 {
+	if got, err := s.DataRefOptions(site.ID, "data/authors.yml", "missing"); err != nil ||
+		len(got) != 0 {
 		t.Errorf("missing key: %#v %v", got, err)
 	}
 	for _, bad := range []string{"../x.yml", "/etc/passwd", `data\a.yml`, ""} {

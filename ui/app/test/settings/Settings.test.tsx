@@ -8,8 +8,14 @@ import { AccountSettings } from "../../src/settings/AccountSettings";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 
 const account: Account = {
-  id: "acc1", host: "github.com", kind: "github", username: "octocat", label: "octocat@github.com",
-  createdAt: "2026-11-17T00:00:00Z", auth: "github-app", avatarUrl: "https://avatars.example.com/u/42",
+  id: "acc1",
+  host: "github.com",
+  kind: "github",
+  username: "octocat",
+  label: "octocat@github.com",
+  createdAt: "2026-11-17T00:00:00Z",
+  auth: "github-app",
+  avatarUrl: "https://avatars.example.com/u/42",
 };
 
 function seed(): FakeSeed {
@@ -18,31 +24,66 @@ function seed(): FakeSeed {
   s.sites![0].accountId = "acc1";
   s.schemas!.site1.media = [
     { name: "default", input: "static/images", output: "/images", storage: "repo" },
-    { name: "covers", input: "", output: "", storage: "s3", s3: { bucket: "covers", publicUrl: "https://cdn.example.com", endpoint: "https://e.example.com" } },
+    {
+      name: "covers",
+      input: "",
+      output: "",
+      storage: "s3",
+      s3: {
+        bucket: "covers",
+        publicUrl: "https://cdn.example.com",
+        endpoint: "https://e.example.com",
+      },
+    },
   ];
   return s;
 }
 
-function Harness({ bridge, start, initial }: { bridge: Bridge; start: SettingsTab; initial: Account[] }) {
+function Harness({
+  bridge,
+  start,
+  initial,
+}: {
+  bridge: Bridge;
+  start: SettingsTab;
+  initial: Account[];
+}) {
   const [tab, setTab] = useState(start);
-  const [cadence, setCadence] = useState<"frequent" | "balanced" | "relaxed" | "manual">("balanced");
+  const [cadence, setCadence] = useState<"frequent" | "balanced" | "relaxed" | "manual">(
+    "balanced",
+  );
   const [accounts, setAccounts] = useState(initial);
   const [sites, setSites] = useState<Awaited<ReturnType<Bridge["listSites"]>>>([]);
   if (!sites.length) void bridge.listSites().then(setSites);
   if (isAccountTab(tab)) {
     return (
       <AccountSettings
-        bridge={bridge} site={sites[0]} sites={sites} accounts={accounts} tab={tab} onTab={setTab}
-        onAccountsChanged={setAccounts} onSitesChanged={() => void bridge.listSites().then(setSites)} onAddGit={() => {}}
-        syncCadence={cadence} onSyncCadence={setCadence}
+        bridge={bridge}
+        site={sites[0]}
+        sites={sites}
+        accounts={accounts}
+        tab={tab}
+        onTab={setTab}
+        onAccountsChanged={setAccounts}
+        onSitesChanged={() => void bridge.listSites().then(setSites)}
+        onAddGit={() => {}}
+        syncCadence={cadence}
+        onSyncCadence={setCadence}
       />
     );
   }
   return (
     <Settings
-      bridge={bridge} site={sites[0]} accounts={accounts} tab={tab} onTab={setTab}
-      onAccountsChanged={setAccounts} onSitesChanged={() => void bridge.listSites().then(setSites)} onAddGit={() => {}}
-      syncCadence={cadence} onSyncCadence={setCadence}
+      bridge={bridge}
+      site={sites[0]}
+      accounts={accounts}
+      tab={tab}
+      onTab={setTab}
+      onAccountsChanged={setAccounts}
+      onSitesChanged={() => void bridge.listSites().then(setSites)}
+      onAddGit={() => {}}
+      syncCadence={cadence}
+      onSyncCadence={setCadence}
     />
   );
 }
@@ -67,7 +108,11 @@ describe("Settings", () => {
     await user.click(within(form).getByRole("button", { name: /save/i }));
     expect(await screen.findByText("Personal")).toBeTruthy();
     expect(screen.getByText(/commits as Sam/)).toBeTruthy();
-    expect((await b.listAccounts())[0]).toMatchObject({ label: "Personal", authorName: "Sam", authorEmail: "sam@example.com" });
+    expect((await b.listAccounts())[0]).toMatchObject({
+      label: "Personal",
+      authorName: "Sam",
+      authorEmail: "sam@example.com",
+    });
   });
 
   it("refuses to remove a git identity a site uses, naming the site", async () => {
@@ -97,18 +142,33 @@ describe("Settings", () => {
     await user.type(within(form).getByLabelText(/new secret/i), "t");
     await user.click(within(form).getByRole("button", { name: /save/i }));
     await user.click(await screen.findByRole("button", { name: /edit my r2/i }));
-    expect(await within(await screen.findByRole("form", { name: /edit my r2/i })).findByText(/9999/)).toBeTruthy();
+    expect(
+      await within(await screen.findByRole("form", { name: /edit my r2/i })).findByText(/9999/),
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     await user.click(screen.getByRole("button", { name: /remove my r2/i }));
-    await user.click(within(screen.getByRole("group", { name: /remove my r2/i })).getByRole("button", { name: "Remove" }));
+    await user.click(
+      within(screen.getByRole("group", { name: /remove my r2/i })).getByRole("button", {
+        name: "Remove",
+      }),
+    );
     await screen.findByText(/no object storage yet/i);
     expect(await b.listStorage()).toHaveLength(0);
   });
 
   it("binds a site's S3 target and refuses removing storage in use", async () => {
     const s = seed();
-    s.storage = [{ id: "st1", label: "E", kind: "s3", endpoint: "https://e.example.com", accessKeyHint: "1234", createdAt: "2026-11-17T00:00:00Z" }];
+    s.storage = [
+      {
+        id: "st1",
+        label: "E",
+        kind: "s3",
+        endpoint: "https://e.example.com",
+        accessKeyHint: "1234",
+        createdAt: "2026-11-17T00:00:00Z",
+      },
+    ];
     const { b, user } = await show("media", s);
     const select = await screen.findByLabelText(/storage for covers/i);
     await user.selectOptions(select, "st1");
@@ -117,26 +177,6 @@ describe("Settings", () => {
     expect(screen.queryByLabelText(/storage for default/i)).toBeNull();
 
     await expect(b.removeStorage("st1")).rejects.toThrow(/used by a site/);
-  });
-
-  it("turns atproto on for a site, checks the live site and turns it off", async () => {
-    const s = seed();
-    s.atproto = [{ id: "at1", handle: "alice.bsky.social", did: "did:plc:alice", pds: "https://bsky.social", createdAt: "2026-11-17T00:00:00Z" }];
-    const { b, user } = await show("publishing", s);
-    const sec = within(await screen.findByRole("region", { name: "Publish to atproto" }));
-    await user.click(await sec.findByRole("switch", { name: "Publish to atproto" }));
-    await user.type(await sec.findByLabelText(/site address/i), "https://blog.example.com");
-    await user.click(sec.getByRole("button", { name: /turn on atproto/i }));
-    expect(await sec.findByText(/as @alice.bsky.social/)).toBeTruthy();
-    expect((await b.listSites())[0].atprotoDid).toBe("did:plc:alice");
-    // Saving again keeps the publication's name rather than resetting it.
-    expect((sec.getByLabelText(/^name/i) as HTMLInputElement).value).toBe("octocat/site");
-    await user.click(sec.getByRole("button", { name: /check live site/i }));
-    expect((await sec.findByRole("status")).textContent).toMatch(/404/);
-    await user.click(sec.getByRole("switch", { name: "Publish to atproto" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Turn off atproto" }));
-    await waitFor(() => expect(sec.getByRole("switch", { name: "Publish to atproto" }).getAttribute("aria-checked")).toBe("false"));
-    expect((await b.listSites())[0].atprotoDid).toBeUndefined();
   });
 
   it("signs in with atproto and refuses removing an account a site uses", async () => {
@@ -175,7 +215,10 @@ describe("Settings validation", () => {
     await user.selectOptions(within(newField).getByLabelText(/^type/i), "select");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect((await sec.findByRole("alert")).textContent).toMatch(/needs options/);
-    await user.type(within(sec.getByRole("group", { name: "Field mood" })).getByLabelText(/^options/i), "happy, sad");
+    await user.type(
+      within(sec.getByRole("group", { name: "Field mood" })).getByLabelText(/^options/i),
+      "happy, sad",
+    );
     await user.click(sec.getByRole("button", { name: "Add collection" }));
     const fresh = within(sec.getByRole("group", { name: "Collection (new)" }));
     await user.type(fresh.getAllByLabelText(/^name/i)[0], "notes");
@@ -186,9 +229,14 @@ describe("Settings validation", () => {
     expect(saved.source).toBe("pressroom.yml");
     expect(saved.collections.map((c) => c.name)).toContain("articles");
     expect(saved.collections.map((c) => c.name)).toContain("notes");
-    const mood = saved.collections.find((c) => c.name === "articles")!.fields.find((f) => f.name === "mood");
+    const mood = saved.collections
+      .find((c) => c.name === "articles")!
+      .fields.find((f) => f.name === "mood");
     expect(mood).toMatchObject({ type: "select", options: ["happy", "sad"] });
-    expect((b.calls.filter((c) => c.method === "saveCollections")[1]?.args[2] as { was?: string }[])[0].was).toBe("posts");
+    expect(
+      (b.calls.filter((c) => c.method === "saveCollections")[1]?.args[2] as { was?: string }[])[0]
+        .was,
+    ).toBe("posts");
   });
 
   it("picks a sidebar icon for a collection, or goes back to automatic", async () => {
@@ -198,19 +246,36 @@ describe("Settings validation", () => {
     const card = within(screen.getByRole("group", { name: "Collection posts" }));
     const icons = card.getByRole("radiogroup", { name: "Icon" });
     // Nothing chosen: automatic, which says what the name gives.
-    expect(within(icons).getByRole("radio", { name: /^Automatic \(pen\)$/ }).getAttribute("aria-checked")).toBe("true");
+    expect(
+      within(icons)
+        .getByRole("radio", { name: /^Automatic \(pen\)$/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
     await user.click(within(icons).getByRole("radio", { name: "Icon: briefcase" }));
-    expect(within(icons).getByRole("radio", { name: "Icon: briefcase" }).getAttribute("aria-checked")).toBe("true");
+    expect(
+      within(icons).getByRole("radio", { name: "Icon: briefcase" }).getAttribute("aria-checked"),
+    ).toBe("true");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await screen.findByRole("status");
-    expect((await b.getSchema("site1")).collections.find((c) => c.name === "posts")?.icon).toBe("briefcase");
+    expect((await b.getSchema("site1")).collections.find((c) => c.name === "posts")?.icon).toBe(
+      "briefcase",
+    );
     // Saving closed the panel: open it again to go back to automatic.
     await user.click(screen.getByRole("button", { name: /^edit posts/i }));
-    const again = within(screen.getByRole("group", { name: "Collection posts" })).getByRole("radiogroup", { name: "Icon" });
-    expect(within(again).getByRole("radio", { name: "Icon: briefcase" }).getAttribute("aria-checked")).toBe("true");
+    const again = within(screen.getByRole("group", { name: "Collection posts" })).getByRole(
+      "radiogroup",
+      { name: "Icon" },
+    );
+    expect(
+      within(again).getByRole("radio", { name: "Icon: briefcase" }).getAttribute("aria-checked"),
+    ).toBe("true");
     await user.click(within(again).getByRole("radio", { name: /^Automatic/ }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await vi.waitFor(async () => expect((await b.getSchema("site1")).collections.find((c) => c.name === "posts")?.icon).toBeUndefined());
+    await vi.waitFor(async () =>
+      expect(
+        (await b.getSchema("site1")).collections.find((c) => c.name === "posts")?.icon,
+      ).toBeUndefined(),
+    );
   });
 
   it("sets up relation and ref fields: a target collection, a data file and where its records are", async () => {
@@ -222,7 +287,11 @@ describe("Settings validation", () => {
     const rel = within(sec.getByRole("group", { name: /^Field \d+$/ }));
     await user.type(rel.getByLabelText(/^name/i), "series");
     await user.selectOptions(rel.getByLabelText(/^type/i), "relation");
-    expect(Array.from((rel.getByLabelText(/^collection/i) as HTMLSelectElement).options).map((o) => o.value)).toEqual(["", "posts", "pages"]);
+    expect(
+      Array.from((rel.getByLabelText(/^collection/i) as HTMLSelectElement).options).map(
+        (o) => o.value,
+      ),
+    ).toEqual(["", "posts", "pages"]);
     await user.selectOptions(rel.getByLabelText(/^collection/i), "pages");
     await user.click(sec.getAllByRole("button", { name: "Add field" })[0]);
     const ref = within(sec.getByRole("group", { name: /^Field \d+$/ }));
@@ -234,8 +303,16 @@ describe("Settings validation", () => {
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await sec.findByRole("status")).toBeTruthy();
     const fields = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields;
-    expect(fields.find((f) => f.name === "series")).toMatchObject({ type: "relation", to: "pages" });
-    expect(fields.find((f) => f.name === "authors")).toMatchObject({ type: "list", of: "ref", file: "data/authors.yml", key: "people" });
+    expect(fields.find((f) => f.name === "series")).toMatchObject({
+      type: "relation",
+      to: "pages",
+    });
+    expect(fields.find((f) => f.name === "authors")).toMatchObject({
+      type: "list",
+      of: "ref",
+      file: "data/authors.yml",
+      key: "people",
+    });
   });
 
   it("refuses a file name pattern without {slug} and opens that collection", async () => {
@@ -273,8 +350,17 @@ describe("Settings validation", () => {
     await user.type(f.getByLabelText(/^message/i), "Lower-case letters, digits and dashes");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await sec.findByRole("status", { name: "" })).toBeTruthy();
-    const saved = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields.find((x) => x.name === "slug");
-    expect(saved).toMatchObject({ type: "string", min: 3, max: 40, unique: true, pattern: "[a-z0-9-]+", message: "Lower-case letters, digits and dashes" });
+    const saved = (await b.getSchema("site1")).collections
+      .find((c) => c.name === "posts")!
+      .fields.find((x) => x.name === "slug");
+    expect(saved).toMatchObject({
+      type: "string",
+      min: 3,
+      max: 40,
+      unique: true,
+      pattern: "[a-z0-9-]+",
+      message: "Lower-case letters, digits and dashes",
+    });
   });
 
   it("shows the rules for the type: items for a list, a value for a number, nothing for a boolean", async () => {
@@ -322,7 +408,9 @@ describe("Settings validation", () => {
     await user.selectOptions(f.getByLabelText(/^type/i), "string");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await sec.findByRole("status")).toBeTruthy();
-    const x = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!.fields.find((g) => g.name === "x");
+    const x = (await b.getSchema("site1")).collections
+      .find((c) => c.name === "posts")!
+      .fields.find((g) => g.name === "x");
     expect(x?.to).toBeUndefined();
   });
 
@@ -348,7 +436,9 @@ describe("Settings validation", () => {
 
   it("refuses an author name with angle brackets", async () => {
     const b = createFakeBridge(seed());
-    await expect(b.updateAccount("acc1", { authorName: "Sid <sid@example.com>" })).rejects.toThrow(/< >/);
+    await expect(b.updateAccount("acc1", { authorName: "Sid <sid@example.com>" })).rejects.toThrow(
+      /< >/,
+    );
   });
 });
 
@@ -356,7 +446,9 @@ describe("Remove site", () => {
   it("removes the site from this device", async () => {
     const { b, user } = await show("general");
     await user.click(await screen.findByRole("button", { name: /remove this site/i }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove site" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove site" }),
+    );
     await waitFor(async () => expect(await b.listSites()).toHaveLength(0));
   });
 
@@ -376,7 +468,10 @@ describe("Remove site", () => {
     expect(await screen.findByRole("status")).toBeTruthy();
     const media = (await b.getSchema("site1")).media!;
     expect(media[0]).toMatchObject({ name: "default", input: "public/images" });
-    expect(media.at(-1)).toMatchObject({ storage: "s3", s3: { bucket: "photos", publicUrl: "https://cdn.example.com" } });
+    expect(media.at(-1)).toMatchObject({
+      storage: "s3",
+      s3: { bucket: "photos", publicUrl: "https://cdn.example.com" },
+    });
   });
 
   it("cancelling a media source edit puts it back, and cancelling a new one removes it", async () => {

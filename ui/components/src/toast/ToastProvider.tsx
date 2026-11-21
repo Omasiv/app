@@ -53,13 +53,29 @@ function Item({ t, index }: { t: ToastT; index: number }) {
         boxShadow="var(--float)"
       >
         <View flex={1} gap="1">
-          <Text fontFamily="body" fontSize="body" fontWeight="600" color="$text">{t.title as ReactNode}</Text>
-          {t.description != null && <Text fontFamily="body" fontSize={12} color="$muted">{t.description as ReactNode}</Text>}
+          <Text fontFamily="body" fontSize="body" fontWeight="600" color="$text">
+            {t.title as ReactNode}
+          </Text>
+          {t.description != null && (
+            <Text fontFamily="body" fontSize={12} color="$muted">
+              {t.description as ReactNode}
+            </Text>
+          )}
         </View>
         {data.onAction && (
-          <Button size="small" onPress={() => { data.onAction?.(); close(); }}>{data.actionLabel}</Button>
+          <Button
+            size="small"
+            onPress={() => {
+              data.onAction?.();
+              close();
+            }}
+          >
+            {data.actionLabel}
+          </Button>
         )}
-        <Button size="small" variant="ghost" aria-label="Dismiss" onPress={close}>×</Button>
+        <Button size="small" variant="ghost" aria-label="Dismiss" onPress={close}>
+          ×
+        </Button>
       </View>
     </Toast.Item>
   );
@@ -93,7 +109,9 @@ export function ToastProvider({ children, duration = 5000 }: ToastProviderProps)
       <Toast position="bottom-right" duration={duration}>
         {children}
         <Toast.Viewport>
-          <Toast.List renderItem={({ toast: t, index }) => <Item key={t.id} t={t} index={index} />} />
+          <Toast.List
+            renderItem={({ toast: t, index }) => <Item key={t.id} t={t} index={index} />}
+          />
         </Toast.Viewport>
       </Toast>
     </Ctx.Provider>

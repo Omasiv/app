@@ -17,11 +17,23 @@ export function useCommands(commands: Command[]): void {
   const [rank] = useState(() => registry.nextRank());
 
   // What the registry needs to know about; run is read through `latest`.
-  const sig = JSON.stringify(commands.map(({ id, title, keys, group, enabled, allowInInputs }) => [id, title, keys, group, enabled, allowInInputs]));
+  const sig = JSON.stringify(
+    commands.map(({ id, title, keys, group, enabled, allowInInputs }) => [
+      id,
+      title,
+      keys,
+      group,
+      enabled,
+      allowInInputs,
+    ]),
+  );
 
   useEffect(() => {
     // By position, not id: sig changes whenever order or length does, which rebuilds this.
-    const wrapped = (JSON.parse(sig) as unknown[][]).map((_, i): Command => ({ ...latest.current[i], run: () => latest.current[i]?.run() }));
+    const wrapped = (JSON.parse(sig) as unknown[][]).map((_, i): Command => ({
+      ...latest.current[i],
+      run: () => latest.current[i]?.run(),
+    }));
     if (!handle.current) handle.current = registry.add(wrapped, rank);
     else handle.current.update(wrapped);
   }, [registry, sig, rank]);

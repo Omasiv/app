@@ -57,7 +57,8 @@ func TestPublishStaleDraft(t *testing.T) {
 	if !strings.Contains(err.Error(), "changed since it was opened") {
 		t.Fatalf("message = %q", err)
 	}
-	if serverRef(t, url, s, "main") != mainBefore || serverRef(t, url, s, prefix+"/drafts/posts/hello") != newer {
+	if serverRef(t, url, s, "main") != mainBefore ||
+		serverRef(t, url, s, prefix+"/drafts/posts/hello") != newer {
 		t.Fatal("refs changed on a stale publish")
 	}
 }
@@ -73,9 +74,16 @@ func TestPublishMainTouchedSamePath(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := a.Publish(ctx, "posts/post-1", draftRev(t, a, "posts/post-1"), "Publish", who("desktop"))
+	_, err := a.Publish(
+		ctx,
+		"posts/post-1",
+		draftRev(t, a, "posts/post-1"),
+		"Publish",
+		who("desktop"),
+	)
 	ce := conflictKind(t, err, gitsync.ConflictPath)
-	if ce.Path != "content/posts/post-1.md" || !strings.Contains(err.Error(), "content/posts/post-1.md") {
+	if ce.Path != "content/posts/post-1.md" ||
+		!strings.Contains(err.Error(), "content/posts/post-1.md") {
 		t.Fatalf("conflict = %+v", ce)
 	}
 }
@@ -92,7 +100,8 @@ func TestPublishPushFails(t *testing.T) {
 	if _, err := a.Publish(ctx, "posts/hello", rev, "Publish", who("desktop")); err == nil {
 		t.Fatal("publish succeeded through a failed push")
 	}
-	if serverRef(t, url, s, "main") != mainBefore || serverRef(t, url, s, prefix+"/drafts/posts/hello") != rev {
+	if serverRef(t, url, s, "main") != mainBefore ||
+		serverRef(t, url, s, prefix+"/drafts/posts/hello") != rev {
 		t.Fatal("refs changed by a failed push")
 	}
 	if _, err := a.Publish(ctx, "posts/hello", rev, "Publish", who("desktop")); err != nil {
@@ -146,7 +155,10 @@ func TestDiscardStale(t *testing.T) {
 func TestDiscardMissing(t *testing.T) {
 	_, url := seed(t)
 	a := device(t, url)
-	if err := a.DiscardDraft(context.Background(), "posts/nope", "0123"); !errors.Is(err, gitsync.ErrNotFound) {
+	if err := a.DiscardDraft(context.Background(), "posts/nope", "0123"); !errors.Is(
+		err,
+		gitsync.ErrNotFound,
+	) {
 		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }
@@ -166,7 +178,14 @@ func TestRestartDraft(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rev, err := a.RestartDraft(ctx, "posts/post-1", draftRev(t, a, "posts/post-1"), moved, "Keep my draft", who("desktop"))
+	rev, err := a.RestartDraft(
+		ctx,
+		"posts/post-1",
+		draftRev(t, a, "posts/post-1"),
+		moved,
+		"Keep my draft",
+		who("desktop"),
+	)
 	if err != nil {
 		t.Fatalf("RestartDraft: %v", err)
 	}
@@ -201,7 +220,14 @@ func TestRestartDraftStale(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustPush(t, b)
-	_, err := a.RestartDraft(ctx, "posts/hello", seen, mustRev(t)(a.MainRev()), "Keep", who("desktop"))
+	_, err := a.RestartDraft(
+		ctx,
+		"posts/hello",
+		seen,
+		mustRev(t)(a.MainRev()),
+		"Keep",
+		who("desktop"),
+	)
 	conflictKind(t, err, gitsync.ConflictStale)
 }
 
@@ -246,7 +272,8 @@ func TestSaveDraftTouch(t *testing.T) {
 		t.Fatal(err)
 	}
 	ds, _ := a.ListDrafts()
-	if len(ds) != 1 || strings.Join(ds[0].Touched, ",") != "content/posts/post-1.md,static/images/x.jpg" {
+	if len(ds) != 1 ||
+		strings.Join(ds[0].Touched, ",") != "content/posts/post-1.md,static/images/x.jpg" {
 		t.Fatalf("drafts = %+v", ds)
 	}
 	mustPush(t, a)

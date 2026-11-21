@@ -43,7 +43,15 @@ func TestDeviceOnlyReadsAndWritesWithoutANetwork(t *testing.T) {
 		t.Fatal("HasRemote = true")
 	}
 	// A stale base is still a conflict, as it is with a remote.
-	_, err = r.CommitToMain(context.Background(), gitsync.Change{Base: "0000000000000000000000000000000000000000", Files: map[string][]byte{"saved/a/item.yml": []byte("y")}, Message: "m", Author: who("me")})
+	_, err = r.CommitToMain(
+		context.Background(),
+		gitsync.Change{
+			Base:    "0000000000000000000000000000000000000000",
+			Files:   map[string][]byte{"saved/a/item.yml": []byte("y")},
+			Message: "m",
+			Author:  who("me"),
+		},
+	)
 	if err == nil {
 		t.Fatal("a write on an unknown base succeeded")
 	}
@@ -99,7 +107,10 @@ func TestAttachRemoteToARepositoryWithAREADMEAddsOneCommit(t *testing.T) {
 	if got := serverFile(t, s, "main", "saved/a/item.yml"); got != "url: x" {
 		t.Fatalf("remote file = %q", got)
 	}
-	if got := serverFile(t, s, "main", "content/posts/post-1.md"); !strings.Contains(got, "Body 1") {
+	if got := serverFile(t, s, "main", "content/posts/post-1.md"); !strings.Contains(
+		got,
+		"Body 1",
+	) {
 		t.Fatalf("the host's own files were lost: %q", got)
 	}
 }
@@ -127,7 +138,10 @@ func TestAttachRemoteRefusesDifferentContentAtTheSamePath(t *testing.T) {
 func TestDetachRemoteKeepsEverythingReadable(t *testing.T) {
 	s, url := seed(t) // big.jpg is over the blob limit, so a clone leaves it on the server
 	r := device(t, url)
-	if _, err := r.ReadFile(mustRev(t)(r.MainRev()), "static/images/big.jpg"); !errors.Is(err, gitsync.ErrBlobNotLocal) {
+	if _, err := r.ReadFile(mustRev(t)(r.MainRev()), "static/images/big.jpg"); !errors.Is(
+		err,
+		gitsync.ErrBlobNotLocal,
+	) {
 		t.Fatalf("setup: big.jpg is local (%v); the test needs a partial clone", err)
 	}
 	if err := r.DetachRemote(context.Background()); err != nil {

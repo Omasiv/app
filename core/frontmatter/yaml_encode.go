@@ -53,9 +53,14 @@ func (yamlCodec) encode(key string, v any, old []byte, eol string) ([]byte, erro
 		if line, ok := o.replaceScalar(tok); ok {
 			return line, nil
 		}
-		return bytes.Join([][]byte{o.indent, []byte(yamlKeyToken(key)), []byte(": "), []byte(tok), []byte(eol)}, nil), nil
+		return bytes.Join(
+			[][]byte{o.indent, []byte(yamlKeyToken(key)), []byte(": "), []byte(tok), []byte(eol)},
+			nil,
+		), nil
 	}
-	if list, ok := v.([]any); ok && allScalars(list) && o.val != nil && o.val.Kind == yaml.SequenceNode && o.val.Anchor == "" {
+	if list, ok := v.([]any); ok && allScalars(list) && o.val != nil &&
+		o.val.Kind == yaml.SequenceNode &&
+		o.val.Anchor == "" {
 		if o.val.Style&yaml.FlowStyle != 0 {
 			if line, ok, err := o.replaceFlowList(list); err != nil || ok {
 				return line, err
@@ -220,11 +225,14 @@ func yamlFlowSafe(s string) bool {
 		return false
 	}
 	m := doc.Content[0]
-	if m.Kind != yaml.MappingNode || len(m.Content) != 2 || m.Content[1].Kind != yaml.SequenceNode || len(m.Content[1].Content) != 1 {
+	if m.Kind != yaml.MappingNode || len(m.Content) != 2 ||
+		m.Content[1].Kind != yaml.SequenceNode ||
+		len(m.Content[1].Content) != 1 {
 		return false
 	}
 	item := m.Content[1].Content[0]
-	return item.Kind == yaml.ScalarNode && item.Value == s && item.Style == 0 && item.ShortTag() == "!!str"
+	return item.Kind == yaml.ScalarNode && item.Value == s && item.Style == 0 &&
+		item.ShortTag() == "!!str"
 }
 
 // yamlEncodeKey writes "key: value" from scratch with yaml.v3's encoder. It
@@ -310,7 +318,12 @@ func yamlNode(v any) (*yaml.Node, error) {
 		return &yaml.Node{Kind: yaml.ScalarNode, Tag: tag, Value: s}, nil
 	}
 	if s, ok := v.(string); ok && yamlMisread(s) {
-		return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: s, Style: yaml.DoubleQuotedStyle}, nil
+		return &yaml.Node{
+			Kind:  yaml.ScalarNode,
+			Tag:   "!!str",
+			Value: s,
+			Style: yaml.DoubleQuotedStyle,
+		}, nil
 	}
 	n := &yaml.Node{}
 	if err := n.Encode(v); err != nil {
@@ -335,8 +348,10 @@ func isScalarValue(v any) bool {
 // replaceScalar swaps only the value token on a one-line "key: value" span,
 // keeping the spacing and any comment. ok is false if the span is not that simple.
 func (o yamlOld) replaceScalar(tok string) (line []byte, ok bool) {
-	if len(o.lines) != 1 || o.val == nil || o.val.Kind != yaml.ScalarNode || o.val.Line != o.key.Line ||
-		o.val.Anchor != "" || o.val.Style&(yaml.TaggedStyle|yaml.LiteralStyle|yaml.FoldedStyle) != 0 {
+	if len(o.lines) != 1 || o.val == nil || o.val.Kind != yaml.ScalarNode ||
+		o.val.Line != o.key.Line ||
+		o.val.Anchor != "" ||
+		o.val.Style&(yaml.TaggedStyle|yaml.LiteralStyle|yaml.FoldedStyle) != 0 {
 		return nil, false
 	}
 	old := o.lines[0]
@@ -431,7 +446,8 @@ func yamlPlainSafe(s string, dateOK bool) bool {
 		return false
 	}
 	k, v := m.Content[0], m.Content[1]
-	if k.Value != "k" || v.Kind != yaml.ScalarNode || v.Value != s || v.Style != 0 || v.Anchor != "" {
+	if k.Value != "k" || v.Kind != yaml.ScalarNode || v.Value != s || v.Style != 0 ||
+		v.Anchor != "" {
 		return false
 	}
 	for _, n := range []*yaml.Node{&doc, m, k, v} {
@@ -463,7 +479,8 @@ func yamlMisread(s string) bool {
 	case "y", "yes", "n", "no", "on", "off", "true", "false", "null", "~":
 		return true
 	}
-	return strings.HasPrefix(s, ":") || (strings.ContainsAny(s, ",_") && yamlGroupedNumber.MatchString(s))
+	return strings.HasPrefix(s, ":") ||
+		(strings.ContainsAny(s, ",_") && yamlGroupedNumber.MatchString(s))
 }
 
 // formatFloat writes f without an exponent where it reasonably can, because
@@ -489,9 +506,13 @@ func yamlKeyToken(key string) string {
 	var doc yaml.Node
 	out, err := yaml.Marshal(key)
 	safe := err == nil && string(out) == key+"\n" && !yamlMisread(key)
-	if safe && !needsEscapes(key) && strings.TrimSpace(key) == key && yaml.Unmarshal([]byte(key+": 1\n"), &doc) == nil && len(doc.Content) == 1 {
-		if m := doc.Content[0]; m.Kind == yaml.MappingNode && len(m.Content) == 2 && m.Content[0].Value == key &&
-			m.Content[0].ShortTag() == "!!str" && m.Content[1].Value == "1" {
+	if safe && !needsEscapes(key) && strings.TrimSpace(key) == key &&
+		yaml.Unmarshal([]byte(key+": 1\n"), &doc) == nil &&
+		len(doc.Content) == 1 {
+		if m := doc.Content[0]; m.Kind == yaml.MappingNode && len(m.Content) == 2 &&
+			m.Content[0].Value == key &&
+			m.Content[0].ShortTag() == "!!str" &&
+			m.Content[1].Value == "1" {
 			return key
 		}
 	}

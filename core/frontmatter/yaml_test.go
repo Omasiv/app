@@ -36,7 +36,17 @@ empty:
 	if got := d.Fields(); !reflect.DeepEqual(got, want) {
 		t.Errorf("Fields = %#v\nwant     %#v", got, want)
 	}
-	wantKeys := []string{"title", "date", "updated", "draft", "weight", "rating", "tags", "nested", "empty"}
+	wantKeys := []string{
+		"title",
+		"date",
+		"updated",
+		"draft",
+		"weight",
+		"rating",
+		"tags",
+		"nested",
+		"empty",
+	}
 	if got := d.Keys(); !reflect.DeepEqual(got, wantKeys) {
 		t.Errorf("Keys = %v, want %v", got, wantKeys)
 	}
@@ -64,7 +74,10 @@ func TestYAMLFieldTypes(t *testing.T) {
 		{`v: !custom thing`, "thing"},
 		{`v: []`, []any{}},
 		{`v: {}`, map[string]any{}},
-		{`v: [1, [2, x], {k: true}]`, []any{int64(1), []any{int64(2), "x"}, map[string]any{"k": true}}},
+		{
+			`v: [1, [2, x], {k: true}]`,
+			[]any{int64(1), []any{int64(2), "x"}, map[string]any{"k": true}},
+		},
 		{`v: {1: a, true: b}`, map[string]any{"1": "a", "true": "b"}},
 		{"v: |\n  line 1\n\n  # text\n", "line 1\n\n# text\n"},
 		{"v: >-\n  folded\n  text\n", "folded text"},
@@ -174,24 +187,46 @@ func TestYAMLSpanEnds(t *testing.T) {
 		name, block string
 		want        []keySpan
 	}{
-		{"trailing comment and blank lines are not in the last span",
+		{
+			"trailing comment and blank lines are not in the last span",
 			"a: 1\n\n# trailing\n\n",
-			[]keySpan{{key: "a", start: 0, end: 1, editable: true}}},
-		{"an indented trailing comment is not part of a list",
+			[]keySpan{{key: "a", start: 0, end: 1, editable: true}},
+		},
+		{
+			"an indented trailing comment is not part of a list",
 			"a:\n  - x\n  # indented\nb: 2\n",
-			[]keySpan{{key: "a", start: 0, end: 2, editable: true}, {key: "b", start: 3, end: 4, editable: true}}},
-		{"leading comment is before the first span",
+			[]keySpan{
+				{key: "a", start: 0, end: 2, editable: true},
+				{key: "b", start: 3, end: 4, editable: true},
+			},
+		},
+		{
+			"leading comment is before the first span",
 			"# head\n\na: 1\n",
-			[]keySpan{{key: "a", start: 2, end: 3, editable: true}}},
-		{"unindented list under its key",
+			[]keySpan{{key: "a", start: 2, end: 3, editable: true}},
+		},
+		{
+			"unindented list under its key",
 			"tags:\n- a\n- b\nz: 1\n",
-			[]keySpan{{key: "tags", start: 0, end: 3, editable: true}, {key: "z", start: 3, end: 4, editable: true}}},
-		{"merge key has a span but is not editable",
+			[]keySpan{
+				{key: "tags", start: 0, end: 3, editable: true},
+				{key: "z", start: 3, end: 4, editable: true},
+			},
+		},
+		{
+			"merge key has a span but is not editable",
 			"a: &a\n  x: 1\n<<: *a\nb: 2\n",
-			[]keySpan{{key: "a", start: 0, end: 2, editable: true}, {key: "<<", start: 2, end: 3}, {key: "b", start: 3, end: 4, editable: true}}},
-		{"flow mapping on one line cannot be patched by line",
+			[]keySpan{
+				{key: "a", start: 0, end: 2, editable: true},
+				{key: "<<", start: 2, end: 3},
+				{key: "b", start: 3, end: 4, editable: true},
+			},
+		},
+		{
+			"flow mapping on one line cannot be patched by line",
 			"{a: 1, b: 2}\n",
-			[]keySpan{{key: "a", start: 0, end: 1}, {key: "b", start: 0, end: 1}}},
+			[]keySpan{{key: "a", start: 0, end: 1}, {key: "b", start: 0, end: 1}},
+		},
 	}
 	for _, tt := range tests {
 		if got := spansOf(t, tt.block); !reflect.DeepEqual(got, tt.want) {
@@ -226,7 +261,12 @@ func TestYAMLAliasExpansionIsBounded(t *testing.T) {
 	for i := 1; i < 12; i++ {
 		prev := "*a" + string(rune('0'+(i-1)%10)) + strings.Repeat("_", (i-1)/10)
 		name := "a" + string(rune('0'+i%10)) + strings.Repeat("_", i/10)
-		b.WriteString(name + ": &" + name + " [" + strings.TrimSuffix(strings.Repeat(prev+", ", 10), ", ") + "]\n")
+		b.WriteString(
+			name + ": &" + name + " [" + strings.TrimSuffix(
+				strings.Repeat(prev+", ", 10),
+				", ",
+			) + "]\n",
+		)
 	}
 	_, err := Parse([]byte("---\n" + b.String() + "---\n"))
 	if !errors.Is(err, ErrSyntax) {
@@ -247,7 +287,10 @@ func TestYAMLFixtureFields(t *testing.T) {
 		"description": "A short tour: install, create a site, add a theme.",
 		"tags":        []any{"hugo", "static-sites", "how-to"},
 		"categories":  []any{"Tutorials", "Hugo"},
-		"author":      map[string]any{"name": "Sid", "links": map[string]any{"mastodon": "https://example.social/@sid"}},
+		"author": map[string]any{
+			"name":  "Sid",
+			"links": map[string]any{"mastodon": "https://example.social/@sid"},
+		},
 		"weight":      int64(10),
 		"cover":       map[string]any{"image": "images/cover.jpg", "alt": "A laptop on a desk"},
 		"x_legacy_id": int64(4821),

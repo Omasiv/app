@@ -13,11 +13,26 @@ func TestSavesMakeNoRequestsAndOneSyncSendsThemAll(t *testing.T) {
 	srv, _, s, site := contentSite(t)
 	before := srv.Requests()
 	e := open(t, s, site.ID, "posts", "content/posts/crlf.md")
-	r1 := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "One"}})
+	r1 := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "One"}},
+	)
 	e = open(t, s, site.ID, "posts", e.Ref.Path)
-	r2 := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Two"}})
+	r2 := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Two"}},
+	)
 	h := open(t, s, site.ID, "posts", helloPath)
-	save(t, s, site.ID, EntryEdit{Ref: h.Ref, Base: h.Base, Fields: map[string]any{"title": "Hello 2"}})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: h.Ref, Base: h.Base, Fields: map[string]any{"title": "Hello 2"}},
+	)
 	if got := srv.Requests(); got != before {
 		t.Fatalf("three saves made %d requests", got-before)
 	}
@@ -61,16 +76,29 @@ func TestSaveHistorySettingSquashesUnsyncedSaves(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := open(t, s, site.ID, "posts", "content/posts/crlf.md")
-	r1 := save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "One"}})
+	r1 := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "One"}},
+	)
 	e = open(t, s, site.ID, "posts", e.Ref.Path)
 	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Two"}})
 	e = open(t, s, site.ID, "posts", e.Ref.Path)
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Three"}})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Three"}},
+	)
 	syncUp(t, s, site.ID)
 	if n := cli(t, srv.Dir("site"), "rev-list", "--count", draftBranch(r1.Draft.Name), "^main"); n != "1" {
 		t.Fatalf("commits on the draft branch = %s, want 1", n)
 	}
-	if got := onServer(t, srv, draftBranch(r1.Draft.Name), e.Ref.Path); !strings.Contains(got, "title: Three") {
+	if got := onServer(t, srv, draftBranch(r1.Draft.Name), e.Ref.Path); !strings.Contains(
+		got,
+		"title: Three",
+	) {
 		t.Fatalf("host has %q", got)
 	}
 
@@ -79,9 +107,19 @@ func TestSaveHistorySettingSquashesUnsyncedSaves(t *testing.T) {
 		t.Fatal(err)
 	}
 	e = open(t, s, site.ID, "posts", e.Ref.Path)
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Four"}})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Four"}},
+	)
 	e = open(t, s, site.ID, "posts", e.Ref.Path)
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Five"}})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Five"}},
+	)
 	syncUp(t, s, site.ID)
 	if n := cli(t, srv.Dir("site"), "rev-list", "--count", draftBranch(r1.Draft.Name), "^main"); n != "3" {
 		t.Fatalf("commits on the draft branch = %s, want 3", n)

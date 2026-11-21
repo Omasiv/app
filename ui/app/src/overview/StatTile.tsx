@@ -13,7 +13,13 @@ export function StatTile({ label, value, note, onOpen }: StatTileProps) {
   return (
     <div className="pr-overview-stat">
       <span className="pr-ov-label">{label}</span>
-      {onOpen ? <button type="button" className="pr-ov-value" onClick={onOpen}>{value}</button> : <strong className="pr-ov-value">{value}</strong>}
+      {onOpen ? (
+        <button type="button" className="pr-ov-value" onClick={onOpen}>
+          {value}
+        </button>
+      ) : (
+        <strong className="pr-ov-value">{value}</strong>
+      )}
       {note && <span className="pr-ov-note">{note}</span>}
     </div>
   );

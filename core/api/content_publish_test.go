@@ -45,7 +45,12 @@ func wantConflict(t *testing.T, err error, kind ConflictKind) {
 func editHello(t *testing.T, s *Service, siteID, title string) DraftRef {
 	t.Helper()
 	e := open(t, s, siteID, "posts", helloPath)
-	return save(t, s, siteID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": title}}).Draft
+	return save(
+		t,
+		s,
+		siteID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": title}},
+	).Draft
 }
 
 func TestPublishDraft(t *testing.T) {
@@ -57,13 +62,15 @@ func TestPublishDraft(t *testing.T) {
 		t.Fatalf("Publish: %v", err)
 	}
 	want := strings.Replace(contentFiles[helloPath], "title: Hello", "title: Published", 1)
-	if got := onServer(t, srv, "main", helloPath); got != want || r.Entry != d.Entry || r.MainRev == "" {
+	if got := onServer(t, srv, "main", helloPath); got != want || r.Entry != d.Entry ||
+		r.MainRev == "" {
 		t.Fatalf("main = %q, result %+v", got, r)
 	}
 	if ds, _ := s.ListDrafts(site.ID); len(ds) != 0 {
 		t.Fatalf("drafts = %+v", ds)
 	}
-	if e := open(t, s, site.ID, "posts", helloPath); e.Source != "main" || e.Fields["title"] != "Published" {
+	if e := open(t, s, site.ID, "posts", helloPath); e.Source != "main" ||
+		e.Fields["title"] != "Published" {
 		t.Fatalf("entry after publish = %+v", e)
 	}
 }
@@ -85,7 +92,8 @@ func TestDiscardDraftAPI(t *testing.T) {
 	if err := s.DiscardDraft(context.Background(), site.ID, d); err != nil {
 		t.Fatal(err)
 	}
-	if e := open(t, s, site.ID, "posts", helloPath); e.Source != "main" || e.Fields["title"] != "Hello" {
+	if e := open(t, s, site.ID, "posts", helloPath); e.Source != "main" ||
+		e.Fields["title"] != "Hello" {
 		t.Fatalf("entry after discard = %+v", e)
 	}
 	if err := s.DiscardDraft(context.Background(), site.ID, d); !errors.Is(err, ErrNotFound) {
@@ -98,7 +106,11 @@ func TestDiscardDraftAPI(t *testing.T) {
 func TestSaveDirectOneField(t *testing.T) {
 	srv, _, s, site := contentSite(t)
 	e := open(t, s, site.ID, "posts", helloPath)
-	r, err := s.SaveDirect(context.Background(), site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Direct"}})
+	r, err := s.SaveDirect(
+		context.Background(),
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Direct"}},
+	)
 	if err != nil || !r.Changed {
 		t.Fatalf("SaveDirect = %+v, %v", r, err)
 	}
@@ -125,7 +137,11 @@ func TestSaveDirectRefusedWithDraft(t *testing.T) {
 	if _, err := s.Sync(context.Background(), site.ID); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.SaveDirect(context.Background(), site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Direct"}})
+	_, err := s.SaveDirect(
+		context.Background(),
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Direct"}},
+	)
 	wantConflict(t, err, ConflictHasDraft)
 }
 
@@ -139,7 +155,11 @@ func TestSaveDirectUnsyncedMain(t *testing.T) {
 	writeFile(t, w, "content/posts/nodate.md", theirs)
 	cli(t, w, "commit", "-am", "edit on main")
 	cli(t, w, "push", "origin", "HEAD:main")
-	_, err := s.SaveDirect(context.Background(), site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine"}})
+	_, err := s.SaveDirect(
+		context.Background(),
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine"}},
+	)
 	wantConflict(t, err, ConflictPath)
 	if onServer(t, srv, "main", e.Ref.Path) != theirs {
 		t.Fatal("main overwritten")
@@ -188,7 +208,17 @@ func TestRestartThenPublish(t *testing.T) {
 
 func TestGetPublishedDraftOnly(t *testing.T) {
 	_, _, s, site := contentSite(t)
-	r := save(t, s, site.ID, EntryEdit{Ref: EntryRef{Collection: "posts"}, New: true, Slug: "fresh", Fields: map[string]any{"title": "Fresh"}})
+	r := save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{
+			Ref:    EntryRef{Collection: "posts"},
+			New:    true,
+			Slug:   "fresh",
+			Fields: map[string]any{"title": "Fresh"},
+		},
+	)
 	if _, err := s.GetPublished(site.ID, r.Draft.Entry); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("GetPublished of a draft-only entry = %v, want ErrNotFound", err)
 	}

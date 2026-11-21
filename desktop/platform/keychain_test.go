@@ -31,7 +31,8 @@ func TestKeychainStore(t *testing.T) {
 		t.Fatalf("Get = %q, %v", got, err)
 	}
 	// The value is stored under the app's service name.
-	if got, err := keyring.Get(platform.KeychainService, "account:1"); err != nil || got != "test-token-1" {
+	if got, err := keyring.Get(platform.KeychainService, "account:1"); err != nil ||
+		got != "test-token-1" {
 		t.Fatalf("keyring entry under %q = %q, %v", platform.KeychainService, got, err)
 	}
 	if err := s.Delete("account:1"); err != nil {

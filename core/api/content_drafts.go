@@ -30,11 +30,15 @@ type DraftSummary struct {
 // ListDrafts lists the site's drafts at the last sync, newest first. No network.
 func (s *Service) ListDrafts(siteID string) ([]DraftSummary, error) {
 	var out []DraftSummary
-	err := s.withSiteRepo(siteID, "list drafts", func(repo *gitsync.Repo, _ string, site fs.FS) error {
-		var err error
-		out, err = draftSummaries(repo, site)
-		return err
-	})
+	err := s.withSiteRepo(
+		siteID,
+		"list drafts",
+		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			var err error
+			out, err = draftSummaries(repo, site)
+			return err
+		},
+	)
 	return out, err
 }
 
@@ -60,8 +64,19 @@ func draftSummaries(repo *gitsync.Repo, site fs.FS) ([]DraftSummary, error) {
 
 // summariseDraft names the draft by the first entry it changes, or by its
 // first changed file when it changes no entry.
-func summariseDraft(site fs.FS, cols []schema.Collection, files []schema.File, d draftView) DraftSummary {
-	out := DraftSummary{Draft: DraftRef{Name: d.info.Name, Rev: d.info.Rev}, UpdatedAt: d.info.When, Action: "edit", Pending: d.info.Pending, Blocked: d.info.Blocked}
+func summariseDraft(
+	site fs.FS,
+	cols []schema.Collection,
+	files []schema.File,
+	d draftView,
+) DraftSummary {
+	out := DraftSummary{
+		Draft:     DraftRef{Name: d.info.Name, Rev: d.info.Rev},
+		UpdatedAt: d.info.When,
+		Action:    "edit",
+		Pending:   d.info.Pending,
+		Blocked:   d.info.Blocked,
+	}
 	// A delete or move is named by the entry it removes, and points at the
 	// moved entry's new file.
 	for _, p := range d.info.Touched {

@@ -21,7 +21,10 @@ func mustParse(t *testing.T, src string) *Doc {
 }
 
 func TestSetScalarKeepsEverythingElse(t *testing.T) {
-	d := mustParse(t, "---\ntitle: \"Post 1\"   # keep me\ndate: 2026-01-01\ntags: [a, b]\n---\nbody\n")
+	d := mustParse(
+		t,
+		"---\ntitle: \"Post 1\"   # keep me\ndate: 2026-01-01\ntags: [a, b]\n---\nbody\n",
+	)
 	if err := d.Set("title", "Post 1 edited"); err != nil {
 		t.Fatal(err)
 	}

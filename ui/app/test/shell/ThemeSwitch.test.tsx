@@ -9,7 +9,10 @@ import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 describe("theme switch", () => {
   it("lets the user pick light, dark or system and keeps it on this device", async () => {
     const data: Record<string, string> = {};
-    const store: PreferenceStore = { get: (k) => data[k] ?? null, set: (k, v) => void (data[k] = v) };
+    const store: PreferenceStore = {
+      get: (k) => data[k] ?? null,
+      set: (k, v) => void (data[k] = v),
+    };
     const user = userEvent.setup();
     await renderApp(<App bridge={createFakeBridge(sampleSeed())} preferences={store} />);
     // Theme lives in Settings > Accounts now.

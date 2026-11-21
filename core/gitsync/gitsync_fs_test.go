@@ -69,31 +69,37 @@ func TestFSReadsFilesAndFolders(t *testing.T) {
 	_, fsys := viewOfMain(t, url)
 
 	const post2 = "---\ntitle: Post 2\n---\n\nBody 2\n"
-	if got, err := fs.ReadFile(fsys, "content/posts/post-2.md"); err != nil || string(got) != post2 {
+	if got, err := fs.ReadFile(fsys, "content/posts/post-2.md"); err != nil ||
+		string(got) != post2 {
 		t.Errorf("ReadFile = %q, %v", got, err)
 	}
 	root, err := fs.ReadDir(fsys, ".")
 	// Name order, not git's tree order (which sorts the folder b as "b/").
-	if want := []string{"b", "b-a.md", "b.md", "content", "static"}; err != nil || !reflect.DeepEqual(names(root), want) {
+	if want := []string{"b", "b-a.md", "b.md", "content", "static"}; err != nil ||
+		!reflect.DeepEqual(names(root), want) {
 		t.Fatalf("ReadDir(.) = %q, %v", names(root), err)
 	}
 	if !root[0].IsDir() || root[1].IsDir() || !root[1].Type().IsRegular() || !root[3].IsDir() {
 		t.Errorf("root entry types are wrong: %v", root)
 	}
 	posts, err := fs.ReadDir(fsys, "content/posts")
-	if want := []string{"post-1.md", "post-2.md", "post-3.md"}; err != nil || !reflect.DeepEqual(names(posts), want) {
+	if want := []string{"post-1.md", "post-2.md", "post-3.md"}; err != nil ||
+		!reflect.DeepEqual(names(posts), want) {
 		t.Errorf("ReadDir(content/posts) = %q, %v", names(posts), err)
 	}
 	for _, e := range posts {
-		if info, err := e.Info(); err != nil || !info.Mode().IsRegular() || info.Size() != int64(len(post2)) {
+		if info, err := e.Info(); err != nil || !info.Mode().IsRegular() ||
+			info.Size() != int64(len(post2)) {
 			t.Errorf("%s: info %v, %v", e.Name(), info, err)
 		}
 	}
 	info, err := fs.Stat(fsys, "content/posts/post-2.md")
-	if err != nil || !info.Mode().IsRegular() || info.Size() != 30 || info.Name() != "post-2.md" || info.IsDir() {
+	if err != nil || !info.Mode().IsRegular() || info.Size() != 30 || info.Name() != "post-2.md" ||
+		info.IsDir() {
 		t.Errorf("Stat(post-2.md) = %v, %v", info, err)
 	}
-	if info, err = fs.Stat(fsys, "content"); err != nil || !info.IsDir() || info.Name() != "content" {
+	if info, err = fs.Stat(fsys, "content"); err != nil || !info.IsDir() ||
+		info.Name() != "content" {
 		t.Errorf("Stat(content) = %v, %v", info, err)
 	}
 	if info, err = fs.Stat(fsys, "."); err != nil || !info.IsDir() || info.Name() != "." {
@@ -144,9 +150,14 @@ func TestFSBlobNotLocal(t *testing.T) { // Review Focus 1
 
 	info, err := fs.Stat(fsys, big)
 	if err != nil || !info.Mode().IsRegular() || info.Size() != 0 {
-		t.Errorf("Stat of a blob that is not local = %v, %v; want a regular file of size 0", info, err)
+		t.Errorf(
+			"Stat of a blob that is not local = %v, %v; want a regular file of size 0",
+			info,
+			err,
+		)
 	}
-	if entries, err := fs.ReadDir(fsys, "static/images"); err != nil || !reflect.DeepEqual(names(entries), []string{"big.jpg"}) {
+	if entries, err := fs.ReadDir(fsys, "static/images"); err != nil ||
+		!reflect.DeepEqual(names(entries), []string{"big.jpg"}) {
 		t.Errorf("ReadDir = %q, %v", names(entries), err)
 	}
 	if _, err := fsys.Open(big); !errors.Is(err, gitsync.ErrBlobNotLocal) {
@@ -186,7 +197,14 @@ func TestFSDoesNotFollowLinks(t *testing.T) { // Review Focus 3
 	}
 	cli(t, w, "add", "-A")
 	// A submodule entry (gitlink), added to the index directly: nothing to check out.
-	cli(t, w, "update-index", "--add", "--cacheinfo", "160000,"+cli(t, w, "rev-parse", "HEAD")+",sub")
+	cli(
+		t,
+		w,
+		"update-index",
+		"--add",
+		"--cacheinfo",
+		"160000,"+cli(t, w, "rev-parse", "HEAD")+",sub",
+	)
 	cli(t, w, "commit", "-m", "links")
 	cli(t, w, "push", "origin", "HEAD:main")
 	_, fsys := viewOfMain(t, url)
@@ -195,7 +213,9 @@ func TestFSDoesNotFollowLinks(t *testing.T) { // Review Focus 3
 	if err != nil || info.Mode()&fs.ModeSymlink == 0 || info.Mode().IsRegular() || info.IsDir() {
 		t.Errorf("Stat(link.md) = %v, %v; want a symlink", info, err)
 	}
-	if info, err = fs.Stat(fsys, "sub"); err != nil || info.Mode()&fs.ModeIrregular == 0 || info.IsDir() || info.Mode().IsRegular() {
+	if info, err = fs.Stat(fsys, "sub"); err != nil || info.Mode()&fs.ModeIrregular == 0 ||
+		info.IsDir() ||
+		info.Mode().IsRegular() {
 		t.Errorf("Stat(sub) = %v, %v; want an irregular entry", info, err)
 	}
 	root, err := fs.ReadDir(fsys, ".")
@@ -239,14 +259,16 @@ func TestFSIsASnapshot(t *testing.T) {
 	if err := r.Fetch(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := fs.ReadFile(old, "content/posts/post-1.md"); err != nil || !strings.Contains(string(got), "Post 1") {
+	if got, err := fs.ReadFile(old, "content/posts/post-1.md"); err != nil ||
+		!strings.Contains(string(got), "Post 1") {
 		t.Errorf("old view = %q, %v", got, err)
 	}
 	now, err := r.FS(mustRev(t)(r.MainRev()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := fs.ReadFile(now, "content/posts/post-1.md"); err != nil || string(got) != "new\n" {
+	if got, err := fs.ReadFile(now, "content/posts/post-1.md"); err != nil ||
+		string(got) != "new\n" {
 		t.Errorf("new view = %q, %v", got, err)
 	}
 }
@@ -258,7 +280,13 @@ func TestFSPassesFstestOnTheWholeTree(t *testing.T) {
 	if _, err := r.FetchFile(context.Background(), mustRev(t)(r.MainRev()), "static/images/big.jpg"); err != nil {
 		t.Fatal(err)
 	}
-	err := fstest.TestFS(fsys, "content/posts/post-1.md", "content/posts/post-2.md", "content/posts/post-3.md", "static/images/big.jpg")
+	err := fstest.TestFS(
+		fsys,
+		"content/posts/post-1.md",
+		"content/posts/post-2.md",
+		"content/posts/post-3.md",
+		"static/images/big.jpg",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +294,14 @@ func TestFSPassesFstestOnTheWholeTree(t *testing.T) {
 
 func TestFSOddNames(t *testing.T) {
 	_, url := seed(t)
-	odd := []string{"a b.md", ".hidden/x.md", "ünï/çé.md", "deep/1/2/3/4/5/6/x.md", "-dash.md", "run.sh"}
+	odd := []string{
+		"a b.md",
+		".hidden/x.md",
+		"ünï/çé.md",
+		"deep/1/2/3/4/5/6/x.md",
+		"-dash.md",
+		"run.sh",
+	}
 	pushWith(t, url, func(dir string) {
 		for _, f := range odd {
 			p := filepath.Join(dir, f)
@@ -287,7 +322,8 @@ func TestFSOddNames(t *testing.T) {
 			t.Errorf("%s: %q, %v", f, got, err)
 		}
 	}
-	if info, err := fs.Stat(fsys, "run.sh"); err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+	if info, err := fs.Stat(fsys, "run.sh"); err != nil || !info.Mode().IsRegular() ||
+		info.Mode().Perm()&0o111 == 0 {
 		t.Errorf("run.sh: %v, %v; want an executable regular file", info, err)
 	}
 }
@@ -317,7 +353,8 @@ func TestFSClosedFiles(t *testing.T) {
 	if err := d.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if entries, err := d.(fs.ReadDirFile).ReadDir(-1); len(entries) != 0 || !errors.Is(err, fs.ErrClosed) {
+	if entries, err := d.(fs.ReadDirFile).ReadDir(-1); len(entries) != 0 ||
+		!errors.Is(err, fs.ErrClosed) {
 		t.Errorf("ReadDir after Close = %d entries, %v; want fs.ErrClosed", len(entries), err)
 	}
 	if err := d.Close(); !errors.Is(err, fs.ErrClosed) {

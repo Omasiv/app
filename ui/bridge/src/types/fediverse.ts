@@ -21,8 +21,8 @@ export interface FediverseSignIn {
 }
 /** How one collection posts. */
 export interface FediverseCollection {
-  /** "explicit": only entries posted from the editor; "off". */
-  post: "explicit" | "off";
+  /** "explicit": only entries posted by hand; "auto": every published entry not skipped; "off". */
+  post: "explicit" | "auto" | "off";
   /** Path on the site, with {slug} and optionally {year} {month} {day}. */
   url: string;
   /** {title} {url} {summary} {tags} */

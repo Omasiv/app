@@ -70,11 +70,11 @@ Desktop is where a site is set up and tuned. The phone is for **capture and ligh
 8. **Store review:** a Git client with sign-in needs a privacy policy and a test account.
 
 ## 6. Need from the user
-1. **iOS first, Android first, or both at once?** Recommendation: iOS first (the spike covers both, shipping starts with one).
-2. **Apple Developer and Google Play accounts:** needed for device builds, TestFlight and the share extension; is there one?
-3. **Minimum OS:** iOS 17+, Android 10+ unless you say otherwise.
-4. **Rename:** `pressroom` is a codename and the app id and store listing need the final name; when will it be decided?
-5. **A domain** for atproto client metadata and universal links (can wait until MB4+).
+1. **iOS first, Android first, or both at once?** Recommendation: iOS first (the spike covers both, shipping starts with one). - build both ship iOS
+2. **Apple Developer and Google Play accounts:** needed for device builds, TestFlight and the share extension; is there one? - Apple Developer account
+3. **Minimum OS:** iOS 17+, Android 10+ unless you say otherwise. - sounds good
+4. **Rename:** `pressroom` is a codename and the app id and store listing need the final name; when will it be decided? - pending
+5. **A domain** for atproto client metadata and universal links (can wait until MB4+). - pending
 
 ## 7. First steps
 1. Agree scope (section 1) and the answers in section 6.

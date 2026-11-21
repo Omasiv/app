@@ -72,7 +72,17 @@ func (r *previewRunner) searchPath() string {
 		}
 		add(os.Getenv("PATH"))
 		if home, err := os.UserHomeDir(); err == nil && runtime.GOOS != "windows" {
-			add(strings.Join([]string{"/opt/homebrew/bin", "/usr/local/bin", filepath.Join(home, ".local", "bin"), filepath.Join(home, ".cargo", "bin")}, string(os.PathListSeparator)))
+			add(
+				strings.Join(
+					[]string{
+						"/opt/homebrew/bin",
+						"/usr/local/bin",
+						filepath.Join(home, ".local", "bin"),
+						filepath.Join(home, ".cargo", "bin"),
+					},
+					string(os.PathListSeparator),
+				),
+			)
 		}
 		r.path = strings.Join(dirs, string(os.PathListSeparator))
 	})
@@ -104,7 +114,11 @@ func (r *previewRunner) env() []string {
 }
 
 // Missing implements api.PreviewRunner.
-func (r *previewRunner) Missing(_ context.Context, dir string, needs []api.PreviewNeed) ([]api.PreviewNeed, error) {
+func (r *previewRunner) Missing(
+	_ context.Context,
+	dir string,
+	needs []api.PreviewNeed,
+) ([]api.PreviewNeed, error) {
 	var out []api.PreviewNeed
 	for _, n := range needs {
 		switch {
@@ -114,7 +128,8 @@ func (r *previewRunner) Missing(_ context.Context, dir string, needs []api.Previ
 			}
 		case n.Path != "":
 			p := filepath.Join(dir, filepath.FromSlash(n.Path))
-			if rel, err := filepath.Rel(dir, p); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			if rel, err := filepath.Rel(dir, p); err != nil || rel == ".." ||
+				strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 				out = append(out, n) // never met by something outside the workspace
 				continue
 			}
@@ -127,7 +142,11 @@ func (r *previewRunner) Missing(_ context.Context, dir string, needs []api.Previ
 }
 
 // Start implements api.PreviewRunner.
-func (r *previewRunner) Start(ctx context.Context, dir string, argv []string) (api.PreviewProcess, error) {
+func (r *previewRunner) Start(
+	ctx context.Context,
+	dir string,
+	argv []string,
+) (api.PreviewProcess, error) {
 	if len(argv) == 0 {
 		return nil, errors.New("preview: no command to run")
 	}
@@ -152,7 +171,12 @@ func (r *previewRunner) Start(ctx context.Context, dir string, argv []string) (a
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	p := &process{cmd: cmd, url: "http://127.0.0.1:" + strconv.Itoa(port), done: make(chan struct{}), logs: logs}
+	p := &process{
+		cmd:  cmd,
+		url:  "http://127.0.0.1:" + strconv.Itoa(port),
+		done: make(chan struct{}),
+		logs: logs,
+	}
 	go func() {
 		p.err = cmd.Wait()
 		close(p.done)
@@ -162,7 +186,10 @@ func (r *previewRunner) Start(ctx context.Context, dir string, argv []string) (a
 		_ = p.Stop()
 		return nil, &api.PreviewStartError{Err: err, Log: logs.String()}
 	}
-	client := &http.Client{Timeout: time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := &http.Client{
+		Timeout:       time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 	timeout := time.NewTimer(r.opts.StartTimeout)
 	defer timeout.Stop()
 	tick := time.NewTicker(150 * time.Millisecond)
@@ -173,7 +200,10 @@ func (r *previewRunner) Start(ctx context.Context, dir string, argv []string) (a
 			if p.err != nil {
 				return nil, &api.PreviewStartError{Err: p.err, Log: logs.String()}
 			}
-			return nil, &api.PreviewStartError{Err: errors.New("the generator exited before it answered"), Log: logs.String()}
+			return nil, &api.PreviewStartError{
+				Err: errors.New("the generator exited before it answered"),
+				Log: logs.String(),
+			}
 		case <-ctx.Done():
 			_ = p.Stop()
 			return nil, ctx.Err()

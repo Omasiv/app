@@ -36,7 +36,11 @@ type CollectionsEdit struct {
 // publish branch and returns the schema as it now loads. Collections named
 // in the atproto settings follow a rename and are dropped with a removal,
 // in the same commit.
-func (s *Service) SaveCollections(ctx context.Context, siteID string, e CollectionsEdit) (Schema, error) {
+func (s *Service) SaveCollections(
+	ctx context.Context,
+	siteID string,
+	e CollectionsEdit,
+) (Schema, error) {
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return Schema{}, ErrNotFound
@@ -62,60 +66,70 @@ func (s *Service) SaveCollections(ctx context.Context, siteID string, e Collecti
 		}
 	}
 	var out Schema
-	err := s.withSiteRepo(siteID, "save collections", func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-		cur, err := schema.Load(site)
-		if err != nil {
-			return err
-		}
-		if !sameCollections(cur.Collections, e.Seen) {
-			return &ConflictError{Kind: ConflictStale, Path: "pressroom.yml", Msg: "the site's collections changed since they were opened; reload them"}
-		}
-		target := "pressroom.yml"
-		var existing []byte
-		for _, name := range []string{"pressroom.yml", "pressroom.yaml"} {
-			if b, err := fs.ReadFile(site, name); err == nil {
-				target, existing = name, b
-				break
-			}
-		}
-		data, err := schema.WritePressroom(existing, cs, cur.Media)
-		if err != nil {
-			return err
-		}
-		if existing == nil && cur.Source != schema.SourceInferred && cur.Source != schema.SourcePressroom && len(cur.Files) > 0 {
-			// The old config's single files move with its collections, so
-			// their names (and drafts) stay.
-			fb, err := schema.FilesBlock(cur.Files)
+	err := s.withSiteRepo(
+		siteID,
+		"save collections",
+		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
+			cur, err := schema.Load(site)
 			if err != nil {
 				return err
 			}
-			data = append(data, fb...)
-		}
-		files := map[string][]byte{}
-		if existing == nil || string(data) != string(existing) {
-			files[target] = data
-		}
-		if cur.Atproto != nil {
-			if b, changed, err := followCollections(cur.Atproto, renames, kept); err != nil {
-				return err
-			} else if changed {
-				files[schema.AtprotoFile] = b
-			}
-		}
-		if len(files) > 0 {
-			msg := "Update collections"
-			if existing == nil {
-				msg = "Add pressroom.yml with this site's collections"
-			}
-			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: files, Message: msg, Author: author}); err != nil {
-				if errors.Is(err, gitsync.ErrConflict) {
-					return conflictErr(err, target)
+			if !sameCollections(cur.Collections, e.Seen) {
+				return &ConflictError{
+					Kind: ConflictStale,
+					Path: "pressroom.yml",
+					Msg:  "the site's collections changed since they were opened; reload them",
 				}
-				return authErr(err)
 			}
-		}
-		return nil
-	})
+			target := "pressroom.yml"
+			var existing []byte
+			for _, name := range []string{"pressroom.yml", "pressroom.yaml"} {
+				if b, err := fs.ReadFile(site, name); err == nil {
+					target, existing = name, b
+					break
+				}
+			}
+			data, err := schema.WritePressroom(existing, cs, cur.Media)
+			if err != nil {
+				return err
+			}
+			if existing == nil && cur.Source != schema.SourceInferred &&
+				cur.Source != schema.SourcePressroom &&
+				len(cur.Files) > 0 {
+				// The old config's single files move with its collections, so
+				// their names (and drafts) stay.
+				fb, err := schema.FilesBlock(cur.Files)
+				if err != nil {
+					return err
+				}
+				data = append(data, fb...)
+			}
+			files := map[string][]byte{}
+			if existing == nil || string(data) != string(existing) {
+				files[target] = data
+			}
+			if cur.Atproto != nil {
+				if b, changed, err := followCollections(cur.Atproto, renames, kept); err != nil {
+					return err
+				} else if changed {
+					files[schema.AtprotoFile] = b
+				}
+			}
+			if len(files) > 0 {
+				msg := "Update collections"
+				if existing == nil {
+					msg = "Add pressroom.yml with this site's collections"
+				}
+				if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: files, Message: msg, Author: author}); err != nil {
+					if errors.Is(err, gitsync.ErrConflict) {
+						return conflictErr(err, target)
+					}
+					return authErr(err)
+				}
+			}
+			return nil
+		},
+	)
 	if err != nil {
 		return Schema{}, err
 	}
@@ -129,10 +143,16 @@ func checkCollection(c schema.Collection) error {
 	case c.Name == "":
 		return errors.New("every collection needs a name")
 	case c.Path == "" || !fs.ValidPath(c.Path) || strings.Contains(c.Path, ".."):
-		return fmt.Errorf("collection %q: the folder must be a path in the site, like content/posts", c.Name)
+		return fmt.Errorf(
+			"collection %q: the folder must be a path in the site, like content/posts",
+			c.Name,
+		)
 	case c.Filename != "" && !fieldToken.MatchString(c.Filename):
 		// {slug}, {year}…, or a field like {updatedAt}: something must differ between entries.
-		return fmt.Errorf("collection %q: the filename pattern needs a token such as {slug} or a field name like {date}, so entries get different files", c.Name)
+		return fmt.Errorf(
+			"collection %q: the filename pattern needs a token such as {slug} or a field name like {date}, so entries get different files",
+			c.Name,
+		)
 	}
 	var check func(fs []schema.Field, where string) error
 	check = func(fields []schema.Field, where string) error {
@@ -142,11 +162,21 @@ func checkCollection(c schema.Collection) error {
 				return fmt.Errorf("collection %q%s: every field needs a name", c.Name, where)
 			}
 			if seen[f.Name] {
-				return fmt.Errorf("collection %q%s: field %q is listed twice", c.Name, where, f.Name)
+				return fmt.Errorf(
+					"collection %q%s: field %q is listed twice",
+					c.Name,
+					where,
+					f.Name,
+				)
 			}
 			seen[f.Name] = true
 			if f.Type == schema.Select && len(f.Options) == 0 {
-				return fmt.Errorf("collection %q%s: select field %q needs options", c.Name, where, f.Name)
+				return fmt.Errorf(
+					"collection %q%s: select field %q needs options",
+					c.Name,
+					where,
+					f.Name,
+				)
 			}
 			if err := check(f.Fields, where+" > "+f.Name); err != nil {
 				return err
@@ -190,7 +220,11 @@ func normal(cs []schema.Collection) []schema.Collection {
 }
 
 // followCollections renames and drops collections in the atproto settings.
-func followCollections(a *schema.Atproto, renames map[string]string, kept map[string]bool) ([]byte, bool, error) {
+func followCollections(
+	a *schema.Atproto,
+	renames map[string]string,
+	kept map[string]bool,
+) ([]byte, bool, error) {
 	next := *a
 	next.Collections = map[string]schema.AtprotoCollection{}
 	changed := false

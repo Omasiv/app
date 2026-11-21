@@ -6,7 +6,8 @@ import { App } from "../../src/App";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 // jsdom isn't a Mac: $mod is Ctrl. Browsers always send `code`.
-const press = (el: Element, key: string, code: string) => fireEvent.keyDown(el, { key, code, ctrlKey: true });
+const press = (el: Element, key: string, code: string) =>
+  fireEvent.keyDown(el, { key, code, ctrlKey: true });
 
 async function openHello() {
   const b = createFakeBridge(sampleSeed());
@@ -23,7 +24,9 @@ describe("app shortcuts", () => {
     press(screen.getByLabelText(/^Title/), "[", "BracketLeft");
     expect(screen.getByLabelText(/^Title/)).toBeTruthy();
     press(document.body, "[", "BracketLeft");
-    expect(await within(screen.getByRole("banner")).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
+    expect(
+      await within(screen.getByRole("banner")).findByRole("heading", { level: 1, name: "Posts" }),
+    ).toBeTruthy();
     press(document.body, "]", "BracketRight");
     expect(await screen.findByLabelText(/^Title/)).toBeTruthy();
   });

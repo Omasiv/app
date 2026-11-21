@@ -49,7 +49,11 @@ func validateMedia(ms []Media) error {
 	seen := map[string]bool{}
 	for i := range ms {
 		if ms[i].Name == "" || strings.ContainsAny(ms[i].Name, "*[]:") {
-			return fmt.Errorf("%w: media: a media target needs a name without * [ ] or :, got %q", ErrConfig, ms[i].Name)
+			return fmt.Errorf(
+				"%w: media: a media target needs a name without * [ ] or :, got %q",
+				ErrConfig,
+				ms[i].Name,
+			)
 		}
 		if seen[ms[i].Name] {
 			return fmt.Errorf("%w: media: two media targets are named %q", ErrConfig, ms[i].Name)
@@ -65,8 +69,13 @@ func validateMedia(ms []Media) error {
 func (m *Media) validate() error {
 	switch m.Storage {
 	case StorageRepo:
-		if m.Input == "" || m.Input == "." || !fs.ValidPath(m.Input) || strings.Contains(m.Input, `\`) {
-			return fmt.Errorf("%w: media: input must be a folder inside the site, written with single forward slashes, got %q", ErrConfig, m.Input)
+		if m.Input == "" || m.Input == "." || !fs.ValidPath(m.Input) ||
+			strings.Contains(m.Input, `\`) {
+			return fmt.Errorf(
+				"%w: media: input must be a folder inside the site, written with single forward slashes, got %q",
+				ErrConfig,
+				m.Input,
+			)
 		}
 	case StorageS3:
 		if m.S3 == nil || m.S3.Bucket == "" || m.S3.PublicURL == "" {

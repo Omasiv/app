@@ -31,7 +31,7 @@ func NewPDFThumbnailRenderer() func(context.Context, []byte) ([]byte, error) {
 		}
 		defer os.RemoveAll(dir)
 		input := filepath.Join(dir, "preview.pdf")
-		if err := os.WriteFile(input, data, 0600); err != nil {
+		if err := os.WriteFile(input, data, 0o600); err != nil {
 			return nil, err
 		}
 		output := input + ".png"
@@ -42,7 +42,20 @@ func NewPDFThumbnailRenderer() func(context.Context, []byte) ([]byte, error) {
 		case "linux":
 			stem := filepath.Join(dir, "page")
 			output = stem + ".png"
-			cmd = exec.CommandContext(ctx, "pdftoppm", "-f", "1", "-l", "1", "-scale-to", "320", "-singlefile", "-png", input, stem)
+			cmd = exec.CommandContext(
+				ctx,
+				"pdftoppm",
+				"-f",
+				"1",
+				"-l",
+				"1",
+				"-scale-to",
+				"320",
+				"-singlefile",
+				"-png",
+				input,
+				stem,
+			)
 		default:
 			return nil, fmt.Errorf("PDF thumbnails are unavailable on this platform")
 		}

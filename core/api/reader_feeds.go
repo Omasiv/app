@@ -137,7 +137,10 @@ func (s *Service) subscriptions() ([]reader.Source, error) {
 // editSubscriptions changes the subscription list and commits it. It sets the Reader repository up
 // on this device first if there is none (no setup step before following a feed). fn returns the
 // new list and a commit message; nil sources with no message means nothing changed.
-func (s *Service) editSubscriptions(ctx context.Context, fn func(cur []reader.Source) ([]reader.Source, string, error)) error {
+func (s *Service) editSubscriptions(
+	ctx context.Context,
+	fn func(cur []reader.Source) ([]reader.Source, string, error),
+) error {
 	if st, _ := s.GetReaderRepo(); !st.Set {
 		if _, err := s.CreateReaderRepo(); err != nil {
 			return err

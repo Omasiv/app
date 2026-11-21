@@ -9,12 +9,28 @@ import (
 
 func relationTestSchema() schema.Schema {
 	return schema.Schema{Collections: []schema.Collection{
-		{Name: "posts", Path: "content/posts", Format: schema.YAMLFrontmatter, Fields: []schema.Field{
-			{Name: "title", Type: schema.String},
-			{Name: "series", Label: "Series", Type: schema.Relation, To: "series"},
-			{Name: "related", Label: "Related", Type: schema.List, Of: schema.Relation, To: "posts"},
-		}},
-		{Name: "series", Path: "content/series", Format: schema.YAMLFrontmatter, Fields: []schema.Field{{Name: "title", Type: schema.String}}},
+		{
+			Name:   "posts",
+			Path:   "content/posts",
+			Format: schema.YAMLFrontmatter,
+			Fields: []schema.Field{
+				{Name: "title", Type: schema.String},
+				{Name: "series", Label: "Series", Type: schema.Relation, To: "series"},
+				{
+					Name:  "related",
+					Label: "Related",
+					Type:  schema.List,
+					Of:    schema.Relation,
+					To:    "posts",
+				},
+			},
+		},
+		{
+			Name:   "series",
+			Path:   "content/series",
+			Format: schema.YAMLFrontmatter,
+			Fields: []schema.Field{{Name: "title", Type: schema.String}},
+		},
 	}}
 }
 
@@ -29,9 +45,15 @@ func relationLists(site fstest.MapFS, sch schema.Schema) []EntryList {
 
 func TestBrokenRelations(t *testing.T) {
 	site := fstest.MapFS{
-		"content/posts/a.md":   entryFile("Alpha", "series: content/series/go.md\nrelated: [content/posts/b.md, content/posts/gone.md]\n"),
-		"content/posts/b.md":   entryFile("Beta", "series: content/series/missing.md\n"),
-		"content/posts/c.md":   entryFile("Gamma", "series: content/posts/a.md\n"), // right path, wrong collection
+		"content/posts/a.md": entryFile(
+			"Alpha",
+			"series: content/series/go.md\nrelated: [content/posts/b.md, content/posts/gone.md]\n",
+		),
+		"content/posts/b.md": entryFile("Beta", "series: content/series/missing.md\n"),
+		"content/posts/c.md": entryFile(
+			"Gamma",
+			"series: content/posts/a.md\n",
+		), // right path, wrong collection
 		"content/posts/d.md":   entryFile("Delta", "series: \"\"\nrelated: []\n"),
 		"content/posts/e.md":   entryFile("Echo", ""),
 		"content/series/go.md": entryFile("Go", ""),
@@ -58,7 +80,15 @@ func TestBrokenRelations(t *testing.T) {
 }
 
 func TestBrokenRelationsNone(t *testing.T) {
-	sch := schema.Schema{Collections: []schema.Collection{{Name: "posts", Path: "content/posts", Fields: []schema.Field{{Name: "title", Type: schema.String}}}}}
+	sch := schema.Schema{
+		Collections: []schema.Collection{
+			{
+				Name:   "posts",
+				Path:   "content/posts",
+				Fields: []schema.Field{{Name: "title", Type: schema.String}},
+			},
+		},
+	}
 	site := fstest.MapFS{"content/posts/a.md": entryFile("Alpha", "")}
 	if got := brokenRelations(sch, relationLists(site, sch)); got == nil || len(got) != 0 {
 		t.Errorf("got %#v", got)

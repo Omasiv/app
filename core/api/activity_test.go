@@ -68,7 +68,9 @@ func TestActivityPaginationAndRetention(t *testing.T) {
 	if err != nil || len(first.Items) != 10 || first.NextCursor == "" {
 		t.Fatalf("first=%+v %v", first, err)
 	}
-	second, err := s.ListActivity(ActivityQuery{SiteID: site.ID, Limit: 10, Cursor: first.NextCursor})
+	second, err := s.ListActivity(
+		ActivityQuery{SiteID: site.ID, Limit: 10, Cursor: first.NextCursor},
+	)
 	if err != nil || len(second.Items) != 10 || first.Items[9].ID == second.Items[0].ID {
 		t.Fatalf("second=%+v %v", second, err)
 	}
@@ -82,12 +84,16 @@ func TestActivityWriteFailureDoesNotFailSave(t *testing.T) {
 	if err := os.Remove(s.activityPath()); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Mkdir(s.activityPath(), 0700); err != nil {
+	if err := os.Mkdir(s.activityPath(), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	e := open(t, s, site.ID, "posts", helloPath)
 	body := "saved despite activity failure"
-	result, err := s.SaveDraft(context.Background(), site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Body: &body})
+	result, err := s.SaveDraft(
+		context.Background(),
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Body: &body},
+	)
 	if err != nil || !result.Changed {
 		t.Fatalf("save=%+v %v", result, err)
 	}
@@ -109,7 +115,11 @@ func TestActivityDirectSaveAndEmptySync(t *testing.T) {
 	}
 	entry := open(t, s, site.ID, "posts", helloPath)
 	body := "published directly"
-	result, err := s.SaveDirect(ctx, site.ID, EntryEdit{Ref: entry.Ref, Base: entry.Base, Body: &body})
+	result, err := s.SaveDirect(
+		ctx,
+		site.ID,
+		EntryEdit{Ref: entry.Ref, Base: entry.Base, Body: &body},
+	)
 	if err != nil || !result.Changed {
 		t.Fatalf("direct save=%+v %v", result, err)
 	}

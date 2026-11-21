@@ -22,14 +22,44 @@ const fields: Field[] = [
 ];
 
 const values = {
-  title: "Hello", summary: "Short", count: 2, draft: false, date: "2026-01-05", updated: "2026-01-05T10:00:00Z", kind: "note",
-  tags: ["a"], cover: "/img/a.jpg", author: { name: "Sam" }, links: [{ url: "https://a.example" }], extra: { x: [1, 2] }, legacy: "kept",
+  title: "Hello",
+  summary: "Short",
+  count: 2,
+  draft: false,
+  date: "2026-01-05",
+  updated: "2026-01-05T10:00:00Z",
+  kind: "note",
+  tags: ["a"],
+  cover: "/img/a.jpg",
+  author: { name: "Sam" },
+  links: [{ url: "https://a.example" }],
+  extra: { x: [1, 2] },
+  legacy: "kept",
 };
 const keys = [...Object.keys(values)];
 
-function Harness({ initial = values, readOnly = false, onValues }: { initial?: Record<string, unknown>; readOnly?: boolean; onValues?: (v: Record<string, unknown>) => void }) {
+function Harness({
+  initial = values,
+  readOnly = false,
+  onValues,
+}: {
+  initial?: Record<string, unknown>;
+  readOnly?: boolean;
+  onValues?: (v: Record<string, unknown>) => void;
+}) {
   const [v, setV] = useState<Record<string, unknown>>(initial);
-  return <EntryForm fields={fields} values={v} keys={keys} readOnly={readOnly} onChange={(n) => { setV(n); onValues?.(n); }} />;
+  return (
+    <EntryForm
+      fields={fields}
+      values={v}
+      keys={keys}
+      readOnly={readOnly}
+      onChange={(n) => {
+        setV(n);
+        onValues?.(n);
+      }}
+    />
+  );
 }
 
 describe("EntryForm", () => {
@@ -41,7 +71,9 @@ describe("EntryForm", () => {
     expect((screen.getByLabelText("count") as HTMLInputElement).type).toBe("number");
     expect((screen.getByLabelText("draft") as HTMLInputElement).type).toBe("checkbox");
     expect((screen.getByLabelText("date") as HTMLInputElement).type).toBe("date");
-    expect((screen.getByLabelText("updated") as HTMLInputElement).value).toBe("2026-01-05T10:00:00Z");
+    expect((screen.getByLabelText("updated") as HTMLInputElement).value).toBe(
+      "2026-01-05T10:00:00Z",
+    );
     expect(screen.getByLabelText("kind").tagName).toBe("SELECT");
     expect(screen.getByRole("button", { name: "Remove a" })).toBeTruthy();
     expect((screen.getByLabelText("cover") as HTMLInputElement).value).toBe("/img/a.jpg");

@@ -50,7 +50,10 @@ func Fetch(ctx context.Context, c *http.Client, rawURL string) (Page, error) {
 		return Page{}, fmt.Errorf("clip: fetch: %w", err)
 	}
 	if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
-		return Page{}, fmt.Errorf("clip: fetch %s: only http and https links can be saved", req.URL.Scheme)
+		return Page{}, fmt.Errorf(
+			"clip: fetch %s: only http and https links can be saved",
+			req.URL.Scheme,
+		)
 	}
 	req.Header.Set("User-Agent", UserAgent)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml")

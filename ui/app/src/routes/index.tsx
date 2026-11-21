@@ -3,8 +3,21 @@ import { Frame } from "./Frame";
 import { HomeRoute } from "./HomeRoute";
 import { Loading, Welcome } from "./Welcome";
 import {
-  CollectionRoute, DraftsRoute, EntryRoute, FileRoute, HealthRoute, DeploysRoute, LibraryRoute, MediaRoute, ReaderRoute, NewEntryRoute,
-  ExploreRoute, OverviewRoute, SettingsRoute, SiteLayout, TaxonomiesRoute,
+  CollectionRoute,
+  DraftsRoute,
+  EntryRoute,
+  FileRoute,
+  HealthRoute,
+  DeploysRoute,
+  LibraryRoute,
+  MediaRoute,
+  ReaderRoute,
+  NewEntryRoute,
+  ExploreRoute,
+  OverviewRoute,
+  SettingsRoute,
+  SiteLayout,
+  TaxonomiesRoute,
 } from "./SiteRoutes";
 
 /**
@@ -17,7 +30,16 @@ export const appRoutes = (root: RouteObject["element"]): RouteObject[] => [
     children: [
       { path: "loading", element: <Loading /> },
       { path: "welcome/:step", element: <Welcome /> },
-      { element: <Frame mode="home" />, children: [{ path: "home", element: <HomeRoute /> }, { path: "library", element: <LibraryRoute /> }, { path: "reader", element: <ReaderRoute /> }, { path: "reader/explore", element: <ExploreRoute /> }, { path: "settings/:tab", element: <SettingsRoute /> }] },
+      {
+        element: <Frame mode="home" />,
+        children: [
+          { path: "home", element: <HomeRoute /> },
+          { path: "library", element: <LibraryRoute /> },
+          { path: "reader", element: <ReaderRoute /> },
+          { path: "reader/explore", element: <ExploreRoute /> },
+          { path: "settings/:tab", element: <SettingsRoute /> },
+        ],
+      },
       {
         element: <Frame mode="site" />,
         children: [
@@ -35,7 +57,7 @@ export const appRoutes = (root: RouteObject["element"]): RouteObject[] => [
               { path: "health", element: <HealthRoute /> },
               { path: "deploys", element: <DeploysRoute /> },
               { path: "files/:name", element: <FileRoute /> },
-                            { path: "settings/:tab", element: <SettingsRoute /> },
+              { path: "settings/:tab", element: <SettingsRoute /> },
             ],
           },
         ],

@@ -121,7 +121,15 @@ func (d *Directory) publications(ctx context.Context, did string) []Publication 
 		if !v.Preferences.ShowInDiscover || strings.TrimSpace(v.Name) == "" {
 			continue
 		}
-		out = append(out, Publication{Name: strings.TrimSpace(v.Name), Description: strings.TrimSpace(v.Description), SiteURL: v.URL, Address: r.URI})
+		out = append(
+			out,
+			Publication{
+				Name:        strings.TrimSpace(v.Name),
+				Description: strings.TrimSpace(v.Description),
+				SiteURL:     v.URL,
+				Address:     r.URI,
+			},
+		)
 	}
 	return out
 }

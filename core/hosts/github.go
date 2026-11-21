@@ -169,13 +169,21 @@ func (g *GitHubClient) StartDevice(ctx context.Context) (DeviceCode, error) {
 		ExpiresIn       int64  `json:"expires_in"`
 		Interval        int64  `json:"interval"`
 	}
-	status, err := g.post(ctx, "/login/device/code", url.Values{"client_id": {g.cfg.ClientID}}, &out)
+	status, err := g.post(
+		ctx,
+		"/login/device/code",
+		url.Values{"client_id": {g.cfg.ClientID}},
+		&out,
+	)
 	if err != nil {
 		return DeviceCode{}, fmt.Errorf("hosts: start GitHub sign-in: %w", err)
 	}
 	if status == http.StatusNotFound {
 		// What GitHub answers for a client ID it does not know.
-		return DeviceCode{}, fmt.Errorf("hosts: start GitHub sign-in: %w", &APIError{Code: "incorrect_client_credentials"})
+		return DeviceCode{}, fmt.Errorf(
+			"hosts: start GitHub sign-in: %w",
+			&APIError{Code: "incorrect_client_credentials"},
+		)
 	}
 	if err := out.err(status); err != nil {
 		return DeviceCode{}, fmt.Errorf("hosts: start GitHub sign-in: %w", err)
@@ -188,7 +196,9 @@ func (g *GitHubClient) StartDevice(ctx context.Context) (DeviceCode, error) {
 	}
 	return DeviceCode{
 		DeviceCode: out.DeviceCode, UserCode: out.UserCode, VerificationURI: out.VerificationURI,
-		ExpiresIn: time.Duration(out.ExpiresIn) * time.Second, Interval: time.Duration(out.Interval) * time.Second,
+		ExpiresIn: time.Duration(
+			out.ExpiresIn,
+		) * time.Second, Interval: time.Duration(out.Interval) * time.Second,
 	}, nil
 }
 
@@ -217,7 +227,9 @@ func (g *GitHubClient) Refresh(ctx context.Context, refreshToken string) (Token,
 		return Token{}, ErrBadRefresh
 	}
 	t, err := g.tokenRequest(ctx, url.Values{
-		"client_id": {g.cfg.ClientID}, "grant_type": {"refresh_token"}, "refresh_token": {refreshToken},
+		"client_id": {
+			g.cfg.ClientID,
+		}, "grant_type": {"refresh_token"}, "refresh_token": {refreshToken},
 	})
 	if err != nil {
 		return Token{}, fmt.Errorf("hosts: refresh GitHub token: %w", err)
@@ -333,21 +345,42 @@ func (e oauthError) err(status int, sent ...string) error {
 }
 
 // post sends a form to a login endpoint and decodes the JSON answer into out.
-func (g *GitHubClient) post(ctx context.Context, path string, form url.Values, out any) (int, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.cfg.LoginURL+path, strings.NewReader(form.Encode()))
+func (g *GitHubClient) post(
+	ctx context.Context,
+	path string,
+	form url.Values,
+	out any,
+) (int, error) {
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		g.cfg.LoginURL+path,
+		strings.NewReader(form.Encode()),
+	)
 	if err != nil {
 		return 0, err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
-	status, _, err := g.do(req, out, maxResponse, form.Get("device_code"), form.Get("refresh_token"))
+	status, _, err := g.do(
+		req,
+		out,
+		maxResponse,
+		form.Get("device_code"),
+		form.Get("refresh_token"),
+	)
 	return status, err
 }
 
 // do runs the request and decodes a JSON answer of bounded size. Errors never
 // quote the answer (a server or proxy may echo the request, secrets included),
 // and the secrets that were sent are removed from transport errors too.
-func (g *GitHubClient) do(req *http.Request, out any, limit int64, sent ...string) (int, http.Header, error) {
+func (g *GitHubClient) do(
+	req *http.Request,
+	out any,
+	limit int64,
+	sent ...string,
+) (int, http.Header, error) {
 	resp, err := g.hc.Do(req)
 	if err != nil {
 		if ctxErr := req.Context().Err(); ctxErr != nil {
@@ -373,7 +406,10 @@ func (g *GitHubClient) do(req *http.Request, out any, limit int64, sent ...strin
 		return 0, nil, fmt.Errorf("the answer is too large (HTTP %d)", resp.StatusCode)
 	}
 	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
-		return 0, nil, fmt.Errorf("the server redirected the request, which is not followed (HTTP %d)", resp.StatusCode)
+		return 0, nil, fmt.Errorf(
+			"the server redirected the request, which is not followed (HTTP %d)",
+			resp.StatusCode,
+		)
 	}
 	if resp.StatusCode >= 500 {
 		return 0, nil, fmt.Errorf("the server failed (HTTP %d)", resp.StatusCode)
@@ -405,7 +441,10 @@ type Repository struct {
 
 // Installations lists the app's installations the user can see, up to
 // maxInstallations; truncated reports that there were more.
-func (g *GitHubClient) Installations(ctx context.Context, access string) (_ []Installation, truncated bool, _ error) {
+func (g *GitHubClient) Installations(
+	ctx context.Context,
+	access string,
+) (_ []Installation, truncated bool, _ error) {
 	var all []Installation
 	next := g.cfg.APIURL + "/user/installations?per_page=" + fmt.Sprint(perPage)
 	for next != "" {
@@ -427,7 +466,15 @@ func (g *GitHubClient) Installations(ctx context.Context, access string) (_ []In
 			return nil, false, fmt.Errorf("hosts: list GitHub App installations: %w", errEmptyPage)
 		}
 		for _, in := range out.Installations {
-			all = append(all, Installation{ID: in.ID, Account: in.Account.Login, AccountType: in.Account.Type, AllRepositories: in.Selection == "all"})
+			all = append(
+				all,
+				Installation{
+					ID:              in.ID,
+					Account:         in.Account.Login,
+					AccountType:     in.Account.Type,
+					AllRepositories: in.Selection == "all",
+				},
+			)
 		}
 		if len(all) >= maxInstallations {
 			return all[:maxInstallations], len(all) > maxInstallations || next != "", nil
@@ -438,9 +485,19 @@ func (g *GitHubClient) Installations(ctx context.Context, access string) (_ []In
 
 // InstallationRepos lists up to limit repositories of one installation;
 // truncated reports that there were more.
-func (g *GitHubClient) InstallationRepos(ctx context.Context, access string, installationID int64, limit int) (_ []Repository, truncated bool, _ error) {
+func (g *GitHubClient) InstallationRepos(
+	ctx context.Context,
+	access string,
+	installationID int64,
+	limit int,
+) (_ []Repository, truncated bool, _ error) {
 	var all []Repository
-	next := fmt.Sprintf("%s/user/installations/%d/repositories?per_page=%d", g.cfg.APIURL, installationID, perPage)
+	next := fmt.Sprintf(
+		"%s/user/installations/%d/repositories?per_page=%d",
+		g.cfg.APIURL,
+		installationID,
+		perPage,
+	)
 	for next != "" && len(all) < limit {
 		var out struct {
 			Repositories []struct {
@@ -462,10 +519,18 @@ func (g *GitHubClient) InstallationRepos(ctx context.Context, access string, ins
 		}
 		var err error
 		if next, err = g.getPage(ctx, access, next, &out); err != nil {
-			return nil, false, fmt.Errorf("hosts: list repositories of GitHub App installation %d: %w", installationID, err)
+			return nil, false, fmt.Errorf(
+				"hosts: list repositories of GitHub App installation %d: %w",
+				installationID,
+				err,
+			)
 		}
 		if len(out.Repositories) == 0 && next != "" {
-			return nil, false, fmt.Errorf("hosts: list repositories of GitHub App installation %d: %w", installationID, errEmptyPage)
+			return nil, false, fmt.Errorf(
+				"hosts: list repositories of GitHub App installation %d: %w",
+				installationID,
+				errEmptyPage,
+			)
 		}
 		for _, r := range out.Repositories {
 			all = append(all, Repository{
@@ -487,7 +552,11 @@ var errEmptyPage = errors.New("an empty page pointed to another; listing stopped
 // getPage fetches one page of a list into out and returns the next page's
 // URL ("" = last page). A next link on another origin than APIURL is an
 // error: following it would send the token there.
-func (g *GitHubClient) getPage(ctx context.Context, access, pageURL string, out any) (string, error) {
+func (g *GitHubClient) getPage(
+	ctx context.Context,
+	access, pageURL string,
+	out any,
+) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, pageURL, nil)
 	if err != nil {
 		return "", errors.New("bad page URL")
@@ -510,7 +579,8 @@ func (g *GitHubClient) getPage(ctx context.Context, access, pageURL string, out 
 	}
 	nu, err := url.Parse(next)
 	base, berr := url.Parse(g.cfg.APIURL)
-	if err != nil || berr != nil || nu.Scheme != base.Scheme || !strings.EqualFold(nu.Host, base.Host) {
+	if err != nil || berr != nil || nu.Scheme != base.Scheme ||
+		!strings.EqualFold(nu.Host, base.Host) {
 		return "", errors.New("the next page is on another host; not followed")
 	}
 	return next, nil

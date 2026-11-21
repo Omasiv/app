@@ -38,7 +38,11 @@ func TestGradientBackgroundsFillTheCanvas(t *testing.T) {
 	base := Edit{Format: FormatPNG, CanvasW: 100, CanvasH: 50}
 
 	lin := base
-	lin.Gradient = &Gradient{Kind: GradientLinear, Angle: 90, Stops: []Stop{{"#ff0000", 0}, {"#0000ff", 100}}}
+	lin.Gradient = &Gradient{
+		Kind:  GradientLinear,
+		Angle: 90,
+		Stops: []Stop{{"#ff0000", 0}, {"#0000ff", 100}},
+	}
 	res, err := Apply(src, lin)
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +52,8 @@ func TestGradientBackgroundsFillTheCanvas(t *testing.T) {
 		t.Fatalf("size = %v", b)
 	}
 	// Left to right: red at the left edge, blue at the right, the same down a column.
-	if !near(img.At(0, 25), 255, 0, 0, 8) || !near(img.At(99, 25), 0, 0, 255, 8) || !sameColor(img.At(0, 0), img.At(0, 49)) {
+	if !near(img.At(0, 25), 255, 0, 0, 8) || !near(img.At(99, 25), 0, 0, 255, 8) ||
+		!sameColor(img.At(0, 0), img.At(0, 49)) {
 		t.Errorf("linear 90deg wrong: left %v right %v", img.At(0, 25), img.At(99, 25))
 	}
 
@@ -77,14 +82,25 @@ func TestGradientBackgroundsFillTheCanvas(t *testing.T) {
 	}
 
 	mesh := base
-	mesh.Gradient = &Gradient{Kind: GradientMesh, Colors: []string{"#ff0000", "#00ff00", "#0000ff", "#ffff00"}}
+	mesh.Gradient = &Gradient{
+		Kind:   GradientMesh,
+		Colors: []string{"#ff0000", "#00ff00", "#0000ff", "#ffff00"},
+	}
 	res, err = Apply(src, mesh)
 	if err != nil {
 		t.Fatal(err)
 	}
 	img = decodePNG(t, res.Data)
-	if !near(img.At(0, 0), 255, 0, 0, 25) || !near(img.At(99, 0), 0, 255, 0, 25) || !near(img.At(0, 49), 0, 0, 255, 25) || !near(img.At(99, 49), 255, 255, 0, 25) {
-		t.Errorf("mesh corners wrong: %v %v %v %v", img.At(0, 0), img.At(99, 0), img.At(0, 49), img.At(99, 49))
+	if !near(img.At(0, 0), 255, 0, 0, 25) || !near(img.At(99, 0), 0, 255, 0, 25) ||
+		!near(img.At(0, 49), 0, 0, 255, 25) ||
+		!near(img.At(99, 49), 255, 255, 0, 25) {
+		t.Errorf(
+			"mesh corners wrong: %v %v %v %v",
+			img.At(0, 0),
+			img.At(99, 0),
+			img.At(0, 49),
+			img.At(99, 49),
+		)
 	}
 }
 
@@ -96,7 +112,17 @@ func TestGradientFillsTransparencyWithoutACanvasAndLeavesOpaquePixels(t *testing
 			img.SetNRGBA(x, y, color.NRGBA{0, 200, 0, 255})
 		}
 	}
-	res, err := Apply(pngOf(t, img), Edit{Format: FormatPNG, Gradient: &Gradient{Kind: GradientLinear, Angle: 0, Stops: []Stop{{"#ff0000", 0}, {"#ff0000", 100}}}})
+	res, err := Apply(
+		pngOf(t, img),
+		Edit{
+			Format: FormatPNG,
+			Gradient: &Gradient{
+				Kind:  GradientLinear,
+				Angle: 0,
+				Stops: []Stop{{"#ff0000", 0}, {"#ff0000", 100}},
+			},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

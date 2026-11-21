@@ -2,8 +2,15 @@ import { useCallback, useContext, useEffect, useState, type ReactNode } from "re
 import { Card, Chip, Note, Row, SaveContext, Sec, useHeaderSave } from "./ss";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
-  conflictOf, errorText,
-  type Bridge, type Collection, type FeedSettings, type FeedSource, type FeedStatus, type LiveCheck, type SiteSummary,
+  conflictOf,
+  errorText,
+  type Bridge,
+  type Collection,
+  type FeedSettings,
+  type FeedSource,
+  type FeedStatus,
+  type LiveCheck,
+  type SiteSummary,
 } from "@pressroom/bridge";
 
 /** A feed the site made its own way: what its files say, read-only. */
@@ -20,11 +27,24 @@ function OwnFeed({ status }: { status: FeedStatus }) {
   if (r.collections) rows.push(["Collections", s.collections.map((c) => c.name).join(", ")]);
   return (
     <div aria-label="The site's own feed" role="group" className="ss-own">
-      <Note>This site already has a feed, made by <strong>{status.how}</strong>. The app shows it but doesn't change it: edit its files to change it.</Note>
+      <Note>
+        This site already has a feed, made by <strong>{status.how}</strong>. The app shows it but
+        doesn't change it: edit its files to change it.
+      </Note>
       <Card>
-        {rows.map(([k, v]) => <Row key={k} k={k}>{v}</Row>)}
-        <Row k="Files"><span className="ss-mono">{status.files.join(" · ")}</span></Row>
-        {rows.length < 3 && <Row><span className="pr-muted">Other settings are in code the app can't read.</span></Row>}
+        {rows.map(([k, v]) => (
+          <Row key={k} k={k}>
+            {v}
+          </Row>
+        ))}
+        <Row k="Files">
+          <span className="ss-mono">{status.files.join(" · ")}</span>
+        </Row>
+        {rows.length < 3 && (
+          <Row>
+            <span className="pr-muted">Other settings are in code the app can't read.</span>
+          </Row>
+        )}
         {status.preview && (
           <details className="ss-details">
             <summary>Show {status.previewFile}</summary>
@@ -60,7 +80,10 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
     setStale(false);
     try {
       show(await bridge.getFeed(site.id));
-      setCollections((await bridge.getSchema(site.id).catch(() => ({ collections: [] as Collection[] }))).collections);
+      setCollections(
+        (await bridge.getSchema(site.id).catch(() => ({ collections: [] as Collection[] })))
+          .collections,
+      );
     } catch (e) {
       setError(errorText(e));
     }
@@ -78,7 +101,11 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
     try {
       const st = await bridge.saveFeed(site.id, status.settings, next);
       show(st);
-      setSaved(next.enabled ? `Saved. The feed changes once ${site.branch} is deployed.` : "The feed is off.");
+      setSaved(
+        next.enabled
+          ? `Saved. The feed changes once ${site.branch} is deployed.`
+          : "The feed is off.",
+      );
     } catch (e) {
       setError(explain(e, "Saving the feed"));
       setStale(conflictOf(e)?.kind === "stale");
@@ -87,9 +114,25 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
     }
   };
 
-  const editing = !!status && !settingUp && (status.kind === "builtin" || status.kind === "app" || (status.kind === "custom" && status.can.enabled));
-  useHeaderSave({ dirty: editing && dirty && online, busy, save: () => (form ? save(form) : undefined) });
-  if (!status || !form) return error ? <Note tone="r" role="alert">{error}</Note> : <p className="pr-muted">Loading…</p>;
+  const editing =
+    !!status &&
+    !settingUp &&
+    (status.kind === "builtin" ||
+      status.kind === "app" ||
+      (status.kind === "custom" && status.can.enabled));
+  useHeaderSave({
+    dirty: editing && dirty && online,
+    busy,
+    save: () => (form ? save(form) : undefined),
+  });
+  if (!status || !form)
+    return error ? (
+      <Note tone="r" role="alert">
+        {error}
+      </Note>
+    ) : (
+      <p className="pr-muted">Loading…</p>
+    );
   const can = status.can;
   const app = status.kind === "app" || status.kind === "none";
   const set = (p: Partial<FeedSettings>) => setForm({ ...form, ...p });
@@ -97,7 +140,10 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
   const picked = (name: string) => form.collections.find((c) => c.name === name);
   const toggleCollection = (c: Collection, on: boolean) => {
     const rest = form.collections.filter((x) => x.name !== c.name);
-    const added: FeedSource = { name: c.name, ...(status.generator === "astro" ? { url: `/${c.name}/{slug}/` } : {}) };
+    const added: FeedSource = {
+      name: c.name,
+      ...(status.generator === "astro" ? { url: `/${c.name}/{slug}/` } : {}),
+    };
     set({ collections: on ? [...rest, added] : rest });
   };
 
@@ -105,32 +151,98 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
     <>
       <div className="ss-grid2">
         {(can.title || form.title) && (
-          <label>Title<input className="ss-inp" value={form.title} disabled={!can.title} onChange={(e) => set({ title: e.target.value })} placeholder={site.name} /></label>
+          <label>
+            Title
+            <input
+              className="ss-inp"
+              value={form.title}
+              disabled={!can.title}
+              onChange={(e) => set({ title: e.target.value })}
+              placeholder={site.name}
+            />
+          </label>
         )}
         {can.limit && (
-          <label>Items in the feed
-            <input className="ss-inp" type="number" min={0} max={10000} value={form.limit} onChange={(e) => set({ limit: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })} />
-            <span className="ss-fine">{status.generator === "jekyll" ? "At least 1" : "0 means all"}</span>
+          <label>
+            Items in the feed
+            <input
+              className="ss-inp"
+              type="number"
+              min={0}
+              max={10000}
+              value={form.limit}
+              onChange={(e) => set({ limit: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })}
+            />
+            <span className="ss-fine">
+              {status.generator === "jekyll" ? "At least 1" : "0 means all"}
+            </span>
           </label>
         )}
         {(can.description || form.description) && (
-          <label className="ss-full">Description<input className="ss-inp" value={form.description} disabled={!can.description} onChange={(e) => set({ description: e.target.value })} /></label>
+          <label className="ss-full">
+            Description
+            <input
+              className="ss-inp"
+              value={form.description}
+              disabled={!can.description}
+              onChange={(e) => set({ description: e.target.value })}
+            />
+          </label>
         )}
         {(can.siteUrl || form.siteUrl) && (
-          <label className="ss-full">Site address<input className="ss-inp m" value={form.siteUrl} disabled={!can.siteUrl} onChange={(e) => set({ siteUrl: e.target.value })} placeholder={site.liveUrl || "https://example.com"} />{can.siteUrl && !form.siteUrl && site.liveUrl && <button type="button" className="ss-self" onClick={() => set({ siteUrl: site.liveUrl! })}>Use the live site address</button>}</label>
+          <label className="ss-full">
+            Site address
+            <input
+              className="ss-inp m"
+              value={form.siteUrl}
+              disabled={!can.siteUrl}
+              onChange={(e) => set({ siteUrl: e.target.value })}
+              placeholder={site.liveUrl || "https://example.com"}
+            />
+            {can.siteUrl && !form.siteUrl && site.liveUrl && (
+              <button
+                type="button"
+                className="ss-self"
+                onClick={() => set({ siteUrl: site.liveUrl! })}
+              >
+                Use the live site address
+              </button>
+            )}
+          </label>
         )}
         {can.collections && (
           <fieldset className="ss-full ss-checks">
             <legend>Collections in the feed</legend>
-            {collections.length === 0 && <span className="pr-muted">This site has no collections yet.</span>}
+            {collections.length === 0 && (
+              <span className="pr-muted">This site has no collections yet.</span>
+            )}
             {collections.map((c) => {
               const p = picked(c.name);
               return (
                 <span key={c.name} className="ss-check">
-                  <label><input type="checkbox" className="ss-cb" checked={!!p} onChange={(e) => toggleCollection(c, e.target.checked)} /> {c.label || c.name}</label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      className="ss-cb"
+                      checked={!!p}
+                      onChange={(e) => toggleCollection(c, e.target.checked)}
+                    />{" "}
+                    {c.label || c.name}
+                  </label>
                   {p && status.generator === "astro" && (
-                    <input className="ss-inp m" aria-label={`Entry address for ${c.name}`} value={p.url ?? ""} spellCheck={false}
-                      onChange={(e) => set({ collections: form.collections.map((x) => (x.name === c.name ? { ...x, url: e.target.value } : x)) })} />
+                    <input
+                      className="ss-inp m"
+                      aria-label={`Entry address for ${c.name}`}
+                      value={p.url ?? ""}
+                      spellCheck={false}
+                      onChange={(e) =>
+                        set({
+                          collections: form.collections.map((x) =>
+                            x.name === c.name ? { ...x, url: e.target.value } : x,
+                          ),
+                        })
+                      }
+                    />
                   )}
                 </span>
               );
@@ -138,44 +250,135 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
           </fieldset>
         )}
         {can.fullContent && (
-          <label className="ss-full ss-inline"><input type="checkbox" className="ss-cb" checked={form.fullContent} onChange={(e) => set({ fullContent: e.target.checked })} /> Full content in each item (otherwise its description or excerpt)</label>
+          <label className="ss-full ss-inline">
+            <input
+              type="checkbox"
+              className="ss-cb"
+              checked={form.fullContent}
+              onChange={(e) => set({ fullContent: e.target.checked })}
+            />{" "}
+            Full content in each item (otherwise its description or excerpt)
+          </label>
         )}
       </div>
-      {status.fixed?.map((f) => <Row key={f}><span className="pr-muted">{f}</span></Row>)}
+      {status.fixed?.map((f) => (
+        <Row key={f}>
+          <span className="pr-muted">{f}</span>
+        </Row>
+      ))}
     </>
   );
 
   const on = status.settings.enabled;
-  const editable = status.kind === "builtin" || status.kind === "app" || (status.kind === "custom" && can.enabled);
+  const editable =
+    status.kind === "builtin" || status.kind === "app" || (status.kind === "custom" && can.enabled);
   return (
     <>
-      {error && <Note tone="r" role="alert" action={stale ? <button type="button" onClick={() => void load()}>Reload (discards these changes)</button> : undefined}>{error}</Note>}
-      {saved && <Note tone="g" role="status">{saved}</Note>}
+      {error && (
+        <Note
+          tone="r"
+          role="alert"
+          action={
+            stale ? (
+              <button type="button" onClick={() => void load()}>
+                Reload (discards these changes)
+              </button>
+            ) : undefined
+          }
+        >
+          {error}
+        </Note>
+      )}
+      {saved && (
+        <Note tone="g" role="status">
+          {saved}
+        </Note>
+      )}
       <Sec title="RSS feed" desc="What your generator publishes, read from the repository.">
-        {status.kind === "unknown" && <Card><Row><span className="pr-muted">{status.how} No feed was found{status.generator ? "" : ", and the site's generator wasn't recognised"}.</span></Row></Card>}
+        {status.kind === "unknown" && (
+          <Card>
+            <Row>
+              <span className="pr-muted">
+                {status.how} No feed was found
+                {status.generator ? "" : ", and the site's generator wasn't recognised"}.
+              </span>
+            </Row>
+          </Card>
+        )}
 
         {status.kind === "custom" && !can.enabled && <OwnFeed status={status} />}
 
         {editable && (
           <Card>
             <Row
-              sub={<>{on ? "The feed is on" : "The feed is off"}: {status.how}.{on && status.feedPath && <> Readers subscribe at <code>{status.feedPath}</code>.</>}</>}
-              action={<>
-                <Chip tone={on ? "g" : "a"}>{on ? "Set up" : "Off"}</Chip>
-                {on && status.feedPath && <button type="button" disabled={busy || !online} onClick={() => void bridge.checkFeedLive(site.id).then(setLive, (e) => setError(explain(e, "Checking the live site")))}>Check live site</button>}
-              </>}
+              sub={
+                <>
+                  {on ? "The feed is on" : "The feed is off"}: {status.how}.
+                  {on && status.feedPath && (
+                    <>
+                      {" "}
+                      Readers subscribe at <code>{status.feedPath}</code>.
+                    </>
+                  )}
+                </>
+              }
+              action={
+                <>
+                  <Chip tone={on ? "g" : "a"}>{on ? "Set up" : "Off"}</Chip>
+                  {on && status.feedPath && (
+                    <button
+                      type="button"
+                      disabled={busy || !online}
+                      onClick={() =>
+                        void bridge
+                          .checkFeedLive(site.id)
+                          .then(setLive, (e) => setError(explain(e, "Checking the live site")))
+                      }
+                    >
+                      Check live site
+                    </button>
+                  )}
+                </>
+              }
             >
               <b>{status.how}</b>
             </Row>
-            {status.feedPath && <Row k="Path"><span className="ss-mono">{status.feedPath}</span></Row>}
-            {app && status.kind === "app" && <Row k="Files"><span className="ss-mono">{status.files.join(" · ")}</span></Row>}
-            {live && <div className="ss-pad"><Note tone={live.ok ? "g" : "r"} role="status">{live.ok ? "✓" : "✗"} {live.url}: {live.detail}</Note></div>}
+            {status.feedPath && (
+              <Row k="Path">
+                <span className="ss-mono">{status.feedPath}</span>
+              </Row>
+            )}
+            {app && status.kind === "app" && (
+              <Row k="Files">
+                <span className="ss-mono">{status.files.join(" · ")}</span>
+              </Row>
+            )}
+            {live && (
+              <div className="ss-pad">
+                <Note tone={live.ok ? "g" : "r"} role="status">
+                  {live.ok ? "✓" : "✗"} {live.url}: {live.detail}
+                </Note>
+              </div>
+            )}
           </Card>
         )}
 
         {status.kind === "none" && !settingUp && (
           <Card>
-            <Row action={<button type="button" className="pr-primary" onClick={() => { setSettingUp(true); set({ enabled: true, title: form.title || site.name }); }}>Set up a feed</button>}>
+            <Row
+              action={
+                <button
+                  type="button"
+                  className="pr-primary"
+                  onClick={() => {
+                    setSettingUp(true);
+                    set({ enabled: true, title: form.title || site.name });
+                  }}
+                >
+                  Set up a feed
+                </button>
+              }
+            >
               <span className="pr-muted">This site has no RSS feed. {status.how}.</span>
             </Row>
           </Card>
@@ -184,18 +387,52 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
 
       {editable && (
         <Sec title="Feed details" desc="Shown to people who subscribe.">
-          <form onSubmit={(e) => { e.preventDefault(); void save(form); }}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save(form);
+            }}
+          >
             <Card>
               {can.enabled && (
-                <Row action={<input type="checkbox" className="ss-cb" aria-label="Publish a feed" checked={form.enabled} onChange={(e) => set({ enabled: e.target.checked })} />}>
+                <Row
+                  action={
+                    <input
+                      type="checkbox"
+                      className="ss-cb"
+                      aria-label="Publish a feed"
+                      checked={form.enabled}
+                      onChange={(e) => set({ enabled: e.target.checked })}
+                    />
+                  }
+                >
                   <b>Publish a feed</b>
                 </Row>
               )}
               {(form.enabled || status.kind === "builtin") && fields}
-              <Row action={<>
-                <button type="button" className="ss-ghost" disabled={!dirty || busy} onClick={() => setForm(structuredClone(status.settings))}>Discard changes</button>
-                {!inShell && <button type="submit" className="pr-primary" disabled={!dirty || busy || !online}>{busy ? "Saving…" : "Save feed"}</button>}
-              </>}>
+              <Row
+                action={
+                  <>
+                    <button
+                      type="button"
+                      className="ss-ghost"
+                      disabled={!dirty || busy}
+                      onClick={() => setForm(structuredClone(status.settings))}
+                    >
+                      Discard changes
+                    </button>
+                    {!inShell && (
+                      <button
+                        type="submit"
+                        className="pr-primary"
+                        disabled={!dirty || busy || !online}
+                      >
+                        {busy ? "Saving…" : "Save feed"}
+                      </button>
+                    )}
+                  </>
+                }
+              >
                 <span className="pr-muted">Other settings are in code the app can't read.</span>
               </Row>
             </Card>
@@ -205,23 +442,62 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
 
       {status.kind === "none" && settingUp && (
         <Sec title="Set up a feed">
-          <form onSubmit={(e) => { e.preventDefault(); void save(form); }} aria-label="Set up a feed">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save(form);
+            }}
+            aria-label="Set up a feed"
+          >
             <Card>
               {fields}
-              <Row action={<>
-                <button type="button" disabled={busy} onClick={() => show(status)}>Cancel</button>
-                <button type="submit" className="pr-primary" disabled={busy || !online}>{busy ? "Saving…" : "Add the feed"}</button>
-              </>}><span /></Row>
+              <Row
+                action={
+                  <>
+                    <button type="button" disabled={busy} onClick={() => show(status)}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="pr-primary" disabled={busy || !online}>
+                      {busy ? "Saving…" : "Add the feed"}
+                    </button>
+                  </>
+                }
+              >
+                <span />
+              </Row>
             </Card>
           </form>
         </Sec>
       )}
 
       <OfflineNote online={online} needs="Saving the feed and checking the live site" />
-      {status.notes?.length ? <ul className="pr-muted ss-notes">{status.notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
+      {status.notes?.length ? (
+        <ul className="pr-muted ss-notes">
+          {status.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      ) : null}
       {status.kind === "custom" && !can.enabled && status.settings.enabled && status.feedPath && (
-        <div><button type="button" disabled={busy || !online} onClick={() => void bridge.checkFeedLive(site.id).then(setLive, (e) => setError(explain(e, "Checking the live site")))}>Check live site</button>
-          {live && <span role="status"> {live.ok ? "✓" : "✗"} {live.url}: {live.detail}</span>}</div>
+        <div>
+          <button
+            type="button"
+            disabled={busy || !online}
+            onClick={() =>
+              void bridge
+                .checkFeedLive(site.id)
+                .then(setLive, (e) => setError(explain(e, "Checking the live site")))
+            }
+          >
+            Check live site
+          </button>
+          {live && (
+            <span role="status">
+              {" "}
+              {live.ok ? "✓" : "✗"} {live.url}: {live.detail}
+            </span>
+          )}
+        </div>
       )}
     </>
   );

@@ -14,7 +14,11 @@ function mockDark(initial: boolean) {
     addEventListener: (_: string, l: Listener) => listeners.add(l),
     removeEventListener: (_: string, l: Listener) => listeners.delete(l),
   };
-  window.matchMedia = ((q: string) => ({ ...mq, media: q, matches: mq.matches })) as unknown as typeof window.matchMedia;
+  window.matchMedia = ((q: string) => ({
+    ...mq,
+    media: q,
+    matches: mq.matches,
+  })) as unknown as typeof window.matchMedia;
   return {
     set(dark: boolean) {
       mq.matches = dark;
@@ -22,7 +26,9 @@ function mockDark(initial: boolean) {
     },
   };
 }
-const memory = (init: Record<string, string> = {}): PreferenceStore & { data: Record<string, string> } => {
+const memory = (
+  init: Record<string, string> = {},
+): PreferenceStore & { data: Record<string, string> } => {
   const data = { ...init };
   return { data, get: (k) => data[k] ?? null, set: (k, v) => void (data[k] = v) };
 };
@@ -59,7 +65,11 @@ describe("mode helpers", () => {
 describe("ThemeProvider", () => {
   it("follows the OS in system mode, also when it changes", () => {
     const os = mockDark(false);
-    render(<ThemeProvider store={memory()}><Probe /></ThemeProvider>);
+    render(
+      <ThemeProvider store={memory()}>
+        <Probe />
+      </ThemeProvider>,
+    );
     expect(screen.getByTestId("mode").textContent).toBe("system");
     expect(screen.getByTestId("resolved").textContent).toBe("light");
     expect(document.documentElement.dataset.theme).toBe("light");
@@ -72,7 +82,11 @@ describe("ThemeProvider", () => {
   it("saves a chosen mode and applies it", () => {
     mockDark(false);
     const store = memory();
-    render(<ThemeProvider store={store}><Probe /></ThemeProvider>);
+    render(
+      <ThemeProvider store={store}>
+        <Probe />
+      </ThemeProvider>,
+    );
     act(() => screen.getByRole("button", { name: "dark" }).click());
     expect(store.data["theme"]).toBe("dark");
     expect(screen.getByTestId("resolved").textContent).toBe("dark");
@@ -81,32 +95,59 @@ describe("ThemeProvider", () => {
 
   it("starts from the saved mode", () => {
     mockDark(false);
-    render(<ThemeProvider store={memory({ theme: "dark" })}><Probe /></ThemeProvider>);
+    render(
+      <ThemeProvider store={memory({ theme: "dark" })}>
+        <Probe />
+      </ThemeProvider>,
+    );
     expect(screen.getByTestId("resolved").textContent).toBe("dark");
     expect(screen.getByTestId("accent").textContent).toBe("#8ea6f2");
   });
 
   it("falls back to system when the store throws or holds junk", () => {
     mockDark(true);
-    const broken: PreferenceStore = { get: () => { throw new Error("blocked"); }, set: () => { throw new Error("blocked"); } };
-    const { unmount } = render(<ThemeProvider store={broken}><Probe /></ThemeProvider>);
+    const broken: PreferenceStore = {
+      get: () => {
+        throw new Error("blocked");
+      },
+      set: () => {
+        throw new Error("blocked");
+      },
+    };
+    const { unmount } = render(
+      <ThemeProvider store={broken}>
+        <Probe />
+      </ThemeProvider>,
+    );
     expect(screen.getByTestId("mode").textContent).toBe("system");
     act(() => screen.getByRole("button", { name: "dark" }).click());
     expect(screen.getByTestId("resolved").textContent).toBe("dark");
     unmount();
-    render(<ThemeProvider store={memory({ theme: "purple" })}><Probe /></ThemeProvider>);
+    render(
+      <ThemeProvider store={memory({ theme: "purple" })}>
+        <Probe />
+      </ThemeProvider>,
+    );
     expect(screen.getByTestId("mode").textContent).toBe("system");
   });
 
   it("writes the CSS variables for the resolved scheme", () => {
     mockDark(false);
-    render(<ThemeProvider store={memory({ theme: "dark" })}><Probe /></ThemeProvider>);
+    render(
+      <ThemeProvider store={memory({ theme: "dark" })}>
+        <Probe />
+      </ThemeProvider>,
+    );
     const style = document.head.querySelector("style[data-pr-theme]");
     expect(style?.textContent).toContain("--color-bg: #121211;");
   });
   it("defines the spinner animation, still under reduced motion", () => {
     mockDark(false);
-    render(<ThemeProvider store={memory()}><Probe /></ThemeProvider>);
+    render(
+      <ThemeProvider store={memory()}>
+        <Probe />
+      </ThemeProvider>,
+    );
     const css = document.head.querySelector("style[data-pr-theme]")?.textContent ?? "";
     expect(css).toContain("@keyframes pr-spin");
     expect(css).toMatch(/\.pr-spin\s*\{[^}]*animation:/);
@@ -114,7 +155,11 @@ describe("ThemeProvider", () => {
   });
   it("clears data-theme when it unmounts", () => {
     mockDark(false);
-    const { unmount } = render(<ThemeProvider store={memory({ theme: "dark" })}><Probe /></ThemeProvider>);
+    const { unmount } = render(
+      <ThemeProvider store={memory({ theme: "dark" })}>
+        <Probe />
+      </ThemeProvider>,
+    );
     expect(document.documentElement.dataset.theme).toBe("dark");
     unmount();
     expect(document.documentElement.dataset.theme).toBeUndefined();

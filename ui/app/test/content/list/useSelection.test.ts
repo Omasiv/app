@@ -4,7 +4,14 @@ import type { EntrySummary } from "@pressroom/bridge";
 import { useSelection } from "../../../src/content/list/useSelection";
 
 const rows = ["a", "b", "c", "d", "e"].map((s): EntrySummary => ({
-  ref: { collection: "posts", path: `${s}.md` }, slug: s, title: s, date: "", hasDraft: false, draftOnly: false, fields: {}, words: 0,
+  ref: { collection: "posts", path: `${s}.md` },
+  slug: s,
+  title: s,
+  date: "",
+  hasDraft: false,
+  draftOnly: false,
+  fields: {},
+  words: 0,
 }));
 
 describe("useSelection", () => {
@@ -48,14 +55,18 @@ describe("useSelection", () => {
   });
 
   it("a new resetKey clears the selection", () => {
-    const { result, rerender } = renderHook(({ k }) => useSelection(rows, k), { initialProps: { k: "one" } });
+    const { result, rerender } = renderHook(({ k }) => useSelection(rows, k), {
+      initialProps: { k: "one" },
+    });
     act(() => result.current.toggle("a.md"));
     rerender({ k: "two" });
     expect(result.current.selected.size).toBe(0);
   });
 
   it("rows that disappear are dropped from the selection", () => {
-    const { result, rerender } = renderHook(({ r }) => useSelection(r, "k"), { initialProps: { r: rows } });
+    const { result, rerender } = renderHook(({ r }) => useSelection(r, "k"), {
+      initialProps: { r: rows },
+    });
     act(() => result.current.toggle("a.md"));
     act(() => result.current.toggle("b.md"));
     rerender({ r: rows.slice(1) });

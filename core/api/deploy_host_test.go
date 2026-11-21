@@ -27,14 +27,25 @@ func TestCloudflareDeployHost(t *testing.T) {
 		case "/accounts":
 			w.Write([]byte(`{"success":true,"result":[{"id":"acc","name":"Me"}]}`))
 		case "/accounts/acc/pages/projects":
-			w.Write([]byte(`{"success":true,"result":[{"name":"blog","subdomain":"blog.pages.dev"}]}`))
+			w.Write(
+				[]byte(`{"success":true,"result":[{"name":"blog","subdomain":"blog.pages.dev"}]}`),
+			)
 		case "/accounts/acc/pages/projects/blog/deployments":
-			json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []any{map[string]any{
-				"id": "d1", "environment": "production", "created_on": "2026-11-21T10:00:00Z",
-				"deployment_trigger": map[string]any{"type": "github:push", "metadata": map[string]any{"commit_hash": shas[0]}},
-				"latest_stage":       map[string]any{"name": "build", "status": status}}}})
+			json.NewEncoder(w).
+				Encode(map[string]any{"success": true, "result": []any{map[string]any{
+					"id": "d1", "environment": "production", "created_on": "2026-11-21T10:00:00Z",
+					"deployment_trigger": map[string]any{
+						"type":     "github:push",
+						"metadata": map[string]any{"commit_hash": shas[0]},
+					},
+					"latest_stage": map[string]any{"name": "build", "status": status},
+				}}})
 		case "/accounts/acc/pages/projects/blog/deployments/d1/history/logs":
-			w.Write([]byte(`{"success":true,"result":{"total":2,"data":[{"line":"a"},{"line":"Error: boom"}]}}`))
+			w.Write(
+				[]byte(
+					`{"success":true,"result":{"total":2,"data":[{"line":"a"},{"line":"Error: boom"}]}}`,
+				),
+			)
 		default:
 			w.WriteHeader(404)
 		}
@@ -63,7 +74,8 @@ func TestCloudflareDeployHost(t *testing.T) {
 			cf = &st.Checks[i]
 		}
 	}
-	if err != nil || cf == nil || cf.State != "failure" || cf.LogsID != "d1" || st.State != "failure" {
+	if err != nil || cf == nil || cf.State != "failure" || cf.LogsID != "d1" ||
+		st.State != "failure" {
 		t.Fatalf("status = %+v, %v", st, err)
 	}
 	lg, err := s.DeployLog(ctx, site.ID, "d1")
@@ -89,11 +101,18 @@ func TestCloudflareWorkerBuilds(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/accounts/acc/builds/workers/tag1/builds":
-			json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []any{map[string]any{
-				"build_uuid": "b1", "status": "stopped", "build_outcome": "failure", "created_on": "2026-11-21T10:00:00Z",
-				"build_trigger_metadata": map[string]any{"commit_hash": shas[0], "branch": "main"}}}})
+			json.NewEncoder(w).
+				Encode(map[string]any{"success": true, "result": []any{map[string]any{
+					"build_uuid": "b1", "status": "stopped", "build_outcome": "failure", "created_on": "2026-11-21T10:00:00Z",
+					"build_trigger_metadata": map[string]any{
+						"commit_hash": shas[0],
+						"branch":      "main",
+					},
+				}}})
 		case "/accounts/acc/builds/builds/b1/logs":
-			w.Write([]byte(`{"success":true,"result":{"lines":[{"line":"x"},{"line":"Error: nope"}]}}`))
+			w.Write(
+				[]byte(`{"success":true,"result":{"lines":[{"line":"x"},{"line":"Error: nope"}]}}`),
+			)
 		default:
 			w.WriteHeader(404)
 		}
@@ -106,7 +125,8 @@ func TestCloudflareWorkerBuilds(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, err := s.DeployStatus(ctx, site.ID, shas[0])
-	if err != nil || st.State != "failure" || len(st.Checks) == 0 || st.Checks[len(st.Checks)-1].Name != "Cloudflare Workers" {
+	if err != nil || st.State != "failure" || len(st.Checks) == 0 ||
+		st.Checks[len(st.Checks)-1].Name != "Cloudflare Workers" {
 		t.Fatalf("status = %+v, %v", st, err)
 	}
 	lg, err := s.DeployLog(ctx, site.ID, "b1")
@@ -120,8 +140,27 @@ func TestDeployHistoryListsRuns(t *testing.T) {
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []any{
-			map[string]any{"id": "d2", "created_on": "2026-11-21T10:00:00Z", "deployment_trigger": map[string]any{"type": "github:push", "metadata": map[string]any{"commit_hash": shas[0], "commit_message": "Publish\n\nbody"}}, "latest_stage": map[string]any{"name": "build", "status": "failure"}},
-			map[string]any{"id": "d1", "created_on": "2026-11-20T10:00:00Z", "deployment_trigger": map[string]any{"type": "ad_hoc", "metadata": map[string]any{}}, "latest_stage": map[string]any{"name": "deploy", "status": "success"}},
+			map[string]any{
+				"id":         "d2",
+				"created_on": "2026-11-21T10:00:00Z",
+				"deployment_trigger": map[string]any{
+					"type": "github:push",
+					"metadata": map[string]any{
+						"commit_hash":    shas[0],
+						"commit_message": "Publish\n\nbody",
+					},
+				},
+				"latest_stage": map[string]any{"name": "build", "status": "failure"},
+			},
+			map[string]any{
+				"id":         "d1",
+				"created_on": "2026-11-20T10:00:00Z",
+				"deployment_trigger": map[string]any{
+					"type":     "ad_hoc",
+					"metadata": map[string]any{},
+				},
+				"latest_stage": map[string]any{"name": "deploy", "status": "success"},
+			},
 		}})
 	}))
 	t.Cleanup(api.Close)
@@ -135,7 +174,11 @@ func TestDeployHistoryListsRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	h, err := s.GetDeployHistory(ctx, site.ID)
-	if err != nil || len(h.Runs) != 2 || h.Runs[0].State != "failure" || h.Runs[0].Message != "Publish" || h.Runs[0].Trigger != "push" || h.Runs[1].State != "success" || h.Runs[1].Trigger != "direct upload" {
+	if err != nil || len(h.Runs) != 2 || h.Runs[0].State != "failure" ||
+		h.Runs[0].Message != "Publish" ||
+		h.Runs[0].Trigger != "push" ||
+		h.Runs[1].State != "success" ||
+		h.Runs[1].Trigger != "direct upload" {
 		t.Fatalf("history = %+v, %v", h, err)
 	}
 }
@@ -146,8 +189,12 @@ func TestRefreshDeployStatusFeedsTheOverview(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{"success": true, "result": []any{map[string]any{
 			"id": "d1", "environment": "production", "created_on": "2026-11-21T10:00:00Z",
-			"deployment_trigger": map[string]any{"type": "github:push", "metadata": map[string]any{"commit_hash": shas[0]}},
-			"latest_stage":       map[string]any{"name": "build", "status": "failure"}}}})
+			"deployment_trigger": map[string]any{
+				"type":     "github:push",
+				"metadata": map[string]any{"commit_hash": shas[0]},
+			},
+			"latest_stage": map[string]any{"name": "build", "status": "failure"},
+		}}})
 	}))
 	t.Cleanup(api.Close)
 	s.deployProviders = newDeployProviders(hosts.NewCloudflare(api.URL, nil))
@@ -182,17 +229,32 @@ func (stubProvider) Verify(_ context.Context, token, _ string) error {
 	}
 	return nil
 }
+
 func (stubProvider) Accounts(context.Context, string, string) ([]deployAccount, error) {
 	return []deployAccount{{ID: "a", Name: "A"}}, nil
 }
-func (stubProvider) Projects(_ context.Context, _ string, a deployAccount) ([]DeployHostProject, error) {
-	return []DeployHostProject{{AccountID: a.ID, AccountName: a.Name, Project: "site", Kind: "site"}}, nil
+
+func (stubProvider) Projects(
+	_ context.Context,
+	_ string,
+	a deployAccount,
+) ([]DeployHostProject, error) {
+	return []DeployHostProject{
+		{AccountID: a.ID, AccountName: a.Name, Project: "site", Kind: "site"},
+	}, nil
 }
 func (stubProvider) Normalize(l *DeployHostLink) error { return nil }
 func (p stubProvider) Builds(context.Context, string, DeployHostLink) ([]hosts.DeployBuild, error) {
 	return p.builds, nil
 }
-func (stubProvider) Log(context.Context, string, DeployHostLink, string, int) ([]string, int, error) {
+
+func (stubProvider) Log(
+	context.Context,
+	string,
+	DeployHostLink,
+	string,
+	int,
+) ([]string, int, error) {
 	return []string{"hello"}, 1, nil
 }
 func (stubProvider) CheckName(DeployHostLink) string       { return "Stub deploys" }
@@ -202,7 +264,19 @@ func (stubProvider) Err(err error) error                   { return err }
 
 func TestAnotherDeployHostNeedsOnlyAnAdapter(t *testing.T) {
 	s, site, shas := historySite(t, false)
-	s.deployProviders["stub"] = stubProvider{builds: []hosts.DeployBuild{{ID: "b1", Environment: "production", CommitHash: shas[0], Stage: "deploy", Status: "success", Trigger: "push", Created: time.Now()}}}
+	s.deployProviders["stub"] = stubProvider{
+		builds: []hosts.DeployBuild{
+			{
+				ID:          "b1",
+				Environment: "production",
+				CommitHash:  shas[0],
+				Stage:       "deploy",
+				Status:      "success",
+				Trigger:     "push",
+				Created:     time.Now(),
+			},
+		},
+	}
 	ctx := context.Background()
 	info, _ := s.GetDeployHost(site.ID)
 	if len(info.Hosts) != 2 || info.Hosts[1].ID != "stub" {
@@ -231,7 +305,9 @@ func TestAnotherDeployHostNeedsOnlyAnAdapter(t *testing.T) {
 		t.Fatalf("status = %+v, %v", st, err)
 	}
 	h, _ := s.GetDeployHistory(ctx, site.ID)
-	if !h.Linked || h.HostName != "Stub" || h.Label != "Stub site" || len(h.Runs) != 1 || h.Runs[0].State != "success" || h.Runs[0].Trigger != "push" {
+	if !h.Linked || h.HostName != "Stub" || h.Label != "Stub site" || len(h.Runs) != 1 ||
+		h.Runs[0].State != "success" ||
+		h.Runs[0].Trigger != "push" {
 		t.Fatalf("history = %+v", h)
 	}
 	if lg, err := s.DeployLog(ctx, site.ID, "b1"); err != nil || lg.Lines[0] != "hello" {

@@ -80,19 +80,23 @@ type draftView struct {
 // including new entries that exist only in drafts. No network.
 func (s *Service) ListEntries(siteID, collection string) (EntryList, error) {
 	var out EntryList
-	err := s.withSiteRepo(siteID, "list entries", func(repo *gitsync.Repo, rev string, site fs.FS) error {
-		c, err := findCollection(site, collection)
-		if err != nil {
+	err := s.withSiteRepo(
+		siteID,
+		"list entries",
+		func(repo *gitsync.Repo, rev string, site fs.FS) error {
+			c, err := findCollection(site, collection)
+			if err != nil {
+				return err
+			}
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			out, err = listEntries(site, c, drafts, maxEntries)
+			out.Rev = rev
 			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		out, err = listEntries(site, c, drafts, maxEntries)
-		out.Rev = rev
-		return err
-	})
+		},
+	)
 	return out, err
 }
 
@@ -100,43 +104,47 @@ func (s *Service) ListEntries(siteID, collection string) (EntryList, error) {
 // publish branch, at the last synced revisions. No network.
 func (s *Service) GetEntry(siteID string, ref EntryRef) (Entry, error) {
 	var out Entry
-	err := s.withSiteRepo(siteID, "get entry", func(repo *gitsync.Repo, rev string, site fs.FS) error {
-		c, err := findCollection(site, ref.Collection)
-		if err != nil {
-			return err
-		}
-		p, err := checkEntryPath(c, ref.Path)
-		if err != nil {
-			return err
-		}
-		drafts, err := draftViews(repo)
-		if err != nil {
-			return err
-		}
-		src, source, base := site, "main", rev
-		var pending, movedTo string
-		if d, ok := draftFor(drafts, p); ok {
-			src, source, base = d.fs, "draft", d.info.Rev
-			if pending, movedTo = pendingIn(d, site, p); pending != "" {
-				src = site // show what is being deleted or moved
+	err := s.withSiteRepo(
+		siteID,
+		"get entry",
+		func(repo *gitsync.Repo, rev string, site fs.FS) error {
+			c, err := findCollection(site, ref.Collection)
+			if err != nil {
+				return err
 			}
-		}
-		out, err = readEntry(c, p, src, source, base)
-		if err == nil && pending != "" {
-			out.Pending, out.ReadOnly = pending, true
-			if movedTo != "" {
-				if sc, err := schema.Load(site); err == nil {
-					for _, c2 := range sc.Collections {
-						if _, err := checkEntryPath(c2, movedTo); err == nil {
-							out.MovedTo = &EntryRef{Collection: c2.Name, Path: movedTo}
-							break
+			p, err := checkEntryPath(c, ref.Path)
+			if err != nil {
+				return err
+			}
+			drafts, err := draftViews(repo)
+			if err != nil {
+				return err
+			}
+			src, source, base := site, "main", rev
+			var pending, movedTo string
+			if d, ok := draftFor(drafts, p); ok {
+				src, source, base = d.fs, "draft", d.info.Rev
+				if pending, movedTo = pendingIn(d, site, p); pending != "" {
+					src = site // show what is being deleted or moved
+				}
+			}
+			out, err = readEntry(c, p, src, source, base)
+			if err == nil && pending != "" {
+				out.Pending, out.ReadOnly = pending, true
+				if movedTo != "" {
+					if sc, err := schema.Load(site); err == nil {
+						for _, c2 := range sc.Collections {
+							if _, err := checkEntryPath(c2, movedTo); err == nil {
+								out.MovedTo = &EntryRef{Collection: c2.Name, Path: movedTo}
+								break
+							}
 						}
 					}
 				}
 			}
-		}
-		return err
-	})
+			return err
+		},
+	)
 	return out, err
 }
 
@@ -224,7 +232,12 @@ func entryFormat(f frontmatter.Format, fallback schema.Format) schema.Format {
 
 // listEntries lists collection c of site plus draft-only entries, reading at
 // most limit entry files from site.
-func listEntries(site fs.FS, c schema.Collection, drafts []draftView, limit int) (EntryList, error) {
+func listEntries(
+	site fs.FS,
+	c schema.Collection,
+	drafts []draftView,
+	limit int,
+) (EntryList, error) {
 	dir := strings.TrimSuffix(collectionDir(c), "/")
 	if dir == "" {
 		dir = "."
@@ -348,10 +361,20 @@ func summariseIn(site fs.FS, p string, schemaFields []schema.Field) EntrySummary
 // listable says whether a field's value is shown in list rows: scalars and lists of scalars.
 func listable(f schema.Field) bool {
 	switch f.Type {
-	case schema.String, schema.Text, schema.Number, schema.Boolean, schema.Date, schema.DateTime, schema.Select, schema.Image, schema.Relation, schema.Ref:
+	case schema.String,
+		schema.Text,
+		schema.Number,
+		schema.Boolean,
+		schema.Date,
+		schema.DateTime,
+		schema.Select,
+		schema.Image,
+		schema.Relation,
+		schema.Ref:
 		return true
 	case schema.List:
-		return f.Of != schema.Object && f.Of != schema.Markdown && f.Of != schema.Raw && f.Of != schema.List
+		return f.Of != schema.Object && f.Of != schema.Markdown && f.Of != schema.Raw &&
+			f.Of != schema.List
 	}
 	return false
 }

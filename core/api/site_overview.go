@@ -28,34 +28,38 @@ type SiteOverview struct {
 // SiteOverview returns site status without contacting the host.
 func (s *Service) SiteOverview(siteID string) (SiteOverview, error) {
 	var out SiteOverview
-	err := s.withSiteRepo(siteID, "site overview", func(repo *gitsync.Repo, rev string, site fs.FS) error {
-		drafts, err := draftSummaries(repo, site)
-		if err != nil {
-			return err
-		}
-		out.Rev, out.DraftCount = rev, len(drafts)
-		infos, err := repo.ListDrafts()
-		if err != nil {
-			return err
-		}
-		for _, draft := range infos {
-			behind, err := repo.DraftBehind(draft)
+	err := s.withSiteRepo(
+		siteID,
+		"site overview",
+		func(repo *gitsync.Repo, rev string, site fs.FS) error {
+			drafts, err := draftSummaries(repo, site)
 			if err != nil {
 				return err
 			}
-			if behind || draft.Blocked != "" {
-				out.ConflictCount++
+			out.Rev, out.DraftCount = rev, len(drafts)
+			infos, err := repo.ListDrafts()
+			if err != nil {
+				return err
 			}
-		}
-		s.overviewMu.Lock()
-		defer s.overviewMu.Unlock()
-		cached, err := s.readOverviewCache(siteID)
-		if err != nil {
-			return err
-		}
-		out.Health, out.Deploy = cached.Health, cached.Deploy
+			for _, draft := range infos {
+				behind, err := repo.DraftBehind(draft)
+				if err != nil {
+					return err
+				}
+				if behind || draft.Blocked != "" {
+					out.ConflictCount++
+				}
+			}
+			s.overviewMu.Lock()
+			defer s.overviewMu.Unlock()
+			cached, err := s.readOverviewCache(siteID)
+			if err != nil {
+				return err
+			}
+			out.Health, out.Deploy = cached.Health, cached.Deploy
 
-		return nil
-	})
+			return nil
+		},
+	)
 	return out, err
 }

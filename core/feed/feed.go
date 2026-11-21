@@ -99,7 +99,12 @@ func Detect(site fs.FS, cs []schema.Collection) (Status, error) {
 	case "astro", "eleventy":
 		return appStatus(site, g, cs)
 	default:
-		return Status{Generator: g, Kind: KindUnknown, How: "The app doesn't know how this site builds a feed.", Files: []string{}}, nil
+		return Status{
+			Generator: g,
+			Kind:      KindUnknown,
+			How:       "The app doesn't know how this site builds a feed.",
+			Files:     []string{},
+		}, nil
 	}
 }
 
@@ -143,7 +148,11 @@ func check(st Status, want Settings) error {
 	}
 	for _, f := range fixed {
 		if !f.can && !f.same {
-			return fmt.Errorf("%w: this site's feed doesn't let the app change %s", ErrInvalid, f.name)
+			return fmt.Errorf(
+				"%w: this site's feed doesn't let the app change %s",
+				ErrInvalid,
+				f.name,
+			)
 		}
 	}
 	if want.Limit < 0 || want.Limit > 10000 {
@@ -169,7 +178,10 @@ func sameNames(a, b []Source) bool {
 func checkSiteURL(u string) error {
 	p, err := url.Parse(u)
 	if err != nil || (p.Scheme != "https" && p.Scheme != "http") || p.Host == "" {
-		return fmt.Errorf("%w: the site address must be a full URL, like https://example.com", ErrInvalid)
+		return fmt.Errorf(
+			"%w: the site address must be a full URL, like https://example.com",
+			ErrInvalid,
+		)
 	}
 	return nil
 }

@@ -52,20 +52,36 @@ func historySite(t *testing.T, denyChecks bool) (*Service, SiteSummary, []string
 			}
 			var list []map[string]any
 			for i, sha := range shas {
-				list = append(list, map[string]any{"sha": sha, "html_url": "https://x/" + sha,
-					"commit": map[string]any{"message": []string{"Second hello", "seed"}[i], "author": map[string]any{"name": "Sid", "date": "2026-11-1" + string(rune('7'-i)) + "T10:00:00Z"}},
-					"author": map[string]any{"login": "sid", "avatar_url": "https://a/sid"}})
+				list = append(list, map[string]any{
+					"sha": sha, "html_url": "https://x/" + sha,
+					"commit": map[string]any{
+						"message": []string{"Second hello", "seed"}[i],
+						"author": map[string]any{
+							"name": "Sid",
+							"date": "2026-11-1" + string(rune('7'-i)) + "T10:00:00Z",
+						},
+					},
+					"author": map[string]any{"login": "sid", "avatar_url": "https://a/sid"},
+				})
 			}
 			json.NewEncoder(rw).Encode(list)
 		case strings.HasSuffix(r.URL.Path, "/status"):
-			rw.Write([]byte(`{"state":"success","statuses":[{"context":"netlify/deploy","state":"success","target_url":"https://app.netlify.com/x","description":"Deploy ready"}]}`))
+			rw.Write(
+				[]byte(
+					`{"state":"success","statuses":[{"context":"netlify/deploy","state":"success","target_url":"https://app.netlify.com/x","description":"Deploy ready"}]}`,
+				),
+			)
 		case strings.HasSuffix(r.URL.Path, "/check-runs"):
 			if denyChecks {
 				rw.WriteHeader(http.StatusForbidden)
 				rw.Write([]byte(`{"message":"Resource not accessible by integration"}`))
 				return
 			}
-			rw.Write([]byte(`{"check_runs":[{"name":"build","status":"in_progress","html_url":"https://x/run"}]}`))
+			rw.Write(
+				[]byte(
+					`{"check_runs":[{"name":"build","status":"in_progress","html_url":"https://x/run"}]}`,
+				),
+			)
 		default:
 			rw.WriteHeader(http.StatusNotFound)
 			rw.Write([]byte(`{}`))
@@ -73,7 +89,11 @@ func historySite(t *testing.T, denyChecks bool) (*Service, SiteSummary, []string
 	}))
 	t.Cleanup(api.Close)
 	u, _ := url.Parse(repoURL)
-	s, err := New(t.TempDir(), secrets.NewMemory(), Options{GitHub: hosts.GitHubConfig{Host: u.Host, APIURL: api.URL}})
+	s, err := New(
+		t.TempDir(),
+		secrets.NewMemory(),
+		Options{GitHub: hosts.GitHubConfig{Host: u.Host, APIURL: api.URL}},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +109,9 @@ func TestEntryHistoryAndRestore(t *testing.T) {
 	ctx := context.Background()
 	ref := EntryRef{Collection: "posts", Path: helloPath}
 	h, err := s.EntryHistory(ctx, site.ID, ref)
-	if err != nil || len(h.Commits) != 2 || h.Commits[0].Rev != shas[0] || h.Commits[0].Message != "Second hello" || h.Commits[1].Login != "sid" {
+	if err != nil || len(h.Commits) != 2 || h.Commits[0].Rev != shas[0] ||
+		h.Commits[0].Message != "Second hello" ||
+		h.Commits[1].Login != "sid" {
 		t.Fatalf("history = %+v, %v", h, err)
 	}
 	// The first version: this shallow clone never had it.
@@ -111,7 +133,8 @@ func TestEntryHistoryAndRestore(t *testing.T) {
 func TestDeployStatus(t *testing.T) {
 	s, site, shas := historySite(t, false)
 	st, err := s.DeployStatus(context.Background(), site.ID, "")
-	if err != nil || st.Rev != shas[0] || st.State != "pending" || len(st.Checks) != 2 || st.Checks[0].Detail != "Deploy ready" {
+	if err != nil || st.Rev != shas[0] || st.State != "pending" || len(st.Checks) != 2 ||
+		st.Checks[0].Detail != "Deploy ready" {
 		t.Fatalf("status = %+v, %v", st, err)
 	}
 	s, site, _ = historySite(t, true)
@@ -123,7 +146,8 @@ func TestDeployStatus(t *testing.T) {
 
 func TestHistoryNeedsGitHub(t *testing.T) {
 	_, _, s, site := contentSite(t)
-	if _, err := s.EntryHistory(context.Background(), site.ID, EntryRef{Collection: "posts", Path: helloPath}); err == nil || !strings.Contains(err.Error(), "GitHub") {
+	if _, err := s.EntryHistory(context.Background(), site.ID, EntryRef{Collection: "posts", Path: helloPath}); err == nil ||
+		!strings.Contains(err.Error(), "GitHub") {
 		t.Fatalf("err = %v", err)
 	}
 }

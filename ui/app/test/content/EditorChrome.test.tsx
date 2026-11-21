@@ -9,7 +9,17 @@ async function open() {
   const s = sampleSeed();
   const collections = s.schemas!.site1.collections;
   const user = userEvent.setup();
-  renderScreen(<EntryScreen bridge={createFakeBridge(s)} siteId="site1" collection={collections[0]} entryRef={{ collection: "posts", path: "content/posts/hello.md" }} collections={collections} onDirty={() => {}} onSaved={() => {}} />);
+  renderScreen(
+    <EntryScreen
+      bridge={createFakeBridge(s)}
+      siteId="site1"
+      collection={collections[0]}
+      entryRef={{ collection: "posts", path: "content/posts/hello.md" }}
+      collections={collections}
+      onDirty={() => {}}
+      onSaved={() => {}}
+    />,
+  );
   await screen.findByText("content/posts/hello.md");
   return user;
 }

@@ -17,11 +17,21 @@ const quoted = `(?:"([^"\n]{1,500})"|'([^'\n]{1,500})'|` + "`([^`\n]{1,500})`)"
 var (
 	hintTitle       = regexp.MustCompile(`\btitle\s*:\s*` + quoted)
 	hintDescription = regexp.MustCompile(`\b(?:description|subtitle)\s*:\s*` + quoted)
-	hintLimit       = regexp.MustCompile(`(?:\.slice\(\s*0\s*,\s*(\d+)\s*\)|\blimit\s*[:=]\s*(\d+)|\blimit:\s*(\d+)\s*%\})`)
-	hintCollection  = regexp.MustCompile(`(?:getCollection\(\s*["'` + "`" + `]([\w-]+)["'` + "`" + `]|collections\.([A-Za-z_][\w]*)|collection\s*:\s*\{[^}]*\bname\s*:\s*["']([\w-]+)["'])`)
-	hintSite        = regexp.MustCompile(`\b(?:site|base|siteUrl|baseUrl)\s*:\s*["'](https?://[^"'\s]+)["']`)
-	hintOutput      = regexp.MustCompile(`(?m)(?:\boutputPath\s*:\s*["']([^"']+)["']|^permalink\s*:\s*["']?([^"'\s]+))`)
-	hintFull        = regexp.MustCompile(`\b(?:rendered\?*\.html|templateContent|sanitizeHtml|\.compiledContent\(|\| *htmlToAbsoluteUrls|post\.content|item\.content)`)
+	hintLimit       = regexp.MustCompile(
+		`(?:\.slice\(\s*0\s*,\s*(\d+)\s*\)|\blimit\s*[:=]\s*(\d+)|\blimit:\s*(\d+)\s*%\})`,
+	)
+	hintCollection = regexp.MustCompile(
+		`(?:getCollection\(\s*["'` + "`" + `]([\w-]+)["'` + "`" + `]|collections\.([A-Za-z_][\w]*)|collection\s*:\s*\{[^}]*\bname\s*:\s*["']([\w-]+)["'])`,
+	)
+	hintSite = regexp.MustCompile(
+		`\b(?:site|base|siteUrl|baseUrl)\s*:\s*["'](https?://[^"'\s]+)["']`,
+	)
+	hintOutput = regexp.MustCompile(
+		`(?m)(?:\boutputPath\s*:\s*["']([^"']+)["']|^permalink\s*:\s*["']?([^"'\s]+))`,
+	)
+	hintFull = regexp.MustCompile(
+		`\b(?:rendered\?*\.html|templateContent|sanitizeHtml|\.compiledContent\(|\| *htmlToAbsoluteUrls|post\.content|item\.content)`,
+	)
 )
 
 // maxPreview bounds the file text shown in the read-only view.

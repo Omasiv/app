@@ -5,13 +5,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/webxsid/pressroom/core/explore"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/webxsid/pressroom/core/explore"
 
 	"github.com/webxsid/pressroom/core/atproto"
 	"github.com/webxsid/pressroom/core/gitsync"
@@ -196,7 +197,10 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending,
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
-		gh: hosts.NewGitHub(opts.GitHub, opts.HTTPClient), gl: hosts.NewGitLab(opts.GitLab, opts.HTTPClient), deployProviders: newDeployProviders(hosts.NewCloudflare(opts.CloudflareAPI, opts.HTTPClient)), now: now,
+		gh: hosts.NewGitHub(
+			opts.GitHub,
+			opts.HTTPClient,
+		), gl: hosts.NewGitLab(opts.GitLab, opts.HTTPClient), deployProviders: newDeployProviders(hosts.NewCloudflare(opts.CloudflareAPI, opts.HTTPClient)), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{},
 		lib: lib, rdr: rdr, hnBase: opts.HNBase, appViewBase: opts.AppViewBase, exploreSources: opts.ExploreSources, exploreRelay: opts.ExploreRelay,
 	}
@@ -224,15 +228,26 @@ func (s *Service) ListSites() ([]SiteSummary, error) {
 // root is the site's folder in the repository ("" = the whole repository),
 // for monorepos: the site's config, content and media paths are relative to
 // it. It can't change later; remove and add the site again.
-func (s *Service) AddSite(ctx context.Context, repoURL, branch, accountID, root string) (SiteSummary, error) {
-	site, err := s.AddSiteWithProgress(ctx, AddSiteRequest{RepoURL: repoURL, Branch: branch, AccountID: accountID, Root: root}, nil)
+func (s *Service) AddSite(
+	ctx context.Context,
+	repoURL, branch, accountID, root string,
+) (SiteSummary, error) {
+	site, err := s.AddSiteWithProgress(
+		ctx,
+		AddSiteRequest{RepoURL: repoURL, Branch: branch, AccountID: accountID, Root: root},
+		nil,
+	)
 	if err == nil {
 		s.recordActivity(site.ID, "site-added", nil, "", 0)
 	}
 	return site, err
 }
 
-func (s *Service) addSite(ctx context.Context, repoURL, branch, accountID, root, name string, emit func(string)) (SiteSummary, error) {
+func (s *Service) addSite(
+	ctx context.Context,
+	repoURL, branch, accountID, root, name string,
+	emit func(string),
+) (SiteSummary, error) {
 	if repoURL == "" || branch == "" {
 		return SiteSummary{}, errors.New("api: repo URL and branch are required")
 	}
@@ -280,7 +295,12 @@ func (s *Service) addSite(ctx context.Context, repoURL, branch, accountID, root,
 	repo, err := gitsync.Clone(ctx, dir, s.gitOptions(site))
 	if err != nil {
 		_ = os.RemoveAll(dir)
-		return SiteSummary{}, s.explainNotInstalled(ctx, acc, repoURL, fmt.Errorf("api: add site: %w", authErr(err)))
+		return SiteSummary{}, s.explainNotInstalled(
+			ctx,
+			acc,
+			repoURL,
+			fmt.Errorf("api: add site: %w", authErr(err)),
+		)
 	}
 	emit("checking")
 	if root != "" {
@@ -290,7 +310,13 @@ func (s *Service) addSite(ctx context.Context, repoURL, branch, accountID, root,
 		}
 		if err != nil {
 			_ = os.RemoveAll(dir)
-			return SiteSummary{}, fmt.Errorf("api: add site: the folder %s is not on branch %s: %w: %w", root, branch, ErrNotFound, errFolderMissing)
+			return SiteSummary{}, fmt.Errorf(
+				"api: add site: the folder %s is not on branch %s: %w: %w",
+				root,
+				branch,
+				ErrNotFound,
+				errFolderMissing,
+			)
 		}
 	}
 	// After the clone, so a missing repository is told apart from a readable
@@ -438,7 +464,13 @@ func (s *Service) Sync(ctx context.Context, siteID string) (res SyncResult, err 
 	if err := saveSites(s.dataDir, s.sites); err != nil {
 		return SyncResult{}, err
 	}
-	return SyncResult{Site: site, MainRev: rev, Published: published, Pushed: pushed, Blocked: blocked}, nil
+	return SyncResult{
+		Site:      site,
+		MainRev:   rev,
+		Published: published,
+		Pushed:    pushed,
+		Blocked:   blocked,
+	}, nil
 }
 
 func anyPending(infos []gitsync.DraftInfo) bool {

@@ -1,7 +1,8 @@
 import type { Account, SiteSummary } from "@pressroom/bridge";
 
 /** Names of the sites that sign in with an account. */
-export const sitesOf = (a: Account, sites: SiteSummary[]) => sites.filter((s) => s.accountId === a.id).map((s) => s.name);
+export const sitesOf = (a: Account, sites: SiteSummary[]) =>
+  sites.filter((s) => s.accountId === a.id).map((s) => s.name);
 
 /** The account most sites use is the default git identity (ties: the first). */
 export function defaultAccountId(accounts: Account[], sites: SiteSummary[]): string {
@@ -18,7 +19,12 @@ export function defaultAccountId(accounts: Account[], sites: SiteSummary[]): str
 }
 
 /** "Field Notes, Darkroom", "All sites except Darkroom", or "No sites". */
-export function usesText(a: Account, accounts: Account[], sites: SiteSummary[], isDefault: boolean): string {
+export function usesText(
+  a: Account,
+  accounts: Account[],
+  sites: SiteSummary[],
+  isDefault: boolean,
+): string {
   const mine = sitesOf(a, sites);
   if (!isDefault) return mine.length ? mine.join(", ") : "No sites";
   const others = sites.filter((s) => s.accountId && s.accountId !== a.id).map((s) => s.name);

@@ -2,7 +2,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "@tamagui/core";
 import { Button, Dialog, Kbd, MessageField, Notice, Spinner } from "@pressroom/components";
 import { useCommands } from "@pressroom/commands";
-import { conflictOf, errorText, type Bridge, type DraftCheck, type DraftRef, type EntryRef, type PublishResult } from "@pressroom/bridge";
+import {
+  conflictOf,
+  errorText,
+  type Bridge,
+  type CrossDest,
+  type CrossOutcome,
+  type DraftCheck,
+  type DraftRef,
+  type EntryRef,
+  type PublishResult,
+} from "@pressroom/bridge";
 import { useOnline } from "../sync";
 import { useDeployStatus } from "./DeployStatus";
 import { ChangeCard, EntryChangeCard, formatSize } from "./ReviewCards";
@@ -15,8 +25,12 @@ export interface PublishReviewProps {
   draft: DraftRef;
   /** The "Also publish to atproto" opt-in; `show` only for entries of an explicit collection. */
   atproto?: { show: boolean; checked: boolean; onChange(v: boolean): void };
-  /** The "Also post to the fediverse" opt-in; `show` only for an entry that can be posted. The post follows a successful publish and never fails it. */
-  fediverse?: { show: boolean; checked: boolean; onChange(v: boolean): void };
+  /**
+   * Where the entry goes on its own (ADR 0056): the destinations its collection posts to when it is
+   * published, with the entry's own skips. The posts follow a successful publish and never fail it.
+   * `onSkip` records (true) or clears (false) a skip on the entry.
+   */
+  crosspost?: { destinations: CrossDest[]; onSkip(id: string, skipped: boolean): void };
   /** Poll interval for the deploy steps, ms. */
   deployInterval?: number;
   onClose(): void;
@@ -33,14 +47,27 @@ export interface PublishReviewProps {
 }
 
 /** The step before publishing: what changes (fields, body, files), what to check, then the deploy. */
-export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deployInterval, onClose, onPublished, onQueued, onConflict, onOpenEntry, onStale }: PublishReviewProps) {
+export function PublishReview({
+  bridge,
+  siteId,
+  draft,
+  atproto,
+  crosspost,
+  deployInterval,
+  onClose,
+  onPublished,
+  onQueued,
+  onConflict,
+  onOpenEntry,
+  onStale,
+}: PublishReviewProps) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState("");
   const [phase, setPhase] = useState<"review" | "publishing" | "published" | "queued">("review");
   const [error, setError] = useState("");
   const [result, setResult] = useState<PublishResult | null>(null);
   const [message, setMessage] = useState("");
-  const [fedPost, setFedPost] = useState<{ phase: "posting" | "posted" | "failed"; url?: string; error?: string } | null>(null);
+  const [changing, setChanging] = useState(false);
   const [check, setCheck] = useState<DraftCheck | null>(null);
   const [checkError, setCheckError] = useState("");
   const online = useOnline();
@@ -50,7 +77,10 @@ export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deplo
     let live = true;
     setCheck(null);
     setCheckError("");
-    bridge.checkDraft(siteId, draft).then((c) => live && setCheck(c), (e) => live && setCheckError(errorText(e)));
+    bridge.checkDraft(siteId, draft).then(
+      (c) => live && setCheck(c),
+      (e) => live && setCheckError(errorText(e)),
+    );
     return () => {
       live = false;
     };
@@ -77,18 +107,6 @@ export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deplo
     };
   }, [bridge, siteId, draft]);
 
-  // The post follows the publish: a failure here leaves the entry published and offers a retry.
-  const postToFediverse = useCallback(async (entry: EntryRef) => {
-    setFedPost({ phase: "posting" });
-    try {
-      const prev = await bridge.previewFediversePost(siteId, entry);
-      const p = await bridge.postEntryToFediverse(siteId, entry, { text: prev.text, visibility: "" });
-      setFedPost({ phase: "posted", url: p.url });
-    } catch (e) {
-      setFedPost({ phase: "failed", error: errorText(e) });
-    }
-  }, [bridge, siteId]);
-
   const go = useCallback(async () => {
     setPhase("publishing");
     setError("");
@@ -107,7 +125,6 @@ export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deplo
       }
       setPhase("published");
       onPublished(r);
-      if (fediverse?.show && fediverse.checked) void postToFediverse(r.entry);
     } catch (e) {
       const kind = conflictOf(e)?.kind;
       if (kind === "path") {
@@ -123,10 +140,38 @@ export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deplo
       setError(errorText(e));
       setPhase("review");
     }
-  }, [bridge, siteId, draft, atproto, fediverse, postToFediverse, message, loaded, onPublished, onQueued, onConflict, onStale, onClose]);
+  }, [
+    bridge,
+    siteId,
+    draft,
+    atproto,
+    message,
+    loaded,
+    onPublished,
+    onQueued,
+    onConflict,
+    onStale,
+    onClose,
+  ]);
 
   const ready = !!loaded && phase === "review"; // offline, a publish waits for a connection
-  useCommands([{ id: "publish-review.confirm", title: "Publish", keys: "$mod+Enter", group: "Publish", allowInInputs: true, enabled: ready, run: () => void go() }]);
+  useCommands([
+    {
+      id: "publish-review.confirm",
+      title: "Publish",
+      keys: "$mod+Enter",
+      group: "Publish",
+      allowInInputs: true,
+      enabled: ready,
+      run: () => void go(),
+    },
+  ]);
+
+  // The destinations this entry is set to post to when it is published, minus the ones it skips.
+  const autos = (crosspost?.destinations ?? []).filter(
+    (d) => d.mode === "auto" && !d.post && (d.state === "ready" || d.state === "signedout"),
+  );
+  const active = autos.filter((d) => !d.skipped);
 
   const view = useMemo(() => (loaded ? describeChange(loaded) : null), [loaded]);
 
@@ -138,8 +183,14 @@ export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deplo
 
   return (
     <Dialog
-      open width={720} title={title}
-      description={loaded?.site ? `Merges into ${branch} on ${repoOf(loaded.site.repoUrl)}. Your host deploys from there.` : undefined}
+      open
+      width={720}
+      title={title}
+      description={
+        loaded?.site
+          ? `Merges into ${branch} on ${repoOf(loaded.site.repoUrl)}. Your host deploys from there.`
+          : undefined
+      }
       onOpenChange={(o) => {
         if (!o && phase !== "publishing") onClose();
       }}
@@ -148,7 +199,9 @@ export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deplo
           <Button onPress={onClose}>Close</Button>
         ) : (
           <>
-            <Button onPress={onClose} disabled={phase === "publishing"}>Cancel</Button>
+            <Button onPress={onClose} disabled={phase === "publishing"}>
+              Cancel
+            </Button>
             <Button variant="primary" onPress={() => void go()} disabled={!ready}>
               {online ? "Publish" : "Publish when online"} <Kbd>⌘↵</Kbd>
             </Button>
@@ -158,13 +211,20 @@ export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deplo
     >
       <View gap="2.5" maxHeight={460} overflow="scroll">
         {!view && !loadError && <Spinner label="Loading the changes" />}
-        {loadError && <Notice kind="error" title="Couldn't load the changes.">{loadError}</Notice>}
+        {loadError && (
+          <Notice kind="error" title="Couldn't load the changes.">
+            {loadError}
+          </Notice>
+        )}
         {view && view.warnings.length > 0 && (
-          <Notice kind="warn" title={`${plural(view.warnings.length, "thing")} to check.`}>{view.warnings.join(" ")}</Notice>
+          <Notice kind="warn" title={`${plural(view.warnings.length, "thing")} to check.`}>
+            {view.warnings.join(" ")}
+          </Notice>
         )}
         {(check || checkError) && phase !== "published" && phase !== "queued" && (
           <FixFirstList
-            check={check} error={checkError}
+            check={check}
+            error={checkError}
             onOpen={(r, line) => {
               onOpenEntry?.(r, line);
               onClose();
@@ -174,58 +234,182 @@ export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deplo
         {view && <EntryChangeCard view={view} open />}
         {view?.others.map((f) => (
           <ChangeCard
-            key={f.path} kind={f.kind} title={f.path.split("/").pop() ?? f.path} path={f.path}
-            summary={f.kind === "deleted" ? undefined : [formatSize(f.size), f.lfs && "Git LFS"].filter(Boolean).join(" · ")}
+            key={f.path}
+            kind={f.kind}
+            title={f.path.split("/").pop() ?? f.path}
+            path={f.path}
+            summary={
+              f.kind === "deleted"
+                ? undefined
+                : [formatSize(f.size), f.lfs && "Git LFS"].filter(Boolean).join(" · ")
+            }
           />
         ))}
-        {loaded && phase === "review" && <MessageField value={message} onChange={setMessage} suggested={loaded.changes.message} />}
-        {!online && phase === "review" && <Notice kind="info" title="You're offline.">Publishing will wait until you're back online. Your work stays on this device.</Notice>}
-        {phase === "queued" && <Notice kind="info" title="Waiting for a connection">It will publish when you're back online. Nothing has gone live yet.{fediverse?.show && fediverse.checked && " The entry won't be posted to the fediverse yet: do that from the entry once it is published."}</Notice>}
-        {error && <Notice kind="error" title="Publish failed.">{error}</Notice>}
-        {atproto?.show && phase !== "published" && phase !== "queued" && (
-          <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
-            <input type="checkbox" checked={atproto.checked} onChange={(e) => atproto.onChange(e.target.checked)} /> Also publish to atproto
-          </label>
+        {loaded && phase === "review" && (
+          <MessageField value={message} onChange={setMessage} suggested={loaded.changes.message} />
         )}
-        {fediverse?.show && phase !== "published" && phase !== "queued" && (
-          <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
-            <input type="checkbox" checked={fediverse.checked} onChange={(e) => fediverse.onChange(e.target.checked)} /> Also post to the fediverse
-          </label>
-        )}
-        {phase === "published" && <Steps branch={branch} deploy={deploy} />}
-        {phase === "published" && fedPost?.phase === "posting" && <Spinner label="Posting to the fediverse" />}
-        {phase === "published" && fedPost?.phase === "posted" && <Notice kind="info" title="Posted to the fediverse.">{fedPost.url}</Notice>}
-        {phase === "published" && fedPost?.phase === "failed" && (
-          <Notice kind="warn" title="Not posted yet." actions={<Button onPress={() => result && void postToFediverse(result.entry)}>Retry</Button>}>
-            The entry is published. {fedPost.error}
+        {!online && phase === "review" && (
+          <Notice kind="info" title="You're offline.">
+            Publishing will wait until you're back online. Your work stays on this device.
           </Notice>
         )}
+        {phase === "queued" && (
+          <Notice kind="info" title="Waiting for a connection">
+            It will publish when you're back online. Nothing has gone live yet.
+            {active.length > 0 &&
+              ` The entry will be posted to ${say(active)} once it is published.`}
+          </Notice>
+        )}
+        {error && (
+          <Notice kind="error" title="Publish failed.">
+            {error}
+          </Notice>
+        )}
+        {atproto?.show && phase !== "published" && phase !== "queued" && (
+          <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
+            <input
+              type="checkbox"
+              checked={atproto.checked}
+              onChange={(e) => atproto.onChange(e.target.checked)}
+            />{" "}
+            Also publish to atproto
+          </label>
+        )}
+        {autos.length > 0 && phase === "review" && (
+          <View gap="2">
+            <Text fontSize={12}>
+              <span>
+                {active.length ? `Also goes to ${say(active)}` : "Not cross-posting this entry"}
+              </span>{" "}
+              <Button onPress={() => setChanging((c) => !c)}>Change</Button>
+            </Text>
+            {changing && (
+              <div role="group" aria-label="Cross-post this entry">
+                {autos.map((d) => (
+                  <label
+                    key={d.id}
+                    style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}
+                  >
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      aria-checked={!d.skipped}
+                      checked={!d.skipped}
+                      onChange={(e) => crosspost?.onSkip(d.id, !e.target.checked)}
+                    />
+                    {d.name}
+                    {d.state === "signedout" && " (signed out)"}
+                  </label>
+                ))}
+              </div>
+            )}
+          </View>
+        )}
+        {phase === "published" && <Steps branch={branch} deploy={deploy} />}
+        {phase === "published" &&
+          result?.crosspost?.map((o) => <CrossOutcomeNotice key={o.dest} outcome={o} />)}
       </View>
     </Dialog>
   );
 }
 
+const destName = (id: string, name: string) => (id === "fediverse" ? "the fediverse" : name);
+
+/** "Bluesky", "Bluesky and the fediverse", "a, b and c". */
+function say(list: CrossDest[]): string {
+  const names = list.map((d) => destName(d.id, d.name));
+  return names.length < 2
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+function CrossOutcomeNotice({ outcome: o }: { outcome: CrossOutcome }) {
+  const where = destName(o.dest, o.dest === "bluesky" ? "Bluesky" : o.dest);
+  if (o.state === "posted")
+    return (
+      <Notice kind="info" title={`Posted to ${where}.`}>
+        {o.url}
+      </Notice>
+    );
+  if (o.state === "signedout")
+    return (
+      <Notice kind="warn" title={`Not posted to ${where}: signed out.`}>
+        The entry is published. Sign in again in Settings, then use Cross-post… on the entry.
+      </Notice>
+    );
+  return (
+    <Notice kind="warn" title={`Not posted to ${where} yet.`}>
+      The entry is published. {o.detail} Try again from Cross-post… on the entry.
+    </Notice>
+  );
+}
+
 function Steps({ branch, deploy }: { branch: string; deploy: ReturnType<typeof useDeployStatus> }) {
   const { status, error, settled } = deploy;
-  const noHost = /needs a site on GitHub/.test(error) || (settled && !error && status?.state === "none");
-  const label = error && !noHost ? "Deploy status unavailable" : status?.state === "pending" ? "Deploying" : status?.state === "failure" ? "Deploy failed" : status?.state === "success" ? "Deployed" : "Waiting for your host";
+  const noHost =
+    /needs a site on GitHub/.test(error) || (settled && !error && status?.state === "none");
+  const label =
+    error && !noHost
+      ? "Deploy status unavailable"
+      : status?.state === "pending"
+        ? "Deploying"
+        : status?.state === "failure"
+          ? "Deploy failed"
+          : status?.state === "success"
+            ? "Deployed"
+            : "Waiting for your host";
   return (
     <View gap="1" role="status" aria-live="polite">
       <Step state="done">{`Pushed to ${branch}`}</Step>
-      {!noHost && <Step state={status?.state === "success" ? "done" : status?.state === "failure" || (error && settled) ? "failed" : "now"}>{label}</Step>}
-      {!noHost && !error && <Step state={status?.state === "success" ? "done" : "later"}>Live</Step>}
+      {!noHost && (
+        <Step
+          state={
+            status?.state === "success"
+              ? "done"
+              : status?.state === "failure" || (error && settled)
+                ? "failed"
+                : "now"
+          }
+        >
+          {label}
+        </Step>
+      )}
+      {!noHost && !error && (
+        <Step state={status?.state === "success" ? "done" : "later"}>Live</Step>
+      )}
       <Text fontFamily="body" fontSize={11} color="$muted">
-        {noHost ? "Your host did not report a deploy for this commit." : "You can close this; the deploy keeps going."}
+        {noHost
+          ? "Your host did not report a deploy for this commit."
+          : "You can close this; the deploy keeps going."}
       </Text>
     </View>
   );
 }
 
-function Step({ state, children }: { state: "done" | "now" | "failed" | "later"; children: string }) {
+function Step({
+  state,
+  children,
+}: {
+  state: "done" | "now" | "failed" | "later";
+  children: string;
+}) {
   return (
     <View flexDirection="row" alignItems="center" gap="2">
-      {state === "now" ? <Spinner /> : <Text fontFamily="body" fontSize={12} color={state === "done" ? "$green" : state === "failed" ? "$red" : "$faint"} aria-hidden>{state === "done" ? "✓" : state === "failed" ? "✗" : "○"}</Text>}
-      <Text fontFamily="body" fontSize={12} color={state === "later" ? "$faint" : "$text"}>{children}</Text>
+      {state === "now" ? (
+        <Spinner />
+      ) : (
+        <Text
+          fontFamily="body"
+          fontSize={12}
+          color={state === "done" ? "$green" : state === "failed" ? "$red" : "$faint"}
+          aria-hidden
+        >
+          {state === "done" ? "✓" : state === "failed" ? "✗" : "○"}
+        </Text>
+      )}
+      <Text fontFamily="body" fontSize={12} color={state === "later" ? "$faint" : "$text"}>
+        {children}
+      </Text>
     </View>
   );
 }

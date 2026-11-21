@@ -30,7 +30,9 @@ body,
   backdrop-filter: blur(18px);
   border-radius: 8px;
   padding: 5px 10px;
-  box-shadow: 0 0 0 1px var(--hair), var(--float);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--float);
 }
 
 /* The top (toggle) and bottom (account) stay put; only the middle scrolls. */
@@ -89,13 +91,13 @@ body,
 }
 
 /* Nav icons sit on the text's centre line. */
-.pr-sidebar li>button>span:first-child {
+.pr-sidebar li > button > span:first-child {
   display: inline-flex;
   align-items: center;
   line-height: 0;
 }
 
-.pr-sidebar li>button svg {
+.pr-sidebar li > button svg {
   display: block;
 }
 
@@ -169,7 +171,7 @@ body,
   margin-top: 2px;
 }
 
-.pr-list-cards .pr-card-cell>input[type="checkbox"] {
+.pr-list-cards .pr-card-cell > input[type="checkbox"] {
   top: 14px;
   right: 14px;
 }
@@ -268,7 +270,7 @@ body,
   flex: none;
 }
 
-.pr-entry-bar>.pr-path {
+.pr-entry-bar > .pr-path {
   flex: 1 1 240px;
   min-width: 0;
   font-size: 11px;
@@ -284,12 +286,12 @@ body,
   background: var(--sunk);
 }
 
-.pr-entry-bar>section[aria-label="Image references"] {
+.pr-entry-bar > section[aria-label="Image references"] {
   display: contents;
 }
 
-.pr-entry-bar .pr-entry-ops>button,
-.pr-entry-bar>section[aria-label="Image references"]>button {
+.pr-entry-bar .pr-entry-ops > button,
+.pr-entry-bar > section[aria-label="Image references"] > button {
   height: 26px;
   padding: 0 10px;
   border: 0;
@@ -300,22 +302,22 @@ body,
   white-space: nowrap;
 }
 
-.pr-entry-bar .pr-entry-ops>button:hover:not(:disabled),
-.pr-entry-bar>section[aria-label="Image references"]>button:hover:not(:disabled) {
+.pr-entry-bar .pr-entry-ops > button:hover:not(:disabled),
+.pr-entry-bar > section[aria-label="Image references"] > button:hover:not(:disabled) {
   background: var(--panel);
   color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
-.pr-entry-bar .pr-entry-ops>button:nth-child(3):hover:not(:disabled) {
+.pr-entry-bar .pr-entry-ops > button:nth-child(3):hover:not(:disabled) {
   color: var(--red);
 }
 
-.pr-entry-bar>section[aria-label="Image references"]>button:first-child {
+.pr-entry-bar > section[aria-label="Image references"] > button:first-child {
   background: var(--sunk);
 }
 
-.pr-entry-bar>section[aria-label="Image references"]> :not(button) {
+.pr-entry-bar > section[aria-label="Image references"] > :not(button) {
   flex-basis: 100%;
 }
 

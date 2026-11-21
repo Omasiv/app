@@ -41,7 +41,18 @@ func NewGitLab(cfg GitLabConfig, hc *http.Client) *GitLabClient {
 	if cfg.APIURL == "" {
 		cfg.APIURL = "https://gitlab.com/api/v4"
 	}
-	return &GitLabClient{cfg: cfg, base: NewGitHub(GitHubConfig{ClientID: cfg.ClientID, Host: cfg.Host, LoginURL: cfg.LoginURL, APIURL: cfg.APIURL}, hc)}
+	return &GitLabClient{
+		cfg: cfg,
+		base: NewGitHub(
+			GitHubConfig{
+				ClientID: cfg.ClientID,
+				Host:     cfg.Host,
+				LoginURL: cfg.LoginURL,
+				APIURL:   cfg.APIURL,
+			},
+			hc,
+		),
+	}
 }
 
 // Host is the git host this client signs in to ("gitlab.com").
@@ -71,7 +82,12 @@ func (g *GitLabClient) StartDevice(ctx context.Context) (DeviceCode, error) {
 		ExpiresIn       int64  `json:"expires_in"`
 		Interval        int64  `json:"interval"`
 	}
-	status, err := g.base.post(ctx, "/oauth/authorize_device", url.Values{"client_id": {g.cfg.ClientID}, "scope": {gitlabScope}}, &out)
+	status, err := g.base.post(
+		ctx,
+		"/oauth/authorize_device",
+		url.Values{"client_id": {g.cfg.ClientID}, "scope": {gitlabScope}},
+		&out,
+	)
 	if err != nil {
 		return DeviceCode{}, fmt.Errorf("hosts: start GitLab sign-in: %w", err)
 	}
@@ -86,7 +102,9 @@ func (g *GitLabClient) StartDevice(ctx context.Context) (DeviceCode, error) {
 	}
 	return DeviceCode{
 		DeviceCode: out.DeviceCode, UserCode: out.UserCode, VerificationURI: out.VerificationURI,
-		ExpiresIn: time.Duration(out.ExpiresIn) * time.Second, Interval: time.Duration(out.Interval) * time.Second,
+		ExpiresIn: time.Duration(
+			out.ExpiresIn,
+		) * time.Second, Interval: time.Duration(out.Interval) * time.Second,
 	}, nil
 }
 
@@ -95,7 +113,14 @@ func (g *GitLabClient) PollDevice(ctx context.Context, deviceCode string) (Token
 	if !g.Configured() {
 		return Token{}, ErrNotConfigured
 	}
-	t, err := g.token(ctx, url.Values{"client_id": {g.cfg.ClientID}, "device_code": {deviceCode}, "grant_type": {deviceGrant}})
+	t, err := g.token(
+		ctx,
+		url.Values{
+			"client_id":   {g.cfg.ClientID},
+			"device_code": {deviceCode},
+			"grant_type":  {deviceGrant},
+		},
+	)
 	if err != nil {
 		return Token{}, fmt.Errorf("hosts: GitLab sign-in: %w", err)
 	}
@@ -111,7 +136,14 @@ func (g *GitLabClient) Refresh(ctx context.Context, refreshToken string) (Token,
 	if refreshToken == "" {
 		return Token{}, ErrBadRefresh
 	}
-	t, err := g.token(ctx, url.Values{"client_id": {g.cfg.ClientID}, "grant_type": {"refresh_token"}, "refresh_token": {refreshToken}})
+	t, err := g.token(
+		ctx,
+		url.Values{
+			"client_id":     {g.cfg.ClientID},
+			"grant_type":    {"refresh_token"},
+			"refresh_token": {refreshToken},
+		},
+	)
 	var api *APIError
 	if errors.As(err, &api) && api.Code == "invalid_grant" {
 		return Token{}, ErrBadRefresh // used, revoked or expired
@@ -139,10 +171,19 @@ func (g *GitLabClient) token(ctx context.Context, form url.Values) (Token, error
 	if out.Access == "" {
 		return Token{}, errors.New("the answer had no token")
 	}
-	return Token{Access: out.Access, Refresh: out.Refresh, ExpiresIn: time.Duration(out.ExpiresIn) * time.Second}, nil
+	return Token{
+		Access:    out.Access,
+		Refresh:   out.Refresh,
+		ExpiresIn: time.Duration(out.ExpiresIn) * time.Second,
+	}, nil
 }
 
-func (g *GitLabClient) get(ctx context.Context, access, path string, q url.Values, out any) (http.Header, error) {
+func (g *GitLabClient) get(
+	ctx context.Context,
+	access, path string,
+	q url.Values,
+	out any,
+) (http.Header, error) {
 	u := g.cfg.APIURL + path
 	if len(q) > 0 {
 		u += "?" + q.Encode()
@@ -196,7 +237,11 @@ func (g *GitLabClient) User(ctx context.Context, accessToken string) (User, erro
 
 // Projects lists the projects the user is a member of with at least Developer access (they can push),
 // most recently active first, up to limit; more reports that there were others.
-func (g *GitLabClient) Projects(ctx context.Context, accessToken string, limit int) (_ []Repository, more bool, _ error) {
+func (g *GitLabClient) Projects(
+	ctx context.Context,
+	accessToken string,
+	limit int,
+) (_ []Repository, more bool, _ error) {
 	var repos []Repository
 	for page := 1; ; page++ {
 		var out []struct {
@@ -239,7 +284,11 @@ func projectPath(project string) string { return "/projects/" + url.PathEscape(p
 
 // Commits lists the newest commits on branch that change path ("" = any), up to limit (at most 100);
 // more reports that there are older ones. project is the full path, "group/subgroup/name".
-func (g *GitLabClient) Commits(ctx context.Context, access, project, branch, path string, limit int) (_ []Commit, more bool, _ error) {
+func (g *GitLabClient) Commits(
+	ctx context.Context,
+	access, project, branch, path string,
+	limit int,
+) (_ []Commit, more bool, _ error) {
 	if limit <= 0 || limit > perPage {
 		limit = perPage
 	}
@@ -267,7 +316,16 @@ func (g *GitLabClient) Commits(ctx context.Context, access, project, branch, pat
 		if when.IsZero() {
 			when = r.CommittedDate
 		}
-		out = append(out, Commit{SHA: r.ID, Message: strings.TrimSpace(r.Message), AuthorName: r.AuthorName, HTMLURL: r.WebURL, Date: when})
+		out = append(
+			out,
+			Commit{
+				SHA:        r.ID,
+				Message:    strings.TrimSpace(r.Message),
+				AuthorName: r.AuthorName,
+				HTMLURL:    r.WebURL,
+				Date:       when,
+			},
+		)
 	}
 	return out, more, nil
 }
@@ -275,7 +333,10 @@ func (g *GitLabClient) Commits(ctx context.Context, access, project, branch, pat
 // Checks lists what ran on a commit: the jobs of its pipeline and statuses other services posted
 // (GitLab Pages shows up as the pipeline's "pages" job). GitLab needs no separate permission for
 // them, so denied is always empty.
-func (g *GitLabClient) Checks(ctx context.Context, access, project, sha string) (checks []Check, denied []string, _ error) {
+func (g *GitLabClient) Checks(
+	ctx context.Context,
+	access, project, sha string,
+) (checks []Check, denied []string, _ error) {
 	var raw []struct {
 		Name        string `json:"name"`
 		Status      string `json:"status"`
@@ -295,7 +356,15 @@ func (g *GitLabClient) Checks(ctx context.Context, access, project, sha string) 
 		case "created", "pending", "running", "waiting_for_resource", "preparing", "scheduled":
 			state = "pending"
 		}
-		checks = append(checks, Check{Name: r.Name, State: state, URL: r.TargetURL, Detail: strings.TrimSpace(r.Description)})
+		checks = append(
+			checks,
+			Check{
+				Name:   r.Name,
+				State:  state,
+				URL:    r.TargetURL,
+				Detail: strings.TrimSpace(r.Description),
+			},
+		)
 	}
 	return checks, nil, nil
 }

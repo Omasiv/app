@@ -12,11 +12,19 @@ import (
 
 // listGitLabProjects lists the projects a GitLab sign-in account can push to (Developer access or more).
 // GitLab has no app installations: the user token reaches what the user can, so there is no install link.
-func (s *Service) listGitLabProjects(ctx context.Context, a Account, access string) (RepositoryList, error) {
+func (s *Service) listGitLabProjects(
+	ctx context.Context,
+	a Account,
+	access string,
+) (RepositoryList, error) {
 	list, more, err := s.gl.Projects(ctx, access, maxRepositories)
 	if err != nil {
 		if errors.Is(err, hosts.ErrUnauthorized) {
-			return RepositoryList{}, fmt.Errorf("%w: GitLab no longer accepts the sign-in of account %q; sign in again", ErrAuth, a.Label)
+			return RepositoryList{}, fmt.Errorf(
+				"%w: GitLab no longer accepts the sign-in of account %q; sign in again",
+				ErrAuth,
+				a.Label,
+			)
 		}
 		return RepositoryList{}, fmt.Errorf("api: list repositories: %w", err)
 	}
@@ -33,6 +41,9 @@ func (s *Service) listGitLabProjects(ctx context.Context, a Account, access stri
 			Private: r.Private, Archived: r.Archived, CanPush: r.CanPush, Added: added[githubRepoKey(r.CloneURL)],
 		})
 	}
-	sort.SliceStable(repos, func(i, j int) bool { return strings.ToLower(repos[i].FullName) < strings.ToLower(repos[j].FullName) })
+	sort.SliceStable(
+		repos,
+		func(i, j int) bool { return strings.ToLower(repos[i].FullName) < strings.ToLower(repos[j].FullName) },
+	)
 	return RepositoryList{Repositories: repos, Truncated: more}, nil
 }

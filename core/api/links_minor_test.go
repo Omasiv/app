@@ -10,7 +10,9 @@ import (
 )
 
 func TestHeadingAnchorsSetext(t *testing.T) {
-	got := headingAnchors("Setext One\n==========\n\ntext\n\nSetext Two\n---\n\n# Atx\n\nSetext One\n===\n")
+	got := headingAnchors(
+		"Setext One\n==========\n\ntext\n\nSetext Two\n---\n\n# Atx\n\nSetext One\n===\n",
+	)
 	for _, k := range []string{"setext-one", "setext-two", "atx", "setext-one-1"} {
 		if !got[k] {
 			t.Errorf("missing %q in %v", k, got)
@@ -102,7 +104,11 @@ func TestScanLinksUnaddressableEntriesAreNotBroken(t *testing.T) {
 	// Entry "hello" has no date, so the rule gives it no address: a link to it can't be judged.
 	got := scanTestSite(map[string]*fstest.MapFile{
 		"content/posts/hello.md": entryFile("Hello", "", "[a](/posts/hello/2024/)"),
-		"content/posts/dated.md": entryFile("Dated", "date: 2024-01-02\n", "[b](/posts/nothing/2024/)"),
+		"content/posts/dated.md": entryFile(
+			"Dated",
+			"date: 2024-01-02\n",
+			"[b](/posts/nothing/2024/)",
+		),
 	}, "/posts/{slug}/{year}/")
 	for _, l := range got.Internal {
 		if l.Status == "broken" {

@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { errorText, type Bridge, type Collection, type Field, type TermList } from "@pressroom/bridge";
+import {
+  errorText,
+  type Bridge,
+  type Collection,
+  type Field,
+  type TermList,
+} from "@pressroom/bridge";
 import { Button } from "@pressroom/components";
 import { PageHeader } from "../shell/PageHeader";
 import { TermTable } from "./TermTable";
@@ -20,17 +26,31 @@ const LOOKS_LIKE_A_TERM = /tag|categor|topic|series|keyword|genre|label/i;
 
 /** Fields whose values are terms: lists of strings, and single strings that are named like a taxonomy. */
 export const termFields = (c: Collection | undefined): Field[] =>
-  (c?.fields ?? []).filter((f) => (f.type === "list" && (f.of ?? "string") === "string") || (f.type === "string" && LOOKS_LIKE_A_TERM.test(f.name)));
+  (c?.fields ?? []).filter(
+    (f) =>
+      (f.type === "list" && (f.of ?? "string") === "string") ||
+      (f.type === "string" && LOOKS_LIKE_A_TERM.test(f.name)),
+  );
 
 /** Tags, categories and other terms of a collection: see how often each is used, rename one or merge several. */
-export function Taxonomies({ bridge, siteId, collections, generation = 0, onChanged, onOpenDrafts }: TaxonomiesProps) {
+export function Taxonomies({
+  bridge,
+  siteId,
+  collections,
+  generation = 0,
+  onChanged,
+  onOpenDrafts,
+}: TaxonomiesProps) {
   const withTerms = collections.filter((c) => termFields(c).length > 0);
   const [collectionName, setCollectionName] = useState(withTerms[0]?.name ?? "");
   const collection = withTerms.find((c) => c.name === collectionName) ?? withTerms[0];
   const fields = termFields(collection);
   // Start on the field a person expects to be the taxonomy.
   const [fieldName, setFieldName] = useState("");
-  const field = fields.find((f) => f.name === fieldName) ?? fields.find((f) => LOOKS_LIKE_A_TERM.test(f.name)) ?? fields[0];
+  const field =
+    fields.find((f) => f.name === fieldName) ??
+    fields.find((f) => LOOKS_LIKE_A_TERM.test(f.name)) ??
+    fields[0];
 
   const [list, setList] = useState<TermList | null>(null);
   const [error, setError] = useState("");
@@ -48,18 +68,27 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
     setSelected([]);
     setTarget("");
     setSearch("");
-    bridge.listTerms(siteId, collection.name, field.name).then((l) => live && setList(l), (e) => live && setError(errorText(e)));
+    bridge.listTerms(siteId, collection.name, field.name).then(
+      (l) => live && setList(l),
+      (e) => live && setError(errorText(e)),
+    );
     return () => {
       live = false;
     };
   }, [bridge, siteId, collection?.name, field?.name, generation]);
 
-  const mode: "rename" | "merge" = selected.length === 1 && !(list?.terms.some((t) => t.value === target)) ? "rename" : "merge";
-  const others = useMemo(() => (list?.terms ?? []).filter((t) => !selected.includes(t.value)), [list, selected]);
+  const mode: "rename" | "merge" =
+    selected.length === 1 && !list?.terms.some((t) => t.value === target) ? "rename" : "merge";
+  const others = useMemo(
+    () => (list?.terms ?? []).filter((t) => !selected.includes(t.value)),
+    [list, selected],
+  );
 
   const shownTerms = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return (list?.terms ?? []).filter((t) => !q || t.value.toLowerCase().includes(q) || selected.includes(t.value));
+    return (list?.terms ?? []).filter(
+      (t) => !q || t.value.toLowerCase().includes(q) || selected.includes(t.value),
+    );
   }, [list, search, selected]);
 
   const confirm = async (edit: { sources: string[]; target: string; base: string }) => {
@@ -70,7 +99,9 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
       const body = { collection: collection.name, field: field.name, ...edit };
       if (mode === "rename") await bridge.renameTerm(siteId, body);
       else await bridge.mergeTerms(siteId, body);
-      setDone(`${mode === "rename" ? "Renamed" : "Merged"} as a draft. Review and publish it from Drafts.`);
+      setDone(
+        `${mode === "rename" ? "Renamed" : "Merged"} as a draft. Review and publish it from Drafts.`,
+      );
       onChanged?.();
       setSelected([]);
       setTarget("");
@@ -86,20 +117,50 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
     return (
       <section aria-label="Taxonomies">
         <PageHeader title="Taxonomies" />
-        <p className="pr-empty">No collection has a tags or category field yet. Add a list field in Settings &gt; Collections.</p>
+        <p className="pr-empty">
+          No collection has a tags or category field yet. Add a list field in Settings &gt;
+          Collections.
+        </p>
       </section>
     );
   }
   return (
     <section aria-label="Taxonomies" className="pr-home">
-      <PageHeader title="Taxonomies" info={list && <span className="pr-header-note">{list.terms.length.toLocaleString("en-US")} {list.terms.length === 1 ? "term" : "terms"}</span>} />
+      <PageHeader
+        title="Taxonomies"
+        info={
+          list && (
+            <span className="pr-header-note">
+              {list.terms.length.toLocaleString("en-US")}{" "}
+              {list.terms.length === 1 ? "term" : "terms"}
+            </span>
+          )
+        }
+      />
       <div className="pr-terms-bar">
-        <input type="search" className="pr-terms-search" aria-label="Filter terms" placeholder="Filter terms" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <input
+          type="search"
+          className="pr-terms-search"
+          aria-label="Filter terms"
+          placeholder="Filter terms"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
         {withTerms.length > 1 && (
           <label className="pr-term-pick">
             <span>Collection</span>
-            <select value={collection.name} onChange={(e) => { setCollectionName(e.target.value); setFieldName(""); }}>
-              {withTerms.map((c) => <option key={c.name} value={c.name}>{c.label || c.name}</option>)}
+            <select
+              value={collection.name}
+              onChange={(e) => {
+                setCollectionName(e.target.value);
+                setFieldName("");
+              }}
+            >
+              {withTerms.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.label || c.name}
+                </option>
+              ))}
             </select>
           </label>
         )}
@@ -107,36 +168,95 @@ export function Taxonomies({ bridge, siteId, collections, generation = 0, onChan
           <label className="pr-term-pick">
             <span>Field</span>
             <select value={field.name} onChange={(e) => setFieldName(e.target.value)}>
-              {fields.map((f) => <option key={f.name} value={f.name}>{f.label || f.name}</option>)}
+              {fields.map((f) => (
+                <option key={f.name} value={f.name}>
+                  {f.label || f.name}
+                </option>
+              ))}
             </select>
           </label>
         )}
       </div>
-      {error && <p role="alert" className="pr-error">{error}</p>}
-      {done && <p role="status" className="pr-status">{done} <button type="button" className="pr-link" onClick={onOpenDrafts}>Open Drafts</button></p>}
-      {!list && !error && <p role="status" className="pr-status">Loading terms…</p>}
+      {error && (
+        <p role="alert" className="pr-error">
+          {error}
+        </p>
+      )}
+      {done && (
+        <p role="status" className="pr-status">
+          {done}{" "}
+          <button type="button" className="pr-link" onClick={onOpenDrafts}>
+            Open Drafts
+          </button>
+        </p>
+      )}
+      {!list && !error && (
+        <p role="status" className="pr-status">
+          Loading terms…
+        </p>
+      )}
       {list && (
         <>
-          {(list.incomplete || list.unreadable.length > 0) && <p className="pr-warning">Some entries could not be read, so the counts may be low.</p>}
-          {list.terms.length === 0 ? <p className="pr-empty">No terms yet in {field.label || field.name}.</p> : shownTerms.length === 0 ? <p className="pr-empty">No term matches “{search}”.</p> : (
+          {(list.incomplete || list.unreadable.length > 0) && (
+            <p className="pr-warning">Some entries could not be read, so the counts may be low.</p>
+          )}
+          {list.terms.length === 0 ? (
+            <p className="pr-empty">No terms yet in {field.label || field.name}.</p>
+          ) : shownTerms.length === 0 ? (
+            <p className="pr-empty">No term matches “{search}”.</p>
+          ) : (
             <div className="pr-module">
-              <TermTable terms={shownTerms} selected={selected} onSelect={(v) => { setSelected(v); setTarget(""); setDone(""); }} />
+              <TermTable
+                terms={shownTerms}
+                selected={selected}
+                onSelect={(v) => {
+                  setSelected(v);
+                  setTarget("");
+                  setDone("");
+                }}
+              />
             </div>
           )}
           {selected.length > 0 && (
             <div className="pr-module pr-term-action">
               <div className="pr-term-action-row">
                 <label className="pr-term-target">
-                  <span>{selected.length === 1 ? "New name, or an existing term to merge into" : "Merge into"}</span>
-                  <input list="pr-term-targets" value={target} onChange={(e) => setTarget(e.target.value)} />
-                  <datalist id="pr-term-targets">{others.map((t) => <option key={t.value} value={t.value} />)}</datalist>
+                  <span>
+                    {selected.length === 1
+                      ? "New name, or an existing term to merge into"
+                      : "Merge into"}
+                  </span>
+                  <input
+                    list="pr-term-targets"
+                    value={target}
+                    onChange={(e) => setTarget(e.target.value)}
+                  />
+                  <datalist id="pr-term-targets">
+                    {others.map((t) => (
+                      <option key={t.value} value={t.value} />
+                    ))}
+                  </datalist>
                 </label>
-                <Button variant="ghost" onPress={() => { setSelected([]); setTarget(""); }}>Clear</Button>
+                <Button
+                  variant="ghost"
+                  onPress={() => {
+                    setSelected([]);
+                    setTarget("");
+                  }}
+                >
+                  Clear
+                </Button>
               </div>
               {target.trim() && (
                 <MergeDialog
-                  terms={list.terms} sources={selected} target={target.trim()} base={list.rev} mode={mode}
-                  incomplete={list.incomplete} busy={busy} onConfirm={(e) => void confirm(e)}
+                  terms={list.terms}
+                  sources={selected}
+                  target={target.trim()}
+                  base={list.rev}
+                  mode={mode}
+                  incomplete={list.incomplete}
+                  busy={busy}
+                  onConfirm={(e) => void confirm(e)}
                 />
               )}
             </div>

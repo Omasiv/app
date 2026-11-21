@@ -43,7 +43,9 @@ func TestSaveDraftIsLocalOnly(t *testing.T) {
 		t.Fatalf("DraftRev = %q, %v; want %q", got, err, rev)
 	}
 	ds, err := a.ListDrafts()
-	if err != nil || len(ds) != 1 || ds[0].Name != "posts/hello" || ds[0].Rev != rev || !ds[0].Pending || ds[0].Remote != "" {
+	if err != nil || len(ds) != 1 || ds[0].Name != "posts/hello" || ds[0].Rev != rev ||
+		!ds[0].Pending ||
+		ds[0].Remote != "" {
 		t.Fatalf("drafts = %+v, %v", ds, err)
 	}
 	if b, err := a.ReadFile(rev, "content/posts/hello.md"); err != nil || string(b) != "v1\n" {
@@ -149,7 +151,8 @@ func TestPushDraftsBlocksADraftThatMovedElsewhere(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Pushed) != 0 || len(res.Blocked) != 1 || res.Blocked[0].Name != "posts/hello" || !errors.Is(res.Blocked[0].Err, gitsync.ErrConflict) {
+	if len(res.Pushed) != 0 || len(res.Blocked) != 1 || res.Blocked[0].Name != "posts/hello" ||
+		!errors.Is(res.Blocked[0].Err, gitsync.ErrConflict) {
 		t.Fatalf("result = %+v", res)
 	}
 	var ce *gitsync.ConflictError
@@ -186,7 +189,8 @@ func TestPushDraftsBlocksADraftPublishedElsewhere(t *testing.T) {
 		t.Fatalf("result = %+v", res)
 	}
 	var ce *gitsync.ConflictError
-	if !errors.As(res.Blocked[0].Err, &ce) || ce.Kind != gitsync.ConflictStale || !strings.Contains(ce.Msg, "published or discarded") {
+	if !errors.As(res.Blocked[0].Err, &ce) || ce.Kind != gitsync.ConflictStale ||
+		!strings.Contains(ce.Msg, "published or discarded") {
 		t.Fatalf("err = %v", res.Blocked[0].Err)
 	}
 	if got, _ := a.DraftRev("posts/hello"); got != ra {
@@ -210,7 +214,8 @@ func TestOneBlockedDraftDoesNotHoldBackTheOthers(t *testing.T) {
 		t.Fatal(err)
 	}
 	res, err := a.PushDrafts(ctx)
-	if err != nil || len(res.Pushed) != 1 || res.Pushed[0] != "posts/other" || len(res.Blocked) != 1 {
+	if err != nil || len(res.Pushed) != 1 || res.Pushed[0] != "posts/other" ||
+		len(res.Blocked) != 1 {
 		t.Fatalf("%+v %v", res, err)
 	}
 }
@@ -236,7 +241,10 @@ func TestPublishBuildsFromTheLocalTipWithoutPushingTheDraft(t *testing.T) {
 	// A publish of a tip the caller did not see is stale.
 	r3 := saveLocal(t, a, "posts/again", "", "x\n", "d")
 	_ = r3
-	if _, err := a.Publish(ctx, "posts/again", r1, "p", who("d")); !errors.Is(err, gitsync.ErrConflict) {
+	if _, err := a.Publish(ctx, "posts/again", r1, "p", who("d")); !errors.Is(
+		err,
+		gitsync.ErrConflict,
+	) {
 		t.Fatalf("a publish with the wrong tip: %v", err)
 	}
 }
@@ -275,7 +283,10 @@ func TestDiscardOfALocalOnlyDraftNeedsNoNetwork(t *testing.T) {
 	if ds, _ := a.ListDrafts(); len(ds) != 0 {
 		t.Fatalf("%+v", ds)
 	}
-	if err := a.DiscardDraft(context.Background(), "posts/hello", r1); !errors.Is(err, gitsync.ErrNotFound) {
+	if err := a.DiscardDraft(context.Background(), "posts/hello", r1); !errors.Is(
+		err,
+		gitsync.ErrNotFound,
+	) {
 		t.Errorf("discarding twice: %v", err)
 	}
 }
@@ -318,7 +329,15 @@ func TestSaveDraftNewDraftRejectedWhenTheHostDraftIsKnown(t *testing.T) {
 	saveLocal(t, a, "posts/hello", "", "v1\n", "d")
 	_, _ = a.PushDrafts(ctx)
 	_ = b.Fetch(ctx)
-	_, err := b.SaveDraft(ctx, "posts/hello", gitsync.Change{Message: "d", Author: who("b"), Files: map[string][]byte{"content/posts/hello.md": []byte("x\n")}})
+	_, err := b.SaveDraft(
+		ctx,
+		"posts/hello",
+		gitsync.Change{
+			Message: "d",
+			Author:  who("b"),
+			Files:   map[string][]byte{"content/posts/hello.md": []byte("x\n")},
+		},
+	)
 	if !errors.Is(err, gitsync.ErrConflict) {
 		t.Fatalf("starting a draft that exists on the host: %v", err)
 	}
@@ -350,7 +369,8 @@ func TestListDraftsSaysWhyADraftIsBlockedWithoutTheNetwork(t *testing.T) {
 		t.Fatalf("%+v %v", ds, err)
 	}
 	d := ds[0]
-	if d.Rev != ra || d.Remote != rb || !d.Pending || !strings.Contains(d.Blocked, "another device") {
+	if d.Rev != ra || d.Remote != rb || !d.Pending ||
+		!strings.Contains(d.Blocked, "another device") {
 		t.Fatalf("draft = %+v", d)
 	}
 	// A draft that is simply ahead is not blocked.
@@ -397,7 +417,8 @@ func TestKeepMineRebasesLocalWorkOnTheHostsDraftAndPushes(t *testing.T) {
 		t.Fatal(err)
 	}
 	ds, _ := a.ListDrafts()
-	if len(ds) != 1 || ds[0].Rev != rev || ds[0].Blocked != "" || !ds[0].Pending || ds[0].Remote != rb {
+	if len(ds) != 1 || ds[0].Rev != rev || ds[0].Blocked != "" || !ds[0].Pending ||
+		ds[0].Remote != rb {
 		t.Fatalf("after keep mine: %+v", ds)
 	}
 	if b, _ := a.ReadFile(rev, "content/posts/hello.md"); string(b) != "from a\n" {
@@ -436,14 +457,21 @@ func TestKeepMineRecreatesADraftPublishedElsewhere(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustPush(t, a)
-	if ds, _ := a.ListDrafts(); len(ds) != 1 || ds[0].Rev != rev || ds[0].Pending || ds[0].Blocked != "" {
+	if ds, _ := a.ListDrafts(); len(ds) != 1 || ds[0].Rev != rev || ds[0].Pending ||
+		ds[0].Blocked != "" {
 		t.Fatalf("recreated draft: %+v", ds)
 	}
 }
 
 func TestKeepMineWithAStaleRevIsRefused(t *testing.T) {
 	a, _, _ := blockedPair(t)
-	_, err := a.KeepMine(context.Background(), "posts/hello", "0000000000000000000000000000000000000000", "x", who("d"))
+	_, err := a.KeepMine(
+		context.Background(),
+		"posts/hello",
+		"0000000000000000000000000000000000000000",
+		"x",
+		who("d"),
+	)
 	var ce *gitsync.ConflictError
 	if !errors.As(err, &ce) || ce.Kind != gitsync.ConflictStale {
 		t.Fatalf("%v", err)
@@ -456,7 +484,12 @@ func TestSquashSavesKeepsOneCommitPerSync(t *testing.T) {
 	a.SetSquashSaves(true)
 	ctx := context.Background()
 	save := func(base string, files map[string]string, msg string) string {
-		ch := gitsync.Change{Base: base, Message: msg, Author: who("desktop"), Files: map[string][]byte{}}
+		ch := gitsync.Change{
+			Base:    base,
+			Message: msg,
+			Author:  who("desktop"),
+			Files:   map[string][]byte{},
+		}
 		for p, c := range files {
 			ch.Files[p] = []byte(c)
 		}
@@ -467,7 +500,11 @@ func TestSquashSavesKeepsOneCommitPerSync(t *testing.T) {
 		return rev
 	}
 	r1 := save("", map[string]string{"content/posts/hello.md": "v1\n"}, "draft 1")
-	r2 := save(r1, map[string]string{"static/images/a.jpg": "img"}, "draft 2") // another file: the first must survive
+	r2 := save(
+		r1,
+		map[string]string{"static/images/a.jpg": "img"},
+		"draft 2",
+	) // another file: the first must survive
 	r3 := save(r2, map[string]string{"content/posts/hello.md": "v3\n"}, "draft 3")
 	if r1 == r2 || r2 == r3 {
 		t.Fatal("a save returned the tip it was given")
@@ -487,7 +524,8 @@ func TestSquashSavesKeepsOneCommitPerSync(t *testing.T) {
 		t.Fatalf("an earlier save's file was lost: %q", got)
 	}
 	ds, _ := a.ListDrafts()
-	if len(ds) != 1 || strings.Join(ds[0].Touched, ",") != "content/posts/hello.md,static/images/a.jpg" {
+	if len(ds) != 1 ||
+		strings.Join(ds[0].Touched, ",") != "content/posts/hello.md,static/images/a.jpg" {
 		t.Fatalf("touched = %+v", ds)
 	}
 
@@ -524,11 +562,28 @@ func TestSquashSavesKeepsADeletion(t *testing.T) {
 	a := device(t, url)
 	a.SetSquashSaves(true)
 	ctx := context.Background()
-	r1, err := a.SaveDraft(ctx, "posts/x", gitsync.Change{Message: "d1", Author: who("a"), Files: map[string][]byte{"content/posts/post-3.md": nil}})
+	r1, err := a.SaveDraft(
+		ctx,
+		"posts/x",
+		gitsync.Change{
+			Message: "d1",
+			Author:  who("a"),
+			Files:   map[string][]byte{"content/posts/post-3.md": nil},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	r2, err := a.SaveDraft(ctx, "posts/x", gitsync.Change{Base: r1, Message: "d2", Author: who("a"), Files: map[string][]byte{"content/posts/new.md": []byte("n\n")}})
+	r2, err := a.SaveDraft(
+		ctx,
+		"posts/x",
+		gitsync.Change{
+			Base:    r1,
+			Message: "d2",
+			Author:  who("a"),
+			Files:   map[string][]byte{"content/posts/new.md": []byte("n\n")},
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

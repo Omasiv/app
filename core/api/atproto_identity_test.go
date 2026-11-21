@@ -106,7 +106,8 @@ func TestRemoveAtproto(t *testing.T) {
 	s := atprotoService(t, pds, t.TempDir(), store)
 	x := signInAtproto(t, s, pds)
 	s.sites["s1"] = SiteSummary{ID: "s1", Name: "Blog", AtprotoDID: fakepds.DID}
-	if err := s.RemoveAtproto(x.ID); !errors.Is(err, ErrAtprotoInUse) || !strings.Contains(err.Error(), "Blog") {
+	if err := s.RemoveAtproto(x.ID); !errors.Is(err, ErrAtprotoInUse) ||
+		!strings.Contains(err.Error(), "Blog") {
 		t.Fatalf("remove in use: %v", err)
 	}
 	delete(s.sites, "s1")
@@ -116,7 +117,10 @@ func TestRemoveAtproto(t *testing.T) {
 	if _, err := store.Get(atprotoSecretKey(x.ID)); err == nil {
 		t.Error("session outlived the identity")
 	}
-	if _, _, err := s.atprotoSession(context.Background(), fakepds.DID); !errors.Is(err, ErrAtprotoNoSession) {
+	if _, _, err := s.atprotoSession(context.Background(), fakepds.DID); !errors.Is(
+		err,
+		ErrAtprotoNoSession,
+	) {
 		t.Errorf("session after removal: %v", err)
 	}
 }

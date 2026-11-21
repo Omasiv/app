@@ -42,7 +42,21 @@ name = "main"
 	if got := d.Fields(); !reflect.DeepEqual(got, want) {
 		t.Errorf("Fields = %#v\nwant     %#v", got, want)
 	}
-	wantKeys := []string{"title", "date", "updated", "local", "at", "draft", "weight", "ratio", "tags", "point", "a", "params", "menu"}
+	wantKeys := []string{
+		"title",
+		"date",
+		"updated",
+		"local",
+		"at",
+		"draft",
+		"weight",
+		"ratio",
+		"tags",
+		"point",
+		"a",
+		"params",
+		"menu",
+	}
 	if got := d.Keys(); !reflect.DeepEqual(got, wantKeys) {
 		t.Errorf("Keys = %v\nwant   %v", got, wantKeys)
 	}
@@ -118,7 +132,11 @@ func TestTOMLSet(t *testing.T) {
 		{"title = 'Post'\n", "it's", "title = \"it's\"\n"},
 		{"title = 'Post' # c\n", "plain", "title = 'plain' # c\n"},
 		{"title = 'C:\\path'\n", "D:\\other", "title = 'D:\\other'\n"},
-		{"title = \"Post\"#c\n", "say \"hi\" \\ there", "title = \"say \\\"hi\\\" \\\\ there\"#c\n"},
+		{
+			"title = \"Post\"#c\n",
+			"say \"hi\" \\ there",
+			"title = \"say \\\"hi\\\" \\\\ there\"#c\n",
+		},
 		{"title   =   \"Post\"\n", "tab\there", "title   =   \"tab\\there\"\n"},
 		{"title = \"Post\"\n", "bell\a", "title = \"bell\\u0007\"\n"},
 		{"title = \"Post\"\n", "two\nlines", "title = \"two\\nlines\"\n"},
@@ -139,7 +157,11 @@ func TestTOMLSet(t *testing.T) {
 		{"weight = 3\n", 10, "weight = 10\n"},
 		{"ratio = 1.5\n", 2.0, "ratio = 2.0\n"},
 		{"ratio = 1.5\n", 0.25, "ratio = 0.25\n"},
-		{"point = { x = 1 }\n", map[string]any{"y": int64(2), "x": []any{"a", map[string]any{"odd key": true}}}, "point = { x = [\"a\", { \"odd key\" = true }], y = 2 }\n"},
+		{
+			"point = { x = 1 }\n",
+			map[string]any{"y": int64(2), "x": []any{"a", map[string]any{"odd key": true}}},
+			"point = { x = [\"a\", { \"odd key\" = true }], y = 2 }\n",
+		},
 		{"point = { x = 1 }\n", map[string]any{}, "point = {}\n"},
 	}
 	for _, tt := range tests {
@@ -160,15 +182,34 @@ func TestTOMLNewKeyStaysAtRoot(t *testing.T) { // Review Focus 3
 		value    any
 		want     string
 	}{
-		{"before the first table", "+++\ntitle = \"x\"\n\n[params]\nauthor = \"sid\"\n+++\n", "draft", true,
-			"+++\ntitle = \"x\"\ndraft = true\n\n[params]\nauthor = \"sid\"\n+++\n"},
-		{"block starts with a table", "+++\n[params]\nauthor = \"sid\"\n+++\n", "draft", true,
-			"+++\ndraft = true\n[params]\nauthor = \"sid\"\n+++\n"},
-		{"no tables", "+++\ntitle = \"x\"\n# trailing\n+++\n", "tags", []any{"a"},
-			"+++\ntitle = \"x\"\ntags = [\"a\"]\n# trailing\n+++\n"},
+		{
+			"before the first table", "+++\ntitle = \"x\"\n\n[params]\nauthor = \"sid\"\n+++\n", "draft", true,
+			"+++\ntitle = \"x\"\ndraft = true\n\n[params]\nauthor = \"sid\"\n+++\n",
+		},
+		{
+			"block starts with a table", "+++\n[params]\nauthor = \"sid\"\n+++\n", "draft", true,
+			"+++\ndraft = true\n[params]\nauthor = \"sid\"\n+++\n",
+		},
+		{
+			"no tables", "+++\ntitle = \"x\"\n# trailing\n+++\n", "tags",
+			[]any{"a"},
+			"+++\ntitle = \"x\"\ntags = [\"a\"]\n# trailing\n+++\n",
+		},
 		{"empty block", "+++\n+++\nbody\n", "title", "T", "+++\ntitle = \"T\"\n+++\nbody\n"},
-		{"key that needs quotes", "+++\na = 1\n+++\n", "my key", "v", "+++\na = 1\n\"my key\" = \"v\"\n+++\n"},
-		{"CRLF", "+++\r\na = 1\r\n\r\n[t]\r\nb = 2\r\n+++\r\n", "c", int64(3), "+++\r\na = 1\r\nc = 3\r\n\r\n[t]\r\nb = 2\r\n+++\r\n"},
+		{
+			"key that needs quotes",
+			"+++\na = 1\n+++\n",
+			"my key",
+			"v",
+			"+++\na = 1\n\"my key\" = \"v\"\n+++\n",
+		},
+		{
+			"CRLF",
+			"+++\r\na = 1\r\n\r\n[t]\r\nb = 2\r\n+++\r\n",
+			"c",
+			int64(3),
+			"+++\r\na = 1\r\nc = 3\r\n\r\n[t]\r\nb = 2\r\n+++\r\n",
+		},
 	}
 	for _, tt := range tests {
 		d := mustParse(t, tt.in)
@@ -228,7 +269,8 @@ func TestTOMLUnsupported(t *testing.T) {
 		}
 	}
 	d := mustParse(t, src)
-	if err := d.Set("title", Plain("not toml")); !errors.Is(err, ErrUnsafeEdit) || string(d.Bytes()) != src {
+	if err := d.Set("title", Plain("not toml")); !errors.Is(err, ErrUnsafeEdit) ||
+		string(d.Bytes()) != src {
 		t.Errorf("broken plain text: err = %v, doc = %q", err, d.Bytes())
 	}
 }
@@ -253,7 +295,9 @@ func TestTOMLFixtureFields(t *testing.T) {
 		"draft": true, "description": "Build and deploy on every push.", "tags": []any{"hugo", "ci"},
 		"aliases": []any{"/blog/deploy/", "/2026/deploy-actions/"}, "weight": int64(5),
 		"params": map[string]any{"author": "Sid", "toc": true, "cover": "images/actions.png"},
-		"menu":   map[string]any{"main": []any{map[string]any{"name": "Deploying", "weight": int64(30)}}},
+		"menu": map[string]any{
+			"main": []any{map[string]any{"name": "Deploying", "weight": int64(30)}},
+		},
 	}
 	if got := d.Fields(); !reflect.DeepEqual(got, want) {
 		t.Errorf("Fields = %#v\nwant     %#v", got, want)
