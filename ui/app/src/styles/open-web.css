@@ -569,6 +569,11 @@ button.ow-chip:focus-visible {
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  /* A long preview is clipped to ten lines, ending in an ellipsis; the count below stays true. */
+  display: -webkit-box;
+  -webkit-line-clamp: 10;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .ow-link {
