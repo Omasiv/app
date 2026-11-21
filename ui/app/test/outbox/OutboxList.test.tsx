@@ -92,7 +92,8 @@ describe("the list's cross-post column and Outbox", () => {
     show(b);
     await screen.findAllByLabelText(/^Bluesky:/);
     const total = screen.getAllByRole("checkbox", { name: /^Select / }).length;
-    await user.selectOptions(await screen.findByLabelText("Cross-post status"), "Not posted");
+    await user.click(await screen.findByRole("button", { name: "+ Cross-post" }));
+    await user.click(await screen.findByRole("button", { name: "Not posted" }));
     await waitFor(() =>
       expect(screen.getAllByRole("checkbox", { name: /^Select / }).length).toBe(total - 1),
     );

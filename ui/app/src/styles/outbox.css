@@ -26,11 +26,6 @@
   border-color: currentColor;
 }
 
-.pr-cross-filter {
-  display: inline-block;
-  margin: 0 0 8px;
-}
-
 .pr-outbox-bar {
   display: flex;
   gap: 8px;

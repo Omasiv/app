@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Collection, EntrySummary } from "@pressroom/bridge";
 import { fieldValues, type EntryState, type Filters } from "./query";
+import { CROSS_FILTERS, type CrossFilter } from "./CrossCell";
 
 const STATES: Array<{ state: EntryState; label: string }> = [
   { state: "published", label: "Published" },
@@ -23,12 +24,14 @@ export interface FilterBarProps {
   rows: EntrySummary[];
   filters: Filters;
   onFilters(f: Filters): void;
+  /** The cross-post filter; absent when the site cross-posts nowhere. */
+  cross?: { value: CrossFilter; onChange(v: CrossFilter): void };
 }
 
-type Open = "text" | "state" | "date" | "field" | null;
+type Open = "text" | "state" | "date" | "field" | "cross" | null;
 
 /** Active filters as chips, and dashed "+" pills that open the control for one more. */
-export function FilterBar({ collection, rows, filters, onFilters }: FilterBarProps) {
+export function FilterBar({ collection, rows, filters, onFilters, cross }: FilterBarProps) {
   const fields = useMemo(() => filterableFields(collection), [collection]);
   const [open, setOpen] = useState<Open>(null);
   const [field, setField] = useState("");
@@ -61,6 +64,12 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
 
   return (
     <div className="pr-filterbar" aria-label="Filters">
+      {cross?.value &&
+        chip(
+          "cross",
+          `Cross-post is ${CROSS_FILTERS.find((f) => f.id === cross.value)?.label ?? ""}`,
+          () => cross.onChange(""),
+        )}
       {filters.text && chip("text", `Text: ${filters.text}`, () => set({ text: "" }))}
       {stateNames.length > 0 &&
         chip("state", `State is ${stateNames.join(" or ")}`, () => set({ states: [] }))}
@@ -96,6 +105,16 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
           onClick={() => toggle("date")}
         >
           + Date
+        </button>
+      )}
+      {cross && !cross.value && (
+        <button
+          type="button"
+          className="pr-fp pr-fp-add"
+          aria-expanded={open === "cross"}
+          onClick={() => toggle("cross")}
+        >
+          + Cross-post
         </button>
       )}
       {fields.length > 0 && (
@@ -143,6 +162,24 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
                   </button>
                 );
               })}
+            </div>
+          )}
+          {open === "cross" && cross && (
+            <div className="pr-chips" role="group" aria-label="Cross-post">
+              {CROSS_FILTERS.filter((f) => f.id).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`pr-fp${cross.value === f.id ? " pr-fp-set" : ""}`}
+                  aria-pressed={cross.value === f.id}
+                  onClick={() => {
+                    cross.onChange(cross.value === f.id ? "" : f.id);
+                    setOpen(null);
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
           )}
           {open === "date" && (

@@ -6,7 +6,7 @@ import { jobWord } from "../../outbox/words";
 export type CrossFilter = "" | "none" | "failed" | "out" | "skipped";
 
 export const CROSS_FILTERS: Array<{ id: CrossFilter; label: string }> = [
-  { id: "", label: "Cross-posts: all" },
+  { id: "", label: "All" },
   { id: "none", label: "Not posted" },
   { id: "failed", label: "Failed" },
   { id: "out", label: "Signed out" },

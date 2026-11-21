@@ -31,7 +31,7 @@ import { SelectionBar } from "./list/SelectionBar";
 import { FilterBar } from "./list/FilterBar";
 import { BulkFlow, type BulkKind } from "./list/BulkFlow";
 import { PublishMany } from "./PublishMany";
-import { CROSS_FILTERS, CrossCell, matchesCross, type CrossFilter } from "./list/CrossCell";
+import { CrossCell, matchesCross, type CrossFilter } from "./list/CrossCell";
 import { BulkReview, OutboxDialog, OutboxPill, useOutbox } from "../outbox";
 
 const PAGE = 200;
@@ -289,23 +289,12 @@ export function EntryList({
               rows={rows}
               filters={filters}
               onFilters={(f) => change(f, sort)}
+              cross={
+                Object.keys(cross).length > 0
+                  ? { value: crossFilter, onChange: setCrossFilter }
+                  : undefined
+              }
             />
-            {Object.keys(cross).length > 0 && (
-              <label className="pr-cross-filter">
-                <span className="pr-visually-hidden">Cross-post status</span>
-                <select
-                  aria-label="Cross-post status"
-                  value={crossFilter}
-                  onChange={(e) => setCrossFilter(e.target.value as CrossFilter)}
-                >
-                  {CROSS_FILTERS.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
             {list.truncated && (
               <p className="pr-status">
                 Showing the newest {list.entries.length.toLocaleString("en-US")} entries.
