@@ -50,6 +50,7 @@ type Server struct {
 	counts  map[string]counts
 	revoked bool
 	drop    bool
+	limit   int // status posts still to refuse with 429
 	next    int
 
 	apps  map[string]string // client id -> secret
@@ -106,6 +107,9 @@ func (s *Server) Posts() []Post {
 	defer s.mu.Unlock()
 	return append([]Post(nil), s.posts...)
 }
+
+// RateLimitNext makes the next n status posts fail with 429 Too Many Requests.
+func (s *Server) RateLimitNext(n int) { s.mu.Lock(); s.limit = n; s.mu.Unlock() }
 
 // DropNextResponse makes the next status post succeed on the server but fail on the wire.
 func (s *Server) DropNextResponse() { s.mu.Lock(); s.drop = true; s.mu.Unlock() }
@@ -277,6 +281,13 @@ func (s *Server) postStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	key := r.Header.Get("Idempotency-Key")
 	s.mu.Lock()
+	if s.limit > 0 {
+		s.limit--
+		s.mu.Unlock()
+		w.Header().Set("Retry-After", "1")
+		writeJSON(w, 429, map[string]string{"error": "Too many requests"})
+		return
+	}
 	if p, ok := s.byKey[key]; ok && key != "" {
 		s.mu.Unlock()
 		writeJSON(w, 200, map[string]any{"id": p.ID, "url": URL + "/@" + Acct + "/" + p.ID})

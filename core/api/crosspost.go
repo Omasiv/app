@@ -64,6 +64,8 @@ type CrossOutcome struct {
 	State  string `json:"state"` // "posted", "failed" or "signedout"
 	URL    string `json:"url,omitempty"`
 	Detail string `json:"detail,omitempty"`
+	// offline: the post failed because of the network, not the service (the Outbox waits).
+	offline bool
 }
 
 // crossDest is one cross-post destination (ADR 0058). Bluesky, the fediverse
@@ -255,7 +257,7 @@ func crossFail(dest string, err error) CrossOutcome {
 		errors.Is(err, ErrMicropubNoSession) || errors.Is(err, ErrDevtoNoSession) {
 		return CrossOutcome{Dest: dest, State: "signedout"}
 	}
-	return CrossOutcome{Dest: dest, State: "failed", Detail: err.Error()}
+	return CrossOutcome{Dest: dest, State: "failed", Detail: err.Error(), offline: isNetworkError(err)}
 }
 
 // blueskyURL is a post's address on bsky.app, from its record URI ("" if it is not one).
