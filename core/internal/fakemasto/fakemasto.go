@@ -122,6 +122,18 @@ func (s *Server) SetCounts(statusID string, replies, favs, boosts int) {
 	s.mu.Unlock()
 }
 
+// DeletePost removes a status, as its author deleting it would.
+func (s *Server) DeletePost(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i, p := range s.posts {
+		if p.ID == id {
+			s.posts = append(s.posts[:i], s.posts[i+1:]...)
+			break
+		}
+	}
+}
+
 // Registered is how many apps were registered.
 func (s *Server) Registered() int { s.mu.Lock(); defer s.mu.Unlock(); return s.registered }
 
