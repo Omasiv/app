@@ -321,3 +321,33 @@ func itoa(n int) string {
 type roundTrip func(*http.Request) (*http.Response, error)
 
 func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// Browser approves an authorization at once. For a loopback redirect it
+// delivers the redirect to the app's callback and returns no code; for the
+// out-of-band flow it returns the code the user would copy.
+func (s *Server) Browser(authURL string) (string, error) {
+	resp, err := s.Client().Get(authURL)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusOK {
+		var v struct {
+			Code string `json:"code"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&v); err != nil {
+			return "", err
+		}
+		return v.Code, nil
+	}
+	loc := resp.Header.Get("Location")
+	if loc == "" {
+		return "", errors.New("fakemasto: authorize answered " + resp.Status + " without a redirect")
+	}
+	go func() {
+		if r, err := http.Get(loc); err == nil {
+			r.Body.Close()
+		}
+	}()
+	return "", nil
+}
