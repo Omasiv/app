@@ -343,12 +343,12 @@ function CrossOutcomeNotice({ outcome: o }: { outcome: CrossOutcome }) {
   if (o.state === "signedout")
     return (
       <Notice kind="warn" title={`Not posted to ${where}: signed out.`}>
-        The entry is published. Sign in again in Settings, then use Cross-post… on the entry.
+        The entry is published. Sign in again in Settings, then retry from Cross-posts on the entry.
       </Notice>
     );
   return (
     <Notice kind="warn" title={`Not posted to ${where} yet.`}>
-      The entry is published. {o.detail} Try again from Cross-post… on the entry.
+      The entry is published. {o.detail} Try again from Cross-posts on the entry.
     </Notice>
   );
 }

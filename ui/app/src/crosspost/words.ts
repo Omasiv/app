@@ -39,6 +39,8 @@ export interface StatusExtra {
   linkUnsaved?: boolean;
   over?: { count: number; limit: number };
   shortcodes?: number;
+  /** The entry has changes that are not published: an automatic post waits for them. */
+  draft?: boolean;
 }
 
 /** One status for one destination of one entry. */
@@ -99,7 +101,7 @@ export function statusOf(d: CrossDest, x: StatusExtra = {}): Status {
       action: { id: "post", label: `Post to ${d.name}…` },
       secondary: { id: "unskip", label: "Un-skip" },
     };
-  if (d.mode === "auto" || d.willAuto)
+  if ((d.mode === "auto" || d.willAuto) && x.draft)
     return {
       key: "will",
       word: "Will post",
@@ -124,7 +126,7 @@ export function summaryOf(list: Status[]): string {
   if (!list.length) return "Nothing to send";
   const posted = list.filter((s) => s.key === "posted").length;
   const needs = list.filter((s) => s.tone === "warn").length;
-  const parts = [];
+  const parts: string[] = [];
   if (posted) parts.push(`${posted} posted`);
   if (needs) parts.push(`${needs} needs you`);
   return parts.length ? parts.join(", ") : "Nothing posted yet";

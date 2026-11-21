@@ -44,7 +44,7 @@ import { EntryHistory } from "./EntryHistory";
 import { Menu } from "../shell/Menu";
 import { RepairImages } from "../media/RepairImages";
 import { EntryOps } from "./EntryOps";
-import { CrosspostDialog } from "./CrosspostDialog";
+import { CrossPostCards } from "../crosspost";
 import { FediversePanel } from "./FediversePanel";
 import { librarySource } from "../library/source";
 
@@ -81,6 +81,8 @@ export interface EntryScreenProps {
   onOpen?(ref: EntryRef): void;
   /** Opens with this body line revealed (from Health). */
   initialLine?: number;
+  /** Opens Settings > Services, to sign in to a cross-post destination again. */
+  onOpenServices?(): void;
 }
 
 /** The entry's cross-post skips: `crosspost: {bluesky: false}` (ADR 0056). */
@@ -106,6 +108,7 @@ export function EntryScreen({
   collections = [],
   onOpen,
   initialLine,
+  onOpenServices,
 }: EntryScreenProps) {
   const references = useMemo(() => librarySource(bridge), [bridge]);
   const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
@@ -273,7 +276,6 @@ export function EntryScreen({
   const [alsoAtproto, setAlsoAtproto] = useState(false);
   // Where the entry goes and has gone, for every cross-post destination (ADR 0056).
   const [cross, setCross] = useState<EntryCrosspost | null>(null);
-  const [crossOpen, setCrossOpen] = useState(false);
   // The entry's Bluesky state: its own, with no need for Standard.site (ADR 0055).
   const [bsky, setBsky] = useState<EntryBluesky | null>(null);
   const loadAtproto = useCallback(
@@ -420,7 +422,7 @@ export function EntryScreen({
   }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
   // Records or clears a skip on the entry from the publish review. The review only opens on a saved
   // draft, so this saves just that field, then points the review at the new draft revision.
-  const setCrossSkip = async (id: string, skipped: boolean) => {
+  const setCrossSkip = async (id: string, skipped: boolean, review = true) => {
     if (!entry || dirty || saving) return;
     const next = { ...skipsOf(entry.fields) };
     if (skipped) next[id] = false;
@@ -460,7 +462,7 @@ export function EntryScreen({
           },
       );
       onSaved(r);
-      setReviewing({ name: r.draft.name, rev: r.draft.rev, entry: entry.ref });
+      if (review) setReviewing({ name: r.draft.name, rev: r.draft.rev, entry: entry.ref });
     } catch (e) {
       setError(message(e));
     } finally {
@@ -926,17 +928,6 @@ export function EntryScreen({
                           },
                         ]
                       : []),
-                    ...(entry.source === "main" &&
-                    !dirty &&
-                    cross?.destinations.some((d) => d.state === "ready" || d.state === "signedout")
-                      ? [
-                          {
-                            label: "Cross-post…",
-                            disabled: busy,
-                            onSelect: () => setCrossOpen(true),
-                          },
-                        ]
-                      : []),
                     ...(entry.pending
                       ? []
                       : [
@@ -1086,6 +1077,22 @@ export function EntryScreen({
           onChanged={onChanged}
         />
       )}
+      {!entry.pending && entry.source !== "history" && (
+        <CrossPostCards
+          bridge={bridge}
+          siteId={siteId}
+          entryRef={entry.ref}
+          draftInProgress={entry.source === "draft" || dirty}
+          refreshKey={`${entryKey}:${JSON.stringify(skipsOf(entry.fields))}`}
+          onSkip={(id, skipped) => setCrossSkip(id, skipped, false)}
+          onOpenServices={onOpenServices}
+          onChanged={() => {
+            onChanged?.();
+            void load();
+            void loadBluesky(entry);
+          }}
+        />
+      )}
       {reviewing && (
         <PublishReview
           bridge={bridge}
@@ -1114,24 +1121,6 @@ export function EntryScreen({
           onStale={(m) => {
             setError(`Publish failed: ${m}`);
             setConflict(true);
-          }}
-        />
-      )}
-      {crossOpen && cross && (
-        <CrosspostDialog
-          bridge={bridge}
-          siteId={siteId}
-          entryRef={entry.ref}
-          destinations={cross.destinations}
-          onClose={() => setCrossOpen(false)}
-          onPosted={(d, url) => {
-            setCrossOpen(false);
-            onChanged?.();
-            void (async () => {
-              await load();
-              await loadBluesky(entry);
-              setStatus(`Posted to ${d.id === "fediverse" ? "the fediverse" : d.name}: ${url}`);
-            })();
           }}
         />
       )}

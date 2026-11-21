@@ -44,8 +44,11 @@ test("skipped offers a post by hand and un-skip", () => {
 });
 
 test("auto not skipped will post; explicit is not posted", () => {
-  const will = statusOf(dest({ mode: "auto", willAuto: true }));
+  const will = statusOf(dest({ mode: "auto", willAuto: true }), { draft: true });
   expect([will.word, will.secondary?.id]).toEqual(["Will post", "skip"]);
+  // Nothing is going to publish: an automatic destination that has no post is one to retry by hand.
+  const retry = statusOf(dest({ mode: "auto", willAuto: true }));
+  expect([retry.word, retry.action?.id]).toEqual(["Not posted", "post"]);
   const none = statusOf(dest());
   expect([none.word, none.action?.id, none.secondary?.id]).toEqual(["Not posted", "post", "skip"]);
 });

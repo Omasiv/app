@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pick } from "../support/menu";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AtprotoSettings } from "@pressroom/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
@@ -105,8 +104,7 @@ describe("Atproto in the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More actions", /cross-post/i);
-    await user.click(await screen.findByRole("button", { name: "Post to Bluesky" }));
+    await user.click(await screen.findByRole("button", { name: "Post to Bluesky…" }));
     await user.click(await screen.findByRole("button", { name: "Post" }));
     expect(await screen.findByText(/Posted to Bluesky: https:\/\/bsky.app\//)).toBeTruthy();
     expect(await screen.findByText("On Bluesky")).toBeTruthy();
@@ -120,8 +118,7 @@ describe("Atproto in the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More actions", /cross-post/i);
-    await user.click(await screen.findByRole("button", { name: "Post to Bluesky" }));
+    await user.click(await screen.findByRole("button", { name: "Post to Bluesky…" }));
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
     expect(box.value).toMatch(/https:/);
     expect(box.value.length).toBeGreaterThan(0);
@@ -140,7 +137,8 @@ describe("Atproto in the entry screen", () => {
       linkCard: false,
     });
     expect(await screen.findByText("On Bluesky")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "More actions" }));
-    expect(screen.queryByRole("menuitem", { name: /cross-post/i })).toBeNull();
+    expect(
+      within(screen.getByRole("listitem", { name: "Bluesky" })).getByText("Posted"),
+    ).toBeTruthy();
   });
 });

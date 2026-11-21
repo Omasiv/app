@@ -5,7 +5,6 @@ import type { CrossDest, DraftRef } from "@pressroom/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { PublishReview } from "../../src/content/PublishReview";
 import { createFakeBridge, sampleSeed, type FakeBridge } from "../support/fakeBridge";
-import { pick } from "../support/menu";
 import { renderScreen } from "../support/render";
 import { closeReview, publishThroughReview } from "../support/review";
 
@@ -159,7 +158,7 @@ describe("publishing with automatic destinations", () => {
     await publish(user);
     expect(await screen.findByText("Not posted to the fediverse yet.")).toBeTruthy();
     expect(screen.getByText(/the server is down/)).toBeTruthy();
-    expect(screen.getByText(/Cross-post…/)).toBeTruthy();
+    expect(screen.getByText(/Try again from Cross-posts/)).toBeTruthy();
     expect(screen.getByText("Posted to Bluesky.")).toBeTruthy();
     expect(screen.getByText(/pushed to main/i)).toBeTruthy();
   });
@@ -243,10 +242,9 @@ describe("cross-posting from the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More actions", /cross-post/i);
-    const list = within(screen.getByRole("dialog", { name: /cross-post/i }));
-    expect(list.getByText("Not posted yet")).toBeTruthy();
-    await user.click(list.getByRole("button", { name: "Post to Bluesky" }));
+    const bsky = within(await screen.findByRole("listitem", { name: "Bluesky" }));
+    expect(bsky.getByText("Not posted")).toBeTruthy();
+    await user.click(bsky.getByRole("button", { name: "Post to Bluesky…" }));
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
     await user.clear(box);
     await user.type(box, "By hand");
@@ -255,8 +253,11 @@ describe("cross-posting from the entry screen", () => {
     expect(b.calls.find((c) => c.method === "postToBluesky")?.args[2]).toMatchObject({
       text: "By hand",
     });
-    await user.click(screen.getByRole("button", { name: "More actions" }));
-    expect(screen.queryByRole("menuitem", { name: /cross-post/i })).toBeNull();
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("listitem", { name: "Bluesky" })).getByText("Posted"),
+      ).toBeTruthy(),
+    );
   });
 
   it("retries a failed automatic post from Cross-post…", async () => {
@@ -266,10 +267,9 @@ describe("cross-posting from the entry screen", () => {
     await publishThroughReview(user);
     expect(await screen.findByText("Not posted to the fediverse yet.")).toBeTruthy();
     await closeReview(user);
-    await pick(user, "More actions", /cross-post/i);
-    const list = within(screen.getByRole("dialog", { name: /cross-post/i }));
-    expect(list.getByText("Not posted yet")).toBeTruthy();
-    await user.click(list.getByRole("button", { name: "Post to Fediverse" }));
+    const fedi = within(await screen.findByRole("listitem", { name: "Fediverse" }));
+    expect(fedi.getByText("Not posted")).toBeTruthy();
+    await user.click(fedi.getByRole("button", { name: "Post to Fediverse…" }));
     await user.click(await screen.findByRole("button", { name: "Post" }));
     await waitFor(() =>
       expect(b.calls.filter((c) => c.method === "postEntryToFediverse")).toHaveLength(2),
