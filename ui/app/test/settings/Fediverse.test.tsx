@@ -38,6 +38,18 @@ describe("FediverseIdentities", () => {
     expect(await screen.findByText("alice@other.example")).toBeTruthy();
   });
 
+  it("cancels a sign-in that finishes starting after the screen was closed", async () => {
+    const b = createFakeBridge(seed());
+    const release = b.hold("startFediverseSignIn");
+    const user = userEvent.setup();
+    const { unmount } = render(<FediverseIdentities bridge={b} />);
+    await user.type(await screen.findByLabelText(/^server/i), "mastodon.social");
+    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
+    unmount();
+    release();
+    await waitFor(() => expect(b.calls.some((c) => c.method === "cancelFediverseSignIn")).toBe(true));
+  });
+
   it("shows why signing in failed", async () => {
     const b = createFakeBridge(seed());
     const user = userEvent.setup();

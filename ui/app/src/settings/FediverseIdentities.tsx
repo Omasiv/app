@@ -41,7 +41,11 @@ export function FediverseIdentities({ bridge, sites = [] }: { bridge: Bridge; si
     setError("");
     try {
       const si = await bridge.startFediverseSignIn(instance);
-      if (!live.current) return;
+      if (!live.current) {
+        // The screen closed while the server was answering: nobody will finish this sign-in.
+        void bridge.cancelFediverseSignIn(si.id).catch(() => {});
+        return;
+      }
       setWaiting(si);
       void bridge.openUrl(si.authUrl).catch(() => {});
       // With a pasted code the user finishes below; otherwise the browser calls back.

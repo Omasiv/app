@@ -168,3 +168,38 @@ func TestFediverseRevokedTokenGivesNoSession(t *testing.T) {
 	}
 	_ = fediverse.ErrUnauthorized
 }
+
+func TestFediverseAbandonedSignInIsForgotten(t *testing.T) {
+	old := fediverseSignInGrace
+	fediverseSignInGrace = 20 * time.Millisecond
+	defer func() { fediverseSignInGrace = old }()
+	f := fakemasto.New()
+	s := fediverseService(t, f, t.TempDir(), newFakeStore())
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	// Start and walk away, as when Settings closes mid sign-in: no Wait, no Cancel.
+	if _, err := s.StartFediverseSignIn(ctx, "masto.example.com"); err != nil {
+		t.Fatal(err)
+	}
+	// Cancelled without Wait (the pasted-code flow's Cancel button).
+	si2, err := s.StartFediverseSignIn(ctx, "masto.example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CancelFediverseSignIn(si2.ID); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		s.mu.Lock()
+		n := len(s.fediverseSignIns)
+		s.mu.Unlock()
+		if n == 1 { // only the first, which has no timeout in this test, remains
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%d sign-ins still held; a cancelled one must be dropped", n)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}

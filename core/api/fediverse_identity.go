@@ -72,6 +72,10 @@ type fediverseSignIn struct {
 	cancelled bool
 }
 
+// fediverseSignInGrace is how long an ended sign-in stays known, so a late
+// Wait still hears "cancelled". A variable for tests.
+var fediverseSignInGrace = 30 * time.Second
+
 func fediverseSecretKey(id string) string { return "fediverse:" + id }
 
 func loadFediverse(dir string) (map[string]FediverseIdentity, error) {
@@ -142,9 +146,22 @@ func (s *Service) StartFediverseSignIn(ctx context.Context, instance string) (Fe
 	if err != nil {
 		return FediverseSignIn{}, fmt.Errorf("api: fediverse sign-in: %w", err)
 	}
+	si := &fediverseSignIn{login: login}
 	s.mu.Lock()
-	s.fediverseSignIns[id] = &fediverseSignIn{login: login}
+	s.fediverseSignIns[id] = si
 	s.mu.Unlock()
+	// However the sign-in ends (finished, cancelled, timed out, or abandoned
+	// with no Wait), it is forgotten shortly after, so it never fills the table.
+	go func() {
+		<-login.Done()
+		time.AfterFunc(fediverseSignInGrace, func() {
+			s.mu.Lock()
+			if s.fediverseSignIns[id] == si {
+				delete(s.fediverseSignIns, id)
+			}
+			s.mu.Unlock()
+		})
+	}()
 	return FediverseSignIn{ID: id, AuthURL: login.AuthURL(), NeedsCode: login.NeedsCode()}, nil
 }
 

@@ -115,8 +115,16 @@ func Begin(ctx context.Context, hc *http.Client, instance string) (*Login, error
 		l.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 		go func() { _ = l.srv.Serve(ln) }()
 	}
+	// A sign-in nobody finishes still ends: the timeout frees the callback.
+	go func() {
+		<-lctx.Done()
+		l.Cancel()
+	}()
 	return l, nil
 }
+
+// Done is closed when the sign-in ends: finished, cancelled or timed out.
+func (l *Login) Done() <-chan struct{} { return l.ctx.Done() }
 
 // AuthURL is the page to open in the browser.
 func (l *Login) AuthURL() string { return l.authURL }

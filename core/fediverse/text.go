@@ -8,7 +8,7 @@ import (
 )
 
 var (
-	urlPattern     = regexp.MustCompile(`https?://\S+`)
+	urlPattern      = regexp.MustCompile(`https?://\S+`)
 	blankRunPattern = regexp.MustCompile(`\n{3,}`)
 )
 

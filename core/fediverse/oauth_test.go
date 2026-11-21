@@ -95,3 +95,25 @@ func TestCancelEndsWait(t *testing.T) {
 		t.Fatal("Wait after Cancel must fail")
 	}
 }
+
+func TestExpiredSignInFreesTheCallback(t *testing.T) {
+	f := fakemasto.New()
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel()
+	l, err := Begin(ctx, f.Client(), "masto.example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse(l.AuthURL())
+	cb := u.Query().Get("redirect_uri")
+	time.Sleep(500 * time.Millisecond)
+	if r, err := http.Get(cb + "?code=x&state=y"); err == nil {
+		r.Body.Close()
+		t.Fatal("the callback listener is still open after the sign-in timed out")
+	}
+	select {
+	case <-l.Done():
+	default:
+		t.Fatal("Done is not closed after the timeout")
+	}
+}
