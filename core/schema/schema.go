@@ -107,9 +107,13 @@ type Schema struct {
 	BlueskyError string    `json:"blueskyError,omitempty"`
 	Micropub     *Micropub `json:"micropub,omitempty"` // .pressroom/micropub.yml; nil = Micropub cross-posting is off
 	// MicropubError: the Micropub file exists but is invalid (Micropub is nil).
-	MicropubError string   `json:"micropubError,omitempty"`
-	Media         []Media  `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
-	Warnings      []string `json:"warnings,omitempty"` // things skipped or not understood
+	MicropubError string `json:"micropubError,omitempty"`
+	// Devto: .pressroom/devto.yml; nil = dev.to cross-posting is off.
+	Devto *Devto `json:"devto,omitempty"`
+	// DevtoError: the dev.to file exists but is invalid (Devto is nil).
+	DevtoError string   `json:"devtoError,omitempty"`
+	Media      []Media  `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
+	Warnings   []string `json:"warnings,omitempty"` // things skipped or not understood
 }
 
 // ErrConfig: a config file is not valid.
