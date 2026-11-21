@@ -24,11 +24,15 @@ const hashtag = (tag: string) => {
 /** Fills a post template ({title} {url} {summary} {tags}) and closes the gaps an empty value leaves. */
 export function fillTemplate(template: string, f: TemplateFields): string {
   const tags = f.tags.map(hashtag).filter(Boolean).join(" ");
+  const values: Record<string, string> = {
+    title: f.title.trim(),
+    summary: f.summary.trim(),
+    tags,
+    url: f.url,
+  };
+  // A function replacement keeps "$" in a title from being read as a pattern.
   return template
-    .replaceAll("{title}", f.title.trim())
-    .replaceAll("{summary}", f.summary.trim())
-    .replaceAll("{tags}", tags)
-    .replaceAll("{url}", f.url)
+    .replace(/\{(title|summary|tags|url)\}/g, (_, k: string) => values[k])
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

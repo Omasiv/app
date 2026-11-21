@@ -19,7 +19,9 @@ describe("fillTemplate", () => {
     expect(fillTemplate("{title}\n\n{summary}\n\n{url}", { ...entry, summary: "" })).toBe(
       "Contact sheets, revisited\n\nhttps://webxsid.com/writing/contact-sheets/",
     );
-    expect(fillTemplate("{title} {tags}", { ...entry, tags: [] })).toBe("Contact sheets, revisited");
+    expect(fillTemplate("{title} {tags}", { ...entry, tags: [] })).toBe(
+      "Contact sheets, revisited",
+    );
   });
 });
 

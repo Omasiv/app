@@ -69,7 +69,7 @@ const TABS = [
   "collections",
   "media",
   "deploy",
-  "publishing",
+  "openweb",
   "feed",
   "seo",
 ] as const;

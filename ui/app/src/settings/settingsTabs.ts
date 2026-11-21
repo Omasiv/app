@@ -7,7 +7,7 @@ export type SettingsTab =
   | "collections"
   | "media"
   | "deploy"
-  | "publishing"
+  | "openweb"
   | "feed"
   | "seo";
 
@@ -49,7 +49,7 @@ export const SETTINGS_TABS: SettingsTabInfo[] = [
   { id: "collections", label: "Collections", group: "site", icon: "collections", color: "#7a3e8f" },
   { id: "media", label: "Media", group: "site", icon: "storage", color: "#0f766e" },
   { id: "deploy", label: "Deploy", group: "site", icon: "sync", color: "#c2410c" },
-  { id: "publishing", label: "Publishing", group: "site", icon: "atproto", color: "#1d4ed8" },
+  { id: "openweb", label: "Open web", group: "site", icon: "atproto", color: "#1d4ed8" },
   { id: "feed", label: "Feed", group: "site", icon: "feed", color: "#b45309" },
   { id: "seo", label: "SEO", group: "site", icon: "seo", color: "#2252b8" },
 ];

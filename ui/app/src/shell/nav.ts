@@ -44,7 +44,7 @@ export type Screen =
         | "collections"
         | "media"
         | "deploy"
-        | "publishing"
+        | "openweb"
         | "feed"
         | "seo";
       edit?: string;

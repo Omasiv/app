@@ -8,8 +8,7 @@ import { MediaSettings } from "./MediaSettings";
 import { MediaBindings } from "./MediaBindings";
 import { DeployHost } from "./DeployHost";
 import { BuildMarkerCard } from "./DeployCheck";
-import { SiteAtproto } from "./SiteAtproto";
-import { SiteFediverse } from "./SiteFediverse";
+import { OpenWeb } from "./OpenWeb";
 import { Feed } from "./Feed";
 import type { SyncCadenceId } from "../sync/cadence";
 import { SETTINGS_TABS, type SettingsTab } from "./settingsTabs";
@@ -46,7 +45,7 @@ export interface SettingsProps {
   onSyncCadence(id: SyncCadenceId): void;
 }
 
-type SitePane = "general" | "collections" | "media" | "deploy" | "publishing" | "feed" | "seo";
+type SitePane = "general" | "collections" | "media" | "deploy" | "openweb" | "feed" | "seo";
 const SITE_PANES: { id: SitePane; label: string }[] = SETTINGS_TABS.filter(
   (t) => t.group === "site",
 ).map((t) => ({ id: t.id as SitePane, label: t.label }));
@@ -159,11 +158,13 @@ function SiteSettingsPage(p: SettingsProps) {
               <BuildMarkerCard bridge={bridge} site={site} />
             </>
           )}
-          {site && pane === "publishing" && (
-            <SiteAtproto bridge={bridge} site={site} onChanged={p.onSitesChanged} />
-          )}
-          {site && pane === "publishing" && (
-            <SiteFediverse bridge={bridge} site={site} onChanged={p.onSitesChanged} />
+          {site && pane === "openweb" && (
+            <OpenWeb
+              bridge={bridge}
+              site={site}
+              onChanged={p.onSitesChanged}
+              onOpenServices={p.onOpenAccounts ?? (() => undefined)}
+            />
           )}
           {site && pane === "feed" && <Feed bridge={bridge} site={site} />}
           {site && pane === "seo" && (

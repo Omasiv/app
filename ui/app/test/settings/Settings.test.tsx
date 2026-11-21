@@ -179,40 +179,6 @@ describe("Settings", () => {
     await expect(b.removeStorage("st1")).rejects.toThrow(/used by a site/);
   });
 
-  it("turns atproto on for a site, checks the live site and turns it off", async () => {
-    const s = seed();
-    s.atproto = [
-      {
-        id: "at1",
-        handle: "alice.bsky.social",
-        did: "did:plc:alice",
-        pds: "https://bsky.social",
-        createdAt: "2026-11-17T00:00:00Z",
-      },
-    ];
-    const { b, user } = await show("publishing", s);
-    const sec = within(await screen.findByRole("region", { name: "Publish to atproto" }));
-    await user.click(await sec.findByRole("switch", { name: "Publish to atproto" }));
-    await user.type(await sec.findByLabelText(/site address/i), "https://blog.example.com");
-    await user.click(sec.getByRole("button", { name: /turn on atproto/i }));
-    expect(await sec.findByText(/as @alice.bsky.social/)).toBeTruthy();
-    expect((await b.listSites())[0].atprotoDid).toBe("did:plc:alice");
-    // Saving again keeps the publication's name rather than resetting it.
-    expect((sec.getByLabelText(/^name/i) as HTMLInputElement).value).toBe("octocat/site");
-    await user.click(sec.getByRole("button", { name: /check live site/i }));
-    expect((await sec.findByRole("status")).textContent).toMatch(/404/);
-    await user.click(sec.getByRole("switch", { name: "Publish to atproto" }));
-    await user.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Turn off atproto" }),
-    );
-    await waitFor(() =>
-      expect(
-        sec.getByRole("switch", { name: "Publish to atproto" }).getAttribute("aria-checked"),
-      ).toBe("false"),
-    );
-    expect((await b.listSites())[0].atprotoDid).toBeUndefined();
-  });
-
   it("signs in with atproto and refuses removing an account a site uses", async () => {
     const s = seed();
     s.sites![0].atprotoDid = "did:plc:alicebskysocial";

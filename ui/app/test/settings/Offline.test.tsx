@@ -5,7 +5,6 @@ import type { FeedStatus, SiteSummary } from "@pressroom/bridge";
 import { Collections } from "../../src/settings/Collections";
 import { Feed } from "../../src/settings/Feed";
 import { Seo } from "../../src/settings/Seo";
-import { SiteAtproto } from "../../src/settings/SiteAtproto";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { setOnline } from "../support/online";
 import { renderScreen } from "../support/render";
@@ -104,29 +103,6 @@ describe("settings that write to the published site need a connection", () => {
     expect(add).toHaveProperty("disabled", true);
     expect(screen.getByRole("note").textContent).toBe(
       "You're offline. Changing the SEO setup needs a connection.",
-    );
-  });
-
-  it("Atproto: turning it on is off and says why", async () => {
-    setOnline(false);
-    const seed = sampleSeed();
-    seed.atproto = [
-      {
-        id: "at1",
-        handle: "alice.bsky.social",
-        did: "did:plc:alice",
-        pds: "https://bsky.social",
-        createdAt: "2026-11-17T00:00:00Z",
-      },
-    ];
-    const b = createFakeBridge(seed);
-    renderScreen(<SiteAtproto bridge={b} site={await siteOf(b)} onChanged={() => {}} />);
-    expect((await screen.findByRole("note")).textContent).toBe(
-      "You're offline. Changing the atproto settings needs a connection.",
-    );
-    expect(screen.getByRole("switch", { name: "Publish to atproto" })).toHaveProperty(
-      "disabled",
-      true,
     );
   });
 

@@ -1,6 +1,6 @@
 # 0055: Bluesky cross-posting is its own setting, independent of Standard.site
 
-- Status: accepted (2026-11-21); core, bridge and entry screen done. The Open web tab (design: `OW_*` boards in the design canvas) is not built yet.
+- Status: accepted (2026-11-21); core, bridge, entry screen and the Open web tab done (design: `OW_*` boards in the design canvas). The "Also post to Bluesky" checkbox in the Publish dialog is not built yet.
 - Builds on ADR 0016 (atproto) and ADR 0054 (fediverse). Settings layout: ADR 0053.
 
 ## Context
@@ -26,4 +26,5 @@ No migration: there is no user data yet, so the old nested `bluesky` link and `E
 - API: `GetBlueskySettings`, `SaveBlueskySettings`, `DisableBluesky`, `GetEntryBluesky`; `EntryAtproto.Bluesky` removed; bindings, bridge, adapter and fake bridge updated.
 - The entry screen reads Bluesky state from `getEntryBluesky` and hides its key.
 - Known gap: without a document there is no shared record key, so if the commit that saves the link fails after the post is made, the error names the post and a retry would post again. Fediverse posting solves this with a pending file; Bluesky can adopt the same later.
-- Still to do: the Open web tab (Publish and Cross-post sections), the "Also post to Bluesky" checkbox in the Publish dialog.
+- **The Open web tab** replaces Settings > Publishing. Two sections of folding rows: Publish (Standard.site documents, the link to the publication) and Cross-post (Bluesky, the fediverse, and a disabled "Add a destination" for other atproto apps later). The design shows one post text, one visibility and one link-card setting per destination, while the settings files keep them per collection, so the tab applies the destination's value to every collection on save. The post preview uses the site's latest entry, counted as the service counts it (Bluesky by graphemes with links in full, Mastodon with links as 23). "Sign in again" on a signed-out row opens Settings > Services. Closing or switching an open row with unsaved edits asks first.
+- Still to do: the "Also post to Bluesky" checkbox in the Publish dialog.
