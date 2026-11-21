@@ -9,6 +9,8 @@ export interface FediverseIdentity {
   displayName: string;
   avatar: string;
   createdAt: string;
+  /** This device has no working session for the account: sign in again. */
+  signedOut?: boolean;
 }
 /** A sign-in waiting in the browser: open authUrl, then waitFediverseSignIn. */
 export interface FediverseSignIn {

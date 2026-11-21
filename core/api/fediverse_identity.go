@@ -43,6 +43,9 @@ type FediverseIdentity struct {
 	DisplayName string    `json:"displayName"`
 	Avatar      string    `json:"avatar"`
 	CreatedAt   time.Time `json:"createdAt"`
+	// SignedOut: this device has no working session for the account (the keychain has none, or the server
+	// refused the token), so signing in again is needed. Never a secret.
+	SignedOut bool `json:"signedOut,omitempty"`
 }
 
 // FediverseSignIn is a sign-in waiting for the user in the browser.
@@ -122,10 +125,33 @@ func (s *Service) ListFediverse() ([]FediverseIdentity, error) {
 	defer s.mu.Unlock()
 	out := make([]FediverseIdentity, 0, len(s.fediverse))
 	for _, x := range s.fediverse {
+		// A session missing from the keychain is known without asking the server.
+		if v, err := s.store.Get(fediverseSecretKey(x.ID)); err != nil || v == "" {
+			x.SignedOut = true
+		}
 		out = append(out, x)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
+}
+
+// fediverseUnauthorized maps a refused token to ErrFediverseNoSession and
+// remembers it for the account (best effort), so the account list can say
+// "sign in again". Other errors pass through.
+func (s *Service) fediverseUnauthorized(acct string, err error) error {
+	if !errors.Is(err, fediverse.ErrUnauthorized) {
+		return err
+	}
+	s.mu.Lock()
+	for id, x := range s.fediverse {
+		if x.Acct == acct && !x.SignedOut {
+			x.SignedOut = true
+			s.fediverse[id] = x
+			_ = saveFediverse(s.dataDir, s.fediverse)
+		}
+	}
+	s.mu.Unlock()
+	return fediverseErr(err)
 }
 
 // StartFediverseSignIn registers the app on the user's server and returns the
@@ -254,6 +280,7 @@ func (s *Service) saveFediverseLogin(sess fediverse.Session, acc fediverse.Accou
 	}
 	old := x
 	x.Acct, x.DisplayName, x.Avatar = full, acc.DisplayName, acc.Avatar
+	x.SignedOut = false
 	b, err := json.Marshal(fediverseSecret{Instance: sess.Instance, ClientID: sess.App.ClientID, ClientSecret: sess.App.ClientSecret, AccessToken: sess.AccessToken})
 	if err != nil {
 		return FediverseIdentity{}, fmt.Errorf("api: save fediverse session: %w", err)

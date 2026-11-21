@@ -9,7 +9,7 @@ export function AtprotoIdentities({ bridge, sites = [], onOpenSite }: { bridge: 
     sub: x.did,
     sites: sites.filter((s) => s.atprotoDid === x.did).map((s) => ({ id: s.id, name: s.name })),
     // A session from before likes and replies were allowed: signing in again with the same handle fixes it.
-    ...(x.canReact === false ? { reauth: { value: x.handle, note: "Sign in again to allow likes and replies." } } : {}),
+    ...(x.canReact === false ? { reauth: { value: x.handle, label: "Needs sign-in", note: "Sign in again to allow likes and replies." } } : {}),
   });
   return (
     <AccountSection

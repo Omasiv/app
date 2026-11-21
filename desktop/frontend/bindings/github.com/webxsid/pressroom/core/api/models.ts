@@ -2518,6 +2518,12 @@ export class FediverseIdentity {
     "avatar": string;
     "createdAt": string;
 
+    /**
+     * SignedOut: this device has no working session for the account (the keychain has none, or the server
+     * refused the token), so signing in again is needed. Never a secret.
+     */
+    "signedOut"?: boolean;
+
     /** Creates a new FediverseIdentity instance. */
     constructor($$source: Partial<FediverseIdentity> = {}) {
         if (!("id" in $$source)) {

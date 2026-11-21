@@ -12,7 +12,7 @@ export interface AccountRow {
   /** The sites that use this account (it can't be removed while any do). */
   sites: { id: string; name: string }[];
   /** This device's session can't do everything yet; signing in again with `value` fixes it. */
-  reauth?: { value: string; note: string };
+  reauth?: { value: string; note: string; /** The pill's word: "Signed out", "Needs sign-in". */ label: string };
   /** The letters in the avatar; "@" by default. */
   avatar?: string;
   /** The "can't remove" strip's two lines, when "post with this account" doesn't fit the service. */
@@ -226,7 +226,7 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
           {rows.map(({ r }) => (
             <AccountRowView
               key={r.id} row={r} onOpenSite={p.onOpenSite}
-              pill={<span className={`pr-chip ${r.reauth ? "pr-chip-warn" : "pr-chip-ok"}`}>{r.reauth ? "Needs sign-in" : "Connected"}</span>}
+              pill={<span className={`pr-chip ${r.reauth ? "pr-chip-warn" : "pr-chip-ok"}`}>{r.reauth ? r.reauth.label : "Connected"}</span>}
               actions={r.reauth ? <button type="button" className="pr-primary" disabled={busy} onClick={() => void signIn(r.reauth!.value)}>Sign in again</button> : undefined}
               confirming={confirm === r.id} removeError={removeError}
               onAskRemove={() => { setConfirm(r.id); setRemoveError(""); }}

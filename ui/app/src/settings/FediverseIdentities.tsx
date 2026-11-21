@@ -8,6 +8,8 @@ export function FediverseIdentities({ bridge, sites = [], onOpenSite }: { bridge
     name: x.acct,
     sub: `${x.displayName ? `${x.displayName} · ` : ""}${x.instance}`,
     sites: sites.filter((s) => s.fediverseAcct === x.acct).map((s) => ({ id: s.id, name: s.name })),
+    // No working session on this device (revoked, or missing from the keychain): sign in again on the same server.
+    ...(x.signedOut ? { reauth: { value: x.instance.replace(/^https?:\/\//, ""), label: "Signed out", note: "Posts and replies wait until you sign in." } } : {}),
   });
   return (
     <AccountSection

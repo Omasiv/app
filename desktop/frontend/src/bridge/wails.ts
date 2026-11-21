@@ -82,6 +82,7 @@ const toAtproto = (x: BoundAtproto): AtprotoIdentity => ({ id: x.id, handle: x.h
 
 const toFediverse = (x: BoundFediverse): FediverseIdentity => ({
   id: x.id, instance: x.instance, acct: x.acct, accountId: x.accountId, displayName: x.displayName, avatar: x.avatar, createdAt: String(x.createdAt),
+  ...(x.signedOut ? { signedOut: true } : {}),
 });
 const toFediverseSettings = (f: BoundFediverseSettings): FediverseSettings => ({
   acct: f.acct, instance: f.instance, url: f.url, key: f.key,

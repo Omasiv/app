@@ -203,3 +203,66 @@ func TestFediverseAbandonedSignInIsForgotten(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 }
+
+func signedOut(t *testing.T, s *Service) bool {
+	t.Helper()
+	l, err := s.ListFediverse()
+	if err != nil || len(l) != 1 {
+		t.Fatalf("list = %+v, %v", l, err)
+	}
+	return l[0].SignedOut
+}
+
+func TestFediverseListSaysWhenThisDeviceHasNoSession(t *testing.T) {
+	_, _, s, _, x := fediverseSite(t)
+	if signedOut(t, s) {
+		t.Fatal("a fresh sign-in is reported as signed out")
+	}
+	if err := s.store.Delete(fediverseSecretKey(x.ID)); err != nil {
+		t.Fatal(err)
+	}
+	if !signedOut(t, s) {
+		t.Fatal("an account whose session is missing from the keychain must be reported signed out")
+	}
+}
+
+func TestFediverseRefusedTokenIsRememberedUntilSignedInAgain(t *testing.T) {
+	_, f, s, site, x := fediverseOn(t)
+	ctx := context.Background()
+	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Revoke()
+	// Nothing says so until the server refuses a call; then the list remembers it.
+	if signedOut(t, s) {
+		t.Fatal("reported signed out before any call found out")
+	}
+	if st, _ := s.GetEntryFediverse(ctx, site.ID, helloRef); st.State != "signedout" {
+		t.Fatalf("state = %+v", st)
+	}
+	if !signedOut(t, s) {
+		t.Fatal("a refused token must be remembered in the account list")
+	}
+	// Signing in again (same server, same account) reuses the account and clears it.
+	f.Restore()
+	again := signInFediverse(t, s, f)
+	if again.ID != x.ID || signedOut(t, s) || again.SignedOut {
+		t.Fatalf("after signing in again: %+v, signed out = %v", again, signedOut(t, s))
+	}
+	if st, _ := s.GetEntryFediverse(ctx, site.ID, helloRef); st.State != "posted" || st.Post.ID != post.ID {
+		t.Fatalf("state after signing in again = %+v", st)
+	}
+}
+
+func TestFediverseRefusedTokenWhilePostingIsRemembered(t *testing.T) {
+	_, f, s, site, _ := fediverseOn(t)
+	f.Revoke()
+	_, err := s.PostEntryToFediverse(context.Background(), site.ID, helloRef, FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"})
+	if !errors.Is(err, ErrFediverseNoSession) {
+		t.Fatalf("post with a refused token = %v, want ErrFediverseNoSession", err)
+	}
+	if !signedOut(t, s) {
+		t.Fatal("a refused token while posting must be remembered")
+	}
+}

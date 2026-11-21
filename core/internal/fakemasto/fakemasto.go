@@ -107,6 +107,9 @@ func (s *Server) DropNextResponse() { s.mu.Lock(); s.drop = true; s.mu.Unlock() 
 // Revoke makes every authorized request answer 401.
 func (s *Server) Revoke() { s.mu.Lock(); s.revoked = true; s.mu.Unlock() }
 
+// Restore undoes Revoke: the token works again, as after signing in again.
+func (s *Server) Restore() { s.mu.Lock(); s.revoked = false; s.mu.Unlock() }
+
 // AddReply adds a reply under a status.
 func (s *Server) AddReply(statusID, acct, name, html string) {
 	s.mu.Lock()

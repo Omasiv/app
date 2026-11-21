@@ -249,7 +249,7 @@ func (s *Service) PostEntryToFediverse(ctx context.Context, siteID string, ref E
 			}
 			info, err := p.Instance(ctx)
 			if err != nil {
-				return fediverseErr(err)
+				return s.fediverseUnauthorized(e.settings.Acct, err)
 			}
 			if used := fediverse.CountChars(text, info.URLChars); used > info.MaxChars {
 				return fmt.Errorf("the post is too long: %d of %d characters", used, info.MaxChars)
@@ -261,7 +261,7 @@ func (s *Service) PostEntryToFediverse(ctx context.Context, siteID string, ref E
 			}
 			post, err := p.Post(ctx, fediverse.PostInput{Text: text, Visibility: vis, Language: e.lang, IdempotencyKey: pend.Key})
 			if err != nil {
-				return fmt.Errorf("post to the fediverse: %w", fediverseErr(err))
+				return fmt.Errorf("post to the fediverse: %w", s.fediverseUnauthorized(e.settings.Acct, err))
 			}
 			out = FediversePost{URL: post.URL, ID: post.ID, Instance: x.Instance}
 			pend.Post = &out
@@ -331,6 +331,7 @@ func (s *Service) GetEntryFediverse(ctx context.Context, siteID string, ref Entr
 	th, err := p.Replies(ctx, out.Post.ID)
 	switch {
 	case errors.Is(err, fediverse.ErrUnauthorized):
+		_ = s.fediverseUnauthorized(e.settings.Acct, err)
 		out.State = "signedout"
 	case errors.Is(err, fediverse.ErrNotFound):
 		out.Gone = true

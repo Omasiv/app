@@ -42,4 +42,5 @@ Users have existing fediverse accounts and want to post entries there and see re
 - **Atproto may not take the fediverse key** (and the reverse was already refused), since both write a record under their key.
 - **An abandoned sign-in ends by itself**: the timeout frees the callback listener and the sign-in is forgotten shortly after, however the screen was left.
 - **A post from an earlier server is not asked about on the new one** (`elsewhere`): a post ID only means something on its own server. A stray request to the sign-in callback is refused without ending the sign-in. An explicit default port (`:443`) is dropped from an instance address. A link in a summary or title is cut whole or not at all. A publish queued offline says the fediverse post was not made.
+- **A signed-out account is flagged in the list**: `FediverseIdentity.signedOut` is true when the keychain has no session (known at once) or when the server refused the token on a post or replies call (remembered in `fediverse.json` until the next sign-in, which reuses the account and clears it). No network call is made just to list accounts.
 

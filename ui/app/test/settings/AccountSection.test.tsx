@@ -164,6 +164,20 @@ describe("a service section (Fediverse)", () => {
   });
 });
 
+describe("a signed-out fediverse account", () => {
+  it("says so, explains what waits, and signs in again with its server", async () => {
+    const b = createFakeBridge(seed({ fediverse: [{ ...alice, signedOut: true }] }));
+    const user = userEvent.setup();
+    render(<FediverseIdentities bridge={b} />);
+    const row = await screen.findByRole("listitem");
+    expect(within(row).getByText("Signed out")).toBeTruthy();
+    expect(within(row).queryByText("Connected")).toBeNull();
+    expect(within(row).getByText(/Posts and replies wait until you sign in/)).toBeTruthy();
+    await user.click(within(row).getByRole("button", { name: "Sign in again" }));
+    await waitFor(() => expect(b.calls.find((c) => c.method === "startFediverseSignIn")?.args[0]).toBe("masto.example.com"));
+  });
+});
+
 describe("a service section (Bluesky and Standard.site)", () => {
   it("signs in with a handle and lists the account with its DID", async () => {
     const b = createFakeBridge(seed());
@@ -198,7 +212,7 @@ describe("a service section (Bluesky and Standard.site)", () => {
     const user = userEvent.setup();
     render(<AtprotoIdentities bridge={b} />);
     const row = await screen.findByRole("listitem");
-    expect(within(row).getByText("Needs sign-in")).toBeTruthy();
+    expect(within(row).getByText("Needs sign-in")).toBeTruthy(); // atproto: the session works, but not for likes and replies
     expect(within(row).getByText(/Sign in again to allow likes and replies/)).toBeTruthy();
     await user.click(within(row).getByRole("button", { name: "Sign in again" }));
     await waitFor(() => expect(b.calls.find((c) => c.method === "startAtprotoSignIn")?.args[0]).toBe("alice.bsky.social"));
