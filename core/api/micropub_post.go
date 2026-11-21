@@ -204,6 +204,11 @@ func (s *Service) PostEntryToMicropub(
 	ref EntryRef,
 	in MicropubPostInput,
 ) (MicropubPost, error) {
+	release, cerr := s.claimFor(ctx, siteID, ref, "micropub")
+	if cerr != nil {
+		return MicropubPost{}, cerr
+	}
+	defer release()
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return MicropubPost{}, ErrNotFound

@@ -91,6 +91,13 @@ type Service struct {
 	linkStores      map[string]*linkStore // one per site, so writes from a pass, Ignore and Recheck do not lose each other; guarded by mu
 	waybackBase     string
 
+	outboxMu       sync.Mutex // the Outbox files and every site's scheduler state
+	outboxRuns     map[string]*outboxRun
+	postingMu      sync.Mutex
+	posting        map[string]bool // posts in flight (site, entry, destination): one sender at a time
+	outboxPace     time.Duration   // between two posts to one destination
+	outboxRateWait time.Duration   // how long a rate-limited destination waits
+
 	queueMu  sync.Mutex             // serialises the publish-request files
 	syncErrs map[string]syncFailure // the last failed sync per site; guarded by mu
 
@@ -122,6 +129,9 @@ type Options struct {
 	LookupTXT func(ctx context.Context, name string) ([]string, error)
 	// HNBase is the Hacker News API base URL; "" = the real one. Tests pass a fake.
 	HNBase string
+	// OutboxPace is the wait between two Outbox posts to one destination; 0 = 30 seconds.
+	// OutboxRateWait is how long a rate-limited destination waits; 0 = 5 minutes. Tests shorten both.
+	OutboxPace, OutboxRateWait time.Duration
 	// AppViewBase is the Bluesky AppView base URL the Reader uses; "" = the real one. Tests pass a fake.
 	AppViewBase string
 	// ExploreSources and ExploreRelay replace the built-in Explore lists and the atproto relay. Tests pass fakes.
@@ -195,6 +205,13 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if now == nil {
 		now = time.Now
 	}
+	pace, rateWait := opts.OutboxPace, opts.OutboxRateWait
+	if pace <= 0 {
+		pace = 30 * time.Second
+	}
+	if rateWait <= 0 {
+		rateWait = 5 * time.Minute
+	}
 	httpc := opts.HTTPClient
 	if httpc == nil {
 		httpc = &http.Client{Timeout: 2 * time.Minute}
@@ -213,7 +230,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 			opts.GitHub,
 			opts.HTTPClient,
 		), gl: hosts.NewGitLab(opts.GitLab, opts.HTTPClient), deployProviders: newDeployProviders(hosts.NewCloudflare(opts.CloudflareAPI, opts.HTTPClient)), now: now,
-		sleep: defaultSleep, signIns: map[string]*signIn{},
+		sleep: defaultSleep, signIns: map[string]*signIn{}, outboxPace: pace, outboxRateWait: rateWait,
 		lib: lib, rdr: rdr, hnBase: opts.HNBase, appViewBase: opts.AppViewBase, exploreSources: opts.ExploreSources, exploreRelay: opts.ExploreRelay,
 	}
 	return s, nil

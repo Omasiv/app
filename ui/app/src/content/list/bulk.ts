@@ -9,6 +9,8 @@ export type BulkAction =
       /** The field's type, to write numbers and booleans as such. */ type?: string;
     }
   | { kind: "move"; collection: string }
+  /** Skip (or un-skip) a cross-post destination for each entry, as a draft each. */
+  | { kind: "crossskip"; dest: string; skip: boolean }
   | { kind: "delete" };
 
 export interface BulkOutcome {
@@ -95,6 +97,22 @@ async function one(
         fields: { [action.field]: coerce(action.value, action.type) },
       });
       return;
+    case "crossskip": {
+      const cur = e.fields.crosspost;
+      const next: Record<string, unknown> =
+        typeof cur === "object" && cur !== null ? { ...(cur as Record<string, unknown>) } : {};
+      if (action.skip === (next[action.dest] === false)) return skip("already that way");
+      if (action.skip) next[action.dest] = false;
+      else delete next[action.dest];
+      const has = Object.keys(next).length > 0;
+      await bridge.saveDraft(siteId, {
+        ref: e.ref,
+        base: e.base,
+        fields: has ? { crosspost: next } : {},
+        delete: has ? [] : ["crosspost"],
+      });
+      return;
+    }
     case "move":
       await bridge.renameEntry(siteId, e.ref, e.base, {
         collection: action.collection,

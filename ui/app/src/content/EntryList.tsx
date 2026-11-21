@@ -9,6 +9,7 @@ import {
   type DraftRef,
   type EntryList as List,
   type EntryRef,
+  type CrossDest,
   type EntrySummary,
 } from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
@@ -30,6 +31,7 @@ import { SelectionBar } from "./list/SelectionBar";
 import { FilterBar } from "./list/FilterBar";
 import { BulkFlow, type BulkKind } from "./list/BulkFlow";
 import { PublishMany } from "./PublishMany";
+import { BulkReview, OutboxDialog, OutboxPill, useOutbox } from "../outbox";
 
 const PAGE = 200;
 const message = errorText;
@@ -76,6 +78,11 @@ export function EntryList({
     skipped: Array<{ title: string; reason: string }>;
   } | null>(null);
   const now = Date.now();
+  // Cross-post statuses by path, the Outbox, and what the list is filtered to.
+  const [cross, setCross] = useState<Record<string, CrossDest[]>>({});
+  const [crossing, setCrossing] = useState<EntryRef[] | null>(null);
+  const [outboxOpen, setOutboxOpen] = useState(false);
+  const outbox = useOutbox(bridge, siteId, () => setReload((n) => n + 1));
 
   useEffect(() => {
     let live = true;
@@ -87,6 +94,16 @@ export function EntryList({
         onCount?.(l.entries.length);
       },
       (e) => live && setError(message(e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, collection.name, generation, reload]);
+  useEffect(() => {
+    let live = true;
+    bridge.listCrosspostStatus(siteId, collection.name).then(
+      (r) => live && setCross(r),
+      () => live && setCross({}),
     );
     return () => {
       live = false;
@@ -129,10 +146,30 @@ export function EntryList({
   const sel = useSelection(shown, JSON.stringify([key, filters, sort]));
   const [bulk, setBulk] = useState<{ kind: BulkKind; rows: EntrySummary[] } | null>(null);
   // While a dialog is open the list's own shortcuts stand aside, so they cannot change what it applies to.
-  const dialogOpen = !!bulk || !!many;
+  const dialogOpen = !!bulk || !!many || !!crossing || outboxOpen;
+  // The destinations any entry here has, for a bulk skip to name.
+  const crossDests = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const l of Object.values(cross)) for (const d of l) m.set(d.id, d.name);
+    return [...m].map(([id, name]) => ({ id, name }));
+  }, [cross]);
   const startBulk = (kind: BulkKind) =>
     setBulk({ kind, rows: shown.filter((e) => sel.has(e.ref.path)) });
   useCommands([
+    {
+      id: "list.cross-post-selected",
+      title: "Cross-post selected…",
+      group: "Edit",
+      enabled: sel.selected.size > 0 && !dialogOpen && Object.keys(cross).length > 0,
+      run: () => setCrossing(shown.filter((e) => sel.has(e.ref.path)).map((e) => e.ref)),
+    },
+    {
+      id: "list.skip-cross-post-selected",
+      title: "Skip cross-post on selected…",
+      group: "Edit",
+      enabled: sel.selected.size > 0 && !dialogOpen && Object.keys(cross).length > 0,
+      run: () => startBulk("crossskip"),
+    },
     {
       id: "list.select-all",
       title: "Select all entries",
@@ -196,6 +233,11 @@ export function EntryList({
         }
         actions={
           <>
+            <OutboxPill
+              state={outbox.state}
+              always={Object.keys(cross).length > 0}
+              onOpen={() => setOutboxOpen(true)}
+            />
             <ViewToggle value={view} onChange={changeView} />
             <label className="pr-sort-icon" title="Sort">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -258,6 +300,11 @@ export function EntryList({
                 onSetField={() => startBulk("set")}
                 onDelete={() => startBulk("delete")}
                 onPublish={() => void publishSelected()}
+                onCrossPost={
+                  Object.keys(cross).length > 0
+                    ? () => setCrossing(shown.filter((e) => sel.has(e.ref.path)).map((e) => e.ref))
+                    : undefined
+                }
                 onClear={sel.clear}
               />
             )}
@@ -376,6 +423,19 @@ export function EntryList({
           }}
         />
       )}
+      {outboxOpen && <OutboxDialog outbox={outbox} onClose={() => setOutboxOpen(false)} />}
+      {crossing && (
+        <BulkReview
+          bridge={bridge}
+          siteId={siteId}
+          refs={crossing}
+          onClose={() => setCrossing(null)}
+          onQueued={() => {
+            void outbox.refresh();
+            setOutboxOpen(true);
+          }}
+        />
+      )}
       {bulk && (
         <BulkFlow
           kind={bulk.kind}
@@ -384,6 +444,7 @@ export function EntryList({
           collections={collections}
           bridge={bridge}
           siteId={siteId}
+          crossDests={crossDests}
           onClose={(failed) => {
             setBulk(null);
             if (failed) {

@@ -19,6 +19,7 @@ import {
 } from "@pressroom/bridge";
 import { CrossPostPanel, type CrossColl } from "./CrossPostPanel";
 import { CrossPostSettings, type CrossItem } from "./CrossPostSettings";
+import { CatchUp } from "../outbox/CatchUp";
 import { DestRow, type DestTone } from "./DestRow";
 import { LinkPanel, StandardSitePanel } from "./StandardSitePanel";
 import { Card, Note, Sec } from "./ss";
@@ -147,7 +148,7 @@ export function OpenWeb({
     (c) => c.post !== "off",
   )?.visibility;
 
-  const crossItems: CrossItem[] = [
+  const crossBase: CrossItem[] = [
     {
       key: "bsky",
       name: "Bluesky",
@@ -358,6 +359,17 @@ export function OpenWeb({
       ),
     },
   ];
+  // Each set-up destination can be sent what it missed (the Outbox, ADR 0061).
+  const catchable: Record<string, [string, boolean]> = {
+    bsky: ["bluesky", bsOn && !bsOut],
+    fedi: ["fediverse", fdOn && !fdOut],
+    micro: ["micropub", mpOn && !mpOut],
+    dev: ["devto", dtOn && !dtOut],
+  };
+  const crossItems: CrossItem[] = crossBase.map((i) => {
+    const [dest, ready] = catchable[i.key] ?? ["", false];
+    return ready ? { ...i, catchUp: <CatchUp bridge={bridge} siteId={site.id} dest={dest} /> } : i;
+  });
 
   return (
     <>

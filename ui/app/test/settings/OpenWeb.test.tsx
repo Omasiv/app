@@ -146,6 +146,23 @@ describe("Open web", () => {
     expect(screen.getByRole("group", { name: "Fediverse settings" })).toBeTruthy();
   });
 
+  it("Catch up reviews what a destination never got, and queues it only on confirm", async () => {
+    const { b, user } = await mount(allOn(), { prepare: (x) => x.holdOutbox("site1") });
+    await user.click(await screen.findByRole("button", { name: "Edit Bluesky" }));
+    await user.click(screen.getByRole("button", { name: "Catch up…" }));
+    const review = await screen.findByRole("dialog");
+    const go = await within(review).findByRole("button", { name: /^Queue \d+ posts?$/ });
+    expect(b.calls.some((c) => c.method === "enqueueCrosspost")).toBe(false);
+    await user.click(go);
+    await waitFor(() => expect(b.calls.some((c) => c.method === "enqueueCrosspost")).toBe(true));
+    expect(await screen.findByText(/Open the Outbox on the entries list/)).toBeTruthy();
+  });
+
+  it("offers no Catch up for a destination that is not set up", async () => {
+    await mount({ atproto: [alice] });
+    expect(screen.queryByRole("button", { name: "Catch up…" })).toBeNull();
+  });
+
   it("turns Bluesky on with Standard.site off", async () => {
     const { b, user } = await mount({ atproto: [alice] });
     await user.click(screen.getByRole("button", { name: "Set up Bluesky" }));

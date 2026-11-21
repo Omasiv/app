@@ -6,6 +6,8 @@ export interface SelectionBarProps {
   onSetField(): void;
   onDelete(): void;
   onPublish(): void;
+  /** Absent when the site cross-posts nowhere. */
+  onCrossPost?(): void;
   onClear(): void;
 }
 
@@ -18,6 +20,7 @@ export function SelectionBar({
   onSetField,
   onDelete,
   onPublish,
+  onCrossPost,
   onClear,
 }: SelectionBarProps) {
   return (
@@ -35,6 +38,11 @@ export function SelectionBar({
       <button type="button" disabled={busy} className="pr-danger" onClick={onDelete}>
         Delete
       </button>
+      {onCrossPost && (
+        <button type="button" disabled={busy} onClick={onCrossPost}>
+          Cross-post…
+        </button>
+      )}
       <button type="button" disabled={busy} className="pr-primary" onClick={onPublish}>
         Publish {count}
       </button>

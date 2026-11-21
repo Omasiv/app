@@ -209,6 +209,11 @@ func (s *Service) PostEntryToDevto(
 	siteID string,
 	ref EntryRef,
 ) (DevtoPost, error) {
+	release, cerr := s.claimFor(ctx, siteID, ref, "devto")
+	if cerr != nil {
+		return DevtoPost{}, cerr
+	}
+	defer release()
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return DevtoPost{}, ErrNotFound

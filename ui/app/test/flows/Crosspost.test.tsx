@@ -256,7 +256,7 @@ describe("cross-posting from the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await user.click(await screen.findByRole("button", { name: /^Outbox/ }));
+    await user.click(await screen.findByRole("button", { name: /^Cross-post/ }));
     const bsky = within(await screen.findByRole("listitem", { name: "Bluesky" }));
     expect(bsky.getByText("Not posted")).toBeTruthy();
     await user.click(bsky.getByRole("button", { name: "Post to Bluesky…" }));
@@ -282,7 +282,7 @@ describe("cross-posting from the entry screen", () => {
     await publishThroughReview(user);
     expect(await screen.findByText("Not posted to the fediverse yet.")).toBeTruthy();
     await closeReview(user);
-    await user.click(await screen.findByRole("button", { name: /^Outbox/ }));
+    await user.click(await screen.findByRole("button", { name: /^Cross-post/ }));
     const fedi = within(await screen.findByRole("listitem", { name: "Fediverse" }));
     expect(fedi.getByText("Not posted")).toBeTruthy();
     await user.click(fedi.getByRole("button", { name: "Post to Fediverse…" }));
@@ -300,7 +300,7 @@ describe("the Outbox pill", () => {
     await publishThroughReview(user);
     await closeReview(user);
     expect(screen.queryByRole("dialog", { name: "Cross-posts" })).toBeNull();
-    await user.click(await screen.findByRole("button", { name: /^Outbox/ }));
+    await user.click(await screen.findByRole("button", { name: /^Cross-post/ }));
     const modal = within(await screen.findByRole("dialog", { name: "Cross-posts" }));
     expect(modal.getByRole("listitem", { name: "Bluesky" })).toBeTruthy();
     await user.click(modal.getByRole("button", { name: "Close" }));
@@ -309,6 +309,6 @@ describe("the Outbox pill", () => {
 
   it("is not there when no destination posts", async () => {
     await openEntry("off", "off");
-    expect(screen.queryByRole("button", { name: /^Outbox/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Cross-post/ })).toBeNull();
   });
 });

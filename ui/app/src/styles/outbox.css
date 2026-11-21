@@ -1,0 +1,82 @@
+/* The Outbox: the site's queue of cross-posts (ADR 0061), and the list's status chips. */
+
+.pr-outbox-bar {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.pr-outbox-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.pr-outbox-job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pr-outbox-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pr-outbox-dest,
+.pr-outbox-reason {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pr-outbox-reason {
+  grid-column: 1 / -1;
+}
+
+.pr-outbox-warn .pr-outbox-state {
+  color: var(--warn, var(--text));
+}
+
+.pr-outbox-ok .pr-outbox-state {
+  color: var(--ok, var(--text));
+}
+
+.pr-outbox-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+}
+
+.pr-bulk-posts {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  max-height: 40vh;
+  overflow: auto;
+  font-size: 12px;
+}
+
+.pr-bulk-posts li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pr-catchup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

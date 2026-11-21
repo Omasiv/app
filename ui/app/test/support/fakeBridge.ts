@@ -25,7 +25,10 @@ import type {
   BlueskySettings,
   CrossDest,
   CrossOutcome,
+  BulkPlan,
   CrossCount,
+  OutboxJob,
+  OutboxState,
   CrossPreview,
   EntryBluesky,
   EntryCrosspost,
@@ -194,6 +197,10 @@ export type FakeBridge = Bridge & {
   setFediverseUnlinked(siteId: string, ref: EntryRef): void;
   /** Another device's sign-in is gone: the account stays listed but its session is refused. */
   revokeFediverse(id: string): void;
+  /** Keeps the Outbox's jobs waiting (true) or lets them send as soon as they are queued (false). */
+  holdOutbox(siteId: string, hold?: boolean): void;
+  /** Sends every waiting job of the site's Outbox now, in order. */
+  runOutbox(siteId: string): Promise<void>;
   /** Progress shown by externalCheckStatus while a check runs. */
   setExternalProgress(siteId: string, done: number, total: number): void;
   /** Ends the running external check; the report is replaced when one is given. */
@@ -649,6 +656,22 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         ),
       },
       ...(x ? { identity: clone(x) } : {}),
+    };
+  };
+  const outboxJobs = new Map<string, OutboxJob[]>(); // by siteId
+  const outboxHeld = new Set<string>();
+  let outboxN = 0;
+  const outboxOf = (siteId: string): OutboxState => {
+    const jobs = outboxJobs.get(siteId) ?? [];
+    return {
+      jobs: clone(jobs),
+      running: jobs.some((j) => j.state === "waiting" || j.state === "sending"),
+      stopped: jobs.some((j) => j.state === "stopped"),
+      offline: false,
+      done: jobs.filter((j) => ["posted", "failed", "signedout", "leftout"].includes(j.state))
+        .length,
+      total: jobs.length,
+      paceSeconds: 30,
     };
   };
   const fediversePosts = new Map<string, FediversePost>(); // siteId + path
@@ -3227,6 +3250,148 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         throw new Error("Bluesky posting is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, blueskyDid: undefined } : s));
     },
+    planCrosspost: async (siteId, refs, dests): Promise<BulkPlan> => {
+      const plan: BulkPlan = {
+        send: [],
+        posted: 0,
+        skipped: 0,
+        drafts: 0,
+        signedOut: 0,
+        needEdit: 0,
+        seconds: 0,
+      };
+      const queued = outboxJobs.get(siteId) ?? [];
+      const per: Record<string, number> = {};
+      for (const ref of refs) {
+        const e = main[siteId]?.[ref.path];
+        if (!e) continue;
+        const hasDraft = !!draftsOf(siteId)[ref.path];
+        const st = await bridge.getEntryCrosspost(siteId, ref);
+        for (const d of st.destinations) {
+          if (d.mode === "off" || (dests?.length && !dests.includes(d.id))) continue;
+          const job = queued.find(
+            (j) =>
+              j.path === ref.path && j.dest === d.id && !["posted", "leftout"].includes(j.state),
+          );
+          if (d.post) plan.posted++;
+          else if (d.skipped) plan.skipped++;
+          else if (hasDraft) plan.drafts++;
+          else if (d.state === "signedout") plan.signedOut++;
+          else if (job && job.state !== "failed") continue;
+          else {
+            const title = String(e.fields.title ?? ref.path);
+            const text = `${title} https://example.com/${ref.path}`;
+            plan.send.push({
+              ref,
+              title,
+              dest: d.id,
+              name: d.name,
+              text,
+              count: text.length,
+              limit: d.id === "bluesky" ? 300 : d.id === "fediverse" ? 500 : 0,
+              warnings: [],
+              ...(job ? { retry: true } : {}),
+            });
+            per[d.id] = (per[d.id] ?? 0) + 1;
+          }
+        }
+      }
+      plan.seconds = Math.max(0, ...Object.values(per)) * 30;
+      return plan;
+    },
+    planCatchUp: async (siteId, dest): Promise<BulkPlan> => {
+      const refs = Object.values(main[siteId] ?? {})
+        .filter((e) => !draftsOf(siteId)[e.ref.path]?.isNew)
+        .map((e) => e.ref);
+      return bridge.planCrosspost(siteId, refs, [dest]);
+    },
+    listCrosspostStatus: async (siteId, collection) => {
+      const out: Record<string, CrossDest[]> = {};
+      const jobs = outboxJobs.get(siteId) ?? [];
+      for (const e of Object.values(main[siteId] ?? {})) {
+        if (e.ref.collection !== collection) continue;
+        const st = await bridge.getEntryCrosspost(siteId, e.ref);
+        const list = st.destinations
+          .filter((d) => d.mode !== "off")
+          .map((d) => {
+            const j = jobs.find(
+              (x) =>
+                x.path === e.ref.path &&
+                x.dest === d.id &&
+                !["posted", "leftout"].includes(x.state),
+            );
+            const dsk = (draftsOf(siteId)[e.ref.path]?.entry.fields.crosspost ?? null) as Record<
+              string,
+              unknown
+            > | null;
+            const dd = dsk ? { ...d, skipped: dsk[d.id] === false } : d;
+            return j ? { ...dd, queued: j.state, queuedReason: j.reason } : dd;
+          });
+        if (list.length) out[e.ref.path] = list;
+      }
+      return out;
+    },
+    enqueueCrosspost: async (siteId, items): Promise<OutboxState> => {
+      const jobs = outboxJobs.get(siteId) ?? [];
+      for (const it of items) {
+        const dup = jobs.some(
+          (j) =>
+            j.path === it.ref.path &&
+            j.dest === it.dest &&
+            ["waiting", "sending", "ratelimited", "stopped"].includes(j.state),
+        );
+        if (dup) continue;
+        const old = jobs.findIndex((j) => j.path === it.ref.path && j.dest === it.dest);
+        if (old >= 0) jobs.splice(old, 1);
+        jobs.push({
+          id: `job-${++outboxN}`,
+          collection: it.ref.collection,
+          path: it.ref.path,
+          dest: it.dest,
+          title: it.title,
+          state: "waiting",
+          at: new Date(0).toISOString(),
+        });
+      }
+      outboxJobs.set(siteId, jobs);
+      if (!outboxHeld.has(siteId)) await bridge.runOutbox(siteId);
+      return outboxOf(siteId);
+    },
+    getOutbox: async (siteId) => outboxOf(siteId),
+    stopOutbox: async (siteId) => {
+      for (const j of outboxJobs.get(siteId) ?? []) if (j.state === "waiting") j.state = "stopped";
+      return outboxOf(siteId);
+    },
+    resumeOutbox: async (siteId) => {
+      for (const j of outboxJobs.get(siteId) ?? []) if (j.state === "stopped") j.state = "waiting";
+      if (!outboxHeld.has(siteId)) await bridge.runOutbox(siteId);
+      return outboxOf(siteId);
+    },
+    retryOutbox: async (siteId, ids) => {
+      for (const j of outboxJobs.get(siteId) ?? []) {
+        const pick = ids?.length ? ids.includes(j.id) : j.state === "failed";
+        if (pick && (j.state === "failed" || j.state === "signedout")) {
+          j.state = "waiting";
+          delete j.reason;
+        }
+      }
+      if (!outboxHeld.has(siteId)) await bridge.runOutbox(siteId);
+      return outboxOf(siteId);
+    },
+    clearOutbox: async (siteId) => {
+      outboxJobs.set(
+        siteId,
+        (outboxJobs.get(siteId) ?? []).filter((j) => j.state !== "posted" && j.state !== "leftout"),
+      );
+      return outboxOf(siteId);
+    },
+    discardOutboxJob: async (siteId, id) => {
+      outboxJobs.set(
+        siteId,
+        (outboxJobs.get(siteId) ?? []).filter((j) => j.id !== id || j.state === "sending"),
+      );
+      return outboxOf(siteId);
+    },
     previewCrosspost: async (siteId, draft): Promise<CrossPreview[]> => {
       const entry = draftsOf(siteId)[draft.entry.path]?.entry;
       const title = String(entry?.fields.title ?? draft.entry.path);
@@ -4050,6 +4215,50 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   bridge.deleteFediversePost = (siteId, ref) => {
     const post = fediversePosts.get(fediverseKey(siteId, ref.path));
     if (post) fediverseGone.add(post.id);
+  };
+  bridge.holdOutbox = (siteId, hold = true) => {
+    if (hold) outboxHeld.add(siteId);
+    else outboxHeld.delete(siteId);
+  };
+  bridge.runOutbox = async (siteId) => {
+    for (const j of outboxJobs.get(siteId) ?? []) {
+      if (j.state !== "waiting") continue;
+      const ref = { collection: j.collection, path: j.path };
+      const st = await bridge.getEntryCrosspost(siteId, ref);
+      const d = st.destinations.find((x) => x.id === j.dest);
+      j.at = new Date(0).toISOString();
+      if (!d || d.mode === "off") {
+        j.state = "leftout";
+        j.reason = "This entry is not cross-posted there any more.";
+      } else if (d.post) {
+        j.state = "leftout";
+        j.reason = "Already posted, left out.";
+        j.url = d.post.url;
+      } else if (d.skipped) {
+        j.state = "leftout";
+        j.reason = "Skipped for this entry, left out.";
+      } else if (d.state === "signedout") {
+        j.state = "signedout";
+        j.reason = `Sign in to ${d.name} to continue.`;
+      } else {
+        try {
+          const text = `${j.title} https://example.com/${j.path}`;
+          if (j.dest === "bluesky")
+            await bridge.postToBluesky(siteId, ref, { text, linkCard: false });
+          else if (j.dest === "fediverse")
+            await bridge.postEntryToFediverse(siteId, ref, { text, visibility: "" });
+          else if (j.dest === "devto") await bridge.postEntryToDevto(siteId, ref);
+          else await bridge.postEntryToMicropub(siteId, ref, { text });
+          j.state = "posted";
+          j.url = (await bridge.getEntryCrosspost(siteId, ref)).destinations.find(
+            (x) => x.id === j.dest,
+          )?.post?.url;
+        } catch (e) {
+          j.state = "failed";
+          j.reason = (e as Error).message;
+        }
+      }
+    }
   };
   bridge.revokeFediverse = (id) => {
     fediverseRevoked.add(id);

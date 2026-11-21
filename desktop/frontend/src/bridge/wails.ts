@@ -7,6 +7,8 @@ import type { SearchHit } from "@pressroom/bridge";
 import { AddSiteRequest as BoundAddSiteRequest } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { CloneProgress } from "@pressroom/bridge";
 import { TermEdit as BoundTermEdit } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { BulkPlan, CrossDest, OutboxJobState, OutboxState } from "@pressroom/bridge";
+import { OutboxItem as BoundOutboxItem } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   DraftRef,
   DraftSummary,
@@ -697,6 +699,53 @@ const toBoundEdit = (edit: EntryEdit) =>
 
 const toBoundDraft = (d: DraftRef) =>
   new BoundDraftRefModel({ name: d.name, rev: d.rev, entry: new BoundEntryRef(d.entry) });
+
+type BoundCrossDest = Awaited<ReturnType<typeof Service.GetEntryCrosspost>>["destinations"][number];
+
+function toCrossDest(d: BoundCrossDest): CrossDest {
+  return {
+    id: d.id,
+    name: d.name,
+    mode: d.mode === "auto" || d.mode === "explicit" ? d.mode : ("off" as const),
+    state:
+      d.state === "posted" || d.state === "ready" || d.state === "signedout"
+        ? d.state
+        : ("off" as const),
+    skipped: d.skipped,
+    willAuto: d.willAuto,
+    ...(d.post ? { post: { url: d.post.url } } : {}),
+    ...(d.linkUnsaved ? { linkUnsaved: true } : {}),
+    ...(d.queued ? { queued: d.queued, queuedReason: d.queuedReason } : {}),
+  };
+}
+
+type BoundOutbox = Awaited<ReturnType<typeof Service.GetOutbox>>;
+
+function toOutbox(o: BoundOutbox): OutboxState {
+  return {
+    jobs: (o.jobs ?? []).map((j) => ({ ...j, state: j.state as OutboxJobState })),
+    running: o.running,
+    stopped: o.stopped,
+    offline: o.offline,
+    done: o.done,
+    total: o.total,
+    paceSeconds: o.paceSeconds,
+  };
+}
+
+type BoundPlan = Awaited<ReturnType<typeof Service.PlanCrosspost>>;
+
+function toBulkPlan(p: BoundPlan): BulkPlan {
+  return {
+    send: (p.send ?? []).map((b) => ({ ...b, warnings: b.warnings ?? [] })),
+    posted: p.posted,
+    skipped: p.skipped,
+    drafts: p.drafts,
+    signedOut: p.signedOut,
+    needEdit: p.needEdit,
+    seconds: p.seconds,
+  };
+}
 
 export const wailsBridge: Bridge = {
   version: () => Service.Version(),
@@ -1562,21 +1611,37 @@ export const wailsBridge: Bridge = {
     const r = await Service.GetEntryCrosspost(siteId, new BoundEntryRef(ref));
     return {
       key: r.key,
-      destinations: (r.destinations ?? []).map((d) => ({
-        id: d.id,
-        name: d.name,
-        mode: d.mode === "auto" || d.mode === "explicit" ? d.mode : ("off" as const),
-        state:
-          d.state === "posted" || d.state === "ready" || d.state === "signedout"
-            ? d.state
-            : ("off" as const),
-        skipped: d.skipped,
-        willAuto: d.willAuto,
-        ...(d.post ? { post: { url: d.post.url } } : {}),
-        ...(d.linkUnsaved ? { linkUnsaved: true } : {}),
-      })),
+      destinations: (r.destinations ?? []).map(toCrossDest),
     };
   },
+  planCrosspost: async (siteId, refs, dests) =>
+    toBulkPlan(
+      await Service.PlanCrosspost(
+        siteId,
+        refs.map((r) => new BoundEntryRef(r)),
+        dests ?? [],
+      ),
+    ),
+  planCatchUp: async (siteId, dest) => toBulkPlan(await Service.PlanCatchUp(siteId, dest)),
+  listCrosspostStatus: async (siteId, collection) => {
+    const r = await Service.ListCrosspostStatus(siteId, collection);
+    const out: Record<string, CrossDest[]> = {};
+    for (const [path, list] of Object.entries(r ?? {})) out[path] = (list ?? []).map(toCrossDest);
+    return out;
+  },
+  enqueueCrosspost: async (siteId, items) =>
+    toOutbox(
+      await Service.EnqueueCrosspost(
+        siteId,
+        items.map((i) => new BoundOutboxItem({ ...i, ref: new BoundEntryRef(i.ref) })),
+      ),
+    ),
+  getOutbox: async (siteId) => toOutbox(await Service.GetOutbox(siteId)),
+  stopOutbox: async (siteId) => toOutbox(await Service.StopOutbox(siteId)),
+  resumeOutbox: async (siteId) => toOutbox(await Service.ResumeOutbox(siteId)),
+  retryOutbox: async (siteId, ids) => toOutbox(await Service.RetryOutbox(siteId, ids ?? [])),
+  clearOutbox: async (siteId) => toOutbox(await Service.ClearOutbox(siteId)),
+  discardOutboxJob: async (siteId, id) => toOutbox(await Service.DiscardOutboxJob(siteId, id)),
   previewCrosspost: async (siteId, draft) =>
     (await Service.PreviewCrosspost(siteId, toBoundDraft(draft))).map((p) => ({
       dest: p.dest,

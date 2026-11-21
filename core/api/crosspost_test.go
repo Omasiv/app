@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/webxsid/pressroom/core/internal/fakemasto"
 	"github.com/webxsid/pressroom/core/internal/fakepds"
@@ -22,6 +23,16 @@ func crossSite(
 	bsky, fedi string,
 ) (*testgit.Server, *fakepds.Server, *fakemasto.Server, *Service, SiteSummary) {
 	t.Helper()
+	return crossSitePaced(t, bsky, fedi, 5*time.Millisecond)
+}
+
+// crossSitePaced is crossSite with the Outbox's wait between two posts to one destination.
+func crossSitePaced(
+	t *testing.T,
+	bsky, fedi string,
+	pace time.Duration,
+) (*testgit.Server, *fakepds.Server, *fakemasto.Server, *Service, SiteSummary) {
+	t.Helper()
 	srv, url := seedFiles(t, contentFiles)
 	pds, masto := fakepds.New(), fakemasto.New()
 	mc, pc := masto.Client(), pds.Client()
@@ -37,7 +48,10 @@ func crossSite(
 	s, err := New(
 		t.TempDir(),
 		newFakeStore(),
-		Options{HTTPClient: client, LookupTXT: pds.LookupTXT},
+		Options{
+			HTTPClient: client, LookupTXT: pds.LookupTXT,
+			OutboxPace: pace, OutboxRateWait: 80 * time.Millisecond,
+		},
 	)
 	if err != nil {
 		t.Fatal(err)

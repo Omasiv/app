@@ -853,7 +853,7 @@ export function EntryScreen({
                 onClick={() => setCrossOpen(true)}
                 title="Where this entry is cross-posted"
               >
-                Outbox
+                Cross-post
                 {crossNeeds > 0 && <span className="pr-seg-count">{crossNeeds}</span>}
               </button>
             )}

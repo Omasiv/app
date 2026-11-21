@@ -253,6 +253,11 @@ func (s *Service) PostToBluesky(
 	ref EntryRef,
 	in BlueskyPostInput,
 ) (BlueskyPost, error) {
+	release, cerr := s.claimFor(ctx, siteID, ref, "bluesky")
+	if cerr != nil {
+		return BlueskyPost{}, cerr
+	}
+	defer release()
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return BlueskyPost{}, ErrNotFound
