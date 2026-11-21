@@ -178,8 +178,8 @@ func (s *Service) RenameEntry(
 }
 
 // DuplicateEntry starts a draft with a copy of the entry under a new slug,
-// in the same collection. The copy drops the atproto link, so it becomes a
-// document of its own when published.
+// in the same collection. The copy drops the links to the original's atproto
+// document and posts, so it becomes a document of its own, and posts of its own, when published.
 func (s *Service) DuplicateEntry(
 	ctx context.Context,
 	siteID string,
@@ -297,7 +297,7 @@ func (s *Service) copyEntry(
 					target = path.Join(path.Dir(np), strings.TrimPrefix(f, dir+"/"))
 				}
 				if f == p && !move {
-					if b, err = withoutAtprotoLink(site, b); err != nil {
+					if b, err = withoutLinks(site, b); err != nil {
 						return err
 					}
 				}
@@ -333,22 +333,43 @@ func (s *Service) copyEntry(
 	return out, err
 }
 
-// withoutAtprotoLink drops the atproto frontmatter key from a copied entry,
-// changing no other line.
-func withoutAtprotoLink(site fs.FS, b []byte) ([]byte, error) {
+// withoutLinks drops the keys that link an entry to what was made from it (its atproto
+// document and its Bluesky and fediverse posts) from a copied entry, changing no other line.
+// The copy is a new entry: it gets its own document and its own posts.
+func withoutLinks(site fs.FS, b []byte) ([]byte, error) {
 	sc, err := schema.Load(site)
-	if err != nil || sc.Atproto == nil || sc.Atproto.Key == "" {
+	if err != nil {
+		return b, nil
+	}
+	var keys []string
+	if sc.Atproto != nil && sc.Atproto.Key != "" {
+		keys = append(keys, sc.Atproto.Key)
+	}
+	if sc.Bluesky != nil && sc.Bluesky.Key != "" {
+		keys = append(keys, sc.Bluesky.Key)
+	}
+	if sc.Fediverse != nil && sc.Fediverse.Key != "" {
+		keys = append(keys, sc.Fediverse.Key)
+	}
+	if len(keys) == 0 {
 		return b, nil
 	}
 	doc, err := frontmatter.Parse(b)
 	if err != nil {
 		return nil, err
 	}
-	if _, ok := doc.Fields()[sc.Atproto.Key]; !ok {
-		return b, nil
+	changed := false
+	for _, k := range keys {
+		if _, ok := doc.Fields()[k]; !ok {
+			continue
+		}
+		if err := doc.Delete(k); err != nil {
+			return nil, err
+		}
+		changed = true
 	}
-	if err := doc.Delete(sc.Atproto.Key); err != nil {
-		return nil, err
+	if !changed {
+		return b, nil
 	}
 	return doc.Bytes(), nil
 }

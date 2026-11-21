@@ -59,6 +59,7 @@ type CrossOutcome struct {
 type crossState struct {
 	EntryCrosspost
 	linkCard bool
+	exists   bool // the entry is a file on the publish branch
 }
 
 // crossState reads an entry's destinations with no network call.
@@ -72,6 +73,7 @@ func (s *Service) crossState(siteID string, ref EntryRef) (crossState, error) {
 		var doc *frontmatter.Doc
 		var fields map[string]any
 		if data, err := fs.ReadFile(site, p); err == nil {
+			out.exists = true
 			if d, err := frontmatter.Parse(data); err == nil {
 				doc, fields = d, d.Fields()
 			}
@@ -122,7 +124,12 @@ func (s *Service) crossState(siteID string, ref EntryRef) (crossState, error) {
 				d.Post = &CrossPost{URL: pend.Post.URL}
 			}
 			x, _, err := s.fediverseProvider(f.Acct)
-			add(d, f.Key, map[string]any{"url": "", "id": "", "instance": ""}, err == nil && !x.SignedOut)
+			add(
+				d,
+				f.Key,
+				map[string]any{"url": "", "id": "", "instance": ""},
+				err == nil && !x.SignedOut,
+			)
 		}
 		return nil
 	})
@@ -167,7 +174,7 @@ func (s *Service) publishAndCross(
 // skipped and is not already posted to.
 func (s *Service) autoCrosspost(ctx context.Context, siteID string, ref EntryRef) []CrossOutcome {
 	st, err := s.crossState(siteID, ref)
-	if err != nil {
+	if err != nil || !st.exists { // a deleted or moved entry has nothing to announce
 		return nil
 	}
 	var out []CrossOutcome

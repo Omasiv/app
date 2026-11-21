@@ -193,3 +193,46 @@ func TestQueuedPublishPostsWhenTheSyncRunsIt(t *testing.T) {
 		t.Fatalf("the replayed publish did not post: %+v", f)
 	}
 }
+
+func TestPublishingADeletionPostsNothing(t *testing.T) {
+	_, _, _, s, site := crossSite(t, schema.BlueskyPostAuto, schema.FediversePostAuto)
+	ctx := context.Background()
+	e := open(t, s, site.ID, "posts", helloPath)
+	d, err := s.DeleteEntry(ctx, site.ID, e.Ref, e.Base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.Publish(ctx, site.ID, d, PublishOptions{})
+	if err != nil || r.MainRev == "" {
+		t.Fatalf("publish the deletion = %+v, %v", r, err)
+	}
+	if len(r.Crosspost) != 0 {
+		t.Fatalf("a deleted entry was cross-posted: %+v", r.Crosspost)
+	}
+}
+
+func TestADuplicateOfAPostedEntryIsNotPosted(t *testing.T) {
+	_, _, _, s, site := crossSite(t, schema.BlueskyPostAuto, schema.FediversePostAuto)
+	ctx := context.Background()
+	publishTitle(t, s, site.ID, "Original", nil) // posts to both
+	d, err := s.DuplicateEntry(ctx, site.ID, helloRef, "hello copy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.GetEntry(site.ID, d.Entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"bluesky", "fediverse"} {
+		if _, ok := got.Fields[k]; ok {
+			t.Errorf("the copy kept the original's %s post link", k)
+		}
+	}
+	r, err := s.Publish(ctx, site.ID, d, PublishOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := outcomes(r); got["bluesky"] != "posted" || got["fediverse"] != "posted" {
+		t.Fatalf("the copy is its own entry and posts on its own: %+v", r.Crosspost)
+	}
+}
