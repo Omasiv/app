@@ -304,7 +304,13 @@ func (s *Service) PostToBluesky(
 				}
 			}
 			if rkey == "" {
-				rkey = s.tids.Next(s.now())
+				// Saved before the post, so a retry replaces it instead of posting twice.
+				if rkey = s.blueskyPendingKey(siteID, e.path); rkey == "" {
+					rkey = s.tids.Next(s.now())
+					if err := s.setBlueskyPendingKey(siteID, e.path, rkey); err != nil {
+						return err
+					}
+				}
 			}
 			post := map[string]any{
 				"$type": collPost, "text": text, "createdAt": s.now().UTC().Format("2006-01-02T15:04:05.000Z"),
@@ -363,6 +369,7 @@ func (s *Service) PostToBluesky(
 					authErr(err),
 				)
 			}
+			_ = s.setBlueskyPendingKey(siteID, e.path, "") // the link is on the entry now
 			if plan != nil {
 				plan.data = data
 				if o := s.putDocument(ctx, plan); o.State != AtprotoPublished {

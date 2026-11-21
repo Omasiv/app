@@ -141,3 +141,39 @@ func TestBlueskyWithoutCardAndLongEntries(t *testing.T) {
 		t.Fatalf("fit = %d graphemes", Graphemes(got))
 	}
 }
+
+// A failed post keeps its record key, so a retry replaces the post instead of
+// adding a second one; the key is dropped once the link is on the entry.
+func TestBlueskyRetryReusesItsKey(t *testing.T) {
+	_, pds, s, site, _, x, _ := enabled(t, schema.PublishExplicit)
+	ctx := context.Background()
+	ref := EntryRef{Collection: "posts", Path: helloPath}
+	if _, err := s.SaveBlueskySettings(ctx, site.ID, blueskyInput(x)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Publish(ctx, site.ID, editHello(t, s, site.ID, "Post me"), PublishOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	in := BlueskyPostInput{Text: "hi"}
+	pds.FailNext("com.atproto.repo.putRecord", 1)
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, in); err == nil {
+		t.Fatal("first post should fail")
+	}
+	key := s.blueskyPendingKey(site.ID, helloPath)
+	if key == "" {
+		t.Fatal("the failed post left no key to reuse")
+	}
+	post, err := s.PostToBluesky(ctx, site.ID, ref, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(post.URI, "/"+key) {
+		t.Fatalf("retry used %s, want key %s", post.URI, key)
+	}
+	if got := s.blueskyPendingKey(site.ID, helloPath); got != "" {
+		t.Fatalf("key %q kept after the link was saved", got)
+	}
+	if n := len(pds.Records(collPost)); n != 1 {
+		t.Fatalf("%d posts", n)
+	}
+}

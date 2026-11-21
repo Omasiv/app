@@ -81,9 +81,12 @@ func (s *Service) pendingFor(siteID, path string, create bool) (fediversePending
 
 // setPending stores (or, with nil, drops) an entry's record.
 func (s *Service) setPending(siteID, path string, p *fediversePending) error {
+	return s.setPendingID(fediversePendingKey(siteID, path), p)
+}
+
+func (s *Service) setPendingID(k string, p *fediversePending) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	k := fediversePendingKey(siteID, path)
 	old, had := s.fediversePending[k]
 	if p == nil {
 		delete(s.fediversePending, k)

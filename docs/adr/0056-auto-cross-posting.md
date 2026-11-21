@@ -31,6 +31,6 @@ The Publish dialog had a checkbox for the fediverse, and one for Bluesky was nex
 ## Consequences
 
 - API: `GetEntryCrosspost`, `PublishResult.Crosspost`; `post: auto` accepted; bindings, bridge, adapter and fake bridge updated.
-- Known gap, unchanged from ADR 0055: Bluesky has no pending file, so if the commit that saves the link fails after the post is made, a retry would post again; fediverse is safe.
+- A Bluesky post's record key is saved on this device (in `fediverse-pending.json`, under a `bluesky` prefix) before the post is made and dropped once the entry has the link. If the commit that saves the link fails, a retry reuses the key and `putRecord` replaces the post, so it is not posted twice (as the fediverse's idempotency key already did). An entry whose Standard.site document is published by the same account keeps using the document's key.
 - Posting is still not undoable from the app (ADR 0054): "Auto" asks for a deliberate choice per collection and is always shown in the review.
 - Not done: a Standard.site document line in the review, other atproto apps, scheduling.
