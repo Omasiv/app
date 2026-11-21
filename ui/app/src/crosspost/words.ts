@@ -115,7 +115,10 @@ export function statusOf(d: CrossDest, x: StatusExtra = {}): Status {
     word: "Not posted",
     mark: "",
     tone: "off",
-    reason: `${d.name} is set to Ask me for this collection.`,
+    reason:
+      d.mode === "auto"
+        ? `${d.name} is set to Always, but this entry has not been posted. Post it now.`
+        : `${d.name} is set to Ask me for this collection.`,
     action: { id: "post", label: `Post to ${d.name}…` },
     secondary: { id: "skip", label: "Skip" },
   };

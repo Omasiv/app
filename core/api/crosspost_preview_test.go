@@ -139,3 +139,16 @@ func TestPublishPostsAnAskMeDestinationOnlyWhenTicked(t *testing.T) {
 		t.Fatalf("ticked: %+v, %v", r.Crosspost, err)
 	}
 }
+
+func TestAskedDestinationPostsEvenIfTheEntrySkippedItBefore(t *testing.T) {
+	_, _, masto, s, site := crossSite(t, schema.BlueskyPostOff, schema.FediversePostExplicit)
+	d := draftOf(t, s, site.ID, "Skipped before", map[string]any{
+		"crosspost": map[string]any{"fediverse": false},
+	})
+	r, err := s.Publish(context.Background(), site.ID, d, PublishOptions{
+		CrosspostAsk: []string{"fediverse"},
+	})
+	if err != nil || outcomes(r)["fediverse"] != "posted" || len(masto.Posts()) != 1 {
+		t.Fatalf("an explicit tick was ignored: %+v, %v", r.Crosspost, err)
+	}
+}

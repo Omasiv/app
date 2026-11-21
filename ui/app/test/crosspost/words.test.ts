@@ -49,6 +49,7 @@ test("auto not skipped will post; explicit is not posted", () => {
   // Nothing is going to publish: an automatic destination that has no post is one to retry by hand.
   const retry = statusOf(dest({ mode: "auto", willAuto: true }));
   expect([retry.word, retry.action?.id]).toEqual(["Not posted", "post"]);
+  expect(retry.reason).toMatch(/Always/);
   const none = statusOf(dest());
   expect([none.word, none.action?.id, none.secondary?.id]).toEqual(["Not posted", "post", "skip"]);
 });

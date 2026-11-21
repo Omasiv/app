@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View } from "@tamagui/core";
 import { Button, Dialog, Kbd, MessageField, Notice, Spinner } from "@pressroom/components";
 import { useCommands } from "@pressroom/commands";
@@ -68,6 +68,8 @@ export function PublishReview({
   const [error, setError] = useState("");
   const [result, setResult] = useState<PublishResult | null>(null);
   const [message, setMessage] = useState("");
+  // The suggestion last put in the box: a message the user changed is never overwritten.
+  const suggested = useRef("");
   const [previews, setPreviews] = useState<CrossPreview[]>([]);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [asks, setAsks] = useState<string[]>([]);
@@ -108,7 +110,8 @@ export function PublishReview({
       const l = await loadChange(bridge, siteId, draft);
       if (live) {
         setLoaded(l);
-        setMessage(l.changes.message);
+        setMessage((m) => (m === "" || m === suggested.current ? l.changes.message : m));
+        suggested.current = l.changes.message;
       }
     })().catch((e) => {
       if (!live) return;

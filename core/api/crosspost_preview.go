@@ -51,16 +51,19 @@ func (s *Service) PreviewCrosspost(
 				return err
 			}
 			var fields map[string]any
+			var doc *frontmatter.Doc
 			if data, err := fs.ReadFile(tree, p); err == nil {
-				if doc, err := frontmatter.Parse(data); err == nil {
-					fields = doc.Fields()
+				if d, err := frontmatter.Parse(data); err == nil {
+					doc, fields = d, d.Fields()
 				}
 			}
 			skips := schema.CrosspostSkips(fields)
 			c := crossCtx{ref: d.Entry, siteID: siteID, sc: sc, path: p, fields: fields}
 			for _, dest := range crossDests {
 				info, ok := dest.describe(s, c)
-				if !ok || !postsOn(info.Mode) || info.Post != nil {
+				// JSON frontmatter can't take the link, so the entry is never posted (as crossState says).
+				if readOnly := doc != nil && doc.Set(info.key, info.probe) != nil; !ok || !postsOn(info.Mode) ||
+					info.Post != nil || readOnly {
 					continue
 				}
 				pv, err := dest.preview(s, repo, tree, d.Entry)

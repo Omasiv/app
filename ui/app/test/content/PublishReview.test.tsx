@@ -164,6 +164,34 @@ describe("PublishReview", () => {
     expect((await b.entryHistory("site1", ref)).commits[0].message).toBe("Fix the title");
   });
 
+  it("keeps a typed commit message when the draft moves on (a skip was saved)", async () => {
+    const b = createFakeBridge(sampleSeed());
+    const first = await draftOf(b);
+    const fns = { onClose: vi.fn(), onPublished: vi.fn(), onConflict: vi.fn() };
+    const user = userEvent.setup();
+    const view = renderScreen(
+      <PublishReview bridge={b} siteId="site1" draft={first} deployInterval={5} {...fns} />,
+    );
+    const box = (await screen.findByRole("textbox", {
+      name: "Commit message",
+    })) as HTMLTextAreaElement;
+    await user.clear(box);
+    await user.type(box, "Mine");
+    const e = await b.getEntry("site1", ref);
+    const next = (await b.saveDraft("site1", { ref, base: e.base, fields: { title: "Again" } }))
+      .draft;
+    view.rerender(
+      <PublishReview bridge={b} siteId="site1" draft={next} deployInterval={5} {...fns} />,
+    );
+    await vi.waitFor(() =>
+      expect(b.calls.filter((c) => c.method === "getDraftChanges")).toHaveLength(2),
+    );
+    await new Promise((r) => setTimeout(r, 50)); // let the second load settle
+    expect(
+      (screen.getByRole("textbox", { name: "Commit message" }) as HTMLTextAreaElement).value,
+    ).toBe("Mine");
+  });
+
   it("an emptied commit message falls back to the suggested one", async () => {
     const { b, user } = await open();
     const box = await screen.findByRole("textbox", { name: "Commit message" });

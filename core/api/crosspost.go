@@ -234,7 +234,7 @@ func (s *Service) autoCrosspost(
 	var out []CrossOutcome
 	for _, d := range st.Destinations {
 		asked := d.Mode == schema.FediversePostExplicit && slices.Contains(ask, d.ID)
-		if (d.Mode != schema.FediversePostAuto && !asked) || d.Skipped || d.Post != nil {
+		if (d.Mode != schema.FediversePostAuto && !asked) || (d.Skipped && !asked) || d.Post != nil {
 			continue
 		}
 		switch d.State {
