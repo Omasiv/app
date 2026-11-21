@@ -48,6 +48,8 @@
   bottom: 24px;
   transform: translateX(-50%);
   z-index: 20;
+  width: max-content;
+  max-width: calc(100vw - 48px);
   display: flex;
   flex-wrap: wrap;
   gap: 2px;

@@ -146,7 +146,6 @@
 }
 
 @media (max-width: 900px) {
-  .pr-row-cross,
   .pr-row-date,
   .pr-row-tags {
     display: none;

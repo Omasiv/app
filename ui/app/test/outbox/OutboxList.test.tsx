@@ -75,34 +75,20 @@ async function pickFirst(user: ReturnType<typeof userEvent.setup>) {
   await user.click(boxes[0]);
 }
 
-describe("the list's cross-post column and Outbox", () => {
-  it("shows each row's destinations with a word, and nothing without any", async () => {
-    show(createFakeBridge(seed("explicit", "off")));
-    expect((await screen.findAllByLabelText("Bluesky: Not posted")).length).toBeGreaterThan(0);
-    expect(screen.queryByLabelText(/^Fediverse:/)).toBeNull();
-  });
-
-  it("the filter keeps rows with a destination in that state", async () => {
-    const b = createFakeBridge(seed("explicit", "off"));
-    const first = (await b.listEntries("site1", "posts")).entries[0];
-    await b.holdOutbox("site1");
-    await b.enqueueCrosspost("site1", [{ ref: first.ref, dest: "bluesky", title: first.title }]);
-    await b.runOutbox("site1");
+describe("the list's Outbox and bulk cross-post", () => {
+  it("the Outbox pill is always there on a site that cross-posts, and opens an empty queue", async () => {
     const user = userEvent.setup();
-    show(b);
-    await screen.findAllByLabelText(/^Bluesky:/);
-    const total = screen.getAllByRole("checkbox", { name: /^Select / }).length;
-    await user.click(await screen.findByRole("button", { name: "+ Cross-post" }));
-    await user.click(await screen.findByRole("button", { name: "Not posted" }));
-    await waitFor(() =>
-      expect(screen.getAllByRole("checkbox", { name: /^Select / }).length).toBe(total - 1),
-    );
+    show(createFakeBridge(seed("explicit", "off")));
+    await user.click(await screen.findByRole("button", { name: "Outbox" }));
+    const box = await screen.findByRole("dialog", { name: "Outbox" });
+    expect(await within(box).findByText("Nothing queued.")).toBeTruthy();
   });
 
-  it("shows no Outbox pill while the queue is empty", async () => {
-    show(createFakeBridge(seed("explicit", "off")));
-    await screen.findAllByLabelText(/^Bluesky:/);
+  it("shows no Outbox pill or status chips on a site that cross-posts nowhere", async () => {
+    show(createFakeBridge(seed("off", "off")));
+    await screen.findAllByRole("checkbox", { name: /^Select / });
     expect(screen.queryByRole("button", { name: /^Outbox/ })).toBeNull();
+    expect(screen.queryByLabelText(/^Bluesky:/)).toBeNull();
   });
 
   it("Cross-post… reviews the posts, queues them, and the Outbox lists them", async () => {
@@ -172,12 +158,34 @@ describe("the list's cross-post column and Outbox", () => {
     expect((go as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("Skip cross-post… saves a skip into each selected entry, and un-skipping removes it", async () => {
+  it("Skip cross-post on selected… (⌘K) saves a skip into each selected entry, and un-skipping removes it", async () => {
     const b = createFakeBridge(seed("explicit", "off"));
     const user = userEvent.setup();
-    show(b);
+    let list: ReturnType<typeof useCommandList> = [];
+    const Probe = () => {
+      list = useCommandList();
+      return null;
+    };
+    renderScreen(
+      <>
+        <Probe />
+        <EntryList
+          bridge={b}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />
+      </>,
+    );
+    const openSkip = async () => {
+      await waitFor(() =>
+        expect(list.find((c) => c.id === "list.skip-cross-post-selected")).toBeDefined(),
+      );
+      act(() => list.find((c) => c.id === "list.skip-cross-post-selected")?.run());
+    };
     await pickFirst(user);
-    await user.click(await screen.findByRole("button", { name: "Skip cross-post…" }));
+    await openSkip();
     const flow = await screen.findByRole("dialog");
     await user.selectOptions(within(flow).getByLabelText("Destination"), "Bluesky");
     await user.click(within(flow).getByRole("button", { name: "Apply" }));
@@ -185,10 +193,10 @@ describe("the list's cross-post column and Outbox", () => {
     const first = (await b.listEntries("site1", "posts")).entries[0];
     expect((await b.getEntry("site1", first.ref)).fields.crosspost).toEqual({ bluesky: false });
     await user.click(within(flow).getByRole("button", { name: "Close" }));
-    expect(await screen.findAllByLabelText("Bluesky: Skipped")).toHaveLength(1);
+    expect(await screen.findByText("Draft")).toBeTruthy();
 
     await pickFirst(user);
-    await user.click(await screen.findByRole("button", { name: "Skip cross-post…" }));
+    await openSkip();
     const again = await screen.findByRole("dialog");
     await user.selectOptions(within(again).getByLabelText("Destination"), "Bluesky");
     await user.selectOptions(within(again).getByLabelText("What to do"), "unskip");
@@ -217,7 +225,7 @@ describe("the list's cross-post column and Outbox", () => {
       </>,
     );
     const cmd = () => list.find((c) => c.id === "list.cross-post-selected");
-    await screen.findAllByLabelText(/^Bluesky:/);
+    await screen.findAllByRole("checkbox", { name: /^Select / });
     expect(cmd()).toBeUndefined(); // a disabled command is not listed
     await pickFirst(userEvent.setup());
     await waitFor(() => expect(cmd()).toBeDefined());

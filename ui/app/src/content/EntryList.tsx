@@ -31,7 +31,6 @@ import { SelectionBar } from "./list/SelectionBar";
 import { FilterBar } from "./list/FilterBar";
 import { BulkFlow, type BulkKind } from "./list/BulkFlow";
 import { PublishMany } from "./PublishMany";
-import { CrossCell, matchesCross, type CrossFilter } from "./list/CrossCell";
 import { BulkReview, OutboxDialog, OutboxPill, useOutbox } from "../outbox";
 
 const PAGE = 200;
@@ -81,7 +80,6 @@ export function EntryList({
   const now = Date.now();
   // Cross-post statuses by path, the Outbox, and what the list is filtered to.
   const [cross, setCross] = useState<Record<string, CrossDest[]>>({});
-  const [crossFilter, setCrossFilter] = useState<CrossFilter>("");
   const [crossing, setCrossing] = useState<EntryRef[] | null>(null);
   const [outboxOpen, setOutboxOpen] = useState(false);
   const outbox = useOutbox(bridge, siteId, () => setReload((n) => n + 1));
@@ -142,16 +140,10 @@ export function EntryList({
   };
 
   const rows = list?.entries ?? [];
-  const shown = useMemo(
-    () =>
-      applyQuery(rows, filters, sort).filter((e) =>
-        matchesCross(cross[e.ref.path], crossFilter, e.hasDraft),
-      ),
-    [rows, filters, sort, cross, crossFilter],
-  );
+  const shown = useMemo(() => applyQuery(rows, filters, sort), [rows, filters, sort]);
   const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
   // Rows picked for a bulk action; any change to what is shown starts the selection over.
-  const sel = useSelection(shown, JSON.stringify([key, filters, sort, crossFilter]));
+  const sel = useSelection(shown, JSON.stringify([key, filters, sort]));
   const [bulk, setBulk] = useState<{ kind: BulkKind; rows: EntrySummary[] } | null>(null);
   // While a dialog is open the list's own shortcuts stand aside, so they cannot change what it applies to.
   const dialogOpen = !!bulk || !!many || !!crossing || outboxOpen;
@@ -241,7 +233,11 @@ export function EntryList({
         }
         actions={
           <>
-            <OutboxPill state={outbox.state} onOpen={() => setOutboxOpen(true)} />
+            <OutboxPill
+              state={outbox.state}
+              always={Object.keys(cross).length > 0}
+              onOpen={() => setOutboxOpen(true)}
+            />
             <ViewToggle value={view} onChange={changeView} />
             <label className="pr-sort-icon" title="Sort">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -289,11 +285,6 @@ export function EntryList({
               rows={rows}
               filters={filters}
               onFilters={(f) => change(f, sort)}
-              cross={
-                Object.keys(cross).length > 0
-                  ? { value: crossFilter, onChange: setCrossFilter }
-                  : undefined
-              }
             />
             {list.truncated && (
               <p className="pr-status">
@@ -309,7 +300,6 @@ export function EntryList({
                 onSetField={() => startBulk("set")}
                 onDelete={() => startBulk("delete")}
                 onPublish={() => void publishSelected()}
-                onCrossSkip={
                   Object.keys(cross).length > 0 ? () => startBulk("crossskip") : undefined
                 }
                 onCrossPost={
@@ -393,7 +383,6 @@ export function EntryList({
                           <span className="pr-row-chip">Draft</span>
                         ) : null}
                       </span>
-                      <CrossCell dests={cross[e.ref.path]} hasDraft={e.hasDraft} />
                       <span className="pr-entry-date pr-row-date">{e.date}</span>
                       <span className="pr-row-tags">
                         {entryTags(e).map((t) => (

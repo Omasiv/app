@@ -8,8 +8,6 @@ export interface SelectionBarProps {
   onPublish(): void;
   /** Absent when the site cross-posts nowhere. */
   onCrossPost?(): void;
-  /** Skip or un-skip a destination for the selection. */
-  onCrossSkip?(): void;
   onClear(): void;
 }
 
@@ -23,7 +21,6 @@ export function SelectionBar({
   onDelete,
   onPublish,
   onCrossPost,
-  onCrossSkip,
   onClear,
 }: SelectionBarProps) {
   return (
@@ -44,11 +41,6 @@ export function SelectionBar({
       {onCrossPost && (
         <button type="button" disabled={busy} onClick={onCrossPost}>
           Cross-post…
-        </button>
-      )}
-      {onCrossSkip && (
-        <button type="button" disabled={busy} onClick={onCrossSkip}>
-          Skip cross-post…
         </button>
       )}
       <button type="button" disabled={busy} className="pr-primary" onClick={onPublish}>
