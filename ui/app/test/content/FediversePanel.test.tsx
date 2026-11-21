@@ -45,6 +45,21 @@ describe("FediversePanel", () => {
     expect((call.args[2] as { text: string }).text).toMatch(/#edited$/);
   });
 
+  it("saves the link of a post the server already has, without writing a new one", async () => {
+    const b = createFakeBridge(seed());
+    b.setFediverseUnlinked("site1", ref);
+    const user = userEvent.setup();
+    renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
+    await screen.findByText(/link is not saved on the entry yet/i);
+    await user.click(screen.getByRole("button", { name: /save the link/i }));
+    expect(await screen.findByRole("link", { name: /view the post/i })).toBeTruthy();
+    expect(screen.queryByText(/link is not saved/i)).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const calls = b.calls.filter((c) => c.method === "postEntryToFediverse");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args[2]).toEqual({ text: "", visibility: "" });
+  });
+
   it("blocks a post over the limit", async () => {
     const b = createFakeBridge(seed());
     const user = userEvent.setup();

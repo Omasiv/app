@@ -1915,6 +1915,11 @@ export class EntryFediverse {
     "replies"?: FediverseReply[];
 
     /**
+     * LinkPending: the post was made but its link is not on the entry yet; PostEntryToFediverse saves it without posting again.
+     */
+    "linkPending"?: boolean;
+
+    /**
      * Gone: the server no longer has the post (deleted, or not visible to this account).
      */
     "gone"?: boolean;

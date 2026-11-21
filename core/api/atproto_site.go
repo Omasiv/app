@@ -224,6 +224,10 @@ func (s *Service) EnableAtproto(ctx context.Context, siteID string, in AtprotoSe
 		if in.Key == "" {
 			in.Key = schema.DefaultAtprotoKey
 		}
+		// Both features keep a record under their own frontmatter key; sharing one would overwrite the fediverse post links.
+		if sc.Fediverse != nil && in.Key == sc.Fediverse.Key {
+			return fmt.Errorf("the frontmatter key %q is used for fediverse posts; choose another", in.Key)
+		}
 		a := schema.Atproto{
 			DID: x.DID, Publication: atproto.RecordURI(x.DID, collPublication, rkey),
 			URL: in.URL, Key: in.Key, WellKnown: wk, Collections: in.Collections,

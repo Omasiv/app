@@ -81,6 +81,8 @@ export type FakeBridge = Bridge & {
   setFediverseReplies(siteId: string, ref: EntryRef, replies: FediverseReply[], counts?: Partial<FediverseCounts>): void;
   /** The instance deletes an entry's post. */
   deleteFediversePost(siteId: string, ref: EntryRef): void;
+  /** A post the server has whose link never reached the entry (the write-back failed). */
+  setFediverseUnlinked(siteId: string, ref: EntryRef): void;
   /** Another device's sign-in is gone: the account stays listed but its session is refused. */
   revokeFediverse(id: string): void;
   /** Progress shown by externalCheckStatus while a check runs. */
@@ -286,6 +288,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const fediverseSignIns = new Map<string, { instance: string; code: boolean }>();
   const fediverseSites = new Map<string, FediverseSettings>(Object.entries(clone(seed.fediverseSites ?? {})));
   const fediversePosts = new Map<string, FediversePost>(); // siteId + path
+  const fediverseUnlinked = new Map<string, FediversePost>(); // posted, link not saved yet
   const fediverseThreads = new Map<string, { replies: FediverseReply[]; counts: FediverseCounts }>(); // post id
   const fediverseGone = new Set<string>();
   const fediverseRevoked = new Set<string>();
@@ -720,6 +723,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!f) throw new Error("fediverse posting is not turned on for this site");
       if (!c || c.post !== "explicit") throw new Error("this collection does not post to the fediverse");
       if (fediversePosts.has(fediverseKey(siteId, ref.path))) throw new Error("this entry is already posted to the fediverse");
+      const unlinked = fediverseUnlinked.get(fediverseKey(siteId, ref.path));
+      if (unlinked) { // only the link is missing: no new post, whatever the text
+        fediverseUnlinked.delete(fediverseKey(siteId, ref.path));
+        fediversePosts.set(fediverseKey(siteId, ref.path), unlinked);
+        return clone(unlinked);
+      }
       const text = input.text.trim();
       if (!text) throw new Error("write something to post");
       if (fediverseCount(text) > 500) throw new Error(`the post is too long: ${fediverseCount(text)} of 500 characters`);
@@ -734,10 +743,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const f = fediverseSites.get(siteId);
       const c = f?.collections[ref.collection];
       if (!f || !c || c.post !== "explicit") return { state: "off", counts: { replies: 0, favourites: 0, boosts: 0 }, replies: [] } as EntryFediverse;
-      const post = fediversePosts.get(fediverseKey(siteId, ref.path));
+      const unlinked = fediverseUnlinked.get(fediverseKey(siteId, ref.path));
+      const post = fediversePosts.get(fediverseKey(siteId, ref.path)) ?? unlinked;
       const x = fediverse.find((y) => y.acct === f.acct);
       const out: EntryFediverse = { state: "ready", counts: { replies: 0, favourites: 0, boosts: 0 }, replies: [] };
       if (post) { out.state = "posted"; out.post = clone(post); }
+      if (unlinked && !fediversePosts.has(fediverseKey(siteId, ref.path))) out.linkPending = true;
       if (!x || fediverseRevoked.has(x.id)) { out.state = "signedout"; return out; }
       if (!post) return out;
       if (fediverseGone.has(post.id)) { out.gone = true; return out; }
@@ -2018,6 +2029,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     const post = fediversePosts.get(fediverseKey(siteId, ref.path));
     if (!post) throw new Error("the entry has no post");
     fediverseThreads.set(post.id, { replies: clone(replies), counts: { replies: replies.length, favourites: 0, boosts: 0, ...counts } });
+  };
+  bridge.setFediverseUnlinked = (siteId, ref) => {
+    const f = fediverseSites.get(siteId);
+    const x = fediverse.find((y) => y.acct === f?.acct);
+    const id = `s${++fediverseN}`;
+    fediverseUnlinked.set(fediverseKey(siteId, ref.path), { url: `${x?.instance ?? ""}/@alice/${id}`, id, instance: x?.instance ?? "" });
   };
   bridge.deleteFediversePost = (siteId, ref) => {
     const post = fediversePosts.get(fediverseKey(siteId, ref.path));

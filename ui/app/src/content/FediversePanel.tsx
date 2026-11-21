@@ -29,6 +29,19 @@ export function FediversePanel({ bridge, siteId, entryRef, onChanged }: { bridge
     void load();
   }, [load]);
 
+  // The server already has the post; saving again writes only its link (core ignores the text).
+  const saveLink = async () => {
+    setLoading(true);
+    try {
+      await bridge.postEntryToFediverse(siteId, entryRef, { text: "", visibility: "" });
+      onChanged?.();
+      await load();
+    } catch (e) {
+      setError(errorText(e));
+      setLoading(false);
+    }
+  };
+
   const open = (ev: React.MouseEvent, url: string) => {
     ev.preventDefault();
     void bridge.openUrl(url).catch(() => {});
@@ -57,6 +70,12 @@ export function FediversePanel({ bridge, siteId, entryRef, onChanged }: { bridge
               <button type="button" disabled={loading || !online} onClick={() => void load()}>Refresh</button>
             </>
           )}
+        </p>
+      )}
+      {fed.linkPending && (
+        <p>
+          The post was made, but its link is not saved on the entry yet.{" "}
+          <button type="button" disabled={loading || !online} onClick={() => void saveLink()}>Save the link</button>
         </p>
       )}
       {fed.gone && <p>The post is no longer available on the server: it was deleted, or this account can't see it.</p>}

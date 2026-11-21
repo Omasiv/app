@@ -3,9 +3,11 @@ package api
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"strings"
 	"testing"
 
+	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/internal/fakemasto"
 	"github.com/webxsid/pressroom/core/internal/testgit"
 )
@@ -226,5 +228,81 @@ func TestFediverseStateForUnpublishedEntry(t *testing.T) {
 	}
 	if _, err := s.PostEntryToFediverse(ctx, site.ID, ref, FediversePostInput{Text: "x https://blog.example.com/p/", Visibility: "public"}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("post before publish = %v, want ErrNotFound", err)
+	}
+}
+
+func TestFediversePostRefusedWhenTheLinkCannotBeSaved(t *testing.T) {
+	_, f, s, site, _ := fediverseOn(t)
+	ctx := context.Background()
+	ref := EntryRef{Collection: "posts", Path: "content/posts/data.md"} // JSON frontmatter is read-only
+	_, err := s.PostEntryToFediverse(ctx, site.ID, ref, FediversePostInput{Text: "x https://blog.example.com/posts/data/", Visibility: "public"})
+	if err == nil || !strings.Contains(err.Error(), "can't be edited") {
+		t.Fatalf("post for a JSON entry = %v, want a refusal before anything is posted", err)
+	}
+	if len(f.Posts()) != 0 {
+		t.Fatalf("a post was made although its link could not be saved: %+v", f.Posts())
+	}
+	if st, err := s.GetEntryFediverse(ctx, site.ID, ref); err != nil || st.State != "off" {
+		t.Fatalf("state for a JSON entry = %+v, %v; want off", st, err)
+	}
+}
+
+func TestFediversePostRemembersWhenTheLinkWriteBackFails(t *testing.T) {
+	srv, f, s, site, _ := fediverseOn(t)
+	ctx := context.Background()
+	in := FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"}
+	srv.FailNextPush()
+	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, in); err == nil || !strings.Contains(err.Error(), "posted (") {
+		t.Fatalf("first call = %v, want an error naming the post", err)
+	}
+	if len(f.Posts()) != 1 {
+		t.Fatalf("posts = %d", len(f.Posts()))
+	}
+	// The post is known even though the entry has no link yet.
+	st, err := s.GetEntryFediverse(ctx, site.ID, helloRef)
+	if err != nil || st.State != "posted" || !st.LinkPending || st.Post == nil || st.Post.ID != f.Posts()[0].ID {
+		t.Fatalf("state after a failed write-back = %+v, %v", st, err)
+	}
+	// Saving the link again does not post again, whatever the text.
+	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Posts()) != 1 || post.ID != f.Posts()[0].ID {
+		t.Fatalf("retry posted again: %d posts", len(f.Posts()))
+	}
+	if got := onServer(t, srv, "main", helloPath); !strings.Contains(got, "fediverse:") {
+		t.Fatalf("link not written: %q", got)
+	}
+	if st, _ := s.GetEntryFediverse(ctx, site.ID, helloRef); st.LinkPending || st.State != "posted" {
+		t.Fatalf("state after saving the link = %+v", st)
+	}
+}
+
+func TestFediverseRepostAfterTheLinkIsRemoved(t *testing.T) {
+	srv, f, s, site, _ := fediverseOn(t)
+	ctx := context.Background()
+	in := FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"}
+	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, in); err != nil {
+		t.Fatal(err)
+	}
+	// The user removes the link (and the post) and posts again with new text, within the server's idempotency window.
+	f.DeletePost("s1")
+	author, _ := s.siteAuthor(site.ID)
+	if err := s.withSiteRepo(site.ID, "remove link", func(repo *gitsync.Repo, mainRev string, _ fs.FS) error {
+		_, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{helloPath: []byte(contentFiles[helloPath])}, Message: "remove the link", Author: author})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: "New words https://blog.example.com/posts/hello/", Visibility: "public"})
+	if err != nil {
+		t.Fatalf("posting again after removing the link: %v", err)
+	}
+	if ps := f.Posts(); len(ps) != 1 || ps[0].Text != "New words https://blog.example.com/posts/hello/" || post.ID != ps[0].ID {
+		t.Fatalf("server posts = %+v, returned %+v", ps, post)
+	}
+	if got := onServer(t, srv, "main", helloPath); !strings.Contains(got, post.ID) {
+		t.Fatalf("new link not written: %q", got)
 	}
 }

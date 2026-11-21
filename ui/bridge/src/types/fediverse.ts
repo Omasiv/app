@@ -97,6 +97,8 @@ export interface EntryFediverse {
   counts: FediverseCounts;
   replies: FediverseReply[];
   /** The server no longer has the post. */
+  /** The post was made but its link is not on the entry yet; posting again only saves the link. */
+  linkPending?: boolean;
   gone?: boolean;
   /** The server could not be reached. */
   error?: string;

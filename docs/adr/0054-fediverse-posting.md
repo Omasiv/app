@@ -38,4 +38,7 @@ Users have existing fediverse accounts and want to post entries there and see re
 - **Replies are shown as plain text**, never markup (`htmlToText`), so nothing a remote server sends can run in the app.
 - **An invalid or revoked token** shows as "sign in again" (`ErrFediverseNoSession`); the account stays listed.
 - **No delete.** The app can't delete a post; the real-instance check logs the address of its scratch post for manual deletion.
+- **A post in progress is remembered on the device** (`fediverse-pending.json`): the idempotency key is a random value saved before the request (replacing the spec's "site + entry path + publish commit"), and the post is saved once the server has it. A failed link write-back shows "Save the link" and never posts twice; removing the link later starts a new record and key. A JSON-frontmatter entry can't hold the link, so it is not offered for posting (nothing is posted that nothing could point to).
+- **Atproto may not take the fediverse key** (and the reverse was already refused), since both write a record under their key.
+- **An abandoned sign-in ends by itself**: the timeout frees the callback listener and the sign-in is forgotten shortly after, however the screen was left.
 
