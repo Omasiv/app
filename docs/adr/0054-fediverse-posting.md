@@ -1,0 +1,32 @@
+# 0054: Fediverse: post an entry and see its replies
+
+- Status: proposed (2026-11-21)
+- Design: `docs/superpowers/specs/2026-11-21-fediverse-posting-design.md`
+- Same shape as ADR 0016 (atproto) and ADR 0015 (identities).
+
+## Context
+
+Users have existing fediverse accounts and want to post entries there and see replies, with no server. A followable site needs an always-on ActivityPub inbox, which a static site and a desktop app can't provide (`docs/plan.md`); that stays parked. Connecting an existing account over its API needs no server.
+
+## Decision
+
+**`core/fediverse` with a `Provider` interface; Mastodon-API is the only implementation now.** It covers Mastodon, Pleroma, Akkoma, GoToSocial and Pixelfed. Misskey and forks use a different API and would be a second adapter later. ActivityPub client-to-server is not used (Mastodon doesn't implement it).
+
+**Sign-in** is OAuth 2 with PKCE after registering the app on the user's instance (`POST /api/v1/apps`), so no client ID or domain is configured by us. The callback is the localhost one from ADR 0016. Scopes: `profile read:accounts read:statuses write:statuses`. Client secret and token live in the keychain under `fediverse:<id>`; the list of identities (instance, account ID, handle, avatar) is `fediverse.json`, per device.
+
+**Site settings** are a committed `.pressroom/fediverse.yml`: account, owned frontmatter key, and per collection `post: explicit | off` (default `off`), a text template and a visibility. There is no "post everything" mode, so nothing is posted unasked.
+
+**Entries** hold `{url, id, instance}` of their post under the owned key, which the form never shows.
+
+**Posting is a step after publish, never part of it.** Publish pushes as today. If "Also post to the fediverse" was ticked, the app then posts with an `Idempotency-Key` and writes the URL back as a direct save. A failed or signed-out post leaves a "Not posted yet" state with Retry; it never fails the publish. (The atproto approach of writing the URI into the squash commit isn't possible: the URL doesn't exist until the post does.)
+
+**Replies** come from `GET /api/v1/statuses/:id/context` on the user's instance, plus reply, favourite and boost counts, refreshed on open and by hand. Replies not yet federated to that instance are missing, and the UI says so.
+
+**Tests** use an in-process fake (`core/internal/fakemasto`). A real-instance test is opt-in (`PRESSROOM_REAL_FEDIVERSE=1`).
+
+## Consequences
+
+- New API methods and bindings (AGENTS.md rule 8), a Fediverse section in Settings > Services, a checkbox on Publish, and a panel on the entry.
+- A follow-up commit per posted entry (the link write-back).
+- Reading (timeline, notifications, save to Library) is slice 2 and gets its own ADR.
+- Open to verify while building: PKCE with a `http://127.0.0.1` redirect on each server family; fall back to the out-of-band code flow if refused.

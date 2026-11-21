@@ -191,6 +191,7 @@ Rough estimate is ~10-12 weekends for a usable v0 on macOS + Linux.
   2. Point users at a bridge (e.g. Bridgy Fed) for their site or Bluesky account. No code, but a third-party dependency.
   3. Generate a per-site serverless inbox on the user's host (Workers, Netlify Functions). Truly per-site, but tied to particular hosts and adds key handling, retries and moderation.
   4. A hosted actor service run by us. This is a backend, against the no-server principle.
+  Status: option 1 is designed as ADR 0054 (posting and replies; reading follows as slice 2). Option 3 as a Cloudflare Worker is parked as its own future design; option 4 stays out.
 
   Deferred on 2026-11-17. Revisit after M6.
 
