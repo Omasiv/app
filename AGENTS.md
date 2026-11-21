@@ -53,6 +53,8 @@ pnpm test:ui                      # vitest only: screens against the fake bridge
 go test ./core/...                # Go tests only
 CGO_ENABLED=0 go build ./core/... ./tools/gomobile-smoke/   # mobile-safety check
 go vet ./core/... ./desktop/...
+pnpm format                       # Prettier (ts, tsx, css, json; 100 columns) + golines + gofumpt (Go; 100 columns). CI runs `pnpm format:check`
+# one-time: go install mvdan.cc/gofumpt@v0.12.0 github.com/segmentio/golines@v0.13.0
 # opt-in, needs a browser: a real GitHub sign-in, clone and sync (ADR 0010)
 PRESSROOM_REAL_GITHUB=1 PRESSROOM_GITHUB_CLIENT_ID=... PRESSROOM_GITHUB_REPO=https://github.com/<you>/<repo>.git \
   go test ./core/api/ -run RealGitHub -v -timeout 20m

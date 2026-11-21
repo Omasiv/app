@@ -5,7 +5,11 @@ pnpm-lock.yaml
 dist/
 node_modules/
 
-# Prose and fixtures keep their own layout.
+# Test fixtures are byte-exact (some are deliberately not UTF-8), and the HTML shell is read by tests.
+**/testdata/
+*.html
+
+# Prose keeps its own layout.
 *.md
 docs/
 spec/

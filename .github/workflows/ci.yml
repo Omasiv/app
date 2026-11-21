@@ -48,6 +48,23 @@ jobs:
       - name: desktop builds
         run: go build -o /tmp/pressroom ./desktop
 
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: go install mvdan.cc/gofumpt@v0.12.0
+      - run: pnpm format:check
+
   gomobile-smoke:
     runs-on: ubuntu-latest
     steps:

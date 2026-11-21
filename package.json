@@ -12,7 +12,7 @@
     "test": "pnpm test:go && pnpm typecheck && pnpm test:ui",
     "test:ui": "vitest run",
     "format": "prettier --write . && pnpm format:go",
-    "format:go": "golines -w -m 100 -t 4 --base-formatter=gofumpt core desktop tools",
+    "format:go": "golines -w -m 100 -t 4 --base-formatter=gofumpt core desktop tools && gofumpt -w core desktop tools",
     "format:check": "prettier --check . && test -z \"$(gofumpt -l core desktop tools)\""
   },
   "devDependencies": {
