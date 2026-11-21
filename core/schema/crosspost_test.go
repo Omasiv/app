@@ -102,3 +102,12 @@ func TestTemplateTokens(t *testing.T) {
 		}
 	}
 }
+
+// A post text need not link the entry: a short note posted as its body is complete.
+func TestFediverseTemplateWithoutURL(t *testing.T) {
+	cfg := strings.Replace(fediverseOK, `"{title}\n\n{url}"`, `"{body}"`, 1)
+	s, _ := Load(fediverseSite(cfg))
+	if s.Fediverse == nil || s.Fediverse.Collections["posts"].Template != "{body}" {
+		t.Fatalf("fediverse = %+v, error %q", s.Fediverse, s.FediverseError)
+	}
+}

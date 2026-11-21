@@ -62,7 +62,6 @@ func TestInvalidFediverseNeverBlocksLoad(t *testing.T) {
 		"http":                 strings.Replace(fediverseOK, "https://masto", "http://masto", 1),
 		"no acct":              strings.Replace(fediverseOK, "acct: alice@masto.example.com\n", "", 1),
 		"key":                  fediverseOK + "key: \"bad key\"\n",
-		"no url":               strings.Replace(fediverseOK, `"{title}\n\n{url}"`, `"{title}"`, 1),
 		"bad token":            strings.Replace(fediverseOK, "{title}", "{nope}", 1),
 		"key clashes":          fediverseOK + "key: shared\n",
 		"no site url":          strings.Replace(fediverseOK, "url: https://example.com/\n", "", 1),

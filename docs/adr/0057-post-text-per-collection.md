@@ -15,6 +15,8 @@
 
 **`{body}` is cut first.** `fediverse.BuildText` shortens in this order: body (at a word, ending in an ellipsis), summary, tags from the end, title. The link is never cut. So `{body}\n\n{url}` posts as much of the body as fits the limit with the link in full.
 
+**A fediverse text no longer needs `{url}`.** The rule came from the first fediverse slice with no recorded reason; posting, the idempotency key, the saved link and the limit count never depended on it, and Bluesky never had it. A note posted as `{body}` is complete without a link.
+
 **The "short body posts whole" rule is gone.** The collection's text decides; a notes collection that wants the body sets `{body}`. A collection left on the default `{title} {url}` now posts the title and link even when the body is short (`BlueskyPreview.Whole` removed).
 
 **The settings preview comes from the core.** `PreviewPostTemplate(siteID, {kind, collection, template, siteUrl, urlPattern})` builds the post for the collection's latest published entry (or an example when there is none) with `BuildText` and counts it as the service does; it makes no network call and saves nothing. The form calls it as the text changes, so the preview is the post, not a second copy of the rules in the interface. The old interface-side `fillTemplate`/`countPost` are deleted.

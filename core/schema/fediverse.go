@@ -168,9 +168,6 @@ func (f *Fediverse) validate(collections []Collection) error {
 				return bad("collection %q: %v", name, err)
 			}
 		}
-		if !strings.Contains(c.Template, "{url}") {
-			return bad("collection %q: template must contain {url}", name)
-		}
 		if err := CheckTemplateTokens(c.Template, col); err != nil {
 			return bad("collection %q: %v", name, err)
 		}
