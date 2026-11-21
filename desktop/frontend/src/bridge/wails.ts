@@ -254,6 +254,8 @@ const toFediverse = (x: BoundFediverse): FediverseIdentity => ({
   createdAt: String(x.createdAt),
   ...(x.signedOut ? { signedOut: true } : {}),
 });
+/** A collection's cross-post mode: asked for on each publish, posted on publish, or off. */
+const toPostMode = (m?: string) => (m === "explicit" || m === "auto" ? m : ("off" as const));
 const toFediverseSettings = (f: BoundFediverseSettings): FediverseSettings => ({
   acct: f.acct,
   instance: f.instance,
@@ -263,7 +265,7 @@ const toFediverseSettings = (f: BoundFediverseSettings): FediverseSettings => ({
     Object.entries(f.collections ?? {}).map(([k, c]) => [
       k,
       {
-        post: c?.post === "explicit" ? "explicit" : "off",
+        post: toPostMode(c?.post),
         url: c?.url ?? "",
         template: c?.template ?? "",
         visibility: c?.visibility === "unlisted" ? "unlisted" : "public",
@@ -286,7 +288,7 @@ const toBlueskySettings = (b: BoundBlueskySettings): BlueskySettings => ({
     Object.entries(b.collections ?? {}).map(([k, c]) => [
       k,
       {
-        post: c?.post === "explicit" ? "explicit" : "off",
+        post: toPostMode(c?.post),
         url: c?.url ?? "",
         template: c?.template ?? "",
         linkCard: !!c?.linkCard,
