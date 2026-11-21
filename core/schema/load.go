@@ -60,6 +60,9 @@ func Load(site fs.FS) (Schema, error) {
 		if ferr := loadFediverse(site, &s); ferr != nil {
 			s.Fediverse, s.FediverseError = nil, ferr.Error()
 		}
+		if berr := loadBluesky(site, &s); berr != nil {
+			s.Bluesky, s.BlueskyError = nil, berr.Error()
+		}
 	}
 	return s, err
 }

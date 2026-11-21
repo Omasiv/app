@@ -102,8 +102,11 @@ type Schema struct {
 	Fediverse    *Fediverse `json:"fediverse,omitempty"` // .pressroom/fediverse.yml; nil = fediverse posting is off
 	// FediverseError: the fediverse file exists but is invalid (Fediverse is nil).
 	FediverseError string   `json:"fediverseError,omitempty"`
-	Media          []Media  `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
-	Warnings       []string `json:"warnings,omitempty"` // things skipped or not understood
+	Bluesky        *Bluesky `json:"bluesky,omitempty"` // .pressroom/bluesky.yml; nil = Bluesky cross-posting is off
+	// BlueskyError: the Bluesky file exists but is invalid (Bluesky is nil).
+	BlueskyError string   `json:"blueskyError,omitempty"`
+	Media        []Media  `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
+	Warnings     []string `json:"warnings,omitempty"` // things skipped or not understood
 }
 
 // ErrConfig: a config file is not valid.
