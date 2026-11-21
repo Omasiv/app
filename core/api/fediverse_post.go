@@ -249,6 +249,11 @@ func (s *Service) PostEntryToFediverse(
 	ref EntryRef,
 	in FediversePostInput,
 ) (FediversePost, error) {
+	release, cerr := s.claimFor(ctx, siteID, ref, "fediverse")
+	if cerr != nil {
+		return FediversePost{}, cerr
+	}
+	defer release()
 	author, ok := s.siteAuthor(siteID)
 	if !ok {
 		return FediversePost{}, ErrNotFound

@@ -102,3 +102,24 @@ func TestListCrosspostStatusShowsFailedAndQueued(t *testing.T) {
 		t.Fatalf("the list covers only %d entries", len(got))
 	}
 }
+
+func TestListCrosspostStatusShowsASkipSavedInADraft(t *testing.T) {
+	_, _, _, s, site := crossSite(t, schema.BlueskyPostExplicit, schema.FediversePostOff)
+	e := open(t, s, site.ID, "posts", helloRef.Path)
+	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{
+		"crosspost": map[string]any{"bluesky": false},
+	}})
+	got, err := s.ListCrosspostStatus(context.Background(), site.ID, "posts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var skipped bool
+	for _, d := range got[helloRef.Path] {
+		if d.ID == "bluesky" {
+			skipped = d.Skipped
+		}
+	}
+	if !skipped {
+		t.Fatalf("the draft's skip is not shown: %+v", got[helloRef.Path])
+	}
+}

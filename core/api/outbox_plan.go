@@ -218,8 +218,20 @@ func (s *Service) ListCrosspostStatus(
 				if err != nil {
 					continue
 				}
+				// a skip saved in the entry's draft counts at once, not only once it is published
+				var skips map[string]bool
+				if dv, ok := draftFor(drafts, e.Ref.Path); ok {
+					if data, err := fs.ReadFile(dv.fs, e.Ref.Path); err == nil {
+						if doc, err := frontmatter.Parse(data); err == nil {
+							skips = schema.CrosspostSkips(doc.Fields())
+						}
+					}
+				}
 				var list []CrossDest
 				for _, d := range st.Destinations {
+					if skips != nil {
+						d.Skipped = skips[d.ID]
+					}
 					if d.State != "off" {
 						list = append(list, d)
 					}

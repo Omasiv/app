@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -206,6 +207,33 @@ func (s *Service) claimPost(siteID string, ref EntryRef, dest string) (release f
 		delete(s.posting, key)
 		s.postingMu.Unlock()
 	}, true
+}
+
+type claimedKey struct{}
+
+// withClaim marks a context whose caller already holds the post's claim (the Outbox, a publish).
+func withClaim(ctx context.Context) context.Context {
+	return context.WithValue(ctx, claimedKey{}, true)
+}
+
+// ErrPostBusy: another send (the Outbox or a publish) is posting this entry there right now.
+var ErrPostBusy = errors.New("api: this entry is being posted there right now; try again in a moment")
+
+// claimFor takes the claim for a hand-made post unless the caller holds it already.
+func (s *Service) claimFor(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+	dest string,
+) (func(), error) {
+	if ctx.Value(claimedKey{}) != nil {
+		return func() {}, nil
+	}
+	rel, ok := s.claimPost(siteID, ref, dest)
+	if !ok {
+		return nil, ErrPostBusy
+	}
+	return rel, nil
 }
 
 func newJobID() string {
@@ -443,8 +471,12 @@ func (s *Service) nextOutboxJob(siteID string, r *outboxRun) (*OutboxJob, time.D
 			due = r.nextAt["*offline"]
 		}
 		if !due.After(now) {
+			was := *j
 			j.State, j.Reason, j.Until = JobSending, "", time.Time{}
-			_ = s.writeOutbox(siteID, jobs)
+			if err := s.writeOutbox(siteID, jobs); err != nil {
+				*j = was // not recorded, so not sent: after a crash it could be sent twice
+				return nil, time.Second
+			}
 			c := *j
 			return &c, 0
 		}
@@ -518,7 +550,7 @@ func (s *Service) sendOutboxJob(siteID string, r *outboxRun, j OutboxJob) {
 		return
 	}
 	dest, _ := destByID(j.Dest)
-	out := dest.post(context.Background(), s, siteID, ref, st.infos[j.Dest], "")
+	out := dest.post(withClaim(context.Background()), s, siteID, ref, st.infos[j.Dest], "")
 	s.outboxMu.Lock()
 	r.nextAt[j.Dest] = time.Now().Add(s.outboxPace)
 	s.outboxMu.Unlock()

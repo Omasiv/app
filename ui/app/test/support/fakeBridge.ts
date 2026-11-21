@@ -3320,7 +3320,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
                 x.dest === d.id &&
                 !["posted", "leftout"].includes(x.state),
             );
-            return j ? { ...d, queued: j.state, queuedReason: j.reason } : d;
+            const dsk = (draftsOf(siteId)[e.ref.path]?.entry.fields.crosspost ?? null) as Record<
+              string,
+              unknown
+            > | null;
+            const dd = dsk ? { ...d, skipped: dsk[d.id] === false } : d;
+            return j ? { ...dd, queued: j.state, queuedReason: j.reason } : dd;
           });
         if (list.length) out[e.ref.path] = list;
       }

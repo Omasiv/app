@@ -269,7 +269,7 @@ func (s *Service) autoCrosspost(
 				continue
 			}
 			dest, _ := destByID(d.ID)
-			out = append(out, dest.post(ctx, s, siteID, ref, st.infos[d.ID], texts[d.ID]))
+			out = append(out, dest.post(withClaim(ctx), s, siteID, ref, st.infos[d.ID], texts[d.ID]))
 			release()
 		}
 	}

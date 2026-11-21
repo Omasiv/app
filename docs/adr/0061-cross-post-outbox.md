@@ -22,9 +22,13 @@ Posting to a service by hand works for one entry. A backlog (a site with a hundr
 
 **Interface.** The list page has an Outbox pill (shown while the queue has jobs) and dialog, a status chip per destination on each row, a filter (Not posted, Failed, Signed out, Skipped), and Cross-post… and Skip cross-post… on a selection. Each destination's settings has Catch up…. Bulk skip writes one draft per entry through the normal save.
 
+## Also
+
+- One sender per post: `claimPost` stops the Outbox, a publish and the hand-made Post dialogs from posting the same entry to the same place at once (`ErrPostBusy`).
+- A job is only handed out once its `sending` state is saved; waiting jobs resume on the first look after launch.
+- The list shows a skip as soon as it is saved in a draft. ⌘K has "Cross-post selected…" and "Skip cross-post on selected…".
+
 ## Known gaps
 
 - Rate-limit detection is a string check; a service that words it differently shows a plain failure (Retry works).
-- A skip saved by bulk is part of a draft, so the list shows it once published.
-- No ⌘K entry for the bulk send yet.
-- The queue does not send while the app is closed.
+- The queue sends only while the app is open (there is no background process); it resumes on launch.

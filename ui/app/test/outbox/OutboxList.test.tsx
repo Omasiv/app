@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { BulkPlan, Collection } from "@pressroom/bridge";
+import { useCommandList } from "@pressroom/commands";
 import { EntryList } from "../../src/content/EntryList";
 import { resetListMemory } from "../../src/content/list";
 import { createFakeBridge, sampleSeed, type FakeBridge } from "../support/fakeBridge";
@@ -183,8 +184,7 @@ describe("the list's cross-post column and Outbox", () => {
     const first = (await b.listEntries("site1", "posts")).entries[0];
     expect((await b.getEntry("site1", first.ref)).fields.crosspost).toEqual({ bluesky: false });
     await user.click(within(flow).getByRole("button", { name: "Close" }));
-    // a skip is part of the draft; the list shows it once published
-    expect(await screen.findByText("Draft")).toBeTruthy();
+    expect(await screen.findAllByLabelText("Bluesky: Skipped")).toHaveLength(1);
 
     await pickFirst(user);
     await user.click(await screen.findByRole("button", { name: "Skip cross-post…" }));
@@ -194,6 +194,34 @@ describe("the list's cross-post column and Outbox", () => {
     await user.click(within(again).getByRole("button", { name: "Apply" }));
     expect(await within(again).findByText(/1 done/)).toBeTruthy();
     expect((await b.getEntry("site1", first.ref)).fields.crosspost).toBeUndefined();
+  });
+
+  it("⌘K has Cross-post selected…, enabled only with a selection", async () => {
+    const b = createFakeBridge(seed("explicit", "off"));
+    let list: ReturnType<typeof useCommandList> = [];
+    const Probe = () => {
+      list = useCommandList();
+      return null;
+    };
+    renderScreen(
+      <>
+        <Probe />
+        <EntryList
+          bridge={b}
+          siteId="site1"
+          collection={posts}
+          onOpen={() => {}}
+          onNew={() => {}}
+        />
+      </>,
+    );
+    const cmd = () => list.find((c) => c.id === "list.cross-post-selected");
+    await screen.findAllByLabelText(/^Bluesky:/);
+    expect(cmd()).toBeUndefined(); // a disabled command is not listed
+    await pickFirst(userEvent.setup());
+    await waitFor(() => expect(cmd()).toBeDefined());
+    act(() => cmd()?.run());
+    expect(await screen.findByRole("dialog", { name: "Cross-post" })).toBeTruthy();
   });
 
   it("no Cross-post… button when the site cross-posts nowhere", async () => {

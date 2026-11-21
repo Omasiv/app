@@ -165,6 +165,20 @@ export function EntryList({
     setBulk({ kind, rows: shown.filter((e) => sel.has(e.ref.path)) });
   useCommands([
     {
+      id: "list.cross-post-selected",
+      title: "Cross-post selected…",
+      group: "Edit",
+      enabled: sel.selected.size > 0 && !dialogOpen && Object.keys(cross).length > 0,
+      run: () => setCrossing(shown.filter((e) => sel.has(e.ref.path)).map((e) => e.ref)),
+    },
+    {
+      id: "list.skip-cross-post-selected",
+      title: "Skip cross-post on selected…",
+      group: "Edit",
+      enabled: sel.selected.size > 0 && !dialogOpen && Object.keys(cross).length > 0,
+      run: () => startBulk("crossskip"),
+    },
+    {
       id: "list.select-all",
       title: "Select all entries",
       keys: "$mod+a",

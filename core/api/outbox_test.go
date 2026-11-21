@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"errors"
+	"os"
 	"testing"
 	"time"
 
@@ -255,5 +257,44 @@ func TestOutboxAndAutoPostNeverBothPostTheSameEntry(t *testing.T) {
 	st := settle(t, s, site.ID)
 	if len(masto.Posts()) > 1 || byState(st)[JobFailed] != 0 {
 		t.Fatalf("posts %d, %v", len(masto.Posts()), byState(st))
+	}
+}
+
+func TestAHandMadePostRefusesWhileTheOutboxHoldsTheEntry(t *testing.T) {
+	_, _, masto, s, site := crossSite(t, schema.BlueskyPostOff, schema.FediversePostExplicit)
+	release, ok := s.claimPost(site.ID, helloRef, "fediverse")
+	if !ok {
+		t.Fatal("no claim")
+	}
+	_, err := s.PostEntryToFediverse(context.Background(), site.ID, helloRef, FediversePostInput{Text: "x"})
+	release()
+	if !errors.Is(err, ErrPostBusy) || len(masto.Posts()) != 0 {
+		t.Fatalf("err = %v, posts %d", err, len(masto.Posts()))
+	}
+	if _, err := s.PostEntryToFediverse(context.Background(), site.ID, helloRef, FediversePostInput{Text: "x"}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestOutboxDoesNotSendWhenItCannotRecordThatItIs(t *testing.T) {
+	_, _, masto, s, site := crossSite(t, schema.BlueskyPostOff, schema.FediversePostExplicit)
+	s.outboxMu.Lock()
+	err := s.writeOutbox(site.ID, []OutboxJob{{
+		ID: "a", Collection: "posts", Path: helloRef.Path, Dest: "fediverse",
+		State: JobWaiting, At: time.Now(),
+	}})
+	r := s.outboxRunFor(site.ID)
+	s.outboxMu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, _ := s.outboxPath(site.ID)
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(dir, 0o755)
+	job, _ := s.nextOutboxJob(site.ID, r)
+	if job != nil || len(masto.Posts()) != 0 {
+		t.Fatalf("a job was handed out although its state could not be saved: %+v", job)
 	}
 }
