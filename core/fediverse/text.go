@@ -48,11 +48,19 @@ func BuildText(template string, f TextFields, limit, urlChars int) string {
 		}
 		switch {
 		case summary != "":
-			summary = cutRunes(summary, over)
+			cut := cutRunes(summary, over)
+			if utf8.RuneCountInString(cut) >= utf8.RuneCountInString(summary) {
+				cut = "" // no progress (a trailing link keeps the ellipsis apart): drop it
+			}
+			summary = cut
 		case len(tags) > 0:
 			tags = tags[:len(tags)-1]
 		case title != "":
-			title = cutRunes(title, over)
+			cut := cutRunes(title, over)
+			if utf8.RuneCountInString(cut) >= utf8.RuneCountInString(title) {
+				cut = ""
+			}
+			title = cut
 		default:
 			return out
 		}
@@ -60,14 +68,32 @@ func BuildText(template string, f TextFields, limit, urlChars int) string {
 	}
 }
 
-// cutRunes removes over characters from s, leaving room for an ellipsis.
+// cutRunes removes over characters from s, leaving room for an ellipsis. A
+// link is never cut in the middle: a cut that lands inside one goes before it.
 func cutRunes(s string, over int) string {
 	r := []rune(s)
 	keep := len(r) - over - 1
 	if keep <= 0 {
 		return ""
 	}
-	return strings.TrimRightFunc(string(r[:keep]), unicode.IsSpace) + "…"
+	cut := len(string(r[:keep]))
+	for _, m := range urlPattern.FindAllStringIndex(s, -1) {
+		if m[0] < cut && cut < m[1] {
+			cut = m[0]
+			break
+		}
+	}
+	head := strings.TrimRightFunc(s[:cut], unicode.IsSpace)
+	if head == "" {
+		return ""
+	}
+	// A whole link at the end stays whole: the ellipsis goes after a space, or it would join the link.
+	for _, m := range urlPattern.FindAllStringIndex(head, -1) {
+		if m[1] == len(head) {
+			return head + " …"
+		}
+	}
+	return head + "…"
 }
 
 // hashtags turns tags into #tags: letters, digits and underscores only.

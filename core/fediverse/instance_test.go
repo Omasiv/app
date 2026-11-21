@@ -13,6 +13,9 @@ func TestNormalizeInstance(t *testing.T) {
 		"http://127.0.0.1:8080":             "http://127.0.0.1:8080",
 		"http://localhost:3000/":            "http://localhost:3000",
 		"social.example.org:8443/some/path": "https://social.example.org:8443",
+		"https://mastodon.social:443/":      "https://mastodon.social",
+		"mastodon.social:443":               "https://mastodon.social",
+		"http://localhost:80":               "http://localhost",
 	}
 	for in, want := range ok {
 		got, err := NormalizeInstance(in)

@@ -63,7 +63,7 @@ func TestSignInFallsBackToCode(t *testing.T) {
 	}
 }
 
-func TestStateMismatchRejected(t *testing.T) {
+func TestWrongStateIsIgnoredAndTheRealCallbackStillWorks(t *testing.T) {
 	f := fakemasto.New()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -73,12 +73,21 @@ func TestStateMismatchRejected(t *testing.T) {
 	}
 	defer l.Cancel()
 	u, _ := url.Parse(l.AuthURL())
-	cb := u.Query().Get("redirect_uri") + "?code=whatever&state=wrong"
-	if r, err := http.Get(cb); err == nil {
-		r.Body.Close()
+	// A stray request (another tab, another local program) must not end the sign-in.
+	r, err := http.Get(u.Query().Get("redirect_uri") + "?code=whatever&state=wrong")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, err := l.Wait(ctx); err == nil {
-		t.Fatal("a callback with the wrong state must fail the sign-in")
+	r.Body.Close()
+	if r.StatusCode != http.StatusBadRequest {
+		t.Fatalf("wrong state answered %d, want 400", r.StatusCode)
+	}
+	if _, err := f.Browser(l.AuthURL()); err != nil {
+		t.Fatal(err)
+	}
+	s, err := l.Wait(ctx)
+	if err != nil || s.AccessToken != fakemasto.Token {
+		t.Fatalf("the real callback after a stray one: %+v, %v", s, err)
 	}
 }
 

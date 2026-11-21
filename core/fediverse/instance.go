@@ -41,7 +41,18 @@ func NormalizeInstance(in string) (string, error) {
 	if !loop && !strings.Contains(u.Hostname(), ".") {
 		return "", errors.New("enter the address of your server, like mastodon.social")
 	}
-	return scheme + "://" + u.Host, nil
+	port := u.Port()
+	if (scheme == "https" && port == "443") || (scheme == "http" && port == "80") {
+		port = "" // the scheme's default port is not part of the origin
+	}
+	h := u.Hostname()
+	if strings.Contains(h, ":") {
+		h = "[" + h + "]"
+	}
+	if port != "" {
+		h += ":" + port
+	}
+	return scheme + "://" + h, nil
 }
 
 func isLoopback(h string) bool {

@@ -194,8 +194,8 @@ func (l *Login) finish(r loginResult) {
 func (l *Login) callback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	if q.Get("state") != l.state {
+		// Not ours (a stray tab or another local program): refuse it but keep waiting for the real answer.
 		http.Error(w, "This sign-in link does not match. Start again in the app.", http.StatusBadRequest)
-		l.finish(loginResult{err: errors.New("the sign-in answer did not match the request")})
 		return
 	}
 	if e := q.Get("error"); e != "" {

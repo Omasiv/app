@@ -85,3 +85,20 @@ func TestBuildText(t *testing.T) {
 		}
 	})
 }
+
+func TestBuildTextNeverCutsALinkInTheSummary(t *testing.T) {
+	const link = "https://example.com/a/very/long/path/that/goes/on/and/on/forever"
+	f := TextFields{Title: "T", URL: "https://blog.example.com/p/", Summary: "Notes from the trip, more at " + link + " and then some more words"}
+	// Every limit that forces a cut around the link must leave whole links or none.
+	for limit := 40; limit <= 120; limit++ {
+		got := BuildText("{title}\n\n{summary}\n\n{url}", f, limit, 23)
+		for _, m := range urlPattern.FindAllString(got, -1) {
+			if m != link && m != f.URL {
+				t.Fatalf("limit %d: a link was cut: %q in %q", limit, m, got)
+			}
+		}
+		if !strings.Contains(got, f.URL) {
+			t.Fatalf("limit %d: the entry link is missing: %q", limit, got)
+		}
+	}
+}
