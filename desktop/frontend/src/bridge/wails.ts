@@ -102,6 +102,7 @@ const toEntryFediverse = (r: BoundEntryFediverse): EntryFediverse => ({
   counts: { replies: r.counts.replies, favourites: r.counts.favourites, boosts: r.counts.boosts },
   replies: (r.replies ?? []).map((x) => ({ id: x.id, url: x.url, authorAcct: x.authorAcct, authorName: x.authorName, avatar: x.avatar, html: x.html, at: String(x.at) })),
   ...(r.linkPending ? { linkPending: true } : {}),
+  ...(r.elsewhere ? { elsewhere: true } : {}),
   ...(r.gone ? { gone: true } : {}),
   ...(r.error ? { error: r.error } : {}),
 });

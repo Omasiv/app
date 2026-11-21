@@ -60,6 +60,16 @@ describe("FediversePanel", () => {
     expect(calls[0].args[2]).toEqual({ text: "", visibility: "" });
   });
 
+  it("says when the post is on another server and shows no counts", async () => {
+    const b = createFakeBridge(seed());
+    b.getEntryFediverse = async () => ({ state: "posted", post: { url: "https://old.example.org/@alice/9", id: "9", instance: "https://old.example.org" }, counts: { replies: 0, favourites: 0, boosts: 0 }, replies: [], elsewhere: true });
+    renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
+    expect(await screen.findByText(/on another server than this site's account/i)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /view the post/i })).toBeTruthy();
+    expect(screen.queryByText(/favourite/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
+  });
+
   it("blocks a post over the limit", async () => {
     const b = createFakeBridge(seed());
     const user = userEvent.setup();

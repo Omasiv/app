@@ -1920,6 +1920,11 @@ export class EntryFediverse {
     "linkPending"?: boolean;
 
     /**
+     * Elsewhere: the post is on another server than this site's current account, so its replies are not asked for here.
+     */
+    "elsewhere"?: boolean;
+
+    /**
      * Gone: the server no longer has the post (deleted, or not visible to this account).
      */
     "gone"?: boolean;

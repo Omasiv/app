@@ -68,4 +68,21 @@ describe("publishing with a fediverse post", () => {
     await waitFor(() => expect(b.calls.filter((c) => c.method === "postEntryToFediverse")).toHaveLength(2));
     expect(within(screen.getByRole("dialog")).queryByText(/not posted yet/i)).toBeNull();
   });
+
+  it("says the post was not made when the publish is queued offline", async () => {
+    const { b, user } = await open();
+    b.setOffline(true); // the connection dropped: the publish is queued
+    await publish(user);
+    expect(await screen.findByText("Waiting for a connection")).toBeTruthy();
+    expect(screen.getByText(/won't be posted to the fediverse yet/i)).toBeTruthy();
+    expect(b.calls.some((c) => c.method === "postEntryToFediverse")).toBe(false);
+  });
+
+  it("says nothing about the fediverse when the box was not ticked and the publish is queued", async () => {
+    const { b, user } = await open(true, false);
+    b.setOffline(true);
+    await publish(user);
+    expect(await screen.findByText("Waiting for a connection")).toBeTruthy();
+    expect(screen.queryByText(/fediverse yet/i)).toBeNull();
+  });
 });

@@ -180,7 +180,7 @@ export function PublishReview({ bridge, siteId, draft, atproto, fediverse, deplo
         ))}
         {loaded && phase === "review" && <MessageField value={message} onChange={setMessage} suggested={loaded.changes.message} />}
         {!online && phase === "review" && <Notice kind="info" title="You're offline.">Publishing will wait until you're back online. Your work stays on this device.</Notice>}
-        {phase === "queued" && <Notice kind="info" title="Waiting for a connection">It will publish when you're back online. Nothing has gone live yet.</Notice>}
+        {phase === "queued" && <Notice kind="info" title="Waiting for a connection">It will publish when you're back online. Nothing has gone live yet.{fediverse?.show && fediverse.checked && " The entry won't be posted to the fediverse yet: do that from the entry once it is published."}</Notice>}
         {error && <Notice kind="error" title="Publish failed.">{error}</Notice>}
         {atproto?.show && phase !== "published" && phase !== "queued" && (
           <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>

@@ -64,7 +64,7 @@ export function FediversePanel({ bridge, siteId, entryRef, onChanged }: { bridge
       {fed.post && (
         <p>
           {link(fed.post.url, "View the post")}
-          {fed.state === "posted" && !fed.gone && (
+          {fed.state === "posted" && !fed.gone && !fed.elsewhere && (
             <>
               {" · "}{count(fed.counts.replies, "reply", "replies")} · {count(fed.counts.favourites, "favourite", "favourites")} · {count(fed.counts.boosts, "boost", "boosts")}{" "}
               <button type="button" disabled={loading || !online} onClick={() => void load()}>Refresh</button>
@@ -78,6 +78,7 @@ export function FediversePanel({ bridge, siteId, entryRef, onChanged }: { bridge
           <button type="button" disabled={loading || !online} onClick={() => void saveLink()}>Save the link</button>
         </p>
       )}
+      {fed.elsewhere && <p>This post is on another server than this site's account now, so its replies and counts aren't shown here. Open it on its own server.</p>}
       {fed.gone && <p>The post is no longer available on the server: it was deleted, or this account can't see it.</p>}
       {fed.error && <p className="pr-error">Couldn't reach the server: {fed.error}</p>}
       {fed.replies.length > 0 && (
@@ -91,7 +92,7 @@ export function FediversePanel({ bridge, siteId, entryRef, onChanged }: { bridge
           ))}
         </ul>
       )}
-      {fed.state === "posted" && !fed.gone && <p className="pr-muted">Replies from other servers may be missing: this shows what your server has received.</p>}
+      {fed.state === "posted" && !fed.gone && !fed.elsewhere && <p className="pr-muted">Replies from other servers may be missing: this shows what your server has received.</p>}
       {posting && (
         <FediversePost
           bridge={bridge} siteId={siteId} entryRef={entryRef}

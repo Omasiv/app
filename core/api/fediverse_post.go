@@ -81,6 +81,8 @@ type EntryFediverse struct {
 	Replies []FediverseReply `json:"replies,omitempty"`
 	// LinkPending: the post was made but its link is not on the entry yet; PostEntryToFediverse saves it without posting again.
 	LinkPending bool `json:"linkPending,omitempty"`
+	// Elsewhere: the post is on another server than this site's current account, so its replies are not asked for here.
+	Elsewhere bool `json:"elsewhere,omitempty"`
 	// Gone: the server no longer has the post (deleted, or not visible to this account).
 	Gone bool `json:"gone,omitempty"`
 	// Error: the server could not be reached; the rest is what is known.
@@ -313,12 +315,17 @@ func (s *Service) GetEntryFediverse(ctx context.Context, siteID string, ref Entr
 		l := *pend.Post
 		out.State, out.Post, out.LinkPending = "posted", &l, true
 	}
-	_, p, err := s.fediverseProvider(e.settings.Acct)
+	x, p, err := s.fediverseProvider(e.settings.Acct)
 	if err != nil {
 		out.State = "signedout"
 		return out, nil
 	}
 	if out.Post == nil {
+		return out, nil
+	}
+	if out.Post.Instance != "" && out.Post.Instance != x.Instance {
+		// A post ID only means something on its own server: asking the new one could show another post's replies.
+		out.Elsewhere = true
 		return out, nil
 	}
 	th, err := p.Replies(ctx, out.Post.ID)

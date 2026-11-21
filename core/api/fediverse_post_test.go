@@ -306,3 +306,33 @@ func TestFediverseRepostAfterTheLinkIsRemoved(t *testing.T) {
 		t.Fatalf("new link not written: %q", got)
 	}
 }
+
+func TestFediversePostFromAnotherServerIsNotAskedAboutHere(t *testing.T) {
+	srv, f, s, site, _ := fediverseOn(t)
+	ctx := context.Background()
+	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{Text: "Hello https://blog.example.com/posts/hello/", Visibility: "public"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.AddReply(post.ID, "bob@other.example", "Bob", "<p>an unrelated post's reply</p>")
+	// The site later moved to an account on another server: this entry's post is from the old one.
+	linked := onServer(t, srv, "main", helloPath)
+	moved := strings.Replace(linked, "instance: "+post.Instance, "instance: https://old.example.org", 1)
+	if moved == linked {
+		t.Fatalf("link not found in %q", linked)
+	}
+	author, _ := s.siteAuthor(site.ID)
+	if err := s.withSiteRepo(site.ID, "move link", func(repo *gitsync.Repo, mainRev string, _ fs.FS) error {
+		_, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{helloPath: []byte(moved)}, Message: "older server", Author: author})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	st, err := s.GetEntryFediverse(ctx, site.ID, helloRef)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.State != "posted" || st.Post == nil || !st.Elsewhere || st.Gone || len(st.Replies) != 0 || st.Counts.Replies != 0 {
+		t.Fatalf("a post from another server: %+v", st)
+	}
+}

@@ -99,6 +99,8 @@ export interface EntryFediverse {
   /** The server no longer has the post. */
   /** The post was made but its link is not on the entry yet; posting again only saves the link. */
   linkPending?: boolean;
+  /** The post is on another server than this site's current account: its replies aren't fetched. */
+  elsewhere?: boolean;
   gone?: boolean;
   /** The server could not be reached. */
   error?: string;
