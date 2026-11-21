@@ -57,6 +57,9 @@ func (c *Client) http() *http.Client {
 // List returns the source's feeds: from the cache while it is fresh, else fetched (refresh forces
 // a fetch). When the fetch fails and a cached copy exists, that copy is returned as Stale.
 func (c *Client) List(ctx context.Context, src Source, refresh bool) (List, error) {
+	if len(src.Feeds) > 0 { // built in: nothing to fetch or cache
+		return List{Source: src, Feeds: src.Feeds, FetchedAt: c.now()}, nil
+	}
 	path := filepath.Join(c.Dir, src.ID+".opml")
 	cached, at, haveCache := readCache(path)
 	if haveCache && !refresh && c.now().Sub(at) < listTTL {

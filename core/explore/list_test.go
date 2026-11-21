@@ -10,6 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/webxsid/pressroom/core/reader"
 )
 
 const sample = `<opml version="1.0"><body>
@@ -20,7 +22,7 @@ const sample = `<opml version="1.0"><body>
 func TestSources(t *testing.T) {
 	seen := map[string]bool{}
 	for _, s := range Sources() {
-		if seen[s.ID] || !strings.HasPrefix(s.URL, "https://") {
+		if seen[s.ID] || (len(s.Feeds) == 0 && !strings.HasPrefix(s.URL, "https://")) {
 			t.Fatalf("bad source %+v", s)
 		}
 		seen[s.ID] = true
@@ -28,8 +30,8 @@ func TestSources(t *testing.T) {
 			t.Fatalf("Find(%q) = %+v", s.ID, got)
 		}
 	}
-	if len(seen) != 42 {
-		t.Fatalf("want 42 sources, got %d", len(seen))
+	if len(seen) != 43 {
+		t.Fatalf("want 43 sources, got %d", len(seen))
 	}
 	s, _ := Find("topic-business-economy")
 	if !strings.HasSuffix(s.URL, "Business%20%26%20Economy.opml") {
@@ -117,4 +119,40 @@ func TestListErrors(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(c.Dir, "z.opml")); err == nil {
 		t.Fatal("oversize must not be cached")
 	}
+}
+
+func TestHackerNewsIsAListWithItsFeedsBuiltIn(t *testing.T) {
+	src, ok := Find("hacker-news")
+	if !ok || src.Group != "Hacker News" {
+		t.Fatalf("source = %+v, %v", src, ok)
+	}
+	// no HTTP client: a built-in list must never touch the network
+	c := &Client{HTTP: &http.Client{Transport: failTransport{t}}, Dir: t.TempDir()}
+	l, err := c.List(context.Background(), src, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{
+		"https://hnrss.org/frontpage": false, "https://hnrss.org/newest": false,
+		"https://hnrss.org/best": false, "https://hnrss.org/ask": false,
+		"https://hnrss.org/show": false, "https://hnrss.org/jobs": false,
+	}
+	for _, f := range l.Feeds {
+		if _, ok := want[f.URL]; !ok || f.ID == "" || f.Title == "" || f.Kind != reader.KindFeed {
+			t.Fatalf("feed = %+v", f)
+		}
+		want[f.URL] = true
+	}
+	for u, seen := range want {
+		if !seen {
+			t.Fatalf("missing %s", u)
+		}
+	}
+}
+
+type failTransport struct{ t *testing.T }
+
+func (f failTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	f.t.Fatalf("a built-in list fetched %s", r.URL)
+	return nil, nil
 }

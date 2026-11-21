@@ -3,7 +3,11 @@
 // HTTP client and the cache directory.
 package explore
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/webxsid/pressroom/core/reader"
+)
 
 // Source is one curated list of feeds.
 type Source struct {
@@ -13,6 +17,8 @@ type Source struct {
 	Group       string `json:"group"`
 	URL         string `json:"url"`
 	License     string `json:"license,omitempty"`
+	// Feeds: a list that is built in, with nothing to fetch. URL is empty then.
+	Feeds []reader.Source `json:"-"`
 }
 
 const plenary = "https://raw.githubusercontent.com/plenaryapp/awesome-rss-feeds/master/recommended/with_category/"
@@ -26,13 +32,40 @@ var topics = []string{
 	"Web Development", "iOS Development",
 }
 
-// Sources lists the curated sources: Kagi Small Web first, then the topic lists.
+// hnFeeds are Hacker News's own views, as RSS from hnrss.org.
+func hnFeeds() []reader.Source {
+	views := []struct{ path, title string }{
+		{"frontpage", "Front page"},
+		{"newest", "Newest"},
+		{"best", "Best"},
+		{"ask", "Ask HN"},
+		{"show", "Show HN"},
+		{"jobs", "Jobs"},
+	}
+	out := make([]reader.Source, 0, len(views))
+	for _, v := range views {
+		u := "https://hnrss.org/" + v.path
+		out = append(out, reader.Source{
+			ID: reader.SourceID(reader.KindFeed, u), Kind: reader.KindFeed, URL: u,
+			Title: "Hacker News: " + v.title, SiteURL: "https://news.ycombinator.com",
+			Folder: "Hacker News",
+		})
+	}
+	return out
+}
+
+// Sources lists the curated sources: Kagi Small Web first, then Hacker News, then the topic lists.
 func Sources() []Source {
 	out := []Source{{
 		ID: "kagi-small-web", Title: "Small Web", Group: "Small web",
 		Description: "Personal and independent blogs, picked by Kagi.",
 		URL:         "https://kagi.com/smallweb/opml",
 	}}
+	out = append(out, Source{
+		ID: "hacker-news", Title: "Hacker News", Group: "Hacker News",
+		Description: "Front page, newest, best, Ask HN, Show HN and jobs, as feeds.",
+		Feeds:       hnFeeds(),
+	})
 	for _, t := range topics {
 		out = append(out, Source{
 			ID: topicID(t), Title: t, Group: "Topics", License: "CC0",

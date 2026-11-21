@@ -65,11 +65,15 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
     reloadSubs();
   }, [bridge, reloadSubs]);
 
+  const [find, setFind] = useState("");
   const groups = useMemo(() => {
     const g = new Map<string, ExploreSource[]>();
-    for (const s of sources ?? []) g.set(s.group, [...(g.get(s.group) ?? []), s]);
+    const q = find.trim().toLowerCase();
+    const match = (s: ExploreSource) =>
+      !q || `${s.title} ${s.description} ${s.group}`.toLowerCase().includes(q);
+    for (const s of (sources ?? []).filter(match)) g.set(s.group, [...(g.get(s.group) ?? []), s]);
     return [...g];
-  }, [sources]);
+  }, [sources, find]);
   // Nothing chosen: a first visit (nothing followed yet) gets the welcome; otherwise the first list opens.
   const welcome = !source && subs !== null && subs.length === 0;
   const current = source ?? (welcome ? "" : (sources?.[0]?.id ?? ""));
@@ -80,7 +84,32 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
       <PageHeader title="Explore" />
       <div className="ex-panes">
         <nav className="ex-lists ctl-panel" aria-label="Lists">
+          <label className="ex-search ex-lsearch">
+            <Icon name="search" />
+            <span className="ex-vh">Search lists</span>
+            <input
+              type="search"
+              placeholder="Search lists"
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+            />
+            {find && (
+              <button
+                type="button"
+                className="ctl-btn sm icon"
+                aria-label="Clear list search"
+                onClick={() => setFind("")}
+              >
+                <Icon name="close" />
+              </button>
+            )}
+          </label>
           <div className="ex-lscroll" role="listbox" aria-label="Curated lists">
+            {sources && groups.length === 0 && (
+              <p className="ex-none" role="presentation">
+                No lists match "{find}".
+              </p>
+            )}
             {groups.map(([group, list]) => (
               <div key={group} role="presentation">
                 <div className="ex-g" role="presentation">

@@ -61,6 +61,23 @@ describe("Explore", () => {
     expect(await screen.findByText("Tiny Blog")).toBeTruthy();
   });
 
+  it("searches the lists by name or description, and says when none match", async () => {
+    const { user } = show(seed(), "kagi");
+    const box = await screen.findByLabelText("Search lists");
+    await user.type(box, "photo");
+    expect(screen.queryByRole("option", { name: /Small Web/ })).toBeNull();
+    expect(screen.getByRole("option", { name: /Photography/ })).toBeTruthy();
+    await user.clear(box);
+    await user.type(box, "indie"); // matches a description
+    expect(screen.getByRole("option", { name: /Small Web/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Photography/ })).toBeNull();
+    await user.clear(box);
+    await user.type(box, "zzz");
+    expect(screen.getByText(/No lists match/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Clear list search" }));
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+  });
+
   it("searches, filters by category and marks what is followed", async () => {
     const { user } = show(seed(), "photo");
     const list = await screen.findByRole("list", { name: "feeds" });

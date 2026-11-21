@@ -16,3 +16,6 @@ Needs a connection the first time. A moved source shows as unavailable. Kagi's l
 
 ## Update (2026-11-20)
 The screen shows RSS lists only. The Standard.site directory stays in `core/explore` and the API (`ExploreDirectory`) but has no UI for now.
+
+## Update (2026-11-22)
+A source can carry its feeds (`Source.Feeds`) instead of a URL: nothing is fetched or cached. **Hacker News** is the first: Front page, Newest, Best, Ask HN, Show HN and Jobs from hnrss.org, in the Hacker News group. The lists column has a search box that matches a list's name, description or group.

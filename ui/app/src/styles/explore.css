@@ -28,6 +28,16 @@
   flex-direction: column;
   overflow: hidden;
 }
+.ex-lsearch {
+  flex: none;
+  margin: 8px 8px 0;
+}
+.ex-none {
+  margin: 0;
+  padding: 10px 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
 .ex-lscroll {
   flex: 1;
   min-height: 0;
