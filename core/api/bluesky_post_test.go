@@ -99,7 +99,7 @@ func TestBlueskyWithoutCardAndLongEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	p, err := s.PreviewBlueskyPost(site.ID, ref)
-	if err != nil || p.Whole || p.Text != "Long one\n\nWhat it is about" {
+	if err != nil || p.Whole || p.Text != "Long one https://blog.example.com/2026/hello/" {
 		t.Fatalf("preview = %+v, %v", p, err)
 	}
 	post, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "Just text"})

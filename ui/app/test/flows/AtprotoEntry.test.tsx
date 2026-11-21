@@ -15,10 +15,11 @@ const settings = (publish: "all" | "explicit"): AtprotoSettings => ({
   key: "atproto", wellKnown: "static/.well-known/site.standard.publication", collections: { posts: { publish, url: "/posts/{slug}/" } },
 });
 
-async function openDraft(publish: "all" | "explicit", failNext = 0) {
+async function openDraft(publish: "all" | "explicit", failNext = 0, on: { atproto?: boolean; bluesky?: boolean } = {}) {
   const seed = sampleSeed();
   seed.atproto = [{ id: "at1", handle: "alice.bsky.social", did: "did:plc:alice", pds: "https://bsky.social", createdAt: "2026-11-17T00:00:00Z" }];
-  seed.atprotoSites = { site1: settings(publish) };
+  if (on.atproto !== false) seed.atprotoSites = { site1: settings(publish) };
+  if (on.bluesky) seed.blueskySites = { site1: { did: "did:plc:alice", url: "https://blog.example.com", key: "bluesky", collections: { posts: { post: "explicit", url: "/posts/{slug}/", template: "{title} {url}", linkCard: true } } } };
   seed.atprotoFailNext = failNext;
   const b = createFakeBridge(seed);
   const e = await b.getEntry("site1", ref);
@@ -59,8 +60,22 @@ describe("Atproto in the entry screen", () => {
     expect(b.calls.find((c) => c.method === "publish")?.args[2]).toEqual({ atproto: true });
   });
 
+  it("posts to Bluesky with Standard.site off, and hides Bluesky's key", async () => {
+    const { b, user } = await openDraft("all", 0, { atproto: false, bluesky: true });
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
+    await closeReview(user);
+    await pick(user, "More actions", /post to bluesky/i);
+    await user.click(await screen.findByRole("button", { name: "Post" }));
+    expect(await screen.findByText(/Posted to Bluesky: https:\/\/bsky.app\//)).toBeTruthy();
+    expect(await screen.findByText("On Bluesky")).toBeTruthy();
+    expect(screen.queryByText("On atproto")).toBeNull();
+    expect(screen.queryByText("bluesky")).toBeNull(); // not under "Other fields"
+    expect(b.calls.some((c) => c.method === "getEntryAtproto")).toBe(true);
+  });
+
   it("posts a published entry to Bluesky once", async () => {
-    const { b, user } = await openDraft("all");
+    const { b, user } = await openDraft("all", 0, { bluesky: true });
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);

@@ -19,7 +19,7 @@ const BlueskyFile = ".pressroom/bluesky.yml"
 const DefaultBlueskyKey = "bluesky"
 
 // DefaultBlueskyTemplate is the post text when a collection sets none.
-const DefaultBlueskyTemplate = "{title}\n\n{summary}"
+const DefaultBlueskyTemplate = "{title} {url}"
 
 // Per-collection posting modes (the fediverse's, so a screen treats them alike).
 const (

@@ -9,6 +9,7 @@ import type {
   Account, AtprotoIdentity, AtprotoOutcome, AtprotoState, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
   FeedKind, FeedStatus,
   EntryFediverse, FediverseIdentity, FediverseSettings, FediverseSiteStatus,
+  BlueskySettings, BlueskySiteStatus,
   CheckState, DeployStatus,
   FileFormat, SEOPart, SEOPartState, SEOStatus,
   CopyState, FeedItem, Subscription, SubscriptionKind, ReactionState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue, FieldIssue, SaveHistory, QueueItem,
@@ -30,9 +31,9 @@ import type {
 import { AddStorageRequest as BoundAddStorage, StorageUpdate as BoundStorageUpdate } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { AtprotoIdentity as BoundAtproto, AtprotoSiteStatus as BoundAtprotoStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Atproto as BoundAtprotoSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
-import { FediverseSettingsInput as BoundFediverseInput, FediversePostInput as BoundFediversePostInput } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { EntryFediverse as BoundEntryFediverse, FediverseIdentity as BoundFediverse, FediverseSiteStatus as BoundFediverseStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
-import type { Fediverse as BoundFediverseSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
+import { BlueskySettingsInput as BoundBlueskyInput, FediverseSettingsInput as BoundFediverseInput, FediversePostInput as BoundFediversePostInput } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { BlueskySiteStatus as BoundBlueskyStatus, EntryFediverse as BoundEntryFediverse, FediverseIdentity as BoundFediverse, FediverseSiteStatus as BoundFediverseStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { Bluesky as BoundBlueskySettings, Fediverse as BoundFediverseSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
 import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { AccountUpdate as BoundAccountUpdate, AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedItemQuery as BoundFeedItemQuery, FeedItemRef as BoundFeedItemRef, SubscribeInput as BoundSubscribeInput, SaveItemInput as BoundSaveItemInput, SavedItemEdit as BoundSavedItemEdit, Highlight as BoundHighlight } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -50,6 +51,7 @@ const toSite = (s: BoundSite): SiteSummary => ({
   ...(s.accountId ? { accountId: s.accountId } : {}),
   ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
   ...(s.fediverseAcct ? { fediverseAcct: s.fediverseAcct } : {}),
+  ...(s.blueskyDid ? { blueskyDid: s.blueskyDid } : {}),
   ...(s.root ? { root: s.root } : {}),
   ...(s.liveUrl ? { liveUrl: s.liveUrl } : {}),
   saveHistory: (s.saveHistory === "squash" ? "squash" : "each") as SaveHistory,
@@ -95,6 +97,19 @@ const toFediverseStatus = (s: BoundFediverseStatus): FediverseSiteStatus => ({
   ...(s.settings ? { settings: toFediverseSettings(s.settings) } : {}),
   suggestion: toFediverseSettings(s.suggestion),
   ...(s.identity ? { identity: toFediverse(s.identity) } : {}),
+  ...(s.problem ? { problem: s.problem } : {}),
+});
+const toBlueskySettings = (b: BoundBlueskySettings): BlueskySettings => ({
+  did: b.did, url: b.url, key: b.key,
+  collections: Object.fromEntries(Object.entries(b.collections ?? {}).map(([k, c]) => [k, {
+    post: c?.post === "explicit" ? "explicit" : "off", url: c?.url ?? "", template: c?.template ?? "", linkCard: !!c?.linkCard,
+  }])),
+});
+const toBlueskyStatus = (s: BoundBlueskyStatus): BlueskySiteStatus => ({
+  on: s.on,
+  ...(s.settings ? { settings: toBlueskySettings(s.settings) } : {}),
+  suggestion: toBlueskySettings(s.suggestion),
+  ...(s.identity ? { identity: toAtproto(s.identity) } : {}),
   ...(s.problem ? { problem: s.problem } : {}),
 });
 const toEntryFediverse = (r: BoundEntryFediverse): EntryFediverse => ({
@@ -666,8 +681,18 @@ export const wailsBridge: Bridge = {
       ...(r.mode ? { mode: r.mode === "explicit" ? "explicit" as const : "all" as const } : {}),
       ...(r.uri ? { uri: r.uri } : {}),
       ...(r.state ? { state: r.state as AtprotoState } : {}),
-      ...(r.bluesky ? { bluesky: r.bluesky } : {}),
       ...(r.handle ? { handle: r.handle } : {}),
+    };
+  },
+  getBlueskySettings: async (siteId) => toBlueskyStatus(await Service.GetBlueskySettings(siteId)),
+  saveBlueskySettings: async (siteId, input) => toBlueskyStatus(await Service.SaveBlueskySettings(siteId, BoundBlueskyInput.createFrom({ ...input, key: input.key ?? "" }))),
+  disableBluesky: (siteId) => Service.DisableBluesky(siteId),
+  getEntryBluesky: async (siteId, ref) => {
+    const r = await Service.GetEntryBluesky(siteId, new BoundEntryRef(ref));
+    return {
+      state: r.state === "posted" || r.state === "ready" || r.state === "signedout" ? r.state : "off",
+      ...(r.post ? { post: { uri: r.post.uri, cid: r.post.cid, url: r.post.url } } : {}),
+      ...(r.key ? { key: r.key } : {}),
     };
   },
   previewBlueskyPost: async (siteId, ref) => {

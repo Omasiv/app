@@ -5,7 +5,7 @@
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type { ReactionState,
   Account, Bridge, FeedSettings, FeedStatus, Field, DraftRef, DraftSummary, Entry, EntryEdit, EntrySummary, RepositoryList, Schema, SignIn, SiteSummary,
-  StorageIdentity, AtprotoIdentity, AtprotoSettings, FediverseIdentity, FediverseSettings, FediversePost, FediverseReply, FediverseCounts, EntryFediverse, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
+  StorageIdentity, AtprotoIdentity, AtprotoSettings, BlueskySettings, EntryBluesky, FediverseIdentity, FediverseSettings, FediversePost, FediverseReply, FediverseCounts, EntryFediverse, AtprotoOutcome, DeployStatus, DraftChanges, EntryRef,
   FieldValues, SEOStatus, SiteFile, LibraryStatus, Subscription, FeedItem, SavedItem, HealthReport,
   FieldIssue, DraftCheck, EntryLinks, ExternalCheckStatus, Option, PreviewStatus, QueueItem, QueueStatus, SyncResult, PublishOptions, Link, SiteOverview, CloneProgress, SearchHit, LinkReport, MediaItem, TermCount, TermEdit
 } from "@pressroom/bridge";
@@ -29,6 +29,8 @@ export interface FakeSeed {
   fediverse?: FediverseIdentity[];
   /** Site ID -> fediverse settings, as if turned on. */
   fediverseSites?: Record<string, FediverseSettings>;
+  /** Site ID -> Bluesky cross-post settings, as if turned on. */
+  blueskySites?: Record<string, BlueskySettings>;
   /** The server refuses the usual redirect: sign-in needs the pasted code. */
   fediverseNeedsCode?: boolean;
   repositories?: RepositoryList;
@@ -287,6 +289,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let fediverse: FediverseIdentity[] = clone(seed.fediverse ?? []);
   const fediverseSignIns = new Map<string, { instance: string; code: boolean }>();
   const fediverseSites = new Map<string, FediverseSettings>(Object.entries(clone(seed.fediverseSites ?? {})));
+  const blueskySites = new Map<string, BlueskySettings>(Object.entries(clone(seed.blueskySites ?? {})));
+  const blueskySuggestion = (siteId: string): BlueskySettings => ({
+    did: "", url: "", key: "bluesky",
+    collections: Object.fromEntries((schemas[siteId]?.collections ?? []).map((c) => [c.name, { post: "off" as const, url: `/${c.name}/{slug}/`, template: "{title} {url}", linkCard: true }])),
+  });
+  const blueskyStatus = (siteId: string) => {
+    const b = blueskySites.get(siteId);
+    const x = b && atproto.find((y) => y.did === b.did);
+    return { on: !!b, ...(b ? { settings: clone(b) } : {}), suggestion: blueskySuggestion(siteId), ...(x ? { identity: clone(x) } : {}) };
+  };
   const fediversePosts = new Map<string, FediversePost>(); // siteId + path
   const fediverseUnlinked = new Map<string, FediversePost>(); // posted, link not saved yet
   const fediverseThreads = new Map<string, { replies: FediverseReply[]; counts: FediverseCounts }>(); // post id
@@ -1694,40 +1706,73 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const c = a?.collections[ref.collection];
       if (!a || !c) return { enabled: false, optedIn: false };
       const e = draftsOf(siteId)[ref.path]?.entry ?? main[siteId]?.[ref.path];
-      const link = (e?.fields[a.key] ?? {}) as { uri?: string; publish?: boolean; bluesky?: { uri?: string } };
+      const link = (e?.fields[a.key] ?? {}) as { uri?: string; publish?: boolean };
       const optedIn = link.publish ?? c.publish === "all";
       const x = atproto.find((y) => y.did === a.did);
       return {
         enabled: true, key: a.key, mode: c.publish, optedIn,
         ...(link.uri ? { uri: link.uri, state: atprotoRecords.has(link.uri) ? "published" as const : x ? "pending" as const : "signed-out" as const } : {}),
-        ...(link.bluesky?.uri ? { bluesky: link.bluesky.uri } : {}),
         ...(x ? { handle: x.handle } : {}),
       };
     },
+    getBlueskySettings: async (siteId) => blueskyStatus(siteId),
+    saveBlueskySettings: async (siteId, input) => {
+      site(siteId);
+      const cur = blueskySites.get(siteId);
+      const x = input.identityId ? atproto.find((y) => y.id === input.identityId) : undefined;
+      if (input.identityId && !x) throw new Error("api: save Bluesky settings: account: not found");
+      const did = x?.did ?? cur?.did;
+      if (!did) throw new Error("choose the account to post as");
+      const url = (input.url.trim() || cur?.url || "").replace(/\/$/, "");
+      if (!url) throw new Error("enter the site's address (https://…), so posts can link to entries");
+      if (!/^https:\/\/[^/]+/.test(url)) throw new Error(`schema: invalid config: .pressroom/bluesky.yml: url must be the site's https address, got "${url}"`);
+      if (cur && input.key && input.key !== cur.key) throw new Error(`the frontmatter key "${cur.key}" can't be changed once Bluesky posting is on`);
+      blueskySites.set(siteId, { did, url, key: cur?.key ?? (input.key || "bluesky"), collections: clone(input.collections) });
+      sites = sites.map((s) => (s.id === siteId ? { ...s, blueskyDid: did } : s));
+      return blueskyStatus(siteId);
+    },
+    disableBluesky: async (siteId) => {
+      if (!blueskySites.delete(siteId)) throw new Error("Bluesky posting is not turned on for this site");
+      sites = sites.map((s) => (s.id === siteId ? { ...s, blueskyDid: undefined } : s));
+    },
+    getEntryBluesky: async (siteId, ref): Promise<EntryBluesky> => {
+      const b = blueskySites.get(siteId);
+      const c = b?.collections[ref.collection];
+      if (!b) return { state: "off" };
+      if (c?.post !== "explicit") return { state: "off", key: b.key };
+      const posted = (main[siteId]?.[ref.path]?.fields[b.key] ?? {}) as { uri?: string; cid?: string };
+      if (posted.uri) {
+        const [, , did, , rkey] = posted.uri.split("/");
+        return { state: "posted", key: b.key, post: { uri: posted.uri, cid: posted.cid ?? "", url: `https://bsky.app/profile/${did}/post/${rkey}` } };
+      }
+      return { state: atproto.some((y) => y.did === b.did) ? "ready" : "signedout", key: b.key };
+    },
     previewBlueskyPost: async (siteId, ref) => {
-      const a = atprotoSites.get(siteId);
+      const b = blueskySites.get(siteId);
       const e = main[siteId]?.[ref.path];
-      if (!a || !e) throw new Error("atproto is not turned on for this site");
-      const link = `${a.url}${a.collections[ref.collection]?.url.replace("{slug}", e.slug) ?? ""}`;
+      if (!b) throw new Error("Bluesky posting is not turned on for this site");
+      if (b.collections[ref.collection]?.post !== "explicit") throw new Error("this collection does not post to Bluesky");
+      if (!e) throw new Error(`entry ${ref.path}: not found`);
+      const link = `${b.url}${b.collections[ref.collection].url.replace("{slug}", e.slug)}`;
       const title = String(e.fields.title ?? e.slug);
       const body = e.body.trim();
       const whole = body !== "" && [...body].length <= 300;
-      return { text: whole ? body : title, whole, link, title, description: "", limit: 300 };
+      return { text: whole ? body : `${title} ${link}`, whole, link, title, description: "", limit: 300 };
     },
     postToBluesky: async (siteId, ref, { text }) => {
-      const a = atprotoSites.get(siteId);
+      const b = blueskySites.get(siteId);
       const e = main[siteId]?.[ref.path];
-      if (!a || !e) throw new Error("atproto is not turned on for this site");
-      const link = (e.fields[a.key] ?? {}) as Record<string, unknown>;
-      if (!link.uri || !atprotoRecords.has(String(link.uri))) throw new Error("publish the entry to atproto first");
-      if (link.bluesky) throw new Error("this entry is already posted to Bluesky");
+      if (!b) throw new Error("Bluesky posting is not turned on for this site");
+      if (b.collections[ref.collection]?.post !== "explicit") throw new Error("this collection does not post to Bluesky");
+      if (!e) throw new Error(`entry ${ref.path}: not found`);
+      if ((e.fields[b.key] as { uri?: string } | undefined)?.uri) throw new Error("this entry is already posted to Bluesky");
       if ([...text].length > 300) throw new Error("the post is too long: up to 300 characters");
       const rkey = `3post${atprotoRecords.size}`;
-      const uri = `at://${a.did}/app.bsky.feed.post/${rkey}`;
-      e.fields[a.key] = { ...link, bluesky: { uri, cid: "bafypost" } };
+      const uri = `at://${b.did}/app.bsky.feed.post/${rkey}`;
+      e.fields[b.key] = { uri, cid: "bafypost" };
       e.base = nextRev();
       bumpMain();
-      return { uri, cid: "bafypost", url: `https://bsky.app/profile/${a.did}/post/${rkey}` };
+      return { uri, cid: "bafypost", url: `https://bsky.app/profile/${b.did}/post/${rkey}` };
     },
     retryAtproto: async (siteId, ref) => {
       const a = atprotoSites.get(siteId);

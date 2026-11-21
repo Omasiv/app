@@ -3,6 +3,7 @@ import type { ActivityPage, ActivityQuery, SearchPage, SearchQuery, SiteStatsPag
 import type { AddSiteRequest, CloneProgress, SiteOverview } from "./types/overview";
 import type { TermEdit, TermList } from "./types/taxonomy";
 import type { Account, AccountUpdate, AddAccountRequest, AddStorageRequest, SignIn, StartSignInRequest, StorageIdentity, StorageUpdate } from "./types/accounts";
+import type { BlueskySettingsInput, BlueskySiteStatus, EntryBluesky } from "./types/bluesky";
 import type { EntryFediverse, FediverseIdentity, FediversePost, FediversePostInput, FediversePreview, FediverseSettingsInput, FediverseSignIn, FediverseSiteStatus } from "./types/fediverse";
 import type { AtprotoIdentity, AtprotoOutcome, AtprotoSettingsInput, AtprotoSignIn, AtprotoSiteStatus, BlueskyPost, BlueskyPreview, EntryAtproto } from "./types/atproto";
 import type { DeployStatus, DirectResult, DraftChanges, DraftCheck, DraftRef, DraftSummary, Entry, EntryEdit, HealthReport, EntryHistory, EntryList, EntryRef, MoveEntry, PublishOptions, PublishResult, SaveResult } from "./types/content";
@@ -324,6 +325,13 @@ export interface Bridge {
   getEntryAtproto(siteId: string, ref: EntryRef, rev?: string): Promise<EntryAtproto>;
   /** Writes a published entry's record again (after "pending" or "signed-out"). */
   retryAtproto(siteId: string, ref: EntryRef): Promise<AtprotoOutcome>;
+  /** The site's Bluesky settings (ADR 0055); independent of Standard.site. */
+  getBlueskySettings(siteId: string): Promise<BlueskySiteStatus>;
+  /** One commit on the publish branch; the frontmatter key is fixed once on. */
+  saveBlueskySettings(siteId: string, input: BlueskySettingsInput): Promise<BlueskySiteStatus>;
+  disableBluesky(siteId: string): Promise<void>;
+  /** Whether the entry can be posted to Bluesky, or has been. No network. */
+  getEntryBluesky(siteId: string, ref: EntryRef): Promise<EntryBluesky>;
   previewBlueskyPost(siteId: string, ref: EntryRef): Promise<BlueskyPreview>;
   /** Posts once, for a published entry with a document record. */
   postToBluesky(siteId: string, ref: EntryRef, post: { text: string; linkCard: boolean }): Promise<BlueskyPost>;

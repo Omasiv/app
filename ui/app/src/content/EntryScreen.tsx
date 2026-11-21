@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryLinks, type EntryRef, type FieldIssue, type PublishResult, type SaveResult } from "@pressroom/bridge";
+import { conflictOf, errorText, isOffline, unboundMediaOf, type AtprotoOutcome, type Bridge, type Collection, type DraftRef, type Entry, type EntryAtproto, type EntryBluesky, type EntryLinks, type EntryRef, type FieldIssue, type PublishResult, type SaveResult } from "@pressroom/bridge";
 import { EntryForm, formDiff, MediaContext, SuggestionsContext, ValidationList, type MediaHooks } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
 import { MarkdownEditor, Preview, StatusLine, type MediaPickerApi } from "@pressroom/editor";
@@ -197,6 +197,8 @@ export function EntryScreen({
   // Whether the entry can be posted to the fediverse (explicit collection, signed in, not posted yet); the Publish dialog offers the opt-in.
   const [fedReady, setFedReady] = useState(false);
   const [alsoFediverse, setAlsoFediverse] = useState(false);
+  // The entry's Bluesky state: its own, with no need for Standard.site (ADR 0055).
+  const [bsky, setBsky] = useState<EntryBluesky | null>(null);
   const [posting, setPosting] = useState(false);
   const loadAtproto = useCallback(async (e: Entry) => {
     try {
@@ -217,6 +219,12 @@ export function EntryScreen({
       live = false;
     };
   }, [bridge, siteId, entryKey]);
+  const loadBluesky = useCallback(async (e: Entry) => {
+    setBsky(await bridge.getEntryBluesky(siteId, e.ref).catch(() => null));
+  }, [bridge, siteId]);
+  useEffect(() => {
+    if (entryNow.current) void loadBluesky(entryNow.current);
+  }, [entryKey, loadBluesky]);
   const atprotoNote = (o?: AtprotoOutcome) =>
     !o ? "" : o.state === "published" ? " and on atproto" : o.state === "deleted" ? "; its atproto document was deleted too" : o.state === "pending" ? "; the atproto record is waiting (Retry)" : "; sign in to atproto to publish the record";
   useEffect(() => {
@@ -530,8 +538,9 @@ export function EntryScreen({
   }
   const crlf = loadedBody.includes("\r\n");
   const title = typeof values.title === "string" && values.title ? values.title : entry.slug;
-  const atpKey = atp?.key;
-  const hasFields = collection.fields.some((f) => !(f.name === "body" && f.type === "markdown") && f.name !== atpKey) || entry.keys.some((k) => k !== "body" && !collection.fields.some((f) => f.name === k) && k !== atpKey);
+  // Keys the app owns for its own links: the form never shows them.
+  const ownedKeys = [atp?.key, bsky?.key].filter((k): k is string => !!k);
+  const hasFields = collection.fields.some((f) => !(f.name === "body" && f.type === "markdown") && !ownedKeys.includes(f.name)) || entry.keys.some((k) => k !== "body" && !collection.fields.some((f) => f.name === k) && !ownedKeys.includes(k));
   return (
     <section className="pr-entry" aria-label={title}>
       <PageHeader
@@ -543,7 +552,7 @@ export function EntryScreen({
             {deployRev && <DeployStatus bridge={bridge} siteId={siteId} rev={deployRev} />}
             {dirty && <span className="pr-header-note pr-header-dirty">Unsaved changes</span>}
             {atp?.enabled && atp.state === "published" && entry.source === "main" && <span className="pr-badge" title={atp.uri}>On atproto</span>}
-            {atp?.bluesky && <span className="pr-badge" title={atp.bluesky}>On Bluesky</span>}
+            {bsky?.state === "posted" && <span className="pr-badge" title={bsky.post?.url}>On Bluesky</span>}
             {atp?.enabled && (atp.state === "pending" || atp.state === "signed-out") && entry.source === "main" && (
               <span className="pr-header-note">
                 {atp.state === "pending" ? "Atproto record waiting" : "Sign in to atproto to publish the record"}{" "}
@@ -579,7 +588,7 @@ export function EntryScreen({
                 items={[
                   ...(entry.source === "main" ? [{ label: "Save & publish", disabled: !dirty || busy || !online, title: online ? "Save straight to the published site, without a draft" : "Saving straight to the published site needs a connection", onSelect: saveDirect }] : []),
                   ...(entry.source === "draft" && draftName ? [{ label: "Discard draft", disabled: busy, onSelect: () => setConfirm("discard") }] : []),
-                  ...(entry.source === "main" && atp?.state === "published" && !atp.bluesky && !dirty ? [{ label: "Post to Bluesky…", disabled: busy || !online, title: online ? undefined : "Posting to Bluesky needs a connection", onSelect: () => setPosting(true) }] : []),
+                  ...(entry.source === "main" && bsky?.state === "ready" && !dirty ? [{ label: "Post to Bluesky…", disabled: busy || !online, title: online ? undefined : "Posting to Bluesky needs a connection", onSelect: () => setPosting(true) }] : []),
                   ...(entry.pending ? [] : [
                     { label: "Duplicate…", disabled: busy || dirty, onSelect: () => askOp("duplicate") },
                     { label: "Rename or move…", disabled: busy || dirty || entry.source !== "main", title: entry.source === "main" ? undefined : "Publish or discard the draft first", onSelect: () => askOp("move") },
@@ -670,7 +679,7 @@ export function EntryScreen({
             onChanged?.();
             void (async () => {
               await load();
-              setAtp(await bridge.getEntryAtproto(siteId, entry.ref).catch(() => null));
+              await loadBluesky(entry);
               setStatus(`Posted to Bluesky: ${p.url}`);
             })();
           }}
@@ -741,7 +750,7 @@ export function EntryScreen({
                 issues={issues}
                 onGoTo={(f) => document.querySelector<HTMLElement>(`[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`)?.focus()}
               />
-              <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={atp?.key ? [atp.key] : []} issues={issues} />
+              <EntryForm fields={collection.fields} values={values} keys={entry.keys} readOnly={entry.readOnly} onChange={setValues} hidden={ownedKeys} issues={issues} />
             </SuggestionsContext.Provider>
           </MediaContext.Provider>
           <p className="pr-path pr-fields-file">{entry.ref.path}</p>
