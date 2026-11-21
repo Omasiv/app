@@ -9,6 +9,7 @@ import {
   type DraftRef,
   type EntryList as List,
   type EntryRef,
+  type CrossDest,
   type EntrySummary,
 } from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
@@ -30,6 +31,8 @@ import { SelectionBar } from "./list/SelectionBar";
 import { FilterBar } from "./list/FilterBar";
 import { BulkFlow, type BulkKind } from "./list/BulkFlow";
 import { PublishMany } from "./PublishMany";
+import { CROSS_FILTERS, CrossCell, matchesCross, type CrossFilter } from "./list/CrossCell";
+import { BulkReview, OutboxDialog, OutboxPill, useOutbox } from "../outbox";
 
 const PAGE = 200;
 const message = errorText;
@@ -76,6 +79,12 @@ export function EntryList({
     skipped: Array<{ title: string; reason: string }>;
   } | null>(null);
   const now = Date.now();
+  // Cross-post statuses by path, the Outbox, and what the list is filtered to.
+  const [cross, setCross] = useState<Record<string, CrossDest[]>>({});
+  const [crossFilter, setCrossFilter] = useState<CrossFilter>("");
+  const [crossing, setCrossing] = useState<EntryRef[] | null>(null);
+  const [outboxOpen, setOutboxOpen] = useState(false);
+  const outbox = useOutbox(bridge, siteId, () => setReload((n) => n + 1));
 
   useEffect(() => {
     let live = true;
@@ -87,6 +96,16 @@ export function EntryList({
         onCount?.(l.entries.length);
       },
       (e) => live && setError(message(e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, collection.name, generation, reload]);
+  useEffect(() => {
+    let live = true;
+    bridge.listCrosspostStatus(siteId, collection.name).then(
+      (r) => live && setCross(r),
+      () => live && setCross({}),
     );
     return () => {
       live = false;
@@ -123,13 +142,19 @@ export function EntryList({
   };
 
   const rows = list?.entries ?? [];
-  const shown = useMemo(() => applyQuery(rows, filters, sort), [rows, filters, sort]);
+  const shown = useMemo(
+    () =>
+      applyQuery(rows, filters, sort).filter((e) =>
+        matchesCross(cross[e.ref.path], crossFilter, e.hasDraft),
+      ),
+    [rows, filters, sort, cross, crossFilter],
+  );
   const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
   // Rows picked for a bulk action; any change to what is shown starts the selection over.
-  const sel = useSelection(shown, JSON.stringify([key, filters, sort]));
+  const sel = useSelection(shown, JSON.stringify([key, filters, sort, crossFilter]));
   const [bulk, setBulk] = useState<{ kind: BulkKind; rows: EntrySummary[] } | null>(null);
   // While a dialog is open the list's own shortcuts stand aside, so they cannot change what it applies to.
-  const dialogOpen = !!bulk || !!many;
+  const dialogOpen = !!bulk || !!many || !!crossing || outboxOpen;
   const startBulk = (kind: BulkKind) =>
     setBulk({ kind, rows: shown.filter((e) => sel.has(e.ref.path)) });
   useCommands([
@@ -196,6 +221,7 @@ export function EntryList({
         }
         actions={
           <>
+            <OutboxPill state={outbox.state} onOpen={() => setOutboxOpen(true)} />
             <ViewToggle value={view} onChange={changeView} />
             <label className="pr-sort-icon" title="Sort">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -244,6 +270,22 @@ export function EntryList({
               filters={filters}
               onFilters={(f) => change(f, sort)}
             />
+            {Object.keys(cross).length > 0 && (
+              <label className="pr-cross-filter">
+                <span className="pr-visually-hidden">Cross-post status</span>
+                <select
+                  aria-label="Cross-post status"
+                  value={crossFilter}
+                  onChange={(e) => setCrossFilter(e.target.value as CrossFilter)}
+                >
+                  {CROSS_FILTERS.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {list.truncated && (
               <p className="pr-status">
                 Showing the newest {list.entries.length.toLocaleString("en-US")} entries.
@@ -258,6 +300,11 @@ export function EntryList({
                 onSetField={() => startBulk("set")}
                 onDelete={() => startBulk("delete")}
                 onPublish={() => void publishSelected()}
+                onCrossPost={
+                  Object.keys(cross).length > 0
+                    ? () => setCrossing(shown.filter((e) => sel.has(e.ref.path)).map((e) => e.ref))
+                    : undefined
+                }
                 onClear={sel.clear}
               />
             )}
@@ -334,6 +381,7 @@ export function EntryList({
                           <span className="pr-row-chip">Draft</span>
                         ) : null}
                       </span>
+                      <CrossCell dests={cross[e.ref.path]} hasDraft={e.hasDraft} />
                       <span className="pr-entry-date pr-row-date">{e.date}</span>
                       <span className="pr-row-tags">
                         {entryTags(e).map((t) => (
@@ -373,6 +421,19 @@ export function EntryList({
           onPublished={(failed) => {
             notPublished.current = failed;
             setReload((n) => n + 1);
+          }}
+        />
+      )}
+      {outboxOpen && <OutboxDialog outbox={outbox} onClose={() => setOutboxOpen(false)} />}
+      {crossing && (
+        <BulkReview
+          bridge={bridge}
+          siteId={siteId}
+          refs={crossing}
+          onClose={() => setCrossing(null)}
+          onQueued={() => {
+            void outbox.refresh();
+            setOutboxOpen(true);
           }}
         />
       )}
