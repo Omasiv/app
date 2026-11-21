@@ -7,7 +7,7 @@ The site's Settings > Site tab had grown into a grab bag: repository, git identi
 
 ## Decision
 Tabs by what they are about (`ui/app/src/settings/settingsTabs.ts`):
-- **Accounts** (sidebar group "Accounts & identities"; each tab is a page that stacks related sections, no second tab strip): **Git** (host accounts, identities), **Services** (object storage, atproto, **deploy hosts**: connect a hosting provider with a read-only token), **Library & Reader** (the two repositories).
+- **Accounts** (sidebar group "Accounts"; each tab is a page that stacks related sections, no second tab strip): **Git** (host accounts, identities), **Services** (object storage, atproto, **deploy hosts**: connect a hosting provider with a read-only token), **Library & Reader** (the two repositories).
 - **App** (this device): **Preferences** (theme, keyboard, sync cadence and the offline note).
 - **Site** (the open site, tab strip in the header): **General** (was "Site": repository, git identity, **live site address**, **how saves are kept**, remove), Collections, **Media** (sources, plus the storage chosen for each S3 target), **Deploy** (hosting project link, build marker), **Publishing** (publish to atproto; newsletters would go here), Feed, SEO.
 
@@ -15,3 +15,8 @@ Principle: credentials and connections that belong to the person are accounts; c
 
 ## Not done
 No data moved: all settings keep their storage (device-local or `pressroom.yml`), only where they are shown changed.
+
+## Services accounts (2026-11-21)
+
+Each service section on the Services page (atproto, fediverse; storage and deploy hosts follow) uses one pattern (`AccountSection`): a card of account rows (name, monospace identifier, which sites use it, status, Remove), an "Add …" row that opens the sign-in form in the card footer (open from the start when the section is empty), flow states in place of the field (waiting, pasted code, error), and removal confirmed inline under the row. An account a site uses can't be removed: the strip names the sites and links to the first. The design is the Services page of the redesign canvas. Not done yet: a "Signed out" state for fediverse accounts (the list can't tell without a network call), and moving object storage and deploy hosts onto the pattern.
+

@@ -96,7 +96,7 @@ test("in Settings the sidebar lists the sections in two groups and marks the ope
   const { onGo, user } = show({ accounts: [account, { ...(account as object), id: "b", authorEmail: "x@y.z" } as never] }, { kind: "settings", siteId: "s1", tab: "services" });
   const nav = within(screen.getByRole("navigation", { name: "Site" }));
   expect(nav.queryByRole("heading", { name: "Content" })).toBeNull();
-  for (const g of ["Accounts & identities", "App"]) expect(nav.getByRole("heading", { name: g })).toBeTruthy();
+  for (const g of ["Accounts", "App"]) expect(nav.getByRole("heading", { name: g })).toBeTruthy();
   expect(nav.getByText("2 accounts · 2 identities")).toBeTruthy();
   expect(nav.getByRole("button", { name: "Services" }).getAttribute("aria-current")).toBe("page");
   await user.click(nav.getByRole("button", { name: "Preferences" }));

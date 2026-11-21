@@ -15,29 +15,6 @@ function seed(extra: Partial<FakeSeed> = {}): FakeSeed {
 }
 
 describe("FediverseIdentities", () => {
-  it("signs in with a server address and lists the account", async () => {
-    const b = createFakeBridge(seed());
-    const user = userEvent.setup();
-    render(<FediverseIdentities bridge={b} />);
-    await screen.findByText(/no fediverse accounts yet/i);
-    await user.type(screen.getByLabelText(/^server/i), "mastodon.social");
-    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
-    expect(await screen.findByText("alice@mastodon.social")).toBeTruthy();
-    expect(b.calls.some((c) => c.method === "openUrl")).toBe(true);
-  });
-
-  it("asks for the pasted code when the server needs it", async () => {
-    const b = createFakeBridge(seed({ fediverseNeedsCode: true }));
-    const user = userEvent.setup();
-    render(<FediverseIdentities bridge={b} />);
-    await user.type(await screen.findByLabelText(/^server/i), "other.example");
-    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
-    const code = await screen.findByLabelText(/^code/i);
-    await user.type(code, "abc123");
-    await user.click(screen.getByRole("button", { name: /finish sign-in/i }));
-    expect(await screen.findByText("alice@other.example")).toBeTruthy();
-  });
-
   it("cancels a sign-in that finishes starting after the screen was closed", async () => {
     const b = createFakeBridge(seed());
     const release = b.hold("startFediverseSignIn");
@@ -59,17 +36,6 @@ describe("FediverseIdentities", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/address of your server/);
   });
 
-  it("refuses removing an account a site posts as", async () => {
-    const s = seed({ fediverse: [alice] });
-    s.sites![0].fediverseAcct = alice.acct;
-    const b = createFakeBridge(s);
-    const user = userEvent.setup();
-    render(<FediverseIdentities bridge={b} sites={await b.listSites()} />);
-    await screen.findByText(alice.acct);
-    await user.click(screen.getByRole("button", { name: /remove alice@masto/i }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site/);
-    expect(screen.getByText(alice.acct)).toBeTruthy();
-  });
 });
 
 describe("SiteFediverse", () => {

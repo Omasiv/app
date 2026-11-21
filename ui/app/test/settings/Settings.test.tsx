@@ -138,17 +138,19 @@ describe("Settings", () => {
     expect((await b.listSites())[0].atprotoDid).toBeUndefined();
   });
 
-  it("signs in with atproto and refuses removing an identity a site uses", async () => {
+  it("signs in with atproto and refuses removing an account a site uses", async () => {
     const s = seed();
     s.sites![0].atprotoDid = "did:plc:alicebskysocial";
     const { b, user } = await show("services", s);
-    const atp = within(await screen.findByRole("region", { name: "atproto" }));
-    await user.type(atp.getByLabelText(/^handle/i), "@alice.bsky.social");
-    await user.click(atp.getByRole("button", { name: /^sign in$/i }));
-    expect(await screen.findByText("@alice.bsky.social")).toBeTruthy();
+    const atp = within(await screen.findByRole("region", { name: "Bluesky and Standard.site" }));
+    await user.type(await atp.findByLabelText("Bluesky handle"), "@alice.bsky.social");
+    await user.click(atp.getByRole("button", { name: "Sign in" }));
+    expect(await atp.findByText("@alice.bsky.social")).toBeTruthy();
     expect(b.calls.some((c) => c.method === "openUrl")).toBe(true);
-    await user.click(screen.getByRole("button", { name: /remove @alice/i }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/used by a site/);
+    expect(await atp.findByText(`Used by ${s.sites![0].name}`)).toBeTruthy();
+    await user.click(atp.getByRole("button", { name: "Remove @alice.bsky.social" }));
+    expect(await atp.findByText(/post with this account|posts with this account/)).toBeTruthy();
+    expect(b.calls.some((c) => c.method === "removeAtproto")).toBe(false);
   });
 });
 

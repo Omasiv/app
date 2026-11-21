@@ -28,6 +28,8 @@ export interface AccountSettingsProps {
   syncCadence: SyncCadenceId;
   onSyncCadence(id: SyncCadenceId): void;
   onSitesChanged(): void;
+  /** Open a site's settings (the link when an account can't be removed because that site uses it). */
+  onOpenSite?(siteId: string): void;
 }
 
 type Part = "git" | "identities" | "storage" | "atproto" | "fediverse" | "deploy-hosts" | "library" | "reader" | "appearance" | "keyboard" | "sync";
@@ -38,8 +40,8 @@ const PAGES: Record<string, { part: Part; title: string; help?: string }[]> = {
   ],
   services: [
     { part: "storage", title: "Object storage", help: "S3-compatible buckets for large media. Secrets stay in the system keychain." },
-    { part: "atproto", title: "atproto", help: "Accounts for Standard.site documents and Bluesky posts." },
-    { part: "fediverse", title: "Fediverse", help: "Accounts on Mastodon and compatible servers, to post entries and read their replies." },
+    { part: "atproto", title: "Bluesky and Standard.site", help: "Accounts that publish Standard.site documents and post to Bluesky." },
+    { part: "fediverse", title: "Fediverse", help: "Mastodon and compatible servers, for posting entries and reading replies." },
     { part: "deploy-hosts", title: "Deploy hosts", help: "Hosting providers (Cloudflare) the app reads build status and logs from. Each site picks its project in its own Settings > Deploy." },
   ],
   library: [
@@ -70,8 +72,8 @@ export function AccountSettings(p: AccountSettingsProps) {
       case "git": return <GithubAccounts bridge={p.bridge} accounts={p.accounts} sites={p.sites} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} />;
       case "identities": return <GitIdentities bridge={p.bridge} accounts={p.accounts} sites={p.sites} onChanged={p.onAccountsChanged} onAdd={p.onAddGit} identitiesOnly />;
       case "storage": return <StorageIdentities bridge={p.bridge} sites={p.sites} />;
-      case "atproto": return <AtprotoIdentities bridge={p.bridge} sites={p.sites} />;
-      case "fediverse": return <FediverseIdentities bridge={p.bridge} sites={p.sites} />;
+      case "atproto": return <AtprotoIdentities bridge={p.bridge} sites={p.sites} onOpenSite={p.onOpenSite} />;
+      case "fediverse": return <FediverseIdentities bridge={p.bridge} sites={p.sites} onOpenSite={p.onOpenSite} />;
       case "deploy-hosts": return <DeployHostAccounts bridge={p.bridge} />;
       case "library": return <RepositorySettings bridge={p.bridge} accounts={p.accounts} kind="library" />;
       case "reader": return <RepositorySettings bridge={p.bridge} accounts={p.accounts} kind="reader" />;

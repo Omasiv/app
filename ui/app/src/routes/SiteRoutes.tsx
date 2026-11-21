@@ -230,6 +230,7 @@ export function SettingsRoute() {
         onAccountsChanged={c.setAccounts}
         onSitesChanged={() => void c.bridge.listSites().then(c.setSites, () => {})}
         onAddGit={() => c.go({ kind: "onboarding", step: "sign-in", fromSettings: s.siteId })}
+        onOpenSite={(id) => c.go({ kind: "settings", siteId: id, tab: "publishing" })}
         syncCadence={c.cadence} onSyncCadence={onCadence}
       />
     );
