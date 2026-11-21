@@ -326,7 +326,13 @@ function say(list: CrossDest[]): string {
 function CrossOutcomeNotice({ outcome: o }: { outcome: CrossOutcome }) {
   const where = destName(
     o.dest,
-    o.dest === "bluesky" ? "Bluesky" : o.dest === "micropub" ? "Micropub" : o.dest,
+    o.dest === "bluesky"
+      ? "Bluesky"
+      : o.dest === "micropub"
+        ? "Micropub"
+        : o.dest === "devto"
+          ? "dev.to"
+          : o.dest,
   );
   if (o.state === "posted")
     return (

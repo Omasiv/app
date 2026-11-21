@@ -66,6 +66,9 @@ func Load(site fs.FS) (Schema, error) {
 		if merr := loadMicropub(site, &s); merr != nil {
 			s.Micropub, s.MicropubError = nil, merr.Error()
 		}
+		if derr := loadDevto(site, &s); derr != nil {
+			s.Devto, s.DevtoError = nil, derr.Error()
+		}
 	}
 	return s, err
 }

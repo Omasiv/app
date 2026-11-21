@@ -6,6 +6,9 @@ import {
   type Bridge,
   type BlueskyCollection,
   type BlueskySiteStatus,
+  type DevtoCollection,
+  type DevtoIdentity,
+  type DevtoSiteStatus,
   type FediverseCollection,
   type FediverseIdentity,
   type FediverseSiteStatus,
@@ -19,22 +22,26 @@ import { DestRow, type DestTone } from "./DestRow";
 import { LinkPanel, StandardSitePanel } from "./StandardSitePanel";
 import { Card, Note, Sec } from "./ss";
 
-type Key = "std" | "link" | "bsky" | "fedi" | "micro";
+type Key = "std" | "link" | "bsky" | "fedi" | "micro" | "dev";
 
 interface Loaded {
   atp: AtprotoSiteStatus;
   bs: BlueskySiteStatus;
   fd: FediverseSiteStatus;
   mp: MicropubSiteStatus;
+  dt: DevtoSiteStatus;
   atpIds: AtprotoIdentity[];
   fedIds: FediverseIdentity[];
   mpIds: MicropubIdentity[];
+  dtIds: DevtoIdentity[];
   /** Each collection's field names, offered as post text values. */
   fieldNames: Record<string, string[]>;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const asColl = (c: BlueskyCollection | FediverseCollection | MicropubCollection): CrossColl => ({
+const asColl = (
+  c: BlueskyCollection | FediverseCollection | MicropubCollection | DevtoCollection,
+): CrossColl => ({
   ...c,
 });
 
@@ -58,20 +65,22 @@ export function OpenWeb({
   const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
-    const [atp, bs, fd, mp, atpIds, fedIds, mpIds] = await Promise.all([
+    const [atp, bs, fd, mp, dt, atpIds, fedIds, mpIds, dtIds] = await Promise.all([
       bridge.atprotoStatus(site.id),
       bridge.getBlueskySettings(site.id),
       bridge.getFediverseSettings(site.id),
       bridge.getMicropubSettings(site.id),
+      bridge.getDevtoSettings(site.id),
       bridge.listAtproto(),
       bridge.listFediverse(),
       bridge.listMicropub(),
+      bridge.listDevto(),
     ]);
     const fieldNames: Record<string, string[]> = {};
     for (const c of (await bridge.getSchema(site.id).catch(() => null))?.collections ?? []) {
       fieldNames[c.name] = c.fields.map((f) => f.name);
     }
-    setData({ atp, bs, fd, mp, atpIds, fedIds, mpIds, fieldNames });
+    setData({ atp, bs, fd, mp, dt, atpIds, fedIds, mpIds, dtIds, fieldNames });
   }, [bridge, site.id]);
   useEffect(() => {
     void load().catch((e) => setError(errorText(e)));
@@ -97,11 +106,13 @@ export function OpenWeb({
       <p className="pr-status">Loading…</p>
     );
   }
-  const { atp, bs, fd, mp, atpIds, fedIds, mpIds, fieldNames } = data;
+  const { atp, bs, fd, mp, dt, atpIds, fedIds, mpIds, dtIds, fieldNames } = data;
 
   const stdOn = !!atp.settings;
   const bsOn = !!bs.settings;
   const bsOut = bsOn && !bs.identity;
+  const dtOn = !!dt.settings;
+  const dtOut = dtOn && (!dt.identity || !!dt.identity.signedOut);
   const mpOn = !!mp.settings;
   const mpOut = mpOn && (!mp.identity || !!mp.identity.signedOut);
   const fdOn = !!fd.settings;
@@ -126,6 +137,7 @@ export function OpenWeb({
   const bsPosting = posting(bs.settings?.collections ?? {});
   const fdPosting = posting(fd.settings?.collections ?? {});
   const mpPosting = posting(mp.settings?.collections ?? {});
+  const dtPosting = posting(dt.settings?.collections ?? {});
   const mpHost =
     mp.identity?.label ??
     mp.settings?.endpoint.replace(/^https?:\/\//, "").replace(/\/.*$/, "") ??
@@ -353,6 +365,59 @@ export function OpenWeb({
               }}
               onTurnOff={async () => {
                 await bridge.disableMicropub(site.id);
+                setOpen("");
+                await saved();
+              }}
+              onDirty={setDirty}
+            />
+          </DestRow>
+          <DestRow
+            name="dev.to"
+            icon="D"
+            iconColor="#3b49df"
+            pill={dtOut ? "Signed out" : dt.problem ? "Fix needed" : dtOn ? "On" : "Off"}
+            tone={dt.problem ? "warn" : tone(dtOn, dtOut)}
+            fact={
+              dtOn
+                ? `${dtPosting.count} · ${dtPosting.how} · the whole entry`
+                : "Copy entries to dev.to with a link back to your site"
+            }
+            button={dtOn ? "Edit" : "Set up"}
+            extra={dtOut ? signInAgain : undefined}
+            open={open === "dev"}
+            onToggle={() => request("dev")}
+          >
+            <CrossPostPanel
+              key={version}
+              kind="devto"
+              name="dev.to"
+              on={dtOn}
+              accounts={dtIds.map((x) => ({ id: x.id, label: x.label }))}
+              current={dtOn ? "dev.to" : undefined}
+              signedOutAs={dtOut ? "dev.to" : undefined}
+              noAccount="No dev.to account on this device."
+              initial={{
+                url: (dt.settings ?? dt.suggestion).url,
+                collections: Object.fromEntries(
+                  Object.entries((dt.settings ?? dt.suggestion).collections).map(([k, c]) => [
+                    k,
+                    asColl(c),
+                  ]),
+                ),
+              }}
+              fieldNames={fieldNames}
+              preview={(input) => bridge.previewPostTemplate(site.id, input)}
+              invalid={dt.problem}
+              onOpenServices={onOpenServices}
+              onSave={async (input) => {
+                await bridge.saveDevtoSettings(site.id, {
+                  url: input.url,
+                  collections: input.collections as Record<string, DevtoCollection>,
+                });
+                await saved();
+              }}
+              onTurnOff={async () => {
+                await bridge.disableDevto(site.id);
                 setOpen("");
                 await saved();
               }}

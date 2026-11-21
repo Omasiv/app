@@ -4,6 +4,7 @@ import { useOnline } from "../sync";
 import { BlueskyDialog } from "./BlueskyDialog";
 import { FediversePost } from "./FediversePost";
 import { MicropubPost } from "./MicropubPost";
+import { DevtoPost } from "./DevtoPost";
 
 /** What each state reads as in the list. */
 const stateText: Record<CrossDest["state"], string> = {
@@ -59,6 +60,16 @@ export function CrosspostDialog({
   if (posting?.id === "micropub")
     return (
       <MicropubPost
+        bridge={bridge}
+        siteId={siteId}
+        entryRef={entryRef}
+        onCancel={() => setPosting(null)}
+        onDone={(p) => onPosted(posting, p.url)}
+      />
+    );
+  if (posting?.id === "devto")
+    return (
+      <DevtoPost
         bridge={bridge}
         siteId={siteId}
         entryRef={entryRef}

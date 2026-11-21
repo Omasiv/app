@@ -40,6 +40,9 @@ import type {
   FediverseIdentity,
   FediverseSettings,
   FediverseSiteStatus,
+  DevtoIdentity,
+  DevtoSettings,
+  DevtoSiteStatus,
   MicropubIdentity,
   MicropubSettings,
   MicropubSiteStatus,
@@ -123,6 +126,9 @@ import type { Atproto as BoundAtprotoSettings } from "../../bindings/github.com/
 import {
   BlueskySettingsInput as BoundBlueskyInput,
   FediverseSettingsInput as BoundFediverseInput,
+  DevtoSettingsInput as BoundDevtoInput,
+  DevtoIdentity as BoundDevto,
+  DevtoSiteStatus as BoundDevtoStatus,
   MicropubSettingsInput as BoundMicropubInput,
   MicropubPostInput as BoundMicropubPostInput,
   MicropubIdentity as BoundMicropub,
@@ -138,6 +144,7 @@ import type {
 import type {
   Bluesky as BoundBlueskySettings,
   Fediverse as BoundFediverseSettings,
+  Devto as BoundDevtoSettings,
   Micropub as BoundMicropubSettings,
 } from "../../bindings/github.com/webxsid/pressroom/core/schema";
 import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -185,6 +192,7 @@ const toSite = (s: BoundSite): SiteSummary => ({
   ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
   ...(s.fediverseAcct ? { fediverseAcct: s.fediverseAcct } : {}),
   ...(s.micropubEndpoint ? { micropubEndpoint: s.micropubEndpoint } : {}),
+  ...(s.devtoOn ? { devtoOn: true } : {}),
   ...(s.blueskyDid ? { blueskyDid: s.blueskyDid } : {}),
   ...(s.root ? { root: s.root } : {}),
   ...(s.liveUrl ? { liveUrl: s.liveUrl } : {}),
@@ -287,6 +295,35 @@ const toFediverseStatus = (s: BoundFediverseStatus): FediverseSiteStatus => ({
   ...(s.settings ? { settings: toFediverseSettings(s.settings) } : {}),
   suggestion: toFediverseSettings(s.suggestion),
   ...(s.identity ? { identity: toFediverse(s.identity) } : {}),
+  ...(s.problem ? { problem: s.problem } : {}),
+});
+const toDevto = (x: BoundDevto): DevtoIdentity => ({
+  id: x.id,
+  label: x.label,
+  createdAt: String(x.createdAt),
+  ...(x.signedOut ? { signedOut: true } : {}),
+});
+const toDevtoSettings = (d: BoundDevtoSettings): DevtoSettings => ({
+  url: d.url,
+  key: d.key,
+  collections: Object.fromEntries(
+    Object.entries(d.collections ?? {}).map(([k, c]) => [
+      k,
+      {
+        post: toPostMode(c?.post),
+        url: c?.url ?? "",
+        publish: !!c?.publish,
+        tags: !!c?.tags,
+        cover: !!c?.cover,
+      },
+    ]),
+  ),
+});
+const toDevtoStatus = (s: BoundDevtoStatus): DevtoSiteStatus => ({
+  on: s.on,
+  ...(s.settings ? { settings: toDevtoSettings(s.settings) } : {}),
+  suggestion: toDevtoSettings(s.suggestion),
+  ...(s.identity ? { identity: toDevto(s.identity) } : {}),
   ...(s.problem ? { problem: s.problem } : {}),
 });
 const toMicropub = (x: BoundMicropub): MicropubIdentity => ({
@@ -924,6 +961,34 @@ export const wailsBridge: Bridge = {
   },
   getEntryFediverse: async (siteId, ref) =>
     toEntryFediverse(await Service.GetEntryFediverse(siteId, new BoundEntryRef(ref))),
+  listDevto: async () => ((await Service.ListDevto()) ?? []).map(toDevto),
+  addDevto: async (key) => toDevto(await Service.AddDevto(key)),
+  removeDevto: (id) => Service.RemoveDevto(id),
+  getDevtoSettings: async (siteId) => toDevtoStatus(await Service.GetDevtoSettings(siteId)),
+  saveDevtoSettings: async (siteId, input) =>
+    toDevtoStatus(
+      await Service.SaveDevtoSettings(
+        siteId,
+        BoundDevtoInput.createFrom({ ...input, key: input.key ?? "" }),
+      ),
+    ),
+  disableDevto: (siteId) => Service.DisableDevto(siteId),
+  previewDevtoArticle: async (siteId, ref) => {
+    const r = await Service.PreviewDevtoArticle(siteId, new BoundEntryRef(ref));
+    return {
+      title: r.title,
+      markdown: r.markdown,
+      canonicalUrl: r.canonicalUrl,
+      tags: r.tags ?? [],
+      ...(r.cover ? { cover: r.cover } : {}),
+      publish: r.publish,
+      warnings: r.warnings ?? [],
+    };
+  },
+  postEntryToDevto: async (siteId, ref) => {
+    const r = await Service.PostEntryToDevto(siteId, new BoundEntryRef(ref));
+    return { url: r.url, id: r.id };
+  },
   listMicropub: async () => ((await Service.ListMicropub()) ?? []).map(toMicropub),
   addMicropub: async (endpoint, token) => toMicropub(await Service.AddMicropub(endpoint, token)),
   removeMicropub: (id) => Service.RemoveMicropub(id),

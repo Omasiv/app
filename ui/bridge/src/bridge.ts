@@ -39,6 +39,13 @@ import type {
   MicropubSiteStatus,
 } from "./types/micropub";
 import type {
+  DevtoIdentity,
+  DevtoPost,
+  DevtoPreview,
+  DevtoSettingsInput,
+  DevtoSiteStatus,
+} from "./types/devto";
+import type {
   AtprotoIdentity,
   AtprotoOutcome,
   AtprotoSettingsInput,
@@ -243,6 +250,17 @@ export interface Bridge {
   ): Promise<FediversePost>;
   /** The entry's post, with replies and counts from the server. */
   getEntryFediverse(siteId: string, ref: EntryRef): Promise<EntryFediverse>;
+  /** The dev.to account on this device: none or one (ADR 0059). */
+  listDevto(): Promise<DevtoIdentity[]>;
+  /** Signs in with an API key; dev.to checks it first. */
+  addDevto(key: string): Promise<DevtoIdentity>;
+  removeDevto(id: string): Promise<void>;
+  getDevtoSettings(siteId: string): Promise<DevtoSiteStatus>;
+  saveDevtoSettings(siteId: string, input: DevtoSettingsInput): Promise<DevtoSiteStatus>;
+  disableDevto(siteId: string): Promise<void>;
+  /** The article a published entry would post, with warnings. */
+  previewDevtoArticle(siteId: string, ref: EntryRef): Promise<DevtoPreview>;
+  postEntryToDevto(siteId: string, ref: EntryRef): Promise<DevtoPost>;
   /** Micropub accounts on this device (ADR 0058). */
   listMicropub(): Promise<MicropubIdentity[]>;
   /** Signs in with an endpoint and an access token; the server checks the token first. */

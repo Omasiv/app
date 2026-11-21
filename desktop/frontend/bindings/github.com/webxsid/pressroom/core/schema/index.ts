@@ -7,6 +7,8 @@ export {
     Bluesky,
     BlueskyCollection,
     Collection,
+    Devto,
+    DevtoCollection,
     Fediverse,
     FediverseCollection,
     Field,

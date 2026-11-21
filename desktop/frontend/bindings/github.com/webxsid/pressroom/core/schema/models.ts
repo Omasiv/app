@@ -275,6 +275,110 @@ export class Collection {
 }
 
 /**
+ * Devto is a site's dev.to cross-posting settings. The account is the device's
+ * one dev.to key, so the file names none.
+ */
+export class Devto {
+    /**
+     * the deployed site, https
+     */
+    "url": string;
+
+    /**
+     * frontmatter key
+     */
+    "key": string;
+    "collections": { [_ in string]?: DevtoCollection };
+
+    /** Creates a new Devto instance. */
+    constructor($$source: Partial<Devto> = {}) {
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("key" in $$source)) {
+            this["key"] = "";
+        }
+        if (!("collections" in $$source)) {
+            this["collections"] = {};
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Devto instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Devto {
+        const $$createField2_0 = $$createType7;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("collections" in $$parsedSource) {
+            $$parsedSource["collections"] = $$createField2_0($$parsedSource["collections"]);
+        }
+        return new Devto($$parsedSource as Partial<Devto>);
+    }
+}
+
+/**
+ * DevtoCollection is how one collection posts. Nothing is sent that is not
+ * asked for: without Publish the article is a draft on dev.to.
+ */
+export class DevtoCollection {
+    /**
+     * explicit, auto or off
+     */
+    "post": string;
+
+    /**
+     * path pattern on the site: /blog/{slug}/
+     */
+    "url": string;
+
+    /**
+     * publish at once instead of saving a draft
+     */
+    "publish": boolean;
+
+    /**
+     * send the entry's tags
+     */
+    "tags": boolean;
+
+    /**
+     * send the entry's image as the cover
+     */
+    "cover": boolean;
+
+    /** Creates a new DevtoCollection instance. */
+    constructor($$source: Partial<DevtoCollection> = {}) {
+        if (!("post" in $$source)) {
+            this["post"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("publish" in $$source)) {
+            this["publish"] = false;
+        }
+        if (!("tags" in $$source)) {
+            this["tags"] = false;
+        }
+        if (!("cover" in $$source)) {
+            this["cover"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DevtoCollection instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DevtoCollection {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DevtoCollection($$parsedSource as Partial<DevtoCollection>);
+    }
+}
+
+/**
  * Fediverse is a site's fediverse settings.
  */
 export class Fediverse {
@@ -324,7 +428,7 @@ export class Fediverse {
      * Creates a new Fediverse instance from a string or object.
      */
     static createFrom($$source: any = {}): Fediverse {
-        const $$createField4_0 = $$createType7;
+        const $$createField4_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField4_0($$parsedSource["collections"]);
@@ -470,7 +574,7 @@ export class Field {
      * Creates a new Field instance from a string or object.
      */
     static createFrom($$source: any = {}): Field {
-        const $$createField9_0 = $$createType8;
+        const $$createField9_0 = $$createType10;
         const $$createField11_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
@@ -676,7 +780,7 @@ export class Media {
      * Creates a new Media instance from a string or object.
      */
     static createFrom($$source: any = {}): Media {
-        const $$createField5_0 = $$createType10;
+        const $$createField5_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("s3" in $$parsedSource) {
             $$parsedSource["s3"] = $$createField5_0($$parsedSource["s3"]);
@@ -727,7 +831,7 @@ export class Micropub {
      * Creates a new Micropub instance from a string or object.
      */
     static createFrom($$source: any = {}): Micropub {
-        const $$createField3_0 = $$createType12;
+        const $$createField3_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
@@ -902,6 +1006,16 @@ export class Schema {
     "micropubError"?: string;
 
     /**
+     * Devto: .pressroom/devto.yml; nil = dev.to cross-posting is off.
+     */
+    "devto"?: Devto | null;
+
+    /**
+     * DevtoError: the dev.to file exists but is invalid (Devto is nil).
+     */
+    "devtoError"?: string;
+
+    /**
      * the first is the default; none: the site has no media folder known
      */
     "media"?: Media[];
@@ -930,14 +1044,15 @@ export class Schema {
      * Creates a new Schema instance from a string or object.
      */
     static createFrom($$source: any = {}): Schema {
-        const $$createField3_0 = $$createType14;
-        const $$createField4_0 = $$createType16;
-        const $$createField5_0 = $$createType18;
-        const $$createField7_0 = $$createType20;
-        const $$createField9_0 = $$createType22;
-        const $$createField11_0 = $$createType24;
-        const $$createField13_0 = $$createType26;
-        const $$createField14_0 = $$createType8;
+        const $$createField3_0 = $$createType16;
+        const $$createField4_0 = $$createType18;
+        const $$createField5_0 = $$createType20;
+        const $$createField7_0 = $$createType22;
+        const $$createField9_0 = $$createType24;
+        const $$createField11_0 = $$createType26;
+        const $$createField13_0 = $$createType28;
+        const $$createField15_0 = $$createType30;
+        const $$createField16_0 = $$createType10;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
@@ -957,11 +1072,14 @@ export class Schema {
         if ("micropub" in $$parsedSource) {
             $$parsedSource["micropub"] = $$createField11_0($$parsedSource["micropub"]);
         }
+        if ("devto" in $$parsedSource) {
+            $$parsedSource["devto"] = $$createField13_0($$parsedSource["devto"]);
+        }
         if ("media" in $$parsedSource) {
-            $$parsedSource["media"] = $$createField13_0($$parsedSource["media"]);
+            $$parsedSource["media"] = $$createField15_0($$parsedSource["media"]);
         }
         if ("warnings" in $$parsedSource) {
-            $$parsedSource["warnings"] = $$createField14_0($$parsedSource["warnings"]);
+            $$parsedSource["warnings"] = $$createField16_0($$parsedSource["warnings"]);
         }
         return new Schema($$parsedSource as Partial<Schema>);
     }
@@ -1009,24 +1127,28 @@ const $$createType2 = BlueskyCollection.createFrom;
 const $$createType3 = $Create.Map($Create.Any, $$createType2);
 const $$createType4 = Field.createFrom;
 const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = FediverseCollection.createFrom;
+const $$createType6 = DevtoCollection.createFrom;
 const $$createType7 = $Create.Map($Create.Any, $$createType6);
-const $$createType8 = $Create.Array($Create.Any);
-const $$createType9 = S3Config.createFrom;
-const $$createType10 = $Create.Nullable($$createType9);
-const $$createType11 = MicropubCollection.createFrom;
-const $$createType12 = $Create.Map($Create.Any, $$createType11);
-const $$createType13 = Collection.createFrom;
-const $$createType14 = $Create.Array($$createType13);
-const $$createType15 = File.createFrom;
+const $$createType8 = FediverseCollection.createFrom;
+const $$createType9 = $Create.Map($Create.Any, $$createType8);
+const $$createType10 = $Create.Array($Create.Any);
+const $$createType11 = S3Config.createFrom;
+const $$createType12 = $Create.Nullable($$createType11);
+const $$createType13 = MicropubCollection.createFrom;
+const $$createType14 = $Create.Map($Create.Any, $$createType13);
+const $$createType15 = Collection.createFrom;
 const $$createType16 = $Create.Array($$createType15);
-const $$createType17 = Atproto.createFrom;
-const $$createType18 = $Create.Nullable($$createType17);
-const $$createType19 = Fediverse.createFrom;
+const $$createType17 = File.createFrom;
+const $$createType18 = $Create.Array($$createType17);
+const $$createType19 = Atproto.createFrom;
 const $$createType20 = $Create.Nullable($$createType19);
-const $$createType21 = Bluesky.createFrom;
+const $$createType21 = Fediverse.createFrom;
 const $$createType22 = $Create.Nullable($$createType21);
-const $$createType23 = Micropub.createFrom;
+const $$createType23 = Bluesky.createFrom;
 const $$createType24 = $Create.Nullable($$createType23);
-const $$createType25 = Media.createFrom;
-const $$createType26 = $Create.Array($$createType25);
+const $$createType25 = Micropub.createFrom;
+const $$createType26 = $Create.Nullable($$createType25);
+const $$createType27 = Devto.createFrom;
+const $$createType28 = $Create.Nullable($$createType27);
+const $$createType29 = Media.createFrom;
+const $$createType30 = $Create.Array($$createType29);
