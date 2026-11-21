@@ -3,7 +3,7 @@ import { Button, Dialog, Spinner } from "@pressroom/components";
 import type { Bridge, Collection, EntrySummary } from "@pressroom/bridge";
 import { runBulk, type BulkAction, type BulkOutcome } from "./bulk";
 
-export type BulkKind = "tag" | "set" | "move" | "delete";
+export type BulkKind = "tag" | "set" | "move" | "delete" | "crossskip";
 
 export interface BulkFlowProps {
   kind: BulkKind;
@@ -12,6 +12,8 @@ export interface BulkFlowProps {
   collections: Collection[];
   bridge: Bridge;
   siteId: string;
+  /** The cross-post destinations a skip can name (id and name). */
+  crossDests?: Array<{ id: string; name: string }>;
   /** Closed. After a run: the paths of the entries that failed (they stay selected); after Cancel: nothing, the selection is kept. */
   onClose(failed?: string[]): void;
 }
@@ -28,6 +30,7 @@ export function BulkFlow({
   collections,
   bridge,
   siteId,
+  crossDests = [],
   onClose,
 }: BulkFlowProps) {
   const lists = collection.fields.filter((f) => f.type === "list");
@@ -35,6 +38,8 @@ export function BulkFlow({
   const [field, setField] = useState(kind === "tag" && lists.length === 1 ? lists[0].name : "");
   const [value, setValue] = useState("");
   const [target, setTarget] = useState("");
+  const [dest, setDest] = useState(crossDests.length === 1 ? crossDests[0].id : "");
+  const [skip, setSkip] = useState(true);
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const [outcomes, setOutcomes] = useState<BulkOutcome[] | null>(null);
 
@@ -48,6 +53,8 @@ export function BulkFlow({
           : null;
       case "move":
         return target ? { kind, collection: target } : null;
+      case "crossskip":
+        return dest ? { kind, dest, skip } : null;
       case "delete":
         return { kind };
     }
@@ -58,9 +65,11 @@ export function BulkFlow({
       ? `Tag ${plural(rows.length)}`
       : kind === "set"
         ? `Set a field on ${plural(rows.length)}`
-        : kind === "move"
-          ? `Move ${plural(rows.length)}`
-          : `Delete ${plural(rows.length)}?`;
+        : kind === "crossskip"
+          ? `Skip or un-skip cross-posts on ${plural(rows.length)}`
+          : kind === "move"
+            ? `Move ${plural(rows.length)}`
+            : `Delete ${plural(rows.length)}?`;
 
   const apply = async () => {
     if (!act) return;
@@ -130,6 +139,32 @@ export function BulkFlow({
                 <span>Value</span>
                 <input type="text" value={value} onChange={(e) => setValue(e.target.value)} />
               </label>
+            </>
+          )}
+          {kind === "crossskip" && (
+            <>
+              <label className="pr-field">
+                <span>Destination</span>
+                <select value={dest} onChange={(e) => setDest(e.target.value)}>
+                  <option value="">Choose a destination</option>
+                  {crossDests.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="pr-field">
+                <span>What to do</span>
+                <select
+                  value={skip ? "skip" : "unskip"}
+                  onChange={(e) => setSkip(e.target.value === "skip")}
+                >
+                  <option value="skip">Skip it for these entries</option>
+                  <option value="unskip">Un-skip it for these entries</option>
+                </select>
+              </label>
+              <p>Each becomes a draft; skipping is saved in the entry and kept when you publish.</p>
             </>
           )}
           {kind === "move" && (

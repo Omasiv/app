@@ -155,6 +155,12 @@ export function EntryList({
   const [bulk, setBulk] = useState<{ kind: BulkKind; rows: EntrySummary[] } | null>(null);
   // While a dialog is open the list's own shortcuts stand aside, so they cannot change what it applies to.
   const dialogOpen = !!bulk || !!many || !!crossing || outboxOpen;
+  // The destinations any entry here has, for a bulk skip to name.
+  const crossDests = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const l of Object.values(cross)) for (const d of l) m.set(d.id, d.name);
+    return [...m].map(([id, name]) => ({ id, name }));
+  }, [cross]);
   const startBulk = (kind: BulkKind) =>
     setBulk({ kind, rows: shown.filter((e) => sel.has(e.ref.path)) });
   useCommands([
@@ -300,6 +306,9 @@ export function EntryList({
                 onSetField={() => startBulk("set")}
                 onDelete={() => startBulk("delete")}
                 onPublish={() => void publishSelected()}
+                onCrossSkip={
+                  Object.keys(cross).length > 0 ? () => startBulk("crossskip") : undefined
+                }
                 onCrossPost={
                   Object.keys(cross).length > 0
                     ? () => setCrossing(shown.filter((e) => sel.has(e.ref.path)).map((e) => e.ref))
@@ -445,6 +454,7 @@ export function EntryList({
           collections={collections}
           bridge={bridge}
           siteId={siteId}
+          crossDests={crossDests}
           onClose={(failed) => {
             setBulk(null);
             if (failed) {

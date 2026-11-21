@@ -18,6 +18,8 @@ export interface CrossItem {
   extra?: ReactNode;
   /** The destination's settings, shown in the detail pane when it is selected. */
   panel: ReactNode;
+  /** Sends the destination what it missed; shown under the settings once it is set up. */
+  catchUp?: ReactNode;
 }
 
 /**
@@ -63,6 +65,7 @@ export function CrossPostSettings({
         {open ? (
           <div role="group" aria-label={`${open.name} settings`} className="ow-panel xs-pane">
             {open.panel}
+            {open.catchUp}
           </div>
         ) : (
           <p className="xs-hint">Pick a destination to see what it sends and when.</p>

@@ -170,6 +170,32 @@ describe("the list's cross-post column and Outbox", () => {
     expect((go as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("Skip cross-post… saves a skip into each selected entry, and un-skipping removes it", async () => {
+    const b = createFakeBridge(seed("explicit", "off"));
+    const user = userEvent.setup();
+    show(b);
+    await pickFirst(user);
+    await user.click(await screen.findByRole("button", { name: "Skip cross-post…" }));
+    const flow = await screen.findByRole("dialog");
+    await user.selectOptions(within(flow).getByLabelText("Destination"), "Bluesky");
+    await user.click(within(flow).getByRole("button", { name: "Apply" }));
+    expect(await within(flow).findByText(/1 done/)).toBeTruthy();
+    const first = (await b.listEntries("site1", "posts")).entries[0];
+    expect((await b.getEntry("site1", first.ref)).fields.crosspost).toEqual({ bluesky: false });
+    await user.click(within(flow).getByRole("button", { name: "Close" }));
+    // a skip is part of the draft; the list shows it once published
+    expect(await screen.findByText("Draft")).toBeTruthy();
+
+    await pickFirst(user);
+    await user.click(await screen.findByRole("button", { name: "Skip cross-post…" }));
+    const again = await screen.findByRole("dialog");
+    await user.selectOptions(within(again).getByLabelText("Destination"), "Bluesky");
+    await user.selectOptions(within(again).getByLabelText("What to do"), "unskip");
+    await user.click(within(again).getByRole("button", { name: "Apply" }));
+    expect(await within(again).findByText(/1 done/)).toBeTruthy();
+    expect((await b.getEntry("site1", first.ref)).fields.crosspost).toBeUndefined();
+  });
+
   it("no Cross-post… button when the site cross-posts nowhere", async () => {
     show(createFakeBridge(seed("off", "off")));
     await pickFirst(userEvent.setup());
