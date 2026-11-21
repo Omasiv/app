@@ -25,6 +25,8 @@ The Publish dialog had a checkbox for the fediverse, and one for Bluesky was nex
 - **The skip is read from the published entry on the core side**: the review shows the draft's skip, the publish pushes it, and the core reads the entry after the push, so the skip and the post decision always come from the same file.
 - **`signedout` is also an outcome** for an automatic destination whose account is not on this device, so the review can say where to sign in.
 - A skip set from the review makes the entry a draft if it was not one; it is published with the entry.
+- **Publishing a deletion posts nothing** (the entry is no longer a file on the publish branch), and **a duplicate drops the original's Bluesky and fediverse links** as it already dropped the atproto one, so a copy is its own entry that posts on its own. A moved entry keeps its links, so it is not posted again.
+- **`SaveDirect` does not cross-post.** It edits an already published entry without a draft; posting from there is Cross-post…, as for any published entry.
 
 ## Consequences
 
