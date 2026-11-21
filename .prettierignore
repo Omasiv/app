@@ -1,0 +1,14 @@
+# Generated or someone else's files: never reformatted by hand or by Prettier.
+desktop/frontend/bindings/
+core/schema/models.ts
+pnpm-lock.yaml
+dist/
+node_modules/
+
+# Prose and fixtures keep their own layout.
+*.md
+docs/
+spec/
+examples/
+.handoff/
+.superpowers/

@@ -10,7 +10,10 @@
     "typecheck": "pnpm --filter ./desktop/frontend exec tsc --noEmit && tsc -p tsconfig.ui.json",
     "test:go": "pnpm build:frontend && go test ./core/... ./desktop/...",
     "test": "pnpm test:go && pnpm typecheck && pnpm test:ui",
-    "test:ui": "vitest run"
+    "test:ui": "vitest run",
+    "format": "prettier --write . && pnpm format:go",
+    "format:go": "golines -w -m 100 -t 4 --base-formatter=gofumpt core desktop tools",
+    "format:check": "prettier --check . && test -z \"$(gofumpt -l core desktop tools)\""
   },
   "devDependencies": {
     "@testing-library/dom": "10.4.2",
@@ -20,6 +23,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "jsdom": "30.1.3",
+    "prettier": "3.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "5.9.3",
