@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { DeployHost, DeployHostAccounts } from "../../src/settings/DeployHost";
@@ -18,6 +18,50 @@ describe("Deploy hosts (account settings)", () => {
     expect(await screen.findByText("Connected")).toBeTruthy();
     await u.click(screen.getByRole("button", { name: "Remove token" }));
     expect(await screen.findByLabelText("Cloudflare API token")).toBeTruthy();
+  });
+});
+
+describe("Deploy hosts: the sites using each host", () => {
+  it("says no site is linked yet, and where to link one", async () => {
+    const bridge = createFakeBridge(sampleSeed());
+    await bridge.saveDeployHostToken("cloudflare-pages", "good-token");
+    render(<DeployHostAccounts bridge={bridge} sites={await bridge.listSites()} />);
+    expect(await screen.findByText("No site is linked to a project yet.")).toBeTruthy();
+    expect(screen.getByText(/Pick one in a site's Settings > Deploy/)).toBeTruthy();
+  });
+
+  it("lists each site with the project it deploys to, and opens that site's Deploy settings", async () => {
+    const bridge = createFakeBridge(sampleSeed());
+    await bridge.saveDeployHostToken("cloudflare-pages", "good-token");
+    const sites = await bridge.listSites();
+    await bridge.linkDeployHost(sites[0]!.id, { host: "cloudflare-pages", accountId: "acc1", accountName: "Me", project: "blog", kind: "pages", domain: "blog.pages.dev" });
+    const open = vi.fn();
+    render(<DeployHostAccounts bridge={bridge} sites={sites} onOpenSite={open} />);
+    const list = within(await screen.findByRole("list", { name: "Sites using Cloudflare" }));
+    const row = within(list.getByRole("listitem"));
+    expect(row.getByText(sites[0]!.name)).toBeTruthy();
+    expect(row.getByText("blog · blog.pages.dev")).toBeTruthy();
+    expect(screen.queryByText("No site is linked to a project yet.")).toBeNull();
+    await userEvent.click(row.getByRole("button", { name: `Open ${sites[0]!.name} settings` }));
+    expect(open).toHaveBeenCalledWith(sites[0]!.id, "deploy");
+  });
+
+  it("marks a Worker, and leaves unlinked sites out", async () => {
+    const bridge = createFakeBridge(sampleSeed());
+    await bridge.saveDeployHostToken("cloudflare-pages", "good-token");
+    const sites = await bridge.listSites();
+    await bridge.linkDeployHost(sites[0]!.id, { host: "cloudflare-pages", accountId: "acc1", accountName: "Me", project: "site-worker", kind: "worker", tag: "t1", domain: "" });
+    render(<DeployHostAccounts bridge={bridge} sites={[...sites, { ...sites[0]!, id: "other", name: "Not linked" }]} />);
+    const list = within(await screen.findByRole("list", { name: "Sites using Cloudflare" }));
+    expect(list.getByText("site-worker (Worker)")).toBeTruthy();
+    expect(list.queryByText("Not linked")).toBeNull();
+  });
+
+  it("shows no list for a host that isn't connected", async () => {
+    const bridge = createFakeBridge(sampleSeed());
+    render(<DeployHostAccounts bridge={bridge} sites={await bridge.listSites()} />);
+    await screen.findByLabelText("Cloudflare API token");
+    expect(screen.queryByRole("list", { name: /Sites using/ })).toBeNull();
   });
 });
 

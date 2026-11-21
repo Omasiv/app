@@ -29,7 +29,7 @@ export interface AccountSettingsProps {
   onSyncCadence(id: SyncCadenceId): void;
   onSitesChanged(): void;
   /** Open a site's settings (the link when an account can't be removed because that site uses it). */
-  onOpenSite?(siteId: string): void;
+  onOpenSite?(siteId: string, tab?: "deploy"): void;
 }
 
 type Part = "git" | "identities" | "storage" | "atproto" | "fediverse" | "deploy-hosts" | "library" | "reader" | "appearance" | "keyboard" | "sync";
@@ -74,7 +74,7 @@ export function AccountSettings(p: AccountSettingsProps) {
       case "storage": return <StorageIdentities bridge={p.bridge} sites={p.sites} />;
       case "atproto": return <AtprotoIdentities bridge={p.bridge} sites={p.sites} onOpenSite={p.onOpenSite} />;
       case "fediverse": return <FediverseIdentities bridge={p.bridge} sites={p.sites} onOpenSite={p.onOpenSite} />;
-      case "deploy-hosts": return <DeployHostAccounts bridge={p.bridge} />;
+      case "deploy-hosts": return <DeployHostAccounts bridge={p.bridge} sites={p.sites} onOpenSite={p.onOpenSite} />;
       case "library": return <RepositorySettings bridge={p.bridge} accounts={p.accounts} kind="library" />;
       case "reader": return <RepositorySettings bridge={p.bridge} accounts={p.accounts} kind="reader" />;
       case "keyboard": return <KeyboardShortcuts />;

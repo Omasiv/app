@@ -131,3 +131,39 @@
 .pr-acct-form input::placeholder {
   color: var(--faint);
 }
+
+/* Deploy hosts: which sites deploy to a connected host, and to which project. */
+.pr-host-sites {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.pr-host-sites li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+}
+
+.pr-host-sites li + li {
+  border-top: 1px solid var(--line);
+}
+
+.pr-host-sites li .pr-muted {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pr-host-empty {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--muted);
+}
