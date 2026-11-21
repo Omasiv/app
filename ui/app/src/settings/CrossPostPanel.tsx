@@ -469,7 +469,7 @@ export function CrossPostPanel({
                         </span>
                       </div>
                     ) : kind === "micropub" ? (
-                      <div className="ow-opt">
+                      <div className="ow-opt col">
                         <label>
                           <input
                             type="checkbox"
