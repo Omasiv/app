@@ -9,6 +9,7 @@ export * from "./types/queue";
 export * from "./types/media";
 export * from "./types/atproto";
 export * from "./types/fediverse";
+export * from "./types/micropub";
 export * from "./types/bluesky";
 export * from "./types/crosspost";
 export * from "./types/feed";

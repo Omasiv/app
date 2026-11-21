@@ -31,6 +31,14 @@ import type {
   FediverseSiteStatus,
 } from "./types/fediverse";
 import type {
+  MicropubIdentity,
+  MicropubPost,
+  MicropubPostInput,
+  MicropubPreview,
+  MicropubSettingsInput,
+  MicropubSiteStatus,
+} from "./types/micropub";
+import type {
   AtprotoIdentity,
   AtprotoOutcome,
   AtprotoSettingsInput,
@@ -235,6 +243,21 @@ export interface Bridge {
   ): Promise<FediversePost>;
   /** The entry's post, with replies and counts from the server. */
   getEntryFediverse(siteId: string, ref: EntryRef): Promise<EntryFediverse>;
+  /** Micropub accounts on this device (ADR 0058). */
+  listMicropub(): Promise<MicropubIdentity[]>;
+  /** Signs in with an endpoint and an access token; the server checks the token first. */
+  addMicropub(endpoint: string, token: string): Promise<MicropubIdentity>;
+  removeMicropub(id: string): Promise<void>;
+  getMicropubSettings(siteId: string): Promise<MicropubSiteStatus>;
+  saveMicropubSettings(siteId: string, input: MicropubSettingsInput): Promise<MicropubSiteStatus>;
+  disableMicropub(siteId: string): Promise<void>;
+  /** The suggested post for a published entry. */
+  previewMicropubPost(siteId: string, ref: EntryRef): Promise<MicropubPreview>;
+  postEntryToMicropub(
+    siteId: string,
+    ref: EntryRef,
+    input: MicropubPostInput,
+  ): Promise<MicropubPost>;
   listStorage(): Promise<StorageIdentity[]>;
   addStorage(req: AddStorageRequest): Promise<StorageIdentity>;
   updateStorage(id: string, update: StorageUpdate): Promise<StorageIdentity>;

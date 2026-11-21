@@ -33,6 +33,8 @@ import type {
   FediverseReply,
   FediverseCounts,
   EntryFediverse,
+  MicropubIdentity,
+  MicropubSettings,
   AtprotoOutcome,
   DeployStatus,
   DraftChanges,
@@ -85,6 +87,10 @@ export interface FakeSeed {
   fediverse?: FediverseIdentity[];
   /** Site ID -> fediverse settings, as if turned on. */
   fediverseSites?: Record<string, FediverseSettings>;
+  /** Micropub accounts signed in on this device. */
+  micropub?: MicropubIdentity[];
+  /** Site ID -> Micropub settings, as if turned on. */
+  micropubSites?: Record<string, MicropubSettings>;
   /** Site ID -> Bluesky cross-post settings, as if turned on. */
   blueskySites?: Record<string, BlueskySettings>;
   /** The server refuses the usual redirect: sign-in needs the pasted code. */
@@ -574,6 +580,38 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       on: !!b,
       ...(b ? { settings: clone(b) } : {}),
       suggestion: blueskySuggestion(siteId),
+      ...(x ? { identity: clone(x) } : {}),
+    };
+  };
+  let micropub: MicropubIdentity[] = clone(seed.micropub ?? []);
+  const micropubSites = new Map<string, MicropubSettings>(
+    Object.entries(clone(seed.micropubSites ?? {})),
+  );
+  const micropubPosts = new Map<string, string>(); // siteId + path -> post address
+  let micropubN = 0;
+  const micropubStatus = (siteId: string) => {
+    const m = micropubSites.get(siteId);
+    const x = m && micropub.find((y) => y.endpoint === m.endpoint);
+    return {
+      on: !!m,
+      ...(m ? { settings: clone(m) } : {}),
+      suggestion: {
+        endpoint: "",
+        url: "",
+        key: "micropub",
+        collections: Object.fromEntries(
+          (schemas[siteId]?.collections ?? []).map((c) => [
+            c.name,
+            {
+              post: "off" as const,
+              url: `/${c.name}/{slug}/`,
+              template: "{title} {url}",
+              title: false,
+              tags: false,
+            },
+          ]),
+        ),
+      },
       ...(x ? { identity: clone(x) } : {}),
     };
   };
@@ -1215,6 +1253,84 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     disableAtproto: async (siteId) => {
       if (!atprotoSites.delete(siteId)) throw new Error("atproto is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: undefined } : s));
+    },
+    listMicropub: async () => clone(micropub),
+    addMicropub: async (endpoint, token) => {
+      if (!/^https:\/\/[^/]+/.test(endpoint.trim()))
+        throw new Error(
+          "the Micropub endpoint must be an https address, like https://micro.blog/micropub",
+        );
+      if (!token.trim()) throw new Error("paste the access token the server gave you");
+      if (token.trim() === "wrong") throw new Error("the server refused this token");
+      const url = endpoint.trim();
+      const have = micropub.find((y) => y.endpoint === url);
+      if (have) return clone(have);
+      const x: MicropubIdentity = {
+        id: `mp${++micropubN}`,
+        endpoint: url,
+        label: url.replace(/^https:\/\//, "").replace(/\/.*$/, ""),
+        createdAt: "2026-11-22T00:00:00Z",
+      };
+      micropub = [...micropub, x];
+      return clone(x);
+    },
+    removeMicropub: async (id) => {
+      const x = micropub.find((y) => y.id === id);
+      if (!x) throw new Error("not found");
+      const users = sites.filter((s) => s.micropubEndpoint === x.endpoint).map((s) => s.name);
+      if (users.length)
+        throw new Error(
+          `api: remove Micropub account: Micropub account is used by a site: ${users.join(", ")}`,
+        );
+      micropub = micropub.filter((y) => y.id !== id);
+    },
+    getMicropubSettings: async (siteId) => micropubStatus(siteId),
+    saveMicropubSettings: async (siteId, input) => {
+      site(siteId);
+      const cur = micropubSites.get(siteId);
+      const x = input.identityId ? micropub.find((y) => y.id === input.identityId) : undefined;
+      if (input.identityId && !x)
+        throw new Error("api: save Micropub settings: account: not found");
+      const endpoint = x?.endpoint ?? cur?.endpoint;
+      if (!endpoint) throw new Error("choose the account to post as");
+      const url = (input.url.trim() || cur?.url || "").replace(/\/$/, "");
+      if (!url)
+        throw new Error("enter the site's address (https://…), so posts can link to entries");
+      micropubSites.set(siteId, {
+        endpoint,
+        url,
+        key: cur?.key ?? (input.key || "micropub"),
+        collections: clone(input.collections),
+      });
+      sites = sites.map((s) => (s.id === siteId ? { ...s, micropubEndpoint: endpoint } : s));
+      return micropubStatus(siteId);
+    },
+    disableMicropub: async (siteId) => {
+      if (!micropubSites.delete(siteId))
+        throw new Error("Micropub posting is not turned on for this site");
+      sites = sites.map((s) => (s.id === siteId ? { ...s, micropubEndpoint: undefined } : s));
+    },
+    previewMicropubPost: async (siteId, ref) => {
+      const m = micropubSites.get(siteId);
+      const c = m?.collections[ref.collection];
+      if (!m) throw new Error("Micropub posting is not turned on for this site");
+      if (!c || !postsOn(c.post)) throw new Error("this collection does not post to Micropub");
+      const e = main[siteId]?.[ref.path];
+      const slug = ref.path.replace(/^.*\//, "").replace(/\.[^.]*$/, "");
+      const title = String(e?.fields.title ?? slug);
+      const link = m.url + c.url.replace("{slug}", slug);
+      const text = c.template.replace("{title}", title).replace("{url}", link).trim();
+      return { text, link, title, name: c.title, tags: [], limit: 0 };
+    },
+    postEntryToMicropub: async (siteId, ref, input) => {
+      const m = micropubSites.get(siteId);
+      if (!m) throw new Error("Micropub posting is not turned on for this site");
+      const k = `${siteId}\0${ref.path}`;
+      if (micropubPosts.has(k)) throw new Error("this entry is already posted to Micropub");
+      if (!input.text.trim()) throw new Error("write something to post");
+      const url = `${m.url}/posted/${++micropubN}`;
+      micropubPosts.set(k, url);
+      return { url };
     },
     listFediverse: async () => clone(fediverse),
     startFediverseSignIn: async (instance) => {
@@ -3040,6 +3156,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           st.post?.url,
         );
       }
+      const mp = micropubSites.get(siteId);
+      if (mp) {
+        const url = micropubPosts.get(`${siteId}\0${ref.path}`);
+        add(
+          "micropub",
+          "Micropub",
+          mp.collections[ref.collection]?.post ?? "off",
+          url ? "posted" : micropub.some((y) => y.endpoint === mp.endpoint) ? "ready" : "signedout",
+          url,
+        );
+      }
       return { key: "crosspost", destinations };
     },
     getEntryBluesky: async (siteId, ref): Promise<EntryBluesky> => {
@@ -3069,7 +3196,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const e = Object.values(main[siteId] ?? {}).find(
         (x) => x.ref.collection === input.collection,
       );
-      const limit = input.kind === "fediverse" ? 500 : 300;
+      const limit = input.kind === "fediverse" ? 500 : input.kind === "micropub" ? 0 : 300;
       const value = (name: string, body: string): string => {
         if (!e) return name === "url" ? `${input.siteUrl}/your-entry/` : `[${name}]`;
         if (name === "title") return String(e.fields.title ?? e.slug);
@@ -3087,7 +3214,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       let body = e?.body.trim() ?? "The text of your entry goes here.";
       let text = make(body);
       // The real core cuts the body first, at a word, and keeps the link whole.
-      while ([...text].length > limit && body !== "") {
+      while (limit > 0 && [...text].length > limit && body !== "") {
         const cut = body.slice(0, Math.max(0, body.length - ([...text].length - limit) - 1));
         body = cut.replace(/\s+\S*$/, "").trimEnd();
         text = make(body ? `${body}…` : "");

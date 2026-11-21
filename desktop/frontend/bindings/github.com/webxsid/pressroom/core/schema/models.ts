@@ -686,6 +686,116 @@ export class Media {
 }
 
 /**
+ * Micropub is a site's Micropub cross-posting settings.
+ */
+export class Micropub {
+    /**
+     * the Micropub endpoint, https
+     */
+    "endpoint": string;
+
+    /**
+     * the deployed site, https
+     */
+    "url": string;
+
+    /**
+     * frontmatter key
+     */
+    "key": string;
+    "collections": { [_ in string]?: MicropubCollection };
+
+    /** Creates a new Micropub instance. */
+    constructor($$source: Partial<Micropub> = {}) {
+        if (!("endpoint" in $$source)) {
+            this["endpoint"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("key" in $$source)) {
+            this["key"] = "";
+        }
+        if (!("collections" in $$source)) {
+            this["collections"] = {};
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Micropub instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Micropub {
+        const $$createField3_0 = $$createType12;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("collections" in $$parsedSource) {
+            $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
+        }
+        return new Micropub($$parsedSource as Partial<Micropub>);
+    }
+}
+
+/**
+ * MicropubCollection is how one collection posts.
+ */
+export class MicropubCollection {
+    /**
+     * explicit, auto or off
+     */
+    "post": string;
+
+    /**
+     * path pattern on the site: /blog/{slug}/
+     */
+    "url": string;
+
+    /**
+     * the post's content
+     */
+    "template": string;
+
+    /**
+     * also send the entry's title as the post's name
+     */
+    "title": boolean;
+
+    /**
+     * also send the entry's tags as categories
+     */
+    "tags": boolean;
+
+    /** Creates a new MicropubCollection instance. */
+    constructor($$source: Partial<MicropubCollection> = {}) {
+        if (!("post" in $$source)) {
+            this["post"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("template" in $$source)) {
+            this["template"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = false;
+        }
+        if (!("tags" in $$source)) {
+            this["tags"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MicropubCollection instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MicropubCollection {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MicropubCollection($$parsedSource as Partial<MicropubCollection>);
+    }
+}
+
+/**
  * S3Config is an S3-compatible bucket. The endpoint, region and keys belong
  * to a storage identity on each device (ADR 0015); an endpoint here only
  * says which identities fit.
@@ -782,6 +892,16 @@ export class Schema {
     "blueskyError"?: string;
 
     /**
+     * .pressroom/micropub.yml; nil = Micropub cross-posting is off
+     */
+    "micropub"?: Micropub | null;
+
+    /**
+     * MicropubError: the Micropub file exists but is invalid (Micropub is nil).
+     */
+    "micropubError"?: string;
+
+    /**
      * the first is the default; none: the site has no media folder known
      */
     "media"?: Media[];
@@ -810,13 +930,14 @@ export class Schema {
      * Creates a new Schema instance from a string or object.
      */
     static createFrom($$source: any = {}): Schema {
-        const $$createField3_0 = $$createType12;
-        const $$createField4_0 = $$createType14;
-        const $$createField5_0 = $$createType16;
-        const $$createField7_0 = $$createType18;
-        const $$createField9_0 = $$createType20;
-        const $$createField11_0 = $$createType22;
-        const $$createField12_0 = $$createType8;
+        const $$createField3_0 = $$createType14;
+        const $$createField4_0 = $$createType16;
+        const $$createField5_0 = $$createType18;
+        const $$createField7_0 = $$createType20;
+        const $$createField9_0 = $$createType22;
+        const $$createField11_0 = $$createType24;
+        const $$createField13_0 = $$createType26;
+        const $$createField14_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
@@ -833,11 +954,14 @@ export class Schema {
         if ("bluesky" in $$parsedSource) {
             $$parsedSource["bluesky"] = $$createField9_0($$parsedSource["bluesky"]);
         }
+        if ("micropub" in $$parsedSource) {
+            $$parsedSource["micropub"] = $$createField11_0($$parsedSource["micropub"]);
+        }
         if ("media" in $$parsedSource) {
-            $$parsedSource["media"] = $$createField11_0($$parsedSource["media"]);
+            $$parsedSource["media"] = $$createField13_0($$parsedSource["media"]);
         }
         if ("warnings" in $$parsedSource) {
-            $$parsedSource["warnings"] = $$createField12_0($$parsedSource["warnings"]);
+            $$parsedSource["warnings"] = $$createField14_0($$parsedSource["warnings"]);
         }
         return new Schema($$parsedSource as Partial<Schema>);
     }
@@ -890,15 +1014,19 @@ const $$createType7 = $Create.Map($Create.Any, $$createType6);
 const $$createType8 = $Create.Array($Create.Any);
 const $$createType9 = S3Config.createFrom;
 const $$createType10 = $Create.Nullable($$createType9);
-const $$createType11 = Collection.createFrom;
-const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = File.createFrom;
+const $$createType11 = MicropubCollection.createFrom;
+const $$createType12 = $Create.Map($Create.Any, $$createType11);
+const $$createType13 = Collection.createFrom;
 const $$createType14 = $Create.Array($$createType13);
-const $$createType15 = Atproto.createFrom;
-const $$createType16 = $Create.Nullable($$createType15);
-const $$createType17 = Fediverse.createFrom;
+const $$createType15 = File.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = Atproto.createFrom;
 const $$createType18 = $Create.Nullable($$createType17);
-const $$createType19 = Bluesky.createFrom;
+const $$createType19 = Fediverse.createFrom;
 const $$createType20 = $Create.Nullable($$createType19);
-const $$createType21 = Media.createFrom;
-const $$createType22 = $Create.Array($$createType21);
+const $$createType21 = Bluesky.createFrom;
+const $$createType22 = $Create.Nullable($$createType21);
+const $$createType23 = Micropub.createFrom;
+const $$createType24 = $Create.Nullable($$createType23);
+const $$createType25 = Media.createFrom;
+const $$createType26 = $Create.Array($$createType25);

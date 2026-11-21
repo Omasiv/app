@@ -529,6 +529,10 @@ button.ow-chip:focus-visible {
   background: #2252b8;
 }
 
+.ow-av.micropub {
+  background: #b5532a;
+}
+
 .ow-av.fediverse {
   background: #5b4b8a;
 }
