@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { errorText, type Bridge, type MicropubIdentity, type SiteSummary } from "@pressroom/bridge";
-import { siteNames } from "./AccountSection";
+import { AccountRowView, type AccountRow } from "./AccountSection";
 
 /** Micropub accounts on this device: an endpoint and the access token the server gave you. */
 export function MicropubIdentities({
@@ -18,6 +18,8 @@ export function MicropubIdentities({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const id = useId();
 
   useEffect(() => {
     let live = true;
@@ -38,6 +40,7 @@ export function MicropubIdentities({
       setItems((l) => [...(l ?? []).filter((y) => y.id !== x.id), x]);
       setEndpoint("");
       setToken("");
+      setOpen(false);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -63,118 +66,119 @@ export function MicropubIdentities({
     ) : (
       <p className="pr-status">Loading…</p>
     );
+  const row = (x: MicropubIdentity): AccountRow => ({
+    id: x.id,
+    name: x.label,
+    sub: x.endpoint,
+    avatar: "µ",
+    sites: sites
+      .filter((s) => s.micropubEndpoint === x.endpoint)
+      .map((s) => ({ id: s.id, name: s.name })),
+    blocked: {
+      text: "A site posts to this account.",
+      help: "Turn Micropub off in that site's settings first, then you can remove it.",
+    },
+    keeps: "The token is deleted here. Nothing on the server changes.",
+    ...(x.signedOut
+      ? {
+          reauth: {
+            value: x.endpoint,
+            label: "Signed out",
+            note: "The token is missing or was refused. Add it again below.",
+          },
+        }
+      : {}),
+  });
+  const formShown = items.length === 0 || open;
   return (
-    <div>
-      <ul className="pr-acct-list">
-        {items.map((x) => {
-          const users = sites.filter((s) => s.micropubEndpoint === x.endpoint);
-          return (
-            <li key={x.id} className="pr-acct-row">
-              <span className="pr-avatar pr-avatar-md pr-avatar-at" aria-hidden="true">
-                µ
-              </span>
-              <span className="pr-acct-main">
-                <strong>{x.label}</strong>
-                <span className="pr-sub">{x.endpoint}</span>
-                <span className="pr-acct-uses">
-                  {users.length ? `Used by ${siteNames(users)}` : "Not used by any site yet"}
+    <div className="pr-module pr-acct">
+      {items.length > 0 && (
+        <ul className="pr-acct-list">
+          {items.map((x) => (
+            <AccountRowView
+              key={x.id}
+              row={row(x)}
+              onOpenSite={onOpenSite}
+              pill={
+                <span className={`pr-chip ${x.signedOut ? "pr-chip-warn" : "pr-chip-ok"}`}>
+                  {x.signedOut ? "Signed out" : "Connected"}
                 </span>
-                {x.signedOut && (
-                  <span className="pr-acct-uses pr-acct-warn">
-                    The token is missing or was refused. Add it again below.
-                  </span>
-                )}
-              </span>
-              <button
-                type="button"
-                aria-label={`Remove ${x.label}`}
-                onClick={() => setRemoving(x.id)}
-              >
-                Remove
-              </button>
-              {removing === x.id && (
-                <div role="group" aria-label={`Remove ${x.label}`} className="pr-acct-strip">
-                  {users.length ? (
-                    <>
-                      <p>{`${siteNames(users)} ${users.length === 1 ? "posts" : "post"} with this account.`}</p>
-                      <p>
-                        Turn Micropub off in each site's settings first, then you can remove it.
-                      </p>
-                      <span className="pr-acct-strip-actions">
-                        {onOpenSite && (
-                          <button type="button" onClick={() => onOpenSite(users[0]!.id)}>
-                            {`Open ${users[0]!.name} settings`}
-                          </button>
-                        )}
-                        <button type="button" onClick={() => setRemoving(null)}>
-                          OK
-                        </button>
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <p>{`Remove ${x.label} from this device?`}</p>
-                      <p>The token is deleted here. Nothing on the server changes.</p>
-                      <span className="pr-acct-strip-actions">
-                        <button type="button" onClick={() => setRemoving(null)}>
-                          Cancel
-                        </button>
-                        <button type="button" className="pr-danger" onClick={() => void remove(x)}>
-                          Remove
-                        </button>
-                      </span>
-                    </>
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <form
-        className="pr-acct-form"
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          void add();
-        }}
-      >
-        <label>
-          Micropub endpoint
-          <input
-            className="ss-inp m"
-            value={endpoint}
-            placeholder="https://micro.blog/micropub"
-            autoComplete="off"
-            onChange={(ev) => setEndpoint(ev.target.value)}
-          />
-        </label>
-        <label>
-          Access token
-          <input
-            className="ss-inp m"
-            type="password"
-            value={token}
-            autoComplete="off"
-            onChange={(ev) => setToken(ev.target.value)}
-          />
-        </label>
-        <p className="pr-muted">
-          Create a token in your server's settings (Micro.blog calls it an app token). The app
-          checks it with the server and keeps it in the system keychain.
-        </p>
-        {error && (
-          <p role="alert" className="pr-error">
-            {error}
-          </p>
-        )}
-        <button
-          type="submit"
-          className="pr-primary"
-          disabled={busy || !endpoint.trim() || !token.trim()}
-        >
-          Add account
+              }
+              confirming={removing === x.id}
+              removeError={error}
+              onAskRemove={() => {
+                setRemoving(x.id);
+                setError("");
+              }}
+              onCancelRemove={() => setRemoving(null)}
+              onConfirmRemove={() => void remove(x)}
+            />
+          ))}
+        </ul>
+      )}
+      {items.length > 0 && !formShown && (
+        <button type="button" className="pr-add-row" onClick={() => setOpen(true)}>
+          Add a Micropub account
         </button>
-      </form>
+      )}
+      {formShown && (
+        <div className="pr-acct-foot">
+          <form
+            className="pr-acct-form"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              void add();
+            }}
+          >
+            <p className="pr-acct-foot-title">Add an account</p>
+            <label htmlFor={`${id}-ep`}>Micropub endpoint</label>
+            <input
+              id={`${id}-ep`}
+              value={endpoint}
+              onChange={(ev) => setEndpoint(ev.target.value)}
+              placeholder="https://micro.blog/micropub"
+              autoComplete="off"
+            />
+            <label htmlFor={`${id}-tok`}>Access token</label>
+            <input
+              id={`${id}-tok`}
+              type="password"
+              value={token}
+              onChange={(ev) => setToken(ev.target.value)}
+              autoComplete="off"
+            />
+            <span className="pr-acct-actions">
+              <button
+                type="submit"
+                className="pr-primary"
+                disabled={busy || !endpoint.trim() || !token.trim()}
+              >
+                Add account
+              </button>
+              {items.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setError("");
+                  }}
+                >
+                  Cancel
+                </button>
+              )}
+            </span>
+            <p className="pr-muted pr-acct-help">
+              Create a token in your server's settings (Micro.blog calls it an app token). The app
+              checks it with the server and keeps it in the system keychain.
+            </p>
+            {error && removing === null && (
+              <p role="alert" className="pr-error">
+                {error}
+              </p>
+            )}
+          </form>
+        </div>
+      )}
     </div>
   );
 }
