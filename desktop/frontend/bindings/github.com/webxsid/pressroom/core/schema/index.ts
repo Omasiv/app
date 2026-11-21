@@ -5,6 +5,8 @@ export {
     Atproto,
     AtprotoCollection,
     Collection,
+    Fediverse,
+    FediverseCollection,
     Field,
     FieldType,
     File,

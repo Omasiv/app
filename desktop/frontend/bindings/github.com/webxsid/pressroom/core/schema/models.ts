@@ -173,6 +173,116 @@ export class Collection {
 }
 
 /**
+ * Fediverse is a site's fediverse settings.
+ */
+export class Fediverse {
+    /**
+     * the account, alice@example.social
+     */
+    "acct": string;
+
+    /**
+     * its server, https origin
+     */
+    "instance": string;
+
+    /**
+     * the deployed site, https
+     */
+    "url": string;
+
+    /**
+     * frontmatter key
+     */
+    "key": string;
+    "collections": { [_ in string]?: FediverseCollection };
+
+    /** Creates a new Fediverse instance. */
+    constructor($$source: Partial<Fediverse> = {}) {
+        if (!("acct" in $$source)) {
+            this["acct"] = "";
+        }
+        if (!("instance" in $$source)) {
+            this["instance"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("key" in $$source)) {
+            this["key"] = "";
+        }
+        if (!("collections" in $$source)) {
+            this["collections"] = {};
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Fediverse instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Fediverse {
+        const $$createField4_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("collections" in $$parsedSource) {
+            $$parsedSource["collections"] = $$createField4_0($$parsedSource["collections"]);
+        }
+        return new Fediverse($$parsedSource as Partial<Fediverse>);
+    }
+}
+
+/**
+ * FediverseCollection is how one collection posts.
+ */
+export class FediverseCollection {
+    /**
+     * explicit or off
+     */
+    "post": string;
+
+    /**
+     * path pattern on the site: /blog/{slug}/
+     */
+    "url": string;
+
+    /**
+     * {title} {url} {summary} {tags}
+     */
+    "template": string;
+
+    /**
+     * public or unlisted
+     */
+    "visibility": string;
+
+    /** Creates a new FediverseCollection instance. */
+    constructor($$source: Partial<FediverseCollection> = {}) {
+        if (!("post" in $$source)) {
+            this["post"] = "";
+        }
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("template" in $$source)) {
+            this["template"] = "";
+        }
+        if (!("visibility" in $$source)) {
+            this["visibility"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FediverseCollection instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FediverseCollection {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FediverseCollection($$parsedSource as Partial<FediverseCollection>);
+    }
+}
+
+/**
  * Field is one editable value of an entry.
  */
 export class Field {
@@ -258,7 +368,7 @@ export class Field {
      * Creates a new Field instance from a string or object.
      */
     static createFrom($$source: any = {}): Field {
-        const $$createField9_0 = $$createType4;
+        const $$createField9_0 = $$createType6;
         const $$createField11_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
@@ -464,7 +574,7 @@ export class Media {
      * Creates a new Media instance from a string or object.
      */
     static createFrom($$source: any = {}): Media {
-        const $$createField5_0 = $$createType6;
+        const $$createField5_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("s3" in $$parsedSource) {
             $$parsedSource["s3"] = $$createField5_0($$parsedSource["s3"]);
@@ -550,6 +660,16 @@ export class Schema {
     "atprotoError"?: string;
 
     /**
+     * .pressroom/fediverse.yml; nil = fediverse posting is off
+     */
+    "fediverse"?: Fediverse | null;
+
+    /**
+     * FediverseError: the fediverse file exists but is invalid (Fediverse is nil).
+     */
+    "fediverseError"?: string;
+
+    /**
      * the first is the default; none: the site has no media folder known
      */
     "media"?: Media[];
@@ -578,11 +698,12 @@ export class Schema {
      * Creates a new Schema instance from a string or object.
      */
     static createFrom($$source: any = {}): Schema {
-        const $$createField3_0 = $$createType8;
-        const $$createField4_0 = $$createType10;
-        const $$createField5_0 = $$createType12;
-        const $$createField7_0 = $$createType14;
-        const $$createField8_0 = $$createType4;
+        const $$createField3_0 = $$createType10;
+        const $$createField4_0 = $$createType12;
+        const $$createField5_0 = $$createType14;
+        const $$createField7_0 = $$createType16;
+        const $$createField9_0 = $$createType18;
+        const $$createField10_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
@@ -593,11 +714,14 @@ export class Schema {
         if ("atproto" in $$parsedSource) {
             $$parsedSource["atproto"] = $$createField5_0($$parsedSource["atproto"]);
         }
+        if ("fediverse" in $$parsedSource) {
+            $$parsedSource["fediverse"] = $$createField7_0($$parsedSource["fediverse"]);
+        }
         if ("media" in $$parsedSource) {
-            $$parsedSource["media"] = $$createField7_0($$parsedSource["media"]);
+            $$parsedSource["media"] = $$createField9_0($$parsedSource["media"]);
         }
         if ("warnings" in $$parsedSource) {
-            $$parsedSource["warnings"] = $$createField8_0($$parsedSource["warnings"]);
+            $$parsedSource["warnings"] = $$createField10_0($$parsedSource["warnings"]);
         }
         return new Schema($$parsedSource as Partial<Schema>);
     }
@@ -643,14 +767,18 @@ const $$createType0 = AtprotoCollection.createFrom;
 const $$createType1 = $Create.Map($Create.Any, $$createType0);
 const $$createType2 = Field.createFrom;
 const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $Create.Array($Create.Any);
-const $$createType5 = S3Config.createFrom;
-const $$createType6 = $Create.Nullable($$createType5);
-const $$createType7 = Collection.createFrom;
-const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = File.createFrom;
+const $$createType4 = FediverseCollection.createFrom;
+const $$createType5 = $Create.Map($Create.Any, $$createType4);
+const $$createType6 = $Create.Array($Create.Any);
+const $$createType7 = S3Config.createFrom;
+const $$createType8 = $Create.Nullable($$createType7);
+const $$createType9 = Collection.createFrom;
 const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = Atproto.createFrom;
-const $$createType12 = $Create.Nullable($$createType11);
-const $$createType13 = Media.createFrom;
-const $$createType14 = $Create.Array($$createType13);
+const $$createType11 = File.createFrom;
+const $$createType12 = $Create.Array($$createType11);
+const $$createType13 = Atproto.createFrom;
+const $$createType14 = $Create.Nullable($$createType13);
+const $$createType15 = Fediverse.createFrom;
+const $$createType16 = $Create.Nullable($$createType15);
+const $$createType17 = Media.createFrom;
+const $$createType18 = $Create.Array($$createType17);

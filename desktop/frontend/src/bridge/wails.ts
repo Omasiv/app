@@ -8,6 +8,7 @@ import type {
   DraftRef, DraftSummary, FileChange, HealthIssue, Entry, EntryEdit, EntryRef, EntrySummary,
   Account, AtprotoIdentity, AtprotoOutcome, AtprotoState, AtprotoSettings, AtprotoSiteStatus, AuthKind, Bridge, StorageIdentity, Collection, HostKind, Field, FieldType, Format, Schema, SchemaSource, SiteSummary,
   FeedKind, FeedStatus,
+  EntryFediverse, FediverseIdentity, FediverseSettings, FediverseSiteStatus,
   CheckState, DeployStatus,
   FileFormat, SEOPart, SEOPartState, SEOStatus,
   CopyState, FeedItem, Subscription, SubscriptionKind, ReactionState, LibraryStatus, SavedItem, SavedItemSummary, Link, PreviewStatus, PreviewState, PreviewLimit, DraftIssue, FieldIssue, SaveHistory, QueueItem,
@@ -29,6 +30,9 @@ import type {
 import { AddStorageRequest as BoundAddStorage, StorageUpdate as BoundStorageUpdate } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { AtprotoIdentity as BoundAtproto, AtprotoSiteStatus as BoundAtprotoStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Atproto as BoundAtprotoSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
+import { FediverseSettingsInput as BoundFediverseInput, FediversePostInput as BoundFediversePostInput } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { EntryFediverse as BoundEntryFediverse, FediverseIdentity as BoundFediverse, FediverseSiteStatus as BoundFediverseStatus } from "../../bindings/github.com/webxsid/pressroom/core/api";
+import type { Fediverse as BoundFediverseSettings } from "../../bindings/github.com/webxsid/pressroom/core/schema";
 import type { StorageIdentity as BoundStorage } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { AccountUpdate as BoundAccountUpdate, AddAccountRequest as BoundAddAccount, StartSignInRequest as BoundStartSignIn } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { FeedItemQuery as BoundFeedItemQuery, FeedItemRef as BoundFeedItemRef, SubscribeInput as BoundSubscribeInput, SaveItemInput as BoundSaveItemInput, SavedItemEdit as BoundSavedItemEdit, Highlight as BoundHighlight } from "../../bindings/github.com/webxsid/pressroom/core/api";
@@ -45,6 +49,7 @@ const toSite = (s: BoundSite): SiteSummary => ({
   id: s.id, name: s.name, host: s.host, repoUrl: s.repoUrl, branch: s.branch, lastSync: s.lastSync,
   ...(s.accountId ? { accountId: s.accountId } : {}),
   ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
+  ...(s.fediverseAcct ? { fediverseAcct: s.fediverseAcct } : {}),
   ...(s.root ? { root: s.root } : {}),
   ...(s.liveUrl ? { liveUrl: s.liveUrl } : {}),
   saveHistory: (s.saveHistory === "squash" ? "squash" : "each") as SaveHistory,
@@ -74,6 +79,31 @@ const toSaved = (x: BoundSavedItem): SavedItem => ({
 });
 
 const toAtproto = (x: BoundAtproto): AtprotoIdentity => ({ id: x.id, handle: x.handle, did: x.did, pds: x.pds, createdAt: String(x.createdAt), canReact: x.canReact });
+
+const toFediverse = (x: BoundFediverse): FediverseIdentity => ({
+  id: x.id, instance: x.instance, acct: x.acct, accountId: x.accountId, displayName: x.displayName, avatar: x.avatar, createdAt: String(x.createdAt),
+});
+const toFediverseSettings = (f: BoundFediverseSettings): FediverseSettings => ({
+  acct: f.acct, instance: f.instance, url: f.url, key: f.key,
+  collections: Object.fromEntries(Object.entries(f.collections ?? {}).map(([k, c]) => [k, {
+    post: c?.post === "explicit" ? "explicit" : "off", url: c?.url ?? "", template: c?.template ?? "", visibility: c?.visibility === "unlisted" ? "unlisted" : "public",
+  }])),
+});
+const toFediverseStatus = (s: BoundFediverseStatus): FediverseSiteStatus => ({
+  on: s.on,
+  ...(s.settings ? { settings: toFediverseSettings(s.settings) } : {}),
+  suggestion: toFediverseSettings(s.suggestion),
+  ...(s.identity ? { identity: toFediverse(s.identity) } : {}),
+  ...(s.problem ? { problem: s.problem } : {}),
+});
+const toEntryFediverse = (r: BoundEntryFediverse): EntryFediverse => ({
+  state: r.state as EntryFediverse["state"],
+  ...(r.post ? { post: { url: r.post.url, id: r.post.id, instance: r.post.instance } } : {}),
+  counts: { replies: r.counts.replies, favourites: r.counts.favourites, boosts: r.counts.boosts },
+  replies: (r.replies ?? []).map((x) => ({ id: x.id, url: x.url, authorAcct: x.authorAcct, authorName: x.authorName, avatar: x.avatar, html: x.html, at: String(x.at) })),
+  ...(r.gone ? { gone: true } : {}),
+  ...(r.error ? { error: r.error } : {}),
+});
 
 const toOutcome = (o: { state: string; uri?: string; detail?: string }): AtprotoOutcome => ({
   state: o.state as AtprotoState, ...(o.uri ? { uri: o.uri } : {}), ...(o.detail ? { detail: o.detail } : {}),
@@ -355,6 +385,27 @@ export const wailsBridge: Bridge = {
   waitAtprotoSignIn: async (id) => toAtproto(await Service.WaitAtprotoSignIn(id)),
   cancelAtprotoSignIn: (id) => Service.CancelAtprotoSignIn(id),
   removeAtproto: (id) => Service.RemoveAtproto(id),
+  listFediverse: async () => (await Service.ListFediverse() ?? []).map(toFediverse),
+  startFediverseSignIn: async (instance) => {
+    const r = await Service.StartFediverseSignIn(instance);
+    return { id: r.id, authUrl: r.authUrl, needsCode: r.needsCode };
+  },
+  submitFediverseCode: (id, code) => Service.SubmitFediverseCode(id, code),
+  waitFediverseSignIn: async (id) => toFediverse(await Service.WaitFediverseSignIn(id)),
+  cancelFediverseSignIn: (id) => Service.CancelFediverseSignIn(id),
+  removeFediverse: (id) => Service.RemoveFediverse(id),
+  getFediverseSettings: async (siteId) => toFediverseStatus(await Service.GetFediverseSettings(siteId)),
+  saveFediverseSettings: async (siteId, input) => toFediverseStatus(await Service.SaveFediverseSettings(siteId, BoundFediverseInput.createFrom({ ...input, key: input.key ?? "" }))),
+  disableFediverse: (siteId) => Service.DisableFediverse(siteId),
+  previewFediversePost: async (siteId, ref) => {
+    const r = await Service.PreviewFediversePost(siteId, new BoundEntryRef(ref));
+    return { text: r.text, visibility: r.visibility === "unlisted" ? "unlisted" : "public", link: r.link, limit: r.limit, used: r.used };
+  },
+  postEntryToFediverse: async (siteId, ref, input) => {
+    const r = await Service.PostEntryToFediverse(siteId, new BoundEntryRef(ref), new BoundFediversePostInput(input));
+    return { url: r.url, id: r.id, instance: r.instance };
+  },
+  getEntryFediverse: async (siteId, ref) => toEntryFediverse(await Service.GetEntryFediverse(siteId, new BoundEntryRef(ref))),
   listStorage: async () => (await Service.ListStorage()).map(toStorage),
   addStorage: async (req) => toStorage(await Service.AddStorage(new BoundAddStorage({ ...req, region: req.region ?? "" }))),
   updateStorage: async (id, u) => toStorage(await Service.UpdateStorage(id, new BoundStorageUpdate({
