@@ -342,14 +342,8 @@ func withoutLinks(site fs.FS, b []byte) ([]byte, error) {
 		return b, nil
 	}
 	var keys []string
-	if sc.Atproto != nil && sc.Atproto.Key != "" {
-		keys = append(keys, sc.Atproto.Key)
-	}
-	if sc.Bluesky != nil && sc.Bluesky.Key != "" {
-		keys = append(keys, sc.Bluesky.Key)
-	}
-	if sc.Fediverse != nil && sc.Fediverse.Key != "" {
-		keys = append(keys, sc.Fediverse.Key)
+	for _, k := range sc.CrossKeys() {
+		keys = append(keys, k)
 	}
 	if len(keys) == 0 {
 		return b, nil

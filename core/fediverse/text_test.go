@@ -182,3 +182,11 @@ func TestBuildTextBodyAndFields(t *testing.T) {
 		}
 	})
 }
+
+func TestBuildTextNoLimit(t *testing.T) {
+	body := strings.Repeat("word ", 400)
+	got := BuildText("{body} {url}", TextFields{Body: body, URL: "https://example.com/a/"}, 0, 23)
+	if !strings.HasPrefix(got, strings.TrimSpace(body)) || strings.Contains(got, "…") {
+		t.Errorf("a limit of 0 means none, but the text was cut: %.60q…", got)
+	}
+}

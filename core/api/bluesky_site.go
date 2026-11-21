@@ -209,17 +209,8 @@ func (s *Service) SaveBlueskySettings(
 			if err := schema.CheckBluesky(parsed, sc.Collections); err != nil {
 				return err
 			}
-			if sc.Atproto != nil && sc.Atproto.Key == parsed.Key {
-				return fmt.Errorf(
-					"the frontmatter key %q is already used by Standard.site",
-					parsed.Key,
-				)
-			}
-			if sc.Fediverse != nil && sc.Fediverse.Key == parsed.Key {
-				return fmt.Errorf(
-					"the frontmatter key %q is already used by the fediverse",
-					parsed.Key,
-				)
+			if err := keyClash(sc, "bluesky", parsed.Key); err != nil {
+				return err
 			}
 			if old, err := fs.ReadFile(site, schema.BlueskyFile); err == nil &&
 				bytes.Equal(old, data) {

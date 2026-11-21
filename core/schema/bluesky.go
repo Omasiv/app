@@ -213,21 +213,8 @@ func loadBluesky(site fs.FS, s *Schema) error {
 			b.Key,
 		)
 	}
-	if s.Atproto != nil && s.Atproto.Key == b.Key {
-		return fmt.Errorf(
-			"%w: %s: key %q is already the atproto key",
-			ErrConfig,
-			BlueskyFile,
-			b.Key,
-		)
-	}
-	if s.Fediverse != nil && s.Fediverse.Key == b.Key {
-		return fmt.Errorf(
-			"%w: %s: key %q is already the fediverse key",
-			ErrConfig,
-			BlueskyFile,
-			b.Key,
-		)
+	if o := s.KeyOwner(b.Key, "bluesky"); o != "" {
+		return fmt.Errorf("%w: %s: key %q is already the %s key", ErrConfig, BlueskyFile, b.Key, o)
 	}
 	s.Bluesky = b
 	return nil

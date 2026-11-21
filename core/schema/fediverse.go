@@ -247,13 +247,8 @@ func loadFediverse(site fs.FS, s *Schema) error {
 			f.Key,
 		)
 	}
-	if s.Atproto != nil && s.Atproto.Key == f.Key {
-		return fmt.Errorf(
-			"%w: %s: key %q is already the atproto key",
-			ErrConfig,
-			FediverseFile,
-			f.Key,
-		)
+	if o := s.KeyOwner(f.Key, "fediverse"); o != "" {
+		return fmt.Errorf("%w: %s: key %q is already the %s key", ErrConfig, FediverseFile, f.Key, o)
 	}
 	s.Fediverse = f
 	return nil
