@@ -142,6 +142,13 @@ func (s *Service) loadOutbox(siteID string) ([]OutboxJob, *outboxRun) {
 		if changed {
 			_ = s.writeOutbox(siteID, jobs)
 		}
+		// what was waiting when the app quit goes on by itself
+		for _, j := range jobs {
+			if j.State == JobWaiting || j.State == JobRateLimited {
+				s.startOutboxLocked(siteID, r)
+				break
+			}
+		}
 	}
 	return jobs, r
 }
@@ -179,6 +186,26 @@ func (s *Service) outboxJobsByKey(siteID string) map[string]OutboxJob {
 		}
 	}
 	return out
+}
+
+// claimPost takes the right to send one entry to one destination; two senders (the Outbox and a
+// publish) can never post the same one at once. release gives it back.
+func (s *Service) claimPost(siteID string, ref EntryRef, dest string) (release func(), ok bool) {
+	key := siteID + "\x00" + outboxKey(ref.Collection, ref.Path, dest)
+	s.postingMu.Lock()
+	defer s.postingMu.Unlock()
+	if s.posting == nil {
+		s.posting = map[string]bool{}
+	}
+	if s.posting[key] {
+		return nil, false
+	}
+	s.posting[key] = true
+	return func() {
+		s.postingMu.Lock()
+		delete(s.posting, key)
+		s.postingMu.Unlock()
+	}, true
 }
 
 func newJobID() string {
@@ -449,10 +476,22 @@ func (s *Service) updateJob(siteID, id string, f func(*OutboxJob)) {
 func (s *Service) sendOutboxJob(siteID string, r *outboxRun, j OutboxJob) {
 	set := func(state, reason, url string) {
 		s.updateJob(siteID, j.ID, func(x *OutboxJob) {
+			if r.stop && (state == JobWaiting || state == JobRateLimited) {
+				state = JobStopped // Stop came while this was in flight
+			}
 			x.State, x.Reason, x.URL, x.At = state, reason, url, s.now()
 		})
 	}
 	ref := EntryRef{Collection: j.Collection, Path: j.Path}
+	release, ok := s.claimPost(siteID, ref, j.Dest)
+	if !ok { // another send holds it: try again a moment later
+		s.outboxMu.Lock()
+		r.nextAt[j.Dest] = time.Now().Add(s.outboxPace)
+		s.outboxMu.Unlock()
+		set(JobWaiting, "", "")
+		return
+	}
+	defer release()
 	st, err := s.crossState(siteID, ref)
 	if err != nil || !st.exists {
 		set(JobLeftOut, "The entry is gone, so nothing was sent.", "")
@@ -509,6 +548,9 @@ func (s *Service) sendOutboxJob(siteID string, r *outboxRun, j OutboxJob) {
 			s.outboxMu.Unlock()
 			s.updateJob(siteID, j.ID, func(x *OutboxJob) {
 				x.State, x.Reason, x.Until = JobRateLimited, d.Name+" asked us to slow down.", until
+				if r.stop {
+					x.State = JobStopped
+				}
 			})
 		default:
 			set(JobFailed, out.Detail, "")

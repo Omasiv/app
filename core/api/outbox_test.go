@@ -216,3 +216,44 @@ func TestOutboxRateLimitPausesOnlyThatDestination(t *testing.T) {
 		t.Fatalf("after the wait: %v, posts %d", byState(st), len(masto.Posts()))
 	}
 }
+
+func TestOutboxResumesWaitingJobsAfterARestart(t *testing.T) {
+	_, _, masto, s, site := crossSite(t, schema.BlueskyPostOff, schema.FediversePostExplicit)
+	s.outboxMu.Lock()
+	err := s.writeOutbox(site.ID, []OutboxJob{{
+		ID: "w", Collection: "posts", Path: helloRef.Path, Dest: "fediverse",
+		State: JobWaiting, At: time.Now(),
+	}})
+	s.outboxMu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.GetOutbox(site.ID); err != nil { // the first look after launch
+		t.Fatal(err)
+	}
+	st := settle(t, s, site.ID)
+	if byState(st)[JobPosted] != 1 || len(masto.Posts()) != 1 {
+		t.Fatalf("a waiting job was not resumed: %v", byState(st))
+	}
+}
+
+func TestOutboxAndAutoPostNeverBothPostTheSameEntry(t *testing.T) {
+	_, _, masto, s, site := crossSite(t, schema.BlueskyPostOff, schema.FediversePostAuto)
+	ctx := context.Background()
+	release, ok := s.claimPost(site.ID, helloRef, "fediverse") // an automatic post in flight
+	if !ok {
+		t.Fatal("could not claim")
+	}
+	if _, err := s.EnqueueCrosspost(ctx, site.ID, items("fediverse", helloRef)); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(100 * time.Millisecond)
+	if len(masto.Posts()) != 0 {
+		t.Fatal("the Outbox posted while another send held the entry")
+	}
+	release()
+	st := settle(t, s, site.ID)
+	if len(masto.Posts()) > 1 || byState(st)[JobFailed] != 0 {
+		t.Fatalf("posts %d, %v", len(masto.Posts()), byState(st))
+	}
+}

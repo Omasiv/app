@@ -93,8 +93,10 @@ type Service struct {
 
 	outboxMu       sync.Mutex // the Outbox files and every site's scheduler state
 	outboxRuns     map[string]*outboxRun
-	outboxPace     time.Duration // between two posts to one destination
-	outboxRateWait time.Duration // how long a rate-limited destination waits
+	postingMu      sync.Mutex
+	posting        map[string]bool // posts in flight (site, entry, destination): one sender at a time
+	outboxPace     time.Duration   // between two posts to one destination
+	outboxRateWait time.Duration   // how long a rate-limited destination waits
 
 	queueMu  sync.Mutex             // serialises the publish-request files
 	syncErrs map[string]syncFailure // the last failed sync per site; guarded by mu

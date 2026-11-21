@@ -264,8 +264,13 @@ func (s *Service) autoCrosspost(
 		case "signedout":
 			out = append(out, CrossOutcome{Dest: d.ID, State: "signedout"})
 		case "ready":
+			release, ok := s.claimPost(siteID, ref, d.ID)
+			if !ok { // the Outbox is sending this one
+				continue
+			}
 			dest, _ := destByID(d.ID)
 			out = append(out, dest.post(ctx, s, siteID, ref, st.infos[d.ID], texts[d.ID]))
+			release()
 		}
 	}
 	return out
