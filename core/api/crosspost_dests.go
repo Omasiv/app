@@ -2,9 +2,12 @@ package api
 
 import (
 	"context"
+	"fmt"
+	"io/fs"
 	"unicode/utf8"
 
 	"github.com/webxsid/pressroom/core/fediverse"
+	"github.com/webxsid/pressroom/core/gitsync"
 )
 
 type blueskyDest struct{}
@@ -42,16 +45,20 @@ func (blueskyDest) post(
 	siteID string,
 	ref EntryRef,
 	info crossInfo,
+	text string,
 ) CrossOutcome {
-	prev, err := s.PreviewBlueskyPost(siteID, ref)
-	if err != nil {
-		return crossFail(crossBluesky, err)
+	if text == "" {
+		prev, err := s.PreviewBlueskyPost(siteID, ref)
+		if err != nil {
+			return crossFail(crossBluesky, err)
+		}
+		text = prev.Text
 	}
 	p, err := s.PostToBluesky(
 		ctx,
 		siteID,
 		ref,
-		BlueskyPostInput{Text: prev.Text, LinkCard: info.linkCard},
+		BlueskyPostInput{Text: text, LinkCard: info.linkCard},
 	)
 	if err != nil {
 		return crossFail(crossBluesky, err)
@@ -89,6 +96,7 @@ func (fediverseDest) describe(s *Service, c crossCtx) (crossInfo, bool) {
 		d.Post = &CrossPost{URL: l.URL}
 	} else if pend, _ := s.pendingFor(c.siteID, c.path, false); pend.Post != nil {
 		d.Post = &CrossPost{URL: pend.Post.URL}
+		d.LinkUnsaved = true
 	}
 	x, _, err := s.fediverseProvider(f.Acct)
 	d.signedIn = err == nil && !x.SignedOut
@@ -101,12 +109,16 @@ func (fediverseDest) post(
 	siteID string,
 	ref EntryRef,
 	_ crossInfo,
+	text string,
 ) CrossOutcome {
-	prev, err := s.PreviewFediversePost(ctx, siteID, ref)
-	if err != nil {
-		return crossFail(crossFediverse, err)
+	if text == "" {
+		prev, err := s.PreviewFediversePost(ctx, siteID, ref)
+		if err != nil {
+			return crossFail(crossFediverse, err)
+		}
+		text = prev.Text
 	}
-	p, err := s.PostEntryToFediverse(ctx, siteID, ref, FediversePostInput{Text: prev.Text})
+	p, err := s.PostEntryToFediverse(ctx, siteID, ref, FediversePostInput{Text: text})
 	if err != nil {
 		return crossFail(crossFediverse, err)
 	}
@@ -142,6 +154,7 @@ func (micropubDest) describe(s *Service, c crossCtx) (crossInfo, bool) {
 		d.Post = &CrossPost{URL: u}
 	} else if u := s.micropubPendingURL(c.siteID, c.path); u != "" {
 		d.Post = &CrossPost{URL: u}
+		d.LinkUnsaved = true
 	}
 	_, _, err := s.micropubClient(m.Endpoint)
 	d.signedIn = err == nil
@@ -154,12 +167,16 @@ func (micropubDest) post(
 	siteID string,
 	ref EntryRef,
 	_ crossInfo,
+	text string,
 ) CrossOutcome {
-	prev, err := s.PreviewMicropubPost(ctx, siteID, ref)
-	if err != nil {
-		return crossFail(crossMicropub, err)
+	if text == "" {
+		prev, err := s.PreviewMicropubPost(ctx, siteID, ref)
+		if err != nil {
+			return crossFail(crossMicropub, err)
+		}
+		text = prev.Text
 	}
-	p, err := s.PostEntryToMicropub(ctx, siteID, ref, MicropubPostInput{Text: prev.Text})
+	p, err := s.PostEntryToMicropub(ctx, siteID, ref, MicropubPostInput{Text: text})
 	if err != nil {
 		return crossFail(crossMicropub, err)
 	}
@@ -193,6 +210,7 @@ func (devtoDest) describe(s *Service, c crossCtx) (crossInfo, bool) {
 		info.Post = &CrossPost{URL: u}
 	} else if u, _ := s.devtoPending(c.siteID, c.path); u != "" {
 		info.Post = &CrossPost{URL: u}
+		info.LinkUnsaved = true
 	}
 	_, err := s.devtoClient()
 	info.signedIn = err == nil
@@ -205,10 +223,79 @@ func (devtoDest) post(
 	siteID string,
 	ref EntryRef,
 	_ crossInfo,
+	_ string, // an article is the whole entry; there is no text to replace
 ) CrossOutcome {
 	p, err := s.PostEntryToDevto(ctx, siteID, ref)
 	if err != nil {
 		return crossFail(crossDevto, err)
 	}
 	return CrossOutcome{Dest: crossDevto, State: "posted", URL: p.URL}
+}
+
+// textPreview is a text destination's preview: the text, counted by its service's rules.
+func textPreview(d crossDest, text string) CrossPreview {
+	r := d.rules()
+	p := CrossPreview{Dest: d.id(), Text: text, Count: r.count(text), Limit: r.limit}
+	if r.limit > 0 && p.Count > r.limit {
+		p.Warnings = []string{fmt.Sprintf("%d over the limit", p.Count-r.limit)}
+	}
+	return p
+}
+
+func (b blueskyDest) preview(
+	s *Service,
+	repo *gitsync.Repo,
+	site fs.FS,
+	ref EntryRef,
+) (CrossPreview, error) {
+	e, err := s.loadPostEntry(site, repo, ref, false)
+	if err != nil {
+		return CrossPreview{}, err
+	}
+	return textPreview(b, e.preview.Text), nil
+}
+
+func (f fediverseDest) preview(
+	s *Service,
+	repo *gitsync.Repo,
+	site fs.FS,
+	ref EntryRef,
+) (CrossPreview, error) {
+	e, err := s.loadFediverseEntry(site, repo, ref, false)
+	if err != nil {
+		return CrossPreview{}, err
+	}
+	r := f.rules() // the instance's own limit needs the network; the defaults stand in
+	return textPreview(f, fediverse.BuildText(e.coll.Template, e.template, r.limit, r.linkChars)), nil
+}
+
+func (m micropubDest) preview(
+	s *Service,
+	repo *gitsync.Repo,
+	site fs.FS,
+	ref EntryRef,
+) (CrossPreview, error) {
+	e, err := s.loadMicropubEntry(site, repo, ref, false)
+	if err != nil {
+		return CrossPreview{}, err
+	}
+	return textPreview(m, e.preview.Text), nil
+}
+
+func (devtoDest) preview(
+	s *Service,
+	repo *gitsync.Repo,
+	site fs.FS,
+	ref EntryRef,
+) (CrossPreview, error) {
+	e, err := s.loadDevtoEntry(site, repo, ref, false)
+	if err != nil {
+		return CrossPreview{}, err
+	}
+	return CrossPreview{
+		Dest:     crossDevto,
+		Whole:    true,
+		Text:     e.article.Title,
+		Warnings: e.article.Warnings,
+	}, nil
 }

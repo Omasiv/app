@@ -25,6 +25,8 @@ import type {
   BlueskySettings,
   CrossDest,
   CrossOutcome,
+  CrossCount,
+  CrossPreview,
   EntryBluesky,
   EntryCrosspost,
   FediverseIdentity,
@@ -3153,7 +3155,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       delete draftsOf(siteId)[path];
       for (const im of Object.values(imagesOf(siteId))) if (im.draftOf === path) delete im.draftOf;
       bumpMain();
-      const crosspost = await autoCross(siteId, d.entry.ref);
+      const crosspost = await autoCross(siteId, d.entry.ref, opts?.crosspostText);
       return {
         mainRev,
         entry: clone(d.entry.ref),
@@ -3219,6 +3221,39 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!blueskySites.delete(siteId))
         throw new Error("Bluesky posting is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, blueskyDid: undefined } : s));
+    },
+    previewCrosspost: async (siteId, draft): Promise<CrossPreview[]> => {
+      const entry = draftsOf(siteId)[draft.entry.path]?.entry;
+      const title = String(entry?.fields.title ?? draft.entry.path);
+      const skips = (entry?.fields.crosspost ?? {}) as Record<string, unknown>;
+      const st = await bridge.getEntryCrosspost(siteId, draft.entry);
+      return st.destinations
+        .filter((d) => d.mode !== "off" && !d.post)
+        .map((d) => {
+          const whole = d.id === "devto";
+          const text = whole ? title : `${title} https://example.com/${draft.entry.path}`;
+          const limit = d.id === "bluesky" ? 300 : d.id === "fediverse" ? 500 : 0;
+          return {
+            dest: d.id,
+            name: d.name,
+            mode: d.mode === "auto" ? ("auto" as const) : ("explicit" as const),
+            text,
+            count: text.length,
+            limit,
+            warnings: [],
+            ...(d.state === "signedout" ? { blocked: "signedout" as const } : {}),
+            skipped: skips[d.id] === false,
+            ...(whole ? { whole: true } : {}),
+          };
+        });
+    },
+    countCrosspostText: async (dest, text): Promise<CrossCount> => {
+      const limit = dest === "bluesky" ? 300 : dest === "fediverse" ? 500 : 0;
+      return {
+        count: text.length,
+        limit,
+        over: limit && text.length > limit ? text.length - limit : 0,
+      };
     },
     getEntryCrosspost: async (siteId, ref): Promise<EntryCrosspost> => {
       const skips = (main[siteId]?.[ref.path]?.fields.crosspost ?? {}) as Record<string, unknown>;
@@ -3827,7 +3862,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
 
   /** After a publish: post to the destinations set to auto that the entry has not skipped. */
-  async function autoCross(siteId: string, ref: EntryRef): Promise<CrossOutcome[]> {
+  async function autoCross(
+    siteId: string,
+    ref: EntryRef,
+    texts: Record<string, string> = {},
+  ): Promise<CrossOutcome[]> {
     const st = await bridge.getEntryCrosspost(siteId, ref);
     const out: CrossOutcome[] = [];
     for (const d of st.destinations) {
@@ -3839,13 +3878,13 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           d.id === "bluesky"
             ? (
                 await bridge.postToBluesky(siteId, ref, {
-                  text: (await bridge.previewBlueskyPost(siteId, ref)).text,
+                  text: texts.bluesky || (await bridge.previewBlueskyPost(siteId, ref)).text,
                   linkCard: true,
                 })
               ).url
             : (
                 await bridge.postEntryToFediverse(siteId, ref, {
-                  text: (await bridge.previewFediversePost(siteId, ref)).text,
+                  text: texts.fediverse || (await bridge.previewFediversePost(siteId, ref)).text,
                   visibility: "",
                 })
               ).url;

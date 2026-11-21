@@ -222,6 +222,8 @@ export interface PublishOptions {
   atproto?: boolean;
   /** The commit message; empty or absent uses DraftChanges.message. */
   message?: string;
+  /** Text to post for this publish, by destination id, in place of the collection's. */
+  crosspostText?: Record<string, string>;
 }
 export interface DirectResult {
   /** The publish branch after the save: the entry's new base. */

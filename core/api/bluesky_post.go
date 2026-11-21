@@ -121,7 +121,12 @@ type postEntry struct {
 	readOnly bool
 }
 
-func (s *Service) loadPostEntry(site fs.FS, repo *gitsync.Repo, ref EntryRef) (*postEntry, error) {
+func (s *Service) loadPostEntry(
+	site fs.FS,
+	repo *gitsync.Repo,
+	ref EntryRef,
+	checkDraft bool,
+) (*postEntry, error) {
 	sc, _, p, err := entryContext(site, ref)
 	if err != nil {
 		return nil, err
@@ -134,15 +139,17 @@ func (s *Service) loadPostEntry(site fs.FS, repo *gitsync.Repo, ref EntryRef) (*
 	if !ok || !postsOn(c.Post) {
 		return nil, ErrBlueskyCollectionOff
 	}
-	drafts, err := draftViews(repo)
-	if err != nil {
-		return nil, err
-	}
-	if _, ok := draftFor(drafts, p); ok {
-		return nil, &ConflictError{
-			Kind: ConflictHasDraft,
-			Path: p,
-			Msg:  p + " has a draft; publish or discard it first",
+	if checkDraft {
+		drafts, err := draftViews(repo)
+		if err != nil {
+			return nil, err
+		}
+		if _, ok := draftFor(drafts, p); ok {
+			return nil, &ConflictError{
+				Kind: ConflictHasDraft,
+				Path: p,
+				Msg:  p + " has a draft; publish or discard it first",
+			}
 		}
 	}
 	data, err := fs.ReadFile(site, p)
@@ -217,7 +224,7 @@ func (s *Service) PreviewBlueskyPost(siteID string, ref EntryRef) (BlueskyPrevie
 		siteID,
 		"preview Bluesky post",
 		func(repo *gitsync.Repo, _ string, site fs.FS) error {
-			e, err := s.loadPostEntry(site, repo, ref)
+			e, err := s.loadPostEntry(site, repo, ref, true)
 			if err != nil {
 				return err
 			}
@@ -267,7 +274,7 @@ func (s *Service) PostToBluesky(
 		siteID,
 		"post to Bluesky",
 		func(repo *gitsync.Repo, mainRev string, site fs.FS) error {
-			e, err := s.loadPostEntry(site, repo, ref)
+			e, err := s.loadPostEntry(site, repo, ref, true)
 			if err != nil {
 				return err
 			}

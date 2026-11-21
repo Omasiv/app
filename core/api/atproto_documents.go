@@ -41,6 +41,9 @@ type PublishOptions struct {
 	// Message is the commit message. Empty (or only white space) uses the
 	// default, which GetDraftChanges suggests.
 	Message string `json:"message,omitempty"`
+	// CrosspostText is the text to post for this publish, by destination ID,
+	// in place of the collection's. Empty or absent means the collection's.
+	CrosspostText map[string]string `json:"crosspostText,omitempty"`
 }
 
 // AtprotoOutcome is what happened to an entry's document record.

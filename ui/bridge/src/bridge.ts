@@ -19,7 +19,13 @@ import type {
   StorageUpdate,
 } from "./types/accounts";
 import type { BlueskySettingsInput, BlueskySiteStatus, EntryBluesky } from "./types/bluesky";
-import type { EntryCrosspost, PostTemplateInput, PostTemplatePreview } from "./types/crosspost";
+import type {
+  CrossCount,
+  CrossPreview,
+  EntryCrosspost,
+  PostTemplateInput,
+  PostTemplatePreview,
+} from "./types/crosspost";
 import type {
   EntryFediverse,
   FediverseIdentity,
@@ -505,6 +511,10 @@ export interface Bridge {
   getEntryBluesky(siteId: string, ref: EntryRef): Promise<EntryBluesky>;
   /** Where an entry goes and where it has gone, for every cross-post destination (no network). */
   getEntryCrosspost(siteId: string, ref: EntryRef): Promise<EntryCrosspost>;
+  /** What publishing the draft would cross-post, built from the draft as saved (no network). */
+  previewCrosspost(siteId: string, draft: DraftRef): Promise<CrossPreview[]>;
+  /** A text counted the way a destination counts it, for an edited post (no network). */
+  countCrosspostText(dest: string, text: string): Promise<CrossCount>;
   /** The post a template makes for a collection's latest entry, before anything is saved (no network). */
   previewPostTemplate(siteId: string, input: PostTemplateInput): Promise<PostTemplatePreview>;
   previewBlueskyPost(siteId: string, ref: EntryRef): Promise<BlueskyPreview>;
