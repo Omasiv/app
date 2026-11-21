@@ -16,6 +16,7 @@ export const CROSS_FILTERS: Array<{ id: CrossFilter; label: string }> = [
 interface Cell {
   id: string;
   name: string;
+  mark1: string;
   word: string;
   mark: string;
   tone: string;
@@ -24,14 +25,16 @@ interface Cell {
 
 /** One destination of one row: the Outbox's word when it has one, else the entry's status. */
 function cellOf(d: CrossDest, hasDraft: boolean): Cell {
-  const name = destinationFor(d.id, d.name).name;
+  const dd = destinationFor(d.id, d.name);
+  const name = dd.name;
+  const mark1 = dd.mark;
   if (d.queued) {
     const key = d.queued as OutboxJobState;
     const w = jobWord(key);
-    return { id: d.id, name, word: w.word, mark: w.mark, tone: w.tone, key };
+    return { id: d.id, name, mark1, word: w.word, mark: w.mark, tone: w.tone, key };
   }
   const s = statusOf(d, { draft: hasDraft });
-  return { id: d.id, name, word: s.word, mark: s.mark, tone: s.tone, key: s.key };
+  return { id: d.id, name, mark1, word: s.word, mark: s.mark, tone: s.tone, key: s.key };
 }
 
 /** Whether a row has a destination in the filtered state. */
@@ -70,8 +73,12 @@ export function CrossCell({
             title={`${c.name}: ${c.word}`}
             aria-label={`${c.name}: ${c.word}`}
           >
-            {c.mark && <span aria-hidden="true">{c.mark} </span>}
-            {c.name}
+            <span aria-hidden="true">{c.mark1}</span>
+            {c.mark && (
+              <span className="pr-xchip-mark" aria-hidden="true">
+                {c.mark}
+              </span>
+            )}
           </span>
         );
       })}
