@@ -1,4 +1,4 @@
-# Long-form destinations (dev.to, Hashnode) Implementation Plan
+# Long-form destinations (dev.to; Hashnode deferred) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -31,7 +31,7 @@
 
 ---
 
-### Task 0: Confirm the APIs
+### Task 0: Confirm the APIs (DONE, see the spec's findings)
 
 **Files:** Modify: `docs/superpowers/specs/2026-11-22-longform-destinations-design.md` (Risks section only).
 
@@ -87,7 +87,7 @@
 - [ ] **Step 1: Failing tests:** add account (key only; refused key shows why); Open web row turns dev.to on with Ask and shows the article preview and a shortcode warning; the post dialog shows title, tags, canonical URL and warnings, then posts.
 - [ ] **Step 2-4:** Fail, implement reusing `AccountRowView` and the shared account form design (see Micropub accounts), pass. Run the full UI verification. Commit `dev.to in the UI. M6`.
 
-### Task 6: Hashnode
+### Task 6: Hashnode (DEFERRED: needs a Pro publication and unverified API details; see the spec's Task 0 findings)
 
 **Files:** Create `core/hashnode/`, `core/internal/fakehashnode/`, `core/schema/hashnode.go`, `core/api/hashnode_*.go`, UI files as in Tasks 4-5.
 

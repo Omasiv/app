@@ -1,4 +1,4 @@
-# Long-form destinations: dev.to, then Hashnode (design)
+# Long-form destinations: dev.to, Hashnode deferred (design)
 
 - Date: 2026-11-22. Status: proposed, awaiting approval.
 - Builds on ADR 0056 (auto cross-post), ADR 0058 (`crossDest` registry, Micropub).
@@ -68,3 +68,18 @@ Exact tag cleaning rules; the wording of warnings; how shortcodes are detected p
 
 - The API details above are from memory: confirm both APIs' current auth headers, field names, tag limits and rate limits against their docs first.
 - Markdown dialects differ (dev.to uses Liquid tags; footnotes and raw HTML render differently); v1 reports, it does not convert.
+
+## Findings from Task 0 (2026-11-22)
+
+**dev.to (Forem API v1), from `developers.forem.com/api/v1` and the Forem swagger:**
+- `POST https://dev.to/api/articles`, header `api-key`, plus an Accept header (exact value not stated by the pages; third-party examples use `application/vnd.forem.api-v1+json`).
+- Body wrapped in `article`: `title`, `body_markdown`, `published` (default false), `series`, `main_image` (absolute URL), `canonical_url`, `description`, `tags`, `organization_id`, and `ai_disclosure_level` (`not_disclosed`, `no_ai`, `some_ai`, `fully_autonomous`; unknown value is a 422).
+- Tags: the HTML page says a comma-separated string, up to 4; the newer swagger says an array of up to 4 strings. Unresolved, so the client sends an array and the first real test must confirm; the fake accepts both. Allowed characters are not documented.
+- Responses: 201 with an Article (id and url are on the Article objects other endpoints return; the create response is not spelled out), 401, 422.
+- Not documented: whether a repeated `canonical_url` is rejected, and article rate limits. The double-post crash gap therefore stays open.
+
+**Hashnode: not building it now.**
+- Hashnode's changelog (13 May 2026) says every GraphQL API request, reads and writes, now needs a **Pro plan on the publication**. The mutation and tag details could not be read: `apidocs.hashnode.com` and `gql.hashnode.com` redirect to a placeholder and to that announcement.
+- A paid requirement for the user, plus unverifiable API details, means Hashnode is **deferred** until the user says they want it and has a Pro publication to test against.
+
+Dev.to is the only long-form destination in this round. `core/longform` is written generically so another platform (Hashnode, Ghost, WordPress) can reuse it.
