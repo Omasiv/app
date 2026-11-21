@@ -16,6 +16,33 @@ export interface CrossDest {
   /** The next publish posts it. */
   willAuto: boolean;
   post?: CrossPost;
+  /** The post exists on the service, but the entry has no link to it yet (ADR 0060). */
+  linkUnsaved?: boolean;
+}
+/** What publishing a draft would send to one destination (ADR 0060). */
+export interface CrossPreview {
+  dest: string;
+  name: string;
+  /** The collection's rule: Ask me ("explicit") or Always ("auto"). */
+  mode: "explicit" | "auto";
+  /** The text; for a whole article, its title. */
+  text: string;
+  count: number;
+  /** 0 when the service sets no limit. */
+  limit: number;
+  warnings: string[];
+  /** "signedout" when this device has no working account. */
+  blocked?: "signedout";
+  /** The entry opts out; listed so it can be undone. */
+  skipped: boolean;
+  /** The whole entry is sent (an article). */
+  whole?: boolean;
+}
+/** A text counted the way a destination counts it. */
+export interface CrossCount {
+  count: number;
+  limit: number;
+  over: number;
 }
 /** The destinations that apply to an entry. */
 export interface EntryCrosspost {

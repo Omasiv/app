@@ -171,6 +171,7 @@ export function EntryRoute() {
       onBusy={c.setBusy}
       collections={c.collections}
       onOpen={(ref) => c.go({ kind: "entry", siteId: s.siteId, ref })}
+      onOpenServices={() => c.go({ kind: "settings", siteId: "", tab: "services" })}
     />
   );
 }

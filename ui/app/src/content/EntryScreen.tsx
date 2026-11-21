@@ -1,3 +1,4 @@
+import { Button, Dialog } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   conflictOf,
@@ -44,7 +45,7 @@ import { EntryHistory } from "./EntryHistory";
 import { Menu } from "../shell/Menu";
 import { RepairImages } from "../media/RepairImages";
 import { EntryOps } from "./EntryOps";
-import { CrosspostDialog } from "./CrosspostDialog";
+import { CrossPostCards, statusOf } from "../crosspost";
 import { FediversePanel } from "./FediversePanel";
 import { librarySource } from "../library/source";
 
@@ -81,6 +82,8 @@ export interface EntryScreenProps {
   onOpen?(ref: EntryRef): void;
   /** Opens with this body line revealed (from Health). */
   initialLine?: number;
+  /** Opens Settings > Services, to sign in to a cross-post destination again. */
+  onOpenServices?(): void;
 }
 
 /** The entry's cross-post skips: `crosspost: {bluesky: false}` (ADR 0056). */
@@ -106,6 +109,7 @@ export function EntryScreen({
   collections = [],
   onOpen,
   initialLine,
+  onOpenServices,
 }: EntryScreenProps) {
   const references = useMemo(() => librarySource(bridge), [bridge]);
   const [mediaPick, setMediaPick] = useState<MediaPickerApi | null>(null);
@@ -133,6 +137,7 @@ export function EntryScreen({
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
   const [inspector, setInspector] = useState<InspectorTab>("preview");
+  const [crossOpen, setCrossOpen] = useState(false);
   const [cursorLine, setCursorLine] = useState(1);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [repairRequest, setRepairRequest] = useState(0);
@@ -273,7 +278,6 @@ export function EntryScreen({
   const [alsoAtproto, setAlsoAtproto] = useState(false);
   // Where the entry goes and has gone, for every cross-post destination (ADR 0056).
   const [cross, setCross] = useState<EntryCrosspost | null>(null);
-  const [crossOpen, setCrossOpen] = useState(false);
   // The entry's Bluesky state: its own, with no need for Standard.site (ADR 0055).
   const [bsky, setBsky] = useState<EntryBluesky | null>(null);
   const loadAtproto = useCallback(
@@ -289,6 +293,11 @@ export function EntryScreen({
     [bridge, siteId],
   );
   const entryKey = entry ? `${entry.source}:${entry.base}` : "";
+  const hasCross =
+    !!entry && !entry.pending && !!cross?.destinations.some((d) => d.state !== "off");
+  const crossNeeds = (cross?.destinations ?? []).filter(
+    (d) => d.state !== "off" && statusOf(d, { draft: entry?.source === "draft" }).tone === "warn",
+  ).length;
   useEffect(() => {
     if (entryNow.current) void loadAtproto(entryNow.current);
   }, [entryKey, loadAtproto]);
@@ -420,7 +429,7 @@ export function EntryScreen({
   }, [bridge, siteId, entry, dirty, saving, diff, bodyChanged, body, values, onSaved, serial]);
   // Records or clears a skip on the entry from the publish review. The review only opens on a saved
   // draft, so this saves just that field, then points the review at the new draft revision.
-  const setCrossSkip = async (id: string, skipped: boolean) => {
+  const setCrossSkip = async (id: string, skipped: boolean, review = true) => {
     if (!entry || dirty || saving) return;
     const next = { ...skipsOf(entry.fields) };
     if (skipped) next[id] = false;
@@ -460,7 +469,7 @@ export function EntryScreen({
           },
       );
       onSaved(r);
-      setReviewing({ name: r.draft.name, rev: r.draft.rev, entry: entry.ref });
+      if (review) setReviewing({ name: r.draft.name, rev: r.draft.rev, entry: entry.ref });
     } catch (e) {
       setError(message(e));
     } finally {
@@ -836,169 +845,179 @@ export function EntryScreen({
           </>
         }
         actions={
-          entry.pending === "delete" && draftName ? (
-            <>
-              <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>
-                Keep the entry
+          <>
+            {hasCross && (
+              <button
+                type="button"
+                className="pr-pill-btn"
+                onClick={() => setCrossOpen(true)}
+                title="Where this entry is cross-posted"
+              >
+                Outbox
+                {crossNeeds > 0 && <span className="pr-seg-count">{crossNeeds}</span>}
               </button>
-              <button type="button" className="pr-danger" onClick={openReview} disabled={busy}>
-                Publish the deletion
-              </button>
-            </>
-          ) : (
-            !entry.readOnly && (
+            )}
+            {entry.pending === "delete" && draftName ? (
               <>
-                <button
-                  type="button"
-                  className="pr-icon"
-                  aria-pressed={focusMode}
-                  aria-label="Focus"
-                  onClick={() => setFocusMode(!focusMode)}
-                  title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves."
-                >
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path
-                      d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    />
-                  </svg>
+                <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>
+                  Keep the entry
                 </button>
-                <button
-                  type="button"
-                  className="pr-icon"
-                  aria-pressed={showInspector}
-                  aria-label="Inspector"
-                  onClick={() => setShowInspector(!showInspector)}
-                  title="Show or hide the inspector"
-                >
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <rect
-                      x="1.5"
-                      y="2.5"
-                      width="13"
-                      height="11"
-                      rx="2"
-                      fill="none"
-                      stroke="currentColor"
-                    />
-                    <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
-                  </svg>
+                <button type="button" className="pr-danger" onClick={openReview} disabled={busy}>
+                  Publish the deletion
                 </button>
-                <button
-                  type="button"
-                  className={entry.source === "draft" ? undefined : "pr-primary"}
-                  onClick={() => void save()}
-                  disabled={!dirty || saving}
-                  title={
-                    online
-                      ? "Save draft (⌘S)"
-                      : "Save draft (⌘S). You're offline: it is kept on this device and sent when you're back online"
-                  }
-                >
-                  {saving ? "Saving…" : "Save draft"}
-                  <kbd aria-hidden="true" className="pr-kbd">
-                    ⌘S
-                  </kbd>
-                </button>
-                <Menu
-                  label="More actions"
-                  items={[
-                    ...(entry.source === "main"
-                      ? [
-                          {
-                            label: "Save & publish",
-                            disabled: !dirty || busy || !online,
-                            title: online
-                              ? "Save straight to the published site, without a draft"
-                              : "Saving straight to the published site needs a connection",
-                            onSelect: saveDirect,
-                          },
-                        ]
-                      : []),
-                    ...(entry.source === "draft" && draftName
-                      ? [
-                          {
-                            label: "Discard draft",
-                            disabled: busy,
-                            onSelect: () => setConfirm("discard"),
-                          },
-                        ]
-                      : []),
-                    ...(entry.source === "main" &&
-                    !dirty &&
-                    cross?.destinations.some((d) => d.state === "ready" || d.state === "signedout")
-                      ? [
-                          {
-                            label: "Cross-post…",
-                            disabled: busy,
-                            onSelect: () => setCrossOpen(true),
-                          },
-                        ]
-                      : []),
-                    ...(entry.pending
-                      ? []
-                      : [
-                          {
-                            label: "Duplicate…",
-                            disabled: busy || dirty,
-                            onSelect: () => askOp("duplicate"),
-                          },
-                          {
-                            label: "Rename or move…",
-                            disabled: busy || dirty || entry.source !== "main",
-                            title:
-                              entry.source === "main"
-                                ? undefined
-                                : "Publish or discard the draft first",
-                            onSelect: () => askOp("move"),
-                          },
-                        ]),
-                    {
-                      label: "Repair image…",
-                      disabled: busy || dirty,
-                      onSelect: () => setRepairRequest((n) => n + 1),
-                    },
-                    ...(entry.pending
-                      ? []
-                      : [
-                          {
-                            label: "Delete…",
-                            danger: true,
-                            disabled: busy || dirty || entry.source !== "main",
-                            title:
-                              entry.source === "main"
-                                ? undefined
-                                : "Publish or discard the draft first",
-                            onSelect: () => askOp("delete"),
-                          },
-                        ]),
-                  ]}
-                />
-                {entry.source === "draft" && draftName && (
+              </>
+            ) : (
+              !entry.readOnly && (
+                <>
                   <button
                     type="button"
-                    className="pr-primary"
-                    onClick={openReview}
-                    disabled={dirty || busy}
+                    className="pr-icon"
+                    aria-pressed={focusMode}
+                    aria-label="Focus"
+                    onClick={() => setFocusMode(!focusMode)}
+                    title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves."
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path
+                        d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="pr-icon"
+                    aria-pressed={showInspector}
+                    aria-label="Inspector"
+                    onClick={() => setShowInspector(!showInspector)}
+                    title="Show or hide the inspector"
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <rect
+                        x="1.5"
+                        y="2.5"
+                        width="13"
+                        height="11"
+                        rx="2"
+                        fill="none"
+                        stroke="currentColor"
+                      />
+                      <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className={entry.source === "draft" ? undefined : "pr-primary"}
+                    onClick={() => void save()}
+                    disabled={!dirty || saving}
                     title={
-                      dirty
-                        ? "Save first"
-                        : uploading
-                          ? "Wait for the images to upload"
-                          : "Publish this draft"
+                      online
+                        ? "Save draft (⌘S)"
+                        : "Save draft (⌘S). You're offline: it is kept on this device and sent when you're back online"
                     }
                   >
-                    Publish
+                    {saving ? "Saving…" : "Save draft"}
                     <kbd aria-hidden="true" className="pr-kbd">
-                      ⌘⇧P
+                      ⌘S
                     </kbd>
                   </button>
-                )}
-              </>
-            )
-          )
+                  <Menu
+                    label="More actions"
+                    items={[
+                      ...(entry.source === "main"
+                        ? [
+                            {
+                              label: "Save & publish",
+                              disabled: !dirty || busy || !online,
+                              title: online
+                                ? "Save straight to the published site, without a draft"
+                                : "Saving straight to the published site needs a connection",
+                              onSelect: saveDirect,
+                            },
+                          ]
+                        : []),
+                      ...(entry.source === "draft" && draftName
+                        ? [
+                            {
+                              label: "Discard draft",
+                              disabled: busy,
+                              onSelect: () => setConfirm("discard"),
+                            },
+                          ]
+                        : []),
+                      ...(!entry.pending && cross?.destinations.some((d) => d.state !== "off")
+                        ? [
+                            {
+                              label: "Cross-posts…",
+                              onSelect: () => setCrossOpen(true),
+                            },
+                          ]
+                        : []),
+                      ...(entry.pending
+                        ? []
+                        : [
+                            {
+                              label: "Duplicate…",
+                              disabled: busy || dirty,
+                              onSelect: () => askOp("duplicate"),
+                            },
+                            {
+                              label: "Rename or move…",
+                              disabled: busy || dirty || entry.source !== "main",
+                              title:
+                                entry.source === "main"
+                                  ? undefined
+                                  : "Publish or discard the draft first",
+                              onSelect: () => askOp("move"),
+                            },
+                          ]),
+                      {
+                        label: "Repair image…",
+                        disabled: busy || dirty,
+                        onSelect: () => setRepairRequest((n) => n + 1),
+                      },
+                      ...(entry.pending
+                        ? []
+                        : [
+                            {
+                              label: "Delete…",
+                              danger: true,
+                              disabled: busy || dirty || entry.source !== "main",
+                              title:
+                                entry.source === "main"
+                                  ? undefined
+                                  : "Publish or discard the draft first",
+                              onSelect: () => askOp("delete"),
+                            },
+                          ]),
+                    ]}
+                  />
+                  {entry.source === "draft" && draftName && (
+                    <button
+                      type="button"
+                      className="pr-primary"
+                      onClick={openReview}
+                      disabled={dirty || busy}
+                      title={
+                        dirty
+                          ? "Save first"
+                          : uploading
+                            ? "Wait for the images to upload"
+                            : "Publish this draft"
+                      }
+                    >
+                      Publish
+                      <kbd aria-hidden="true" className="pr-kbd">
+                        ⌘⇧P
+                      </kbd>
+                    </button>
+                  )}
+                </>
+              )
+            )}
+          </>
         }
       />
       <div className="pr-entry-bar">
@@ -1078,13 +1097,38 @@ export function EntryScreen({
         onKeepEditing={() => setConfirm("overwrite")}
         onLoadNewer={() => void reload()}
       />
-      {entry.source === "main" && !entry.pending && (
-        <FediversePanel
-          bridge={bridge}
-          siteId={siteId}
-          entryRef={entry.ref}
-          onChanged={onChanged}
-        />
+      {crossOpen && hasCross && (
+        <Dialog
+          open
+          width={560}
+          title="Cross-posts"
+          description="Where this entry has been announced, and where it can go."
+          onOpenChange={(o) => !o && setCrossOpen(false)}
+          actions={<Button onPress={() => setCrossOpen(false)}>Close</Button>}
+        >
+          <CrossPostCards
+            bridge={bridge}
+            siteId={siteId}
+            entryRef={entry.ref}
+            draftInProgress={entry.source === "draft" || dirty}
+            refreshKey={`${entryKey}:${JSON.stringify(skipsOf(entry.fields))}`}
+            onSkip={(id, skipped) => setCrossSkip(id, skipped, false)}
+            onOpenServices={onOpenServices}
+            onChanged={() => {
+              onChanged?.();
+              void load();
+              void loadBluesky(entry);
+            }}
+          />
+          {entry.source === "main" && (
+            <FediversePanel
+              bridge={bridge}
+              siteId={siteId}
+              entryRef={entry.ref}
+              onChanged={onChanged}
+            />
+          )}
+        </Dialog>
       )}
       {reviewing && (
         <PublishReview
@@ -1097,12 +1141,8 @@ export function EntryScreen({
             onChange: setAlsoAtproto,
           }}
           crosspost={{
-            // The skips are the entry's own, as saved in the draft being reviewed.
-            destinations: (cross?.destinations ?? []).map((d) => ({
-              ...d,
-              skipped: skipsOf(entry.fields)[d.id] === false,
-            })),
             onSkip: (id, skipped) => void setCrossSkip(id, skipped),
+            onSignIn: onOpenServices,
           }}
           onClose={closeReview}
           onOpenEntry={(r, line) => {
@@ -1114,24 +1154,6 @@ export function EntryScreen({
           onStale={(m) => {
             setError(`Publish failed: ${m}`);
             setConflict(true);
-          }}
-        />
-      )}
-      {crossOpen && cross && (
-        <CrosspostDialog
-          bridge={bridge}
-          siteId={siteId}
-          entryRef={entry.ref}
-          destinations={cross.destinations}
-          onClose={() => setCrossOpen(false)}
-          onPosted={(d, url) => {
-            setCrossOpen(false);
-            onChanged?.();
-            void (async () => {
-              await load();
-              await loadBluesky(entry);
-              setStatus(`Posted to ${d.id === "fediverse" ? "the fediverse" : d.name}: ${url}`);
-            })();
           }}
         />
       )}

@@ -63,7 +63,7 @@ describe("Open web: dev.to", () => {
     await user.click(
       within(panel.getByRole("radiogroup", { name: "Cross-post mode for posts" })).getByRole(
         "radio",
-        { name: "Ask" },
+        { name: "Ask me" },
       ),
     );
     expect(panel.queryByLabelText("Post text for posts")).toBeNull();

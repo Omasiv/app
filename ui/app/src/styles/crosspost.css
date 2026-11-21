@@ -1,0 +1,186 @@
+/* The entry's cross-post panel (ADR 0060). */
+.xc-panel {
+  padding: 4px 2px;
+}
+.xc-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.xc-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.xc-sum {
+  font-size: 12px;
+  color: var(--faint);
+}
+.xc-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.xc-note.err {
+  color: var(--danger, #b3261e);
+}
+.xc-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.xc-card {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.xc-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.xc-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.xc-pill {
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+}
+.xc-pill.ok {
+  color: var(--ok, #1a7f37);
+}
+.xc-pill.warn {
+  color: var(--warn, #9a6700);
+  border-color: currentColor;
+}
+.xc-reason {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.xc-link {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.xc-acts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .xc-card {
+    grid-template-columns: 28px 1fr;
+  }
+  .xc-acts {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* The publish dialog's per-destination rows (ADR 0060). */
+.xp-rows {
+  display: grid;
+  gap: 8px;
+}
+.xp-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.xp-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.xp-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.xp-row.off {
+  opacity: 0.7;
+}
+.xp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.xp-on {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+.xp-text {
+  margin: 0;
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.xp-edit {
+  width: 100%;
+  font: inherit;
+  font-size: 12.5px;
+}
+.xp-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.xp-meta .err,
+.xp-warn.err {
+  color: var(--danger, #b3261e);
+}
+.xp-warn {
+  margin: 0;
+  font-size: 12px;
+  color: var(--warn, #9a6700);
+}
+
+/* The header pill that opens an entry's cross-posts (ADR 0060). */
+.pr-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.pr-pill-btn:hover {
+  background: var(--hover, rgba(127, 127, 127, 0.12));
+}

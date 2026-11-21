@@ -16,6 +16,7 @@ export function DestRow({
   locked,
   button,
   extra,
+  bare,
   children,
 }: {
   name: string;
@@ -36,6 +37,8 @@ export function DestRow({
   button: "Set up" | "Edit";
   /** Extra actions on the row itself, such as "Sign in again". */
   extra?: ReactNode;
+  /** The settings show elsewhere (a detail pane): the row does not unfold them. */
+  bare?: boolean;
   children?: ReactNode;
 }) {
   const panelId = useId();
@@ -59,7 +62,7 @@ export function DestRow({
           className={`ow-btn${open ? " focus" : ""}`}
           aria-label={`${verb} ${name}`}
           aria-expanded={open}
-          aria-controls={panelId}
+          aria-controls={bare ? undefined : panelId}
           disabled={locked}
           onClick={onToggle}
         >
@@ -74,7 +77,7 @@ export function DestRow({
           </svg>
         </button>
       </div>
-      {open && (
+      {open && !bare && (
         <div id={panelId} role="group" aria-label={`${name} settings`} className="ow-panel">
           {children}
         </div>

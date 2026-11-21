@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { errorText, type Bridge, type EntryFediverse, type EntryRef } from "@pressroom/bridge";
 import { useOnline } from "../sync";
-import { FediversePost } from "./FediversePost";
 import { htmlToText, isWebUrl } from "./fediverseText";
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -21,7 +20,6 @@ export function FediversePanel({
   const [fed, setFed] = useState<EntryFediverse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [posting, setPosting] = useState(false);
   const online = useOnline();
 
   const load = useCallback(async () => {
@@ -39,19 +37,6 @@ export function FediversePanel({
     void load();
   }, [load]);
 
-  // The server already has the post; saving again writes only its link (core ignores the text).
-  const saveLink = async () => {
-    setLoading(true);
-    try {
-      await bridge.postEntryToFediverse(siteId, entryRef, { text: "", visibility: "" });
-      onChanged?.();
-      await load();
-    } catch (e) {
-      setError(errorText(e));
-      setLoading(false);
-    }
-  };
-
   const open = (ev: React.MouseEvent, url: string) => {
     ev.preventDefault();
     void bridge.openUrl(url).catch(() => {});
@@ -65,7 +50,8 @@ export function FediversePanel({
       <span>{text}</span>
     );
 
-  if (!fed || fed.state === "off")
+  // Where to post, sign in or save the link is the Cross-posts panel's job; this one is the replies.
+  if (!fed || fed.state !== "posted")
     return error ? (
       <p role="alert" className="pr-error">
         {error}
@@ -77,25 +63,6 @@ export function FediversePanel({
       {error && (
         <p role="alert" className="pr-error">
           {error}
-        </p>
-      )}
-      {fed.state === "ready" && (
-        <p>
-          Not posted yet.{" "}
-          <button
-            type="button"
-            disabled={!online}
-            title={online ? undefined : "Posting needs a connection"}
-            onClick={() => setPosting(true)}
-          >
-            Post to the fediverse…
-          </button>
-        </p>
-      )}
-      {fed.state === "signedout" && (
-        <p>
-          This device is not signed in to the account for this site. Sign in again in Settings &gt;
-          Services.
         </p>
       )}
       {fed.post && (
@@ -112,14 +79,6 @@ export function FediversePanel({
               </button>
             </>
           )}
-        </p>
-      )}
-      {fed.linkPending && (
-        <p>
-          The post was made, but its link is not saved on the entry yet.{" "}
-          <button type="button" disabled={loading || !online} onClick={() => void saveLink()}>
-            Save the link
-          </button>
         </p>
       )}
       {fed.elsewhere && (
@@ -152,19 +111,6 @@ export function FediversePanel({
         <p className="pr-muted">
           Replies from other servers may be missing: this shows what your server has received.
         </p>
-      )}
-      {posting && (
-        <FediversePost
-          bridge={bridge}
-          siteId={siteId}
-          entryRef={entryRef}
-          onCancel={() => setPosting(false)}
-          onDone={() => {
-            setPosting(false);
-            onChanged?.();
-            void load();
-          }}
-        />
       )}
     </section>
   );

@@ -713,13 +713,13 @@ describe("NewEntry (review fixes)", () => {
       },
     };
     const { user } = open(s);
-    expect(await screen.findByRole("region", { name: "Fediverse" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Outbox/ })).toBeTruthy();
     await user.type(screen.getByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: /save draft/i }));
     await screen.findByText("Draft");
     // A draft is not published yet: the panel is for the published entry; the Publish dialog says where it goes.
     await user.click(screen.getByRole("button", { name: /^publish/i }));
-    expect(await screen.findByText("Also goes to the fediverse")).toBeTruthy();
+    expect(await screen.findByRole("switch", { name: "Post to Fediverse" })).toBeTruthy();
   });
 
   it("shows nothing about the fediverse when the site does not post", async () => {

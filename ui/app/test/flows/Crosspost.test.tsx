@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { CrossDest, DraftRef } from "@pressroom/bridge";
+import type { DraftRef } from "@pressroom/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
 import { PublishReview } from "../../src/content/PublishReview";
 import { createFakeBridge, sampleSeed, type FakeBridge } from "../support/fakeBridge";
-import { pick } from "../support/menu";
 import { renderScreen } from "../support/render";
 import { closeReview, publishThroughReview } from "../support/review";
 
@@ -75,11 +74,6 @@ async function draftOf(b: FakeBridge, skipped: string[] = []): Promise<DraftRef>
 async function open(bsky: Mode, fedi: Mode, opts: { skipped?: string[]; offline?: boolean } = {}) {
   const b = createFakeBridge(seed(bsky, fedi));
   const draft = await draftOf(b, opts.skipped);
-  const found = (await b.getEntryCrosspost("site1", ref)).destinations;
-  const destinations: CrossDest[] = found.map((d) => ({
-    ...d,
-    skipped: !!opts.skipped?.includes(d.id),
-  }));
   const user = userEvent.setup();
   const onSkip = vi.fn();
   renderScreen(
@@ -91,7 +85,7 @@ async function open(bsky: Mode, fedi: Mode, opts: { skipped?: string[]; offline?
       onClose={vi.fn()}
       onPublished={vi.fn()}
       onConflict={vi.fn()}
-      crosspost={{ destinations, onSkip }}
+      crosspost={{ onSkip }}
     />,
   );
   await screen.findByRole("dialog");
@@ -102,44 +96,63 @@ const publish = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole("button", { name: /^publish/i }));
 };
 
-describe("the Publish review's cross-post line", () => {
-  it("says nothing when no destination posts automatically", async () => {
+const sw = (name: string) => screen.findByRole("switch", { name: `Post to ${name}` });
+
+describe("the Publish review's cross-post rows", () => {
+  it("lists Ask me and Always destinations, not Never ones", async () => {
     await open("explicit", "off");
-    expect(screen.queryByText(/also goes to/i)).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: /post to/i })).toBeNull();
+    expect(await sw("Bluesky")).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: "Post to Fediverse" })).toBeNull();
   });
 
-  it("names the automatic destinations and lets you change them", async () => {
-    const { user } = await open("auto", "auto");
-    expect(await screen.findByText("Also goes to Bluesky and the fediverse")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Change" }));
-    const group = within(screen.getByRole("group", { name: "Cross-post this entry" }));
-    expect(group.getByRole("switch", { name: "Bluesky" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
-    expect(group.getByRole("switch", { name: "Fediverse" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
-  });
-
-  it("only lists the automatic ones, not those posted by hand", async () => {
-    await open("explicit", "auto");
-    expect(await screen.findByText("Also goes to the fediverse")).toBeTruthy();
-  });
-
-  it("turning a switch off asks for a skip, and on removes it", async () => {
+  it("an Always row is on, and turning it off asks for a skip, and on removes it", async () => {
     const { user, onSkip } = await open("auto", "auto", { skipped: ["bluesky"] });
-    expect(await screen.findByText("Also goes to the fediverse")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Change" }));
-    await user.click(screen.getByRole("switch", { name: "Fediverse" }));
+    expect((await sw("Fediverse")).getAttribute("aria-checked")).toBe("true");
+    expect((await sw("Bluesky")).getAttribute("aria-checked")).toBe("false");
+    await user.click(await sw("Fediverse"));
     expect(onSkip).toHaveBeenLastCalledWith("fediverse", true);
-    await user.click(screen.getByRole("switch", { name: "Bluesky" }));
+    await user.click(await sw("Bluesky"));
     expect(onSkip).toHaveBeenLastCalledWith("bluesky", false);
   });
 
-  it("says so when every automatic destination is skipped", async () => {
+  it("an Ask me row is off until ticked, and a tick posts it with the publish", async () => {
+    const { b, user } = await open("explicit", "off");
+    expect((await sw("Bluesky")).getAttribute("aria-checked")).toBe("false");
+    await publish(user);
+    await screen.findByText(/pushed to main/i);
+    expect(b.calls.some((c) => c.method === "postToBluesky")).toBe(false);
+  });
+
+  it("ticking an Ask me row sends it, with the text edited for this entry", async () => {
+    const { b, user } = await open("explicit", "off");
+    await user.click(await sw("Bluesky"));
+    await user.click(screen.getByRole("button", { name: "Edit for this entry" }));
+    const box = screen.getByLabelText("Text for Bluesky");
+    await user.clear(box);
+    await user.type(box, "Hand written");
+    await publish(user);
+    expect(await screen.findByText("Posted to Bluesky.")).toBeTruthy();
+    const opts = b.calls.find((c) => c.method === "publish")?.args[2] as Record<string, unknown>;
+    expect(opts).toMatchObject({
+      crosspostAsk: ["bluesky"],
+      crosspostText: { bluesky: "Hand written" },
+    });
+  });
+
+  it("a text over the limit warns on its row and never blocks the publish", async () => {
+    const { user } = await open("auto", "auto");
+    await user.click((await screen.findAllByRole("button", { name: "Edit for this entry" }))[0]!);
+    const box = screen.getByLabelText("Text for Bluesky");
+    await user.clear(box);
+    await user.type(box, "x");
+    await user.type(box, "y".repeat(310));
+    expect(await screen.findByText(/over the limit/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^publish/i })).toHaveProperty("disabled", false);
+  });
+
+  it("says so when a skipped destination is left out", async () => {
     await open("auto", "auto", { skipped: ["bluesky", "fediverse"] });
-    expect(await screen.findByText("Not cross-posting this entry")).toBeTruthy();
+    expect(await screen.findAllByText("Skipped for this entry.")).toHaveLength(2);
   });
 });
 
@@ -159,7 +172,7 @@ describe("publishing with automatic destinations", () => {
     await publish(user);
     expect(await screen.findByText("Not posted to the fediverse yet.")).toBeTruthy();
     expect(screen.getByText(/the server is down/)).toBeTruthy();
-    expect(screen.getByText(/Cross-post…/)).toBeTruthy();
+    expect(screen.getByText(/Try again from Cross-posts/)).toBeTruthy();
     expect(screen.getByText("Posted to Bluesky.")).toBeTruthy();
     expect(screen.getByText(/pushed to main/i)).toBeTruthy();
   });
@@ -211,10 +224,10 @@ describe("cross-posting from the entry screen", () => {
   it("a switch in the review writes a lasting skip into the entry", async () => {
     const { b, user } = await openEntry("auto", "auto");
     await user.click(screen.getByRole("button", { name: "Publish" }));
-    expect(await screen.findByText("Also goes to Bluesky and the fediverse")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Change" }));
-    await user.click(screen.getByRole("switch", { name: "Bluesky" }));
-    expect(await screen.findByText("Also goes to the fediverse")).toBeTruthy();
+    await user.click(await sw("Bluesky"));
+    await waitFor(async () =>
+      expect((await sw("Bluesky")).getAttribute("aria-checked")).toBe("false"),
+    );
     expect(savedSkip(b).at(-1)?.fields).toEqual({ crosspost: { bluesky: false } });
     await publishThroughReview(user);
     expect(await screen.findByText("Posted to the fediverse.")).toBeTruthy();
@@ -225,10 +238,10 @@ describe("cross-posting from the entry screen", () => {
   it("turning it back on clears the skip", async () => {
     const { b, user } = await openEntry("auto", "auto", ["bluesky"]);
     await user.click(screen.getByRole("button", { name: "Publish" }));
-    expect(await screen.findByText("Also goes to the fediverse")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Change" }));
-    await user.click(screen.getByRole("switch", { name: "Bluesky" }));
-    expect(await screen.findByText("Also goes to Bluesky and the fediverse")).toBeTruthy();
+    await user.click(await sw("Bluesky"));
+    await waitFor(async () =>
+      expect((await sw("Bluesky")).getAttribute("aria-checked")).toBe("true"),
+    );
     expect(savedSkip(b).at(-1)?.delete).toEqual(["crosspost"]);
   });
 
@@ -243,10 +256,10 @@ describe("cross-posting from the entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await publishThroughReview(user);
     await closeReview(user);
-    await pick(user, "More actions", /cross-post/i);
-    const list = within(screen.getByRole("dialog", { name: /cross-post/i }));
-    expect(list.getByText("Not posted yet")).toBeTruthy();
-    await user.click(list.getByRole("button", { name: "Post to Bluesky" }));
+    await user.click(await screen.findByRole("button", { name: /^Outbox/ }));
+    const bsky = within(await screen.findByRole("listitem", { name: "Bluesky" }));
+    expect(bsky.getByText("Not posted")).toBeTruthy();
+    await user.click(bsky.getByRole("button", { name: "Post to Bluesky…" }));
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
     await user.clear(box);
     await user.type(box, "By hand");
@@ -255,8 +268,11 @@ describe("cross-posting from the entry screen", () => {
     expect(b.calls.find((c) => c.method === "postToBluesky")?.args[2]).toMatchObject({
       text: "By hand",
     });
-    await user.click(screen.getByRole("button", { name: "More actions" }));
-    expect(screen.queryByRole("menuitem", { name: /cross-post/i })).toBeNull();
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("listitem", { name: "Bluesky" })).getByText("Posted"),
+      ).toBeTruthy(),
+    );
   });
 
   it("retries a failed automatic post from Cross-post…", async () => {
@@ -266,13 +282,33 @@ describe("cross-posting from the entry screen", () => {
     await publishThroughReview(user);
     expect(await screen.findByText("Not posted to the fediverse yet.")).toBeTruthy();
     await closeReview(user);
-    await pick(user, "More actions", /cross-post/i);
-    const list = within(screen.getByRole("dialog", { name: /cross-post/i }));
-    expect(list.getByText("Not posted yet")).toBeTruthy();
-    await user.click(list.getByRole("button", { name: "Post to Fediverse" }));
+    await user.click(await screen.findByRole("button", { name: /^Outbox/ }));
+    const fedi = within(await screen.findByRole("listitem", { name: "Fediverse" }));
+    expect(fedi.getByText("Not posted")).toBeTruthy();
+    await user.click(fedi.getByRole("button", { name: "Post to Fediverse…" }));
     await user.click(await screen.findByRole("button", { name: "Post" }));
     await waitFor(() =>
       expect(b.calls.filter((c) => c.method === "postEntryToFediverse")).toHaveLength(2),
     );
+  });
+});
+
+describe("the Outbox pill", () => {
+  it("opens the entry's cross-posts in a modal and closes it", async () => {
+    const { user } = await openEntry("explicit", "off");
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    await publishThroughReview(user);
+    await closeReview(user);
+    expect(screen.queryByRole("dialog", { name: "Cross-posts" })).toBeNull();
+    await user.click(await screen.findByRole("button", { name: /^Outbox/ }));
+    const modal = within(await screen.findByRole("dialog", { name: "Cross-posts" }));
+    expect(modal.getByRole("listitem", { name: "Bluesky" })).toBeTruthy();
+    await user.click(modal.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Cross-posts" })).toBeNull());
+  });
+
+  it("is not there when no destination posts", async () => {
+    await openEntry("off", "off");
+    expect(screen.queryByRole("button", { name: /^Outbox/ })).toBeNull();
   });
 });

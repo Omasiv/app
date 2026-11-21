@@ -18,6 +18,7 @@ import {
   type SiteSummary,
 } from "@pressroom/bridge";
 import { CrossPostPanel, type CrossColl } from "./CrossPostPanel";
+import { CrossPostSettings, type CrossItem } from "./CrossPostSettings";
 import { DestRow, type DestTone } from "./DestRow";
 import { LinkPanel, StandardSitePanel } from "./StandardSitePanel";
 import { Card, Note, Sec } from "./ss";
@@ -146,6 +147,218 @@ export function OpenWeb({
     (c) => c.post !== "off",
   )?.visibility;
 
+  const crossItems: CrossItem[] = [
+    {
+      key: "bsky",
+      name: "Bluesky",
+      icon: "B",
+      color: "#2252b8",
+      pill: bsOut ? "Signed out" : bs.problem ? "Fix needed" : bsOn ? "On" : "Off",
+      tone: bs.problem ? "warn" : tone(bsOn, bsOut),
+      fact: bsOn
+        ? `${bsAcct} · ${bsPosting.count} · ${bsPosting.how}`
+        : atpIds.length === 0
+          ? "No account signed in"
+          : "Post a link to Bluesky when you publish",
+      on: bsOn,
+      extra: bsOut ? signInAgain : undefined,
+      panel: (
+        <CrossPostPanel
+          key={version}
+          kind="bluesky"
+          name="Bluesky"
+          on={bsOn}
+          accounts={atpIds.map((x) => ({ id: x.id, label: `@${x.handle}` }))}
+          current={bsAcct}
+          signedOutAs={bsOut ? bsAcct : undefined}
+          noAccount="No Bluesky account on this device."
+          initial={{
+            url: (bs.settings ?? bs.suggestion).url,
+            collections: Object.fromEntries(
+              Object.entries((bs.settings ?? bs.suggestion).collections).map(([k, c]) => [
+                k,
+                asColl(c),
+              ]),
+            ),
+          }}
+          fieldNames={fieldNames}
+          preview={(input) => bridge.previewPostTemplate(site.id, input)}
+          invalid={bs.problem}
+          onOpenServices={onOpenServices}
+          onSave={async (input) => {
+            await bridge.saveBlueskySettings(site.id, {
+              identityId: input.identityId,
+              url: input.url,
+              collections: input.collections as Record<string, BlueskyCollection>,
+            });
+            await saved();
+          }}
+          onTurnOff={async () => {
+            await bridge.disableBluesky(site.id);
+            setOpen("");
+            await saved();
+          }}
+          onDirty={setDirty}
+        />
+      ),
+    },
+    {
+      key: "fedi",
+      name: "Fediverse",
+      icon: "M",
+      color: "#6a3db5",
+      pill: fdOut ? "Signed out" : fd.problem ? "Fix needed" : fdOn ? "On" : "Off",
+      tone: fd.problem ? "warn" : tone(fdOn, fdOut),
+      fact: fdOn
+        ? `${[fdAcct, fdPosting.count, fdVisibility && (fdVisibility === "unlisted" ? "Unlisted" : "Public"), fdPosting.how].filter(Boolean).join(" · ")}`
+        : "Post to Mastodon and compatible servers",
+      on: fdOn,
+      extra: fdOut ? signInAgain : undefined,
+      panel: (
+        <CrossPostPanel
+          key={version}
+          kind="fediverse"
+          name="Fediverse"
+          on={fdOn}
+          accounts={fedIds.map((x) => ({ id: x.id, label: x.acct }))}
+          current={fdAcct}
+          signedOutAs={fdOut ? fdAcct : undefined}
+          noAccount="No fediverse account on this device."
+          initial={{
+            url: (fd.settings ?? fd.suggestion).url,
+            collections: Object.fromEntries(
+              Object.entries((fd.settings ?? fd.suggestion).collections).map(([k, c]) => [
+                k,
+                asColl(c),
+              ]),
+            ),
+          }}
+          fieldNames={fieldNames}
+          preview={(input) => bridge.previewPostTemplate(site.id, input)}
+          invalid={fd.problem}
+          onOpenServices={onOpenServices}
+          onSave={async (input) => {
+            await bridge.saveFediverseSettings(site.id, {
+              identityId: input.identityId,
+              url: input.url,
+              collections: input.collections as Record<string, FediverseCollection>,
+            });
+            await saved();
+          }}
+          onTurnOff={async () => {
+            await bridge.disableFediverse(site.id);
+            setOpen("");
+            await saved();
+          }}
+          onDirty={setDirty}
+        />
+      ),
+    },
+    {
+      key: "micro",
+      name: "Micropub",
+      icon: "µ",
+      color: "#b5532a",
+      pill: mpOut ? "Signed out" : mp.problem ? "Fix needed" : mpOn ? "On" : "Off",
+      tone: mp.problem ? "warn" : tone(mpOn, mpOut),
+      fact: mpOn
+        ? `${mpHost} · ${mpPosting.count} · ${mpPosting.how}`
+        : "Post to Micro.blog and other Micropub servers",
+      on: mpOn,
+      extra: mpOut ? signInAgain : undefined,
+      panel: (
+        <CrossPostPanel
+          key={version}
+          kind="micropub"
+          name="Micropub"
+          on={mpOn}
+          accounts={mpIds.map((x) => ({ id: x.id, label: x.label }))}
+          current={mpHost}
+          signedOutAs={mpOut ? mpHost : undefined}
+          noAccount="No Micropub account on this device."
+          initial={{
+            url: (mp.settings ?? mp.suggestion).url,
+            collections: Object.fromEntries(
+              Object.entries((mp.settings ?? mp.suggestion).collections).map(([k, c]) => [
+                k,
+                asColl(c),
+              ]),
+            ),
+          }}
+          fieldNames={fieldNames}
+          preview={(input) => bridge.previewPostTemplate(site.id, input)}
+          invalid={mp.problem}
+          onOpenServices={onOpenServices}
+          onSave={async (input) => {
+            await bridge.saveMicropubSettings(site.id, {
+              identityId: input.identityId,
+              url: input.url,
+              collections: input.collections as Record<string, MicropubCollection>,
+            });
+            await saved();
+          }}
+          onTurnOff={async () => {
+            await bridge.disableMicropub(site.id);
+            setOpen("");
+            await saved();
+          }}
+          onDirty={setDirty}
+        />
+      ),
+    },
+    {
+      key: "dev",
+      name: "dev.to",
+      icon: "D",
+      color: "#3b49df",
+      pill: dtOut ? "Signed out" : dt.problem ? "Fix needed" : dtOn ? "On" : "Off",
+      tone: dt.problem ? "warn" : tone(dtOn, dtOut),
+      fact: dtOn
+        ? `${dtPosting.count} · ${dtPosting.how} · the whole entry`
+        : "Copy entries to dev.to with a link back to your site",
+      on: dtOn,
+      extra: dtOut ? signInAgain : undefined,
+      panel: (
+        <CrossPostPanel
+          key={version}
+          kind="devto"
+          name="dev.to"
+          on={dtOn}
+          accounts={dtIds.map((x) => ({ id: x.id, label: x.label }))}
+          current={dtOn ? "dev.to" : undefined}
+          signedOutAs={dtOut ? "dev.to" : undefined}
+          noAccount="No dev.to account on this device."
+          initial={{
+            url: (dt.settings ?? dt.suggestion).url,
+            collections: Object.fromEntries(
+              Object.entries((dt.settings ?? dt.suggestion).collections).map(([k, c]) => [
+                k,
+                asColl(c),
+              ]),
+            ),
+          }}
+          fieldNames={fieldNames}
+          preview={(input) => bridge.previewPostTemplate(site.id, input)}
+          invalid={dt.problem}
+          onOpenServices={onOpenServices}
+          onSave={async (input) => {
+            await bridge.saveDevtoSettings(site.id, {
+              url: input.url,
+              collections: input.collections as Record<string, DevtoCollection>,
+            });
+            await saved();
+          }}
+          onTurnOff={async () => {
+            await bridge.disableDevto(site.id);
+            setOpen("");
+            await saved();
+          }}
+          onDirty={setDirty}
+        />
+      ),
+    },
+  ];
+
   return (
     <>
       {error && (
@@ -206,234 +419,22 @@ export function OpenWeb({
         </Card>
       </Sec>
       <Sec title="Cross-post" desc="Announce each entry on a social network when you publish it.">
-        <Card className="ow-card">
-          <DestRow
-            name="Bluesky"
-            icon="B"
-            iconColor="#2252b8"
-            pill={bsOut ? "Signed out" : bs.problem ? "Fix needed" : bsOn ? "On" : "Off"}
-            tone={bs.problem ? "warn" : tone(bsOn, bsOut)}
-            fact={
-              bsOn
-                ? `${bsAcct} · ${bsPosting.count} · ${bsPosting.how}`
-                : atpIds.length === 0
-                  ? "No account signed in"
-                  : "Post a link to Bluesky when you publish"
-            }
-            button={bsOn ? "Edit" : "Set up"}
-            extra={bsOut ? signInAgain : undefined}
-            open={open === "bsky"}
-            onToggle={() => request("bsky")}
-          >
-            <CrossPostPanel
-              key={version}
-              kind="bluesky"
-              name="Bluesky"
-              on={bsOn}
-              accounts={atpIds.map((x) => ({ id: x.id, label: `@${x.handle}` }))}
-              current={bsAcct}
-              signedOutAs={bsOut ? bsAcct : undefined}
-              noAccount="No Bluesky account on this device."
-              initial={{
-                url: (bs.settings ?? bs.suggestion).url,
-                collections: Object.fromEntries(
-                  Object.entries((bs.settings ?? bs.suggestion).collections).map(([k, c]) => [
-                    k,
-                    asColl(c),
-                  ]),
-                ),
-              }}
-              fieldNames={fieldNames}
-              preview={(input) => bridge.previewPostTemplate(site.id, input)}
-              invalid={bs.problem}
-              onOpenServices={onOpenServices}
-              onSave={async (input) => {
-                await bridge.saveBlueskySettings(site.id, {
-                  identityId: input.identityId,
-                  url: input.url,
-                  collections: input.collections as Record<string, BlueskyCollection>,
-                });
-                await saved();
-              }}
-              onTurnOff={async () => {
-                await bridge.disableBluesky(site.id);
-                setOpen("");
-                await saved();
-              }}
-              onDirty={setDirty}
-            />
-          </DestRow>
-          <DestRow
-            name="Fediverse"
-            icon="M"
-            iconColor="#6a3db5"
-            pill={fdOut ? "Signed out" : fd.problem ? "Fix needed" : fdOn ? "On" : "Off"}
-            tone={fd.problem ? "warn" : tone(fdOn, fdOut)}
-            fact={
-              fdOn
-                ? `${[fdAcct, fdPosting.count, fdVisibility && (fdVisibility === "unlisted" ? "Unlisted" : "Public"), fdPosting.how].filter(Boolean).join(" · ")}`
-                : "Post to Mastodon and compatible servers"
-            }
-            button={fdOn ? "Edit" : "Set up"}
-            extra={fdOut ? signInAgain : undefined}
-            open={open === "fedi"}
-            onToggle={() => request("fedi")}
-          >
-            <CrossPostPanel
-              key={version}
-              kind="fediverse"
-              name="Fediverse"
-              on={fdOn}
-              accounts={fedIds.map((x) => ({ id: x.id, label: x.acct }))}
-              current={fdAcct}
-              signedOutAs={fdOut ? fdAcct : undefined}
-              noAccount="No fediverse account on this device."
-              initial={{
-                url: (fd.settings ?? fd.suggestion).url,
-                collections: Object.fromEntries(
-                  Object.entries((fd.settings ?? fd.suggestion).collections).map(([k, c]) => [
-                    k,
-                    asColl(c),
-                  ]),
-                ),
-              }}
-              fieldNames={fieldNames}
-              preview={(input) => bridge.previewPostTemplate(site.id, input)}
-              invalid={fd.problem}
-              onOpenServices={onOpenServices}
-              onSave={async (input) => {
-                await bridge.saveFediverseSettings(site.id, {
-                  identityId: input.identityId,
-                  url: input.url,
-                  collections: input.collections as Record<string, FediverseCollection>,
-                });
-                await saved();
-              }}
-              onTurnOff={async () => {
-                await bridge.disableFediverse(site.id);
-                setOpen("");
-                await saved();
-              }}
-              onDirty={setDirty}
-            />
-          </DestRow>
-          <DestRow
-            name="Micropub"
-            icon="µ"
-            iconColor="#b5532a"
-            pill={mpOut ? "Signed out" : mp.problem ? "Fix needed" : mpOn ? "On" : "Off"}
-            tone={mp.problem ? "warn" : tone(mpOn, mpOut)}
-            fact={
-              mpOn
-                ? `${mpHost} · ${mpPosting.count} · ${mpPosting.how}`
-                : "Post to Micro.blog and other Micropub servers"
-            }
-            button={mpOn ? "Edit" : "Set up"}
-            extra={mpOut ? signInAgain : undefined}
-            open={open === "micro"}
-            onToggle={() => request("micro")}
-          >
-            <CrossPostPanel
-              key={version}
-              kind="micropub"
-              name="Micropub"
-              on={mpOn}
-              accounts={mpIds.map((x) => ({ id: x.id, label: x.label }))}
-              current={mpHost}
-              signedOutAs={mpOut ? mpHost : undefined}
-              noAccount="No Micropub account on this device."
-              initial={{
-                url: (mp.settings ?? mp.suggestion).url,
-                collections: Object.fromEntries(
-                  Object.entries((mp.settings ?? mp.suggestion).collections).map(([k, c]) => [
-                    k,
-                    asColl(c),
-                  ]),
-                ),
-              }}
-              fieldNames={fieldNames}
-              preview={(input) => bridge.previewPostTemplate(site.id, input)}
-              invalid={mp.problem}
-              onOpenServices={onOpenServices}
-              onSave={async (input) => {
-                await bridge.saveMicropubSettings(site.id, {
-                  identityId: input.identityId,
-                  url: input.url,
-                  collections: input.collections as Record<string, MicropubCollection>,
-                });
-                await saved();
-              }}
-              onTurnOff={async () => {
-                await bridge.disableMicropub(site.id);
-                setOpen("");
-                await saved();
-              }}
-              onDirty={setDirty}
-            />
-          </DestRow>
-          <DestRow
-            name="dev.to"
-            icon="D"
-            iconColor="#3b49df"
-            pill={dtOut ? "Signed out" : dt.problem ? "Fix needed" : dtOn ? "On" : "Off"}
-            tone={dt.problem ? "warn" : tone(dtOn, dtOut)}
-            fact={
-              dtOn
-                ? `${dtPosting.count} · ${dtPosting.how} · the whole entry`
-                : "Copy entries to dev.to with a link back to your site"
-            }
-            button={dtOn ? "Edit" : "Set up"}
-            extra={dtOut ? signInAgain : undefined}
-            open={open === "dev"}
-            onToggle={() => request("dev")}
-          >
-            <CrossPostPanel
-              key={version}
-              kind="devto"
-              name="dev.to"
-              on={dtOn}
-              accounts={dtIds.map((x) => ({ id: x.id, label: x.label }))}
-              current={dtOn ? "dev.to" : undefined}
-              signedOutAs={dtOut ? "dev.to" : undefined}
-              noAccount="No dev.to account on this device."
-              initial={{
-                url: (dt.settings ?? dt.suggestion).url,
-                collections: Object.fromEntries(
-                  Object.entries((dt.settings ?? dt.suggestion).collections).map(([k, c]) => [
-                    k,
-                    asColl(c),
-                  ]),
-                ),
-              }}
-              fieldNames={fieldNames}
-              preview={(input) => bridge.previewPostTemplate(site.id, input)}
-              invalid={dt.problem}
-              onOpenServices={onOpenServices}
-              onSave={async (input) => {
-                await bridge.saveDevtoSettings(site.id, {
-                  url: input.url,
-                  collections: input.collections as Record<string, DevtoCollection>,
-                });
-                await saved();
-              }}
-              onTurnOff={async () => {
-                await bridge.disableDevto(site.id);
-                setOpen("");
-                await saved();
-              }}
-              onDirty={setDirty}
-            />
-          </DestRow>
-          <div className="ow-row ow-add" aria-disabled="true">
-            <span className="ow-main">
-              <b className="ow-name">Add a destination</b>
-              <span className="ow-fact">Other atproto apps will appear here later.</span>
-            </span>
-            <button type="button" className="ow-btn" disabled>
-              Add
-            </button>
-          </div>
-        </Card>
+        <CrossPostSettings
+          items={crossItems}
+          selected={open === "std" || open === "link" ? "" : open}
+          onSelect={(k) => request(k as Key)}
+          footer={
+            <div className="ow-row ow-add" aria-disabled="true">
+              <span className="ow-main">
+                <b className="ow-name">Add a destination</b>
+                <span className="ow-fact">Other atproto apps will appear here later.</span>
+              </span>
+              <button type="button" className="ow-btn" disabled>
+                Add
+              </button>
+            </div>
+          }
+        />
       </Sec>
       {asking !== null && (
         <div

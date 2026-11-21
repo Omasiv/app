@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -12,6 +13,7 @@ import (
 	"github.com/webxsid/pressroom/core/atproto"
 	"github.com/webxsid/pressroom/core/fediverse"
 	"github.com/webxsid/pressroom/core/frontmatter"
+	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/schema"
 )
 
@@ -44,6 +46,9 @@ type CrossDest struct {
 	// WillAuto: the next publish posts it.
 	WillAuto bool       `json:"willAuto"`
 	Post     *CrossPost `json:"post,omitempty"`
+	// LinkUnsaved: the post exists on the service (this device kept its address)
+	// but the entry has no link to it yet. Posting again only saves the link.
+	LinkUnsaved bool `json:"linkUnsaved,omitempty"`
 }
 
 // EntryCrosspost lists the destinations that apply to an entry.
@@ -69,8 +74,18 @@ type crossDest interface {
 	// describe reads what the site and the entry say about the destination, with
 	// no network call. ok is false when the site has no settings for it.
 	describe(s *Service, c crossCtx) (info crossInfo, ok bool)
-	// post posts the entry with the collection's text.
-	post(ctx context.Context, s *Service, siteID string, ref EntryRef, info crossInfo) CrossOutcome
+	// post posts the entry with text, or with the collection's text when text is empty.
+	post(
+		ctx context.Context,
+		s *Service,
+		siteID string,
+		ref EntryRef,
+		info crossInfo,
+		text string,
+	) CrossOutcome
+	// preview builds what would be posted for the entry as it is in site (a draft's tree),
+	// with no network call.
+	preview(s *Service, repo *gitsync.Repo, site fs.FS, ref EntryRef) (CrossPreview, error)
 	// rules are how the service counts and limits a post's text.
 	rules() textRules
 }
@@ -199,20 +214,27 @@ func (s *Service) publishAndCross(
 	if err != nil {
 		return res, err
 	}
-	res.Crosspost = s.autoCrosspost(ctx, siteID, d.Entry)
+	res.Crosspost = s.autoCrosspost(ctx, siteID, d.Entry, opts.CrosspostText, opts.CrosspostAsk)
 	return res, nil
 }
 
 // autoCrosspost posts to every destination set to auto that the entry has not
 // skipped and is not already posted to.
-func (s *Service) autoCrosspost(ctx context.Context, siteID string, ref EntryRef) []CrossOutcome {
+func (s *Service) autoCrosspost(
+	ctx context.Context,
+	siteID string,
+	ref EntryRef,
+	texts map[string]string,
+	ask []string,
+) []CrossOutcome {
 	st, err := s.crossState(siteID, ref)
 	if err != nil || !st.exists { // a deleted or moved entry has nothing to announce
 		return nil
 	}
 	var out []CrossOutcome
 	for _, d := range st.Destinations {
-		if d.Mode != schema.FediversePostAuto || d.Skipped || d.Post != nil {
+		asked := d.Mode == schema.FediversePostExplicit && slices.Contains(ask, d.ID)
+		if (d.Mode != schema.FediversePostAuto && !asked) || (d.Skipped && !asked) || d.Post != nil {
 			continue
 		}
 		switch d.State {
@@ -220,7 +242,7 @@ func (s *Service) autoCrosspost(ctx context.Context, siteID string, ref EntryRef
 			out = append(out, CrossOutcome{Dest: d.ID, State: "signedout"})
 		case "ready":
 			dest, _ := destByID(d.ID)
-			out = append(out, dest.post(ctx, s, siteID, ref, st.infos[d.ID]))
+			out = append(out, dest.post(ctx, s, siteID, ref, st.infos[d.ID], texts[d.ID]))
 		}
 	}
 	return out

@@ -1517,6 +1517,8 @@ export const wailsBridge: Bridge = {
     const r = await Service.Publish(siteId, toBoundDraft(draft), {
       ...(opts?.atproto === undefined ? {} : { atproto: opts.atproto }),
       ...(opts?.message ? { message: opts.message } : {}),
+      ...(opts?.crosspostText ? { crosspostText: opts.crosspostText } : {}),
+      ...(opts?.crosspostAsk ? { crosspostAsk: opts.crosspostAsk } : {}),
     });
     return {
       mainRev: r.mainRev,
@@ -1571,8 +1573,26 @@ export const wailsBridge: Bridge = {
         skipped: d.skipped,
         willAuto: d.willAuto,
         ...(d.post ? { post: { url: d.post.url } } : {}),
+        ...(d.linkUnsaved ? { linkUnsaved: true } : {}),
       })),
     };
+  },
+  previewCrosspost: async (siteId, draft) =>
+    (await Service.PreviewCrosspost(siteId, toBoundDraft(draft))).map((p) => ({
+      dest: p.dest,
+      name: p.name,
+      mode: p.mode === "auto" ? ("auto" as const) : ("explicit" as const),
+      text: p.text,
+      count: p.count,
+      limit: p.limit,
+      warnings: p.warnings ?? [],
+      ...(p.blocked === "signedout" ? { blocked: "signedout" as const } : {}),
+      skipped: p.skipped,
+      ...(p.whole ? { whole: true } : {}),
+    })),
+  countCrosspostText: async (dest, text) => {
+    const c = await Service.CountCrosspostText(dest, text);
+    return { count: c.count, limit: c.limit, over: c.over };
   },
   previewPostTemplate: async (siteId, input) => {
     const p = await Service.PreviewPostTemplate(siteId, new BoundPostTemplateInput(input));

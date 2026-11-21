@@ -70,7 +70,7 @@ describe("Open web: Micropub", () => {
     await user.click(
       within(panel.getByRole("radiogroup", { name: "Cross-post mode for posts" })).getByRole(
         "radio",
-        { name: "Ask" },
+        { name: "Ask me" },
       ),
     );
     await user.click(panel.getByLabelText("Send the title as the post's name"));

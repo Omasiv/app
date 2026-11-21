@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View } from "@tamagui/core";
 import { Button, Dialog, Kbd, MessageField, Notice, Spinner } from "@pressroom/components";
 import { useCommands } from "@pressroom/commands";
@@ -6,13 +6,14 @@ import {
   conflictOf,
   errorText,
   type Bridge,
-  type CrossDest,
+  type CrossPreview,
   type CrossOutcome,
   type DraftCheck,
   type DraftRef,
   type EntryRef,
   type PublishResult,
 } from "@pressroom/bridge";
+import { CrossPublishRows } from "../crosspost";
 import { useOnline } from "../sync";
 import { useDeployStatus } from "./DeployStatus";
 import { ChangeCard, EntryChangeCard, formatSize } from "./ReviewCards";
@@ -26,11 +27,11 @@ export interface PublishReviewProps {
   /** The "Also publish to atproto" opt-in; `show` only for entries of an explicit collection. */
   atproto?: { show: boolean; checked: boolean; onChange(v: boolean): void };
   /**
-   * Where the entry goes on its own (ADR 0056): the destinations its collection posts to when it is
-   * published, with the entry's own skips. The posts follow a successful publish and never fail it.
-   * `onSkip` records (true) or clears (false) a skip on the entry.
+   * Cross-posting from here (ADR 0056, 0060): what each destination would send is read from the
+   * draft. The posts follow a successful publish and never fail it. `onSkip` records (true) or
+   * clears (false) a skip on the entry; `onSignIn` opens Settings > Services.
    */
-  crosspost?: { destinations: CrossDest[]; onSkip(id: string, skipped: boolean): void };
+  crosspost?: { onSkip(id: string, skipped: boolean): void; onSignIn?(): void };
   /** Poll interval for the deploy steps, ms. */
   deployInterval?: number;
   onClose(): void;
@@ -67,7 +68,11 @@ export function PublishReview({
   const [error, setError] = useState("");
   const [result, setResult] = useState<PublishResult | null>(null);
   const [message, setMessage] = useState("");
-  const [changing, setChanging] = useState(false);
+  // The suggestion last put in the box: a message the user changed is never overwritten.
+  const suggested = useRef("");
+  const [previews, setPreviews] = useState<CrossPreview[]>([]);
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [asks, setAsks] = useState<string[]>([]);
   const [check, setCheck] = useState<DraftCheck | null>(null);
   const [checkError, setCheckError] = useState("");
   const online = useOnline();
@@ -86,13 +91,27 @@ export function PublishReview({
     };
   }, [bridge, siteId, draft]);
 
+  // What each destination would send, from the draft as saved. A failure only hides the rows.
+  useEffect(() => {
+    if (!crosspost) return;
+    let live = true;
+    bridge.previewCrosspost(siteId, draft).then(
+      (l) => live && setPreviews(l),
+      () => live && setPreviews([]),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId, draft, !!crosspost]);
+
   useEffect(() => {
     let live = true;
     (async () => {
       const l = await loadChange(bridge, siteId, draft);
       if (live) {
         setLoaded(l);
-        setMessage(l.changes.message);
+        setMessage((m) => (m === "" || m === suggested.current ? l.changes.message : m));
+        suggested.current = l.changes.message;
       }
     })().catch((e) => {
       if (!live) return;
@@ -112,8 +131,17 @@ export function PublishReview({
     setError("");
     try {
       const typed = message.trim();
+      const going = previews.filter((x) =>
+        x.mode === "auto" ? !x.skipped : asks.includes(x.dest),
+      );
+      const text = Object.fromEntries(
+        going.filter((x) => edits[x.dest]?.trim()).map((x) => [x.dest, edits[x.dest]!]),
+      );
+      const ask = going.filter((x) => x.mode === "explicit").map((x) => x.dest);
       const opts = {
         ...(atproto?.show && atproto.checked ? { atproto: true } : {}),
+        ...(Object.keys(text).length ? { crosspostText: text } : {}),
+        ...(ask.length ? { crosspostAsk: ask } : {}),
         ...(typed && typed !== loaded?.changes.message ? { message: typed } : {}), // empty, or the suggestion as it was: the core's default
       };
       const r = await bridge.publish(siteId, draft, Object.keys(opts).length ? opts : undefined);
@@ -147,6 +175,9 @@ export function PublishReview({
     atproto,
     message,
     loaded,
+    previews,
+    edits,
+    asks,
     onPublished,
     onQueued,
     onConflict,
@@ -167,11 +198,8 @@ export function PublishReview({
     },
   ]);
 
-  // The destinations this entry is set to post to when it is published, minus the ones it skips.
-  const autos = (crosspost?.destinations ?? []).filter(
-    (d) => d.mode === "auto" && !d.post && (d.state === "ready" || d.state === "signedout"),
-  );
-  const active = autos.filter((d) => !d.skipped);
+  // Where this publish sends the entry: Always destinations it does not skip, and Ask me ones ticked.
+  const active = previews.filter((x) => (x.mode === "auto" ? !x.skipped : asks.includes(x.dest)));
 
   const view = useMemo(() => (loaded ? describeChange(loaded) : null), [loaded]);
 
@@ -275,35 +303,24 @@ export function PublishReview({
             Also publish to atproto
           </label>
         )}
-        {autos.length > 0 && phase === "review" && (
-          <View gap="2">
-            <Text fontSize={12}>
-              <span>
-                {active.length ? `Also goes to ${say(active)}` : "Not cross-posting this entry"}
-              </span>{" "}
-              <Button onPress={() => setChanging((c) => !c)}>Change</Button>
-            </Text>
-            {changing && (
-              <div role="group" aria-label="Cross-post this entry">
-                {autos.map((d) => (
-                  <label
-                    key={d.id}
-                    style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}
-                  >
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      aria-checked={!d.skipped}
-                      checked={!d.skipped}
-                      onChange={(e) => crosspost?.onSkip(d.id, !e.target.checked)}
-                    />
-                    {d.name}
-                    {d.state === "signedout" && " (signed out)"}
-                  </label>
-                ))}
-              </div>
-            )}
-          </View>
+        {crosspost && phase === "review" && (
+          <CrossPublishRows
+            bridge={bridge}
+            previews={previews}
+            edits={edits}
+            asks={asks}
+            onEdit={(id, text) =>
+              setEdits((e) => {
+                const next = { ...e };
+                if (text === null) delete next[id];
+                else next[id] = text;
+                return next;
+              })
+            }
+            onAsk={(id, ask) => setAsks((l) => (ask ? [...l, id] : l.filter((x) => x !== id)))}
+            onSkip={crosspost.onSkip}
+            onSignIn={crosspost.onSignIn}
+          />
         )}
         {phase === "published" && <Steps branch={branch} deploy={deploy} />}
         {phase === "published" &&
@@ -316,8 +333,8 @@ export function PublishReview({
 const destName = (id: string, name: string) => (id === "fediverse" ? "the fediverse" : name);
 
 /** "Bluesky", "Bluesky and the fediverse", "a, b and c". */
-function say(list: CrossDest[]): string {
-  const names = list.map((d) => destName(d.id, d.name));
+function say(list: CrossPreview[]): string {
+  const names = list.map((d) => destName(d.dest, d.name));
   return names.length < 2
     ? names.join("")
     : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
@@ -343,12 +360,12 @@ function CrossOutcomeNotice({ outcome: o }: { outcome: CrossOutcome }) {
   if (o.state === "signedout")
     return (
       <Notice kind="warn" title={`Not posted to ${where}: signed out.`}>
-        The entry is published. Sign in again in Settings, then use Cross-post… on the entry.
+        The entry is published. Sign in again in Settings, then retry from Cross-posts on the entry.
       </Notice>
     );
   return (
     <Notice kind="warn" title={`Not posted to ${where} yet.`}>
-      The entry is published. {o.detail} Try again from Cross-post… on the entry.
+      The entry is published. {o.detail} Try again from Cross-posts on the entry.
     </Notice>
   );
 }
