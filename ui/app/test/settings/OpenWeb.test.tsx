@@ -326,4 +326,48 @@ describe("Open web", () => {
       true,
     );
   });
+
+  it("offers Off, Ask on each publish and Auto per collection", async () => {
+    const { user } = await mount({ atproto: [alice], fediverse: [masto] });
+    await user.click(screen.getByRole("button", { name: "Set up Bluesky" }));
+    const select = within(screen.getByRole("group", { name: "Bluesky settings" })).getByLabelText(
+      "Cross-post posts",
+    );
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Off", "Ask on each publish", "Auto (posts on publish)"]);
+  });
+
+  it("saves Auto as the collection's mode and says so on the row", async () => {
+    const { b, user } = await mount({ atproto: [alice], fediverse: [masto] });
+    await user.click(screen.getByRole("button", { name: "Set up Fediverse" }));
+    const panel = within(screen.getByRole("group", { name: "Fediverse settings" }));
+    await user.type(panel.getByLabelText("Site address"), URL);
+    await user.selectOptions(panel.getByLabelText("Cross-post posts"), "auto");
+    await user.click(panel.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(row("Fediverse").getByText("On")).toBeTruthy());
+    expect((await b.getFediverseSettings("site1")).settings?.collections.posts.post).toBe("auto");
+    expect(row("Fediverse").getByText(/1 collection · .*posts automatically/)).toBeTruthy();
+  });
+
+  it("describes how each row posts: automatically, on request, or both", async () => {
+    const auto = (c: typeof bsky.collections.posts) => ({ ...c, post: "auto" as const });
+    await mount({
+      ...allOn(),
+      blueskySites: { site1: { ...bsky, collections: { posts: auto(bsky.collections.posts) } } },
+      fediverseSites: {
+        site1: {
+          ...fedi,
+          collections: {
+            posts: auto(fedi.collections.posts as never) as never,
+            notes: { ...fedi.collections.posts, post: "explicit" },
+          },
+        },
+      },
+    });
+    expect(row("Bluesky").getByText(/posts automatically/)).toBeTruthy();
+    expect(row("Fediverse").getByText(/2 collections · .*some automatic/)).toBeTruthy();
+  });
 });

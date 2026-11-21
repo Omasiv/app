@@ -107,8 +107,15 @@ export function OpenWeb({
   const bsOut = bsOn && !bs.identity;
   const fdOn = !!fd.settings;
   const fdOut = fdOn && (!fd.identity || !!fd.identity.signedOut);
-  const explicit = (c: Record<string, { post: string }>) =>
-    Object.values(c).filter((x) => x.post === "explicit").length;
+  // How a destination posts: the collections that do, and whether on request, on publish or both.
+  const posting = (c: Record<string, { post: string }>) => {
+    const modes = Object.values(c).map((x) => x.post);
+    const auto = modes.filter((m) => m === "auto").length;
+    const ask = modes.filter((m) => m === "explicit").length;
+    const how =
+      auto && ask ? "some automatic" : auto ? "posts automatically" : "ask on each publish";
+    return { count: plural(auto + ask, "collection"), how };
+  };
   const tone = (on: boolean, out = false): DestTone => (out ? "warn" : on ? "ok" : "off");
   const signInAgain = (
     <button type="button" className="ow-btn ow-sign" onClick={onOpenServices}>
@@ -117,8 +124,10 @@ export function OpenWeb({
   );
   const bsAcct = bs.identity ? `@${bs.identity.handle}` : (bs.settings?.did ?? "");
   const fdAcct = fd.identity?.acct ?? fd.settings?.acct ?? "";
+  const bsPosting = posting(bs.settings?.collections ?? {});
+  const fdPosting = posting(fd.settings?.collections ?? {});
   const fdVisibility = Object.values(fd.settings?.collections ?? {}).find(
-    (c) => c.post === "explicit",
+    (c) => c.post !== "off",
   )?.visibility;
 
   return (
@@ -190,7 +199,7 @@ export function OpenWeb({
             tone={bs.problem ? "warn" : tone(bsOn, bsOut)}
             fact={
               bsOn
-                ? `${bsAcct} · ${plural(explicit(bs.settings!.collections), "collection")} · ask on each publish`
+                ? `${bsAcct} · ${bsPosting.count} · ${bsPosting.how}`
                 : atpIds.length === 0
                   ? "No account signed in"
                   : "Post a link to Bluesky when you publish"
@@ -245,7 +254,7 @@ export function OpenWeb({
             tone={fd.problem ? "warn" : tone(fdOn, fdOut)}
             fact={
               fdOn
-                ? `${fdAcct} · ${plural(explicit(fd.settings!.collections), "collection")}${fdVisibility ? ` · ${fdVisibility === "unlisted" ? "Unlisted" : "Public"}` : ""}`
+                ? `${[fdAcct, fdPosting.count, fdVisibility && (fdVisibility === "unlisted" ? "Unlisted" : "Public"), fdPosting.how].filter(Boolean).join(" · ")}`
                 : "Post to Mastodon and compatible servers"
             }
             button={fdOn ? "Edit" : "Set up"}

@@ -78,7 +78,7 @@ export function CrossPostPanel({
   const names = Object.keys(initial.collections);
   const start = useMemo(() => {
     const all = Object.values(initial.collections);
-    const base = all.find((c) => c.post === "explicit") ?? all[0];
+    const base = all.find((c) => c.post !== "off") ?? all[0];
     return {
       identityId: on
         ? (accounts.find((a) => a.label === current)?.id ?? "")
@@ -271,11 +271,12 @@ export function CrossPostPanel({
               aria-label={`Cross-post ${n}`}
               value={form.modes[n]}
               onChange={(ev) =>
-                set({ modes: { ...form.modes, [n]: ev.target.value as "explicit" | "off" } })
+                set({ modes: { ...form.modes, [n]: ev.target.value as CrossColl["post"] } })
               }
             >
               <option value="off">Off</option>
               <option value="explicit">Ask on each publish</option>
+              <option value="auto">Auto (posts on publish)</option>
             </select>
           </div>
         ))}
