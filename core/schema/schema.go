@@ -98,9 +98,12 @@ type Schema struct {
 	Atproto     *Atproto     `json:"atproto,omitempty"` // .pressroom/atproto.yml; nil = atproto is off
 	// AtprotoError: the atproto file exists but is invalid (Atproto is nil).
 	// Content keeps working; Settings shows this and can turn atproto off.
-	AtprotoError string   `json:"atprotoError,omitempty"`
-	Media        []Media  `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
-	Warnings     []string `json:"warnings,omitempty"` // things skipped or not understood
+	AtprotoError string     `json:"atprotoError,omitempty"`
+	Fediverse    *Fediverse `json:"fediverse,omitempty"` // .pressroom/fediverse.yml; nil = fediverse posting is off
+	// FediverseError: the fediverse file exists but is invalid (Fediverse is nil).
+	FediverseError string   `json:"fediverseError,omitempty"`
+	Media          []Media  `json:"media,omitempty"`    // the first is the default; none: the site has no media folder known
+	Warnings       []string `json:"warnings,omitempty"` // things skipped or not understood
 }
 
 // ErrConfig: a config file is not valid.
