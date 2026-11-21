@@ -27,3 +27,15 @@
 :root[data-platform="mac"] .pr-sidebar-toggle {
   --wails-draggable: no-drag;
 }
+/* Full screen: the traffic lights are hidden until hover, so no room is kept for them. The open
+   sidebar still clears its toggle (top 10px, 28px tall); the collapsed rail has it in the flow. */
+:root[data-platform="mac"][data-fullscreen] .pr-sidebar:not(.pr-sidebar-rail) {
+  padding-top: 44px;
+}
+:root[data-platform="mac"][data-fullscreen] .pr-sidebar-rail,
+:root[data-platform="mac"][data-fullscreen] .pr-onboarding {
+  padding-top: 12px;
+}
+:root[data-platform="mac"][data-fullscreen] .pr-sidebar::before {
+  display: none;
+}

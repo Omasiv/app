@@ -7,7 +7,18 @@ import "./desktop.css";
 import { System } from "@wailsio/runtime";
 import { wailsBridge } from "./bridge/wails";
 
-if (System.IsMac()) document.documentElement.dataset.platform = "mac";
+if (System.IsMac()) {
+  const root = document.documentElement;
+  root.dataset.platform = "mac";
+  // In full screen the traffic lights hide until hover, so the room kept for them goes too.
+  const sync = () => {
+    const full = window.innerWidth >= screen.width && window.innerHeight >= screen.height - 1;
+    if (full) root.dataset.fullscreen = "";
+    else delete root.dataset.fullscreen;
+  };
+  window.addEventListener("resize", sync);
+  sync();
+}
 
 import type { PreferenceStore } from "@pressroom/theme";
 
