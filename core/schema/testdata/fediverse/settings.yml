@@ -1,7 +1,8 @@
 # fediverse settings for this site (written by the app; see ADR 0054)
 acct: alice@masto.example.com
 instance: https://masto.example.com
+url: https://example.com
 key: fediverse
 collections:
     notes: {post: "off", template: "{title}\n\n{url}", visibility: public}
-    posts: {post: explicit, template: "{title}\n\n{url}", visibility: unlisted}
+    posts: {post: explicit, url: '/blog/{slug}/', template: "{title}\n\n{url}", visibility: unlisted}

@@ -9,8 +9,9 @@ import (
 
 const fediverseOK = `acct: alice@masto.example.com
 instance: https://masto.example.com/
+url: https://example.com/
 collections:
-  posts: {post: explicit, template: "{title}\n\n{url}", visibility: unlisted}
+  posts: {post: explicit, url: "/blog/{slug}/", template: "{title}\n\n{url}", visibility: unlisted}
   notes: {post: off}
 `
 
@@ -31,6 +32,9 @@ func TestParseFediverse(t *testing.T) {
 	if f == nil || f.Instance != "https://masto.example.com" || f.Acct != "alice@masto.example.com" || f.Key != "fediverse" {
 		t.Fatalf("fediverse = %+v (error %q)", f, s.FediverseError)
 	}
+	if f.URL != "https://example.com" || f.Collections["posts"].URL != "/blog/{slug}/" {
+		t.Errorf("url = %q, posts url = %q", f.URL, f.Collections["posts"].URL)
+	}
 	if c := f.Collections["posts"]; c.Post != "explicit" || c.Visibility != "unlisted" || c.Template != "{title}\n\n{url}" {
 		t.Errorf("posts = %+v", c)
 	}
@@ -48,15 +52,19 @@ func TestParseFediverse(t *testing.T) {
 func TestInvalidFediverseNeverBlocksLoad(t *testing.T) {
 	atproto := "did: did:plc:abcdefghijklmnopqrstuvwx\nurl: https://example.com\nkey: shared\ncollections:\n  posts: {publish: all, url: \"/{slug}/\"}\n"
 	for name, cfg := range map[string]string{
-		"visibility":  strings.Replace(fediverseOK, "unlisted", "followers", 1),
-		"collection":  strings.Replace(fediverseOK, "notes:", "nope:", 1),
-		"post mode":   strings.Replace(fediverseOK, "explicit", "all", 1),
-		"http":        strings.Replace(fediverseOK, "https://masto", "http://masto", 1),
-		"no acct":     strings.Replace(fediverseOK, "acct: alice@masto.example.com\n", "", 1),
-		"key":         fediverseOK + "key: \"bad key\"\n",
-		"no url":      strings.Replace(fediverseOK, `"{title}\n\n{url}"`, `"{title}"`, 1),
-		"bad token":   strings.Replace(fediverseOK, "{title}", "{nope}", 1),
-		"key clashes": fediverseOK + "key: shared\n",
+		"visibility":           strings.Replace(fediverseOK, "unlisted", "followers", 1),
+		"collection":           strings.Replace(fediverseOK, "notes:", "nope:", 1),
+		"post mode":            strings.Replace(fediverseOK, "explicit", "all", 1),
+		"http":                 strings.Replace(fediverseOK, "https://masto", "http://masto", 1),
+		"no acct":              strings.Replace(fediverseOK, "acct: alice@masto.example.com\n", "", 1),
+		"key":                  fediverseOK + "key: \"bad key\"\n",
+		"no url":               strings.Replace(fediverseOK, `"{title}\n\n{url}"`, `"{title}"`, 1),
+		"bad token":            strings.Replace(fediverseOK, "{title}", "{nope}", 1),
+		"key clashes":          fediverseOK + "key: shared\n",
+		"no site url":          strings.Replace(fediverseOK, "url: https://example.com/\n", "", 1),
+		"http site":            strings.Replace(fediverseOK, "url: https://example.com/", "url: http://example.com/", 1),
+		"no slug":              strings.Replace(fediverseOK, "/blog/{slug}/", "/blog/", 1),
+		"explicit without url": strings.Replace(fediverseOK, `url: "/blog/{slug}/", `, "", 1),
 	} {
 		site := fediverseSite(cfg)
 		if name == "key clashes" {

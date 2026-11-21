@@ -33,6 +33,7 @@ const (
 type Fediverse struct {
 	Acct        string                         `json:"acct"`     // the account, alice@example.social
 	Instance    string                         `json:"instance"` // its server, https origin
+	URL         string                         `json:"url"`      // the deployed site, https
 	Key         string                         `json:"key"`      // frontmatter key
 	Collections map[string]FediverseCollection `json:"collections"`
 }
@@ -40,6 +41,7 @@ type Fediverse struct {
 // FediverseCollection is how one collection posts.
 type FediverseCollection struct {
 	Post       string `json:"post"`       // explicit or off
+	URL        string `json:"url"`        // path pattern on the site: /blog/{slug}/
 	Template   string `json:"template"`   // {title} {url} {summary} {tags}
 	Visibility string `json:"visibility"` // public or unlisted
 }
@@ -53,7 +55,7 @@ func ParseFediverse(data []byte) (*Fediverse, error) {
 		return nil, err
 	}
 	f := &Fediverse{Collections: map[string]FediverseCollection{}}
-	for key, dst := range map[string]*string{"acct": &f.Acct, "instance": &f.Instance, "key": &f.Key} {
+	for key, dst := range map[string]*string{"acct": &f.Acct, "instance": &f.Instance, "url": &f.URL, "key": &f.Key} {
 		if *dst, err = str(root, key); err != nil {
 			return nil, err
 		}
@@ -62,6 +64,7 @@ func ParseFediverse(data []byte) (*Fediverse, error) {
 		f.Key = DefaultFediverseKey
 	}
 	f.Instance = strings.TrimSuffix(f.Instance, "/")
+	f.URL = strings.TrimSuffix(f.URL, "/")
 	if cs := get(root, "collections"); cs != nil {
 		cs = resolve(cs)
 		if !isMap(cs) {
@@ -73,7 +76,7 @@ func ParseFediverse(data []byte) (*Fediverse, error) {
 				return nil, at(n, "collection %q must be a mapping with post, template and visibility", name)
 			}
 			var c FediverseCollection
-			for key, dst := range map[string]*string{"post": &c.Post, "template": &c.Template, "visibility": &c.Visibility} {
+			for key, dst := range map[string]*string{"post": &c.Post, "url": &c.URL, "template": &c.Template, "visibility": &c.Visibility} {
 				if *dst, err = str(n, key); err != nil {
 					return nil, err
 				}
@@ -106,15 +109,19 @@ func (f *Fediverse) validate(collections []Collection) error {
 	if u, err := url.Parse(f.Instance); err != nil || u.Scheme != "https" || u.Host == "" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
 		return bad("instance must be the server's https address, got %q", f.Instance)
 	}
+	if u, err := url.Parse(f.URL); err != nil || u.Scheme != "https" || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+		return bad("url must be the site's https address, got %q", f.URL)
+	}
 	if !keyPattern.MatchString(f.Key) {
 		return bad("key %q is not a usable frontmatter key", f.Key)
 	}
-	byName := map[string]bool{}
+	byName := map[string]Collection{}
 	for _, c := range collections {
-		byName[c.Name] = true
+		byName[c.Name] = c
 	}
 	for name, c := range f.Collections {
-		if !byName[name] {
+		col, ok := byName[name]
+		if !ok {
 			return bad("collection %q does not exist", name)
 		}
 		if c.Post != FediversePostExplicit && c.Post != FediversePostOff {
@@ -122,6 +129,11 @@ func (f *Fediverse) validate(collections []Collection) error {
 		}
 		if c.Visibility != VisibilityPublic && c.Visibility != VisibilityUnlisted {
 			return bad("collection %q: visibility must be public or unlisted", name)
+		}
+		if c.URL != "" || c.Post == FediversePostExplicit {
+			if err := checkURLPattern(c.URL, col); err != nil {
+				return bad("collection %q: %v", name, err)
+			}
 		}
 		if !strings.Contains(c.Template, "{url}") {
 			return bad("collection %q: template must contain {url}", name)
@@ -147,6 +159,7 @@ func MarshalFediverse(f Fediverse) ([]byte, error) {
 	scalar := func(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Value: v} }
 	add("acct", scalar(f.Acct))
 	add("instance", scalar(f.Instance))
+	add("url", scalar(f.URL))
 	add("key", scalar(f.Key))
 	cs := &yaml.Node{Kind: yaml.MappingNode}
 	names := make([]string, 0, len(f.Collections))
@@ -161,7 +174,11 @@ func MarshalFediverse(f Fediverse) ([]byte, error) {
 		if c.Post == FediversePostOff {
 			post.Style = yaml.DoubleQuotedStyle // a bare off is a boolean in YAML 1.1
 		}
-		cm.Content = []*yaml.Node{scalar("post"), post, scalar("template"), scalar(c.Template), scalar("visibility"), scalar(c.Visibility)}
+		cm.Content = []*yaml.Node{scalar("post"), post}
+		if c.URL != "" {
+			cm.Content = append(cm.Content, scalar("url"), scalar(c.URL))
+		}
+		cm.Content = append(cm.Content, scalar("template"), scalar(c.Template), scalar("visibility"), scalar(c.Visibility))
 		cs.Content = append(cs.Content, scalar(n), cm)
 	}
 	add("collections", cs)
