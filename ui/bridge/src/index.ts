@@ -13,6 +13,7 @@ export * from "./types/micropub";
 export * from "./types/devto";
 export * from "./types/bluesky";
 export * from "./types/crosspost";
+export * from "./types/outbox";
 export * from "./types/feed";
 export * from "./types/seo";
 export * from "./types/library";

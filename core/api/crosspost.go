@@ -49,6 +49,10 @@ type CrossDest struct {
 	// LinkUnsaved: the post exists on the service (this device kept its address)
 	// but the entry has no link to it yet. Posting again only saves the link.
 	LinkUnsaved bool `json:"linkUnsaved,omitempty"`
+	// Queued is the Outbox's word on this post when it has one that is not done: "waiting",
+	// "sending", "ratelimited", "stopped", "failed" or "signedout"; QueuedReason says why.
+	Queued       string `json:"queued,omitempty"`
+	QueuedReason string `json:"queuedReason,omitempty"`
 }
 
 // EntryCrosspost lists the destinations that apply to an entry.
@@ -139,51 +143,68 @@ type crossState struct {
 
 // crossState reads an entry's destinations with no network call.
 func (s *Service) crossState(siteID string, ref EntryRef) (crossState, error) {
+	var out crossState
+	err := s.withSiteFS(siteID, "cross-post state", func(site fs.FS) error {
+		var err error
+		out, err = s.crossStateIn(site, siteID, ref, s.outboxJobsByKey(siteID))
+		return err
+	})
+	return out, err
+}
+
+// crossStateIn is crossState for an open tree, so a list of entries reads it once. jobs are
+// the Outbox's jobs by outboxKey: a queued, failed or signed-out post shows on the destination.
+func (s *Service) crossStateIn(
+	site fs.FS,
+	siteID string,
+	ref EntryRef,
+	jobs map[string]OutboxJob,
+) (crossState, error) {
 	out := crossState{
 		EntryCrosspost: EntryCrosspost{Key: schema.CrosspostKey},
 		infos:          map[string]crossInfo{},
 	}
-	err := s.withSiteFS(siteID, "cross-post state", func(site fs.FS) error {
-		sc, _, p, err := entryContext(site, ref)
-		if err != nil {
-			return err
+	sc, _, p, err := entryContext(site, ref)
+	if err != nil {
+		return out, err
+	}
+	var doc *frontmatter.Doc
+	var fields map[string]any
+	if data, err := fs.ReadFile(site, p); err == nil {
+		out.exists = true
+		if d, err := frontmatter.Parse(data); err == nil {
+			doc, fields = d, d.Fields()
 		}
-		var doc *frontmatter.Doc
-		var fields map[string]any
-		if data, err := fs.ReadFile(site, p); err == nil {
-			out.exists = true
-			if d, err := frontmatter.Parse(data); err == nil {
-				doc, fields = d, d.Fields()
-			}
+	}
+	skips := schema.CrosspostSkips(fields)
+	c := crossCtx{ref: ref, siteID: siteID, sc: sc, path: p, fields: fields}
+	for _, dest := range crossDests {
+		d, ok := dest.describe(s, c)
+		if !ok {
+			continue
 		}
-		skips := schema.CrosspostSkips(fields)
-		c := crossCtx{ref: ref, siteID: siteID, sc: sc, path: p, fields: fields}
-		for _, dest := range crossDests {
-			d, ok := dest.describe(s, c)
-			if !ok {
-				continue
-			}
-			d.Skipped = skips[d.ID]
-			readOnly := doc != nil && doc.Set(d.key, d.probe) != nil // in memory only
-			switch {
-			case d.Mode == schema.FediversePostOff:
-				d.State = "off"
-			case d.Post != nil:
-				d.State = "posted"
-			case readOnly: // JSON frontmatter can't take the link
-				d.State = "off"
-			case !d.signedIn:
-				d.State = "signedout"
-			default:
-				d.State = "ready"
-			}
-			d.WillAuto = d.Mode == schema.FediversePostAuto && !d.Skipped && d.State == "ready"
-			out.Destinations = append(out.Destinations, d.CrossDest)
-			out.infos[d.ID] = d
+		d.Skipped = skips[d.ID]
+		readOnly := doc != nil && doc.Set(d.key, d.probe) != nil // in memory only
+		switch {
+		case d.Mode == schema.FediversePostOff:
+			d.State = "off"
+		case d.Post != nil:
+			d.State = "posted"
+		case readOnly: // JSON frontmatter can't take the link
+			d.State = "off"
+		case !d.signedIn:
+			d.State = "signedout"
+		default:
+			d.State = "ready"
 		}
-		return nil
-	})
-	return out, err
+		d.WillAuto = d.Mode == schema.FediversePostAuto && !d.Skipped && d.State == "ready"
+		if j, ok := jobs[outboxKey(ref.Collection, ref.Path, d.ID)]; ok && d.Post == nil {
+			d.Queued, d.QueuedReason = j.State, j.Reason
+		}
+		out.Destinations = append(out.Destinations, d.CrossDest)
+		out.infos[d.ID] = d
+	}
+	return out, nil
 }
 
 func modeOf(m string) string {

@@ -18,6 +18,9 @@ export interface CrossDest {
   post?: CrossPost;
   /** The post exists on the service, but the entry has no link to it yet (ADR 0060). */
   linkUnsaved?: boolean;
+  /** The Outbox's word on this post when it is not done: waiting, sending, ratelimited, stopped, failed or signedout. */
+  queued?: string;
+  queuedReason?: string;
 }
 /** What publishing a draft would send to one destination (ADR 0060). */
 export interface CrossPreview {

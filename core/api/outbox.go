@@ -162,6 +162,25 @@ func (s *Service) outboxState(siteID string, jobs []OutboxJob, r *outboxRun) Out
 	return st
 }
 
+// outboxKey names one post: an entry's path and a destination.
+func outboxKey(collection, path, dest string) string {
+	return collection + "\x00" + path + "\x00" + dest
+}
+
+// outboxJobsByKey is the Outbox's jobs that are not done, by outboxKey, for the lists to show.
+func (s *Service) outboxJobsByKey(siteID string) map[string]OutboxJob {
+	s.outboxMu.Lock()
+	jobs, _ := s.loadOutbox(siteID)
+	s.outboxMu.Unlock()
+	out := map[string]OutboxJob{}
+	for _, j := range jobs {
+		if j.State != JobPosted && j.State != JobLeftOut {
+			out[outboxKey(j.Collection, j.Path, j.Dest)] = j
+		}
+	}
+	return out
+}
+
 func newJobID() string {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)

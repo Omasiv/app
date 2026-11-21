@@ -19,8 +19,10 @@ import type {
   StorageUpdate,
 } from "./types/accounts";
 import type { BlueskySettingsInput, BlueskySiteStatus, EntryBluesky } from "./types/bluesky";
+import type { BulkPlan, OutboxItem, OutboxState } from "./types/outbox";
 import type {
   CrossCount,
+  CrossDest,
   CrossPreview,
   EntryCrosspost,
   PostTemplateInput,
@@ -515,6 +517,23 @@ export interface Bridge {
   previewCrosspost(siteId: string, draft: DraftRef): Promise<CrossPreview[]>;
   /** A text counted the way a destination counts it, for an edited post (no network). */
   countCrosspostText(dest: string, text: string): Promise<CrossCount>;
+  /** What sending these entries' cross-posts would do; nothing is sent (no network). */
+  planCrosspost(siteId: string, refs: EntryRef[], dests?: string[]): Promise<BulkPlan>;
+  /** What sending one destination everything it never got would do; nothing is sent. */
+  planCatchUp(siteId: string, dest: string): Promise<BulkPlan>;
+  /** Every entry's destinations in a collection, by path, with the Outbox's word on each (no network). */
+  listCrosspostStatus(siteId: string, collection: string): Promise<Record<string, CrossDest[]>>;
+  /** Adds posts to the Outbox and starts sending them, paced. */
+  enqueueCrosspost(siteId: string, items: OutboxItem[]): Promise<OutboxState>;
+  getOutbox(siteId: string): Promise<OutboxState>;
+  /** Stops after the post in flight; nothing half-sent. */
+  stopOutbox(siteId: string): Promise<OutboxState>;
+  resumeOutbox(siteId: string): Promise<OutboxState>;
+  /** Sends failed or signed-out jobs again: the given ids, or every failed one. */
+  retryOutbox(siteId: string, ids?: string[]): Promise<OutboxState>;
+  /** Drops the finished jobs. */
+  clearOutbox(siteId: string): Promise<OutboxState>;
+  discardOutboxJob(siteId: string, id: string): Promise<OutboxState>;
   /** The post a template makes for a collection's latest entry, before anything is saved (no network). */
   previewPostTemplate(siteId: string, input: PostTemplateInput): Promise<PostTemplatePreview>;
   previewBlueskyPost(siteId: string, ref: EntryRef): Promise<BlueskyPreview>;
