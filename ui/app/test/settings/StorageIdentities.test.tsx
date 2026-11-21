@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { StorageIdentity } from "@pressroom/bridge";
+import { StorageIdentities } from "../../src/settings/StorageIdentities";
+import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
+import { renderScreen as render } from "../support/render";
+
+const r2: StorageIdentity = { id: "st1", label: "My R2 account", kind: "s3", endpoint: "https://acc.r2.cloudflarestorage.com", region: "auto", accessKeyHint: "9f3a", createdAt: "2026-11-01T00:00:00Z" };
+const seed = (extra: Partial<FakeSeed> = {}): FakeSeed => ({ ...sampleSeed(), ...extra });
+
+describe("object storage (Settings > Services)", () => {
+  it("an empty section says so and has the add form open, with no Cancel", async () => {
+    const b = createFakeBridge(seed());
+    render(<StorageIdentities bridge={b} />);
+    expect(await screen.findByText(/No object storage yet/)).toBeTruthy();
+    expect(screen.getByLabelText("Label")).toBeTruthy();
+    expect(screen.getByLabelText("Endpoint")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a bucket" })).toBeNull();
+  });
+
+  it("a storage's card holds only the storage; adding is a separate row that opens the form below", async () => {
+    const b = createFakeBridge(seed({ storage: [r2] }));
+    const user = userEvent.setup();
+    render(<StorageIdentities bridge={b} />);
+    const row = await screen.findByRole("listitem");
+    expect(within(row).getByText("My R2 account")).toBeTruthy();
+    expect(within(row).getByText("acc.r2.cloudflarestorage.com · auto · key ending 9f3a")).toBeTruthy();
+    expect(within(row).getByText("Not used by any site yet")).toBeTruthy();
+    expect(screen.queryByLabelText("Endpoint")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Add a bucket" }));
+    expect(row.contains(screen.getByLabelText("Endpoint"))).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByLabelText("Endpoint")).toBeNull();
+  });
+
+  it("adds a storage and shows it as a row", async () => {
+    const b = createFakeBridge(seed({ storage: [r2] }));
+    const user = userEvent.setup();
+    render(<StorageIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add a bucket" }));
+    await user.type(screen.getByLabelText("Label"), "Backups");
+    await user.type(screen.getByLabelText("Endpoint"), "https://s3.example.com");
+    await user.type(screen.getByLabelText("Access key"), "AKIAXXXX1234");
+    await user.type(screen.getByLabelText("Secret"), "shh");
+    await user.click(screen.getByRole("button", { name: "Add storage" }));
+    expect(await screen.findByText("Backups")).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByLabelText("Endpoint")).toBeNull(); // closed again
+  });
+
+  it("names the sites that use a storage", async () => {
+    const s = seed({ storage: [r2] });
+    s.sites![0].storageBindings = { default: "st1" };
+    const b = createFakeBridge(s);
+    render(<StorageIdentities bridge={b} sites={await b.listSites()} />);
+    expect(await screen.findByText(`Used by ${s.sites![0].name}`)).toBeTruthy();
+  });
+
+  it("confirms a removal under the row; Cancel keeps it; confirming removes it", async () => {
+    const b = createFakeBridge(seed({ storage: [r2] }));
+    const user = userEvent.setup();
+    render(<StorageIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Remove My R2 account" }));
+    expect(await screen.findByText("Remove My R2 account from this device?")).toBeTruthy();
+    expect(screen.getByText(/Nothing in the bucket is deleted/)).toBeTruthy();
+    const strip = () => within(screen.getByRole("group", { name: "Remove My R2 account" }));
+    await user.click(strip().getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText(/from this device\?/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Remove My R2 account" }));
+    await user.click(strip().getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByText("My R2 account")).toBeNull());
+    expect(screen.getByText(/No object storage yet/)).toBeTruthy();
+  });
+
+  it("a storage a site uses can't be removed: the strip names the sites", async () => {
+    const s = seed({ storage: [r2] });
+    s.sites![0].storageBindings = { default: "st1" };
+    const b = createFakeBridge(s);
+    const user = userEvent.setup();
+    render(<StorageIdentities bridge={b} sites={await b.listSites()} />);
+    await user.click(await screen.findByRole("button", { name: "Remove My R2 account" }));
+    expect(await screen.findByText(`${s.sites![0].name} uses this storage.`)).toBeTruthy();
+    expect(screen.getByText(/Pick another storage in each site's Settings > Media first/)).toBeTruthy();
+    expect(b.calls.some((c) => c.method === "removeStorage")).toBe(false);
+  });
+
+  it("edits a storage under its row and tests the connection", async () => {
+    const b = createFakeBridge(seed({ storage: [r2] }));
+    const user = userEvent.setup();
+    render(<StorageIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Edit My R2 account" }));
+    const form = within(await screen.findByRole("form", { name: "Edit My R2 account" }));
+    const label = form.getByLabelText("Label");
+    await user.clear(label);
+    await user.type(label, "Media bucket");
+    await user.type(form.getByLabelText("Bucket"), "refused");
+    await user.click(form.getByRole("button", { name: "Test connection My R2 account" }));
+    expect(await form.findByText(/access denied/)).toBeTruthy();
+    expect(form.getByText("Failed")).toBeTruthy();
+    await user.click(form.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Media bucket")).toBeTruthy();
+    expect(screen.queryByRole("form", { name: /Edit/ })).toBeNull();
+  });
+});

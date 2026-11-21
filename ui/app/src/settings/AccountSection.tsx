@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Spinner } from "@pressroom/components";
 import { errorText } from "@pressroom/bridge";
 
@@ -13,6 +13,12 @@ export interface AccountRow {
   sites: { id: string; name: string }[];
   /** This device's session can't do everything yet; signing in again with `value` fixes it. */
   reauth?: { value: string; note: string };
+  /** The letters in the avatar; "@" by default. */
+  avatar?: string;
+  /** The "can't remove" strip's two lines, when "post with this account" doesn't fit the service. */
+  blocked?: { text: string; help: string };
+  /** The confirm strip's second line, when the default ("You can sign in again later. Nothing on the server is deleted.") doesn't fit. */
+  keeps?: string;
 }
 
 export interface AccountSectionProps<T extends { id: string }> {
@@ -43,6 +49,67 @@ export function siteNames(sites: { name: string }[]): string {
   if (n.length <= 1) return n.join("");
   if (n.length <= 3) return `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;
   return `${n[0]}, ${n[1]} and ${n.length - 2} more`;
+}
+
+export interface AccountRowViewProps {
+  row: AccountRow;
+  /** The status pill; none = no pill. */
+  pill?: ReactNode;
+  /** Extra buttons before Remove. */
+  actions?: ReactNode;
+  /** Shown under the row, full width (an edit form). */
+  below?: ReactNode;
+  confirming: boolean;
+  removeError: string;
+  onAskRemove(): void;
+  onCancelRemove(): void;
+  onConfirmRemove(): void;
+  onOpenSite?(siteId: string): void;
+}
+
+/** One account in a service card: who, who uses it, its status, and Remove confirmed inline under the row. */
+export function AccountRowView(v: AccountRowViewProps) {
+  const r = v.row;
+  const used = r.sites.length > 0;
+  return (
+    <li className="pr-acct-row">
+      <span className="pr-avatar pr-avatar-md pr-avatar-at" aria-hidden="true">{r.avatar ?? "@"}</span>
+      <span className="pr-acct-main">
+        <strong>{r.name}</strong>
+        <span className="pr-sub">{r.sub}</span>
+        <span className="pr-acct-uses">{used ? `Used by ${siteNames(r.sites)}` : "Not used by any site yet"}</span>
+        {r.reauth && <span className="pr-acct-uses pr-acct-warn">{r.reauth.note}</span>}
+      </span>
+      {v.pill ?? <span />}
+      {v.actions}
+      <button type="button" aria-label={`Remove ${r.name}`} onClick={v.onAskRemove}>Remove</button>
+      {v.below}
+      {v.confirming && (
+        <div role="group" aria-label={`Remove ${r.name}`} className={`pr-acct-strip ${used ? "pr-acct-strip-warn" : "pr-acct-strip-bad"}`}>
+          {used ? (
+            <>
+              <p>{r.blocked?.text ?? `${siteNames(r.sites)} ${r.sites.length === 1 ? "posts" : "post"} with this account.`}</p>
+              <p>{r.blocked?.help ?? "Pick another account in each site's settings first, then you can remove it."}</p>
+              <span className="pr-acct-strip-actions">
+                {v.onOpenSite && <button type="button" onClick={() => v.onOpenSite!(r.sites[0]!.id)}>{`Open ${r.sites[0]!.name} settings`}</button>}
+                <button type="button" onClick={v.onCancelRemove}>OK</button>
+              </span>
+            </>
+          ) : (
+            <>
+              <p>{`Remove ${r.name} from this device?`}</p>
+              <p>{r.keeps ?? "You can sign in again later. Nothing on the server is deleted."}</p>
+              {v.removeError && <p role="alert" className="pr-error">{v.removeError}</p>}
+              <span className="pr-acct-strip-actions">
+                <button type="button" onClick={v.onCancelRemove}>Cancel</button>
+                <button type="button" className="pr-danger" onClick={v.onConfirmRemove}>Remove</button>
+              </span>
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  );
 }
 
 type Waiting = { id: string; authUrl: string; needsCode: boolean };
@@ -156,47 +223,17 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
     <div className="pr-module pr-acct">
       {loaded && rows.length > 0 && (
         <ul className="pr-acct-list">
-          {rows.map(({ r }) => {
-            const used = r.sites.length > 0;
-            return (
-              <li key={r.id} className="pr-acct-row">
-                <span className="pr-avatar pr-avatar-md pr-avatar-at" aria-hidden="true">@</span>
-                <span className="pr-acct-main">
-                  <strong>{r.name}</strong>
-                  <span className="pr-sub">{r.sub}</span>
-                  <span className="pr-acct-uses">{used ? `Used by ${siteNames(r.sites)}` : "Not used by any site yet"}</span>
-                  {r.reauth && <span className="pr-acct-uses pr-acct-warn">{r.reauth.note}</span>}
-                </span>
-                <span className={`pr-chip ${r.reauth ? "pr-chip-warn" : "pr-chip-ok"}`}>{r.reauth ? "Needs sign-in" : "Connected"}</span>
-                {r.reauth && <button type="button" className="pr-primary" disabled={busy} onClick={() => void signIn(r.reauth!.value)}>Sign in again</button>}
-                <button type="button" aria-label={`Remove ${r.name}`} onClick={() => { setConfirm(r.id); setRemoveError(""); }}>Remove</button>
-                {confirm === r.id && (
-                  <div role="group" aria-label={`Remove ${r.name}`} className={`pr-acct-strip ${used ? "pr-acct-strip-warn" : "pr-acct-strip-bad"}`}>
-                    {used ? (
-                      <>
-                        <p>{`${siteNames(r.sites)} ${r.sites.length === 1 ? "posts" : "post"} with this account.`}</p>
-                        <p>Pick another account in each site&apos;s settings first, then you can remove it.</p>
-                        <span className="pr-acct-strip-actions">
-                          {p.onOpenSite && <button type="button" onClick={() => p.onOpenSite!(r.sites[0]!.id)}>{`Open ${r.sites[0]!.name} settings`}</button>}
-                          <button type="button" onClick={() => setConfirm(null)}>OK</button>
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <p>{`Remove ${r.name} from this device?`}</p>
-                        <p>You can sign in again later. Nothing on the server is deleted.</p>
-                        {removeError && <p role="alert" className="pr-error">{removeError}</p>}
-                        <span className="pr-acct-strip-actions">
-                          <button type="button" onClick={() => setConfirm(null)}>Cancel</button>
-                          <button type="button" className="pr-danger" onClick={() => void confirmRemove(r.id)}>Remove</button>
-                        </span>
-                      </>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
+          {rows.map(({ r }) => (
+            <AccountRowView
+              key={r.id} row={r} onOpenSite={p.onOpenSite}
+              pill={<span className={`pr-chip ${r.reauth ? "pr-chip-warn" : "pr-chip-ok"}`}>{r.reauth ? "Needs sign-in" : "Connected"}</span>}
+              actions={r.reauth ? <button type="button" className="pr-primary" disabled={busy} onClick={() => void signIn(r.reauth!.value)}>Sign in again</button> : undefined}
+              confirming={confirm === r.id} removeError={removeError}
+              onAskRemove={() => { setConfirm(r.id); setRemoveError(""); }}
+              onCancelRemove={() => setConfirm(null)}
+              onConfirmRemove={() => void confirmRemove(r.id)}
+            />
+          ))}
         </ul>
       )}
       {loaded && rows.length > 0 && !formShown && (

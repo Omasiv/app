@@ -132,19 +132,35 @@
   color: var(--faint);
 }
 
-/* Deploy hosts: which sites deploy to a connected host, and to which project. */
+/* Deploy hosts: the sites deploying to a connected host, as a card nested in the host's card. */
+.pr-host-sub {
+  margin: 2px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+
+.pr-host-sub-title {
+  margin: 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .pr-host-sites {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--line);
 }
 
 .pr-host-sites li {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   font-size: 12.5px;
 }
 
@@ -161,9 +177,24 @@
 }
 
 .pr-host-empty {
-  margin: 0;
-  padding: 10px 14px;
-  border-top: 1px solid var(--line);
+  padding: 10px 12px;
   font-size: 12.5px;
   color: var(--muted);
+}
+
+/* An edit form under its row, and the add form in the footer: no second card inside the card. */
+.pr-acct-edit {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--sunk);
+}
+
+.pr-acct-foot .pr-storage-form {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }

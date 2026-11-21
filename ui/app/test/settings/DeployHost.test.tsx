@@ -38,6 +38,7 @@ describe("Deploy hosts: the sites using each host", () => {
     const open = vi.fn();
     render(<DeployHostAccounts bridge={bridge} sites={sites} onOpenSite={open} />);
     const list = within(await screen.findByRole("list", { name: "Sites using Cloudflare" }));
+    expect(screen.getByText("Sites using Cloudflare", { selector: "p" })).toBeTruthy(); // the subcard's caption
     const row = within(list.getByRole("listitem"));
     expect(row.getByText(sites[0]!.name)).toBeTruthy();
     expect(row.getByText("blog · blog.pages.dev")).toBeTruthy();

@@ -79,8 +79,8 @@ describe("Settings", () => {
 
   it("adds, edits and removes object storage", async () => {
     const { b, user } = await show("services");
-    await user.click(await screen.findByRole("button", { name: /add object storage/i }));
-    await user.type(screen.getByLabelText(/^label/i), "My R2");
+    // An empty section opens the add form straight away.
+    await user.type(await screen.findByLabelText(/^label/i), "My R2");
     await user.type(screen.getByLabelText(/^endpoint/i), "https://acc.r2.example.com");
     await user.type(screen.getByLabelText(/^access key/i), "AKIA1234");
     await user.type(screen.getByLabelText(/^secret/i), "s");
@@ -97,10 +97,11 @@ describe("Settings", () => {
     await user.type(within(form).getByLabelText(/new secret/i), "t");
     await user.click(within(form).getByRole("button", { name: /save/i }));
     await user.click(await screen.findByRole("button", { name: /edit my r2/i }));
-    expect(await screen.findByText(/9999/)).toBeTruthy();
+    expect(await within(await screen.findByRole("form", { name: /edit my r2/i })).findByText(/9999/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     await user.click(screen.getByRole("button", { name: /remove my r2/i }));
+    await user.click(within(screen.getByRole("group", { name: /remove my r2/i })).getByRole("button", { name: "Remove" }));
     await screen.findByText(/no object storage yet/i);
     expect(await b.listStorage()).toHaveLength(0);
   });

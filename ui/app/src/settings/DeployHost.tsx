@@ -86,23 +86,25 @@ export function DeployHostAccounts({ bridge, sites = [], onOpenSite }: { bridge:
 
 /** The sites deploying to one host, with their project: what the host's token is used for. */
 function HostSites({ name, items, onOpenSite }: { name: string; items: { site: SiteSummary; link: DeployHostLink }[]; onOpenSite?(siteId: string, tab?: "deploy"): void }) {
-  if (items.length === 0) {
-    return (
-      <div className="pr-host-empty">
-        <span>No site is linked to a project yet.</span> <span>Pick one in a site&apos;s Settings &gt; Deploy.</span>
-      </div>
-    );
-  }
   return (
-    <ul className="pr-host-sites" aria-label={`Sites using ${name}`}>
-      {items.map(({ site, link }) => (
-        <li key={site.id}>
-          <b>{site.name}</b>
-          <span className="pr-muted">{`${link.project}${link.kind === "worker" ? " (Worker)" : ""}${link.domain ? ` · ${link.domain}` : ""}`}</span>
-          {onOpenSite && <button type="button" className="ss-self" onClick={() => onOpenSite(site.id, "deploy")}>{`Open ${site.name} settings`}</button>}
-        </li>
-      ))}
-    </ul>
+    <div className="pr-host-sub">
+      <p className="pr-host-sub-title">{`Sites using ${name}`}</p>
+      {items.length === 0 ? (
+        <div className="pr-host-empty">
+          <span>No site is linked to a project yet.</span> <span>Pick one in a site&apos;s Settings &gt; Deploy.</span>
+        </div>
+      ) : (
+        <ul className="pr-host-sites" aria-label={`Sites using ${name}`}>
+          {items.map(({ site, link }) => (
+            <li key={site.id}>
+              <b>{site.name}</b>
+              <span className="pr-muted">{`${link.project}${link.kind === "worker" ? " (Worker)" : ""}${link.domain ? ` · ${link.domain}` : ""}`}</span>
+              {onOpenSite && <button type="button" className="ss-self" onClick={() => onOpenSite(site.id, "deploy")}>{`Open ${site.name} settings`}</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
