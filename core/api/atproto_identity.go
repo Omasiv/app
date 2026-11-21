@@ -425,9 +425,9 @@ func (s *Service) atprotoSession(ctx context.Context, did string) (atproto.Sessi
 	return sess, atproto.NewXRPCClient(s.httpc, store), nil
 }
 
-// sitesPublishingAs names the sites whose atproto config names did.
+// sitesPublishingAs names the sites whose atproto or Bluesky config names did.
 func (s *Service) sitesPublishingAs(did string) []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.sitesUsingLocked(func(site SiteSummary) bool { return site.AtprotoDID == did })
+	return s.sitesUsingLocked(func(site SiteSummary) bool { return site.AtprotoDID == did || site.BlueskyDID == did })
 }

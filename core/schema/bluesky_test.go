@@ -49,7 +49,7 @@ func TestInvalidBlueskyNeverBlocksLoad(t *testing.T) {
 		"http":       strings.Replace(blueskyOK, "https://example", "http://example", 1),
 		"key":        blueskyOK + "key: \"bad key\"\n",
 		"no url":     strings.Replace(blueskyOK, "url: https://example.com/\n", "", 1),
-		"template":   strings.Replace(blueskyOK, `"{title}\n\n{url}"`, `"{title}"`, 1),
+		"template":   strings.Replace(blueskyOK, `"{title}\n\n{url}"`, `"{title} {nope}"`, 1),
 	} {
 		s, err := Load(blueskySite(cfg))
 		if err != nil {

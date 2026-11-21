@@ -52,13 +52,12 @@ type AtprotoOutcome struct {
 
 // EntryAtproto is an entry's atproto state for the editor.
 type EntryAtproto struct {
-	Enabled bool   `json:"enabled"`           // the site publishes this collection
-	Key     string `json:"key,omitempty"`     // the frontmatter key the app owns; hide it from the form
-	Mode    string `json:"mode,omitempty"`    // all or explicit
-	OptedIn bool   `json:"optedIn"`           // the entry publishes (mode and its own setting)
-	URI     string `json:"uri,omitempty"`     // its document record
-	State   string `json:"state,omitempty"`   // published, pending or signed-out; "" = not yet
-	Bluesky string `json:"bluesky,omitempty"` // its Bluesky post, once posted
+	Enabled bool   `json:"enabled"`         // the site publishes this collection
+	Key     string `json:"key,omitempty"`   // the frontmatter key the app owns; hide it from the form
+	Mode    string `json:"mode,omitempty"`  // all or explicit
+	OptedIn bool   `json:"optedIn"`         // the entry publishes (mode and its own setting)
+	URI     string `json:"uri,omitempty"`   // its document record
+	State   string `json:"state,omitempty"` // published, pending or signed-out; "" = not yet
 	Handle  string `json:"handle,omitempty"`
 }
 
@@ -66,7 +65,6 @@ type EntryAtproto struct {
 type entryLink struct {
 	URI     string
 	Publish *bool
-	Bluesky map[string]any // {uri, cid}
 	raw     map[string]any
 }
 
@@ -80,7 +78,6 @@ func readLink(f map[string]any, key string) entryLink {
 	if b, ok := m["publish"].(bool); ok {
 		l.Publish = &b
 	}
-	l.Bluesky, _ = m["bluesky"].(map[string]any)
 	return l
 }
 
@@ -99,7 +96,8 @@ type docPlan struct {
 	path     string
 	data     []byte // the file with its link written in
 	rkey     string
-	changed  bool // data differs from the file as read
+	changed  bool   // data differs from the file as read
+	bskyKey  string // the Bluesky frontmatter key, when Bluesky posting is on: its post goes in the record
 }
 
 // planDocument decides what publishing p does on atproto. nil: nothing.
@@ -132,6 +130,9 @@ func planDocument(sc schema.Schema, collection, p string, data []byte, opt *bool
 		return nil, nil
 	}
 	plan := &docPlan{settings: a, coll: c, path: p}
+	if sc.Bluesky != nil {
+		plan.bskyKey = sc.Bluesky.Key
+	}
 	if l.URI != "" {
 		did, coll, rkey, err := atproto.ParseRecordURI(l.URI)
 		if err == nil && did == a.DID && coll == collDocument {
@@ -160,7 +161,8 @@ func planDocument(sc schema.Schema, collection, p string, data []byte, opt *bool
 func (p *docPlan) willPut() bool { return p != nil && p.rkey != "" }
 
 // documentRecord builds the site.standard.document record for an entry.
-func documentRecord(a *schema.Atproto, c schema.AtprotoCollection, p string, data []byte, now time.Time) (map[string]any, error) {
+// bskyKey is the frontmatter key of the entry's Bluesky post ("" = none); its post is added to the record.
+func documentRecord(a *schema.Atproto, c schema.AtprotoCollection, p string, data []byte, now time.Time, bskyKey string) (map[string]any, error) {
 	doc, err := frontmatter.Parse(data)
 	if err != nil {
 		return nil, err
@@ -192,7 +194,7 @@ func documentRecord(a *schema.Atproto, c schema.AtprotoCollection, p string, dat
 	if tags := stringList(f["tags"]); len(tags) > 0 {
 		r["tags"] = tags
 	}
-	if b := readLink(f, a.Key).Bluesky; b != nil {
+	if b, _ := f[bskyKey].(map[string]any); bskyKey != "" && b != nil {
 		if uri, _ := b["uri"].(string); uri != "" {
 			if cid, _ := b["cid"].(string); cid != "" {
 				r["bskyPostRef"] = map[string]any{"uri": uri, "cid": cid}
@@ -279,7 +281,7 @@ func truncateRunes(s string, n int) string {
 func (s *Service) putDocument(ctx context.Context, plan *docPlan) *AtprotoOutcome {
 	a := plan.settings
 	out := &AtprotoOutcome{URI: atproto.RecordURI(a.DID, collDocument, plan.rkey)}
-	rec, err := documentRecord(a, plan.coll, plan.path, plan.data, s.now())
+	rec, err := documentRecord(a, plan.coll, plan.path, plan.data, s.now(), plan.bskyKey)
 	if err != nil {
 		out.State, out.Detail = AtprotoPending, err.Error()
 		return out
@@ -422,9 +424,6 @@ func (s *Service) GetEntryAtproto(ctx context.Context, siteID string, ref EntryR
 		}
 		l := readLink(doc.Fields(), a.Key)
 		out.OptedIn = publishes(c, l)
-		if u, _ := l.Bluesky["uri"].(string); u != "" {
-			out.Bluesky = u
-		}
 		if d, coll, k, err := atproto.ParseRecordURI(l.URI); err == nil && d == a.DID && coll == collDocument {
 			out.URI, did, rkey = l.URI, d, k
 		}

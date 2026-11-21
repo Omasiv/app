@@ -19,7 +19,7 @@ const BlueskyFile = ".pressroom/bluesky.yml"
 const DefaultBlueskyKey = "bluesky"
 
 // DefaultBlueskyTemplate is the post text when a collection sets none.
-const DefaultBlueskyTemplate = "{title}\n\n{url}"
+const DefaultBlueskyTemplate = "{title}\n\n{summary}"
 
 // Per-collection posting modes (the fediverse's, so a screen treats them alike).
 const (
@@ -124,9 +124,6 @@ func (b *Bluesky) validate(collections []Collection) error {
 			if err := checkURLPattern(c.URL, col); err != nil {
 				return bad("collection %q: %v", name, err)
 			}
-		}
-		if !strings.Contains(c.Template, "{url}") {
-			return bad("collection %q: template must contain {url}", name)
 		}
 		for _, m := range fediverseToken.FindAllStringSubmatch(c.Template, -1) {
 			switch m[1] {

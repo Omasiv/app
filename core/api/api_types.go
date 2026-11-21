@@ -26,6 +26,9 @@ type SiteSummary struct {
 	// FediverseAcct is the account the site posts as (from its
 	// .pressroom/fediverse.yml as last read); "" = fediverse posting is off.
 	FediverseAcct string `json:"fediverseAcct,omitempty"`
+	// BlueskyDID is the account the site cross-posts to Bluesky as (from its
+	// .pressroom/bluesky.yml as last read); "" = Bluesky posting is off.
+	BlueskyDID string `json:"blueskyDid,omitempty"`
 	// Root is the site's folder in the repository; "" = the whole repository.
 	Root string `json:"root,omitempty"`
 	// SaveHistory is how a draft's saves that are not on the host yet are

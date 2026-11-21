@@ -33,11 +33,14 @@ func TestLinkFacets(t *testing.T) {
 }
 
 func TestPostToBluesky(t *testing.T) {
-	main, pds, s, site, _, _, _ := enabled(t, schema.PublishAll)
+	main, pds, s, site, _, x, _ := enabled(t, schema.PublishAll)
 	ctx := context.Background()
 	ref := EntryRef{Collection: "posts", Path: helloPath}
-	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "hi"}); err == nil {
-		t.Fatal("posted an entry without a document record")
+	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "hi"}); !errors.Is(err, ErrBlueskyOff) {
+		t.Fatalf("post with Bluesky off = %v", err)
+	}
+	if _, err := s.SaveBlueskySettings(ctx, site.ID, blueskyInput(x)); err != nil {
+		t.Fatal(err)
 	}
 	r, err := s.Publish(ctx, site.ID, editHello(t, s, site.ID, "Post me"), PublishOptions{})
 	if err != nil {
@@ -74,7 +77,7 @@ func TestPostToBluesky(t *testing.T) {
 	if _, err := s.PostToBluesky(ctx, site.ID, ref, BlueskyPostInput{Text: "again"}); !errors.Is(err, ErrAlreadyPosted) {
 		t.Fatalf("second post: %v", err)
 	}
-	if st, _ := s.GetEntryAtproto(ctx, site.ID, ref, ""); st.Bluesky != post.URI {
+	if st, _ := s.GetEntryBluesky(ctx, site.ID, ref); st.State != "posted" || st.Post.URI != post.URI {
 		t.Fatalf("state = %+v", st)
 	}
 	if n := len(pds.Records(collPost)); n != 1 {
@@ -83,8 +86,11 @@ func TestPostToBluesky(t *testing.T) {
 }
 
 func TestBlueskyWithoutCardAndLongEntries(t *testing.T) {
-	_, pds, s, site, _, _, _ := enabled(t, schema.PublishAll)
+	_, pds, s, site, _, x, _ := enabled(t, schema.PublishAll)
 	ctx := context.Background()
+	if _, err := s.SaveBlueskySettings(ctx, site.ID, blueskyInput(x)); err != nil {
+		t.Fatal(err)
+	}
 	ref := EntryRef{Collection: "posts", Path: helloPath}
 	e := open(t, s, site.ID, "posts", helloPath)
 	long := strings.Repeat("A long sentence about things. ", 20)
