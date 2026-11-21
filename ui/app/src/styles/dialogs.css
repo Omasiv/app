@@ -94,6 +94,14 @@
   white-space: nowrap;
 }
 
+/* Inside the header, the pill-button rule (.pr-header-actions button) would centre these and shrink them. */
+.pr-header-actions .pr-menu-list button {
+  height: 30px;
+  border-radius: 8px;
+  font-size: 13px;
+  justify-content: flex-start;
+}
+
 .pr-menu-list button:hover:not(:disabled) {
   background: var(--sunk);
 }
@@ -145,11 +153,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.pr-body-module .pe-toolbar button.pe-text-action {
-  width: auto;
-  padding: 0 8px;
 }
 
 .pr-fields-file {
