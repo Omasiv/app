@@ -14,7 +14,7 @@
     "@pressroom/palette": "workspace:*",
     "@pressroom/theme": "workspace:*",
     "@tamagui/core": "3.3.1",
-    "react-router": "7.18.0"
+    "react-router": "7.18.5"
   },
   "peerDependencies": {
     "react": "*"
