@@ -1,8 +1,11 @@
 package gitsync
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/go-git/go-git/v6/plumbing"
@@ -16,11 +19,18 @@ import (
 // builds once per push the user asks for. The refs live outside
 // refs/pressroom/local/, so PushDrafts never sees them.
 const (
-	mainRefs      = "refs/pressroom/main/"
-	mainLocalRef  = plumbing.ReferenceName(mainRefs + "local")
-	mainSyncedRef = plumbing.ReferenceName(mainRefs + "synced")
-	mainQuietRefs = mainRefs + "quiet/" // + hash: the held commit is quiet
+	mainRefs        = "refs/pressroom/main/"
+	mainLocalRef    = plumbing.ReferenceName(mainRefs + "local")
+	mainSyncedRef   = plumbing.ReferenceName(mainRefs + "synced")
+	mainQuietRefs   = mainRefs + "quiet/"   // + hash: the held commit is quiet
+	mainMineRefs    = mainRefs + "mine/"    // + hash: keep this commit over the host's changes
+	mainBlockedRefs = mainRefs + "blocked/" // + hash: the last push found it clashing
+	mainMapRefs     = mainRefs + "map/"     // + old hash → the commit that replaced it
 )
+
+// marks are the per-commit ref namespaces that follow a held commit when it
+// is rebuilt.
+var marks = []string{mainQuietRefs, mainMineRefs}
 
 // HeldCommit is one commit on the publish branch that is not on the host yet.
 type HeldCommit struct {
@@ -203,5 +213,369 @@ func (r *Repo) HeldMain() ([]HeldCommit, error) {
 	return out, nil
 }
 
-// blockedPaths is filled in by PushMain; nothing is blocked yet.
-func (r *Repo) blockedPaths(plumbing.Hash) []string { return nil }
+func (r *Repo) hasMark(ns string, h plumbing.Hash) bool {
+	_, err := r.r.Reference(plumbing.ReferenceName(ns+h.String()), true)
+	return err == nil
+}
+
+// blockedPaths are the paths of held commit h that the host also changed, as
+// the last push or publish found them (Root-relative).
+func (r *Repo) blockedPaths(h plumbing.Hash) []string {
+	if !r.hasMark(mainBlockedRefs, h) {
+		return nil
+	}
+	_, synced, ok, err := r.mainTips()
+	if err != nil || !ok {
+		return nil
+	}
+	tip, err := r.tracking(r.opts.Branch)
+	if err != nil {
+		return nil
+	}
+	c, err := r.r.CommitObject(h)
+	if err != nil {
+		return nil
+	}
+	paths, err := r.changedPaths(c)
+	if err != nil {
+		return nil
+	}
+	clash, _ := r.overlap(synced, tip, paths)
+	out := make([]string, 0, len(clash))
+	for _, p := range clash {
+		if lp, ok := r.local(p); ok {
+			out = append(out, lp)
+		}
+	}
+	return out
+}
+
+// overlap lists the paths whose entry differs between commits a and b.
+func (r *Repo) overlap(a, b plumbing.Hash, paths []string) ([]string, error) {
+	if a == b {
+		return nil, nil
+	}
+	var out []string
+	for _, p := range paths {
+		x, err := r.entry(a, p)
+		if err != nil {
+			return nil, err
+		}
+		y, err := r.entry(b, p)
+		if err != nil {
+			return nil, err
+		}
+		if x != y {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+// rebuilt is a held chain rebuilt onto another base.
+type rebuilt struct {
+	tip      plumbing.Hash
+	mapping  map[plumbing.Hash]plumbing.Hash // old → new (dropped → what replaces it)
+	conflict map[plumbing.Hash]bool          // held commits whose paths the host changed
+	first    string                          // the first clashing path, for the error
+}
+
+// rebuild replays chain (oldest first) onto onto, skipping skip and adding
+// extra (repository paths) to the last commit. A commit clashes when one of
+// its paths differs between synced (what the chain was built on) and onto,
+// unless it is marked mine. Commits are written only to the object database.
+func (r *Repo) rebuild(
+	chain []*object.Commit,
+	synced, onto, skip plumbing.Hash,
+	extra map[string]plumbing.Hash,
+) (rebuilt, error) {
+	out := rebuilt{
+		tip:      onto,
+		mapping:  map[plumbing.Hash]plumbing.Hash{},
+		conflict: map[plumbing.Hash]bool{},
+	}
+	last := -1
+	for i, c := range chain {
+		if c.Hash != skip {
+			last = i
+		}
+	}
+	for i, c := range chain {
+		if c.Hash == skip {
+			out.mapping[c.Hash] = out.tip
+			continue
+		}
+		paths, err := r.changedPaths(c)
+		if err != nil {
+			return out, err
+		}
+		if !r.hasMark(mainMineRefs, c.Hash) {
+			clash, err := r.overlap(synced, onto, paths)
+			if err != nil {
+				return out, err
+			}
+			if len(clash) > 0 {
+				out.conflict[c.Hash] = true
+				if out.first == "" {
+					out.first = clash[0]
+				}
+				continue
+			}
+		}
+		blobs := map[string]plumbing.Hash{}
+		for _, p := range paths {
+			if blobs[p], err = r.entry(c.Hash, p); err != nil {
+				return out, err
+			}
+		}
+		if i == last {
+			for p, h := range extra {
+				blobs[p] = h
+			}
+		}
+		if out.tip == c.ParentHashes[0] && (i != last || len(extra) == 0) {
+			out.mapping[c.Hash], out.tip = c.Hash, c.Hash // unchanged: keep it
+			continue
+		}
+		a := Author{Name: c.Author.Name, Email: c.Author.Email, When: c.Author.When}
+		n, err := r.commitOn(out.tip, blobs, c.Message, a)
+		if err != nil {
+			return out, err
+		}
+		out.mapping[c.Hash], out.tip = n, n
+	}
+	return out, nil
+}
+
+// clashError is the conflict a rebuild with clashes reports.
+func (r *Repo) clashError(b rebuilt) error {
+	return r.unscope(&ConflictError{
+		Kind: ConflictPath,
+		Path: b.first,
+		Msg:  fmt.Sprintf("%s changed remotely; %d waiting change(s) clash", b.first, len(b.conflict)),
+	})
+}
+
+// markBlocked records which held commits the last attempt found clashing.
+func (r *Repo) markBlocked(conflict map[plumbing.Hash]bool) error {
+	if err := r.clearNS(mainBlockedRefs); err != nil {
+		return err
+	}
+	for h := range conflict {
+		if err := r.setRef(plumbing.ReferenceName(mainBlockedRefs+h.String()), h); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *Repo) clearNS(ns string) error {
+	refs, err := r.r.References()
+	if err != nil {
+		return err
+	}
+	var names []plumbing.ReferenceName
+	err = refs.ForEach(func(ref *plumbing.Reference) error {
+		if strings.HasPrefix(ref.Name().String(), ns) {
+			names = append(names, ref.Name())
+		}
+		return nil
+	})
+	refs.Close()
+	if err != nil {
+		return err
+	}
+	for _, n := range names {
+		if err := r.removeRef(n); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// remember records old → new for every commit that changed, so drafts built
+// on a held commit find what replaced it, and moves the commit marks along.
+func (r *Repo) remember(mapping map[plumbing.Hash]plumbing.Hash) error {
+	for old, n := range mapping {
+		if old == n {
+			continue
+		}
+		if err := r.setRef(plumbing.ReferenceName(mainMapRefs+old.String()), n); err != nil {
+			return err
+		}
+		for _, ns := range marks {
+			if r.hasMark(ns, old) {
+				if err := r.removeRef(plumbing.ReferenceName(ns + old.String())); err != nil {
+					return err
+				}
+				if err := r.setRef(plumbing.ReferenceName(ns+n.String()), n); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// resolveHeld follows the old → new map from h to the commit that stands for
+// it now (h itself when it was never rebuilt).
+func (r *Repo) resolveHeld(h plumbing.Hash) plumbing.Hash {
+	for range 64 {
+		ref, err := r.r.Reference(plumbing.ReferenceName(mainMapRefs+h.String()), true)
+		if err != nil {
+			return h
+		}
+		h = ref.Hash()
+	}
+	return h
+}
+
+// forgetHeld clears the held state after the chain reached the host (or was
+// thrown away). The old → new map stays: drafts may still point at it.
+func (r *Repo) forgetHeld() error {
+	for _, ns := range []string{mainQuietRefs, mainMineRefs, mainBlockedRefs} {
+		if err := r.clearNS(ns); err != nil {
+			return err
+		}
+	}
+	if err := r.removeRef(mainLocalRef); err != nil {
+		return err
+	}
+	return r.removeRef(mainSyncedRef)
+}
+
+// PushMain sends every held commit on the publish branch to the host in one
+// push, after a fetch. If the host moved, the held commits are replayed on
+// top of it; one whose paths also changed there blocks the push (ErrConflict,
+// HeldCommit.Blocked set) unless ResolveHeld chose "mine" for it. extra
+// (Root-relative paths) is added to the last held commit before it is sent,
+// for the deploy marker. With nothing held it returns "" without a network
+// call. It returns the host's new tip.
+func (r *Repo) PushMain(ctx context.Context, extra map[string][]byte) (string, error) {
+	chain, err := r.heldChain()
+	if err != nil || len(chain) == 0 {
+		return "", err
+	}
+	extraBlobs, err := r.writeBlobs(r.scope(Change{Files: extra}).Files)
+	if err != nil {
+		return "", err
+	}
+	_, synced, _, err := r.mainTips()
+	if err != nil {
+		return "", err
+	}
+	var b rebuilt
+	rev, err := r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
+		tip, err := r.tracking(r.opts.Branch)
+		if err != nil {
+			return plumbing.ZeroHash, nil, err
+		}
+		if b, err = r.rebuild(chain, synced, tip, plumbing.ZeroHash, extraBlobs); err != nil {
+			return plumbing.ZeroHash, nil, err
+		}
+		if len(b.conflict) > 0 {
+			if err := r.markBlocked(b.conflict); err != nil {
+				return plumbing.ZeroHash, nil, err
+			}
+			return plumbing.ZeroHash, nil, r.clashError(b)
+		}
+		return b.tip, []pushRef{{r.opts.Branch, tip, b.tip}}, nil
+	})
+	if err != nil {
+		return "", err
+	}
+	if err := r.remember(b.mapping); err != nil {
+		return rev, err
+	}
+	return rev, r.forgetHeld()
+}
+
+// DiscardHeld throws held work away without the network: one commit by rev,
+// or all of it when rev is "". Dropping one is refused when a later held
+// commit changes one of the same paths, since that one builds on it.
+func (r *Repo) DiscardHeld(rev string) error {
+	chain, err := r.heldChain()
+	if err != nil {
+		return err
+	}
+	_, synced, _, err := r.mainTips()
+	if err != nil {
+		return err
+	}
+	if rev == "" {
+		mapping := map[plumbing.Hash]plumbing.Hash{}
+		for _, c := range chain {
+			mapping[c.Hash] = synced
+		}
+		if err := r.remember(mapping); err != nil {
+			return err
+		}
+		return r.forgetHeld()
+	}
+	drop := plumbing.NewHash(rev)
+	idx := -1
+	for i, c := range chain {
+		if c.Hash == drop {
+			idx = i
+		}
+	}
+	if idx < 0 {
+		return fmt.Errorf("gitsync: no waiting change %s: %w", rev, ErrNotFound)
+	}
+	paths, err := r.changedPaths(chain[idx])
+	if err != nil {
+		return err
+	}
+	for _, later := range chain[idx+1:] {
+		lp, err := r.changedPaths(later)
+		if err != nil {
+			return err
+		}
+		for _, p := range lp {
+			for _, q := range paths {
+				if p == q {
+					return fmt.Errorf(
+						"gitsync: a later waiting change (%q) also changes %s; discard that first",
+						strings.TrimSpace(later.Message), p)
+				}
+			}
+		}
+	}
+	b, err := r.rebuild(chain, synced, synced, drop, nil)
+	if err != nil {
+		return err
+	}
+	if err := r.remember(b.mapping); err != nil {
+		return err
+	}
+	if err := r.removeRef(plumbing.ReferenceName(mainQuietRefs + drop.String())); err != nil {
+		return err
+	}
+	if err := r.removeRef(plumbing.ReferenceName(mainMineRefs + drop.String())); err != nil {
+		return err
+	}
+	if err := r.removeRef(plumbing.ReferenceName(mainBlockedRefs + drop.String())); err != nil {
+		return err
+	}
+	if b.tip == synced {
+		return r.forgetHeld()
+	}
+	return r.setRef(mainLocalRef, b.tip)
+}
+
+// ResolveHeld settles a held commit that clashes with the host: "mine" keeps
+// it, so the next push writes its files over the host's version; "theirs"
+// discards it.
+func (r *Repo) ResolveHeld(rev, choice string) error {
+	h := plumbing.NewHash(rev)
+	switch choice {
+	case "mine":
+		if err := r.removeRef(plumbing.ReferenceName(mainBlockedRefs + rev)); err != nil {
+			return err
+		}
+		return r.setRef(plumbing.ReferenceName(mainMineRefs+rev), h)
+	case "theirs":
+		return r.DiscardHeld(rev)
+	}
+	return fmt.Errorf("gitsync: ResolveHeld: choice %q is not mine or theirs", choice)
+}

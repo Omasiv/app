@@ -3,9 +3,12 @@ package gitsync_test
 import (
 	"context"
 	"errors"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/webxsid/pressroom/core/gitsync"
+	"github.com/webxsid/pressroom/core/internal/testgit"
 )
 
 const heldPath = "content/posts/post-1.md"
@@ -160,4 +163,225 @@ func TestPushDraftsIgnoresHeldMain(t *testing.T) {
 	if held, _ := a.HeldMain(); len(held) != 1 {
 		t.Fatalf("held after sync = %d", len(held))
 	}
+}
+
+func pushMain(t *testing.T, r *gitsync.Repo) string {
+	t.Helper()
+	rev, err := r.PushMain(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("PushMain: %v", err)
+	}
+	return rev
+}
+
+func serverLog(t *testing.T, dir string) string {
+	t.Helper()
+	return cli(t, dir, "log", "--format=%s", "main")
+}
+
+func TestPushMainIsOnePush(t *testing.T) {
+	s, url := seed(t)
+	a := heldDevice(t, url, "")
+	commitMain(t, a, heldPath, "1\n", "one")
+	commitMain(t, a, "content/posts/post-2.md", "2\n", "two")
+	commitMain(t, a, "content/posts/post-3.md", "3\n", "three")
+	local, _ := a.MainRev()
+	before := s.Pushes()
+	rev := pushMain(t, a)
+	if s.Pushes() != before+1 {
+		t.Fatalf("pushes = %d, want 1", s.Pushes()-before)
+	}
+	if rev != local || serverMain(t, s.Dir("site")) != local {
+		t.Fatalf("host at %s, want %s", serverMain(t, s.Dir("site")), local)
+	}
+	if held, _ := a.HeldMain(); len(held) != 0 {
+		t.Fatalf("still held: %+v", held)
+	}
+	log := serverLog(t, s.Dir("site"))
+	for _, m := range []string{"one", "two", "three"} {
+		if !strings.Contains(log, m) {
+			t.Fatalf("host log %q lacks %q", log, m)
+		}
+	}
+}
+
+func TestPushMainNothingHeld(t *testing.T) {
+	s, url := seed(t)
+	a := heldDevice(t, url, "")
+	before := s.Requests()
+	if rev := pushMain(t, a); rev != "" {
+		t.Fatalf("rev = %q", rev)
+	}
+	if s.Requests() != before {
+		t.Fatal("PushMain with nothing held used the network")
+	}
+}
+
+func TestPushMainReplaysOntoMovedHost(t *testing.T) {
+	s, url := seed(t)
+	a := heldDevice(t, url, "")
+	b := device(t, url)
+	commitMain(t, a, heldPath, "mine\n", "a edit")
+	commitMain(t, b, "content/posts/post-2.md", "theirs\n", "b edit")
+	pushMain(t, a)
+	tip := serverMain(t, s.Dir("site"))
+	if got := serverFile(t, s, tip, heldPath); got != "mine" {
+		t.Fatalf("a's file = %q", got)
+	}
+	if got := serverFile(t, s, tip, "content/posts/post-2.md"); got != "theirs" {
+		t.Fatalf("b's file = %q", got)
+	}
+	if !strings.Contains(serverLog(t, s.Dir("site")), "a edit") {
+		t.Fatal("a's commit message is missing")
+	}
+}
+
+// blockedSetup leaves a with a held edit of heldPath that b also changed on the host.
+func blockedSetup(t *testing.T) (s *testgit.Server, a *gitsync.Repo, tip string) {
+	t.Helper()
+	s, url := seed(t)
+	a = heldDevice(t, url, "")
+	b := device(t, url)
+	commitMain(t, a, heldPath, "mine\n", "a edit")
+	commitMain(t, b, heldPath, "theirs\n", "b edit")
+	tip = serverMain(t, s.Dir("site"))
+	_, err := a.PushMain(context.Background(), nil)
+	if !errors.Is(err, gitsync.ErrConflict) {
+		t.Fatalf("PushMain err = %v, want ErrConflict", err)
+	}
+	return s, a, tip
+}
+
+func TestPushMainOverlapBlocks(t *testing.T) {
+	s, a, tip := blockedSetup(t)
+	if serverMain(t, s.Dir("site")) != tip {
+		t.Fatal("a blocked push changed the host")
+	}
+	held, _ := a.HeldMain()
+	if len(held) != 1 || len(held[0].Blocked) != 1 || held[0].Blocked[0] != heldPath {
+		t.Fatalf("HeldMain = %+v", held)
+	}
+}
+
+func TestResolveHeldMine(t *testing.T) {
+	s, a, _ := blockedSetup(t)
+	held, _ := a.HeldMain()
+	if err := a.ResolveHeld(held[0].Rev, "mine"); err != nil {
+		t.Fatal(err)
+	}
+	pushMain(t, a)
+	if got := serverFile(t, s, serverMain(t, s.Dir("site")), heldPath); got != "mine" {
+		t.Fatalf("host has %q", got)
+	}
+}
+
+func TestResolveHeldTheirs(t *testing.T) {
+	s, a, tip := blockedSetup(t)
+	held, _ := a.HeldMain()
+	if err := a.ResolveHeld(held[0].Rev, "theirs"); err != nil {
+		t.Fatal(err)
+	}
+	if h, _ := a.HeldMain(); len(h) != 0 {
+		t.Fatalf("still held: %+v", h)
+	}
+	pushMain(t, a)
+	if serverMain(t, s.Dir("site")) != tip {
+		t.Fatal("host moved")
+	}
+	if got := serverFile(t, s, tip, heldPath); got != "theirs" {
+		t.Fatalf("host has %q", got)
+	}
+}
+
+func TestDiscardHeldOne(t *testing.T) {
+	_, url := seed(t)
+	a := heldDevice(t, url, "")
+	first := commitMain(t, a, heldPath, "1\n", "one")
+	commitMain(t, a, "content/posts/post-2.md", "2\n", "two")
+	if err := a.DiscardHeld(first); err != nil {
+		t.Fatal(err)
+	}
+	held, _ := a.HeldMain()
+	if len(held) != 1 || held[0].Message != "two" {
+		t.Fatalf("HeldMain = %+v", held)
+	}
+	rev, _ := a.MainRev()
+	if b, _ := a.ReadFile(rev, heldPath); string(b) == "1\n" {
+		t.Fatal("discarded change is still there")
+	}
+}
+
+func TestDiscardHeldAll(t *testing.T) {
+	_, url := seed(t)
+	a := heldDevice(t, url, "")
+	commitMain(t, a, heldPath, "1\n", "one")
+	commitMain(t, a, "content/posts/post-2.md", "2\n", "two")
+	if err := a.DiscardHeld(""); err != nil {
+		t.Fatal(err)
+	}
+	if held, _ := a.HeldMain(); len(held) != 0 {
+		t.Fatalf("HeldMain = %+v", held)
+	}
+	eff, _ := a.MainRev()
+	remote, _ := a.RemoteMainRev()
+	if eff != remote {
+		t.Fatal("MainRev is not the host tip after discarding everything")
+	}
+}
+
+func TestDiscardHeldRefusesWhenLaterTouchesSamePath(t *testing.T) {
+	_, url := seed(t)
+	a := heldDevice(t, url, "")
+	first := commitMain(t, a, heldPath, "1\n", "one")
+	commitMain(t, a, heldPath, "2\n", "two")
+	if err := a.DiscardHeld(first); err == nil {
+		t.Fatal("discarding a change a later one builds on should be refused")
+	}
+	if held, _ := a.HeldMain(); len(held) != 2 {
+		t.Fatalf("HeldMain = %+v", held)
+	}
+}
+
+func TestPushMainExtraAmendsLast(t *testing.T) {
+	s, url := seed(t)
+	a := heldDevice(t, url, "")
+	commitMain(t, a, heldPath, "1\n", "one")
+	commitMain(t, a, "content/posts/post-2.md", "2\n", "two")
+	countBefore := cli(t, s.Dir("site"), "rev-list", "--count", "main")
+	if _, err := a.PushMain(context.Background(), map[string][]byte{"marker.txt": []byte("tok")}); err != nil {
+		t.Fatal(err)
+	}
+	tip := serverMain(t, s.Dir("site"))
+	if got := serverFile(t, s, tip, "marker.txt"); got != "tok" {
+		t.Fatalf("marker = %q", got)
+	}
+	countAfter := cli(t, s.Dir("site"), "rev-list", "--count", "main")
+	if n, m := atoi(t, countBefore), atoi(t, countAfter); m != n+2 {
+		t.Fatalf("commits %d → %d, want +2", n, m)
+	}
+	if got := cli(t, s.Dir("site"), "log", "-1", "--format=%s", "main"); got != "two" {
+		t.Fatalf("last message = %q", got)
+	}
+}
+
+func TestPushMainOffline(t *testing.T) {
+	s, url := seed(t)
+	a := heldDevice(t, url, "")
+	commitMain(t, a, heldPath, "1\n", "one")
+	s.Stop()
+	if _, err := a.PushMain(context.Background(), nil); err == nil {
+		t.Fatal("PushMain offline should fail")
+	}
+	if held, _ := a.HeldMain(); len(held) != 1 {
+		t.Fatalf("HeldMain = %+v", held)
+	}
+}
+
+func atoi(t *testing.T, s string) int {
+	t.Helper()
+	n, err := strconv.Atoi(strings.TrimSpace(s))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
 }
