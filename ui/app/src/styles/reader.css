@@ -607,3 +607,600 @@
   width: 20px;
   height: 20px;
 }
+
+/* The post's actions float over the article, icons only (each has a tooltip). */
+.rd-art {
+  position: relative;
+}
+.rd-abar {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--shadow);
+}
+.rd-fab {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.rd-fab:hover:not(:disabled) {
+  background: var(--sunk);
+  color: var(--text);
+}
+.rd-fab.on {
+  color: var(--accent);
+}
+.rd-fab:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.rd-ascroll {
+  padding-bottom: 72px; /* room to read the last lines past the floating actions */
+}
+/* The original page, in place of the post's text. */
+.rd-web {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #fff;
+}
+/* Where the post comes from floats top left; the actions float top right. */
+.rd-src {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 3;
+  max-width: calc(100% - 220px);
+  margin: 0;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--shadow);
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.rd-src > * {
+  flex: none;
+}
+.rd-src b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rd-abar {
+  top: 12px;
+  bottom: auto;
+}
+.rd-ascroll {
+  padding-top: 64px;
+  padding-bottom: 24px;
+}
+/* Both floating pills are 36px tall. */
+.rd-src,
+.rd-abar {
+  box-sizing: border-box;
+  height: 36px;
+  align-items: center;
+}
+.rd-src {
+  padding: 0 14px 0 6px;
+}
+.rd-abar {
+  padding: 0 4px;
+}
+.rd-fab {
+  width: 28px;
+  height: 28px;
+}
+/* Frosted: the article shows through, blurred. */
+.rd-src,
+.rd-abar {
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+/* The post's text sits on the page, not in a box. */
+.rd-body .pe-preview {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  min-height: 0;
+  font: inherit;
+}
+/* One bar across the top of the post: the source pill left, the actions pill right. Clear at
+   the top of a post; once the title scrolls away (or the original page shows) it frosts over and
+   carries the title in its middle. */
+.rd-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  height: 60px;
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid transparent;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+.rd-topbar.stuck {
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border-bottom-color: var(--hair);
+}
+/* In the bar, the pills sit in its grid rather than floating on their own. */
+.rd-topbar > .rd-src,
+.rd-topbar > .rd-abar {
+  position: static;
+  max-width: none;
+}
+.rd-topbar.stuck > .rd-src,
+.rd-topbar.stuck > .rd-abar {
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.rd-toptitle {
+  min-width: 0;
+  text-align: center;
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.rd-topbar.stuck .rd-toptitle {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rd-topbar,
+  .rd-toptitle {
+    transition: none;
+  }
+}
+.rd-ascroll {
+  padding-top: 68px;
+}
+.rd-web {
+  margin-top: 60px;
+}
+/* A pressed action (read, original page showing) is filled, not just tinted. */
+.rd-fab.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.rd-fab.on:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-ink);
+  filter: brightness(1.08);
+}
+/* Add a feed, in its dialog: the fields stacked, the button on its own line. */
+.rd-addbar {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.rd-addbar .rd-addrow {
+  flex-direction: column;
+  align-items: stretch;
+}
+.rd-addbar .rd-addrow > .ctl-cta {
+  align-self: flex-end;
+}
+/* No post open. */
+.rd-empty p {
+  margin: 0;
+  max-width: 320px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rd-empty kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--sunk);
+  color: var(--text);
+  font: 600 11px var(--font-mono, ui-monospace, monospace);
+}
+.rd-empty-ic {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--sunk);
+  color: var(--faint);
+}
+/* In the Add a feed dialog the fields are one line tall, not stretched. */
+.rd-addbar .rd-addrow > .ctl-field {
+  flex: none;
+}
+/* Add a feed: the folder as one-click choices. */
+.rd-folderpick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.rd-fp-lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rd-fp,
+.rd-fp-new {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+.rd-fp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.rd-fp:hover {
+  background: var(--sunk);
+}
+.rd-fp.on {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-weight: 600;
+}
+.rd-fp.add {
+  border-style: dashed;
+  color: var(--muted);
+}
+.rd-fp-new {
+  width: 160px;
+  border-color: var(--accent);
+  outline: none;
+}
+/* Add a feed: what the address looks like, the footer, the new-folder box. */
+.rd-guess {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--sunk);
+  color: var(--muted);
+}
+.rd-guess.site,
+.rd-guess.feed,
+.rd-guess.bluesky {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+.rd-guess.none {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+.rd-addfoot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.rd-explore {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rd-linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.rd-linkbtn:hover {
+  text-decoration: underline;
+}
+.rd-addbar .ctl-cta:disabled {
+  opacity: 0.4;
+  cursor: default;
+  filter: saturate(0.4);
+}
+.rd-fp-newwrap {
+  position: relative;
+  display: inline-flex;
+}
+.rd-fp-newwrap .rd-fp-new {
+  padding-right: 28px;
+}
+.rd-fp-x {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.rd-fp-x:hover {
+  background: var(--sunk);
+  color: var(--text);
+}
+/* A Hacker News story. */
+.rd-hn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 13px;
+}
+.rd-hn-host {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.rd-hn-stats {
+  display: flex;
+  gap: 18px;
+  color: var(--muted);
+}
+.rd-hn-stats b {
+  color: var(--text);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.rd-hn-go {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+/* A Hacker News discussion, in the Reader's own style. */
+.rd-hnd {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.rd-hnd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.rd-hnd-head b {
+  color: var(--text);
+}
+.rd-hnd-none {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.rd-hnd-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rd-hnc .rd-hnd-list {
+  margin-top: 12px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+.rd-hnc-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rd-hnc-meta b {
+  color: var(--text);
+  font-weight: 600;
+}
+.rd-hnc-op {
+  color: var(--accent) !important;
+}
+.rd-hnc-gone {
+  font-style: italic;
+}
+.rd-hnc-fold {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: 600 12px/1 var(--font-mono, ui-monospace, monospace);
+  cursor: pointer;
+}
+.rd-hnc-fold:hover {
+  color: var(--text);
+  background: var(--sunk);
+}
+.rd-hnc-text {
+  margin: 4px 0 0 24px;
+}
+.rd-hnc-text .pe-preview,
+.rd-hnd-op .pe-preview {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  font: inherit;
+}
+.rd-hnc-text p,
+.rd-hnd-op p {
+  margin: 0 0 8px;
+}
+.rd-hnc-text pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+.rd-hnc .rd-hnc .rd-hnc-text {
+  margin-left: 24px;
+}
+/* The original page, as a readable copy. */
+.rd-orig-src {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+/* Once the bar holds the title, the title gets the room: the source shrinks to its tile (its name
+   is the tooltip), and in a narrow pane it goes too. */
+.rd-art {
+  container-type: inline-size;
+  container-name: art;
+}
+.rd-topbar.stuck {
+  gap: 10px;
+}
+.rd-topbar.stuck > .rd-src {
+  padding: 0;
+}
+.rd-topbar.stuck > .rd-src > :not(:first-child) {
+  display: none;
+}
+.rd-topbar.stuck .rd-toptitle {
+  text-align: left;
+}
+@container art (max-width: 560px) {
+  .rd-topbar.stuck {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .rd-topbar.stuck > .rd-src {
+    display: none;
+  }
+}
+/* Notes float as toasts: bottom centre, over the layout, never pushing it. */
+.rd-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 60;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(520px, calc(100vw - 32px));
+  margin: 0;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.28);
+  animation: rd-toast-in 160ms ease-out;
+}
+.rd-toast + .rd-toast {
+  bottom: 76px;
+}
+@keyframes rd-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+/* A post already in the Library: a filled star. */
+.rd-fab.rd-saved {
+  color: var(--accent);
+}
+.rd-fab.rd-saved svg {
+  fill: currentColor;
+}
+/* Save quote: a pill above the selected passage. */
+.rd-quotebox {
+  display: contents;
+}
+.rd-quotepill {
+  position: fixed;
+  z-index: 50;
+  transform: translate(-50%, calc(-100% - 8px));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text);
+  font: 500 12.5px/1 var(--font-ui, system-ui, sans-serif);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rd-quotepill:hover:not(:disabled) {
+  color: var(--accent);
+}
+.rd-quotepill svg {
+  width: 14px;
+  height: 14px;
+}
+/* Saved quotes, marked in the article's text (CSS Custom Highlight API). */
+::highlight(rd-quote) {
+  background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}

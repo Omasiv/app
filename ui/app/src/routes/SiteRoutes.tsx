@@ -303,6 +303,7 @@ export function ReaderRoute() {
       onOpenSettings={() =>
         dispatch({ type: "go", screen: { kind: "settings", siteId: "", tab: "services" } })
       }
+      onExplore={() => dispatch({ type: "go", screen: { kind: "explore" } })}
       onOpen={(item) =>
         dispatch({
           type: "replace",

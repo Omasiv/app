@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Dialog } from "@pressroom/components";
 import { Preview } from "@pressroom/editor";
 import {
   errorText,
@@ -17,6 +18,11 @@ import { ManageFeeds } from "./ManageFeeds";
 import { Reactions } from "./Reactions";
 import { FeedTile, KindIcon } from "./FeedTile";
 import { Icon } from "./icons";
+import { parseHN, type HNStory } from "./hn";
+import { HNDiscussion } from "./HNDiscussion";
+import { LIBRARY_CHANGED, libraryChanged } from "../library/changed";
+import { OriginalPage } from "./OriginalPage";
+import { QuoteSaver } from "./QuoteSaver";
 
 export interface ReaderScreenProps {
   bridge: Bridge;
@@ -33,6 +39,8 @@ export interface ReaderScreenProps {
   onView(all: boolean): void;
   /** Opens the atproto accounts, for reacting without one signed in. */
   onOpenSettings?(): void;
+  /** Opens Explore, the curated lists of feeds. */
+  onExplore?(): void;
 }
 
 interface Note {
@@ -64,14 +72,79 @@ export function ReaderScreen({
   onOpen,
   onView,
   onOpenSettings,
+  onExplore,
 }: ReaderScreenProps) {
   const [sources, setSources] = useState<Subscription[] | null>(null);
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [detail, setDetail] = useState<FeedItemDetail | null>(null);
+  // The original web page shown in place of the article text, for the post it was opened on.
+  const [webFor, setWebFor] = useState("");
+  // Which page the web view shows: the post's own link, or one the post points to (an HN discussion).
+  const [webSrc, setWebSrc] = useState("");
+  const webKey = detail ? `${detail.sourceId}/${detail.id}` : "";
+  const web = !!detail?.url && webKey !== "" && webFor === webKey;
+  const hn = useMemo(
+    () => (detail ? parseHN(detail.content || detail.summary || "") : null),
+    [detail],
+  );
+  // Once the post's title scrolls out of view, a small title pill takes its place at the top.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [titleGone, setTitleGone] = useState(false);
+  useEffect(() => {
+    setTitleGone(false);
+    const el = titleRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([e]) =>
+        setTitleGone(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 60),
+      { root: el.closest(".rd-ascroll"), rootMargin: "-60px 0px 0px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [webKey, web]);
   const [adding, setAdding] = useState(false);
   const [managing, setManaging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
+  // Notes are toasts: a good one goes by itself; a warning waits to be dismissed.
+  useEffect(() => {
+    if (note?.kind !== "ok") return;
+    const t = setTimeout(() => setNote(null), 4000);
+    return () => clearTimeout(t);
+  }, [note]);
+  // What's already in the Library, so Save shows it.
+  // Read again whenever the Library may have changed: a post opened, the window back in front, or
+  // a save from the quick-save popover (⌘⇧L) while the Reader stays open. It's a local read.
+  const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [savedIds, setSavedIds] = useState<Map<string, string>>(new Map());
+  const [quotes, setQuotes] = useState<string[]>([]);
+  const [libTick, setLibTick] = useState(0);
+  useEffect(() => {
+    const bump = () => document.visibilityState === "visible" && setLibTick((n) => n + 1);
+    window.addEventListener("focus", bump);
+    document.addEventListener("visibilitychange", bump);
+    window.addEventListener(LIBRARY_CHANGED, bump);
+    return () => {
+      window.removeEventListener("focus", bump);
+      document.removeEventListener("visibilitychange", bump);
+      window.removeEventListener(LIBRARY_CHANGED, bump);
+    };
+  }, []);
+  const openUrl = detail?.url;
+  useEffect(() => {
+    let live = true;
+    bridge.listSaved().then(
+      (xs) => {
+        if (!live) return;
+        setSaved(new Set(xs.flatMap((x) => [x.url, x.discussion].filter(Boolean))));
+        setSavedIds(new Map(xs.filter((x) => x.highlights > 0).map((x) => [x.url, x.id])));
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, libTick, openUrl]);
   const [error, setError] = useState("");
   const [repo, setRepo] = useState<LibraryStatus | null>(null);
   // Selecting posts for a bulk action; a pick is "<source>/<post>".
@@ -102,10 +175,15 @@ export function ReaderScreen({
   const totalUnread = useMemo(() => (sources ?? []).reduce((n, s) => n + s.unread, 0), [sources]);
 
   // Open the first post when none is chosen, or the chosen one has left the list.
-  const open = items?.find((i) => i.id === itemId) ?? (itemId ? undefined : items?.[0]);
+  // Close clears the post until another is picked (picking one changes itemId).
+  const [closedOn, setClosedOn] = useState<string | null>(null);
+  const closed = closedOn !== null && closedOn === (itemId ?? "");
+  const open = closed
+    ? undefined
+    : (items?.find((i) => i.id === itemId) ?? (itemId ? undefined : items?.[0]));
   useEffect(() => {
-    if (items && !itemId && items[0]) onOpen(items[0].id);
-  }, [items, itemId, onOpen]);
+    if (items && !itemId && items[0] && !closed) onOpen(items[0].id);
+  }, [items, itemId, onOpen, closed]);
 
   // Reading a post marks it read. The list keeps it (greyed), so it doesn't jump away under you.
   useEffect(() => {
@@ -232,9 +310,39 @@ export function ReaderScreen({
     });
   const saveToLibrary = (d: FeedItemDetail) =>
     run(async () => {
+      if (saved.has(d.url)) {
+        setNote({ kind: "ok", text: "Already in your Library." });
+        return;
+      }
       const s = await bridge.saveItem({ url: d.url });
+      setSaved((cur) => new Set(cur).add(d.url).add(s.url));
+      libraryChanged();
       setNote({ kind: "ok", text: `Saved “${s.title}” to the Library.` });
     });
+  // A selected passage goes to the Library as a highlight; the link is saved too if it wasn't.
+  const saveQuote = (url: string, text: string) =>
+    run(async () => {
+      const it = await bridge.saveItem({ url, highlights: [text] });
+      setSaved((cur) => new Set(cur).add(url));
+      setSavedIds((cur) => new Map(cur).set(url, it.id));
+      if (url === quoteUrl) setQuotes(it.highlightList.map((h) => h.text));
+      libraryChanged();
+      setNote({ kind: "ok", text: "Quote saved to the Library." });
+    });
+  // The quotes saved for the page being read, to mark in its text.
+  const quoteUrl = detail ? (web ? webSrc || detail.url : detail.url) : "";
+  const quoteId = savedIds.get(quoteUrl) ?? "";
+  useEffect(() => {
+    if (!quoteId) return setQuotes([]);
+    let live = true;
+    bridge.getSaved(quoteId).then(
+      (it) => live && setQuotes(it.highlightList.map((h) => h.text)),
+      () => live && setQuotes([]),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, quoteId, libTick]);
   const reload = () => {
     void loadSources();
     void loadItems();
@@ -343,26 +451,41 @@ export function ReaderScreen({
 
   const banner = (
     <>
-      {adding && sources.length > 0 && (
+      <Dialog
+        open={adding && sources.length > 0}
+        width={520}
+        title="Add a feed"
+        onOpenChange={(o) => !o && setAdding(false)}
+      >
         <AddFeed
           bridge={bridge}
           folders={folders}
           onCancel={() => setAdding(false)}
+          onExplore={
+            onExplore &&
+            (() => {
+              setAdding(false);
+              onExplore();
+            })
+          }
           onAdded={(s) => {
             setAdding(false);
             setNote({ kind: "ok", text: `Following ${s.title}.` });
             reload();
           }}
         />
-      )}
+      </Dialog>
       {error && (
-        <p role="alert" className="ctl-notice err">
+        <p role="alert" className="ctl-notice err rd-toast">
           <Icon name="warn" />
           <span className="grow">{error}</span>
         </p>
       )}
       {note && (
-        <div role="status" className={`rd-note ctl-notice ${note.kind === "ok" ? "info" : "warn"}`}>
+        <div
+          role="status"
+          className={`rd-note rd-toast ctl-notice ${note.kind === "ok" ? "info" : "warn"}`}
+        >
           <Icon name={note.kind === "ok" ? "check" : "warn"} />
           <span className="grow">{note.text}</span>
           <button
@@ -527,77 +650,93 @@ export function ReaderScreen({
           <article className="ctl-panel rd-art" aria-label="Article">
             {detail ? (
               <>
-                <div className="rd-ascroll">
-                  {feedErr && (
-                    <div className="ctl-notice warn" role="status">
-                      <Icon name="warn" />
-                      <div className="grow">
-                        <b>{feedErr.title} couldn't be fetched.</b>{" "}
-                        {feedErr.errorStatus
-                          ? `The server answered HTTP ${feedErr.errorStatus}. `
-                          : `${feedErr.error}. `}
-                        Older posts are still here; we'll try again on the next refresh.
-                      </div>
-                      <button
-                        type="button"
-                        className="ctl-btn sm"
-                        disabled={busy}
-                        onClick={() => void refresh([feedErr.id])}
-                      >
-                        Try now
-                      </button>
-                      <button
-                        type="button"
-                        className="ctl-btn sm ghost"
-                        onClick={() => setManaging(true)}
-                      >
-                        Edit feed
-                      </button>
-                    </div>
-                  )}
-                  <header className="rd-ahead">
-                    <div className="rd-src">
-                      <FeedTile title={detail.sourceTitle} />
-                      <b>{detail.sourceTitle}</b>
-                      {sub && <KindIcon kind={sub.kind} />}
-                      {detail.author && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>{detail.author}</span>
-                        </>
-                      )}
-                      {detail.published && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <time dateTime={detail.published}>{whenText(detail.published)}</time>
-                        </>
-                      )}
-                      {!detail.content && <span className="rd-badge">Summary only</span>}
-                    </div>
-                    <h1>{detail.title}</h1>
-                  </header>
-                  <div className="rd-body">
-                    <Preview
-                      source={detail.content || detail.summary}
+                <QuoteSaver
+                  quotes={quotes}
+                  onSave={(t) => saveQuote(web ? webSrc || detail.url : detail.url, t)}
+                >
+                  {web ? (
+                    <OriginalPage
+                      key={webSrc || detail.url}
+                      bridge={bridge}
+                      url={webSrc || detail.url}
                       onLink={(u) => void bridge.openUrl(u).catch(() => {})}
                     />
-                    {!detail.content && detail.url && (
-                      <>
-                        <p>
-                          This feed sends a summary, not the full post. Open the original to read
-                          the rest.
-                        </p>
-                        <button
-                          type="button"
-                          className="ctl-btn"
-                          onClick={() => void bridge.openUrl(detail.url).catch(() => {})}
-                        >
-                          Read on {host(detail.url)} <Icon name="open" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
+                  ) : (
+                    <div className="rd-ascroll">
+                      {feedErr && (
+                        <div className="ctl-notice warn" role="status">
+                          <Icon name="warn" />
+                          <div className="grow">
+                            <b>{feedErr.title} couldn't be fetched.</b>{" "}
+                            {feedErr.errorStatus
+                              ? `The server answered HTTP ${feedErr.errorStatus}. `
+                              : `${feedErr.error}. `}
+                            Older posts are still here; we'll try again on the next refresh.
+                          </div>
+                          <button
+                            type="button"
+                            className="ctl-btn sm"
+                            disabled={busy}
+                            onClick={() => void refresh([feedErr.id])}
+                          >
+                            Try now
+                          </button>
+                          <button
+                            type="button"
+                            className="ctl-btn sm ghost"
+                            onClick={() => setManaging(true)}
+                          >
+                            Edit feed
+                          </button>
+                        </div>
+                      )}
+                      <header className="rd-ahead">
+                        <h1 ref={titleRef}>{detail.title}</h1>
+                      </header>
+                      <div className="rd-body">
+                        {hn ? (
+                          <>
+                            <HNCard
+                              story={hn}
+                              onArticle={(u) => {
+                                setWebSrc(u);
+                                setWebFor(webKey);
+                              }}
+                            />
+                            {hnID(hn.comments) > 0 && (
+                              <HNDiscussion
+                                key={hn.comments}
+                                bridge={bridge}
+                                id={hnID(hn.comments)}
+                                onLink={(u) => void bridge.openUrl(u).catch(() => {})}
+                              />
+                            )}
+                          </>
+                        ) : (
+                          <Preview
+                            source={detail.content || detail.summary}
+                            onLink={(u) => void bridge.openUrl(u).catch(() => {})}
+                          />
+                        )}
+                        {!detail.content && detail.url && (
+                          <>
+                            <p>
+                              This feed sends a summary, not the full post. Open the original to
+                              read the rest.
+                            </p>
+                            <button
+                              type="button"
+                              className="ctl-btn"
+                              onClick={() => void bridge.openUrl(detail.url).catch(() => {})}
+                            >
+                              Read on {host(detail.url)} <Icon name="open" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </QuoteSaver>
                 {sub && sub.kind !== "feed" && (
                   <Reactions
                     key={`${detail.sourceId}/${detail.id}`}
@@ -607,41 +746,110 @@ export function ReaderScreen({
                     onOpenSettings={onOpenSettings}
                   />
                 )}
-                <div className="rd-abar" role="toolbar" aria-label="Post actions">
-                  {detail.url && (
+                <div className={`rd-topbar${titleGone || web ? " stuck" : ""}`}>
+                  <div className="rd-src" aria-label="Post source" title={detail.sourceTitle}>
+                    <FeedTile title={detail.sourceTitle} />
+                    <b>{detail.sourceTitle}</b>
+                    {sub && <KindIcon kind={sub.kind} />}
+                    {detail.author && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{detail.author}</span>
+                      </>
+                    )}
+                    {detail.published && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <time dateTime={detail.published}>{whenText(detail.published)}</time>
+                      </>
+                    )}
+                    {!detail.content && <span className="rd-badge">Summary only</span>}
+                  </div>
+                  <div className="rd-toptitle" aria-hidden={!(titleGone || web) || undefined}>
+                    {detail.title}
+                  </div>
+                  <div className="rd-abar" role="toolbar" aria-label="Post actions">
+                    {web && (
+                      <button
+                        type="button"
+                        className="rd-fab"
+                        aria-label="Show the post's text"
+                        title="Back to the post"
+                        onClick={() => {
+                          setWebSrc("");
+                          setWebFor("");
+                        }}
+                      >
+                        <Icon name="text" />
+                      </button>
+                    )}
+                    {detail.url && (
+                      <button
+                        type="button"
+                        className="rd-fab"
+                        aria-label="Open in browser"
+                        title="Open in your browser"
+                        onClick={() =>
+                          void bridge.openUrl((web && webSrc) || detail.url).catch(() => {})
+                        }
+                      >
+                        <Icon name="open" />
+                      </button>
+                    )}
+                    {detail.url && (
+                      <button
+                        type="button"
+                        className={`rd-fab${saved.has(detail.url) ? " rd-saved" : ""}`}
+                        aria-pressed={saved.has(detail.url)}
+                        aria-label={saved.has(detail.url) ? "In your Library" : "Save to Library"}
+                        title={saved.has(detail.url) ? "In your Library" : "Save to Library (S)"}
+                        disabled={busy}
+                        onClick={() => void saveToLibrary(detail)}
+                      >
+                        <Icon name="star" />
+                      </button>
+                    )}
                     <button
                       type="button"
-                      className="ctl-btn"
-                      onClick={() => void bridge.openUrl(detail.url).catch(() => {})}
-                    >
-                      <Icon name="open" /> Open original
-                    </button>
-                  )}
-                  {detail.url && (
-                    <button
-                      type="button"
-                      className="ctl-btn"
+                      className={`rd-fab${detail.read ? " on" : ""}`}
+                      aria-pressed={detail.read}
+                      aria-label={detail.read ? "Mark unread" : "Mark read"}
+                      title={detail.read ? "Mark unread (M)" : "Mark read (M)"}
                       disabled={busy}
-                      onClick={() => void saveToLibrary(detail)}
+                      onClick={() => void toggleRead(detail)}
                     >
-                      <Icon name="star" /> Save to Library
+                      <Icon name="check" />
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="ctl-btn"
-                    disabled={busy}
-                    onClick={() => void toggleRead(detail)}
-                  >
-                    <Icon name="check" /> {detail.read ? "Mark unread" : "Mark read"}
-                  </button>
-                  <kbd className="rd-keys" aria-hidden="true">
-                    J K next · M read · S save
-                  </kbd>
+                    <button
+                      type="button"
+                      className="rd-fab"
+                      aria-label="Close post"
+                      title="Close"
+                      onClick={() => setClosedOn(itemId ?? "")}
+                    >
+                      <Icon name="close" />
+                    </button>
+                  </div>
                 </div>
               </>
             ) : (
-              <p className="rd-lh">{items === null ? "" : "Choose a post."}</p>
+              items !== null && (
+                <div className="rd-center rd-empty">
+                  <span className="rd-empty-ic" aria-hidden="true">
+                    <Icon name="text" />
+                  </span>
+                  <h2>{items.length ? "Choose a post" : "Nothing here yet"}</h2>
+                  <p>
+                    {items.length ? (
+                      <>
+                        Pick one from the list, or press <kbd>J</kbd> to start from the top.
+                      </>
+                    ) : (
+                      "New posts from the feeds you follow show up here."
+                    )}
+                  </p>
+                </div>
+              )
             )}
           </article>
         </div>
@@ -676,5 +884,36 @@ export function ReaderScreen({
         </div>
       )}
     </section>
+  );
+}
+
+const hnID = (u: string) => Number(u.match(/[?&]id=(\d+)/)?.[1] ?? 0);
+
+/** A Hacker News story: where it links, its points and comments, and the article to open. */
+function HNCard({ story, onArticle }: { story: HNStory; onArticle(url: string): void }) {
+  const self = story.article === story.comments;
+  return (
+    <div className="rd-hn">
+      {!self && <span className="rd-hn-host">{host(story.article)}</span>}
+      <div className="rd-hn-stats">
+        {story.points !== undefined && (
+          <span>
+            <b>{story.points}</b> {story.points === 1 ? "point" : "points"}
+          </span>
+        )}
+        {story.count !== undefined && (
+          <span>
+            <b>{story.count}</b> {story.count === 1 ? "comment" : "comments"}
+          </span>
+        )}
+      </div>
+      {!self && (
+        <div className="rd-hn-go">
+          <button type="button" className="ctl-cta" onClick={() => onArticle(story.article)}>
+            <Icon name="globe" /> Read the article
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

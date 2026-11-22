@@ -176,8 +176,15 @@ describe("Reader", () => {
     const save = vi.spyOn(b, "saveItem");
     await user.click(await screen.findByRole("button", { name: "Save to Library" }));
     expect(save).toHaveBeenCalledWith({ url: "https://fn.example/a" });
-    await user.click(screen.getByRole("button", { name: /Open original/ }));
+    await user.click(screen.getByRole("button", { name: "Open in browser" }));
     expect(open).toHaveBeenCalledWith("https://fn.example/a");
+  });
+
+  it("closes the open post until another is picked", async () => {
+    const { user } = show();
+    await user.click(await screen.findByRole("button", { name: "Close post" }));
+    expect(screen.queryByRole("toolbar", { name: "Post actions" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Choose a post" })).toBeTruthy();
   });
 
   it("says what a refresh did", async () => {
@@ -271,6 +278,25 @@ describe("Reader shortcuts", () => {
     const save = vi.spyOn(b, "saveItem");
     await user.keyboard("s");
     await waitFor(() => expect(save).toHaveBeenCalledWith({ url: "https://fn.example/b" }));
+  });
+
+  it("adding a feed shows what was found and follows it only on confirm", async () => {
+    const { b, user } = show();
+    await screen.findByRole("heading", { name: "On owning your words" });
+    await user.click(screen.getByRole("button", { name: "Add feed" }));
+    const box = await screen.findByLabelText("Feed address");
+    await user.type(box, "not an address");
+    expect(screen.getByText("Not an address")).toBeTruthy();
+    await user.clear(box);
+    await user.type(box, "https://fn.example/feed");
+    expect(screen.getByText("Feed")).toBeTruthy();
+    const subscribe = vi.spyOn(b, "subscribe");
+    await user.click(screen.getByRole("button", { name: /Find feed/ }));
+    await screen.findByRole("list", { name: "1 feeds found" });
+    expect(subscribe).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("button", { name: /^Follow/ })).toHaveLength(2); // the card's, and the footer's
+    await user.click(screen.getByRole("button", { name: "Follow ↵" }));
+    await waitFor(() => expect(subscribe).toHaveBeenCalled());
   });
 
   it("ignores the keys while typing in a field", async () => {

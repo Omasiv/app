@@ -16,6 +16,7 @@ import { CopyBadge, HnMarker, whenText } from "./badges";
 import { LibrarySetup } from "./LibrarySetup";
 import { RepositoryPicker } from "./RepositoryPicker";
 import { SavedItemView } from "./SavedItemView";
+import { libraryChanged } from "./changed";
 
 export interface LibraryScreenProps {
   bridge: Bridge;
@@ -150,6 +151,7 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
     setSaving(true);
     try {
       const saved = await bridge.saveItem({ url: url.trim(), note: note.trim() || undefined });
+      libraryChanged();
       setUrl("");
       setNote("");
       await reload();

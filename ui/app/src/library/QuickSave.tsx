@@ -3,6 +3,7 @@ import { errorText, type Bridge, type SavedItemSummary } from "@pressroom/bridge
 import { useCommands } from "@pressroom/commands";
 import { explain } from "../sync";
 import { Icon } from "../reader/icons";
+import { libraryChanged } from "./changed";
 
 const looksLikeLink = (s: string) => /^https?:\/\/\S+\.\S+/i.test(s.trim());
 const sameLink = (a: string, b: string) =>
@@ -59,6 +60,7 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
     try {
       if (!(await bridge.getLibrary()).set) await bridge.createLibrary();
       const item = await bridge.saveItem({ url: url.trim(), note: note.trim() || undefined });
+      libraryChanged();
       setDone(existing ? `Updated “${item.title}”.` : "Saved. Fetching a copy in the background.");
       setTimeout(close, 900);
     } catch (e) {

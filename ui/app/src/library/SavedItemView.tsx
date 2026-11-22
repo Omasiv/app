@@ -4,6 +4,7 @@ import { useCommands } from "@pressroom/commands";
 import { errorText, type Bridge, type SavedItem } from "@pressroom/bridge";
 import { CopyBadge, HnMarker, whenText } from "./badges";
 import { asQuote, markText } from "./copyText";
+import { libraryChanged } from "./changed";
 
 export interface SavedItemViewProps {
   bridge: Bridge;
@@ -369,6 +370,7 @@ export function SavedItemView({
                   setConfirmDelete(false);
                   void run(async () => {
                     await bridge.deleteSaved(item.id);
+                    libraryChanged();
                     onDeleted();
                   });
                 }}
