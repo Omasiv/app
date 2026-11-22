@@ -102,7 +102,6 @@ function ReaderNav({
   onGo(s: Screen): void;
   compact: boolean;
 }) {
-  const repo = useReaderRepo();
   const list = sources ?? [];
   const total = list.reduce((n, s) => n + s.unread, 0);
   const exploring = screen.kind === "explore";
@@ -159,26 +158,6 @@ function ReaderNav({
             ))}
         </NavSection>
       ))}
-      {repo && !compact && (
-        <div className="rd-repo" aria-label="Reader repository">
-          <span>
-            <span className="rd-repo-dot" aria-hidden="true" />
-            <b>
-              {repo.repoUrl
-                ? repo.repoUrl.replace(/^https?:\/\/[^/]+\//, "").replace(/\.git$/, "")
-                : "On this device only"}
-            </b>
-            {repo.repoUrl && <span className="rd-repo-branch">{repo.branch}</span>}
-          </span>
-          <span className="rd-repo-sub">
-            {repo.repoUrl
-              ? repo.lastSync
-                ? `Synced ${timeAgo(repo.lastSync, Date.now())}`
-                : "Not synced yet"
-              : "Nothing is backed up yet"}
-          </span>
-        </div>
-      )}
     </>
   );
 }
@@ -428,6 +407,7 @@ export function Sidebar(p: SidebarProps) {
         )}
       </div>
       <div className="pr-sidebar-dock">
+        {!compact && (s.kind === "reader" || s.kind === "explore") && <DockRepo onGo={p.onGo} />}
         {p.status && <div className="pr-dock-status">{p.status}</div>}
         <button
           type="button"
@@ -450,4 +430,68 @@ export function Sidebar(p: SidebarProps) {
       </div>
     </nav>
   );
+}
+
+/** Where the Reader keeps what you follow: the repository, its branch and when it last synced. Opens its settings. */
+function ReaderRepoCard({
+  repo,
+  onGo,
+}: {
+  repo: NonNullable<ReturnType<typeof useReaderRepo>>;
+  onGo(s: Screen): void;
+}) {
+  const path = repo.repoUrl.replace(/^https?:\/\/[^/]+\//, "").replace(/\.git$/, "");
+  const slash = path.lastIndexOf("/");
+  const state = !repo.repoUrl ? "local" : repo.lastSync ? "ok" : "pending";
+  return (
+    <button
+      type="button"
+      className={`rd-repo ${state}`}
+      aria-label="Reader repository settings"
+      title={repo.repoUrl || "Kept on this device"}
+      onClick={() => onGo({ kind: "settings", siteId: "", tab: "library" })}
+    >
+      <span className="rd-repo-ic" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9" />
+        </svg>
+      </span>
+      <span className="rd-repo-text">
+        <span className="rd-repo-name">
+          {repo.repoUrl ? (
+            <>
+              {slash > 0 && <span className="rd-repo-owner">{path.slice(0, slash + 1)}</span>}
+              <b>{path.slice(slash + 1)}</b>
+            </>
+          ) : (
+            <b>On this device</b>
+          )}
+        </span>
+        <span className="rd-repo-sub">
+          <span className="rd-repo-dot" aria-hidden="true" />
+          {repo.repoUrl
+            ? repo.lastSync
+              ? `Synced ${timeAgo(repo.lastSync, Date.now())}`
+              : "Not synced yet"
+            : "Not backed up"}
+          {repo.repoUrl && repo.branch && <span className="rd-repo-branch">{repo.branch}</span>}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** The Reader repository card, in the dock while the Reader is open. */
+function DockRepo({ onGo }: { onGo(s: Screen): void }) {
+  const repo = useReaderRepo();
+  return repo ? <ReaderRepoCard repo={repo} onGo={onGo} /> : null;
 }

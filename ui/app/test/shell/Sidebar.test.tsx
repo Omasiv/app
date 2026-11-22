@@ -249,7 +249,7 @@ test("on the Reader the sidebar names where the subscriptions are kept", () => {
       }}
     />,
   );
-  const box = screen.getByLabelText("Reader repository");
+  const box = screen.getByRole("button", { name: "Reader repository settings" });
   expect(box.textContent).toMatch(/sid\/reader/);
   expect(box.textContent).toMatch(/main/);
   expect(box.textContent).toMatch(/Synced 5 min/);
@@ -257,7 +257,9 @@ test("on the Reader the sidebar names where the subscriptions are kept", () => {
   renderScreen(
     <Both repo={{ set: true, repoUrl: "", branch: "main", accountId: "", lastSync: "" }} />,
   );
-  expect(screen.getByLabelText("Reader repository").textContent).toMatch(/On this device only/);
+  expect(screen.getByRole("button", { name: "Reader repository settings" }).textContent).toMatch(
+    /On this device/,
+  );
 });
 
 test("account settings list their sections even when no site is selected", async () => {

@@ -151,10 +151,13 @@ function SyncDock({ status, held }: { status: string; held: boolean }) {
   const online = useOnline();
   return (
     <>
-      <span className="pr-dock-net" title={online ? "Online" : "Offline"}>
-        <span className={online ? "pr-ok-dot" : "pr-bad-dot"} aria-hidden="true" />
-        <span className="pr-dock-text">{online ? "Online" : "Offline"}</span>
-      </span>
+      {/* Being online is the normal case: only being offline is worth a line. */}
+      {!online && (
+        <span className="pr-dock-net" title="Offline">
+          <span className="pr-bad-dot" aria-hidden="true" />
+          <span className="pr-dock-text">Offline</span>
+        </span>
+      )}
       {held ? (
         <HeldControls status={status} />
       ) : (
