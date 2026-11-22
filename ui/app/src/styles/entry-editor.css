@@ -301,3 +301,50 @@ body.pr-resizing iframe {
     display: none;
   }
 }
+
+/* The formatting bar and the status line float over the text as frosted pills, so the body gets
+   the module's whole height; the text leaves room for them at its top and bottom. */
+.pr-body-module {
+  position: relative;
+}
+/* More specific than the editor's own .pe-editor .cm-content padding. The text starts under the
+   toolbar pill and stops above the status pills, with the same 20px sides as the pills' edge. */
+.pr-body-module .pe-editor .cm-content {
+  padding: 58px 20px 60px;
+}
+.pr-body-module .pr-foot {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  z-index: 5;
+  padding: 0;
+  border-top: 0;
+  pointer-events: none;
+}
+.pr-body-module .pr-foot > * {
+  pointer-events: auto;
+}
+.pr-body-module .pr-foot-item,
+.pr-body-module .pr-foot .pe-status {
+  height: 28px;
+  border: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+/* The repair pill keeps its warning colour. */
+.pr-body-module .pr-foot-fix {
+  height: 28px;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+.pr-body-module .pr-foot .pr-spacer {
+  pointer-events: none;
+}
+/* Focus mode keeps its own wide top margin. */
+.pr-focus .pr-body-module .pe-editor .cm-content {
+  padding-top: 12vh;
+  padding-bottom: 40vh;
+}

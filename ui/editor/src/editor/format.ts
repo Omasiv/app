@@ -52,3 +52,18 @@ export function insertLink(view: EditorView): void {
   view.dispatch({ changes: { from, to, insert }, selection: { anchor: start, head: start + 3 } });
   view.focus();
 }
+
+/** Fences the selected lines as a code block (or an empty one at the cursor), cursor after the opening fence. */
+export function insertCodeBlock(view: EditorView): void {
+  const doc = view.state.doc;
+  const { from, to } = view.state.selection.main;
+  const a = doc.lineAt(from);
+  const b = doc.lineAt(to);
+  const body = doc.sliceString(a.from, b.to);
+  const insert = "```\n" + body + "\n```";
+  view.dispatch({
+    changes: { from: a.from, to: b.to, insert },
+    selection: { anchor: a.from + 3 },
+  });
+  view.focus();
+}

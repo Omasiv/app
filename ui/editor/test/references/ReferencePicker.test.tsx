@@ -101,3 +101,31 @@ describe("ReferencePicker", () => {
     expect(await screen.findByText(/set up a library/i)).toBeTruthy();
   });
 });
+
+describe("ReferencePicker keys", () => {
+  it("moves with the arrows, links with Enter, quotes with Tab and goes back with Esc", async () => {
+    const user = userEvent.setup();
+    const onInsert = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <ReferencePicker
+        source={source({ b: { text: "", highlights: ["One", "Two"] } })}
+        onInsert={onInsert}
+        onClose={onClose}
+      />,
+    );
+    await screen.findByText("Go generics");
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("option", { selected: true }).textContent).toContain("Rust async");
+    await user.keyboard("{Tab}");
+    await screen.findByRole("button", { name: /quote highlight: One/i });
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onInsert).toHaveBeenLastCalledWith(formatQuote("Two", items[1]!));
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("searchbox", { name: /search saved/i })).toBeTruthy();
+    await user.keyboard("{Enter}");
+    expect(onInsert).toHaveBeenLastCalledWith(formatLink(items[1]!, false));
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
+  });
+});

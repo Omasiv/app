@@ -214,18 +214,27 @@ body,
   flex-direction: column;
 }
 
+/* The formatting bar floats over the text as a frosted pill (the text leaves room under it). */
 .pr-body-module .pe-toolbar {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  z-index: 5;
   display: flex;
   flex-wrap: nowrap;
-  flex: none;
-  align-self: flex-start;
   gap: 2px;
-  margin: 10px 12px 4px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  margin: 0;
   padding: 3px;
-  border-radius: 17px;
-  background: var(--sunk);
-  max-width: calc(100% - 24px);
   overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.22);
 }
 
 .pr-body-module .pe-toolbar button {
@@ -240,7 +249,7 @@ body,
 }
 
 .pr-body-module .pe-toolbar button:hover {
-  background: var(--panel);
+  background: var(--sunk);
   color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }

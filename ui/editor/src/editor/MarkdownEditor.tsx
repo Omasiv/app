@@ -1,3 +1,5 @@
+import { SelectionBar } from "./SelectionBar";
+import { ContextMenu, type MenuExtra } from "./ContextMenu";
 import { useEffect, useRef, useState } from "react";
 import { EditorState, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
@@ -111,6 +113,10 @@ export function MarkdownEditor({
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [picking, setPicking] = useState(false);
+  // The selection bar re-measures on every bump; it waits while the mouse is still dragging.
+  const [tick, setTick] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const pendingAttachments = useRef(new Set<{ view: EditorView; pos: number }>());
   const attachmentInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -180,6 +186,27 @@ export function MarkdownEditor({
             spellcheck: "true",
           }),
           EditorView.domEventHandlers({
+            contextmenu(e, view) {
+              e.preventDefault();
+              // A right-click outside the selection moves the cursor there, as in any editor.
+              const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+              const { from, to } = view.state.selection.main;
+              if (pos != null && (pos < from || pos > to))
+                view.dispatch({ selection: { anchor: pos } });
+              view.focus();
+              setMenu({ x: e.clientX, y: e.clientY });
+              return true;
+            },
+            mousedown(e) {
+              if (e.button !== 0) return false;
+              setDragging(true);
+              const up = () => {
+                setDragging(false);
+                window.removeEventListener("mouseup", up);
+              };
+              window.addEventListener("mouseup", up);
+              return false;
+            },
             paste(e, view) {
               const files = imageFiles(e.clipboardData?.files);
               if (!upload.current || readOnly || files.length === 0) return false;
@@ -210,12 +237,17 @@ export function MarkdownEditor({
             if (u.docChanged) changed.current(u.state.doc.toString());
             if (u.docChanged || u.selectionSet)
               cursor.current?.(u.state.doc.lineAt(u.state.selection.main.head).number);
+            if (u.selectionSet || u.focusChanged || u.geometryChanged || u.viewportChanged)
+              setTick((n) => n + 1);
           }),
         ],
       }),
     });
     viewRef.current = view;
+    const scrolled = () => setTick((n) => n + 1);
+    view.scrollDOM.addEventListener("scroll", scrolled, { passive: true });
     return () => {
+      view.scrollDOM.removeEventListener("scroll", scrolled);
       viewRef.current = null;
       view.destroy();
     };
@@ -448,6 +480,48 @@ export function MarkdownEditor({
         }}
       />
       <div className="pe-editor" ref={host} />
+      {!readOnly && !menu && (
+        <SelectionBar view={viewRef.current} tick={tick} dragging={dragging} />
+      )}
+      {menu && viewRef.current && (
+        <ContextMenu
+          view={viewRef.current}
+          x={menu.x}
+          y={menu.y}
+          readOnly={readOnly}
+          inserts={[
+            ...(uploadImage
+              ? [
+                  {
+                    id: "image",
+                    label: "Image…",
+                    run: () => (pickMedia ? openMedia() : fileInput.current?.click()),
+                  } as MenuExtra,
+                ]
+              : []),
+            ...(uploadAttachment
+              ? [
+                  {
+                    id: "attach",
+                    label: "Attachment…",
+                    run: () => (pickMedia ? openMedia(true) : attachmentInput.current?.click()),
+                  } as MenuExtra,
+                ]
+              : []),
+            ...(references
+              ? [
+                  {
+                    id: "ref",
+                    label: "Reference…",
+                    keys: "⇧⌘K",
+                    run: () => setPicking(true),
+                  } as MenuExtra,
+                ]
+              : []),
+          ]}
+          onClose={() => setMenu(null)}
+        />
+      )}
       {picking && references && (
         <ReferencePicker
           source={references}
