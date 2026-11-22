@@ -395,6 +395,8 @@ export interface Bridge {
   /** Prepares the preview workspace and starts the generator in the background; when something is missing it says what, and calling it again checks again. */
   startPreview(siteId: string): Promise<void>;
   stopPreview(siteId: string): Promise<void>;
+  /** Stops the generator and starts it again (it reads some files only at start). Poll previewStatus after. */
+  restartPreview(siteId: string): Promise<void>;
   /** Writes the entry as the editor has it, saved or not, into the preview. Saves nothing. Rejects when the preview has not started. */
   updatePreview(siteId: string, edit: EntryEdit): Promise<void>;
   /** The address to show for an entry; rejects unless the preview is ready. */

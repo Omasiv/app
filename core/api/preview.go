@@ -127,7 +127,7 @@ func previewCommandFor(generator, dir string) (previewCommand, bool) {
 		return previewCommand{
 			Argv: []string{
 				"node",
-				"node_modules/astro/astro.js",
+				"{bin:astro:astro}",
 				"dev",
 				"--host",
 				"127.0.0.1",
@@ -153,7 +153,7 @@ func previewCommandFor(generator, dir string) (previewCommand, bool) {
 		return previewCommand{
 			Argv: []string{
 				"node",
-				"node_modules/@11ty/eleventy/cmd.cjs",
+				"{bin:@11ty/eleventy:eleventy}",
 				"--serve",
 				"--port={port}",
 			},
@@ -409,7 +409,11 @@ func (s *Service) runPreview(
 	dir string,
 	cmd previewCommand,
 ) {
-	proc, err := s.previewRunner.Start(ctx, dir, cmd.Argv)
+	argv, err := resolveBins(dir, cmd.Argv)
+	var proc PreviewProcess
+	if err == nil {
+		proc, err = s.previewRunner.Start(ctx, dir, argv)
+	}
 	s.mu.Lock()
 	if run.gen != gn {
 		s.mu.Unlock()
@@ -460,6 +464,13 @@ func (s *Service) StopPreview(siteID string) {
 	if proc != nil {
 		_ = proc.Stop()
 	}
+}
+
+// RestartPreview stops the site's generator and starts it again, for when it needs to see files
+// it only reads at start (Astro's image pipeline, a changed config).
+func (s *Service) RestartPreview(ctx context.Context, siteID string) error {
+	s.StopPreview(siteID)
+	return s.StartPreview(ctx, siteID)
 }
 
 // StopPreviews stops every site's preview; shells call it when the app quits.
@@ -600,6 +611,17 @@ func (s *Service) GetCompleteSite(ctx context.Context, siteID string) (PreviewSt
 	)
 	if err != nil {
 		return PreviewStatus{}, err
+	}
+	// The files that just arrived (images, data) may only be read when the server starts:
+	// restart a running one so the preview sees the whole site.
+	s.mu.Lock()
+	running := s.previews[siteID] != nil &&
+		(s.previews[siteID].state == PreviewReady || s.previews[siteID].state == PreviewStarting)
+	s.mu.Unlock()
+	if running {
+		if err := s.RestartPreview(ctx, siteID); err != nil {
+			return PreviewStatus{}, err
+		}
 	}
 	cmd, _ := previewCommandFor(gen, dir)
 	s.mu.Lock()

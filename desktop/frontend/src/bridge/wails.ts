@@ -1364,6 +1364,7 @@ export const wailsBridge: Bridge = {
   previewStatus: async (siteId) => toPreview(await Service.PreviewStatus(siteId)),
   startPreview: (siteId) => Service.StartPreview(siteId),
   stopPreview: (siteId) => Service.StopPreview(siteId),
+  restartPreview: (siteId) => Service.RestartPreview(siteId),
   updatePreview: (siteId, edit) => Service.UpdatePreview(siteId, toBoundEdit(edit)),
   previewPage: async (siteId, ref) => {
     const r = await Service.PreviewPage(siteId, new BoundEntryRef(ref));

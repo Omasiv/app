@@ -2679,6 +2679,18 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         },
       );
     },
+    restartPreview: async (siteId) => {
+      site(siteId);
+      previews[siteId] = clone(
+        previewOutcomes[siteId] ?? {
+          state: "ready",
+          generator: "hugo",
+          url: "http://127.0.0.1:4321",
+          needs: [],
+          limits: [],
+        },
+      );
+    },
     stopPreview: async (siteId) => {
       site(siteId);
       if (previews[siteId]) previews[siteId] = stoppedPreview();

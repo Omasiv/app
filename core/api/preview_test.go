@@ -365,6 +365,33 @@ func TestPreviewLimitsAndTheCompleteSite(t *testing.T) {
 	if got := read(t, dir, "static/big.bin"); got != big {
 		t.Errorf("big file is %d bytes", len(got))
 	}
+	// The server is started again, so it reads the files that just arrived.
+	waitPreview(t, s, site.ID, PreviewReady)
+	r.mu.Lock()
+	n, first := len(r.procs), r.procs[0].stopped
+	r.mu.Unlock()
+	if n != 2 || !first {
+		t.Errorf("after getting the complete site: %d processes, first stopped %v; want a restart", n, first)
+	}
+}
+
+func TestRestartPreview(t *testing.T) {
+	r := &fakeRunner{}
+	s, site := previewSite(t, r, nil)
+	ctx := context.Background()
+	if err := s.StartPreview(ctx, site.ID); err != nil {
+		t.Fatal(err)
+	}
+	waitPreview(t, s, site.ID, PreviewReady)
+	if err := s.RestartPreview(ctx, site.ID); err != nil {
+		t.Fatal(err)
+	}
+	waitPreview(t, s, site.ID, PreviewReady)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.procs) != 2 || !r.procs[0].stopped || r.procs[1].stopped {
+		t.Fatalf("procs = %d, first stopped %v", len(r.procs), r.procs[0].stopped)
+	}
 }
 
 func TestStopPreviewsStopsEverySite(t *testing.T) {

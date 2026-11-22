@@ -1593,6 +1593,14 @@ export function RestartDraft(siteID: string, d: $models.DraftRef, seenMain: stri
 }
 
 /**
+ * RestartPreview stops the site's generator and starts it again, for when it needs to see files
+ * it only reads at start (Astro's image pipeline, a changed config).
+ */
+export function RestartPreview(siteID: string): $CancellablePromise<void> {
+    return $Call.ByID(2017499832, siteID);
+}
+
+/**
  * RestoreEntry saves the entry as it was at rev to its draft (starting one
  * if it has none), like an edit: publish it to restore. base is the entry's
  * Base as opened. A page bundle's other files are not restored.

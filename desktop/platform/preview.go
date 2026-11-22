@@ -91,10 +91,14 @@ func (r *previewRunner) searchPath() string {
 
 // look finds a program: a path is used as it is, a name is searched for.
 func (r *previewRunner) look(name string) (string, error) {
+	return r.lookIn(r.searchPath(), name)
+}
+
+func (r *previewRunner) lookIn(path, name string) (string, error) {
 	if strings.ContainsAny(name, `/\`) {
 		return exec.LookPath(name)
 	}
-	for _, d := range filepath.SplitList(r.searchPath()) {
+	for _, d := range filepath.SplitList(path) {
 		if p, err := exec.LookPath(filepath.Join(d, name)); err == nil {
 			return p, nil
 		}
@@ -102,7 +106,16 @@ func (r *previewRunner) look(name string) (string, error) {
 	return "", fmt.Errorf("%s is not installed (or not on your PATH)", name)
 }
 
-func (r *previewRunner) env() []string {
+// pathFor is the PATH a preview in dir runs with: the user's, with the Node the site asks for first.
+func (r *previewRunner) pathFor(dir string) string {
+	home, _ := os.UserHomeDir()
+	if b := nodeBin(dir, home); b != "" {
+		return b + string(os.PathListSeparator) + r.searchPath()
+	}
+	return r.searchPath()
+}
+
+func (r *previewRunner) env(dir string) []string {
 	env := os.Environ()
 	out := env[:0:0]
 	for _, kv := range env {
@@ -110,7 +123,7 @@ func (r *previewRunner) env() []string {
 			out = append(out, kv)
 		}
 	}
-	return append(out, "PATH="+r.searchPath())
+	return append(out, "PATH="+r.pathFor(dir))
 }
 
 // Missing implements api.PreviewRunner.
@@ -150,7 +163,7 @@ func (r *previewRunner) Start(
 	if len(argv) == 0 {
 		return nil, errors.New("preview: no command to run")
 	}
-	exe, err := r.look(argv[0])
+	exe, err := r.lookIn(r.pathFor(dir), argv[0])
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +177,7 @@ func (r *previewRunner) Start(
 	}
 	cmd := exec.Command(exe, args...)
 	cmd.Dir = dir
-	cmd.Env = r.env()
+	cmd.Env = r.env(dir)
 	logs := &tail{max: 8 << 10}
 	cmd.Stdout, cmd.Stderr = logs, logs
 	inOwnGroup(cmd)
