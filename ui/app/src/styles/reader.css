@@ -1204,3 +1204,367 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
+/* Manage: a feed's options and health. */
+.rd-mopts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 12.5px;
+}
+.rd-mopt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.rd-mopt select {
+  width: auto;
+  height: 26px;
+  padding: 0 6px;
+}
+.rd-health {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amber, #d69e2e) 18%, transparent);
+  color: var(--amber, #d69e2e);
+  font-size: 11px;
+  font-weight: 600;
+}
+.rd-health.bad {
+  background: color-mix(in srgb, var(--red, #e5484d) 18%, transparent);
+  color: var(--red, #e5484d);
+}
+.rd-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* Reading settings: size, line length and font come from the article's own variables. */
+.rd-art .rd-body {
+  font-family: var(--rd-font, "Source Serif 4", Georgia, serif);
+  font-size: var(--rd-size, 16px);
+  max-width: var(--rd-measure, 640px);
+}
+.rd-art .rd-ahead {
+  max-width: var(--rd-measure, 640px);
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+.rd-art .rd-ahead h1 {
+  font-family: var(--rd-font, "Source Serif 4", Georgia, serif);
+}
+.rd-aa {
+  font:
+    600 13px/1 "Source Serif 4",
+    Georgia,
+    serif;
+  letter-spacing: -0.02em;
+}
+.rd-rm {
+  position: relative;
+}
+.rd-rm-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
+  font-size: 12.5px;
+}
+.rd-rm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+}
+.rd-rm-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.rd-rm-size button {
+  height: 26px;
+  min-width: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.rd-rm-size button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.rd-rm-size output {
+  min-width: 20px;
+  text-align: center;
+  color: var(--text);
+}
+.rd-rm-pop .rd-linkbtn {
+  align-self: flex-start;
+}
+
+/* The list's search and Mark read menu. */
+.rd-lh {
+  flex-wrap: wrap;
+}
+.rd-search {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--sunk);
+}
+.rd-search svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.rd-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+.rd-markmenu {
+  position: relative;
+}
+.rd-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.28);
+}
+.rd-menu button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.rd-menu button:hover {
+  background: var(--sunk);
+}
+.rd-noresult {
+  padding: 16px 14px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* The end of a post: what's next. */
+.rd-end {
+  max-width: var(--rd-measure, 640px);
+  width: 100%;
+  margin: 28px auto 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.rd-next {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.rd-next:hover {
+  background: var(--sunk);
+}
+.rd-next span {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.rd-next b {
+  grid-column: 1;
+  font-weight: 600;
+}
+.rd-next kbd {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+/* Quotes: the pill's two choices, the note form, the drawer. */
+.rd-quotepill {
+  padding: 0 4px;
+  gap: 0;
+}
+.rd-quotepill button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.rd-quotepill button + button {
+  border-left: 1px solid var(--line);
+}
+.rd-quotepill button:hover:not(:disabled) {
+  color: var(--accent);
+}
+.rd-quotenote {
+  position: fixed;
+  z-index: 50;
+  transform: translate(-50%, calc(-100% - 8px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
+}
+.rd-quotenote blockquote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--accent);
+  max-height: 72px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.rd-quotenote .row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.rd-qbtn {
+  position: relative;
+}
+.rd-qn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 9.5px/14px var(--font-ui, system-ui, sans-serif);
+  text-align: center;
+}
+.rd-art {
+  position: relative;
+}
+.rd-qdrawer {
+  position: absolute;
+  top: 60px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, calc(100% - 20px));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  overflow: hidden;
+}
+.rd-qdrawer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 6px 14px;
+  font-size: 12.5px;
+}
+.rd-qdrawer > p {
+  padding: 0 14px;
+}
+.rd-qdrawer ol {
+  list-style: none;
+  margin: 0;
+  padding: 0 10px 10px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rd-q {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font:
+    13px/1.5 "Source Serif 4",
+    Georgia,
+    serif;
+  cursor: pointer;
+}
+.rd-q:hover {
+  background: var(--sunk);
+}
+.rd-q-note {
+  font: 12px/1.45 var(--font-ui, system-ui, sans-serif);
+  color: var(--muted);
+}
+.rd-q-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 4px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.rd-q-meta .rd-linkbtn {
+  margin-left: auto;
+  font-size: 11px;
+}
+::highlight(rd-quote-flash) {
+  background-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}

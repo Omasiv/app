@@ -1,36 +1,57 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Icon } from "./icons";
 
+/** What the Reader can ask of the quote saver: save the selection (the Q key), or show a quote. */
+export interface QuoteSaverHandle {
+  /** Saves the current selection, if it sits in the article. False when there's none. */
+  saveSelection(): boolean;
+  /** Scrolls to a saved quote and flashes it. False when its text isn't on the page. */
+  reveal(text: string): boolean;
+}
+
+type Picked = { x: number; y: number; text: string };
+
 /**
- * Select text in children and a "Save quote" pill appears above it. Wraps the article; the
- * selection must sit wholly inside. onSave gets the quote's plain text.
+ * Select text in children and a pill appears above it: Save quote, or Add a note first. Wraps the
+ * article; the selection must sit wholly inside. Saved quotes (`quotes`) are marked in the text.
  */
-export function QuoteSaver({
-  children,
-  quotes = [],
-  onSave,
-}: {
-  children: ReactNode;
-  /** Passages already saved for this page: marked in the text where they're found. */
-  quotes?: string[];
-  onSave(text: string): Promise<void> | void;
-}) {
+export const QuoteSaver = forwardRef<
+  QuoteSaverHandle,
+  {
+    children: ReactNode;
+    /** Passages already saved for this page: marked in the text where they're found. */
+    quotes?: string[];
+    onSave(text: string, note?: string): Promise<void> | void;
+  }
+>(function QuoteSaver({ children, quotes = [], onSave }, ref) {
   const box = useRef<HTMLDivElement>(null);
   useQuoteMarks(box, quotes);
-  const [at, setAt] = useState<{ x: number; y: number; text: string } | null>(null);
+  const [at, setAt] = useState<Picked | null>(null);
+  // Writing a note: the passage is kept here, since focusing the note box drops the selection.
+  const [noting, setNoting] = useState<Picked | null>(null);
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const selected = (): Picked | null => {
+    const sel = document.getSelection();
+    const el = box.current;
+    const text = sel?.toString().replace(/\s+\n/g, "\n").trim() ?? "";
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !text || !el) return null;
+    const r = sel.getRangeAt(0);
+    if (!el.contains(r.commonAncestorContainer)) return null;
+    const rect = r.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top, text };
+  };
+
   useEffect(() => {
-    const check = () => {
-      const sel = document.getSelection();
-      const el = box.current;
-      const text = sel?.toString().replace(/\s+\n/g, "\n").trim() ?? "";
-      if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !text || !el) return setAt(null);
-      const r = sel.getRangeAt(0);
-      if (!el.contains(r.commonAncestorContainer)) return setAt(null);
-      const rect = r.getBoundingClientRect();
-      setAt({ x: rect.left + rect.width / 2, y: rect.top, text });
-    };
+    const check = () => setAt(selected());
     document.addEventListener("selectionchange", check);
     window.addEventListener("resize", check);
     // The article scrolls inside its pane: follow the selection with it.
@@ -42,81 +63,183 @@ export function QuoteSaver({
     };
   }, []);
 
-  const save = async () => {
-    if (!at || busy) return;
+  const save = async (text: string, withNote?: string) => {
+    if (busy) return;
     setBusy(true);
     try {
-      await onSave(at.text);
+      await onSave(text, withNote?.trim() || undefined);
       document.getSelection()?.removeAllRanges();
       setAt(null);
+      setNoting(null);
+      setNote("");
     } finally {
       setBusy(false);
     }
   };
 
+  useImperativeHandle(ref, () => ({
+    saveSelection() {
+      const p = selected();
+      if (!p) return false;
+      void save(p.text);
+      return true;
+    },
+    reveal(text) {
+      const el = box.current;
+      if (!el) return false;
+      const r = findRanges(el, [text])[0];
+      if (!r) return false;
+      (r.startContainer.parentElement ?? el).scrollIntoView({
+        block: "center",
+        behavior: "smooth",
+      });
+      flash(r);
+      return true;
+    },
+  }));
+
   return (
     <div ref={box} className="rd-quotebox">
       {children}
-      {at && (
-        <button
-          type="button"
+      {at && !noting && (
+        <span
           className="rd-quotepill"
+          role="toolbar"
+          aria-label="Selected text"
           style={{ left: at.x, top: at.y }}
-          disabled={busy}
           // Keep the selection: a mousedown here would clear it before the click.
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => void save()}
         >
-          <Icon name="quote" /> Save quote
-        </button>
+          <button type="button" disabled={busy} onClick={() => void save(at.text)}>
+            <Icon name="quote" /> Save quote
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-label="Save quote with a note"
+            title="Add a note"
+            onClick={() => setNoting(at)}
+          >
+            <Icon name="text" /> Note
+          </button>
+        </span>
+      )}
+      {noting && (
+        <form
+          className="rd-quotenote"
+          style={{ left: noting.x, top: noting.y }}
+          aria-label="Note for this quote"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save(noting.text, note);
+          }}
+        >
+          <blockquote>{noting.text}</blockquote>
+          <textarea
+            className="ctl-ta"
+            rows={3}
+            autoFocus
+            value={note}
+            placeholder="What you thought of it"
+            aria-label="Note"
+            onChange={(e) => setNote(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                setNoting(null);
+                setNote("");
+              } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                void save(noting.text, note);
+              }
+            }}
+          />
+          <div className="row">
+            <button
+              type="button"
+              className="ctl-btn sm"
+              onClick={() => {
+                setNoting(null);
+                setNote("");
+              }}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="ctl-cta sm" disabled={busy}>
+              Save quote <kbd>⌘↵</kbd>
+            </button>
+          </div>
+        </form>
       )}
     </div>
   );
-}
+});
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
+type HLRegistry = Map<string, unknown>;
+const registry = () =>
+  (globalThis.CSS as { highlights?: HLRegistry } | undefined)?.highlights ?? null;
+const HighlightOf = () =>
+  (globalThis as { Highlight?: new (...r: Range[]) => unknown }).Highlight ?? null;
+
+/**
+ * Where each quote sits in the text under el, whitespace and case matched loosely (a selection
+ * across paragraphs comes back with newlines). Buttons and the pill don't count as text.
+ */
+function findRanges(el: HTMLElement, quotes: string[]): Range[] {
+  const wanted = quotes.map(norm).filter((q) => q.length > 2);
+  if (wanted.length === 0) return [];
+  let flat = "";
+  const from: { n: Text; i: number }[] = [];
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null) {
+    if (n.parentElement?.closest("button, .rd-quotepill, .rd-quotenote")) continue;
+    const t = n.data;
+    for (let i = 0; i < t.length; i++) {
+      const ws = /\s/.test(t[i]!);
+      if (ws && (flat === "" || flat.endsWith(" "))) continue;
+      flat += ws ? " " : t[i]!.toLowerCase();
+      from.push({ n, i });
+    }
+  }
+  const ranges: Range[] = [];
+  for (const q of wanted) {
+    for (let at = flat.indexOf(q); at >= 0; at = flat.indexOf(q, at + q.length)) {
+      const a = from[at]!;
+      const b = from[at + q.length - 1]!;
+      const r = document.createRange();
+      r.setStart(a.n, a.i);
+      r.setEnd(b.n, b.i + 1);
+      ranges.push(r);
+    }
+  }
+  return ranges;
+}
+
+function flash(r: Range) {
+  const reg = registry();
+  const HL = HighlightOf();
+  if (!reg || !HL) return;
+  reg.set("rd-quote-flash", new HL(r));
+  setTimeout(() => reg.delete("rd-quote-flash"), 1600);
+}
+
 /**
  * Marks each quote in the text under box with the CSS Custom Highlight API: no DOM is changed, so
- * the article's markup stays as the preview rendered it. Whitespace is matched loosely (a selection
- * across paragraphs comes back with newlines). Runs again when the content changes.
+ * the article's markup stays as the preview rendered it. Runs again when the content changes.
  */
 function useQuoteMarks(box: React.RefObject<HTMLDivElement | null>, quotes: string[]) {
   const key = quotes.join("\u0000");
   useEffect(() => {
     const el = box.current;
-    const reg = (globalThis.CSS as { highlights?: Map<string, unknown> } | undefined)?.highlights;
-    const HL = (globalThis as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
+    const reg = registry();
+    const HL = HighlightOf();
     if (!el || !reg || !HL) return;
-    const wanted = quotes.map(norm).filter((q) => q.length > 2);
     const mark = () => {
-      if (wanted.length === 0) return void reg.delete("rd-quote");
-      // The text, whitespace collapsed, with where each character came from.
-      let flat = "";
-      const from: { n: Text; i: number }[] = [];
-      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null) {
-        if (n.parentElement?.closest("button, .rd-quotepill")) continue;
-        const t = n.data;
-        for (let i = 0; i < t.length; i++) {
-          const ws = /\s/.test(t[i]!);
-          if (ws && (flat === "" || flat.endsWith(" "))) continue;
-          flat += ws ? " " : t[i]!.toLowerCase();
-          from.push({ n, i });
-        }
-      }
-      const ranges: Range[] = [];
-      for (const q of wanted) {
-        for (let at = flat.indexOf(q); at >= 0; at = flat.indexOf(q, at + q.length)) {
-          const a = from[at]!;
-          const b = from[at + q.length - 1]!;
-          const r = document.createRange();
-          r.setStart(a.n, a.i);
-          r.setEnd(b.n, b.i + 1);
-          ranges.push(r);
-        }
-      }
-      reg.set("rd-quote", new HL(...ranges));
+      const ranges = findRanges(el, quotes);
+      if (ranges.length === 0) reg.delete("rd-quote");
+      else reg.set("rd-quote", new HL(...ranges));
     };
     mark();
     const mo = new MutationObserver(mark);

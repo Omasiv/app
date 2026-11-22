@@ -307,3 +307,112 @@ describe("Reader shortcuts", () => {
     expect(screen.getByRole("heading", { name: "On owning your words" })).toBeTruthy();
   });
 });
+
+describe("Reader quality of life", () => {
+  it("searches the list", async () => {
+    const { user } = show();
+    await screen.findByRole("heading", { name: "On owning your words" });
+    await user.type(screen.getByRole("searchbox", { name: "Search posts" }), "hugo");
+    const posts = screen.getByRole("list", { name: "Posts" });
+    expect(within(posts).queryByText("Weeknotes 46")).toBeNull();
+    expect(within(posts).getByText("Hugo 0.140 released")).toBeTruthy();
+    await user.clear(screen.getByRole("searchbox", { name: "Search posts" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search posts" }), "zzz");
+    expect(screen.getByText(/No posts match/)).toBeTruthy();
+  });
+
+  it("marks older posts read", async () => {
+    const { b, user } = show();
+    await screen.findByRole("heading", { name: "On owning your words" });
+    const before = vi.spyOn(b, "markFeedsReadBefore");
+    await user.click(screen.getByRole("button", { name: "Mark read" }));
+    await user.click(screen.getByRole("menuitem", { name: "Older than this post" }));
+    expect(before).toHaveBeenCalledWith("", "", "2026-11-19T10:00:00.000Z");
+    // Weeknotes (Nov 18) and Hugo (Nov 17) are older than the open post.
+    await waitFor(async () =>
+      expect((await b.listFeedSources()).map((s) => s.unread)).toEqual([0, 0]),
+    );
+  });
+
+  it("keeps a post unread until its end when set to", async () => {
+    localStorage.setItem("pr-reader-reading", JSON.stringify({ markRead: "end" }));
+    try {
+      const { b } = show();
+      await screen.findByRole("heading", { name: "On owning your words" });
+      await new Promise((r) => setTimeout(r, 50));
+      expect((await b.listFeedSources()).map((s) => s.unread)).toEqual([2, 1]);
+    } finally {
+      localStorage.removeItem("pr-reader-reading");
+    }
+  });
+
+  it("changes the text size and remembers it", async () => {
+    const { user } = show();
+    await screen.findByRole("heading", { name: "On owning your words" });
+    await user.click(screen.getByRole("button", { name: "Reading settings" }));
+    await user.click(screen.getByRole("button", { name: "Larger text" }));
+    expect(
+      screen.getByRole("article", { name: "Article" }).style.getPropertyValue("--rd-size"),
+    ).toBe("18px");
+    expect(JSON.parse(localStorage.getItem("pr-reader-reading") ?? "{}").size).toBe(18);
+    localStorage.removeItem("pr-reader-reading");
+  });
+
+  it("offers the next unread post at the end", async () => {
+    show();
+    await screen.findByRole("heading", { name: "On owning your words" });
+    expect(screen.getByRole("button", { name: /Next unread\s*Weeknotes 46/ })).toBeTruthy();
+  });
+
+  it("lists the page's saved quotes and removes one", async () => {
+    const s = seed();
+    const { b, user } = show({
+      ...s,
+      saved: [
+        {
+          id: "s1",
+          url: "https://fn.example/a",
+          title: "On owning your words",
+          site: "fn.example",
+          discussion: "",
+          note: "",
+          saved: "2026-11-20T10:00:00Z",
+          copy: "none",
+          highlights: 2,
+          copyError: "",
+          copyText: "",
+          highlightList: [
+            { text: "For a decade", added: "2026-11-20T10:00:00Z", note: "So true" },
+            { text: "where the people were", added: "2026-11-20T10:01:00Z" },
+          ],
+        },
+      ],
+    });
+    await user.click(await screen.findByRole("button", { name: "Your quotes (2)" }));
+    const drawer = screen.getByRole("complementary", { name: "Your quotes" });
+    expect(within(drawer).getByText("So true")).toBeTruthy();
+    await user.click(
+      within(drawer).getByRole("button", { name: /Remove quote: where the people/ }),
+    );
+    await waitFor(async () => expect((await b.getSaved("s1")).highlightList).toHaveLength(1));
+  });
+
+  it("sets a feed's options and saves filters in Manage", async () => {
+    const { b, user } = show();
+    await screen.findByRole("heading", { name: "On owning your words" });
+    await user.click(screen.getByRole("button", { name: "Manage" }));
+    const opts = screen.getByRole("group", { name: "Options for Field Notes" });
+    await user.click(within(opts).getByRole("checkbox", { name: "Pause" }));
+    await waitFor(async () => expect((await b.listFeedSources())[0]!.options.paused).toBe(true));
+    const filters = screen.getByRole("region", { name: "Filters" });
+    await user.type(
+      within(filters).getByLabelText("Hide posts with these words"),
+      "hugo, weeknotes",
+    );
+    await user.click(within(filters).getByRole("button", { name: "Save filters" }));
+    await waitFor(async () =>
+      expect((await b.getReaderFilters()).words).toEqual(["hugo", "weeknotes"]),
+    );
+    expect((await b.listFeedItems({})).map((i) => i.title)).toEqual(["On owning your words"]);
+  });
+});

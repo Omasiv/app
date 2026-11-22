@@ -8,6 +8,7 @@ import {
   type LibraryStatus,
   type FeedItemDetail,
   type Subscription,
+  type Highlight,
 } from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
 import { PageHeader } from "../shell/PageHeader";
@@ -22,7 +23,10 @@ import { parseHN, type HNStory } from "./hn";
 import { HNDiscussion } from "./HNDiscussion";
 import { LIBRARY_CHANGED, libraryChanged } from "../library/changed";
 import { OriginalPage } from "./OriginalPage";
-import { QuoteSaver } from "./QuoteSaver";
+import { QuoteSaver, type QuoteSaverHandle } from "./QuoteSaver";
+import { QuotesDrawer } from "./QuotesDrawer";
+import { ReadingMenu } from "./ReadingMenu";
+import { MEASURE, minutesOf, useReadingPrefs } from "./readingPrefs";
 
 export interface ReaderScreenProps {
   bridge: Bridge;
@@ -117,7 +121,12 @@ export function ReaderScreen({
   // a save from the quick-save popover (⌘⇧L) while the Reader stays open. It's a local read.
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [savedIds, setSavedIds] = useState<Map<string, string>>(new Map());
-  const [quotes, setQuotes] = useState<string[]>([]);
+  const [quotes, setQuotes] = useState<Highlight[]>([]);
+  const [showQuotes, setShowQuotes] = useState(false);
+  const quoteBox = useRef<QuoteSaverHandle>(null);
+  const [prefs, setPrefs] = useReadingPrefs();
+  const [search, setSearch] = useState("");
+  const [markMenu, setMarkMenu] = useState(false);
   const [libTick, setLibTick] = useState(0);
   useEffect(() => {
     const bump = () => document.visibilityState === "visible" && setLibTick((n) => n + 1);
@@ -196,7 +205,7 @@ export function ReaderScreen({
       async (d) => {
         if (!live) return;
         setDetail(d);
-        if (!d.read) {
+        if (!d.read && prefs.markRead === "open") {
           await bridge.markFeedItem(d.sourceId, d.id, true).catch(() => {});
           if (!live) return;
           setDetail({ ...d, read: true });
@@ -320,14 +329,25 @@ export function ReaderScreen({
       setNote({ kind: "ok", text: `Saved “${s.title}” to the Library.` });
     });
   // A selected passage goes to the Library as a highlight; the link is saved too if it wasn't.
-  const saveQuote = (url: string, text: string) =>
+  const saveQuote = (url: string, text: string, quoteNote?: string) =>
     run(async () => {
-      const it = await bridge.saveItem({ url, highlights: [text] });
+      const it = await bridge.saveItem({ url, quotes: [{ text, note: quoteNote }] });
       setSaved((cur) => new Set(cur).add(url));
       setSavedIds((cur) => new Map(cur).set(url, it.id));
-      if (url === quoteUrl) setQuotes(it.highlightList.map((h) => h.text));
+      if (url === quoteUrl) setQuotes(it.highlightList);
       libraryChanged();
-      setNote({ kind: "ok", text: "Quote saved to the Library." });
+      setNote({
+        kind: "ok",
+        text: quoteNote ? "Quote and note saved." : "Quote saved to the Library.",
+      });
+    });
+  const removeQuote = (h: Highlight) =>
+    run(async () => {
+      if (!quoteId) return;
+      const it = await bridge.updateSaved(quoteId, { highlights: quotes.filter((x) => x !== h) });
+      setQuotes(it.highlightList);
+      libraryChanged();
+      setNote({ kind: "ok", text: "Quote removed." });
     });
   // The quotes saved for the page being read, to mark in its text.
   const quoteUrl = detail ? (web ? webSrc || detail.url : detail.url) : "";
@@ -336,7 +356,7 @@ export function ReaderScreen({
     if (!quoteId) return setQuotes([]);
     let live = true;
     bridge.getSaved(quoteId).then(
-      (it) => live && setQuotes(it.highlightList.map((h) => h.text)),
+      (it) => live && setQuotes(it.highlightList),
       () => live && setQuotes([]),
     );
     return () => {
@@ -348,12 +368,84 @@ export function ReaderScreen({
     void loadItems();
   };
 
+  // A feed set to open as the full article opens each post's page (an HN post keeps its card).
+  const readable = !!detail && !!sources?.find((x) => x.id === detail.sourceId)?.options.readable;
+  useEffect(() => {
+    if (readable && detail?.url && !hn) {
+      setWebSrc("");
+      setWebFor(webKey);
+    }
+  }, [readable, webKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Marking read at the end: when the end of the post comes into view.
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = endRef.current;
+    if (prefs.markRead !== "end" || !el || !detail || detail.read) return;
+    if (typeof IntersectionObserver === "undefined") return;
+    const d = detail;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e?.isIntersecting) return;
+      io.disconnect();
+      void bridge.markFeedItem(d.sourceId, d.id, true).then(
+        () => {
+          setDetail((cur) => (cur && cur.id === d.id ? { ...cur, read: true } : cur));
+          setItems(
+            (cur) =>
+              cur?.map((x) =>
+                x.id === d.id && x.sourceId === d.sourceId ? { ...x, read: true } : x,
+              ) ?? cur,
+          );
+          void loadSources();
+        },
+        () => {},
+      );
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [prefs.markRead, detail?.id, detail?.read, web]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Search narrows the loaded list: title, summary, feed and author.
+  const q = search.trim().toLowerCase();
+  const list = useMemo(
+    () =>
+      !items || !q
+        ? items
+        : items.filter((x) =>
+            `${x.title}\n${x.summary}\n${x.sourceTitle}\n${x.author}`.toLowerCase().includes(q),
+          ),
+    [items, q],
+  );
+
+  // Mark older posts read, in what's shown (a feed, a folder or everything).
+  const markOlder = (before: Date | null, what: string) =>
+    run(async () => {
+      setMarkMenu(false);
+      if (before)
+        await bridge.markFeedsReadBefore(source ?? "", folder ?? "", before.toISOString());
+      else await bridge.markFeedsRead(source ?? "", folder ?? "");
+      setNote({ kind: "ok", text: `Marked ${what} read.` });
+      await Promise.all([loadSources(), loadItems()]);
+    });
+
   // J and K move through the list, M toggles read, S saves to the Library. Typing in a field ignores them.
   const at =
-    items && open ? items.findIndex((x) => x.id === open.id && x.sourceId === open.sourceId) : -1;
+    list && open ? list.findIndex((x) => x.id === open.id && x.sourceId === open.sourceId) : -1;
   const go = (n: number) => {
-    const next = items?.[n];
+    const next = list?.[n];
     if (next) onOpen(next.id);
+  };
+  const nextUnread = list?.slice(at + 1).find((x) => !x.read);
+  // Space pages through the post, and at its end goes on to the next unread one.
+  const page = (dir: 1 | -1) => {
+    const el = document.querySelector<HTMLElement>(".rd-art .rd-ascroll");
+    if (!el) return;
+    const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    if (dir === 1 && atEnd) {
+      if (nextUnread) onOpen(nextUnread.id);
+      return;
+    }
+    el.scrollBy({ top: dir * (el.clientHeight - 80), behavior: "smooth" });
   };
   useCommands([
     {
@@ -369,7 +461,7 @@ export function ReaderScreen({
       title: "Next post",
       keys: "j",
       group: "Reader",
-      enabled: !!items && at < items.length - 1,
+      enabled: !!list && at < list.length - 1,
       run: () => go(at + 1),
     },
     {
@@ -389,6 +481,60 @@ export function ReaderScreen({
       run: () => {
         if (detail) void toggleRead(detail);
       },
+    },
+    {
+      id: "reader.open-browser",
+      title: "Open post in browser",
+      keys: "o",
+      group: "Reader",
+      enabled: !!detail?.url,
+      run: () => {
+        if (detail) void bridge.openUrl((web && webSrc) || detail.url).catch(() => {});
+      },
+    },
+    {
+      id: "reader.page-down",
+      title: "Page down, then next unread",
+      keys: "Space",
+      group: "Reader",
+      enabled: !!detail,
+      run: () => page(1),
+    },
+    {
+      id: "reader.page-up",
+      title: "Page up",
+      keys: "Shift+Space",
+      group: "Reader",
+      enabled: !!detail,
+      run: () => page(-1),
+    },
+    {
+      id: "reader.mark-unread",
+      title: "Mark post unread",
+      keys: "u",
+      group: "Reader",
+      enabled: !!detail?.read && !busy,
+      run: () => {
+        if (detail) void toggleRead(detail);
+      },
+    },
+    {
+      id: "reader.quote",
+      title: "Save the selected text as a quote",
+      keys: "q",
+      group: "Reader",
+      enabled: !!detail,
+      run: () => {
+        if (!quoteBox.current?.saveSelection())
+          setNote({ kind: "warn", text: "Select some text in the post first." });
+      },
+    },
+    {
+      id: "reader.search",
+      title: "Search posts",
+      keys: "/",
+      group: "Reader",
+      run: () => document.querySelector<HTMLInputElement>(".rd-search input")?.focus(),
     },
     {
       id: "reader.save",
@@ -411,7 +557,7 @@ export function ReaderScreen({
       info={managing ? undefined : <span className="pr-header-note">{totalUnread}</span>}
       actions={
         <>
-          {!managing && source && (
+          {!managing && (
             <span className="rd-view-switch pr-seg" role="group" aria-label="Post filter">
               <button type="button" aria-pressed={!all} onClick={() => onView(false)}>
                 Unread
@@ -577,9 +723,82 @@ export function ReaderScreen({
         <div className="rd-panes">
           <section className="ctl-panel rd-plist" aria-label="Posts">
             <div className="rd-lh">
-              <span>
-                {all ? "All" : "Unread"}
-                {items ? ` · ${items.length} shown` : ""}
+              <label className="rd-search">
+                <Icon name="search" />
+                <span className="lib-vh">Search posts</span>
+                <input
+                  type="search"
+                  value={search}
+                  placeholder={`Search ${list ? list.length : ""} ${all ? "posts" : "unread"}`}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.stopPropagation();
+                      setSearch("");
+                      e.currentTarget.blur();
+                    }
+                  }}
+                />
+              </label>
+              <span
+                className="rd-markmenu"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMarkMenu(false);
+                }}
+              >
+                <button
+                  type="button"
+                  className="ctl-btn sm"
+                  aria-expanded={markMenu}
+                  aria-haspopup="menu"
+                  disabled={busy}
+                  onClick={() => setMarkMenu((m) => !m)}
+                >
+                  <Icon name="check" /> Mark read
+                </button>
+                {markMenu && (
+                  <span className="rd-menu" role="menu" aria-label="Mark read">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() =>
+                        void markOlder(new Date(Date.now() - 86_400_000), "posts older than a day")
+                      }
+                    >
+                      Older than a day
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() =>
+                        void markOlder(
+                          new Date(Date.now() - 7 * 86_400_000),
+                          "posts older than a week",
+                        )
+                      }
+                    >
+                      Older than a week
+                    </button>
+                    {open?.published && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() =>
+                          void markOlder(new Date(open.published), "posts older than this one")
+                        }
+                      >
+                        Older than this post
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void markOlder(null, "everything here")}
+                    >
+                      Everything here
+                    </button>
+                  </span>
+                )}
               </span>
               <button
                 type="button"
@@ -590,7 +809,7 @@ export function ReaderScreen({
                 {selecting ? "Done" : "Select"}
               </button>
             </div>
-            {items === null ? (
+            {list === null ? (
               <ul className="rd-posts" aria-busy="true" aria-label="Loading posts">
                 {[1, 2, 3, 4, 5, 6].map((k) => (
                   <li key={k} className="rd-post">
@@ -605,7 +824,10 @@ export function ReaderScreen({
               </ul>
             ) : (
               <ul aria-label="Posts" className="rd-posts">
-                {items.map((x) => {
+                {q && list.length === 0 && (
+                  <li className="rd-noresult">No posts match “{search.trim()}”.</li>
+                )}
+                {list.map((x) => {
                   const on = !!open && x.id === open.id && x.sourceId === open.sourceId;
                   return (
                     <li key={keyOf(x)}>
@@ -637,6 +859,8 @@ export function ReaderScreen({
                             <span>
                               {x.sourceTitle}
                               {x.published ? ` · ${whenText(x.published)}` : ""}
+                              {minutesOf(x.words) ? ` · ${minutesOf(x.words)} min` : ""}
+                              {x.points ? ` · ${x.points} points` : ""}
                             </span>
                           </span>
                         </span>
@@ -647,12 +871,23 @@ export function ReaderScreen({
               </ul>
             )}
           </section>
-          <article className="ctl-panel rd-art" aria-label="Article">
+          <article
+            className={`ctl-panel rd-art${showQuotes ? " quotes" : ""}`}
+            aria-label="Article"
+            style={
+              {
+                "--rd-size": `${prefs.size}px`,
+                "--rd-measure": MEASURE[prefs.width],
+                "--rd-font": prefs.font === "sans" ? "var(--font-ui, system-ui, sans-serif)" : "",
+              } as React.CSSProperties
+            }
+          >
             {detail ? (
               <>
                 <QuoteSaver
-                  quotes={quotes}
-                  onSave={(t) => saveQuote(web ? webSrc || detail.url : detail.url, t)}
+                  ref={quoteBox}
+                  quotes={quotes.map((h) => h.text)}
+                  onSave={(t, n) => saveQuote(web ? webSrc || detail.url : detail.url, t, n)}
                 >
                   {web ? (
                     <OriginalPage
@@ -734,9 +969,32 @@ export function ReaderScreen({
                           </>
                         )}
                       </div>
+                      <div ref={endRef} className="rd-end">
+                        {nextUnread ? (
+                          <button
+                            type="button"
+                            className="rd-next"
+                            onClick={() => onOpen(nextUnread.id)}
+                          >
+                            <span>Next unread</span>
+                            <b>{nextUnread.title}</b>
+                            <kbd>Space</kbd>
+                          </button>
+                        ) : (
+                          <span className="ctl-muted">That's everything unread here.</span>
+                        )}
+                      </div>
                     </div>
                   )}
                 </QuoteSaver>
+                {showQuotes && (
+                  <QuotesDrawer
+                    quotes={quotes}
+                    onReveal={(t) => quoteBox.current?.reveal(t) ?? false}
+                    onRemove={removeQuote}
+                    onClose={() => setShowQuotes(false)}
+                  />
+                )}
                 {sub && sub.kind !== "feed" && (
                   <Reactions
                     key={`${detail.sourceId}/${detail.id}`}
@@ -763,12 +1021,32 @@ export function ReaderScreen({
                         <time dateTime={detail.published}>{whenText(detail.published)}</time>
                       </>
                     )}
+                    {minutesOf(detail.words) > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{minutesOf(detail.words)} min read</span>
+                      </>
+                    )}
                     {!detail.content && <span className="rd-badge">Summary only</span>}
                   </div>
                   <div className="rd-toptitle" aria-hidden={!(titleGone || web) || undefined}>
                     {detail.title}
                   </div>
                   <div className="rd-abar" role="toolbar" aria-label="Post actions">
+                    <ReadingMenu prefs={prefs} onChange={setPrefs} />
+                    {quotes.length > 0 && (
+                      <button
+                        type="button"
+                        className={`rd-fab rd-qbtn${showQuotes ? " on" : ""}`}
+                        aria-pressed={showQuotes}
+                        aria-label={`Your quotes (${quotes.length})`}
+                        title="Your quotes"
+                        onClick={() => setShowQuotes((v) => !v)}
+                      >
+                        <Icon name="quote" />
+                        <span className="rd-qn">{quotes.length}</span>
+                      </button>
+                    )}
                     {web && (
                       <button
                         type="button"

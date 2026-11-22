@@ -185,6 +185,7 @@ export function SavedItemView({
             {item.highlightList.map((h, i) => (
               <li key={i} className="lib-hl">
                 <q>“{h.text}”</q>
+                {h.note && <p className="lib-hl-note">{h.note}</p>}
                 <button
                   type="button"
                   className="lib-x"
