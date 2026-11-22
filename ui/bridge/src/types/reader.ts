@@ -135,3 +135,44 @@ export interface ReplyResult {
   /** Opens it on bsky.app. */
   url: string;
 }
+
+/** One Hacker News comment and its replies. text is HN's HTML. */
+export interface HNComment {
+  id: number;
+  author: string;
+  text: string;
+  /** RFC 3339. */
+  at: string;
+  /** Deleted or flagged: no author or text, but its replies stay. */
+  removed?: boolean;
+  replies: HNComment[];
+}
+
+/** A Hacker News story and its discussion. url is "" for a text post (Ask HN). */
+export interface HNThread {
+  id: number;
+  title: string;
+  url: string;
+  author: string;
+  points: number;
+  /** Every comment, as HN counts them. */
+  comments: number;
+  at: string;
+  /** A text post's body, HTML. */
+  text: string;
+  /** The discussion on news.ycombinator.com. */
+  link: string;
+  /** Longer than the app keeps: the rest is on HN. */
+  trimmed?: boolean;
+  replies: HNComment[];
+}
+
+/** A web page's main content as Markdown, for reading in the app (many sites refuse to be framed). */
+export interface ReadableArticle {
+  /** After redirects. */
+  url: string;
+  title: string;
+  byline: string;
+  site: string;
+  markdown: string;
+}

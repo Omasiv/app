@@ -60,6 +60,8 @@ import type {
   FeedItem,
   Subscription,
   SubscriptionKind,
+  HNComment,
+  HNThread,
   ReactionState,
   LibraryStatus,
   SavedItem,
@@ -203,6 +205,48 @@ const toSite = (s: BoundSite): SiteSummary => ({
   ...(s.storageBindings && Object.keys(s.storageBindings).length
     ? { storageBindings: { ...s.storageBindings } as Record<string, string> }
     : {}),
+});
+
+type BoundHNComment = {
+  id: number;
+  author: string;
+  text: string;
+  at: unknown;
+  removed?: boolean;
+  replies: BoundHNComment[] | null;
+};
+const toHNComment = (c: BoundHNComment): HNComment => ({
+  id: c.id,
+  author: c.author,
+  text: c.text,
+  at: String(c.at ?? ""),
+  ...(c.removed ? { removed: true } : {}),
+  replies: (c.replies ?? []).map(toHNComment),
+});
+const toHNThread = (t: {
+  id: number;
+  title: string;
+  url: string;
+  author: string;
+  points: number;
+  comments: number;
+  at: unknown;
+  text: string;
+  link: string;
+  trimmed?: boolean;
+  replies: BoundHNComment[] | null;
+}): HNThread => ({
+  id: t.id,
+  title: t.title,
+  url: t.url,
+  author: t.author,
+  points: t.points,
+  comments: t.comments,
+  at: String(t.at ?? ""),
+  text: t.text,
+  link: t.link,
+  ...(t.trimmed ? { trimmed: true } : {}),
+  replies: (t.replies ?? []).map(toHNComment),
 });
 
 const toSubscription = (x: BoundFeedSource): Subscription => ({
@@ -1430,6 +1474,11 @@ export const wailsBridge: Bridge = {
   removeReaderRepo: () => Service.RemoveReaderRepo(),
   syncReaderRepo: async () => toLibrary(await Service.SyncReaderRepo()),
   listFeedSources: async () => ((await Service.ListFeedSources()) ?? []).map(toSubscription),
+  getHNThread: async (id) => toHNThread(await Service.GetHNThread(id)),
+  readArticle: async (url) => {
+    const a = await Service.ReadArticle(url);
+    return { url: a.url, title: a.title, byline: a.byline, site: a.site, markdown: a.markdown };
+  },
   discoverFeeds: async (input) =>
     ((await Service.DiscoverFeeds(input)) ?? []).map((c) => ({
       kind: c.kind as SubscriptionKind,

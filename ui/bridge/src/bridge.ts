@@ -90,6 +90,8 @@ import type {
   ExplorePage,
   ExploreSource,
   FeedCandidate,
+  HNThread,
+  ReadableArticle,
   FeedItem,
   FeedItemDetail,
   FeedItemQuery,
@@ -442,6 +444,10 @@ export interface Bridge {
   listFeedSources(): Promise<Subscription[]>;
   /** What can be followed at an address: a feed, a page's feeds, "@handle" (Bluesky) or an at:// publication. Rejects with "no feed found at that address". Subscribes to nothing. */
   discoverFeeds(input: string): Promise<FeedCandidate[]>;
+  /** A Hacker News story and its whole discussion, from Algolia's API in one request. Read-only. Offline it rejects as offline. */
+  getHNThread(id: number): Promise<HNThread>;
+  /** Fetches a page and extracts its main content to read in the app. Saves nothing. Offline it rejects as offline. */
+  readArticle(url: string): Promise<ReadableArticle>;
   /** Fetches the feed first (a non-feed is refused), then follows it; starts the Reader repository on this device if there is none. */
   subscribe(input: SubscribeInput): Promise<Subscription>;
   unsubscribe(sourceId: string): Promise<void>;

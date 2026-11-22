@@ -4,6 +4,7 @@
 // an entry read from the publish branch has the branch's revision as its base
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
+  HNThread,
   ReactionState,
   Account,
   Bridge,
@@ -118,6 +119,10 @@ export interface FakeSeed {
   /** siteId → path → entry as on the publish branch. */
   entries?: Record<string, Record<string, Entry>>;
   /** Feeds the fake internet serves, by address; subscribing fetches from here. */
+  /** Hacker News discussions by story id, for getHNThread. */
+  hnThreads?: Record<number, HNThread>;
+  /** Readable copies of web pages by URL, for readArticle. */
+  articles?: Record<string, { title: string; markdown: string }>;
   feeds?: Record<
     string,
     {
@@ -2840,6 +2845,16 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       return clone(readerRepo!);
     },
     listFeedSources: async () => fakeSubs.map(withUnread),
+    readArticle: async (url) => {
+      const a = seed.articles?.[url];
+      if (!a) throw new Error(`couldn't read ${url}`);
+      return { url, title: a.title, byline: "", site: new URL(url).hostname, markdown: a.markdown };
+    },
+    getHNThread: async (id) => {
+      const t = seed.hnThreads?.[id];
+      if (!t) throw new Error(`hacker news thread ${id}: not found`);
+      return t;
+    },
     discoverFeeds: async (input) => {
       const feed = seed.feeds?.[input];
       if (!feed) throw new Error("no feed found at that address");

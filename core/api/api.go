@@ -111,6 +111,7 @@ type Service struct {
 	exploreRelay   string           // "" = the real relay
 	rdr            *library         // the Reader repository (subscriptions); nil = none set up. Guarded by mu.
 	hnBase         string           // Hacker News API; "" = the real one
+	hnAlgoliaBase  string           // Algolia's Hacker News API, for threads; "" = the real one
 }
 
 // Options configures a Service beyond its data folder and secrets store.
@@ -129,6 +130,8 @@ type Options struct {
 	LookupTXT func(ctx context.Context, name string) ([]string, error)
 	// HNBase is the Hacker News API base URL; "" = the real one. Tests pass a fake.
 	HNBase string
+	// HNAlgoliaBase is Algolia's Hacker News API base URL, for discussions; "" = the real one.
+	HNAlgoliaBase string
 	// OutboxPace is the wait between two Outbox posts to one destination; 0 = 30 seconds.
 	// OutboxRateWait is how long a rate-limited destination waits; 0 = 5 minutes. Tests shorten both.
 	OutboxPace, OutboxRateWait time.Duration
@@ -231,7 +234,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 			opts.HTTPClient,
 		), gl: hosts.NewGitLab(opts.GitLab, opts.HTTPClient), deployProviders: newDeployProviders(hosts.NewCloudflare(opts.CloudflareAPI, opts.HTTPClient)), now: now,
 		sleep: defaultSleep, signIns: map[string]*signIn{}, outboxPace: pace, outboxRateWait: rateWait,
-		lib: lib, rdr: rdr, hnBase: opts.HNBase, appViewBase: opts.AppViewBase, exploreSources: opts.ExploreSources, exploreRelay: opts.ExploreRelay,
+		lib: lib, rdr: rdr, hnBase: opts.HNBase, hnAlgoliaBase: opts.HNAlgoliaBase, appViewBase: opts.AppViewBase, exploreSources: opts.ExploreSources, exploreRelay: opts.ExploreRelay,
 	}
 	return s, nil
 }
