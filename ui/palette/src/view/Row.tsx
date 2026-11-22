@@ -1,5 +1,4 @@
-import { useEffect } from "react";
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import { styled, Text, View } from "@tamagui/core";
 import { Badge, Kbd } from "@pressroom/components";
 import type { Ranked } from "../search";
@@ -55,7 +54,7 @@ export interface RowProps {
 }
 
 /** One result: title with highlights, subtitle, badge and shortcut. */
-export function Row({ id, ranked: { item, highlight }, selected, onHover, onRun }: RowProps) {
+export function Row({ id, ranked: { item, highlight, sub }, selected, onHover, onRun }: RowProps) {
   // The arrow keys can move the selection off the visible part of the list: follow it.
   // "nearest" leaves a row already in view (e.g. under the pointer) where it is.
   useEffect(() => {
@@ -74,8 +73,33 @@ export function Row({ id, ranked: { item, highlight }, selected, onHover, onRun 
         <Title selected={selected}>
           <Highlighted text={item.title} ranges={highlight} />
         </Title>
-        {item.subtitle && <Sub selected={selected}>{item.subtitle}</Sub>}
+        {sub ? (
+          <Sub selected={selected} numberOfLines={1}>
+            <Highlighted text={sub.text} ranges={sub.highlight} />
+          </Sub>
+        ) : (
+          item.subtitle && (
+            <Sub selected={selected} numberOfLines={1}>
+              {item.subtitle}
+            </Sub>
+          )
+        )}
       </View>
+      {item.on && (
+        <Text
+          aria-label="On"
+          fontSize={11}
+          fontWeight="700"
+          color={selected ? "$accentInk" : "$accent"}
+          paddingHorizontal={7}
+          paddingVertical={2}
+          borderRadius={6}
+          borderWidth={1}
+          borderColor={selected ? "$accentInk" : "$accent"}
+        >
+          ✓ On
+        </Text>
+      )}
       {item.badge && <Badge state={item.badge.state}>{item.badge.label}</Badge>}
       {item.keys && <Kbd>{item.keys}</Kbd>}
     </Frame>

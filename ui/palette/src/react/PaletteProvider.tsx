@@ -56,6 +56,8 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
   const [store] = useState(createSourceStore);
   const [isOpen, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // What had focus when the palette opened: sources tied to it (the editor's formats) lead.
+  const [opener, setOpener] = useState<Element | null>(null);
   const pending = useRef<PaletteItem | null>(null);
   const platform = usePlatform();
 
@@ -94,8 +96,12 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
   const sources = useMemo(() => {
     const entries = registered.filter((s) => s.id === "entries");
     const rest = registered.filter((s) => s.id !== "entries");
-    return [...entries, actions, ...rest];
-  }, [registered, actions]);
+    const here = (s: PaletteSource) => !!(s.focus && opener?.closest?.(s.focus));
+    const lead = rest
+      .filter(here)
+      .map((s) => ({ ...s, priority: true, emptyQuery: true }) satisfies PaletteSource);
+    return [...lead, ...entries, actions, ...rest.filter((s) => !here(s))];
+  }, [registered, actions, opener]);
   const groups = useResults(isOpen ? query : "", sources);
 
   const ctx = useMemo<Ctx>(
@@ -103,6 +109,7 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
       store,
       isOpen,
       open: (q = "") => {
+        setOpener(typeof document === "undefined" ? null : document.activeElement);
         setQuery(q);
         setOpen(true);
       },

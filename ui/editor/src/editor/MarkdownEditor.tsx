@@ -1,6 +1,7 @@
 import { SelectionBar } from "./SelectionBar";
+import { activeFormats, blocks as blockActions, inline as inlineActions } from "./actions";
 import { ContextMenu, type MenuExtra } from "./ContextMenu";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorState, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
@@ -14,6 +15,16 @@ import { insertLink, toggleLinePrefix, toggleWrap } from "./format";
 import { focusCompartment, focusWriting } from "./focus";
 import { slashMenu, type SlashHost } from "./slash";
 import { altFromName, type MediaPickerApi } from "./images";
+
+/** One editor action as the host's palette shows it. */
+export interface EditorCommand {
+  id: string;
+  title: string;
+  group: "Format" | "Insert";
+  /** The selection already has this format. */
+  active?: boolean;
+  run(): void;
+}
 
 export interface MarkdownEditorProps {
   /** The text to start from. The editor is uncontrolled after mount; change `key` to reset it. */
@@ -49,6 +60,11 @@ export interface MarkdownEditorProps {
   revealLine?: { line: number };
   /** The line the cursor is on (1-based), whenever it moves. */
   onCursor?(line: number): void;
+  /**
+   * The editor's actions (formats, blocks, inserts) for the host's command palette; called again
+   * when they change. Each runs on the text's current selection.
+   */
+  onActions?(actions: EditorCommand[]): void;
 }
 
 let uploads = 0;
@@ -109,6 +125,7 @@ export function MarkdownEditor({
   pickMedia,
   revealLine,
   onCursor,
+  onActions,
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -117,6 +134,10 @@ export function MarkdownEditor({
   const [tick, setTick] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  // The selection's formats, kept as a sorted key so a cursor move that changes nothing doesn't
+  // re-render.
+  const [activeKey, setActiveKey] = useState("");
+  const active = useMemo(() => new Set(activeKey ? activeKey.split(",") : []), [activeKey]);
   const pendingAttachments = useRef(new Set<{ view: EditorView; pos: number }>());
   const attachmentInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -237,6 +258,8 @@ export function MarkdownEditor({
             if (u.docChanged) changed.current(u.state.doc.toString());
             if (u.docChanged || u.selectionSet)
               cursor.current?.(u.state.doc.lineAt(u.state.selection.main.head).number);
+            if (u.docChanged || u.selectionSet)
+              setActiveKey([...activeFormats(u.state)].sort().join(","));
             if (u.selectionSet || u.focusChanged || u.geometryChanged || u.viewportChanged)
               setTick((n) => n + 1);
           }),
@@ -318,6 +341,110 @@ export function MarkdownEditor({
     view.focus();
   };
 
+  // The palette's list: what the toolbar and the menu offer, run on the editor's selection.
+  const hasImage = !!uploadImage;
+  const hasAttach = !!uploadAttachment;
+  const hasRefs = !!references;
+  const opener = useRef({ openMedia, file: () => fileInput.current?.click() });
+  opener.current = { openMedia, file: () => fileInput.current?.click() };
+  const pickable = !!pickMedia;
+  useEffect(() => {
+    if (!onActions) return;
+    if (readOnly) {
+      onActions([]);
+      return;
+    }
+    const on = (f: (v: EditorView) => void) => () => {
+      const v = viewRef.current;
+      if (v) f(v);
+    };
+    const fmt: EditorCommand[] = [...inlineActions, ...blockActions].map((a) => ({
+      id: `editor.${a.id}`,
+      title: a.label,
+      group: "Format",
+      active: active.has(a.id),
+      run: on(a.run),
+    }));
+    const ins: EditorCommand[] = [
+      ...(hasImage
+        ? [
+            {
+              id: "editor.image",
+              title: pickable ? "Insert image from media…" : "Insert image…",
+              group: "Insert" as const,
+              run: () => (pickable ? opener.current.openMedia() : opener.current.file()),
+            },
+          ]
+        : []),
+      ...(hasImage && pickable
+        ? [
+            {
+              id: "editor.image-upload",
+              title: "Upload image…",
+              group: "Insert" as const,
+              run: () => opener.current.file(),
+            },
+          ]
+        : []),
+      ...(hasAttach
+        ? [
+            {
+              id: "editor.attach",
+              title: "Insert attachment…",
+              group: "Insert" as const,
+              run: () =>
+                pickable ? opener.current.openMedia(true) : attachmentInput.current?.click(),
+            },
+          ]
+        : []),
+      ...(hasRefs
+        ? [
+            {
+              id: "editor.reference",
+              title: "Insert reference from Library…",
+              group: "Insert" as const,
+              run: () => setPicking(true),
+            },
+          ]
+        : []),
+      {
+        id: "editor.hr",
+        title: "Insert divider",
+        group: "Insert",
+        run: on((v) => {
+          const at = v.state.doc.lineAt(v.state.selection.main.head);
+          const insert = (at.length ? "\n\n" : "") + "---\n\n";
+          const pos = at.to;
+          v.dispatch({
+            changes: { from: pos, insert },
+            selection: { anchor: pos + insert.length },
+          });
+          v.focus();
+        }),
+      },
+      {
+        id: "editor.table",
+        title: "Insert table",
+        group: "Insert",
+        run: on((v) => {
+          const t = "| Column | Column |\n| --- | --- |\n| | |\n";
+          const at = v.state.doc.lineAt(v.state.selection.main.head);
+          const insert = (at.length ? "\n\n" : "") + t;
+          v.dispatch({
+            changes: { from: at.to, insert },
+            selection: {
+              anchor: at.to + insert.indexOf("Column"),
+              head: at.to + insert.indexOf("Column") + 6,
+            },
+          });
+          v.focus();
+        }),
+      },
+    ];
+    onActions([...fmt, ...ins]);
+  }, [onActions, readOnly, hasImage, hasAttach, hasRefs, pickable, active]);
+  useEffect(() => () => onActions?.([]), [onActions]);
+
   return (
     <div className="pe-editor-wrap">
       {!readOnly && (
@@ -325,6 +452,7 @@ export function MarkdownEditor({
           <button
             type="button"
             aria-label="Bold"
+            aria-pressed={active.has("bold")}
             title="Bold (⌘B)"
             aria-keyshortcuts="Meta+B Control+B"
             onClick={() => viewRef.current && toggleWrap(viewRef.current, "**")}
@@ -336,6 +464,7 @@ export function MarkdownEditor({
           <button
             type="button"
             aria-label="Italic"
+            aria-pressed={active.has("italic")}
             title="Italic (⌘I)"
             aria-keyshortcuts="Meta+I Control+I"
             onClick={() => viewRef.current && toggleWrap(viewRef.current, "*")}
@@ -347,6 +476,7 @@ export function MarkdownEditor({
           <button
             type="button"
             aria-label="Heading"
+            aria-pressed={active.has("h2")}
             title="Heading"
             onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "## ")}
           >
@@ -357,6 +487,7 @@ export function MarkdownEditor({
           <button
             type="button"
             aria-label="Link"
+            aria-pressed={active.has("link")}
             title="Link"
             onClick={() => viewRef.current && insertLink(viewRef.current)}
           >
@@ -367,6 +498,7 @@ export function MarkdownEditor({
           <button
             type="button"
             aria-label="List"
+            aria-pressed={active.has("list")}
             title="List"
             onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "- ")}
           >
@@ -377,6 +509,7 @@ export function MarkdownEditor({
           <button
             type="button"
             aria-label="Block quote"
+            aria-pressed={active.has("quote")}
             title="Quote"
             onClick={() => viewRef.current && toggleLinePrefix(viewRef.current, "> ")}
           >
@@ -387,6 +520,7 @@ export function MarkdownEditor({
           <button
             type="button"
             aria-label="Code"
+            aria-pressed={active.has("code")}
             title="Code"
             onClick={() => viewRef.current && toggleWrap(viewRef.current, "`")}
           >
@@ -481,7 +615,7 @@ export function MarkdownEditor({
       />
       <div className="pe-editor" ref={host} />
       {!readOnly && !menu && (
-        <SelectionBar view={viewRef.current} tick={tick} dragging={dragging} />
+        <SelectionBar view={viewRef.current} tick={tick} dragging={dragging} active={active} />
       )}
       {menu && viewRef.current && (
         <ContextMenu

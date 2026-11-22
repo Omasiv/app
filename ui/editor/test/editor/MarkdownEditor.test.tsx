@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MarkdownEditor } from "../../src/editor/MarkdownEditor";
+import { MarkdownEditor, type EditorCommand } from "../../src/editor/MarkdownEditor";
 import { Preview } from "../../src/preview/Preview";
 
 describe("MarkdownEditor", () => {
@@ -475,5 +475,37 @@ describe("MarkdownEditor attachments", () => {
     );
     await waitFor(() => expect(onUploadError).toHaveBeenCalledWith("Upload failed"));
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("palette actions", () => {
+  it("hands the host its formats and inserts, which act on the selection", async () => {
+    let actions: EditorCommand[] = [];
+    render(
+      <MarkdownEditor
+        value="hello"
+        readOnly={false}
+        onChange={() => {}}
+        onActions={(a) => (actions = a)}
+      />,
+    );
+    await waitFor(() => expect(actions.length).toBeGreaterThan(0));
+    expect(actions.map((a) => a.title)).toEqual(
+      expect.arrayContaining(["Bold", "Heading", "Code block", "Insert divider", "Insert table"]),
+    );
+    expect(actions.find((a) => a.id === "editor.reference")).toBeUndefined();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("textbox", { name: /body/i }));
+    await user.keyboard("{Control>}a{/Control}");
+    actions.find((a) => a.id === "editor.bold")!.run();
+    expect(screen.getByRole("textbox", { name: /body/i }).textContent).toContain("**hello**");
+  });
+
+  it("offers nothing when read-only", async () => {
+    let actions: EditorCommand[] | null = null;
+    render(
+      <MarkdownEditor value="x" readOnly onChange={() => {}} onActions={(a) => (actions = a)} />,
+    );
+    await waitFor(() => expect(actions).toEqual([]));
   });
 });

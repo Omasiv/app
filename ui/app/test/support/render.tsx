@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { render } from "@testing-library/react";
 import { CommandProvider } from "@pressroom/commands";
+import { PaletteProvider } from "@pressroom/palette";
 import type { PreferenceStore } from "@pressroom/theme";
 import { ThemeProvider } from "@pressroom/theme/web";
 
@@ -11,7 +12,9 @@ export function renderScreen(ui: ReactElement) {
   return render(ui, {
     wrapper: ({ children }) => (
       <ThemeProvider store={store}>
-        <CommandProvider>{children}</CommandProvider>
+        <CommandProvider>
+          <PaletteProvider>{children}</PaletteProvider>
+        </CommandProvider>
       </ThemeProvider>
     ),
   });

@@ -414,3 +414,9 @@ body,
 .pr-sync-ic {
   flex: none;
 }
+
+/* The formatting bar marks what the selection already has. */
+.pr-body-module .pe-toolbar button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
+}

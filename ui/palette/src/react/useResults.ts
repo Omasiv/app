@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  mark,
   parseQuery,
   rank,
   visibleWhenEmpty,
@@ -49,7 +50,7 @@ export function useResults(query: string, sources: PaletteSource[]): ResultGroup
                 source: s,
                 notice,
                 rows: s.ranked
-                  ? selectable.slice(0, s.limit ?? 5).map((item) => ({ item, highlight: [] }))
+                  ? mark(selectable, text, s.limit ?? 5)
                   : rank(selectable, text, s.limit ?? 5),
               });
               return { key, bySource };
@@ -85,6 +86,12 @@ export function useResults(query: string, sources: PaletteSource[]): ResultGroup
       const notice = got?.source === s ? got.notice : undefined;
       if (rows.length || notice) groups.push({ source: s, rows, notice });
     }
-    return groups;
+    if (!text) return groups;
+    // A group tied to what had focus leads; then the best match; ties keep the sources' order.
+    const best = (g: ResultGroup) => (g.source.priority ? 2 : 0) + (g.rows[0]?.score ?? 0);
+    return groups
+      .map((g, i) => ({ g, i }))
+      .sort((a, b) => best(b.g) - best(a.g) || a.i - b.i)
+      .map((x) => x.g);
   }, [active, async, key, text]);
 }

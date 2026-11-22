@@ -553,3 +553,9 @@
   left: auto;
   right: -10px;
 }
+
+/* A format the selection already has. */
+.pe-selbar button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent, #6b7cff) 24%, transparent);
+  color: var(--accent, #6b7cff);
+}

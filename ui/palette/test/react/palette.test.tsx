@@ -83,7 +83,7 @@ describe("palette", () => {
     expect(group("Entries")).toBeNull();
   });
 
-  it("searches every source, entries first, with matched letters marked", async () => {
+  it("searches every source, best match first, with matched letters marked", async () => {
     render(
       <Shell>
         <Source source={{ id: "goto", title: "Go to", items: [item("Saved items")] }} />
@@ -100,7 +100,9 @@ describe("palette", () => {
     await user.type(input(), "save");
     await waitFor(() => expect(group("Entries")).toBeTruthy());
     const names = screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
-    expect(names).toEqual(["Entries", "Actions", "Go to"]);
+    // "Saved items" is the loosest match of the three, so its group comes last.
+    expect(names[names.length - 1]).toBe("Go to");
+    expect(names).toEqual(expect.arrayContaining(["Entries", "Actions", "Go to"]));
     const row = within(group("Entries")!).getByRole("option");
     expect(row.querySelector("mark")?.textContent).toBe("Save");
   });
@@ -342,4 +344,75 @@ it("shows incomplete search as a nonselectable status", async () => {
     "Some sites could not be fully searched",
   );
   expect(within(group("Entries")!).queryAllByRole("option")).toHaveLength(0);
+});
+
+describe("ranking across groups", () => {
+  it("puts a title match above entries that only mention the words in their text", async () => {
+    render(
+      <Shell>
+        <Source
+          source={{
+            id: "entries",
+            title: "Entries",
+            ranked: true,
+            items: async () => [
+              {
+                id: "e1",
+                title: "Learning systems",
+                subtitle: "I was\n\nreferred to it",
+                run() {},
+              },
+            ],
+          }}
+        />
+        <Source source={{ id: "editor", title: "Insert", items: [item("Insert reference")] }} />
+      </Shell>,
+    );
+    const user = await openPalette();
+    await user.type(input(), "refer");
+    await waitFor(() => expect(group("Entries")).toBeTruthy());
+    const names = screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
+    expect(names.indexOf("Insert")).toBeLessThan(names.indexOf("Entries"));
+    // The snippet is one line, with the match marked.
+    const row = within(group("Entries")!).getByRole("option");
+    expect(row.textContent).toContain("I was referred to it");
+    expect(row.querySelector("mark")?.textContent).toBe("refer");
+  });
+});
+
+describe("focus sources", () => {
+  const editor = {
+    id: "editor",
+    title: "Format and insert",
+    focus: ".pe-editor-wrap",
+    items: [item("Bold"), item("Insert table")],
+  };
+  it("lead, and show before typing, when the palette opens from their element", async () => {
+    render(
+      <Shell>
+        <div className="pe-editor-wrap">
+          <textarea aria-label="text" />
+        </div>
+        <Source source={editor} />
+      </Shell>,
+    );
+    screen.getByRole("textbox", { name: "text" }).focus();
+    openKeys();
+    await screen.findByRole("dialog");
+    const names = screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
+    expect(names[0]).toBe("Format and insert");
+    await userEvent.setup().type(input(), "b");
+    const after = screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
+    expect(after[0]).toBe("Format and insert");
+  });
+
+  it("stay out of the way when the palette opens from elsewhere", async () => {
+    render(
+      <Shell>
+        <Source source={editor} />
+      </Shell>,
+    );
+    await openPalette();
+    expect(group("Format and insert")).toBeFalsy();
+  });
 });

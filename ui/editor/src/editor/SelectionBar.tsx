@@ -8,6 +8,8 @@ export interface SelectionBarProps {
   tick: number;
   /** While the mouse is still dragging out a selection, the bar waits. */
   dragging: boolean;
+  /** Formats the selection already has. */
+  active?: Set<string>;
 }
 
 const shown: EditAction[] = [
@@ -16,7 +18,7 @@ const shown: EditAction[] = [
 ];
 
 /** Formatting for the selected text, floating just above it. */
-export function SelectionBar({ view, tick, dragging }: SelectionBarProps) {
+export function SelectionBar({ view, tick, dragging, active }: SelectionBarProps) {
   const bar = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ x: number; y: number; below: boolean } | null>(null);
   useEffect(() => {
@@ -53,6 +55,7 @@ export function SelectionBar({ view, tick, dragging }: SelectionBarProps) {
           type="button"
           className={i === inline.length ? "sep" : undefined}
           aria-label={a.label}
+          aria-pressed={!!active?.has(a.id)}
           title={a.keys ? `${a.label} (${a.keys})` : a.label}
           onClick={() => a.run(view)}
         >

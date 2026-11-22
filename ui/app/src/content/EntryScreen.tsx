@@ -28,9 +28,16 @@ import {
   type MediaHooks,
 } from "@pressroom/forms";
 import { fileToBase64 } from "./media";
-import { MarkdownEditor, Preview, StatusLine, type MediaPickerApi } from "@pressroom/editor";
+import {
+  MarkdownEditor,
+  Preview,
+  StatusLine,
+  type EditorCommand,
+  type MediaPickerApi,
+} from "@pressroom/editor";
 import { Inspector, LivePreviewPane, PreviewTab, RelationsPanel, type InspectorTab } from "./panel";
 import { useCommands } from "@pressroom/commands";
+import { usePaletteSource } from "@pressroom/palette";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "./ConflictDialog";
 import { MediaPicker } from "../media/MediaPicker";
@@ -154,6 +161,22 @@ export function EntryScreen({
   const [widePreview, setWidePreview] = useState(false);
   const [inspectorWidth, setInspectorWidth] = useInspectorWidth();
   const workRef = useRef<HTMLDivElement>(null);
+  // The body editor's formats and inserts, shown in the palette while this entry is open.
+  const [editorActions, setEditorActions] = useState<EditorCommand[]>([]);
+  // Its own group, which leads whenever ⌘K is opened from the text.
+  usePaletteSource(
+    useMemo(
+      () => ({
+        id: "editor",
+        title: "Format and insert",
+        focus: ".pe-editor-wrap",
+        limit: 24,
+        items: editorActions.map((a) => ({ id: a.id, title: a.title, on: a.active, run: a.run })),
+      }),
+      [editorActions],
+    ),
+  );
+
   const [links, setLinks] = useState<EntryLinks | null>(null);
   const [linksError, setLinksError] = useState("");
   // Moves the editor to a body line (from the publish review's fix-first list).
@@ -1294,6 +1317,7 @@ export function EntryScreen({
             onExitFocus={() => setFocusMode(false)}
             revealLine={reveal}
             onCursor={setCursorLine}
+            onActions={setEditorActions}
             uploadImage={(f) => media.upload(f, bodyMedia)}
             uploadAttachment={(f) => media.upload(f, bodyMedia, true)}
             references={references}
