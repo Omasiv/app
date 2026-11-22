@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { LivePreviewPane, PreviewTab } from "../../src/content/panel";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
+import { renderScreen } from "../support/render";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
 const edit = { base: "r1", fields: { title: "Hello" }, body: "text" };
@@ -38,11 +39,52 @@ test("says what is missing and does not start anything itself", async () => {
 
 test("PreviewTab shows the clean view first, switches to the site and sets a width", async () => {
   const user = userEvent.setup();
-  render(<PreviewTab clean={<p>clean view</p>} site={<p>site view</p>} />);
+  renderScreen(<PreviewTab clean={<p>clean view</p>} site={<p>site view</p>} />);
   expect(screen.getByText("clean view")).toBeTruthy();
   expect(screen.queryByRole("group", { name: "Width" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Site" }));
   expect(screen.getByText("site view")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Phone width" }));
   expect(screen.getByText("site view").parentElement!.style.maxWidth).toBe("390px");
+});
+
+test("restarts the site's server from the toolbar", async () => {
+  const b = createFakeBridge(sampleSeed());
+  const user = userEvent.setup();
+  render(<LivePreviewPane bridge={b} siteId="site1" entryRef={ref} edit={edit} />);
+  await user.click(await screen.findByRole("button", { name: "Start preview" }));
+  await user.click(await screen.findByRole("button", { name: "Restart server" }));
+  await waitFor(() => expect(b.calls.some((c) => c.method === "restartPreview")).toBe(true));
+  expect(await screen.findByTitle("Live preview")).toBeTruthy();
+});
+
+test("PreviewTab offers a wide layout and a full-window view", async () => {
+  const user = userEvent.setup();
+  let wide = false;
+  renderScreen(
+    <PreviewTab
+      clean={<p>clean view</p>}
+      site={<p>site view</p>}
+      wide={false}
+      onWide={() => (wide = true)}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Site" }));
+  await user.click(screen.getByRole("button", { name: "Wide preview" }));
+  expect(wide).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Full window" }));
+  expect(document.querySelector(".pr-preview-tab.full")).toBeTruthy();
+  // The wide switch has no meaning over the whole window.
+  expect(screen.queryByRole("button", { name: "Wide preview" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Leave full window" }));
+  expect(document.querySelector(".pr-preview-tab.full")).toBeNull();
+});
+
+test("stops the site's server from the toolbar", async () => {
+  const b = createFakeBridge(sampleSeed());
+  const user = userEvent.setup();
+  render(<LivePreviewPane bridge={b} siteId="site1" entryRef={ref} edit={edit} />);
+  await user.click(await screen.findByRole("button", { name: "Start preview" }));
+  await user.click(await screen.findByRole("button", { name: "Stop server" }));
+  expect(await screen.findByRole("button", { name: "Start preview" })).toBeTruthy();
 });

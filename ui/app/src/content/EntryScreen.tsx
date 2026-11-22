@@ -150,6 +150,10 @@ export function EntryScreen({
   const [brokenImages, setBrokenImages] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [showInspector, setShowInspector] = useState(true);
+  // Wide preview: the fields fold away and the body and the inspector split the window.
+  const [widePreview, setWidePreview] = useState(false);
+  const [inspectorWidth, setInspectorWidth] = useInspectorWidth();
+  const workRef = useRef<HTMLDivElement>(null);
   const [links, setLinks] = useState<EntryLinks | null>(null);
   const [linksError, setLinksError] = useState("");
   // Moves the editor to a body line (from the publish review's fix-first list).
@@ -1249,7 +1253,8 @@ export function EntryScreen({
         </details>
       )}
       <div
-        className={`pr-work${focusMode ? " pr-focus" : ""}${showInspector ? "" : " pr-no-inspector"}`}
+        ref={workRef}
+        className={`pr-work${focusMode ? " pr-focus" : ""}${showInspector ? "" : " pr-no-inspector"}${widePreview && showInspector && !focusMode ? " pr-wide-preview" : ""}`}
       >
         {/* A file with no front matter fields (a raw collection, like notes) has nothing to put here. */}
         {(hasFields || issues.length > 0) && (
@@ -1325,7 +1330,19 @@ export function EntryScreen({
             )}
           </div>
         </section>
-        <aside className="pr-module pr-inspector" aria-label="Inspector" hidden={!showInspector}>
+        {showInspector && !focusMode && !widePreview && (
+          <ResizeHandle
+            work={workRef}
+            onResize={setInspectorWidth}
+            onReset={() => setInspectorWidth(0)}
+          />
+        )}
+        <aside
+          className="pr-module pr-inspector"
+          aria-label="Inspector"
+          hidden={!showInspector}
+          style={inspectorWidth && !widePreview ? { flexBasis: inspectorWidth } : undefined}
+        >
           <Inspector
             tab={inspector}
             onTab={setInspector}
@@ -1363,6 +1380,8 @@ export function EntryScreen({
             }
             preview={
               <PreviewTab
+                wide={widePreview}
+                onWide={() => setWidePreview((w) => !w)}
                 clean={
                   <Preview
                     source={body}
@@ -1384,5 +1403,81 @@ export function EntryScreen({
         </aside>
       </div>
     </section>
+  );
+}
+
+const INSPECTOR_KEY = "pr-inspector-width";
+
+/** The inspector's width, dragged by its edge and kept on this device; 0 = the default. */
+function useInspectorWidth(): [number, (w: number) => void] {
+  const [w, setW] = useState(() => {
+    try {
+      return Number(localStorage.getItem(INSPECTOR_KEY)) || 0;
+    } catch {
+      return 0;
+    }
+  });
+  const set = useCallback((n: number) => {
+    setW(n);
+    try {
+      if (n) localStorage.setItem(INSPECTOR_KEY, String(Math.round(n)));
+      else localStorage.removeItem(INSPECTOR_KEY);
+    } catch {
+      /* this session only */
+    }
+  }, []);
+  return [w, set];
+}
+
+/**
+ * The inspector's left edge: drag to resize it (the body keeps at least 420px), arrow keys nudge
+ * it, double-click puts it back to the default.
+ */
+function ResizeHandle({
+  work,
+  onResize,
+  onReset,
+}: {
+  work: React.RefObject<HTMLDivElement | null>;
+  onResize(w: number): void;
+  onReset(): void;
+}) {
+  const clamp = (w: number) => {
+    const total = work.current?.getBoundingClientRect().width || 0;
+    const most = total > 0 ? Math.max(300, total - 420) : 1200;
+    return Math.round(Math.min(Math.max(w, 300), most));
+  };
+  const current = () =>
+    work.current?.querySelector<HTMLElement>(".pr-inspector")?.getBoundingClientRect().width ?? 360;
+  return (
+    <div
+      className="pr-resize"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize the inspector"
+      tabIndex={0}
+      title="Drag to resize · double-click to reset"
+      onDoubleClick={onReset}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          onResize(clamp(current() + (e.key === "ArrowLeft" ? 40 : -40)));
+        }
+      }}
+      onPointerDown={(e) => {
+        const right = work.current?.getBoundingClientRect().right ?? 0;
+        const el = e.currentTarget;
+        el.setPointerCapture?.(e.pointerId);
+        document.body.classList.add("pr-resizing");
+        const move = (ev: PointerEvent) => onResize(clamp(right - ev.clientX - 5));
+        const up = () => {
+          el.removeEventListener("pointermove", move);
+          el.removeEventListener("pointerup", up);
+          document.body.classList.remove("pr-resizing");
+        };
+        el.addEventListener("pointermove", move);
+        el.addEventListener("pointerup", up);
+      }}
+    />
   );
 }

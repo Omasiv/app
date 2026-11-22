@@ -109,11 +109,24 @@ export function LivePreviewPane({ bridge, siteId, entryRef, edit }: LivePreviewP
       onOpenUrl={(url) => void bridge.openUrl(url).catch(() => {})}
       onOpenBrowser={(url) => void bridge.openUrl(url).catch(() => {})}
       onGetComplete={() => {
+        // The core starts the server again afterwards, so it reads the files that arrived.
         setBusy(true);
         setError("");
         bridge
           .getCompleteSite(siteId)
           .then(setStatus, (e) => setError(message(e)))
+          .finally(() => setBusy(false));
+      }}
+      onStop={() => {
+        setError("");
+        bridge.stopPreview(siteId).then(refresh, (e) => setError(message(e)));
+      }}
+      onRestart={() => {
+        setBusy(true);
+        setError("");
+        bridge
+          .restartPreview(siteId)
+          .then(refresh, (e) => setError(message(e)))
           .finally(() => setBusy(false));
       }}
     />

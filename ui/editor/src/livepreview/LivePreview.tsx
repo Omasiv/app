@@ -15,6 +15,10 @@ export interface LivePreviewProps {
   onOpenUrl(url: string): void;
   onOpenBrowser(url: string): void;
   onGetComplete(): void;
+  /** Restarts the site's server. */
+  onRestart?(): void;
+  /** Stops the site's server. */
+  onStop?(): void;
 }
 
 /** The live preview in whatever state the generator is in. */
@@ -29,6 +33,8 @@ export function LivePreview({
   onOpenUrl,
   onOpenBrowser,
   onGetComplete,
+  onRestart,
+  onStop,
 }: LivePreviewProps) {
   switch (status.state) {
     case "unavailable":
@@ -60,7 +66,14 @@ export function LivePreview({
       return (
         <div>
           {page ? (
-            <PreviewFrame url={page.url} note={page.note} onOpenBrowser={onOpenBrowser} />
+            <PreviewFrame
+              url={page.url}
+              note={page.note}
+              onOpenBrowser={onOpenBrowser}
+              onRestart={onRestart}
+              onStop={onStop}
+              restarting={busy}
+            />
           ) : (
             <p role="status">Loading the page…</p>
           )}

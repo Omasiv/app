@@ -60,3 +60,24 @@ test("Focus mode lights the current paragraph, has a shortcut, and Esc leaves it
   await vi.waitFor(() => expect(work().classList.contains("pr-focus")).toBe(false));
   await vi.waitFor(() => expect(document.querySelectorAll(".cm-line.cm-dim").length).toBe(0));
 });
+
+test("the inspector resizes from its edge, is remembered, and the wide preview folds the fields", async () => {
+  localStorage.removeItem("pr-inspector-width");
+  const user = await open();
+  const insp = () => screen.getByLabelText("Inspector", { selector: "aside" });
+  const edge = screen.getByRole("separator", { name: "Resize the inspector" });
+  edge.focus();
+  await user.keyboard("{ArrowLeft}");
+  expect(insp().style.flexBasis).not.toBe("");
+  expect(Number(localStorage.getItem("pr-inspector-width"))).toBeGreaterThan(0);
+  await user.dblClick(edge);
+  expect(insp().style.flexBasis).toBe("");
+  expect(localStorage.getItem("pr-inspector-width")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Site" }));
+  await user.click(screen.getByRole("button", { name: "Wide preview" }));
+  expect(document.querySelector(".pr-work.pr-wide-preview")).toBeTruthy();
+  expect(screen.queryByRole("separator", { name: "Resize the inspector" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Back to the normal layout" }));
+  expect(document.querySelector(".pr-wide-preview")).toBeNull();
+});

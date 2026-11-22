@@ -25,8 +25,194 @@
   min-width: 0;
 }
 
+/* The live preview, like a small browser: an address strip, then the page filling the panel's
+   height. The page is laid out at the chosen width (--pv-width) and scaled to fit (--pv-scale). */
+/* The site view fills the inspector's height: tab → stage → the pane's wrapper → the frame. */
+.pr-preview-tab.site {
+  height: 100%;
+  min-height: 360px;
+}
+.pr-preview-tab.site .pr-preview-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pr-preview-tab.site .pr-preview-stage > div:has(> .pe-live) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pr-preview-tab.site .pe-live {
+  flex: 1;
+  min-height: 0;
+}
+.pr-preview-views {
+  display: inline-flex;
+  gap: 2px;
+}
+.pr-preview-ic {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pr-preview-ic:hover {
+  background: var(--sunk);
+  color: var(--text);
+}
+.pr-preview-ic[aria-pressed="true"] {
+  background: var(--sunk);
+  color: var(--accent);
+}
+/* Full window: the same preview over everything, at the window's size. */
+.pr-preview-tab.full {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Room on the left of the bar for the macOS window buttons, which stay on top. */
+  padding: 10px 16px 16px;
+  /* Opaque: the window colour, never a token that may be unset or see-through. */
+  background: var(--win, var(--panel, #121211));
+}
+.pr-preview-tab.full .pr-preview-bar {
+  padding-left: 72px;
+  min-height: 30px;
+  --wails-draggable: drag;
+}
+.pr-preview-tab.full .pr-preview-bar > * {
+  --wails-draggable: no-drag;
+}
+.pr-preview-tab.full .pr-preview-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pr-preview-bar {
+  align-items: center;
+}
+.pr-preview-widths button {
+  display: inline-grid;
+  place-items: center;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.pr-preview-scale {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.pr-preview-bar:has(.pr-preview-scale) .pr-preview-widths {
+  margin-left: auto;
+}
+.pr-preview-bar:has(.pr-preview-scale) .pr-preview-scale {
+  margin-left: 0;
+}
+.pr-preview-stage .pe-live {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.pr-preview-stage .pe-live-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--line);
+}
+.pr-preview-stage .pe-live-url {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--sunk);
+  color: var(--muted);
+  font: 11.5px/24px var(--font-mono, ui-monospace, monospace);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pr-preview-stage .pe-live-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pr-preview-stage .pe-live-ic:hover:not(:disabled) {
+  background: var(--sunk);
+  color: var(--text);
+}
+.pr-preview-stage .pe-live-ic:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+/* The icon inside a button: a box exactly its size, so it centres (a bare inline span sits on the
+   text baseline and drops). */
+.pe-live-glyph {
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+.pr-preview-stage .pe-live-ic svg {
+  display: block;
+}
+.pe-live-spin {
+  display: grid;
+  animation: pe-live-spin 0.9s linear infinite;
+}
+@keyframes pe-live-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.pr-preview-stage .pe-live-note {
+  margin: 0;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.pr-preview-stage .pe-live-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
 .pr-preview-stage .pe-live-frame {
-  min-height: 420px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max(var(--pv-width, 100%), 100%);
+  height: calc(100% / var(--pv-scale, 1));
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  transform: scale(var(--pv-scale, 1));
+  transform-origin: 0 0;
 }
 
 /* Segmented switches: view, preview mode. */
