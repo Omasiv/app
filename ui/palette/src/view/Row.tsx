@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Fragment } from "react";
 import { styled, Text, View } from "@tamagui/core";
 import { Badge, Kbd } from "@pressroom/components";
@@ -55,6 +56,11 @@ export interface RowProps {
 
 /** One result: title with highlights, subtitle, badge and shortcut. */
 export function Row({ id, ranked: { item, highlight }, selected, onHover, onRun }: RowProps) {
+  // The arrow keys can move the selection off the visible part of the list: follow it.
+  // "nearest" leaves a row already in view (e.g. under the pointer) where it is.
+  useEffect(() => {
+    if (selected) document.getElementById(id)?.scrollIntoView?.({ block: "nearest" });
+  }, [selected, id]);
   return (
     <Frame
       id={id}
