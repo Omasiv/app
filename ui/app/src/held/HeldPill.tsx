@@ -20,8 +20,8 @@ export function HeldPill({
       title={`${count === 1 ? "1 change" : `${count} changes`} saved on this device, not on your site yet`}
       onClick={onOpen}
     >
-      <span className="pr-held-up">
-        <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+      <span className="pr-held-up" aria-hidden="true">
+        <svg viewBox="0 0 12 12" width="12" height="12">
           <path
             d="M6 10V2M2.5 5.5 6 2l3.5 3.5"
             fill="none"
@@ -29,9 +29,20 @@ export function HeldPill({
             strokeWidth="1.6"
           />
         </svg>
-        {count}
       </span>
-      {status && <span className="pr-held-st">{status}</span>}
+      <span className="pr-held-text">
+        <b>
+          {count} {count === 1 ? "change" : "changes"} to push
+        </b>
+        {status && (
+          <span className="pr-held-st">
+            Drafts {status.charAt(0).toLowerCase() + status.slice(1)}
+          </span>
+        )}
+      </span>
+      <span className="pr-held-go" aria-hidden="true">
+        Push
+      </span>
     </button>
   );
 }

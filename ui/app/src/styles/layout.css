@@ -364,7 +364,8 @@ body,
 .pr-dock-status:empty {
   display: none;
 }
-.pr-sidebar-dock > .pr-sidebar-foot {
+/* The divider only when something sits above you in the card. */
+.pr-sidebar-dock > :not(:empty) ~ .pr-sidebar-foot {
   margin-top: 2px;
   padding-top: 6px;
   border-top: 1px solid var(--hair);

@@ -1,31 +1,70 @@
 /* Changes waiting to push (ADR 0062): the pill beside the sync status, and its dialog. */
+/* In the sidebar's dock: a full-width row, what waits and the sync line, with Push at the end. */
 .pr-held-pill {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  height: 24px;
-  padding: 0 8px;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 8px;
   border: 0;
-  border-radius: 12px;
-  background: var(--sunk);
+  border-radius: 8px;
+  background: none;
   color: var(--text);
   font: inherit;
   font-size: 12px;
+  text-align: left;
   cursor: pointer;
-}
-.pr-held-up {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--amber);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.pr-held-st {
-  color: var(--muted);
 }
 .pr-held-pill:hover {
   background: var(--sunk);
+}
+.pr-held-up {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--amber) 18%, transparent);
+  color: var(--amber);
+}
+.pr-held-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.pr-held-text b {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pr-held-st {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pr-held-go {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+/* The collapsed rail: just the arrow. */
+.pr-sidebar-rail .pr-held-text,
+.pr-sidebar-rail .pr-held-go {
+  display: none;
+}
+.pr-sidebar-rail .pr-held-pill {
+  justify-content: center;
+  padding: 4px;
 }
 .pr-held-list {
   list-style: none;
@@ -67,4 +106,7 @@
 .pr-held-confirm,
 .pr-held-discard-all {
   margin-top: 10px;
+}
+.pr-dock-status:has(.pr-held-pill) {
+  padding: 0;
 }
