@@ -15,6 +15,8 @@ import { LibraryCountsProvider } from "../library/counts";
 import { QuickSave } from "../library/QuickSave";
 import { ReaderSourcesProvider } from "../reader/sources";
 import { useShell } from "../shell/ShellContext";
+import { useCommands } from "@pressroom/commands";
+import { HeldDialog, HeldPill, useHeld } from "../held";
 
 /** The window around every Home and site page: sidebar, header, the page, and the leave-unsaved prompt. */
 export type FrameMode = "home" | "site";
@@ -130,6 +132,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
                   <Outlet />
                 </main>
               </HeaderSlotsContext.Provider>
+              {mode === "site" && c.siteId && <HeldControls />}
               {c.status && (
                 <span role="status" className="pr-fab-status pr-sync-status">
                   {c.status}
@@ -140,5 +143,28 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
         </PaletteProvider>
       </ReaderSourcesProvider>
     </LibraryCountsProvider>
+  );
+}
+
+/** The site's Push changes pill and dialog (ADR 0062), and the palette command that opens it. */
+function HeldControls() {
+  const c = useShell();
+  const held = useHeld(c.bridge, c.siteId);
+  const [open, setOpen] = useState(false);
+  useCommands([
+    {
+      id: "push-held",
+      title: "Push changes",
+      group: "Sync",
+      run: () => setOpen(true),
+    },
+  ]);
+  return (
+    <>
+      <span className="pr-held-fab">
+        <HeldPill count={held.count} onOpen={() => setOpen(true)} />
+      </span>
+      {open && <HeldDialog held={held} onClose={() => setOpen(false)} />}
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { LiveAddress } from "./DeployCheck";
 import { SaveHistory } from "./SaveHistory";
@@ -19,6 +19,19 @@ export function SiteSettings({
   onRemoved?(siteId: string): void;
 }) {
   const [removing, setRemoving] = useState(false);
+  // Changes held on this device are lost with the site (ADR 0062): say so before removing.
+  const [unpushed, setUnpushed] = useState(0);
+  useEffect(() => {
+    if (!removing) return;
+    let live = true;
+    bridge.listHeld(site.id).then(
+      (h) => live && setUnpushed(h.length),
+      () => live && setUnpushed(0),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, site.id, removing]);
   const [removeError, setRemoveError] = useState("");
   const account = accounts.find((a) => a.id === site.accountId);
   return (
@@ -71,6 +84,11 @@ export function SiteSettings({
       {removing && (
         <div role="alertdialog" aria-labelledby="pr-remove-site-title" className="pr-dialog">
           <p id="pr-remove-site-title">Remove {site.name} from this device?</p>
+          {unpushed > 0 && (
+            <p>
+              {`${unpushed} ${unpushed === 1 ? "change hasn't" : "changes haven't"} been pushed to your site and will be lost.`}
+            </p>
+          )}
           <button type="button" onClick={() => setRemoving(false)}>
             Cancel
           </button>

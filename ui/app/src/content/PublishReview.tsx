@@ -76,6 +76,18 @@ export function PublishReview({
   const [check, setCheck] = useState<DraftCheck | null>(null);
   const [checkError, setCheckError] = useState("");
   const online = useOnline();
+  // Waiting changes to the published site go out in the same push (ADR 0062).
+  const [heldCount, setHeldCount] = useState(0);
+  useEffect(() => {
+    let live = true;
+    bridge.listHeld(siteId).then(
+      (h) => live && setHeldCount(h.length),
+      () => live && setHeldCount(0),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, siteId]);
 
   // What to fix first: checked apart from the changes, so a failed check never blocks the review.
   useEffect(() => {
@@ -260,6 +272,9 @@ export function PublishReview({
           />
         )}
         {view && <EntryChangeCard view={view} open />}
+        {heldCount > 0 && phase === "review" && (
+          <Text className="pr-muted">{`Also pushes ${plural(heldCount, "waiting change")}`}</Text>
+        )}
         {view?.others.map((f) => (
           <ChangeCard
             key={f.path}

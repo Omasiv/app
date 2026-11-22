@@ -78,12 +78,15 @@ interface Asked {
  */
 export function WindowCloseGuard({
   bridge,
+  beforeClose,
 }: {
   bridge: {
     setUnsavedChanges?(d: boolean): void;
     onCloseRequested?(cb: () => void): () => void;
     confirmClose?(): void;
   };
+  /** Asked once nothing is dirty, before the window closes: call close to go on. */
+  beforeClose?(close: () => void): void;
 }) {
   const { anyDirty, confirmIfDirty } = useDirty();
   useEffect(() => {
@@ -92,9 +95,13 @@ export function WindowCloseGuard({
   useEffect(
     () =>
       bridge.onCloseRequested?.(() =>
-        confirmIfDirty(() => bridge.confirmClose?.(), "Close pressroom"),
+        confirmIfDirty(() => {
+          const close = () => bridge.confirmClose?.();
+          if (beforeClose) beforeClose(close);
+          else close();
+        }, "Close pressroom"),
       ),
-    [bridge, confirmIfDirty],
+    [bridge, confirmIfDirty, beforeClose],
   );
   return null;
 }

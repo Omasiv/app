@@ -179,7 +179,7 @@ describe("Save & publish on a published entry", () => {
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: /save & publish/i }),
     );
-    expect(await screen.findByText(/saved and published/i)).toBeTruthy();
+    expect(await screen.findByText(/not on your site yet/i)).toBeTruthy();
     expect(callsOf(b, "saveDirect") as EntryEdit[]).toMatchObject([
       { base: "rev1", fields: { title: "Hello!" } },
     ]);

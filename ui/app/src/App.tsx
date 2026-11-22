@@ -14,6 +14,7 @@ import {
   type Screen,
 } from "./shell";
 import { timeAgo } from "./drafts";
+import { CloseNudge, heldEverywhere } from "./held";
 import { appRoutes } from "./routes";
 import { NARROW, useWidth } from "./shell/useWidth";
 import { readCadence, useBackgroundSync, useFeedRefresh, type SyncCadenceId } from "./sync";
@@ -225,6 +226,26 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   }, [nav.screen]);
 
   const [syncedAt, setSyncedAt] = useState(0);
+  // Changes not pushed when the window closes: ask once (ADR 0062).
+  const [closing, setClosing] = useState<{
+    count: number;
+    sites: string[];
+    busy: boolean;
+    close: () => void;
+  } | null>(null);
+  const beforeClose = useCallback(
+    (close: () => void) => {
+      void heldEverywhere(bridge).then(
+        (list) => {
+          const count = list.reduce((n, x) => n + x.n, 0);
+          if (count === 0) return close();
+          setClosing({ count, sites: list.map((x) => x.siteId), busy: false, close });
+        },
+        () => close(),
+      );
+    },
+    [bridge],
+  );
   const selectSite = useCallback(
     (id: string) => {
       if (nav.dirty) setPendingSite(id);
@@ -391,7 +412,20 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   return (
     <DirtyProvider onChange={setDirty}>
       <ShellContext.Provider value={value}>
-        <WindowCloseGuard bridge={bridge} />
+        <WindowCloseGuard bridge={bridge} beforeClose={beforeClose} />
+        {closing && (
+          <CloseNudge
+            count={closing.count}
+            busy={closing.busy}
+            onKeep={closing.close}
+            onPush={() => {
+              setClosing({ ...closing, busy: true });
+              void Promise.allSettled(closing.sites.map((id) => bridge.pushHeld(id))).then(
+                closing.close,
+              );
+            }}
+          />
+        )}
         <AddSiteProvider bridge={bridge}>
           <Outlet />
         </AddSiteProvider>

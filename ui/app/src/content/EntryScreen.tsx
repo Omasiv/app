@@ -48,6 +48,7 @@ import { EntryOps } from "./EntryOps";
 import { CrossPostCards, statusOf } from "../crosspost";
 import { FediversePanel } from "./FediversePanel";
 import { librarySource } from "../library/source";
+import { notifyHeld } from "../held";
 
 const message = errorText;
 const offlineText = (e: unknown, needs: string) =>
@@ -679,9 +680,11 @@ export function EntryScreen({
           delete: diff.delete,
           body: bodyChanged ? body : undefined,
         });
-        setDeployRev(r.mainRev);
         await load();
-        setStatus(`Saved and published${atprotoNote(r.atproto)}`);
+        notifyHeld();
+        setStatus(
+          `Saved. Not on your site yet — push changes when you're ready.${atprotoNote(r.atproto)}`,
+        );
       },
       "Saving to the published site",
     );
@@ -930,10 +933,9 @@ export function EntryScreen({
                         ? [
                             {
                               label: "Save & publish",
-                              disabled: !dirty || busy || !online,
-                              title: online
-                                ? "Save straight to the published site, without a draft"
-                                : "Saving straight to the published site needs a connection",
+                              disabled: !dirty || busy,
+                              title:
+                                "Save to the published version, without a draft; push changes to put it on your site",
                               onSelect: saveDirect,
                             },
                           ]
@@ -1204,7 +1206,8 @@ export function EntryScreen({
       {confirm === "direct" && (
         <div role="alertdialog" aria-labelledby="pr-direct-title" className="pr-dialog">
           <p id="pr-direct-title">
-            Save straight to the published site? Your changes go live without a draft.
+            Save straight to the published version, without a draft? It goes live when you push
+            changes.
           </p>
           <button type="button" onClick={() => setConfirm("")}>
             Cancel

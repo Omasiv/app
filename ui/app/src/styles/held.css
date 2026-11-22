@@ -1,0 +1,48 @@
+/* Changes waiting to push (ADR 0062): the pill beside the sync status, and its dialog. */
+.pr-held-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 44px;
+  z-index: 5;
+}
+.pr-held-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pr-held-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.pr-held-blocked {
+  border-color: var(--amber);
+}
+.pr-held-what {
+  font-weight: 600;
+}
+.pr-held-msg {
+  grid-column: 1;
+  font-size: 0.9em;
+}
+.pr-held-actions {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pr-held-quiet {
+  font-size: 0.95em;
+  margin: 12px 0 6px;
+}
+.pr-held-confirm,
+.pr-held-discard-all {
+  margin-top: 10px;
+}

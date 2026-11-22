@@ -316,15 +316,15 @@ describe("EntryScreen banners", () => {
     }
   });
 
-  it("offline: Save & publish is off, with the reason", async () => {
+  it("offline: Save & publish still works; the change waits to be pushed", async () => {
     setOnline(false);
     try {
       const { user } = open();
       await user.type(await screen.findByLabelText(/^Title/), "!");
       await user.click(screen.getByRole("button", { name: "More actions" }));
       const btn = screen.getByRole("menuitem", { name: /save (&|and) publish/i });
-      expect(btn).toHaveProperty("disabled", true);
-      expect(btn.getAttribute("title")).toMatch(/needs a connection/i);
+      expect(btn).toHaveProperty("disabled", false);
+      expect(btn.getAttribute("title")).toMatch(/push changes/i);
     } finally {
       setOnline(true);
     }
