@@ -27,6 +27,7 @@ type Server struct {
 	mu           sync.Mutex
 	user, pass   string // both empty = no sign-in needed
 	requests     int
+	pushes       int
 	authAttempts int
 	failPush     bool
 }
@@ -61,8 +62,13 @@ func New(t testing.TB) *Server {
 			http.Error(w, "authentication required", http.StatusUnauthorized)
 			return
 		}
-		if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/git-receive-pack") &&
-			s.takeFailPush() {
+		isPush := r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/git-receive-pack")
+		if isPush {
+			s.mu.Lock()
+			s.pushes++
+			s.mu.Unlock()
+		}
+		if isPush && s.takeFailPush() {
 			http.Error(w, "injected push failure", http.StatusInternalServerError)
 			return
 		}
@@ -145,6 +151,13 @@ func (s *Server) Requests() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.requests
+}
+
+// Pushes returns how many pushes (receive-pack POSTs) the server has received.
+func (s *Server) Pushes() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.pushes
 }
 
 // AuthAttempts returns how many requests carried an Authorization header.

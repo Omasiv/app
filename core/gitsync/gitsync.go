@@ -71,6 +71,10 @@ type Options struct {
 	// keeps every save as a commit, so a file's history is kept (ADR 0032).
 	// Saves already synced are never rewritten either way.
 	SquashSaves bool
+	// HoldMain makes CommitToMain local: commits on the publish branch wait
+	// on this device until PushMain or a Publish sends them in one push
+	// (ADR 0062). Off, every CommitToMain pushes at once.
+	HoldMain bool
 }
 
 // SetSquashSaves changes Options.SquashSaves for later saves. Call it under
@@ -112,7 +116,11 @@ type Change struct {
 	// Touch (drafts only) lists paths the draft claims without changing
 	// them: they join Draft-Touched, so the draft belongs to them and Publish
 	// checks them for conflicts. They are checked like Files when saving.
-	Touch   []string
+	Touch []string
+	// Quiet marks a held publish-branch commit as one the user need not act
+	// on (links written back after a cross-post); it still goes out with the
+	// next push. Ignored without Options.HoldMain.
+	Quiet   bool
 	Message string
 	Author  Author
 }
@@ -211,9 +219,10 @@ func (r *Repo) tracking(branch string) (plumbing.Hash, error) {
 	return ref.Hash(), nil
 }
 
-// MainRev is the last fetched revision of the publish branch.
+// MainRev is the revision of the publish branch readers see: the held local
+// tip when commits are held (Options.HoldMain), else the last fetched one.
 func (r *Repo) MainRev() (string, error) {
-	h, err := r.tracking(r.opts.Branch)
+	h, err := r.effectiveMain()
 	return h.String(), err
 }
 
@@ -228,6 +237,9 @@ func (r *Repo) CommitToMain(ctx context.Context, ch Change) (string, error) {
 	blobs, err := r.writeBlobs(ch.Files)
 	if err != nil {
 		return "", err
+	}
+	if r.holding() {
+		return r.holdOnMain(ch, blobs)
 	}
 	return r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
 		tip, err := r.tracking(r.opts.Branch)
