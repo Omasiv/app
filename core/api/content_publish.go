@@ -172,7 +172,7 @@ func (s *Service) publishNow(
 			}
 			msg = defaultPublishMessage(d.Entry.Path, touched)
 		}
-		rev, err := repo.PublishWithExtra(
+		rev, _, err := repo.PublishWithExtra(
 			ctx,
 			d.Name,
 			d.Rev,
@@ -180,6 +180,7 @@ func (s *Service) publishNow(
 			author,
 			override,
 			markerFiles(site),
+			"",
 		)
 		if err != nil {
 			return draftErr(err, d)

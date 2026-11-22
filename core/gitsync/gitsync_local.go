@@ -185,7 +185,7 @@ func (r *Repo) KeepMine(
 			touched[p] = true
 		}
 	} else {
-		if parent, err = r.tracking(r.opts.Branch); err != nil {
+		if parent, err = r.effectiveMain(); err != nil {
 			return "", err
 		}
 		base = parent

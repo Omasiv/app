@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/go-git/go-git/v6/plumbing"
+	"github.com/go-git/go-git/v6/plumbing/object"
 )
 
 const (
@@ -56,7 +57,7 @@ func (r *Repo) SaveDraft(ctx context.Context, name string, ch Change) (string, e
 	case ch.Base == "" && exists:
 		return "", &ConflictError{Kind: ConflictExists, Msg: "draft " + name + " already exists"}
 	case ch.Base == "":
-		if parent, err = r.tracking(r.opts.Branch); err != nil {
+		if parent, err = r.effectiveMain(); err != nil {
 			return "", err
 		}
 		base = parent
@@ -172,39 +173,93 @@ func (r *Repo) PublishWith(
 	author Author,
 	override map[string][]byte,
 ) (string, error) {
-	return r.PublishWithExtra(ctx, name, rev, message, author, override, nil)
+	rev2, _, err := r.PublishWithExtra(ctx, name, rev, message, author, override, nil, "")
+	return rev2, err
+}
+
+// PublishInfo says what else a publish sent.
+type PublishInfo struct {
+	// PushedHeld is how many held publish-branch commits (Options.HoldMain)
+	// went out in the same push.
+	PushedHeld int
 }
 
 // PublishWithExtra is PublishWith that also writes files the draft does not touch (a build marker, say):
 // they are added to the squash commit as they are, with no conflict check, and a nil value deletes the path.
+//
+// With Options.HoldMain the push also carries the held publish-branch
+// commits (ADR 0062): all of them when heldUpto is "", else those up to and
+// including heldUpto. They are replayed onto the host's tip first if it
+// moved; a clash refuses the whole publish (ErrConflict, the clashing held
+// commits Blocked). Held commits after heldUpto stay held, rebuilt on top of
+// the published tip.
 func (r *Repo) PublishWithExtra(
 	ctx context.Context,
 	name, rev, message string,
 	author Author,
 	override, add map[string][]byte,
-) (string, error) {
+	heldUpto string,
+) (string, PublishInfo, error) {
+	var info PublishInfo
 	branch := r.draftBranch(name)
 	extra, err := r.writeBlobs(r.scope(Change{Files: override}).Files)
 	if err != nil {
-		return "", err
+		return "", info, err
 	}
 	added, err := r.writeBlobs(r.scope(Change{Files: add}).Files)
 	if err != nil {
-		return "", err
+		return "", info, err
 	}
+	chain, err := r.heldChain()
+	if err != nil {
+		return "", info, err
+	}
+	_, synced, _, err := r.mainTips()
+	if err != nil {
+		return "", info, err
+	}
+	prefix, rest := chain, []*object.Commit(nil)
+	if heldUpto != "" {
+		upto := plumbing.NewHash(heldUpto)
+		for i, c := range chain {
+			if c.Hash == upto {
+				prefix, rest = chain[:i+1], chain[i+1:]
+			}
+		}
+	}
+	var b rebuilt
 	rev2, err := r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
 		dt, err := r.seenDraft(name, rev)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
 		}
 		draft := dt.effective()
-		tip, err := r.tracking(r.opts.Branch)
+		host, err := r.tracking(r.opts.Branch)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
+		}
+		tip := host
+		b = rebuilt{mapping: map[plumbing.Hash]plumbing.Hash{}}
+		if len(prefix) > 0 {
+			if b, err = r.rebuild(prefix, synced, host, plumbing.ZeroHash, nil); err != nil {
+				return plumbing.ZeroHash, nil, err
+			}
+			if len(b.conflict) > 0 {
+				if err := r.markBlocked(b.conflict); err != nil {
+					return plumbing.ZeroHash, nil, err
+				}
+				return plumbing.ZeroHash, nil, r.clashError(b)
+			}
+			tip = b.tip
 		}
 		base, touched, err := r.draftMeta(draft)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
+		}
+		if n, ok := b.mapping[base]; ok {
+			base = n
+		} else {
+			base = r.resolveHeld(base)
 		}
 		if err := r.ensureCommit(ctx, base); err != nil {
 			return plumbing.ZeroHash, nil, err
@@ -231,16 +286,59 @@ func (r *Repo) PublishWithExtra(
 			blobs[p] = h
 		}
 		c, err := r.commitOn(tip, blobs, message, author)
-		refs := []pushRef{{r.opts.Branch, tip, c}}
+		refs := []pushRef{{r.opts.Branch, host, c}}
 		if dt.hasRemote { // a draft never pushed has no host branch to delete
 			refs = append(refs, pushRef{branch, dt.remote, plumbing.ZeroHash})
 		}
 		return c, refs, err
 	})
 	if err != nil {
-		return "", err
+		return "", info, err
 	}
-	return rev2, r.dropLocal(name)
+	info.PushedHeld = len(prefix)
+	if len(prefix) > 0 {
+		if err := r.afterHeldPublish(prefix, rest, b.mapping, plumbing.NewHash(rev2)); err != nil {
+			return rev2, info, err
+		}
+	}
+	return rev2, info, r.dropLocal(name)
+}
+
+// afterHeldPublish updates the held state once prefix went out in a publish
+// whose new host tip is published: rest is rebuilt on top of it, or, if it
+// clashes with what was published, kept as it is (built on the last prefix
+// commit) for the next push to report.
+func (r *Repo) afterHeldPublish(
+	prefix, rest []*object.Commit,
+	mapping map[plumbing.Hash]plumbing.Hash,
+	published plumbing.Hash,
+) error {
+	if err := r.remember(mapping); err != nil {
+		return err
+	}
+	if len(rest) == 0 {
+		return r.forgetHeld()
+	}
+	for _, c := range prefix {
+		if err := r.removeRef(plumbing.ReferenceName(mainQuietRefs + c.Hash.String())); err != nil {
+			return err
+		}
+	}
+	last := prefix[len(prefix)-1].Hash
+	b, err := r.rebuild(rest, last, published, plumbing.ZeroHash, nil)
+	if err != nil {
+		return err
+	}
+	if len(b.conflict) > 0 {
+		return r.setRef(mainSyncedRef, last)
+	}
+	if err := r.remember(b.mapping); err != nil {
+		return err
+	}
+	if err := r.setRef(mainSyncedRef, published); err != nil {
+		return err
+	}
+	return r.setRef(mainLocalRef, b.tip)
 }
 
 // DiscardDraft deletes draft name, leased on rev, the tip the caller saw: its
@@ -292,7 +390,7 @@ func (r *Repo) RestartDraft(
 			return plumbing.ZeroHash, nil, err
 		}
 		draft := dt.effective()
-		tip, err := r.tracking(r.opts.Branch)
+		tip, err := r.effectiveMain()
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
 		}
@@ -460,11 +558,11 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 // ConflictPath. It never uses the network; a draft whose base commit this
 // clone does not hold is reported as not behind (Publish checks for real).
 func (r *Repo) DraftBehind(d DraftInfo) (bool, error) {
-	base := plumbing.NewHash(d.Base)
+	base := r.resolveHeld(plumbing.NewHash(d.Base))
 	if _, err := r.r.CommitObject(base); err != nil {
 		return false, nil
 	}
-	tip, err := r.tracking(r.opts.Branch)
+	tip, err := r.effectiveMain()
 	if err != nil {
 		return false, err
 	}
