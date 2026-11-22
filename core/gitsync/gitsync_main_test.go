@@ -425,3 +425,17 @@ func TestFetchMarksClashingHeld(t *testing.T) {
 		t.Fatalf("held change lost: %q", got)
 	}
 }
+
+func TestSameContentOnHostIsNotAClash(t *testing.T) {
+	s, url := seed(t)
+	a := heldDevice(t, url, "")
+	b := device(t, url)
+	commitMain(t, a, heldPath, "same\n", "a edit")
+	commitMain(t, b, heldPath, "same\n", "b edit")
+	if _, err := a.PushMain(context.Background(), nil); err != nil {
+		t.Fatalf("PushMain: %v", err)
+	}
+	if got := serverFile(t, s, serverMain(t, s.Dir("site")), heldPath); got != "same" {
+		t.Fatalf("host has %q", got)
+	}
+}

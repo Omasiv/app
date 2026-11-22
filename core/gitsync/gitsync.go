@@ -36,6 +36,9 @@ const (
 	ConflictPath ConflictKind = "path"
 	// ConflictExists: a new draft's branch already exists.
 	ConflictExists ConflictKind = "exists"
+	// ConflictHeld: a held publish-branch commit (ADR 0062) changes a path the
+	// host changed too; settle it with ResolveHeld.
+	ConflictHeld ConflictKind = "held"
 )
 
 // ConflictError is the ErrConflict every refused write returns.

@@ -234,3 +234,16 @@ func pushHeld(t *testing.T, s *Service, siteID string) {
 		t.Fatalf("PushHeld: %v", err)
 	}
 }
+
+func TestPublishWithHeldClashSaysHeld(t *testing.T) {
+	_, url, s, site := contentSite(t)
+	ctx := context.Background()
+	directTitle(t, s, site.ID, "content/posts/nodate.md", "Mine")
+	other := otherDevice(t, url)
+	if _, err := other.CommitToMain(ctx, gitChangeOn(t, other, "content/posts/nodate.md", "---\ntitle: Theirs\n---\n")); err != nil {
+		t.Fatal(err)
+	}
+	d := editHello(t, s, site.ID, "Published")
+	_, err := s.Publish(ctx, site.ID, d, PublishOptions{})
+	wantConflict(t, err, ConflictHeld)
+}

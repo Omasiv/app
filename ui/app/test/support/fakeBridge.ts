@@ -2552,7 +2552,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const blocked = h.find((c) => c.blocked?.length);
       if (blocked)
         throw new Error(
-          `[conflict:path:${blocked.blocked![0]}] ${blocked.blocked![0]} changed remotely`,
+          `[conflict:held:${blocked.blocked![0]}] ${blocked.blocked![0]} changed remotely`,
         );
       const pushed = h.length;
       held[siteId] = [];

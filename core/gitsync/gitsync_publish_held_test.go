@@ -92,8 +92,9 @@ func TestPublishBlockedByHeldConflict(t *testing.T) {
 	_, _, err := a.PublishWithExtra(
 		context.Background(), "posts/hello", rev, "Publish hello", who("desktop"), nil, nil, "",
 	)
-	if !errors.Is(err, gitsync.ErrConflict) {
-		t.Fatalf("err = %v, want ErrConflict", err)
+	var ce *gitsync.ConflictError
+	if !errors.As(err, &ce) || ce.Kind != gitsync.ConflictHeld {
+		t.Fatalf("err = %v, want a held-change ConflictError", err)
 	}
 	if serverMain(t, s.Dir("site")) != tip {
 		t.Fatal("host changed")

@@ -24,6 +24,9 @@ const (
 	ConflictPath ConflictKind = "path"
 	// ConflictHasDraft: a direct save to an entry that has a draft.
 	ConflictHasDraft ConflictKind = "has-draft"
+	// ConflictHeld: a change waiting to be pushed (ADR 0062) clashes with the
+	// host; settle it in Push changes (ResolveHeld), then try again.
+	ConflictHeld ConflictKind = "held"
 )
 
 // ConflictError is ErrConflict with its kind. Its message ends with a tag
@@ -48,6 +51,12 @@ func conflictErr(err error, p string) error {
 		return authErr(err)
 	}
 	switch ce.Kind {
+	case gitsync.ConflictHeld:
+		return &ConflictError{
+			Kind: ConflictHeld,
+			Path: ce.Path,
+			Msg:  ce.Path + " also changed on the host; settle it in Push changes first",
+		}
 	case gitsync.ConflictPath:
 		return &ConflictError{
 			Kind: ConflictPath,

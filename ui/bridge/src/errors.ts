@@ -3,8 +3,9 @@
  * - "stale": the draft or entry changed elsewhere since it was opened; reload.
  * - "path": the publish branch changed the entry's file; choose a version.
  * - "has-draft": a direct save to an entry that has a draft.
+ * - "held": a change waiting to be pushed clashes with the host; settle it in Push changes.
  */
-export type ConflictKind = "stale" | "path" | "has-draft";
+export type ConflictKind = "stale" | "path" | "has-draft" | "held";
 
 export interface ConflictInfo {
   kind: ConflictKind;
@@ -12,7 +13,7 @@ export interface ConflictInfo {
   path: string;
 }
 
-const conflictTag = /\s*\[conflict:(stale|path|has-draft):([^\]]*)\]\s*$/;
+const conflictTag = /\s*\[conflict:(stale|path|has-draft|held):([^\]]*)\]\s*$/;
 
 const unboundTag = /\s*\[media-unbound:([^\]]*)\]\s*$/;
 

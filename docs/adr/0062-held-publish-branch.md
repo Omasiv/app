@@ -28,4 +28,7 @@ A "local checkout mode" (system git on a folder the user already has) was consid
 - Held work lives only on this device until pushed. Another device doesn't see it.
 - A clash with another device surfaces at push time, not save time.
 - Each fetch with held work does a small local rebuild.
+- Quiet links alone don't trigger the quit nudge, so a link written back after a cross-post can stay on the device until the next Push changes or Publish (which always carry it). Until then another device doesn't see the record in the entry's frontmatter.
+- A held clash during Publish is its own conflict kind (`held`): the publish stops and says to settle it in Push changes. A host that already has a held commit's exact content is not a clash.
+- While a clash is unresolved, nothing is rebased: readers see the site as it was before the other device's change.
 - Not done: a per-site "push at once" setting (add it if a site without CI asks); a toast after each settings save (the pill shows instead); `LinkPending` after a link write-back now only happens on a local write failure, which no test reaches.

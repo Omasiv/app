@@ -61,6 +61,9 @@ func (r *Repo) mainTips() (local, synced plumbing.Hash, ok bool, err error) {
 		return plumbing.ZeroHash, plumbing.ZeroHash, false, err
 	}
 	s, err := r.r.Reference(mainSyncedRef, true)
+	if errors.Is(err, plumbing.ErrReferenceNotFound) {
+		return plumbing.ZeroHash, plumbing.ZeroHash, false, nil
+	}
 	if err != nil {
 		return plumbing.ZeroHash, plumbing.ZeroHash, false, err
 	}
@@ -272,6 +275,28 @@ func (r *Repo) overlap(a, b plumbing.Hash, paths []string) ([]string, error) {
 	return out, nil
 }
 
+// differentFrom keeps the paths whose entry differs between commits a and b:
+// a host that already has a held commit's exact content does not clash with
+// it (another device made the same change, or an earlier push of this one
+// left the held refs behind).
+func (r *Repo) differentFrom(a, b plumbing.Hash, paths []string) ([]string, error) {
+	var out []string
+	for _, p := range paths {
+		x, err := r.entry(a, p)
+		if err != nil {
+			return nil, err
+		}
+		y, err := r.entry(b, p)
+		if err != nil {
+			return nil, err
+		}
+		if x != y {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
 // rebuilt is a held chain rebuilt onto another base.
 type rebuilt struct {
 	tip      plumbing.Hash
@@ -314,6 +339,9 @@ func (r *Repo) rebuild(
 			if err != nil {
 				return out, err
 			}
+			if clash, err = r.differentFrom(c.Hash, onto, clash); err != nil {
+				return out, err
+			}
 			if len(clash) > 0 {
 				out.conflict[c.Hash] = true
 				if out.first == "" {
@@ -350,7 +378,7 @@ func (r *Repo) rebuild(
 // clashError is the conflict a rebuild with clashes reports.
 func (r *Repo) clashError(b rebuilt) error {
 	return r.unscope(&ConflictError{
-		Kind: ConflictPath,
+		Kind: ConflictHeld,
 		Path: b.first,
 		Msg: fmt.Sprintf(
 			"%s changed remotely; %d waiting change(s) clash",
@@ -437,15 +465,19 @@ func (r *Repo) resolveHeld(h plumbing.Hash) plumbing.Hash {
 // forgetHeld clears the held state after the chain reached the host (or was
 // thrown away). The old → new map stays: drafts may still point at it.
 func (r *Repo) forgetHeld() error {
+	// The chain first: if a later step fails, nothing reads as held any more.
+	if err := r.removeRef(mainLocalRef); err != nil {
+		return err
+	}
+	if err := r.removeRef(mainSyncedRef); err != nil {
+		return err
+	}
 	for _, ns := range []string{mainQuietRefs, mainMineRefs, mainBlockedRefs} {
 		if err := r.clearNS(ns); err != nil {
 			return err
 		}
 	}
-	if err := r.removeRef(mainLocalRef); err != nil {
-		return err
-	}
-	return r.removeRef(mainSyncedRef)
+	return nil
 }
 
 // rebaseHeld moves the held chain on top of the host's tip after a fetch, so

@@ -165,7 +165,7 @@ func TestSaveDirectUnsyncedMain(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := s.PushHeld(context.Background(), site.ID)
-	wantConflict(t, err, ConflictPath)
+	wantConflict(t, err, ConflictHeld)
 	if held, _ := s.ListHeld(site.ID); len(held) != 1 || len(held[0].Blocked) != 1 {
 		t.Fatalf("ListHeld = %+v", held)
 	}
