@@ -115,6 +115,7 @@ func TestSaveDirectOneField(t *testing.T) {
 		t.Fatalf("SaveDirect = %+v, %v", r, err)
 	}
 	want := "---\ntitle: Direct\ndate: 2026-01-05\n# a comment\ntags: [a, b]\n---\n\nHello body.\n"
+	pushHeld(t, s, site.ID)
 	if got := onServer(t, srv, "main", helloPath); got != want {
 		t.Fatalf("main =\n%q\nwant\n%q", got, want)
 	}
@@ -155,12 +156,19 @@ func TestSaveDirectUnsyncedMain(t *testing.T) {
 	writeFile(t, w, "content/posts/nodate.md", theirs)
 	cli(t, w, "commit", "-am", "edit on main")
 	cli(t, w, "push", "origin", "HEAD:main")
-	_, err := s.SaveDirect(
+	// The save is held on this device (ADR 0062); the clash shows when it is pushed.
+	if _, err := s.SaveDirect(
 		context.Background(),
 		site.ID,
 		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Mine"}},
-	)
+	); err != nil {
+		t.Fatal(err)
+	}
+	_, err := s.PushHeld(context.Background(), site.ID)
 	wantConflict(t, err, ConflictPath)
+	if held, _ := s.ListHeld(site.ID); len(held) != 1 || len(held[0].Blocked) != 1 {
+		t.Fatalf("ListHeld = %+v", held)
+	}
 	if onServer(t, srv, "main", e.Ref.Path) != theirs {
 		t.Fatal("main overwritten")
 	}

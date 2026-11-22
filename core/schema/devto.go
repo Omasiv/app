@@ -199,7 +199,12 @@ func loadDevto(site fs.FS, s *Schema) error {
 		return err
 	}
 	if d.Key == CrosspostKey {
-		return fmt.Errorf("%w: %s: key %q is reserved for cross-post skips", ErrConfig, DevtoFile, d.Key)
+		return fmt.Errorf(
+			"%w: %s: key %q is reserved for cross-post skips",
+			ErrConfig,
+			DevtoFile,
+			d.Key,
+		)
 	}
 	if o := s.KeyOwner(d.Key, "devto"); o != "" {
 		return fmt.Errorf("%w: %s: key %q is already the %s key", ErrConfig, DevtoFile, d.Key, o)

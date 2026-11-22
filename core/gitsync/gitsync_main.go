@@ -352,7 +352,11 @@ func (r *Repo) clashError(b rebuilt) error {
 	return r.unscope(&ConflictError{
 		Kind: ConflictPath,
 		Path: b.first,
-		Msg:  fmt.Sprintf("%s changed remotely; %d waiting change(s) clash", b.first, len(b.conflict)),
+		Msg: fmt.Sprintf(
+			"%s changed remotely; %d waiting change(s) clash",
+			b.first,
+			len(b.conflict),
+		),
 	})
 }
 
@@ -444,6 +448,48 @@ func (r *Repo) forgetHeld() error {
 	return r.removeRef(mainSyncedRef)
 }
 
+// rebaseHeld moves the held chain on top of the host's tip after a fetch, so
+// readers see other devices' changes under the held ones. If a held commit
+// clashes with them, nothing moves and the clashing commits are marked
+// Blocked for the user to resolve.
+func (r *Repo) rebaseHeld() error {
+	if !r.holding() {
+		return nil
+	}
+	chain, err := r.heldChain()
+	if err != nil || len(chain) == 0 {
+		return err
+	}
+	_, synced, _, err := r.mainTips()
+	if err != nil {
+		return err
+	}
+	tip, err := r.tracking(r.opts.Branch)
+	if err != nil || tip == synced {
+		return err
+	}
+	b, err := r.rebuild(chain, synced, tip, plumbing.ZeroHash, nil)
+	if err != nil {
+		return err
+	}
+	if len(b.conflict) > 0 {
+		return r.markBlocked(b.conflict)
+	}
+	if err := r.remember(b.mapping); err != nil {
+		return err
+	}
+	if err := r.clearNS(mainBlockedRefs); err != nil {
+		return err
+	}
+	if err := r.clearNS(mainMineRefs); err != nil {
+		return err
+	}
+	if err := r.setRef(mainSyncedRef, tip); err != nil {
+		return err
+	}
+	return r.setRef(mainLocalRef, b.tip)
+}
+
 // PushMain sends every held commit on the publish branch to the host in one
 // push, after a fetch. If the host moved, the held commits are replayed on
 // top of it; one whose paths also changed there blocks the push (ErrConflict,
@@ -452,20 +498,23 @@ func (r *Repo) forgetHeld() error {
 // for the deploy marker. With nothing held it returns "" without a network
 // call. It returns the host's new tip.
 func (r *Repo) PushMain(ctx context.Context, extra map[string][]byte) (string, error) {
-	chain, err := r.heldChain()
-	if err != nil || len(chain) == 0 {
+	if chain, err := r.heldChain(); err != nil || len(chain) == 0 {
 		return "", err
 	}
 	extraBlobs, err := r.writeBlobs(r.scope(Change{Files: extra}).Files)
 	if err != nil {
 		return "", err
 	}
-	_, synced, _, err := r.mainTips()
-	if err != nil {
-		return "", err
-	}
 	var b rebuilt
 	rev, err := r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
+		chain, err := r.heldChain() // after the fetch, which rebased it
+		if err != nil {
+			return plumbing.ZeroHash, nil, err
+		}
+		_, synced, _, err := r.mainTips()
+		if err != nil {
+			return plumbing.ZeroHash, nil, err
+		}
 		tip, err := r.tracking(r.opts.Branch)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err

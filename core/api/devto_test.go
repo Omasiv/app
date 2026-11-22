@@ -45,7 +45,12 @@ func devtoSite(
 }
 
 // publishWithBody publishes the hello entry with a title and body.
-func publishWithBody(t *testing.T, s *Service, id, title, body string, fields map[string]any) PublishResult {
+func publishWithBody(
+	t *testing.T,
+	s *Service,
+	id, title, body string,
+	fields map[string]any,
+) PublishResult {
 	t.Helper()
 	e := open(t, s, id, "posts", helloPath)
 	f := map[string]any{"title": title}
@@ -111,7 +116,8 @@ func TestDevtoAutoPostsADraftOnPublishOnce(t *testing.T) {
 		t.Fatalf("%d articles", n)
 	}
 	e := open(t, s, site.ID, "posts", helloPath)
-	if m, _ := e.Fields["devto"].(map[string]any); m["url"] != a[0].URL || e.Fields["title"] != "Second" {
+	if m, _ := e.Fields["devto"].(map[string]any); m["url"] != a[0].URL ||
+		e.Fields["title"] != "Second" {
 		t.Fatalf("the link is saved beside the other fields: %+v", e.Fields)
 	}
 }
@@ -148,7 +154,10 @@ func TestDevtoAskModePostsByHandOnce(t *testing.T) {
 	if err != nil || p.URL == "" || p.ID != 1 {
 		t.Fatalf("post = %+v, %v", p, err)
 	}
-	if _, err := s.PostEntryToDevto(ctx, site.ID, helloRef); !errors.Is(err, ErrDevtoAlreadyPosted) {
+	if _, err := s.PostEntryToDevto(ctx, site.ID, helloRef); !errors.Is(
+		err,
+		ErrDevtoAlreadyPosted,
+	) {
 		t.Fatalf("second post: %v", err)
 	}
 }

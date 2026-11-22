@@ -64,7 +64,12 @@ func TestDevtoRoundTrip(t *testing.T) {
 
 func TestDevtoRefusals(t *testing.T) {
 	cases := map[string]string{
-		"http site":    strings.Replace(devtoOK, "url: https://example.com/", "url: http://example.com/", 1),
+		"http site": strings.Replace(
+			devtoOK,
+			"url: https://example.com/",
+			"url: http://example.com/",
+			1,
+		),
 		"no site url":  strings.Replace(devtoOK, "url: https://example.com/\n", "", 1),
 		"post mode":    strings.Replace(devtoOK, "post: auto", "post: always", 1),
 		"collection":   strings.Replace(devtoOK, "notes:", "nope:", 1),

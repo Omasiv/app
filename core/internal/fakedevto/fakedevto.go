@@ -102,8 +102,13 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 				Tags        json.RawMessage `json:"tags"`
 			} `json:"article"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&in); err != nil || strings.TrimSpace(in.Article.Title) == "" {
-			http.Error(w, `{"error":"title can't be blank","status":422}`, http.StatusUnprocessableEntity)
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil ||
+			strings.TrimSpace(in.Article.Title) == "" {
+			http.Error(
+				w,
+				`{"error":"title can't be blank","status":422}`,
+				http.StatusUnprocessableEntity,
+			)
 			return
 		}
 		a := Article{

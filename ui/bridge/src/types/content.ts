@@ -216,6 +216,8 @@ export interface PublishResult {
   crosspost?: CrossOutcome[];
   /** No connection: nothing was published yet. The request is kept and the next sync carries it out; mainRev is empty. */
   queued?: boolean;
+  /** How many waiting changes (ADR 0062) went out in the same push. */
+  pushedHeld?: number;
 }
 export interface PublishOptions {
   /** true opts the entry in (explicit collections), false opts it out; absent keeps the entry's own setting. */

@@ -7,6 +7,8 @@ export interface SiteSummary {
   branch: string;
   /** ISO 8601 time of the last successful sync. */
   lastSync: string;
+  /** Changes to the published site waiting for Push changes (ADR 0062), not counting links written back after cross-posts. */
+  held?: number;
   /** The account whose token is used; left out for a site with no sign-in. */
   accountId?: string;
   /** S3 media target name → storage identity ID, on this device. */

@@ -77,6 +77,8 @@ type PublishResult struct {
 	// request is kept and the next sync carries it out (ADR 0032); MainRev is
 	// empty.
 	Queued bool `json:"queued,omitempty"`
+	// PushedHeld is how many waiting changes (ADR 0062) went out in the same push.
+	PushedHeld int `json:"pushedHeld,omitempty"`
 }
 
 // DirectResult is what SaveDirect did.
@@ -172,7 +174,7 @@ func (s *Service) publishNow(
 			}
 			msg = defaultPublishMessage(d.Entry.Path, touched)
 		}
-		rev, _, err := repo.PublishWithExtra(
+		rev, info, err := repo.PublishWithExtra(
 			ctx,
 			d.Name,
 			d.Rev,
@@ -180,12 +182,12 @@ func (s *Service) publishNow(
 			author,
 			override,
 			markerFiles(site),
-			"",
+			opts.heldUpto,
 		)
 		if err != nil {
 			return draftErr(err, d)
 		}
-		out = PublishResult{MainRev: rev, Entry: d.Entry}
+		out = PublishResult{MainRev: rev, Entry: d.Entry, PushedHeld: info.PushedHeld}
 		if plan.willPut() {
 			out.Atproto = s.putDocument(ctx, plan)
 		}
@@ -367,7 +369,7 @@ func (s *Service) SaveDirect(
 				}
 			}
 			rev, err := repo.CommitToMain(ctx, gitsync.Change{
-				Base: mainRev, Files: withMarker(map[string][]byte{p: data}, site),
+				Base: mainRev, Files: map[string][]byte{p: data},
 				Message: "Update " + p, Author: author,
 			})
 			if err != nil {

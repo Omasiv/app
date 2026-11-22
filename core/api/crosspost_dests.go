@@ -266,7 +266,10 @@ func (f fediverseDest) preview(
 		return CrossPreview{}, err
 	}
 	r := f.rules() // the instance's own limit needs the network; the defaults stand in
-	return textPreview(f, fediverse.BuildText(e.coll.Template, e.template, r.limit, r.linkChars)), nil
+	return textPreview(
+		f,
+		fediverse.BuildText(e.coll.Template, e.template, r.limit, r.linkChars),
+	), nil
 }
 
 func (m micropubDest) preview(

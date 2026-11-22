@@ -63,7 +63,8 @@ func (s *Service) PreviewCrosspost(
 				info, ok := dest.describe(s, c)
 				// JSON frontmatter can't take the link, so the entry is never posted (as crossState says).
 				if readOnly := doc != nil && doc.Set(info.key, info.probe) != nil; !ok || !postsOn(info.Mode) ||
-					info.Post != nil || readOnly {
+					info.Post != nil ||
+					readOnly {
 					continue
 				}
 				pv, err := dest.preview(s, repo, tree, d.Entry)

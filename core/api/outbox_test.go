@@ -266,7 +266,12 @@ func TestAHandMadePostRefusesWhileTheOutboxHoldsTheEntry(t *testing.T) {
 	if !ok {
 		t.Fatal("no claim")
 	}
-	_, err := s.PostEntryToFediverse(context.Background(), site.ID, helloRef, FediversePostInput{Text: "x"})
+	_, err := s.PostEntryToFediverse(
+		context.Background(),
+		site.ID,
+		helloRef,
+		FediversePostInput{Text: "x"},
+	)
 	release()
 	if !errors.Is(err, ErrPostBusy) || len(masto.Posts()) != 0 {
 		t.Fatalf("err = %v, posts %d", err, len(masto.Posts()))

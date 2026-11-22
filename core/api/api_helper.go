@@ -36,6 +36,7 @@ func (s *Service) gitOptions(site SiteSummary) gitsync.Options {
 		Credentials: s.credentials(
 			site.AccountID,
 		), SquashSaves: site.SaveHistory == SaveHistorySquash,
+		HoldMain: true, // ADR 0062: publish-branch writes wait for Push changes or Publish
 	}
 }
 

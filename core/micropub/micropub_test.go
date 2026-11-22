@@ -55,7 +55,8 @@ func TestCreateWithoutNameOrTags(t *testing.T) {
 func TestCreateAccepted(t *testing.T) {
 	fake := fakemicropub.New()
 	fake.Accepted = true
-	if loc, err := newClient(fake, fakemicropub.Token).Create(context.Background(), micropub.Entry{Content: "x"}); err != nil || loc == "" {
+	if loc, err := newClient(fake, fakemicropub.Token).Create(context.Background(), micropub.Entry{Content: "x"}); err != nil ||
+		loc == "" {
 		t.Fatalf("202 = %q, %v", loc, err)
 	}
 }
@@ -63,11 +64,17 @@ func TestCreateAccepted(t *testing.T) {
 func TestCreateRefusedAndNoLocation(t *testing.T) {
 	fake := fakemicropub.New()
 	ctx := context.Background()
-	if _, err := newClient(fake, "wrong").Create(ctx, micropub.Entry{Content: "x"}); !errors.Is(err, micropub.ErrUnauthorized) {
+	if _, err := newClient(fake, "wrong").Create(ctx, micropub.Entry{Content: "x"}); !errors.Is(
+		err,
+		micropub.ErrUnauthorized,
+	) {
 		t.Fatalf("refused: %v", err)
 	}
 	fake.NoLocation = true
-	if _, err := newClient(fake, fakemicropub.Token).Create(ctx, micropub.Entry{Content: "x"}); !errors.Is(err, micropub.ErrNoLocation) {
+	if _, err := newClient(fake, fakemicropub.Token).Create(ctx, micropub.Entry{Content: "x"}); !errors.Is(
+		err,
+		micropub.ErrNoLocation,
+	) {
 		t.Fatalf("no Location: %v", err)
 	}
 	if len(fake.Posts()) != 1 {

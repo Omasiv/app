@@ -133,7 +133,7 @@ import type {
   SiteFile,
 } from "./types/schema";
 import type { PreviewPage, PreviewStatus } from "./types/preview";
-import type { QueueStatus } from "./types/queue";
+import type { HeldChange, PushHeldResult, QueueStatus } from "./types/queue";
 import type {
   DeployHostInfo,
   DeployHostLink,
@@ -364,6 +364,14 @@ export interface Bridge {
   queueCount(siteId: string): Promise<number>;
   /** Drops a queue item: a waiting publish is forgotten (the draft stays); a draft's unsynced saves are thrown away. Ask the user first. */
   discardQueued(siteId: string, id: string): Promise<void>;
+  /** Changes to the published site waiting on this device (ADR 0062), oldest first. No network. */
+  listHeld(siteId: string): Promise<HeldChange[]>;
+  /** Sends every waiting change in one push (one build). Rejects with a tagged conflict when one clashes with the host, or offline. */
+  pushHeld(siteId: string): Promise<PushHeldResult>;
+  /** Throws away one waiting change by rev, or all with "all". Ask the user first. */
+  discardHeld(siteId: string, rev: string): Promise<void>;
+  /** Settles a waiting change that clashes with the host: "mine" writes it over the host's version at the next push, "theirs" throws it away. */
+  resolveHeld(siteId: string, rev: string, keep: "mine" | "theirs"): Promise<void>;
   /** Tries again now: a blocked or failed publish is made waiting again, then the site syncs. */
   retryQueued(siteId: string, id: string): Promise<SyncResult>;
   /** Settles a draft whose saves are blocked: "theirs" drops the saves on this device; "mine" keeps them on top of the host's version, and the next sync sends them. */

@@ -14,6 +14,7 @@ export interface QueueRowProps {
 const WHAT: Record<QueueItem["kind"], string> = {
   save: "Saved on this device, not synced yet",
   publish: "Will publish when you're back online",
+  held: "Not on your site yet: push changes when you're ready",
 };
 
 /** One thing waiting for the host. */

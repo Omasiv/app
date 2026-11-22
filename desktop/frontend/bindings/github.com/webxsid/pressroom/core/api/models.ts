@@ -4303,6 +4303,77 @@ export class HealthSnapshot {
 }
 
 /**
+ * HeldChange is one change on the publish branch that is not on the host yet.
+ */
+export class HeldChange {
+    "rev": string;
+    "message": string;
+    "paths": string[];
+
+    /**
+     * what each path is, for people: an entry's title, "SEO settings"
+     */
+    "labels": string[];
+    "at": string;
+
+    /**
+     * Quiet: a link written back after a cross-post. It goes with the next
+     * push, but is not counted in SiteSummary.Held.
+     */
+    "quiet": boolean;
+
+    /**
+     * Blocked lists paths that also changed on the host; resolve with
+     * ResolveHeld before pushing.
+     */
+    "blocked"?: string[];
+
+    /** Creates a new HeldChange instance. */
+    constructor($$source: Partial<HeldChange> = {}) {
+        if (!("rev" in $$source)) {
+            this["rev"] = "";
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+        if (!("paths" in $$source)) {
+            this["paths"] = [];
+        }
+        if (!("labels" in $$source)) {
+            this["labels"] = [];
+        }
+        if (!("at" in $$source)) {
+            this["at"] = "0001-01-01T00:00:00.000Z";
+        }
+        if (!("quiet" in $$source)) {
+            this["quiet"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HeldChange instance from a string or object.
+     */
+    static createFrom($$source: any = {}): HeldChange {
+        const $$createField2_0 = $$createType16;
+        const $$createField3_0 = $$createType16;
+        const $$createField6_0 = $$createType16;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("paths" in $$parsedSource) {
+            $$parsedSource["paths"] = $$createField2_0($$parsedSource["paths"]);
+        }
+        if ("labels" in $$parsedSource) {
+            $$parsedSource["labels"] = $$createField3_0($$parsedSource["labels"]);
+        }
+        if ("blocked" in $$parsedSource) {
+            $$parsedSource["blocked"] = $$createField6_0($$parsedSource["blocked"]);
+        }
+        return new HeldChange($$parsedSource as Partial<HeldChange>);
+    }
+}
+
+/**
  * Highlight is a passage kept from a saved item.
  */
 export class Highlight {
@@ -6437,6 +6508,11 @@ export class PublishResult {
      */
     "queued"?: boolean;
 
+    /**
+     * PushedHeld is how many waiting changes (ADR 0062) went out in the same push.
+     */
+    "pushedHeld"?: number;
+
     /** Creates a new PublishResult instance. */
     constructor($$source: Partial<PublishResult> = {}) {
         if (!("mainRev" in $$source)) {
@@ -6467,6 +6543,41 @@ export class PublishResult {
             $$parsedSource["crosspost"] = $$createField3_0($$parsedSource["crosspost"]);
         }
         return new PublishResult($$parsedSource as Partial<PublishResult>);
+    }
+}
+
+/**
+ * PushHeldResult is what PushHeld sent.
+ */
+export class PushHeldResult {
+    /**
+     * the host's new publish-branch tip; "" when nothing was waiting
+     */
+    "rev": string;
+
+    /**
+     * how many changes went out
+     */
+    "pushed": number;
+
+    /** Creates a new PushHeldResult instance. */
+    constructor($$source: Partial<PushHeldResult> = {}) {
+        if (!("rev" in $$source)) {
+            this["rev"] = "";
+        }
+        if (!("pushed" in $$source)) {
+            this["pushed"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PushHeldResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PushHeldResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PushHeldResult($$parsedSource as Partial<PushHeldResult>);
     }
 }
 
@@ -7615,6 +7726,13 @@ export class SiteSummary {
      */
     "deployHost"?: DeployHostLink | null;
 
+    /**
+     * Held is how many changes to the publish branch wait on this device for
+     * Push changes or a Publish (ADR 0062), not counting quiet ones (links
+     * written back after a cross-post). Filled in by ListSites.
+     */
+    "held": number;
+
     /** Creates a new SiteSummary instance. */
     constructor($$source: Partial<SiteSummary> = {}) {
         if (!("id" in $$source)) {
@@ -7637,6 +7755,9 @@ export class SiteSummary {
         }
         if (!("saveHistory" in $$source)) {
             this["saveHistory"] = "";
+        }
+        if (!("held" in $$source)) {
+            this["held"] = 0;
         }
 
         Object.assign(this, $$source);

@@ -366,7 +366,7 @@ func (s *Service) PostToBluesky(
 				)
 			}
 			data := doc.Bytes()
-			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{e.path: data}, Message: "Post " + e.path + " to Bluesky", Author: author}); err != nil {
+			if _, err := repo.CommitToMain(ctx, gitsync.Change{Quiet: true, Base: mainRev, Files: map[string][]byte{e.path: data}, Message: "Post " + e.path + " to Bluesky", Author: author}); err != nil {
 				return fmt.Errorf(
 					"posted (%s), but the entry could not be updated: %w",
 					out.URL,

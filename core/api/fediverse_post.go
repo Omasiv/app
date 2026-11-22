@@ -338,7 +338,7 @@ func (s *Service) PostEntryToFediverse(
 					err,
 				)
 			}
-			if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{e.path: doc.Bytes()}, Message: "Post " + e.path + " to the fediverse", Author: author}); err != nil {
+			if _, err := repo.CommitToMain(ctx, gitsync.Change{Quiet: true, Base: mainRev, Files: map[string][]byte{e.path: doc.Bytes()}, Message: "Post " + e.path + " to the fediverse", Author: author}); err != nil {
 				return fmt.Errorf(
 					"posted (%s), but the entry could not be updated: %w",
 					out.URL,

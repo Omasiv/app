@@ -73,6 +73,7 @@ func TestFediverseSaveWritesFileOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	pushHeld(t, s, site.ID)
 	if got := commitCount(t, srv); got != before+1 {
 		t.Fatalf("commits %d -> %d, want one", before, got)
 	}
@@ -93,6 +94,7 @@ func TestFediverseSaveWritesFileOnce(t *testing.T) {
 	if err := s.DisableFediverse(ctx, site.ID); err != nil {
 		t.Fatal(err)
 	}
+	pushHeld(t, s, site.ID)
 	if onServer(t, srv, "main", schema.FediverseFile) != "" {
 		t.Fatal("file not removed")
 	}
@@ -154,6 +156,7 @@ func TestFediverseInvalidFileReportsProblemAndOffersDisable(t *testing.T) {
 	if err := s.DisableFediverse(context.Background(), site.ID); err != nil {
 		t.Fatal(err)
 	}
+	pushHeld(t, s, site.ID)
 	if onServer(t, srv, "main", schema.FediverseFile) != "" {
 		t.Fatal("invalid file not removed")
 	}

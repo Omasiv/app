@@ -63,16 +63,26 @@ func TestMicropubRoundTrip(t *testing.T) {
 func TestMicropubRefusals(t *testing.T) {
 	cases := map[string]string{
 		"http endpoint": strings.Replace(micropubOK, "https://micro", "http://micro", 1),
-		"no endpoint":   strings.Replace(micropubOK, "endpoint: https://micro.example.com/micropub\n", "", 1),
-		"http site":     strings.Replace(micropubOK, "url: https://example.com/", "url: http://example.com/", 1),
-		"no site url":   strings.Replace(micropubOK, "url: https://example.com/\n", "", 1),
-		"post mode":     strings.Replace(micropubOK, "post: auto", "post: always", 1),
-		"collection":    strings.Replace(micropubOK, "notes:", "nope:", 1),
-		"bad token":     strings.Replace(micropubOK, "{body}", "{nope}", 1),
-		"no pattern":    strings.Replace(micropubOK, `url: "/blog/{slug}/", `, "", 1),
-		"reserved key":  micropubOK + "key: crosspost\n",
-		"bad key":       micropubOK + "key: \"bad key\"\n",
-		"title flag":    strings.Replace(micropubOK, "title: true", "title: maybe", 1),
+		"no endpoint": strings.Replace(
+			micropubOK,
+			"endpoint: https://micro.example.com/micropub\n",
+			"",
+			1,
+		),
+		"http site": strings.Replace(
+			micropubOK,
+			"url: https://example.com/",
+			"url: http://example.com/",
+			1,
+		),
+		"no site url":  strings.Replace(micropubOK, "url: https://example.com/\n", "", 1),
+		"post mode":    strings.Replace(micropubOK, "post: auto", "post: always", 1),
+		"collection":   strings.Replace(micropubOK, "notes:", "nope:", 1),
+		"bad token":    strings.Replace(micropubOK, "{body}", "{nope}", 1),
+		"no pattern":   strings.Replace(micropubOK, `url: "/blog/{slug}/", `, "", 1),
+		"reserved key": micropubOK + "key: crosspost\n",
+		"bad key":      micropubOK + "key: \"bad key\"\n",
+		"title flag":   strings.Replace(micropubOK, "title: true", "title: maybe", 1),
 	}
 	for name, cfg := range cases {
 		if s, _ := Load(micropubSite(cfg)); s.Micropub != nil || s.MicropubError == "" {

@@ -28,6 +28,7 @@ func TestSaveSEO(t *testing.T) {
 	if got.Sitemap.State != "on" || got.Robots.State != "own" {
 		t.Fatalf("after = %+v", got)
 	}
+	pushHeld(t, s, site.ID)
 	if onServer(t, srv, "main", "robots.txt") == "" {
 		t.Fatal("robots.txt not committed")
 	}

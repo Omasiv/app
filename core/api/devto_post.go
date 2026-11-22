@@ -237,7 +237,10 @@ func (s *Service) PostEntryToDevto(
 				)
 			}
 			if url, id := s.devtoPending(siteID, e.path); url != "" {
-				out = DevtoPost{URL: url, ID: id} // dev.to has the article; only its link is missing
+				out = DevtoPost{
+					URL: url,
+					ID:  id,
+				} // dev.to has the article; only its link is missing
 			} else {
 				c, err := s.devtoClient()
 				if err != nil {
@@ -261,9 +264,14 @@ func (s *Service) PostEntryToDevto(
 				return err
 			}
 			if err := doc.Set(e.settings.Key, map[string]any{"url": out.URL, "id": out.ID}); err != nil {
-				return fmt.Errorf("posted (%s), but the entry could not be updated: %w", out.URL, err)
+				return fmt.Errorf(
+					"posted (%s), but the entry could not be updated: %w",
+					out.URL,
+					err,
+				)
 			}
 			if _, err := repo.CommitToMain(ctx, gitsync.Change{
+				Quiet:   true,
 				Base:    mainRev,
 				Files:   map[string][]byte{e.path: doc.Bytes()},
 				Message: "Post " + e.path + " to dev.to",

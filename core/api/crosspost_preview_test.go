@@ -53,7 +53,8 @@ func TestCountCrosspostTextFindsTheOverage(t *testing.T) {
 	if err != nil || c.Limit != 300 || c.Count != 341 || c.Over != 41 {
 		t.Fatalf("count = %+v, %v", c, err)
 	}
-	if c, _ := s.CountCrosspostText("micropub", strings.Repeat("x", 9000)); c.Limit != 0 || c.Over != 0 {
+	if c, _ := s.CountCrosspostText("micropub", strings.Repeat("x", 9000)); c.Limit != 0 ||
+		c.Over != 0 {
 		t.Fatalf("micropub has no limit: %+v", c)
 	}
 	if _, err := s.CountCrosspostText("nope", "x"); err == nil {
@@ -73,7 +74,13 @@ func TestPreviewCrosspostSignedOutAndSkipped(t *testing.T) {
 	_, _, masto, s, site := crossSite(t, schema.BlueskyPostExplicit, schema.FediversePostAuto)
 	masto.Revoke()
 	publishTitle(t, s, site.ID, "Out", nil) // the failed post is how this device finds out
-	d := draftOf(t, s, site.ID, "Out again", map[string]any{"crosspost": map[string]any{"bluesky": false}})
+	d := draftOf(
+		t,
+		s,
+		site.ID,
+		"Out again",
+		map[string]any{"crosspost": map[string]any{"bluesky": false}},
+	)
 	got := previewOf(t, s, site.ID, d)
 	if got["fediverse"].Blocked != "signedout" || !got["bluesky"].Skipped {
 		t.Fatalf("preview = %+v", got)
@@ -119,7 +126,8 @@ func TestPreviewCrosspostDevtoIsTheWholeArticle(t *testing.T) {
 		Body: ptr("intro\n\n{{< youtube abc >}}\n"),
 	}).Draft
 	p := previewOf(t, s, site.ID, d)["devto"]
-	if !p.Whole || p.Limit != 0 || len(p.Warnings) != 1 || !strings.Contains(p.Warnings[0], "youtube") {
+	if !p.Whole || p.Limit != 0 || len(p.Warnings) != 1 ||
+		!strings.Contains(p.Warnings[0], "youtube") {
 		t.Fatalf("preview = %+v", p)
 	}
 }

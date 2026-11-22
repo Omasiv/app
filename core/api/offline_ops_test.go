@@ -71,17 +71,22 @@ func TestWhatNeedsAConnectionSaysOffline(t *testing.T) {
 			t.Errorf("%s offline = %v, want ErrOffline", name, err)
 		}
 	}
-	_, err = s.SaveDirect(
+	// Direct and settings saves wait on this device (ADR 0062).
+	if _, err = s.SaveDirect(
 		ctx,
 		site.ID,
 		EntryEdit{Ref: h.Ref, Base: h.Base, Fields: map[string]any{"title": "Direct"}},
-	)
-	offline("SaveDirect", err)
+	); err != nil {
+		t.Errorf("SaveDirect offline = %v, want it held", err)
+	}
 	offline("DiscardDraft of a pushed draft", s.DiscardDraft(ctx, site.ID, d))
 	_, err = s.GetEntryAt(ctx, site.ID, h.Ref, "0123456789012345678901234567890123456789")
 	offline("GetEntryAt", err)
-	_, err = s.SaveCollections(ctx, site.ID, edit)
-	offline("SaveCollections", err)
+	if _, err = s.SaveCollections(ctx, site.ID, edit); err != nil {
+		t.Errorf("SaveCollections offline = %v, want it held", err)
+	}
+	_, err = s.PushHeld(ctx, site.ID)
+	offline("PushHeld", err)
 	// And a publish waits instead of failing.
 	if res, err := s.Publish(ctx, site.ID, d, PublishOptions{}); err != nil || !res.Queued {
 		t.Errorf("Publish offline = %+v, %v", res, err)

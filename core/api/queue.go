@@ -28,6 +28,9 @@ type publishRequest struct {
 	At     time.Time      `json:"at"`
 	State  string         `json:"state"` // "waiting", "blocked" (needs the user) or "failed"
 	Reason string         `json:"reason,omitempty"`
+	// HeldUpto is the newest waiting change when the publish was asked for
+	// (gitsync.HeldNone if none): the publish carries only those (ADR 0062).
+	HeldUpto string `json:"heldUpto,omitempty"`
 }
 
 // QueueItem is one thing not on the host yet.
@@ -117,10 +120,12 @@ const maxRequests = 200
 // queuePublish records a publish to carry out later; one per draft.
 func (s *Service) queuePublish(siteID string, d DraftRef, opts PublishOptions) error {
 	title := strings.TrimSuffix(filepath.Base(d.Entry.Path), filepath.Ext(d.Entry.Path))
+	upto := gitsync.HeldNone
 	_ = s.withSiteRepo(
 		siteID,
 		"queue publish",
 		func(repo *gitsync.Repo, _ string, site fs.FS) error {
+			upto = heldTip(repo)
 			sums, err := draftSummaries(repo, site)
 			for _, sum := range sums {
 				if err == nil && sum.Draft.Name == d.Name && sum.Title != "" {
@@ -145,7 +150,9 @@ func (s *Service) queuePublish(siteID string, d DraftRef, opts PublishOptions) e
 		}
 		return append(
 			out,
-			publishRequest{Draft: d, Opts: opts, Title: title, At: s.now(), State: "waiting"},
+			publishRequest{
+				Draft: d, Opts: opts, Title: title, At: s.now(), State: "waiting", HeldUpto: upto,
+			},
 		), nil
 	})
 }
@@ -205,7 +212,9 @@ func (s *Service) runPublishRequests(ctx context.Context, siteID string) ([]stri
 			continue
 		}
 		if err == nil {
-			_, err = s.publishAndCross(ctx, siteID, r.Draft, r.Opts)
+			opts := r.Opts
+			opts.heldUpto = r.HeldUpto
+			_, err = s.publishAndCross(ctx, siteID, r.Draft, opts)
 		}
 		var ce *ConflictError
 		switch {
@@ -281,6 +290,13 @@ func (s *Service) ListQueue(siteID string) (QueueStatus, error) {
 				out.Items = append(out.Items, QueueItem{
 					ID: "publish:" + r.Draft.Name, Kind: "publish", Draft: r.Draft.Name, Entry: r.Draft.Entry,
 					Title: r.Title, State: r.State, Reason: r.Reason, Since: r.At,
+				})
+			}
+			if held, err := repo.HeldMain(); err == nil && len(held) > 0 {
+				out.Items = append(out.Items, QueueItem{
+					ID: "held", Kind: "held", State: "waiting", Since: held[len(held)-1].At,
+					Title: fmt.Sprintf("%d %s waiting to push", len(held),
+						map[bool]string{true: "change", false: "changes"}[len(held) == 1]),
 				})
 			}
 			for _, d := range sums {

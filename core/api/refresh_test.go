@@ -170,7 +170,8 @@ func signedInSite(t *testing.T) (*githubWorld, Account, SiteSummary) {
 func TestSaveGitHubAccount(t *testing.T) {
 	w := githubSeed(t)
 	a := githubAccount(t, w, "octocat", 42)
-	if a.Host != w.host || a.Kind != hosts.GitHub || a.Auth != AuthGitHubApp || a.Username != "octocat" ||
+	if a.Host != w.host || a.Kind != hosts.GitHub || a.Auth != AuthGitHubApp ||
+		a.Username != "octocat" ||
 		a.RemoteID != "42" ||
 		a.Label != "octocat@"+w.host ||
 		len(a.ID) != 16 {

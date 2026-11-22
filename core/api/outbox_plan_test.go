@@ -23,7 +23,12 @@ func TestPlanCrosspostCountsWhatIsLeftOut(t *testing.T) {
 		t.Fatal(err)
 	}
 	e = open(t, s, site.ID, "posts", tripRef.Path)
-	save(t, s, site.ID, EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Edited"}})
+	save(
+		t,
+		s,
+		site.ID,
+		EntryEdit{Ref: e.Ref, Base: e.Base, Fields: map[string]any{"title": "Edited"}},
+	)
 
 	plan, err := s.PlanCrosspost(ctx, site.ID, []EntryRef{helloRef, crlfRef, tripRef}, nil)
 	if err != nil {

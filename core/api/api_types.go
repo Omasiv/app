@@ -48,6 +48,10 @@ type SiteSummary struct {
 	// DeployHost is the hosting project this site deploys to, for build status and logs (ADR 0052).
 	// This device only. See LinkDeployHost.
 	DeployHost *DeployHostLink `json:"deployHost,omitempty"`
+	// Held is how many changes to the publish branch wait on this device for
+	// Push changes or a Publish (ADR 0062), not counting quiet ones (links
+	// written back after a cross-post). Filled in by ListSites.
+	Held int `json:"held"`
 }
 
 // Save history modes.

@@ -55,7 +55,11 @@ type micropubEntry struct {
 // A Micropub post in progress: the address the server gave a new post, kept on
 // this device (in the same file as the fediverse's pending posts) until the
 // entry has its link. A retry then writes only the link and never posts again.
-func micropubPendingID(siteID, path string) string { return "micropub\x00" + siteID + "\x00" + path }
+func micropubPendingID(
+	siteID, path string,
+) string {
+	return "micropub\x00" + siteID + "\x00" + path
+}
 
 func (s *Service) micropubPendingURL(siteID, path string) string {
 	s.mu.Lock()
@@ -273,9 +277,14 @@ func (s *Service) PostEntryToMicropub(
 				return err
 			}
 			if err := doc.Set(e.settings.Key, map[string]any{"url": out.URL}); err != nil {
-				return fmt.Errorf("posted (%s), but the entry could not be updated: %w", out.URL, err)
+				return fmt.Errorf(
+					"posted (%s), but the entry could not be updated: %w",
+					out.URL,
+					err,
+				)
 			}
 			if _, err := repo.CommitToMain(ctx, gitsync.Change{
+				Quiet:   true,
 				Base:    mainRev,
 				Files:   map[string][]byte{e.path: doc.Bytes()},
 				Message: "Post " + e.path + " to Micropub",

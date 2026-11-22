@@ -433,6 +433,7 @@ func TestUploadMediaCommitsToMain(t *testing.T) {
 		t.Fatalf("ref = %+v", r)
 	}
 	syncUp(t, s, site.ID)
+	pushHeld(t, s, site.ID)
 	if server("main", r.Path) == "" {
 		t.Fatal("the image is not on main")
 	}
@@ -564,6 +565,7 @@ func TestImageEditKeepsTheOriginal(t *testing.T) {
 		t.Fatalf("second edit = %+v, %v", e2, err)
 	}
 	syncUp(t, s, site.ID)
+	pushHeld(t, s, site.ID)
 	for _, f := range []string{up.Path, w.Path, e1.Path, e2.Path} {
 		if server("main", f) == "" {
 			t.Errorf("%s is not on main", f)
@@ -718,8 +720,12 @@ func TestAttachmentDraftAndLibrary(t *testing.T) {
 		site.ID,
 		MediaFileUpload{Name: "table.CSV", Data: data, Attachment: true},
 	)
-	if err != nil || ref.Draft != nil || server("main", ref.Path) != string(data) {
+	if err != nil || ref.Draft != nil {
 		t.Fatalf("library attachment = %+v, %v", ref, err)
+	}
+	pushHeld(t, s, site.ID)
+	if server("main", ref.Path) != string(data) {
+		t.Fatalf("library attachment not on main: %+v", ref)
 	}
 }
 

@@ -177,6 +177,9 @@ func (r *Repo) PublishWith(
 	return rev2, err
 }
 
+// HeldNone, as PublishWithExtra's heldUpto, sends none of the held commits.
+const HeldNone = "none"
+
 // PublishInfo says what else a publish sent.
 type PublishInfo struct {
 	// PushedHeld is how many held publish-branch commits (Options.HoldMain)
@@ -210,25 +213,14 @@ func (r *Repo) PublishWithExtra(
 	if err != nil {
 		return "", info, err
 	}
-	chain, err := r.heldChain()
-	if err != nil {
-		return "", info, err
-	}
-	_, synced, _, err := r.mainTips()
-	if err != nil {
-		return "", info, err
-	}
-	prefix, rest := chain, []*object.Commit(nil)
-	if heldUpto != "" {
-		upto := plumbing.NewHash(heldUpto)
-		for i, c := range chain {
-			if c.Hash == upto {
-				prefix, rest = chain[:i+1], chain[i+1:]
-			}
-		}
-	}
 	var b rebuilt
+	var prefix, rest []*object.Commit
 	rev2, err := r.pushLoop(ctx, func() (plumbing.Hash, []pushRef, error) {
+		var synced plumbing.Hash
+		var err error
+		if prefix, rest, synced, err = r.heldSplit(heldUpto); err != nil { // after the fetch's rebase
+			return plumbing.ZeroHash, nil, err
+		}
 		dt, err := r.seenDraft(name, rev)
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
@@ -256,11 +248,9 @@ func (r *Repo) PublishWithExtra(
 		if err != nil {
 			return plumbing.ZeroHash, nil, err
 		}
-		if n, ok := b.mapping[base]; ok {
-			base = n
-		} else {
-			base = r.resolveHeld(base)
-		}
+		// base stays the commit the draft was started from, even when it was a
+		// held commit since rebuilt or discarded: the object is still here, and
+		// its version of the draft's paths is what the user edited.
 		if err := r.ensureCommit(ctx, base); err != nil {
 			return plumbing.ZeroHash, nil, err
 		}
@@ -296,12 +286,40 @@ func (r *Repo) PublishWithExtra(
 		return "", info, err
 	}
 	info.PushedHeld = len(prefix)
-	if len(prefix) > 0 {
+	if len(prefix) > 0 || len(rest) > 0 {
 		if err := r.afterHeldPublish(prefix, rest, b.mapping, plumbing.NewHash(rev2)); err != nil {
 			return rev2, info, err
 		}
 	}
 	return rev2, info, r.dropLocal(name)
+}
+
+// heldSplit splits the held chain at heldUpto ("" = all of it is the
+// prefix; HeldNone or a change no longer held = none of it), and returns the
+// host tip it is built on.
+func (r *Repo) heldSplit(
+	heldUpto string,
+) (prefix, rest []*object.Commit, synced plumbing.Hash, err error) {
+	chain, err := r.heldChain()
+	if err != nil {
+		return nil, nil, plumbing.ZeroHash, err
+	}
+	if _, synced, _, err = r.mainTips(); err != nil {
+		return nil, nil, plumbing.ZeroHash, err
+	}
+	if heldUpto == "" {
+		return chain, nil, synced, nil
+	}
+	prefix, rest = nil, chain
+	if plumbing.IsHash(heldUpto) {
+		upto := r.resolveHeld(plumbing.NewHash(heldUpto))
+		for i, c := range chain {
+			if c.Hash == upto {
+				prefix, rest = chain[:i+1], chain[i+1:]
+			}
+		}
+	}
+	return prefix, rest, synced, nil
 }
 
 // afterHeldPublish updates the held state once prefix went out in a publish
@@ -324,7 +342,13 @@ func (r *Repo) afterHeldPublish(
 			return err
 		}
 	}
-	last := prefix[len(prefix)-1].Hash
+	_, last, _, err := r.mainTips()
+	if err != nil {
+		return err
+	}
+	if len(prefix) > 0 {
+		last = prefix[len(prefix)-1].Hash
+	}
 	b, err := r.rebuild(rest, last, published, plumbing.ZeroHash, nil)
 	if err != nil {
 		return err
@@ -558,7 +582,7 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 // ConflictPath. It never uses the network; a draft whose base commit this
 // clone does not hold is reported as not behind (Publish checks for real).
 func (r *Repo) DraftBehind(d DraftInfo) (bool, error) {
-	base := r.resolveHeld(plumbing.NewHash(d.Base))
+	base := plumbing.NewHash(d.Base)
 	if _, err := r.r.CommitObject(base); err != nil {
 		return false, nil
 	}

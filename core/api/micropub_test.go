@@ -103,9 +103,13 @@ func TestMicropubAutoPostsOnPublishOnce(t *testing.T) {
 }
 
 func TestMicropubSendsTitleAndTagsWhenAsked(t *testing.T) {
-	fake, s, site, _ := micropubSite(t, schema.MicropubPostAuto, func(c *schema.MicropubCollection) {
-		c.Title, c.Tags, c.Template = true, true, "{body}"
-	})
+	fake, s, site, _ := micropubSite(
+		t,
+		schema.MicropubPostAuto,
+		func(c *schema.MicropubCollection) {
+			c.Title, c.Tags, c.Template = true, true, "{body}"
+		},
+	)
 	publishTitle(t, s, site.ID, "A title", map[string]any{"tags": []any{"go", "film"}})
 	p := fake.Posts()
 	if len(p) != 1 || p[0].Name != "A title" || strings.Join(p[0].Categories, ",") != "go,film" {
@@ -131,7 +135,10 @@ func TestMicropubAskModePostsByHandOnce(t *testing.T) {
 	if err != nil || p.URL == "" || fake.Posts()[0].Content != "Hand written" {
 		t.Fatalf("post = %+v, %v", p, err)
 	}
-	if _, err := s.PostEntryToMicropub(ctx, site.ID, helloRef, MicropubPostInput{Text: "again"}); !errors.Is(err, ErrMicropubAlreadyPosted) {
+	if _, err := s.PostEntryToMicropub(ctx, site.ID, helloRef, MicropubPostInput{Text: "again"}); !errors.Is(
+		err,
+		ErrMicropubAlreadyPosted,
+	) {
 		t.Fatalf("second post: %v", err)
 	}
 }

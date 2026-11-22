@@ -66,6 +66,7 @@ func TestFeed(t *testing.T) {
 	if err != nil || got.Settings.Limit != 12 {
 		t.Fatalf("save = %+v, %v", got, err)
 	}
+	pushHeld(t, s, site.ID)
 	if f := onServer(t, srv, "main", "hugo.toml"); f != cfg+"services = { rss = { limit = 12 } }\n" {
 		t.Fatalf("hugo.toml:\n%s", f)
 	}

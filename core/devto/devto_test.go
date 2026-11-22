@@ -61,7 +61,10 @@ func TestCreatePublished(t *testing.T) {
 func TestCreateErrors(t *testing.T) {
 	ctx := context.Background()
 	fake := fakedevto.New()
-	if _, err := client(fake, "wrong").Create(ctx, art, false); !errors.Is(err, devto.ErrUnauthorized) {
+	if _, err := client(fake, "wrong").Create(ctx, art, false); !errors.Is(
+		err,
+		devto.ErrUnauthorized,
+	) {
 		t.Errorf("refused key: %v", err)
 	}
 	blank := art
@@ -71,7 +74,10 @@ func TestCreateErrors(t *testing.T) {
 		t.Errorf("a 422 should say so: %v", err)
 	}
 	fake.NoURL = true
-	if _, err := client(fake, fakedevto.Key).Create(ctx, art, false); !errors.Is(err, devto.ErrNoURL) {
+	if _, err := client(fake, fakedevto.Key).Create(ctx, art, false); !errors.Is(
+		err,
+		devto.ErrNoURL,
+	) {
 		t.Errorf("no url: %v", err)
 	}
 	if len(fake.Articles()) != 1 {

@@ -205,7 +205,7 @@ func (r *Repo) Fetch(ctx context.Context) error {
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
 		return fmt.Errorf("gitsync: fetch: %w", auth.err(err))
 	}
-	return nil
+	return r.rebaseHeld()
 }
 
 func (r *Repo) tracking(branch string) (plumbing.Hash, error) {

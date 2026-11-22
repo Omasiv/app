@@ -165,7 +165,9 @@ func (s *Service) RemoveMicropub(id string) error {
 		return ErrNotFound
 	}
 	s.mu.Lock()
-	users := s.sitesUsingLocked(func(site SiteSummary) bool { return site.MicropubEndpoint == x.Endpoint })
+	users := s.sitesUsingLocked(
+		func(site SiteSummary) bool { return site.MicropubEndpoint == x.Endpoint },
+	)
 	s.mu.Unlock()
 	if len(users) > 0 {
 		return fmt.Errorf(

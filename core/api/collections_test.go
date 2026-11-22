@@ -59,6 +59,7 @@ func TestSaveCollections(t *testing.T) {
 		got.Collections[1].Name != "notes" {
 		t.Fatalf("schema = %+v", got.Collections)
 	}
+	pushHeld(t, s, site.ID)
 	file := onServer(t, srv, "main", "pressroom.yml")
 	if !strings.HasPrefix(file, "version: 1\ncollections:\n  - name: articles\n") ||
 		!strings.Contains(file, "{name: summary, type: text}") ||
@@ -107,6 +108,7 @@ func TestSaveCollectionsWritesPressroomForInferredSites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	pushHeld(t, s, site.ID)
 	if got.Source != schema.SourcePressroom || onServer(t, srv, "main", "pressroom.yml") == "" {
 		t.Fatalf("source = %s", got.Source)
 	}
@@ -124,6 +126,7 @@ func TestSaveCollectionsFollowsAtproto(t *testing.T) {
 	if _, err := s.SaveCollections(ctx, site.ID, CollectionsEdit{Seen: sc.Collections, Collections: e}); err != nil {
 		t.Fatal(err)
 	}
+	pushHeld(t, s, site.ID)
 	if f := main(schema.AtprotoFile); !strings.Contains(f, "articles:") ||
 		strings.Contains(f, "posts:") {
 		t.Fatalf("atproto settings:\n%s", f)

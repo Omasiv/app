@@ -76,6 +76,7 @@ func TestPostToBluesky(t *testing.T) {
 	if rec["text"] != p.Text+" "+p.Link || embed["uri"] != p.Link || rec["facets"] == nil {
 		t.Fatalf("post record = %v", rec)
 	}
+	pushHeld(t, s, site.ID)
 	if !strings.Contains(main(helloPath), "bluesky:\n") ||
 		!strings.Contains(main(helloPath), post.URI) {
 		t.Fatalf("entry not updated:\n%s", main(helloPath))

@@ -60,6 +60,7 @@ import type {
   ExternalCheckStatus,
   Option,
   PreviewStatus,
+  HeldChange,
   QueueItem,
   QueueStatus,
   SyncResult,
@@ -209,6 +210,8 @@ export type FakeBridge = Bridge & {
   setOffline(on: boolean): void;
   /** Replaces the queue listQueue returns for a site (default: the publishes waiting, derived). */
   setQueue(siteId: string, queue: QueueStatus): void;
+  /** Replaces the site's waiting changes (ADR 0062); saveDirect adds to them, pushHeld and publish send them. */
+  setHeld(siteId: string, held: HeldChange[]): void;
   /** What validateEntry returns for an entry (by path); default: no issues. */
   setValidation(path: string, issues: FieldIssue[]): void;
   /** What checkDraft returns for a draft's entry (default: nothing to fix). */
@@ -545,6 +548,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const unsynced = new Set<string>(); // "<site>:<draft>": saved on this device, not sent to the host yet
   let offline = false;
   const queues: Record<string, QueueStatus> = {};
+  const held: Record<string, HeldChange[]> = {};
+  const heldOf = (siteId: string) => (held[siteId] ??= []);
+  const visibleHeld = (siteId: string) => heldOf(siteId).filter((h) => !h.quiet).length;
   const requests: Record<
     string,
     { draft: DraftRef; opts?: PublishOptions; title: string; at: string }[]
@@ -1201,6 +1207,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     listSites: async () =>
       clone(sites).map((s) => ({
         ...s,
+        ...(visibleHeld(s.id) ? { held: visibleHeld(s.id) } : {}),
         saveHistory: saveHistory[s.id] ?? s.saveHistory ?? "each",
         ...(liveUrls[s.id] ? { liveUrl: liveUrls[s.id] } : {}),
       })),
@@ -2521,7 +2528,51 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         state: "waiting",
         since: r.at,
       }));
+      const h = heldOf(siteId);
+      if (h.length)
+        items.push({
+          id: "held",
+          kind: "held",
+          draft: "",
+          entry: { collection: "", path: "" },
+          title: `${h.length} ${h.length === 1 ? "change" : "changes"} waiting to push`,
+          state: "waiting",
+          since: h[h.length - 1]!.at,
+        });
       return { items, offline, needsSignIn: false };
+    },
+    listHeld: async (siteId) => {
+      site(siteId);
+      return clone(heldOf(siteId));
+    },
+    pushHeld: async (siteId) => {
+      site(siteId);
+      if (offline) throw new Error("[offline] You're offline. Pushing changes needs a connection.");
+      const h = heldOf(siteId);
+      const blocked = h.find((c) => c.blocked?.length);
+      if (blocked)
+        throw new Error(
+          `[conflict:path:${blocked.blocked![0]}] ${blocked.blocked![0]} changed remotely`,
+        );
+      const pushed = h.length;
+      held[siteId] = [];
+      if (pushed) bumpMain();
+      return { rev: pushed ? mainRev : "", pushed };
+    },
+    discardHeld: async (siteId, rev) => {
+      site(siteId);
+      held[siteId] = rev === "all" ? [] : heldOf(siteId).filter((h) => h.rev !== rev);
+    },
+    resolveHeld: async (siteId, rev, keep) => {
+      site(siteId);
+      held[siteId] =
+        keep === "theirs"
+          ? heldOf(siteId).filter((h) => h.rev !== rev)
+          : heldOf(siteId).map((h) => {
+              if (h.rev !== rev) return h;
+              const { blocked: _b, ...rest } = h;
+              return rest;
+            });
     },
     queueCount: async (siteId) => (await bridge.listQueue(siteId)).items.length,
     discardQueued: async (siteId, id) => {
@@ -3184,11 +3235,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         opts?.crosspostText,
         opts?.crosspostAsk,
       );
+      const pushedHeld = heldOf(siteId).length;
+      held[siteId] = [];
       return {
         mainRev,
         entry: clone(d.entry.ref),
         ...(outcome ? { atproto: outcome } : {}),
         ...(crosspost.length ? { crosspost } : {}),
+        ...(pushedHeld ? { pushedHeld } : {}),
       };
     },
     getEntryAtproto: async (siteId, ref) => {
@@ -3646,6 +3700,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       main[siteId][path] = next;
       record(siteId, path, next, `Update ${path}`);
       bumpMain();
+      heldOf(siteId).push({
+        rev: mainRev,
+        message: `Update ${path}`,
+        paths: [path],
+        labels: [String(next.fields["title"] ?? path)],
+        at: now(),
+        quiet: false,
+      });
       return { mainRev, changed: true };
     },
     addMedia: async (siteId, up) => {
@@ -4276,6 +4338,9 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   };
   bridge.setQueue = (siteId, q) => {
     queues[siteId] = clone(q);
+  };
+  bridge.setHeld = (siteId, h) => {
+    held[siteId] = clone(h);
   };
   bridge.setValidation = (path, issues) => {
     validations[path] = clone(issues);

@@ -257,7 +257,8 @@ func (s *Service) autoCrosspost(
 	var out []CrossOutcome
 	for _, d := range st.Destinations {
 		asked := d.Mode == schema.FediversePostExplicit && slices.Contains(ask, d.ID)
-		if (d.Mode != schema.FediversePostAuto && !asked) || (d.Skipped && !asked) || d.Post != nil {
+		if (d.Mode != schema.FediversePostAuto && !asked) || (d.Skipped && !asked) ||
+			d.Post != nil {
 			continue
 		}
 		switch d.State {
@@ -269,7 +270,10 @@ func (s *Service) autoCrosspost(
 				continue
 			}
 			dest, _ := destByID(d.ID)
-			out = append(out, dest.post(withClaim(ctx), s, siteID, ref, st.infos[d.ID], texts[d.ID]))
+			out = append(
+				out,
+				dest.post(withClaim(ctx), s, siteID, ref, st.infos[d.ID], texts[d.ID]),
+			)
 			release()
 		}
 	}
@@ -283,7 +287,12 @@ func crossFail(dest string, err error) CrossOutcome {
 		errors.Is(err, ErrMicropubNoSession) || errors.Is(err, ErrDevtoNoSession) {
 		return CrossOutcome{Dest: dest, State: "signedout"}
 	}
-	return CrossOutcome{Dest: dest, State: "failed", Detail: err.Error(), offline: isNetworkError(err)}
+	return CrossOutcome{
+		Dest:    dest,
+		State:   "failed",
+		Detail:  err.Error(),
+		offline: isNetworkError(err),
+	}
 }
 
 // blueskyURL is a post's address on bsky.app, from its record URI ("" if it is not one).

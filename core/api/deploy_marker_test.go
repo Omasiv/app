@@ -48,6 +48,7 @@ func TestBuildMarkerShowsWhenTheLiveSiteCatchesUp(t *testing.T) {
 	if m, err = s.SaveBuildMarker(ctx, site.ID, true); err != nil || !m.On {
 		t.Fatalf("turn on = %+v, %v", m, err)
 	}
+	pushHeld(t, s, site.ID)
 	first := feed.MarkerToken([]byte(onServer(t, srv, "main", m.File)))
 	if first == "" {
 		t.Fatalf("no token committed: %q", onServer(t, srv, "main", m.File))

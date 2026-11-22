@@ -385,3 +385,43 @@ func atoi(t *testing.T, s string) int {
 	}
 	return n
 }
+
+func TestFetchRebasesHeldOntoHost(t *testing.T) {
+	_, url := seed(t)
+	a := heldDevice(t, url, "")
+	b := device(t, url)
+	commitMain(t, a, heldPath, "mine\n", "a edit")
+	commitMain(t, b, "content/posts/post-2.md", "theirs\n", "b edit")
+	if err := a.Fetch(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	rev, _ := a.MainRev()
+	if got, _ := a.ReadFile(rev, "content/posts/post-2.md"); string(got) != "theirs\n" {
+		t.Fatalf("the host's newer change is hidden while work is held: %q", got)
+	}
+	if got, _ := a.ReadFile(rev, heldPath); string(got) != "mine\n" {
+		t.Fatalf("held change lost: %q", got)
+	}
+	if held, _ := a.HeldMain(); len(held) != 1 || held[0].Message != "a edit" {
+		t.Fatalf("HeldMain = %+v", held)
+	}
+}
+
+func TestFetchMarksClashingHeld(t *testing.T) {
+	_, url := seed(t)
+	a := heldDevice(t, url, "")
+	b := device(t, url)
+	commitMain(t, a, heldPath, "mine\n", "a edit")
+	commitMain(t, b, heldPath, "theirs\n", "b edit")
+	if err := a.Fetch(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	held, _ := a.HeldMain()
+	if len(held) != 1 || len(held[0].Blocked) != 1 {
+		t.Fatalf("HeldMain = %+v", held)
+	}
+	rev, _ := a.MainRev()
+	if got, _ := a.ReadFile(rev, heldPath); string(got) != "mine\n" {
+		t.Fatalf("held change lost: %q", got)
+	}
+}

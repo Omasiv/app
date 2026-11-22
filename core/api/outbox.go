@@ -217,7 +217,9 @@ func withClaim(ctx context.Context) context.Context {
 }
 
 // ErrPostBusy: another send (the Outbox or a publish) is posting this entry there right now.
-var ErrPostBusy = errors.New("api: this entry is being posted there right now; try again in a moment")
+var ErrPostBusy = errors.New(
+	"api: this entry is being posted there right now; try again in a moment",
+)
 
 // claimFor takes the claim for a hand-made post unless the caller holds it already.
 func (s *Service) claimFor(

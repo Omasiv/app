@@ -31,6 +31,7 @@ func TestBlueskySaveWritesFileOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	pushHeld(t, s, site.ID)
 	if got := commitCount(t, srv); got != before+1 {
 		t.Fatalf("commits %d -> %d, want one", before, got)
 	}
@@ -123,6 +124,7 @@ func TestBlueskyPostsWithoutStandardSite(t *testing.T) {
 	if n := len(pds.Records(collPost)); n != 1 {
 		t.Fatalf("%d posts", n)
 	}
+	pushHeld(t, s, site.ID)
 	entry := onServer(t, srv, "main", helloPath)
 	if !strings.Contains(entry, "bluesky:\n") || !strings.Contains(entry, post.URI) {
 		t.Fatalf("entry lacks its own bluesky link:\n%s", entry)
@@ -190,6 +192,7 @@ func TestBlueskyAlsoLinksTheStandardSiteDocument(t *testing.T) {
 		t.Fatalf("document = %v", doc)
 	}
 	// The link lives under Bluesky's key, not inside Standard.site's.
+	pushHeld(t, s, site.ID)
 	entry := main(helloPath)
 	if i := strings.Index(entry, "atproto:"); i >= 0 &&
 		strings.Contains(entry[i:], "bluesky:\n    uri") {

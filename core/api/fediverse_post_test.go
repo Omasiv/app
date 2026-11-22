@@ -23,6 +23,7 @@ func fediverseOn(
 	if _, err := s.SaveFediverseSettings(context.Background(), site.ID, fediverseInput(x)); err != nil {
 		t.Fatal(err)
 	}
+	pushHeld(t, s, site.ID) // the settings are on the host before each test
 	return srv, f, s, site, x
 }
 
@@ -62,6 +63,7 @@ func TestFediversePostWritesLinkBack(t *testing.T) {
 	if ps := f.Posts(); len(ps) != 1 || ps[0].Text != prev.Text || ps[0].Visibility != "unlisted" {
 		t.Fatalf("server posts = %+v", ps)
 	}
+	pushHeld(t, s, site.ID)
 	if commitCount(t, srv) != before+1 {
 		t.Fatal("the link write-back should be one commit")
 	}
@@ -82,6 +84,7 @@ func TestFediversePostWritesLinkBackToml(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "+++\ntitle = \"Hugo\"\nmenu.main.weight = 1\nfediverse = { id = \"s1\", instance = \"https://masto.example.com\", url = \"https://masto.example.com/@alice/s1\" }\n[params]\n  a = 1\n[[resources]]\n  src = \"a.jpg\"\n+++\nBody\n"
+	pushHeld(t, s, site.ID)
 	if got := onServer(t, srv, "main", ref.Path); got != want {
 		t.Fatalf("entry =\n%q\nwant\n%q", got, want)
 	}
@@ -302,41 +305,38 @@ func TestFediversePostRefusedWhenTheLinkCannotBeSaved(t *testing.T) {
 	}
 }
 
-func TestFediversePostRemembersWhenTheLinkWriteBackFails(t *testing.T) {
+// The link write-back is held quietly (ADR 0062): posting needs no push, and
+// the link goes out with the next push without posting again.
+func TestFediversePostLinkWaitsQuietly(t *testing.T) {
 	srv, f, s, site, _ := fediverseOn(t)
 	ctx := context.Background()
 	in := FediversePostInput{
 		Text:       "Hello https://blog.example.com/posts/hello/",
 		Visibility: "public",
 	}
-	srv.FailNextPush()
-	if _, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, in); err == nil ||
-		!strings.Contains(err.Error(), "posted (") {
-		t.Fatalf("first call = %v, want an error naming the post", err)
+	before := srv.Pushes()
+	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, in)
+	if err != nil {
+		t.Fatalf("post = %v; the link waits on this device", err)
+	}
+	held, _ := s.ListHeld(site.ID)
+	if len(held) != 1 || !held[0].Quiet {
+		t.Fatalf("ListHeld = %+v, want one quiet change", held)
+	}
+	if st, err := s.GetEntryFediverse(ctx, site.ID, helloRef); err != nil ||
+		st.State != "posted" || st.LinkPending {
+		t.Fatalf("state = %+v, %v", st, err)
+	}
+	if srv.Pushes() != before ||
+		strings.Contains(onServer(t, srv, "main", helloPath), "fediverse:") {
+		t.Fatal("the link reached the host before a push")
+	}
+	pushHeld(t, s, site.ID)
+	if got := onServer(t, srv, "main", helloPath); !strings.Contains(got, post.ID) {
+		t.Fatalf("link not pushed: %q", got)
 	}
 	if len(f.Posts()) != 1 {
 		t.Fatalf("posts = %d", len(f.Posts()))
-	}
-	// The post is known even though the entry has no link yet.
-	st, err := s.GetEntryFediverse(ctx, site.ID, helloRef)
-	if err != nil || st.State != "posted" || !st.LinkPending || st.Post == nil ||
-		st.Post.ID != f.Posts()[0].ID {
-		t.Fatalf("state after a failed write-back = %+v, %v", st, err)
-	}
-	// Saving the link again does not post again, whatever the text.
-	post, err := s.PostEntryToFediverse(ctx, site.ID, helloRef, FediversePostInput{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(f.Posts()) != 1 || post.ID != f.Posts()[0].ID {
-		t.Fatalf("retry posted again: %d posts", len(f.Posts()))
-	}
-	if got := onServer(t, srv, "main", helloPath); !strings.Contains(got, "fediverse:") {
-		t.Fatalf("link not written: %q", got)
-	}
-	if st, _ := s.GetEntryFediverse(ctx, site.ID, helloRef); st.LinkPending ||
-		st.State != "posted" {
-		t.Fatalf("state after saving the link = %+v", st)
 	}
 }
 
@@ -376,6 +376,7 @@ func TestFediverseRepostAfterTheLinkIsRemoved(t *testing.T) {
 		post.ID != ps[0].ID {
 		t.Fatalf("server posts = %+v, returned %+v", ps, post)
 	}
+	pushHeld(t, s, site.ID)
 	if got := onServer(t, srv, "main", helloPath); !strings.Contains(got, post.ID) {
 		t.Fatalf("new link not written: %q", got)
 	}
@@ -398,6 +399,7 @@ func TestFediversePostFromAnotherServerIsNotAskedAboutHere(t *testing.T) {
 	}
 	f.AddReply(post.ID, "bob@other.example", "Bob", "<p>an unrelated post's reply</p>")
 	// The site later moved to an account on another server: this entry's post is from the old one.
+	pushHeld(t, s, site.ID)
 	linked := onServer(t, srv, "main", helloPath)
 	moved := strings.Replace(
 		linked,

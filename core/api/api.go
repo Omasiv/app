@@ -248,6 +248,17 @@ func (s *Service) ListSites() ([]SiteSummary, error) {
 			out[i].SaveHistory = SaveHistoryEach // not stored until chosen
 		}
 	}
+	s.mu.Unlock()
+	for i := range out {
+		if sr, err := s.openRepo(out[i].ID); err == nil {
+			sr.mu.Lock()
+			if !sr.removed {
+				out[i].Held = heldCount(sr.repo)
+			}
+			sr.mu.Unlock()
+		}
+	}
+	s.mu.Lock()
 	return out, nil
 }
 
@@ -438,7 +449,7 @@ func (s *Service) Sync(ctx context.Context, siteID string) (res SyncResult, err 
 		sr.mu.Unlock()
 		return SyncResult{}, ErrNotFound
 	}
-	beforeRev, beforeErr := sr.repo.MainRev()
+	beforeRev, beforeErr := sr.repo.RemoteMainRev()
 	beforeDrafts, beforeDraftErr := sr.repo.ListDrafts()
 	pushed := []string{}
 	blocked := []SyncBlock{}
@@ -454,7 +465,7 @@ func (s *Service) Sync(ctx context.Context, siteID string) (res SyncResult, err 
 	}
 	var rev string
 	if err == nil {
-		rev, err = sr.repo.MainRev()
+		rev, err = sr.repo.RemoteMainRev()
 		afterDrafts, afterErr := sr.repo.ListDrafts()
 		if beforeErr == nil && beforeDraftErr == nil && afterErr == nil {
 			before := make(map[string]string, len(beforeDrafts))

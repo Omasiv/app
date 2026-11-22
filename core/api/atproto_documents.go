@@ -47,6 +47,9 @@ type PublishOptions struct {
 	// CrosspostAsk lists the Ask me destinations to post to with this publish; an Always
 	// destination posts without being listed. Skips still win.
 	CrosspostAsk []string `json:"crosspostAsk,omitempty"`
+	// heldUpto limits which waiting changes the publish carries (ADR 0062):
+	// "" all of them; set by a publish request run after an offline Publish.
+	heldUpto string
 }
 
 // AtprotoOutcome is what happened to an entry's document record.
@@ -405,7 +408,7 @@ func (s *Service) RetryAtproto(
 				return err // don't commit a URI we cannot fill
 			}
 			if plan.changed {
-				if _, err := repo.CommitToMain(ctx, gitsync.Change{Base: mainRev, Files: map[string][]byte{p: plan.data}, Message: "Link " + p + " to atproto", Author: author}); err != nil {
+				if _, err := repo.CommitToMain(ctx, gitsync.Change{Quiet: true, Base: mainRev, Files: map[string][]byte{p: plan.data}, Message: "Link " + p + " to atproto", Author: author}); err != nil {
 					if errors.Is(err, gitsync.ErrConflict) {
 						return conflictErr(err, p)
 					}

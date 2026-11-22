@@ -49,6 +49,7 @@ func TestSaveMediaConfig(t *testing.T) {
 		got.Media[0].MaxWidth != 1600 {
 		t.Fatalf("media = %+v", got.Media)
 	}
+	pushHeld(t, s, site.ID)
 	file := onServer(t, srv, "main", "pressroom.yml")
 	if !strings.Contains(file, "collections:") || !strings.Contains(file, "bucket: photos") ||
 		!strings.Contains(file, "name: images") {
@@ -71,6 +72,7 @@ func TestSaveMediaConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	pushHeld(t, s, site.ID)
 	if strings.Contains(onServer(t, srv, "main", "pressroom.yml"), "media:") {
 		t.Fatalf("media key left behind; schema media = %+v", none.Media)
 	}

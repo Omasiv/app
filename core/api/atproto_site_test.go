@@ -58,6 +58,7 @@ func TestEnableAtproto(t *testing.T) {
 	if rec["name"] != "My blog" || rec["url"] != "https://blog.example.com" {
 		t.Fatalf("publication record = %v", rec)
 	}
+	pushHeld(t, s, site.ID)
 	if got := onServer(t, srv, "main", a.WellKnown); got != a.Publication {
 		t.Fatalf("well-known file = %q", got)
 	}
@@ -90,6 +91,7 @@ func TestEnableAtproto(t *testing.T) {
 	if err := s.DisableAtproto(ctx, site.ID); err != nil {
 		t.Fatal(err)
 	}
+	pushHeld(t, s, site.ID)
 	if onServer(t, srv, "main", schema.AtprotoFile) != "" ||
 		onServer(t, srv, "main", a.WellKnown) != "" ||
 		len(pds.Records(collPublication)) != 0 {

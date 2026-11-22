@@ -191,6 +191,7 @@ const toSite = (s: BoundSite): SiteSummary => ({
   branch: s.branch,
   lastSync: s.lastSync,
   ...(s.accountId ? { accountId: s.accountId } : {}),
+  ...(s.held ? { held: s.held } : {}),
   ...(s.atprotoDid ? { atprotoDid: s.atprotoDid } : {}),
   ...(s.fediverseAcct ? { fediverseAcct: s.fediverseAcct } : {}),
   ...(s.micropubEndpoint ? { micropubEndpoint: s.micropubEndpoint } : {}),
@@ -1247,6 +1248,22 @@ export const wailsBridge: Bridge = {
     };
   },
   queueCount: (siteId) => Service.QueueCount(siteId),
+  listHeld: async (siteId) =>
+    (await Service.ListHeld(siteId)).map((h) => ({
+      rev: h.rev,
+      message: h.message,
+      paths: [...(h.paths ?? [])],
+      labels: [...(h.labels ?? [])],
+      at: String(h.at),
+      quiet: h.quiet,
+      ...(h.blocked?.length ? { blocked: [...h.blocked] } : {}),
+    })),
+  pushHeld: async (siteId) => {
+    const r = await Service.PushHeld(siteId);
+    return { rev: r.rev, pushed: r.pushed };
+  },
+  discardHeld: (siteId, rev) => Service.DiscardHeld(siteId, rev),
+  resolveHeld: (siteId, rev, keep) => Service.ResolveHeld(siteId, rev, keep),
   discardQueued: (siteId, id) => Service.DiscardQueued(siteId, id),
   retryQueued: async (siteId, id) => {
     const r = await Service.RetryQueued(siteId, id);
@@ -1575,6 +1592,7 @@ export const wailsBridge: Bridge = {
       ...(r.atproto ? { atproto: toOutcome(r.atproto) } : {}),
       ...(r.crosspost?.length ? { crosspost: r.crosspost.map(toCrossOutcome) } : {}),
       ...(r.queued ? { queued: true } : {}),
+      ...(r.pushedHeld ? { pushedHeld: r.pushedHeld } : {}),
     };
   },
   getEntryAtproto: async (siteId, ref, rev) => {
