@@ -101,9 +101,11 @@ func main() {
 		MinWidth:  760,
 		MinHeight: 480,
 		Mac: application.MacWindow{
-			InvisibleTitleBarHeight: 50,
-			Backdrop:                application.MacBackdropTranslucent,
-			TitleBar:                application.MacTitleBarHiddenInset,
+			// No invisible native title bar: it would drag the window from under the header's
+			// buttons and take the double-click. The CSS drag regions (--wails-draggable) decide,
+			// and Wails does the double-click as System Settings says (AppleActionOnDoubleClick).
+			Backdrop: application.MacBackdropTranslucent,
+			TitleBar: application.MacTitleBarHiddenInset,
 		},
 		URL: "/",
 	})

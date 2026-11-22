@@ -1489,6 +1489,9 @@ function ResizeHandle({
         }
       }}
       onPointerDown={(e) => {
+        // Not a text selection: without this the drag also selects the editor's text.
+        e.preventDefault();
+        window.getSelection()?.removeAllRanges();
         const right = work.current?.getBoundingClientRect().right ?? 0;
         const el = e.currentTarget;
         el.setPointerCapture?.(e.pointerId);

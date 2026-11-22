@@ -228,6 +228,8 @@ export function Sidebar(p: SidebarProps) {
           {tip.text}
         </span>
       )}
+      {/* The window's title strip above the sidebar (styled by the desktop shell, hidden otherwise). */}
+      <div className="pr-window-strip" aria-hidden="true" />
       <button
         type="button"
         className="pr-sidebar-toggle"

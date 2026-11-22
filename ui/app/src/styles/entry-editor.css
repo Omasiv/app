@@ -348,3 +348,7 @@ body.pr-resizing iframe {
   padding-top: 12vh;
   padding-bottom: 40vh;
 }
+.pr-resize {
+  -webkit-user-select: none;
+  user-select: none;
+}
