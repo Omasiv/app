@@ -31,6 +31,9 @@ type FeedSource struct {
 	// Error is why the last fetch failed ("" = it worked); ErrorStatus is the HTTP status when there was one.
 	Error       string `json:"error"`
 	ErrorStatus int    `json:"errorStatus"`
+	// LastPost is when its newest stored post was published; zero = none stored.
+	LastPost time.Time   `json:"lastPost"`
+	Options  FeedOptions `json:"options"`
 }
 
 // FeedCandidate is a feed that can be subscribed to.
@@ -59,6 +62,10 @@ type FeedItem struct {
 	Published   time.Time `json:"published"`
 	Summary     string    `json:"summary"`
 	Read        bool      `json:"read"`
+	// Words counts the post's words, for reading time.
+	Words int `json:"words"`
+	// Points is a Hacker News story's score; 0 = not one, or none given.
+	Points int `json:"points"`
 }
 
 // FeedItemDetail is a post with its body as Markdown.
@@ -180,10 +187,11 @@ func (s *Service) editSubscriptions(
 	})
 }
 
-func feedSource(src reader.Source, st reader.SourceState, unread int) FeedSource {
+func feedSource(src reader.Source, st reader.SourceState, unread int, lastPost time.Time) FeedSource {
 	return FeedSource{
 		ID: src.ID, Kind: string(src.Kind), URL: src.URL, Title: firstText2(src.Title, src.URL), SiteURL: src.SiteURL, Folder: src.Folder,
-		Unread: unread, LastFetch: st.LastFetch, Error: st.LastError, ErrorStatus: st.ErrorStatus,
+		Unread: unread, LastFetch: st.LastFetch, Error: st.LastError, ErrorStatus: st.ErrorStatus, LastPost: lastPost,
+		Options: FeedOptions{Paused: src.Paused, Readable: src.Readable, EveryMinutes: int(src.Every / time.Minute)},
 	}
 }
 
@@ -201,17 +209,35 @@ func (s *Service) ListFeedSources() ([]FeedSource, error) {
 		return nil, err
 	}
 	st := s.feedStore()
+	m, err := s.muter()
+	if err != nil {
+		return nil, err
+	}
 	out := make([]FeedSource, 0, len(srcs))
 	for _, src := range srcs {
 		state, err := st.State(src.ID)
 		if err != nil {
 			return nil, err
 		}
-		n, err := st.Unread(src.ID)
+		items, err := st.Items(src.ID)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, feedSource(src, state, n))
+		rd, err := st.Read(src.ID)
+		if err != nil {
+			return nil, err
+		}
+		n := 0
+		var last time.Time
+		for _, it := range items {
+			if it.Published.After(last) {
+				last = it.Published
+			}
+			if !rd.IsRead(it) && !m.muted(it) {
+				n++
+			}
+		}
+		out = append(out, feedSource(src, state, n, last))
 	}
 	return out, nil
 }
@@ -273,7 +299,13 @@ func (s *Service) Subscribe(ctx context.Context, in SubscribeInput) (FeedSource,
 		return FeedSource{}, err
 	}
 	n, _ := st.Unread(src.ID)
-	return feedSource(src, reader.SourceState{LastFetch: s.now()}, n), nil
+	var last time.Time
+	for _, it := range res.Items {
+		if it.Published.After(last) {
+			last = it.Published
+		}
+	}
+	return feedSource(src, reader.SourceState{LastFetch: s.now()}, n, last), nil
 }
 
 // Unsubscribe stops following a feed and forgets its items and read marks on this device.
@@ -391,6 +423,18 @@ func (s *Service) RefreshFeeds(ctx context.Context, sourceIDs []string) ([]FeedR
 			}
 		}
 		srcs = kept
+	} else {
+		st, now, kept := s.feedStore(), s.now(), srcs[:0:0]
+		for _, x := range srcs {
+			state, err := st.State(x.ID)
+			if err != nil {
+				return nil, err
+			}
+			if due(x, state, now) {
+				kept = append(kept, x)
+			}
+		}
+		srcs = kept
 	}
 	outcomes := reader.Refresh(ctx, s.feedStore(), s.fetcher(), srcs, 4, s.now())
 	out := make([]FeedRefresh, len(outcomes))
@@ -410,6 +454,10 @@ func (s *Service) ListFeedItems(q FeedItemQuery) ([]FeedItem, error) {
 		return nil, err
 	}
 	st := s.feedStore()
+	m, err := s.muter()
+	if err != nil {
+		return nil, err
+	}
 	var out []FeedItem
 	for _, src := range srcs {
 		if q.SourceID != "" && src.ID != q.SourceID || q.Folder != "" && src.Folder != q.Folder {
@@ -425,7 +473,7 @@ func (s *Service) ListFeedItems(q FeedItemQuery) ([]FeedItem, error) {
 		}
 		for _, it := range items {
 			read := rd.IsRead(it)
-			if q.UnreadOnly && read {
+			if q.UnreadOnly && read || m.muted(it) {
 				continue
 			}
 			out = append(out, feedItem(src, it, read))
@@ -443,10 +491,14 @@ func (s *Service) ListFeedItems(q FeedItemQuery) ([]FeedItem, error) {
 }
 
 func feedItem(src reader.Source, it reader.Item, read bool) FeedItem {
-	return FeedItem{
+	out := FeedItem{
 		ID: it.ID, SourceID: it.SourceID, SourceTitle: firstText2(src.Title, src.URL), Title: it.Title, URL: it.URL,
-		Author: it.Author, Published: it.Published, Summary: it.Summary, Read: read,
+		Author: it.Author, Published: it.Published, Summary: it.Summary, Read: read, Words: words(it),
 	}
+	if p, ok := hnPoints(it); ok {
+		out.Points = p
+	}
+	return out
 }
 
 func (s *Service) findFeedItem(sourceID, itemID string) (reader.Source, reader.Item, bool, error) {

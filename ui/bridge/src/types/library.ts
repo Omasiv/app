@@ -15,6 +15,8 @@ export type ReaderRepoStatus = LibraryStatus;
 export interface Highlight {
   text: string;
   added: string;
+  /** What you thought of it. */
+  note?: string;
 }
 
 export type CopyState = "fetched" | "pasted" | "none";
@@ -43,6 +45,8 @@ export interface SaveItemInput {
   url: string;
   note?: string;
   highlights?: string[];
+  /** Highlights with notes. */
+  quotes?: { text: string; note?: string }[];
 }
 
 /** Fields left out stay as they are. copyText "" removes the copy. */

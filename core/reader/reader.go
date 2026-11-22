@@ -31,6 +31,17 @@ type Source struct {
 	SiteURL string `json:"siteURL,omitempty"`
 	// Folder groups sources in the sidebar; "" = none.
 	Folder string `json:"folder,omitempty"`
+	Options
+}
+
+// Options are a subscription's own settings, kept in the OPML so every device shares them.
+type Options struct {
+	// Paused: refreshing everything skips it (a refresh that names it still fetches).
+	Paused bool `json:"paused,omitempty"`
+	// Every is the least time between fetches when refreshing everything; 0 = every refresh.
+	Every time.Duration `json:"every,omitempty"`
+	// Readable: open its posts as the page's readable copy (for feeds that send only a summary).
+	Readable bool `json:"readable,omitempty"`
 }
 
 // Item is one post, as the device keeps it.

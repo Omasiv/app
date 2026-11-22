@@ -164,6 +164,9 @@ import {
   SaveItemInput as BoundSaveItemInput,
   SavedItemEdit as BoundSavedItemEdit,
   Highlight as BoundHighlight,
+  QuoteInput as BoundQuoteInput,
+  FeedOptions as BoundFeedOptions,
+  ReaderFilters as BoundReaderFilters,
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type {
   FeedItem as BoundFeedItem,
@@ -260,6 +263,12 @@ const toSubscription = (x: BoundFeedSource): Subscription => ({
   lastFetch: isZeroTime(x.lastFetch) ? "" : String(x.lastFetch),
   error: x.error,
   errorStatus: x.errorStatus,
+  lastPost: isZeroTime(x.lastPost) ? "" : String(x.lastPost),
+  options: {
+    paused: !!x.options?.paused,
+    everyMinutes: x.options?.everyMinutes ?? 0,
+    readable: !!x.options?.readable,
+  },
 });
 const toFeedItem = (x: BoundFeedItem): FeedItem => ({
   id: x.id,
@@ -271,6 +280,8 @@ const toFeedItem = (x: BoundFeedItem): FeedItem => ({
   published: isZeroTime(x.published) ? "" : String(x.published),
   summary: x.summary,
   read: x.read,
+  words: x.words ?? 0,
+  points: x.points ?? 0,
 });
 const isZeroTime = (t: unknown) => !t || String(t).startsWith("0001-");
 
@@ -296,7 +307,11 @@ const toSaved = (x: BoundSavedItem): SavedItem => ({
   ...toSavedSummary(x),
   copyError: x.copyError,
   copyText: x.copyText,
-  highlightList: (x.highlightList ?? []).map((h) => ({ text: h.text, added: String(h.added) })),
+  highlightList: (x.highlightList ?? []).map((h) => ({
+    text: h.text,
+    added: String(h.added),
+    ...(h.note ? { note: h.note } : {}),
+  })),
 });
 
 const toAtproto = (x: BoundAtproto): AtprotoIdentity => ({
@@ -1595,6 +1610,14 @@ export const wailsBridge: Bridge = {
       read,
     ),
   markFeedsRead: (sourceId, folder) => Service.MarkFeedsRead(sourceId, folder),
+  markFeedsReadBefore: (sourceId, folder, before) =>
+    Service.MarkFeedsReadBefore(sourceId, folder, before),
+  setFeedOptions: (sourceId, o) => Service.SetFeedOptions(sourceId, new BoundFeedOptions({ ...o })),
+  getReaderFilters: async () => {
+    const f = await Service.GetReaderFilters();
+    return { words: f.words ?? [], domains: f.domains ?? [], minHNPoints: f.minHNPoints ?? 0 };
+  },
+  saveReaderFilters: (f) => Service.SaveReaderFilters(new BoundReaderFilters({ ...f })),
   syncLibrary: async () => toLibrary(await Service.SyncLibrary()),
   saveItem: async (input) =>
     toSaved(
@@ -1603,6 +1626,9 @@ export const wailsBridge: Bridge = {
           url: input.url,
           note: input.note ?? "",
           highlights: input.highlights ?? [],
+          quotes: (input.quotes ?? []).map(
+            (q) => new BoundQuoteInput({ text: q.text, note: q.note ?? "" }),
+          ),
         }),
       ),
     ),
@@ -1616,7 +1642,9 @@ export const wailsBridge: Bridge = {
           note: e.note ?? null,
           copyText: e.copyText ?? null,
           highlights: e.highlights
-            ? e.highlights.map((h) => new BoundHighlight({ text: h.text, added: h.added }))
+            ? e.highlights.map(
+                (h) => new BoundHighlight({ text: h.text, added: h.added, note: h.note ?? "" }),
+              )
             : null,
         }),
       ),

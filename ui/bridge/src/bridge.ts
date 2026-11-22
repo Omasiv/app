@@ -91,6 +91,8 @@ import type {
   ExploreSource,
   FeedCandidate,
   HNThread,
+  FeedOptions,
+  ReaderFilters,
   ReadableArticle,
   FeedItem,
   FeedItemDetail,
@@ -490,6 +492,14 @@ export interface Bridge {
   ): Promise<ReplyResult>;
   /** Marks several posts read or unread at once. */
   markFeedItems(items: { sourceId: string; itemId: string }[], read: boolean): Promise<void>;
+  /** Marks read every post published before `before` (RFC 3339) in a subscription, a folder, or (both empty) everywhere. */
+  markFeedsReadBefore(sourceId: string, folder: string, before: string): Promise<void>;
+  /** Changes a subscription's options (kept in the OPML, shared by every device). */
+  setFeedOptions(sourceId: string, options: FeedOptions): Promise<void>;
+  /** The mute filters; none set is empty lists and 0. */
+  getReaderFilters(): Promise<ReaderFilters>;
+  /** Writes the mute filters to the Reader repository (one commit). */
+  saveReaderFilters(filters: ReaderFilters): Promise<void>;
   /** Marks everything read in a subscription, a folder, or (both empty) everywhere. */
   markFeedsRead(sourceId: string, folder: string): Promise<void>;
   syncLibrary(): Promise<LibraryStatus>;

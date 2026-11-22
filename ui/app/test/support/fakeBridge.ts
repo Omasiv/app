@@ -5,6 +5,8 @@
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
   HNThread,
+  Highlight,
+  ReaderFilters,
   ReactionState,
   Account,
   Bridge,
@@ -469,6 +471,12 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       lastFetch: new Date().toISOString(),
       error: "",
       errorStatus: 0,
+      lastPost:
+        feed.items
+          .map((i) => i.published)
+          .sort()
+          .at(-1) ?? "",
+      options: { paused: false, everyMinutes: 0, readable: false },
     };
     fakeSubs.push(sub);
     fakeItems.set(
@@ -503,9 +511,26 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     return { ...base, available: true, reason: "" };
   };
   for (const s of seed.subscriptions ?? []) followFake(s.url, s.folder, s.title);
+  let filters: ReaderFilters = { words: [], domains: [], minHNPoints: 0 };
+  const muted = (i: FakeFeedItem) => {
+    const text = `${i.title}\n${i.summary ?? ""}`.toLowerCase();
+    if (
+      filters.words.some((w) =>
+        new RegExp(`(^|\\W)${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|\\W)`, "i").test(text),
+      )
+    )
+      return true;
+    let host = "";
+    try {
+      host = new URL(i.url ?? "").hostname.replace(/^www\./, "");
+    } catch {
+      /* no link */
+    }
+    return !!host && filters.domains.some((d) => host === d || host.endsWith(`.${d}`));
+  };
   const withUnread = (s: Subscription): Subscription => ({
     ...s,
-    unread: (fakeItems.get(s.id) ?? []).filter((i) => !i.read).length,
+    unread: (fakeItems.get(s.id) ?? []).filter((i) => !i.read && !muted(i)).length,
   });
   const toFeedItem = (s: Subscription, i: FakeFeedItem & { read: boolean }): FeedItem => ({
     id: i.id,
@@ -517,6 +542,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     published: i.published,
     summary: i.summary ?? "",
     read: i.read,
+    words: (i.content || i.summary || "").split(/\s+/).filter(Boolean).length,
+    points: Number((i.summary ?? "").match(/Points:\s*(\d+)/)?.[1] ?? 0),
   });
   const fakeItem = (sourceId: string, itemId: string) => {
     const s = fakeSubs.find((x) => x.id === sourceId);
@@ -2952,6 +2979,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           lastFetch: "",
           error: "",
           errorStatus: 0,
+          lastPost: "",
+          options: { paused: false, everyMinutes: 0, readable: false },
         });
         n++;
       }
@@ -2966,7 +2995,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       for (const s of fakeSubs) {
         if ((q?.sourceId && s.id !== q.sourceId) || (q?.folder && s.folder !== q.folder)) continue;
         for (const i of fakeItems.get(s.id) ?? [])
-          if (!(q?.unreadOnly && i.read)) out.push(toFeedItem(s, i));
+          if (!(q?.unreadOnly && i.read) && !muted(i)) out.push(toFeedItem(s, i));
       }
       return out.sort((a, b) => b.published.localeCompare(a.published)).slice(0, q?.limit || 200);
     },
@@ -3001,6 +3030,21 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     markFeedItems: async (items, read) => {
       for (const x of items) fakeItem(x.sourceId, x.itemId).i.read = read;
     },
+    markFeedsReadBefore: async (sourceId, folder, before) => {
+      for (const s of fakeSubs) {
+        if ((sourceId && s.id !== sourceId) || (folder && s.folder !== folder)) continue;
+        for (const i of fakeItems.get(s.id) ?? []) if (i.published < before) i.read = true;
+      }
+    },
+    setFeedOptions: async (sourceId, o) => {
+      const s = fakeSubs.find((x) => x.id === sourceId);
+      if (!s) throw new Error("not found");
+      s.options = { ...o };
+    },
+    getReaderFilters: async () => clone(filters),
+    saveReaderFilters: async (f) => {
+      filters = clone(f);
+    },
     markFeedsRead: async (sourceId, folder) => {
       for (const s of fakeSubs) {
         if ((sourceId && s.id !== sourceId) || (folder && s.folder !== folder)) continue;
@@ -3021,7 +3065,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       const hl = (input.highlights ?? [])
         .map((t) => t.trim())
         .filter(Boolean)
-        .map((text) => ({ text, added }));
+        .map((text) => ({ text, added }) as Highlight);
+      for (const q of input.quotes ?? [])
+        if (q.text.trim())
+          hl.push({ text: q.text.trim(), added, ...(q.note ? { note: q.note } : {}) });
       const hn = /^https?:\/\/news\.ycombinator\.com\/item\?id=(\d+)$/.exec(input.url);
       const url = hn ? `https://example.com/hn-${hn[1]}` : input.url;
       const existing = saved.find((x) => x.url === url);

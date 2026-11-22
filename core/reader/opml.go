@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 )
 
 type opmlDoc struct {
@@ -19,11 +20,15 @@ type opmlDoc struct {
 }
 
 type opmlOutline struct {
-	Type     string        `xml:"type,attr,omitempty"`
-	Text     string        `xml:"text,attr"`
-	Title    string        `xml:"title,attr,omitempty"`
-	XMLURL   string        `xml:"xmlUrl,attr,omitempty"`
-	HTMLURL  string        `xml:"htmlUrl,attr,omitempty"`
+	Type    string `xml:"type,attr,omitempty"`
+	Text    string `xml:"text,attr"`
+	Title   string `xml:"title,attr,omitempty"`
+	XMLURL  string `xml:"xmlUrl,attr,omitempty"`
+	HTMLURL string `xml:"htmlUrl,attr,omitempty"`
+	// The app's own per-subscription options; other readers ignore them.
+	Paused   string        `xml:"pressroomPaused,attr,omitempty"`
+	Every    string        `xml:"pressroomEvery,attr,omitempty"`
+	Readable string        `xml:"pressroomReadable,attr,omitempty"`
 	Children []opmlOutline `xml:"outline"`
 }
 
@@ -54,6 +59,10 @@ func ReadOPML(r io.Reader) ([]Source, error) {
 			}
 			s := NewSource(kind, o.XMLURL, name)
 			s.SiteURL, s.Folder = strings.TrimSpace(o.HTMLURL), folder
+			s.Paused, s.Readable = o.Paused == "true", o.Readable == "true"
+			if d, err := time.ParseDuration(o.Every); err == nil && d > 0 {
+				s.Every = d
+			}
 			out = append(out, s)
 		}
 		for _, c := range o.Children {
@@ -83,6 +92,15 @@ func WriteOPML(w io.Writer, title string, sources []Source) error {
 			Title:   s.Title,
 			XMLURL:  s.URL,
 			HTMLURL: s.SiteURL,
+		}
+		if s.Paused {
+			o.Paused = "true"
+		}
+		if s.Readable {
+			o.Readable = "true"
+		}
+		if s.Every > 0 {
+			o.Every = s.Every.String()
 		}
 		if o.Text == "" {
 			o.Text = s.URL

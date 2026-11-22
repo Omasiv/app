@@ -19,6 +19,27 @@ export interface Subscription {
   error: string;
   /** The HTTP status of that failure, 0 when there was none. */
   errorStatus: number;
+  /** When its newest stored post was published; "" = none stored. */
+  lastPost: string;
+  options: FeedOptions;
+}
+
+/** A subscription's own settings, shared by every device. */
+export interface FeedOptions {
+  /** Refreshing everything skips it. */
+  paused: boolean;
+  /** Least minutes between fetches when refreshing everything; 0 = every refresh. */
+  everyMinutes: number;
+  /** Open its posts as the page's readable copy. */
+  readable: boolean;
+}
+
+/** Posts hidden everywhere in the Reader. Words are whole words, any case; domains include their subdomains. */
+export interface ReaderFilters {
+  words: string[];
+  domains: string[];
+  /** Hide Hacker News stories below this score; 0 = none hidden. */
+  minHNPoints: number;
 }
 
 /** A feed that can be followed, as discoverFeeds found it. */
@@ -46,6 +67,10 @@ export interface FeedItem {
   published: string;
   summary: string;
   read: boolean;
+  /** For reading time. */
+  words: number;
+  /** A Hacker News story's score; 0 = not one. */
+  points: number;
 }
 
 /** A post with its body as Markdown. */

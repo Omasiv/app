@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestOPMLRoundTrip(t *testing.T) {
@@ -74,5 +75,25 @@ func TestSourceIDIsStable(t *testing.T) {
 	}
 	if SourceID(KindFeed, "x") == SourceID(KindBluesky, "x") {
 		t.Error("kinds share ids")
+	}
+}
+
+func TestOPMLOptionsRoundTrip(t *testing.T) {
+	src := NewSource(KindFeed, "https://a.example/feed", "A")
+	src.Options = Options{Paused: true, Every: 6 * time.Hour, Readable: true}
+	plain := NewSource(KindFeed, "https://b.example/feed", "B")
+	var buf bytes.Buffer
+	if err := WriteOPML(&buf, "S", []Source{src, plain}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(buf.String(), "pressroom") != 3 {
+		t.Fatalf("only the options that are set are written:\n%s", buf.String())
+	}
+	got, err := ReadOPML(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].Options != src.Options || got[1].Options != (Options{}) {
+		t.Fatalf("options = %+v / %+v", got[0].Options, got[1].Options)
 	}
 }

@@ -33,6 +33,14 @@ const (
 type Highlight struct {
 	Text  string    `json:"text"  yaml:"text"`
 	Added time.Time `json:"added" yaml:"added"`
+	// Note is what the reader thought of it; "" = none.
+	Note string `json:"note" yaml:"note,omitempty"`
+}
+
+// QuoteInput is a passage to keep, with an optional note.
+type QuoteInput struct {
+	Text string `json:"text"`
+	Note string `json:"note"`
 }
 
 // SavedItemSummary is a saved item without its copy.
@@ -61,6 +69,8 @@ type SaveItemInput struct {
 	URL        string   `json:"url"`
 	Note       string   `json:"note"`
 	Highlights []string `json:"highlights"`
+	// Quotes are highlights with notes; added after Highlights.
+	Quotes []QuoteInput `json:"quotes"`
 }
 
 // SavedItemEdit changes a saved item; nil fields stay as they are. CopyText
@@ -309,6 +319,11 @@ func (s *Service) SaveItem(ctx context.Context, in SaveItemInput) (SavedItem, er
 			for _, h := range in.Highlights {
 				if h = strings.TrimSpace(h); h != "" {
 					it.Highlights = append(it.Highlights, Highlight{Text: h, Added: now})
+				}
+			}
+			for _, q := range in.Quotes {
+				if t := strings.TrimSpace(q.Text); t != "" {
+					it.Highlights = append(it.Highlights, Highlight{Text: t, Note: strings.TrimSpace(q.Note), Added: now})
 				}
 			}
 			b, err := encodeItem(it)
