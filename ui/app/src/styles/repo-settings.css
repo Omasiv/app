@@ -7,7 +7,6 @@
 }
 .rp-card {
   flex: 1 1 520px;
-  max-width: 720px;
   padding: 20px;
   display: flex;
   flex-direction: column;

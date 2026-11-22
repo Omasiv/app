@@ -25,7 +25,7 @@ export const CADENCES: Record<SyncCadenceId, SyncCadence> = {
     everyMs: 120_000,
     auto: true,
     description:
-      "Sends your saves 10 seconds after you stop, and checks for changes every 2 minutes. Best when several people or devices edit the same site.",
+      "Sends your drafts 10 seconds after you stop, and checks for changes every 2 minutes. Best when several people or devices edit the same site.",
   },
   balanced: {
     id: "balanced",
@@ -34,7 +34,7 @@ export const CADENCES: Record<SyncCadenceId, SyncCadence> = {
     everyMs: 300_000,
     auto: true,
     description:
-      "Sends your saves 30 seconds after you stop, and checks every 5 minutes. A good default.",
+      "Sends your drafts 30 seconds after you stop, and checks every 5 minutes. A good default.",
   },
   relaxed: {
     id: "relaxed",
@@ -43,7 +43,7 @@ export const CADENCES: Record<SyncCadenceId, SyncCadence> = {
     everyMs: 900_000,
     auto: true,
     description:
-      "Sends your saves 2 minutes after you stop, and checks every 15 minutes. Fewer requests to your host; good on slow or metered connections.",
+      "Sends your drafts 2 minutes after you stop, and checks every 15 minutes. Fewer requests to your host; good on slow or metered connections.",
   },
   manual: {
     id: "manual",
@@ -52,7 +52,7 @@ export const CADENCES: Record<SyncCadenceId, SyncCadence> = {
     everyMs: 0,
     auto: false,
     description:
-      "Nothing syncs on its own after the app opens. Press Sync to send and fetch. Your saves stay safe on this device until you do.",
+      "Nothing syncs on its own after the app opens. Press Sync to send drafts and bring in changes. Your drafts stay safe on this device until you do.",
   },
 };
 

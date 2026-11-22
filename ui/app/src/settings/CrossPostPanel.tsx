@@ -211,6 +211,10 @@ export function CrossPostPanel({
 
   // The preview of each posting collection, from the core, once typing pauses.
   const [shown, setShown] = useState<Record<string, Shown>>({});
+  // Which posting collection "What gets sent" shows: one at a time.
+  const posting = names.filter((x) => form.colls[x].post !== "off");
+  const [pick, setPick] = useState("");
+  const n = posting.includes(pick) ? pick : (posting[0] ?? "");
   const watched = JSON.stringify([
     form.url,
     names.map((n) => [n, form.colls[n].post !== "off", form.colls[n].template]),
@@ -347,286 +351,320 @@ export function CrossPostPanel({
           Sign in as {signedOutAs} to post from this device.
         </Note>
       )}
-      <div className="ow-grid">
-        <label>
-          Account
-          <select
-            className="ss-inp"
-            value={form.identityId}
-            onChange={(ev) => set({ identityId: ev.target.value })}
-          >
-            {on && !accounts.some((a) => a.label === current) && (
-              <option value="">{current}</option>
-            )}
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Site address
-          <input
-            className="ss-inp m"
-            value={form.url}
-            placeholder="https://example.com"
-            onChange={(ev) => set({ url: ev.target.value })}
-          />
-        </label>
-      </div>
-      <div className="ow-colls" role="group" aria-label="Collections">
-        {names.map((n) => {
-          const c = form.colls[n];
-          const p = shown[n];
-          const ok = p && !("error" in p) ? p : undefined;
-          const limit = ok?.limit ?? 0;
-          const count = ok?.count ?? 0;
-          const level =
-            limit === 0 ? "" : count > limit ? "over" : count > limit * 0.9 ? "near" : "";
-          const mark = level === "over" ? "✕ " : level === "near" ? "! " : "";
-          const word =
-            level === "over"
-              ? `${count - limit} over the limit`
-              : level === "near"
-                ? `${limit - count} left`
-                : "Fits";
-          const values = (fieldNames[n] ?? []).filter((f) => !BUILTIN.includes(f));
-          const off = c.post === "off";
-          return (
-            <section key={n} className={`ow-ccard${off ? " off" : ""}`} aria-label={n}>
-              <div className="ow-chd">
-                <span className="ow-cn">{n}</span>
-                <span className="ow-cs">{ruleSummary(c.post)}</span>
-                <ModeControl
-                  name={n}
-                  value={c.post}
-                  disabled={!online}
-                  onChange={(post) => setColl(n, { post })}
-                />
-              </div>
-              {!off && kind === "devto" && (
-                <div className="ow-cbody">
-                  {c.post === "auto" && (
-                    <span className="ow-auto">
-                      <BoltIcon />
-                      Posts automatically each time you publish {n}, without asking.
-                    </span>
-                  )}
-                  <div className="ow-opt col">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={c.publish}
-                        onChange={(ev) => setColl(n, { publish: ev.target.checked })}
-                      />
-                      Publish at once instead of saving a draft
-                    </label>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={c.tags}
-                        onChange={(ev) => setColl(n, { tags: ev.target.checked })}
-                      />
-                      Send the tags
-                    </label>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={c.cover}
-                        onChange={(ev) => setColl(n, { cover: ev.target.checked })}
-                      />
-                      Send the entry's image as the cover
-                    </label>
-                  </div>
-                  <span className="ow-hint">
-                    {c.publish
-                      ? "The whole entry is published on dev.to with a canonical link back to your site."
-                      : "The whole entry is saved as a draft on dev.to with a canonical link back to your site. Check it there, then publish it yourself."}{" "}
-                    The article is shown in the Cross-post dialog before it is sent.
-                  </span>
-                </div>
+      <section className="xs-card" aria-label="Where it posts">
+        <div className="ow-grid">
+          <label>
+            Account
+            <select
+              className="ss-inp"
+              value={form.identityId}
+              onChange={(ev) => set({ identityId: ev.target.value })}
+            >
+              {on && !accounts.some((a) => a.label === current) && (
+                <option value="">{current}</option>
               )}
-              {!off && kind !== "devto" && (
-                <div className="ow-cbody">
-                  {c.post === "auto" && (
-                    <span className="ow-auto">
-                      <BoltIcon />
-                      Posts automatically each time you publish {n}, without asking.
-                    </span>
-                  )}
-                  <div className="ow-wcol">
-                    <div className="ow-text">
-                      <label htmlFor={`ow-text-${kind}-${n}`}>Post text for {n}</label>
-                      <textarea
-                        id={`ow-text-${kind}-${n}`}
-                        className={`ss-inp m${p && "error" in p ? " bad" : ""}`}
-                        rows={3}
-                        value={c.template}
-                        onChange={(ev) => setColl(n, { template: ev.target.value })}
-                      />
-                    </div>
-                    <div className="ow-vals">
-                      <div className="ow-chips" role="group" aria-label={`Values for ${n}`}>
-                        <span className="ow-lab">Values</span>
-                        {BUILTIN.map((v) => (
-                          <button
-                            key={v}
-                            type="button"
-                            className="ow-chip"
-                            aria-label={`Insert ${v} in ${n}`}
-                            onClick={() => insert(n, `{${v}}`)}
-                          >{`{${v}}`}</button>
-                        ))}
-                      </div>
-                      <div className="ow-chips" role="group" aria-label={`${n} fields`}>
-                        <span className="ow-lab">{n} fields</span>
-                        {values.length === 0 && (
-                          <span className="ow-none">no fields of its own</span>
-                        )}
-                        {values.map((v) => (
-                          <button
-                            key={v}
-                            type="button"
-                            className="ow-chip fm"
-                            aria-label={`Insert ${v} in ${n}`}
-                            onClick={() => insert(n, `{${v}}`)}
-                          >{`{${v}}`}</button>
-                        ))}
-                      </div>
-                      <span className="ow-hint">
-                        {"{body}"} is the entry's text without markup, cut to fit.{" "}
-                        {kind === "fediverse"
-                          ? "Each link counts as 23 characters."
-                          : kind === "micropub"
-                            ? "Your server sets no length limit."
-                            : "A link counts in full."}
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Site address
+            <input
+              className="ss-inp m"
+              value={form.url}
+              placeholder="https://example.com"
+              onChange={(ev) => set({ url: ev.target.value })}
+            />
+          </label>
+        </div>
+      </section>
+      <section className="xs-card" aria-labelledby={`xs-when-${kind}`}>
+        <h4 id={`xs-when-${kind}`}>When to post, per collection</h4>
+        <div className="xs-rules" role="group" aria-label="Collections">
+          {names.map((x) => (
+            <section
+              key={x}
+              className={`xs-rule${form.colls[x].post === "off" ? " off" : ""}`}
+              aria-label={x}
+            >
+              <span className="ow-cn">{x}</span>
+              <span className="ow-cs">{ruleSummary(form.colls[x].post)}</span>
+              <ModeControl
+                name={x}
+                value={form.colls[x].post}
+                disabled={!online}
+                onChange={(post) => setColl(x, { post })}
+              />
+            </section>
+          ))}
+        </div>
+      </section>
+      {n && (
+        <section className="xs-card" aria-labelledby={`xs-what-${kind}`}>
+          <div className="xs-cardhd">
+            <h4 id={`xs-what-${kind}`}>What gets sent</h4>
+            {posting.length > 1 && (
+              <span className="ow-mseg" role="radiogroup" aria-label="Collection to edit">
+                {posting.map((x) => (
+                  <button
+                    key={x}
+                    type="button"
+                    role="radio"
+                    aria-checked={x === n}
+                    className={x === n ? "on" : ""}
+                    onClick={() => setPick(x)}
+                  >
+                    {x}
+                  </button>
+                ))}
+              </span>
+            )}
+          </div>
+          {(() => {
+            const c = form.colls[n];
+            const p = shown[n];
+            const ok = p && !("error" in p) ? p : undefined;
+            const limit = ok?.limit ?? 0;
+            const count = ok?.count ?? 0;
+            const level =
+              limit === 0 ? "" : count > limit ? "over" : count > limit * 0.9 ? "near" : "";
+            const mark = level === "over" ? "✕ " : level === "near" ? "! " : "";
+            const word =
+              level === "over"
+                ? `${count - limit} over the limit`
+                : level === "near"
+                  ? `${limit - count} left`
+                  : "Fits";
+            const values = (fieldNames[n] ?? []).filter((f) => !BUILTIN.includes(f));
+            const off = c.post === "off";
+            return (
+              <>
+                {!off && kind === "devto" && (
+                  <div className="ow-cbody">
+                    {c.post === "auto" && (
+                      <span className="ow-auto">
+                        <BoltIcon />
+                        Posts automatically each time you publish {n}, without asking.
                       </span>
+                    )}
+                    <div className="ow-opt col">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={c.publish}
+                          onChange={(ev) => setColl(n, { publish: ev.target.checked })}
+                        />
+                        Publish at once instead of saving a draft
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={c.tags}
+                          onChange={(ev) => setColl(n, { tags: ev.target.checked })}
+                        />
+                        Send the tags
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={c.cover}
+                          onChange={(ev) => setColl(n, { cover: ev.target.checked })}
+                        />
+                        Send the entry's image as the cover
+                      </label>
                     </div>
-                    {kind === "fediverse" ? (
-                      <div className="ow-opt">
-                        <span className="ow-lab">Visibility</span>
-                        <span
-                          className="ow-seg"
-                          role="radiogroup"
-                          aria-label={`Visibility for ${n} posts`}
-                        >
-                          {(["public", "unlisted"] as const).map((v) => (
+                    <span className="ow-hint">
+                      {c.publish
+                        ? "The whole entry is published on dev.to with a canonical link back to your site."
+                        : "The whole entry is saved as a draft on dev.to with a canonical link back to your site. Check it there, then publish it yourself."}{" "}
+                      The article is shown in the Cross-post dialog before it is sent.
+                    </span>
+                  </div>
+                )}
+                {!off && kind !== "devto" && (
+                  <div className="ow-cbody">
+                    {c.post === "auto" && (
+                      <span className="ow-auto">
+                        <BoltIcon />
+                        Posts automatically each time you publish {n}, without asking.
+                      </span>
+                    )}
+                    <div className="ow-wcol">
+                      <div className="ow-text">
+                        <label htmlFor={`ow-text-${kind}-${n}`}>Post text for {n}</label>
+                        <textarea
+                          id={`ow-text-${kind}-${n}`}
+                          className={`ss-inp m${p && "error" in p ? " bad" : ""}`}
+                          rows={3}
+                          value={c.template}
+                          onChange={(ev) => setColl(n, { template: ev.target.value })}
+                        />
+                      </div>
+                      <div className="ow-vals">
+                        <div className="ow-chips" role="group" aria-label={`Values for ${n}`}>
+                          <span className="ow-lab">Values</span>
+                          {BUILTIN.map((v) => (
                             <button
                               key={v}
                               type="button"
-                              role="radio"
-                              aria-checked={c.visibility === v}
-                              className={c.visibility === v ? "on" : ""}
-                              onClick={() => setColl(n, { visibility: v })}
-                            >
-                              {v === "public" ? "Public" : "Unlisted"}
-                            </button>
+                              className="ow-chip"
+                              aria-label={`Insert ${v} in ${n}`}
+                              onClick={() => insert(n, `{${v}}`)}
+                            >{`{${v}}`}</button>
                           ))}
-                        </span>
-                      </div>
-                    ) : kind === "micropub" ? (
-                      <div className="ow-opt col">
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={c.title}
-                            onChange={(ev) => setColl(n, { title: ev.target.checked })}
-                          />
-                          Send the title as the post's name
-                        </label>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={c.tags}
-                            onChange={(ev) => setColl(n, { tags: ev.target.checked })}
-                          />
-                          Send the tags as categories
-                        </label>
-                      </div>
-                    ) : (
-                      <label className="ow-opt">
-                        <input
-                          type="checkbox"
-                          checked={c.linkCard}
-                          onChange={(ev) => setColl(n, { linkCard: ev.target.checked })}
-                        />
-                        Attach a link card to {n}
-                      </label>
-                    )}
-                  </div>
-                  <div className="ow-pcol" aria-live="polite" aria-label={`Preview for ${n}`}>
-                    <span className="ow-lab">
-                      {ok
-                        ? ok.hasEntry
-                          ? `Preview, using “${ok.entry}”`
-                          : `Example preview: no published entry in ${n} yet`
-                        : "Preview…"}
-                    </span>
-                    <div className={`ow-post${p && "error" in p ? " err" : ""}`}>
-                      {p && "error" in p ? (
-                        <span className="ow-perr" role="alert">
-                          {p.error}
-                        </span>
-                      ) : ok ? (
-                        <>
-                          <span className="ow-ph">
-                            <span className={`ow-av ${kind}`} aria-hidden="true">
-                              {account.replace(/^@/, "").slice(0, 1).toUpperCase()}
-                            </span>
-                            <b>{account}</b>
-                            <span className="ow-when">now</span>
-                            {kind === "fediverse" && c.visibility === "unlisted" && (
-                              <span className="ow-badge">Unlisted</span>
-                            )}
-                          </span>
-                          <span className="ow-pt">{linkify(ok.text)}</span>
-                          {kind === "bluesky" && c.linkCard && (
-                            <span className="ow-lcard">
-                              <span className="ow-im" aria-hidden="true" />
-                              <span className="ow-tx">
-                                <b>{ok.entry || "Your entry's title"}</b>
-                                <span>{host(form.url)}</span>
-                              </span>
-                            </span>
+                        </div>
+                        <div className="ow-chips" role="group" aria-label={`${n} fields`}>
+                          <span className="ow-lab">{n} fields</span>
+                          {values.length === 0 && (
+                            <span className="ow-none">no fields of its own</span>
                           )}
-                        </>
-                      ) : null}
-                    </div>
-                    {ok && (
-                      <div
-                        className={`ow-lim ${level}`}
-                        role="status"
-                        aria-label={
-                          limit === 0
-                            ? `${count} characters, no limit`
-                            : `${count} of ${limit} characters, ${level === "over" ? "over the limit" : level === "near" ? "near the limit" : "fits"}`
-                        }
-                      >
-                        {limit === 0 ? (
-                          <b>{`${count} characters`}</b>
-                        ) : (
-                          <>
-                            <b>{`${mark}${count} / ${limit}`}</b>
-                            <span className="ow-bar">
-                              <i
-                                style={{
-                                  width: `${Math.min(100, Math.round((count / limit) * 100))}%`,
-                                }}
-                              />
-                            </span>
-                            <span>{word}</span>
-                          </>
-                        )}
+                          {values.map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              className="ow-chip fm"
+                              aria-label={`Insert ${v} in ${n}`}
+                              onClick={() => insert(n, `{${v}}`)}
+                            >{`{${v}}`}</button>
+                          ))}
+                        </div>
+                        <span className="ow-hint">
+                          {"{body}"} is the entry's text without markup, cut to fit.{" "}
+                          {kind === "fediverse"
+                            ? "Each link counts as 23 characters."
+                            : kind === "micropub"
+                              ? "Your server sets no length limit."
+                              : "A link counts in full."}
+                        </span>
                       </div>
-                    )}
+                      {kind === "fediverse" ? (
+                        <div className="ow-opt">
+                          <span className="ow-lab">Visibility</span>
+                          <span
+                            className="ow-seg"
+                            role="radiogroup"
+                            aria-label={`Visibility for ${n} posts`}
+                          >
+                            {(["public", "unlisted"] as const).map((v) => (
+                              <button
+                                key={v}
+                                type="button"
+                                role="radio"
+                                aria-checked={c.visibility === v}
+                                className={c.visibility === v ? "on" : ""}
+                                onClick={() => setColl(n, { visibility: v })}
+                              >
+                                {v === "public" ? "Public" : "Unlisted"}
+                              </button>
+                            ))}
+                          </span>
+                        </div>
+                      ) : kind === "micropub" ? (
+                        <div className="ow-opt col">
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={c.title}
+                              onChange={(ev) => setColl(n, { title: ev.target.checked })}
+                            />
+                            Send the title as the post's name
+                          </label>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={c.tags}
+                              onChange={(ev) => setColl(n, { tags: ev.target.checked })}
+                            />
+                            Send the tags as categories
+                          </label>
+                        </div>
+                      ) : (
+                        <label className="ow-opt">
+                          <input
+                            type="checkbox"
+                            checked={c.linkCard}
+                            onChange={(ev) => setColl(n, { linkCard: ev.target.checked })}
+                          />
+                          Attach a link card to {n}
+                        </label>
+                      )}
+                    </div>
+                    <div className="ow-pcol" aria-live="polite" aria-label={`Preview for ${n}`}>
+                      <span className="ow-lab">
+                        {ok
+                          ? ok.hasEntry
+                            ? `Preview, using “${ok.entry}”`
+                            : `Example preview: no published entry in ${n} yet`
+                          : "Preview…"}
+                      </span>
+                      <div className={`ow-post${p && "error" in p ? " err" : ""}`}>
+                        {p && "error" in p ? (
+                          <span className="ow-perr" role="alert">
+                            {p.error}
+                          </span>
+                        ) : ok ? (
+                          <>
+                            <span className="ow-ph">
+                              <span className={`ow-av ${kind}`} aria-hidden="true">
+                                {account.replace(/^@/, "").slice(0, 1).toUpperCase()}
+                              </span>
+                              <b>{account}</b>
+                              <span className="ow-when">now</span>
+                              {kind === "fediverse" && c.visibility === "unlisted" && (
+                                <span className="ow-badge">Unlisted</span>
+                              )}
+                            </span>
+                            <span className="ow-pt">{linkify(ok.text)}</span>
+                            {kind === "bluesky" && c.linkCard && (
+                              <span className="ow-lcard">
+                                <span className="ow-im" aria-hidden="true" />
+                                <span className="ow-tx">
+                                  <b>{ok.entry || "Your entry's title"}</b>
+                                  <span>{host(form.url)}</span>
+                                </span>
+                              </span>
+                            )}
+                          </>
+                        ) : null}
+                      </div>
+                      {ok && (
+                        <div
+                          className={`ow-lim ${level}`}
+                          role="status"
+                          aria-label={
+                            limit === 0
+                              ? `${count} characters, no limit`
+                              : `${count} of ${limit} characters, ${level === "over" ? "over the limit" : level === "near" ? "near the limit" : "fits"}`
+                          }
+                        >
+                          {limit === 0 ? (
+                            <b>{`${count} characters`}</b>
+                          ) : (
+                            <>
+                              <b>{`${mark}${count} / ${limit}`}</b>
+                              <span className="ow-bar">
+                                <i
+                                  style={{
+                                    width: `${Math.min(100, Math.round((count / limit) * 100))}%`,
+                                  }}
+                                />
+                              </span>
+                              <span>{word}</span>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-            </section>
-          );
-        })}
-      </div>
+                )}
+              </>
+            );
+          })()}
+        </section>
+      )}
       {problem && (
         <div ref={problemRef}>
           <Note tone="r" role="alert">

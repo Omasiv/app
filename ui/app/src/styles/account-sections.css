@@ -1,6 +1,5 @@
 /* Service account sections (Settings > Services): one card of account rows, an "Add …" row, a footer form. */
 .pr-acct {
-  max-width: 760px;
   background: var(--panel);
   border: 1px solid var(--hair);
   border-radius: 14px;

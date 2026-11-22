@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useAddSite } from "../onboarding";
 import { ADD_STEPS } from "../onboarding/AddingStep";
@@ -45,6 +46,8 @@ export interface SidebarProps {
   accounts?: Account[];
   /** Opens or closes the sidebar (⌘\). */
   onToggle(): void;
+  /** Connection, sync and waiting-changes status, shown above the account button. */
+  status?: ReactNode;
 }
 
 /** The Library's filters: which saved items the screen lists. */
@@ -424,24 +427,27 @@ export function Sidebar(p: SidebarProps) {
           </>
         )}
       </div>
-      <button
-        type="button"
-        className="pr-sidebar-foot"
-        hidden={p.mode === "settings" && !compact}
-        aria-label={compact ? "Accounts and identities" : undefined}
-        title={compact ? "Accounts and identities" : undefined}
-        onClick={() => p.onGo(settings)}
-      >
-        <span className="pr-avatar" aria-hidden="true">
-          {(person || "?").slice(0, 1).toUpperCase()}
-        </span>
-        {!compact && (
-          <>
-            <span className="pr-sidebar-foot-name">{person || "Accounts"}</span>
-            <NavIcon name="settings" />
-          </>
-        )}
-      </button>
+      <div className="pr-sidebar-dock">
+        {p.status && <div className="pr-dock-status">{p.status}</div>}
+        <button
+          type="button"
+          className="pr-sidebar-foot"
+          hidden={p.mode === "settings" && !compact}
+          aria-label={compact ? "Accounts and identities" : undefined}
+          title={compact ? "Accounts and identities" : undefined}
+          onClick={() => p.onGo(settings)}
+        >
+          <span className="pr-avatar" aria-hidden="true">
+            {(person || "?").slice(0, 1).toUpperCase()}
+          </span>
+          {!compact && (
+            <>
+              <span className="pr-sidebar-foot-name">{person || "Accounts"}</span>
+              <NavIcon name="settings" />
+            </>
+          )}
+        </button>
+      </div>
     </nav>
   );
 }

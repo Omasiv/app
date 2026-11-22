@@ -15,7 +15,7 @@ describe("SyncSettings", () => {
     expect((screen.getByRole("radio", { name: /Balanced/ }) as HTMLInputElement).checked).toBe(
       false,
     );
-    expect(screen.getByText(/Sends your saves 30 seconds after you stop/)).toBeTruthy();
+    expect(screen.getByText(/Sends your drafts 30 seconds after you stop/)).toBeTruthy();
   });
   it("reports the preset picked", async () => {
     const onCadence = vi.fn();
@@ -23,8 +23,13 @@ describe("SyncSettings", () => {
     await userEvent.click(screen.getByRole("radio", { name: /Frequent/ }));
     expect(onCadence).toHaveBeenCalledWith("frequent");
   });
-  it("warns that manual means saves stay on this device until Sync is pressed", () => {
+  it("warns that manual means drafts stay on this device until Sync is pressed", () => {
     render(<SyncSettings cadence="manual" onCadence={() => {}} />);
-    expect(screen.getByText(/saves stay safe on this device/i)).toBeTruthy();
+    expect(screen.getByText(/drafts stay safe on this device/i)).toBeTruthy();
+  });
+  it("says live-site changes wait for Push changes or a Publish, not background sync", () => {
+    render(<SyncSettings cadence="balanced" onCadence={() => {}} />);
+    expect(screen.getByRole("region", { name: "Changes to your live site" })).toBeTruthy();
+    expect(screen.getByText(/Background sync never sends them/)).toBeTruthy();
   });
 });

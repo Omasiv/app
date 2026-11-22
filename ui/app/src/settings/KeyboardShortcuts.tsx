@@ -1,5 +1,19 @@
 import { formatKeys, useCommandList, usePlatform } from "@pressroom/commands";
 
+/** A shortcut as separate keycaps: "⌘⇧S" reads as ⌘ ⇧ S, "Ctrl+Shift+S" as Ctrl Shift S. */
+function Keys({ text }: { text: string }) {
+  const caps = text.includes("+") ? text.split("+") : [...text];
+  return (
+    <span className="pr-keys" aria-label={text}>
+      {caps.map((k, i) => (
+        <kbd key={i} className="pr-keycap" aria-hidden="true">
+          {k}
+        </kbd>
+      ))}
+    </span>
+  );
+}
+
 /** Every shortcut that is in effect, by group. They change with the screen, so this is what is on now. */
 export function KeyboardShortcuts() {
   const platform = usePlatform();
@@ -12,19 +26,23 @@ export function KeyboardShortcuts() {
       </div>
     );
   return (
-    <div className="pr-module pr-rows">
+    <div className="pr-module pr-set-card pr-shortcuts">
       {groups.map((g) => (
-        <div key={g}>
-          <p className="pr-row-note pr-group-title">{g}</p>
-          {commands
-            .filter((c) => (c.group ?? "Other") === g)
-            .map((c) => (
-              <div key={c.id} className="pr-row-item">
-                <span className="pr-row-main">{c.title}</span>
-                <kbd className="pr-kbd-badge">{formatKeys(c.keys!, platform)}</kbd>
-              </div>
-            ))}
-        </div>
+        <section key={g} className="pr-sc-group" aria-label={g}>
+          <h4>{g}</h4>
+          <dl>
+            {commands
+              .filter((c) => (c.group ?? "Other") === g)
+              .map((c) => (
+                <div key={c.id} className="pr-sc-row">
+                  <dt>{c.title}</dt>
+                  <dd>
+                    <Keys text={formatKeys(c.keys!, platform)} />
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        </section>
       ))}
     </div>
   );

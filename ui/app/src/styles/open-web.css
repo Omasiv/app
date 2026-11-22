@@ -653,27 +653,236 @@ button.ow-chip:focus-visible {
   }
 }
 
-/* Cross-post settings: one list, one detail pane (ADR 0060). */
+/* Cross-post settings: one list, one detail pane (ADR 0060). The card fills the page from where it
+   starts to the bottom, and only its list and pane scroll: every container from the scrolling
+   main area down to the card becomes a flex column that passes the height on. */
+.pr-main:has(.xs-split) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.pr-settings:has(.xs-split),
+.pr-ss-col:has(.xs-split),
+.ss-sec:has(> .xs-split) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pr-ss-col:has(.xs-split) {
+  padding-bottom: 8px;
+}
+.ss-sec > .xs-split {
+  flex: 1 1 auto;
+  min-height: 0;
+}
 .xs-split {
   display: grid;
-  grid-template-columns: minmax(280px, 380px) 1fr;
-  gap: 12px;
-  align-items: start;
-}
-.xs-pane {
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   border: 1px solid var(--line);
   border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.xs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+.xs-detail {
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+.xs-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.xs-item:hover {
+  background: var(--sunk);
+}
+.xs-item.on {
+  background: var(--accent-weak);
+  font-weight: 600;
+}
+.xs-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.xs-nm {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xs-group + .xs-group {
+  margin-top: 8px;
+}
+.xs-gh {
+  margin: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+.xs-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.xs-add {
+  margin: 6px 0 0;
+  padding: 10px 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.xs-add span {
+  font-size: 11.5px;
+}
+.xs-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.xs-pane .ow-body {
+  padding: 0;
+  gap: 12px;
+}
+.xs-head {
+  position: sticky;
+  top: -14px; /* the pane's top padding: it sticks flush with the card's edge */
+  z-index: 2;
+  margin: -14px -16px 0;
+  padding: 14px 16px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.xs-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.xs-fact {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.xs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sunk);
+}
+.xs-card h4 {
+  margin: 0;
+  font-size: 13px;
+}
+.xs-cardhd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.xs-card > .ow-cbody {
+  padding: 0;
+  border-top: 0;
+}
+/* In its own card, Catch up drops the divider it uses under other settings. */
+.xs-card > .pr-catchup {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.xs-rules {
+  display: flex;
+  flex-direction: column;
+}
+.xs-rule {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 38px;
+}
+.xs-rule .ow-cn {
+  font-size: 12.5px;
+}
+.xs-rule.off .ow-cn {
+  color: var(--muted);
+  font-weight: 500;
+}
+.xs-pane .ow-mseg button.on.auto {
+  background: var(--panel);
+  color: var(--text);
 }
 .xs-hint {
   margin: 0;
-  padding: 16px;
+  padding: 16px 0;
   font-size: 12.5px;
   color: var(--muted);
-  border: 1px dashed var(--line);
-  border-radius: 12px;
 }
 @media (max-width: 760px) {
   .xs-split {
     grid-template-columns: 1fr;
+    max-height: none;
   }
+  .xs-list {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+/* The link step inside the Standard.site pane. */
+.xs-card .ow-body p {
+  margin: 0;
+  line-height: 1.55;
+}
+.xs-pane .ss-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.xs-pane code {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
 }

@@ -1,7 +1,6 @@
 /* ===== Site settings, as the canvas (S8): sections of rows in modules ===== */
 .pr-ss-col {
   width: 100%;
-  max-width: 760px;
   display: flex;
   flex-direction: column;
   gap: 18px;

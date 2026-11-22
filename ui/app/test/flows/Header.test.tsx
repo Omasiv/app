@@ -86,7 +86,7 @@ describe("Header", () => {
     expect(screen.getByRole("navigation", { name: "Site" })).toBeTruthy();
     expect(within(header()).queryByRole("button", { name: /full screen/i })).toBeNull();
     expect(within(header()).queryByRole("button", { name: /^sync$/i })).toBeNull();
-    expect(within(header()).queryByRole("combobox", { name: "Theme" })).toBeNull();
+    expect(within(header()).queryByRole("radiogroup", { name: "Theme" })).toBeNull();
     fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
     expect(await screen.findByText(/synced/i)).toBeTruthy();
   });

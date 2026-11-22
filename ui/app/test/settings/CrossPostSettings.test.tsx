@@ -39,12 +39,12 @@ describe("the cross-post destination list", () => {
     show([item({ key: "a", name: "Alpha" }), item({ key: "b", name: "Beta" })], "b");
     expect(screen.getByRole("group", { name: "Beta settings" })).toBeTruthy();
     expect(screen.queryByText("Alpha panel")).toBeNull();
-    expect(screen.getByRole("button", { name: "Close Beta" }).getAttribute("aria-expanded")).toBe(
+    expect(screen.getByRole("button", { name: "Edit Beta" }).getAttribute("aria-current")).toBe(
       "true",
     );
   });
 
-  it("asks to select a row, and to close the open one", async () => {
+  it("asks to select another row; the shown one stays", async () => {
     const user = userEvent.setup();
     const { onSelect } = show(
       [item({ key: "a", name: "Alpha" }), item({ key: "b", name: "Beta" })],
@@ -52,8 +52,9 @@ describe("the cross-post destination list", () => {
     );
     await user.click(screen.getByRole("button", { name: "Edit Beta" }));
     expect(onSelect).toHaveBeenLastCalledWith("b");
-    await user.click(screen.getByRole("button", { name: "Close Alpha" }));
-    expect(onSelect).toHaveBeenLastCalledWith("");
+    onSelect.mockClear();
+    await user.click(screen.getByRole("button", { name: "Edit Alpha" }));
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("a fifth destination is one more row, not a new panel", () => {
@@ -66,8 +67,8 @@ describe("the cross-post destination list", () => {
     ).toHaveLength(5);
   });
 
-  it("says what to do when nothing is selected", () => {
-    show([item({ key: "a", name: "Alpha" })]);
-    expect(screen.getByText(/pick a destination/i)).toBeTruthy();
+  it("shows the first destination when none is chosen", () => {
+    show([item({ key: "a", name: "Alpha" }), item({ key: "b", name: "Beta" })]);
+    expect(screen.getByRole("group", { name: "Alpha settings" })).toBeTruthy();
   });
 });

@@ -20,11 +20,11 @@ import {
 import { CrossPostPanel, type CrossColl } from "./CrossPostPanel";
 import { CrossPostSettings, type CrossItem } from "./CrossPostSettings";
 import { CatchUp } from "../outbox/CatchUp";
-import { DestRow, type DestTone } from "./DestRow";
+import type { DestTone } from "./DestRow";
 import { LinkPanel, StandardSitePanel } from "./StandardSitePanel";
-import { Card, Note, Sec } from "./ss";
+import { Note, Sec } from "./ss";
 
-type Key = "std" | "link" | "bsky" | "fedi" | "micro" | "dev";
+type Key = "std" | "bsky" | "fedi" | "micro" | "dev";
 
 interface Loaded {
   atp: AtprotoSiteStatus;
@@ -368,8 +368,53 @@ export function OpenWeb({
   };
   const crossItems: CrossItem[] = crossBase.map((i) => {
     const [dest, ready] = catchable[i.key] ?? ["", false];
-    return ready ? { ...i, catchUp: <CatchUp bridge={bridge} siteId={site.id} dest={dest} /> } : i;
+    const g = { ...i, group: "Cross-post" };
+    return ready ? { ...g, catchUp: <CatchUp bridge={bridge} siteId={site.id} dest={dest} /> } : g;
   });
+
+  const publishItems: CrossItem[] = [
+    {
+      key: "std",
+      group: "Publish",
+      name: "Standard.site",
+      icon: "S",
+      color: "#5b4b8a",
+      pill: atp.error ? "Fix needed" : stdOn ? "On" : "Off",
+      tone: atp.error ? "warn" : tone(stdOn),
+      fact: stdOn
+        ? `${atp.handle ? `@${atp.handle} · ` : ""}${plural(Object.keys(atp.settings!.collections).length, "collection")}`
+        : "Write each entry as a Standard.site document",
+      on: stdOn,
+      panel: (
+        <>
+          <StandardSitePanel
+            key={version}
+            bridge={bridge}
+            site={site}
+            status={atp}
+            identities={atpIds}
+            onSaved={saved}
+            onOpenServices={onOpenServices}
+            onDirty={setDirty}
+          />
+          {atp.settings && (
+            <section className="xs-card" aria-label="Link your site to the publication">
+              <div className="xs-cardhd">
+                <h4>Link your site to the publication</h4>
+                <span className="ow-pill ow-ok">Done</span>
+              </div>
+              <LinkPanel
+                bridge={bridge}
+                site={site}
+                wellKnown={atp.settings.wellKnown}
+                keyName={atp.settings.key}
+              />
+            </section>
+          )}
+        </>
+      ),
+    },
+  ];
 
   return (
     <>
@@ -378,73 +423,18 @@ export function OpenWeb({
           {error}
         </Note>
       )}
-      <Sec title="Publish" desc="Write each entry to the open web as a document.">
-        <Card className="ow-card">
-          <DestRow
-            name="Standard.site documents"
-            icon="S"
-            iconColor="#5b4b8a"
-            pill={atp.error ? "Fix needed" : stdOn ? "On" : "Off"}
-            tone={atp.error ? "warn" : tone(stdOn)}
-            fact={
-              stdOn
-                ? `${atp.handle ? `@${atp.handle} · ` : ""}${plural(Object.keys(atp.settings!.collections).length, "collection")}`
-                : "Write each entry as a Standard.site document"
-            }
-            button={stdOn ? "Edit" : "Set up"}
-            open={open === "std"}
-            onToggle={() => request("std")}
-          >
-            <StandardSitePanel
-              key={version}
-              bridge={bridge}
-              site={site}
-              status={atp}
-              identities={atpIds}
-              onSaved={saved}
-              onOpenServices={onOpenServices}
-              onDirty={setDirty}
-            />
-          </DestRow>
-          <DestRow
-            small
-            name="Link your site to the publication"
-            pill={stdOn ? "Done" : bsOn || fdOn ? "Needs Standard.site" : "Off"}
-            tone={stdOn ? "ok" : bsOn || fdOn ? "warn" : "off"}
-            fact={
-              stdOn ? "/.well-known file and <head> tag in place" : "Needs Standard.site documents"
-            }
-            button={stdOn ? "Edit" : "Set up"}
-            locked={!stdOn}
-            open={open === "link" && stdOn}
-            onToggle={() => request("link")}
-          >
-            {atp.settings && (
-              <LinkPanel
-                bridge={bridge}
-                site={site}
-                wellKnown={atp.settings.wellKnown}
-                keyName={atp.settings.key}
-              />
-            )}
-          </DestRow>
-        </Card>
-      </Sec>
-      <Sec title="Cross-post" desc="Announce each entry on a social network when you publish it.">
+      <Sec
+        title="Publish and cross-post"
+        desc="Write each entry to the open web as a document, and announce it on social networks when you publish."
+      >
         <CrossPostSettings
-          items={crossItems}
-          selected={open === "std" || open === "link" ? "" : open}
+          items={[...publishItems, ...crossItems]}
+          selected={open}
           onSelect={(k) => request(k as Key)}
           footer={
-            <div className="ow-row ow-add" aria-disabled="true">
-              <span className="ow-main">
-                <b className="ow-name">Add a destination</b>
-                <span className="ow-fact">Other atproto apps will appear here later.</span>
-              </span>
-              <button type="button" className="ow-btn" disabled>
-                Add
-              </button>
-            </div>
+            <p className="xs-add" title="Other atproto apps will appear here later.">
+              + Add a destination <span>(more coming later)</span>
+            </p>
           }
         />
       </Sec>

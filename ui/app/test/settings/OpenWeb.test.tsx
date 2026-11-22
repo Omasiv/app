@@ -108,12 +108,7 @@ const allOn = (): Seed => ({
 describe("Open web", () => {
   it("shows every destination Off, with Set up, when nothing is configured", async () => {
     await mount({ atproto: [alice], fediverse: [masto] });
-    for (const name of [
-      "Standard.site documents",
-      "Link your site to the publication",
-      "Bluesky",
-      "Fediverse",
-    ]) {
+    for (const name of ["Standard.site", "Bluesky", "Fediverse"]) {
       expect(row(name).getByText("Off")).toBeTruthy();
     }
     expect(screen.getByRole("button", { name: "Set up Bluesky" })).toBeTruthy();
@@ -124,22 +119,34 @@ describe("Open web", () => {
   it("shows every destination folded on one screen when all are on", async () => {
     await mount(allOn());
     expect(await row("Fediverse").findByText("On")).toBeTruthy();
-    expect(row("Fediverse").getByText(/alice@masto\.example\.com · 1 collection/)).toBeTruthy();
-    expect(row("Bluesky").getByText(/@alice\.bsky\.social · 1 collection/)).toBeTruthy();
-    expect(row("Standard.site documents").getByText("On")).toBeTruthy();
-    expect(row("Link your site to the publication").getByText("Done")).toBeTruthy();
-    // Folded: no settings panel is open.
-    expect(screen.queryByRole("group", { name: /settings$/ })).toBeNull();
+    expect(row("Standard.site").getByText("On")).toBeTruthy();
+    // Only the first destination's settings show until another is picked.
+    expect(screen.getAllByRole("group", { name: /settings$/ })).toHaveLength(1);
+    expect(screen.getByRole("group", { name: "Standard.site settings" })).toBeTruthy();
+  });
+
+  it("says what each destination posts as in its pane's header", async () => {
+    const { user } = await mount(allOn());
+    await user.click(await screen.findByRole("button", { name: "Edit Fediverse" }));
+    expect(
+      within(screen.getByRole("group", { name: "Fediverse settings" })).getByText(
+        /alice@masto\.example\.com · 1 collection/,
+      ),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Edit Bluesky" }));
+    expect(
+      within(screen.getByRole("group", { name: "Bluesky settings" })).getByText(
+        /@alice\.bsky\.social · 1 collection/,
+      ),
+    ).toBeTruthy();
   });
 
   it("opens one destination at a time", async () => {
     const { user } = await mount(allOn());
     const bskyBtn = await screen.findByRole("button", { name: "Edit Bluesky" });
-    expect(bskyBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(bskyBtn.getAttribute("aria-current")).toBeNull();
     await user.click(bskyBtn);
-    expect(
-      screen.getByRole("button", { name: "Close Bluesky" }).getAttribute("aria-expanded"),
-    ).toBe("true");
+    expect(bskyBtn.getAttribute("aria-current")).toBe("true");
     expect(screen.getByRole("group", { name: "Bluesky settings" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Edit Fediverse" }));
     expect(screen.queryByRole("group", { name: "Bluesky settings" })).toBeNull();
@@ -178,7 +185,7 @@ describe("Open web", () => {
       collections: { posts: { post: "explicit", linkCard: true } },
     });
     expect((await b.listSites())[0].blueskyDid).toBe("did:plc:alice");
-    expect(row("Standard.site documents").getByText("Off")).toBeTruthy();
+    expect(row("Standard.site").getByText("Off")).toBeTruthy();
     expect(b.calls.some((c) => c.method === "enableAtproto")).toBe(false);
   });
 
@@ -216,7 +223,12 @@ describe("Open web", () => {
     );
     expect(await row("Fediverse").findByText("Signed out")).toBeTruthy();
     expect(row("Bluesky").queryByText("Signed out")).toBeNull();
-    await user.click(row("Fediverse").getByRole("button", { name: "Sign in again" }));
+    await user.click(row("Fediverse").getByRole("button", { name: "Edit Fediverse" }));
+    await user.click(
+      within(screen.getByRole("group", { name: "Fediverse settings" })).getByRole("button", {
+        name: "Sign in again",
+      }),
+    );
     expect(onOpenServices).toHaveBeenCalled();
   });
 
@@ -243,26 +255,24 @@ describe("Open web", () => {
     expect(screen.queryByRole("group", { name: "Bluesky settings" })).toBeNull();
   });
 
-  it("turns Standard.site on and shows the link row once it is", async () => {
-    // With Bluesky on and Standard.site off, the link row says what it waits for.
+  it("turns Standard.site on and shows the link step once it is", async () => {
     const { b, user } = await mount({ atproto: [alice], blueskySites: { site1: bsky } });
-    expect(row("Link your site to the publication").getByText("Needs Standard.site")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Set up Standard.site documents" }));
-    const panel = within(screen.getByRole("group", { name: "Standard.site documents settings" }));
+    expect(screen.queryByRole("region", { name: "Link your site to the publication" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Set up Standard.site" }));
+    const panel = within(screen.getByRole("group", { name: "Standard.site settings" }));
     await user.type(panel.getByLabelText("Site address"), URL);
     await user.click(panel.getByRole("button", { name: "Turn on Standard.site" }));
-    await waitFor(() => expect(row("Standard.site documents").getByText("On")).toBeTruthy());
+    await waitFor(() => expect(row("Standard.site").getByText("On")).toBeTruthy());
     expect(b.calls.some((c) => c.method === "enableAtproto")).toBe(true);
-    expect(row("Link your site to the publication").getByText("Done")).toBeTruthy();
+    expect(
+      await screen.findByRole("region", { name: "Link your site to the publication" }),
+    ).toBeTruthy();
   });
 
   it("explains the link tag and checks the live site", async () => {
     const { user } = await mount(allOn());
-    await user.click(
-      await screen.findByRole("button", { name: "Edit Link your site to the publication" }),
-    );
     const panel = within(
-      screen.getByRole("group", { name: "Link your site to the publication settings" }),
+      await screen.findByRole("region", { name: "Link your site to the publication" }),
     );
     expect(panel.getByText("/.well-known/site.standard.publication")).toBeTruthy();
     expect(panel.getByText(/<link rel="site\.standard\.document"/)).toBeTruthy();
@@ -291,9 +301,8 @@ describe("Open web", () => {
     });
     expect(st.settings?.url).toBe(URL);
     expect((await b.listSites())[0].fediverseAcct).toBe(masto.acct);
-    expect(row("Fediverse").getByText(/1 collection · Unlisted/)).toBeTruthy();
-
     panel = within(await screen.findByRole("group", { name: "Fediverse settings" }));
+    expect(panel.getByText(/1 collection · Unlisted/)).toBeTruthy();
     await user.click(panel.getByRole("button", { name: "Turn off" }));
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Turn off Fediverse" }),
@@ -341,8 +350,8 @@ describe("Open web", () => {
 
   it("turns Standard.site off", async () => {
     const { b, user } = await mount(allOn());
-    await user.click(await screen.findByRole("button", { name: "Edit Standard.site documents" }));
-    const panel = within(screen.getByRole("group", { name: "Standard.site documents settings" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Standard.site" }));
+    const panel = within(screen.getByRole("group", { name: "Standard.site settings" }));
     expect((panel.getByLabelText("Name") as HTMLInputElement).value).toBe("octocat/site");
     await user.click(panel.getByRole("button", { name: "Turn off" }));
     await user.click(
@@ -350,15 +359,15 @@ describe("Open web", () => {
         name: "Turn off Standard.site",
       }),
     );
-    await waitFor(() => expect(row("Standard.site documents").getByText("Off")).toBeTruthy());
+    await waitFor(() => expect(row("Standard.site").getByText("Off")).toBeTruthy());
     expect((await b.listSites())[0].atprotoDid).toBeUndefined();
   });
 
   it("explains why it can't change anything while offline", async () => {
     setOnline(false);
     const { user } = await mount({ atproto: [alice] });
-    await user.click(screen.getByRole("button", { name: "Set up Standard.site documents" }));
-    const panel = within(screen.getByRole("group", { name: "Standard.site documents settings" }));
+    await user.click(screen.getByRole("button", { name: "Set up Standard.site" }));
+    const panel = within(screen.getByRole("group", { name: "Standard.site settings" }));
     expect(panel.getByRole("note").textContent).toBe(
       "You're offline. Changing the Standard.site settings needs a connection.",
     );
@@ -382,7 +391,7 @@ describe("Open web", () => {
     expect(card.getByText("Never sent")).toBeTruthy();
     await pickMode(panel, "posts", "Always");
     expect(card.getByText("Sent every time you publish")).toBeTruthy();
-    expect(card.getByText(/without asking/)).toBeTruthy();
+    expect(panel.getByText(/without asking/)).toBeTruthy();
     await pickMode(panel, "posts", "Ask me");
     expect(card.getByText("Asks each time you publish")).toBeTruthy();
   });
@@ -412,7 +421,11 @@ describe("Open web", () => {
     await user.click(panel.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(row("Fediverse").getByText("On")).toBeTruthy());
     expect((await b.getFediverseSettings("site1")).settings?.collections.posts.post).toBe("auto");
-    expect(row("Fediverse").getByText(/1 collection · .*posts automatically/)).toBeTruthy();
+    expect(
+      within(screen.getByRole("group", { name: "Fediverse settings" })).getByText(
+        /1 collection · .*posts automatically/,
+      ),
+    ).toBeTruthy();
   });
 
   it("describes how each row posts: automatically, on request, or both", async () => {
@@ -430,8 +443,19 @@ describe("Open web", () => {
         },
       },
     });
-    expect(row("Bluesky").getByText(/posts automatically/)).toBeTruthy();
-    expect(row("Fediverse").getByText(/2 collections · .*some automatic/)).toBeTruthy();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Edit Bluesky" }));
+    expect(
+      within(screen.getByRole("group", { name: "Bluesky settings" })).getByText(
+        /posts automatically/,
+      ),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Edit Fediverse" }));
+    expect(
+      within(screen.getByRole("group", { name: "Fediverse settings" })).getByText(
+        /2 collections · .*some automatic/,
+      ),
+    ).toBeTruthy();
   });
 
   describe("post text per collection", () => {
@@ -455,6 +479,7 @@ describe("Open web", () => {
 
     it("gives each collection its own text and saves them apart", async () => {
       const { b, user, panel } = await open(two);
+      await user.click(panel.getByRole("radio", { name: "notes" }));
       fireEvent.change(panel.getByLabelText("Post text for notes"), {
         target: { value: "{body}\n\n{url}" },
       });
@@ -473,6 +498,7 @@ describe("Open web", () => {
       box.setSelectionRange(5, 5);
       await user.click(panel.getByRole("button", { name: "Insert body in posts" }));
       expect(box.value).toBe("{titl{body}e} {url}");
+      await user.click(panel.getByRole("radio", { name: "notes" }));
       expect(panel.getByRole("button", { name: "Insert date in notes" })).toBeTruthy();
     });
 

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { DestRow, type DestTone } from "./DestRow";
-import { Card } from "./ss";
+import type { DestTone } from "./DestRow";
 
-/** One cross-post destination as the settings list shows it (ADR 0060). */
+/** One destination as the Open web list shows it (ADR 0060). */
 export interface CrossItem {
   key: string;
+  /** The list heading it sits under, such as "Publish" or "Cross-post". */
+  group?: string;
   name: string;
   icon: string;
   color: string;
@@ -12,9 +13,11 @@ export interface CrossItem {
   pill: string;
   tone: DestTone;
   fact: string;
-  /** Set up already: the button reads Edit, else Set up. */
+  /** Set up already: the row reads Edit, else Set up. */
   on: boolean;
-  /** Extra actions on the row, such as "Sign in again". */
+  /** Can't be opened yet. */
+  locked?: boolean;
+  /** Extra actions, such as "Sign in again"; shown in the pane's header. */
   extra?: ReactNode;
   /** The destination's settings, shown in the detail pane when it is selected. */
   panel: ReactNode;
@@ -23,8 +26,9 @@ export interface CrossItem {
 }
 
 /**
- * Cross-post destinations: one list and one detail pane. A new destination is one more item, not
- * one more panel. Under 760px the pane stacks below the list.
+ * Open web destinations: one list and one detail pane in one card. A new destination is one more
+ * row, not one more panel. The card fills the page down to the bottom (open-web.css); the pane scrolls.
+ * Under 760px the pane stacks below the list.
  */
 export function CrossPostSettings({
   items,
@@ -33,42 +37,63 @@ export function CrossPostSettings({
   footer,
 }: {
   items: CrossItem[];
-  /** The key of the open destination, or "". */
+  /** The key of the chosen destination, or "" for the first. */
   selected: string;
-  /** Asks to open a destination (a key) or close the open one (""). */
+  /** Asks to show a destination. */
   onSelect(key: string): void;
   footer?: ReactNode;
 }) {
-  const open = items.find((i) => i.key === selected);
+  const open = items.find((i) => i.key === selected && !i.locked) ?? items.find((i) => !i.locked);
+  const groups: string[] = [];
+  for (const i of items) if (!groups.includes(i.group ?? "")) groups.push(i.group ?? "");
+  const row = (i: CrossItem) => {
+    const isOpen = i.key === open?.key;
+    return (
+      <div key={i.key} role="group" aria-label={i.name}>
+        <button
+          type="button"
+          className={`xs-item${isOpen ? " on" : ""}`}
+          aria-label={`${i.on ? "Edit" : "Set up"} ${i.name}`}
+          aria-current={isOpen || undefined}
+          disabled={i.locked}
+          onClick={() => !isOpen && onSelect(i.key)}
+        >
+          <span className="xs-dot" style={{ background: i.color }} aria-hidden="true">
+            {i.icon}
+          </span>
+          <span className="xs-nm">{i.name}</span>
+          <span className={`ow-pill ow-${i.tone}`}>{i.pill}</span>
+        </button>
+      </div>
+    );
+  };
   return (
     <div className="xs-split">
-      <Card className="ow-card xs-list">
-        {items.map((i) => (
-          <DestRow
-            key={i.key}
-            bare
-            name={i.name}
-            icon={i.icon}
-            iconColor={i.color}
-            pill={i.pill}
-            tone={i.tone}
-            fact={i.fact}
-            button={i.on ? "Edit" : "Set up"}
-            extra={i.extra}
-            open={i.key === selected}
-            onToggle={() => onSelect(i.key === selected ? "" : i.key)}
-          />
-        ))}
+      <nav className="xs-list" aria-label="Destinations">
+        {groups.map((g) =>
+          g ? (
+            <section key={g} aria-label={g} className="xs-group">
+              <h4 className="xs-gh">{g}</h4>
+              {items.filter((i) => i.group === g).map(row)}
+            </section>
+          ) : (
+            items.filter((i) => !i.group).map(row)
+          ),
+        )}
         {footer}
-      </Card>
+      </nav>
       <div className="xs-detail">
-        {open ? (
-          <div role="group" aria-label={`${open.name} settings`} className="ow-panel xs-pane">
+        {open && (
+          <div key={open.key} role="group" aria-label={`${open.name} settings`} className="xs-pane">
+            <header className="xs-head">
+              <h3>{open.name}</h3>
+              <span className={`ow-pill ow-${open.tone}`}>{open.pill}</span>
+              <span className="xs-fact">{open.fact}</span>
+              {open.extra}
+            </header>
             {open.panel}
-            {open.catchUp}
+            {open.catchUp && <section className="xs-card">{open.catchUp}</section>}
           </div>
-        ) : (
-          <p className="xs-hint">Pick a destination to see what it sends and when.</p>
         )}
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import type { SyncCadenceId } from "../sync/cadence";
@@ -115,24 +115,13 @@ const PAGES: Record<string, { part: Part; title: string; help?: string }[]> = {
     {
       part: "sync",
       title: "Sync & offline",
-      help: "How often saves go to the host, kept on this device.",
+      help: "How drafts and changes to your live site reach your host. Kept on this device.",
     },
   ],
 };
 
 /** The account and app settings: a strip of tabs, one section shown at a time. */
 export function AccountSettings(p: AccountSettingsProps) {
-  const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
-  useEffect(() => {
-    const on = () => setOnline(true),
-      off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
   const body = (tab: Part) => {
     switch (tab) {
       case "git":
@@ -181,11 +170,7 @@ export function AccountSettings(p: AccountSettingsProps) {
           </div>
         );
       default:
-        return (
-          <div className="pr-module pr-set-card">
-            <SyncSettings cadence={p.syncCadence} onCadence={p.onSyncCadence} />
-          </div>
-        );
+        return <SyncSettings cadence={p.syncCadence} onCadence={p.onSyncCadence} />;
     }
   };
 
@@ -205,11 +190,6 @@ export function AccountSettings(p: AccountSettingsProps) {
           {body(x.part)}
         </section>
       ))}
-      <div className="pr-status-pill">
-        <span className={online ? "pr-ok-dot" : "pr-bad-dot"} aria-hidden="true" />
-        {online ? "Online" : "Offline"}
-        <span>Secrets in system keychain</span>
-      </div>
     </section>
   );
 }

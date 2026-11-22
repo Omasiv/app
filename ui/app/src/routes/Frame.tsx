@@ -17,6 +17,7 @@ import { ReaderSourcesProvider } from "../reader/sources";
 import { useShell } from "../shell/ShellContext";
 import { useCommands } from "@pressroom/commands";
 import { HeldDialog, HeldPill, useHeld } from "../held";
+import { useOnline } from "../sync/useOnline";
 
 /** The window around every Home and site page: sidebar, header, the page, and the leave-unsaved prompt. */
 export type FrameMode = "home" | "site";
@@ -111,6 +112,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
               }}
               onGo={c.go}
               onAddSite={() => addSite?.open()}
+              status={<SyncDock status={c.status} held={mode === "site" && !!c.siteId} />}
               onToggle={c.toggleSidebar}
             />
             <div className="pr-pane">
@@ -132,12 +134,6 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
                   <Outlet />
                 </main>
               </HeaderSlotsContext.Provider>
-              {mode === "site" && c.siteId && <HeldControls />}
-              {c.status && (
-                <span role="status" className="pr-fab-status pr-sync-status">
-                  {c.status}
-                </span>
-              )}
             </div>
           </div>
         </PaletteProvider>
@@ -147,7 +143,48 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
 }
 
 /** The site's Push changes pill and dialog (ADR 0062), and the palette command that opens it. */
-function HeldControls() {
+/**
+ * The sidebar's status line: online or not, then ↑N changes waiting to push (a site only) or the
+ * sync status.
+ */
+function SyncDock({ status, held }: { status: string; held: boolean }) {
+  const online = useOnline();
+  return (
+    <>
+      <span className="pr-dock-net" title={online ? "Online" : "Offline"}>
+        <span className={online ? "pr-ok-dot" : "pr-bad-dot"} aria-hidden="true" />
+        <span className="pr-dock-text">{online ? "Online" : "Offline"}</span>
+      </span>
+      {held ? (
+        <HeldControls status={status} />
+      ) : (
+        status && (
+          <span role="status" className="pr-sync-status" title={status}>
+            <SyncIcon />
+            <span className="pr-dock-text">{status}</span>
+          </span>
+        )
+      )}
+    </>
+  );
+}
+
+function SyncIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" className="pr-sync-ic">
+      <path
+        d="M13 6.5A5 5 0 0 0 3.6 5M3 9.5A5 5 0 0 0 12.4 11M3.5 2.5V5H6M12.5 13.5V11H10"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function HeldControls({ status }: { status: string }) {
   const c = useShell();
   const held = useHeld(c.bridge, c.siteId);
   const [open, setOpen] = useState(false);
@@ -161,9 +198,17 @@ function HeldControls() {
   ]);
   return (
     <>
-      <span className="pr-held-fab">
-        <HeldPill count={held.count} onOpen={() => setOpen(true)} />
-      </span>
+      {held.count > 0 ? (
+        // Changes wait on this device: say so where the sync status goes, not "Synced".
+        <HeldPill count={held.count} status={status} onOpen={() => setOpen(true)} />
+      ) : (
+        status && (
+          <span role="status" className="pr-sync-status" title={status}>
+            <SyncIcon />
+            <span className="pr-dock-text">{status}</span>
+          </span>
+        )
+      )}
       {open && <HeldDialog held={held} onClose={() => setOpen(false)} />}
     </>
   );

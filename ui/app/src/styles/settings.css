@@ -38,7 +38,6 @@
 }
 
 .pr-settings {
-  max-width: 760px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -195,7 +194,7 @@
 }
 
 .pr-account-settings {
-  padding-bottom: 60vh;
+  padding-bottom: 24px;
 }
 
 /* Settings polish: the canvas's 13px rhythm, one card per section, rows with a bold line over a small one. */
@@ -473,7 +472,7 @@
   height: 7px;
   border-radius: 4px;
   display: inline-block;
-  margin-right: -6px;
+  flex: none;
 }
 
 .pr-ok-dot {
@@ -524,13 +523,6 @@
   min-width: 0;
 }
 
-.pr-sync-status {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 20;
-}
-
 /* Deploy check: the live address row fills the card. */
 .ss-rw.dc-address {
   flex-direction: column;
@@ -560,4 +552,135 @@
 .ss-rw.dc-address small {
   color: var(--faint);
   font-size: 12px;
+}
+
+/* Settings > Sync & offline: the draft cadence as one card of choices. */
+.pr-sync-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pr-sync-settings > p {
+  margin: 0;
+  padding: 0 14px;
+}
+/* Drafts, live-site changes and offline sit side by side when there is room, else stack. Each
+   section's title, description and card share rows with its neighbours, so the cards start and
+   end on one line however long each description is. */
+.pr-sync-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0 18px;
+}
+.pr-sync-card {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.pr-sync-card > header {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--hair);
+}
+.pr-sync-card h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pr-sync-card header p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+/* In a column this narrow, a row's label sits above its text rather than beside it. */
+.pr-sync-grid .ss-rw {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.pr-sync-grid .ss-k {
+  width: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+.pr-sync-grid .ss-v {
+  min-width: 0;
+  font-size: 12.5px;
+}
+.pr-sync-opts {
+  display: flex;
+  flex-direction: column;
+}
+.pr-sync-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.pr-sync-opt + .pr-sync-opt {
+  border-top: 1px solid var(--line);
+}
+.pr-sync-opt.on {
+  background: var(--accent-weak);
+}
+.pr-sync-opt input {
+  margin-top: 3px;
+}
+.pr-sync-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+/* Settings > Preferences > Keyboard: groups side by side, each shortcut on one short line. */
+.pr-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px 28px;
+}
+.pr-sc-group h4 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+.pr-sc-group dl {
+  margin: 0;
+}
+.pr-sc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  font-size: 12.5px;
+}
+.pr-sc-row dt {
+  min-width: 0;
+}
+.pr-sc-row dd {
+  margin: 0;
+}
+.pr-keys {
+  display: inline-flex;
+  gap: 3px;
+}
+.pr-keycap {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--sunk);
+  color: var(--text);
+  font: 600 11px var(--font-mono, ui-monospace, monospace);
 }

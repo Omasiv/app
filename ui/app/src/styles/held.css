@@ -1,9 +1,31 @@
 /* Changes waiting to push (ADR 0062): the pill beside the sync status, and its dialog. */
-.pr-held-fab {
-  position: fixed;
-  right: 16px;
-  bottom: 44px;
-  z-index: 5;
+.pr-held-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sunk);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pr-held-up {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--amber);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pr-held-st {
+  color: var(--muted);
+}
+.pr-held-pill:hover {
+  background: var(--sunk);
 }
 .pr-held-list {
   list-style: none;

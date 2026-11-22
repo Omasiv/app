@@ -1,19 +1,15 @@
 import type { ThemeMode } from "@pressroom/theme";
 import { useThemeMode } from "@pressroom/theme/web";
+import { Seg } from "../settings/ss";
 
-/** Light, dark or follow the system; saved on this device. */
+const MODES: { id: ThemeMode; label: string }[] = [
+  { id: "system", label: "System" },
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+];
+
+/** Light, dark or follow the system, one click each; saved on this device. */
 export function ThemeSwitch() {
   const { mode, setMode } = useThemeMode();
-  return (
-    <select
-      aria-label="Theme"
-      title="Theme"
-      value={mode}
-      onChange={(e) => setMode(e.target.value as ThemeMode)}
-    >
-      <option value="system">System</option>
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-    </select>
-  );
+  return <Seg label="Theme" value={mode} options={MODES} onChange={setMode} />;
 }
