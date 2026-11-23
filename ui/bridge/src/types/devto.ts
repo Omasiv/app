@@ -1,6 +1,9 @@
-/** The dev.to account on this device. Its API key stays in the keychain. */
+/** A dev.to account on this device. Its API key stays in the keychain. */
 export interface DevtoIdentity {
   id: string;
+  /** The dev.to username; a site's settings name it. */
+  username: string;
+  /** "@username". */
   label: string;
   createdAt: string;
   /** This device has no working key: add one again. */
@@ -20,6 +23,8 @@ export interface DevtoCollection {
 }
 /** A site's committed dev.to settings (.pressroom/devto.yml). */
 export interface DevtoSettings {
+  /** The dev.to username it posts as; "" = this device's only account. */
+  account?: string;
   url: string;
   key: string;
   collections: Record<string, DevtoCollection>;
@@ -28,12 +33,16 @@ export interface DevtoSiteStatus {
   on: boolean;
   settings?: DevtoSettings;
   suggestion: DevtoSettings;
-  /** This device's account; absent = add its key. */
+  /** The account it posts as, on this device; absent = add its key. */
   identity?: DevtoIdentity;
+  /** This device's dev.to accounts, to pick from. */
+  identities: DevtoIdentity[];
   /** The settings file is invalid: posting is off until it is fixed or turned off. */
   problem?: string;
 }
 export interface DevtoSettingsInput {
+  /** The dev.to username to post as; absent keeps the current one. */
+  account?: string;
   /** "" keeps the current address. */
   url: string;
   key?: string;

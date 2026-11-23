@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@pressroom/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
 
-/** The dev.to account on this device: an API key from dev.to's settings. */
+/** The dev.to accounts on this device: an API key each, from dev.to's settings. A site's settings pick one. */
 export function DevtoIdentities({
   bridge,
   sites = [],
@@ -36,7 +36,7 @@ export function DevtoIdentities({
     setError("");
     try {
       const x = await bridge.addDevto(key);
-      setItems([x]);
+      setItems((l) => [...(l ?? []).filter((o) => o.id !== x.id), x]);
       setKey("");
       setOpen(false);
     } catch (e) {
@@ -49,7 +49,7 @@ export function DevtoIdentities({
     setError("");
     try {
       await bridge.removeDevto(x.id);
-      setItems([]);
+      setItems((l) => (l ?? []).filter((o) => o.id !== x.id));
       setRemoving(null);
     } catch (e) {
       setError(errorText(e));
@@ -69,10 +69,18 @@ export function DevtoIdentities({
     name: x.label,
     sub: "dev.to API key",
     avatar: "D",
-    sites: sites.filter((s) => s.devtoOn).map((s) => ({ id: s.id, name: s.name })),
+    sites: sites
+      .filter(
+        (s) =>
+          s.devtoOn &&
+          (s.devtoAccount
+            ? s.devtoAccount.toLowerCase() === x.username.toLowerCase()
+            : items?.length === 1),
+      )
+      .map((s) => ({ id: s.id, name: s.name })),
     blocked: {
-      text: "A site posts to dev.to.",
-      help: "Turn dev.to off in that site's settings first, then you can remove it.",
+      text: "A site posts to dev.to as this account.",
+      help: "Pick another account in that site's settings, or turn dev.to off there, then you can remove it.",
     },
     keeps: "The key is deleted here. Nothing on dev.to changes.",
     ...(x.signedOut
@@ -80,12 +88,12 @@ export function DevtoIdentities({
           reauth: {
             value: "",
             label: "Signed out",
-            note: "The key is missing or was refused. Add it again below.",
+            note: "The key is missing or was refused. Replace it with a new one.",
           },
         }
       : {}),
   });
-  const formShown = items.length === 0 || open || items.some((x) => x.signedOut);
+  const formShown = items.length === 0 || open;
   return (
     <div className="pr-module pr-acct">
       {items.length > 0 && (
@@ -99,6 +107,19 @@ export function DevtoIdentities({
                 <span className={`pr-chip ${x.signedOut ? "pr-chip-warn" : "pr-chip-ok"}`}>
                   {x.signedOut ? "Signed out" : "Connected"}
                 </span>
+              }
+              actions={
+                <button
+                  type="button"
+                  className={x.signedOut ? "pr-primary" : undefined}
+                  title="Paste a new key for this account. Its sites stay as they are."
+                  onClick={() => {
+                    setOpen(true);
+                    setError("");
+                  }}
+                >
+                  Replace key
+                </button>
               }
               confirming={removing === x.id}
               removeError={error}
@@ -114,7 +135,7 @@ export function DevtoIdentities({
       )}
       {items.length > 0 && !formShown && (
         <button type="button" className="pr-add-row" onClick={() => setOpen(true)}>
-          Replace the API key
+          Add a dev.to account
         </button>
       )}
       {formShown && (
@@ -126,9 +147,7 @@ export function DevtoIdentities({
               void add();
             }}
           >
-            <p className="pr-acct-foot-title">
-              {items.length ? "Add the key again" : "Add an account"}
-            </p>
+            <p className="pr-acct-foot-title">Add an account, or a new key for one</p>
             <label htmlFor={`${id}-key`}>API key</label>
             <input
               id={`${id}-key`}

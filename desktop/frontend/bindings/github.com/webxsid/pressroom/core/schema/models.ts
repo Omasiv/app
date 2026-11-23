@@ -275,10 +275,15 @@ export class Collection {
 }
 
 /**
- * Devto is a site's dev.to cross-posting settings. The account is the device's
- * one dev.to key, so the file names none.
+ * Devto is a site's dev.to cross-posting settings. Account names the dev.to
+ * user it posts as; each device signs in to that account with its own key.
  */
 export class Devto {
+    /**
+     * dev.to username; "" = the device's only account
+     */
+    "account": string;
+
     /**
      * the deployed site, https
      */
@@ -292,6 +297,9 @@ export class Devto {
 
     /** Creates a new Devto instance. */
     constructor($$source: Partial<Devto> = {}) {
+        if (!("account" in $$source)) {
+            this["account"] = "";
+        }
         if (!("url" in $$source)) {
             this["url"] = "";
         }
@@ -309,10 +317,10 @@ export class Devto {
      * Creates a new Devto instance from a string or object.
      */
     static createFrom($$source: any = {}): Devto {
-        const $$createField2_0 = $$createType7;
+        const $$createField3_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
-            $$parsedSource["collections"] = $$createField2_0($$parsedSource["collections"]);
+            $$parsedSource["collections"] = $$createField3_0($$parsedSource["collections"]);
         }
         return new Devto($$parsedSource as Partial<Devto>);
     }

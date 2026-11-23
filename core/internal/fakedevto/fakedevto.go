@@ -6,6 +6,7 @@ package fakedevto
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -27,6 +28,7 @@ type Article struct {
 	Description, Cover     string
 	Tags                   []string
 	Published              bool
+	User                   string // the account that made it
 }
 
 // Server is the fake. Safe for concurrent use.
@@ -37,6 +39,18 @@ type Server struct {
 	drop     bool
 	// NoURL makes creation answer 201 without a url.
 	NoURL bool
+	// users maps keys to usernames; Key is tester's.
+	users map[string]string
+}
+
+// AddKey accepts another key, for the account username.
+func (s *Server) AddKey(key, username string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.users == nil {
+		s.users = map[string]string{}
+	}
+	s.users[key] = username
 }
 
 // New returns a fake dev.to.
@@ -82,14 +96,18 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if s.revoked || r.Header.Get("api-key") != Key {
+	user := "tester"
+	if k := r.Header.Get("api-key"); k != Key {
+		user = s.users[k]
+	}
+	if s.revoked || user == "" {
 		http.Error(w, `{"error":"unauthorized","status":401}`, http.StatusUnauthorized)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/api/users/me":
-		_, _ = w.Write([]byte(`{"type_of":"user","id":1,"username":"tester"}`))
+		_, _ = fmt.Fprintf(w, `{"type_of":"user","id":1,"username":%q}`, user)
 	case r.Method == http.MethodPost && r.URL.Path == "/api/articles":
 		var in struct {
 			Article struct {
@@ -120,8 +138,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			Cover:       in.Article.Cover,
 			Published:   in.Article.Published,
 			Tags:        tags(in.Article.Tags),
+			User:        user,
 		}
-		a.URL = "https://" + Host + "/tester/post-" + string(rune('a'+len(s.articles)))
+		a.URL = "https://" + Host + "/" + user + "/post-" + string(rune('a'+len(s.articles)))
 		s.articles = append(s.articles, a)
 		w.WriteHeader(http.StatusCreated)
 		if s.NoURL {

@@ -228,3 +228,44 @@ func TestDevtoEmptyBodySendsNothing(t *testing.T) {
 		t.Fatal("nothing should reach dev.to")
 	}
 }
+
+// Two dev.to accounts on one device: the site's settings name the one it posts as.
+func TestDevtoTwoAccountsPostsAsTheNamedOne(t *testing.T) {
+	fake, s, site := devtoSite(t, schema.DevtoPostExplicit, nil)
+	ctx := context.Background()
+	fake.AddKey("key-work", "worker")
+	work, err := s.AddDevto(ctx, "key-work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l, _ := s.ListDevto(); len(l) != 2 || l[1].Username != "worker" || l[1].Label != "@worker" {
+		t.Fatalf("accounts = %+v", l)
+	}
+	// Saved with one account, the settings named it; now switch to the other.
+	st, err := s.GetDevtoSettings(site.ID)
+	if err != nil || st.Settings.Account != "tester" || len(st.Identities) != 2 {
+		t.Fatalf("status = %+v, %v", st, err)
+	}
+	st, err = s.SaveDevtoSettings(ctx, site.ID, DevtoSettingsInput{
+		Account:     "worker",
+		Collections: st.Settings.Collections,
+	})
+	if err != nil || st.Settings.Account != "worker" || st.Identity == nil || st.Identity.ID != work.ID {
+		t.Fatalf("switched = %+v, %v", st, err)
+	}
+	publishWithBody(t, s, site.ID, "Hello", "Body text.", nil)
+	if _, err := s.PostEntryToDevto(ctx, site.ID, EntryRef{Collection: "posts", Path: helloPath}); err != nil {
+		t.Fatal(err)
+	}
+	if a := fake.Articles(); len(a) != 1 || a[0].User != "worker" {
+		t.Fatalf("articles = %+v", a)
+	}
+	// The account the site posts as can't be removed; the other can.
+	if err := s.RemoveDevto(work.ID); !errors.Is(err, ErrDevtoInUse) {
+		t.Fatalf("remove used = %v", err)
+	}
+	l, _ := s.ListDevto()
+	if err := s.RemoveDevto(l[0].ID); err != nil {
+		t.Fatalf("remove unused = %v", err)
+	}
+}

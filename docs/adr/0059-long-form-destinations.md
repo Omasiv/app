@@ -37,3 +37,11 @@ The Accept header value, tags as an array versus a comma string, `GET /api/users
 - API: `ListDevto`, `AddDevto`, `RemoveDevto`, `Get/Save/DisableDevtoSettings`, `PreviewDevtoArticle`, `PostEntryToDevto`; `SiteSummary.DevtoOn`. Bindings, bridge, adapter and fake bridge updated.
 - UI: a dev.to row in Open web, a Services page, an article dialog, dev.to in the Cross-post list and Publish notices.
 - Tests: `core/longform`, `core/devto`, `core/internal/fakedevto`, `core/schema/devto_test.go`, `core/api/devto_test.go`, `ui/app/test/settings/Devto.test.tsx`.
+
+## Amendment (2026-11-23): several dev.to accounts
+
+A device can hold several dev.to accounts, one API key each (keychain key `devto:key:<id>`;
+`devto.json` lists them). `.pressroom/devto.yml` names the account a site posts as with
+`account: <username>`, written on save, so every device posts as the same one; a file without it
+uses the device's only account. Adding a key for an account already on the device replaces its
+key. An account a site posts as can't be removed.

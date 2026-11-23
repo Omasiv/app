@@ -23,6 +23,8 @@ export interface SiteSummary {
   micropubEndpoint?: string;
   /** The site posts to dev.to. */
   devtoOn?: boolean;
+  /** The dev.to username it posts as; absent = the device's only account. */
+  devtoAccount?: string;
   /** The account the site cross-posts to Bluesky as; absent = off. */
   blueskyDid?: string;
   /** How unsynced saves are kept, on this device: "each" (default) sends every save as a commit; "squash" one commit per sync. */

@@ -212,7 +212,7 @@ func (devtoDest) describe(s *Service, c crossCtx) (crossInfo, bool) {
 		info.Post = &CrossPost{URL: u}
 		info.LinkUnsaved = true
 	}
-	_, err := s.devtoClient()
+	_, _, err := s.devtoClient(d.Account)
 	info.signedIn = err == nil
 	return info, true
 }

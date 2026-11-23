@@ -27,13 +27,17 @@ type DevtoSiteStatus struct {
 	On         bool           `json:"on"`
 	Settings   *schema.Devto  `json:"settings,omitempty"`
 	Suggestion schema.Devto   `json:"suggestion"`
-	Identity   *DevtoIdentity `json:"identity,omitempty"` // this device's account; nil = add its key
+	Identity   *DevtoIdentity `json:"identity,omitempty"` // the account it posts as, on this device; nil = add its key
+	// Identities are the device's accounts, to pick from.
+	Identities []DevtoIdentity `json:"identities"`
 	// Problem: the settings file exists but is invalid; posting is off until fixed or turned off.
 	Problem string `json:"problem,omitempty"`
 }
 
 // DevtoSettingsInput turns dev.to posting on or changes it.
 type DevtoSettingsInput struct {
+	// Account is the dev.to username to post as; "" keeps the current one, or the device's only account.
+	Account     string                            `json:"account,omitempty"`
 	URL         string                            `json:"url"`           // the deployed site, https; "" keeps the current one
 	Key         string                            `json:"key,omitempty"` // "" = the current key, or "devto"
 	Collections map[string]schema.DevtoCollection `json:"collections"`
@@ -54,9 +58,18 @@ func (s *Service) devtoStatus(siteID string) (DevtoSiteStatus, error) {
 	if err != nil {
 		return DevtoSiteStatus{}, err
 	}
-	s.noteDevtoOn(siteID, out.Settings != nil)
-	if l, _ := s.ListDevto(); len(l) > 0 {
-		out.Identity = &l[0]
+	acct := ""
+	if out.Settings != nil {
+		acct = out.Settings.Account
+	}
+	s.noteDevtoOn(siteID, out.Settings != nil, acct)
+	out.Identities, _ = s.ListDevto()
+	if x, ok := s.devtoIdentityFor(acct); ok {
+		for _, l := range out.Identities {
+			if l.ID == x.ID {
+				out.Identity = &l
+			}
+		}
 	}
 	return out, nil
 }
@@ -97,15 +110,15 @@ func suggestDevto(site fs.FS, sc schema.Schema) schema.Devto {
 	return d
 }
 
-// noteDevtoOn records whether a site posts to dev.to, for removal checks.
-func (s *Service) noteDevtoOn(siteID string, on bool) {
+// noteDevtoOn records whether a site posts to dev.to and as whom, for removal checks.
+func (s *Service) noteDevtoOn(siteID string, on bool, account string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	site, ok := s.sites[siteID]
-	if !ok || site.DevtoOn == on {
+	if !ok || (site.DevtoOn == on && site.DevtoAccount == account) {
 		return
 	}
-	site.DevtoOn = on
+	site.DevtoOn, site.DevtoAccount = on, account
 	s.sites[siteID] = site
 	_ = saveSites(s.dataDir, s.sites) // a hint; read again from the config next time
 }
@@ -131,7 +144,16 @@ func (s *Service) SaveDevtoSettings(
 			}
 			d := schema.Devto{Collections: map[string]schema.DevtoCollection{}}
 			if cur := sc.Devto; cur != nil {
-				d.URL, d.Key = cur.URL, cur.Key
+				d.URL, d.Key, d.Account = cur.URL, cur.Key, cur.Account
+			}
+			if a := strings.TrimPrefix(strings.TrimSpace(in.Account), "@"); a != "" {
+				d.Account = a
+			}
+			if d.Account == "" {
+				// Name the account, so every device posts as the same one.
+				if x, ok := s.devtoIdentityFor(""); ok {
+					d.Account = x.Username
+				}
 			}
 			if u := strings.TrimSuffix(strings.TrimSpace(in.URL), "/"); u != "" {
 				d.URL = u
@@ -232,6 +254,6 @@ func (s *Service) DisableDevto(ctx context.Context, siteID string) error {
 	if err != nil {
 		return err
 	}
-	s.noteDevtoOn(siteID, false)
+	s.noteDevtoOn(siteID, false, "")
 	return nil
 }

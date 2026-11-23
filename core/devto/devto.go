@@ -84,8 +84,23 @@ func (c *Client) do(ctx context.Context, method, path string, body any) ([]byte,
 
 // Check asks dev.to who the key belongs to; it is how a key is verified.
 func (c *Client) Check(ctx context.Context) error {
-	_, err := c.do(ctx, http.MethodGet, "/api/users/me", nil)
+	_, err := c.Me(ctx)
 	return err
+}
+
+// Me returns the username the key belongs to.
+func (c *Client) Me(ctx context.Context) (string, error) {
+	data, err := c.do(ctx, http.MethodGet, "/api/users/me", nil)
+	if err != nil {
+		return "", err
+	}
+	var u struct {
+		Username string `json:"username"`
+	}
+	if err := json.Unmarshal(data, &u); err != nil || u.Username == "" {
+		return "", fmt.Errorf("devto: who the key belongs to: unexpected answer")
+	}
+	return u.Username, nil
 }
 
 // Create posts an article, as a draft unless publish is true.

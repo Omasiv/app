@@ -115,6 +115,8 @@ export function OpenWeb({
   const bsOut = bsOn && !bs.identity;
   const dtOn = !!dt.settings;
   const dtOut = dtOn && (!dt.identity || !!dt.identity.signedOut);
+  // The dev.to account the site posts as, by the label its picker shows.
+  const dtAs = dt.identity?.label ?? (dt.settings?.account ? `@${dt.settings.account}` : "dev.to");
   const mpOn = !!mp.settings;
   const mpOut = mpOn && (!mp.identity || !!mp.identity.signedOut);
   const fdOn = !!fd.settings;
@@ -326,8 +328,8 @@ export function OpenWeb({
           name="dev.to"
           on={dtOn}
           accounts={dtIds.map((x) => ({ id: x.id, label: x.label }))}
-          current={dtOn ? "dev.to" : undefined}
-          signedOutAs={dtOut ? "dev.to" : undefined}
+          current={dtOn ? dtAs : undefined}
+          signedOutAs={dtOut ? dtAs : undefined}
           noAccount="No dev.to account on this device."
           initial={{
             url: (dt.settings ?? dt.suggestion).url,
@@ -343,7 +345,9 @@ export function OpenWeb({
           invalid={dt.problem}
           onOpenServices={onOpenServices}
           onSave={async (input) => {
+            const as = dtIds.find((x) => x.id === input.identityId)?.username;
             await bridge.saveDevtoSettings(site.id, {
+              ...(as ? { account: as } : {}),
               url: input.url,
               collections: input.collections as Record<string, DevtoCollection>,
             });

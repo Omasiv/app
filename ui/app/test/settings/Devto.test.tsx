@@ -8,7 +8,12 @@ import { DevtoPost } from "../../src/content/DevtoPost";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 
-const acct: DevtoIdentity = { id: "devto", label: "dev.to", createdAt: "2026-11-22T00:00:00Z" };
+const acct: DevtoIdentity = {
+  id: "devto",
+  username: "tester",
+  label: "@tester",
+  createdAt: "2026-11-22T00:00:00Z",
+};
 const URL = "https://blog.example.com";
 
 describe("DevtoIdentities", () => {
@@ -19,7 +24,19 @@ describe("DevtoIdentities", () => {
     await user.type(await screen.findByLabelText("API key"), "secret");
     await user.click(screen.getByRole("button", { name: "Add account" }));
     expect(await screen.findByText("Connected")).toBeTruthy();
-    expect((await b.listDevto())[0].id).toBe("devto");
+    expect((await b.listDevto())[0].username).toBe("tester");
+  });
+
+  it("adds a second account beside the first", async () => {
+    const b = createFakeBridge({ ...sampleSeed(), devto: acct });
+    const user = userEvent.setup();
+    render(<DevtoIdentities bridge={b} />);
+    await user.click(await screen.findByRole("button", { name: "Add a dev.to account" }));
+    await user.type(screen.getByLabelText("API key"), "key-worker");
+    await user.click(screen.getByRole("button", { name: "Add account" }));
+    expect(await screen.findByText("@worker")).toBeTruthy();
+    expect(screen.getByText("@tester")).toBeTruthy();
+    expect((await b.listDevto()).map((x) => x.username)).toEqual(["tester", "worker"]);
   });
 
   it("shows why dev.to refused a key", async () => {
@@ -36,8 +53,8 @@ describe("DevtoIdentities", () => {
     const b = createFakeBridge({ ...sampleSeed(), devto: acct });
     const user = userEvent.setup();
     render(<DevtoIdentities bridge={b} />);
-    await user.click(await screen.findByRole("button", { name: "Remove dev.to" }));
-    const strip = within(screen.getByRole("group", { name: "Remove dev.to" }));
+    await user.click(await screen.findByRole("button", { name: "Remove @tester" }));
+    const strip = within(screen.getByRole("group", { name: "Remove @tester" }));
     await user.click(strip.getByRole("button", { name: "Remove" }));
     await waitFor(async () => expect(await b.listDevto()).toEqual([]));
   });
@@ -80,6 +97,31 @@ describe("Open web: dev.to", () => {
       }),
     );
     expect((await b.listSites())[0].devtoOn).toBe(true);
+  });
+
+  it("posts as the account picked, when the device has two", async () => {
+    const b = createFakeBridge({ ...sampleSeed(), devto: acct });
+    await b.addDevto("key-worker");
+    const site = (await b.listSites())[0];
+    renderScreen(
+      <OpenWeb
+        bridge={b}
+        site={site}
+        onChanged={() => undefined}
+        onOpenServices={() => undefined}
+      />,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole("region", { name: "Cross-post" });
+    await user.click(screen.getByRole("button", { name: "Set up dev.to" }));
+    const panel = within(screen.getByRole("group", { name: "dev.to settings" }));
+    await user.selectOptions(panel.getByLabelText("Account"), "@worker");
+    await user.type(panel.getByLabelText("Site address"), URL);
+    await user.click(panel.getByRole("button", { name: "Save" }));
+    await waitFor(async () =>
+      expect((await b.getDevtoSettings(site.id)).settings?.account).toBe("worker"),
+    );
+    expect((await b.getDevtoSettings(site.id)).identity?.username).toBe("worker");
   });
 });
 

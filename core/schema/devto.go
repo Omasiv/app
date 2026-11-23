@@ -24,11 +24,12 @@ const (
 	DevtoPostOff      = FediversePostOff
 )
 
-// Devto is a site's dev.to cross-posting settings. The account is the device's
-// one dev.to key, so the file names none.
+// Devto is a site's dev.to cross-posting settings. Account names the dev.to
+// user it posts as; each device signs in to that account with its own key.
 type Devto struct {
-	URL         string                     `json:"url"` // the deployed site, https
-	Key         string                     `json:"key"` // frontmatter key
+	Account     string                     `json:"account"` // dev.to username; "" = the device's only account
+	URL         string                     `json:"url"`     // the deployed site, https
+	Key         string                     `json:"key"`     // frontmatter key
 	Collections map[string]DevtoCollection `json:"collections"`
 }
 
@@ -49,7 +50,7 @@ func ParseDevto(data []byte) (*Devto, error) {
 		return nil, err
 	}
 	d := &Devto{Collections: map[string]DevtoCollection{}}
-	for key, dst := range map[string]*string{"url": &d.URL, "key": &d.Key} {
+	for key, dst := range map[string]*string{"account": &d.Account, "url": &d.URL, "key": &d.Key} {
 		if *dst, err = str(root, key); err != nil {
 			return nil, err
 		}
@@ -58,6 +59,7 @@ func ParseDevto(data []byte) (*Devto, error) {
 		d.Key = DefaultDevtoKey
 	}
 	d.URL = strings.TrimSuffix(d.URL, "/")
+	d.Account = strings.TrimPrefix(strings.TrimSpace(d.Account), "@")
 	if cs := get(root, "collections"); cs != nil {
 		cs = resolve(cs)
 		if !isMap(cs) {
@@ -109,6 +111,9 @@ func (d *Devto) validate(collections []Collection) error {
 	if !keyPattern.MatchString(d.Key) {
 		return bad("key %q is not a usable frontmatter key", d.Key)
 	}
+	if strings.ContainsAny(d.Account, " \t\n/@") {
+		return bad("account must be a dev.to username, got %q", d.Account)
+	}
 	byName := map[string]Collection{}
 	for _, c := range collections {
 		byName[c.Name] = c
@@ -144,6 +149,9 @@ func MarshalDevto(d Devto) ([]byte, error) {
 			v = "true"
 		}
 		return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: v}
+	}
+	if d.Account != "" {
+		add("account", scalar(d.Account))
 	}
 	add("url", scalar(d.URL))
 	add("key", scalar(d.Key))

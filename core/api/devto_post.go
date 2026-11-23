@@ -242,7 +242,7 @@ func (s *Service) PostEntryToDevto(
 					ID:  id,
 				} // dev.to has the article; only its link is missing
 			} else {
-				c, err := s.devtoClient()
+				c, acct, err := s.devtoClient(e.settings.Account)
 				if err != nil {
 					return err
 				}
@@ -251,7 +251,7 @@ func (s *Service) PostEntryToDevto(
 					if errors.Is(err, devto.ErrNoURL) {
 						return fmt.Errorf("posted, but %w", err)
 					}
-					return fmt.Errorf("post to dev.to: %w", s.devtoUnauthorized(err))
+					return fmt.Errorf("post to dev.to: %w", s.devtoUnauthorized(acct, err))
 				}
 				out = DevtoPost{URL: made.URL, ID: made.ID}
 				if err := s.setDevtoPending(siteID, e.path, out.URL, out.ID); err != nil {
