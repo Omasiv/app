@@ -25,8 +25,8 @@ export function FixFirstList({ check, error, onOpen }: FixFirstListProps) {
     );
   if (!check)
     return (
-      <p role="status" className="pr-status">
-        Checking the entries…
+      <p role="status" className="pr-status pr-checking">
+        <span className="pr-checking-spin" aria-hidden="true" /> Checking the entries…
       </p>
     );
   if (check.issues.length === 0) {

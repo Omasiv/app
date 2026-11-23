@@ -71,6 +71,7 @@ export function PublishReview({
   // The suggestion last put in the box: a message the user changed is never overwritten.
   const suggested = useRef("");
   const [previews, setPreviews] = useState<CrossPreview[]>([]);
+  const [previewsLoading, setPreviewsLoading] = useState(!!crosspost);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [asks, setAsks] = useState<string[]>([]);
   const [check, setCheck] = useState<DraftCheck | null>(null);
@@ -107,10 +108,14 @@ export function PublishReview({
   useEffect(() => {
     if (!crosspost) return;
     let live = true;
-    bridge.previewCrosspost(siteId, draft).then(
-      (l) => live && setPreviews(l),
-      () => live && setPreviews([]),
-    );
+    setPreviewsLoading(true);
+    bridge
+      .previewCrosspost(siteId, draft)
+      .then(
+        (l) => live && setPreviews(l),
+        () => live && setPreviews([]),
+      )
+      .finally(() => live && setPreviewsLoading(false));
     return () => {
       live = false;
     };
@@ -243,14 +248,26 @@ export function PublishReview({
               Cancel
             </Button>
             <Button variant="primary" onPress={() => void go()} disabled={!ready}>
-              {online ? "Publish" : "Publish when online"} <Kbd>⌘↵</Kbd>
+              {phase === "publishing" ? (
+                <>
+                  <Spinner label="Publishing" /> Publishing…
+                </>
+              ) : !loaded ? (
+                <>
+                  <Spinner label="Loading the changes" /> Loading…
+                </>
+              ) : (
+                <>
+                  {online ? "Publish" : "Publish when online"} <Kbd>⌘↵</Kbd>
+                </>
+              )}
             </Button>
           </>
         )
       }
     >
       <View gap="2.5" maxHeight={460} overflow="scroll">
-        {!view && !loadError && <Spinner label="Loading the changes" />}
+        {!view && !loadError && <ReviewSkeleton />}
         {loadError && (
           <Notice kind="error" title="Couldn't load the changes.">
             {loadError}
@@ -261,7 +278,7 @@ export function PublishReview({
             {view.warnings.join(" ")}
           </Notice>
         )}
-        {(check || checkError) && phase !== "published" && phase !== "queued" && (
+        {phase !== "published" && phase !== "queued" && (
           <FixFirstList
             check={check}
             error={checkError}
@@ -318,7 +335,13 @@ export function PublishReview({
             Also publish to atproto
           </label>
         )}
-        {crosspost && phase === "review" && (
+        {crosspost && phase === "review" && previewsLoading && (
+          <div className="pr-review-skel" aria-hidden="true">
+            <span className="ctl-skel" style={{ width: "40%" }} />
+            <span className="ctl-skel" style={{ width: "70%" }} />
+          </div>
+        )}
+        {crosspost && phase === "review" && !previewsLoading && (
           <CrossPublishRows
             bridge={bridge}
             previews={previews}
@@ -337,11 +360,37 @@ export function PublishReview({
             onSignIn={crosspost.onSignIn}
           />
         )}
+        {phase === "publishing" && (
+          <View gap="1" role="status" aria-live="polite">
+            <Step state="now">{`Pushing to ${branch}…`}</Step>
+            <Step state="later">Deploying</Step>
+            <Step state="later">Live</Step>
+          </View>
+        )}
         {phase === "published" && <Steps branch={branch} deploy={deploy} />}
         {phase === "published" &&
           result?.crosspost?.map((o) => <CrossOutcomeNotice key={o.dest} outcome={o} />)}
       </View>
     </Dialog>
+  );
+}
+
+/** Stands in for the change card and the message box while the changes load, so the dialog keeps its size. */
+function ReviewSkeleton() {
+  return (
+    <div className="pr-review-skel" role="status" aria-label="Loading the changes">
+      <div className="pr-review-skel-card">
+        <span className="ctl-skel" style={{ width: 56, height: 18 }} />
+        <span className="ctl-skel" style={{ width: "45%", height: 14 }} />
+      </div>
+      <div className="pr-review-skel-body">
+        <span className="ctl-skel" style={{ width: "92%" }} />
+        <span className="ctl-skel" style={{ width: "78%" }} />
+        <span className="ctl-skel" style={{ width: "85%" }} />
+        <span className="ctl-skel" style={{ width: "60%" }} />
+      </div>
+      <span className="ctl-skel" style={{ width: "100%", height: 36, borderRadius: 8 }} />
+    </div>
   );
 }
 
@@ -367,7 +416,11 @@ function CrossOutcomeNotice({ outcome: o }: { outcome: CrossOutcome }) {
           : o.dest,
   );
   if (o.state === "posted")
-    return (
+    return o.detail ? (
+      <Notice kind="warn" title={`Posted to ${where}, without some images.`}>
+        {o.detail} {o.url}
+      </Notice>
+    ) : (
       <Notice kind="info" title={`Posted to ${where}.`}>
         {o.url}
       </Notice>

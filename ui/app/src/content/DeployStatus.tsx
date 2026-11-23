@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { explain } from "../sync/offline";
 import { LogView } from "../deploys/LogView";
 import {
@@ -121,6 +121,27 @@ export function DeployStatus({
 }) {
   const { status: st, error } = useDeployStatus(bridge, siteId, rev, interval);
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  // The checks open as a popover under the pill; a click elsewhere or Escape closes it.
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", down);
+    box.current?.addEventListener("keydown", key);
+    const el = box.current;
+    return () => {
+      document.removeEventListener("mousedown", down);
+      el?.removeEventListener("keydown", key);
+    };
+  }, [open]);
 
   if (error)
     return /needs a site on GitHub/.test(error) ? null : (
@@ -128,42 +149,51 @@ export function DeployStatus({
     );
   if (!st) return null;
   return (
-    <span className="pr-deploy" role="status" aria-label="Deploy status">
+    <span ref={box} className="pr-deploy" role="status" aria-label="Deploy status">
       <button
         type="button"
-        className={`pr-link pr-deploy-${st.state}`}
+        className={`pr-deploy-pill pr-deploy-${st.state}`}
         aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={() => setOpen(!open)}
       >
+        <span className="pr-deploy-dot" aria-hidden="true" />
         {LABEL[st.state]}
       </button>
       {open && (
-        <span className="pr-deploy-checks">
-          {st.checks.length === 0 && <span>Nothing has reported on this commit yet.</span>}
+        <span className="pr-deploy-pop" role="dialog" aria-label="Deploy checks">
+          {st.checks.length === 0 && (
+            <span className="pr-deploy-empty">Nothing has reported on this commit yet.</span>
+          )}
           {st.checks.map((c) => (
-            <span key={c.name}>
-              {c.state === "success"
-                ? "✓"
-                : c.state === "failure"
-                  ? "✗"
-                  : c.state === "pending"
-                    ? "…"
-                    : "–"}{" "}
-              {c.url ? (
-                <button
-                  type="button"
-                  className="pr-link"
-                  onClick={() => void bridge.openUrl(c.url!)}
-                >
-                  {c.name}
-                </button>
-              ) : (
-                c.name
-              )}
-              {c.detail && <span className="pr-muted"> {c.detail}</span>}
-              {c.logsId && c.state !== "success" && (
-                <BuildLog bridge={bridge} siteId={siteId} id={c.logsId} />
-              )}
+            <span key={c.name} className={`pr-deploy-check pr-deploy-${c.state}`}>
+              <span className="pr-deploy-ic" aria-label={c.state}>
+                {c.state === "success"
+                  ? "✓"
+                  : c.state === "failure"
+                    ? "✗"
+                    : c.state === "pending"
+                      ? "…"
+                      : "–"}
+              </span>
+              <span className="pr-deploy-text">
+                {c.url ? (
+                  <button
+                    type="button"
+                    className="pr-link"
+                    onClick={() => void bridge.openUrl(c.url!)}
+                  >
+                    {c.name}
+                  </button>
+                ) : (
+                  <b>{c.name}</b>
+                )}
+                {/* The host often repeats the name as the detail: shown once. */}
+                {c.detail && c.detail !== c.name && <span className="pr-muted">{c.detail}</span>}
+                {c.logsId && c.state !== "success" && (
+                  <BuildLog bridge={bridge} siteId={siteId} id={c.logsId} />
+                )}
+              </span>
             </span>
           ))}
           {st.denied?.length ? (
@@ -172,7 +202,11 @@ export function DeployStatus({
             </span>
           ) : null}
           {st.url && (
-            <button type="button" className="pr-link" onClick={() => void bridge.openUrl(st.url!)}>
+            <button
+              type="button"
+              className="pr-link pr-deploy-commit"
+              onClick={() => void bridge.openUrl(st.url!)}
+            >
               Open the commit
             </button>
           )}

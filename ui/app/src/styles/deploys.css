@@ -527,3 +527,82 @@
 .dp-list > li.dp-sel .dp-row {
   background: var(--accent-weak);
 }
+
+/* Deploy status after a publish: a pill in the header; its checks open in a popover below. */
+.pr-deploy {
+  position: relative;
+  display: inline-flex;
+}
+.pr-deploy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.pr-deploy-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.pr-deploy-success .pr-deploy-dot {
+  background: var(--green, var(--color-success));
+}
+.pr-deploy-failure .pr-deploy-dot {
+  background: var(--red, var(--color-danger));
+}
+.pr-deploy-pending .pr-deploy-dot {
+  background: var(--accent);
+  animation: pr-skel-pulse 1.2s ease-in-out infinite;
+}
+.pr-deploy-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: max-content;
+  min-width: 260px;
+  max-width: min(420px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  background: var(--panel);
+  box-shadow: var(--float);
+  font-size: 12px;
+  white-space: normal;
+}
+.pr-deploy-check {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.pr-deploy-ic {
+  text-align: center;
+  color: var(--muted);
+}
+.pr-deploy-check.pr-deploy-success .pr-deploy-ic {
+  color: var(--green, var(--color-success));
+}
+.pr-deploy-check.pr-deploy-failure .pr-deploy-ic {
+  color: var(--red, var(--color-danger));
+}
+.pr-deploy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pr-deploy-text .pr-link {
+  text-align: left;
+}
+.pr-deploy-commit {
+  align-self: flex-start;
+  padding-top: 6px;
+  border-top: 1px solid var(--hair);
+  width: 100%;
+  text-align: left;
+}

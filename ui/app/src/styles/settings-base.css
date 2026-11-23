@@ -88,27 +88,6 @@
   margin: 0.25rem 0 0.5rem;
 }
 
-.pr-deploy {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.pr-deploy-checks {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  font-size: 0.9em;
-}
-
-.pr-deploy-success {
-  color: var(--color-success);
-}
-
-.pr-deploy-failure {
-  color: var(--color-danger);
-}
-
 .pr-history-list {
   padding-left: 1.25rem;
 }
