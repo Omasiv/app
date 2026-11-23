@@ -143,6 +143,11 @@ function ReaderNav({
                 icon={<FeedTile title={s.title} />}
                 count={s.unread || undefined}
                 alert={s.error ? 1 : undefined}
+                alertTitle={
+                  s.error
+                    ? `Couldn't fetch this feed${s.errorStatus ? ` (HTTP ${s.errorStatus})` : `: ${s.error}`}. Older posts are still here.`
+                    : undefined
+                }
                 compact={compact}
                 selected={rs.source === s.id}
                 onPress={() =>

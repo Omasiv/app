@@ -203,6 +203,11 @@ export function ReaderScreen({
   useEffect(() => {
     if (items && !itemId && items[0] && !closed) onOpen(items[0].id);
   }, [items, itemId, onOpen, closed]);
+  // Reading mode is for a post: closing it, an empty list or Manage leaves the mode.
+  const hasPost = !!open && !managing;
+  useEffect(() => {
+    if (!hasPost) setReading(false);
+  }, [hasPost]);
 
   // Reading a post marks it read. The list keeps it (greyed), so it doesn't jump away under you.
   useEffect(() => {

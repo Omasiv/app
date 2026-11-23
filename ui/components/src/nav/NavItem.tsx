@@ -70,6 +70,8 @@ export interface NavItemProps {
   icon?: ReactNode;
   count?: number;
   alert?: number;
+  /** What the alert means, as its tooltip and its spoken description ("Couldn't fetch: …"). */
+  alertTitle?: string;
   selected?: boolean;
   compact?: boolean;
   /** A small label after the name, such as where a feed comes from. */
@@ -83,13 +85,14 @@ export function NavItem({
   icon,
   count,
   alert,
+  alertTitle,
   selected,
   compact,
   tag,
   onPress,
 }: NavItemProps) {
   const detail = useId();
-  const note = alert ? `${alert} to fix` : count != null ? `${count}` : "";
+  const note = alert ? (alertTitle ?? `${alert} to fix`) : count != null ? `${count}` : "";
   const ink = selected ? "$accentInk" : "$accent";
   return (
     <View render="li">
@@ -97,8 +100,9 @@ export function NavItem({
         render={
           <button
             type="button"
-            title={compact ? [label, note].filter(Boolean).join(" · ") : undefined}
-            aria-describedby={note && !compact ? detail : undefined}
+            title={compact || alert ? [label, note].filter(Boolean).join(" · ") : undefined}
+            aria-description={alert ? note : undefined}
+            aria-describedby={note && !compact && !alert ? detail : undefined}
           />
         }
         selected={!!selected}
