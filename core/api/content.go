@@ -79,6 +79,19 @@ type draftView struct {
 // ListEntries lists a collection's entries at the last synced revision,
 // including new entries that exist only in drafts. No network.
 func (s *Service) ListEntries(siteID, collection string) (EntryList, error) {
+	// A sync or push holds the site's lock over the network; what this device already has
+	// should show at once. The last list read is answered while the lock is busy, and the
+	// screen reads again when the sync is done.
+	if sr, err := s.openRepo(siteID); err == nil && !sr.mu.TryLock() {
+		sr.listsMu.Lock()
+		last, ok := sr.lists[collection]
+		sr.listsMu.Unlock()
+		if ok {
+			return last, nil
+		}
+	} else if err == nil {
+		sr.mu.Unlock()
+	}
 	var out EntryList
 	err := s.withSiteRepo(
 		siteID,
@@ -94,10 +107,27 @@ func (s *Service) ListEntries(siteID, collection string) (EntryList, error) {
 			}
 			out, err = listEntries(site, c, drafts, maxEntries)
 			out.Rev = rev
+			if err == nil {
+				s.rememberList(siteID, collection, out)
+			}
 			return err
 		},
 	)
 	return out, err
+}
+
+// rememberList keeps the list for ListEntries to answer with while the site's lock is busy.
+func (s *Service) rememberList(siteID, collection string, l EntryList) {
+	sr, err := s.openRepo(siteID)
+	if err != nil {
+		return
+	}
+	sr.listsMu.Lock()
+	defer sr.listsMu.Unlock()
+	if sr.lists == nil {
+		sr.lists = map[string]EntryList{}
+	}
+	sr.lists[collection] = l
 }
 
 // GetEntry opens an entry: from its draft if it has one, else from the

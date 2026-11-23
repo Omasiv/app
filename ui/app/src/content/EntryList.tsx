@@ -64,7 +64,8 @@ export function EntryList({
   term,
 }: EntryListProps) {
   const key = `${siteId}:${collection.name}`;
-  const [list, setList] = useState<List | null>(null);
+  // The last list shows at once (even after a restart); the fresh one replaces it when read.
+  const [list, setList] = useState<List | null>(() => recallEntries(key));
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<Filters>(() => recallList(key).filters);
   const [sort, setSort] = useState<SortKey>(() => recallList(key).sort);
@@ -91,6 +92,7 @@ export function EntryList({
       (l) => {
         if (!live) return;
         setList(l);
+        keepEntries(key, l);
         onCount?.(l.entries.length);
       },
       (e) => live && setError(message(e)),
@@ -112,7 +114,7 @@ export function EntryList({
   // Another collection: its own filters, from the top.
   useEffect(() => {
     const m = recallList(key);
-    setList(null);
+    setList(recallEntries(key));
     setFilters(m.filters);
     setSort(m.sort);
     setView(m.view ?? "list");
@@ -267,7 +269,16 @@ export function EntryList({
           {error}
         </p>
       )}
-      {!list && !error && <p className="pr-status">Loading…</p>}
+      {!list && !error && (
+        <div className="pr-list-skel" role="status" aria-label="Loading entries">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="pr-list-skel-row" aria-hidden="true">
+              <span className="ctl-skel" style={{ width: `${40 + ((i * 13) % 35)}%` }} />
+              <span className="ctl-skel" style={{ width: "18%" }} />
+            </div>
+          ))}
+        </div>
+      )}
       {list && list.entries.length === 0 && (
         <div className="pr-empty">
           <p>No entries yet.</p>
@@ -456,4 +467,24 @@ export function EntryList({
       )}
     </section>
   );
+}
+
+// The last list of each collection, kept on this device so the screen never opens empty.
+// A convenience only: storage may be full, blocked or cleared.
+const ENTRIES_KEY = "pr-entries:";
+function recallEntries(key: string): List | null {
+  try {
+    const raw = localStorage.getItem(ENTRIES_KEY + key);
+    return raw ? (JSON.parse(raw) as List) : null;
+  } catch {
+    return null;
+  }
+}
+function keepEntries(key: string, l: List) {
+  try {
+    const raw = JSON.stringify(l);
+    if (raw.length < 1_500_000) localStorage.setItem(ENTRIES_KEY + key, raw);
+  } catch {
+    // not kept
+  }
 }

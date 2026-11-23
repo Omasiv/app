@@ -1,7 +1,16 @@
 import { afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  // Entry lists kept on the device (EntryList) would carry from one test's fake site to the next.
+  try {
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith("pr-entries:")) localStorage.removeItem(k);
+  } catch {
+    // no storage in this environment
+  }
+});
 
 // jsdom has no layout. CodeMirror measures text ranges; give it empty boxes.
 const emptyRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;

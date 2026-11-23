@@ -196,6 +196,11 @@ func repoKey(raw string) string {
 type siteRepo struct {
 	mu   sync.Mutex
 	repo *gitsync.Repo
+	// lists is the last entry list read per collection, guarded by mu (written under it) and
+	// listsMu (read without it): while a sync holds mu over the network, a list is answered
+	// from here instead of waiting.
+	listsMu sync.Mutex
+	lists   map[string]EntryList
 	// removed: RemoveSite deleted the clone; callers holding this siteRepo
 	// must not touch it (go-git would recreate the folder).
 	removed bool

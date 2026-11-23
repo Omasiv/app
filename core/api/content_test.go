@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/internal/testgit"
@@ -342,4 +343,32 @@ func savePushed(
 		return "", err
 	}
 	return rev, nil
+}
+
+// While a sync holds the site's lock over the network, a list the device has read answers at once.
+func TestListEntriesAnswersWhileTheSiteIsBusy(t *testing.T) {
+	_, _, s, site := contentSite(t)
+	first, err := s.ListEntries(site.ID, "posts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sr, err := s.openRepo(site.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sr.mu.Lock() // a sync in progress
+	done := make(chan EntryList, 1)
+	go func() {
+		l, _ := s.ListEntries(site.ID, "posts")
+		done <- l
+	}()
+	select {
+	case l := <-done:
+		if l.Rev != first.Rev || len(l.Entries) != len(first.Entries) {
+			t.Fatalf("busy list = %+v", l)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("ListEntries waited for the busy site")
+	}
+	sr.mu.Unlock()
 }
