@@ -16,6 +16,7 @@ export function FediverseIdentities({
     name: x.acct,
     sub: `${x.displayName ? `${x.displayName} · ` : ""}${x.instance}`,
     sites: sites.filter((s) => s.fediverseAcct === x.acct).map((s) => ({ id: s.id, name: s.name })),
+    signInAs: x.instance.replace(/^https?:\/\//, ""),
     // No working session on this device (revoked, or missing from the keychain): sign in again on the same server.
     ...(x.signedOut
       ? {

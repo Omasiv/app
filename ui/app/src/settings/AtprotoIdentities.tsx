@@ -16,6 +16,7 @@ export function AtprotoIdentities({
     name: `@${x.handle}`,
     sub: x.did,
     sites: sites.filter((s) => s.atprotoDid === x.did).map((s) => ({ id: s.id, name: s.name })),
+    signInAs: x.handle,
     // A session from before likes and replies were allowed: signing in again with the same handle fixes it.
     ...(x.canReact === false
       ? {

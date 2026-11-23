@@ -96,15 +96,16 @@ export function GithubAccounts({
                 {a.auth === "token" ? "Token" : "Signed in"}
               </span>
             )}
-            {expired[a.id] ? (
-              <button
-                type="button"
-                aria-label={`Sign in again ${a.label}`}
-                onClick={a.auth === "gitlab-oauth" ? () => setGitlab(true) : onAdd}
-              >
-                Sign in again
-              </button>
-            ) : (
+            {/* Signing in again refreshes the session in place; the sites keep the account. */}
+            <button
+              type="button"
+              className={expired[a.id] ? undefined : "pr-ghost"}
+              aria-label={`Sign in again ${a.label}`}
+              onClick={a.auth === "gitlab-oauth" ? () => setGitlab(true) : onAdd}
+            >
+              Sign in again
+            </button>
+            {!expired[a.id] && (
               <button
                 type="button"
                 className="pr-ghost"

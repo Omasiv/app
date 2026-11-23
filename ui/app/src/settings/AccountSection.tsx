@@ -17,6 +17,8 @@ export interface AccountRow {
     note: string;
     /** The pill's word: "Signed out", "Needs sign-in". */ label: string;
   };
+  /** Signing in again with this refreshes the session in place (no need to remove the account). */
+  signInAs?: string;
   /** The letters in the avatar; "@" by default. */
   avatar?: string;
   /** The "can't remove" strip's two lines, when "post with this account" doesn't fit the service. */
@@ -274,12 +276,13 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
                 </span>
               }
               actions={
-                r.reauth ? (
+                r.reauth || r.signInAs ? (
                   <button
                     type="button"
-                    className="pr-primary"
+                    className={r.reauth ? "pr-primary" : undefined}
                     disabled={busy}
-                    onClick={() => void signIn(r.reauth!.value)}
+                    title="Refresh this device's sign-in (new permissions, a revoked session). The account and its sites stay as they are."
+                    onClick={() => void signIn(r.reauth?.value ?? r.signInAs!)}
                   >
                     Sign in again
                   </button>
