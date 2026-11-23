@@ -29,3 +29,11 @@ Everything host-specific sits behind `deployProvider` (`core/api/deploy_provider
 
 ## Not done
 Retry, rollback, previews, other hosts (Netlify, Vercel), live-follow of a running log. Not tried against real Cloudflare: the log response shape is from the API reference.
+
+## Amendment (2026-11-23): several tokens per host
+
+A host can have several saved tokens (`deploy-connections.json` lists each with the accounts it
+reads; the token is in the keychain as `deployhost:<host>:<id>`). A site's link (still per device)
+names its account ID, and reads through the token that covers it, or the host's only token. A new
+token that reads the same accounts as a saved one replaces it; otherwise it is added. Project
+lists cover every token. A token a site reads through alone can't be removed.

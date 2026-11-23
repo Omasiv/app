@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -54,10 +56,10 @@ func TestCloudflareDeployHost(t *testing.T) {
 	s.deployProviders = newDeployProviders(hosts.NewCloudflare(api.URL, nil))
 	ctx := context.Background()
 
-	if err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "bad", ""); err == nil {
+	if _, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "bad", ""); err == nil {
 		t.Fatal("bad token accepted")
 	}
-	if err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok", ""); err != nil {
+	if _, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok", ""); err != nil {
 		t.Fatal(err)
 	}
 	ps, err := s.ListDeployHostProjects(ctx, DeployHostCloudflare)
@@ -119,7 +121,7 @@ func TestCloudflareWorkerBuilds(t *testing.T) {
 	}))
 	t.Cleanup(api.Close)
 	s.deployProviders = newDeployProviders(hosts.NewCloudflare(api.URL, nil))
-	s.store.Set(deployTokenKey(DeployHostCloudflare), "tok")
+	seedDeployToken(s, "tok", "acc")
 	ctx := context.Background()
 	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "acc", Project: "w", Kind: "worker", Tag: "tag1"}); err != nil {
 		t.Fatal(err)
@@ -169,7 +171,7 @@ func TestDeployHistoryListsRuns(t *testing.T) {
 	if h, err := s.GetDeployHistory(ctx, site.ID); err != nil || h.Linked || len(h.Runs) != 0 {
 		t.Fatalf("unlinked = %+v, %v", h, err)
 	}
-	s.store.Set(deployTokenKey(DeployHostCloudflare), "tok")
+	seedDeployToken(s, "tok", "acc")
 	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "acc", Project: "blog"}); err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +204,7 @@ func TestRefreshDeployStatusFeedsTheOverview(t *testing.T) {
 	if ok, err := s.RefreshDeployStatus(ctx, ""); ok || err != nil {
 		t.Fatalf("unlinked refresh = %v, %v", ok, err)
 	}
-	s.store.Set(deployTokenKey(DeployHostCloudflare), "tok")
+	seedDeployToken(s, "tok", "acc")
 	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "acc", Project: "blog"}); err != nil {
 		t.Fatal(err)
 	}
@@ -282,10 +284,10 @@ func TestAnotherDeployHostNeedsOnlyAnAdapter(t *testing.T) {
 	if len(info.Hosts) != 2 || info.Hosts[1].ID != "stub" {
 		t.Fatalf("hosts = %+v", info.Hosts)
 	}
-	if err := s.SaveDeployHostToken(ctx, "stub", "bad", ""); err == nil {
+	if _, err := s.SaveDeployHostToken(ctx, "stub", "bad", ""); err == nil {
 		t.Fatal("bad token accepted")
 	}
-	if err := s.SaveDeployHostToken(ctx, "stub", "ok", ""); err != nil {
+	if _, err := s.SaveDeployHostToken(ctx, "stub", "ok", ""); err != nil {
 		t.Fatal(err)
 	}
 	if ps, err := s.ListDeployHostProjects(ctx, "stub"); err != nil || len(ps) != 1 {
@@ -315,5 +317,78 @@ func TestAnotherDeployHostNeedsOnlyAnAdapter(t *testing.T) {
 	}
 	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: "nope", Project: "x"}); err == nil {
 		t.Fatal("unknown host linked")
+	}
+}
+
+// seedDeployToken saves a Cloudflare token for one account without asking the host.
+func seedDeployToken(s *Service, token, accountID string) {
+	id := "c-" + accountID
+	s.mu.Lock()
+	s.deployConns[id] = DeployConnection{
+		ID: id, Host: DeployHostCloudflare, Label: accountID,
+		Accounts: []DeployHostAccount{{ID: accountID, Name: accountID}},
+	}
+	s.mu.Unlock()
+	s.store.Set(deployConnTokenKey(DeployHostCloudflare, id), token)
+}
+
+// Two Cloudflare tokens for two accounts: each site reads through the token for its own account.
+func TestDeployTokensPerAccount(t *testing.T) {
+	s, site, _ := historySite(t, false)
+	var seen []string
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		acct := map[string]string{"Bearer tok-a": "a", "Bearer tok-b": "b"}[r.Header.Get("Authorization")]
+		if acct == "" {
+			w.WriteHeader(401)
+			w.Write([]byte(`{"success":false}`))
+			return
+		}
+		seen = append(seen, acct+" "+r.URL.Path)
+		switch r.URL.Path {
+		case "/accounts":
+			fmt.Fprintf(w, `{"success":true,"result":[{"id":%q,"name":%q}]}`, acct, "Acct "+acct)
+		case "/accounts/" + acct + "/pages/projects":
+			fmt.Fprintf(w, `{"success":true,"result":[{"name":"site-%s","subdomain":"x.pages.dev"}]}`, acct)
+		default:
+			w.Write([]byte(`{"success":true,"result":[]}`))
+		}
+	}))
+	t.Cleanup(api.Close)
+	s.deployProviders = newDeployProviders(hosts.NewCloudflare(api.URL, nil))
+	ctx := context.Background()
+	a, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok-a", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok-b", "")
+	if err != nil || a.ID == b.ID || b.Label != "Acct b" {
+		t.Fatalf("second token = %+v, %v", b, err)
+	}
+	// The same account again replaces its token instead of adding one.
+	if again, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok-a", ""); err != nil || again.ID != a.ID {
+		t.Fatalf("again = %+v, %v", again, err)
+	}
+	ps, err := s.ListDeployHostProjects(ctx, DeployHostCloudflare)
+	if err != nil || len(ps) != 2 {
+		t.Fatalf("projects = %+v, %v", ps, err)
+	}
+	if err := s.LinkDeployHost(site.ID, DeployHostLink{Host: DeployHostCloudflare, AccountID: "b", Project: "site-b"}); err != nil {
+		t.Fatal(err)
+	}
+	seen = nil
+	if _, err := s.GetDeployHistory(ctx, site.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range seen {
+		if !strings.HasPrefix(x, "b ") {
+			t.Fatalf("read with the wrong token: %v", seen)
+		}
+	}
+	if err := s.RemoveDeployConnection(b.ID); !errors.Is(err, ErrDeployTokenInUse) {
+		t.Fatalf("remove used = %v", err)
+	}
+	if err := s.RemoveDeployConnection(a.ID); err != nil {
+		t.Fatalf("remove unused = %v", err)
 	}
 }

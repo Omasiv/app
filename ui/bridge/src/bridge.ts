@@ -139,6 +139,7 @@ import type {
 import type { PreviewPage, PreviewStatus } from "./types/preview";
 import type { HeldChange, PushHeldResult, QueueStatus } from "./types/queue";
 import type {
+  DeployConnection,
   DeployHostInfo,
   DeployHostLink,
   DeployHistory,
@@ -412,7 +413,10 @@ export interface Bridge {
   /** Whether a hosting token is saved and which project the site is linked to (ADR 0052). */
   getDeployHost(siteId: string): Promise<DeployHostInfo>;
   /** Saves a host's API token in the keychain after checking it; "" removes it. account is the host's optional account field. */
-  saveDeployHostToken(host: string, token: string, account?: string): Promise<void>;
+  /** Adds a token, or replaces the one that reads the same accounts. */
+  saveDeployHostToken(host: string, token: string, account?: string): Promise<DeployConnection>;
+  /** Removes a saved token; refused while a site reads through it alone. */
+  removeDeployConnection(id: string): Promise<void>;
   listDeployHostProjects(host: string): Promise<DeployHostProject[]>;
   linkDeployHost(siteId: string, link: DeployHostLink): Promise<void>;
   unlinkDeployHost(siteId: string): Promise<void>;

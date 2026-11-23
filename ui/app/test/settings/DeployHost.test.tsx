@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { DeployHost, DeployHostAccounts } from "../../src/settings/DeployHost";
@@ -16,8 +16,21 @@ describe("Deploy hosts (account settings)", () => {
     await u.type(screen.getByLabelText("Cloudflare API token"), "good-token");
     await u.click(screen.getByRole("button", { name: "Connect" }));
     expect(await screen.findByText("Connected")).toBeTruthy();
-    await u.click(screen.getByRole("button", { name: "Remove token" }));
+    await u.click(screen.getByRole("button", { name: "Remove the Me token" }));
     expect(await screen.findByLabelText("Cloudflare API token")).toBeTruthy();
+  });
+
+  it("adds a token for a second account beside the first", async () => {
+    const bridge = createFakeBridge(sampleSeed());
+    await bridge.saveDeployHostToken("cloudflare-pages", "good-token");
+    render(<DeployHostAccounts bridge={bridge} />);
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: "Add another Cloudflare token" }));
+    await u.type(screen.getByLabelText("Cloudflare API token"), "good-token-2");
+    await u.click(screen.getByRole("button", { name: "Connect" }));
+    const list = within(await screen.findByRole("list", { name: "Cloudflare tokens" }));
+    await waitFor(() => expect(list.getAllByRole("listitem")).toHaveLength(2));
+    expect(list.getByText("Work")).toBeTruthy();
   });
 });
 

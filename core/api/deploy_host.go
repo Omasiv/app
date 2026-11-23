@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io/fs"
 	"sort"
@@ -11,7 +10,6 @@ import (
 
 	"github.com/webxsid/pressroom/core/gitsync"
 	"github.com/webxsid/pressroom/core/hosts"
-	"github.com/webxsid/pressroom/core/secrets"
 )
 
 // Deploy host connection (ADR 0052): the hosting provider's own API as a source of build status and logs.
@@ -19,9 +17,6 @@ import (
 
 // deployLogTail is how many lines of a build log DeployLog returns.
 const deployLogTail = 200
-
-func deployTokenKey(host string) string   { return "deployhost:" + host }
-func deployAccountKey(host string) string { return "deployhost:" + host + ":account" }
 
 // DeployHostLink is the hosting project a site deploys to.
 type DeployHostLink struct {
@@ -38,12 +33,14 @@ type DeployHostLink struct {
 
 // DeployHostOption is one host the app can connect to.
 type DeployHostOption struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	HasToken     bool   `json:"hasToken"` // a token is saved on this device (one for all sites)
-	TokenHelp    string `json:"tokenHelp,omitempty"`
-	AccountLabel string `json:"accountLabel,omitempty"` // "" = no account field
-	AccountHelp  string `json:"accountHelp,omitempty"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	HasToken bool   `json:"hasToken"` // a token is saved on this device
+	// Connections are the tokens saved for this host, each with the accounts it reads.
+	Connections  []DeployConnection `json:"connections"`
+	TokenHelp    string             `json:"tokenHelp,omitempty"`
+	AccountLabel string             `json:"accountLabel,omitempty"` // "" = no account field
+	AccountHelp  string             `json:"accountHelp,omitempty"`
 }
 
 // DeployHostInfo is what the app knows of a site's deploy host connection.
@@ -71,14 +68,6 @@ type DeployLog struct {
 	URL       string   `json:"url,omitempty"`
 }
 
-func (s *Service) deployToken(host string) (string, bool) {
-	t, err := s.store.Get(deployTokenKey(host))
-	if err != nil || t == "" {
-		return "", false
-	}
-	return t, true
-}
-
 // GetDeployHost lists the hosts the app can connect to (with whether a token is saved for each) and which
 // project the site is linked to. siteID "" lists the hosts only.
 func (s *Service) GetDeployHost(siteID string) (DeployHostInfo, error) {
@@ -95,13 +84,17 @@ func (s *Service) GetDeployHost(siteID string) (DeployHostInfo, error) {
 	info := DeployHostInfo{Hosts: []DeployHostOption{}}
 	for _, id := range s.deployProviderIDs() {
 		p := s.deployProviders[id]
-		_, has := s.deployToken(id)
+		s.mu.Lock()
+		conns := sortedConns(s.deployConns, id)
+		s.mu.Unlock()
+		has := len(conns) > 0
 		info.Hosts = append(
 			info.Hosts,
 			DeployHostOption{
 				ID:           id,
 				Name:         p.Name(),
 				HasToken:     has,
+				Connections:  conns,
 				TokenHelp:    p.TokenHelp(),
 				AccountLabel: p.AccountLabel(),
 				AccountHelp:  p.AccountHelp(),
@@ -115,38 +108,6 @@ func (s *Service) GetDeployHost(siteID string) (DeployHostInfo, error) {
 	return info, nil
 }
 
-// SaveDeployHostToken saves a host's API token in the keychain after checking that it works; "" removes it.
-// account is the host's optional account field. A token is never returned by any call.
-func (s *Service) SaveDeployHostToken(ctx context.Context, host, token, account string) error {
-	p, err := s.deployProvider(host)
-	if err != nil {
-		return err
-	}
-	token, account = strings.TrimSpace(token), strings.TrimSpace(account)
-	if token == "" {
-		for _, k := range []string{deployTokenKey(host), deployAccountKey(host)} {
-			if err := s.store.Delete(k); err != nil && !errors.Is(err, secrets.ErrNotFound) {
-				return fmt.Errorf("api: remove the %s token: %w", p.Name(), err)
-			}
-		}
-		return nil
-	}
-	if err := p.Verify(ctx, token, account); err != nil {
-		return err
-	}
-	if account != "" {
-		if err := s.store.Set(deployAccountKey(host), account); err != nil {
-			return fmt.Errorf("api: save the %s account: %w", p.Name(), err)
-		}
-	} else {
-		_ = s.store.Delete(deployAccountKey(host))
-	}
-	if err := s.store.Set(deployTokenKey(host), token); err != nil {
-		return fmt.Errorf("api: save the %s token: %w", p.Name(), err)
-	}
-	return nil
-}
-
 // ListDeployHostProjects lists the projects the host's saved token can see.
 func (s *Service) ListDeployHostProjects(
 	ctx context.Context,
@@ -156,22 +117,35 @@ func (s *Service) ListDeployHostProjects(
 	if err != nil {
 		return nil, err
 	}
-	token, ok := s.deployToken(host)
-	if !ok {
+	s.mu.Lock()
+	conns := sortedConns(s.deployConns, host)
+	s.mu.Unlock()
+	if len(conns) == 0 {
 		return nil, fmt.Errorf("%w: no %s token is saved", ErrAuth, p.Name())
 	}
-	saved, _ := s.store.Get(deployAccountKey(host))
-	accounts, err := p.Accounts(ctx, token, saved)
-	if err != nil {
-		return nil, err
-	}
 	out := []DeployHostProject{}
-	for _, a := range accounts {
-		ps, err := p.Projects(ctx, token, a)
+	seen := map[string]bool{}
+	for _, c := range conns {
+		token, err := s.store.Get(deployConnTokenKey(host, c.ID))
+		if err != nil || token == "" {
+			continue
+		}
+		saved, _ := s.store.Get(deployConnAccountKey(host, c.ID))
+		accounts, err := p.Accounts(ctx, token, saved)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, ps...)
+		for _, a := range accounts {
+			if seen[a.ID] {
+				continue // two tokens read this account; list it once
+			}
+			seen[a.ID] = true
+			ps, err := p.Projects(ctx, token, a)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, ps...)
+		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		return strings.ToLower(
@@ -230,7 +204,7 @@ func (s *Service) linkedDeployHost(
 	if err != nil {
 		return l, nil, "", false
 	}
-	token, has := s.deployToken(site.DeployHost.Host)
+	token, _, has := s.deployTokenFor(site.DeployHost.Host, site.DeployHost.AccountID)
 	if !has {
 		return l, nil, "", false
 	}

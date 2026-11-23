@@ -67,6 +67,8 @@ export function DeployHostAccounts({
   const links = useSiteLinks(bridge, sites);
   const [token, setToken] = useState<Record<string, string>>({});
   const [account, setAccount] = useState<Record<string, string>>({});
+  // Hosts whose token form is open (always open while a host has no token).
+  const [adding, setAdding] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState("");
   const online = useOnline();
   const run = async (host: string, what: string, fn: () => Promise<unknown>) => {
@@ -95,91 +97,147 @@ export function DeployHostAccounts({
         </Note>
       )}
       <OfflineNote online={online} needs="Connecting a deploy host" />
-      {info.hosts.map((h) => (
-        <Card key={h.id}>
-          {h.hasToken ? (
-            <>
-              <Row
-                sub="The token only reads build status and logs, and stays on this device."
-                action={
-                  <button
-                    type="button"
-                    className="ss-self"
-                    disabled={busy === h.id}
-                    onClick={() =>
-                      void run(h.id, "Removing the token", () =>
-                        bridge.saveDeployHostToken(h.id, ""),
-                      )
-                    }
-                  >
-                    Remove token
-                  </button>
-                }
-              >
-                <b>{h.name}</b> <Chip tone="g">Connected</Chip>
-              </Row>
+      {info.hosts.map((h) => {
+        const formOpen = adding[h.id] || h.connections.length === 0;
+        return (
+          <Card key={h.id}>
+            <Row
+              sub={
+                h.connections.length
+                  ? "Each token only reads build status and logs, and stays on this device. A site reads through the token for its account."
+                  : "Not connected."
+              }
+            >
+              <b>{h.name}</b> {h.connections.length > 0 && <Chip tone="g">Connected</Chip>}
+            </Row>
+            {h.connections.length > 0 && (
+              <ul className="dh-conns" aria-label={`${h.name} tokens`}>
+                {h.connections.map((c) => {
+                  const users = links.filter(
+                    (x) =>
+                      x.link.host === h.id &&
+                      (c.accounts.some((a) => a.id === x.link.accountId) ||
+                        h.connections.length === 1),
+                  );
+                  return (
+                    <li key={c.id}>
+                      <span className="dh-conn-main">
+                        <b>{c.label}</b>
+                        <span className="pr-muted">
+                          {users.length
+                            ? `Used by ${users.map((u) => u.site.name).join(", ")}`
+                            : "Not used by any site yet"}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        className="ss-self"
+                        disabled={busy === h.id}
+                        title="Paste a new token for these accounts. Linked sites stay as they are."
+                        onClick={() => setAdding({ ...adding, [h.id]: true })}
+                      >
+                        Replace token
+                      </button>
+                      <button
+                        type="button"
+                        className="ss-self"
+                        aria-label={`Remove the ${c.label} token`}
+                        disabled={busy === h.id}
+                        onClick={() =>
+                          void run(h.id, "Removing the token", () =>
+                            bridge.removeDeployConnection(c.id),
+                          )
+                        }
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {h.connections.length > 0 && (
               <HostSites
                 name={h.name}
                 items={links.filter((x) => x.link.host === h.id)}
                 onOpenSite={onOpenSite}
               />
-            </>
-          ) : (
-            <>
-              <Row sub="Not connected.">
-                <b>{h.name}</b>
-              </Row>
-              <div className="ss-rw dc-address">
-                <label htmlFor={`dh-token-${h.id}`}>{h.name} API token</label>
-                <span className="dc-field">
-                  <input
-                    id={`dh-token-${h.id}`}
-                    type="password"
-                    autoComplete="off"
-                    className="ss-inp m"
-                    value={token[h.id] ?? ""}
-                    onChange={(e) => setToken({ ...token, [h.id]: e.target.value })}
-                  />
-                </span>
-                {h.tokenHelp && <small>{h.tokenHelp}</small>}
-              </div>
-              <div className="ss-rw dc-address">
-                {h.accountLabel && <label htmlFor={`dh-account-${h.id}`}>{h.accountLabel}</label>}
-                <span className="dc-field">
-                  {h.accountLabel && (
+            )}
+            {!formOpen ? (
+              <button
+                type="button"
+                className="pr-add-row"
+                onClick={() => setAdding({ ...adding, [h.id]: true })}
+              >
+                {`Add another ${h.name} token`}
+              </button>
+            ) : (
+              <>
+                <div className="ss-rw dc-address">
+                  <label htmlFor={`dh-token-${h.id}`}>{h.name} API token</label>
+                  <span className="dc-field">
                     <input
-                      id={`dh-account-${h.id}`}
+                      id={`dh-token-${h.id}`}
+                      type="password"
+                      autoComplete="off"
                       className="ss-inp m"
-                      value={account[h.id] ?? ""}
-                      placeholder="optional"
-                      onChange={(e) => setAccount({ ...account, [h.id]: e.target.value })}
+                      value={token[h.id] ?? ""}
+                      onChange={(e) => setToken({ ...token, [h.id]: e.target.value })}
                     />
-                  )}
-                  <button
-                    type="button"
-                    className="ss-self"
-                    disabled={busy === h.id || !online || !(token[h.id] ?? "").trim()}
-                    onClick={() =>
-                      void run(h.id, "Saving the token", async () => {
-                        await bridge.saveDeployHostToken(
-                          h.id,
-                          token[h.id] ?? "",
-                          account[h.id] ?? "",
-                        );
-                        setToken({ ...token, [h.id]: "" });
-                        setAccount({ ...account, [h.id]: "" });
-                      })
-                    }
-                  >
-                    Connect
-                  </button>
-                </span>
-                {h.accountHelp && <small>{h.accountHelp}</small>}
-              </div>
-            </>
-          )}
-        </Card>
-      ))}
+                  </span>
+                  <small>
+                    {h.tokenHelp ? `${h.tokenHelp} ` : ""}A token for accounts already here replaces
+                    their token; one for other accounts is added.
+                  </small>
+                </div>
+                <div className="ss-rw dc-address">
+                  {h.accountLabel && <label htmlFor={`dh-account-${h.id}`}>{h.accountLabel}</label>}
+                  <span className="dc-field">
+                    {h.accountLabel && (
+                      <input
+                        id={`dh-account-${h.id}`}
+                        className="ss-inp m"
+                        value={account[h.id] ?? ""}
+                        placeholder="optional"
+                        onChange={(e) => setAccount({ ...account, [h.id]: e.target.value })}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      className="ss-self"
+                      disabled={busy === h.id || !online || !(token[h.id] ?? "").trim()}
+                      onClick={() =>
+                        void run(h.id, "Saving the token", async () => {
+                          await bridge.saveDeployHostToken(
+                            h.id,
+                            token[h.id] ?? "",
+                            account[h.id] ?? "",
+                          );
+                          setToken({ ...token, [h.id]: "" });
+                          setAccount({ ...account, [h.id]: "" });
+                          setAdding({ ...adding, [h.id]: false });
+                        })
+                      }
+                    >
+                      Connect
+                    </button>
+                    {h.connections.length > 0 && (
+                      <button
+                        type="button"
+                        className="ss-self"
+                        onClick={() => setAdding({ ...adding, [h.id]: false })}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </span>
+                  {h.accountHelp && <small>{h.accountHelp}</small>}
+                </div>
+              </>
+            )}
+          </Card>
+        );
+      })}
     </>
   );
 }
@@ -307,7 +365,7 @@ export function DeployHost({
           </Row>
         ) : !host ? (
           <Row
-            sub="Connect a hosting provider first; its token is shared by all your sites."
+            sub="Connect a hosting provider first, in Settings > Services."
             action={
               <button type="button" className="ss-self" onClick={onOpenAccounts}>
                 Connect a host

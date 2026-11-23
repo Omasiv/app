@@ -43,6 +43,7 @@ import type {
   EntryFediverse,
   MicropubIdentity,
   MicropubSettings,
+  DeployConnection,
   DevtoIdentity,
   DevtoSettings,
   AtprotoOutcome,
@@ -388,7 +389,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const seo = clone(seed.seo ?? {});
   const liveUrls: Record<string, string> = {};
   const deployLinks: Record<string, import("@pressroom/bridge").DeployHostLink> = {};
-  let deployToken = "";
+  // Deploy tokens: "good-token" reads acc1, "good-token-2" reads acc2.
+  let deployConns: DeployConnection[] = [];
   const buildMarkers: Record<string, import("@pressroom/bridge").BuildMarker> = {};
   const defaultSeo = (): SEOStatus => ({
     generator: "hugo",
@@ -636,7 +638,14 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       ...(x ? { identity: clone(x) } : {}),
     };
   };
-  let devto: DevtoIdentity | null = seed.devto ? clone(seed.devto) : null;
+  // dev.to accounts; a key "key-<name>" signs in as <name>, any other as "tester".
+  let devtos: DevtoIdentity[] = seed.devto ? [clone(seed.devto)] : [];
+  // The account a site posts as: the one its settings name, else the only one.
+  const devtoFor = (siteId: string): DevtoIdentity | undefined => {
+    const a = devtoSites.get(siteId)?.account;
+    if (!a) return devtos.length === 1 ? devtos[0] : undefined;
+    return devtos.find((x) => x.username.toLowerCase() === a.toLowerCase());
+  };
   const devtoSites = new Map<string, DevtoSettings>(Object.entries(clone(seed.devtoSites ?? {})));
   const devtoPosts = new Map<string, { url: string; id: number }>(); // siteId + path
   let devtoN = 0;
@@ -661,7 +670,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           ]),
         ),
       },
-      ...(devto ? { identity: clone(devto) } : {}),
+      ...(devtoFor(siteId) ? { identity: clone(devtoFor(siteId)!) } : {}),
+      identities: clone(devtos),
     };
   };
   let micropub: MicropubIdentity[] = clone(seed.micropub ?? []);
@@ -1352,23 +1362,31 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!atprotoSites.delete(siteId)) throw new Error("atproto is not turned on for this site");
       sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: undefined } : s));
     },
-    listDevto: async () => (devto ? [clone(devto)] : []),
+    listDevto: async () => clone(devtos),
     addDevto: async (key) => {
       if (!key.trim()) throw new Error("paste the API key from your dev.to settings");
       if (key.trim() === "wrong") throw new Error("dev.to refused this key");
-      devto = devto
-        ? { ...devto, signedOut: undefined }
-        : { id: "devto", label: "dev.to", createdAt: "2026-11-22T00:00:00Z" };
-      return clone(devto);
+      const username = key.trim().startsWith("key-") ? key.trim().slice(4) : "tester";
+      const had = devtos.find((x) => x.username === username);
+      const x: DevtoIdentity = had
+        ? { ...had, signedOut: undefined }
+        : {
+            id: `devto-${username}`,
+            username,
+            label: `@${username}`,
+            createdAt: "2026-11-22T00:00:00Z",
+          };
+      devtos = had ? devtos.map((d) => (d.id === x.id ? x : d)) : [...devtos, x];
+      return clone(x);
     },
     removeDevto: async (id) => {
-      if (!devto || devto.id !== id) throw new Error("not found");
-      const users = sites.filter((s) => s.devtoOn).map((s) => s.name);
+      if (!devtos.some((x) => x.id === id)) throw new Error("not found");
+      const users = sites.filter((s) => s.devtoOn && devtoFor(s.id)?.id === id).map((s) => s.name);
       if (users.length)
         throw new Error(
           `api: remove dev.to account: the dev.to account is used by a site: ${users.join(", ")}`,
         );
-      devto = null;
+      devtos = devtos.filter((x) => x.id !== id);
     },
     getDevtoSettings: async (siteId) => devtoStatus(siteId),
     saveDevtoSettings: async (siteId, input) => {
@@ -1383,18 +1401,29 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         throw new Error(
           `schema: invalid config: .pressroom/devto.yml: url must be the site's https address, got "${url}"`,
         );
+      const account =
+        (input.account ?? "").replace(/^@/, "") ||
+        cur?.account ||
+        (devtos.length === 1 ? devtos[0].username : undefined);
       devtoSites.set(siteId, {
+        ...(account ? { account } : {}),
         url,
         key: cur?.key ?? (input.key || "devto"),
         collections: clone(input.collections),
       });
-      sites = sites.map((s) => (s.id === siteId ? { ...s, devtoOn: true } : s));
+      sites = sites.map((s) =>
+        s.id === siteId
+          ? { ...s, devtoOn: true, ...(account ? { devtoAccount: account } : {}) }
+          : s,
+      );
       return devtoStatus(siteId);
     },
     disableDevto: async (siteId) => {
       if (!devtoSites.delete(siteId))
         throw new Error("dev.to posting is not turned on for this site");
-      sites = sites.map((s) => (s.id === siteId ? { ...s, devtoOn: undefined } : s));
+      sites = sites.map((s) =>
+        s.id === siteId ? { ...s, devtoOn: undefined, devtoAccount: undefined } : s,
+      );
     },
     previewDevtoArticle: async (siteId, ref) => {
       const d = devtoSites.get(siteId);
@@ -1802,7 +1831,8 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           {
             id: "cloudflare-pages",
             name: "Cloudflare",
-            hasToken: !!deployToken,
+            hasToken: deployConns.length > 0,
+            connections: clone(deployConns),
             tokenHelp: "The token needs Pages: Read.",
             accountLabel: "Account ID",
             accountHelp: "A token with only Pages: Read can't list accounts.",
@@ -1811,13 +1841,38 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         ...(l ? { link: clone(l) } : {}),
       };
     },
-    saveDeployHostToken: async (_host, token, _account) => {
-      if (token && token !== "good-token")
+    saveDeployHostToken: async (host, token, account) => {
+      if (token !== "good-token" && token !== "good-token-2")
         throw new Error("Cloudflare refused the token; check it and its Pages permission");
-      deployToken = token;
+      const acc = account?.trim() || (token === "good-token" ? "acc1" : "acc2");
+      const name = account?.trim() || (token === "good-token" ? "Me" : "Work");
+      const had = deployConns.find((c) => c.accounts.length === 1 && c.accounts[0].id === acc);
+      const c: DeployConnection = had ?? {
+        id: `conn-${acc}`,
+        host,
+        label: name,
+        accounts: [{ id: acc, name }],
+        createdAt: "2026-11-23T00:00:00Z",
+      };
+      if (!had) deployConns = [...deployConns, c];
+      return clone(c);
+    },
+    removeDeployConnection: async (id) => {
+      const c = deployConns.find((x) => x.id === id);
+      if (!c) throw new Error("not found");
+      const l = Object.entries(deployLinks).find(
+        ([, link]) =>
+          c.accounts.some((a) => a.id === link.accountId) ||
+          (deployConns.length === 1 && link.host === c.host),
+      );
+      if (l)
+        throw new Error(
+          `api: remove deploy token: a site reads its builds through this token: ${site(l[0]).name}`,
+        );
+      deployConns = deployConns.filter((x) => x.id !== id);
     },
     listDeployHostProjects: async (_host) => {
-      if (!deployToken) throw new Error("no Cloudflare token is saved");
+      if (!deployConns.length) throw new Error("no Cloudflare token is saved");
       return [
         {
           accountId: "acc1",
@@ -3615,7 +3670,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
           "devto",
           "dev.to",
           dt.collections[ref.collection]?.post ?? "off",
-          p ? "posted" : devto && !devto.signedOut ? "ready" : "signedout",
+          p ? "posted" : devtoFor(siteId) && !devtoFor(siteId)!.signedOut ? "ready" : "signedout",
           p?.url,
         );
       }

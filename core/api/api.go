@@ -61,7 +61,7 @@ type Service struct {
 	// micropub accounts (tokens in store); guarded by mu.
 	micropub map[string]MicropubIdentity
 	// the dev.to account (key in store), nil = none; guarded by mu.
-	devto *DevtoIdentity
+	devto map[string]DevtoIdentity // dev.to accounts by ID
 	// atprotoMu holds one lock per atproto identity: one refresh at a time.
 	atprotoMu      map[string]*sync.Mutex
 	atprotoSignIns map[string]*atprotoSignIn // in progress; guarded by mu
@@ -77,6 +77,8 @@ type Service struct {
 	gl *hosts.GitLabClient
 	// deployProviders are the hosting companies the app can read build status and logs from (deploy_provider.go).
 	deployProviders map[string]deployProvider
+	// deployConns are the deploy host tokens on this device (deploy_connections.go); guarded by mu.
+	deployConns map[string]DeployConnection
 	httpc           *http.Client // media uploads
 	now             func() time.Time
 	sleep           func(ctx context.Context, d time.Duration) error // how WaitSignIn waits between polls
@@ -188,7 +190,11 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	dtv, err := loadDevtoIdentity(dataDir)
+	dtv, err := loadDevtoIdentities(dataDir)
+	if err != nil {
+		return nil, err
+	}
+	conns, err := loadDeployConns(dataDir)
 	if err != nil {
 		return nil, err
 	}
@@ -227,7 +233,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 		cloneProgress: opts.CloneProgress, renderPDF: opts.RenderPDF,
 		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
-		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending, micropub: mpub, devto: dtv,
+		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending, micropub: mpub, devto: dtv, deployConns: conns,
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
 		gh: hosts.NewGitHub(
 			opts.GitHub,

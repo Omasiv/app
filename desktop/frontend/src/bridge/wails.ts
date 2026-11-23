@@ -42,6 +42,7 @@ import type {
   FediverseIdentity,
   FediverseSettings,
   FediverseSiteStatus,
+  DeployConnection,
   DevtoIdentity,
   DevtoSettings,
   DevtoSiteStatus,
@@ -107,6 +108,7 @@ import {
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import {
   DeployHostLink as BoundDeployHostLink,
+  DeployConnection as BoundDeployConn,
   DraftRef as BoundDraftRefModel,
   EntryEdit as BoundEntryEdit,
   EntryRef as BoundEntryRef,
@@ -201,6 +203,7 @@ const toSite = (s: BoundSite): SiteSummary => ({
   ...(s.fediverseAcct ? { fediverseAcct: s.fediverseAcct } : {}),
   ...(s.micropubEndpoint ? { micropubEndpoint: s.micropubEndpoint } : {}),
   ...(s.devtoOn ? { devtoOn: true } : {}),
+  ...(s.devtoAccount ? { devtoAccount: s.devtoAccount } : {}),
   ...(s.blueskyDid ? { blueskyDid: s.blueskyDid } : {}),
   ...(s.root ? { root: s.root } : {}),
   ...(s.liveUrl ? { liveUrl: s.liveUrl } : {}),
@@ -359,13 +362,22 @@ const toFediverseStatus = (s: BoundFediverseStatus): FediverseSiteStatus => ({
   ...(s.identity ? { identity: toFediverse(s.identity) } : {}),
   ...(s.problem ? { problem: s.problem } : {}),
 });
+const toDeployConn = (c: BoundDeployConn): DeployConnection => ({
+  id: c.id,
+  host: c.host,
+  label: c.label,
+  accounts: (c.accounts ?? []).map((a) => ({ id: a.id, name: a.name })),
+  createdAt: String(c.createdAt),
+});
 const toDevto = (x: BoundDevto): DevtoIdentity => ({
   id: x.id,
+  username: x.username,
   label: x.label,
   createdAt: String(x.createdAt),
   ...(x.signedOut ? { signedOut: true } : {}),
 });
 const toDevtoSettings = (d: BoundDevtoSettings): DevtoSettings => ({
+  ...(d.account ? { account: d.account } : {}),
   url: d.url,
   key: d.key,
   collections: Object.fromEntries(
@@ -386,6 +398,7 @@ const toDevtoStatus = (s: BoundDevtoStatus): DevtoSiteStatus => ({
   ...(s.settings ? { settings: toDevtoSettings(s.settings) } : {}),
   suggestion: toDevtoSettings(s.suggestion),
   ...(s.identity ? { identity: toDevto(s.identity) } : {}),
+  identities: (s.identities ?? []).map(toDevto),
   ...(s.problem ? { problem: s.problem } : {}),
 });
 const toMicropub = (x: BoundMicropub): MicropubIdentity => ({
@@ -1079,7 +1092,11 @@ export const wailsBridge: Bridge = {
     toDevtoStatus(
       await Service.SaveDevtoSettings(
         siteId,
-        BoundDevtoInput.createFrom({ ...input, key: input.key ?? "" }),
+        BoundDevtoInput.createFrom({
+          ...input,
+          key: input.key ?? "",
+          account: input.account ?? "",
+        }),
       ),
     ),
   disableDevto: (siteId) => Service.DisableDevto(siteId),
@@ -1444,12 +1461,16 @@ export const wailsBridge: Bridge = {
   getDeployHost: async (siteId) => {
     const d = await Service.GetDeployHost(siteId);
     return {
-      hosts: (d.hosts ?? []).map((h) => ({ ...h })),
+      hosts: (d.hosts ?? []).map((h) => ({
+        ...h,
+        connections: (h.connections ?? []).map(toDeployConn),
+      })),
       ...(d.link ? { link: { ...d.link } } : {}),
     };
   },
-  saveDeployHostToken: (host, token, account) =>
-    Service.SaveDeployHostToken(host, token, account ?? ""),
+  saveDeployHostToken: async (host, token, account) =>
+    toDeployConn(await Service.SaveDeployHostToken(host, token, account ?? "")),
+  removeDeployConnection: (id) => Service.RemoveDeployConnection(id),
   listDeployHostProjects: async (host) =>
     (await Service.ListDeployHostProjects(host)).map((p) => ({ ...p })),
   linkDeployHost: (siteId, link) => Service.LinkDeployHost(siteId, new BoundDeployHostLink(link)),

@@ -41,7 +41,8 @@ export function AddAccount(req: $models.AddAccountRequest): $CancellablePromise<
 }
 
 /**
- * AddDevto signs in with an API key, checked with dev.to first. Adding again replaces the key.
+ * AddDevto signs in with an API key, checked with dev.to first. A key for an
+ * account already on the device replaces its key.
  */
 export function AddDevto(key: string): $CancellablePromise<$models.DevtoIdentity> {
     return $Call.ByID(1524663750, key).then(($result: any) => {
@@ -949,7 +950,7 @@ export function ListDeployHostProjects(host: string): $CancellablePromise<$model
 }
 
 /**
- * ListDevto returns the dev.to account on this device: none or one.
+ * ListDevto returns the dev.to accounts on this device, oldest first.
  */
 export function ListDevto(): $CancellablePromise<$models.DevtoIdentity[]> {
     return $Call.ByID(228864049).then(($result: any) => {
@@ -1466,7 +1467,15 @@ export function RemoveAtproto(id: string): $CancellablePromise<void> {
 }
 
 /**
- * RemoveDevto deletes the account and its key. Refused while a site posts to dev.to.
+ * RemoveDeployConnection deletes a saved token. Refused while a site's link reads through
+ * it and no other token covers that site's account.
+ */
+export function RemoveDeployConnection(id: string): $CancellablePromise<void> {
+    return $Call.ByID(869608434, id);
+}
+
+/**
+ * RemoveDevto deletes an account and its key. Refused while a site posts as it.
  */
 export function RemoveDevto(id: string): $CancellablePromise<void> {
     return $Call.ByID(1742441949, id);
@@ -1683,11 +1692,14 @@ export function SaveCollections(siteID: string, e: $models.CollectionsEdit): $Ca
 }
 
 /**
- * SaveDeployHostToken saves a host's API token in the keychain after checking that it works; "" removes it.
- * account is the host's optional account field. A token is never returned by any call.
+ * SaveDeployHostToken saves a host's API token in the keychain after checking that it works.
+ * account is the host's optional account field. A token that reads the same accounts as one
+ * already saved replaces it; otherwise it is added. A token is never returned by any call.
  */
-export function SaveDeployHostToken(host: string, token: string, account: string): $CancellablePromise<void> {
-    return $Call.ByID(3514547586, host, token, account);
+export function SaveDeployHostToken(host: string, token: string, account: string): $CancellablePromise<$models.DeployConnection> {
+    return $Call.ByID(3514547586, host, token, account).then(($result: any) => {
+        return $$createType114($result);
+    });
 }
 
 /**
@@ -1708,7 +1720,7 @@ export function SaveDevtoSettings(siteID: string, $in: $models.DevtoSettingsInpu
  */
 export function SaveDirect(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.DirectResult> {
     return $Call.ByID(458939465, siteID, e).then(($result: any) => {
-        return $$createType114($result);
+        return $$createType115($result);
     });
 }
 
@@ -1831,7 +1843,7 @@ export function SaveSEO(siteID: string, e: $models.SEOEdit): $CancellablePromise
  */
 export function SearchAll(query: $models.SearchQuery): $CancellablePromise<$models.SearchPage> {
     return $Call.ByID(98672448, query).then(($result: any) => {
-        return $$createType115($result);
+        return $$createType116($result);
     });
 }
 
@@ -1894,7 +1906,7 @@ export function SetSaveHistory(siteID: string, mode: string): $CancellablePromis
  */
 export function SiteOverview(siteID: string): $CancellablePromise<$models.SiteOverview> {
     return $Call.ByID(1621102237, siteID).then(($result: any) => {
-        return $$createType116($result);
+        return $$createType117($result);
     });
 }
 
@@ -1905,7 +1917,7 @@ export function SiteOverview(siteID: string): $CancellablePromise<$models.SiteOv
  */
 export function StartAtprotoSignIn(handle: string): $CancellablePromise<$models.AtprotoSignIn> {
     return $Call.ByID(3514611874, handle).then(($result: any) => {
-        return $$createType117($result);
+        return $$createType118($result);
     });
 }
 
@@ -1924,7 +1936,7 @@ export function StartExternalCheck(siteID: string): $CancellablePromise<void> {
  */
 export function StartFediverseSignIn(instance: string): $CancellablePromise<$models.FediverseSignIn> {
     return $Call.ByID(435648128, instance).then(($result: any) => {
-        return $$createType118($result);
+        return $$createType119($result);
     });
 }
 
@@ -1944,7 +1956,7 @@ export function StartPreview(siteID: string): $CancellablePromise<void> {
  */
 export function StartSignIn(req: $models.StartSignInRequest): $CancellablePromise<$models.SignIn> {
     return $Call.ByID(3152889365, req).then(($result: any) => {
-        return $$createType119($result);
+        return $$createType120($result);
     });
 }
 
@@ -1997,7 +2009,7 @@ export function Subscribe($in: $models.SubscribeInput): $CancellablePromise<$mod
  */
 export function SuggestValues(siteID: string, collection: string): $CancellablePromise<$models.FieldValues[]> {
     return $Call.ByID(1180425803, siteID, collection).then(($result: any) => {
-        return $$createType121($result);
+        return $$createType122($result);
     });
 }
 
@@ -2035,7 +2047,7 @@ export function SyncReaderRepo(): $CancellablePromise<$models.ReaderRepoStatus> 
  */
 export function TestPattern(pattern: string, sample: string): $CancellablePromise<$models.PatternTest> {
     return $Call.ByID(838965337, pattern, sample).then(($result: any) => {
-        return $$createType122($result);
+        return $$createType123($result);
     });
 }
 
@@ -2154,7 +2166,7 @@ export function UploadMedia(siteID: string, m: $models.MediaFileUpload): $Cancel
  */
 export function ValidateEntry(siteID: string, e: $models.EntryEdit): $CancellablePromise<$models.FieldIssue[]> {
     return $Call.ByID(2476391429, siteID, e).then(($result: any) => {
-        return $$createType124($result);
+        return $$createType125($result);
     });
 }
 
@@ -2318,14 +2330,15 @@ const $$createType110 = $models.RemoteInfo.createFrom;
 const $$createType111 = $models.ReplyResult.createFrom;
 const $$createType112 = $models.AtprotoOutcome.createFrom;
 const $$createType113 = $models.SyncResult.createFrom;
-const $$createType114 = $models.DirectResult.createFrom;
-const $$createType115 = $models.SearchPage.createFrom;
-const $$createType116 = $models.SiteOverview.createFrom;
-const $$createType117 = $models.AtprotoSignIn.createFrom;
-const $$createType118 = $models.FediverseSignIn.createFrom;
-const $$createType119 = $models.SignIn.createFrom;
-const $$createType120 = $models.FieldValues.createFrom;
-const $$createType121 = $Create.Array($$createType120);
-const $$createType122 = $models.PatternTest.createFrom;
-const $$createType123 = validate$0.Issue.createFrom;
-const $$createType124 = $Create.Array($$createType123);
+const $$createType114 = $models.DeployConnection.createFrom;
+const $$createType115 = $models.DirectResult.createFrom;
+const $$createType116 = $models.SearchPage.createFrom;
+const $$createType117 = $models.SiteOverview.createFrom;
+const $$createType118 = $models.AtprotoSignIn.createFrom;
+const $$createType119 = $models.FediverseSignIn.createFrom;
+const $$createType120 = $models.SignIn.createFrom;
+const $$createType121 = $models.FieldValues.createFrom;
+const $$createType122 = $Create.Array($$createType121);
+const $$createType123 = $models.PatternTest.createFrom;
+const $$createType124 = validate$0.Issue.createFrom;
+const $$createType125 = $Create.Array($$createType124);

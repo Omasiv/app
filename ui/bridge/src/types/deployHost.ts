@@ -12,12 +12,29 @@ export interface DeployHostLink {
   domain?: string;
 }
 
+/** One account a deploy token can read. */
+export interface DeployHostAccount {
+  id: string;
+  name: string;
+}
+/** A saved deploy token (never the token itself): the accounts it reads. */
+export interface DeployConnection {
+  id: string;
+  host: string;
+  /** The account names, for display. */
+  label: string;
+  accounts: DeployHostAccount[];
+  createdAt: string;
+}
+
 /** A hosting company the app can read builds from. */
 export interface DeployHostOption {
   id: string;
   name: string;
-  /** A token is saved on this device (one for all sites). */
+  /** At least one token is saved on this device. */
   hasToken: boolean;
+  /** The saved tokens; a site reads through the one that covers its account. */
+  connections: DeployConnection[];
   tokenHelp?: string;
   /** What the optional account field is called; absent = the host has none. */
   accountLabel?: string;
