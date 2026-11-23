@@ -3553,6 +3553,18 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         over: limit && text.length > limit ? text.length - limit : 0,
       };
     },
+    unlinkCrosspost: async (siteId, ref, dest) => {
+      const k = `${siteId}\0${ref.path}`;
+      const fields = main[siteId]?.[ref.path]?.fields;
+      if (dest === "bluesky") {
+        const b = blueskySites.get(siteId);
+        if (b && fields) delete fields[b.key];
+      } else if (dest === "fediverse") {
+        fediversePosts.delete(fediverseKey(siteId, ref.path));
+        fediverseUnlinked.delete(fediverseKey(siteId, ref.path));
+      } else if (dest === "micropub") micropubPosts.delete(k);
+      else if (dest === "devto") devtoPosts.delete(k);
+    },
     getEntryCrosspost: async (siteId, ref): Promise<EntryCrosspost> => {
       const skips = (main[siteId]?.[ref.path]?.fields.crosspost ?? {}) as Record<string, unknown>;
       const destinations: CrossDest[] = [];

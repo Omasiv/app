@@ -46,6 +46,9 @@ type BlueskyPreview struct {
 	Description string `json:"description"`
 	Image       string `json:"image,omitempty"` // repo path of the card thumbnail
 	Limit       int    `json:"limit"`           // graphemes
+	// Images are the body's images that go with the post. With any, Bluesky shows them in
+	// place of a link card, and the link goes at the end of the text instead.
+	Images []PostImage `json:"images,omitempty"`
 }
 
 // BlueskyPost is a post made for an entry.
@@ -53,6 +56,8 @@ type BlueskyPost struct {
 	URI string `json:"uri"`
 	CID string `json:"cid"`
 	URL string `json:"url"` // on bsky.app
+	// LeftOut names the body's images the post went without (missing, too large).
+	LeftOut string `json:"leftOut,omitempty"`
 }
 
 // Graphemes counts user-perceived characters the way Bluesky's limit does,
@@ -188,6 +193,7 @@ func (s *Service) loadPostEntry(
 		Image:       thumbPath(site, f),
 		Limit:       maxPostGraphemes,
 	}
+	e.preview.Images = imagePreviews(site, p, data, maxBlueskyImage)
 	e.preview.Text = fediverse.BuildText(
 		c.Template,
 		postFields(f, data, title, link, desc, when, ok),
@@ -240,6 +246,9 @@ type BlueskyPostInput struct {
 	Text string `json:"text"`
 	// LinkCard attaches a card linking the entry on the site.
 	LinkCard bool `json:"linkCard"`
+	// Images attaches the body's images instead (a post has one embed). The link the card
+	// would have carried is added to the text when LinkCard is also set.
+	Images bool `json:"images"`
 }
 
 // PostToBluesky posts for a published entry, with a card linking the entry
@@ -273,6 +282,30 @@ func (s *Service) PostToBluesky(
 			"the post is too long: up to %d characters",
 			maxPostGraphemes,
 		)
+	}
+	// The images are read, downloaded and uploaded before the site's lock is taken: on a slow
+	// network that takes a while, and the entry stays readable meanwhile.
+	var images []map[string]any
+	var skipped []string
+	if in.Images {
+		pics, sk, sc, err := s.entryPostImages(ctx, siteID, ref, maxBlueskyImage)
+		if err != nil {
+			return BlueskyPost{}, err
+		}
+		skipped = sk
+		if len(pics) > 0 && sc.Bluesky != nil {
+			sess, xc, err := s.atprotoSession(ctx, sc.Bluesky.DID)
+			if err != nil {
+				return BlueskyPost{}, err
+			}
+			for _, im := range pics {
+				blob, err := xc.UploadBlob(ctx, sess, im.Data, im.MIME)
+				if err != nil {
+					return BlueskyPost{}, fmt.Errorf("upload an image to Bluesky: %w", err)
+				}
+				images = append(images, map[string]any{"alt": im.Alt, "image": blob})
+			}
+		}
 	}
 	var out BlueskyPost
 	err := s.withSiteRepo(
@@ -319,7 +352,23 @@ func (s *Service) PostToBluesky(
 			post := map[string]any{
 				"$type": collPost, "text": text, "createdAt": s.now().UTC().Format("2006-01-02T15:04:05.000Z"),
 			}
-			if in.LinkCard {
+			// A post has one embed: the body's images when asked for and it has any (the link
+			// then goes in the text), else the link card when asked for.
+			if len(images) > 0 {
+				post["embed"] = map[string]any{"$type": "app.bsky.embed.images", "images": images}
+				// The images take the embed: the link the card would have carried goes in the text.
+				if in.LinkCard && !strings.Contains(text, e.preview.Link) {
+					withLink := text + "\n\n" + e.preview.Link
+					if Graphemes(withLink) > maxPostGraphemes || len(withLink) > maxPostBytes {
+						return fmt.Errorf(
+							"with the link added (the images take the link card's place), the post is over %d characters",
+							maxPostGraphemes,
+						)
+					}
+					text = withLink
+					post["text"] = text
+				}
+			} else if in.LinkCard {
 				external := map[string]any{
 					"uri":         e.preview.Link,
 					"title":       e.preview.Title,
@@ -347,9 +396,10 @@ func (s *Service) PostToBluesky(
 				return fmt.Errorf("post to Bluesky: %w", err)
 			}
 			out = BlueskyPost{
-				URI: res.URI,
-				CID: res.CID,
-				URL: "https://bsky.app/profile/" + did + "/post/" + rkey,
+				URI:     res.URI,
+				CID:     res.CID,
+				URL:     "https://bsky.app/profile/" + did + "/post/" + rkey,
+				LeftOut: leftOut(skipped),
 			}
 
 			// Record the post on the entry, then on its document record. The post

@@ -71,6 +71,8 @@ export interface BlueskyPreview {
   image?: string;
   /** Graphemes allowed. */
   limit: number;
+  /** The body's images that can go with the post, in place of the card. */
+  images?: PostImage[];
 }
 export interface BlueskyPost {
   uri: string;
@@ -90,4 +92,13 @@ export interface EntryAtproto {
   /** Absent: never published to atproto. */
   state?: AtprotoState;
   handle?: string;
+}
+
+/** One of the body's images a post can carry. */
+export interface PostImage {
+  /** As the body has it: a URL, or a path in the site. */
+  src: string;
+  alt?: string;
+  /** Why it would be left out (only known for images in the site). */
+  problem?: string;
 }

@@ -143,6 +143,7 @@ export {
     OutboxJob,
     OutboxState,
     PatternTest,
+    PostImage,
     PostTemplateInput,
     PostTemplatePreview,
     PreviewLimit,

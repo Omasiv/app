@@ -318,7 +318,7 @@ func postFields(
 		Title:   title,
 		URL:     link,
 		Summary: summary,
-		Body:    markdownText(fmBody(data)),
+		Body:    postBodyText(fmBody(data)),
 		Tags:    stringList(f["tags"]),
 		Fields:  map[string]string{},
 	}

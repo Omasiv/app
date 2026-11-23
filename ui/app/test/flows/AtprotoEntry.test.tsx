@@ -124,7 +124,7 @@ describe("Atproto in the entry screen", () => {
     const box = (await screen.findByLabelText(/^post text/i)) as HTMLTextAreaElement;
     expect(box.value).toMatch(/https:/);
     expect(box.value.length).toBeGreaterThan(0);
-    await user.click(screen.getByLabelText(/attach a link card/i));
+    await user.click(screen.getByRole("radio", { name: "Nothing" }));
     await user.clear(box);
     await user.type(box, "x".repeat(301));
     expect(screen.getByText("301 / 300")).toBeTruthy();
@@ -137,6 +137,7 @@ describe("Atproto in the entry screen", () => {
     expect(b.calls.find((c) => c.method === "postToBluesky")?.args[2]).toEqual({
       text: "New post 👍🏽",
       linkCard: false,
+      images: false,
     });
     expect(await screen.findByText("On Bluesky")).toBeTruthy();
     expect(

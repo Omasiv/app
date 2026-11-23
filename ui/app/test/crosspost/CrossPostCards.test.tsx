@@ -43,7 +43,9 @@ describe("the entry's cross-post cards", () => {
       ]),
     );
     expect((await card("Bluesky")).getByText("Posted")).toBeTruthy();
-    expect((await card("Bluesky")).getByText("https://bsky.app/p/1")).toBeTruthy();
+    expect((await card("Bluesky")).getByText("bsky.app/…/1").getAttribute("title")).toBe(
+      "https://bsky.app/p/1",
+    );
     expect((await card("Fediverse")).getByText("Signed out")).toBeTruthy();
     expect(screen.queryByRole("listitem", { name: "Micropub" })).toBeNull();
     expect(screen.getByText("1 posted, 1 needs you")).toBeTruthy();
@@ -173,5 +175,32 @@ describe("the entry's cross-post cards", () => {
   it("shows nothing when no destination posts", async () => {
     show(bridgeWith([dest({ mode: "off", state: "off" })]));
     await waitFor(() => expect(screen.queryByText("Cross-posts")).toBeNull());
+  });
+
+  it("removes a post's link after asking, and the entry can be posted again", async () => {
+    let posted = true;
+    const calls: string[] = [];
+    const b = bridgeWith([], {
+      getEntryCrosspost: async () => ({
+        key: "crosspost",
+        destinations: [
+          posted ? dest({ state: "posted", post: { url: "https://bsky.app/p/1" } }) : dest({}),
+        ],
+      }),
+      unlinkCrosspost: async (_s: string, _r: unknown, d: string) => {
+        calls.push(d);
+        posted = false;
+      },
+    });
+    show(b);
+    const user = userEvent.setup();
+    await user.click(
+      (await card("Bluesky")).getByRole("button", { name: "Remove the Bluesky link" }),
+    );
+    expect(calls).toEqual([]); // it asks first
+    await user.click((await card("Bluesky")).getByRole("button", { name: "Remove link" }));
+    await waitFor(() => expect(calls).toEqual(["bluesky"]));
+    expect(await screen.findByText(/Removed the Bluesky link/)).toBeTruthy();
+    expect((await card("Bluesky")).getByText("Not posted")).toBeTruthy();
   });
 });

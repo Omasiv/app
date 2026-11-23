@@ -27,6 +27,8 @@ type CrossPreview struct {
 	Skipped bool `json:"skipped"`
 	// Whole: the whole entry is sent (an article); Text is its title.
 	Whole bool `json:"whole,omitempty"`
+	// Images is how many of the body's images go with the post as attachments.
+	Images int `json:"images,omitempty"`
 }
 
 // PreviewCrosspost lists what publishing the draft would cross-post: every destination
@@ -62,7 +64,8 @@ func (s *Service) PreviewCrosspost(
 			for _, dest := range crossDests {
 				info, ok := dest.describe(s, c)
 				// JSON frontmatter can't take the link, so the entry is never posted (as crossState says).
-				if readOnly := doc != nil && doc.Set(info.key, info.probe) != nil; !ok || !postsOn(info.Mode) ||
+				if readOnly := doc != nil && doc.Set(info.key, info.probe) != nil; !ok ||
+					!postsOn(info.Mode) ||
 					info.Post != nil ||
 					readOnly {
 					continue

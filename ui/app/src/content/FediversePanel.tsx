@@ -11,11 +11,14 @@ export function FediversePanel({
   siteId,
   entryRef,
   onChanged,
+  compact,
 }: {
   bridge: Bridge;
   siteId: string;
   entryRef: EntryRef;
   onChanged?(): void;
+  /** Inside the post's card: no heading or link of its own (the card has them). */
+  compact?: boolean;
 }) {
   const [fed, setFed] = useState<EntryFediverse | null>(null);
   const [error, setError] = useState("");
@@ -58,19 +61,19 @@ export function FediversePanel({
       </p>
     ) : null;
   return (
-    <section className="pr-fediverse" aria-label="Fediverse">
-      <h3>Fediverse</h3>
+    <section className={`pr-fediverse${compact ? " compact" : ""}`} aria-label="Fediverse">
+      {!compact && <h3>Fediverse</h3>}
       {error && (
         <p role="alert" className="pr-error">
           {error}
         </p>
       )}
-      {fed.post && (
-        <p>
-          {link(fed.post.url, "View the post")}
+      {fed.post && !(compact && (fed.gone || fed.elsewhere)) && (
+        <p className="pr-fediverse-stats">
+          {!compact && link(fed.post.url, "View the post")}
           {fed.state === "posted" && !fed.gone && !fed.elsewhere && (
             <>
-              {" · "}
+              {compact ? "" : " · "}
               {count(fed.counts.replies, "reply", "replies")} ·{" "}
               {count(fed.counts.favourites, "favourite", "favourites")} ·{" "}
               {count(fed.counts.boosts, "boost", "boosts")}{" "}
@@ -88,9 +91,10 @@ export function FediversePanel({
         </p>
       )}
       {fed.gone && (
-        <p>
-          The post is no longer available on the server: it was deleted, or this account can't see
-          it.
+        <p className="pr-fediverse-gone" role="status">
+          <span aria-hidden="true">! </span>
+          This post is no longer on the server: it was deleted, or this account can&apos;t see it.
+          {compact && " Remove the link to post the entry again."}
         </p>
       )}
       {fed.error && <p className="pr-error">Couldn't reach the server: {fed.error}</p>}

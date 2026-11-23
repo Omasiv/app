@@ -38,12 +38,16 @@ type FediversePreview struct {
 	Link       string `json:"link"` // the entry's address on the site
 	Limit      int    `json:"limit"`
 	Used       int    `json:"used"` // characters the text counts as
+	// Images are the body's images that go with the post.
+	Images []PostImage `json:"images,omitempty"`
 }
 
 // FediversePostInput is what the user posts.
 type FediversePostInput struct {
 	Text       string `json:"text"`
 	Visibility string `json:"visibility"` // "" = the collection's
+	// NoImages posts the text alone, without the body's images.
+	NoImages bool `json:"noImages,omitempty"`
 }
 
 // FediversePost is a post an entry has on the fediverse.
@@ -51,6 +55,8 @@ type FediversePost struct {
 	URL      string `json:"url"`
 	ID       string `json:"id"`
 	Instance string `json:"instance"`
+	// LeftOut names the body's images the post went without (missing, too large).
+	LeftOut string `json:"leftOut,omitempty"`
 }
 
 // FediverseCounts are a post's reply, favourite and boost counts.
@@ -201,7 +207,11 @@ func (s *Service) loadFediverseEntry(
 			break
 		}
 	}
-	e.preview = FediversePreview{Visibility: c.Visibility, Link: link}
+	e.preview = FediversePreview{
+		Visibility: c.Visibility,
+		Link:       link,
+		Images:     imagePreviews(site, p, data, maxFediverseImage),
+	}
 	return e, nil
 }
 
@@ -259,6 +269,35 @@ func (s *Service) PostEntryToFediverse(
 		return FediversePost{}, ErrNotFound
 	}
 	text := strings.TrimSpace(in.Text)
+	// Images are downloaded and uploaded before the site's lock is taken: on a slow network
+	// that takes a while, and the entry stays readable meanwhile.
+	var mediaIDs, skipped []string
+	if !in.NoImages && text != "" {
+		pics, sk, sc, err := s.entryPostImages(ctx, siteID, ref, maxFediverseImage)
+		if err != nil {
+			return FediversePost{}, err
+		}
+		skipped = sk
+		if len(pics) > 0 && sc.Fediverse != nil {
+			_, p, err := s.fediverseProvider(sc.Fediverse.Acct)
+			if err != nil {
+				return FediversePost{}, err
+			}
+			for _, im := range pics {
+				id, err := p.UploadMedia(
+					ctx,
+					fediverse.Media{Data: im.Data, MIME: im.MIME, Alt: im.Alt},
+				)
+				if err != nil {
+					return FediversePost{}, fmt.Errorf(
+						"post to the fediverse: %w",
+						s.fediverseUnauthorized(sc.Fediverse.Acct, err),
+					)
+				}
+				mediaIDs = append(mediaIDs, id)
+			}
+		}
+	}
 	var out FediversePost
 	err := s.withSiteRepo(
 		siteID,
@@ -315,11 +354,11 @@ func (s *Service) PostEntryToFediverse(
 				if err != nil {
 					return err
 				}
-				post, err := p.Post(ctx, fediverse.PostInput{Text: text, Visibility: vis, Language: e.lang, IdempotencyKey: pend.Key})
+				post, err := p.Post(ctx, fediverse.PostInput{Text: text, Visibility: vis, Language: e.lang, IdempotencyKey: pend.Key, MediaIDs: mediaIDs})
 				if err != nil {
 					return fmt.Errorf("post to the fediverse: %w", s.fediverseUnauthorized(e.settings.Acct, err))
 				}
-				out = FediversePost{URL: post.URL, ID: post.ID, Instance: x.Instance}
+				out = FediversePost{URL: post.URL, ID: post.ID, Instance: x.Instance, LeftOut: leftOut(skipped)}
 				pend.Post = &out
 				if err := s.setPending(siteID, e.path, &pend); err != nil {
 					return fmt.Errorf("posted (%s), but the app could not remember it: %w", out.URL, err)

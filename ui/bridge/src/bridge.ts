@@ -539,6 +539,11 @@ export interface Bridge {
   getEntryBluesky(siteId: string, ref: EntryRef): Promise<EntryBluesky>;
   /** Where an entry goes and where it has gone, for every cross-post destination (no network). */
   getEntryCrosspost(siteId: string, ref: EntryRef): Promise<EntryCrosspost>;
+  /**
+   * Forgets the entry's post on one destination: its link comes out of the frontmatter (held
+   * with the other publish-branch writes). The post itself is not touched.
+   */
+  unlinkCrosspost(siteId: string, ref: EntryRef, dest: string): Promise<void>;
   /** What publishing the draft would cross-post, built from the draft as saved (no network). */
   previewCrosspost(siteId: string, draft: DraftRef): Promise<CrossPreview[]>;
   /** A text counted the way a destination counts it, for an edited post (no network). */
@@ -567,7 +572,8 @@ export interface Bridge {
   postToBluesky(
     siteId: string,
     ref: EntryRef,
-    post: { text: string; linkCard: boolean },
+    /** images: attach the body's images (in place of the card; linkCard then adds the link to the text). */
+    post: { text: string; linkCard: boolean; images?: boolean },
   ): Promise<BlueskyPost>;
   /** Deletes the draft if it is still at draft.rev ("stale" conflict otherwise). */
   discardDraft(siteId: string, draft: DraftRef): Promise<void>;

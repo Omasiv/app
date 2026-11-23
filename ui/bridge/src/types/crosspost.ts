@@ -40,6 +40,8 @@ export interface CrossPreview {
   skipped: boolean;
   /** The whole entry is sent (an article). */
   whole?: boolean;
+  /** How many of the body's images go with the post as attachments. */
+  images?: number;
 }
 /** A text counted the way a destination counts it. */
 export interface CrossCount {

@@ -1148,15 +1148,19 @@ export function EntryScreen({
               void load();
               void loadBluesky(entry);
             }}
+            untitled
+            detail={(d) =>
+              d.id === "fediverse" && entry.source === "main" ? (
+                <FediversePanel
+                  compact
+                  bridge={bridge}
+                  siteId={siteId}
+                  entryRef={entry.ref}
+                  onChanged={onChanged}
+                />
+              ) : null
+            }
           />
-          {entry.source === "main" && (
-            <FediversePanel
-              bridge={bridge}
-              siteId={siteId}
-              entryRef={entry.ref}
-              onChanged={onChanged}
-            />
-          )}
         </Dialog>
       )}
       {reviewing && (

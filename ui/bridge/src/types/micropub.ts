@@ -1,3 +1,4 @@
+import type { PostImage } from "./atproto";
 /** A Micropub endpoint with an access token on this device. The token stays in the keychain. */
 export interface MicropubIdentity {
   id: string;
@@ -56,9 +57,13 @@ export interface MicropubPreview {
   tags?: string[];
   /** 0: the server sets none. */
   limit: number;
+  /** The body's images, sent by address for the server to fetch. */
+  images?: PostImage[];
 }
 export interface MicropubPostInput {
   text: string;
+  /** Post the text alone, without the body's images. */
+  noImages?: boolean;
 }
 export interface MicropubPost {
   url: string;

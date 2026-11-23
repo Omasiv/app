@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { errorText, type Bridge, type CrossDest, type EntryRef } from "@pressroom/bridge";
 import { useOnline } from "../sync";
 import { destinationFor } from "./destinations";
@@ -18,6 +18,22 @@ export interface CrossPostCardsProps {
   onOpenServices?(): void;
   /** A post was made: lists and counts refresh. */
   onChanged?(): void;
+  /** Leave out the panel's own heading (a dialog titles it already). */
+  untitled?: boolean;
+  /** More about a destination's post, shown in its card (the fediverse's replies). */
+  detail?(d: CrossDest): ReactNode;
+}
+
+/** A post's address, short: its host and last part ("bsky.app/…/3n2x46evknsbs"). */
+function shortUrl(u: string): string {
+  try {
+    const x = new URL(u);
+    const parts = x.pathname.split("/").filter(Boolean);
+    const last = parts[parts.length - 1] ?? "";
+    return parts.length > 1 ? `${x.host}/…/${last}` : `${x.host}${x.pathname}`;
+  } catch {
+    return u;
+  }
 }
 
 /** An entry's cross-posts: one card per destination with where it stands and the next step (ADR 0060). */
@@ -30,6 +46,8 @@ export function CrossPostCards({
   onSkip,
   onOpenServices,
   onChanged,
+  untitled,
+  detail,
 }: CrossPostCardsProps) {
   const online = useOnline();
   const [dests, setDests] = useState<CrossDest[] | null>(null);
@@ -38,11 +56,17 @@ export function CrossPostCards({
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // The destination whose link is being removed: its card asks first.
+  const [unlinking, setUnlinking] = useState("");
 
+  const [loadError, setLoadError] = useState("");
   const load = useCallback(async () => {
+    setLoadError("");
     try {
       const c = await bridge.getEntryCrosspost(siteId, entryRef);
       const list = c.destinations.filter((d) => d.state !== "off");
+      // The cards show at once; the checks (some ask a server) fill in after.
+      setDests(list);
       const x: Record<string, StatusExtra> = {};
       await Promise.all(
         list
@@ -53,16 +77,41 @@ export function CrossPostCards({
           }),
       );
       setExtras(x);
-      setDests(list);
-    } catch {
-      setDests(null);
+    } catch (e) {
+      setLoadError(errorText(e));
     }
   }, [bridge, siteId, entryRef]);
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
 
-  if (!dests?.length) return null;
+  if (loadError && !dests)
+    return (
+      <div className="xc-panel">
+        <p className="xc-note err" role="alert">
+          Couldn&apos;t read this entry&apos;s cross-posts: {loadError}
+        </p>
+        <button type="button" className="btn sm" onClick={() => void load()}>
+          Try again
+        </button>
+      </div>
+    );
+  if (!dests)
+    return (
+      <ul className="xc-list xc-skel" aria-busy="true" aria-label="Loading cross-posts">
+        {[0, 1].map((i) => (
+          <li key={i} className="xc-card">
+            <span className="xc-ic ctl-skel" />
+            <div className="xc-body">
+              <span className="ctl-skel" style={{ width: "30%", height: 12 }} />
+              <span className="ctl-skel" style={{ width: "70%" }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  if (!dests.length)
+    return <p className="xc-note">No cross-post destinations are set up for this collection.</p>;
   const rows = dests.map((d) => ({
     d,
     s: statusOf(d, { ...extras[d.id], linkUnsaved: d.linkUnsaved, draft: draftInProgress }),
@@ -109,6 +158,24 @@ export function CrossPostCards({
     }
   };
 
+  const unlink = async (d: CrossDest) => {
+    setBusy(d.id);
+    setError("");
+    try {
+      await bridge.unlinkCrosspost(siteId, entryRef, d.id);
+      setUnlinking("");
+      setNotice(
+        `Removed the ${d.name} link. The entry can be posted there again; the change goes out with your next push.`,
+      );
+      onChanged?.();
+      await load();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
   if (posting) {
     const desc = destinationFor(posting.id, posting.name);
     return desc.Post({
@@ -129,7 +196,7 @@ export function CrossPostCards({
   return (
     <section className="xc-panel" aria-labelledby="xc-title">
       <header className="xc-head">
-        <h2 id="xc-title">Cross-posts</h2>
+        {untitled ? null : <h2 id="xc-title">Cross-posts</h2>}
         <span className="xc-sum">{summaryOf(rows.map((r) => r.s))}</span>
       </header>
       {!online && (
@@ -170,19 +237,48 @@ export function CrossPostCards({
                     {s.word}
                   </span>
                 </div>
-                <p className="xc-reason">{s.reason}</p>
+                {s.reason && <p className="xc-reason">{s.reason}</p>}
                 {d.post && (
                   <a
                     className="xc-link"
                     href={d.post.url}
+                    title={d.post.url}
                     rel="noreferrer noopener"
                     onClick={(ev) => {
                       ev.preventDefault();
                       void bridge.openUrl(d.post!.url).catch(() => {});
                     }}
                   >
-                    {d.post.url}
+                    {shortUrl(d.post.url)}
                   </a>
+                )}
+                {d.post && detail?.(d)}
+                {unlinking === d.id && (
+                  <div className="xc-confirm" role="group" aria-label={`Remove the ${d.name} link`}>
+                    <p>
+                      Remove the link to this post from the entry? The post itself stays on{" "}
+                      {d.id === "fediverse" ? "the fediverse" : d.name}; delete it there if you
+                      haven&apos;t. The entry can then be posted again.
+                    </p>
+                    <div className="xc-confirm-acts">
+                      <button
+                        type="button"
+                        className="btn sm danger"
+                        disabled={!!busy}
+                        onClick={() => void unlink(d)}
+                      >
+                        Remove link
+                      </button>
+                      <button
+                        type="button"
+                        className="btn sm ghost"
+                        disabled={!!busy}
+                        onClick={() => setUnlinking("")}
+                      >
+                        Keep it
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
               <div className="xc-acts">
@@ -195,6 +291,22 @@ export function CrossPostCards({
                     onClick={() => void run(d, s, "action")}
                   >
                     {s.action.label}
+                  </button>
+                )}
+                {d.post && unlinking !== d.id && (
+                  <button
+                    type="button"
+                    className="btn sm ghost"
+                    disabled={!!busy || draftInProgress}
+                    title={
+                      draftInProgress
+                        ? "Publish or discard your changes first"
+                        : "Forget this post, e.g. after deleting it"
+                    }
+                    aria-label={`Remove the ${d.name} link`}
+                    onClick={() => setUnlinking(d.id)}
+                  >
+                    Remove link
                   </button>
                 )}
                 {s.secondary && (

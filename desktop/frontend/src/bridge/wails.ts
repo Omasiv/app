@@ -1058,6 +1058,7 @@ export const wailsBridge: Bridge = {
       link: r.link,
       limit: r.limit,
       used: r.used,
+      ...(r.images?.length ? { images: r.images.map(toPostImage) } : {}),
     };
   },
   postEntryToFediverse: async (siteId, ref, input) => {
@@ -1120,6 +1121,7 @@ export const wailsBridge: Bridge = {
       name: r.name,
       tags: r.tags ?? [],
       limit: r.limit,
+      ...(r.images?.length ? { images: r.images.map(toPostImage) } : {}),
     };
   },
   postEntryToMicropub: async (siteId, ref, input) => {
@@ -1703,6 +1705,9 @@ export const wailsBridge: Bridge = {
       ...(r.key ? { key: r.key } : {}),
     };
   },
+  unlinkCrosspost: async (siteId, ref, dest) => {
+    await Service.UnlinkCrosspost(siteId, new BoundEntryRef(ref), dest);
+  },
   getEntryCrosspost: async (siteId, ref) => {
     const r = await Service.GetEntryCrosspost(siteId, new BoundEntryRef(ref));
     return {
@@ -1750,6 +1755,7 @@ export const wailsBridge: Bridge = {
       ...(p.blocked === "signedout" ? { blocked: "signedout" as const } : {}),
       skipped: p.skipped,
       ...(p.whole ? { whole: true } : {}),
+      ...(p.images ? { images: p.images } : {}),
     })),
   countCrosspostText: async (dest, text) => {
     const c = await Service.CountCrosspostText(dest, text);
@@ -1768,10 +1774,14 @@ export const wailsBridge: Bridge = {
       description: p.description,
       limit: p.limit,
       ...(p.image ? { image: p.image } : {}),
+      ...(p.images?.length ? { images: p.images.map(toPostImage) } : {}),
     };
   },
   postToBluesky: async (siteId, ref, post) => {
-    const p = await Service.PostToBluesky(siteId, new BoundEntryRef(ref), post);
+    const p = await Service.PostToBluesky(siteId, new BoundEntryRef(ref), {
+      ...post,
+      images: !!post.images,
+    });
     return { uri: p.uri, cid: p.cid, url: p.url };
   },
   retryAtproto: async (siteId, ref) =>
@@ -1933,3 +1943,11 @@ export const wailsBridge: Bridge = {
     })),
   bindStorage: (siteId, media, storageId) => Service.BindStorage(siteId, media, storageId),
 };
+
+function toPostImage(i: { src: string; alt?: string; problem?: string }) {
+  return {
+    src: i.src,
+    ...(i.alt ? { alt: i.alt } : {}),
+    ...(i.problem ? { problem: i.problem } : {}),
+  };
+}

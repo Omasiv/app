@@ -105,7 +105,7 @@ describe("FediversePanel", () => {
     });
     b.deleteFediversePost("site1", ref);
     renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
-    expect(await screen.findByText(/no longer available/i)).toBeTruthy();
+    expect(await screen.findByText(/no longer on the server/i)).toBeTruthy();
   });
 
   it("shows replies as plain text, never as markup", async () => {

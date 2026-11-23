@@ -58,12 +58,12 @@ func (blueskyDest) post(
 		ctx,
 		siteID,
 		ref,
-		BlueskyPostInput{Text: text, LinkCard: info.linkCard},
+		BlueskyPostInput{Text: text, LinkCard: info.linkCard, Images: true},
 	)
 	if err != nil {
 		return crossFail(crossBluesky, err)
 	}
-	return CrossOutcome{Dest: crossBluesky, State: "posted", URL: p.URL}
+	return CrossOutcome{Dest: crossBluesky, State: "posted", URL: p.URL, Detail: p.LeftOut}
 }
 
 type fediverseDest struct{}
@@ -122,7 +122,7 @@ func (fediverseDest) post(
 	if err != nil {
 		return crossFail(crossFediverse, err)
 	}
-	return CrossOutcome{Dest: crossFediverse, State: "posted", URL: p.URL}
+	return CrossOutcome{Dest: crossFediverse, State: "posted", URL: p.URL, Detail: p.LeftOut}
 }
 
 const crossMicropub = "micropub"
@@ -252,7 +252,11 @@ func (b blueskyDest) preview(
 	if err != nil {
 		return CrossPreview{}, err
 	}
-	return textPreview(b, e.preview.Text), nil
+	p := textPreview(b, e.preview.Text)
+	imgs := postImages(e.data)
+	p.Images = len(imgs)
+	p.Warnings = append(p.Warnings, imageWarnings(site, e.path, imgs, maxBlueskyImage)...)
+	return p, nil
 }
 
 func (f fediverseDest) preview(
@@ -266,10 +270,11 @@ func (f fediverseDest) preview(
 		return CrossPreview{}, err
 	}
 	r := f.rules() // the instance's own limit needs the network; the defaults stand in
-	return textPreview(
-		f,
-		fediverse.BuildText(e.coll.Template, e.template, r.limit, r.linkChars),
-	), nil
+	p := textPreview(f, fediverse.BuildText(e.coll.Template, e.template, r.limit, r.linkChars))
+	imgs := postImages(e.data)
+	p.Images = len(imgs)
+	p.Warnings = append(p.Warnings, imageWarnings(site, e.path, imgs, maxFediverseImage)...)
+	return p, nil
 }
 
 func (m micropubDest) preview(
@@ -282,7 +287,15 @@ func (m micropubDest) preview(
 	if err != nil {
 		return CrossPreview{}, err
 	}
-	return textPreview(m, e.preview.Text), nil
+	p := textPreview(m, e.preview.Text)
+	for _, im := range e.preview.Images {
+		if im.Problem != "" {
+			p.Warnings = append(p.Warnings, im.Problem)
+		} else {
+			p.Images++
+		}
+	}
+	return p, nil
 }
 
 func (devtoDest) preview(

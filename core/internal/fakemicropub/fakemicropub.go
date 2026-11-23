@@ -24,6 +24,7 @@ const (
 type Post struct {
 	Content, Name, Location string
 	Categories              []string
+	Photos, PhotoAlts       []string
 }
 
 // Server is the fake. Safe for concurrent use.
@@ -110,6 +111,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			Content:    r.PostForm.Get("content"),
 			Name:       r.PostForm.Get("name"),
 			Categories: r.PostForm["category[]"],
+			Photos:     r.PostForm["photo[]"],
+			PhotoAlts:  r.PostForm["mp-photo-alt[]"],
 			Location:   "https://" + Host + "/2026/11/22/" + strconv.Itoa(len(s.posts)+1),
 		}
 		s.posts = append(s.posts, p)

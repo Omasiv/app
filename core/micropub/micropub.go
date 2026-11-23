@@ -47,6 +47,14 @@ type Entry struct {
 	Content    string
 	Name       string
 	Categories []string
+	// Photos are images by address (photo[]); the server fetches them. Alt goes as
+	// mp-photo-alt[], which Micro.blog reads and other servers ignore.
+	Photos []Photo
+}
+
+// Photo is one image of an entry.
+type Photo struct {
+	URL, Alt string
 }
 
 func (c *Client) do(ctx context.Context, req *http.Request) (*http.Response, []byte, error) {
@@ -106,6 +114,10 @@ func (c *Client) Create(ctx context.Context, e Entry) (string, error) {
 	}
 	for _, cat := range e.Categories {
 		form.Add("category[]", cat)
+	}
+	for _, p := range e.Photos {
+		form.Add("photo[]", p.URL)
+		form.Add("mp-photo-alt[]", p.Alt)
 	}
 	req, err := http.NewRequest(http.MethodPost, c.endpoint, strings.NewReader(form.Encode()))
 	if err != nil {

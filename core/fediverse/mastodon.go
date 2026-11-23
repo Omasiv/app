@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"strings"
 	"time"
@@ -124,6 +126,18 @@ func (m *mastodon) Post(ctx context.Context, in PostInput) (Post, error) {
 	if in.Language != "" {
 		body["language"] = in.Language
 	}
+	if len(in.Media) > 0 || len(in.MediaIDs) > 0 {
+		ids := make([]string, 0, len(in.Media)+len(in.MediaIDs))
+		for _, md := range in.Media {
+			id, err := m.upload(ctx, md)
+			if err != nil {
+				return Post{}, err
+			}
+			ids = append(ids, id)
+		}
+		ids = append(ids, in.MediaIDs...)
+		body["media_ids"] = ids
+	}
 	h := map[string]string{}
 	if in.IdempotencyKey != "" {
 		h["Idempotency-Key"] = in.IdempotencyKey
@@ -175,4 +189,89 @@ func (m *mastodon) Replies(ctx context.Context, id string) (Thread, error) {
 		)
 	}
 	return th, nil
+}
+
+// upload sends one image to /api/v2/media and waits (briefly) for the server to process it: a
+// status that names unprocessed media is refused.
+func (m *mastodon) upload(ctx context.Context, md Media) (string, error) {
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	h := make(map[string][]string)
+	h["Content-Disposition"] = []string{`form-data; name="file"; filename="image"`}
+	h["Content-Type"] = []string{md.MIME}
+	part, err := w.CreatePart(h)
+	if err != nil {
+		return "", err
+	}
+	if _, err := part.Write(md.Data); err != nil {
+		return "", err
+	}
+	if md.Alt != "" {
+		if err := w.WriteField("description", md.Alt); err != nil {
+			return "", err
+		}
+	}
+	if err := w.Close(); err != nil {
+		return "", err
+	}
+	uctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(uctx, http.MethodPost, m.base+"/api/v2/media", &buf)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+m.token)
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	resp, err := m.hc.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("fediverse upload an image: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized {
+		return "", ErrUnauthorized
+	}
+	if resp.StatusCode == http.StatusForbidden {
+		return "", ErrNoMediaScope
+	}
+	if resp.StatusCode/100 != 2 {
+		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return "", fmt.Errorf(
+			"fediverse upload an image: %s: %s",
+			resp.Status,
+			bytes.TrimSpace(msg),
+		)
+	}
+	var v struct {
+		ID  string  `json:"id"`
+		URL *string `json:"url"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&v); err != nil {
+		return "", err
+	}
+	if v.ID == "" {
+		return "", fmt.Errorf("fediverse upload an image: no media id")
+	}
+	// 202: still processing. Ask until it has a URL, for up to ~20 s.
+	for i := 0; resp.StatusCode == http.StatusAccepted && (v.URL == nil || *v.URL == "") && i < 20; i++ {
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(time.Second):
+		}
+		if err := m.do(ctx, http.MethodGet, "/api/v1/media/"+v.ID, nil, nil, &v); err != nil {
+			return "", err
+		}
+	}
+	return v.ID, nil
+}
+
+// ErrNoMediaScope: the account was signed in without permission to upload images (sign-ins
+// from before images were sent). Signing in again asks for it.
+var ErrNoMediaScope = errors.New(
+	"this fediverse account can't upload images yet: sign in to it again in Settings > Services to allow it, or post without images",
+)
+
+func (m *mastodon) UploadMedia(ctx context.Context, md Media) (string, error) {
+	return m.upload(ctx, md)
 }

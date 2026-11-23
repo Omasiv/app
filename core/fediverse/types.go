@@ -18,6 +18,8 @@ type Provider interface {
 	Instance(ctx context.Context) (InstanceInfo, error)
 	Verify(ctx context.Context) (Account, error)
 	Post(ctx context.Context, in PostInput) (Post, error)
+	// UploadMedia uploads one image and returns its id, for PostInput.MediaIDs.
+	UploadMedia(ctx context.Context, m Media) (string, error)
 	Replies(ctx context.Context, id string) (Thread, error)
 }
 
@@ -35,6 +37,17 @@ type Account struct {
 // PostInput is a post to send. IdempotencyKey makes a retry return the same post.
 type PostInput struct {
 	Text, Visibility, Language, IdempotencyKey string
+	// Media is attached to the post (up to 4 images), uploaded first.
+	Media []Media
+	// MediaIDs are images uploaded already (UploadMedia), attached after Media.
+	MediaIDs []string
+}
+
+// Media is one image to attach: its bytes, type and alt text.
+type Media struct {
+	Data []byte
+	MIME string
+	Alt  string
 }
 
 // Post is a post on the instance.

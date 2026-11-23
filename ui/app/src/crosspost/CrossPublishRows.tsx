@@ -107,6 +107,11 @@ function Row({
       {!p.whole && (
         <div className="xp-meta">
           <span className={over ? "err" : ""}>{limit ? `${n} / ${limit}` : `${n}`}</span>
+          {!!p.images && (
+            <span className="xp-images">
+              {p.images === 1 ? "1 image attached" : `${p.images} images attached`}
+            </span>
+          )}
           {editing ? (
             <button
               type="button"

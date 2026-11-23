@@ -33,6 +33,8 @@ const (
 // Post is a status the fake received.
 type Post struct {
 	ID, Key, Text, Visibility, Language string
+	// Media is the alt text of each attached image, in order.
+	Media []string
 }
 
 type reply struct {
@@ -50,7 +52,8 @@ type Server struct {
 	counts  map[string]counts
 	revoked bool
 	drop    bool
-	limit   int // status posts still to refuse with 429
+	limit   int               // status posts still to refuse with 429
+	media   map[string]string // media id -> alt text
 	next    int
 
 	apps  map[string]string // client id -> secret
@@ -69,6 +72,7 @@ type codeInfo struct {
 func New() *Server {
 	return &Server{
 		byKey:   map[string]Post{},
+		media:   map[string]string{},
 		replies: map[string][]reply{},
 		counts:  map[string]counts{},
 		apps:    map[string]string{},
@@ -213,6 +217,21 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 				"avatar":       URL + "/avatar.png",
 			},
 		)
+	case p == "/api/v2/media" && r.Method == http.MethodPost:
+		if err := r.ParseMultipartForm(16 << 20); err != nil {
+			writeJSON(w, 422, map[string]string{"error": "bad upload"})
+			return
+		}
+		if _, _, err := r.FormFile("file"); err != nil {
+			writeJSON(w, 422, map[string]string{"error": "no file"})
+			return
+		}
+		s.mu.Lock()
+		s.next++
+		id := "m" + itoa(s.next)
+		s.media[id] = r.FormValue("description")
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]any{"id": id, "url": URL + "/media/" + id})
 	case p == "/api/v1/statuses" && r.Method == http.MethodPost:
 		s.postStatus(w, r)
 	case strings.HasPrefix(p, "/api/v1/statuses/"):
@@ -271,9 +290,10 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) postStatus(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Status     string `json:"status"`
-		Visibility string `json:"visibility"`
-		Language   string `json:"language"`
+		Status     string   `json:"status"`
+		Visibility string   `json:"visibility"`
+		Language   string   `json:"language"`
+		MediaIDs   []string `json:"media_ids"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		writeJSON(w, 422, map[string]string{"error": "bad body"})
@@ -300,6 +320,15 @@ func (s *Server) postStatus(w http.ResponseWriter, r *http.Request) {
 		Text:       in.Status,
 		Visibility: in.Visibility,
 		Language:   in.Language,
+	}
+	for _, id := range in.MediaIDs {
+		alt, ok := s.media[id]
+		if !ok {
+			s.mu.Unlock()
+			writeJSON(w, 422, map[string]string{"error": "unknown media " + id})
+			return
+		}
+		p.Media = append(p.Media, alt)
 	}
 	s.posts = append(s.posts, p)
 	if key != "" {

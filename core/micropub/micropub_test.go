@@ -81,3 +81,22 @@ func TestCreateRefusedAndNoLocation(t *testing.T) {
 		t.Fatal("the entry was created, so the caller must be told it exists")
 	}
 }
+
+func TestCreateSendsPhotosByAddress(t *testing.T) {
+	fake := fakemicropub.New()
+	_, err := newClient(fake, fakemicropub.Token).Create(context.Background(), micropub.Entry{
+		Content: "note",
+		Photos: []micropub.Photo{
+			{URL: "https://cdn.example.com/a.webp", Alt: "A dune"},
+			{URL: "https://blog.example.com/images/b.png"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := fake.Posts()[0]
+	if len(p.Photos) != 2 || p.Photos[0] != "https://cdn.example.com/a.webp" ||
+		len(p.PhotoAlts) != 2 || p.PhotoAlts[0] != "A dune" || p.PhotoAlts[1] != "" {
+		t.Fatalf("post = %+v", p)
+	}
+}

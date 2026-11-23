@@ -45,7 +45,6 @@ export interface StatusExtra {
 
 /** One status for one destination of one entry. */
 export function statusOf(d: CrossDest, x: StatusExtra = {}): Status {
-  const link = d.state === "posted" ? "Posted. Posts can't be edited from here." : "";
   if (x.linkUnsaved)
     return {
       key: "nolink",
@@ -88,7 +87,7 @@ export function statusOf(d: CrossDest, x: StatusExtra = {}): Status {
       word: "Posted",
       mark: "✓",
       tone: "ok",
-      reason: link,
+      reason: "",
       action: { id: "open", label: "Open post" },
     };
   if (d.skipped)

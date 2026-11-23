@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"strings"
 	"unicode/utf8"
 
@@ -27,11 +28,15 @@ type MicropubPreview struct {
 	Name  bool     `json:"name"`
 	Tags  []string `json:"tags,omitempty"`
 	Limit int      `json:"limit"` // 0: the server sets none
+	// Images are the body's images, sent by address for the server to fetch.
+	Images []PostImage `json:"images,omitempty"`
 }
 
 // MicropubPostInput is what the user posts.
 type MicropubPostInput struct {
 	Text string `json:"text"`
+	// NoImages posts the text alone, without the body's images.
+	NoImages bool `json:"noImages,omitempty"`
 }
 
 // MicropubPost is a post the server made.
@@ -173,6 +178,14 @@ func (s *Service) loadMicropubEntry(
 	if c.Tags {
 		e.preview.Tags = e.tags
 	}
+	for _, im := range postImages(data) {
+		u := photoURL(m.URL, link, im.Src)
+		pi := PostImage{Src: im.Src, Alt: im.Alt}
+		if u == "" {
+			pi.Problem = path.Base(im.Src) + " has no public address and will be left out"
+		}
+		e.preview.Images = append(e.preview.Images, pi)
+	}
 	return e, nil
 }
 
@@ -255,6 +268,13 @@ func (s *Service) PostEntryToMicropub(
 				}
 				if e.coll.Tags {
 					entry.Categories = e.tags
+				}
+				if !in.NoImages {
+					for _, im := range postImages(e.data) {
+						if u := photoURL(e.settings.URL, e.preview.Link, im.Src); u != "" {
+							entry.Photos = append(entry.Photos, micropub.Photo{URL: u, Alt: im.Alt})
+						}
+					}
 				}
 				loc, err := c.Create(ctx, entry)
 				if err != nil {

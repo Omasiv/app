@@ -2040,6 +2040,16 @@ export function TestPattern(pattern: string, sample: string): $CancellablePromis
 }
 
 /**
+ * UnlinkCrosspost forgets an entry's post on one destination: the link the app wrote to the
+ * entry is taken out (only that key's lines; ADR 0062: it waits with the other held changes),
+ * and what this device remembered of an unfinished post is cleared. The post itself is not
+ * touched; use it after deleting the post, to post the entry again or leave it unannounced.
+ */
+export function UnlinkCrosspost(siteID: string, ref: $models.EntryRef, dest: string): $CancellablePromise<void> {
+    return $Call.ByID(4152887204, siteID, ref, dest);
+}
+
+/**
  * UnlinkDeployHost removes the site's link; the saved token stays for other sites.
  */
 export function UnlinkDeployHost(siteID: string): $CancellablePromise<void> {

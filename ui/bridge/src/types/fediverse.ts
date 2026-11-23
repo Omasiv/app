@@ -1,3 +1,4 @@
+import type { PostImage } from "./atproto";
 /** A fediverse account signed in on this device. Its token stays in the keychain. */
 export interface FediverseIdentity {
   id: string;
@@ -64,11 +65,15 @@ export interface FediversePreview {
   limit: number;
   /** Characters the text counts as (every link counts as the server's fixed length). */
   used: number;
+  /** The body's images that go with the post. */
+  images?: PostImage[];
 }
 export interface FediversePostInput {
   text: string;
   /** "" = the collection's. */
   visibility: "" | "public" | "unlisted";
+  /** Post the text alone, without the body's images. */
+  noImages?: boolean;
 }
 /** A post an entry has on the fediverse. */
 export interface FediversePost {
