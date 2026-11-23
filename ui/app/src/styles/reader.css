@@ -1300,7 +1300,11 @@
   font-size: var(--rd-size, 16px);
   max-width: var(--rd-measure, 640px);
 }
+/* The measure is in ch, so the header takes the body's font and size: both columns come out the
+   same width and line up. The h1 sets its own size. */
 .rd-art .rd-ahead {
+  font-family: var(--rd-font, "Source Serif 4", Georgia, serif);
+  font-size: var(--rd-size, 16px);
   max-width: var(--rd-measure, 640px);
   margin-left: auto;
   margin-right: auto;
@@ -1620,4 +1624,82 @@
 }
 ::highlight(rd-quote-flash) {
   background-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* Reading mode: the list goes, the post takes the pane, and a floating pill moves between posts. */
+.rd-reading > .rd-plist {
+  display: none;
+}
+.rd-reading > .rd-art .rd-ascroll {
+  padding-bottom: 96px;
+}
+.rd-readbar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: var(--float);
+  max-width: calc(100vw - 32px);
+}
+.rd-readbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  color: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.rd-readbar button:has(> svg:only-child) {
+  padding: 0;
+}
+.rd-readbar button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.rd-readbar button:disabled {
+  opacity: 0.4;
+}
+.rd-readbar button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.rd-readpos {
+  min-width: 56px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.rd-readsep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line);
+}
+
+/* Reading mode dims everything but the post: the folded sidebar and the header fade back, and
+   come up again under the pointer or keyboard focus. */
+.pr-reading .pr-sidebar,
+.pr-reading .pr-header {
+  opacity: 0.3;
+  transition: opacity 0.2s ease;
+}
+.pr-reading .pr-sidebar:is(:hover, :focus-within),
+.pr-reading .pr-header:is(:hover, :focus-within) {
+  opacity: 1;
 }

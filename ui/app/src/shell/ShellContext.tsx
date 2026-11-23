@@ -50,6 +50,9 @@ export interface ShellValue {
   setCadence(id: SyncCadenceId): void;
   sidebarShown: boolean;
   toggleSidebar(): void;
+  /** The Reader's reading mode: the sidebar folds and the chrome around the post dims. */
+  reading: boolean;
+  setReading(on: boolean): void;
   editing: boolean;
   syncing: boolean;
   sync(): void;

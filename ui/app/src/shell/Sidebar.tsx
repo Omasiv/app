@@ -115,19 +115,13 @@ function ReaderNav({
     <>
       <NavSection title={compact ? undefined : "Reader"}>
         <NavItem
-          label="Unread"
+          label="Feed"
           icon={<NavIcon name="feed" />}
           count={total || undefined}
           compact={compact}
-          selected={wide && !rs.all}
-          onPress={() => onGo({ kind: "reader" })}
-        />
-        <NavItem
-          label="All items"
-          icon={<NavIcon name="doc" />}
-          compact={compact}
-          selected={wide && !!rs.all}
-          onPress={() => onGo({ kind: "reader", all: true })}
+          selected={wide}
+          // Unread or all is the header's switch; the sidebar keeps whichever is on.
+          onPress={() => onGo(rs.all ? { kind: "reader", all: true } : { kind: "reader" })}
         />
         <NavItem
           label="Explore"

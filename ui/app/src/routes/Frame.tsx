@@ -90,7 +90,9 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
             go={c.go}
             selectSite={c.selectSite}
           />
-          <div className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}`}>
+          <div
+            className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}${c.reading ? " pr-reading" : ""}`}
+          >
             <Sidebar
               mode={mode}
               accounts={c.accounts}

@@ -288,7 +288,7 @@ export function LibraryRoute() {
 }
 
 export function ReaderRoute() {
-  const { bridge, dispatch, feedGeneration } = useShell();
+  const { bridge, dispatch, feedGeneration, setReading } = useShell();
   const [query] = useSearchParams();
   const at = parseScreen("/reader", query.toString());
   const s = at.kind === "reader" ? at : { kind: "reader" as const };
@@ -300,6 +300,7 @@ export function ReaderRoute() {
       itemId={s.item}
       all={!!s.all}
       generation={feedGeneration}
+      onReadingChange={setReading}
       onOpenSettings={() =>
         dispatch({ type: "go", screen: { kind: "settings", siteId: "", tab: "services" } })
       }

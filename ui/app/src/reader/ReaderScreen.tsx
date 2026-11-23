@@ -45,6 +45,8 @@ export interface ReaderScreenProps {
   onOpenSettings?(): void;
   /** Opens Explore, the curated lists of feeds. */
   onExplore?(): void;
+  /** Tells the shell reading mode went on or off (it folds the sidebar and dims the chrome). */
+  onReadingChange?(on: boolean): void;
 }
 
 interface Note {
@@ -77,6 +79,7 @@ export function ReaderScreen({
   onView,
   onOpenSettings,
   onExplore,
+  onReadingChange,
 }: ReaderScreenProps) {
   const [sources, setSources] = useState<Subscription[] | null>(null);
   const [items, setItems] = useState<FeedItem[] | null>(null);
@@ -127,6 +130,13 @@ export function ReaderScreen({
   const [prefs, setPrefs] = useReadingPrefs();
   const [search, setSearch] = useState("");
   const [markMenu, setMarkMenu] = useState(false);
+  // Reading mode: the post takes the whole pane, and a pill at the bottom moves between posts.
+  const [reading, setReading] = useState(false);
+  useEffect(() => {
+    onReadingChange?.(reading);
+  }, [reading, onReadingChange]);
+  // Leaving the Reader leaves reading mode.
+  useEffect(() => () => onReadingChange?.(false), [onReadingChange]);
   const [libTick, setLibTick] = useState(0);
   useEffect(() => {
     const bump = () => document.visibilityState === "visible" && setLibTick((n) => n + 1);
@@ -449,6 +459,22 @@ export function ReaderScreen({
   };
   useCommands([
     {
+      id: "reader.reading-mode",
+      title: reading ? "Leave reading mode" : "Reading mode",
+      keys: "$mod+Shift+f",
+      group: "Reader",
+      enabled: !!detail || reading,
+      run: () => setReading((v) => !v),
+    },
+    {
+      id: "reader.reading-exit",
+      title: "Leave reading mode",
+      keys: "Escape",
+      group: "Reader",
+      enabled: reading && !selecting,
+      run: () => setReading(false),
+    },
+    {
       id: "reader.clear-selection",
       title: "Clear selection",
       keys: "Escape",
@@ -576,6 +602,16 @@ export function ReaderScreen({
                 aria-label="Refresh"
               >
                 <Icon name="refresh" />
+              </button>
+              <button
+                type="button"
+                aria-pressed={reading}
+                aria-label={reading ? "Leave reading mode" : "Reading mode"}
+                title={reading ? "Leave reading mode (⌘⇧F)" : "Reading mode (⌘⇧F)"}
+                disabled={!detail && !reading}
+                onClick={() => setReading((v) => !v)}
+              >
+                <Icon name={reading ? "shrink" : "expand"} />
               </button>
             </>
           )}
@@ -720,8 +756,8 @@ export function ReaderScreen({
           )}
         </section>
       ) : (
-        <div className="rd-panes">
-          <section className="ctl-panel rd-plist" aria-label="Posts">
+        <div className={`rd-panes${reading ? " rd-reading" : ""}`}>
+          <section className="ctl-panel rd-plist" aria-label="Posts" hidden={reading}>
             <div className="rd-lh">
               <label className="rd-search">
                 <Icon name="search" />
@@ -1130,6 +1166,56 @@ export function ReaderScreen({
               )
             )}
           </article>
+        </div>
+      )}
+      {reading && detail && list && (
+        <div role="toolbar" aria-label="Reading" className="rd-readbar">
+          <button
+            type="button"
+            aria-label="Previous post"
+            title="Previous post (K)"
+            disabled={at <= 0}
+            onClick={() => go(at - 1)}
+          >
+            <Icon name="prev" />
+          </button>
+          <span className="rd-readpos" aria-live="polite">
+            {at + 1} / {list.length}
+          </span>
+          <button
+            type="button"
+            aria-label="Next post"
+            title="Next post (J)"
+            disabled={at < 0 || at >= list.length - 1}
+            onClick={() => go(at + 1)}
+          >
+            <Icon name="next" />
+          </button>
+          <span className="rd-readsep" aria-hidden="true" />
+          <button
+            type="button"
+            disabled={!nextUnread}
+            onClick={() => nextUnread && onOpen(nextUnread.id)}
+          >
+            Next unread
+          </button>
+          <button
+            type="button"
+            aria-pressed={detail.read}
+            disabled={busy}
+            onClick={() => void toggleRead(detail)}
+          >
+            <Icon name="check" /> {detail.read ? "Read" : "Mark read"}
+          </button>
+          <span className="rd-readsep" aria-hidden="true" />
+          <button
+            type="button"
+            aria-label="Leave reading mode"
+            title="Leave reading mode (esc)"
+            onClick={() => setReading(false)}
+          >
+            <Icon name="shrink" />
+          </button>
         </div>
       )}
       {selecting && picked.size > 0 && (

@@ -87,7 +87,9 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   const editing = nav.screen.kind === "entry" || nav.screen.kind === "new-entry";
   // A narrow window folds the sidebar too; opening it then is for this visit only as well.
   const narrow = useWidth() < NARROW;
-  const forced = editing || narrow;
+  // Reading mode in the Reader folds the sidebar for as long as it is on.
+  const [reading, setReading] = useState(false);
+  const forced = editing || narrow || reading;
   const [wideInEditor, setWideInEditor] = useState(false);
   useEffect(() => {
     if (!forced) setWideInEditor(false);
@@ -401,6 +403,8 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
     setCadence,
     sidebarShown,
     toggleSidebar,
+    reading,
+    setReading,
     editing,
     syncing: bg.syncing,
     sync: () => void sync(),
