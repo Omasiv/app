@@ -8,6 +8,9 @@ const Row = styled(View, {
   alignItems: "center",
   gap: "2",
   width: "100%",
+  // Full width alone, but shrinks to make room for a sibling (a pin, a menu) in a flex row.
+  flexShrink: 1,
+  minWidth: 0,
   paddingVertical: "2",
   paddingHorizontal: "3",
   borderRadius: 8,
