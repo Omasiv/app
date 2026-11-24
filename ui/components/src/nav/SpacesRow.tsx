@@ -6,11 +6,13 @@ const Row = styled(View, {
   name: "SpacesRow",
   render: "ul",
   flexDirection: "row",
-  flexWrap: "wrap",
+  // One line however many sites there are: it scrolls sideways instead of wrapping.
+  flexWrap: "nowrap",
   alignItems: "center",
   gap: "1",
-  margin: 0,
-  padding: 0,
+  // Room for the current tile's ring, which overflow would clip; the negative margin keeps alignment.
+  margin: -4,
+  padding: 4,
   listStyleType: "none",
   variants: { rail: { true: { flexDirection: "column", flexWrap: "nowrap" } } } as const,
 });
@@ -118,7 +120,15 @@ export function SpacesRow({
   const atSite = (id: string) =>
     id === currentId && !homeCurrent && !libraryCurrent && !readerCurrent;
   return (
-    <Row aria-label="Spaces" rail={!!rail}>
+    <Row
+      aria-label="Spaces"
+      rail={!!rail}
+      style={
+        rail
+          ? { overflowY: "auto", scrollbarWidth: "none" }
+          : { overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain" }
+      }
+    >
       <View render="li">
         <Space
           render={<button type="button" />}

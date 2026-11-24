@@ -15,6 +15,24 @@ describe("site tile", () => {
 
 import { SpacesRow } from "../../src";
 
+describe("SpacesRow overflow", () => {
+  it("stays one line and scrolls sideways as sites are added, rather than wrapping", () => {
+    const sites = Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, name: `Site ${i}` }));
+    renderThemed(
+      <SpacesRow
+        sites={sites}
+        onHome={() => {}}
+        onLibrary={() => {}}
+        onSite={() => {}}
+        onAdd={() => {}}
+      />,
+    );
+    const s = getComputedStyle(screen.getByRole("list", { name: "Spaces" }));
+    expect(s.flexWrap).toBe("nowrap");
+    expect(s.overflowX).toBe("auto");
+  });
+});
+
 describe("SpacesRow", () => {
   const sites = [
     { id: "a", name: "Field Notes", drafts: 3 },

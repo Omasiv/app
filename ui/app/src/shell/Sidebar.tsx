@@ -302,7 +302,7 @@ export function Sidebar(p: SidebarProps) {
                   ]
                 : []),
             ]}
-            currentId={p.siteId}
+            currentId={s.kind === "settings" && isAccountTab(s.tab) ? undefined : p.siteId}
             homeCurrent={s.kind === "home"}
             libraryCurrent={s.kind === "library"}
             readerCurrent={s.kind === "reader" || s.kind === "explore"}

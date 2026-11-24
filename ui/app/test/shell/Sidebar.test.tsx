@@ -157,6 +157,11 @@ test("in Settings the sidebar lists the sections in two groups and marks the ope
   for (const g of ["Accounts", "App"]) expect(nav.getByRole("heading", { name: g })).toBeTruthy();
   expect(nav.getByText("2 accounts · 2 identities")).toBeTruthy();
   expect(nav.getByRole("button", { name: "Services" }).getAttribute("aria-current")).toBe("page");
+  // Account settings belong to no site: no site tile is marked current.
+  const spaces = within(screen.getByRole("list", { name: "Spaces" }));
+  expect(
+    spaces.queryAllByRole("button").filter((b) => b.getAttribute("aria-current")),
+  ).toHaveLength(0);
   await user.click(nav.getByRole("button", { name: "Preferences" }));
   expect(onGo).toHaveBeenCalledWith({ kind: "settings", siteId: "s1", tab: "preferences" });
 });
