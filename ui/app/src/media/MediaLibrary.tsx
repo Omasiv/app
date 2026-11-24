@@ -38,6 +38,7 @@ import {
   type KindTab,
   type SortKey,
 } from "./mediaFacts";
+import { Busy } from "../loading";
 
 export interface MediaLibraryProps {
   bridge: Bridge;
@@ -693,7 +694,7 @@ export function MediaLibrary({
               onClick={() => void more()}
               disabled={loadingMore}
             >
-              {loadingMore ? "Loading…" : "Show more"}
+              <Busy busy={loadingMore} busyLabel="Loading…" label="Show more" />
             </button>
           )}
         </>
@@ -1131,7 +1132,7 @@ function MediaPanel({
           title={offTip}
           onClick={() => void save()}
         >
-          {saving ? "Saving…" : "Save as draft"}
+          <Busy busy={!!saving} busyLabel="Saving…" label="Save as draft" />
         </button>
       </div>
     </aside>

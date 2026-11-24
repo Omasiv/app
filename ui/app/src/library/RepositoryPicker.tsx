@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { errorText, type Account, type Bridge, type RepositoryList } from "@pressroom/bridge";
+import { SkelRows } from "../loading";
 
 export interface RepoChoice {
   url: string;
@@ -128,7 +129,7 @@ export function RepositoryPicker({
                 <span>Filter repositories</span>
                 <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} />
               </label>
-              {!repos && !error && <p className="pr-status">Loading repositories…</p>}
+              {!repos && !error && <SkelRows n={4} tile label="Loading repositories" />}
               <ul className="lib-repos" aria-label="Repositories">
                 {shown.map((r) => (
                   <li key={r.fullName}>

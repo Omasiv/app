@@ -56,6 +56,7 @@ import { CrossPostCards, statusOf } from "../crosspost";
 import { FediversePanel } from "./FediversePanel";
 import { librarySource } from "../library/source";
 import { notifyHeld } from "../held";
+import { Busy, SkelEditor } from "../loading";
 
 const message = errorText;
 const offlineText = (e: unknown, needs: string) =>
@@ -802,7 +803,7 @@ export function EntryScreen({
         {error}
       </p>
     ) : (
-      <p className="pr-status">Loading…</p>
+      <SkelEditor />
     );
   }
   const crlf = loadedBody.includes("\r\n");
@@ -948,7 +949,7 @@ export function EntryScreen({
                         : "Save draft (⌘S). You're offline: it is kept on this device and sent when you're back online"
                     }
                   >
-                    {saving ? "Saving…" : "Save draft"}
+                    <Busy busy={!!saving} busyLabel="Saving…" label="Save draft" />
                     <kbd aria-hidden="true" className="pr-kbd">
                       ⌘S
                     </kbd>

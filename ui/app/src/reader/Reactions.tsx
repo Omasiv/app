@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AtprotoIdentity, Bridge, ReactionState, ReplyResult } from "@pressroom/bridge";
 import { Icon } from "./icons";
+import { Busy } from "../loading";
 
 const MAX = 300;
 const AS_KEY = "pressroom.reactAs";
@@ -117,7 +118,11 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
           disabled={busy}
           onClick={() => void allow(who)}
         >
-          {busy ? "Waiting for the browser…" : "Allow likes and replies"}
+          <Busy
+            busy={!!busy}
+            busyLabel="Waiting for the browser…"
+            label="Allow likes and replies"
+          />
         </button>
       </p>
     );
@@ -218,7 +223,7 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
               Cancel
             </button>
             <button type="submit" className="ctl-cta" disabled={busy || over || n === 0}>
-              {busy ? "Sending…" : "Reply"}
+              <Busy busy={!!busy} busyLabel="Sending…" label="Reply" />
             </button>
           </div>
         </form>

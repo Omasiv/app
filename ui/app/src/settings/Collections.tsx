@@ -17,6 +17,7 @@ import {
   type Schema,
   type SiteSummary,
 } from "@pressroom/bridge";
+import { Busy, SkelSettings } from "../loading";
 
 const TYPES: FieldType[] = [
   "string",
@@ -453,7 +454,7 @@ export function Collections({
         {error}
       </Note>
     ) : (
-      <p className="pr-muted">Loading…</p>
+      <SkelSettings sections={1} rows={4} />
     );
   const media = (schema.media ?? []).map((m) => m.name);
   const collections = list.map((e) => e.collection.name.trim()).filter(Boolean);
@@ -804,7 +805,7 @@ export function Collections({
             disabled={!dirty || busy || !online}
             onClick={() => void save()}
           >
-            {busy ? "Saving…" : "Save collections"}
+            <Busy busy={!!busy} busyLabel="Saving…" label="Save collections" />
           </button>
         )}
       </div>

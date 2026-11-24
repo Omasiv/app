@@ -8,6 +8,7 @@ import {
 } from "@pressroom/bridge";
 import { countChars } from "./fediverseText";
 import { PostImages } from "./PostImages";
+import { Busy, SkelForm } from "../loading";
 
 /** Write and send the one fediverse post for a published entry. */
 export function FediversePost({
@@ -133,12 +134,12 @@ export function FediversePost({
               onClick={() => void post()}
               disabled={busy || n === 0 || n > limit}
             >
-              {busy ? "Posting…" : "Post"}
+              <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
             </button>
           </footer>
         </>
       ) : !error ? (
-        <p className="pp-hint">Loading…</p>
+        <SkelForm n={2} />
       ) : (
         <footer className="pp-foot">
           <button type="button" onClick={onCancel}>

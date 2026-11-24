@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@pressroom/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
+import { SkelRows } from "../loading";
 
 /** The dev.to accounts on this device: an API key each, from dev.to's settings. A site's settings pick one. */
 export function DevtoIdentities({
@@ -64,7 +65,7 @@ export function DevtoIdentities({
         {error}
       </p>
     ) : (
-      <p className="pr-status">Loading…</p>
+      <SkelRows n={2} tile trail card label="Loading accounts" />
     );
   const row = (x: DevtoIdentity): AccountRow => ({
     id: x.id,

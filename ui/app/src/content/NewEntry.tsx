@@ -15,6 +15,7 @@ import { explain } from "../sync";
 import { fileToBase64 } from "./media";
 import { MediaPicker } from "../media/MediaPicker";
 import { useStoragePrompt } from "./useStoragePrompt";
+import { Busy } from "../loading";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */
@@ -254,7 +255,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
               disabled={busy || !slugOf(shownSlug)}
               title={slugOf(shownSlug) ? undefined : "Give it a title or a slug first"}
             >
-              {busy ? "Creating…" : "Create draft"}
+              <Busy busy={!!busy} busyLabel="Creating…" label="Create draft" />
             </button>
           </>
         }

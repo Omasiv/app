@@ -23,6 +23,7 @@ import { CatchUp } from "../outbox/CatchUp";
 import type { DestTone } from "./DestRow";
 import { LinkPanel, StandardSitePanel } from "./StandardSitePanel";
 import { Note, Sec } from "./ss";
+import { SkelSettings } from "../loading";
 
 type Key = "std" | "bsky" | "fedi" | "micro" | "dev";
 
@@ -105,7 +106,7 @@ export function OpenWeb({
         {error}
       </Note>
     ) : (
-      <p className="pr-status">Loading…</p>
+      <SkelSettings />
     );
   }
   const { atp, bs, fd, mp, dt, atpIds, fedIds, mpIds, dtIds, fieldNames } = data;

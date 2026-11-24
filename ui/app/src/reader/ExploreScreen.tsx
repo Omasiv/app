@@ -12,6 +12,7 @@ import { whenText } from "../library/badges";
 import { usePublishReaderSources } from "./sources";
 import { FeedTile } from "./FeedTile";
 import { Icon } from "./icons";
+import { Busy, SkelRows } from "../loading";
 
 const SHOWN = 100;
 const FOLLOW_ALL_MAX = 200;
@@ -144,7 +145,7 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
         </nav>
         <section className="ex-open ctl-panel" aria-label={now?.title ?? "Explore"}>
           {!sources ? (
-            <p className="pr-status">Loading…</p>
+            <SkelRows n={6} tile label="Loading" />
           ) : welcome ? (
             <Welcome sources={sources} onSource={onSource} />
           ) : (
@@ -238,12 +239,7 @@ function Collection({
       </div>
     );
   }
-  if (!list)
-    return (
-      <p className="pr-status" aria-busy="true">
-        Loading the list…
-      </p>
-    );
+  if (!list) return <SkelRows n={6} tile trail label="Loading the list" />;
   return (
     <>
       {list.stale && (
@@ -485,7 +481,7 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
                 onClick={() => void followOne(r)}
               >
                 <Icon name="plus" />
-                {busy === r.id ? "Following…" : "Follow"}
+                <Busy busy={!!(busy === r.id)} busyLabel="Following…" label="Follow" />
               </button>
             )}
             {errors[r.id] && (

@@ -27,6 +27,7 @@ import { QuoteSaver, type QuoteSaverHandle } from "./QuoteSaver";
 import { QuotesDrawer } from "./QuotesDrawer";
 import { ReadingMenu } from "./ReadingMenu";
 import { MEASURE, minutesOf, useReadingPrefs } from "./readingPrefs";
+import { SkelSplit } from "../loading";
 
 export interface ReaderScreenProps {
   bridge: Bridge;
@@ -579,7 +580,8 @@ export function ReaderScreen({
     },
   ]);
 
-  if (!sources) return <p className="pr-status">{error || "Loading…"}</p>;
+  if (!sources)
+    return error ? <p className="pr-status">{error}</p> : <SkelSplit label="Loading the Reader" />;
   const folders = [...new Set(sources.map((s) => s.folder).filter(Boolean))];
 
   const header = (

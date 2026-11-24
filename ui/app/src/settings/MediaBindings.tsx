@@ -8,6 +8,7 @@ import {
 } from "@pressroom/bridge";
 import { StorageForm } from "./StorageForm";
 import { Card, Chip, Note, Row, Sec } from "./ss";
+import { Skeleton } from "../loading";
 
 /** Settings > Media: which storage account each of the site's S3 media targets uses, on this device. */
 export function MediaBindings({
@@ -62,7 +63,7 @@ export function MediaBindings({
         <Card>
           {targets === null && (
             <Row>
-              <span className="pr-muted">Loading…</span>
+              <Skeleton w="40%" h={11} />
             </Row>
           )}
           {targets?.length === 0 && (

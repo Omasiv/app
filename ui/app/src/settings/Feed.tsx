@@ -12,6 +12,7 @@ import {
   type LiveCheck,
   type SiteSummary,
 } from "@pressroom/bridge";
+import { Busy, SkelSettings } from "../loading";
 
 /** A feed the site made its own way: what its files say, read-only. */
 function OwnFeed({ status }: { status: FeedStatus }) {
@@ -131,7 +132,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
         {error}
       </Note>
     ) : (
-      <p className="pr-muted">Loading…</p>
+      <SkelSettings />
     );
   const can = status.can;
   const app = status.kind === "app" || status.kind === "none";
@@ -427,7 +428,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
                         className="pr-primary"
                         disabled={!dirty || busy || !online}
                       >
-                        {busy ? "Saving…" : "Save feed"}
+                        <Busy busy={!!busy} busyLabel="Saving…" label="Save feed" />
                       </button>
                     )}
                   </>
@@ -458,7 +459,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
                       Cancel
                     </button>
                     <button type="submit" className="pr-primary" disabled={busy || !online}>
-                      {busy ? "Saving…" : "Add the feed"}
+                      <Busy busy={!!busy} busyLabel="Saving…" label="Add the feed" />
                     </button>
                   </>
                 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
 import { type Bridge, type Entry, type EntryCommit } from "@pressroom/bridge";
+import { Busy, SkelRows } from "../loading";
 
 /** The entry's changes on the publish branch; view one and restore it as a draft. */
 export function EntryHistory({
@@ -71,7 +72,7 @@ export function EntryHistory({
           {error}
         </p>
       )}
-      {!commits && !error && <p>Loading…</p>}
+      {!commits && !error && <SkelRows n={4} label="Loading the history" />}
       {commits?.length === 0 && <p>No published changes yet.</p>}
       {commits && commits.length > 0 && (
         <ol className="pr-history-list">
@@ -106,7 +107,7 @@ export function EntryHistory({
             disabled={busy || entry.readOnly}
             onClick={() => void restore()}
           >
-            {busy ? "Restoring…" : "Restore this version as a draft"}
+            <Busy busy={!!busy} busyLabel="Restoring…" label="Restore this version as a draft" />
           </button>
         </div>
       )}

@@ -10,6 +10,7 @@ import type { ImageChoice } from "@pressroom/editor";
 import { FileGlyph, Thumb } from "./Thumb";
 import { formatSize, mediaName } from "./mediaFacts";
 import { relativeReference } from "./MediaGrid";
+import { Busy } from "../loading";
 
 const PAGES = 5;
 
@@ -246,7 +247,7 @@ export function MediaPicker({
         )}
         <div className="md-dfoot">
           <button type="button" onClick={onUpload}>
-            {attachment ? "Upload a file…" : "Upload a new image…"}
+            <Busy busy={!!attachment} busyLabel="Upload a file…" label="Upload a new image…" />
           </button>
           <button type="button" onClick={onClose}>
             Cancel

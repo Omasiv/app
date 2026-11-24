@@ -10,6 +10,7 @@ import {
   type SiteSummary,
   type StorageIdentity,
 } from "@pressroom/bridge";
+import { Busy, SkelSettings } from "../loading";
 
 const SOURCE_NOTE: Record<string, string> = {
   "pressroom.yml": "",
@@ -142,7 +143,7 @@ export function MediaSettings({
         {error}
       </Note>
     ) : (
-      <p className="pr-muted">Loading…</p>
+      <SkelSettings />
     );
 
   return (
@@ -463,7 +464,7 @@ export function MediaSettings({
             disabled={!dirty || busy || !online}
             onClick={() => void save()}
           >
-            {busy ? "Saving…" : "Save media settings"}
+            <Busy busy={!!busy} busyLabel="Saving…" label="Save media settings" />
           </button>
         )}
       </div>

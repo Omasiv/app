@@ -7,6 +7,7 @@ import {
   type MicropubPreview,
 } from "@pressroom/bridge";
 import { PostImages } from "./PostImages";
+import { Busy, SkelForm } from "../loading";
 
 /** Write and send the one Micropub post for a published entry. */
 export function MicropubPost({
@@ -121,12 +122,12 @@ export function MicropubPost({
               onClick={() => void post()}
               disabled={busy || text.trim() === ""}
             >
-              {busy ? "Posting…" : "Post"}
+              <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
             </button>
           </footer>
         </>
       ) : !error ? (
-        <p className="pp-hint">Loading…</p>
+        <SkelForm n={2} />
       ) : (
         <footer className="pp-foot">
           <button type="button" onClick={onCancel}>

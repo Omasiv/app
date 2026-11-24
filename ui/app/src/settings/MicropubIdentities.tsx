@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { errorText, type Bridge, type MicropubIdentity, type SiteSummary } from "@pressroom/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
+import { SkelRows } from "../loading";
 
 /** Micropub accounts on this device: an endpoint and the access token the server gave you. */
 export function MicropubIdentities({
@@ -64,7 +65,7 @@ export function MicropubIdentities({
         {error}
       </p>
     ) : (
-      <p className="pr-status">Loading…</p>
+      <SkelRows n={2} tile trail card label="Loading accounts" />
     );
   const row = (x: MicropubIdentity): AccountRow => ({
     id: x.id,

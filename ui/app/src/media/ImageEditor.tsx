@@ -15,6 +15,7 @@ import { useThumb } from "./Thumb";
 import { fileToBase64 as toBase64 } from "../content/media";
 import { BackgroundControl } from "./BackgroundControl";
 import { CANVASES, fillOps, type Fill } from "./fills";
+import { Busy, Skeleton, Spinner } from "../loading";
 
 type Frac = { x: number; y: number; w: number; h: number };
 const FORMATS: Array<[ImageFormat, string]> = [
@@ -475,7 +476,11 @@ export function ImageEditor({
                 />
               </label>
               <p className="md-hint">
-                {nat ? `Original ${nat.w}×${nat.h}. Never made larger.` : "Loading…"}
+                {nat ? (
+                  `Original ${nat.w}×${nat.h}. Never made larger.`
+                ) : (
+                  <Skeleton w={160} h={9} />
+                )}
               </p>
             </section>
             <section aria-label="Rotate and flip">
@@ -748,7 +753,7 @@ export function ImageEditor({
                   disabled={saving}
                   onClick={() => void save(update)}
                 >
-                  {saving ? "Saving…" : "Save"}
+                  <Busy busy={!!saving} busyLabel="Saving…" label="Save" />
                 </button>
               </div>
             </div>
@@ -990,7 +995,9 @@ function Stage({
             )}
           </>
         ) : (
-          <span className="md-hint">Loading…</span>
+          <span className="md-hint">
+            <Spinner label="Loading" />
+          </span>
         )}
         {busy && <span className="md-busy" aria-hidden="true" />}
       </span>

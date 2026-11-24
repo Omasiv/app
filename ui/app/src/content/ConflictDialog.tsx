@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { conflictOf, errorText, type Bridge, type DraftRef, type Entry } from "@pressroom/bridge";
+import { SkelLines } from "../loading";
 
 export interface ConflictDialogProps {
   bridge: Bridge;
@@ -107,12 +108,18 @@ export function ConflictDialog({
           <figure>
             <figcaption>Published version</figcaption>
             <pre aria-label="Published version">
-              {published ? entryText(published) : "Loading…"}
+              {published ? (
+                entryText(published)
+              ) : (
+                <SkelLines n={6} label="Loading the published version" />
+              )}
             </pre>
           </figure>
           <figure>
             <figcaption>Your draft</figcaption>
-            <pre aria-label="Your draft">{mine ? entryText(mine) : "Loading…"}</pre>
+            <pre aria-label="Your draft">
+              {mine ? entryText(mine) : <SkelLines n={6} label="Loading your draft" />}
+            </pre>
           </figure>
         </div>
       )}

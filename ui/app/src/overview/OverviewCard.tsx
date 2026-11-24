@@ -1,6 +1,7 @@
 import { timeAgo } from "../drafts/Drafts";
 import type { CloneProgress, SiteOverview } from "@pressroom/bridge";
 import { StatTile } from "./StatTile";
+import { SkelLines } from "../loading";
 
 interface OverviewCardProps {
   overview?: SiteOverview;
@@ -39,7 +40,7 @@ export function OverviewCard({
           {phases[progress.phase] ?? progress.phase}
         </p>
       )}
-      {loading && <p role="status">Loading site status…</p>}
+      {loading && <SkelLines n={3} label="Loading site status" />}
       {error && <p role="alert">{error}</p>}
       {overview && (
         <>

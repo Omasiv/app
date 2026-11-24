@@ -7,6 +7,7 @@ import {
   type RepositoryList,
 } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
+import { Busy } from "../loading";
 
 /** What the next step needs to know about the chosen repository. */
 export interface RepoChoice {
@@ -301,7 +302,7 @@ export function RepositoryStep({
               </button>
             )}
             <button type="submit" className="pr-primary" disabled={!!busy || !url || !online}>
-              {busy ? "Checking…" : "Check repository"}
+              <Busy busy={!!busy} busyLabel="Checking…" label="Check repository" />
             </button>
           </div>
         </form>

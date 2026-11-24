@@ -2,6 +2,7 @@ import { useState } from "react";
 import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { RepositoryPicker } from "./RepositoryPicker";
+import { Busy } from "../loading";
 
 export interface LibrarySetupProps {
   bridge: Bridge;
@@ -47,7 +48,7 @@ export function LibrarySetup({ bridge, accounts, onSet }: LibrarySetupProps) {
           onClick={() => void start()}
           disabled={busy}
         >
-          {busy ? "Starting…" : "Start a library on this device"}
+          <Busy busy={!!busy} busyLabel="Starting…" label="Start a library on this device" />
         </button>
         {!existing && (
           <button type="button" className="lib-btn" onClick={() => setExisting(true)}>

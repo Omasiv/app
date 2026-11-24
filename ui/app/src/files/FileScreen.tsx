@@ -16,6 +16,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { useDirtyGuard } from "../shell/dirty";
 import { DeployStatus } from "../content/DeployStatus";
 import { librarySource } from "../library/source";
+import { Busy, SkelEditor } from "../loading";
 
 const isData = (f: SchemaFile) => f.format === "yaml" || f.format === "toml" || f.format === "json";
 
@@ -187,7 +188,7 @@ export function FileScreen({
         {error}
       </p>
     ) : (
-      <p className="pr-status">Loading…</p>
+      <SkelEditor label="Loading the file" />
     );
   const title = file.label || file.name;
   const onDraft = doc.source === "draft";
@@ -224,7 +225,7 @@ export function FileScreen({
                 disabled={!dirty || busy}
                 title="Save draft (⌘S)"
               >
-                {busy ? "Saving…" : "Save draft"}
+                <Busy busy={!!busy} busyLabel="Saving…" label="Save draft" />
               </button>
               {onDraft && (
                 <button

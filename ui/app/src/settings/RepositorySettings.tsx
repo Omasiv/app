@@ -3,6 +3,7 @@ import { errorText, type Account, type Bridge, type LibraryStatus } from "@press
 import { RepositoryPicker } from "../library/RepositoryPicker";
 import { timeAgo } from "../drafts";
 import { Icon } from "../reader/icons";
+import { SkelRows } from "../loading";
 
 /** What one of the account-level repositories can do; the Library's and the Reader's differ only in these calls. */
 interface RepoApi {
@@ -143,7 +144,7 @@ export function RepositorySettings({
             </button>
           </div>
         )}
-        {!status && !error && <p className="ctl-muted">Loading…</p>}
+        {!status && !error && <SkelRows n={2} tile card label="Loading the repository" />}
 
         {status && !status.set && !picking && (
           <div className="rp-choices">

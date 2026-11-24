@@ -149,7 +149,7 @@ describe("Explore", () => {
     const s = seed();
     s.explore!.sources![1]!.stale = true;
     show(s, "photo");
-    expect((await screen.findByRole("status")).textContent).toMatch(/Can't reach the list/);
+    expect(await screen.findByText(/Can't reach the list/)).toBeTruthy();
   });
 
   it("reports a list that cannot be opened", async () => {

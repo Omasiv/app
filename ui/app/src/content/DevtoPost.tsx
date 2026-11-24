@@ -6,6 +6,7 @@ import {
   type DevtoPreview,
   type EntryRef,
 } from "@pressroom/bridge";
+import { Busy, SkelForm } from "../loading";
 
 /** Review and send the one dev.to article for a published entry. */
 export function DevtoPost({
@@ -76,11 +77,11 @@ export function DevtoPost({
             Cancel
           </button>{" "}
           <button type="button" className="pr-primary" onClick={() => void post()} disabled={busy}>
-            {busy ? "Posting…" : "Post"}
+            <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
           </button>
         </>
       ) : !error ? (
-        <p>Loading…</p>
+        <SkelForm n={2} />
       ) : (
         <button type="button" onClick={onCancel}>
           Close

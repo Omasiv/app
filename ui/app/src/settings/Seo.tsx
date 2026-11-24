@@ -10,6 +10,7 @@ import {
   type SEOStatus,
   type SiteSummary,
 } from "@pressroom/bridge";
+import { SkelSettings } from "../loading";
 
 const TONE: Record<SEOPart["state"], Tone> = {
   on: "g",
@@ -67,7 +68,7 @@ export function Seo({
         {error}
       </Note>
     ) : (
-      <p className="pr-muted">Loading…</p>
+      <SkelSettings />
     );
 
   const apply = async (change: SEOChange, done: string) => {

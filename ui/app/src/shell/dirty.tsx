@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Busy } from "../loading";
 
 /** What a screen tells the app about its unsaved work. */
 export interface DirtySource {
@@ -221,7 +222,7 @@ export function DirtyProvider({
                     onClick={() => void saveThenGo()}
                     disabled={busy}
                   >
-                    {busy ? "Saving…" : "Save draft"}
+                    <Busy busy={!!busy} busyLabel="Saving…" label="Save draft" />
                   </button>
                 )}
               </div>

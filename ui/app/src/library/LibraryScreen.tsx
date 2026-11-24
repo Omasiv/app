@@ -17,6 +17,7 @@ import { LibrarySetup } from "./LibrarySetup";
 import { RepositoryPicker } from "./RepositoryPicker";
 import { SavedItemView } from "./SavedItemView";
 import { libraryChanged } from "./changed";
+import { SkelRows, SkelSplit } from "../loading";
 
 export interface LibraryScreenProps {
   bridge: Bridge;
@@ -127,7 +128,8 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
     },
   ]);
 
-  if (!status) return <p className="pr-status">{error || "Loading…"}</p>;
+  if (!status)
+    return error ? <p className="pr-status">{error}</p> : <SkelSplit label="Loading the Library" />;
   if (!status.set) {
     return (
       <LibrarySetup
@@ -321,7 +323,7 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
             </span>
           </div>
           {items === null ? (
-            <p className="pr-status">Loading saved items…</p>
+            <SkelRows n={6} tile card label="Loading saved items" />
           ) : items.length === 0 ? (
             <div className="lib-empty">
               <h2>Nothing saved yet</h2>

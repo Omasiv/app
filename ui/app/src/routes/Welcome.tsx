@@ -1,6 +1,7 @@
 import { APP_NAME } from "../shell/brand";
 import { useShell } from "../shell/ShellContext";
 import { SignIn, AddSiteFlow, useAddSite } from "../onboarding";
+import { LoadingLine } from "../loading";
 
 /** Sign-in and add-site: no sidebar or header, just the steps. */
 export function Welcome() {
@@ -73,7 +74,7 @@ export function Loading() {
           {error}
         </p>
       )}
-      <p>Loading {APP_NAME}…</p>
+      <LoadingLine>Loading {APP_NAME}…</LoadingLine>
     </div>
   );
 }

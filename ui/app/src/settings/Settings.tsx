@@ -14,6 +14,7 @@ import type { SyncCadenceId } from "../sync/cadence";
 import { SETTINGS_TABS, type SettingsTab } from "./settingsTabs";
 import { TabStrip } from "../shell/TabStrip";
 import { SaveContext, type SaveState } from "./ss";
+import { Busy } from "../loading";
 export { SETTINGS_TABS, settingsLabel, isAccountTab } from "./settingsTabs";
 export type { SettingsTab } from "./settingsTabs";
 
@@ -112,7 +113,7 @@ function SiteSettingsPage(p: SettingsProps) {
                 disabled={!save.dirty || save.busy}
                 onClick={() => void save.save()}
               >
-                {save.busy ? "Saving…" : "Save changes"}
+                <Busy busy={!!save.busy} busyLabel="Saving…" label="Save changes" />
               </button>
             )
           }

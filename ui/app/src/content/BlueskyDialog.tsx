@@ -7,6 +7,7 @@ import {
   type EntryRef,
 } from "@pressroom/bridge";
 import { LinkCardPreview, PostImages } from "./PostImages";
+import { Busy, SkelForm } from "../loading";
 
 // Intl.Segmenter is in every runtime we ship on, but not in the TS lib we target.
 type Segmenter = { segment(s: string): Iterable<unknown> };
@@ -160,12 +161,12 @@ export function BlueskyDialog({
               onClick={() => void post()}
               disabled={busy || n === 0 || n > limit}
             >
-              {busy ? "Posting…" : "Post"}
+              <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
             </button>
           </footer>
         </>
       ) : !error ? (
-        <p className="pp-hint">Loading…</p>
+        <SkelForm n={2} />
       ) : (
         <footer className="pp-foot">
           <button type="button" onClick={onCancel}>
