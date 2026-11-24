@@ -147,9 +147,12 @@ export function Taxonomies({
           onChange={(e) => setSearch(e.target.value)}
         />
         {withTerms.length > 1 && (
-          <label className="pr-term-pick">
-            <span>Collection</span>
+          <label className="pr-pick">
+            <span className="pr-pick-label">
+              Collection · <b>{collection.label || collection.name}</b> ▾
+            </span>
             <select
+              aria-label="Collection"
               value={collection.name}
               onChange={(e) => {
                 setCollectionName(e.target.value);
@@ -165,9 +168,15 @@ export function Taxonomies({
           </label>
         )}
         {fields.length > 1 && (
-          <label className="pr-term-pick">
-            <span>Field</span>
-            <select value={field.name} onChange={(e) => setFieldName(e.target.value)}>
+          <label className="pr-pick">
+            <span className="pr-pick-label">
+              Field · <b>{field.label || field.name}</b> ▾
+            </span>
+            <select
+              aria-label="Field"
+              value={field.name}
+              onChange={(e) => setFieldName(e.target.value)}
+            >
               {fields.map((f) => (
                 <option key={f.name} value={f.name}>
                   {f.label || f.name}
@@ -201,7 +210,7 @@ export function Taxonomies({
           ) : shownTerms.length === 0 ? (
             <p className="pr-empty">No term matches “{search}”.</p>
           ) : (
-            <div className="pr-module">
+            <div className="pr-terms-wrap">
               <TermTable
                 terms={shownTerms}
                 selected={selected}
@@ -214,27 +223,12 @@ export function Taxonomies({
             </div>
           )}
           {selected.length > 0 && (
-            <div className="pr-module pr-term-action">
-              <div className="pr-term-action-row">
-                <label className="pr-term-target">
-                  <span>
-                    {selected.length === 1
-                      ? "New name, or an existing term to merge into"
-                      : "Merge into"}
-                  </span>
-                  <input
-                    list="pr-term-targets"
-                    value={target}
-                    onChange={(e) => setTarget(e.target.value)}
-                  />
-                  <datalist id="pr-term-targets">
-                    {others.map((t) => (
-                      <option key={t.value} value={t.value} />
-                    ))}
-                  </datalist>
-                </label>
+            <div className="pr-term-action" role="region" aria-label="Rename or merge">
+              <div className="pr-term-action-head">
+                <span>{selected.length} selected</span>
                 <Button
                   variant="ghost"
+                  size="small"
                   onPress={() => {
                     setSelected([]);
                     setTarget("");
@@ -243,6 +237,23 @@ export function Taxonomies({
                   Clear
                 </Button>
               </div>
+              <label className="pr-term-target">
+                <span>
+                  {selected.length === 1
+                    ? "New name, or an existing term to merge into"
+                    : "Merge into"}
+                </span>
+                <input
+                  list="pr-term-targets"
+                  value={target}
+                  onChange={(e) => setTarget(e.target.value)}
+                />
+                <datalist id="pr-term-targets">
+                  {others.map((t) => (
+                    <option key={t.value} value={t.value} />
+                  ))}
+                </datalist>
+              </label>
               {target.trim() && (
                 <MergeDialog
                   terms={list.terms}
