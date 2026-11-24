@@ -10,7 +10,11 @@ export function useTempDrawer(open: boolean, close: () => void) {
     const narrow = window.matchMedia("(max-width: 900px)");
     const onDown = (e: PointerEvent) => {
       if (!narrow.matches || !(e.target instanceof Element)) return;
-      if (e.target.closest(".pr-fields, .pr-inspector, .pr-header, [role=dialog], [role=menu]"))
+      if (
+        e.target.closest(
+          ".pr-fields, .pr-inspector, .pr-header, .pr-foot-pills, [role=dialog], [role=menu]",
+        )
+      )
         return;
       close();
     };

@@ -27,6 +27,8 @@ const Frame = styled(View, {
         height: "auto",
         paddingHorizontal: 0,
         borderRadius: 0,
+        // A text link starts at the left and wraps from there, not centred.
+        justifyContent: "flex-start",
       },
     },
     size: {
@@ -48,7 +50,7 @@ const Label = styled(Text, {
       primary: { color: "$accentInk" },
       danger: { color: "$dangerInk" },
       ghost: {},
-      link: { color: "$accent" },
+      link: { color: "$accent", textAlign: "left" },
     },
     size: { default: {}, small: { fontSize: "label" } },
   } as const,

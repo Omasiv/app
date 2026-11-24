@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
 import { Tabs } from "@pressroom/components";
-import { outline, OutlinePanel } from "@pressroom/editor";
 import type { EntryLinks, EntryRef } from "@pressroom/bridge";
 import { LinksPanel } from "./LinksPanel";
 
-export type InspectorTab = "preview" | "outline" | "links" | "relations" | "history";
+export type InspectorTab = "preview" | "links" | "relations" | "history";
 
 const TABS: { id: InspectorTab; label: string }[] = [
   { id: "preview", label: "Preview" },
-  { id: "outline", label: "Outline" },
   { id: "links", label: "Links" },
   { id: "relations", label: "Relations" },
   { id: "history", label: "History" },
@@ -17,9 +15,6 @@ const TABS: { id: InspectorTab; label: string }[] = [
 export interface InspectorProps {
   tab: InspectorTab;
   onTab(tab: InspectorTab): void;
-  body: string;
-  /** The line the editor cursor is on; its heading is marked in the outline. */
-  currentLine?: number;
   links: EntryLinks | null;
   linksError?: string;
   /** Moves the editor to a body line. */
@@ -31,12 +26,10 @@ export interface InspectorProps {
   history: ReactNode;
 }
 
-/** The panel beside the editor: preview, outline and links of the entry being edited. */
+/** The panel beside the editor: preview, links, relations and history of the entry being edited. */
 export function Inspector({
   tab,
   onTab,
-  body,
-  currentLine,
   links,
   linksError,
   onReveal,
@@ -70,13 +63,6 @@ export function Inspector({
         className="pr-inspector-body"
       >
         {tab === "preview" && preview}
-        {tab === "outline" && (
-          <OutlinePanel
-            items={outline(body)}
-            currentLine={currentLine}
-            onSelect={(item) => onReveal(item.line)}
-          />
-        )}
         {tab === "relations" && relations}
         {tab === "history" && history}
         {tab === "links" && (

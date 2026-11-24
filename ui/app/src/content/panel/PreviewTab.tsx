@@ -82,7 +82,7 @@ export function PreviewTab({ clean, site, wide, onWide }: PreviewTabProps) {
           onChange={setMode}
           options={[
             { value: "site", label: "Site" },
-            { value: "clean", label: "Clean" },
+            { value: "clean", label: "Markdown" },
           ]}
         />
         {mode === "site" && (

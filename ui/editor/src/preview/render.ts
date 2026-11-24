@@ -16,6 +16,15 @@ const FORBID_TAGS = [
   "style",
 ];
 
+// Task list boxes are inputs, which a preview forbids: draw them as spans instead.
+marked.use({
+  renderer: {
+    checkbox({ checked }: { checked: boolean }) {
+      return `<span class="pe-check" data-checked="${checked ? "true" : "false"}" aria-hidden="true"></span>`;
+    },
+  },
+});
+
 /** Markdown (GFM) to HTML that is safe to put in the page. */
 export function renderMarkdown(src: string): string {
   const html = marked.parse(src, { gfm: true, async: false }) as string;

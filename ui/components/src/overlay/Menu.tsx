@@ -115,7 +115,7 @@ export function Menu({ label, items, trigger, icon, placement = "bottom", disabl
                   }
             }
           >
-            <Text fontFamily="body" fontSize="body" color={i.danger ? "$dangerInk" : "$text"}>
+            <Text fontFamily="body" fontSize="body" color={i.danger ? "$red" : "$text"}>
               {i.label}
             </Text>
           </Item>

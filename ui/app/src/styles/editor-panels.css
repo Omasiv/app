@@ -199,3 +199,12 @@ button.pr-link-title {
   min-height: 0;
   accent-color: var(--accent);
 }
+
+/* A link's words start at the left: a button centres its label unless told otherwise. */
+.pr-link-main {
+  align-items: flex-start;
+}
+.pr-link-main .pr-link-title {
+  justify-content: flex-start;
+  text-align: left;
+}

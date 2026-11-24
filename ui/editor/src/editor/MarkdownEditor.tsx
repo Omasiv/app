@@ -60,6 +60,8 @@ export interface MarkdownEditorProps {
   revealLine?: { line: number };
   /** The line the cursor is on (1-based), whenever it moves. */
   onCursor?(line: number): void;
+  /** The line at the reading position (a third of the way down the visible page), as the page scrolls. */
+  onReadingLine?(line: number): void;
   /**
    * The editor's actions (formats, blocks, inserts) for the host's command palette; called again
    * when they change. Each runs on the text's current selection.
@@ -125,6 +127,7 @@ export function MarkdownEditor({
   pickMedia,
   revealLine,
   onCursor,
+  onReadingLine,
   onActions,
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -151,6 +154,8 @@ export function MarkdownEditor({
   upload.current = uploadImage;
   const cursor = useRef(onCursor);
   cursor.current = onCursor;
+  const reading = useRef(onReadingLine);
+  reading.current = onReadingLine;
   const failed = useRef(onUploadError);
   failed.current = onUploadError;
   // What the "/" menu may offer, read when it opens (the editor is built once).
@@ -269,7 +274,24 @@ export function MarkdownEditor({
     viewRef.current = view;
     const scrolled = () => setTick((n) => n + 1);
     view.scrollDOM.addEventListener("scroll", scrolled, { passive: true });
+    // On an entry page the title and text scroll together in the page's box, not the editor's.
+    const page = view.dom.closest<HTMLElement>(".pr-page-scroll");
+    const readingLine = () => {
+      if (!page || !reading.current) return;
+      const r = page.getBoundingClientRect();
+      const x = view.contentDOM.getBoundingClientRect().left + 40;
+      const pos = view.posAtCoords({ x, y: r.top + r.height * 0.3 }, false);
+      reading.current(view.state.doc.lineAt(pos).number);
+    };
+    const pageScrolled = () => {
+      scrolled();
+      readingLine();
+    };
+    page?.addEventListener("scroll", pageScrolled, { passive: true });
+    const first = requestAnimationFrame(readingLine);
     return () => {
+      cancelAnimationFrame(first);
+      page?.removeEventListener("scroll", pageScrolled);
       view.scrollDOM.removeEventListener("scroll", scrolled);
       viewRef.current = null;
       view.destroy();
@@ -288,11 +310,19 @@ export function MarkdownEditor({
     const at = doc.line(Math.min(Math.max(1, Math.floor(revealLine.line)), doc.lines)).from;
     view.dispatch({
       selection: { anchor: at },
-      effects: EditorView.scrollIntoView(at, { y: "center" }),
+      effects: EditorView.scrollIntoView(at, { y: "start", yMargin: 96 }),
+    });
+    // A heading you jump to lands near the top, where you start reading, not mid-page. On an entry
+    // page the title and text scroll in the page's box, so settle it there once the line is laid out.
+    const page = view.dom.closest<HTMLElement>(".pr-page-scroll");
+    const settle = requestAnimationFrame(() => {
+      const c = view.coordsAtPos(at);
+      if (page && c) page.scrollTop += c.top - (page.getBoundingClientRect().top + 96);
     });
     view.focus();
     flashLine(view, at);
     // readOnly rebuilds the editor, which must show the line again.
+    return () => cancelAnimationFrame(settle);
   }, [revealLine, readOnly]);
 
   const insert = (text: string) => {

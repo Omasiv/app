@@ -208,7 +208,7 @@
   max-width: 46rem;
   margin: 0 auto;
   padding-top: 12vh;
-  padding-bottom: 40vh;
+  padding-bottom: 50vh;
 }
 
 /* The inspector's edge: drag to resize. It sits in the gap, taking no room of its own. */
@@ -315,7 +315,7 @@ body.pr-resizing iframe {
 /* Focus mode keeps its own wide top margin. */
 .pr-focus .pr-body-module .pe-editor .cm-content {
   padding-top: 12vh;
-  padding-bottom: 40vh;
+  padding-bottom: 50vh;
 }
 .pr-resize {
   -webkit-user-select: none;
@@ -425,6 +425,253 @@ body.pr-resizing iframe {
     overflow-y: auto;
   }
   .pr-main-editor .pr-inspector[hidden] {
+    display: none;
+  }
+}
+
+/* ===== One page that scrolls =====
+   The title and the text scroll together as a single page, so the title leaves with the first
+   lines instead of the text running under it. The pills stay put over it. */
+.pr-main-editor .pr-page-scroll {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  /* A gutter each side (the same on both, so the column stays centred): the outline rail lives in
+     the left one and the text never runs under it, even with a drawer open. */
+  padding: 0 48px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.pr-main-editor .pr-page-scroll > * {
+  flex: none;
+}
+.pr-main-editor .pr-page-scroll .pe-editor-wrap {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 46rem;
+}
+.pr-main-editor .pr-body-module .pe-editor,
+.pr-main-editor .pr-body-module .cm-editor,
+.pr-main-editor .pr-body-module .cm-scroller {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+/* The text starts right under the title; the bottom leaves room for the bar and the pills. */
+.pr-body-module .pe-editor .cm-content {
+  padding-top: 10px;
+}
+.pr-page-title {
+  padding-top: 40px;
+}
+
+/* ===== Drawer pills, at the foot of the page ===== */
+.pr-foot-pills {
+  display: inline-flex;
+  gap: 6px;
+}
+.pr-body-module .pr-foot {
+  z-index: 9; /* above a floating drawer, so its toggle stays reachable */
+}
+.pr-foot-toggle {
+  gap: 6px;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.pr-foot-toggle svg {
+  width: 13px;
+  height: 13px;
+}
+.pr-foot-toggle:hover {
+  color: var(--text);
+}
+.pr-body-module .pr-foot .pr-foot-toggle[aria-pressed="true"] {
+  background: var(--accent-weak);
+  color: var(--text);
+}
+@media (max-width: 900px) {
+  .pr-main-editor .pr-fields,
+  .pr-main-editor .pr-inspector {
+    padding-bottom: 52px; /* clear of the pills */
+  }
+}
+
+/* The shortcut hint sits apart from the button's label. */
+.pr-header button kbd {
+  margin-left: 8px;
+}
+
+/* ===== A page to read while you write =====
+   Prose in the app face, roomier lines; code stays monospace (highlight.ts). */
+.pr-main-editor .pr-body-module .pe-editor .cm-editor {
+  font: 17px / 1.7 var(--font-ui);
+}
+/* The title lines up with the text: the editor's lines carry 6px of their own on the left. */
+.pr-page-title {
+  padding-left: 26px;
+  padding-right: 26px;
+}
+/* The page fades out under the bar and the pills, so they read as layers over it. */
+.pr-body-module::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 110px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--panel) 85%);
+}
+
+/* CodeMirror sets its own monospace on the scroller, so the prose face goes there. */
+.pr-main-editor .pr-body-module .pe-editor .cm-scroller {
+  font-family: var(--font-ui);
+}
+/* No focus ring around the page: the caret shows where you are, and the box fought the title. */
+.pr-body-module .pe-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+/* The title shows its caret, not a ring. */
+.pr-page-title:focus,
+.pr-page-title:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* The top edge fades and blurs like the bottom, so text leaving the page doesn't hit a hard line.
+   Short, so the title at rest (44px down) sits clear of it. */
+.pr-body-module::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 36px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--panel) 15%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+.pr-page-title {
+  padding-top: 44px;
+}
+
+/* ===== The outline rail: the headings as bars beside the page =====
+   The bars never move. Opening only fades a panel in behind them and lets the words slide out to
+   their right, so there is nothing to jump. */
+.pe-rail {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  max-height: 60%;
+  overflow: hidden;
+  padding: 0 10px;
+  border-radius: 12px;
+}
+.pe-rail::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    0 6px 20px rgb(0 0 0 / 0.25);
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+.pe-rail[data-open]::before {
+  opacity: 1;
+}
+.pe-rail ul {
+  position: relative;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.pe-rail button {
+  display: flex;
+  align-items: center;
+  min-height: 9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+}
+/* A 22px slot for the bar, so the words always start at the same place. */
+.pe-rail-bar {
+  flex: none;
+  width: 22px;
+}
+.pe-rail-bar::after {
+  content: "";
+  display: block;
+  height: 3px;
+  width: 22px;
+  border-radius: 2px;
+  background: var(--line);
+  transition: background 120ms;
+}
+.pe-rail button[data-level="2"] .pe-rail-bar::after {
+  width: 16px;
+}
+.pe-rail button[data-level="3"] .pe-rail-bar::after {
+  width: 11px;
+}
+.pe-rail button[data-level="4"] .pe-rail-bar::after,
+.pe-rail button[data-level="5"] .pe-rail-bar::after,
+.pe-rail button[data-level="6"] .pe-rail-bar::after {
+  width: 7px;
+}
+.pe-rail button:hover .pe-rail-bar::after {
+  background: var(--muted);
+}
+.pe-rail button[aria-current="location"] .pe-rail-bar::after {
+  background: var(--text);
+}
+.pe-rail-label {
+  display: block;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition:
+    max-width 180ms ease,
+    opacity 140ms ease;
+}
+.pe-rail[data-open] .pe-rail-label {
+  max-width: 220px;
+  opacity: 1;
+  padding-right: 4px;
+}
+.pe-rail[data-open] button[aria-current="location"] .pe-rail-label,
+.pe-rail button:hover .pe-rail-label {
+  color: var(--text);
+}
+@media (max-width: 1000px) {
+  .pe-rail {
     display: none;
   }
 }

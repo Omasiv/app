@@ -1,14 +1,6 @@
+import { DrawerPills } from "./DrawerPills";
 import { useTempDrawer } from "./useTempDrawer";
-import {
-  Badge,
-  Button,
-  Dialog,
-  IconButton,
-  Kbd,
-  Menu,
-  Notice,
-  Tooltip,
-} from "@pressroom/components";
+import { Badge, Button, Dialog, Kbd, Menu, Notice, Tooltip } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   conflictOf,
@@ -40,6 +32,8 @@ import {
 import { fileToBase64 } from "./media";
 import {
   MarkdownEditor,
+  OutlineRail,
+  outline,
   Preview,
   StatusLine,
   type EditorCommand,
@@ -157,6 +151,7 @@ export function EntryScreen({
   const [inspector, setInspector] = useState<InspectorTab>("preview");
   const [crossOpen, setCrossOpen] = useState(false);
   const [cursorLine, setCursorLine] = useState(1);
+  const [readingLine, setReadingLine] = useState<number | undefined>();
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [repairRequest, setRepairRequest] = useState(0);
   const [opRequest, setOpRequest] = useState<
@@ -892,17 +887,6 @@ export function EntryScreen({
         }
         actions={
           <>
-            {hasCross && (
-              <button
-                type="button"
-                className="pr-pill-btn"
-                onClick={() => setCrossOpen(true)}
-                title="Where this entry is cross-posted"
-              >
-                Cross-post
-                {crossNeeds > 0 && <span className="pr-seg-count">{crossNeeds}</span>}
-              </button>
-            )}
             {entry.pending === "delete" && draftName ? (
               <>
                 <Button disabled={busy} onPress={() => setConfirm("discard")}>
@@ -915,63 +899,6 @@ export function EntryScreen({
             ) : (
               !entry.readOnly && (
                 <>
-                  <IconButton
-                    label="Focus"
-                    title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves."
-                    pressed={focusMode}
-                    onPress={() => setFocusMode(!focusMode)}
-                  >
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <path
-                        d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                      />
-                    </svg>
-                  </IconButton>
-                  {(hasFields || issues.length > 0) && (
-                    <IconButton
-                      label="Fields"
-                      title="Show or hide the fields"
-                      pressed={showFields}
-                      onPress={() => {
-                        setShowFields(!showFields);
-                        setShowInspector(false);
-                      }}
-                    >
-                      <svg viewBox="0 0 16 16" aria-hidden="true">
-                        <path
-                          d="M2.5 4h11M2.5 8h11M2.5 12h7"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </IconButton>
-                  )}
-                  <IconButton
-                    label="Inspector"
-                    title="Show or hide the preview and inspector"
-                    pressed={showInspector}
-                    onPress={() => {
-                      setShowInspector(!showInspector);
-                      setShowFields(false);
-                    }}
-                  >
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <rect
-                        x="1.5"
-                        y="2.5"
-                        width="13"
-                        height="11"
-                        rx="2"
-                        fill="none"
-                        stroke="currentColor"
-                      />
-                      <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
-                    </svg>
-                  </IconButton>
                   <Button
                     variant={entry.source === "draft" ? "default" : "primary"}
                     onPress={() => void save()}
@@ -1008,10 +935,11 @@ export function EntryScreen({
                             },
                           ]
                         : []),
-                      ...(!entry.pending && cross?.destinations.some((d) => d.state !== "off")
+                      ...(hasCross
                         ? [
                             {
-                              label: "Cross-posts…",
+                              label: crossNeeds > 0 ? `Cross-post… (${crossNeeds})` : "Cross-post…",
+                              title: "Where this entry is cross-posted",
                               onSelect: () => setCrossOpen(true),
                             },
                           ]
@@ -1354,37 +1282,47 @@ export function EntryScreen({
           </section>
         )}
         <section className="pr-module pr-body-module" aria-label="Body">
-          {titleField && (
-            <input
-              className="pr-page-title"
-              aria-label={titleField.label || "Title"}
-              placeholder="Untitled"
-              value={typeof values.title === "string" ? values.title : ""}
+          <div className="pr-page-scroll">
+            {titleField && (
+              <input
+                className="pr-page-title"
+                aria-label={titleField.label || "Title"}
+                placeholder="Untitled"
+                value={typeof values.title === "string" ? values.title : ""}
+                readOnly={entry.readOnly}
+                onChange={(e) => setValues({ ...values, title: e.target.value })}
+              />
+            )}
+            <MarkdownEditor
+              key={editorKey}
+              value={loadedBody}
               readOnly={entry.readOnly}
-              onChange={(e) => setValues({ ...values, title: e.target.value })}
+              focus={focusMode}
+              onExitFocus={() => setFocusMode(false)}
+              revealLine={reveal}
+              onCursor={setCursorLine}
+              onReadingLine={setReadingLine}
+              onActions={setEditorActions}
+              uploadImage={(f) => media.upload(f, bodyMedia)}
+              uploadAttachment={(f) => media.upload(f, bodyMedia, true)}
+              references={references}
+              pickMedia={setMediaPick}
+              onAttachmentError={(m) => setError(`Attachment not added: ${m}`)}
+              onUploadError={(m) => setError(`Image not added: ${m}`)}
+              onChange={(v) => {
+                // The editor joins lines with "\n"; a CRLF file keeps CRLF.
+                setBody(crlf ? v.replace(/\r?\n/g, "\r\n") : v);
+                setBodyTouched(true);
+              }}
+            />
+          </div>
+          {!focusMode && (
+            <OutlineRail
+              items={outline(body)}
+              currentLine={readingLine ?? cursorLine}
+              onSelect={(item) => setReveal({ line: item.line })}
             />
           )}
-          <MarkdownEditor
-            key={editorKey}
-            value={loadedBody}
-            readOnly={entry.readOnly}
-            focus={focusMode}
-            onExitFocus={() => setFocusMode(false)}
-            revealLine={reveal}
-            onCursor={setCursorLine}
-            onActions={setEditorActions}
-            uploadImage={(f) => media.upload(f, bodyMedia)}
-            uploadAttachment={(f) => media.upload(f, bodyMedia, true)}
-            references={references}
-            pickMedia={setMediaPick}
-            onAttachmentError={(m) => setError(`Attachment not added: ${m}`)}
-            onUploadError={(m) => setError(`Image not added: ${m}`)}
-            onChange={(v) => {
-              // The editor joins lines with "\n"; a CRLF file keeps CRLF.
-              setBody(crlf ? v.replace(/\r?\n/g, "\r\n") : v);
-              setBodyTouched(true);
-            }}
-          />
           <div className="pr-foot">
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>
@@ -1407,6 +1345,42 @@ export function EntryScreen({
                   : `Saved ${savedAt!.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
               </span>
             )}
+            <DrawerPills
+              pills={[
+                {
+                  icon: "focus" as const,
+                  label: "Focus",
+                  title:
+                    "Writing mode (⌘⇧F): only the page, with the current paragraph lit. Esc leaves.",
+                  open: focusMode,
+                  onToggle: () => setFocusMode(!focusMode),
+                },
+                ...(hasFields || issues.length > 0
+                  ? [
+                      {
+                        icon: "fields" as const,
+                        label: "Fields",
+                        title: "Show or hide the fields",
+                        open: showFields,
+                        onToggle: () => {
+                          setShowFields(!showFields);
+                          setShowInspector(false);
+                        },
+                      },
+                    ]
+                  : []),
+                {
+                  icon: "preview" as const,
+                  label: "Preview",
+                  title: "Show or hide the preview and inspector",
+                  open: showInspector,
+                  onToggle: () => {
+                    setShowInspector(!showInspector);
+                    setShowFields(false);
+                  },
+                },
+              ]}
+            />
           </div>
         </section>
         {showInspector && !focusMode && !widePreview && (
@@ -1425,8 +1399,6 @@ export function EntryScreen({
           <Inspector
             tab={inspector}
             onTab={setInspector}
-            body={body}
-            currentLine={cursorLine}
             links={links}
             linksError={linksError}
             onReveal={(line) => setReveal({ line })}

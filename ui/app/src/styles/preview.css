@@ -1,0 +1,433 @@
+/* The preview pane: the entry as a page of prose. Scoped to the preview tab (it moves to the body when taken full window), so the Reader and the
+   Library keep the look they set for themselves. */
+:is(.pr-preview-tab, .hs-col) .pe-preview {
+  font: 15px / 1.7 var(--font-ui);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview > :first-child {
+  margin-top: 0;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview > :last-child {
+  margin-bottom: 0;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview p,
+:is(.pr-preview-tab, .hs-col) .pe-preview ul,
+:is(.pr-preview-tab, .hs-col) .pe-preview ol,
+:is(.pr-preview-tab, .hs-col) .pe-preview pre,
+:is(.pr-preview-tab, .hs-col) .pe-preview blockquote,
+:is(.pr-preview-tab, .hs-col) .pe-preview table,
+:is(.pr-preview-tab, .hs-col) .pe-preview figure {
+  margin: 0 0 1em;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview h1,
+:is(.pr-preview-tab, .hs-col) .pe-preview h2,
+:is(.pr-preview-tab, .hs-col) .pe-preview h3,
+:is(.pr-preview-tab, .hs-col) .pe-preview h4,
+:is(.pr-preview-tab, .hs-col) .pe-preview h5,
+:is(.pr-preview-tab, .hs-col) .pe-preview h6 {
+  margin: 1.5em 0 0.5em;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview h1 {
+  font-size: 1.7em;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview h2 {
+  font-size: 1.4em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--hair);
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview h3 {
+  font-size: 1.15em;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview h4,
+:is(.pr-preview-tab, .hs-col) .pe-preview h5,
+:is(.pr-preview-tab, .hs-col) .pe-preview h6 {
+  font-size: 1em;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview h6 {
+  color: var(--muted);
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: 3px;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview strong {
+  font-weight: 700;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview del {
+  color: var(--muted);
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview mark {
+  background: var(--amber-bg, color-mix(in srgb, var(--amber, #c89b2b) 30%, transparent));
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* A quote: a rule down its left edge, the words softer. No indent standing in for it. */
+:is(.pr-preview-tab, .hs-col) .pe-preview blockquote {
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview blockquote > :last-child {
+  margin-bottom: 0;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview blockquote blockquote {
+  margin: 0.6em 0 0;
+}
+
+:is(.pr-preview-tab, .hs-col) .pe-preview ul,
+:is(.pr-preview-tab, .hs-col) .pe-preview ol {
+  padding-left: 1.5em;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview ul {
+  list-style: disc;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview ol {
+  list-style: decimal;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview li {
+  margin: 0.25em 0;
+  padding-left: 0.2em;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview li::marker {
+  color: var(--faint);
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview li > ul,
+:is(.pr-preview-tab, .hs-col) .pe-preview li > ol {
+  margin: 0.25em 0 0;
+}
+/* Task lists: a box and no bullet. */
+:is(.pr-preview-tab, .hs-col) .pe-preview li:has(> .pe-check) {
+  list-style: none;
+  margin-left: -1.3em;
+}
+.pe-check {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin: 0 8px -2px 0;
+  border: 1.5px solid var(--faint);
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+.pe-check[data-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.2l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:is(.pr-preview-tab, .hs-col) .pe-preview hr {
+  height: 0;
+  margin: 1.8em 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+}
+
+/* Code: inline on a tint, blocks on their own panel. */
+:is(.pr-preview-tab, .hs-col) .pe-preview code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.12em 0.4em;
+  border-radius: 5px;
+  background: var(--sunk);
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview pre {
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--sunk);
+  line-height: 1.55;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.85em;
+}
+
+:is(.pr-preview-tab, .hs-col) .pe-preview img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1em 0;
+  border-radius: 8px;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.93em;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview th,
+:is(.pr-preview-tab, .hs-col) .pe-preview td {
+  padding: 6px 12px;
+  border: 1px solid var(--hair);
+  text-align: left;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview th {
+  background: var(--sunk);
+  font-weight: 600;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview details {
+  margin: 0 0 1em;
+  padding: 8px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+:is(.pr-preview-tab, .hs-col) .pe-preview kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font: 0.85em var(--font-mono);
+}
+
+/* Full window: one centred column of prose on the page, scrolling inside itself. */
+.pr-preview-tab.full .pr-preview-stage {
+  overflow-y: auto;
+  align-items: center;
+}
+.pr-preview-tab.full .pe-preview {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 46rem;
+  min-height: 0;
+  padding: 32px 24px 96px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 17px;
+}
+
+/* ===== History: a timeline of changes ===== */
+.pr-history h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+.hs-list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The line the dots hang on. */
+.hs-list::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 14px;
+  bottom: 14px;
+  width: 1px;
+  background: var(--hair);
+}
+.hs-row {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 8px 8px 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hs-row:hover,
+.hs-row[aria-current="true"] {
+  background: var(--sunk);
+}
+.hs-dot {
+  position: relative;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 6px 6px 0 6px;
+  border-radius: 50%;
+  background: var(--faint);
+  box-shadow: 0 0 0 4px var(--panel);
+}
+.hs-row[aria-current="true"] .hs-dot {
+  background: var(--accent);
+}
+.hs-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hs-msg {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.hs-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+/* The version dialog: a header, a page that scrolls, a footer. */
+.hs-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.hs-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--hair);
+}
+.hs-head-text {
+  min-width: 0;
+}
+.hs-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.hs-head p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hs-head p span {
+  color: var(--faint);
+}
+.hs-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.hs-col {
+  box-sizing: border-box;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+}
+.hs-foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--hair);
+}
+.hs-details {
+  margin-bottom: 20px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.hs-details summary {
+  cursor: pointer;
+  user-select: none;
+}
+.hs-details .hs-fields {
+  margin: 10px 0 0;
+}
+.hs-col .pe-preview {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 0;
+  font-size: 16px;
+}
+.hs-fields {
+  margin: 0 0 14px;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.hs-fields > div {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 8px;
+}
+.hs-fields dt {
+  color: var(--muted);
+}
+.hs-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ===== History: changes since a version ===== */
+.hs-diff {
+  display: grid;
+  gap: 12px;
+}
+.hs-diff-block {
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  overflow: hidden;
+  font: 12.5px / 1.55 var(--font-mono);
+}
+.hs-diff-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--hair);
+}
+.hs-diff-field:last-child {
+  border-bottom: 0;
+}
+.hs-diff-key {
+  color: var(--muted);
+  min-width: 90px;
+}
+.hs-diff-field del,
+.hs-diff-line.del {
+  background: color-mix(in srgb, var(--red) 16%, transparent);
+  color: var(--text);
+  text-decoration: none;
+}
+.hs-diff-field ins,
+.hs-diff-line.add {
+  background: color-mix(in srgb, var(--green, #2f9e63) 16%, transparent);
+  color: var(--text);
+  text-decoration: none;
+}
+.hs-diff-line {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.hs-diff-line.same {
+  color: var(--muted);
+}
+.hs-diff-mark {
+  flex: none;
+  width: 10px;
+  color: var(--muted);
+}
+.hs-diff-gap {
+  padding: 3px 12px;
+  background: var(--sunk);
+  color: var(--faint);
+  font-size: 11.5px;
+}

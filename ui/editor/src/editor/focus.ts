@@ -27,11 +27,27 @@ function dimOthers(view: EditorView): DecorationSet {
   return b.finish();
 }
 
+/**
+ * Scrolls whichever box scrolls the page (the editor's own, or the entry page that holds the title
+ * and the text together) so the caret's line sits at its vertical middle.
+ */
+function centre(view: EditorView, pos: number) {
+  if (!view.dom.isConnected || pos > view.state.doc.length) return;
+  const box = view.dom.closest<HTMLElement>(".pr-page-scroll") ?? view.scrollDOM;
+  const at = view.coordsAtPos(pos);
+  if (!at) return;
+  const r = box.getBoundingClientRect();
+  box.scrollTop += (at.top + at.bottom) / 2 - (r.top + r.height / 2);
+}
+
 const plugin = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
     constructor(view: EditorView) {
       this.decorations = dimOthers(view);
+      // Turning focus on centres the line you were on.
+      const head = view.state.selection.main.head;
+      setTimeout(() => centre(view, head), 0);
     }
     update(u: ViewUpdate) {
       if (u.docChanged || u.selectionSet) {
@@ -39,10 +55,7 @@ const plugin = ViewPlugin.fromClass(
         // Typewriter scrolling: keep the line being written in the middle (after this update has finished).
         const view = u.view;
         const head = u.state.selection.main.head;
-        setTimeout(() => {
-          if (view.dom.isConnected && head <= view.state.doc.length)
-            view.dispatch({ effects: EditorView.scrollIntoView(head, { y: "center" }) });
-        }, 0);
+        setTimeout(() => centre(view, head), 0);
       }
     }
   },

@@ -19,6 +19,8 @@ export { outline } from "./outline/outline";
 export type { OutlineItem } from "./outline/outline";
 export { OutlinePanel } from "./outline/OutlinePanel";
 export type { OutlinePanelProps } from "./outline/OutlinePanel";
+export { OutlineRail } from "./outline/OutlineRail";
+export type { OutlineRailProps } from "./outline/OutlineRail";
 export { readingStats, WORDS_PER_MINUTE } from "./status/stats";
 export type { ReadingStats } from "./status/stats";
 export { StatusLine } from "./status/StatusLine";

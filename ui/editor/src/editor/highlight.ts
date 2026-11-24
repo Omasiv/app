@@ -28,6 +28,8 @@ const style = HighlightStyle.define([
   { tag: t.url, color: "var(--faint)" },
   {
     tag: t.monospace,
+    fontFamily: "var(--font-mono)",
+    fontSize: "0.9em",
     color: "var(--violet, var(--accent))",
     background: "var(--sunk)",
     borderRadius: "4px",

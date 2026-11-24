@@ -1,5 +1,6 @@
+import { DrawerPills } from "./DrawerPills";
 import { useTempDrawer } from "./useTempDrawer";
-import { Badge, Button, IconButton, Notice, Tooltip } from "@pressroom/components";
+import { Badge, Button, Notice, Tooltip } from "@pressroom/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isOffline,
@@ -10,7 +11,14 @@ import {
   type EntryRef,
 } from "@pressroom/bridge";
 import { EntryForm, SuggestionsContext } from "@pressroom/forms";
-import { MarkdownEditor, Preview, StatusLine, type MediaPickerApi } from "@pressroom/editor";
+import {
+  MarkdownEditor,
+  OutlineRail,
+  outline,
+  Preview,
+  StatusLine,
+  type MediaPickerApi,
+} from "@pressroom/editor";
 import { PageHeader } from "../shell/PageHeader";
 import { useDirtyGuard } from "../shell/dirty";
 import { explain } from "../sync";
@@ -54,6 +62,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
   const [handoff, setHandoff] = useState<{ ref: EntryRef; base: string; url: string } | null>(null);
   const handedOff = useRef(false);
   const [cursorLine, setCursorLine] = useState(1);
+  const [readingLine, setReadingLine] = useState<number | undefined>();
   const [focusMode, setFocusMode] = useState(false);
   // Fields and the preview are drawers beside the page, closed so the writing comes first.
   const [showPreview, setShowPreview] = useState(false);
@@ -75,7 +84,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
     const v = values[f.name];
     return v === undefined || v === "" || v === null || (Array.isArray(v) && v.length === 0);
   });
-  const [focusBody] = useState(() => ({ line: 1 }));
+  const [focusBody, setFocusBody] = useState(() => ({ line: 1 }));
   const [used, setUsed] = useState<Record<string, string[]>>({});
   useEffect(() => {
     let live = true;
@@ -228,65 +237,6 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
         info={<Badge state="draft">{collection.label ?? collection.name}</Badge>}
         actions={
           <>
-            <IconButton
-              label="Focus"
-              title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves."
-              pressed={focusMode}
-              onPress={() => setFocusMode(!focusMode)}
-            >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path
-                  d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
-            </IconButton>
-            <IconButton
-              label="Fields"
-              title={
-                missing.length > 0
-                  ? `Show or hide the fields. Needed to publish: ${missing.map((f) => f.label || f.name).join(", ")}`
-                  : "Show or hide the fields"
-              }
-              pressed={showFields}
-              onPress={() => {
-                setShowFields(!showFields);
-                setShowPreview(false);
-              }}
-            >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path
-                  d="M2.5 4h11M2.5 8h11M2.5 12h7"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </IconButton>
-            <IconButton
-              label="Preview"
-              title="Show or hide the preview"
-              pressed={showPreview}
-              onPress={() => {
-                setShowPreview(!showPreview);
-                setShowFields(false);
-              }}
-            >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <rect
-                  x="1.5"
-                  y="2.5"
-                  width="13"
-                  height="11"
-                  rx="2"
-                  fill="none"
-                  stroke="currentColor"
-                />
-                <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
-              </svg>
-            </IconButton>
             {slugOf(shownSlug) ? (
               <Button
                 variant="primary"
@@ -341,35 +291,80 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
           </section>
         )}
         <section className="pr-module pr-body-module" aria-label="Body">
-          {titleField && (
-            <input
-              className="pr-page-title"
-              aria-label={titleField.label || "Title"}
-              placeholder="Untitled"
-              autoFocus
-              value={typeof values.title === "string" ? values.title : ""}
-              onChange={(e) => setValues({ ...values, title: e.target.value })}
+          <div className="pr-page-scroll">
+            {titleField && (
+              <input
+                className="pr-page-title"
+                aria-label={titleField.label || "Title"}
+                placeholder="Untitled"
+                autoFocus
+                value={typeof values.title === "string" ? values.title : ""}
+                onChange={(e) => setValues({ ...values, title: e.target.value })}
+              />
+            )}
+            <MarkdownEditor
+              value=""
+              readOnly={false}
+              focus={focusMode}
+              onExitFocus={() => setFocusMode(false)}
+              onChange={setBody}
+              onCursor={setCursorLine}
+              onReadingLine={setReadingLine}
+              revealLine={focusBody}
+              uploadImage={uploadImage}
+              uploadAttachment={(f) => uploadImage(f, true)}
+              pickMedia={setMediaPick}
+              onAttachmentError={(m) => setError(`Attachment not added: ${m}`)}
+              onUploadError={(m) => setError(`Image not added: ${m}`)}
+            />
+          </div>
+          {!focusMode && (
+            <OutlineRail
+              items={outline(body)}
+              currentLine={readingLine ?? cursorLine}
+              onSelect={(item) => setFocusBody({ line: item.line })}
             />
           )}
-          <MarkdownEditor
-            value=""
-            readOnly={false}
-            focus={focusMode}
-            onExitFocus={() => setFocusMode(false)}
-            onChange={setBody}
-            onCursor={setCursorLine}
-            revealLine={focusBody}
-            uploadImage={uploadImage}
-            uploadAttachment={(f) => uploadImage(f, true)}
-            pickMedia={setMediaPick}
-            onAttachmentError={(m) => setError(`Attachment not added: ${m}`)}
-            onUploadError={(m) => setError(`Image not added: ${m}`)}
-          />
           <div className="pr-foot">
             <StatusLine body={body} />
             <span className="pr-foot-item">Ln {cursorLine}</span>
             <span className="pr-spacer" />
             {dirty && <span className="pr-foot-item">Not saved yet</span>}
+            <DrawerPills
+              pills={[
+                {
+                  icon: "focus" as const,
+                  label: "Focus",
+                  title:
+                    "Writing mode (⌘⇧F): only the page, with the current paragraph lit. Esc leaves.",
+                  open: focusMode,
+                  onToggle: () => setFocusMode(!focusMode),
+                },
+                {
+                  icon: "fields" as const,
+                  label: "Fields",
+                  title:
+                    missing.length > 0
+                      ? `Show or hide the fields. Needed to publish: ${missing.map((f) => f.label || f.name).join(", ")}`
+                      : "Show or hide the fields",
+                  open: showFields,
+                  onToggle: () => {
+                    setShowFields(!showFields);
+                    setShowPreview(false);
+                  },
+                },
+                {
+                  icon: "preview" as const,
+                  label: "Preview",
+                  title: "Show or hide the preview",
+                  open: showPreview,
+                  onToggle: () => {
+                    setShowPreview(!showPreview);
+                    setShowFields(false);
+                  },
+                },
+              ]}
+            />
           </div>
         </section>
         <aside className="pr-module pr-inspector" aria-label="Preview" hidden={!showPreview}>
