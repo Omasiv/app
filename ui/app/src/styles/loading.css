@@ -1,0 +1,215 @@
+/* Loading states (src/loading): one spinner, one shimmering skeleton, and layout skeletons that
+   keep a screen's shape while its data arrives. */
+.pl-spin {
+  display: inline-block;
+  box-sizing: border-box;
+  width: var(--pl-size, 12px);
+  height: var(--pl-size, 12px);
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
+  vertical-align: -2px;
+  animation: pl-spin 0.75s linear infinite;
+}
+@keyframes pl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pl-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* A busy button keeps one line: spinner, then text. */
+.pl-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pl-skel {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--sunk) 0%,
+    color-mix(in srgb, var(--sunk) 55%, var(--line)) 40%,
+    var(--sunk) 80%
+  );
+  background-size: 300% 100%;
+  animation: pl-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes pl-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-spin {
+    animation-duration: 2.4s;
+  }
+  .pl-skel {
+    animation: none;
+  }
+}
+
+/* Layouts */
+.pl-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.pl-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.pl-lines {
+  gap: 8px;
+  padding: 4px 0;
+}
+.pl-rows {
+  gap: 0;
+}
+.pl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  min-width: 0;
+}
+.pl-rows:not(.pl-card) .pl-row {
+  padding: 10px 2px;
+}
+.pl-row + .pl-row {
+  border-top: 1px solid var(--hair);
+}
+.pl-row-tall {
+  padding: 12px 14px;
+}
+.pl-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pl-form {
+  gap: 14px;
+}
+.pl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.pl-settings {
+  gap: 26px;
+  padding-top: 6px;
+}
+.pl-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pl-sec .pl-card {
+  margin-top: 4px;
+}
+.pl-editor {
+  flex: 1;
+  min-height: 0;
+  flex-direction: row;
+  gap: 10px;
+}
+.pl-editor-form {
+  flex: 0 1 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+}
+.pl-editor-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 20px;
+}
+.pl-editor-body > :first-child {
+  margin-bottom: 16px;
+}
+.pl-split {
+  flex: 1;
+  min-height: 320px;
+  flex-direction: row;
+  gap: 10px;
+}
+.pl-split-side {
+  flex: 0 1 240px;
+  padding: 6px 0;
+}
+.pl-split-side .pl-row {
+  padding: 7px 12px;
+  border: 0;
+}
+.pl-split-main {
+  flex: 1;
+}
+@media (max-width: 700px) {
+  .pl-editor,
+  .pl-split {
+    flex-direction: column;
+  }
+  .pl-split-side {
+    display: none;
+  }
+}
+
+/* The older per-feature spinners and skeleton bars share the same look until they are replaced:
+   the same ring and the same shimmer, each keeping its own size and place. */
+:is(.ctl-spin, .as-spin, .lib-spin, .pr-checking-spin, .pr-spin) {
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
+  animation: pl-spin 0.75s linear infinite;
+}
+.as-spin {
+  color: var(--accent);
+}
+:is(.ctl-skel, .dp-skel span, .md-skel) {
+  background: linear-gradient(
+    90deg,
+    var(--sunk) 0%,
+    color-mix(in srgb, var(--sunk) 55%, var(--line)) 40%,
+    var(--sunk) 80%
+  );
+  background-size: 300% 100%;
+  animation: pl-shimmer 1.4s ease-in-out infinite;
+}
+.dp-skel {
+  background: var(--panel);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.ctl-skel, .dp-skel span, .md-skel) {
+    animation: none;
+  }
+  :is(.ctl-spin, .as-spin, .lib-spin, .pr-checking-spin, .pr-spin) {
+    animation-duration: 2.4s;
+  }
+}
