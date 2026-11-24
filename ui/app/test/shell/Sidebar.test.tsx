@@ -281,3 +281,11 @@ test("the Reader's sidebar has an Explore row that opens it", async () => {
   await user.click(screen.getByRole("button", { name: "Explore" }));
   expect(onGo).toHaveBeenCalledWith({ kind: "explore" });
 });
+
+test("the Reader shows only its repository's sync line, not the site's sync status", () => {
+  show({ status: <span>Synced 6 hours ago</span> }, { kind: "reader" } as Screen);
+  expect(screen.queryByText("Synced 6 hours ago")).toBeNull();
+  cleanup();
+  show({ status: <span>Synced 6 hours ago</span> });
+  expect(screen.getByText("Synced 6 hours ago")).toBeTruthy();
+});

@@ -174,6 +174,7 @@ export function Sidebar(p: SidebarProps) {
   const away = p.mode === "home"; // Home is not inside a site: no site card or site places
   const site = away ? undefined : p.sites.find((x) => x.id === p.siteId);
   const s = p.screen;
+  const inReader = s.kind === "reader" || s.kind === "explore";
   const compact = !!p.collapsed;
   // The collapsed rail names its icons at once, to the right, instead of after the browser's delay.
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
@@ -410,8 +411,9 @@ export function Sidebar(p: SidebarProps) {
         )}
       </div>
       <div className="pr-sidebar-dock">
-        {!compact && (s.kind === "reader" || s.kind === "explore") && <DockRepo onGo={p.onGo} />}
-        {p.status && <div className="pr-dock-status">{p.status}</div>}
+        {!compact && inReader && <DockRepo onGo={p.onGo} />}
+        {/* The Reader syncs its own repository (the line above); the site's sync status isn't its concern. */}
+        {p.status && !inReader && <div className="pr-dock-status">{p.status}</div>}
         <button
           type="button"
           className="pr-sidebar-foot"
