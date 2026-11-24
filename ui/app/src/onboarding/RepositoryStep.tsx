@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Badge, Button, Notice } from "@pressroom/components";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -222,11 +222,11 @@ export function RepositoryStep({
                     <span className="as-repo-name">{r.fullName}</span>
                     <span className="as-repo-sub">{r.defaultBranch}</span>
                     <span className="as-badges">
-                      {r.private && <span className="pr-badge">Private</span>}
-                      {r.archived && <span className="pr-badge">Archived</span>}
-                      {!r.canPush && <span className="pr-badge">Read only</span>}
-                      {r.added && <span className="pr-badge">Added</span>}
-                      {busy === r.fullName && <span className="pr-badge">Checking…</span>}
+                      {r.private && <Badge state="neutral">Private</Badge>}
+                      {r.archived && <Badge state="neutral">Archived</Badge>}
+                      {!r.canPush && <Badge state="neutral">Read only</Badge>}
+                      {r.added && <Badge state="neutral">Added</Badge>}
+                      {busy === r.fullName && <Badge state="neutral">Checking…</Badge>}
                     </span>
                   </button>
                 </li>

@@ -58,9 +58,9 @@ export function EntryCard({
       {tags.length > 0 && (
         <span className="pr-card-foot">
           {tags.map((t) => (
-            <span key={t} className="pr-badge">
+            <Badge key={t} state="neutral">
               {t}
-            </span>
+            </Badge>
           ))}
         </span>
       )}

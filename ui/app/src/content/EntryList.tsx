@@ -1,4 +1,4 @@
-import { Notice, Tooltip } from "@pressroom/components";
+import { Badge, Notice, Tooltip } from "@pressroom/components";
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -382,13 +382,13 @@ export function EntryList({
                       </button>
                       <span className="pr-row-state">
                         {e.pending === "delete" ? (
-                          <span className="pr-row-chip pr-row-chip-delete">Deleting</span>
+                          <Badge state="error">Deleting</Badge>
                         ) : e.pending === "move" ? (
-                          <span className="pr-row-chip pr-row-chip-move">Moving</span>
+                          <Badge state="warn">Moving</Badge>
                         ) : e.draftOnly ? (
-                          <span className="pr-row-chip pr-row-chip-new">New</span>
+                          <Badge state="new">New</Badge>
                         ) : e.hasDraft ? (
-                          <span className="pr-row-chip">Draft</span>
+                          <Badge state="draft">Draft</Badge>
                         ) : null}
                       </span>
                       <span className="pr-entry-date pr-row-date">{e.date}</span>
@@ -489,13 +489,13 @@ function RowTags({ tags }: { tags: string[] }) {
   return (
     <span className="pr-row-tags">
       {shown.map((t) => (
-        <span key={t} className="pr-badge" title={t}>
+        <Badge key={t} state="neutral" maxWidth={72}>
           {t}
-        </span>
+        </Badge>
       ))}
       {rest > 0 && (
         <Tooltip content={tags.join(", ")}>
-          <span className="pr-badge pr-badge-more">+{rest}</span>
+          <Badge state="neutral">+{rest}</Badge>
         </Tooltip>
       )}
     </span>

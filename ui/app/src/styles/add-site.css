@@ -276,15 +276,6 @@
   color: var(--muted);
   font-size: 13px;
 }
-.as-chip {
-  display: inline-block;
-  padding: 1px 9px;
-  border: 1px solid var(--hair);
-  border-radius: 999px;
-  font-size: 12px;
-  color: var(--text);
-  background: var(--sunk);
-}
 .as-code {
   display: inline-block;
   padding: 12px 18px;

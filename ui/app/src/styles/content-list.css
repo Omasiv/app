@@ -170,11 +170,6 @@
   gap: var(--space-3);
 }
 
-.pr-badge-queue {
-  color: var(--color-text);
-  background: var(--color-bg);
-}
-
 .pr-media-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

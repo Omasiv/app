@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Badge, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type FeedCandidate, type Subscription } from "@pressroom/bridge";
 import { FeedTile } from "./FeedTile";
@@ -262,10 +262,7 @@ function FoundList({
           </div>
           <span className={`ctl-kind ${c.kind}`}>{KIND[c.kind] ?? c.kind}</span>
           {followed.has(c.url) ? (
-            <span className="ctl-msg ok">
-              <Icon name="check" />
-              Following
-            </span>
+            <Badge state="published">Following</Badge>
           ) : (
             <button
               type="button"

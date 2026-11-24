@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Badge, Button, Dialog, Notice, Tooltip } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   conflictOf,
@@ -819,9 +819,9 @@ export function EntryScreen({
         title={title}
         info={
           <>
-            <span className={`pr-badge pr-badge-${entry.source === "draft" ? "draft" : "live"}`}>
+            <Badge state={entry.source === "draft" ? "draft" : "published"}>
               {entry.source === "draft" ? "Draft" : "Published"}
-            </span>
+            </Badge>
             {status && (
               <span role="status" className="pr-header-note">
                 {status}
@@ -830,14 +830,14 @@ export function EntryScreen({
             {deployRev && <DeployStatus bridge={bridge} siteId={siteId} rev={deployRev} />}
             {dirty && <span className="pr-header-note pr-header-dirty">Unsaved changes</span>}
             {atp?.enabled && atp.state === "published" && entry.source === "main" && (
-              <span className="pr-badge" title={atp.uri}>
-                On atproto
-              </span>
+              <Tooltip content={atp.uri ?? ""}>
+                <Badge state="neutral">On atproto</Badge>
+              </Tooltip>
             )}
             {bsky?.state === "posted" && (
-              <span className="pr-badge" title={bsky.post?.url}>
-                On Bluesky
-              </span>
+              <Tooltip content={bsky.post?.url ?? ""}>
+                <Badge state="neutral">On Bluesky</Badge>
+              </Tooltip>
             )}
             {atp?.enabled &&
               (atp.state === "pending" || atp.state === "signed-out") &&

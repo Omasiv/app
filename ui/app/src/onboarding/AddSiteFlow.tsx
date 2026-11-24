@@ -1,3 +1,4 @@
+import { Badge } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
 import { SignIn, type SignInHost } from "./SignIn";
@@ -202,9 +203,9 @@ export function AddSiteFlow({
               <p className="as-works">
                 Works with{" "}
                 {GENERATORS.map((g) => (
-                  <span key={g} className="as-chip">
+                  <Badge key={g} state="neutral">
                     {g}
-                  </span>
+                  </Badge>
                 ))}
               </p>
               <div className="as-actions">

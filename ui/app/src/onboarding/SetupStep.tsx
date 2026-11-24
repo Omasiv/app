@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Badge, Notice } from "@pressroom/components";
 import { useState } from "react";
 import type { SiteSummary } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
@@ -132,9 +132,9 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
         <p className="as-chips">
           Already added from this repository:
           {here.map((s) => (
-            <span key={s.id} className="as-chip">
+            <Badge key={s.id} state="neutral">
               {s.root || "whole repository"}
-            </span>
+            </Badge>
           ))}
         </p>
       )}

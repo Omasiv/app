@@ -150,14 +150,6 @@ body,
   gap: 4px;
 }
 
-.pr-list-cards .pr-card-foot .pr-badge {
-  background: var(--sunk);
-  border: 0;
-  border-radius: 6px;
-  font-size: 11px;
-  padding: 0 6px;
-}
-
 .pr-list-cards .pr-card-foot .pr-entry-date {
   flex-basis: 100%;
   order: 2;

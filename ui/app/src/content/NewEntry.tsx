@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Badge, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import {
   isOffline,
@@ -206,9 +206,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
     <section className="pr-entry" aria-label="New entry">
       <PageHeader
         title="New entry"
-        info={
-          <span className="pr-badge pr-badge-draft">{collection.label ?? collection.name}</span>
-        }
+        info={<Badge state="draft">{collection.label ?? collection.name}</Badge>}
         actions={
           <>
             <button

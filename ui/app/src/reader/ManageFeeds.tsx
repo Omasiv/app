@@ -1,4 +1,4 @@
-import { Notice, toast } from "@pressroom/components";
+import { Badge, Notice, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -461,11 +461,7 @@ function Filters({
         >
           Save filters
         </button>
-        {done && !dirty && (
-          <span className="ctl-msg ok" role="status">
-            <Icon name="check" /> Saved
-          </span>
-        )}
+        {done && !dirty && <Badge state="published">Saved</Badge>}
       </div>
     </section>
   );

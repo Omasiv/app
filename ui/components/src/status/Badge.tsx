@@ -23,14 +23,25 @@ const Chip = styled(Text, {
 export interface BadgeProps {
   state: StateName | "neutral";
   children: ReactNode;
+  /** Cuts longer text with an ellipsis (e.g. tags in a narrow row). */
+  maxWidth?: number;
 }
 
 /** A small chip in a state colour. */
-export function Badge({ state, children }: BadgeProps) {
-  if (state === "neutral") return <Chip neutral>{children}</Chip>;
+export function Badge({ state, children, maxWidth }: BadgeProps) {
+  const cut =
+    maxWidth != null
+      ? { maxWidth, overflow: "hidden" as const, textOverflow: "ellipsis" as const }
+      : {};
+  if (state === "neutral")
+    return (
+      <Chip neutral {...cut}>
+        {children}
+      </Chip>
+    );
   return (
     <Theme name={state}>
-      <Chip>{children}</Chip>
+      <Chip {...cut}>{children}</Chip>
     </Theme>
   );
 }

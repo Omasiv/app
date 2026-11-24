@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Badge, Button, Dialog, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { explain } from "../sync/offline";
 import {
@@ -193,9 +193,9 @@ export function FileScreen({
         title={title}
         info={
           <>
-            <span className="pr-badge">
+            <Badge state="neutral">
               {onDraft ? "Draft" : doc.exists ? "Published" : "New file"}
-            </span>
+            </Badge>
             {status && (
               <span role="status" className="pr-header-note">
                 {status}

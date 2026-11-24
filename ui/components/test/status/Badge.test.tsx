@@ -12,4 +12,14 @@ describe("Badge", () => {
     renderThemed(<Badge state="draft">Draft</Badge>, { scheme: "dark" });
     expect(css(screen.getByText("Draft"), "color")).toBe(colors.dark.blue);
   });
+  it("cuts long text with an ellipsis at maxWidth", () => {
+    renderThemed(
+      <Badge state="neutral" maxWidth={72}>
+        a-very-long-tag-name
+      </Badge>,
+    );
+    const el = screen.getByText("a-very-long-tag-name");
+    expect(css(el, "max-width")).toBe("72px");
+    expect(css(el, "text-overflow")).toBe("ellipsis");
+  });
 });

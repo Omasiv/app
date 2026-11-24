@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Badge, Button, Dialog, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "../content/ConflictDialog";
@@ -110,11 +110,11 @@ export function Drafts({
             const inner = (
               <>
                 <span className="pr-entry-title">{d.title}</span>
-                {d.action === "create" && <span className="pr-badge">New</span>}
-                {d.action === "delete" && <span className="pr-badge pr-badge-danger">Delete</span>}
-                {d.action === "move" && <span className="pr-badge">Move</span>}
+                {d.action === "create" && <Badge state="neutral">New</Badge>}
+                {d.action === "delete" && <Badge state="error">Delete</Badge>}
+                {d.action === "move" && <Badge state="neutral">Move</Badge>}
                 {d.blocked ? (
-                  <span className="pr-badge pr-badge-danger">{`Can't sync: ${d.blocked}`}</span>
+                  <Badge state="error">{`Can't sync: ${d.blocked}`}</Badge>
                 ) : d.pending ? (
                   <span className="pr-muted">Not synced yet</span>
                 ) : null}

@@ -143,42 +143,6 @@
   overflow: hidden;
 }
 
-.pr-list-module .pr-row-tags .pr-badge {
-  background: var(--sunk);
-  border: 0;
-  border-radius: 6px;
-  font-size: 11px;
-  padding: 0 6px;
-  white-space: nowrap;
-}
-
-.pr-row-chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 18px;
-  padding-inline: 7px;
-  border-radius: 9px;
-  background: var(--blue-bg);
-  color: var(--blue);
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.pr-row-chip-delete {
-  background: var(--red-bg);
-  color: var(--red);
-}
-.pr-row-chip-move {
-  background: var(--amber-bg);
-  color: var(--amber);
-}
-.pr-row-chip-new {
-  background: var(--green-bg);
-  color: var(--green);
-}
-
 .pr-list-module .pr-row-saved {
   padding-right: 8px;
   font-size: 12px;
@@ -267,19 +231,4 @@
   gap: 16px;
   padding: 14px 16px;
   border-bottom: 1px solid var(--hair);
-}
-
-/* Two tags at most, each cut with an ellipsis; the rest are counted in +N (full list on hover). */
-.pr-list-module .pr-row-tags .pr-badge {
-  max-width: 72px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex-shrink: 1;
-  min-width: 0;
-}
-.pr-list-module .pr-row-tags .pr-badge-more {
-  flex-shrink: 0;
-  max-width: none;
-  color: var(--muted);
-  cursor: default;
 }
