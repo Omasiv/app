@@ -179,20 +179,6 @@
   color: var(--muted);
 }
 
-.pr-add-row {
-  display: flex;
-  width: 100%;
-  height: auto;
-  padding: 8px 14px;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  color: var(--accent);
-  font-weight: 500;
-  text-align: left;
-}
-
 .pr-account-settings {
   padding-bottom: 24px;
 }
@@ -310,21 +296,6 @@
   border-left: 0;
   border-right: 0;
   border-bottom: 0;
-}
-
-.pr-settings .pr-add-row {
-  display: flex;
-  width: 100%;
-  height: auto;
-  padding: 9px 14px;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  color: var(--accent);
-  font-weight: 500;
-  text-align: left;
-  font-size: 13px;
 }
 
 .pr-settings .pr-group {
@@ -529,16 +500,7 @@
   align-items: flex-start;
   gap: 2px;
 }
-.pr-sync-grid .ss-k {
-  width: auto;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--faint);
-}
-.pr-sync-grid .ss-v {
-  min-width: 0;
-  font-size: 12.5px;
-}
+
 .pr-sync-opts {
   display: flex;
   flex-direction: column;

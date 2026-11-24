@@ -473,25 +473,7 @@
   flex: 1 1 auto;
   text-align: right;
 }
-.pr-icon-btn {
-  width: 28px;
-  height: 28px;
-  min-height: 0;
-  padding: 0;
-  border-radius: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.pr-icon-btn svg {
-  width: 15px;
-  height: 15px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+
 .pr-hl-headbar {
   flex-wrap: nowrap;
 }

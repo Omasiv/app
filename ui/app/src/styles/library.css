@@ -358,11 +358,7 @@
 .lib-btn.danger {
   color: var(--red);
 }
-.lib-btn.danger-fill {
-  background: var(--red);
-  border-color: var(--red);
-  color: #fff;
-}
+
 .lib-notice {
   display: flex;
   align-items: flex-start;
@@ -591,21 +587,7 @@
   margin-left: 6px;
   overflow-wrap: anywhere;
 }
-.lib-x {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--faint);
-  font-size: 16px;
-  line-height: 1;
-  border-radius: 11px;
-}
-.lib-x:hover {
-  background: var(--hair);
-  color: var(--text);
-}
+
 .lib-copyhead {
   display: flex;
   align-items: center;

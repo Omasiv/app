@@ -202,10 +202,6 @@ button.pr-primary {
   font-weight: 600;
 }
 
-button.pr-danger {
-  color: var(--red);
-}
-
 input,
 select,
 textarea {

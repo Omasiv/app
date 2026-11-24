@@ -232,9 +232,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-}
-
 /* Point to: a bounded dialog whose list scrolls, instead of a page-tall column. */
 
 /* The search always sits at the right, just left of the page's actions. */

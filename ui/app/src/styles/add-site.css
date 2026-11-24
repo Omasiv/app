@@ -372,26 +372,6 @@
   gap: 12px;
 }
 
-/* Notes and failures */
-.as-note {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  margin: 8px 0;
-  font-size: 13px;
-}
-.as-note-r {
-  background: color-mix(in srgb, var(--red) 12%, transparent);
-  color: var(--text);
-  border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
-}
-.as-note-a {
-  background: color-mix(in srgb, var(--amber) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
-}
 .as-fail {
   color: var(--text);
 }

@@ -237,11 +237,6 @@
   gap: 8px;
 }
 
-/* Post to Bluesky / the fediverse: header, fields, what is attached, and the buttons. */
-
-.pp-error {
-  margin: 0;
-}
 .pp-field {
   display: flex;
   flex-direction: column;
@@ -290,9 +285,7 @@
 .pp-attach {
   gap: 10px;
 }
-.pp-seg {
-  align-self: flex-start;
-}
+
 .pp-check {
   display: flex;
   align-items: center;

@@ -52,13 +52,6 @@ section[aria-label="Site overview"] > p {
   font-size: var(--text-sm);
 }
 
-.pr-header-actions .pr-icon {
-  width: 26px;
-  padding: 0;
-  background: none;
-  border: 0;
-}
-
 .pr-count-pill {
   font-size: 11px;
   font-weight: 650;
