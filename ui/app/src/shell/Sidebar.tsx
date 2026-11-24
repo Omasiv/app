@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAddSite } from "../onboarding";
 import { ADD_STEPS } from "../onboarding/AddingStep";
 import { collectionIcon } from "./collectionIcon";
@@ -178,7 +178,15 @@ export function Sidebar(p: SidebarProps) {
   const compact = !!p.collapsed;
   // The collapsed rail names its icons at once, to the right, instead of after the browser's delay.
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  // Names show only once the pointer really moves: collapsing slides icons under a still pointer,
+  // which fires mouseover (and never the mouseout that would hide the name).
+  const moved = useRef(false);
+  useEffect(() => {
+    moved.current = false;
+    setTip(null);
+  }, [compact]);
   const showTip = (t: HTMLElement) => {
+    if (!moved.current) return;
     const el = t.closest<HTMLElement>("[title],[data-tip]");
     if (!el) return;
     const text = el.getAttribute("title") ?? el.dataset.tip ?? "";
@@ -221,6 +229,15 @@ export function Sidebar(p: SidebarProps) {
     <nav
       className={`pr-sidebar${compact ? " pr-sidebar-rail" : ""}`}
       aria-label={compact ? "Sidebar, collapsed" : "Site"}
+      onMouseMove={
+        compact
+          ? (e) => {
+              if (moved.current) return;
+              moved.current = true;
+              showTip(e.target as HTMLElement);
+            }
+          : undefined
+      }
       onMouseOver={compact ? (e) => showTip(e.target as HTMLElement) : undefined}
       onMouseOut={compact ? (e) => hideTip(e.target as HTMLElement) : undefined}
     >

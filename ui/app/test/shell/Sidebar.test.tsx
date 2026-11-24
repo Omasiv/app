@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { Collection, SiteSummary } from "@pressroom/bridge";
@@ -172,6 +172,17 @@ test("collapsed: hovering an icon shows its name beside it at once", async () =>
   expect(document.querySelector(".pr-tip")?.textContent).toMatch(/^Posts/);
   await user.unhover(screen.getByRole("button", { name: /^Posts/ }));
   expect(document.querySelector(".pr-tip")).toBeNull();
+});
+
+test("collapsed: the toggle landing under a still pointer shows no name", () => {
+  show({ collapsed: true });
+  // Collapsing moves the icons under the pointer: the browser sends mouseover with no movement.
+  fireEvent.mouseOver(screen.getByRole("button", { name: "Show sidebar" }));
+  expect(document.querySelector(".pr-tip")).toBeNull();
+  // Once the pointer really moves, names show again.
+  fireEvent.mouseMove(screen.getByRole("button", { name: "Show sidebar" }));
+  fireEvent.mouseOver(screen.getByRole("button", { name: "Show sidebar" }));
+  expect(document.querySelector(".pr-tip")?.textContent).toMatch(/Show sidebar/);
 });
 
 test("on the Library the sidebar lists its filters, and picking one asks for that list", async () => {
