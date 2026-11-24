@@ -68,11 +68,7 @@ export function StandardSitePanel({
       <div className="ow-body">
         <Notice
           kind="warn"
-          actions={
-            <button type="button" onClick={onOpenServices}>
-              Sign in in Settings › Services
-            </button>
-          }
+          actions={<Button onPress={onOpenServices}>Sign in in Settings › Services</Button>}
         >
           No Bluesky account on this device. Sign in once in Settings, then pick it here.
         </Notice>
@@ -96,10 +92,9 @@ export function StandardSitePanel({
         <Notice
           kind="warn"
           actions={
-            <button
-              type="button"
+            <Button
               disabled={busy || !online}
-              onClick={() =>
+              onPress={() =>
                 void run(async () => {
                   await bridge.disableAtproto(site.id);
                   await onSaved();
@@ -107,7 +102,7 @@ export function StandardSitePanel({
               }
             >
               Turn off Standard.site
-            </button>
+            </Button>
           }
         >
           This site's Standard.site settings are invalid, so nothing is published: {status.error}
@@ -195,22 +190,18 @@ export function StandardSitePanel({
             : "Turning it on commits a publication record."}
         </span>
         {on && (
-          <button type="button" className="ow-turnoff" onClick={() => setConfirmOff(true)}>
+          <Button variant="danger" onPress={() => setConfirmOff(true)}>
             Turn off
-          </button>
+          </Button>
         )}
-        {dirty && on && (
-          <button type="button" onClick={() => setForm(start)}>
-            Discard
-          </button>
-        )}
-        <button
+        {dirty && on && <Button onPress={() => setForm(start)}>Discard</Button>}
+        <Button
+          variant="primary"
           type="submit"
-          className="pr-primary"
           disabled={busy || !online || (on ? !dirty : !form.identityId)}
         >
           {on ? "Save" : "Turn on Standard.site"}
-        </button>
+        </Button>
       </div>
       {confirmOff && (
         <Dialog
@@ -277,13 +268,10 @@ export function LinkPanel({
         ) : (
           <span className="pr-muted">Confirm the live site serves it.</span>
         )}
-        <button type="button" onClick={() => void navigator.clipboard?.writeText(tag)}>
-          Copy tag
-        </button>
-        <button
-          type="button"
+        <Button onPress={() => void navigator.clipboard?.writeText(tag)}>Copy tag</Button>
+        <Button
           disabled={busy || !online}
-          onClick={() => {
+          onPress={() => {
             setBusy(true);
             setError("");
             bridge
@@ -293,7 +281,7 @@ export function LinkPanel({
           }}
         >
           Check live site
-        </button>
+        </Button>
       </div>
     </div>
   );

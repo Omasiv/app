@@ -1,4 +1,4 @@
-import { Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -247,9 +247,7 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
           <span>
             Saved on this device only. Sync with a repository to have your library on every device.
           </span>
-          <button type="button" className="lib-btn" onClick={() => setAttaching(true)}>
-            Sync with a repository…
-          </button>
+          <Button onPress={() => setAttaching(true)}>Sync with a repository…</Button>
         </p>
       )}
       {!status.repoUrl && attaching && (

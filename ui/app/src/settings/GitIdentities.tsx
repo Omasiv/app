@@ -1,4 +1,4 @@
-import { Notice, toast } from "@pressroom/components";
+import { Button, Notice, toast } from "@pressroom/components";
 import { useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { defaultAccountId, usesText } from "./uses";
@@ -119,38 +119,28 @@ export function GitIdentities({
                   />
                 </label>
                 <div className="pr-form-actions">
-                  <button type="button" onClick={() => setEditing(null)}>
-                    Cancel
-                  </button>
-                  <button type="submit" className="pr-primary">
+                  <Button onPress={() => setEditing(null)}>Cancel</Button>
+                  <Button variant="primary" type="submit">
                     Save
-                  </button>
+                  </Button>
                 </div>
               </form>
             ) : (
               <>
-                <button type="button" onClick={() => edit(a)} aria-label={`Edit ${a.label}`}>
+                <Button aria-label={`Edit ${a.label}`} onPress={() => edit(a)}>
                   Edit
-                </button>
+                </Button>
                 {!identitiesOnly && (
-                  <button
-                    type="button"
-                    onClick={() => void remove(a.id)}
-                    aria-label={`Remove ${a.label}`}
-                  >
+                  <Button aria-label={`Remove ${a.label}`} onPress={() => void remove(a.id)}>
                     Remove
-                  </button>
+                  </Button>
                 )}
               </>
             )}
           </li>
         ))}
       </ul>
-      {!identitiesOnly && (
-        <button type="button" className="pr-add-row" onClick={onAdd}>
-          + Add git sign-in…
-        </button>
-      )}
+      {!identitiesOnly && <Button onPress={onAdd}>+ Add git sign-in…</Button>}
     </div>
   );
 }

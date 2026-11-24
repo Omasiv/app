@@ -1,4 +1,4 @@
-import { Badge, Card, Field, Notice, Section } from "@pressroom/components";
+import { Badge, Button, Card, Field, Notice, Section } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -132,28 +132,24 @@ export function DeployHostAccounts({
                           </span>
                         )}
                       </span>
-                      <button
-                        type="button"
-                        className="ss-self"
+                      <Button
                         disabled={busy === h.id}
                         title="Paste a new token for these accounts. Linked sites stay as they are."
-                        onClick={() => setAdding({ ...adding, [h.id]: true })}
+                        onPress={() => setAdding({ ...adding, [h.id]: true })}
                       >
                         Replace token
-                      </button>
-                      <button
-                        type="button"
-                        className="ss-self"
-                        aria-label={`Remove the ${c.label} token`}
+                      </Button>
+                      <Button
                         disabled={busy === h.id}
-                        onClick={() =>
+                        aria-label={`Remove the ${c.label} token`}
+                        onPress={() =>
                           void run(h.id, "Removing the token", () =>
                             bridge.removeDeployConnection(c.id),
                           )
                         }
                       >
                         Remove
-                      </button>
+                      </Button>
                     </li>
                   );
                 })}
@@ -167,13 +163,9 @@ export function DeployHostAccounts({
               />
             )}
             {!formOpen ? (
-              <button
-                type="button"
-                className="pr-add-row"
-                onClick={() => setAdding({ ...adding, [h.id]: true })}
-              >
+              <Button onPress={() => setAdding({ ...adding, [h.id]: true })}>
                 {`Add another ${h.name} token`}
-              </button>
+              </Button>
             ) : (
               <>
                 <div className="ss-rw dc-address">
@@ -218,11 +210,9 @@ export function DeployHostAccounts({
                         onChange={(e) => setAccount({ ...account, [h.id]: e.target.value })}
                       />
                     )}
-                    <button
-                      type="button"
-                      className="ss-self"
+                    <Button
                       disabled={busy === h.id || !online || !(token[h.id] ?? "").trim()}
-                      onClick={() =>
+                      onPress={() =>
                         void run(h.id, "Saving the token", async () => {
                           await bridge.saveDeployHostToken(
                             h.id,
@@ -238,15 +228,11 @@ export function DeployHostAccounts({
                       }
                     >
                       Connect
-                    </button>
+                    </Button>
                     {h.connections.length > 0 && (
-                      <button
-                        type="button"
-                        className="ss-self"
-                        onClick={() => setAdding({ ...adding, [h.id]: false })}
-                      >
+                      <Button onPress={() => setAdding({ ...adding, [h.id]: false })}>
                         Cancel
-                      </button>
+                      </Button>
                     )}
                   </span>
                   {h.accountHelp && <small>{h.accountHelp}</small>}
@@ -285,11 +271,9 @@ function HostSites({
               <b>{site.name}</b>
               <span className="pr-muted">{`${link.project}${link.kind === "worker" ? " (Worker)" : ""}${link.domain ? ` · ${link.domain}` : ""}`}</span>
               {onOpenSite && (
-                <button
-                  type="button"
-                  className="ss-self"
-                  onClick={() => onOpenSite(site.id, "deploy")}
-                >{`Open ${site.name} settings`}</button>
+                <Button
+                  onPress={() => onOpenSite(site.id, "deploy")}
+                >{`Open ${site.name} settings`}</Button>
               )}
             </li>
           ))}
@@ -360,14 +344,12 @@ export function DeployHost({
               </>
             }
             action={
-              <button
-                type="button"
-                className="ss-self"
+              <Button
                 disabled={busy}
-                onClick={() => void run("Unlinking", () => bridge.unlinkDeployHost(site.id))}
+                onPress={() => void run("Unlinking", () => bridge.unlinkDeployHost(site.id))}
               >
                 Unlink
-              </button>
+              </Button>
             }
           >
             <b>{info.link.project}</b>
@@ -375,11 +357,7 @@ export function DeployHost({
         ) : !host ? (
           <Field
             help="Connect a hosting provider first, in Settings > Services."
-            action={
-              <button type="button" className="ss-self" onClick={onOpenAccounts}>
-                Connect a host
-              </button>
-            }
+            action={<Button onPress={onOpenAccounts}>Connect a host</Button>}
           >
             No hosting provider is connected.
           </Field>
@@ -428,11 +406,9 @@ export function DeployHost({
                     </option>
                   ))}
                 </select>
-                <button
-                  type="button"
-                  className="ss-self"
+                <Button
                   disabled={busy || !chosen}
-                  onClick={() =>
+                  onPress={() =>
                     chosen &&
                     void run("Linking", () =>
                       bridge.linkDeployHost(site.id, {
@@ -448,7 +424,7 @@ export function DeployHost({
                   }
                 >
                   Link
-                </button>
+                </Button>
               </span>
             </div>
           </>

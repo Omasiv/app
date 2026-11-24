@@ -1,4 +1,4 @@
-import { Dialog } from "@pressroom/components";
+import { Button, Dialog } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import type { Bridge, EntryRef, ImageLocation, MediaItem, SaveResult } from "@pressroom/bridge";
 import { FixImage } from "./FixImage";
@@ -135,23 +135,22 @@ export function RepairImages({
                 <ul className="md-files">
                   {(images ?? []).map((image) => (
                     <li key={`${image.bodyLine}:${image.col}`}>
-                      <button type="button" disabled={disabled} onClick={() => setSelected(image)}>
+                      <Button disabled={disabled} onPress={() => setSelected(image)}>
                         {image.url} · line {image.bodyLine}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
               )}
               <div className="md-dfoot">
-                <button
-                  type="button"
-                  onClick={() => {
+                <Button
+                  onPress={() => {
                     setImages(null);
                     setMessage("");
                   }}
                 >
                   Close
-                </button>
+                </Button>
               </div>
             </>
           )}

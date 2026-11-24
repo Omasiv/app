@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 export interface SelectionBarProps {
   count: number;
   busy: boolean;
@@ -26,26 +27,26 @@ export function SelectionBar({
   return (
     <div role="toolbar" aria-label="Selection" className="pr-selection">
       <strong>{count} selected</strong>
-      <button type="button" disabled={busy} onClick={onTag}>
+      <Button disabled={busy} onPress={onTag}>
         Tag
-      </button>
-      <button type="button" disabled={busy} onClick={onMove}>
+      </Button>
+      <Button disabled={busy} onPress={onMove}>
         Move
-      </button>
-      <button type="button" disabled={busy} onClick={onSetField}>
+      </Button>
+      <Button disabled={busy} onPress={onSetField}>
         Set field
-      </button>
-      <button type="button" disabled={busy} className="pr-danger" onClick={onDelete}>
+      </Button>
+      <Button variant="danger" disabled={busy} onPress={onDelete}>
         Delete
-      </button>
+      </Button>
       {onCrossPost && (
-        <button type="button" disabled={busy} onClick={onCrossPost}>
+        <Button disabled={busy} onPress={onCrossPost}>
           Cross-post…
-        </button>
+        </Button>
       )}
-      <button type="button" disabled={busy} className="pr-primary" onClick={onPublish}>
+      <Button variant="primary" disabled={busy} onPress={onPublish}>
         Publish {count}
-      </button>
+      </Button>
       <button type="button" aria-label="Clear selection" onClick={onClear}>
         Clear <kbd>esc</kbd>
       </button>

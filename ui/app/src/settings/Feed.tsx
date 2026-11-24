@@ -1,4 +1,4 @@
-import { Badge, Card, Field, Notice, Section } from "@pressroom/components";
+import { Badge, Button, Card, Field, Notice, Section } from "@pressroom/components";
 import { useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { SaveContext, useHeaderSave } from "./headerSave";
 import { explain, OfflineNote, useOnline } from "../sync";
@@ -195,13 +195,9 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               placeholder={site.liveUrl || "https://example.com"}
             />
             {can.siteUrl && !form.siteUrl && site.liveUrl && (
-              <button
-                type="button"
-                className="ss-self"
-                onClick={() => set({ siteUrl: site.liveUrl! })}
-              >
+              <Button onPress={() => set({ siteUrl: site.liveUrl! })}>
                 Use the live site address
-              </button>
+              </Button>
             )}
           </label>
         )}
@@ -275,9 +271,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
 
           actions={
             stale ? (
-              <button type="button" onClick={() => void load()}>
-                Reload (discards these changes)
-              </button>
+              <Button onPress={() => void load()}>Reload (discards these changes)</Button>
             ) : undefined
           }
         >
@@ -320,17 +314,16 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
                 <>
                   <Badge state={on ? "published" : "warn"}>{on ? "Set up" : "Off"}</Badge>
                   {on && status.feedPath && (
-                    <button
-                      type="button"
+                    <Button
                       disabled={busy || !online}
-                      onClick={() =>
+                      onPress={() =>
                         void bridge
                           .checkFeedLive(site.id)
                           .then(setLive, (e) => setError(explain(e, "Checking the live site")))
                       }
                     >
                       Check live site
-                    </button>
+                    </Button>
                   )}
                 </>
               }
@@ -361,16 +354,15 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
           <Card>
             <Field
               action={
-                <button
-                  type="button"
-                  className="pr-primary"
-                  onClick={() => {
+                <Button
+                  variant="primary"
+                  onPress={() => {
                     setSettingUp(true);
                     set({ enabled: true, title: form.title || site.name });
                   }}
                 >
                   Set up a feed
-                </button>
+                </Button>
               }
             >
               <span className="pr-muted">This site has no RSS feed. {status.how}.</span>
@@ -448,9 +440,9 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               <Field
                 action={
                   <>
-                    <button type="button" disabled={busy} onClick={() => show(status)}>
+                    <Button disabled={busy} onPress={() => show(status)}>
                       Cancel
-                    </button>
+                    </Button>
                     <button type="submit" className="pr-primary" disabled={busy || !online}>
                       <Busy busy={!!busy} busyLabel="Saving…" label="Add the feed" />
                     </button>
@@ -474,17 +466,16 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
       ) : null}
       {status.kind === "custom" && !can.enabled && status.settings.enabled && status.feedPath && (
         <div>
-          <button
-            type="button"
+          <Button
             disabled={busy || !online}
-            onClick={() =>
+            onPress={() =>
               void bridge
                 .checkFeedLive(site.id)
                 .then(setLive, (e) => setError(explain(e, "Checking the live site")))
             }
           >
             Check live site
-          </button>
+          </Button>
           {live && (
             <span role="status">
               {" "}

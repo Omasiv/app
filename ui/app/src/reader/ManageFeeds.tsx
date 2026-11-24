@@ -1,4 +1,4 @@
-import { Badge, Notice, toast } from "@pressroom/components";
+import { Badge, Button, Notice, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -92,17 +92,15 @@ function Row({
         />
       </div>
       <div className="acts">
-        <button
-          type="button"
-          className="ctl-btn"
+        <Button
           disabled={busy || !dirty}
-          onClick={() =>
+          aria-label={`Save ${sub.title}`}
+          onPress={() =>
             void run(() => bridge.updateSubscription(sub.id, title.trim(), folder.trim()))
           }
-          aria-label={`Save ${sub.title}`}
         >
           Save
-        </button>
+        </Button>
         <button
           type="button"
           className="ctl-btn danger"
@@ -178,9 +176,9 @@ function Row({
           <span className="grow">
             <b>Unfollow {sub.title}?</b> Its posts and read marks leave this device.
           </span>
-          <button type="button" className="ctl-btn sm" onClick={() => setConfirm(false)}>
+          <Button size="small" onPress={() => setConfirm(false)}>
             Keep
-          </button>
+          </Button>
           <button
             type="button"
             className="ctl-btn sm dangerf"
@@ -249,9 +247,9 @@ export function ManageFeeds({
             <Icon name="warn" /> {needs.length} need{needs.length === 1 ? "s" : ""} a look
           </button>
         )}
-        <button type="button" className="ctl-btn sm" onClick={onClose}>
+        <Button size="small" onPress={onClose}>
           Done
-        </button>
+        </Button>
       </div>
       {error && <Notice kind="error">{error}</Notice>}
       {message && <Notice kind="success">{message}</Notice>}
@@ -323,14 +321,13 @@ export function ManageFeeds({
                 autoFocus
               />
               <div>
-                <button
-                  type="button"
-                  className="ctl-cta"
+                <Button
+                  variant="primary"
                   disabled={!paste.trim()}
-                  onClick={() => void doImport(paste)}
+                  onPress={() => void doImport(paste)}
                 >
                   Import
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -346,10 +343,8 @@ export function ManageFeeds({
                 {exported}
               </div>
               <div className="row">
-                <button
-                  type="button"
-                  className="ctl-btn"
-                  onClick={() =>
+                <Button
+                  onPress={() =>
                     void navigator.clipboard?.writeText(exported).then(
                       () => void toast({ title: "Copied", kind: "success" }),
                       () => {},
@@ -357,7 +352,7 @@ export function ManageFeeds({
                   }
                 >
                   Copy
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -453,14 +448,9 @@ function Filters({
         />
       </label>
       <div className="row">
-        <button
-          type="button"
-          className="ctl-cta"
-          disabled={busy || !dirty}
-          onClick={() => void save()}
-        >
+        <Button variant="primary" disabled={busy || !dirty} onPress={() => void save()}>
           Save filters
-        </button>
+        </Button>
         {done && !dirty && <Badge state="published">Saved</Badge>}
       </div>
     </section>

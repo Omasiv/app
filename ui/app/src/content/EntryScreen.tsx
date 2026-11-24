@@ -846,11 +846,10 @@ export function EntryScreen({
                   {atp.state === "pending"
                     ? "Atproto record waiting"
                     : "Sign in to atproto to publish the record"}{" "}
-                  <button
-                    type="button"
+                  <Button
                     disabled={busy || !online}
                     title={online ? undefined : "Needs a connection"}
-                    onClick={() =>
+                    onPress={() =>
                       void run("Atproto failed", async () => {
                         const o = await bridge.retryAtproto(siteId, entry.ref);
                         await load();
@@ -864,7 +863,7 @@ export function EntryScreen({
                     }
                   >
                     Retry
-                  </button>
+                  </Button>
                 </span>
               )}
           </>
@@ -884,12 +883,12 @@ export function EntryScreen({
             )}
             {entry.pending === "delete" && draftName ? (
               <>
-                <button type="button" onClick={() => setConfirm("discard")} disabled={busy}>
+                <Button disabled={busy} onPress={() => setConfirm("discard")}>
                   Keep the entry
-                </button>
-                <button type="button" className="pr-danger" onClick={openReview} disabled={busy}>
+                </Button>
+                <Button variant="danger" disabled={busy} onPress={openReview}>
                   Publish the deletion
-                </button>
+                </Button>
               </>
             ) : (
               !entry.readOnly && (
@@ -1103,9 +1102,9 @@ export function EntryScreen({
         <Notice kind="error">
           <p>{error}</p>
           {conflict && (
-            <button type="button" onClick={() => void reload()}>
+            <Button onPress={() => void reload()}>
               Reload (your changes are kept below to copy)
-            </button>
+            </Button>
           )}
         </Notice>
       )}

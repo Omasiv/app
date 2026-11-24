@@ -1,4 +1,4 @@
-import { Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -121,9 +121,9 @@ export function FediversePost({
           )}
           <footer className="pp-foot">
             <span className="pp-hint">A post can&apos;t be edited from here later.</span>
-            <button type="button" onClick={onCancel} disabled={busy}>
+            <Button disabled={busy} onPress={onCancel}>
               Cancel
-            </button>
+            </Button>
             <button
               type="button"
               className="pr-primary"
@@ -138,9 +138,7 @@ export function FediversePost({
         <SkelForm n={2} />
       ) : (
         <footer className="pp-foot">
-          <button type="button" onClick={onCancel}>
-            Close
-          </button>
+          <Button onPress={onCancel}>Close</Button>
         </footer>
       )}
     </Dialog>

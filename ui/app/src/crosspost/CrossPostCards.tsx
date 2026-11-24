@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { errorText, type Bridge, type CrossDest, type EntryRef } from "@pressroom/bridge";
 import { useOnline } from "../sync";
@@ -92,9 +93,9 @@ export function CrossPostCards({
         <p className="xc-note err" role="alert">
           Couldn&apos;t read this entry&apos;s cross-posts: {loadError}
         </p>
-        <button type="button" className="btn sm" onClick={() => void load()}>
+        <Button size="small" onPress={() => void load()}>
           Try again
-        </button>
+        </Button>
       </div>
     );
   if (!dests)
@@ -270,55 +271,54 @@ export function CrossPostCards({
                       >
                         Remove link
                       </button>
-                      <button
-                        type="button"
-                        className="btn sm ghost"
+                      <Button
+                        variant="ghost"
+                        size="small"
                         disabled={!!busy}
-                        onClick={() => setUnlinking("")}
+                        onPress={() => setUnlinking("")}
                       >
                         Keep it
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
               </div>
               <div className="xc-acts">
                 {s.action && (
-                  <button
-                    type="button"
-                    className="btn sm"
+                  <Button
+                    size="small"
                     disabled={!!busy || (!!sends && !!blocked)}
                     title={sends && blocked ? blocked : undefined}
-                    onClick={() => void run(d, s, "action")}
+                    onPress={() => void run(d, s, "action")}
                   >
                     {s.action.label}
-                  </button>
+                  </Button>
                 )}
                 {d.post && unlinking !== d.id && (
-                  <button
-                    type="button"
-                    className="btn sm ghost"
+                  <Button
+                    variant="ghost"
+                    size="small"
                     disabled={!!busy || draftInProgress}
+                    aria-label={`Remove the ${d.name} link`}
                     title={
                       draftInProgress
                         ? "Publish or discard your changes first"
                         : "Forget this post, e.g. after deleting it"
                     }
-                    aria-label={`Remove the ${d.name} link`}
-                    onClick={() => setUnlinking(d.id)}
+                    onPress={() => setUnlinking(d.id)}
                   >
                     Remove link
-                  </button>
+                  </Button>
                 )}
                 {s.secondary && (
-                  <button
-                    type="button"
-                    className="btn sm ghost"
+                  <Button
+                    variant="ghost"
+                    size="small"
                     disabled={!!busy}
-                    onClick={() => void run(d, s, "secondary")}
+                    onPress={() => void run(d, s, "secondary")}
                   >
                     {s.secondary.label}
-                  </button>
+                  </Button>
                 )}
               </div>
             </li>

@@ -1,4 +1,4 @@
-import { Badge, Card, Field, Notice, Section, toast } from "@pressroom/components";
+import { Badge, Button, Card, Field, Notice, Section, toast } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { errorText, type Bridge, type BuildMarker, type SiteSummary } from "@pressroom/bridge";
@@ -69,14 +69,9 @@ export function LiveAddress({
             setAddress(e.target.value);
           }}
         />
-        <button
-          type="button"
-          className="ss-self"
-          disabled={busy || !changed}
-          onClick={() => void save(address)}
-        >
+        <Button disabled={busy || !changed} onPress={() => void save(address)}>
           Save
-        </button>
+        </Button>
       </span>
       <small>
         {m.siteUrl ? (
@@ -104,14 +99,9 @@ export function LiveAddress({
           "The deploy check, feed check, SEO and the icon use it. Empty goes back to the site's config."
         }
         action={
-          <button
-            type="button"
-            className="ss-self"
-            disabled={busy || !changed}
-            onClick={() => void save(address)}
-          >
+          <Button disabled={busy || !changed} onPress={() => void save(address)}>
             Save
-          </button>
+          </Button>
         }
       >
         <input
@@ -175,14 +165,9 @@ export function BuildMarkerCard({ bridge, site }: { bridge: Bridge; site: SiteSu
           }
           action={
             m.supported && (
-              <button
-                type="button"
-                className="ss-self"
-                disabled={busy || !online}
-                onClick={() => void toggle()}
-              >
+              <Button disabled={busy || !online} onPress={() => void toggle()}>
                 {m.on ? "Turn off" : "Turn on"}
-              </button>
+              </Button>
             )
           }
         >

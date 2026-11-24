@@ -1,4 +1,4 @@
-import { Badge, Card, Field, Notice, Section, Segmented } from "@pressroom/components";
+import { Badge, Button, Card, Field, Notice, Section, Segmented } from "@pressroom/components";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { SaveContext, useHeaderSave } from "./headerSave";
@@ -152,9 +152,7 @@ export function MediaSettings({
 
           actions={
             stale ? (
-              <button type="button" onClick={() => void load()}>
-                Reload (discards these edits)
-              </button>
+              <Button onPress={() => void load()}>Reload (discards these edits)</Button>
             ) : undefined
           }
         >
@@ -408,9 +406,7 @@ export function MediaSettings({
                   )}
                 </div>
                 <div className="ss-edit-foot">
-                  <button type="button" onClick={() => cancel(i)}>
-                    Cancel
-                  </button>
+                  <Button onPress={() => cancel(i)}>Cancel</Button>
                   <button
                     type="button"
                     className="ss-edit"

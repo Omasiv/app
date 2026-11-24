@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import type { ActivityItem, CloneProgress as CloneStatus } from "@pressroom/bridge";
 
 const activityLabels: Record<string, string> = {
@@ -28,13 +29,7 @@ export function ActivityRow({
   return (
     <li>
       <time dateTime={item.at}>{item.at}</time>{" "}
-      {onOpen ? (
-        <button type="button" onClick={() => onOpen(item)}>
-          {label}
-        </button>
-      ) : (
-        <span>{label}</span>
-      )}
+      {onOpen ? <Button onPress={() => onOpen(item)}>{label}</Button> : <span>{label}</span>}
       {item.entry && <> {item.entry.path}</>}
       {item.files && item.files > 1 ? <> · {item.files} files</> : null}
     </li>

@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type SavedItemSummary } from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
@@ -133,9 +133,7 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
         {done && <Notice kind="success">{done}</Notice>}
         <div className="qs-f">
           <span className="ctl-muted grow">esc to close</span>
-          <button type="button" className="ctl-btn" onClick={close}>
-            Cancel
-          </button>
+          <Button onPress={close}>Cancel</Button>
           {busy ? (
             <button type="button" className="ctl-cta off" disabled>
               <Spinner />

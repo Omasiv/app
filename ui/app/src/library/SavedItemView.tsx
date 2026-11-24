@@ -239,9 +239,7 @@ export function SavedItemView({
               <b>Refetch failed:</b> {refetchError}
               {item.copy !== "none" && " Your earlier copy is kept."}
             </span>
-            <button type="button" className="lib-btn" onClick={() => void refetch()}>
-              Try again
-            </button>
+            <Button onPress={() => void refetch()}>Try again</Button>
           </p>
         )}
         {item.copy === "pasted" && !pasting && (
@@ -271,9 +269,7 @@ export function SavedItemView({
                   <button type="button" className="go" disabled={busy} onClick={addHighlight}>
                     + Add highlight <kbd>⌘E</kbd>
                   </button>
-                  <button type="button" onClick={copyAsQuote}>
-                    Copy as quote
-                  </button>
+                  <Button onPress={copyAsQuote}>Copy as quote</Button>
                 </div>
               )}
               <div
@@ -303,19 +299,13 @@ export function SavedItemView({
               />
             </label>
             <div className="lib-row-btns end">
-              <button
-                type="button"
-                className="lib-btn"
-                onClick={() => setPasting(false)}
-                disabled={busy}
-              >
+              <Button disabled={busy} onPress={() => setPasting(false)}>
                 Cancel
-              </button>
-              <button
-                type="button"
-                className="lib-btn primary"
+              </Button>
+              <Button
+                variant="primary"
                 disabled={busy || !pasted.trim()}
-                onClick={() =>
+                onPress={() =>
                   void run(async () => {
                     onChange(await bridge.updateSaved(item.id, { copyText: pasted }));
                     setPasting(false);
@@ -324,7 +314,7 @@ export function SavedItemView({
                 }
               >
                 Save copy
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}

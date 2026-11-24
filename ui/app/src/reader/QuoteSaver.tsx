@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import {
   forwardRef,
   useEffect,
@@ -155,16 +156,15 @@ export const QuoteSaver = forwardRef<
             }}
           />
           <div className="row">
-            <button
-              type="button"
-              className="ctl-btn sm"
-              onClick={() => {
+            <Button
+              size="small"
+              onPress={() => {
                 setNoting(null);
                 setNote("");
               }}
             >
               Cancel
-            </button>
+            </Button>
             <button type="submit" className="ctl-cta sm" disabled={busy}>
               Save quote <kbd>⌘↵</kbd>
             </button>

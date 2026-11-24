@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useState } from "react";
 import {
   errorText,
@@ -74,19 +74,10 @@ export function StorageForm({
       </label>
       {error && <Notice kind="error">{error}</Notice>}
       <div className="pr-form-actions">
-        {onCancel && (
-          <button type="button" onClick={onCancel}>
-            Cancel
-          </button>
-        )}
-        <button
-          type="button"
-          className="pr-primary"
-          disabled={!ready || busy}
-          onClick={() => void submit()}
-        >
+        {onCancel && <Button onPress={onCancel}>Cancel</Button>}
+        <Button variant="primary" disabled={!ready || busy} onPress={() => void submit()}>
           Add storage
-        </button>
+        </Button>
       </div>
     </fieldset>
   );

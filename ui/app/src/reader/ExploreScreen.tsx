@@ -230,9 +230,9 @@ function Collection({
         </div>
         <h2>This list can't be opened</h2>
         <p role="alert">{error}</p>
-        <button type="button" className="ctl-cta" onClick={() => load(true)}>
+        <Button variant="primary" onPress={() => load(true)}>
           Try again
-        </button>
+        </Button>
       </div>
     );
   }
@@ -410,14 +410,9 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
             <span className="ex-grow">
               {category}: {inCat.length} feeds, {inCat.length - left.length} already followed.
             </span>
-            <button
-              type="button"
-              className="ctl-btn"
-              disabled={!!busy}
-              onClick={() => void followMany(left, category)}
-            >
+            <Button disabled={!!busy} onPress={() => void followMany(left, category)}>
               Follow all {left.length} in {category}
-            </button>
+            </Button>
           </div>
         )}
         {notice && <Notice kind="info">{notice}</Notice>}
@@ -430,11 +425,7 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
                 feeds. Try a shorter word, or paste the site's address into Add feed.
               </p>
             )}
-            {q && (
-              <button type="button" className="ctl-btn" onClick={() => setQ("")}>
-                Clear search
-              </button>
-            )}
+            {q && <Button onPress={() => setQ("")}>Clear search</Button>}
           </div>
         )}
         {shown.slice(0, limit).map((r) => (
@@ -480,18 +471,18 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
               <div className="ex-ferr" role="alert">
                 <Icon name="warn" />
                 <span>{errors[r.id]}</span>
-                <button type="button" className="ctl-btn sm" onClick={() => void followOne(r)}>
+                <Button size="small" onPress={() => void followOne(r)}>
                   Try again
-                </button>
+                </Button>
               </div>
             )}
           </div>
         ))}
         {shown.length > limit && (
           <div className="ex-more">
-            <button type="button" className="ctl-btn" onClick={() => setLimit((n) => n + SHOWN)}>
+            <Button onPress={() => setLimit((n) => n + SHOWN)}>
               Show more ({(shown.length - limit).toLocaleString()} left)
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -508,17 +499,14 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
             />
           </label>
           <span className="ex-grow" />
-          <button type="button" className="ctl-btn" onClick={() => setPicked(new Set())}>
-            Clear
-          </button>
-          <button
-            type="button"
-            className="ctl-cta"
+          <Button onPress={() => setPicked(new Set())}>Clear</Button>
+          <Button
+            variant="primary"
             disabled={!!busy}
-            onClick={() => void followMany(chosen, folder)}
+            onPress={() => void followMany(chosen, folder)}
           >
             Follow {chosen.length} selected
-          </button>
+          </Button>
         </div>
       )}
     </>

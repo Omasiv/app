@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
-import { Card, Field, Notice, Section, toast } from "@pressroom/components";
+import { Button, Card, Field, Notice, Section, toast } from "@pressroom/components";
 import { SIGN_HELP, SIGN_LABEL, folderGone } from "./words";
 
 /** Settings > General for a local site: its folder, branch and signing; relocating a moved folder. */
@@ -46,11 +46,7 @@ export function LocalSiteSection({
         <Notice
           kind="warn"
 
-          actions={
-            <button type="button" onClick={() => void relocate()}>
-              Choose the folder
-            </button>
-          }
+          actions={<Button onPress={() => void relocate()}>Choose the folder</Button>}
         >
           {folderGone(site)}
         </Notice>

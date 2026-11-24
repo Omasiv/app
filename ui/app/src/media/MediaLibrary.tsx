@@ -1,4 +1,4 @@
-import { Notice, toast } from "@pressroom/components";
+import { Button, Notice, toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -411,9 +411,7 @@ export function MediaLibrary({
                       <b>“{t.target}” isn't listed yet.</b> It has no fixed folder, so showing its
                       files means reading the whole bucket.
                     </span>
-                    <button type="button" onClick={() => listBucket(t.target)}>
-                      List the bucket
-                    </button>
+                    <Button onPress={() => listBucket(t.target)}>List the bucket</Button>
                   </>
                 ) : (
                   <span>
@@ -434,9 +432,9 @@ export function MediaLibrary({
                 </b>{" "}
                 {missing === 1 ? "It is" : "They are"} referenced but not in the repository.
               </span>
-              <button type="button" onClick={() => setMissingOnly(true)}>
+              <Button onPress={() => setMissingOnly(true)}>
                 Show {missing === 1 ? "it" : "them"}
-              </button>
+              </Button>
             </div>
           )}
           {large > 0 && !largeOnly && (
@@ -451,9 +449,7 @@ export function MediaLibrary({
                 </b>{" "}
                 Big images slow pages down; resize or compress {large === 1 ? "it" : "them"}.
               </span>
-              <button type="button" onClick={() => setLargeOnly(true)}>
-                Show {large === 1 ? "it" : "them"}
-              </button>
+              <Button onPress={() => setLargeOnly(true)}>Show {large === 1 ? "it" : "them"}</Button>
             </div>
           )}
           <div className="md-bar">
@@ -1097,18 +1093,15 @@ function MediaPanel({
         </div>
         <span style={{ flex: 1 }} />
         {editable && (
-          <button
-            type="button"
+          <Button
             disabled={!online}
             title={offTip ?? "Convert, crop, resize, add a background"}
-            onClick={() => onEdit(item)}
+            onPress={() => onEdit(item)}
           >
             Edit image
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
+        <Button onPress={onClose}>Close</Button>
         <button
           type="button"
           className="md-primary"

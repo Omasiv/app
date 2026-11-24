@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useId } from "react";
 import type { TermCount } from "@pressroom/bridge";
 
@@ -52,14 +52,13 @@ export function MergeDialog({
       )}
       {incomplete && <p className="pr-merge-warn">The published term scan is incomplete.</p>}
       {error && <Notice kind="error">{error}</Notice>}
-      <button
-        type="button"
-        className="pr-primary"
+      <Button
+        variant="primary"
         disabled={!valid || !!incomplete || !!busy || blocked.size > 0}
-        onClick={() => onConfirm({ sources, target, base })}
+        onPress={() => onConfirm({ sources, target, base })}
       >
         {action}
-      </button>
+      </Button>
     </section>
   );
 }

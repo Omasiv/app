@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Badge,
+  Button,
   Card,
   Field as SettingField,
   NavIcon,
@@ -359,9 +360,9 @@ function FieldsEditor({
         );
       })}
       <div className="ss-add-field">
-        <button type="button" onClick={() => onChange([...fields, { name: "", type: "string" }])}>
+        <Button onPress={() => onChange([...fields, { name: "", type: "string" }])}>
           Add field
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -664,12 +665,10 @@ export function Collections({
           </div>
           <div className="ss-panel-foot">
             <span className="ss-hint">Saving commits pressroom.yml straight to {site.branch}.</span>
-            <button type="button" onClick={() => closePanel(true)}>
-              Cancel
-            </button>
-            <button type="button" className="pr-primary" onClick={() => closePanel(false)}>
+            <Button onPress={() => closePanel(true)}>Cancel</Button>
+            <Button variant="primary" onPress={() => closePanel(false)}>
               {snapshot === null ? "Add collection" : "Done"}
-            </button>
+            </Button>
           </div>
         </aside>,
         document.body,
@@ -688,9 +687,7 @@ export function Collections({
 
           actions={
             stale ? (
-              <button type="button" onClick={() => void load()}>
-                Reload (discards these edits)
-              </button>
+              <Button onPress={() => void load()}>Reload (discards these edits)</Button>
             ) : undefined
           }
         >

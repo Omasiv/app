@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useState } from "react";
 import type { Bridge, ImageLocation, MediaItem, SaveResult } from "@pressroom/bridge";
 import { PickFromMedia } from "./MediaGrid";
@@ -53,9 +54,7 @@ export function FixImage({
               .finally(() => setBusy(false));
           }}
         />
-        <button type="button" onClick={onCancel}>
-          Cancel
-        </button>
+        <Button onPress={onCancel}>Cancel</Button>
       </fieldset>
     </section>
   );

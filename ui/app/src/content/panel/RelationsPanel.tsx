@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import type { Bridge, EntryRef, Field, Option } from "@pressroom/bridge";
 
@@ -92,13 +92,12 @@ export function RelationsPanel({ bridge, siteId, fields, values, onOpen }: Relat
                   return (
                     <li key={v}>
                       {r.kind === "relation" && !missing ? (
-                        <button
-                          type="button"
+                        <Button
                           aria-label={`Open ${hit?.label ?? v}`}
-                          onClick={() => onOpen({ collection: r.field.to ?? "", path: v })}
+                          onPress={() => onOpen({ collection: r.field.to ?? "", path: v })}
                         >
                           {hit?.label ?? v}
-                        </button>
+                        </Button>
                       ) : (
                         <span>{hit?.label ?? v}</span>
                       )}

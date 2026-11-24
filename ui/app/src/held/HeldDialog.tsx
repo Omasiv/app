@@ -21,22 +21,14 @@ function Row({ h, held }: { h: HeldChange; held: UseHeld }) {
       {h.blocked?.length ? (
         <span className="pr-held-actions">
           <span className="pr-held-state">Changed elsewhere</span>
-          <button type="button" onClick={() => void held.resolve(h.rev, "mine")}>
-            Keep mine
-          </button>
-          <button type="button" onClick={() => void held.resolve(h.rev, "theirs")}>
-            Use theirs
-          </button>
+          <Button onPress={() => void held.resolve(h.rev, "mine")}>Keep mine</Button>
+          <Button onPress={() => void held.resolve(h.rev, "theirs")}>Use theirs</Button>
         </span>
       ) : (
         <span className="pr-held-actions">
-          <button
-            type="button"
-            aria-label={`Discard ${what(h)}`}
-            onClick={() => void held.discard(h.rev)}
-          >
+          <Button aria-label={`Discard ${what(h)}`} onPress={() => void held.discard(h.rev)}>
             Discard
-          </button>
+          </Button>
         </span>
       )}
     </li>

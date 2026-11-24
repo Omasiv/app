@@ -1,4 +1,4 @@
-import { Notice, toast } from "@pressroom/components";
+import { Button, Notice, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { SignIn } from "../onboarding/SignIn";
 import {
@@ -130,12 +130,8 @@ export function GithubAccounts({
         </div>
       ) : (
         <>
-          <button type="button" className="pr-add-row" onClick={onAdd}>
-            + Add GitHub account
-          </button>
-          <button type="button" className="pr-add-row" onClick={() => setGitlab(true)}>
-            + Add GitLab account
-          </button>
+          <Button onPress={onAdd}>+ Add GitHub account</Button>
+          <Button onPress={() => setGitlab(true)}>+ Add GitLab account</Button>
         </>
       )}
     </div>

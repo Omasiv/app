@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import type { EntryRef, MediaItem, MediaTargetStatus, MediaVersion } from "@pressroom/bridge";
 import { formatOf, formatSize, mediaName } from "./mediaFacts";
 
@@ -70,21 +70,14 @@ export function MediaDetail({
       )}
       {onPreview &&
         (item.source === "s3" ? (
-          <button type="button" className="md-btn" onClick={() => onPreview(item)}>
-            Preview asset
-          </button>
+          <Button onPress={() => onPreview(item)}>Preview asset</Button>
         ) : (
           item.versions
             .filter((version) => !version.deleted)
             .map((version) => (
-              <button
-                type="button"
-                className="md-btn"
-                key={version.draft ?? version.rev}
-                onClick={() => onPreview(item, version)}
-              >
+              <Button key={version.draft ?? version.rev} onPress={() => onPreview(item, version)}>
                 {version.draft ? `Preview draft ${version.draft}` : "Preview published asset"}
-              </button>
+              </Button>
             ))
         ))}
       {gaps.map((status) => (

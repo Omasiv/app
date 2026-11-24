@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useEffect, useRef } from "react";
 import type { Bridge } from "@pressroom/bridge";
 import type { AddJob } from "./addJob";
@@ -119,30 +120,18 @@ export function AddingStep({
         <span>
           {job.status === "running" && (
             <>
-              {onBackground && (
-                <button type="button" onClick={onBackground}>
-                  Keep using the app
-                </button>
-              )}
-              <button type="button" onClick={onCancel}>
-                Cancel
-              </button>
+              {onBackground && <Button onPress={onBackground}>Keep using the app</Button>}
+              <Button onPress={onCancel}>Cancel</Button>
             </>
           )}
-          {(failed || cancelled) && (
-            <button type="button" onClick={onBack}>
-              Back
-            </button>
-          )}
+          {(failed || cancelled) && <Button onPress={onBack}>Back</Button>}
           {failed && f?.kind === "not-installed" && f.installUrl && (
-            <button type="button" onClick={() => void bridge.openUrl(f.installUrl!)}>
-              Install ↗
-            </button>
+            <Button onPress={() => void bridge.openUrl(f.installUrl!)}>Install ↗</Button>
           )}
           {(failed || cancelled) && (
-            <button type="button" className="pr-primary" onClick={onRetry}>
+            <Button variant="primary" onPress={onRetry}>
               Try again
-            </button>
+            </Button>
           )}
         </span>
       </div>

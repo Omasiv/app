@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useState } from "react";
 import type { Bridge } from "@pressroom/bridge";
 import { destinationFor } from "../crosspost";
@@ -26,9 +27,7 @@ export function CatchUp({
             : `Send ${name} the entries it never got. You review the list first, and posts go out slowly.`}
         </span>
       </span>
-      <button type="button" className="ow-btn" onClick={() => setOpen(true)}>
-        Catch up…
-      </button>
+      <Button onPress={() => setOpen(true)}>Catch up…</Button>
       {open && (
         <BulkReview
           bridge={bridge}

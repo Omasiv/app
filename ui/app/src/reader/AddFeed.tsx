@@ -1,4 +1,4 @@
-import { Badge, Notice } from "@pressroom/components";
+import { Badge, Button, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type FeedCandidate, type Subscription } from "@pressroom/bridge";
 import { FeedTile } from "./FeedTile";
@@ -213,11 +213,7 @@ export function AddFeed({
             </button>
           </span>
         )}
-        {onCancel && (
-          <button type="button" className="ctl-btn" onClick={onCancel}>
-            Cancel
-          </button>
-        )}
+        {onCancel && <Button onPress={onCancel}>Cancel</Button>}
         <button type="submit" className="ctl-cta" disabled={busy || !input.trim()}>
           {busy ? (
             <>
@@ -264,15 +260,14 @@ function FoundList({
           {followed.has(c.url) ? (
             <Badge state="published">Following</Badge>
           ) : (
-            <button
-              type="button"
-              className="ctl-btn sm"
+            <Button
+              size="small"
               disabled={busy}
-              onClick={() => onFollow(c)}
               aria-label={`Follow ${c.title || c.url}`}
+              onPress={() => onFollow(c)}
             >
               Follow
-            </button>
+            </Button>
           )}
         </li>
       ))}

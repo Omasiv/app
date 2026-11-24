@@ -1,4 +1,4 @@
-import { Badge, Notice } from "@pressroom/components";
+import { Badge, Button, Notice } from "@pressroom/components";
 import { useState } from "react";
 import type { SiteSummary } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
@@ -149,9 +149,7 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
       <div className="as-actions as-split">
         <small>Adding downloads a copy. Nothing in the repository changes.</small>
         <span>
-          <button type="button" onClick={onBack}>
-            Back
-          </button>
+          <Button onPress={onBack}>Back</Button>
           <button type="submit" className="pr-primary" disabled={!can}>
             Add site <kbd>↵</kbd>
           </button>

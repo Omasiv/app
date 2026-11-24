@@ -146,9 +146,7 @@ export function SelectionBar({
   return (
     <div className="md-hud" role="toolbar" aria-label="Selection">
       <b>{count} selected</b>
-      <button type="button" onClick={onCopy}>
-        Copy paths
-      </button>
+      <Button onPress={onCopy}>Copy paths</Button>
       <button
         type="button"
         className="d"

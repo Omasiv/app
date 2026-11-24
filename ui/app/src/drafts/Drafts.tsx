@@ -127,21 +127,16 @@ export function Drafts({
             return (
               <li key={d.draft.name} className="pr-draft-row">
                 {d.collection ? (
-                  <button type="button" onClick={() => onOpen(d.draft.entry)}>
-                    {inner}
-                  </button>
+                  <Button onPress={() => onOpen(d.draft.entry)}>{inner}</Button>
                 ) : d.file && onOpenFile ? (
-                  <button type="button" onClick={() => onOpenFile(d.file!)}>
-                    {inner}
-                  </button>
+                  <Button onPress={() => onOpenFile(d.file!)}>{inner}</Button>
                 ) : (
                   <div className="pr-entry-static">{inner}</div>
                 )}
                 <span className="pr-row-actions">
-                  <button
-                    type="button"
+                  <Button
                     disabled={!!busy}
-                    onClick={() =>
+                    onPress={() =>
                       d.collection
                         ? setReviewing(d.draft)
                         : void act(
@@ -156,10 +151,10 @@ export function Drafts({
                     }
                   >
                     Publish
-                  </button>
-                  <button type="button" disabled={!!busy} onClick={() => setDiscarding(d.draft)}>
+                  </Button>
+                  <Button disabled={!!busy} onPress={() => setDiscarding(d.draft)}>
                     Discard
-                  </button>
+                  </Button>
                 </span>
               </li>
             );

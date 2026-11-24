@@ -101,7 +101,7 @@ export function PointTo({ bridge, siteId, link, onPick, onCancel }: PointToProps
         {headingMode
           ? shownHeadings.map((h) => (
               <li key={h}>
-                <button type="button" onClick={() => onPick({ heading: h })}>{`#${h}`}</button>
+                <Button onPress={() => onPick({ heading: h })}>{`#${h}`}</Button>
               </li>
             ))
           : shownEntries.slice(0, MAX_SHOWN).map((e) => (

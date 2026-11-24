@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import type { DraftCheck, DraftIssue, EntryRef } from "@pressroom/bridge";
 import { Spinner } from "../../loading";
 
@@ -49,17 +49,16 @@ export function FixFirstList({ check, error, onOpen }: FixFirstListProps) {
               <li key={`${i.check}-${i.line ?? 0}-${k}`}>
                 {i.url && <code>{i.url}</code>}
                 <span>{i.detail}</span>
-                <button
-                  type="button"
+                <Button
                   aria-label={
                     i.line
                       ? `Open ${i.title} at line ${i.line}`
                       : `Open ${i.title} to fix the ${WHAT[i.check]}`
                   }
-                  onClick={() => onOpen(i.ref, i.line)}
+                  onPress={() => onOpen(i.ref, i.line)}
                 >
                   {i.line ? `Line ${i.line}` : "Open"}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

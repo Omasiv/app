@@ -700,9 +700,9 @@ export function ReaderScreen({
             follow is saved to your reader repository.
           </p>
           <AddFeed bridge={bridge} folders={[]} first onAdded={reload} />
-          <button type="button" className="ctl-btn sm" onClick={() => setManaging(true)}>
+          <Button size="small" onPress={() => setManaging(true)}>
             Import OPML…
-          </button>
+          </Button>
         </section>
       </section>
     );
@@ -728,18 +728,11 @@ export function ReaderScreen({
               : `Nothing unread across ${sources.length} feed${sources.length === 1 ? "" : "s"}.`}
           </p>
           {all ? (
-            <button
-              type="button"
-              className="ctl-btn"
-              disabled={busy}
-              onClick={() => void refresh()}
-            >
+            <Button disabled={busy} onPress={() => void refresh()}>
               Refresh
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="ctl-btn" onClick={() => onView(true)}>
-              Show all items
-            </button>
+            <Button onPress={() => onView(true)}>Show all items</Button>
           )}
         </section>
       ) : (
@@ -1181,13 +1174,9 @@ export function ReaderScreen({
             <Icon name="next" />
           </button>
           <span className="rd-readsep" aria-hidden="true" />
-          <button
-            type="button"
-            disabled={!nextUnread}
-            onClick={() => nextUnread && onOpen(nextUnread.id)}
-          >
+          <Button disabled={!nextUnread} onPress={() => nextUnread && onOpen(nextUnread.id)}>
             Next unread
-          </button>
+          </Button>
           <button
             type="button"
             aria-pressed={detail.read}
@@ -1210,27 +1199,21 @@ export function ReaderScreen({
       {selecting && picked.size > 0 && (
         <div role="toolbar" aria-label="Selection" className="pr-selection">
           <strong>{picked.size} selected</strong>
-          <button
-            type="button"
+          <Button
             disabled={busy}
-            onClick={() => setPicked(allPicked ? new Set() : new Set((items ?? []).map(keyOf)))}
+            onPress={() => setPicked(allPicked ? new Set() : new Set((items ?? []).map(keyOf)))}
           >
             {allPicked ? "Select none" : "Select all"}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            className="pr-primary"
-            onClick={() => void bulk(true)}
-          >
+          </Button>
+          <Button variant="primary" disabled={busy} onPress={() => void bulk(true)}>
             Mark read
-          </button>
-          <button type="button" disabled={busy} onClick={() => void bulk(false)}>
+          </Button>
+          <Button disabled={busy} onPress={() => void bulk(false)}>
             Mark unread
-          </button>
-          <button type="button" disabled={busy} onClick={() => void bulkSave()}>
+          </Button>
+          <Button disabled={busy} onPress={() => void bulkSave()}>
             Save to Library
-          </button>
+          </Button>
           <button type="button" aria-label="Clear selection" onClick={clearPicks}>
             Clear <kbd>esc</kbd>
           </button>

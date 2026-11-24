@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useRef, type KeyboardEvent } from "react";
 import type { SiteStats } from "@pressroom/bridge";
 import { attention, repoOf, type SiteGroup, type SortKey } from "./homeModel";
@@ -176,18 +177,18 @@ export function SitesPane(p: SitesPaneProps) {
                 <span className="hm-prog">
                   <i />
                 </span>
-                <button type="button" className="ctl-btn sm" onClick={p.adding.onCancel}>
+                <Button size="small" onPress={p.adding.onCancel}>
                   Cancel
-                </button>
+                </Button>
               </>
             ) : (
               <>
                 <span role="alert" className="hm-muted">
                   {p.adding.failure ?? "Couldn't add the site"}
                 </span>
-                <button type="button" className="ctl-btn sm" onClick={p.adding.onDismiss}>
+                <Button size="small" onPress={p.adding.onDismiss}>
                   Dismiss
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -313,9 +314,9 @@ export function SitesPane(p: SitesPaneProps) {
         {p.query && (
           <p className="hm-muted hm-clear">
             {matches} of {p.total} match “{p.query}”.{" "}
-            <button type="button" className="ctl-btn sm" onClick={() => p.onQuery("")}>
+            <Button size="small" onPress={() => p.onQuery("")}>
               Clear filter
-            </button>
+            </Button>
           </p>
         )}
       </div>

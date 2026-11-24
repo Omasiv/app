@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Button, toast } from "@pressroom/components";
 import { useContext, useEffect } from "react";
 import {
   isRouteErrorResponse,
@@ -61,36 +61,25 @@ export function RouteError({ whole = false }: { whole?: boolean }) {
         </p>
         <div className="pr-crash-acts">
           {whole ? (
-            <button type="button" className="primary" onClick={reload}>
+            <Button variant="primary" onPress={reload}>
               Reload the app
-            </button>
+            </Button>
           ) : (
             <>
-              <button type="button" className="primary" onClick={retry}>
+              <Button variant="primary" onPress={retry}>
                 Try again
-              </button>
-              {location.key !== "default" && (
-                <button type="button" onClick={() => navigate(-1)}>
-                  Go back
-                </button>
-              )}
+              </Button>
+              {location.key !== "default" && <Button onPress={() => navigate(-1)}>Go back</Button>}
               {siteId && !location.pathname.endsWith("/overview") ? (
-                <button
-                  type="button"
-                  onClick={() => navigate(`/sites/${encodeURIComponent(siteId)}/overview`)}
-                >
+                <Button onPress={() => navigate(`/sites/${encodeURIComponent(siteId)}/overview`)}>
                   Site overview
-                </button>
+                </Button>
               ) : (
                 location.pathname !== "/home" && (
-                  <button type="button" onClick={() => navigate("/home")}>
-                    Home
-                  </button>
+                  <Button onPress={() => navigate("/home")}>Home</Button>
                 )
               )}
-              <button type="button" onClick={reload}>
-                Reload the app
-              </button>
+              <Button onPress={reload}>Reload the app</Button>
             </>
           )}
         </div>
@@ -98,9 +87,7 @@ export function RouteError({ whole = false }: { whole?: boolean }) {
           <details className="pr-crash-detail">
             <summary>Details</summary>
             <pre>{detail}</pre>
-            <button type="button" onClick={copy}>
-              Copy details
-            </button>
+            <Button onPress={copy}>Copy details</Button>
           </details>
         )}
       </div>

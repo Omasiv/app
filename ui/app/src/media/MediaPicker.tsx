@@ -243,9 +243,7 @@ export function MediaPicker({
         <button type="button" onClick={onUpload}>
           <Busy busy={!!attachment} busyLabel="Upload a file…" label="Upload a new image…" />
         </button>
-        <button type="button" onClick={onClose}>
-          Cancel
-        </button>
+        <Button onPress={onClose}>Cancel</Button>
       </div>
     </Dialog>
   );

@@ -36,36 +36,25 @@ function Row({
           </a>
         )}
         {job.state === "failed" && (
-          <button
-            type="button"
-            onClick={() => void outbox.act((b, s) => b.retryOutbox(s, [job.id]))}
-          >
+          <Button onPress={() => void outbox.act((b, s) => b.retryOutbox(s, [job.id]))}>
             Retry
-          </button>
+          </Button>
         )}
         {job.state === "signedout" && (
           <>
-            {onOpenServices && (
-              <button type="button" onClick={onOpenServices}>
-                Sign in
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => void outbox.act((b, s) => b.retryOutbox(s, [job.id]))}
-            >
+            {onOpenServices && <Button onPress={onOpenServices}>Sign in</Button>}
+            <Button onPress={() => void outbox.act((b, s) => b.retryOutbox(s, [job.id]))}>
               Retry
-            </button>
+            </Button>
           </>
         )}
         {job.state !== "sending" && job.state !== "posted" && (
-          <button
-            type="button"
+          <Button
             aria-label={`Remove ${job.title || job.path} from the Outbox`}
-            onClick={() => void outbox.act((b, s) => b.discardOutboxJob(s, job.id))}
+            onPress={() => void outbox.act((b, s) => b.discardOutboxJob(s, job.id))}
           >
             Remove
-          </button>
+          </Button>
         )}
       </span>
     </li>
@@ -101,28 +90,25 @@ export function OutboxDialog({ outbox, onClose, onOpenServices }: OutboxDialogPr
         <>
           <div role="toolbar" aria-label="Outbox actions" className="pr-outbox-bar">
             {o.running && !o.stopped && (
-              <button type="button" onClick={() => void outbox.act((b, s) => b.stopOutbox(s))}>
-                Stop
-              </button>
+              <Button onPress={() => void outbox.act((b, s) => b.stopOutbox(s))}>Stop</Button>
             )}
             {o.stopped && (
-              <button
-                type="button"
-                className="pr-primary"
-                onClick={() => void outbox.act((b, s) => b.resumeOutbox(s))}
+              <Button
+                variant="primary"
+                onPress={() => void outbox.act((b, s) => b.resumeOutbox(s))}
               >
                 Resume
-              </button>
+              </Button>
             )}
             {failed > 0 && (
-              <button type="button" onClick={() => void outbox.act((b, s) => b.retryOutbox(s))}>
+              <Button onPress={() => void outbox.act((b, s) => b.retryOutbox(s))}>
                 Retry {failed} failed
-              </button>
+              </Button>
             )}
             {finished && (
-              <button type="button" onClick={() => void outbox.act((b, s) => b.clearOutbox(s))}>
+              <Button onPress={() => void outbox.act((b, s) => b.clearOutbox(s))}>
                 Clear finished
-              </button>
+              </Button>
             )}
           </div>
           <ul className="pr-outbox-list" aria-label="Queued posts">

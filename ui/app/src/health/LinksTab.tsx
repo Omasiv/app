@@ -140,21 +140,18 @@ export function LinksTab({
                     </span>
                     <span className="pr-row-actions">
                       {rowActions?.(l)}
-                      <button type="button" onClick={() => onOpen(l.ref, l.bodyLine)}>
-                        Open at line
-                      </button>
-                      <button
-                        type="button"
+                      <Button onPress={() => onOpen(l.ref, l.bodyLine)}>Open at line</Button>
+                      <Button
                         disabled={l.kind === "external" && !online}
                         title={
                           l.kind === "external" && !online
                             ? "Checking an external link needs a connection"
                             : undefined
                         }
-                        onClick={() => onRecheck(l)}
+                        onPress={() => onRecheck(l)}
                       >
                         Recheck
-                      </button>
+                      </Button>
                       <button
                         type="button"
                         className="pr-ghost"

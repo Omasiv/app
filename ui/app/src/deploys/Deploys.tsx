@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Button, toast } from "@pressroom/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -180,9 +180,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
               ? ` Showing the list from ${timeAgo(new Date(loadedAt).toISOString(), now())}.`
               : ""}
           </div>
-          <button type="button" className="dp-btn" onClick={onSettings}>
-            Open Settings
-          </button>
+          <Button onPress={onSettings}>Open Settings</Button>
         </div>
       )}
       {!h && !error && <Spinner label="Loading" />}
@@ -194,9 +192,9 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
             This site isn't linked to a hosting project on this device, so there are no builds to
             show. Linking is per device and only reads build status.
           </p>
-          <button type="button" className="dp-cta" onClick={onSettings}>
+          <Button variant="primary" onPress={onSettings}>
             Link a host in Settings
-          </button>
+          </Button>
         </section>
       )}
       {h?.linked && h.runs.length === 0 && (
@@ -317,11 +315,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                     <span className="dp-spacer" />
                     {loaded && loaded.lines.length > 0 && (
                       <>
-                        {err && (
-                          <button type="button" className="dp-btn" onClick={jump}>
-                            Jump to error
-                          </button>
-                        )}
+                        {err && <Button onPress={jump}>Jump to error</Button>}
                         <button
                           type="button"
                           className="dp-btn"
@@ -330,13 +324,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                         >
                           Wrap lines
                         </button>
-                        <button
-                          type="button"
-                          className="dp-btn"
-                          onClick={() => copy(sel.id, loaded)}
-                        >
-                          Copy log
-                        </button>
+                        <Button onPress={() => copy(sel.id, loaded)}>Copy log</Button>
                       </>
                     )}
                   </div>
@@ -366,9 +354,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                       <div className="dp-grow">
                         <b>The log didn't load.</b> {log.error} The build itself is unaffected.
                       </div>
-                      <button type="button" className="dp-btn" onClick={() => fetchLog(sel.id)}>
-                        Load again
-                      </button>
+                      <Button onPress={() => fetchLog(sel.id)}>Load again</Button>
                     </div>
                   )}
                   {loaded && loaded.lines.length === 0 && (

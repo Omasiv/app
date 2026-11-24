@@ -209,9 +209,9 @@ export function FileScreen({
           !doc.readOnly && (
             <>
               {onDraft && (
-                <button type="button" onClick={() => setConfirm(true)} disabled={busy}>
+                <Button disabled={busy} onPress={() => setConfirm(true)}>
                   Discard draft
-                </button>
+                </Button>
               )}
               <button
                 type="button"
@@ -223,15 +223,14 @@ export function FileScreen({
                 <Busy busy={!!busy} busyLabel="Saving…" label="Save draft" />
               </button>
               {onDraft && (
-                <button
-                  type="button"
-                  className="pr-primary"
-                  onClick={publish}
+                <Button
+                  variant="primary"
                   disabled={dirty || busy}
                   title={dirty ? "Save first" : "Publish this draft"}
+                  onPress={publish}
                 >
                   Publish
-                </button>
+                </Button>
               )}
             </>
           )
@@ -244,11 +243,7 @@ export function FileScreen({
       {error && (
         <Notice kind="error">
           <p>{error}</p>
-          {stale && (
-            <button type="button" onClick={() => void load()}>
-              Reload (discards your changes)
-            </button>
-          )}
+          {stale && <Button onPress={() => void load()}>Reload (discards your changes)</Button>}
         </Notice>
       )}
       {diverged && (

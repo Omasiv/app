@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type LocalFolder, type SiteSummary } from "@pressroom/bridge";
 import { LoadingLine } from "../loading";
@@ -116,18 +116,15 @@ export function LocalFolderStep({
       )}
       <div className="as-actions">
         {probe && !why && (
-          <button
-            type="button"
-            className="pr-primary"
+          <Button
+            variant="primary"
             disabled={busy || liveBad || !name.trim()}
-            onClick={() => void add()}
+            onPress={() => void add()}
           >
             Add site
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={onBack}>
-          Back
-        </button>
+        <Button onPress={onBack}>Back</Button>
       </div>
     </section>
   );

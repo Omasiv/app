@@ -303,12 +303,7 @@ export function Health({
   const rowActions = (l: Link) => {
     if (fixed.has(linkKey(l))) return null;
     if (l.status === "moved" && l.to)
-      return (
-        <button
-          type="button"
-          onClick={() => void fix(l, { new: l.to })}
-        >{`Update to ${l.to}`}</button>
-      );
+      return <Button onPress={() => void fix(l, { new: l.to })}>{`Update to ${l.to}`}</Button>;
     if (l.kind === "internal" && (l.status === "broken" || (l.status === "anchor" && l.target))) {
       const hint = suggestion(l, entries, headingsOf);
       return (
@@ -318,22 +313,19 @@ export function Health({
               {hint.label}
             </button>
           )}
-          <button type="button" onClick={() => setPointing(l)}>
-            Point to…
-          </button>
+          <Button onPress={() => setPointing(l)}>Point to…</Button>
         </>
       );
     }
     if (l.kind === "external" && l.status === "broken")
       return (
-        <button
-          type="button"
+        <Button
           disabled={!online}
           title={online ? undefined : "Asking the Wayback Machine needs a connection"}
-          onClick={() => void wayback(l)}
+          onPress={() => void wayback(l)}
         >
           Use Wayback copy
-        </button>
+        </Button>
       );
     return null;
   };
@@ -411,12 +403,7 @@ export function Health({
     setTab(next);
     setFocusTab(next);
   };
-  const open = (i: HealthIssue) =>
-    i.ref && (
-      <button type="button" onClick={() => onOpen(i.ref!)}>
-        Open
-      </button>
-    );
+  const open = (i: HealthIssue) => i.ref && <Button onPress={() => onOpen(i.ref!)}>Open</Button>;
   const list = (issues: HealthIssue[], extra?: (i: HealthIssue) => React.ReactNode) =>
     issues.map((i, n) => (
       <li key={`${i.check}-${i.file ?? i.ref?.path ?? i.draft?.name}-${n}`} className="pr-hl-row">
@@ -428,12 +415,9 @@ export function Health({
         <span className="pr-row-actions">
           {open(i)}
           {i.draft && (
-            <button
-              type="button"
-              onClick={() => setDiscarding({ draft: i.draft!, title: i.title })}
-            >
+            <Button onPress={() => setDiscarding({ draft: i.draft!, title: i.title })}>
               Discard
-            </button>
+            </Button>
           )}
         </span>
       </li>
@@ -470,9 +454,7 @@ export function Health({
         <span className="pr-hl-detail">{`Used in ${n} ${n === 1 ? "entry" : "entries"}`}</span>
         {i.usedBy.map((r) => {
           const name = r.path.split("/").pop() ?? r.path;
-          return (
-            <button key={r.path} type="button" onClick={() => onOpen(r)}>{`Open ${name}`}</button>
-          );
+          return <Button key={r.path} onPress={() => onOpen(r)}>{`Open ${name}`}</Button>;
         })}
       </>
     );
@@ -529,14 +511,9 @@ export function Health({
         title="Health"
         info={tabBar}
         actions={
-          <button
-            type="button"
-            className="pr-primary"
-            onClick={() => setRun((n) => n + 1)}
-            disabled={running}
-          >
+          <Button variant="primary" disabled={running} onPress={() => setRun((n) => n + 1)}>
             Run check
-          </button>
+          </Button>
         }
       />
       {running && <Spinner label="Checking the site" />}

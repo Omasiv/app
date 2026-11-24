@@ -303,9 +303,9 @@ export function CrossPostPanel({
     <Notice
       kind="warn"
       actions={
-        <button type="button" disabled={busy || !online} onClick={() => void run(onTurnOff)}>
+        <Button disabled={busy || !online} onPress={() => void run(onTurnOff)}>
           Turn off {name} posting
-        </button>
+        </Button>
       }
     >
       This site's {name} settings are invalid, so nothing is posted: {invalid}
@@ -318,11 +318,7 @@ export function CrossPostPanel({
         {invalidNote}
         <Notice
           kind="warn"
-          actions={
-            <button type="button" onClick={onOpenServices}>
-              Sign in in Settings › Services
-            </button>
-          }
+          actions={<Button onPress={onOpenServices}>Sign in in Settings › Services</Button>}
         >
           {noAccount} Sign in once in Settings, then pick it here.
         </Notice>
@@ -342,11 +338,7 @@ export function CrossPostPanel({
       {signedOutAs && (
         <Notice
           kind="warn"
-          actions={
-            <button type="button" onClick={onOpenServices}>
-              Sign in in Settings › Services
-            </button>
-          }
+          actions={<Button onPress={onOpenServices}>Sign in in Settings › Services</Button>}
         >
           Sign in as {signedOutAs} to post from this device.
         </Notice>
@@ -675,18 +667,14 @@ export function CrossPostPanel({
           {dirty ? "Unsaved changes. " : ""}Saved to the site's settings file.
         </span>
         {on && (
-          <button type="button" className="ow-turnoff" onClick={() => setConfirmOff(true)}>
+          <Button variant="danger" onPress={() => setConfirmOff(true)}>
             Turn off
-          </button>
+          </Button>
         )}
-        {dirty && (
-          <button type="button" onClick={() => setForm(start)}>
-            Discard
-          </button>
-        )}
-        <button type="submit" className="pr-primary" disabled={busy || !online || !dirty}>
+        {dirty && <Button onPress={() => setForm(start)}>Discard</Button>}
+        <Button variant="primary" type="submit" disabled={busy || !online || !dirty}>
           Save
-        </button>
+        </Button>
       </div>
       {confirmOff && (
         <Dialog

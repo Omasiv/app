@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import {
   createContext,
   useCallback,
@@ -109,18 +110,12 @@ export function AddSiteProvider({ bridge, children }: { bridge: Bridge; children
             )}
           </span>
           {job.status === "done" && job.site && (
-            <button type="button" className="pr-primary" onClick={() => openSite(job.site!)}>
+            <Button variant="primary" onPress={() => openSite(job.site!)}>
               Open
-            </button>
+            </Button>
           )}
-          <button type="button" onClick={open}>
-            Show
-          </button>
-          {job.status === "running" && (
-            <button type="button" onClick={jobs.cancel}>
-              Cancel
-            </button>
-          )}
+          <Button onPress={open}>Show</Button>
+          {job.status === "running" && <Button onPress={jobs.cancel}>Cancel</Button>}
           {job.status === "failed" && (
             <button type="button" aria-label="Dismiss" onClick={reset}>
               ✕

@@ -200,17 +200,11 @@ export function RepositoryStep({
               </p>
               <div className="as-actions">
                 {repos.installUrl && (
-                  <button
-                    type="button"
-                    className="pr-primary"
-                    onClick={() => void bridge.openUrl(repos.installUrl)}
-                  >
+                  <Button variant="primary" onPress={() => void bridge.openUrl(repos.installUrl)}>
                     Install on GitHub ↗
-                  </button>
+                  </Button>
                 )}
-                <button type="button" onClick={() => setTries((n) => n + 1)}>
-                  Check again
-                </button>
+                <Button onPress={() => setTries((n) => n + 1)}>Check again</Button>
               </div>
             </div>
           )}
@@ -309,11 +303,7 @@ export function RepositoryStep({
             </small>
           </label>
           <div className="as-actions">
-            {github && (
-              <button type="button" onClick={() => setOther(false)}>
-                Choose from {hostName}
-              </button>
-            )}
+            {github && <Button onPress={() => setOther(false)}>Choose from {hostName}</Button>}
             <button type="submit" className="pr-primary" disabled={!!busy || !url || !online}>
               <Busy busy={!!busy} busyLabel="Checking…" label="Check repository" />
             </button>
@@ -323,9 +313,7 @@ export function RepositoryStep({
 
       <OfflineNote online={online} needs="Adding a site" />
       <div className="as-actions as-back">
-        <button type="button" onClick={onBack}>
-          Back
-        </button>
+        <Button onPress={onBack}>Back</Button>
       </div>
     </section>
   );

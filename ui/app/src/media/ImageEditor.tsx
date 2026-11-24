@@ -1,4 +1,4 @@
-import { Notice, Segmented } from "@pressroom/components";
+import { Button, Notice, Segmented } from "@pressroom/components";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -480,12 +480,12 @@ export function ImageEditor({
             <section aria-label="Rotate and flip">
               <h4>Rotate and flip</h4>
               <div className="md-tools">
-                <button type="button" onClick={() => turn(-90)} aria-label="Rotate left">
+                <Button aria-label="Rotate left" onPress={() => turn(-90)}>
                   ⟲ Left
-                </button>
-                <button type="button" onClick={() => turn(90)} aria-label="Rotate right">
+                </Button>
+                <Button aria-label="Rotate right" onPress={() => turn(90)}>
                   ⟳ Right
-                </button>
+                </Button>
                 <button
                   type="button"
                   aria-pressed={flipH}
@@ -641,12 +641,12 @@ export function ImageEditor({
               : "The original stays. Saving makes a copy."}
           </span>
           <span style={{ flex: 1 }} />
-          <button type="button" onClick={reset} disabled={saving}>
+          <Button disabled={saving} onPress={reset}>
             Reset
-          </button>
-          <button type="button" onClick={close} disabled={saving}>
+          </Button>
+          <Button disabled={saving} onPress={close}>
             Cancel
-          </button>
+          </Button>
           {file ? (
             <button
               type="button"
@@ -734,9 +734,9 @@ export function ImageEditor({
                 </label>
               )}
               <div className="md-dfoot">
-                <button type="button" onClick={() => setSheet(false)} disabled={saving}>
+                <Button disabled={saving} onPress={() => setSheet(false)}>
                   Cancel
-                </button>
+                </Button>
                 <button
                   type="button"
                   className="md-primary"
@@ -760,12 +760,10 @@ export function ImageEditor({
                   : "The original isn't affected either way."}
               </p>
               <div className="md-dfoot">
-                <button type="button" onClick={() => setGuard(false)}>
-                  Keep editing
-                </button>
-                <button type="button" className="pr-danger" onClick={onClose}>
+                <Button onPress={() => setGuard(false)}>Keep editing</Button>
+                <Button variant="danger" onPress={onClose}>
                   Discard
-                </button>
+                </Button>
               </div>
             </div>
           </div>

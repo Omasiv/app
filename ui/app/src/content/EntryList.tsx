@@ -1,4 +1,4 @@
-import { Badge, Notice, Tooltip } from "@pressroom/components";
+import { Badge, Button, Notice, Tooltip } from "@pressroom/components";
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -280,9 +280,7 @@ export function EntryList({
       {list && list.entries.length === 0 && (
         <div className="pr-empty">
           <p>No entries yet.</p>
-          <button type="button" onClick={onNew}>
-            New entry
-          </button>
+          <Button onPress={onNew}>New entry</Button>
         </div>
       )}
       {list && list.entries.length > 0 && (
@@ -403,9 +401,9 @@ export function EntryList({
             </div>
             {shown.length === 0 && <p className="pr-status">No entries match.</p>}
             {shown.length > limit && (
-              <button type="button" onClick={() => setLimit(limit + PAGE)}>
+              <Button onPress={() => setLimit(limit + PAGE)}>
                 Show {Math.min(PAGE, shown.length - limit)} more
-              </button>
+              </Button>
             )}
           </div>
         </div>

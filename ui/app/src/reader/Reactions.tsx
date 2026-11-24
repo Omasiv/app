@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import type { AtprotoIdentity, Bridge, ReactionState, ReplyResult } from "@pressroom/bridge";
 import { Icon } from "./icons";
@@ -101,9 +102,9 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
       <p className="rd-react-note">
         Sign in with an atproto account to like or reply.{" "}
         {onOpenSettings && (
-          <button type="button" className="ctl-btn sm" onClick={onOpenSettings}>
+          <Button size="small" onPress={onOpenSettings}>
             Open Settings
-          </button>
+          </Button>
         )}
       </p>
     );
@@ -212,16 +213,14 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
               {n}/{MAX}
             </span>
             <span className="ex-grow" />
-            <button
-              type="button"
-              className="ctl-btn"
-              onClick={() => {
+            <Button
+              onPress={() => {
                 setComposing(false);
                 setText("");
               }}
             >
               Cancel
-            </button>
+            </Button>
             <button type="submit" className="ctl-cta" disabled={busy || over || n === 0}>
               <Busy busy={!!busy} busyLabel="Sending…" label="Reply" />
             </button>

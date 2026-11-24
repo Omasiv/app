@@ -1,4 +1,4 @@
-import { Badge } from "@pressroom/components";
+import { Badge, Button } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
 import { SignIn, type SignInHost } from "./SignIn";
@@ -219,15 +219,14 @@ export function AddSiteFlow({
                 >
                   Continue with GitHub <kbd>↵</kbd>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
+                <Button
+                  onPress={() => {
                     setHost("gitlab.com");
                     go("signin");
                   }}
                 >
                   Continue with GitLab
-                </button>
+                </Button>
                 <button
                   type="button"
                   className="pr-link"

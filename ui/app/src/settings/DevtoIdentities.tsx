@@ -1,4 +1,4 @@
-import { Notice, toast } from "@pressroom/components";
+import { Button, Notice, toast } from "@pressroom/components";
 import { useEffect, useId, useState } from "react";
 import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@pressroom/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
@@ -136,9 +136,7 @@ export function DevtoIdentities({
         </ul>
       )}
       {items.length > 0 && !formShown && (
-        <button type="button" className="pr-add-row" onClick={() => setOpen(true)}>
-          Add a dev.to account
-        </button>
+        <Button onPress={() => setOpen(true)}>Add a dev.to account</Button>
       )}
       {formShown && (
         <div className="pr-acct-foot">
@@ -167,19 +165,18 @@ export function DevtoIdentities({
               autoComplete="off"
             />
             <span className="pr-acct-actions">
-              <button type="submit" className="pr-primary" disabled={busy || !key.trim()}>
+              <Button variant="primary" type="submit" disabled={busy || !key.trim()}>
                 Add account
-              </button>
+              </Button>
               {items.length > 0 && open && (
-                <button
-                  type="button"
-                  onClick={() => {
+                <Button
+                  onPress={() => {
                     setOpen(false);
                     setError("");
                   }}
                 >
                   Cancel
-                </button>
+                </Button>
               )}
             </span>
             <p className="pr-muted pr-acct-help">

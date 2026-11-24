@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useDeployRefresh } from "../deploys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -139,9 +139,9 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
                 </svg>
               </button>
             </span>
-            <button type="button" className="pr-primary" onClick={onAddSite}>
+            <Button variant="primary" onPress={onAddSite}>
               Add site
-            </button>
+            </Button>
           </>
         }
       />
@@ -153,9 +153,9 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
             A site is a git repository of Markdown files. Add one you already have, or start a new
             one. Library and Reader work without a site.
           </p>
-          <button type="button" className="ctl-cta" onClick={onAddSite}>
+          <Button variant="primary" onPress={onAddSite}>
             Add a site
-          </button>
+          </Button>
         </section>
       ) : (
         <>

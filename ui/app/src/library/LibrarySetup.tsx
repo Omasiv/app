@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useState } from "react";
 import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
@@ -48,9 +48,7 @@ export function LibrarySetup({ bridge, accounts, onSet }: LibrarySetupProps) {
           <Busy busy={!!busy} busyLabel="Starting…" label="Start a library on this device" />
         </button>
         {!existing && (
-          <button type="button" className="lib-btn" onClick={() => setExisting(true)}>
-            Use a repository I already have
-          </button>
+          <Button onPress={() => setExisting(true)}>Use a repository I already have</Button>
         )}
       </div>
       {existing && (

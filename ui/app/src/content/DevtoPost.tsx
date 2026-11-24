@@ -1,4 +1,4 @@
-import { Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -69,9 +69,9 @@ export function DevtoPost({
             {preview.tags && preview.tags.length > 0 && ` Tags: ${preview.tags.join(", ")}.`}
             {preview.cover && ` Cover: ${preview.cover}.`} A post can't be edited from here later.
           </p>
-          <button type="button" onClick={onCancel} disabled={busy}>
+          <Button disabled={busy} onPress={onCancel}>
             Cancel
-          </button>{" "}
+          </Button>{" "}
           <button type="button" className="pr-primary" onClick={() => void post()} disabled={busy}>
             <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
           </button>
@@ -79,9 +79,7 @@ export function DevtoPost({
       ) : !error ? (
         <SkelForm n={2} />
       ) : (
-        <button type="button" onClick={onCancel}>
-          Close
-        </button>
+        <Button onPress={onCancel}>Close</Button>
       )}
     </Dialog>
   );

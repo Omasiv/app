@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useState } from "react";
 import type { ActivityItem } from "@pressroom/bridge";
 import { groupActivity, type ActivityType } from "./homeModel";
@@ -143,9 +144,9 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
         ))}
         {more && (
           <div className="hm-more">
-            <button type="button" className="ctl-btn sm" onClick={() => setDays((n) => n + 7)}>
+            <Button size="small" onPress={() => setDays((n) => n + 7)}>
               Show older
-            </button>
+            </Button>
           </div>
         )}
       </div>

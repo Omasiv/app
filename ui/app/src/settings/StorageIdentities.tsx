@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -214,20 +214,17 @@ export function StorageIdentities({
         )}
       </div>
       <div className="pr-form-actions">
-        <button
-          type="button"
-          aria-label={`Test connection ${x.label}`}
+        <Button
           disabled={busyTest || !bucket.trim()}
-          onClick={() => void test(x.id)}
+          aria-label={`Test connection ${x.label}`}
+          onPress={() => void test(x.id)}
         >
           {results[x.id] ? "Test again" : "Test connection"}
-        </button>
-        <button type="button" onClick={() => setEditing(null)}>
-          Cancel
-        </button>
-        <button type="submit" className="pr-primary">
+        </Button>
+        <Button onPress={() => setEditing(null)}>Cancel</Button>
+        <Button variant="primary" type="submit">
           Save
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -251,9 +248,9 @@ export function StorageIdentities({
               }
               actions={
                 editing !== x.id ? (
-                  <button type="button" onClick={() => edit(x)} aria-label={`Edit ${x.label}`}>
+                  <Button aria-label={`Edit ${x.label}`} onPress={() => edit(x)}>
                     Edit
-                  </button>
+                  </Button>
                 ) : undefined
               }
               below={editing === x.id ? editForm(x) : undefined}
@@ -269,11 +266,7 @@ export function StorageIdentities({
           ))}
         </ul>
       )}
-      {!empty && !adding && (
-        <button type="button" className="pr-add-row" onClick={() => setAdding(true)}>
-          Add a bucket
-        </button>
-      )}
+      {!empty && !adding && <Button onPress={() => setAdding(true)}>Add a bucket</Button>}
       {(empty || adding) && (
         <div className="pr-acct-foot">
           {empty && (

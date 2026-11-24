@@ -1,4 +1,4 @@
-import { Segmented } from "@pressroom/components";
+import { Button, Segmented } from "@pressroom/components";
 import {
   FILL_MODES,
   MESH_WHERE,
@@ -152,15 +152,14 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
             ))}
           </ul>
           {stops.length < 8 && (
-            <button
-              type="button"
-              className="ctl-btn sm"
-              onClick={() =>
+            <Button
+              size="small"
+              onPress={() =>
                 setStops([...stops, { color: stops[stops.length - 1]!.color, pos: 100 }])
               }
             >
               + Stop
-            </button>
+            </Button>
           )}
         </>
       )}

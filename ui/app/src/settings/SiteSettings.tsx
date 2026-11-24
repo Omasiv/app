@@ -79,9 +79,9 @@ export function SiteSettings({
         <Card danger>
           <Field
             action={
-              <button type="button" className="ss-btn-red" onClick={() => setRemoving(true)}>
+              <Button variant="danger" onPress={() => setRemoving(true)}>
                 Remove this site…
-              </button>
+              </Button>
             }
           >
             Removes this site's settings and local copy from this device. The repository, its drafts

@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import { errorText, type Account, type Bridge, type RepositoryList } from "@pressroom/bridge";
 import { SkelRows } from "../loading";
@@ -105,17 +105,12 @@ export function RepositoryPicker({
             />
           </label>
           <div className="lib-row-btns">
-            <button
-              type="button"
-              className="lib-btn"
-              onClick={() => setPicked(null)}
-              disabled={busy}
-            >
+            <Button disabled={busy} onPress={() => setPicked(null)}>
               Back
-            </button>
-            <button type="button" className="lib-btn primary" onClick={use} disabled={busy}>
+            </Button>
+            <Button variant="primary" disabled={busy} onPress={use}>
               {busy ? busyLabel : confirmLabel}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -190,19 +185,14 @@ export function RepositoryPicker({
             />
           </label>
           <div className="lib-row-btns">
-            {onCancel && (
-              <button type="button" className="lib-btn" onClick={onCancel}>
-                Cancel
-              </button>
-            )}
-            <button
-              type="button"
-              className="lib-btn primary"
+            {onCancel && <Button onPress={onCancel}>Cancel</Button>}
+            <Button
+              variant="primary"
               disabled={!url.trim()}
-              onClick={() => setPicked({ label: url.trim(), url: url.trim(), branch: "main" })}
+              onPress={() => setPicked({ label: url.trim(), url: url.trim(), branch: "main" })}
             >
               Next
-            </button>
+            </Button>
           </div>
         </>
       )}

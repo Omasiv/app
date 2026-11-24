@@ -1,4 +1,4 @@
-import { Notice, toast } from "@pressroom/components";
+import { Button, Notice, toast } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SignIn as Pending } from "@pressroom/bridge";
 
@@ -119,14 +119,10 @@ export function SignIn({
             <li>You stay signed in; no tokens to paste.</li>
           </ul>
           <div className="as-actions">
-            {onBack && (
-              <button type="button" onClick={onBack}>
-                Back
-              </button>
-            )}
-            <button type="button" className="pr-primary" onClick={start} disabled={starting}>
+            {onBack && <Button onPress={onBack}>Back</Button>}
+            <Button variant="primary" disabled={starting} onPress={start}>
               {error ? "Try again" : starting ? "Starting…" : `Sign in with ${name}`}
-            </button>
+            </Button>
           </div>
         </>
       ) : (
@@ -139,16 +135,10 @@ export function SignIn({
             <button type="button" onClick={copy}>
               Copy code <kbd>⌘C</kbd>
             </button>
-            <button
-              type="button"
-              className="pr-primary"
-              onClick={() => void bridge.openUrl(pending.verificationUri)}
-            >
+            <Button variant="primary" onPress={() => void bridge.openUrl(pending.verificationUri)}>
               Open {pending.verificationUri.replace(/^https:\/\//, "")} ↗
-            </button>
-            <button type="button" onClick={cancel}>
-              Cancel
-            </button>
+            </Button>
+            <Button onPress={cancel}>Cancel</Button>
           </div>
           <p className="pr-status as-wait">
             <span className="as-bar" aria-hidden="true" />

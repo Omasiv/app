@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { READING_DEFAULTS, type ReadingPrefs } from "./readingPrefs";
 
@@ -63,23 +64,21 @@ export function ReadingMenu({
           <div className="rd-rm-row">
             <span>Text size</span>
             <span className="rd-rm-size">
-              <button
-                type="button"
-                aria-label="Smaller text"
+              <Button
                 disabled={prefs.size <= 13}
-                onClick={() => onChange({ size: prefs.size - 1 })}
+                aria-label="Smaller text"
+                onPress={() => onChange({ size: prefs.size - 1 })}
               >
                 A−
-              </button>
+              </Button>
               <output aria-label="Text size">{prefs.size}</output>
-              <button
-                type="button"
-                aria-label="Larger text"
+              <Button
                 disabled={prefs.size >= 26}
-                onClick={() => onChange({ size: prefs.size + 1 })}
+                aria-label="Larger text"
+                onPress={() => onChange({ size: prefs.size + 1 })}
               >
                 A+
-              </button>
+              </Button>
             </span>
           </div>
           {seg("width", "Line length", [

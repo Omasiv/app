@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import type { Bridge, CrossCount, CrossPreview } from "@pressroom/bridge";
 import { destinationFor } from "./destinations";
@@ -113,20 +114,20 @@ function Row({
             </span>
           )}
           {editing ? (
-            <button
-              type="button"
-              className="btn sm ghost"
-              onClick={() => {
+            <Button
+              variant="ghost"
+              size="small"
+              onPress={() => {
                 setEditing(false);
                 onEdit(p.dest, null);
               }}
             >
               Use the collection&apos;s text
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="btn sm ghost" onClick={() => setEditing(true)}>
+            <Button variant="ghost" size="small" onPress={() => setEditing(true)}>
               Edit for this entry
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -139,9 +140,9 @@ function Row({
         <p className="xp-warn" role="status">
           ! Signed out.{" "}
           {onSignIn && (
-            <button type="button" className="btn sm" onClick={onSignIn}>
+            <Button size="small" onPress={onSignIn}>
               Sign in
-            </button>
+            </Button>
           )}{" "}
           Sign in, or skip; your entry still publishes.
         </p>

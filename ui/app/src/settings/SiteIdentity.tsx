@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
-import { Card, Field, Section, toast } from "@pressroom/components";
+import { Button, Card, Field, Section, toast } from "@pressroom/components";
 import { LiveAddress } from "./DeployCheck";
 
 /** Settings > General: what the site is called in the app, and its icon from the live address. */
@@ -68,9 +68,9 @@ export function SiteIdentity({
               : "Set the live site address above to fetch it."
           }
           action={
-            <button type="button" disabled={!site.liveUrl || busy} onClick={refresh}>
+            <Button disabled={!site.liveUrl || busy} onPress={refresh}>
               {busy ? "Fetching…" : site.icon ? "Refresh" : "Fetch icon"}
-            </button>
+            </Button>
           }
         >
           {site.icon ? (

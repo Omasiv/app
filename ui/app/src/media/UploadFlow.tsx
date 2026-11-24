@@ -1,4 +1,4 @@
-import { Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -219,9 +219,7 @@ export function AddMediaDialog({
           </>
         )}
         <div className="md-dfoot">
-          <button type="button" onClick={onCancel}>
-            Cancel
-          </button>
+          <Button onPress={onCancel}>Cancel</Button>
           <button
             type="button"
             className="md-primary"
@@ -297,11 +295,7 @@ export function UploadProgress({
               ? `${rows.length - failed} added, ${failed} failed`
               : `Added ${rows.length} ${rows.length === 1 ? "file" : "files"}`}
         </b>
-        {left === 0 && (
-          <button type="button" onClick={onDismiss}>
-            Dismiss
-          </button>
-        )}
+        {left === 0 && <Button onPress={onDismiss}>Dismiss</Button>}
       </div>
       {rows.map((r) => (
         <div key={r.id} className={`md-upl ${r.state}`}>
@@ -343,9 +337,9 @@ export function UploadProgress({
                   </option>
                 ))}
               </select>
-              <button type="button" disabled={!pick} onClick={() => onBind(r, pick)}>
+              <Button disabled={!pick} onPress={() => onBind(r, pick)}>
                 Use it and retry
-              </button>
+              </Button>
             </span>
           )}
           {r.state === "done" &&

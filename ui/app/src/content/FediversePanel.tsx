@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type EntryFediverse, type EntryRef } from "@pressroom/bridge";
 import { useOnline } from "../sync";
@@ -79,9 +79,9 @@ export function FediversePanel({
               {count(fed.counts.replies, "reply", "replies")} ·{" "}
               {count(fed.counts.favourites, "favourite", "favourites")} ·{" "}
               {count(fed.counts.boosts, "boost", "boosts")}{" "}
-              <button type="button" disabled={loading || !online} onClick={() => void load()}>
+              <Button disabled={loading || !online} onPress={() => void load()}>
                 Refresh
-              </button>
+              </Button>
             </>
           )}
         </p>

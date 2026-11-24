@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { errorText } from "@pressroom/bridge";
@@ -94,9 +94,9 @@ export function AccountRowView(v: AccountRowViewProps) {
       </span>
       {v.pill ?? <span />}
       {v.actions}
-      <button type="button" aria-label={`Remove ${r.name}`} onClick={v.onAskRemove}>
+      <Button aria-label={`Remove ${r.name}`} onPress={v.onAskRemove}>
         Remove
-      </button>
+      </Button>
       {v.below}
       {v.confirming && (
         <div
@@ -116,14 +116,11 @@ export function AccountRowView(v: AccountRowViewProps) {
               </p>
               <span className="pr-acct-strip-actions">
                 {v.onOpenSite && (
-                  <button
-                    type="button"
-                    onClick={() => v.onOpenSite!(r.sites[0]!.id)}
-                  >{`Open ${r.sites[0]!.name} settings`}</button>
+                  <Button
+                    onPress={() => v.onOpenSite!(r.sites[0]!.id)}
+                  >{`Open ${r.sites[0]!.name} settings`}</Button>
                 )}
-                <button type="button" onClick={v.onCancelRemove}>
-                  OK
-                </button>
+                <Button onPress={v.onCancelRemove}>OK</Button>
               </span>
             </>
           ) : (
@@ -132,12 +129,10 @@ export function AccountRowView(v: AccountRowViewProps) {
               <p>{r.keeps ?? "You can sign in again later. Nothing on the server is deleted."}</p>
               {v.removeError && <Notice kind="error">{v.removeError}</Notice>}
               <span className="pr-acct-strip-actions">
-                <button type="button" onClick={v.onCancelRemove}>
-                  Cancel
-                </button>
-                <button type="button" className="pr-danger" onClick={v.onConfirmRemove}>
+                <Button onPress={v.onCancelRemove}>Cancel</Button>
+                <Button variant="danger" onPress={v.onConfirmRemove}>
                   Remove
-                </button>
+                </Button>
               </span>
             </>
           )}
@@ -299,9 +294,7 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
         </ul>
       )}
       {loaded && rows.length > 0 && !formShown && (
-        <button type="button" className="pr-add-row" onClick={() => setOpen(true)}>
-          {p.addLabel}
-        </button>
+        <Button onPress={() => setOpen(true)}>{p.addLabel}</Button>
       )}
       {formShown && (
         <div className="pr-acct-foot">
@@ -327,12 +320,10 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
                     aria-describedby={error ? errId : undefined}
                   />
                   <span className="pr-acct-actions">
-                    <button type="submit" className="pr-primary" disabled={!code.trim()}>
+                    <Button variant="primary" type="submit" disabled={!code.trim()}>
                       Submit
-                    </button>
-                    <button type="button" onClick={() => void cancel()}>
-                      Cancel
-                    </button>
+                    </Button>
+                    <Button onPress={() => void cancel()}>Cancel</Button>
                   </span>
                 </form>
                 {error && (
@@ -348,12 +339,8 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
                 </p>
                 <p className="pr-muted">{`We opened ${value.trim()} in your browser. Come back here when you've allowed access.`}</p>
                 <span className="pr-acct-actions">
-                  <button type="button" onClick={() => p.openUrl(waiting.authUrl)}>
-                    Open again
-                  </button>
-                  <button type="button" onClick={() => void cancel()}>
-                    Cancel
-                  </button>
+                  <Button onPress={() => p.openUrl(waiting.authUrl)}>Open again</Button>
+                  <Button onPress={() => void cancel()}>Cancel</Button>
                 </span>
               </div>
             )
@@ -377,19 +364,18 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
                 aria-describedby={error ? `${helpId} ${errId}` : helpId}
               />
               <span className="pr-acct-actions">
-                <button type="submit" className="pr-primary" disabled={busy || !value.trim()}>
+                <Button variant="primary" type="submit" disabled={busy || !value.trim()}>
                   Sign in
-                </button>
+                </Button>
                 {rows.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
+                  <Button
+                    onPress={() => {
                       setOpen(false);
                       setError("");
                     }}
                   >
                     Cancel
-                  </button>
+                  </Button>
                 )}
               </span>
               <p id={helpId} className="pr-muted pr-acct-help">

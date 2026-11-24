@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import {
   errorText,
@@ -118,12 +119,10 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
             adding.
           </p>
           <div className="as-actions as-split">
-            <button type="button" onClick={onChooseFolder}>
-              Choose a folder
-            </button>
-            <button type="button" className="pr-primary" onClick={onOpen}>
+            <Button onPress={onChooseFolder}>Choose a folder</Button>
+            <Button variant="primary" onPress={onOpen}>
               Start with a blank setup
-            </button>
+            </Button>
           </div>
         </>
       ) : (

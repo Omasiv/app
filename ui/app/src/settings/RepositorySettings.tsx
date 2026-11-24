@@ -182,14 +182,9 @@ export function RepositorySettings({
               </span>
             </div>
             <div className="rp-acts">
-              <button
-                type="button"
-                className="ctl-cta"
-                disabled={busy}
-                onClick={() => setPicking("attach")}
-              >
+              <Button variant="primary" disabled={busy} onPress={() => setPicking("attach")}>
                 Sync with a repository…
-              </button>
+              </Button>
               <button
                 type="button"
                 className="ctl-btn danger"
@@ -216,31 +211,16 @@ export function RepositorySettings({
               </span>
             </div>
             <div className="rp-acts">
-              <button
-                type="button"
-                className="ctl-btn"
-                disabled={busy}
-                onClick={() => void run(() => api.sync())}
-              >
+              <Button disabled={busy} onPress={() => void run(() => api.sync())}>
                 Sync now
-              </button>
-              <button
-                type="button"
-                className="ctl-btn"
-                disabled={busy}
-                onClick={() => setPicking("set")}
-              >
+              </Button>
+              <Button disabled={busy} onPress={() => setPicking("set")}>
                 Use another…
-              </button>
+              </Button>
               <span className="sp" />
-              <button
-                type="button"
-                className="ctl-btn"
-                disabled={busy}
-                onClick={() => ask("unlink")}
-              >
+              <Button disabled={busy} onPress={() => ask("unlink")}>
                 Unlink
-              </button>
+              </Button>
               <button
                 type="button"
                 className="ctl-btn danger"

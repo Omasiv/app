@@ -1,4 +1,4 @@
-import { Badge, Card, Field, Notice, Section } from "@pressroom/components";
+import { Badge, Button, Card, Field, Notice, Section } from "@pressroom/components";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -135,13 +135,7 @@ export function Seo({
         <Notice
           kind="error"
 
-          actions={
-            stale ? (
-              <button type="button" onClick={() => void load()}>
-                Reload
-              </button>
-            ) : undefined
-          }
+          actions={stale ? <Button onPress={() => void load()}>Reload</Button> : undefined}
         >
           {error}
         </Notice>
@@ -175,21 +169,15 @@ export function Seo({
                       placeholder={site.liveUrl || "https://example.com/"}
                     />
                     {!siteUrl && site.liveUrl && (
-                      <button
-                        type="button"
-                        className="ss-self"
-                        onClick={() => setSiteUrl(site.liveUrl!)}
-                      >
+                      <Button onPress={() => setSiteUrl(site.liveUrl!)}>
                         Use the live site address
-                      </button>
+                      </Button>
                     )}
                   </label>
                 )}
-                <button
-                  type="button"
-                  className="ss-self"
+                <Button
                   disabled={busy || !online}
-                  onClick={() =>
+                  onPress={() =>
                     void apply(
                       { sitemap: !sitemapOn, ...(needsUrl ? { siteUrl } : {}) },
                       sitemapOn ? "The sitemap is off" : "The sitemap is on",
@@ -197,7 +185,7 @@ export function Seo({
                   }
                 >
                   {sitemapOn ? "Turn off the sitemap" : "Turn on the sitemap"}
-                </button>
+                </Button>
               </>
             ),
           )}
@@ -205,28 +193,24 @@ export function Seo({
             "robots.txt",
             st.robots,
             st.robots.can && st.robots.state === "none" && (
-              <button
-                type="button"
-                className="ss-self"
+              <Button
                 disabled={busy || !online}
-                onClick={() => void apply({ robots: true }, "robots.txt added")}
+                onPress={() => void apply({ robots: true }, "robots.txt added")}
               >
                 Add robots.txt
-              </button>
+              </Button>
             ),
           )}
           {part(
             "Sharing tags (Open Graph)",
             st.social,
             st.social.can && st.social.state !== "on" && st.social.state !== "own" && (
-              <button
-                type="button"
-                className="ss-self"
+              <Button
                 disabled={busy || !online}
-                onClick={() => void apply({ social: true }, "Sharing tags added")}
+                onPress={() => void apply({ social: true }, "Sharing tags added")}
               >
                 Add sharing tags
-              </button>
+              </Button>
             ),
           )}
         </div>
@@ -265,13 +249,9 @@ export function Seo({
                   key={f.collection}
                   help={`No ${f.missing.map((m) => m.name).join(" or ")} field`}
                   action={
-                    <button
-                      type="button"
-                      disabled={busy || !online}
-                      onClick={() => void addFields(f.collection)}
-                    >
+                    <Button disabled={busy || !online} onPress={() => void addFields(f.collection)}>
                       Add to {f.collection}
-                    </button>
+                    </Button>
                   }
                 >
                   <b>{f.collection}</b>
