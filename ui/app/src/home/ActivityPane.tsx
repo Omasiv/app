@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, Segmented } from "@pressroom/components";
 import { useState } from "react";
 import type { ActivityItem } from "@pressroom/bridge";
 import { groupActivity, type ActivityType } from "./homeModel";
@@ -59,19 +59,13 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
             </label>
           )}
         </div>
-        <div className="ex-chips" role="radiogroup" aria-label="Activity type">
-          {TYPES.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="radio"
-              aria-checked={type === t.key}
-              onClick={() => setType(t.key)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Segmented<ActivityType>
+          compact
+          label="Activity type"
+          value={type}
+          onChange={setType}
+          options={TYPES.map((t) => ({ value: t.key, label: t.label }))}
+        />
       </div>
       <div className="hm-scroll">
         {loading && (

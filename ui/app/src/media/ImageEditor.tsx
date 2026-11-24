@@ -343,28 +343,27 @@ export function ImageEditor({
     <div className="md-scrim md-ed-scrim">
       <div className="md-ed" role="dialog" aria-label={`Edit ${name}`}>
         <div className="md-ed-head">
-          <span className="md-seg" role="radiogroup" aria-label="Show">
-            {(["edited", "original", "split"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={mode === m}
-                disabled={m === "split" && !sameShape}
-                title={
-                  m === "split" && !sameShape
-                    ? "Compare works when the edit keeps the picture's shape, like compression or a format change"
-                    : undefined
-                }
-                onClick={() => {
-                  setShow(m);
-                  setView("result");
-                }}
-              >
-                {m === "edited" ? "Edited" : m === "original" ? "Original" : "Compare"}
-              </button>
-            ))}
-          </span>
+          <Segmented
+            compact
+            label="Show"
+            value={mode}
+            onChange={(m) => {
+              setShow(m);
+              setView("result");
+            }}
+            options={[
+              { value: "edited" as const, label: "Edited" },
+              { value: "original" as const, label: "Original" },
+              {
+                value: "split" as const,
+                label: "Compare",
+                disabled: !sameShape,
+                title: sameShape
+                  ? undefined
+                  : "Compare works when the edit keeps the picture's shape, like compression or a format change",
+              },
+            ]}
+          />
           <span className="md-ed-title">
             <b>Edit {name}</b>
             <small>

@@ -132,6 +132,39 @@ describe("Segmented compact", () => {
   });
 });
 
+describe("Segmented options", () => {
+  it("can disable one option, and arrows move the choice", async () => {
+    function S() {
+      const [v, setV] = useState("a");
+      return (
+        <Segmented
+          compact
+          label="Show"
+          value={v}
+          onChange={setV}
+          options={[
+            { value: "a", label: "Edited" },
+            { value: "b", label: "Original" },
+            { value: "c", label: "Compare", disabled: true, title: "Needs the same shape" },
+          ]}
+        />
+      );
+    }
+    renderThemed(<S />);
+    const cmp = screen.getByRole("radio", { name: "Compare" }) as HTMLButtonElement;
+    expect(cmp.disabled).toBe(true);
+    expect(cmp.title).toBe("Needs the same shape");
+    screen.getByRole("radio", { name: "Edited" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("radio", { name: "Original" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    await userEvent.keyboard("{ArrowRight}");
+    // Skips the disabled one and wraps.
+    expect(screen.getByRole("radio", { name: "Edited" }).getAttribute("aria-checked")).toBe("true");
+  });
+});
+
 describe("Field", () => {
   it("shows a label, the control, help and an action", () => {
     renderThemed(

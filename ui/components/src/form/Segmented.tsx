@@ -43,6 +43,11 @@ export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   description?: ReactNode;
+  /** Shown before the label (compact only). */
+  icon?: ReactNode;
+  /** This one can't be chosen now; say why in `title`. */
+  disabled?: boolean;
+  title?: string;
 }
 
 export interface SegmentedProps<T extends string> {
@@ -66,22 +71,48 @@ export function Segmented<T extends string>({
   disabled,
 }: SegmentedProps<T>) {
   const Group = compact ? Track : View;
+  // Arrow keys move the choice to the next usable option, wrapping, as a radio group does.
+  const move = (from: T, dir: 1 | -1, group: HTMLElement | null) => {
+    const usable = options.filter((o) => !o.disabled);
+    const at = usable.findIndex((o) => o.value === from);
+    const next = usable[(at + dir + usable.length) % usable.length];
+    if (!next) return;
+    onChange(next.value);
+    group?.querySelector<HTMLElement>(`[data-value="${CSS.escape(next.value)}"]`)?.focus();
+  };
   return (
     <Group role="radiogroup" aria-label={label} gap={compact ? 2 : 6}>
       {options.map((o) => {
         const on = o.value === value;
+        const off = disabled || o.disabled;
         const button = (
           <button
             type="button"
             role="radio"
             aria-checked={on}
             aria-label={o.label}
-            disabled={disabled}
+            disabled={off}
+            title={o.title}
+            data-value={o.value}
+            tabIndex={on ? 0 : -1}
+            onKeyDown={(e) => {
+              if (disabled) return;
+              const dir =
+                e.key === "ArrowRight" || e.key === "ArrowDown"
+                  ? 1
+                  : e.key === "ArrowLeft" || e.key === "ArrowUp"
+                    ? -1
+                    : 0;
+              if (!dir) return;
+              e.preventDefault();
+              move(o.value, dir, e.currentTarget.parentElement);
+            }}
           />
         );
-        const press = disabled ? undefined : () => onChange(o.value);
+        const press = off ? undefined : () => onChange(o.value);
         return compact ? (
           <Pill key={o.value} on={on} render={button} onPress={press}>
+            {o.icon}
             <Text
               fontFamily="body"
               fontSize="label"

@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, Segmented } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { READING_DEFAULTS, type ReadingPrefs } from "./readingPrefs";
 
@@ -30,19 +30,16 @@ export function ReadingMenu({
   ) => (
     <div className="rd-rm-row">
       <span>{label}</span>
-      <span className="pr-seg" role="radiogroup" aria-label={label}>
-        {opts.map((o) => (
-          <button
-            key={String(o.v)}
-            type="button"
-            role="radio"
-            aria-checked={prefs[k] === o.v}
-            onClick={() => onChange({ [k]: o.v } as Partial<ReadingPrefs>)}
-          >
-            {o.label}
-          </button>
-        ))}
-      </span>
+      <Segmented
+        compact
+        label={label}
+        value={String(prefs[k])}
+        onChange={(v) => {
+          const o = opts.find((x) => String(x.v) === v);
+          if (o) onChange({ [k]: o.v } as Partial<ReadingPrefs>);
+        }}
+        options={opts.map((o) => ({ value: String(o.v), label: o.label }))}
+      />
     </div>
   );
   return (
