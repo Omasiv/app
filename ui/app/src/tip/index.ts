@@ -1,1 +1,0 @@
-export { HoverTip } from "./HoverTip";

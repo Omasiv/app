@@ -399,10 +399,3 @@ body,
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   color: var(--accent);
 }
-
-/* HoverTip: centred above the thing it explains. */
-.pr-tip.pr-tip-above {
-  transform: translate(-50%, calc(-100% - 6px));
-  white-space: normal;
-  max-width: 280px;
-}

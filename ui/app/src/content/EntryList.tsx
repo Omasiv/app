@@ -1,4 +1,4 @@
-import { HoverTip } from "../tip";
+import { Tooltip } from "@pressroom/components";
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -369,7 +369,7 @@ export function EntryList({
                           <span className="pr-entry-title" data-title>
                             {e.title}
                             {entryWarning(e, hasDescription) && (
-                              <HoverTip tip={entryWarning(e, hasDescription)} className="pr-warn">
+                              <Tooltip content={entryWarning(e, hasDescription)}>
                                 <svg
                                   className="pr-warn-icon"
                                   viewBox="0 0 24 24"
@@ -378,7 +378,7 @@ export function EntryList({
                                   <path d="M12 3l10 18H2z" />
                                   <path d="M12 10v4M12 17.5v.5" />
                                 </svg>
-                              </HoverTip>
+                              </Tooltip>
                             )}
                           </span>
                           <span className="pr-path">{fileName(e)}</span>
@@ -498,9 +498,9 @@ function RowTags({ tags }: { tags: string[] }) {
         </span>
       ))}
       {rest > 0 && (
-        <HoverTip tip={tags.join(", ")} className="pr-badge pr-badge-more">
-          +{rest}
-        </HoverTip>
+        <Tooltip content={tags.join(", ")}>
+          <span className="pr-badge pr-badge-more">+{rest}</span>
+        </Tooltip>
       )}
     </span>
   );

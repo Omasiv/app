@@ -283,7 +283,3 @@
   color: var(--muted);
   cursor: default;
 }
-.pr-warn {
-  display: inline-flex;
-  cursor: help;
-}
