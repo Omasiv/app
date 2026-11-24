@@ -1,4 +1,4 @@
-import { Button, IconButton, Notice, toast } from "@pressroom/components";
+import { Button, Chip, IconButton, Notice, toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -468,43 +468,32 @@ export function MediaLibrary({
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              className="md-chip-btn"
-              aria-pressed={unusedOnly}
-              onClick={() => setUnusedOnly(!unusedOnly)}
-            >
-              Not used anywhere <span className="c">{unused}</span>
-            </button>
+            <Chip pressed={unusedOnly} count={unused} onPress={() => setUnusedOnly(!unusedOnly)}>
+              Not used anywhere
+            </Chip>
             {missing > 0 && (
-              <button
-                type="button"
-                className="md-chip-btn r"
-                aria-pressed={missingOnly}
-                onClick={() => setMissingOnly(!missingOnly)}
+              <Chip
+                tone="danger"
+                pressed={missingOnly}
+                count={missing}
+                onPress={() => setMissingOnly(!missingOnly)}
               >
-                Missing <span className="c">{missing}</span>
-              </button>
+                Missing
+              </Chip>
             )}
             {large > 0 && (
-              <button
-                type="button"
-                className="md-chip-btn w"
-                aria-pressed={largeOnly}
-                onClick={() => setLargeOnly(!largeOnly)}
+              <Chip
+                tone="warn"
+                pressed={largeOnly}
+                count={large}
+                onPress={() => setLargeOnly(!largeOnly)}
               >
-                Too large <span className="c">{large}</span>
-              </button>
+                Too large
+              </Chip>
             )}
-            <button
-              type="button"
-              className="md-chip-btn"
-              aria-pressed={hideDot}
-              onClick={() => setHideDot(!hideDot)}
-            >
-              <span className={`md-cb${hideDot ? " on" : ""}`} aria-hidden="true" />
+            <Chip pressed={hideDot} onPress={() => setHideDot(!hideDot)}>
               Hide dotfiles
-            </button>
+            </Chip>
             <label className="md-sort">
               <span>Sort</span>
               <select

@@ -1,4 +1,5 @@
 export * from "./Button";
+export * from "./Chip";
 export * from "./IconButton";
 export * from "./RowButton";
 export * from "./Pill";

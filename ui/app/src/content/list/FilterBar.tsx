@@ -1,4 +1,4 @@
-import { IconButton } from "@pressroom/components";
+import { Button, Chip, IconButton } from "@pressroom/components";
 import { useMemo, useState } from "react";
 import type { Collection, EntrySummary } from "@pressroom/bridge";
 import { fieldValues, type EntryState, type Filters } from "./query";
@@ -72,42 +72,22 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
       )}
       {dateText && chip("date", `Date ${dateText}`, () => set({ from: undefined, to: undefined }))}
       {!filters.text && (
-        <button
-          type="button"
-          className="pr-fp pr-fp-add"
-          aria-expanded={open === "text"}
-          onClick={() => toggle("text")}
-        >
+        <Chip expanded={open === "text"} onPress={() => toggle("text")}>
           + Text
-        </button>
+        </Chip>
       )}
-      <button
-        type="button"
-        className="pr-fp pr-fp-add"
-        aria-expanded={open === "state"}
-        onClick={() => toggle("state")}
-      >
+      <Chip expanded={open === "state"} onPress={() => toggle("state")}>
         + State
-      </button>
+      </Chip>
       {!dateText && (
-        <button
-          type="button"
-          className="pr-fp pr-fp-add"
-          aria-expanded={open === "date"}
-          onClick={() => toggle("date")}
-        >
+        <Chip expanded={open === "date"} onPress={() => toggle("date")}>
           + Date
-        </button>
+        </Chip>
       )}
       {fields.length > 0 && (
-        <button
-          type="button"
-          className="pr-fp pr-fp-add"
-          aria-expanded={open === "field"}
-          onClick={() => toggle("field")}
-        >
+        <Chip expanded={open === "field"} onPress={() => toggle("field")}>
           + Field
-        </button>
+        </Chip>
       )}
       {open && (
         <div className="pr-fp-pop">
@@ -127,12 +107,10 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
               {STATES.map(({ state, label }) => {
                 const on = filters.states.includes(state);
                 return (
-                  <button
+                  <Chip
                     key={state}
-                    type="button"
-                    className={`pr-fp${on ? " pr-fp-set" : ""}`}
-                    aria-pressed={on}
-                    onClick={() =>
+                    pressed={on}
+                    onPress={() =>
                       set({
                         states: on
                           ? filters.states.filter((x) => x !== state)
@@ -141,7 +119,7 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
                     }
                   >
                     {label}
-                  </button>
+                  </Chip>
                 );
               })}
             </div>
@@ -199,11 +177,11 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    className="pr-fp"
+                  <Button
+                    size="small"
+                    variant="primary"
                     disabled={!value}
-                    onClick={() => {
+                    onPress={() => {
                       set({
                         fields: [
                           ...filters.fields.filter((x) => !(x.name === field && x.value === value)),
@@ -216,7 +194,7 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
                     }}
                   >
                     Add filter
-                  </button>
+                  </Button>
                 </>
               )}
             </>

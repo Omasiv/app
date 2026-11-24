@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Checkbox,
+  Chip,
   Field,
   IconButton,
   RowButton,
@@ -162,6 +163,16 @@ function Page() {
           <Button size="small">Small</Button>
           <Button disabled>Disabled</Button>
           <Button variant="link">Link</Button>
+          <Chip pressed count={12}>
+            Not used anywhere
+          </Chip>
+          <Chip tone="danger" count={2}>
+            Missing
+          </Chip>
+          <Chip tone="warn" count={4}>
+            Too large
+          </Chip>
+          <Chip expanded={false}>+ State</Chip>
           <IconButton label="Close">✕</IconButton>
           <IconButton label="Focus mode" pressed>
             ◎
