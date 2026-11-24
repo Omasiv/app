@@ -174,15 +174,6 @@ export function SkelSettings({
   );
 }
 
-/** A block the size of what it stands in for (an image, a preview, a code view). */
-export function SkelBlock({ h = 160, label = "Loading" }: { h?: number | string; label?: string }) {
-  return (
-    <Shell label={label} className="pl-block">
-      <Skeleton h={h} r={10} />
-    </Shell>
-  );
-}
-
 /** The entry editor: the form on one side, the body on the other. */
 export function SkelEditor({ label = "Loading the entry" }: { label?: string }) {
   return (

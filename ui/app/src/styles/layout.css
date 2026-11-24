@@ -144,11 +144,6 @@ body,
   padding-right: 26px;
 }
 
-.pr-list-cards .pr-card-desc {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
 .pr-list-cards .pr-card-foot {
   margin-top: auto;
   padding-top: 4px;
@@ -286,20 +281,10 @@ body,
   color: var(--faint);
 }
 
-.pr-entry-bar .pr-entry-ops {
-  display: inline-flex;
-  gap: 2px;
-  margin: 0;
-  padding: 2px;
-  border-radius: 15px;
-  background: var(--sunk);
-}
-
 .pr-entry-bar > section[aria-label="Image references"] {
   display: contents;
 }
 
-.pr-entry-bar .pr-entry-ops > button,
 .pr-entry-bar > section[aria-label="Image references"] > button {
   height: 26px;
   padding: 0 10px;
@@ -311,15 +296,10 @@ body,
   white-space: nowrap;
 }
 
-.pr-entry-bar .pr-entry-ops > button:hover:not(:disabled),
 .pr-entry-bar > section[aria-label="Image references"] > button:hover:not(:disabled) {
   background: var(--panel);
   color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-
-.pr-entry-bar .pr-entry-ops > button:nth-child(3):hover:not(:disabled) {
-  color: var(--red);
 }
 
 .pr-entry-bar > section[aria-label="Image references"] > button:first-child {
@@ -358,7 +338,6 @@ body,
   -webkit-user-select: none;
 }
 
-/* The sidebar's foot: the status line (online, sync, ↑N waiting) over the account button. */
 /* The dock is one card: the Reader repository (while reading), connection and sync, then you. */
 .pr-sidebar-dock {
   flex: none;

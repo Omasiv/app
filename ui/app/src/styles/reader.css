@@ -209,11 +209,7 @@
   border-top: 1px solid var(--line);
   flex-wrap: wrap;
 }
-.rd-keys {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--faint);
-}
+
 .rd-note {
   display: flex;
   gap: 10px;
@@ -457,7 +453,6 @@
     grid-template-columns: 1fr;
   }
 }
-/* sidebar: where the subscriptions are kept */
 /* The Reader repository: the top row of the sidebar's dock card. */
 .rd-repo {
   display: flex;
@@ -706,14 +701,7 @@
 .rd-ascroll {
   padding-bottom: 72px; /* room to read the last lines past the floating actions */
 }
-/* The original page, in place of the post's text. */
-.rd-web {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  border: 0;
-  background: #fff;
-}
+
 /* Where the post comes from floats top left; the actions float top right. */
 .rd-src {
   position: absolute;
@@ -846,9 +834,7 @@
 .rd-ascroll {
   padding-top: 68px;
 }
-.rd-web {
-  margin-top: 60px;
-}
+
 /* A pressed action (read, original page showing) is filled, not just tinted. */
 .rd-fab.on {
   background: var(--accent);

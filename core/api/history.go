@@ -118,8 +118,6 @@ func (g githubSite) full(p string) string {
 	return path.Join(g.root, p)
 }
 
-func hostErr(err error) error { return hostErrFor("GitHub", err) }
-
 // hostErrFor words a host API failure for the named host.
 func hostErrFor(host string, err error) error {
 	switch {

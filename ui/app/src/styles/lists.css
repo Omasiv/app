@@ -25,8 +25,6 @@
   min-width: 0;
 }
 
-/* The live preview, like a small browser: an address strip, then the page filling the panel's
-   height. The page is laid out at the chosen width (--pv-width) and scaled to fit (--pv-scale). */
 /* The site view fills the inspector's height: tab → stage → the pane's wrapper → the frame. */
 .pr-preview-tab.site {
   height: 100%;

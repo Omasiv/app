@@ -58,8 +58,6 @@
 }
 
 /* Controls respond to touch. */
-.ss-tg,
-.ss-tg::after,
 .ss-seg button,
 .ss-edit,
 .ss-ghost,
@@ -75,12 +73,7 @@
     color 140ms ease,
     left 160ms cubic-bezier(0.3, 0.7, 0.3, 1);
 }
-.ss-tg:active::after {
-  width: 19px;
-}
-.ss-tg.on:active::after {
-  left: 13px;
-}
+
 .pr-settings button:not(:disabled):active,
 .ss-panel button:not(:disabled):active {
   transform: scale(0.97);
@@ -116,8 +109,6 @@
   .ss-details[open] > .ss-pre {
     animation: none !important;
   }
-  .ss-tg,
-  .ss-tg::after,
   .pr-settings button,
   .ss-panel button,
   .ss-rw,

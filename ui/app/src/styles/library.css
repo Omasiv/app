@@ -26,54 +26,6 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.lib-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.lib-bar h1 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 650;
-}
-.lib-seg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 17px;
-  background: var(--glass);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--shadow);
-}
-.lib-seg button {
-  height: 28px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 500;
-  padding: 0 11px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.lib-seg button[aria-pressed="true"] {
-  background: var(--accent-weak);
-  color: var(--accent);
-  font-weight: 650;
-}
-.lib-seg .c {
-  font-size: 11px;
-  color: var(--faint);
-  font-weight: 400;
-}
-.lib-seg button[aria-pressed="true"] .c {
-  color: var(--accent);
-}
 
 .lib-save {
   position: relative;
@@ -550,14 +502,6 @@
 .lib-sync span {
   flex: 1;
   min-width: 220px;
-}
-.lib-attach {
-  max-width: 640px;
-  padding: 14px;
-  border-radius: 14px;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  box-shadow: var(--shadow);
 }
 
 /* Bar: order and search */

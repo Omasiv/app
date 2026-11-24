@@ -483,11 +483,3 @@ func readEntry(c schema.Collection, p string, src fs.FS, source, base string) (E
 	}
 	return out, nil
 }
-
-// withMarker adds the build marker, with a fresh token, to files bound for the publish branch.
-func withMarker(files map[string][]byte, site fs.FS) map[string][]byte {
-	for p, data := range markerFiles(site) {
-		files[p] = data
-	}
-	return files
-}

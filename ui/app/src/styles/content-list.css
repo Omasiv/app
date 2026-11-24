@@ -32,11 +32,6 @@
   padding: 0 var(--space-1);
 }
 
-.pr-addfilter {
-  display: inline-flex;
-  gap: var(--space-1);
-}
-
 .pr-list-layout {
   display: block;
 }
@@ -156,15 +151,6 @@
   gap: var(--space-2);
   align-items: baseline;
   flex-wrap: wrap;
-}
-
-.pr-card-desc {
-  color: var(--color-muted);
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .pr-card-foot {

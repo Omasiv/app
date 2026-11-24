@@ -7,7 +7,6 @@ import {
   type Entry,
 } from "@pressroom/bridge";
 
-export type EntryOp = "" | "duplicate" | "move" | "delete";
 type Op = "" | "duplicate" | "move" | "delete";
 
 /** Duplicate, rename or move, and delete: each starts a draft. */

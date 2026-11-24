@@ -1,4 +1,4 @@
-import type { ActivityItem, CloneProgress as CloneStatus, SiteStats } from "@pressroom/bridge";
+import type { ActivityItem, CloneProgress as CloneStatus } from "@pressroom/bridge";
 
 const activityLabels: Record<string, string> = {
   "site-added": "Added site",
@@ -38,22 +38,6 @@ export function ActivityRow({
       {item.entry && <> {item.entry.path}</>}
       {item.files && item.files > 1 ? <> · {item.files} files</> : null}
     </li>
-  );
-}
-export function SiteCard({ item, onOpen }: { item: SiteStats; onOpen(siteId: string): void }) {
-  return (
-    <article>
-      <button type="button" onClick={() => onOpen(item.site.id)}>
-        {item.site.name}
-      </button>
-      {item.overview ? (
-        <p>
-          {item.overview.draftCount} drafts · {item.overview.conflictCount} conflicts
-        </p>
-      ) : (
-        <p>{item.unavailable || "Counts unavailable"}</p>
-      )}
-    </article>
   );
 }
 export function CloneProgress({ progress }: { progress: CloneStatus }) {

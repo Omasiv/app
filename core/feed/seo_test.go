@@ -8,14 +8,6 @@ import (
 	"github.com/webxsid/pressroom/core/schema"
 )
 
-func seoSite(files map[string]string) fstest.MapFS {
-	m := fstest.MapFS{}
-	for k, v := range files {
-		m[k] = &fstest.MapFile{Data: []byte(v)}
-	}
-	return m
-}
-
 var on, off = true, false
 
 func TestSEOHugo(t *testing.T) {

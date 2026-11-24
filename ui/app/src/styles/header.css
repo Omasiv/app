@@ -194,8 +194,7 @@
   flex: none;
 }
 
-.pr-header-note,
-.pr-header-status {
+.pr-header-note {
   font-size: var(--text-sm);
   color: var(--color-muted);
 }

@@ -635,9 +635,6 @@
   white-space: nowrap;
 }
 
-.as-tile-busy {
-  opacity: 0.6;
-}
 @media (prefers-reduced-motion: reduce) {
   .as-capsule {
     animation: none;

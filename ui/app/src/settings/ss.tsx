@@ -63,30 +63,6 @@ export const Chip = ({ tone = "n", children }: { tone?: Tone; children: ReactNod
   <span className={`ss-chip ss-c-${tone}`}>{children}</span>
 );
 
-export function Toggle({
-  on,
-  label,
-  onChange,
-  disabled,
-}: {
-  on: boolean;
-  label: string;
-  onChange(on: boolean): void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      disabled={disabled}
-      className={`ss-tg${on ? " on" : ""}`}
-      onClick={() => onChange(!on)}
-    />
-  );
-}
-
 export function Seg<T extends string>({
   value,
   options,

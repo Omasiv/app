@@ -133,12 +133,6 @@
   height: 26px;
 }
 
-.pr-entry-bar .pr-entry-ops {
-  background: var(--sunk);
-  border-radius: 15px;
-  padding: 2px;
-}
-
 .pe-icon {
   width: 15px;
   height: 15px;

@@ -185,11 +185,3 @@ func checkSiteURL(u string) error {
 	}
 	return nil
 }
-
-func names(cs []schema.Collection) []Source {
-	out := []Source{}
-	for _, c := range cs {
-		out = append(out, Source{Name: c.Name})
-	}
-	return out
-}

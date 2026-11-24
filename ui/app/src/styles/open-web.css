@@ -848,12 +848,7 @@ button.ow-chip:focus-visible {
   background: var(--panel);
   color: var(--text);
 }
-.xs-hint {
-  margin: 0;
-  padding: 16px 0;
-  font-size: 12.5px;
-  color: var(--muted);
-}
+
 @media (max-width: 760px) {
   .xs-split {
     grid-template-columns: 1fr;

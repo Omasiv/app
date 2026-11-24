@@ -81,8 +81,6 @@ func (s *Service) options(cfg LibraryStatus) gitsync.Options {
 	}
 }
 
-func (s *Service) libraryOptions(cfg LibraryStatus) gitsync.Options { return s.options(cfg) }
-
 func loadRepoState(dir, file string) (*library, error) {
 	b, err := os.ReadFile(filepath.Join(dir, file))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -111,13 +109,6 @@ func saveRepoState(dir, file string, cfg LibraryStatus) error {
 }
 
 func loadLibrary(dir string) (*library, error) { return loadRepoState(dir, libraryFile) }
-
-func saveLibrary(
-	dir string,
-	cfg LibraryStatus,
-) error {
-	return saveRepoState(dir, libraryFile, cfg)
-}
 
 // status returns the slot's setting; Set is false when there is none.
 func (s *Service) slotStatus(sl repoSlot) LibraryStatus {

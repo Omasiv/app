@@ -1421,33 +1421,7 @@
   background: var(--accent-weak);
   color: var(--accent);
 }
-.md-bg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.md-bg button {
-  height: 24px;
-  border-radius: 12px;
-  padding: 0 10px;
-  font-size: 11.5px;
-}
-.md-bg .sw {
-  width: 24px;
-  padding: 0;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.md-bg button[aria-pressed="true"] {
-  box-shadow: 0 0 0 2px var(--accent);
-}
-.md-bg input[type="color"] {
-  width: 28px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-}
+
 .md-ed-foot {
   display: flex;
   align-items: center;
@@ -1484,46 +1458,6 @@
 @media (prefers-reduced-motion: reduce) {
   .md-ed {
     animation: none;
-  }
-}
-
-.pr-ring {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 12px 0;
-}
-
-.pr-ring-track {
-  fill: none;
-  stroke: var(--line, currentColor);
-  stroke-opacity: 0.25;
-  stroke-width: 4;
-}
-
-.pr-ring-arc {
-  fill: none;
-  stroke: var(--accent, currentColor);
-  stroke-width: 4;
-  stroke-linecap: round;
-  transition: stroke-dasharray 0.3s ease;
-}
-
-.pr-ring[data-phase="failed"] .pr-ring-arc {
-  stroke: var(--red, currentColor);
-}
-
-.pr-ring-turn {
-  animation: pr-spin 2.4s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pr-ring-turn {
-    animation: none;
-  }
-
-  .pr-ring-arc {
-    transition: none;
   }
 }
 

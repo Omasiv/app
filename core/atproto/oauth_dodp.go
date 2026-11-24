@@ -31,27 +31,6 @@ func newDPoPKey() (*dpopKey, error) {
 	return &dpopKey{privateKey: key}, nil
 }
 
-func (k *dpopKey) getJWK() *ecJWK {
-	pub := k.privateKey.PublicKey
-	encoded, err := pub.Bytes()
-	if err != nil {
-		fmt.Printf("failed to encode public key: %v\n", err)
-		return nil
-	}
-
-	const coordinateSize = 32
-
-	x := encoded[1 : 1+coordinateSize]
-	y := encoded[1+coordinateSize:]
-
-	return &ecJWK{
-		KTY: "EC",
-		CRV: "P-256",
-		X:   base64.RawStdEncoding.EncodeToString(x),
-		Y:   base64.RawStdEncoding.EncodeToString(y),
-	}
-}
-
 func (k *dpopKey) publicJWK() (ecJWK, error) {
 	encoded, err := k.privateKey.PublicKey.Bytes()
 	if err != nil {
