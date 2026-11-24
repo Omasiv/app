@@ -1,5 +1,6 @@
-import { Badge, Button, IconButton, Notice } from "@pressroom/components";
-import { useEffect, useRef, useState } from "react";
+import { useTempDrawer } from "./useTempDrawer";
+import { Badge, Button, IconButton, Notice, Tooltip } from "@pressroom/components";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isOffline,
   unboundMediaOf,
@@ -54,8 +55,26 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
   const handedOff = useRef(false);
   const [cursorLine, setCursorLine] = useState(1);
   const [focusMode, setFocusMode] = useState(false);
-  const [showPreview, setShowPreview] = useState(true);
+  // Fields and the preview are drawers beside the page, closed so the writing comes first.
+  const [showPreview, setShowPreview] = useState(false);
+  const [showFields, setShowFields] = useState(false);
+  useTempDrawer(
+    showPreview || showFields,
+    useCallback(() => {
+      setShowPreview(false);
+      setShowFields(false);
+    }, []),
+  );
   // A constant request: reveal line 1, which also focuses the editor when it mounts.
+  const titleField = collection.fields.find((f) => f.name === "title" && f.type === "string");
+  // Required fields still empty. A draft doesn't need them (publishing does), so they only mark
+  // the fields and the Fields button's tooltip.
+  const missing = collection.fields.filter((f) => {
+    if (!f.required || f.name === "title" || (f.name === "body" && f.type === "markdown"))
+      return false;
+    const v = values[f.name];
+    return v === undefined || v === "" || v === null || (Array.isArray(v) && v.length === 0);
+  });
   const [focusBody] = useState(() => ({ line: 1 }));
   const [used, setUsed] = useState<Record<string, string[]>>({});
   useEffect(() => {
@@ -225,10 +244,35 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
               </svg>
             </IconButton>
             <IconButton
+              label="Fields"
+              title={
+                missing.length > 0
+                  ? `Show or hide the fields. Needed to publish: ${missing.map((f) => f.label || f.name).join(", ")}`
+                  : "Show or hide the fields"
+              }
+              pressed={showFields}
+              onPress={() => {
+                setShowFields(!showFields);
+                setShowPreview(false);
+              }}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M2.5 4h11M2.5 8h11M2.5 12h7"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </IconButton>
+            <IconButton
               label="Preview"
               title="Show or hide the preview"
               pressed={showPreview}
-              onPress={() => setShowPreview(!showPreview)}
+              onPress={() => {
+                setShowPreview(!showPreview);
+                setShowFields(false);
+              }}
             >
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <rect
@@ -243,44 +287,70 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
                 <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
               </svg>
             </IconButton>
-            <Button
-              variant="primary"
-              onPress={() => void create()}
-              disabled={!!busy || !slugOf(shownSlug)}
-              title={slugOf(shownSlug) ? undefined : "Give it a title or a slug first"}
-            >
-              <Busy busy={!!busy} busyLabel="Creating…" label="Create draft" />
-            </Button>
+            {slugOf(shownSlug) ? (
+              <Button
+                variant="primary"
+                onPress={() => void create()}
+                disabled={!!busy || !slugOf(shownSlug)}
+              >
+                <Busy busy={!!busy} busyLabel="Creating…" label="Create draft" />
+              </Button>
+            ) : (
+              // A disabled button takes no pointer events, so the tooltip wraps it. It is only here
+              // while the button is disabled, so an enabled button keeps its own role.
+              <Tooltip content="Title required">
+                <Button
+                  variant="primary"
+                  onPress={() => void create()}
+                  disabled={!!busy || !slugOf(shownSlug)}
+                >
+                  <Busy busy={!!busy} busyLabel="Creating…" label="Create draft" />
+                </Button>
+              </Tooltip>
+            )}
           </>
         }
       />
       {error && <Notice kind="error">{error}</Notice>}
       <div
-        className={`pr-work${focusMode ? " pr-focus" : ""}${showPreview ? "" : " pr-no-inspector"}`}
+        className={`pr-work${focusMode ? " pr-focus" : ""}${showPreview ? "" : " pr-no-inspector"}${showFields ? " pr-fields-open" : ""}`}
       >
-        <section className="pr-module pr-fields" aria-label="Fields">
-          <SuggestionsContext.Provider value={used}>
-            <EntryForm
-              fields={collection.fields}
-              values={values}
-              keys={[]}
-              readOnly={false}
-              onChange={setValues}
-            />
-          </SuggestionsContext.Provider>
-          <label className="pr-field">
-            <span>Slug (used in the file name)</span>
-            <input
-              type="text"
-              value={shownSlug}
-              onChange={(e) => {
-                setSlug(slugTyping(e.target.value));
-                setSlugEdited(true);
-              }}
-            />
-          </label>
-        </section>
+        {showFields && (
+          <section className="pr-module pr-fields" aria-label="Fields">
+            <SuggestionsContext.Provider value={used}>
+              <EntryForm
+                fields={collection.fields}
+                values={values}
+                keys={[]}
+                readOnly={false}
+                onChange={setValues}
+                hidden={titleField ? ["title"] : undefined}
+              />
+            </SuggestionsContext.Provider>
+            <label className="pr-field">
+              <span>Slug (used in the file name)</span>
+              <input
+                type="text"
+                value={shownSlug}
+                onChange={(e) => {
+                  setSlug(slugTyping(e.target.value));
+                  setSlugEdited(true);
+                }}
+              />
+            </label>
+          </section>
+        )}
         <section className="pr-module pr-body-module" aria-label="Body">
+          {titleField && (
+            <input
+              className="pr-page-title"
+              aria-label={titleField.label || "Title"}
+              placeholder="Untitled"
+              autoFocus
+              value={typeof values.title === "string" ? values.title : ""}
+              onChange={(e) => setValues({ ...values, title: e.target.value })}
+            />
+          )}
           <MarkdownEditor
             value=""
             readOnly={false}

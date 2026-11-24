@@ -559,3 +559,8 @@
   background: color-mix(in srgb, var(--accent, #6b7cff) 24%, transparent);
   color: var(--accent, #6b7cff);
 }
+
+/* [[Wiki links]] in the source. */
+.cm-wikilink {
+  color: var(--teal, var(--blue, var(--accent)));
+}

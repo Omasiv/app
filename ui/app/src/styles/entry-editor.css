@@ -321,3 +321,110 @@ body.pr-resizing iframe {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* ===== The writing page (flat design language) =====
+   The text comes first: one centred column, the title written on the page, and the fields and
+   the preview are drawers on the right, closed until asked for. */
+.pr-main-editor .pr-work {
+  gap: 0;
+}
+.pr-body-module {
+  align-items: center;
+}
+.pr-page-title {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0;
+  padding: 28px 20px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.pr-page-title::placeholder {
+  color: var(--faint);
+}
+.pr-body-module .pe-editor-wrap,
+.pr-body-module .pe-editor {
+  width: 100%;
+  max-width: 46rem;
+}
+.pr-body-module .pe-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pr-body-module .pe-editor .cm-content {
+  padding-top: 14px;
+}
+/* The formatting bar rests at the bottom centre, above the status pills, in the room the text leaves,
+   so it never lands on the title or the first lines. */
+.pr-body-module .pe-editor-wrap .pe-toolbar {
+  top: auto;
+  bottom: 48px; /* above the status pills, so a narrow window never puts them under it */
+  height: max-content;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* The drawers: a hairline on their left edge, on the page like everything else. */
+.pr-main-editor .pr-fields,
+.pr-main-editor .pr-inspector {
+  border-left: 1px solid var(--hair);
+  padding-left: 14px;
+}
+.pr-main-editor .pr-fields {
+  flex: 0 0 300px;
+  order: 2;
+}
+.pr-main-editor .pr-inspector {
+  order: 2;
+}
+.pr-main-editor .pr-body-module {
+  order: 1;
+}
+.pr-main-editor .pr-resize {
+  order: 2;
+}
+
+.pr-body-module .pe-editor .cm-content {
+  padding-bottom: 100px;
+}
+
+/* Narrow windows: the page keeps the whole width and the drawers float over it from the right when
+   toggled (they're closed until then). */
+@media (max-width: 900px) {
+  .pr-main-editor .pr-work {
+    position: relative;
+    flex-wrap: nowrap;
+  }
+  .pr-main-editor .pr-fields,
+  .pr-main-editor .pr-inspector[style],
+  .pr-main-editor .pr-inspector {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 8;
+    flex: none;
+    width: min(360px, 92%);
+    box-sizing: border-box;
+    padding: 14px;
+    border: 1px solid var(--hair);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: var(--float);
+    overflow-y: auto;
+  }
+  .pr-main-editor .pr-inspector[hidden] {
+    display: none;
+  }
+}

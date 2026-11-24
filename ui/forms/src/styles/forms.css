@@ -140,3 +140,9 @@
   gap: var(--space-2);
   align-items: center;
 }
+
+/* The required mark: red, so a required field reads as one at a glance. */
+.pf-req {
+  color: var(--red);
+  font-weight: 700;
+}

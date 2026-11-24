@@ -1,3 +1,4 @@
+import { useTempDrawer } from "./useTempDrawer";
 import {
   Badge,
   Button,
@@ -165,7 +166,17 @@ export function EntryScreen({
     setOpRequest((r) => ({ op, n: (r?.n ?? 0) + 1 }));
   const [brokenImages, setBrokenImages] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
-  const [showInspector, setShowInspector] = useState(true);
+  // Fields and the preview are drawers beside the page, closed so the writing comes first; one at a
+  // time.
+  const [showInspector, setShowInspector] = useState(false);
+  const [showFields, setShowFields] = useState(false);
+  useTempDrawer(
+    showInspector || showFields,
+    useCallback(() => {
+      setShowInspector(false);
+      setShowFields(false);
+    }, []),
+  );
   // Wide preview: the fields fold away and the body and the inspector split the window.
   const [widePreview, setWidePreview] = useState(false);
   const [inspectorWidth, setInspectorWidth] = useInspectorWidth();
@@ -814,6 +825,9 @@ export function EntryScreen({
   const ownedKeys = [atp?.key, bsky?.key, cross?.key ?? "crosspost"].filter(
     (k): k is string => !!k,
   );
+  // The title is written on the page itself, so the form leaves it out.
+  const titleField = collection.fields.find((f) => f.name === "title" && f.type === "string");
+  const formHidden = titleField ? [...ownedKeys, "title"] : ownedKeys;
   const hasFields =
     collection.fields.some(
       (f) => !(f.name === "body" && f.type === "markdown") && !ownedKeys.includes(f.name),
@@ -916,11 +930,34 @@ export function EntryScreen({
                       />
                     </svg>
                   </IconButton>
+                  {(hasFields || issues.length > 0) && (
+                    <IconButton
+                      label="Fields"
+                      title="Show or hide the fields"
+                      pressed={showFields}
+                      onPress={() => {
+                        setShowFields(!showFields);
+                        setShowInspector(false);
+                      }}
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path
+                          d="M2.5 4h11M2.5 8h11M2.5 12h7"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </IconButton>
+                  )}
                   <IconButton
                     label="Inspector"
-                    title="Show or hide the inspector"
+                    title="Show or hide the preview and inspector"
                     pressed={showInspector}
-                    onPress={() => setShowInspector(!showInspector)}
+                    onPress={() => {
+                      setShowInspector(!showInspector);
+                      setShowFields(false);
+                    }}
                   >
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                       <rect
@@ -1285,10 +1322,10 @@ export function EntryScreen({
       )}
       <div
         ref={workRef}
-        className={`pr-work${focusMode ? " pr-focus" : ""}${showInspector ? "" : " pr-no-inspector"}${widePreview && showInspector && !focusMode ? " pr-wide-preview" : ""}`}
+        className={`pr-work${focusMode ? " pr-focus" : ""}${showInspector ? "" : " pr-no-inspector"}${showFields ? " pr-fields-open" : ""}${widePreview && showInspector && !focusMode ? " pr-wide-preview" : ""}`}
       >
         {/* A file with no front matter fields (a raw collection, like notes) has nothing to put here. */}
-        {(hasFields || issues.length > 0) && (
+        {(hasFields || issues.length > 0) && showFields && (
           <section className="pr-module pr-fields" aria-label="Fields">
             <MediaContext.Provider value={media}>
               <SuggestionsContext.Provider value={used}>
@@ -1308,7 +1345,7 @@ export function EntryScreen({
                   keys={entry.keys}
                   readOnly={entry.readOnly}
                   onChange={setValues}
-                  hidden={ownedKeys}
+                  hidden={formHidden}
                   issues={issues}
                 />
               </SuggestionsContext.Provider>
@@ -1317,6 +1354,16 @@ export function EntryScreen({
           </section>
         )}
         <section className="pr-module pr-body-module" aria-label="Body">
+          {titleField && (
+            <input
+              className="pr-page-title"
+              aria-label={titleField.label || "Title"}
+              placeholder="Untitled"
+              value={typeof values.title === "string" ? values.title : ""}
+              readOnly={entry.readOnly}
+              onChange={(e) => setValues({ ...values, title: e.target.value })}
+            />
+          )}
           <MarkdownEditor
             key={editorKey}
             value={loadedBody}

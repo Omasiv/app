@@ -74,7 +74,12 @@ export function ImageField({
     <div className="pf-field pf-image">
       <label htmlFor={id}>
         {label}
-        {field.required && <span aria-hidden="true"> *</span>}
+        {field.required && (
+          <span className="pf-req" aria-hidden="true">
+            {" "}
+            *
+          </span>
+        )}
       </label>
       {shown && <img className="pf-thumb" src={shown} alt={`${label} preview`} />}
       <input

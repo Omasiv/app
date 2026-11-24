@@ -41,7 +41,12 @@ function Label({ id, field }: { id: string; field: Field }) {
   return (
     <label htmlFor={id}>
       {label(field)}
-      {field.required && <span aria-hidden="true"> *</span>}
+      {field.required && (
+        <span className="pf-req" aria-hidden="true">
+          {" "}
+          *
+        </span>
+      )}
     </label>
   );
 }
