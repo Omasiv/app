@@ -935,11 +935,10 @@ export function EntryScreen({
                       <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
                     </svg>
                   </IconButton>
-                  <button
-                    type="button"
-                    className={entry.source === "draft" ? undefined : "pr-primary"}
-                    onClick={() => void save()}
-                    disabled={!dirty || saving}
+                  <Button
+                    variant={entry.source === "draft" ? "default" : "primary"}
+                    onPress={() => void save()}
+                    disabled={!dirty || !!saving}
                     title={
                       online
                         ? "Save draft (⌘S)"
@@ -948,7 +947,7 @@ export function EntryScreen({
                   >
                     <Busy busy={!!saving} busyLabel="Saving…" label="Save draft" />
                     <Kbd aria-hidden>⌘S</Kbd>
-                  </button>
+                  </Button>
                   <Menu
                     label="More actions"
                     items={[

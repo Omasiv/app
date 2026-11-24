@@ -112,17 +112,16 @@ export function DevtoIdentities({
                   </span>
                 }
                 actions={
-                  <button
-                    type="button"
-                    className={x.signedOut ? "pr-primary" : undefined}
+                  <Button
+                    variant={x.signedOut ? "primary" : "default"}
                     title="Paste a new key for this account. Its sites stay as they are."
-                    onClick={() => {
+                    onPress={() => {
                       setOpen(true);
                       setError("");
                     }}
                   >
                     Replace key
-                  </button>
+                  </Button>
                 }
                 confirming={removing === x.id}
                 removeError={error}

@@ -60,7 +60,3 @@ section[aria-label="Site overview"] > p {
   border-radius: 10px;
   padding: 1px 8px;
 }
-
-.pr-header-actions .pr-seg {
-  align-self: center;
-}

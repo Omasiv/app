@@ -1,4 +1,4 @@
-import { Button, IconButton, Notice } from "@pressroom/components";
+import { Button, Notice, Segmented } from "@pressroom/components";
 import { useDeployRefresh } from "../deploys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -111,32 +111,38 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
         info={stats && <span className="pr-count-pill">{stats.length}</span>}
         actions={
           <>
-            <span className="pr-seg" role="group" aria-label="Layout">
-              <IconButton
-                label="Cards"
-                title="Cards"
-                pressed={view === "grid"}
-                onPress={() => pick("grid")}
-              >
-                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                  <path
-                    d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"
-                    fill="none"
-                    stroke="currentColor"
-                  />
-                </svg>
-              </IconButton>
-              <IconButton
-                label="Rows"
-                title="Rows"
-                pressed={view === "list"}
-                onPress={() => pick("list")}
-              >
-                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                  <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" />
-                </svg>
-              </IconButton>
-            </span>
+            <Segmented<"grid" | "list">
+              compact
+              label="Layout"
+              value={view}
+              onChange={pick}
+              options={[
+                {
+                  value: "grid",
+                  label: "Cards",
+                  iconOnly: true,
+                  icon: (
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                      <path
+                        d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"
+                        fill="none"
+                        stroke="currentColor"
+                      />
+                    </svg>
+                  ),
+                },
+                {
+                  value: "list",
+                  label: "Rows",
+                  iconOnly: true,
+                  icon: (
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                      <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" />
+                    </svg>
+                  ),
+                },
+              ]}
+            />
             <Button variant="primary" onPress={onAddSite}>
               Add site
             </Button>
@@ -157,13 +163,17 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
         </section>
       ) : (
         <>
-          <div className="hm-tabs pr-seg" role="group" aria-label="Show">
-            <Button aria-pressed={tab === "sites"} onPress={() => setTab("sites")}>
-              Sites
-            </Button>
-            <Button aria-pressed={tab === "activity"} onPress={() => setTab("activity")}>
-              Activity
-            </Button>
+          <div className="hm-tabs">
+            <Segmented
+              compact
+              label="Show"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "sites", label: "Sites" },
+                { value: "activity", label: "Activity" },
+              ]}
+            />
           </div>
           <div className={`hm hm-on-${tab}`}>
             <SitesPane

@@ -1,4 +1,4 @@
-import { Button, IconButton } from "@pressroom/components";
+import { Segmented } from "@pressroom/components";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useCommands } from "@pressroom/commands";
@@ -75,39 +75,45 @@ export function PreviewTab({ clean, site, wide, onWide }: PreviewTabProps) {
   const tab = (
     <div className={`pr-preview-tab ${mode}${full ? " full" : ""}`}>
       <div className="pr-preview-bar">
-        <div className="pr-seg" role="group" aria-label="Preview mode">
-          <Button aria-pressed={mode === "site"} onPress={() => setMode("site")}>
-            Site
-          </Button>
-          <Button aria-pressed={mode === "clean"} onPress={() => setMode("clean")}>
-            Clean
-          </Button>
-        </div>
+        <Segmented
+          compact
+          label="Preview mode"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "site", label: "Site" },
+            { value: "clean", label: "Clean" },
+          ]}
+        />
         {mode === "site" && (
-          <div className="pr-seg pr-preview-widths" role="group" aria-label="Width">
-            {(Object.keys(WIDTHS) as PreviewWidth[]).map((w) => (
-              <IconButton
-                key={w}
-                label={WIDTHS[w].label}
-                title={`${WIDTHS[w].label} (${WIDTHS[w].px}px)`}
-                pressed={width === w}
-                onPress={() => setWidth(w)}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="15"
-                  height="15"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d={WIDTHS[w].icon} />
-                </svg>
-              </IconButton>
-            ))}
+          <div className="pr-preview-widths">
+            <Segmented<PreviewWidth>
+              compact
+              label="Width"
+              value={width}
+              onChange={setWidth}
+              options={(Object.keys(WIDTHS) as PreviewWidth[]).map((w) => ({
+                value: w,
+                label: WIDTHS[w].label,
+                title: `${WIDTHS[w].label} (${WIDTHS[w].px}px)`,
+                iconOnly: true,
+                icon: (
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d={WIDTHS[w].icon} />
+                  </svg>
+                ),
+              }))}
+            />
           </div>
         )}
         {mode === "site" && scale < 1 && (

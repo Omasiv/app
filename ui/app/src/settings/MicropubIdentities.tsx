@@ -106,18 +106,17 @@ export function MicropubIdentities({
                   </span>
                 }
                 actions={
-                  <button
-                    type="button"
-                    className={x.signedOut ? "pr-primary" : undefined}
+                  <Button
+                    variant={x.signedOut ? "primary" : "default"}
                     aria-label={`Replace the token for ${x.label}`}
                     title="Paste a new token for this endpoint. The account and its sites stay as they are."
-                    onClick={() => {
+                    onPress={() => {
                       setEndpoint(x.endpoint);
                       setOpen(true);
                     }}
                   >
                     Replace token
-                  </button>
+                  </Button>
                 }
                 confirming={removing === x.id}
                 removeError={error}

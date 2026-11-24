@@ -112,12 +112,6 @@
   padding: 0 11px;
 }
 
-.pr-settings button.pr-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-}
-
 .pr-rows {
   padding: 4px 0;
 }
@@ -171,12 +165,6 @@
 .pr-chip-ok {
   color: var(--green);
   background: var(--green-bg);
-}
-
-.pr-settings button.pr-ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
 }
 
 .pr-account-settings {

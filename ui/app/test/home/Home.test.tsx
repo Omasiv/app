@@ -63,14 +63,14 @@ describe("Home at scale", () => {
     show(4);
     await screen.findByRole("region", { name: "Site list" });
     expect(screen.queryByPlaceholderText(/Filter/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Cards" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("over 12 sites default to rows, and a chosen layout is remembered", async () => {
     const user = show(14);
     await screen.findByPlaceholderText("Filter 14 sites");
-    expect(screen.getByRole("button", { name: "Rows" }).getAttribute("aria-pressed")).toBe("true");
-    await user.click(screen.getByRole("button", { name: "Cards" }));
+    expect(screen.getByRole("radio", { name: "Rows" }).getAttribute("aria-checked")).toBe("true");
+    await user.click(screen.getByRole("radio", { name: "Cards" }));
     expect(localStorage.getItem("pressroom.home.view")).toBe('"grid"');
   });
 

@@ -271,15 +271,14 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
                 }
                 actions={
                   r.reauth || r.signInAs ? (
-                    <button
-                      type="button"
-                      className={r.reauth ? "pr-primary" : undefined}
+                    <Button
+                      variant={r.reauth ? "primary" : "default"}
                       disabled={busy}
                       title="Refresh this device's sign-in (new permissions, a revoked session). The account and its sites stay as they are."
-                      onClick={() => void signIn(r.reauth?.value ?? r.signInAs!)}
+                      onPress={() => void signIn(r.reauth?.value ?? r.signInAs!)}
                     >
                       Sign in again
-                    </button>
+                    </Button>
                   ) : undefined
                 }
                 confirming={confirm === r.id}

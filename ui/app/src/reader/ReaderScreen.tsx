@@ -7,6 +7,7 @@ import {
   Notice,
   RowButton,
   toast,
+  Segmented,
 } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
@@ -601,13 +602,17 @@ export function ReaderScreen({
       actions={
         <>
           {!managing && (
-            <span className="rd-view-switch pr-seg" role="group" aria-label="Post filter">
-              <Button aria-pressed={!all} onPress={() => onView(false)}>
-                Unread
-              </Button>
-              <Button aria-pressed={all} onPress={() => onView(true)}>
-                All
-              </Button>
+            <span className="rd-view-switch">
+              <Segmented
+                compact
+                label="Post filter"
+                value={all ? "all" : "unread"}
+                onChange={(v) => onView(v === "all")}
+                options={[
+                  { value: "unread", label: "Unread" },
+                  { value: "all", label: "All" },
+                ]}
+              />
             </span>
           )}
           {!managing && sources.length > 0 && (

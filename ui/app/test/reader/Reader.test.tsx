@@ -119,7 +119,8 @@ describe("Reader", () => {
     const { b, user } = show();
     await screen.findByRole("heading", { name: "On owning your words" });
     expect(screen.queryByRole("button", { name: "Mark all read" })).toBeNull();
-    expect(screen.queryByRole("radio", { name: "All" })).toBeNull();
+    // One Unread/All choice (the post filter), not a second one.
+    expect(screen.getAllByRole("radio", { name: "All" })).toHaveLength(1);
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
     // No checkboxes until you choose to select.
     expect(screen.queryByRole("checkbox")).toBeNull();

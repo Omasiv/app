@@ -213,15 +213,14 @@ export function FileScreen({
                   Discard draft
                 </Button>
               )}
-              <button
-                type="button"
-                className={onDraft ? undefined : "pr-primary"}
-                onClick={save}
-                disabled={!dirty || busy}
+              <Button
+                variant={onDraft ? "default" : "primary"}
+                onPress={save}
+                disabled={!dirty || !!busy}
                 title="Save draft (⌘S)"
               >
                 <Busy busy={!!busy} busyLabel="Saving…" label="Save draft" />
-              </button>
+              </Button>
               {onDraft && (
                 <Button
                   variant="primary"

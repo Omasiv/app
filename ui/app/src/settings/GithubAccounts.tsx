@@ -95,23 +95,21 @@ export function GithubAccounts({
                 </span>
               )}
               {/* Signing in again refreshes the session in place; the sites keep the account. */}
-              <button
-                type="button"
-                className={expired[a.id] ? undefined : "pr-ghost"}
+              <Button
+                variant={expired[a.id] ? "default" : "ghost"}
                 aria-label={`Sign in again ${a.label}`}
-                onClick={a.auth === "gitlab-oauth" ? () => setGitlab(true) : onAdd}
+                onPress={a.auth === "gitlab-oauth" ? () => setGitlab(true) : onAdd}
               >
                 Sign in again
-              </button>
+              </Button>
               {!expired[a.id] && (
-                <button
-                  type="button"
-                  className="pr-ghost"
+                <Button
+                  variant="ghost"
                   aria-label={`Sign out ${a.label}`}
-                  onClick={() => void signOut(a.id)}
+                  onPress={() => void signOut(a.id)}
                 >
                   Sign out
-                </button>
+                </Button>
               )}
             </div>
           );

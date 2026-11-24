@@ -41,10 +41,10 @@ test("PreviewTab shows the clean view first, switches to the site and sets a wid
   const user = userEvent.setup();
   renderScreen(<PreviewTab clean={<p>clean view</p>} site={<p>site view</p>} />);
   expect(screen.getByText("clean view")).toBeTruthy();
-  expect(screen.queryByRole("group", { name: "Width" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Site" }));
+  expect(screen.queryByRole("radiogroup", { name: "Width" })).toBeNull();
+  await user.click(screen.getByRole("radio", { name: "Site" }));
   expect(screen.getByText("site view")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Phone width" }));
+  await user.click(screen.getByRole("radio", { name: "Phone width" }));
   expect(screen.getByText("site view").parentElement!.style.maxWidth).toBe("390px");
 });
 
@@ -69,7 +69,7 @@ test("PreviewTab offers a wide layout and a full-window view", async () => {
       onWide={() => (wide = true)}
     />,
   );
-  await user.click(screen.getByRole("button", { name: "Site" }));
+  await user.click(screen.getByRole("radio", { name: "Site" }));
   await user.click(screen.getByRole("button", { name: "Wide preview" }));
   expect(wide).toBe(true);
   await user.click(screen.getByRole("button", { name: "Full window" }));

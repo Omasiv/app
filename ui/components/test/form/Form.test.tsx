@@ -132,6 +132,26 @@ describe("Segmented compact", () => {
   });
 });
 
+describe("Segmented icon-only options", () => {
+  it("show just the icon, still named by the label, with the label on hover", () => {
+    renderThemed(
+      <Segmented
+        compact
+        label="Layout"
+        value="grid"
+        onChange={() => {}}
+        options={[
+          { value: "grid", label: "Cards", icon: <svg aria-hidden="true" />, iconOnly: true },
+          { value: "list", label: "Rows", icon: <svg aria-hidden="true" />, iconOnly: true },
+        ]}
+      />,
+    );
+    const cards = screen.getByRole("radio", { name: "Cards" });
+    expect(cards.textContent).toBe("");
+    expect(cards.getAttribute("title")).toBe("Cards");
+  });
+});
+
 describe("Segmented fill", () => {
   it("spans its row, each option an equal share", () => {
     renderThemed(

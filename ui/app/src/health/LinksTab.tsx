@@ -151,13 +151,9 @@ export function LinksTab({
                       >
                         Recheck
                       </Button>
-                      <button
-                        type="button"
-                        className="pr-ghost"
-                        onClick={() => onIgnore(l.url, !l.ignored)}
-                      >
+                      <Button variant="ghost" onPress={() => onIgnore(l.url, !l.ignored)}>
                         {l.ignored ? "Unignore" : "Ignore"}
-                      </button>
+                      </Button>
                     </span>
                     {notes?.[linkKey(l)] && (
                       <span role="status" className="pr-hl-detail pr-hl-note">

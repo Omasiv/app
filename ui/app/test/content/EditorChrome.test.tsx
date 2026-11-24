@@ -74,7 +74,7 @@ test("the inspector resizes from its edge, is remembered, and the wide preview f
   expect(insp().style.flexBasis).toBe("");
   expect(localStorage.getItem("pr-inspector-width")).toBeNull();
 
-  await user.click(screen.getByRole("button", { name: "Site" }));
+  await user.click(screen.getByRole("radio", { name: "Site" }));
   await user.click(screen.getByRole("button", { name: "Wide preview" }));
   expect(document.querySelector(".pr-work.pr-wide-preview")).toBeTruthy();
   expect(screen.queryByRole("separator", { name: "Resize the inspector" })).toBeNull();

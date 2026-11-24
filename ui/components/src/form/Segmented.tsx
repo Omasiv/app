@@ -49,6 +49,8 @@ export interface SegmentedOption<T extends string> {
   description?: ReactNode;
   /** Shown before the label (compact only). */
   icon?: ReactNode;
+  /** Show only the icon (compact only); the label still names it and shows on hover. */
+  iconOnly?: boolean;
   /** Shown after the label, muted, like a count (compact only; not part of the name). */
   suffix?: ReactNode;
   /** This one can't be chosen now; say why in `title`. */
@@ -99,7 +101,7 @@ export function Segmented<T extends string>({
         aria-checked={on}
         aria-label={o.label}
         disabled={off}
-        title={o.title}
+        title={o.title ?? (o.iconOnly ? o.label : undefined)}
         data-value={o.value}
         tabIndex={on ? 0 : -1}
         onKeyDown={(e) => {
@@ -119,10 +121,12 @@ export function Segmented<T extends string>({
     const press = off ? undefined : () => onChange(o.value);
     return compact ? (
       <Pill key={o.value} on={on} fill={!!fill} render={button} onPress={press}>
-        {o.icon}
-        <Text fontFamily="body" fontSize="label" fontWeight="500" color={on ? "$text" : "$muted"}>
-          {o.label}
-        </Text>
+        {o.icon && <Text color={on ? "$text" : "$muted"}>{o.icon}</Text>}
+        {!o.iconOnly && (
+          <Text fontFamily="body" fontSize="label" fontWeight="500" color={on ? "$text" : "$muted"}>
+            {o.label}
+          </Text>
+        )}
         {o.suffix !== undefined && (
           <Text fontFamily="body" fontSize="label" color="$muted" marginLeft="1">
             {o.suffix}

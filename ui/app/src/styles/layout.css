@@ -308,22 +308,6 @@ body,
   justify-content: space-between;
 }
 
-.pr-seg {
-  flex-wrap: nowrap;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.pr-seg::-webkit-scrollbar {
-  display: none;
-}
-
-.pr-seg button {
-  white-space: nowrap;
-  flex: none;
-}
-
 .pr-entry-bar button,
 .pr-header button {
   user-select: none;

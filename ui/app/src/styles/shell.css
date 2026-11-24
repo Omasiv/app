@@ -195,13 +195,6 @@ button:disabled {
   cursor: default;
 }
 
-button.pr-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-
 input,
 select,
 textarea {

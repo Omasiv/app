@@ -70,13 +70,6 @@
   flex: none;
 }
 
-.pr-header-actions .pr-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: transparent;
-  font-weight: 650;
-}
-
 .pr-search {
   display: flex;
   align-items: center;
