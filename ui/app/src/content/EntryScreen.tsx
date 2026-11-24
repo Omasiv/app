@@ -1,4 +1,13 @@
-import { Badge, Button, Dialog, IconButton, Kbd, Notice, Tooltip } from "@pressroom/components";
+import {
+  Badge,
+  Button,
+  Dialog,
+  IconButton,
+  Kbd,
+  Menu,
+  Notice,
+  Tooltip,
+} from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   conflictOf,
@@ -49,7 +58,6 @@ import { PublishReview } from "./PublishReview";
 import { keepMine } from "./resolveDraft";
 import { explain, useOnline } from "../sync";
 import { EntryHistory } from "./EntryHistory";
-import { Menu } from "../shell/Menu";
 import { RepairImages } from "../media/RepairImages";
 import { EntryOps } from "./EntryOps";
 import { CrossPostCards, statusOf } from "../crosspost";

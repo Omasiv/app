@@ -9,5 +9,4 @@ export * from "./Sidebar";
 export * from "./ThemeSwitch";
 export * from "./ShellContext";
 export * from "./useWidth";
-export * from "./Menu";
 export * from "./dirty";

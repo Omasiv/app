@@ -18,6 +18,7 @@ import {
   Tooltip,
   Dialog,
   Kbd,
+  Menu,
   NavItem,
   NavSection,
   Notice,
@@ -174,6 +175,22 @@ function Page() {
             Too large
           </Chip>
           <Chip expanded={false}>+ State</Chip>
+          <Menu
+            label="More actions"
+            items={[
+              { label: "Rename", onSelect: () => {} },
+              { label: "Duplicate", onSelect: () => {}, disabled: true, title: "Save first" },
+              { label: "Delete", onSelect: () => {}, danger: true },
+            ]}
+          />
+          <Menu
+            label="Mark read"
+            trigger="Mark read"
+            items={[
+              { label: "Older than a day", onSelect: () => {} },
+              { label: "Everything here", onSelect: () => {} },
+            ]}
+          />
           <IconButton label="Close">✕</IconButton>
           <IconButton label="Focus mode" pressed>
             ◎

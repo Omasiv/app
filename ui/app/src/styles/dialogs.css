@@ -1,85 +1,5 @@
 /* Confirmations are a centred card over a dimmed window, not a strip over the content. */
 
-/* Menus: a small floating list under its button. */
-.pr-menu {
-  position: relative;
-  display: inline-flex;
-}
-
-.pr-menu-trigger {
-  width: 28px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 13px;
-  background: none;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pr-menu-trigger:hover,
-.pr-menu-trigger[aria-expanded="true"] {
-  background: var(--hair);
-  color: var(--text);
-}
-
-.pr-menu-list {
-  position: absolute;
-  top: calc(100% + 6px);
-  z-index: 70;
-  min-width: 200px;
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--panel);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--float);
-}
-
-.pr-menu-end {
-  right: 0;
-}
-
-.pr-menu-start {
-  left: 0;
-}
-
-.pr-menu-list button {
-  height: 30px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text);
-  text-align: left;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-/* Inside the header, the pill-button rule (.pr-header-actions button) would centre these and shrink them. */
-.pr-header-actions .pr-menu-list button {
-  height: 30px;
-  border-radius: 8px;
-  font-size: 13px;
-  justify-content: flex-start;
-}
-
-.pr-menu-list button:hover:not(:disabled) {
-  background: var(--sunk);
-}
-
-.pr-menu-list button:disabled {
-  color: var(--faint);
-}
-
-.pr-menu-list .pr-menu-danger {
-  color: var(--red);
-}
-
 .pr-foot-fix {
   border: 0;
   background: var(--amber-bg);
@@ -89,10 +9,6 @@
   padding: 0 10px;
   font-size: 11.5px;
   font-weight: 600;
-}
-
-.pr-header-actions .pr-menu-trigger {
-  height: 26px;
 }
 
 .pe-icon {
