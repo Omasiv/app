@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
 import { type Bridge, type Entry, type EntryCommit } from "@pressroom/bridge";
@@ -98,14 +98,13 @@ export function EntryHistory({
           <h4>As of {new Date(viewing.commit.when).toLocaleString()}</h4>
           <pre className="pr-history-fields">{JSON.stringify(viewing.entry.fields, null, 2)}</pre>
           <pre className="pr-history-body">{viewing.entry.body}</pre>
-          <button
-            type="button"
-            className="pr-primary"
-            disabled={busy || entry.readOnly}
-            onClick={() => void restore()}
+          <Button
+            variant="primary"
+            disabled={!!busy || entry.readOnly}
+            onPress={() => void restore()}
           >
             <Busy busy={!!busy} busyLabel="Restoring…" label="Restore this version as a draft" />
-          </button>
+          </Button>
         </div>
       )}
     </section>

@@ -1018,11 +1018,10 @@ export function EntryScreen({
                     ]}
                   />
                   {entry.source === "draft" && draftName && (
-                    <button
-                      type="button"
-                      className="pr-primary"
-                      onClick={openReview}
-                      disabled={dirty || busy}
+                    <Button
+                      variant="primary"
+                      onPress={openReview}
+                      disabled={dirty || !!busy}
                       title={
                         dirty
                           ? "Save first"
@@ -1035,7 +1034,7 @@ export function EntryScreen({
                       <kbd aria-hidden="true" className="pr-kbd">
                         ⌘⇧P
                       </kbd>
-                    </button>
+                    </Button>
                   )}
                 </>
               )

@@ -42,4 +42,14 @@ describe("Button", () => {
     renderThemed(<Button variant="danger">Delete</Button>, { scheme: "dark" });
     expect(css(screen.getByText("Delete"), "color")).toBe(colors.dark.dangerInk);
   });
+  it("can take focus when it mounts", () => {
+    renderThemed(<Button autoFocus>Cancel</Button>);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+  });
+  it("link reads as text in the accent colour, with no box", () => {
+    renderThemed(<Button variant="link">Open the commit</Button>);
+    const b = screen.getByRole("button", { name: "Open the commit" });
+    expect(getComputedStyle(b).backgroundColor).toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
+    expect(css(screen.getByText("Open the commit"), "color")).toBe(colors.light.accent);
+  });
 });

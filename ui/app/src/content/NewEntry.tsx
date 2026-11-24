@@ -1,4 +1,4 @@
-import { Badge, Notice } from "@pressroom/components";
+import { Badge, Button, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import {
   isOffline,
@@ -247,15 +247,14 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
                 <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
               </svg>
             </button>
-            <button
-              type="button"
-              className="pr-primary"
-              onClick={() => void create()}
-              disabled={busy || !slugOf(shownSlug)}
+            <Button
+              variant="primary"
+              onPress={() => void create()}
+              disabled={!!busy || !slugOf(shownSlug)}
               title={slugOf(shownSlug) ? undefined : "Give it a title or a slug first"}
             >
               <Busy busy={!!busy} busyLabel="Creating…" label="Create draft" />
-            </button>
+            </Button>
           </>
         }
       />

@@ -21,6 +21,13 @@ const Frame = styled(View, {
       primary: { backgroundColor: "$accent", borderColor: "$accent" },
       danger: { backgroundColor: "$red", borderColor: "$red" },
       ghost: { backgroundColor: "transparent", borderColor: "transparent" },
+      link: {
+        backgroundColor: "transparent",
+        borderColor: "transparent",
+        height: "auto",
+        paddingHorizontal: 0,
+        borderRadius: 0,
+      },
     },
     size: {
       default: {},
@@ -41,13 +48,15 @@ const Label = styled(Text, {
       primary: { color: "$accentInk" },
       danger: { color: "$dangerInk" },
       ghost: {},
+      link: { color: "$accent" },
     },
     size: { default: {}, small: { fontSize: "label" } },
   } as const,
 });
 
 export interface ButtonProps {
-  variant?: "default" | "primary" | "danger" | "ghost";
+  /** `link` is a text action in the accent colour, for use inside a line of text. */
+  variant?: "default" | "primary" | "danger" | "ghost" | "link";
   size?: "default" | "small";
   icon?: ReactNode;
   disabled?: boolean;
@@ -56,6 +65,8 @@ export interface ButtonProps {
   "aria-label"?: string;
   title?: string;
   type?: "button" | "submit";
+  /** Take focus on mount (e.g. the safe choice in a prompt). */
+  autoFocus?: boolean;
 }
 
 /** 30 px (26 small) fully rounded button. */

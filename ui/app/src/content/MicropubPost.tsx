@@ -115,14 +115,13 @@ export function MicropubPost({
             <Button disabled={busy} onPress={onCancel}>
               Cancel
             </Button>
-            <button
-              type="button"
-              className="pr-primary"
-              onClick={() => void post()}
-              disabled={busy || text.trim() === ""}
+            <Button
+              variant="primary"
+              onPress={() => void post()}
+              disabled={!!busy || text.trim() === ""}
             >
               <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
-            </button>
+            </Button>
           </footer>
         </>
       ) : !error ? (

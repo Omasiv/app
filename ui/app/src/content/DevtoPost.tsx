@@ -72,9 +72,9 @@ export function DevtoPost({
           <Button disabled={busy} onPress={onCancel}>
             Cancel
           </Button>{" "}
-          <button type="button" className="pr-primary" onClick={() => void post()} disabled={busy}>
+          <Button variant="primary" onPress={() => void post()} disabled={!!busy}>
             <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
-          </button>
+          </Button>
         </>
       ) : !error ? (
         <SkelForm n={2} />

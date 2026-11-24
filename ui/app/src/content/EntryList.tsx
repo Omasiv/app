@@ -257,12 +257,17 @@ export function EntryList({
                 <option value="state">Sort: State</option>
               </select>
             </label>
-            <button type="button" className="pr-primary" onClick={onNew}>
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
+            <Button
+              variant="primary"
+              onPress={onNew}
+              icon={
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              }
+            >
               New entry
-            </button>
+            </Button>
           </>
         }
       />

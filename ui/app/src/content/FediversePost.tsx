@@ -124,14 +124,13 @@ export function FediversePost({
             <Button disabled={busy} onPress={onCancel}>
               Cancel
             </Button>
-            <button
-              type="button"
-              className="pr-primary"
-              onClick={() => void post()}
-              disabled={busy || n === 0 || n > limit}
+            <Button
+              variant="primary"
+              onPress={() => void post()}
+              disabled={!!busy || n === 0 || n > limit}
             >
               <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
-            </button>
+            </Button>
           </footer>
         </>
       ) : !error ? (
