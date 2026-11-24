@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
-import { LiveAddress } from "./DeployCheck";
 import { SaveHistory } from "./SaveHistory";
 import { Card, Chip, Note, Row, Sec } from "./ss";
 import { LocalSiteSection } from "../local";
@@ -71,7 +70,6 @@ export function SiteSettings({
           )}
         </Card>
       </Sec>
-      <LiveAddress bridge={bridge} site={site} onChanged={onChanged} />
       {site.kind !== "local" && <SaveHistory bridge={bridge} site={site} onChanged={onChanged} />}
       <Sec title="Remove this site" desc="Forget it on this device.">
         <Card danger>

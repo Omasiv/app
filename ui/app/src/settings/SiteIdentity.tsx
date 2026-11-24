@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { Card, Note, Row, Sec } from "./ss";
+import { LiveAddress } from "./DeployCheck";
 
 /** Settings > General: what the site is called in the app, and its icon from the live address. */
 export function SiteIdentity({
@@ -41,11 +42,15 @@ export function SiteIdentity({
       .finally(() => setBusy(false));
   };
   return (
-    <Sec title="Name" desc="What the site is called in the app, on this device.">
+    <Sec
+      title="Site"
+      desc="How the site shows in the app and where it's served from. Kept on this device."
+    >
       <Card>
         <Row k="Name">
           <input
             aria-label="Site name"
+            className="ss-inp m"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={saveName}
@@ -55,9 +60,14 @@ export function SiteIdentity({
             }}
           />
         </Row>
+        <LiveAddress bridge={bridge} site={site} onChanged={onChanged} bare />
         <Row
           k="Icon"
-          sub={site.liveUrl ? "From the live site's favicon." : "Set the live address to fetch it."}
+          sub={
+            site.liveUrl
+              ? `The favicon of ${site.liveUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}.`
+              : "Set the live site address above to fetch it."
+          }
           action={
             <button type="button" disabled={!site.liveUrl || busy} onClick={refresh}>
               {busy ? "Fetching…" : site.icon ? "Refresh" : "Fetch icon"}
