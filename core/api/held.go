@@ -107,6 +107,9 @@ func heldCount(repo *gitsync.Repo) int {
 // Blocked); offline it is ErrOffline and nothing changes.
 func (s *Service) PushHeld(ctx context.Context, siteID string) (PushHeldResult, error) {
 	var out PushHeldResult
+	if _, ok := s.localSiteOf(siteID); ok { // a local site's writes are already on its branch
+		return out, nil
+	}
 	err := s.withSiteRepo(siteID, "push changes",
 		func(repo *gitsync.Repo, _ string, site fs.FS) error {
 			held, err := repo.HeldMain()

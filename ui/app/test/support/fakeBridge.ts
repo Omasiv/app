@@ -89,6 +89,8 @@ const FILES = "_files";
 
 export interface FakeSeed {
   sites?: SiteSummary[];
+  /** probeLocalFolder reports commit.gpgsign on. */
+  localSigning?: boolean;
   accounts?: Account[];
   storage?: StorageIdentity[];
   atproto?: AtprotoIdentity[];
@@ -383,6 +385,7 @@ const postsOn = (mode?: string) => mode === "explicit" || mode === "auto";
 export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   const mediaItems = clone(seed.mediaItems ?? {});
   let sites = clone(seed.sites ?? []);
+  const localSigning = seed.localSigning ?? false;
   let accounts = clone(seed.accounts ?? []);
   const schemas = clone(seed.schemas ?? {});
   const feeds = clone(seed.siteFeeds ?? {});
@@ -3202,6 +3205,54 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       needLibrary();
       savedItem(id);
       saved = saved.filter((x) => x.id !== id);
+    },
+    probeLocalFolder: async (folder) => {
+      if (!folder.startsWith("/")) throw new Error(`api: ${folder} is not in a git repository`);
+      return {
+        repoDir: folder,
+        root: "",
+        branch: "main",
+        branches: ["main", "work"],
+        detached: false,
+        bare: false,
+        shallow: false,
+        inProgress: false,
+        unsupported: [],
+        signing: localSigning,
+        name: "Me",
+        email: "me@example.com",
+      };
+    },
+    addLocalSite: async (folder, branch, signCommits) => {
+      if (!folder.startsWith("/")) throw new Error(`api: ${folder} is not in a git repository`);
+      const s: SiteSummary = {
+        id: `local-${sites.length + 1}`,
+        name: folder.split("/").filter(Boolean).pop() ?? folder,
+        host: "local",
+        repoUrl: "",
+        branch: branch || "main",
+        lastSync: "2026-11-24T00:00:00Z",
+        kind: "local",
+        folder,
+        repoDir: folder,
+        ...(signCommits ? { signCommits: true } : {}),
+      };
+      sites = [...sites, s];
+      return clone(s);
+    },
+    setSiteSignCommits: async (siteId, on) => {
+      const s = site(siteId);
+      sites = sites.map((x) => (x.id === s.id ? { ...x, signCommits: on || undefined } : x));
+    },
+    setLocalSiteBranch: async (siteId, branch) => {
+      const s = site(siteId);
+      sites = sites.map((x) => (x.id === s.id ? { ...x, branch } : x));
+    },
+    relocateLocalSite: async (siteId, folder) => {
+      const s = site(siteId);
+      const next = { ...s, folder, repoDir: folder, unavailable: undefined };
+      sites = sites.map((x) => (x.id === s.id ? next : x));
+      return clone(next);
     },
     removeSite: async (siteId) => {
       site(siteId);

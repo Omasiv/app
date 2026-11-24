@@ -106,6 +106,8 @@ func (s *Service) siteAuthor(siteID string) (gitsync.Author, bool) {
 	var acc *Account
 	if a, found := s.accounts[site.AccountID]; found {
 		acc = &a
+	} else {
+		acc = localAuthorAccount(site)
 	}
 	return commitAuthor(acc, s.now()), ok
 }

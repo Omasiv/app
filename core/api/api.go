@@ -105,6 +105,7 @@ type Service struct {
 
 	renderPDF     func(context.Context, []byte) ([]byte, error)
 	previewRunner PreviewRunner          // nil = this device cannot run a generator
+	localGit      LocalGit               // nil = local sites cannot be added or written
 	previews      map[string]*previewRun // by site ID; guarded by mu
 
 	lib            *library         // the library (saved items); nil = none set up. Guarded by mu.
@@ -148,6 +149,9 @@ type Options struct {
 	// PreviewRunner runs a site's generator for the live preview (ADR 0031);
 	// nil = the preview is unavailable on this device.
 	PreviewRunner PreviewRunner
+	// LocalGit is the shell's system git for local sites (a folder the user already has);
+	// nil = local sites are unavailable on this device.
+	LocalGit LocalGit
 	// RenderPDF renders a local first-page thumbnail as PNG.
 	RenderPDF func(context.Context, []byte) ([]byte, error)
 	// AllowLocalLinks lets the external link check request loopback and private
@@ -170,6 +174,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	markUnavailable(sites)
 	accounts, err := loadAccounts(dataDir)
 	if err != nil {
 		return nil, err
@@ -231,7 +236,7 @@ func New(dataDir string, store secrets.Store, opts Options) (*Service, error) {
 	}
 	s := &Service{
 		cloneProgress: opts.CloneProgress, renderPDF: opts.RenderPDF,
-		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
+		linkClient: linkc, allowLocalLinks: opts.AllowLocalLinks, waybackBase: opts.WaybackBase, linkRuns: map[string]*linkRun{}, linkStores: map[string]*linkStore{}, previewRunner: opts.PreviewRunner, localGit: opts.LocalGit, previews: map[string]*previewRun{}, syncErrs: map[string]syncFailure{},
 		dataDir: dataDir, store: store, httpc: httpc,
 		sites: sites, repos: map[string]*siteRepo{}, accounts: accounts, storage: storage, atproto: atp, atprotoMu: map[string]*sync.Mutex{}, fediverse: fed, fediverseSignIns: map[string]*fediverseSignIn{}, fediversePending: fedPending, micropub: mpub, devto: dtv, deployConns: conns,
 		atprotoSignIns: map[string]*atprotoSignIn{}, lookupTXT: opts.LookupTXT, refreshMu: map[string]*sync.Mutex{},
@@ -441,6 +446,9 @@ func (s *Service) Sync(ctx context.Context, siteID string) (res SyncResult, err 
 			s.recordActivity(siteID, "sync", nil, "", len(res.Published)+len(res.Pushed))
 		}
 	}()
+	if site, ok := s.localSiteOf(siteID); ok { // nothing to sync: the user's own git pushes
+		return s.localSyncResult(site)
+	}
 	sr, err := s.openRepo(siteID)
 	if err != nil {
 		return SyncResult{}, err

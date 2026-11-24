@@ -93,7 +93,7 @@ func (s *Service) siteAccount(siteID string) (*Account, bool) {
 	if a, found := s.accounts[site.AccountID]; found {
 		return &a, true
 	}
-	return nil, true
+	return localAuthorAccount(site), true
 }
 
 // DeleteEntry starts a draft that deletes the entry (and a bundle's folder).

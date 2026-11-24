@@ -207,6 +207,11 @@ const toSite = (s: BoundSite): SiteSummary => ({
   ...(s.blueskyDid ? { blueskyDid: s.blueskyDid } : {}),
   ...(s.root ? { root: s.root } : {}),
   ...(s.liveUrl ? { liveUrl: s.liveUrl } : {}),
+  ...(s.kind === "local" ? { kind: "local" as const } : {}),
+  ...(s.folder ? { folder: s.folder } : {}),
+  ...(s.repoDir ? { repoDir: s.repoDir } : {}),
+  ...(s.signCommits ? { signCommits: true } : {}),
+  ...(s.unavailable ? { unavailable: s.unavailable } : {}),
   saveHistory: (s.saveHistory === "squash" ? "squash" : "each") as SaveHistory,
   ...(s.storageBindings && Object.keys(s.storageBindings).length
     ? { storageBindings: { ...s.storageBindings } as Record<string, string> }
@@ -924,6 +929,29 @@ export const wailsBridge: Bridge = {
   listSites: async () => (await Service.ListSites()).map(toSite),
   addSite: async (repoUrl, branch, accountId, root) =>
     toSite(await Service.AddSite(repoUrl, branch, accountId ?? "", root ?? "")),
+  probeLocalFolder: async (folder) => {
+    const f = await Service.ProbeLocalFolder(folder);
+    return {
+      repoDir: f.repoDir,
+      root: f.root,
+      branch: f.branch,
+      branches: f.branches ?? [],
+      detached: f.detached,
+      bare: f.bare,
+      shallow: f.shallow,
+      inProgress: f.inProgress,
+      unsupported: f.unsupported ?? [],
+      signing: f.signing,
+      name: f.name,
+      email: f.email,
+    };
+  },
+  addLocalSite: async (folder, branch, signCommits) =>
+    toSite(await Service.AddLocalSite(folder, branch, signCommits)),
+  setSiteSignCommits: (siteId, on) => Service.SetSiteSignCommits(siteId, on),
+  setLocalSiteBranch: (siteId, branch) => Service.SetLocalSiteBranch(siteId, branch),
+  relocateLocalSite: async (siteId, folder) =>
+    toSite(await Service.RelocateLocalSite(siteId, folder)),
   listRepositories: async (accountId) => {
     const r = await Service.ListRepositories(accountId);
     return {

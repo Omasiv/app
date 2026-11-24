@@ -153,6 +153,7 @@ import type {
   RepositoryList,
   SaveHistory,
   SiteSummary,
+  LocalFolder,
   SyncResult,
 } from "./types/sites";
 
@@ -181,6 +182,16 @@ export interface Bridge {
    */
   /** root: the site's folder in the repository (monorepos); absent = the whole repository. */
   addSite(repoUrl: string, branch: string, accountId?: string, root?: string): Promise<SiteSummary>;
+  /** Describes the repository that holds a folder on this computer (local sites). */
+  probeLocalFolder(folder: string): Promise<LocalFolder>;
+  /** Adds a folder the user already has as a site; branch "" = the one checked out. */
+  addLocalSite(folder: string, branch: string, signCommits: boolean): Promise<SiteSummary>;
+  /** Local sites: sign the app's commits with the user's git signing key, or not. */
+  setSiteSignCommits(siteId: string, on: boolean): Promise<void>;
+  /** Local sites: publish to another branch of the repository. */
+  setLocalSiteBranch(siteId: string, branch: string): Promise<void>;
+  /** Local sites: the folder moved; point the site at its new place. */
+  relocateLocalSite(siteId: string, folder: string): Promise<SiteSummary>;
   /**
    * Lists the repositories a GitHub sign-in account can reach. Rejects for
    * accounts with a pasted token (their repository URL is typed in).

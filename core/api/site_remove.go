@@ -3,6 +3,8 @@ package api
 import (
 	"fmt"
 	"os"
+
+	"github.com/webxsid/pressroom/core/gitsync"
 )
 
 // RemoveSite forgets a site on this device: its settings and its local
@@ -21,6 +23,19 @@ func (s *Service) RemoveSite(siteID string) error {
 		// Wait for anything running on the clone to finish.
 		sr.mu.Lock()
 		defer sr.mu.Unlock()
+	}
+	if sr == nil {
+		if site, ok := s.localSiteOf(siteID); ok && site.Unavailable == "" {
+			if r, err := gitsync.OpenCheckout(site.RepoDir, s.gitOptions(site)); err == nil {
+				sr = &siteRepo{repo: r}
+			}
+		}
+	}
+	if _, ok := s.localSiteOf(siteID); ok && sr != nil {
+		// Only the app's own refs go; the user's folder and branches stay.
+		if err := sr.repo.DropNamespace(); err != nil {
+			return fmt.Errorf("api: remove site: %w", err)
+		}
 	}
 
 	s.mu.Lock()

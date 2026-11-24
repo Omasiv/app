@@ -31,6 +31,35 @@ export interface SiteSummary {
   saveHistory?: SaveHistory;
   /** The deployed site's address, set on this device for the deploy check; absent = the address in the site's config. */
   liveUrl?: string;
+  /** "local": a folder the user already has (no host, no clone); absent = a site the app cloned. */
+  kind?: "local";
+  /** Local sites: the folder the user picked, and the repository it is in. */
+  folder?: string;
+  repoDir?: string;
+  /** Local sites: the app's commits are signed with the user's git signing key. */
+  signCommits?: boolean;
+  /** Local sites: why the folder can't be used now (moved or deleted); absent = fine. */
+  unavailable?: string;
+}
+/** What probing a folder found (local sites). */
+export interface LocalFolder {
+  repoDir: string;
+  /** The picked folder inside the repository; "" = its top. */
+  root: string;
+  /** Checked out now; "" when detached. */
+  branch: string;
+  branches: string[];
+  detached: boolean;
+  bare: boolean;
+  shallow: boolean;
+  /** A rebase, merge or cherry-pick is in progress. */
+  inProgress: boolean;
+  /** Repository settings the app can't work with. */
+  unsupported: string[];
+  /** commit.gpgsign is on. */
+  signing: boolean;
+  name: string;
+  email: string;
 }
 export type SaveHistory = "each" | "squash";
 export interface LiveCheck {

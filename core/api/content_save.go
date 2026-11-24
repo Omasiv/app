@@ -62,6 +62,8 @@ func (s *Service) SaveDraft(ctx context.Context, siteID string, e EntryEdit) (Sa
 	var acc *Account
 	if a, found := s.accounts[site.AccountID]; found {
 		acc = &a
+	} else {
+		acc = localAuthorAccount(site)
 	}
 	s.mu.Unlock()
 	if !ok {
