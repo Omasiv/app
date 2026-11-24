@@ -1,4 +1,4 @@
-import { Button, Notice, toast } from "@pressroom/components";
+import { Button, IconButton, Notice, toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -334,28 +334,26 @@ export function MediaLibrary({
               Add media
             </Button>
             <div className="md-views" role="group" aria-label="View">
-              <button
-                type="button"
-                aria-label="Grid"
+              <IconButton
+                label="Grid"
                 title="Grid view"
-                aria-pressed={view === "grid"}
-                onClick={() => setView("grid")}
+                pressed={view === "grid"}
+                onPress={() => setView("grid")}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
                 </svg>
-              </button>
-              <button
-                type="button"
-                aria-label="List"
+              </IconButton>
+              <IconButton
+                label="List"
                 title="List view"
-                aria-pressed={view === "list"}
-                onClick={() => setView("list")}
+                pressed={view === "list"}
+                onPress={() => setView("list")}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
-              </button>
+              </IconButton>
             </div>
           </>
         }
@@ -520,16 +518,14 @@ export function MediaLibrary({
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                className="md-dir"
-                aria-label={
+              <IconButton
+                label={
                   desc
                     ? "Sorted descending, switch to ascending"
                     : "Sorted ascending, switch to descending"
                 }
-                aria-pressed={desc}
-                onClick={() => setDesc(!desc)}
+                pressed={desc}
+                onPress={() => setDesc(!desc)}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -538,7 +534,7 @@ export function MediaLibrary({
                 >
                   <path d="M12 19V5M6 11l6-6 6 6" />
                 </svg>
-              </button>
+              </IconButton>
             </label>
           </div>
           <div className={`md-body${selected ? " has-panel" : ""}`}>
@@ -948,9 +944,9 @@ function MediaPanel({
           {dirty && <span className="md-udot" role="img" aria-label="Unsaved changes" />}
           <span className="md-pn">{mediaName(item)}</span>
         </b>
-        <button type="button" className="md-x" aria-label="Close" onClick={onClose}>
+        <IconButton label="Close" onPress={onClose}>
           ✕
-        </button>
+        </IconButton>
       </div>
       <div className="md-pb">
         {isImage && item.exists && (
@@ -1039,15 +1035,9 @@ function MediaPanel({
       />
       <div className="md-pf">
         <div className="md-more-wrap">
-          <button
-            type="button"
-            className="md-dots"
-            aria-label="More"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
-          >
+          <IconButton label="More" aria-expanded={menu} onPress={() => setMenu(!menu)}>
             •••
-          </button>
+          </IconButton>
           {menu && (
             <div className="md-menu" role="menu" onMouseLeave={() => setMenu(false)}>
               <button

@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, toast } from "@pressroom/components";
+import { Button, Dialog, IconButton, Notice, toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import {
@@ -605,24 +605,18 @@ export function ReaderScreen({
           )}
           {!managing && sources.length > 0 && (
             <>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void refresh()}
-                aria-label="Refresh"
-              >
+              <IconButton label="Refresh" disabled={busy} onPress={() => void refresh()}>
                 <Icon name="refresh" />
-              </button>
-              <button
-                type="button"
-                aria-pressed={reading}
-                aria-label={reading ? "Leave reading mode" : "Reading mode"}
+              </IconButton>
+              <IconButton
+                label={reading ? "Leave reading mode" : "Reading mode"}
                 title={reading ? "Leave reading mode (⌘⇧F)" : "Reading mode (⌘⇧F)"}
                 disabled={!detail && !reading}
-                onClick={() => setReading((v) => !v)}
+                pressed={reading}
+                onPress={() => setReading((v) => !v)}
               >
                 <Icon name={reading ? "shrink" : "expand"} />
-              </button>
+              </IconButton>
             </>
           )}
           <button type="button" onClick={() => setManaging((v) => !v)} aria-pressed={managing}>
@@ -1064,65 +1058,55 @@ export function ReaderScreen({
                       </button>
                     )}
                     {web && (
-                      <button
-                        type="button"
-                        className="rd-fab"
-                        aria-label="Show the post's text"
+                      <IconButton
+                        label="Show the post's text"
                         title="Back to the post"
-                        onClick={() => {
+                        onPress={() => {
                           setWebSrc("");
                           setWebFor("");
                         }}
                       >
                         <Icon name="text" />
-                      </button>
+                      </IconButton>
                     )}
                     {detail.url && (
-                      <button
-                        type="button"
-                        className="rd-fab"
-                        aria-label="Open in browser"
+                      <IconButton
+                        label="Open in browser"
                         title="Open in your browser"
-                        onClick={() =>
+                        onPress={() =>
                           void bridge.openUrl((web && webSrc) || detail.url).catch(() => {})
                         }
                       >
                         <Icon name="open" />
-                      </button>
+                      </IconButton>
                     )}
                     {detail.url && (
-                      <button
-                        type="button"
-                        className={`rd-fab${saved.has(detail.url) ? " rd-saved" : ""}`}
-                        aria-pressed={saved.has(detail.url)}
-                        aria-label={saved.has(detail.url) ? "In your Library" : "Save to Library"}
+                      <IconButton
+                        label={saved.has(detail.url) ? "In your Library" : "Save to Library"}
                         title={saved.has(detail.url) ? "In your Library" : "Save to Library (S)"}
                         disabled={busy}
-                        onClick={() => void saveToLibrary(detail)}
+                        pressed={saved.has(detail.url)}
+                        onPress={() => void saveToLibrary(detail)}
                       >
                         <Icon name="star" />
-                      </button>
+                      </IconButton>
                     )}
-                    <button
-                      type="button"
-                      className={`rd-fab${detail.read ? " on" : ""}`}
-                      aria-pressed={detail.read}
-                      aria-label={detail.read ? "Mark unread" : "Mark read"}
+                    <IconButton
+                      label={detail.read ? "Mark unread" : "Mark read"}
                       title={detail.read ? "Mark unread (M)" : "Mark read (M)"}
                       disabled={busy}
-                      onClick={() => void toggleRead(detail)}
+                      pressed={detail.read}
+                      onPress={() => void toggleRead(detail)}
                     >
                       <Icon name="check" />
-                    </button>
-                    <button
-                      type="button"
-                      className="rd-fab"
-                      aria-label="Close post"
+                    </IconButton>
+                    <IconButton
+                      label="Close post"
                       title="Close"
-                      onClick={() => setClosedOn(itemId ?? "")}
+                      onPress={() => setClosedOn(itemId ?? "")}
                     >
                       <Icon name="close" />
-                    </button>
+                    </IconButton>
                   </div>
                 </div>
               </>
@@ -1150,27 +1134,25 @@ export function ReaderScreen({
       )}
       {reading && detail && list && (
         <div role="toolbar" aria-label="Reading" className="rd-readbar">
-          <button
-            type="button"
-            aria-label="Previous post"
+          <IconButton
+            label="Previous post"
             title="Previous post (K)"
             disabled={at <= 0}
-            onClick={() => go(at - 1)}
+            onPress={() => go(at - 1)}
           >
             <Icon name="prev" />
-          </button>
+          </IconButton>
           <span className="rd-readpos" aria-live="polite">
             {at + 1} / {list.length}
           </span>
-          <button
-            type="button"
-            aria-label="Next post"
+          <IconButton
+            label="Next post"
             title="Next post (J)"
             disabled={at < 0 || at >= list.length - 1}
-            onClick={() => go(at + 1)}
+            onPress={() => go(at + 1)}
           >
             <Icon name="next" />
-          </button>
+          </IconButton>
           <span className="rd-readsep" aria-hidden="true" />
           <Button disabled={!nextUnread} onPress={() => nextUnread && onOpen(nextUnread.id)}>
             Next unread
@@ -1184,14 +1166,13 @@ export function ReaderScreen({
             <Icon name="check" /> {detail.read ? "Read" : "Mark read"}
           </button>
           <span className="rd-readsep" aria-hidden="true" />
-          <button
-            type="button"
-            aria-label="Leave reading mode"
+          <IconButton
+            label="Leave reading mode"
             title="Leave reading mode (esc)"
-            onClick={() => setReading(false)}
+            onPress={() => setReading(false)}
           >
             <Icon name="shrink" />
-          </button>
+          </IconButton>
         </div>
       )}
       {selecting && picked.size > 0 && (

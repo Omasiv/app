@@ -1,3 +1,4 @@
+import { IconButton } from "@pressroom/components";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTabIndicator } from "./useTabIndicator";
 
@@ -84,28 +85,18 @@ export function TabStrip({
         {children}
       </div>
       {edge.left && (
-        <button
-          type="button"
-          className="pr-tabs-arrow l"
-          aria-label="Show earlier tabs"
-          onClick={() => step(-1)}
-        >
+        <IconButton label="Show earlier tabs" onPress={() => step(-1)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 6l-6 6 6 6" />
           </svg>
-        </button>
+        </IconButton>
       )}
       {edge.right && (
-        <button
-          type="button"
-          className="pr-tabs-arrow r"
-          aria-label="Show more tabs"
-          onClick={() => step(1)}
-        >
+        <IconButton label="Show more tabs" onPress={() => step(1)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 6l6 6-6 6" />
           </svg>
-        </button>
+        </IconButton>
       )}
     </div>
   );

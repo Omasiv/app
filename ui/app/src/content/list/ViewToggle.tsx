@@ -1,3 +1,4 @@
+import { IconButton } from "@pressroom/components";
 export type EntryView = "list" | "cards";
 
 export interface ViewToggleProps {
@@ -19,18 +20,17 @@ export function ViewToggle({ value, onChange }: ViewToggleProps) {
   return (
     <div className="pr-view-icons" role="group" aria-label="View">
       {VIEWS.map(([view, label]) => (
-        <button
+        <IconButton
           key={view}
-          type="button"
-          aria-label={label}
+          label={label}
           title={`${label} view`}
-          aria-pressed={value === view}
-          onClick={() => value !== view && onChange(view)}
+          pressed={value === view}
+          onPress={() => value !== view && onChange(view)}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d={ICONS[view]} />
           </svg>
-        </button>
+        </IconButton>
       ))}
     </div>
   );

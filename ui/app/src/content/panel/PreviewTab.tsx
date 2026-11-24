@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, IconButton } from "@pressroom/components";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useCommands } from "@pressroom/commands";
@@ -86,13 +86,12 @@ export function PreviewTab({ clean, site, wide, onWide }: PreviewTabProps) {
         {mode === "site" && (
           <div className="pr-seg pr-preview-widths" role="group" aria-label="Width">
             {(Object.keys(WIDTHS) as PreviewWidth[]).map((w) => (
-              <button
+              <IconButton
                 key={w}
-                type="button"
-                aria-label={WIDTHS[w].label}
+                label={WIDTHS[w].label}
                 title={`${WIDTHS[w].label} (${WIDTHS[w].px}px)`}
-                aria-pressed={width === w}
-                onClick={() => setWidth(w)}
+                pressed={width === w}
+                onPress={() => setWidth(w)}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -107,7 +106,7 @@ export function PreviewTab({ clean, site, wide, onWide }: PreviewTabProps) {
                 >
                   <path d={WIDTHS[w].icon} />
                 </svg>
-              </button>
+              </IconButton>
             ))}
           </div>
         )}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Notice } from "@pressroom/components";
+import { Button, IconButton, Notice } from "@pressroom/components";
 import { errorText, type Bridge, type ExternalCheckStatus } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
 
@@ -75,18 +75,16 @@ export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps
 
   return (
     <div className="pr-row">
-      <button
-        type="button"
-        className="pr-icon-btn"
-        aria-label="Check external links"
+      <IconButton
+        label="Check external links"
         title={online ? "Check external links" : "Checking external links needs a connection"}
         disabled={status.running || !online}
-        onClick={() => void start()}
+        onPress={() => void start()}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" />
         </svg>
-      </button>
+      </IconButton>
       {status.running && (
         <>
           <span role="status">{`${status.done} of ${status.total}`}</span>

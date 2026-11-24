@@ -1,4 +1,4 @@
-import { Button, Notice, Segmented } from "@pressroom/components";
+import { Button, IconButton, Notice, Segmented } from "@pressroom/components";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -391,15 +391,9 @@ export function ImageEditor({
               ""
             )}
           </span>
-          <button
-            type="button"
-            className="md-x"
-            aria-label="Close"
-            onClick={close}
-            disabled={saving}
-          >
+          <IconButton label="Close" disabled={saving} onPress={close}>
             ✕
-          </button>
+          </IconButton>
         </div>
         <div className="md-ed-body">
           <Stage

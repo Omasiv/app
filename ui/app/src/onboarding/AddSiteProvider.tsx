@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, IconButton } from "@pressroom/components";
 import {
   createContext,
   useCallback,
@@ -117,9 +117,9 @@ export function AddSiteProvider({ bridge, children }: { bridge: Bridge; children
           <Button onPress={open}>Show</Button>
           {job.status === "running" && <Button onPress={jobs.cancel}>Cancel</Button>}
           {job.status === "failed" && (
-            <button type="button" aria-label="Dismiss" onClick={reset}>
+            <IconButton label="Dismiss" onPress={reset}>
               ✕
-            </button>
+            </IconButton>
           )}
         </div>
       )}

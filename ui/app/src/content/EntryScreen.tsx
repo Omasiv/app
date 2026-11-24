@@ -1,4 +1,4 @@
-import { Badge, Button, Dialog, Notice, Tooltip } from "@pressroom/components";
+import { Badge, Button, Dialog, IconButton, Notice, Tooltip } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   conflictOf,
@@ -893,13 +893,11 @@ export function EntryScreen({
             ) : (
               !entry.readOnly && (
                 <>
-                  <button
-                    type="button"
-                    className="pr-icon"
-                    aria-pressed={focusMode}
-                    aria-label="Focus"
-                    onClick={() => setFocusMode(!focusMode)}
+                  <IconButton
+                    label="Focus"
                     title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves."
+                    pressed={focusMode}
+                    onPress={() => setFocusMode(!focusMode)}
                   >
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                       <path
@@ -909,14 +907,12 @@ export function EntryScreen({
                         strokeWidth="1.5"
                       />
                     </svg>
-                  </button>
-                  <button
-                    type="button"
-                    className="pr-icon"
-                    aria-pressed={showInspector}
-                    aria-label="Inspector"
-                    onClick={() => setShowInspector(!showInspector)}
+                  </IconButton>
+                  <IconButton
+                    label="Inspector"
                     title="Show or hide the inspector"
+                    pressed={showInspector}
+                    onPress={() => setShowInspector(!showInspector)}
                   >
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                       <rect
@@ -930,7 +926,7 @@ export function EntryScreen({
                       />
                       <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
                     </svg>
-                  </button>
+                  </IconButton>
                   <button
                     type="button"
                     className={entry.source === "draft" ? undefined : "pr-primary"}

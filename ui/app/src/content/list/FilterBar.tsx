@@ -1,3 +1,4 @@
+import { IconButton } from "@pressroom/components";
 import { useMemo, useState } from "react";
 import type { Collection, EntrySummary } from "@pressroom/bridge";
 import { fieldValues, type EntryState, type Filters } from "./query";
@@ -42,11 +43,11 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
   const chip = (key: string, text: string, onRemove: () => void) => (
     <span key={key} className="pr-fp pr-fp-set">
       {text}
-      <button type="button" aria-label={`Remove filter ${text}`} onClick={onRemove}>
+      <IconButton label={`Remove filter ${text}`} onPress={onRemove}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
-      </button>
+      </IconButton>
     </span>
   );
   const stateNames = STATES.filter((x) => filters.states.includes(x.state)).map((x) => x.label);

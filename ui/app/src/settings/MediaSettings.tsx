@@ -1,4 +1,13 @@
-import { Badge, Button, Card, Field, Notice, Section, Segmented } from "@pressroom/components";
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  IconButton,
+  Notice,
+  Section,
+  Segmented,
+} from "@pressroom/components";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { SaveContext, useHeaderSave } from "./headerSave";
@@ -196,24 +205,20 @@ export function MediaSettings({
                       Edit {m.name || `source ${i + 1}`}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="ss-ghost"
-                    onClick={() => move(i, -1)}
+                  <IconButton
+                    label={`Move ${m.name} up`}
                     disabled={i === 0}
-                    aria-label={`Move ${m.name} up`}
+                    onPress={() => move(i, -1)}
                   >
                     ↑
-                  </button>
-                  <button
-                    type="button"
-                    className="ss-ghost"
-                    onClick={() => move(i, 1)}
+                  </IconButton>
+                  <IconButton
+                    label={`Move ${m.name} down`}
                     disabled={i === list.length - 1}
-                    aria-label={`Move ${m.name} down`}
+                    onPress={() => move(i, 1)}
                   >
                     ↓
-                  </button>
+                  </IconButton>
                   <button
                     type="button"
                     className="ss-ghost ss-btn-red"

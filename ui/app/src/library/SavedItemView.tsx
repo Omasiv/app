@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, IconButton, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import { useCommands } from "@pressroom/commands";
@@ -184,15 +184,13 @@ export function SavedItemView({
               <li key={i} className="lib-hl">
                 <q>“{h.text}”</q>
                 {h.note && <p className="lib-hl-note">{h.note}</p>}
-                <button
-                  type="button"
-                  className="lib-x"
+                <IconButton
+                  label={`Remove highlight ${i + 1}`}
                   disabled={busy}
-                  onClick={() => removeHighlight(i)}
-                  aria-label={`Remove highlight ${i + 1}`}
+                  onPress={() => removeHighlight(i)}
                 >
                   ×
-                </button>
+                </IconButton>
               </li>
             ))}
           </ul>

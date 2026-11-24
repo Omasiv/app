@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Field as SettingField,
+  IconButton,
   NavIcon,
   Notice,
   Section,
@@ -164,22 +165,20 @@ function FieldsEditor({
           <fieldset key={id} className="ss-fieldrow" aria-label={`Field ${f.name || i + 1}`}>
             <div className={`ss-ft${sub ? " sub" : ""}`}>
               <span className="ss-move">
-                <button
-                  type="button"
-                  onClick={() => onChange(move(fields, i, -1))}
+                <IconButton
+                  label={`Move ${f.name || "field"} up`}
                   disabled={i === 0}
-                  aria-label={`Move ${f.name || "field"} up`}
+                  onPress={() => onChange(move(fields, i, -1))}
                 >
                   ↑
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChange(move(fields, i, 1))}
+                </IconButton>
+                <IconButton
+                  label={`Move ${f.name || "field"} down`}
                   disabled={i === fields.length - 1}
-                  aria-label={`Move ${f.name || "field"} down`}
+                  onPress={() => onChange(move(fields, i, 1))}
                 >
                   ↓
-                </button>
+                </IconButton>
               </span>
               <input
                 className="ss-inp m"
@@ -233,14 +232,12 @@ function FieldsEditor({
               ) : (
                 <span />
               )}
-              <button
-                type="button"
-                className="ss-ghost"
-                onClick={() => onChange(fields.filter((_, k) => k !== i))}
-                aria-label={`Remove field ${f.name || i + 1}`}
+              <IconButton
+                label={`Remove field ${f.name || i + 1}`}
+                onPress={() => onChange(fields.filter((_, k) => k !== i))}
               >
                 ×
-              </button>
+              </IconButton>
             </div>
             {(f.type === "list" ||
               f.type === "select" ||
@@ -504,14 +501,9 @@ export function Collections({
                 {snapshot === null ? "A folder of entries with the same fields" : c.path}
               </small>
             </div>
-            <button
-              type="button"
-              className="ss-ghost"
-              aria-label="Close"
-              onClick={() => closePanel(true)}
-            >
+            <IconButton label="Close" onPress={() => closePanel(true)}>
               ✕
-            </button>
+            </IconButton>
           </div>
           <div
             className="ss-panel-body"
@@ -725,24 +717,20 @@ export function Collections({
                     >
                       Edit {c.name}
                     </button>
-                    <button
-                      type="button"
-                      className="ss-ghost"
-                      onClick={() => setList(move(list, i, -1))}
+                    <IconButton
+                      label={`Move ${c.name} up`}
                       disabled={i === 0}
-                      aria-label={`Move ${c.name} up`}
+                      onPress={() => setList(move(list, i, -1))}
                     >
                       ↑
-                    </button>
-                    <button
-                      type="button"
-                      className="ss-ghost"
-                      onClick={() => setList(move(list, i, 1))}
+                    </IconButton>
+                    <IconButton
+                      label={`Move ${c.name} down`}
                       disabled={i === list.length - 1}
-                      aria-label={`Move ${c.name} down`}
+                      onPress={() => setList(move(list, i, 1))}
                     >
                       ↓
-                    </button>
+                    </IconButton>
                     <button
                       type="button"
                       className="ss-ghost ss-btn-red"

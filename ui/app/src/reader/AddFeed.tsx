@@ -1,4 +1,4 @@
-import { Badge, Button, Notice } from "@pressroom/components";
+import { Badge, Button, IconButton, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type FeedCandidate, type Subscription } from "@pressroom/bridge";
 import { FeedTile } from "./FeedTile";
@@ -322,17 +322,15 @@ function FolderPick({
             }}
             onBlur={() => !value.trim() && setNaming(false)}
           />
-          <button
-            type="button"
-            className="rd-fp-x"
-            aria-label="Cancel new folder"
-            onClick={() => {
+          <IconButton
+            label="Cancel new folder"
+            onPress={() => {
               setNaming(false);
               onChange("");
             }}
           >
             <Icon name="close" />
-          </button>
+          </IconButton>
         </span>
       ) : (
         <button

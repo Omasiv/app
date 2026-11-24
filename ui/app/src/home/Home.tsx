@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, IconButton, Notice } from "@pressroom/components";
 import { useDeployRefresh } from "../deploys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -112,12 +112,11 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
         actions={
           <>
             <span className="pr-seg" role="group" aria-label="Layout">
-              <button
-                type="button"
-                aria-pressed={view === "grid"}
-                aria-label="Cards"
+              <IconButton
+                label="Cards"
                 title="Cards"
-                onClick={() => pick("grid")}
+                pressed={view === "grid"}
+                onPress={() => pick("grid")}
               >
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                   <path
@@ -126,18 +125,17 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
                     stroke="currentColor"
                   />
                 </svg>
-              </button>
-              <button
-                type="button"
-                aria-pressed={view === "list"}
-                aria-label="Rows"
+              </IconButton>
+              <IconButton
+                label="Rows"
                 title="Rows"
-                onClick={() => pick("list")}
+                pressed={view === "list"}
+                onPress={() => pick("list")}
               >
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                   <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" />
                 </svg>
-              </button>
+              </IconButton>
             </span>
             <Button variant="primary" onPress={onAddSite}>
               Add site

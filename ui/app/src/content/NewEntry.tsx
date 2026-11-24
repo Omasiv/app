@@ -1,4 +1,4 @@
-import { Badge, Button, Notice } from "@pressroom/components";
+import { Badge, Button, IconButton, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import {
   isOffline,
@@ -209,13 +209,11 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
         info={<Badge state="draft">{collection.label ?? collection.name}</Badge>}
         actions={
           <>
-            <button
-              type="button"
-              className="pr-icon"
-              aria-pressed={focusMode}
-              aria-label="Focus"
-              onClick={() => setFocusMode(!focusMode)}
+            <IconButton
+              label="Focus"
               title="Focus mode (⌘⇧F): just the body, with the current paragraph lit. Esc leaves."
+              pressed={focusMode}
+              onPress={() => setFocusMode(!focusMode)}
             >
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <path
@@ -225,14 +223,12 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
                   strokeWidth="1.5"
                 />
               </svg>
-            </button>
-            <button
-              type="button"
-              className="pr-icon"
-              aria-pressed={showPreview}
-              aria-label="Preview"
-              onClick={() => setShowPreview(!showPreview)}
+            </IconButton>
+            <IconButton
+              label="Preview"
               title="Show or hide the preview"
+              pressed={showPreview}
+              onPress={() => setShowPreview(!showPreview)}
             >
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <rect
@@ -246,7 +242,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
                 />
                 <line x1="10" y1="2.5" x2="10" y2="13.5" stroke="currentColor" />
               </svg>
-            </button>
+            </IconButton>
             <Button
               variant="primary"
               onPress={() => void create()}

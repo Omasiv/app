@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, IconButton, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type MediaItem } from "@pressroom/bridge";
 import { mediaName } from "./mediaFacts";
@@ -156,9 +156,9 @@ export function SelectionBar({
       >
         Remove
       </button>
-      <button type="button" aria-label="Clear selection" onClick={onClear}>
+      <IconButton label="Clear selection" onPress={onClear}>
         ✕
-      </button>
+      </IconButton>
     </div>
   );
 }

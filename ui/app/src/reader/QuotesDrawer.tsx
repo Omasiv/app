@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, IconButton } from "@pressroom/components";
 import { useState } from "react";
 import type { Highlight } from "@pressroom/bridge";
 import { whenText } from "../library/badges";
@@ -24,9 +24,9 @@ export function QuotesDrawer({
         <b>
           {quotes.length} {quotes.length === 1 ? "quote" : "quotes"}
         </b>
-        <button type="button" className="rd-fab" aria-label="Close quotes" onClick={onClose}>
+        <IconButton label="Close quotes" onPress={onClose}>
           <Icon name="close" />
-        </button>
+        </IconButton>
       </header>
       {quotes.length === 0 ? (
         <p className="ctl-muted">Select text in the post and choose Save quote.</p>

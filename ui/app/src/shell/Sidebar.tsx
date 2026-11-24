@@ -4,6 +4,7 @@ import { useAddSite } from "../onboarding";
 import { ADD_STEPS } from "../onboarding/AddingStep";
 import { collectionIcon } from "./collectionIcon";
 import {
+  IconButton,
   NavIcon,
   NavItem,
   NavSection,
@@ -229,19 +230,17 @@ export function Sidebar(p: SidebarProps) {
       )}
       {/* The window's title strip above the sidebar (styled by the desktop shell, hidden otherwise). */}
       <div className="pr-window-strip" aria-hidden="true" />
-      <button
-        type="button"
-        className="pr-sidebar-toggle"
-        aria-expanded={!compact}
-        aria-label={compact ? "Show sidebar" : "Hide sidebar"}
+      <IconButton
+        label={compact ? "Show sidebar" : "Hide sidebar"}
         title={compact ? "Show sidebar (⌘\\)" : "Hide sidebar (⌘\\)"}
-        onClick={p.onToggle}
+        aria-expanded={!compact}
+        onPress={p.onToggle}
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" />
           <line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" />
         </svg>
-      </button>
+      </IconButton>
       <div className="pr-sidebar-scroll">
         {away && !compact ? (
           <>

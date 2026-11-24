@@ -7,6 +7,8 @@ import {
   Card,
   Checkbox,
   Field,
+  IconButton,
+  RowButton,
   Segmented,
   Select,
   Switch,
@@ -159,6 +161,19 @@ function Page() {
           <Button variant="ghost">Ghost</Button>
           <Button size="small">Small</Button>
           <Button disabled>Disabled</Button>
+          <Button variant="link">Link</Button>
+          <IconButton label="Close">✕</IconButton>
+          <IconButton label="Focus mode" pressed>
+            ◎
+          </IconButton>
+          <div style={{ width: 280 }}>
+            <RowButton aria-label="Open Hello">
+              <b>Hello</b> <span style={{ opacity: 0.6 }}>content/posts/hello.md</span>
+            </RowButton>
+            <RowButton selected aria-label="Open About">
+              <b>About</b>
+            </RowButton>
+          </div>
         </Section>
         <Section title="Pills and search">
           <Pill>
