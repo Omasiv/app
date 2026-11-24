@@ -1,3 +1,4 @@
+import { Button, Dialog, Notice, TextField } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -74,22 +75,25 @@ export function PointTo({ bridge, siteId, link, onPick, onCancel }: PointToProps
   );
   const shownHeadings = headings.filter((h) => !q || h.toLowerCase().includes(q));
   return (
-    <div
-      role="dialog"
-      aria-label={headingMode ? "Point to a heading" : "Point to an entry"}
-      className="pr-dialog pr-pointto"
-      onKeyDown={(e) => e.key === "Escape" && onCancel()}
-    >
-      <p>
-        {headingMode
+    <Dialog
+      open
+      width={520}
+      onOpenChange={(o) => !o && onCancel()}
+      title={headingMode ? "Point to a heading" : "Point to an entry"}
+      description={
+        headingMode
           ? `Which heading should ${link.url} point to?`
-          : `Where should ${link.url} point to?`}
-      </p>
-      <label>
-        {headingMode ? "Find a heading" : "Find an entry"}{" "}
-        <input type="text" value={filter} onChange={(e) => setFilter(e.target.value)} autoFocus />
-      </label>
-      {error && <p role="alert">{error}</p>}
+          : `Where should ${link.url} point to?`
+      }
+      actions={<Button onPress={onCancel}>Cancel</Button>}
+    >
+      <TextField
+        label={headingMode ? "Find a heading" : "Find an entry"}
+        value={filter}
+        onChange={setFilter}
+        input={{ autoFocus: true }}
+      />
+      {error && <Notice kind="error">{error}</Notice>}
       {!loading && !error && (headingMode ? shownHeadings.length : shownEntries.length) === 0 && (
         <p className="pr-muted">Nothing matches.</p>
       )}
@@ -108,9 +112,6 @@ export function PointTo({ bridge, siteId, link, onPick, onCancel }: PointToProps
               </li>
             ))}
       </ul>
-      <button type="button" onClick={onCancel}>
-        Cancel
-      </button>
-    </div>
+    </Dialog>
   );
 }

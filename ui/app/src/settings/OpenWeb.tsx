@@ -1,4 +1,4 @@
-import { Notice, Section } from "@pressroom/components";
+import { Button, Dialog, Notice, Section } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import {
   errorText,
@@ -434,28 +434,27 @@ export function OpenWeb({
         />
       </Section>
       {asking !== null && (
-        <div
-          role="alertdialog"
-          aria-labelledby="ow-discard"
-          className="pr-dialog"
-          onKeyDown={(e) => e.key === "Escape" && setAsking(null)}
-        >
-          <p id="ow-discard">You have unsaved changes here. Discard them?</p>
-          <button type="button" autoFocus onClick={() => setAsking(null)}>
-            Keep editing
-          </button>
-          <button
-            type="button"
-            className="pr-danger"
-            onClick={() => {
-              setOpen(asking);
-              setAsking(null);
-              setDirty(false);
-            }}
-          >
-            Discard changes
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setAsking(null)}
+          title="You have unsaved changes here. Discard them?"
+          actions={
+            <>
+              <Button onPress={() => setAsking(null)}>Keep editing</Button>
+              <Button
+                variant="danger"
+                onPress={() => {
+                  setOpen(asking);
+                  setAsking(null);
+                  setDirty(false);
+                }}
+              >
+                Discard changes
+              </Button>
+            </>
+          }
+        />
       )}
     </>
   );

@@ -1,42 +1,4 @@
 /* Confirmations are a centred card over a dimmed window, not a strip over the content. */
-.pr-dialog {
-  inset: auto;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 60;
-  width: max-content;
-  max-width: min(520px, 92vw);
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-  padding: 18px;
-  box-shadow:
-    0 0 0 100vmax rgba(0, 0, 0, 0.4),
-    var(--float);
-}
-
-.pr-dialog > p {
-  flex: 1 1 100%;
-  margin: 0 0 8px;
-}
-
-.pr-dialog > label {
-  flex: 1 1 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.pr-dialog > label input,
-.pr-dialog > label select {
-  width: 100%;
-}
 
 /* Menus: a small floating list under its button. */
 .pr-menu {

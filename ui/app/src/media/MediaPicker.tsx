@@ -1,3 +1,4 @@
+import { Dialog } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -92,14 +93,6 @@ export function MediaPicker({
     };
   }, [bridge, siteId, wide, attachment]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const versionFor = (item: MediaItem) =>
     item.versions.find((v) => draft && v.draft === draft) ?? item.versions.find((v) => !v.draft);
   const unavailable = (item: MediaItem) =>
@@ -136,124 +129,126 @@ export function MediaPicker({
   const gaps = statuses.filter((s) => !s.complete);
 
   return (
-    <div className="md-scrim">
-      <div className="pr-dialog md-dialog md-picker" role="dialog" aria-labelledby="mp-h">
-        <h3 id="mp-h">{attachment ? "Choose attachment" : "Add an image"}</h3>
-        <div className="md-picker-bar">
-          <input
-            type="search"
-            aria-label={attachment ? "Search attachments" : "Search images"}
-            placeholder="Search by name"
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {targets.length > 1 && (
-            <select aria-label="Source" value={source} onChange={(e) => setSource(e.target.value)}>
-              <option value="">All sources</option>
-              {targets.map((t) => (
-                <option key={t.name} value={t.name}>
-                  {t.name} ·{" "}
-                  {t.storage === "s3"
-                    ? `object storage${t.bucket ? ` (${t.bucket})` : ""}`
-                    : "repository"}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-        {error && (
-          <p role="alert" className="pr-error">
-            {error}
-          </p>
+    <Dialog
+      open
+      width={640}
+      onOpenChange={(o) => !o && onClose()}
+      title={attachment ? "Choose attachment" : "Add an image"}
+    >
+      <div className="md-picker-bar">
+        <input
+          type="search"
+          aria-label={attachment ? "Search attachments" : "Search images"}
+          placeholder="Search by name"
+          autoFocus
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {targets.length > 1 && (
+          <select aria-label="Source" value={source} onChange={(e) => setSource(e.target.value)}>
+            <option value="">All sources</option>
+            {targets.map((t) => (
+              <option key={t.name} value={t.name}>
+                {t.name} ·{" "}
+                {t.storage === "s3"
+                  ? `object storage${t.bucket ? ` (${t.bucket})` : ""}`
+                  : "repository"}
+              </option>
+            ))}
+          </select>
         )}
-        {gaps.map((g) => {
-          const t = targets.find((x) => x.name === g.target);
-          const optIn = g.reason === "bucket-wide listing requires opt-in";
-          return (
-            <p key={g.target} className="md-note warn">
-              {g.target}
-              {t?.bucket ? ` (bucket ${t.bucket})` : ""}:{" "}
-              {optIn
-                ? "this storage has no fixed folder, so listing it reads the whole bucket."
-                : `its ${noun}s are not listed: ${g.reason}.`}
-              {optIn && (
-                <>
-                  {" "}
-                  <button type="button" className="md-link" onClick={() => listBucket(g.target)}>
-                    List this bucket
-                  </button>
-                </>
-              )}
-            </p>
-          );
-        })}
-        {items === null && !error && (
-          <p role="status" className="md-hint">
-            Loading {noun}s…
+      </div>
+      {error && (
+        <p role="alert" className="pr-error">
+          {error}
+        </p>
+      )}
+      {gaps.map((g) => {
+        const t = targets.find((x) => x.name === g.target);
+        const optIn = g.reason === "bucket-wide listing requires opt-in";
+        return (
+          <p key={g.target} className="md-note warn">
+            {g.target}
+            {t?.bucket ? ` (bucket ${t.bucket})` : ""}:{" "}
+            {optIn
+              ? "this storage has no fixed folder, so listing it reads the whole bucket."
+              : `its ${noun}s are not listed: ${g.reason}.`}
+            {optIn && (
+              <>
+                {" "}
+                <button type="button" className="md-link" onClick={() => listBucket(g.target)}>
+                  List this bucket
+                </button>
+              </>
+            )}
           </p>
-        )}
-        {items !== null && shown.length === 0 && (
-          <p className="md-hint">
-            {items.length === 0
-              ? `No ${noun}s yet. Upload one to start.`
-              : `No ${noun} matches that.`}
-          </p>
-        )}
-        {shown.length > 0 && (
-          <ul className="md-grid md-picker-grid" aria-label={attachment ? "Attachments" : "Images"}>
-            {shown.map((item) => {
-              const t = targetOf(item);
-              const name = mediaName(item);
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className="md-tile"
-                    aria-label={name}
-                    disabled={unavailable(item)}
-                    onClick={() => pick(item)}
-                  >
-                    <span className="md-th">
-                      {unavailable(item) ? (
-                        <FileGlyph item={item} />
-                      ) : (
-                        <Thumb
-                          bridge={bridge}
-                          siteId={siteId}
-                          item={item}
-                          revision={versionFor(item)?.rev}
-                          fallback={<FileGlyph item={item} />}
-                        />
-                      )}
-                      <span className="md-ov">
-                        <span className="md-bd">
-                          {item.source === "s3" ? "Object storage" : "Repository"}
-                        </span>
+        );
+      })}
+      {items === null && !error && (
+        <p role="status" className="md-hint">
+          Loading {noun}s…
+        </p>
+      )}
+      {items !== null && shown.length === 0 && (
+        <p className="md-hint">
+          {items.length === 0
+            ? `No ${noun}s yet. Upload one to start.`
+            : `No ${noun} matches that.`}
+        </p>
+      )}
+      {shown.length > 0 && (
+        <ul className="md-grid md-picker-grid" aria-label={attachment ? "Attachments" : "Images"}>
+          {shown.map((item) => {
+            const t = targetOf(item);
+            const name = mediaName(item);
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className="md-tile"
+                  aria-label={name}
+                  disabled={unavailable(item)}
+                  onClick={() => pick(item)}
+                >
+                  <span className="md-th">
+                    {unavailable(item) ? (
+                      <FileGlyph item={item} />
+                    ) : (
+                      <Thumb
+                        bridge={bridge}
+                        siteId={siteId}
+                        item={item}
+                        revision={versionFor(item)?.rev}
+                        fallback={<FileGlyph item={item} />}
+                      />
+                    )}
+                    <span className="md-ov">
+                      <span className="md-bd">
+                        {item.source === "s3" ? "Object storage" : "Repository"}
                       </span>
                     </span>
-                    <span className="md-tn">
-                      <span className="a">{name}</span>
-                    </span>
-                    <span className="md-tm">
-                      {formatSize(item.size)}
-                      {item.source === "s3" && <> · {t?.bucket ?? item.targets[0]}</>}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <div className="md-dfoot">
-          <button type="button" onClick={onUpload}>
-            <Busy busy={!!attachment} busyLabel="Upload a file…" label="Upload a new image…" />
-          </button>
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
-        </div>
+                  </span>
+                  <span className="md-tn">
+                    <span className="a">{name}</span>
+                  </span>
+                  <span className="md-tm">
+                    {formatSize(item.size)}
+                    {item.source === "s3" && <> · {t?.bucket ?? item.targets[0]}</>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="md-dfoot">
+        <button type="button" onClick={onUpload}>
+          <Busy busy={!!attachment} busyLabel="Upload a file…" label="Upload a new image…" />
+        </button>
+        <button type="button" onClick={onClose}>
+          Cancel
+        </button>
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -1,3 +1,4 @@
+import { Button, Dialog } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import { useCommands } from "@pressroom/commands";
@@ -344,31 +345,18 @@ export function SavedItemView({
         </button>
       </footer>
       {confirmDelete && (
-        <div className="lib-scrim">
-          <div
-            role="alertdialog"
-            aria-labelledby="pr-del-saved"
-            className="lib-dialog"
-            onKeyDown={(e) => e.key === "Escape" && setConfirmDelete(false)}
-          >
-            <b id="pr-del-saved">Delete “{item.title}”?</b>
-            <span className="pr-muted">
-              This removes its note, highlights and saved copy from your library on every device.
-              Posts that already link to it keep their links.
-            </span>
-            <div className="lib-row-btns end">
-              <button
-                type="button"
-                className="lib-btn"
-                autoFocus
-                onClick={() => setConfirmDelete(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="lib-btn danger-fill"
-                onClick={() => {
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setConfirmDelete(false)}
+          title={`Delete “${item.title}”?`}
+          description="This removes its note, highlights and saved copy from your library on every device. Posts that already link to it keep their links."
+          actions={
+            <>
+              <Button onPress={() => setConfirmDelete(false)}>Cancel</Button>
+              <Button
+                variant="danger"
+                onPress={() => {
                   setConfirmDelete(false);
                   void run(async () => {
                     await bridge.deleteSaved(item.id);
@@ -378,10 +366,10 @@ export function SavedItemView({
                 }}
               >
                 Delete
-              </button>
-            </div>
-          </div>
-        </div>
+              </Button>
+            </>
+          }
+        />
       )}
     </article>
   );

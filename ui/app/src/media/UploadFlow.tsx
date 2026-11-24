@@ -1,3 +1,4 @@
+import { Dialog } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -58,13 +59,6 @@ export function AddMediaDialog({
       live = false;
     };
   }, [bridge, siteId]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && editing === null) onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel, editing]);
 
   const target = targets?.find((t) => t.name === media);
   const folders = useMemo(() => {
@@ -84,11 +78,13 @@ export function AddMediaDialog({
   const dir = [target?.input, folder.trim().replace(/^\/|\/$/g, "")].filter(Boolean).join("/");
 
   return (
-    <div className="md-scrim">
-      <div className="pr-dialog md-dialog" role="dialog" aria-label="Add media">
-        <h3>
-          Add {files.length} {files.length === 1 ? "file" : "files"}
-        </h3>
+    <>
+      <Dialog
+        open={editing === null}
+        width={560}
+        onOpenChange={(o) => !o && editing === null && onCancel()}
+        title={`Add ${files.length} ${files.length === 1 ? "file" : "files"}`}
+      >
         {error && (
           <p role="alert" className="pr-error">
             {error}
@@ -226,27 +222,6 @@ export function AddMediaDialog({
             )}
           </>
         )}
-        {editing !== null && files[editing] && (
-          <ImageEditor
-            bridge={bridge}
-            siteId={siteId}
-            online
-            file={files[editing]}
-            onClose={() => setEditing(null)}
-            onUse={(edited) => {
-              const old = files[editing]!;
-              const first = originals.get(old) ?? old;
-              setFiles((l) => l.map((x, j) => (j === editing ? edited : x)));
-              setOriginals((m) => {
-                const n = new Map(m);
-                n.delete(old);
-                n.set(edited, first);
-                return n;
-              });
-              setEditing(null);
-            }}
-          />
-        )}
         <div className="md-dfoot">
           <button type="button" onClick={onCancel}>
             Cancel
@@ -262,8 +237,29 @@ export function AddMediaDialog({
             Add {files.length} {files.length === 1 ? "file" : "files"}
           </button>
         </div>
-      </div>
-    </div>
+      </Dialog>
+      {editing !== null && files[editing] && (
+        <ImageEditor
+          bridge={bridge}
+          siteId={siteId}
+          online
+          file={files[editing]}
+          onClose={() => setEditing(null)}
+          onUse={(edited) => {
+            const old = files[editing]!;
+            const first = originals.get(old) ?? old;
+            setFiles((l) => l.map((x, j) => (j === editing ? edited : x)));
+            setOriginals((m) => {
+              const n = new Map(m);
+              n.delete(old);
+              n.set(edited, first);
+              return n;
+            });
+            setEditing(null);
+          }}
+        />
+      )}
+    </>
   );
 }
 

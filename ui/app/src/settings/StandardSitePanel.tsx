@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   type AtprotoCollection,
@@ -213,33 +213,30 @@ export function StandardSitePanel({
         </button>
       </div>
       {confirmOff && (
-        <div
-          role="alertdialog"
-          aria-labelledby="ow-off-std"
-          className="pr-dialog"
-          onKeyDown={(e) => e.key === "Escape" && setConfirmOff(false)}
-        >
-          <p id="ow-off-std">
-            Stop publishing this site to Standard.site? The publication record is deleted; documents
-            already published stay.
-          </p>
-          <button type="button" autoFocus onClick={() => setConfirmOff(false)}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="pr-danger"
-            onClick={() => {
-              setConfirmOff(false);
-              void run(async () => {
-                await bridge.disableAtproto(site.id);
-                await onSaved();
-              });
-            }}
-          >
-            Turn off Standard.site
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setConfirmOff(false)}
+          title="Stop publishing this site to Standard.site?"
+          description="The publication record is deleted; documents already published stay."
+          actions={
+            <>
+              <Button onPress={() => setConfirmOff(false)}>Cancel</Button>
+              <Button
+                variant="danger"
+                onPress={() => {
+                  setConfirmOff(false);
+                  void run(async () => {
+                    await bridge.disableAtproto(site.id);
+                    await onSaved();
+                  });
+                }}
+              >
+                Turn off Standard.site
+              </Button>
+            </>
+          }
+        />
       )}
     </form>
   );

@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Button, Checkbox, Dialog, Notice, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
 import { RepositoryPicker } from "../library/RepositoryPicker";
@@ -52,7 +52,6 @@ const WORDS = {
 };
 
 /** A modal takes focus when it opens, so Escape reaches it. */
-const focusDialog = (el: HTMLElement | null) => el?.focus();
 
 const UNSET: LibraryStatus = { set: false, repoUrl: "", branch: "", accountId: "", lastSync: "" };
 const short = (u: string) => u.replace(/^https?:\/\//, "").replace(/\.git$/, "");
@@ -255,52 +254,35 @@ export function RepositorySettings({
       </section>
 
       {picking && (
-        <div
-          className="rp-scrim"
-          onMouseDown={(e) => e.target === e.currentTarget && setPicking(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="rp-pt"
-            className="rp-dialog rp-pick"
-            tabIndex={-1}
-            ref={focusDialog}
-            onKeyDown={(e) => e.key === "Escape" && setPicking(null)}
-          >
-            <div className="rp-ph">
-              <h3 id="rp-pt">Pick a repository</h3>
-              <button
-                type="button"
-                className="ctl-btn sm icon"
-                aria-label="Close"
-                onClick={() => setPicking(null)}
-              >
-                <Icon name="close" />
-              </button>
-            </div>
-            <p className="ctl-muted" style={{ margin: 0 }}>
+        <Dialog
+          open
+          width={560}
+          onOpenChange={(o) => !o && setPicking(null)}
+          title="Pick a repository"
+          description={
+            <>
               {picking === "attach"
                 ? `An empty repository is fine; we add the files. Your ${w.lc} is added to it; nothing else in it changes.`
                 : `Pick the repository that already holds your ${w.lc}, with at least one commit. It replaces what is on this device.`}
-            </p>
-            <RepositoryPicker
-              bridge={bridge}
-              accounts={accounts}
-              confirmLabel={picking === "attach" ? "Sync" : "Use this repository"}
-              busyLabel="Working…"
-              onConfirm={async (c) => {
-                setStatus(
-                  picking === "attach"
-                    ? await api.attach(c.url, c.branch, c.accountId)
-                    : await api.set(c.url, c.branch, c.accountId),
-                );
-                setPicking(null);
-              }}
-              onCancel={() => setPicking(null)}
-            />
-          </div>
-        </div>
+            </>
+          }
+        >
+          <RepositoryPicker
+            bridge={bridge}
+            accounts={accounts}
+            confirmLabel={picking === "attach" ? "Sync" : "Use this repository"}
+            busyLabel="Working…"
+            onConfirm={async (c) => {
+              setStatus(
+                picking === "attach"
+                  ? await api.attach(c.url, c.branch, c.accountId)
+                  : await api.set(c.url, c.branch, c.accountId),
+              );
+              setPicking(null);
+            }}
+            onCancel={() => setPicking(null)}
+          />
+        </Dialog>
       )}
 
       {confirm &&
@@ -308,70 +290,29 @@ export function RepositorySettings({
         (() => {
           const strong = confirm === "remove" && !linked;
           return (
-            <div className="rp-scrim">
-              <div
-                role="alertdialog"
-                aria-labelledby="rp-dt"
-                className="rp-dialog"
-                onKeyDown={(e) => e.key === "Escape" && setConfirm(null)}
-              >
-                <h3 id="rp-dt">
-                  {confirm === "unlink"
-                    ? `Unlink ${short(status.repoUrl)}?`
-                    : `Remove the ${w.noun} from this device?`}
-                </h3>
-                <p>
-                  {confirm === "unlink"
-                    ? `Your ${w.noun} stays on this device and keeps working. It stops syncing. Nothing on ${hostName(status.repoUrl)} is deleted.`
-                    : linked
-                      ? `The copy on this Mac is deleted. ${short(status.repoUrl)} on ${hostName(status.repoUrl)} is not touched, so you can download it again later.`
-                      : `This ${w.noun} is only on this Mac.`}
-                </p>
-                {strong && (
-                  <>
-                    <div className="ctl-notice err">
-                      <Icon name="warn" />
-                      <div className="grow">
-                        <b>There is no copy anywhere else.</b>{" "}
-                        {contents
-                          ? contents.charAt(0).toUpperCase() + contents.slice(1)
-                          : `Your ${w.lc}`}{" "}
-                        will be gone for good.
-                      </div>
-                    </div>
-                    <label className="ck">
-                      <input
-                        type="checkbox"
-                        checked={understood}
-                        onChange={(e) => setUnderstood(e.target.checked)}
-                      />
-                      I understand this can't be undone
-                    </label>
-                  </>
-                )}
-                <div className="foot">
-                  <button
-                    type="button"
-                    className="ctl-btn"
-                    autoFocus
-                    onClick={() => setConfirm(null)}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className={`ctl-btn ${confirm === "unlink" ? "" : "dangerf"}`}
+            <Dialog
+              alert
+              open
+              onOpenChange={(o) => !o && setConfirm(null)}
+              title={
+                confirm === "unlink"
+                  ? `Unlink ${short(status.repoUrl)}?`
+                  : `Remove the ${w.noun} from this device?`
+              }
+              description={
+                confirm === "unlink"
+                  ? `Your ${w.noun} stays on this device and keeps working. It stops syncing. Nothing on ${hostName(status.repoUrl)} is deleted.`
+                  : linked
+                    ? `The copy on this Mac is deleted. ${short(status.repoUrl)} on ${hostName(status.repoUrl)} is not touched, so you can download it again later.`
+                    : `This ${w.noun} is only on this Mac.`
+              }
+              actions={
+                <>
+                  <Button onPress={() => setConfirm(null)}>Cancel</Button>
+                  <Button
+                    variant={confirm === "unlink" ? "primary" : "danger"}
                     disabled={busy || (strong && !understood)}
-                    style={
-                      confirm === "unlink"
-                        ? {
-                            background: "var(--accent)",
-                            borderColor: "var(--accent)",
-                            color: "var(--accent-ink)",
-                          }
-                        : undefined
-                    }
-                    onClick={() =>
+                    onPress={() =>
                       void run(
                         confirm === "unlink"
                           ? () => api.unlink()
@@ -387,10 +328,26 @@ export function RepositorySettings({
                       : strong
                         ? "Remove for good"
                         : "Remove from this device"}
-                  </button>
-                </div>
-              </div>
-            </div>
+                  </Button>
+                </>
+              }
+            >
+              {strong && (
+                <>
+                  <Notice kind="error" title="There is no copy anywhere else.">
+                    {contents
+                      ? contents.charAt(0).toUpperCase() + contents.slice(1)
+                      : `Your ${w.lc}`}{" "}
+                    will be gone for good.
+                  </Notice>
+                  <Checkbox
+                    checked={understood}
+                    onChange={setUnderstood}
+                    label="I understand this can't be undone"
+                  />
+                </>
+              )}
+            </Dialog>
           );
         })()}
     </div>

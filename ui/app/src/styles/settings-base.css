@@ -34,10 +34,6 @@
   color: var(--color-muted);
 }
 
-.pr-dialog .pr-storage-form {
-  min-width: 280px;
-}
-
 .pr-badge-danger {
   color: var(--color-danger);
   border-color: currentColor;

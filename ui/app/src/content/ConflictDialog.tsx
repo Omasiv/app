@@ -1,3 +1,4 @@
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { conflictOf, errorText, type Bridge, type DraftRef, type Entry } from "@pressroom/bridge";
@@ -87,22 +88,47 @@ export function ConflictDialog({
   };
 
   return (
-    <div role="alertdialog" aria-labelledby="pr-conflict-title" className="pr-dialog pr-conflict">
-      <p id="pr-conflict-title">
-        {taxonomy ? (
-          "An entry in this taxonomy draft changed on the published site. Discard the draft and run the term edit again."
+    <Dialog
+      alert
+      open
+      width={760}
+      onOpenChange={(o) => !o && !busy && onCancel()}
+      title={
+        taxonomy ? (
+          "An entry in this taxonomy draft changed on the published site"
         ) : (
           <>
-            <strong>{draft.entry.path}</strong> changed on the published site after your draft
-            started. Keep one version.
+            <strong>{draft.entry.path}</strong> changed on the published site
           </>
-        )}
-      </p>
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+        )
+      }
+      description={
+        taxonomy
+          ? "Discard the draft and run the term edit again."
+          : "It changed after your draft started. Keep one version."
+      }
+      actions={
+        <>
+          <OfflineNote online={online} needs="Choosing a version" />
+          <Button onPress={onCancel} disabled={busy}>
+            Cancel
+          </Button>
+          <Button onPress={() => void act("discarded")} disabled={busy || !online}>
+            {taxonomy ? "Discard taxonomy draft" : "Use the published version"}
+          </Button>
+          {!taxonomy && (
+            <Button
+              variant="primary"
+              onPress={() => void act("restarted")}
+              disabled={busy || !published || !online}
+            >
+              Keep my draft
+            </Button>
+          )}
+        </>
+      }
+    >
+      {error && <Notice kind="error">{error}</Notice>}
       {!taxonomy && (
         <div className="pr-conflict-versions">
           <figure>
@@ -123,23 +149,6 @@ export function ConflictDialog({
           </figure>
         </div>
       )}
-      <button type="button" onClick={onCancel} disabled={busy}>
-        Cancel
-      </button>
-      <OfflineNote online={online} needs="Choosing a version" />
-      <button type="button" onClick={() => void act("discarded")} disabled={busy || !online}>
-        {taxonomy ? "Discard taxonomy draft" : "Use the published version"}
-      </button>
-      {!taxonomy && (
-        <button
-          type="button"
-          className="pr-primary"
-          onClick={() => void act("restarted")}
-          disabled={busy || !published || !online}
-        >
-          Keep my draft
-        </button>
-      )}
-    </div>
+    </Dialog>
   );
 }

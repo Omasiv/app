@@ -1,3 +1,4 @@
+import { Dialog } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -75,11 +76,13 @@ export function BlueskyDialog({
     }
   };
   return (
-    <div role="dialog" aria-labelledby="pr-bsky-title" className="pr-dialog pp-dialog">
-      <header className="pp-head">
-        <h2 id="pr-bsky-title">Post to Bluesky</h2>
-        <p>Made from the collection&apos;s post text. Edit it here for this post only.</p>
-      </header>
+    <Dialog
+      open
+      onOpenChange={(o) => !o && !busy && onCancel()}
+      title="Post to Bluesky"
+      description="Made from the collection's post text. Edit it here for this post only."
+      width={520}
+    >
       {error && (
         <p role="alert" className="pr-error pp-error">
           {error}
@@ -174,6 +177,6 @@ export function BlueskyDialog({
           </button>
         </footer>
       )}
-    </div>
+    </Dialog>
   );
 }

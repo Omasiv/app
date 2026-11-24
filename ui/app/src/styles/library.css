@@ -390,27 +390,6 @@
   border-top: 1px solid var(--hair);
   padding-top: 12px;
 }
-.lib-scrim {
-  position: fixed;
-  inset: 0;
-  background: rgba(30, 30, 28, 0.22);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 50;
-  padding: 14px;
-}
-.lib-dialog {
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-  box-shadow: var(--float);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 380px;
-}
 
 /* Setup: pick the repository that holds the library */
 .lib-setup {

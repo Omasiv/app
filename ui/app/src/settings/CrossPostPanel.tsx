@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
@@ -689,30 +689,27 @@ export function CrossPostPanel({
         </button>
       </div>
       {confirmOff && (
-        <div
-          role="alertdialog"
-          aria-labelledby={`ow-off-${kind}`}
-          className="pr-dialog"
-          onKeyDown={(e) => e.key === "Escape" && setConfirmOff(false)}
-        >
-          <p id={`ow-off-${kind}`}>
-            Stop posting this site's entries to {name}? Posts already made stay, and entries keep
-            their links to them.
-          </p>
-          <button type="button" autoFocus onClick={() => setConfirmOff(false)}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="pr-danger"
-            onClick={() => {
-              setConfirmOff(false);
-              void run(onTurnOff);
-            }}
-          >
-            Turn off {name}
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setConfirmOff(false)}
+          title={`Stop posting this site's entries to ${name}?`}
+          description="Posts already made stay, and entries keep their links to them."
+          actions={
+            <>
+              <Button onPress={() => setConfirmOff(false)}>Cancel</Button>
+              <Button
+                variant="danger"
+                onPress={() => {
+                  setConfirmOff(false);
+                  void run(onTurnOff);
+                }}
+              >
+                Turn off {name}
+              </Button>
+            </>
+          }
+        />
       )}
     </form>
   );

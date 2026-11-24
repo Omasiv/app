@@ -1,3 +1,4 @@
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type MediaItem } from "@pressroom/bridge";
 import { mediaName } from "./mediaFacts";
@@ -67,67 +68,64 @@ export function RemoveDialog({
   };
 
   return (
-    <div className="md-scrim">
-      <div className="pr-dialog md-dialog" role="alertdialog" aria-labelledby="md-rm-h">
-        <h3 id="md-rm-h">
-          Remove {removable.length} {removable.length === 1 ? "file" : "files"} from the site?
-        </h3>
-        <ul className="md-files" aria-label="Files to remove">
-          {removable.map((i) => (
-            <li key={i.id}>
-              <span>{mediaName(i)}</span>
-              <small>{i.usage.length > 0 ? `used in ${i.usage.length}` : "unused"}</small>
-            </li>
-          ))}
-        </ul>
-        {used.length > 0 && (
-          <p className="md-note warn">
-            {used.length === 1 ? "This file is" : `${used.length} of these files are`} still used in{" "}
-            {entries.size} {entries.size === 1 ? "entry" : "entries"}. Their pictures will break
-            until you change them.
-          </p>
-        )}
-        {skipped > 0 && (
-          <p className="md-hint">
-            {skipped} {skipped === 1 ? "file is" : "files are"} not removable from here.
-          </p>
-        )}
-        {removable.length > stored.length && (
-          <p className="md-hint">
-            Repository files are removed with a commit to the publish branch right away. They stay
-            in the repository's history.
-          </p>
-        )}
-        {stored.length > 0 && (
-          <p className="md-note warn">
-            {stored.length === 1
-              ? "A file in object storage is"
-              : `${stored.length} files in object storage are`}{" "}
-            deleted for good. A bucket keeps no history to restore from.
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="pr-error">
-            {error}
-          </p>
-        )}
-        <div className="md-dfoot">
-          <button type="button" onClick={onCancel} disabled={busy}>
+    <Dialog
+      alert
+      open
+      onOpenChange={(o) => !o && !busy && onCancel()}
+      title={`Remove ${removable.length} ${removable.length === 1 ? "file" : "files"} from the site?`}
+      actions={
+        <>
+          <Button onPress={onCancel} disabled={busy}>
             Cancel
-          </button>
-          <button
-            type="button"
-            className="pr-danger"
+          </Button>
+          <Button
+            variant="danger"
             disabled={busy || removable.length === 0}
-            onClick={() => void remove()}
+            onPress={() => void remove()}
           >
             {busy
               ? "Removing…"
               : `Remove ${removable.length === 1 ? "file" : `${removable.length} files`}`}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      <ul className="md-files" aria-label="Files to remove">
+        {removable.map((i) => (
+          <li key={i.id}>
+            <span>{mediaName(i)}</span>
+            <small>{i.usage.length > 0 ? `used in ${i.usage.length}` : "unused"}</small>
+          </li>
+        ))}
+      </ul>
+      {used.length > 0 && (
+        <p className="md-note warn">
+          {used.length === 1 ? "This file is" : `${used.length} of these files are`} still used in{" "}
+          {entries.size} {entries.size === 1 ? "entry" : "entries"}. Their pictures will break until
+          you change them.
+        </p>
+      )}
+      {skipped > 0 && (
+        <p className="md-hint">
+          {skipped} {skipped === 1 ? "file is" : "files are"} not removable from here.
+        </p>
+      )}
+      {removable.length > stored.length && (
+        <p className="md-hint">
+          Repository files are removed with a commit to the publish branch right away. They stay in
+          the repository's history.
+        </p>
+      )}
+      {stored.length > 0 && (
+        <p className="md-note warn">
+          {stored.length === 1
+            ? "A file in object storage is"
+            : `${stored.length} files in object storage are`}{" "}
+          deleted for good. A bucket keeps no history to restore from.
+        </p>
+      )}
+      {error && <Notice kind="error">{error}</Notice>}
+    </Dialog>
   );
 }
 

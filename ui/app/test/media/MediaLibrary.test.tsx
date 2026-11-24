@@ -228,7 +228,7 @@ test("adding images: choose files, pick a folder, see them added and listed", as
   const { b, user } = library([item(1)]);
   await screen.findByRole("button", { name: "1.jpg" });
   await user.upload(screen.getByLabelText("Choose media"), [jpeg("Harbour Dawn.jpg")]);
-  const dialog = await screen.findByRole("dialog", { name: "Add media" });
+  const dialog = await screen.findByRole("dialog", { name: /^Add \d+ files?$/ });
   expect(dialog.textContent).toMatch(/Add 1 file/);
   await user.type(await screen.findByLabelText("Folder"), "2026/travel");
   await user.click(screen.getByRole("button", { name: "Add 1 file" }));
@@ -246,7 +246,7 @@ test("a failed upload says why and can be retried", async () => {
   await user.upload(screen.getByLabelText("Choose media"), [
     new File([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], "broken.png", { type: "image/png" }),
   ]);
-  await screen.findByRole("dialog", { name: "Add media" });
+  await screen.findByRole("dialog", { name: /^Add \d+ files?$/ });
   await user.click(screen.getByRole("button", { name: "Add 1 file" }));
   await vi.waitFor(() =>
     expect(screen.getByRole("status", { name: "Adding media" }).textContent).toMatch(
@@ -274,7 +274,7 @@ test("an object-storage source with no storage chosen asks which to use, then up
   renderScreen(<MediaLibrary bridge={b} siteId="site1" />);
   await screen.findByRole("button", { name: "1.jpg" });
   await user.upload(screen.getByLabelText("Choose media"), [jpeg("a.jpg")]);
-  await screen.findByRole("dialog", { name: "Add media" });
+  await screen.findByRole("dialog", { name: /^Add \d+ files?$/ });
   await user.click(screen.getByRole("button", { name: "Add 1 file" }));
   await vi.waitFor(() =>
     expect(screen.getByRole("status", { name: "Adding media" }).textContent).toMatch(
@@ -450,7 +450,7 @@ test("adds a downloadable file from the library", async () => {
     screen.getByLabelText("Choose media"),
     new File(["%PDF-1.7\nexample"], "report.pdf", { type: "application/pdf" }),
   );
-  const dialog = screen.getByRole("dialog", { name: "Add media" });
+  const dialog = screen.getByRole("dialog", { name: /^Add \d+ files?$/ });
   await vi.waitFor(() =>
     expect(
       (within(dialog).getByRole("button", { name: "Add 1 file" }) as HTMLButtonElement).disabled,
@@ -507,7 +507,7 @@ test("uploads a PDF and an image dropped together", async () => {
   fireEvent.drop(screen.getByRole("region", { name: "Media library" }), {
     dataTransfer: { files: [pdf, jpeg("photo.jpg")] },
   });
-  const dialog = screen.getByRole("dialog", { name: "Add media" });
+  const dialog = screen.getByRole("dialog", { name: /^Add \d+ files?$/ });
   const add = within(dialog).getByRole("button", { name: "Add 2 files" }) as HTMLButtonElement;
   await vi.waitFor(() => expect(add.disabled).toBe(false));
   await user.click(add);
@@ -624,7 +624,7 @@ test("an image can be edited before it is uploaded, and the edited file is what 
     jpeg("Harbour Dawn.jpg"),
     new File(["%PDF-1.7\nexample"], "report.pdf", { type: "application/pdf" }),
   ]);
-  const add = await screen.findByRole("dialog", { name: "Add media" });
+  let add = await screen.findByRole("dialog", { name: /^Add \d+ files?$/ });
   // Only images can be edited.
   expect(within(add).queryByRole("button", { name: "Edit report.pdf" })).toBeNull();
   await user.click(within(add).getByRole("button", { name: "Edit Harbour Dawn.jpg" }));
@@ -645,6 +645,8 @@ test("an image can be edited before it is uploaded, and the edited file is what 
   await vi.waitFor(() => expect(useFirst.disabled).toBe(false));
   await user.click(useFirst);
   expect(screen.queryByRole("dialog", { name: /^Edit / })).toBeNull();
+  // The upload dialog steps aside while the editor is open and comes back after.
+  add = await screen.findByRole("dialog", { name: /^Add \d+ files?$/ });
   // The list now holds the edited file, with its sizes, and can be put back.
   expect(within(add).getByText("Harbour Dawn.webp")).toBeTruthy();
   expect(within(add).getByText(/ → /)).toBeTruthy();
@@ -663,6 +665,7 @@ test("an image can be edited before it is uploaded, and the edited file is what 
   ) as HTMLButtonElement;
   await vi.waitFor(() => expect(use.disabled).toBe(false));
   await user.click(use);
+  add = await screen.findByRole("dialog", { name: /^Add \d+ files?$/ });
   await user.click(within(add).getByRole("button", { name: "Add 2 files" }));
   await vi.waitFor(() =>
     expect(

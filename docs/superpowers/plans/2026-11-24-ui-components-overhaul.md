@@ -23,7 +23,7 @@ Branch `m6/ui-components`. Goal: every screen in `ui/app` uses the Tamagui compo
 
 1. **Form primitives** in `ui/components/src/form/`: `Checkbox`, `Switch`, `TextField` (label, help, error), `Select`, `Segmented` (radio group), `Field` (label + control + help, the settings row), and `Tooltip` (replaces `HoverTip`).
 2. **Settings onto the library** (done). `settings/ss.tsx` is gone: `Section`, `Card` (`danger`), `Field`, `Segmented` (`compact`), `Notice` (title optional, `success` kind), `Badge`; the header save hook moved to `settings/headerSave.tsx`. Left for the form-field pass: the `ss-rw dc-address` input rows in DeployHost and DeployCheck (and `.ss-inp` inputs), which keep their CSS until then.
-3. **Dialogs.** All 26 home-made dialogs become `Dialog` (confirmations use `alert`).
+3. **Dialogs** (done for modals). Confirmations, pickers, post and media dialogs use `Dialog`; an alert with nothing to type starts on its first action. Not modals, so later: side panels (Collections editor, Media details, Add site sheet) need a `Sheet`; Deploy checks, Reading settings and Quick save go with the popovers in phase 6; the image editor needs a full-screen `Dialog`. Held's Discard all stays an inline confirmation inside its dialog.
 4. **Notices and chips.** Inline notes become `Notice`, chips become `Badge`/`Pill`.
 5. **Buttons**, by feature folder: onboarding, content, drafts, files, media, library, reader, crosspost, outbox, held, deploys, health, home, shell.
 6. **Menus and popovers** onto `Popover`; `<kbd>` onto `Kbd`.

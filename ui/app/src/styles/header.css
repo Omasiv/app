@@ -271,17 +271,6 @@
   padding: var(--space-1, 2px) var(--space-2);
 }
 
-.pr-conflict {
-  inset: var(--space-6) var(--space-5) auto var(--space-5);
-  flex-wrap: wrap;
-  max-height: 80vh;
-  overflow: auto;
-}
-
-.pr-conflict > p {
-  flex-basis: 100%;
-}
-
 .pr-conflict-versions {
   flex-basis: 100%;
   display: grid;

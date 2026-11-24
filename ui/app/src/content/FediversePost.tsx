@@ -1,3 +1,4 @@
+import { Dialog } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -62,14 +63,13 @@ export function FediversePost({
   const images = preview?.images ?? [];
   const usable = images.filter((i) => !i.problem).length;
   return (
-    <div role="dialog" aria-labelledby="pr-fed-title" className="pr-dialog pp-dialog">
-      <header className="pp-head">
-        <h2 id="pr-fed-title">Post to the fediverse</h2>
-        <p>
-          Made from the collection&apos;s post text. Links count as a fixed length; the post links
-          to the entry.
-        </p>
-      </header>
+    <Dialog
+      open
+      onOpenChange={(o) => !o && !busy && onCancel()}
+      title="Post to the fediverse"
+      description="Made from the collection's post text. Links count as a fixed length; the post links to the entry."
+      width={520}
+    >
       {error && (
         <p role="alert" className="pr-error pp-error">
           {error}
@@ -147,6 +147,6 @@ export function FediversePost({
           </button>
         </footer>
       )}
-    </div>
+    </Dialog>
   );
 }

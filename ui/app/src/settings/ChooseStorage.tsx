@@ -1,3 +1,4 @@
+import { Button, Dialog, Notice, Select } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type MediaTarget, type StorageIdentity } from "@pressroom/bridge";
 import { StorageForm } from "./StorageForm";
@@ -49,23 +50,32 @@ export function ChooseStorage({
 
   const where = target?.bucket ? `bucket “${target.bucket}”` : `media “${media}”`;
   return (
-    <div role="dialog" aria-labelledby="pr-storage-title" className="pr-dialog">
-      <p id="pr-storage-title">Which object storage account uploads to {where} on this device?</p>
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onDone(false)}
+      title={`Which object storage account uploads to ${where} on this device?`}
+      actions={
+        <>
+          <Button onPress={() => onDone(false)}>Cancel</Button>
+          {!adding && (
+            <Button variant="primary" disabled={!chosen} onPress={() => void bind(chosen)}>
+              Use this storage
+            </Button>
+          )}
+        </>
+      }
+    >
       {list && list.length > 0 && !adding && (
         <>
-          <label>
-            Storage{" "}
-            <select value={chosen} onChange={(ev) => setChosen(ev.target.value)}>
-              {list.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.label} ({x.endpoint})
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="button" onClick={() => setAdding(true)}>
+          <Select
+            label="Storage"
+            value={chosen}
+            onChange={setChosen}
+            options={list.map((x) => ({ value: x.id, label: `${x.label} (${x.endpoint})` }))}
+          />
+          <Button variant="ghost" onPress={() => setAdding(true)}>
             Add new…
-          </button>
+          </Button>
         </>
       )}
       {adding && list && (
@@ -76,24 +86,7 @@ export function ChooseStorage({
           onCancel={list.length ? () => setAdding(false) : undefined}
         />
       )}
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
-      <button type="button" onClick={() => onDone(false)}>
-        Cancel
-      </button>
-      {!adding && (
-        <button
-          type="button"
-          className="pr-primary"
-          disabled={!chosen}
-          onClick={() => void bind(chosen)}
-        >
-          Use this storage
-        </button>
-      )}
-    </div>
+      {error && <Notice kind="error">{error}</Notice>}
+    </Dialog>
   );
 }

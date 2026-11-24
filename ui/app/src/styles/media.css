@@ -916,20 +916,7 @@
   z-index: 59;
   background: rgba(0, 0, 0, 0.4);
 }
-.md-dialog {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  flex-wrap: nowrap;
-  width: min(480px, 92vw);
-  max-height: 80vh;
-  overflow-y: auto;
-  gap: 10px;
-}
-.md-dialog h3 {
-  margin: 0;
-  font-size: 15px;
-}
+
 .md-files {
   list-style: none;
   margin: 0;
@@ -953,11 +940,7 @@
   color: var(--faint);
   white-space: nowrap;
 }
-.md-dialog .md-field input,
-.md-dialog .md-field select {
-  width: 100%;
-  box-sizing: border-box;
-}
+
 .md-dfoot {
   display: flex;
   justify-content: flex-end;
@@ -1462,10 +1445,6 @@
 }
 
 /* The media dialog for the editor: previews you can pick from. */
-.md-picker {
-  width: min(760px, 94vw);
-  max-height: 84vh;
-}
 
 .md-picker-bar {
   display: flex;

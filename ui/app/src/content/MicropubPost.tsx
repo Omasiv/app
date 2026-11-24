@@ -1,3 +1,4 @@
+import { Dialog } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -62,11 +63,13 @@ export function MicropubPost({
       ].filter(Boolean)
     : [];
   return (
-    <div role="dialog" aria-labelledby="pr-mp-title" className="pr-dialog pp-dialog">
-      <header className="pp-head">
-        <h2 id="pr-mp-title">Post to Micropub</h2>
-        <p>Made from the collection&apos;s post text. The post links to the entry.</p>
-      </header>
+    <Dialog
+      open
+      onOpenChange={(o) => !o && !busy && onCancel()}
+      title="Post to Micropub"
+      description="Made from the collection's post text. The post links to the entry."
+      width={520}
+    >
       {error && (
         <p role="alert" className="pr-error pp-error">
           {error}
@@ -135,6 +138,6 @@ export function MicropubPost({
           </button>
         </footer>
       )}
-    </div>
+    </Dialog>
   );
 }

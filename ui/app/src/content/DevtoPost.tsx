@@ -1,3 +1,4 @@
+import { Dialog } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -42,8 +43,7 @@ export function DevtoPost({
     }
   };
   return (
-    <div role="dialog" aria-labelledby="pr-dt-title" className="pr-dialog">
-      <h2 id="pr-dt-title">Post to dev.to</h2>
+    <Dialog open onOpenChange={(o) => !o && !busy && onCancel()} title="Post to dev.to" width={520}>
       {error && (
         <p role="alert" className="pr-error">
           {error}
@@ -87,6 +87,6 @@ export function DevtoPost({
           Close
         </button>
       )}
-    </div>
+    </Dialog>
   );
 }
