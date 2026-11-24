@@ -1412,33 +1412,22 @@
   font-size: 12.5px;
 }
 .rd-next {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 12px;
-  width: 100%;
-  padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: none;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
+  overflow: hidden;
 }
-.rd-next:hover {
-  background: var(--sunk);
+.rd-next-in {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
-.rd-next span {
+.rd-next-in span {
   color: var(--muted);
   font-size: 11.5px;
 }
-.rd-next b {
-  grid-column: 1;
+.rd-next-in b {
   font-weight: 600;
-}
-.rd-next kbd {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  align-self: center;
 }
 
 /* Quotes: the pill's two choices, the note form, the drawer. */

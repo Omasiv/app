@@ -619,9 +619,14 @@ export function ReaderScreen({
               </IconButton>
             </>
           )}
-          <button type="button" onClick={() => setManaging((v) => !v)} aria-pressed={managing}>
-            <Icon name="sliders" /> Manage
-          </button>
+          <Button
+            size="small"
+            icon={<Icon name="sliders" />}
+            onPress={() => setManaging((v) => !v)}
+            aria-pressed={managing}
+          >
+            Manage
+          </Button>
           <Button
             variant="primary"
             icon={<Icon name="plus" />}
@@ -981,15 +986,18 @@ export function ReaderScreen({
                       </div>
                       <div ref={endRef} className="rd-end">
                         {nextUnread ? (
-                          <button
-                            type="button"
-                            className="rd-next"
-                            onClick={() => onOpen(nextUnread.id)}
-                          >
-                            <span>Next unread</span>
-                            <b>{nextUnread.title}</b>
-                            <kbd>Space</kbd>
-                          </button>
+                          <div className="rd-next">
+                            <RowButton
+                              columns="minmax(0, 1fr) auto"
+                              onPress={() => onOpen(nextUnread.id)}
+                            >
+                              <span className="rd-next-in">
+                                <span>Next unread</span>
+                                <b>{nextUnread.title}</b>
+                              </span>
+                              <kbd>Space</kbd>
+                            </RowButton>
+                          </div>
                         ) : (
                           <span className="ctl-muted">That's everything unread here.</span>
                         )}
@@ -1157,14 +1165,15 @@ export function ReaderScreen({
           <Button disabled={!nextUnread} onPress={() => nextUnread && onOpen(nextUnread.id)}>
             Next unread
           </Button>
-          <button
-            type="button"
+          <Button
+            size="small"
+            icon={<Icon name="check" />}
             aria-pressed={detail.read}
             disabled={busy}
-            onClick={() => void toggleRead(detail)}
+            onPress={() => void toggleRead(detail)}
           >
-            <Icon name="check" /> {detail.read ? "Read" : "Mark read"}
-          </button>
+            {detail.read ? "Read" : "Mark read"}
+          </Button>
           <span className="rd-readsep" aria-hidden="true" />
           <IconButton
             label="Leave reading mode"
@@ -1193,9 +1202,9 @@ export function ReaderScreen({
           <Button disabled={busy} onPress={() => void bulkSave()}>
             Save to Library
           </Button>
-          <button type="button" aria-label="Clear selection" onClick={clearPicks}>
+          <Button size="small" variant="ghost" aria-label="Clear selection" onPress={clearPicks}>
             Clear <kbd>esc</kbd>
-          </button>
+          </Button>
         </div>
       )}
     </section>
