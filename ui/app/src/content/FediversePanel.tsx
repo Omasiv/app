@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type EntryFediverse, type EntryRef } from "@pressroom/bridge";
 import { useOnline } from "../sync";
 import { htmlToText, isWebUrl } from "./fediverseText";
@@ -24,12 +24,21 @@ export function FediversePanel({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const online = useOnline();
+  const onChangedRef = useRef(onChanged);
+  onChangedRef.current = onChanged;
 
+  // What the last load found; when a refresh finds the post in another state (deleted, moved to
+  // another server), the entry's cross-post status is stale, so the screen is told.
+  const seen = useRef<string | null>(null);
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setFed(await bridge.getEntryFediverse(siteId, entryRef));
+      const next = await bridge.getEntryFediverse(siteId, entryRef);
+      setFed(next);
       setError("");
+      const key = `${next.state}:${!!next.gone}:${!!next.elsewhere}`;
+      if (seen.current !== null && seen.current !== key) onChangedRef.current?.();
+      seen.current = key;
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -37,6 +46,7 @@ export function FediversePanel({
     }
   }, [bridge, siteId, entryRef]);
   useEffect(() => {
+    seen.current = null; // another entry: its first load is not a change
     void load();
   }, [load]);
 

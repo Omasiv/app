@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { screen } from "@testing-library/react";
 import { FediversePanel } from "../../src/content/FediversePanel";
 import { htmlToText } from "../../src/content/fediverseText";
@@ -106,6 +107,25 @@ describe("FediversePanel", () => {
     b.deleteFediversePost("site1", ref);
     renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} />);
     expect(await screen.findByText(/no longer on the server/i)).toBeTruthy();
+  });
+
+  it("tells the screen when a refresh finds the post gone, not on the first load", async () => {
+    const b = createFakeBridge(seed());
+    await b.postEntryToFediverse("site1", ref, {
+      text: "hi https://blog.example.com/posts/hello/",
+      visibility: "public",
+    });
+    const onChanged = vi.fn();
+    renderScreen(<FediversePanel bridge={b} siteId="site1" entryRef={ref} onChanged={onChanged} />);
+    const refresh = await screen.findByRole("button", { name: "Refresh" });
+    expect(onChanged).not.toHaveBeenCalled();
+    await userEvent.setup().click(refresh);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(onChanged).not.toHaveBeenCalled(); // same state: nothing to tell
+    b.deleteFediversePost("site1", ref);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Refresh" }));
+    expect(await screen.findByText(/no longer on the server/i)).toBeTruthy();
+    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
   it("shows replies as plain text, never as markup", async () => {
