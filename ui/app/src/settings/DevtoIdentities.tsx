@@ -14,6 +14,7 @@ export function DevtoIdentities({
 }) {
   const [items, setItems] = useState<DevtoIdentity[] | null>(null);
   const [key, setKey] = useState("");
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
@@ -35,9 +36,10 @@ export function DevtoIdentities({
     setBusy(true);
     setError("");
     try {
-      const x = await bridge.addDevto(key);
+      const x = await bridge.addDevto(key, name);
       setItems((l) => [...(l ?? []).filter((o) => o.id !== x.id), x]);
       setKey("");
+      setName("");
       setOpen(false);
     } catch (e) {
       setError(errorText(e));
@@ -154,6 +156,14 @@ export function DevtoIdentities({
               type="password"
               value={key}
               onChange={(ev) => setKey(ev.target.value)}
+              autoComplete="off"
+            />
+            <label htmlFor={`${id}-name`}>Name</label>
+            <input
+              id={`${id}-name`}
+              value={name}
+              placeholder="optional, e.g. Work"
+              onChange={(ev) => setName(ev.target.value)}
               autoComplete="off"
             />
             <span className="pr-acct-actions">

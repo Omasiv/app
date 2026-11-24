@@ -1085,7 +1085,7 @@ export const wailsBridge: Bridge = {
   getEntryFediverse: async (siteId, ref) =>
     toEntryFediverse(await Service.GetEntryFediverse(siteId, new BoundEntryRef(ref))),
   listDevto: async () => ((await Service.ListDevto()) ?? []).map(toDevto),
-  addDevto: async (key) => toDevto(await Service.AddDevto(key)),
+  addDevto: async (key, name) => toDevto(await Service.AddDevto(key, name ?? "")),
   removeDevto: (id) => Service.RemoveDevto(id),
   getDevtoSettings: async (siteId) => toDevtoStatus(await Service.GetDevtoSettings(siteId)),
   saveDevtoSettings: async (siteId, input) =>
@@ -1468,8 +1468,8 @@ export const wailsBridge: Bridge = {
       ...(d.link ? { link: { ...d.link } } : {}),
     };
   },
-  saveDeployHostToken: async (host, token, account) =>
-    toDeployConn(await Service.SaveDeployHostToken(host, token, account ?? "")),
+  saveDeployHostToken: async (host, token, account, name) =>
+    toDeployConn(await Service.SaveDeployHostToken(host, token, account ?? "", name ?? "")),
   removeDeployConnection: (id) => Service.RemoveDeployConnection(id),
   listDeployHostProjects: async (host) =>
     (await Service.ListDeployHostProjects(host)).map((p) => ({ ...p })),

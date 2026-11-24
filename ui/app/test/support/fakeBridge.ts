@@ -1363,17 +1363,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       sites = sites.map((s) => (s.id === siteId ? { ...s, atprotoDid: undefined } : s));
     },
     listDevto: async () => clone(devtos),
-    addDevto: async (key) => {
+    addDevto: async (key, name) => {
       if (!key.trim()) throw new Error("paste the API key from your dev.to settings");
       if (key.trim() === "wrong") throw new Error("dev.to refused this key");
       const username = key.trim().startsWith("key-") ? key.trim().slice(4) : "tester";
       const had = devtos.find((x) => x.username === username);
       const x: DevtoIdentity = had
-        ? { ...had, signedOut: undefined }
+        ? { ...had, signedOut: undefined, label: name?.trim() || had.label }
         : {
             id: `devto-${username}`,
             username,
-            label: `@${username}`,
+            label: name?.trim() || `@${username}`,
             createdAt: "2026-11-22T00:00:00Z",
           };
       devtos = had ? devtos.map((d) => (d.id === x.id ? x : d)) : [...devtos, x];
@@ -1841,20 +1841,22 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         ...(l ? { link: clone(l) } : {}),
       };
     },
-    saveDeployHostToken: async (host, token, account) => {
+    saveDeployHostToken: async (host, token, account, label) => {
       if (token !== "good-token" && token !== "good-token-2")
         throw new Error("Cloudflare refused the token; check it and its Pages permission");
       const acc = account?.trim() || (token === "good-token" ? "acc1" : "acc2");
       const name = account?.trim() || (token === "good-token" ? "Me" : "Work");
       const had = deployConns.find((c) => c.accounts.length === 1 && c.accounts[0].id === acc);
-      const c: DeployConnection = had ?? {
-        id: `conn-${acc}`,
-        host,
-        label: name,
-        accounts: [{ id: acc, name }],
-        createdAt: "2026-11-23T00:00:00Z",
-      };
-      if (!had) deployConns = [...deployConns, c];
+      const c: DeployConnection = had
+        ? { ...had, label: label?.trim() || had.label }
+        : {
+            id: `conn-${acc}`,
+            host,
+            label: label?.trim() || name,
+            accounts: [{ id: acc, name }],
+            createdAt: "2026-11-23T00:00:00Z",
+          };
+      deployConns = had ? deployConns.map((x) => (x.id === c.id ? c : x)) : [...deployConns, c];
       return clone(c);
     },
     removeDeployConnection: async (id) => {

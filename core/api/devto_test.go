@@ -28,7 +28,7 @@ func devtoSite(
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.AddDevto(ctx, fakedevto.Key); err != nil {
+	if _, err := s.AddDevto(ctx, fakedevto.Key, ""); err != nil {
 		t.Fatal(err)
 	}
 	c := schema.DevtoCollection{Post: mode, URL: "/{year}/{slug}/"}
@@ -72,17 +72,18 @@ func TestDevtoAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if _, err := s.AddDevto(ctx, "wrong"); err == nil || !strings.Contains(err.Error(), "refused") {
+	if _, err := s.AddDevto(ctx, "wrong", ""); err == nil ||
+		!strings.Contains(err.Error(), "refused") {
 		t.Errorf("a wrong key: %v", err)
 	}
 	if l, _ := s.ListDevto(); len(l) != 0 {
 		t.Fatalf("a refused key was kept: %+v", l)
 	}
-	x, err := s.AddDevto(ctx, fakedevto.Key)
+	x, err := s.AddDevto(ctx, fakedevto.Key, "")
 	if err != nil || x.ID == "" {
 		t.Fatalf("add = %+v, %v", x, err)
 	}
-	if again, err := s.AddDevto(ctx, fakedevto.Key); err != nil || again.ID != x.ID {
+	if again, err := s.AddDevto(ctx, fakedevto.Key, ""); err != nil || again.ID != x.ID {
 		t.Fatalf("one account per device: %+v, %v", again, err)
 	}
 	if err := s.RemoveDevto(x.ID); err != nil {
@@ -234,7 +235,7 @@ func TestDevtoTwoAccountsPostsAsTheNamedOne(t *testing.T) {
 	fake, s, site := devtoSite(t, schema.DevtoPostExplicit, nil)
 	ctx := context.Background()
 	fake.AddKey("key-work", "worker")
-	work, err := s.AddDevto(ctx, "key-work")
+	work, err := s.AddDevto(ctx, "key-work", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +251,8 @@ func TestDevtoTwoAccountsPostsAsTheNamedOne(t *testing.T) {
 		Account:     "worker",
 		Collections: st.Settings.Collections,
 	})
-	if err != nil || st.Settings.Account != "worker" || st.Identity == nil || st.Identity.ID != work.ID {
+	if err != nil || st.Settings.Account != "worker" || st.Identity == nil ||
+		st.Identity.ID != work.ID {
 		t.Fatalf("switched = %+v, %v", st, err)
 	}
 	publishWithBody(t, s, site.ID, "Hello", "Body text.", nil)

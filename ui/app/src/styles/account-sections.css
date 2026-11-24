@@ -197,3 +197,31 @@
   background: none;
   box-shadow: none;
 }
+
+/* The sites subcard folds; its caption is the toggle. */
+summary.pr-host-sub-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+summary.pr-host-sub-title::-webkit-details-marker {
+  display: none;
+}
+summary.pr-host-sub-title::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.pr-host-sub[open] > summary.pr-host-sub-title::before {
+  transform: rotate(45deg);
+}
+.pr-host-sub:not([open]) > summary.pr-host-sub-title {
+  border-bottom: 0;
+}

@@ -120,9 +120,10 @@ func (s *Service) ListDevto() ([]DevtoIdentity, error) {
 }
 
 // AddDevto signs in with an API key, checked with dev.to first. A key for an
-// account already on the device replaces its key.
-func (s *Service) AddDevto(ctx context.Context, key string) (DevtoIdentity, error) {
-	key = strings.TrimSpace(key)
+// account already on the device replaces its key. name is an optional label shown
+// for the account; empty keeps the one it had, or "@username" for a new one.
+func (s *Service) AddDevto(ctx context.Context, key, name string) (DevtoIdentity, error) {
+	key, name = strings.TrimSpace(key), strings.TrimSpace(name)
 	if key == "" {
 		return DevtoIdentity{}, errors.New("paste the API key from your dev.to settings")
 	}
@@ -149,7 +150,12 @@ func (s *Service) AddDevto(ctx context.Context, key string) (DevtoIdentity, erro
 		}
 		x = DevtoIdentity{ID: id, CreatedAt: s.now().UTC()}
 	}
-	x.Username, x.Label, x.SignedOut = user, "@"+user, false
+	x.Username, x.SignedOut = user, false
+	if name != "" {
+		x.Label = name
+	} else if x.Label == "" {
+		x.Label = "@" + user
+	}
 	if err := s.store.Set(devtoSecretKey(x.ID), key); err != nil {
 		return DevtoIdentity{}, fmt.Errorf("api: save dev.to key: %w", err)
 	}
@@ -192,7 +198,8 @@ func (s *Service) RemoveDevto(id string) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.store.Delete(devtoSecretKey(id)); err != nil && !errors.Is(err, secrets.ErrNotFound) {
+	if err := s.store.Delete(devtoSecretKey(id)); err != nil &&
+		!errors.Is(err, secrets.ErrNotFound) {
 		return fmt.Errorf("api: remove dev.to account: %w", err)
 	}
 	delete(s.devto, id)

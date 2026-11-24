@@ -67,6 +67,7 @@ export function DeployHostAccounts({
   const links = useSiteLinks(bridge, sites);
   const [token, setToken] = useState<Record<string, string>>({});
   const [account, setAccount] = useState<Record<string, string>>({});
+  const [label, setLabel] = useState<Record<string, string>>({});
   // Hosts whose token form is open (always open while a host has no token).
   const [adding, setAdding] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState("");
@@ -119,15 +120,25 @@ export function DeployHostAccounts({
                       (c.accounts.some((a) => a.id === x.link.accountId) ||
                         h.connections.length === 1),
                   );
+                  // An account-scoped token can't read its account's name, so the label is the raw
+                  // account ID: show a readable title and the ID small underneath.
+                  const rawId = c.accounts.some((a) => a.id === c.label);
                   return (
                     <li key={c.id}>
                       <span className="dh-conn-main">
-                        <b>{c.label}</b>
-                        <span className="pr-muted">
-                          {users.length
-                            ? `Used by ${users.map((u) => u.site.name).join(", ")}`
-                            : "Not used by any site yet"}
-                        </span>
+                        <b>{rawId ? `${h.name} token` : c.label}</b>
+                        {rawId && (
+                          <span className="pr-muted dh-conn-id" title={c.label}>
+                            {`Account ${c.label.slice(0, 6)}…${c.label.slice(-4)}`}
+                          </span>
+                        )}
+                        {h.connections.length > 1 && (
+                          <span className="pr-muted">
+                            {users.length
+                              ? `Used by ${users.map((u) => u.site.name).join(", ")}`
+                              : "Not used by any site yet"}
+                          </span>
+                        )}
                       </span>
                       <button
                         type="button"
@@ -191,6 +202,19 @@ export function DeployHostAccounts({
                   </small>
                 </div>
                 <div className="ss-rw dc-address">
+                  <label htmlFor={`dh-name-${h.id}`}>Name</label>
+                  <span className="dc-field">
+                    <input
+                      id={`dh-name-${h.id}`}
+                      className="ss-inp m"
+                      value={label[h.id] ?? ""}
+                      placeholder="optional, e.g. Work"
+                      onChange={(e) => setLabel({ ...label, [h.id]: e.target.value })}
+                    />
+                  </span>
+                  <small>Shown for this token here. Empty uses the account&apos;s name.</small>
+                </div>
+                <div className="ss-rw dc-address">
                   {h.accountLabel && <label htmlFor={`dh-account-${h.id}`}>{h.accountLabel}</label>}
                   <span className="dc-field">
                     {h.accountLabel && (
@@ -212,7 +236,9 @@ export function DeployHostAccounts({
                             h.id,
                             token[h.id] ?? "",
                             account[h.id] ?? "",
+                            label[h.id] ?? "",
                           );
+                          setLabel({ ...label, [h.id]: "" });
                           setToken({ ...token, [h.id]: "" });
                           setAccount({ ...account, [h.id]: "" });
                           setAdding({ ...adding, [h.id]: false });
@@ -253,8 +279,8 @@ function HostSites({
   onOpenSite?(siteId: string, tab?: "deploy"): void;
 }) {
   return (
-    <div className="pr-host-sub">
-      <p className="pr-host-sub-title">{`Sites using ${name}`}</p>
+    <details className="pr-host-sub" open>
+      <summary className="pr-host-sub-title">{`Sites using ${name} (${items.length})`}</summary>
       {items.length === 0 ? (
         <div className="pr-host-empty">
           <span>No site is linked to a project yet.</span>{" "}
@@ -277,7 +303,7 @@ function HostSites({
           ))}
         </ul>
       )}
-    </div>
+    </details>
   );
 }
 

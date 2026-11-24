@@ -137,17 +137,24 @@ func covers(c DeployConnection, accountID string) bool {
 }
 
 // SaveDeployHostToken saves a host's API token in the keychain after checking that it works.
-// account is the host's optional account field. A token that reads the same accounts as one
+// account is the host's optional account field; name is an optional label (empty keeps the
+// one it had, or the accounts' names for a new token). A token that reads the same accounts as one
 // already saved replaces it; otherwise it is added. A token is never returned by any call.
 func (s *Service) SaveDeployHostToken(
 	ctx context.Context,
-	host, token, account string,
+	host, token, account, name string,
 ) (DeployConnection, error) {
 	p, err := s.deployProvider(host)
 	if err != nil {
 		return DeployConnection{}, err
 	}
-	token, account = strings.TrimSpace(token), strings.TrimSpace(account)
+	token, account, name = strings.TrimSpace(
+		token,
+	), strings.TrimSpace(
+		account,
+	), strings.TrimSpace(
+		name,
+	)
 	if token == "" {
 		return DeployConnection{}, fmt.Errorf("paste the %s API token", p.Name())
 	}
@@ -180,9 +187,15 @@ func (s *Service) SaveDeployHostToken(
 		}
 		c = DeployConnection{ID: id, Host: host, CreatedAt: s.now().UTC()}
 	}
-	c.Accounts, c.Label = accounts, strings.Join(names, ", ")
-	if c.Label == "" {
-		c.Label = p.Name()
+	c.Accounts = accounts
+	switch {
+	case name != "":
+		c.Label = name
+	case c.Label == "":
+		c.Label = strings.Join(names, ", ")
+		if c.Label == "" {
+			c.Label = p.Name()
+		}
 	}
 	if account != "" {
 		if err := s.store.Set(deployConnAccountKey(host, c.ID), account); err != nil {

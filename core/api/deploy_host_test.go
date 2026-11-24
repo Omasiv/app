@@ -56,10 +56,10 @@ func TestCloudflareDeployHost(t *testing.T) {
 	s.deployProviders = newDeployProviders(hosts.NewCloudflare(api.URL, nil))
 	ctx := context.Background()
 
-	if _, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "bad", ""); err == nil {
+	if _, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "bad", "", ""); err == nil {
 		t.Fatal("bad token accepted")
 	}
-	if _, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok", ""); err != nil {
+	if _, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	ps, err := s.ListDeployHostProjects(ctx, DeployHostCloudflare)
@@ -284,10 +284,10 @@ func TestAnotherDeployHostNeedsOnlyAnAdapter(t *testing.T) {
 	if len(info.Hosts) != 2 || info.Hosts[1].ID != "stub" {
 		t.Fatalf("hosts = %+v", info.Hosts)
 	}
-	if _, err := s.SaveDeployHostToken(ctx, "stub", "bad", ""); err == nil {
+	if _, err := s.SaveDeployHostToken(ctx, "stub", "bad", "", ""); err == nil {
 		t.Fatal("bad token accepted")
 	}
-	if _, err := s.SaveDeployHostToken(ctx, "stub", "ok", ""); err != nil {
+	if _, err := s.SaveDeployHostToken(ctx, "stub", "ok", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if ps, err := s.ListDeployHostProjects(ctx, "stub"); err != nil || len(ps) != 1 {
@@ -349,7 +349,11 @@ func TestDeployTokensPerAccount(t *testing.T) {
 		case "/accounts":
 			fmt.Fprintf(w, `{"success":true,"result":[{"id":%q,"name":%q}]}`, acct, "Acct "+acct)
 		case "/accounts/" + acct + "/pages/projects":
-			fmt.Fprintf(w, `{"success":true,"result":[{"name":"site-%s","subdomain":"x.pages.dev"}]}`, acct)
+			fmt.Fprintf(
+				w,
+				`{"success":true,"result":[{"name":"site-%s","subdomain":"x.pages.dev"}]}`,
+				acct,
+			)
 		default:
 			w.Write([]byte(`{"success":true,"result":[]}`))
 		}
@@ -357,16 +361,17 @@ func TestDeployTokensPerAccount(t *testing.T) {
 	t.Cleanup(api.Close)
 	s.deployProviders = newDeployProviders(hosts.NewCloudflare(api.URL, nil))
 	ctx := context.Background()
-	a, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok-a", "")
+	a, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok-a", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok-b", "")
+	b, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok-b", "", "")
 	if err != nil || a.ID == b.ID || b.Label != "Acct b" {
 		t.Fatalf("second token = %+v, %v", b, err)
 	}
 	// The same account again replaces its token instead of adding one.
-	if again, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok-a", ""); err != nil || again.ID != a.ID {
+	if again, err := s.SaveDeployHostToken(ctx, DeployHostCloudflare, "tok-a", "", ""); err != nil ||
+		again.ID != a.ID {
 		t.Fatalf("again = %+v, %v", again, err)
 	}
 	ps, err := s.ListDeployHostProjects(ctx, DeployHostCloudflare)

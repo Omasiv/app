@@ -42,10 +42,11 @@ export function AddAccount(req: $models.AddAccountRequest): $CancellablePromise<
 
 /**
  * AddDevto signs in with an API key, checked with dev.to first. A key for an
- * account already on the device replaces its key.
+ * account already on the device replaces its key. name is an optional label shown
+ * for the account; empty keeps the one it had, or "@username" for a new one.
  */
-export function AddDevto(key: string): $CancellablePromise<$models.DevtoIdentity> {
-    return $Call.ByID(1524663750, key).then(($result: any) => {
+export function AddDevto(key: string, name: string): $CancellablePromise<$models.DevtoIdentity> {
+    return $Call.ByID(1524663750, key, name).then(($result: any) => {
         return $$createType1($result);
     });
 }
@@ -1693,11 +1694,12 @@ export function SaveCollections(siteID: string, e: $models.CollectionsEdit): $Ca
 
 /**
  * SaveDeployHostToken saves a host's API token in the keychain after checking that it works.
- * account is the host's optional account field. A token that reads the same accounts as one
+ * account is the host's optional account field; name is an optional label (empty keeps the
+ * one it had, or the accounts' names for a new token). A token that reads the same accounts as one
  * already saved replaces it; otherwise it is added. A token is never returned by any call.
  */
-export function SaveDeployHostToken(host: string, token: string, account: string): $CancellablePromise<$models.DeployConnection> {
-    return $Call.ByID(3514547586, host, token, account).then(($result: any) => {
+export function SaveDeployHostToken(host: string, token: string, account: string, name: string): $CancellablePromise<$models.DeployConnection> {
+    return $Call.ByID(3514547586, host, token, account, name).then(($result: any) => {
         return $$createType114($result);
     });
 }

@@ -266,7 +266,7 @@ export interface Bridge {
   /** The dev.to account on this device: none or one (ADR 0059). */
   listDevto(): Promise<DevtoIdentity[]>;
   /** Signs in with an API key; dev.to checks it first. */
-  addDevto(key: string): Promise<DevtoIdentity>;
+  addDevto(key: string, name?: string): Promise<DevtoIdentity>;
   removeDevto(id: string): Promise<void>;
   getDevtoSettings(siteId: string): Promise<DevtoSiteStatus>;
   saveDevtoSettings(siteId: string, input: DevtoSettingsInput): Promise<DevtoSiteStatus>;
@@ -414,7 +414,12 @@ export interface Bridge {
   getDeployHost(siteId: string): Promise<DeployHostInfo>;
   /** Saves a host's API token in the keychain after checking it; "" removes it. account is the host's optional account field. */
   /** Adds a token, or replaces the one that reads the same accounts. */
-  saveDeployHostToken(host: string, token: string, account?: string): Promise<DeployConnection>;
+  saveDeployHostToken(
+    host: string,
+    token: string,
+    account?: string,
+    name?: string,
+  ): Promise<DeployConnection>;
   /** Removes a saved token; refused while a site reads through it alone. */
   removeDeployConnection(id: string): Promise<void>;
   listDeployHostProjects(host: string): Promise<DeployHostProject[]>;
