@@ -94,7 +94,12 @@ export function Button({
       onPress={disabled ? undefined : onPress}
       {...rest}
     >
-      {icon}
+      {/* The icon takes the label's colour (svgs drawn with currentColor). */}
+      {icon != null && (
+        <Label variant={variant} size={size} display="flex">
+          {icon}
+        </Label>
+      )}
       {children != null && (
         <Label variant={variant} size={size}>
           {children}
