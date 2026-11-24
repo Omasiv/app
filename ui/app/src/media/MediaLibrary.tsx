@@ -38,7 +38,7 @@ import {
   type KindTab,
   type SortKey,
 } from "./mediaFacts";
-import { Busy } from "../loading";
+import { Busy, Skeleton } from "../loading";
 
 export interface MediaLibraryProps {
   bridge: Bridge;
@@ -395,9 +395,9 @@ export function MediaLibrary({
         <div className="md-grid" aria-busy="true" role="status" aria-label="Loading media">
           {Array.from({ length: 10 }, (_, i) => (
             <div key={i} className="md-tile">
-              <div className="md-th md-shim" />
-              <span className="md-skel md-shim" style={{ width: "70%" }} />
-              <span className="md-skel md-shim" style={{ width: "45%" }} />
+              <Skeleton className="md-th" h="auto" r={8} />
+              <Skeleton w="70%" />
+              <Skeleton w="45%" />
             </div>
           ))}
         </div>

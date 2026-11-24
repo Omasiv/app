@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View } from "@tamagui/core";
-import { Button, Dialog, Kbd, MessageField, Notice, Spinner } from "@pressroom/components";
+import { Button, Dialog, Kbd, MessageField, Notice } from "@pressroom/components";
 import { useCommands } from "@pressroom/commands";
 import {
   conflictOf,
@@ -19,6 +19,7 @@ import { useDeployStatus } from "./DeployStatus";
 import { ChangeCard, EntryChangeCard, formatSize } from "./ReviewCards";
 import { describeChange, loadChange, plural, repoOf, type Loaded } from "./review/change";
 import { FixFirstList } from "./review";
+import { Skeleton, Spinner } from "../loading";
 
 export interface PublishReviewProps {
   bridge: Bridge;
@@ -337,8 +338,8 @@ export function PublishReview({
         )}
         {crosspost && phase === "review" && previewsLoading && (
           <div className="pr-review-skel" aria-hidden="true">
-            <span className="ctl-skel" style={{ width: "40%" }} />
-            <span className="ctl-skel" style={{ width: "70%" }} />
+            <Skeleton w="40%" />
+            <Skeleton w="70%" />
           </div>
         )}
         {crosspost && phase === "review" && !previewsLoading && (
@@ -380,16 +381,16 @@ function ReviewSkeleton() {
   return (
     <div className="pr-review-skel" role="status" aria-label="Loading the changes">
       <div className="pr-review-skel-card">
-        <span className="ctl-skel" style={{ width: 56, height: 18 }} />
-        <span className="ctl-skel" style={{ width: "45%", height: 14 }} />
+        <Skeleton w={56} h={18} />
+        <Skeleton w="45%" h={14} />
       </div>
       <div className="pr-review-skel-body">
-        <span className="ctl-skel" style={{ width: "92%" }} />
-        <span className="ctl-skel" style={{ width: "78%" }} />
-        <span className="ctl-skel" style={{ width: "85%" }} />
-        <span className="ctl-skel" style={{ width: "60%" }} />
+        <Skeleton w="92%" />
+        <Skeleton w="78%" />
+        <Skeleton w="85%" />
+        <Skeleton w="60%" />
       </div>
-      <span className="ctl-skel" style={{ width: "100%", height: 36, borderRadius: 8 }} />
+      <Skeleton w="100%" h={36} r={8} />
     </div>
   );
 }
@@ -490,7 +491,7 @@ function Step({
   return (
     <View flexDirection="row" alignItems="center" gap="2">
       {state === "now" ? (
-        <Spinner />
+        <Spinner label="Loading" />
       ) : (
         <Text
           fontFamily="body"

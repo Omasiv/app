@@ -4,6 +4,7 @@ import { useCommands } from "@pressroom/commands";
 import { explain } from "../sync";
 import { Icon } from "../reader/icons";
 import { libraryChanged } from "./changed";
+import { Spinner } from "../loading";
 
 const looksLikeLink = (s: string) => /^https?:\/\/\S+\.\S+/i.test(s.trim());
 const sameLink = (a: string, b: string) =>
@@ -147,7 +148,7 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
           </button>
           {busy ? (
             <button type="button" className="ctl-cta off" disabled>
-              <span className="ctl-spin" />
+              <Spinner />
               Saving…
             </button>
           ) : (

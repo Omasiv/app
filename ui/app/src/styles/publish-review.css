@@ -20,30 +20,14 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--sunk) 50%, transparent);
 }
-.pr-review-skel .ctl-skel {
-  display: block;
-  animation: pr-skel-pulse 1.4s ease-in-out infinite;
-}
+
 @keyframes pr-skel-pulse {
   50% {
     opacity: 0.45;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pr-review-skel .ctl-skel {
-    animation: none;
   }
 }
 .pr-checking {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.pr-checking-spin {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid var(--line);
-  border-top-color: currentColor;
-  animation: pr-spin 1s linear infinite;
 }

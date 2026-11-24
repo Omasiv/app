@@ -333,16 +333,7 @@
   margin-top: -4px;
   padding: 0 2px 2px;
 }
-.md-skel {
-  height: 10px;
-  border-radius: 5px;
-  display: block;
-}
-.md-shim {
-  background: linear-gradient(90deg, var(--sunk) 0%, var(--line) 50%, var(--sunk) 100%);
-  background-size: 200% 100%;
-  animation: md-sh 1.2s linear infinite;
-}
+
 @keyframes md-sh {
   from {
     background-position: 200% 0;
@@ -753,8 +744,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .md-panel,
-  .md-shim {
+  .md-panel {
     animation: none !important;
   }
   .md-tile {

@@ -634,26 +634,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.as-spin {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  border-radius: 50%;
-  border: 2px solid var(--line);
-  border-top-color: var(--accent);
-  animation: pr-spin 1s linear infinite;
-}
+
 .as-tile-busy {
   opacity: 0.6;
 }
 @media (prefers-reduced-motion: reduce) {
   .as-capsule {
     animation: none;
-  }
-  .as-spin {
-    animation: none;
-    border-top-color: var(--accent);
-    border-right-color: var(--accent);
   }
 }
 .as-signin {

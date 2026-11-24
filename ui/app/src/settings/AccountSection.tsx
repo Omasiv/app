@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Spinner } from "@pressroom/components";
+
 import { errorText } from "@pressroom/bridge";
+import { Spinner } from "../loading";
 
 /** One account as the section shows it. */
 export interface AccountRow {

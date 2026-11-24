@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { errorText, isOffline, type Bridge, type ReadableArticle } from "@pressroom/bridge";
 import { Preview } from "@pressroom/editor";
 import { Icon } from "./icons";
+import { Spinner } from "../loading";
 
 /**
  * The original page, read in the app: the core fetches it and keeps its main content, so it works
@@ -46,7 +47,7 @@ export function OriginalPage({
         </div>
       ) : !page ? (
         <p role="status" className="ctl-msg info">
-          <span className="ctl-spin" /> Reading {hostOf(url)}…
+          <Spinner /> Reading {hostOf(url)}…
         </p>
       ) : (
         <>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Notice, Spinner } from "@pressroom/components";
+import { Notice } from "@pressroom/components";
 import {
   errorText,
   type Bridge,
@@ -18,6 +18,7 @@ import { useOnline } from "../sync";
 import { ExternalCheck } from "./ExternalCheck";
 import { LinksTab, linkKey } from "./LinksTab";
 import { PointTo, type PointChoice } from "./PointTo";
+import { Spinner } from "../loading";
 
 type Tab = "links" | "seo" | "media" | "relations" | "validation" | "drafts";
 const TABS: { id: Tab; label: string }[] = [

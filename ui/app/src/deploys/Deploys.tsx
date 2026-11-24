@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Spinner } from "@pressroom/components";
+
 import {
   errorText,
   type Bridge,
@@ -11,6 +11,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
 import { LogView } from "./LogView";
 import { firstError } from "./logSyntax";
+import { Skeleton, Spinner } from "../loading";
 
 const WORD: Record<DeployRun["state"], string> = {
   success: "Live",
@@ -187,7 +188,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
           </button>
         </div>
       )}
-      {!h && !error && <Spinner />}
+      {!h && !error && <Spinner label="Loading" />}
       {h && !h.linked && (
         <section className="dp-module dp-center">
           <div className="dp-emark">{CLOUD}</div>
@@ -356,9 +357,9 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                   )}
                   {log === "loading" && (
                     <div className="dp-skel" aria-busy="true" aria-label="Build log, loading">
-                      <span style={{ width: "80%" }} />
-                      <span style={{ width: "64%" }} />
-                      <span style={{ width: "72%" }} />
+                      <Skeleton w={"80%"} />
+                      <Skeleton w={"64%"} />
+                      <Skeleton w={"72%"} />
                       <em>Loading the log…</em>
                     </div>
                   )}

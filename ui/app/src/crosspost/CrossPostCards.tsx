@@ -3,6 +3,7 @@ import { errorText, type Bridge, type CrossDest, type EntryRef } from "@pressroo
 import { useOnline } from "../sync";
 import { destinationFor } from "./destinations";
 import { statusOf, summaryOf, type Status, type StatusExtra } from "./words";
+import { Skeleton } from "../loading";
 
 export interface CrossPostCardsProps {
   bridge: Bridge;
@@ -101,10 +102,10 @@ export function CrossPostCards({
       <ul className="xc-list xc-skel" aria-busy="true" aria-label="Loading cross-posts">
         {[0, 1].map((i) => (
           <li key={i} className="xc-card">
-            <span className="xc-ic ctl-skel" />
+            <Skeleton className="xc-ic" />
             <div className="xc-body">
-              <span className="ctl-skel" style={{ width: "30%", height: 12 }} />
-              <span className="ctl-skel" style={{ width: "70%" }} />
+              <Skeleton w="30%" h={12} />
+              <Skeleton w="70%" />
             </div>
           </li>
         ))}

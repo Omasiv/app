@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type FeedCandidate, type Subscription } from "@pressroom/bridge";
 import { FeedTile } from "./FeedTile";
 import { Icon } from "./icons";
+import { Spinner } from "../loading";
 
 const KIND: Record<string, string> = {
   feed: "Feed",
@@ -171,7 +172,7 @@ export function AddFeed({
           <button type="submit" className="ctl-cta" disabled={busy || !input.trim()}>
             {busy ? (
               <>
-                <span className="ctl-spin" />
+                <Spinner />
                 Looking…
               </>
             ) : (
@@ -224,7 +225,7 @@ export function AddFeed({
         <button type="submit" className="ctl-cta" disabled={busy || !input.trim()}>
           {busy ? (
             <>
-              <span className="ctl-spin" />
+              <Spinner />
               Looking…
             </>
           ) : found?.length === 1 ? (

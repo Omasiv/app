@@ -5,6 +5,7 @@ import { errorText, type Bridge, type SavedItem } from "@pressroom/bridge";
 import { CopyBadge, HnMarker, whenText } from "./badges";
 import { asQuote, markText } from "./copyText";
 import { libraryChanged } from "./changed";
+import { Spinner } from "../loading";
 
 export interface SavedItemViewProps {
   bridge: Bridge;
@@ -229,7 +230,7 @@ export function SavedItemView({
         </div>
         {refetching && (
           <p role="status" className="lib-notice info">
-            <span className="lib-spin" aria-hidden="true" />
+            <Spinner />
             <span>
               <b>Fetching a fresh copy…</b> The current copy stays until the new one arrives.
             </span>

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "@tamagui/core";
-import { Button, Dialog, Kbd, Notice, Spinner } from "@pressroom/components";
+import { Button, Dialog, Kbd, Notice } from "@pressroom/components";
 import { useCommands } from "@pressroom/commands";
 import { conflictOf, errorText, type Bridge, type DraftRef } from "@pressroom/bridge";
 import { useOnline } from "../sync";
 import { EntryChangeCard } from "./ReviewCards";
 import { describeChange, loadChange, plural, repoOf, type Loaded } from "./review/change";
+import { Spinner } from "../loading";
 
 export interface PublishManyProps {
   bridge: Bridge;

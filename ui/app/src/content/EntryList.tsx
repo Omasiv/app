@@ -32,6 +32,7 @@ import { FilterBar } from "./list/FilterBar";
 import { BulkFlow, type BulkKind } from "./list/BulkFlow";
 import { PublishMany } from "./PublishMany";
 import { BulkReview, OutboxDialog, OutboxPill, useOutbox } from "../outbox";
+import { Skeleton } from "../loading";
 
 const PAGE = 200;
 const message = errorText;
@@ -273,8 +274,8 @@ export function EntryList({
         <div className="pr-list-skel" role="status" aria-label="Loading entries">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="pr-list-skel-row" aria-hidden="true">
-              <span className="ctl-skel" style={{ width: `${40 + ((i * 13) % 35)}%` }} />
-              <span className="ctl-skel" style={{ width: "18%" }} />
+              <Skeleton w={`${40 + ((i * 13) % 35)}%`} />
+              <Skeleton w="18%" />
             </div>
           ))}
         </div>

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Button, Dialog, Spinner } from "@pressroom/components";
+import { Button, Dialog } from "@pressroom/components";
 import type { Bridge, Collection, EntrySummary } from "@pressroom/bridge";
 import { runBulk, type BulkAction, type BulkOutcome } from "./bulk";
+import { Spinner } from "../../loading";
 
 export type BulkKind = "tag" | "set" | "move" | "delete" | "crossskip";
 

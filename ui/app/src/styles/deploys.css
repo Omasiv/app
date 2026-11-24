@@ -347,11 +347,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.dp-skel span {
-  height: 10px;
-  border-radius: 5px;
-  background: var(--line);
-}
+
 .dp-skel em {
   font-style: normal;
   font-size: 12px;

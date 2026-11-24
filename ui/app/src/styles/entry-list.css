@@ -268,12 +268,3 @@
   padding: 14px 16px;
   border-bottom: 1px solid var(--hair);
 }
-.pr-list-skel .ctl-skel {
-  display: block;
-  animation: pr-skel-pulse 1.4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pr-list-skel .ctl-skel {
-    animation: none;
-  }
-}

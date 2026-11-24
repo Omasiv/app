@@ -12,6 +12,7 @@ import { useShell } from "../shell/ShellContext";
 import { AddSiteFlow } from "./AddSiteFlow";
 import { ADD_STEPS } from "./AddingStep";
 import { useAddJob, type AddJob } from "./addJob";
+import { Spinner } from "../loading";
 
 export interface AddSiteApi {
   job: AddJob;
@@ -89,7 +90,7 @@ export function AddSiteProvider({ bridge, children }: { bridge: Bridge; children
       )}
       {!sheet && away && job.status !== "idle" && job.status !== "cancelled" && (
         <div className="as-capsule" role="status" aria-live="polite" data-state={job.status}>
-          {job.status === "running" && <span className="as-spin" aria-hidden="true" />}
+          {job.status === "running" && <Spinner size={16} />}
           <span className="as-capsule-text">
             {job.status === "running" && (
               <>

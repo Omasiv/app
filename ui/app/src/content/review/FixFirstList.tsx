@@ -1,4 +1,5 @@
 import type { DraftCheck, DraftIssue, EntryRef } from "@pressroom/bridge";
+import { Spinner } from "../../loading";
 
 export interface FixFirstListProps {
   /** null while the check runs (or after it failed). */
@@ -26,7 +27,7 @@ export function FixFirstList({ check, error, onOpen }: FixFirstListProps) {
   if (!check)
     return (
       <p role="status" className="pr-status pr-checking">
-        <span className="pr-checking-spin" aria-hidden="true" /> Checking the entries…
+        <Spinner /> Checking the entries…
       </p>
     );
   if (check.issues.length === 0) {

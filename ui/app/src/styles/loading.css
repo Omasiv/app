@@ -179,37 +179,3 @@
     display: none;
   }
 }
-
-/* The older per-feature spinners and skeleton bars share the same look until they are replaced:
-   the same ring and the same shimmer, each keeping its own size and place. */
-:is(.ctl-spin, .as-spin, .lib-spin, .pr-checking-spin, .pr-spin) {
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, currentColor 22%, transparent);
-  border-top-color: currentColor;
-  animation: pl-spin 0.75s linear infinite;
-}
-.as-spin {
-  color: var(--accent);
-}
-:is(.ctl-skel, .dp-skel span, .md-skel) {
-  background: linear-gradient(
-    90deg,
-    var(--sunk) 0%,
-    color-mix(in srgb, var(--sunk) 55%, var(--line)) 40%,
-    var(--sunk) 80%
-  );
-  background-size: 300% 100%;
-  animation: pl-shimmer 1.4s ease-in-out infinite;
-}
-.dp-skel {
-  background: var(--panel);
-}
-@media (prefers-reduced-motion: reduce) {
-  :is(.ctl-skel, .dp-skel span, .md-skel) {
-    animation: none;
-  }
-  :is(.ctl-spin, .as-spin, .lib-spin, .pr-checking-spin, .pr-spin) {
-    animation-duration: 2.4s;
-  }
-}

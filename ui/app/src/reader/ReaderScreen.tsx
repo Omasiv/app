@@ -27,7 +27,7 @@ import { QuoteSaver, type QuoteSaverHandle } from "./QuoteSaver";
 import { QuotesDrawer } from "./QuotesDrawer";
 import { ReadingMenu } from "./ReadingMenu";
 import { MEASURE, minutesOf, useReadingPrefs } from "./readingPrefs";
-import { SkelSplit } from "../loading";
+import { SkelSplit, Skeleton } from "../loading";
 
 export interface ReaderScreenProps {
   bridge: Bridge;
@@ -858,9 +858,9 @@ export function ReaderScreen({
                   <li key={k} className="rd-post">
                     <span className="rd-ud r" />
                     <span className="rd-pb">
-                      <span className="ctl-skel" />
-                      <span className="ctl-skel" />
-                      <span className="ctl-skel" />
+                      <Skeleton />
+                      <Skeleton />
+                      <Skeleton />
                     </span>
                   </li>
                 ))}

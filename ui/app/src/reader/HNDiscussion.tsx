@@ -9,6 +9,7 @@ import {
 import { Preview } from "@pressroom/editor";
 import { Icon } from "./icons";
 import { whenText } from "../library/badges";
+import { Spinner } from "../loading";
 
 /**
  * A Hacker News discussion in the Reader's own style: threaded, each thread can fold away. Read
@@ -54,7 +55,7 @@ export function HNDiscussion({
   if (!thread)
     return (
       <p role="status" className="ctl-msg info">
-        <span className="ctl-spin" /> Loading the discussion…
+        <Spinner /> Loading the discussion…
       </p>
     );
   return (

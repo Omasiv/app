@@ -433,27 +433,7 @@
   background: var(--accent-weak);
   color: var(--accent);
 }
-.lib-spin {
-  flex: none !important;
-  min-width: 0 !important;
-  width: 11px;
-  height: 11px;
-  margin-top: 3px;
-  border-radius: 50%;
-  border: 2px solid rgba(127, 127, 127, 0.35);
-  border-top-color: currentColor;
-  animation: lib-spin 0.8s linear infinite;
-}
-@keyframes lib-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lib-spin {
-    animation: none;
-  }
-}
+
 .lib-dfoot {
   border-top: 1px solid var(--hair);
   padding-top: 12px;
