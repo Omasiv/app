@@ -163,13 +163,16 @@ describe("App", () => {
     await user.type(await screen.findByLabelText(/^Title/), "Draft title");
     for (const leave of [
       () => user.click(screen.getByRole("button", { name: /^drafts$/i })),
-      () =>
-        user.click(
+      // The collapsed rail keeps one site switcher; the other sites open from it.
+      async () => {
+        await user.click(
           within(screen.getByRole("navigation", { name: "Sidebar, collapsed" })).getByRole(
             "button",
-            { name: /octocat\/other/ },
+            { name: /^switch site/i },
           ),
-        ),
+        );
+        await user.click(await screen.findByRole("menuitem", { name: /octocat\/other/ }));
+      },
     ]) {
       await leave();
       expect(await screen.findByText(/you have unsaved changes/i)).toBeTruthy();
@@ -183,7 +186,9 @@ describe("App", () => {
     await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await user.type(await screen.findByLabelText(/^Title/), "Keep");
-    await user.click(screen.getByRole("button", { name: /add site/i }));
+    // The editor collapses the sidebar: Add site is in the rail's site switcher.
+    await user.click(screen.getByRole("button", { name: /^switch site/i }));
+    await user.click(await screen.findByRole("menuitem", { name: /add site/i }));
     const sheet = await screen.findByRole("dialog", { name: "Add site" });
     expect(within(sheet).getByRole("heading", { name: /which repository/i })).toBeTruthy();
     expect(

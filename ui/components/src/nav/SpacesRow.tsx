@@ -1,4 +1,6 @@
 import { styled, Text, View } from "@tamagui/core";
+import { useState } from "react";
+import { Popover } from "../overlay/Popover";
 import { NavIcon } from "./NavIcon";
 import { SiteTile } from "./SiteTile";
 
@@ -169,62 +171,168 @@ export function SpacesRow({
           </View>
         )}
       </List>
-      <View
-        flexDirection={rail ? "column" : "row"}
-        alignItems="center"
-        gap="1"
-        borderTopWidth={rail ? 1 : 0}
-        borderColor="$line"
-        paddingTop={rail ? "1" : 0}
-      >
-        {/* The sites scroll sideways as they grow; Add stays pinned after them. */}
-        <List
-          aria-label="Sites"
-          rail={!!rail}
-          flexShrink={1}
-          minWidth={0}
-          style={
-            rail
-              ? undefined
-              : {
-                  overflowX: "auto",
-                  scrollbarWidth: "none",
-                  overscrollBehaviorX: "contain",
-                  ...ring,
-                }
-          }
-        >
-          {sites.map((s) => (
-            <View render="li" key={s.id}>
-              <Space
-                render={
-                  <button type="button" title={s.status ? `${s.name} · ${s.status}` : s.name} />
-                }
-                current={atSite(s.id)}
-                onPress={() => onSite(s.id)}
-                aria-label={label(s)}
-                aria-current={atSite(s.id) ? "page" : undefined}
-              >
-                <SiteTile
-                  name={s.name}
-                  icon={s.icon}
-                  conflict={!!s.conflicts}
-                  busy={s.cloning}
-                  dim={s.cloning}
-                />
-                {!!s.drafts && <Count aria-hidden>{s.drafts}</Count>}
-              </Space>
-            </View>
-          ))}
-        </List>
-        <View>
-          <Space render={<button type="button" />} onPress={onAdd} aria-label="Add site">
-            <Text color="$muted">
-              <NavIcon name="plus" />
-            </Text>
-          </Space>
+      {rail ? (
+        <View borderTopWidth={1} borderColor="$line" paddingTop="1" alignItems="center">
+          <SiteSwitcher
+            sites={sites}
+            current={sites.find((x) => atSite(x.id))}
+            onSite={onSite}
+            onAdd={onAdd}
+          />
         </View>
-      </View>
+      ) : (
+        <View flexDirection="row" alignItems="center" gap="1">
+          {/* The sites scroll sideways as they grow; Add stays pinned after them. */}
+          <List
+            aria-label="Sites"
+
+            flexShrink={1}
+            minWidth={0}
+            style={{
+              overflowX: "auto",
+              scrollbarWidth: "none",
+              overscrollBehaviorX: "contain",
+              ...ring,
+            }}
+          >
+            {sites.map((s) => (
+              <View render="li" key={s.id}>
+                <Space
+                  render={
+                    <button type="button" title={s.status ? `${s.name} · ${s.status}` : s.name} />
+                  }
+                  current={atSite(s.id)}
+                  onPress={() => onSite(s.id)}
+                  aria-label={label(s)}
+                  aria-current={atSite(s.id) ? "page" : undefined}
+                >
+                  <SiteTile
+                    name={s.name}
+                    icon={s.icon}
+                    conflict={!!s.conflicts}
+                    busy={s.cloning}
+                    dim={s.cloning}
+                  />
+                  {!!s.drafts && <Count aria-hidden>{s.drafts}</Count>}
+                </Space>
+              </View>
+            ))}
+          </List>
+          <View>
+            <Space render={<button type="button" />} onPress={onAdd} aria-label="Add site">
+              <Text color="$muted">
+                <NavIcon name="plus" />
+              </Text>
+            </Space>
+          </View>
+        </View>
+      )}
     </View>
+  );
+}
+
+const Pick = styled(View, {
+  name: "SiteSwitcherItem",
+  flexDirection: "row",
+  alignItems: "center",
+  gap: "2",
+  height: 34,
+  paddingHorizontal: "2",
+  borderRadius: 8,
+  borderWidth: 0,
+  backgroundColor: { default: "transparent", hover: "$sunk", focus: "$sunk" },
+  cursor: "pointer",
+  variants: { on: { true: { backgroundColor: "$accentWeak" } } } as const,
+});
+
+/**
+ * The collapsed rail's one site tile: the current site (or a sites icon), opening every site and
+ * Add to its right, so the rail keeps its height however many sites there are.
+ */
+function SiteSwitcher({
+  sites,
+  current,
+  onSite,
+  onAdd,
+}: {
+  sites: SpaceSite[];
+  current?: SpaceSite;
+  onSite(id: string): void;
+  onAdd(): void;
+}) {
+  const [open, setOpen] = useState(false);
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  const drafts = sites.reduce((n, x) => n + (x.drafts ?? 0), 0);
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      placement="right"
+      trigger={
+        <Space
+          render={
+            <button
+              type="button"
+              aria-expanded={open}
+              title={current ? `${current.name} · switch site` : "Sites"}
+            />
+          }
+          current={!!current}
+          aria-label={current ? `Switch site, ${current.name}` : "Sites"}
+          onPress={() => setOpen(!open)}
+        >
+          {current ? (
+            <SiteTile
+              name={current.name}
+              icon={current.icon}
+              conflict={!!current.conflicts}
+              busy={current.cloning}
+              dim={current.cloning}
+            />
+          ) : (
+            <Text color="$muted">
+              <NavIcon name="site" />
+            </Text>
+          )}
+          {!!drafts && <Count aria-hidden>{drafts}</Count>}
+        </Space>
+      }
+    >
+      <View role="menu" aria-label="Sites" minWidth={200} gap={1}>
+        {sites.map((x) => (
+          <Pick
+            key={x.id}
+            on={x.id === current?.id}
+            render={<button type="button" role="menuitem" aria-label={label(x)} />}
+            onPress={pick(() => onSite(x.id))}
+          >
+            <SiteTile name={x.name} icon={x.icon} conflict={!!x.conflicts} busy={x.cloning} />
+            <Text fontFamily="body" fontSize={13} color="$text" flex={1} numberOfLines={1}>
+              {x.name}
+            </Text>
+            {!!x.drafts && (
+              <Text fontFamily="body" fontSize={11} color="$faint" aria-hidden>
+                {x.drafts}
+              </Text>
+            )}
+          </Pick>
+        ))}
+        <View height={1} backgroundColor="$line" marginVertical={4} />
+        <Pick
+          render={<button type="button" role="menuitem" aria-label="Add site" />}
+          onPress={pick(onAdd)}
+        >
+          <Text color="$muted">
+            <NavIcon name="plus" />
+          </Text>
+          <Text fontFamily="body" fontSize={13} color="$text">
+            Add site
+          </Text>
+        </Pick>
+      </View>
+    </Popover>
   );
 }

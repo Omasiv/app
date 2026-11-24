@@ -104,3 +104,33 @@ describe("SpacesRow", () => {
     ).toBeNull();
   });
 });
+
+describe("SpacesRow rail", () => {
+  it("keeps one tile for the current site; the rest open from it, with Add", async () => {
+    const onSite = vi.fn();
+    const onAdd = vi.fn();
+    const sites = Array.from({ length: 9 }, (_, i) => ({ id: `s${i}`, name: `Site ${i}` }));
+    renderThemed(
+      <SpacesRow
+        rail
+        sites={sites}
+        currentId="s3"
+        onHome={() => {}}
+        onLibrary={() => {}}
+        onSite={onSite}
+        onAdd={onAdd}
+      />,
+    );
+    // Only the switcher is in the rail: no tile per site, no loose Add.
+    expect(screen.queryByRole("button", { name: "Site 5" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add site" })).toBeNull();
+    const sw = screen.getByRole("button", { name: "Switch site, Site 3" });
+    expect(sw.getAttribute("aria-haspopup")).toBeTruthy();
+    await userEvent.click(sw);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Site 5" }));
+    expect(onSite).toHaveBeenCalledWith("s5");
+    await userEvent.click(screen.getByRole("button", { name: "Switch site, Site 3" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Add site" }));
+    expect(onAdd).toHaveBeenCalled();
+  });
+});
