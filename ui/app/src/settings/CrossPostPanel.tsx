@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice, Segmented } from "@pressroom/components";
 import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
@@ -84,35 +84,18 @@ function ModeControl({
   disabled: boolean;
   onChange(v: CrossColl["post"]): void;
 }) {
-  const move = (dir: number) => {
-    const at = MODES.findIndex((m) => m.value === value);
-    onChange(MODES[(at + dir + MODES.length) % MODES.length].value);
-  };
   return (
-    <span className="ow-mseg" role="radiogroup" aria-label={`Cross-post mode for ${name}`}>
-      {MODES.map((m) => (
-        <button
-          key={m.value}
-          type="button"
-          role="radio"
-          aria-checked={value === m.value}
-          aria-disabled={disabled || undefined}
-          tabIndex={value === m.value ? 0 : -1}
-          className={`${value === m.value ? "on" : ""}${m.value === "auto" ? " auto" : ""}`.trim()}
-          onClick={() => !disabled && onChange(m.value)}
-          onKeyDown={(ev) => {
-            if (disabled) return;
-            if (ev.key === "ArrowRight" || ev.key === "ArrowDown") move(1);
-            else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") move(-1);
-            else return;
-            ev.preventDefault();
-          }}
-        >
-          {m.value === "auto" && <BoltIcon />}
-          {m.label}
-        </button>
-      ))}
-    </span>
+    <Segmented
+      compact
+      label={`Cross-post mode for ${name}`}
+      value={value}
+      disabled={disabled}
+      onChange={onChange}
+      options={MODES.map((m) => ({
+        ...m,
+        icon: m.value === "auto" ? <BoltIcon /> : undefined,
+      }))}
+    />
   );
 }
 
@@ -399,20 +382,13 @@ export function CrossPostPanel({
           <div className="xs-cardhd">
             <h4 id={`xs-what-${kind}`}>What gets sent</h4>
             {posting.length > 1 && (
-              <span className="ow-mseg" role="radiogroup" aria-label="Collection to edit">
-                {posting.map((x) => (
-                  <button
-                    key={x}
-                    type="button"
-                    role="radio"
-                    aria-checked={x === n}
-                    className={x === n ? "on" : ""}
-                    onClick={() => setPick(x)}
-                  >
-                    {x}
-                  </button>
-                ))}
-              </span>
+              <Segmented
+                compact
+                label="Collection to edit"
+                value={n}
+                onChange={setPick}
+                options={posting.map((x) => ({ value: x, label: x }))}
+              />
             )}
           </div>
           {(() => {
@@ -535,24 +511,16 @@ export function CrossPostPanel({
                       {kind === "fediverse" ? (
                         <div className="ow-opt">
                           <span className="ow-lab">Visibility</span>
-                          <span
-                            className="ow-seg"
-                            role="radiogroup"
-                            aria-label={`Visibility for ${n} posts`}
-                          >
-                            {(["public", "unlisted"] as const).map((v) => (
-                              <button
-                                key={v}
-                                type="button"
-                                role="radio"
-                                aria-checked={c.visibility === v}
-                                className={c.visibility === v ? "on" : ""}
-                                onClick={() => setColl(n, { visibility: v })}
-                              >
-                                {v === "public" ? "Public" : "Unlisted"}
-                              </button>
-                            ))}
-                          </span>
+                          <Segmented
+                            compact
+                            label={`Visibility for ${n} posts`}
+                            value={c.visibility}
+                            onChange={(v) => setColl(n, { visibility: v })}
+                            options={[
+                              { value: "public" as const, label: "Public" },
+                              { value: "unlisted" as const, label: "Unlisted" },
+                            ]}
+                          />
                         </div>
                       ) : kind === "micropub" ? (
                         <div className="ow-opt col">

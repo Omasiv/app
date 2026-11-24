@@ -548,27 +548,20 @@ export function ImageEditor({
                   {canvas ? `${canvas.w} × ${canvas.h}` : "original size"}
                 </span>
               </h4>
-              <div className="md-pres" role="radiogroup" aria-label="Canvas presets">
-                {CANVASES.map((c) => {
-                  const on = c.size
-                    ? canvas?.w === c.size.w && canvas?.h === c.size.h
-                    : canvas === null;
-                  return (
-                    <button
-                      key={c.name}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      className={on ? "on" : ""}
-                      aria-label={c.name}
-                      onClick={() => setCanvasSize(c.size)}
-                    >
-                      <b>{c.name}</b>
-                      <span>{c.hint}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <Segmented
+                compact
+                label="Canvas presets"
+                value={
+                  CANVASES.find((c) =>
+                    c.size ? canvas?.w === c.size.w && canvas?.h === c.size.h : canvas === null,
+                  )?.name ?? ""
+                }
+                onChange={(name) => {
+                  const c = CANVASES.find((x) => x.name === name);
+                  if (c) setCanvasSize(c.size);
+                }}
+                options={CANVASES.map((c) => ({ value: c.name, label: c.name, suffix: c.hint }))}
+              />
               <div className="md-angle">
                 <input
                   type="number"
