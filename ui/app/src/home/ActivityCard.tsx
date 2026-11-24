@@ -1,4 +1,4 @@
-import { Card } from "@pressroom/components";
+import { Divider } from "@pressroom/components";
 import type { ActivityItem } from "@pressroom/bridge";
 import { timeAgo } from "../drafts";
 
@@ -21,27 +21,30 @@ export interface ActivityCardProps {
 /** What happened lately: one row per event, newest first. */
 export function ActivityCard({ title, items, siteName, onOpen }: ActivityCardProps) {
   return (
-    <Card>
-      <h2 className="pr-home-heading">{title}</h2>
+    <section className="pr-activity-section" aria-label={title}>
+      <Divider title={title} as="h2" />
       {items.length === 0 ? (
         <p className="pr-status">Nothing yet. Saves and publishes show up here.</p>
       ) : (
         <ul className="pr-activity">
           {items.map((item) => (
-            <li key={item.id}>
+            <li key={item.id} data-kind={item.kind}>
               <button type="button" onClick={() => onOpen(item)}>
                 <b>{item.entry?.path ?? labels[item.kind] ?? item.kind}</b>
-                <span className="pr-status">
+                <span className="pr-status pr-activity-kind">
                   {" "}
                   {labels[item.kind] ?? item.kind}
                   {siteName ? ` on ${siteName(item.siteId)}` : ""}
                 </span>
                 <time dateTime={item.at}>{timeAgo(item.at, Date.now())}</time>
+                <svg viewBox="0 0 16 16" className="pr-activity-go" aria-hidden="true">
+                  <path d="M6 3.5L10.5 8 6 12.5" />
+                </svg>
               </button>
             </li>
           ))}
         </ul>
       )}
-    </Card>
+    </section>
   );
 }

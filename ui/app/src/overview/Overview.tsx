@@ -1,6 +1,6 @@
 import { IconButton } from "@pressroom/components";
 import { useDeployRefresh } from "../deploys";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ActivityItem, Bridge, SiteOverview, SiteSummary } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
 import { ActivityCard } from "../home/ActivityCard";
@@ -33,10 +33,17 @@ export function Overview({
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
 
+  // The skeleton is for the first load of a site. After that the numbers stay on screen while they
+  // refresh behind them, so a background check or a sync doesn't blink the page.
+  const loadedFor = useRef<string | null>(null);
+
   const load = useCallback(() => setReload((n) => n + 1), []);
   useEffect(() => {
     let live = true;
-    setLoading(true);
+    if (loadedFor.current !== site.id) {
+      setLoading(true);
+      setOverview(undefined);
+    }
     setError("");
     Promise.all([
       bridge.siteOverview(site.id),
@@ -44,6 +51,7 @@ export function Overview({
     ]).then(
       ([o, a]) => {
         if (!live) return;
+        loadedFor.current = site.id;
         setOverview(o);
         setActivity(a.items);
         setLoading(false);
@@ -62,7 +70,7 @@ export function Overview({
   useDeployRefresh(bridge, site.id, generation, overview?.deploy?.status.state === "pending", load);
 
   return (
-    <section aria-labelledby="pr-overview-title" className="pr-home">
+    <section aria-labelledby="pr-overview-title" className="pr-home pr-overview">
       <PageHeader
         title={<span id="pr-overview-title">Overview</span>}
         actions={

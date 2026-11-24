@@ -20,16 +20,62 @@
   width: 100%;
   display: flex;
   gap: var(--space-2);
-  align-items: baseline;
+  align-items: center;
   text-align: left;
   background: none;
   border: 0;
-  border-radius: 0;
-  padding: var(--space-2) 0;
+  border-radius: 8px;
+  padding: 9px 8px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 100ms;
+}
+
+/* The rows open something: they light on hover and show where they lead. */
+.pr-activity button:hover,
+.pr-activity button:focus-visible {
+  background: var(--sunk);
+}
+.pr-activity button:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--accent-weak);
+}
+.pr-activity-go {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-left: -2px;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: translateX(-3px);
+  transition:
+    opacity 100ms,
+    transform 100ms;
+}
+.pr-activity button:hover .pr-activity-go,
+.pr-activity button:focus-visible .pr-activity-go {
+  opacity: 1;
+  transform: none;
+}
+.pr-activity button:hover b {
+  color: var(--accent);
 }
 
 .pr-activity li + li button {
-  border-top: 1px solid var(--color-border);
+  border-top: 0;
+}
+/* A hairline between rows, inset so the hover fill keeps its rounded edge. */
+.pr-activity li + li {
+  border-top: 1px solid var(--hair);
+}
+.pr-activity li:has(button:hover),
+.pr-activity li:has(button:hover) + li {
+  border-top-color: transparent;
 }
 
 .pr-activity time {
@@ -443,4 +489,64 @@
   .hm-act {
     flex-basis: auto;
   }
+}
+
+/* ===== Activity as a quiet timeline =====
+   A thin line down the left with a dot per event; the words are soft until you hover. */
+.pr-activity {
+  position: relative;
+  padding-left: 18px;
+}
+.pr-activity::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 14px;
+  bottom: 14px;
+  width: 1px;
+  background: var(--hair);
+}
+.pr-activity li {
+  position: relative;
+}
+.pr-activity li::after {
+  content: "";
+  position: absolute;
+  left: -17px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--line);
+  box-shadow: 0 0 0 3px var(--panel); /* breaks the line around the dot */
+}
+.pr-activity li[data-kind="publish"]::after {
+  background: var(--green, var(--accent));
+}
+.pr-activity li[data-kind="save"]::after {
+  background: var(--faint);
+}
+/* The row's hairline starts after the dot column and runs to the edge. */
+.pr-activity li + li {
+  border-top-color: color-mix(in srgb, var(--hair) 60%, transparent);
+}
+.pr-activity button b {
+  font-weight: 500;
+  color: var(--muted);
+}
+.pr-activity button .pr-activity-kind {
+  color: var(--faint);
+}
+.pr-activity time {
+  color: var(--faint);
+  font-size: 12px;
+}
+.pr-activity button:hover b,
+.pr-activity button:focus-visible b {
+  color: var(--text);
+}
+.pr-activity button:hover .pr-activity-kind,
+.pr-activity button:hover time {
+  color: var(--muted);
 }

@@ -37,12 +37,30 @@ strong.pr-ov-value {
   text-align: right;
 }
 
+/* The flat page: the status lines sit on it between hairlines, not in a box. The page runs up
+   under the header like the lists do. */
+.pr-pane > .pr-main:has(> .pr-overview) {
+  padding-top: 0;
+}
+.pr-overview {
+  padding-top: calc(56px + 8px);
+}
 section[aria-label="Site overview"] {
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow);
-  overflow: hidden;
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 20px;
+}
+.pr-overview-stat {
+  padding: 12px 8px;
+}
+.pr-overview-stat + .pr-overview-stat {
+  border-top: 1px solid var(--hair);
+}
+.pr-activity-section {
+  padding: 0 0 24px;
+}
+.pr-activity-section > .pr-activity,
+.pr-activity-section > p {
+  margin-top: 8px;
 }
 
 section[aria-label="Site overview"] > p {
