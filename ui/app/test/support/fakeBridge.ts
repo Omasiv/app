@@ -3216,6 +3216,21 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       if (!name.trim()) throw new Error("the site needs a name");
       sites = sites.map((x) => (x.id === s.id ? { ...x, name: name.trim() } : x));
     },
+    findSiteIcons: async () => [
+      {
+        url: "https://example.com/favicon.svg",
+        type: "image/svg+xml",
+        size: 749,
+        tooLarge: false,
+        data: "data:image/png;base64,AAAA",
+      },
+    ],
+    setSiteIcon: async (siteId, icon) => {
+      const s = site(siteId);
+      const next = { ...s, icon };
+      sites = sites.map((x) => (x.id === s.id ? next : x));
+      return next;
+    },
     refreshSiteIcon: async (siteId) => {
       const s = site(siteId);
       const next = { ...s, icon: "data:image/png;base64,AAAA" };

@@ -108,6 +108,7 @@ export {
     HealthSnapshot,
     HeldChange,
     Highlight,
+    IconCandidate,
     ImageEdit,
     ImageFix,
     ImageLocation,

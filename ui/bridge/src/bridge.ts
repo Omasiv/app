@@ -157,6 +157,17 @@ import type {
   SyncResult,
 } from "./types/sites";
 
+/** An icon a live site offers. */
+export interface SiteIcon {
+  url: string;
+  type: string;
+  size: number;
+  /** Over what is kept by default (64 KB); it can still be chosen. */
+  tooLarge: boolean;
+  /** The icon as a data URI. */
+  data: string;
+}
+
 export interface Bridge {
   version(): Promise<string>;
   /** Opens a link in the user's browser. */
@@ -186,6 +197,10 @@ export interface Bridge {
   setSiteName(siteId: string, name: string): Promise<void>;
   /** Fetches the favicon of the site's live address and keeps it with the site. */
   refreshSiteIcon(siteId: string): Promise<SiteSummary>;
+  /** Every icon the live site offers (large ones flagged), to choose from. */
+  findSiteIcons(siteId: string): Promise<SiteIcon[]>;
+  /** Keeps a chosen icon (its data URI) with the site. */
+  setSiteIcon(siteId: string, icon: string): Promise<SiteSummary>;
   /** Asks the person to choose a folder on this computer; null when they cancel. */
   pickFolder(): Promise<string | null>;
   /** Describes the repository that holds a folder on this computer (local sites). */

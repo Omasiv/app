@@ -933,6 +933,15 @@ export const wailsBridge: Bridge = {
     toSite(await Service.AddSite(repoUrl, branch, accountId ?? "", root ?? "")),
   setSiteName: (siteId, name) => Service.SetSiteName(siteId, name),
   refreshSiteIcon: async (siteId) => toSite(await Service.RefreshSiteIcon(siteId)),
+  findSiteIcons: async (siteId) =>
+    (await Service.FindSiteIcons(siteId)).map((i) => ({
+      url: i.url,
+      type: i.type,
+      size: i.size,
+      tooLarge: i.tooLarge,
+      data: i.data,
+    })),
+  setSiteIcon: async (siteId, icon) => toSite(await Service.SetSiteIcon(siteId, icon)),
   pickFolder: async () => {
     const dir = await Dialogs.OpenFile({
       CanChooseDirectories: true,

@@ -11,6 +11,22 @@ import { StorageForm } from "./StorageForm";
 import { Skeleton } from "../loading";
 
 /** Settings > Media: which storage account each of the site's S3 media targets uses, on this device. */
+/** A badge beside text, centred on the line (the badge itself pins to the top of its box). */
+function Inline({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        verticalAlign: "middle",
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
 export function MediaBindings({
   bridge,
   site,
@@ -111,8 +127,17 @@ export function MediaBindings({
                   )
                 }
               >
-                <b>{t.name}</b> {t.default && <Badge state="draft">Default</Badge>}{" "}
-                {t.storage === "repo" && t.inferred && <Badge state="warn">Guessed</Badge>}
+                <b>{t.name}</b>{" "}
+                {t.default && (
+                  <Inline>
+                    <Badge state="draft">Default</Badge>
+                  </Inline>
+                )}{" "}
+                {t.storage === "repo" && t.inferred && (
+                  <Inline>
+                    <Badge state="warn">Guessed</Badge>
+                  </Inline>
+                )}
               </Field>
               {adding === t.name && (
                 <div className="ss-inline-form">

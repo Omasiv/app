@@ -4772,6 +4772,62 @@ export class Highlight {
 export type HostKind = hosts$0.Kind;
 
 /**
+ * IconCandidate is an icon a live site offers.
+ */
+export class IconCandidate {
+    "url": string;
+
+    /**
+     * image/svg+xml, image/png, ...
+     */
+    "type": string;
+
+    /**
+     * bytes
+     */
+    "size": number;
+
+    /**
+     * TooLarge is over what is kept by default (64 KB); it can still be chosen.
+     */
+    "tooLarge": boolean;
+
+    /**
+     * Data is the icon as a data URI, to show it and to keep it.
+     */
+    "data": string;
+
+    /** Creates a new IconCandidate instance. */
+    constructor($$source: Partial<IconCandidate> = {}) {
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+        if (!("size" in $$source)) {
+            this["size"] = 0;
+        }
+        if (!("tooLarge" in $$source)) {
+            this["tooLarge"] = false;
+        }
+        if (!("data" in $$source)) {
+            this["data"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new IconCandidate instance from a string or object.
+     */
+    static createFrom($$source: any = {}): IconCandidate {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new IconCandidate($$parsedSource as Partial<IconCandidate>);
+    }
+}
+
+/**
  * ImageEdit identifies an image in a repository or a named object storage target.
  */
 export class ImageEdit {

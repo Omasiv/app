@@ -29,10 +29,10 @@ function OwnFeed({ status }: { status: FeedStatus }) {
   if (r.collections) rows.push(["Collections", s.collections.map((c) => c.name).join(", ")]);
   return (
     <div aria-label="The site's own feed" role="group" className="ss-own">
-      <Notice kind="info">
+      <p className="pr-muted ss-own-note">
         This site already has a feed, made by <strong>{status.how}</strong>. The app shows it but
         doesn't change it: edit its files to change it.
-      </Notice>
+      </p>
       <Card>
         {rows.map(([k, v]) => (
           <Field key={k} label={k}>
@@ -465,24 +465,32 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
         </ul>
       ) : null}
       {status.kind === "custom" && !can.enabled && status.settings.enabled && status.feedPath && (
-        <div>
-          <Button
-            disabled={busy || !online}
-            onPress={() =>
-              void bridge
-                .checkFeedLive(site.id)
-                .then(setLive, (e) => setError(explain(e, "Checking the live site")))
-            }
-          >
-            Check live site
-          </Button>
-          {live && (
-            <span role="status">
-              {" "}
-              {live.ok ? "✓" : "✗"} {live.url}: {live.detail}
-            </span>
-          )}
-        </div>
+        <Section title="Live site" description="Checks that the site really serves the feed.">
+          <Card>
+            <Field
+              action={
+                <Button
+                  disabled={busy || !online}
+                  onPress={() =>
+                    void bridge
+                      .checkFeedLive(site.id)
+                      .then(setLive, (e) => setError(explain(e, "Checking the live site")))
+                  }
+                >
+                  Check live site
+                </Button>
+              }
+            >
+              {live ? (
+                <span role="status" className={live.ok ? "ss-live-ok" : "ss-live-bad"}>
+                  {live.ok ? "✓" : "✗"} {live.url}: {live.detail}
+                </span>
+              ) : (
+                <span className="ss-mono">{status.feedPath}</span>
+              )}
+            </Field>
+          </Card>
+        </Section>
       )}
     </>
   );

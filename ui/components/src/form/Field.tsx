@@ -36,7 +36,17 @@ export function Field({ label, help, action, children }: FieldProps) {
         {children}
         {help && <Help>{help}</Help>}
       </View>
-      {action && <View flexShrink={0}>{action}</View>}
+      {action && (
+        <View
+          className="pr-field-actions"
+          flexShrink={0}
+          flexDirection="row"
+          alignItems="center"
+          gap="2"
+        >
+          {action}
+        </View>
+      )}
     </Row>
   );
 }

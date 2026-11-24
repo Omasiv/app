@@ -1,0 +1,192 @@
+/* Site settings on the flat page: sections run under the header, rows sit between hairlines, the
+   destination list and its detail are two regions of the page, not a boxed card. */
+.pr-pane > .pr-main:has(.pr-ss-page) {
+  padding-top: 0;
+}
+.pr-ss-page {
+  padding-top: calc(56px + 8px);
+}
+
+/* The open collection is a quiet fill, not a blue band with an accent edge. */
+.ss-coll.sel {
+  background: var(--sunk);
+  box-shadow: none;
+  border-left: 0;
+}
+
+/* Publish and cross-post: a list on the left with a hairline, the open destination beside it. */
+.xs-split {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.xs-list {
+  border-right-color: var(--hair);
+}
+.xs-detail {
+  padding: 4px 4px 14px 20px;
+}
+.xs-card {
+  border: 0;
+  border-top: 1px solid var(--hair);
+  border-radius: 0;
+  background: none;
+  padding: 14px 0 4px;
+}
+.xs-pane .ss-pre {
+  border: 0;
+  background: var(--sunk);
+}
+
+/* A row's actions share one height and one centre line: count, edit, move, remove. */
+.ss-coll .ss-edit,
+.ss-coll .ss-ghost,
+.ss-coll [role="group"] > *,
+.ss-rw .ss-edit,
+.ss-rw .ss-ghost {
+  height: 28px;
+  min-height: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+/* Whatever a row's action area holds sits on one centre line. */
+.pr-field-actions {
+  align-items: center;
+}
+.pr-field-actions > * {
+  align-self: center !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Publish and cross-post: the page is as tall as the window, and the list and the open
+   destination scroll inside it. */
+.pr-ss-page {
+  box-sizing: border-box;
+}
+.pr-ss-page:has(.xs-split) {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+.pr-ss-col:has(.xs-split) > .xs-split,
+.pr-ss-col:has(.xs-split) > * > .xs-split {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.xs-list,
+.xs-detail {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pr-ss-col:has(.xs-split) > section {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Nothing in the open destination pushes it wider than its pane: rows shrink, and a stray wide
+   element is cut instead of scrolling the pane sideways. */
+.xs-detail {
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+.xs-detail > * {
+  min-width: 0;
+}
+.xs-pane .ow-coll {
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 220px);
+}
+.xs-pane .ow-coll-wide {
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 190px) minmax(110px, 1fr);
+}
+.xs-pane select,
+.xs-pane input {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* The site's own feed: a plain note in line with the rows, and the live check's result in colour. */
+.ss-own-note {
+  margin: 0 14px 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.ss-own-note strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.ss-live-ok {
+  color: var(--green);
+}
+.ss-live-bad {
+  color: var(--red);
+}
+
+/* Sections stack with one even gap: the section's own bottom margin and the column's gap were
+   both applied, which left a wide empty band between them. */
+.pr-ss-col {
+  gap: 28px;
+}
+.pr-ss-col > section {
+  margin-bottom: 0 !important;
+}
+.pr-ss-col .ss-site-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: block;
+}
+
+/* Choosing a site icon: each one the site offers, with what it is and how big. */
+.ss-icon-choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ss-icon-choices > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
+}
+.ss-icon-choices > li:first-child {
+  border-top: 0;
+}
+.ss-icon-choice-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex: none;
+}
+.ss-icon-choice-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ss-icon-choice-info b {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ss-icon-choice-info small {
+  color: var(--muted);
+}
+.ss-icon-choice-flag {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: center;
+}

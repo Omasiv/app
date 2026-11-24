@@ -675,3 +675,30 @@ body.pr-resizing iframe {
     display: none;
   }
 }
+
+/* A collection with no title field starts straight on the text: it gets the same room above it
+   the title would have, so the first line and the caret clear the header's blur. */
+.pr-main-editor .pr-page-scroll:not(:has(.pr-page-title)) {
+  padding-top: 40px;
+}
+
+/* The file name a collection builds for itself: the name it would get now, then how it is made. */
+.pr-filename {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pr-filename > span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pr-filename > code {
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.pr-filename small {
+  font-size: 11.5px;
+  line-height: 1.5;
+}

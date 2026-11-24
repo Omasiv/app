@@ -29,6 +29,27 @@ import { Busy } from "../loading";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Slug characters as the user types: accents dropped, other runs become "-"; ends kept. */
+/** What a pattern without {slug} comes to if the draft were made now: the date and time tokens
+ *  filled in, a field token filled from what is typed so far. */
+function exampleName(pattern: string, values: Record<string, unknown>): string {
+  const now = new Date();
+  const two = (n: number) => String(n).padStart(2, "0");
+  const known: Record<string, string> = {
+    year: String(now.getFullYear()),
+    month: two(now.getMonth() + 1),
+    day: two(now.getDate()),
+    hour: two(now.getHours()),
+    minute: two(now.getMinutes()),
+    second: two(now.getSeconds()),
+  };
+  return pattern.replace(/\{([^{}]+)\}/g, (tok, raw: string) => {
+    const key = raw.replace(/^fields\./, "");
+    if (known[key]) return known[key]!;
+    const v = values[key];
+    return v === undefined || v === "" ? tok : slugOf(String(v));
+  });
+}
+
 export const slugTyping = (s: string) =>
   s
     .normalize("NFKD")
@@ -101,6 +122,10 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
     ? slug
     : slugOf(typeof values.title === "string" ? values.title : "");
   latest.current = { values, body, slug: slugOf(shownSlug) };
+  // A collection whose file names don't use {slug} (a timestamp, say) needs no slug typed: the
+  // name is made from the pattern. Empty means the default, "{slug}.md".
+  const needsSlug = !collection.filename || collection.filename.includes("{slug}");
+  const nameReady = !needsSlug || !!slugOf(shownSlug);
   const dirty =
     Object.values(values).some((v) => v !== undefined && v !== "") ||
     (slugEdited && slug !== "") ||
@@ -118,7 +143,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
       const data = await fileToBase64(file);
       const { values: v, body: b, slug: sl } = latest.current;
       if (!draft.current) {
-        if (!sl)
+        if (needsSlug && !sl)
           throw new Error(
             "Give the entry a title or a slug first, then add the image: the image needs a draft to belong to.",
           );
@@ -227,7 +252,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
     dirty,
     label: typeof values.title === "string" && values.title ? values.title : "the new entry",
     // Without a title or slug there is no file name to save under: only Discard works then.
-    ...(slugOf(shownSlug) || draft.current ? { save: () => create(true) } : {}),
+    ...(nameReady || draft.current ? { save: () => create(true) } : {}),
   });
 
   return (
@@ -237,11 +262,11 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
         info={<Badge state="draft">{collection.label ?? collection.name}</Badge>}
         actions={
           <>
-            {slugOf(shownSlug) ? (
+            {nameReady ? (
               <Button
                 variant="primary"
                 onPress={() => void create()}
-                disabled={!!busy || !slugOf(shownSlug)}
+                disabled={!!busy || !nameReady}
               >
                 <Busy busy={!!busy} busyLabel="Creating…" label="Create draft" />
               </Button>
@@ -252,7 +277,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
                 <Button
                   variant="primary"
                   onPress={() => void create()}
-                  disabled={!!busy || !slugOf(shownSlug)}
+                  disabled={!!busy || !nameReady}
                 >
                   <Busy busy={!!busy} busyLabel="Creating…" label="Create draft" />
                 </Button>
@@ -277,17 +302,28 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
                 hidden={titleField ? ["title"] : undefined}
               />
             </SuggestionsContext.Provider>
-            <label className="pr-field">
-              <span>Slug (used in the file name)</span>
-              <input
-                type="text"
-                value={shownSlug}
-                onChange={(e) => {
-                  setSlug(slugTyping(e.target.value));
-                  setSlugEdited(true);
-                }}
-              />
-            </label>
+            {needsSlug ? (
+              <label className="pr-field">
+                <span>Slug (used in the file name)</span>
+                <input
+                  type="text"
+                  value={shownSlug}
+                  onChange={(e) => {
+                    setSlug(slugTyping(e.target.value));
+                    setSlugEdited(true);
+                  }}
+                />
+              </label>
+            ) : (
+              <div className="pr-field pr-filename">
+                <span>File name</span>
+                <code>{exampleName(collection.filename ?? "", values)}</code>
+                <small className="pr-muted">
+                  Made from the time you create the draft, as this collection's pattern says:{" "}
+                  <code>{collection.filename}</code>
+                </small>
+              </div>
+            )}
           </section>
         )}
         <section className="pr-module pr-body-module" aria-label="Body">

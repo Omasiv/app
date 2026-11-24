@@ -170,14 +170,38 @@ function FieldsEditor({
                   disabled={i === 0}
                   onPress={() => onChange(move(fields, i, -1))}
                 >
-                  ↑
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 19V5M6 11l6-6 6 6" />
+                  </svg>
                 </IconButton>
                 <IconButton
                   label={`Move ${f.name || "field"} down`}
                   disabled={i === fields.length - 1}
                   onPress={() => onChange(move(fields, i, 1))}
                 >
-                  ↓
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14M6 13l6 6 6-6" />
+                  </svg>
                 </IconButton>
               </span>
               <input
@@ -691,9 +715,18 @@ export function Collections({
                 }
                 action={
                   <>
-                    <Badge state="neutral">
-                      {nField} {nField === 1 ? "field" : "fields"}
-                    </Badge>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        flexDirection: "column",
+                        justifyContent: "center",
+                        height: 28,
+                      }}
+                    >
+                      <Badge state="neutral">
+                        {nField} {nField === 1 ? "field" : "fields"}
+                      </Badge>
+                    </span>
                     <button
                       type="button"
                       className="ss-edit"
@@ -710,14 +743,38 @@ export function Collections({
                       disabled={i === 0}
                       onPress={() => setList(move(list, i, -1))}
                     >
-                      ↑
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 19V5M6 11l6-6 6 6" />
+                      </svg>
                     </IconButton>
                     <IconButton
                       label={`Move ${c.name} down`}
                       disabled={i === list.length - 1}
                       onPress={() => setList(move(list, i, 1))}
                     >
-                      ↓
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14M6 13l6 6 6-6" />
+                      </svg>
                     </IconButton>
                     <button
                       type="button"

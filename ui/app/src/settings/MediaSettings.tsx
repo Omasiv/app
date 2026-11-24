@@ -178,256 +178,294 @@ export function MediaSettings({
           </Field>
         </Card>
       )}
-      {list.map((m, i) => {
-        const set = (patch: Partial<Media>) => setAt(i, { ...m, ...patch, inferred: undefined });
-        const s3 = m.s3 ?? { bucket: "", publicUrl: "" };
-        const label = (t: string) => `${t} (${m.name || `source ${i + 1}`})`;
-        const editing = open === i;
-        const where =
-          m.storage === "s3"
-            ? `${s3.bucket || "no bucket"} · ${s3.publicUrl || "no public URL"}`
-            : `${m.input || "no folder"} → ${m.output || (m.input ? `/${m.input.replace(/^(static|public)\//, "")}` : "")}`;
-        return (
-          <Card key={i}>
-            <Field
-              help={<span className="ss-mono">{where}</span>}
-              action={
+      <Card>
+        {list.map((m, i) => {
+          const set = (patch: Partial<Media>) => setAt(i, { ...m, ...patch, inferred: undefined });
+          const s3 = m.s3 ?? { bucket: "", publicUrl: "" };
+          const label = (t: string) => `${t} (${m.name || `source ${i + 1}`})`;
+          const editing = open === i;
+          const where =
+            m.storage === "s3"
+              ? `${s3.bucket || "no bucket"} · ${s3.publicUrl || "no public URL"}`
+              : `${m.input || "no folder"} → ${m.output || (m.input ? `/${m.input.replace(/^(static|public)\//, "")}` : "")}`;
+          return (
+            <div key={i}>
+              <Field
+                help={<span className="ss-mono">{where}</span>}
+                action={
+                  <>
+                    {!editing && (
+                      <button
+                        type="button"
+                        className="ss-edit"
+                        onClick={() => {
+                          setSnapshot(m);
+                          setOpen(i);
+                        }}
+                      >
+                        Edit {m.name || `source ${i + 1}`}
+                      </button>
+                    )}
+                    <IconButton
+                      label={`Move ${m.name} up`}
+                      disabled={i === 0}
+                      onPress={() => move(i, -1)}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 19V5M6 11l6-6 6 6" />
+                      </svg>
+                    </IconButton>
+                    <IconButton
+                      label={`Move ${m.name} down`}
+                      disabled={i === list.length - 1}
+                      onPress={() => move(i, 1)}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14M6 13l6 6 6-6" />
+                      </svg>
+                    </IconButton>
+                    <button
+                      type="button"
+                      className="ss-ghost ss-btn-red"
+                      onClick={() => {
+                        setOpen(null);
+                        setList(list.filter((_, k) => k !== i));
+                      }}
+                      aria-label={`Remove media source ${m.name}`}
+                    >
+                      Remove
+                    </button>
+                  </>
+                }
+              >
+                <b>{m.name || "New source"}</b>{" "}
+                {i === 0 && (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      flexDirection: "column",
+                      justifyContent: "center",
+                      verticalAlign: "middle",
+                    }}
+                  >
+                    <Badge state="published">Default</Badge>
+                  </span>
+                )}{" "}
+                {m.inferred && <Badge state="neutral">Guessed</Badge>}{" "}
+                {m.storage === "s3" && <Badge state="neutral">Object storage</Badge>}
+              </Field>
+              {editing && (
                 <>
-                  {!editing && (
+                  <div className="ss-grid2 ss-ed">
+                    <label>
+                      Name
+                      <input
+                        className="ss-inp m"
+                        aria-label={label("Name")}
+                        autoFocus
+                        value={m.name}
+                        onChange={(e) => set({ name: e.target.value })}
+                        spellCheck={false}
+                      />
+                    </label>
+                    <label>
+                      Stored in
+                      <Segmented<"repo" | "s3">
+                        compact
+                        label={label("Stored in")}
+                        value={m.storage}
+                        onChange={(storage) =>
+                          set(
+                            storage === "s3"
+                              ? {
+                                  storage,
+                                  input: "",
+                                  output: "",
+                                  s3: m.s3 ?? { bucket: "", publicUrl: "" },
+                                }
+                              : { storage, s3: undefined },
+                          )
+                        }
+                        options={[
+                          { value: "repo", label: "Repository folder" },
+                          { value: "s3", label: "Object storage" },
+                        ]}
+                      />
+                    </label>
+                    {m.storage === "repo" ? (
+                      <>
+                        <label>
+                          Folder
+                          <input
+                            className="ss-inp m"
+                            aria-label={label("Folder")}
+                            value={m.input}
+                            onChange={(e) => set({ input: e.target.value })}
+                            placeholder="static/images"
+                            spellCheck={false}
+                          />
+                        </label>
+                        <label>
+                          Public address
+                          <input
+                            className="ss-inp m"
+                            aria-label={label("Public address")}
+                            value={m.output}
+                            onChange={(e) => set({ output: e.target.value })}
+                            placeholder={
+                              m.input ? `/${m.input.replace(/^(static|public)\//, "")}` : "/images"
+                            }
+                            spellCheck={false}
+                          />
+                        </label>
+                        <label>
+                          Largest width (px)
+                          <input
+                            className="ss-inp"
+                            type="number"
+                            min={0}
+                            aria-label={label("Largest width")}
+                            value={m.maxWidth ?? ""}
+                            onChange={(e) =>
+                              set({ maxWidth: e.target.value ? Number(e.target.value) : undefined })
+                            }
+                            placeholder="Default"
+                          />
+                        </label>
+                      </>
+                    ) : (
+                      <>
+                        <label className="ss-full">
+                          Saved object storage
+                          <select
+                            className="ss-inp"
+                            aria-label={label("Saved object storage")}
+                            value={
+                              identities.find(
+                                (x) =>
+                                  x.endpoint === s3.endpoint ||
+                                  (s3.endpoint && x.endpoint.startsWith(`${s3.endpoint}/`)),
+                              )?.id ?? ""
+                            }
+                            onChange={(e) => {
+                              const id = identities.find((x) => x.id === e.target.value);
+                              set({
+                                s3: id
+                                  ? fromIdentity(
+                                      id,
+                                      s3,
+                                      list.filter((_, k) => k !== i),
+                                    )
+                                  : { ...s3, endpoint: undefined },
+                              });
+                            }}
+                          >
+                            <option value="">
+                              {identities.length === 0
+                                ? "None saved yet"
+                                : "Choose one, or enter an endpoint below"}
+                            </option>
+                            {identities.map((x) => (
+                              <option key={x.id} value={x.id}>
+                                {x.label} · {x.endpoint}
+                              </option>
+                            ))}
+                          </select>
+                          {identities.length === 0 && (
+                            <small className="md-hint">
+                              Add one in Settings &gt; Object storage; its keys stay on this device.
+                            </small>
+                          )}
+                        </label>
+                        <label>
+                          Bucket
+                          <input
+                            className="ss-inp m"
+                            aria-label={label("Bucket")}
+                            value={s3.bucket}
+                            onChange={(e) => set({ s3: { ...s3, bucket: e.target.value } })}
+                            spellCheck={false}
+                          />
+                        </label>
+                        <label>
+                          Public URL
+                          <input
+                            className="ss-inp m"
+                            aria-label={label("Public URL")}
+                            value={s3.publicUrl}
+                            onChange={(e) => set({ s3: { ...s3, publicUrl: e.target.value } })}
+                            placeholder="https://cdn.example.com"
+                            spellCheck={false}
+                          />
+                        </label>
+                        <label>
+                          Endpoint
+                          <input
+                            className="ss-inp m"
+                            aria-label={label("Endpoint")}
+                            value={s3.endpoint ?? ""}
+                            onChange={(e) =>
+                              set({ s3: { ...s3, endpoint: e.target.value || undefined } })
+                            }
+                            placeholder="Optional"
+                            spellCheck={false}
+                          />
+                        </label>
+                        <label>
+                          Folder in the bucket
+                          <input
+                            className="ss-inp m"
+                            aria-label={label("Folder in the bucket")}
+                            value={s3.prefix ?? ""}
+                            onChange={(e) =>
+                              set({ s3: { ...s3, prefix: e.target.value || undefined } })
+                            }
+                            placeholder="{year}/{month}"
+                            spellCheck={false}
+                          />
+                        </label>
+                      </>
+                    )}
+                  </div>
+                  <div className="ss-edit-foot">
+                    <Button onPress={() => cancel(i)}>Cancel</Button>
                     <button
                       type="button"
                       className="ss-edit"
                       onClick={() => {
-                        setSnapshot(m);
-                        setOpen(i);
+                        setOpen(null);
+                        setSnapshot(null);
                       }}
                     >
-                      Edit {m.name || `source ${i + 1}`}
+                      Done
                     </button>
-                  )}
-                  <IconButton
-                    label={`Move ${m.name} up`}
-                    disabled={i === 0}
-                    onPress={() => move(i, -1)}
-                  >
-                    ↑
-                  </IconButton>
-                  <IconButton
-                    label={`Move ${m.name} down`}
-                    disabled={i === list.length - 1}
-                    onPress={() => move(i, 1)}
-                  >
-                    ↓
-                  </IconButton>
-                  <button
-                    type="button"
-                    className="ss-ghost ss-btn-red"
-                    onClick={() => {
-                      setOpen(null);
-                      setList(list.filter((_, k) => k !== i));
-                    }}
-                    aria-label={`Remove media source ${m.name}`}
-                  >
-                    Remove
-                  </button>
+                  </div>
                 </>
-              }
-            >
-              <b>{m.name || "New source"}</b> {i === 0 && <Badge state="published">Default</Badge>}{" "}
-              {m.inferred && <Badge state="neutral">Guessed</Badge>}{" "}
-              {m.storage === "s3" && <Badge state="neutral">Object storage</Badge>}
-            </Field>
-            {editing && (
-              <>
-                <div className="ss-grid2 ss-ed">
-                  <label>
-                    Name
-                    <input
-                      className="ss-inp m"
-                      aria-label={label("Name")}
-                      autoFocus
-                      value={m.name}
-                      onChange={(e) => set({ name: e.target.value })}
-                      spellCheck={false}
-                    />
-                  </label>
-                  <label>
-                    Stored in
-                    <Segmented<"repo" | "s3">
-                      compact
-                      label={label("Stored in")}
-                      value={m.storage}
-                      onChange={(storage) =>
-                        set(
-                          storage === "s3"
-                            ? {
-                                storage,
-                                input: "",
-                                output: "",
-                                s3: m.s3 ?? { bucket: "", publicUrl: "" },
-                              }
-                            : { storage, s3: undefined },
-                        )
-                      }
-                      options={[
-                        { value: "repo", label: "Repository folder" },
-                        { value: "s3", label: "Object storage" },
-                      ]}
-                    />
-                  </label>
-                  {m.storage === "repo" ? (
-                    <>
-                      <label>
-                        Folder
-                        <input
-                          className="ss-inp m"
-                          aria-label={label("Folder")}
-                          value={m.input}
-                          onChange={(e) => set({ input: e.target.value })}
-                          placeholder="static/images"
-                          spellCheck={false}
-                        />
-                      </label>
-                      <label>
-                        Public address
-                        <input
-                          className="ss-inp m"
-                          aria-label={label("Public address")}
-                          value={m.output}
-                          onChange={(e) => set({ output: e.target.value })}
-                          placeholder={
-                            m.input ? `/${m.input.replace(/^(static|public)\//, "")}` : "/images"
-                          }
-                          spellCheck={false}
-                        />
-                      </label>
-                      <label>
-                        Largest width (px)
-                        <input
-                          className="ss-inp"
-                          type="number"
-                          min={0}
-                          aria-label={label("Largest width")}
-                          value={m.maxWidth ?? ""}
-                          onChange={(e) =>
-                            set({ maxWidth: e.target.value ? Number(e.target.value) : undefined })
-                          }
-                          placeholder="Default"
-                        />
-                      </label>
-                    </>
-                  ) : (
-                    <>
-                      <label className="ss-full">
-                        Saved object storage
-                        <select
-                          className="ss-inp"
-                          aria-label={label("Saved object storage")}
-                          value={
-                            identities.find(
-                              (x) =>
-                                x.endpoint === s3.endpoint ||
-                                (s3.endpoint && x.endpoint.startsWith(`${s3.endpoint}/`)),
-                            )?.id ?? ""
-                          }
-                          onChange={(e) => {
-                            const id = identities.find((x) => x.id === e.target.value);
-                            set({
-                              s3: id
-                                ? fromIdentity(
-                                    id,
-                                    s3,
-                                    list.filter((_, k) => k !== i),
-                                  )
-                                : { ...s3, endpoint: undefined },
-                            });
-                          }}
-                        >
-                          <option value="">
-                            {identities.length === 0
-                              ? "None saved yet"
-                              : "Choose one, or enter an endpoint below"}
-                          </option>
-                          {identities.map((x) => (
-                            <option key={x.id} value={x.id}>
-                              {x.label} · {x.endpoint}
-                            </option>
-                          ))}
-                        </select>
-                        {identities.length === 0 && (
-                          <small className="md-hint">
-                            Add one in Settings &gt; Object storage; its keys stay on this device.
-                          </small>
-                        )}
-                      </label>
-                      <label>
-                        Bucket
-                        <input
-                          className="ss-inp m"
-                          aria-label={label("Bucket")}
-                          value={s3.bucket}
-                          onChange={(e) => set({ s3: { ...s3, bucket: e.target.value } })}
-                          spellCheck={false}
-                        />
-                      </label>
-                      <label>
-                        Public URL
-                        <input
-                          className="ss-inp m"
-                          aria-label={label("Public URL")}
-                          value={s3.publicUrl}
-                          onChange={(e) => set({ s3: { ...s3, publicUrl: e.target.value } })}
-                          placeholder="https://cdn.example.com"
-                          spellCheck={false}
-                        />
-                      </label>
-                      <label>
-                        Endpoint
-                        <input
-                          className="ss-inp m"
-                          aria-label={label("Endpoint")}
-                          value={s3.endpoint ?? ""}
-                          onChange={(e) =>
-                            set({ s3: { ...s3, endpoint: e.target.value || undefined } })
-                          }
-                          placeholder="Optional"
-                          spellCheck={false}
-                        />
-                      </label>
-                      <label>
-                        Folder in the bucket
-                        <input
-                          className="ss-inp m"
-                          aria-label={label("Folder in the bucket")}
-                          value={s3.prefix ?? ""}
-                          onChange={(e) =>
-                            set({ s3: { ...s3, prefix: e.target.value || undefined } })
-                          }
-                          placeholder="{year}/{month}"
-                          spellCheck={false}
-                        />
-                      </label>
-                    </>
-                  )}
-                </div>
-                <div className="ss-edit-foot">
-                  <Button onPress={() => cancel(i)}>Cancel</Button>
-                  <button
-                    type="button"
-                    className="ss-edit"
-                    onClick={() => {
-                      setOpen(null);
-                      setSnapshot(null);
-                    }}
-                  >
-                    Done
-                  </button>
-                </div>
-              </>
-            )}
-          </Card>
-        );
-      })}
+              )}
+            </div>
+          );
+        })}
+      </Card>
       <div className="ss-actions">
         <button
           type="button"
