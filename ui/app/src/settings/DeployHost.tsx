@@ -95,16 +95,15 @@ export function DeployHostAccounts({
           <Fragment key={h.id}>
             <div className="pr-module pr-acct">
               <div className="dh-head">
-                <Field
-                  help={
-                    h.connections.length
-                      ? "Each token only reads build status and logs, and stays on this device. A site reads through the token for its account."
-                      : "Not connected."
-                  }
-                >
-                  <b>{h.name}</b>{" "}
+                <div className="dh-title">
+                  <b>{h.name}</b>
                   {h.connections.length > 0 && <Badge state="published">Connected</Badge>}
-                </Field>
+                </div>
+                <p className="dh-note">
+                  {h.connections.length
+                    ? "Each token only reads build status and logs, and stays on this device. A site reads through the token for its account."
+                    : "Not connected."}
+                </p>
               </div>
               {h.connections.length > 0 && (
                 <ul className="dh-conns" aria-label={`${h.name} tokens`}>

@@ -135,6 +135,20 @@
 .dh-head {
   padding: 12px 14px;
 }
+.dh-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.dh-title b {
+  font-weight: 600;
+}
+.dh-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
 
 /* The sites deploying to the host: a captioned band of rows in the same card, not a card inside it. */
 .pr-host-sub {
