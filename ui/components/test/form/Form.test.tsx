@@ -132,6 +132,27 @@ describe("Segmented compact", () => {
   });
 });
 
+describe("Segmented fill", () => {
+  it("spans its row, each option an equal share", () => {
+    renderThemed(
+      <Segmented
+        compact
+        fill
+        label="Theme"
+        value="light"
+        onChange={() => {}}
+        options={[
+          { value: "light", label: "Light" },
+          { value: "dark", label: "Dark" },
+        ]}
+      />,
+    );
+    const g = getComputedStyle(screen.getByRole("radiogroup", { name: "Theme" }));
+    expect(g.alignSelf).toBe("stretch");
+    expect(getComputedStyle(screen.getByRole("radio", { name: "Dark" })).flexGrow).toBe("1");
+  });
+});
+
 describe("Segmented options", () => {
   it("can disable one option, and arrows move the choice", async () => {
     function S() {

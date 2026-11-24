@@ -80,6 +80,7 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
         ) : (
           <Segmented
             compact
+            fill
             label="Activity type"
             value={type}
             onChange={setType}

@@ -24,6 +24,7 @@ const Track = styled(View, {
   gap: 2,
   borderRadius: "round",
   backgroundColor: "$sunk",
+  variants: { fill: { true: { alignSelf: "stretch" } } } as const,
 });
 
 const Pill = styled(View, {
@@ -36,7 +37,10 @@ const Pill = styled(View, {
   justifyContent: "center",
   backgroundColor: "transparent",
   cursor: "pointer",
-  variants: { on: { true: { backgroundColor: "$panel", boxShadow: "var(--shadow)" } } } as const,
+  variants: {
+    on: { true: { backgroundColor: "$panel", boxShadow: "var(--shadow)" } },
+    fill: { true: { flexGrow: 1, flexBasis: 0 } },
+  } as const,
 });
 
 export interface SegmentedOption<T extends string> {
@@ -61,6 +65,8 @@ export interface SegmentedProps<T extends string> {
   options: SegmentedOption<T>[];
   /** A row of small pills instead of cards (no descriptions). */
   compact?: boolean;
+  /** Compact only: span the whole row, each option an equal share. */
+  fill?: boolean;
   disabled?: boolean;
 }
 
@@ -71,9 +77,9 @@ export function Segmented<T extends string>({
   onChange,
   options,
   compact,
+  fill,
   disabled,
 }: SegmentedProps<T>) {
-  const Group = compact ? Track : View;
   // Arrow keys move the choice to the next usable option, wrapping, as a radio group does.
   const move = (from: T, dir: 1 | -1, group: HTMLElement | null) => {
     const usable = options.filter((o) => !o.disabled);
@@ -83,60 +89,60 @@ export function Segmented<T extends string>({
     onChange(next.value);
     group?.querySelector<HTMLElement>(`[data-value="${CSS.escape(next.value)}"]`)?.focus();
   };
-  return (
-    <Group role="radiogroup" aria-label={label} gap={compact ? 2 : 6}>
-      {options.map((o) => {
-        const on = o.value === value;
-        const off = disabled || o.disabled;
-        const button = (
-          <button
-            type="button"
-            role="radio"
-            aria-checked={on}
-            aria-label={o.label}
-            disabled={off}
-            title={o.title}
-            data-value={o.value}
-            tabIndex={on ? 0 : -1}
-            onKeyDown={(e) => {
-              if (disabled) return;
-              const dir =
-                e.key === "ArrowRight" || e.key === "ArrowDown"
-                  ? 1
-                  : e.key === "ArrowLeft" || e.key === "ArrowUp"
-                    ? -1
-                    : 0;
-              if (!dir) return;
-              e.preventDefault();
-              move(o.value, dir, e.currentTarget.parentElement);
-            }}
-          />
-        );
-        const press = off ? undefined : () => onChange(o.value);
-        return compact ? (
-          <Pill key={o.value} on={on} render={button} onPress={press}>
-            {o.icon}
-            <Text
-              fontFamily="body"
-              fontSize="label"
-              fontWeight="500"
-              color={on ? "$text" : "$muted"}
-            >
-              {o.label}
-            </Text>
-            {o.suffix !== undefined && (
-              <Text fontFamily="body" fontSize="label" color="$muted" marginLeft="1">
-                {o.suffix}
-              </Text>
-            )}
-          </Pill>
-        ) : (
-          <Card key={o.value} on={on} render={button} onPress={press}>
-            <Label>{o.label}</Label>
-            {o.description && <Help>{o.description}</Help>}
-          </Card>
-        );
-      })}
-    </Group>
+  const items = options.map((o) => {
+    const on = o.value === value;
+    const off = disabled || o.disabled;
+    const button = (
+      <button
+        type="button"
+        role="radio"
+        aria-checked={on}
+        aria-label={o.label}
+        disabled={off}
+        title={o.title}
+        data-value={o.value}
+        tabIndex={on ? 0 : -1}
+        onKeyDown={(e) => {
+          if (disabled) return;
+          const dir =
+            e.key === "ArrowRight" || e.key === "ArrowDown"
+              ? 1
+              : e.key === "ArrowLeft" || e.key === "ArrowUp"
+                ? -1
+                : 0;
+          if (!dir) return;
+          e.preventDefault();
+          move(o.value, dir, e.currentTarget.parentElement);
+        }}
+      />
+    );
+    const press = off ? undefined : () => onChange(o.value);
+    return compact ? (
+      <Pill key={o.value} on={on} fill={!!fill} render={button} onPress={press}>
+        {o.icon}
+        <Text fontFamily="body" fontSize="label" fontWeight="500" color={on ? "$text" : "$muted"}>
+          {o.label}
+        </Text>
+        {o.suffix !== undefined && (
+          <Text fontFamily="body" fontSize="label" color="$muted" marginLeft="1">
+            {o.suffix}
+          </Text>
+        )}
+      </Pill>
+    ) : (
+      <Card key={o.value} on={on} render={button} onPress={press}>
+        <Label>{o.label}</Label>
+        {o.description && <Help>{o.description}</Help>}
+      </Card>
+    );
+  });
+  return compact ? (
+    <Track role="radiogroup" aria-label={label} gap={2} fill={!!fill}>
+      {items}
+    </Track>
+  ) : (
+    <View role="radiogroup" aria-label={label} gap={6}>
+      {items}
+    </View>
   );
 }
