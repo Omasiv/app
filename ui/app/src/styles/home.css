@@ -337,10 +337,43 @@
 .hm-actbar[data-compact] {
   flex-direction: row;
   align-items: center;
+  /* One row even when narrow: the type filter shrinks and scrolls rather than wrapping. */
+  flex-wrap: nowrap;
+}
+.hm-actbar[data-compact] > [role="radiogroup"] {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .hm-actbar[data-compact] .hm-acthead {
   order: 2;
   margin-left: auto;
+  flex: none;
+}
+/* Folding and unfolding: the controls settle into place instead of jumping. */
+.hm-actbar > * {
+  animation: hm-unfold 180ms cubic-bezier(0.3, 0.8, 0.25, 1);
+}
+.hm-actbar[data-compact] > * {
+  animation-name: hm-fold;
+}
+@keyframes hm-fold {
+  from {
+    opacity: 0.3;
+    transform: translateY(6px);
+  }
+}
+@keyframes hm-unfold {
+  from {
+    opacity: 0.3;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-actbar > * {
+    animation: none;
+  }
 }
 .hm-actbar[data-compact] .hm-acthead > :not(.hm-sort) {
   display: none;
