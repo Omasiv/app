@@ -1,4 +1,4 @@
-import { Badge, Button } from "@pressroom/components";
+import { Badge, Button, Kbd } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
 import { SignIn, type SignInHost } from "./SignIn";
@@ -216,7 +216,7 @@ export function AddSiteFlow({
                     go("signin");
                   }}
                 >
-                  Continue with GitHub <kbd>↵</kbd>
+                  Continue with GitHub <Kbd>↵</Kbd>
                 </Button>
                 <Button
                   onPress={() => {

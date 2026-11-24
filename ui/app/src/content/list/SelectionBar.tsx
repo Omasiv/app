@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, Kbd } from "@pressroom/components";
 export interface SelectionBarProps {
   count: number;
   busy: boolean;
@@ -48,7 +48,7 @@ export function SelectionBar({
         Publish {count}
       </Button>
       <button type="button" aria-label="Clear selection" onClick={onClear}>
-        Clear <kbd>esc</kbd>
+        Clear <Kbd>esc</Kbd>
       </button>
     </div>
   );

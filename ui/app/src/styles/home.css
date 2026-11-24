@@ -98,8 +98,6 @@
 .hm-filter kbd {
   position: absolute;
   right: 8px;
-  font-size: 11px;
-  color: var(--faint);
 }
 .hm-sort {
   display: inline-flex;

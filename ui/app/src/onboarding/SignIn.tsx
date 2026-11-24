@@ -1,4 +1,4 @@
-import { Button, Notice, toast } from "@pressroom/components";
+import { Button, Kbd, Notice, toast } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SignIn as Pending } from "@pressroom/bridge";
 
@@ -133,7 +133,7 @@ export function SignIn({
           </p>
           <div className="as-actions">
             <button type="button" onClick={copy}>
-              Copy code <kbd>⌘C</kbd>
+              Copy code <Kbd>⌘C</Kbd>
             </button>
             <Button variant="primary" onPress={() => void bridge.openUrl(pending.verificationUri)}>
               Open {pending.verificationUri.replace(/^https:\/\//, "")} ↗

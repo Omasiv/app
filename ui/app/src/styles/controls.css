@@ -80,10 +80,6 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.ctl-cta kbd {
-  color: inherit;
-  opacity: 0.75;
-}
 .ctl-cta:disabled,
 .ctl-cta.off {
   opacity: 0.55;

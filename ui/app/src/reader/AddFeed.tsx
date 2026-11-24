@@ -1,4 +1,4 @@
-import { Badge, Button, IconButton, Notice } from "@pressroom/components";
+import { Badge, Button, IconButton, Kbd, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type FeedCandidate, type Subscription } from "@pressroom/bridge";
 import { FeedTile } from "./FeedTile";
@@ -222,7 +222,7 @@ export function AddFeed({
             "Looking…"
           ) : (
             <>
-              {found?.length === 1 ? "Follow" : "Find feed"} <kbd>↵</kbd>
+              {found?.length === 1 ? "Follow" : "Find feed"} <Kbd>↵</Kbd>
             </>
           )}
         </Button>

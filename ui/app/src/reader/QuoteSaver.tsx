@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, Kbd } from "@pressroom/components";
 import {
   forwardRef,
   useEffect,
@@ -166,7 +166,7 @@ export const QuoteSaver = forwardRef<
               Cancel
             </Button>
             <Button type="submit" variant="primary" size="small" disabled={busy}>
-              Save quote <kbd>⌘↵</kbd>
+              Save quote <Kbd>⌘↵</Kbd>
             </Button>
           </div>
         </form>

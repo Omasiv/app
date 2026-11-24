@@ -223,12 +223,6 @@
   flex-wrap: wrap;
   margin-top: 16px;
 }
-.as-actions kbd,
-.as-card button kbd {
-  margin-left: 6px;
-  font: 600 11px var(--font-mono, monospace);
-  opacity: 0.7;
-}
 .as-split {
   justify-content: space-between;
 }

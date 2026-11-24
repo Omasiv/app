@@ -1,4 +1,4 @@
-import { Badge, Button, Dialog, IconButton, Notice, Tooltip } from "@pressroom/components";
+import { Badge, Button, Dialog, IconButton, Kbd, Notice, Tooltip } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   conflictOf,
@@ -939,9 +939,7 @@ export function EntryScreen({
                     }
                   >
                     <Busy busy={!!saving} busyLabel="Saving…" label="Save draft" />
-                    <kbd aria-hidden="true" className="pr-kbd">
-                      ⌘S
-                    </kbd>
+                    <Kbd aria-hidden>⌘S</Kbd>
                   </button>
                   <Menu
                     label="More actions"
@@ -1027,9 +1025,7 @@ export function EntryScreen({
                       }
                     >
                       Publish
-                      <kbd aria-hidden="true" className="pr-kbd">
-                        ⌘⇧P
-                      </kbd>
+                      <Kbd aria-hidden>⌘⇧P</Kbd>
                     </Button>
                   )}
                 </>

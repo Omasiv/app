@@ -1,6 +1,7 @@
 import {
   Button,
   IconButton,
+  Kbd,
   RowButton,
   RowHeader,
   SiteTile,
@@ -144,7 +145,7 @@ export function SitesPane(p: SitesPaneProps) {
                 }
               }}
             />
-            <kbd aria-hidden="true">/</kbd>
+            <Kbd aria-hidden>/</Kbd>
           </label>
           <label className="hm-sort">
             <span>Sort</span>

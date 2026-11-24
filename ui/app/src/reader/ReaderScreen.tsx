@@ -1,4 +1,4 @@
-import { Button, Dialog, IconButton, Notice, RowButton, toast } from "@pressroom/components";
+import { Button, Dialog, IconButton, Kbd, Notice, RowButton, toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import {
@@ -995,7 +995,7 @@ export function ReaderScreen({
                                 <span>Next unread</span>
                                 <b>{nextUnread.title}</b>
                               </span>
-                              <kbd>Space</kbd>
+                              <Kbd>Space</Kbd>
                             </RowButton>
                           </div>
                         ) : (
@@ -1128,7 +1128,7 @@ export function ReaderScreen({
                   <p>
                     {items.length ? (
                       <>
-                        Pick one from the list, or press <kbd>J</kbd> to start from the top.
+                        Pick one from the list, or press <Kbd>J</Kbd> to start from the top.
                       </>
                     ) : (
                       "New posts from the feeds you follow show up here."
@@ -1203,7 +1203,7 @@ export function ReaderScreen({
             Save to Library
           </Button>
           <Button size="small" variant="ghost" aria-label="Clear selection" onPress={clearPicks}>
-            Clear <kbd>esc</kbd>
+            Clear <Kbd>esc</Kbd>
           </Button>
         </div>
       )}

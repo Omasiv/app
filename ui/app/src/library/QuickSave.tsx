@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Kbd, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type SavedItemSummary } from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
@@ -92,7 +92,7 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
         <div className="qs-h">
           <Icon name="star" />
           <b id="qs-title">Save to Library</b>
-          <kbd>⌘⇧L</kbd>
+          <Kbd>⌘⇧L</Kbd>
         </div>
         <div>
           <span className="ctl-flab">Link</span>
@@ -141,7 +141,7 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
             </button>
           ) : (
             <button type="submit" className="ctl-cta" disabled={!url.trim() || !!done}>
-              {existing ? "Update" : "Save"} <kbd>↵</kbd>
+              {existing ? "Update" : "Save"} <Kbd>↵</Kbd>
             </button>
           )}
         </div>

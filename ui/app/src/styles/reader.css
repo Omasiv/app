@@ -842,19 +842,6 @@
   font-size: 13px;
   line-height: 1.5;
 }
-.rd-empty kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  background: var(--sunk);
-  color: var(--text);
-  font: 600 11px var(--font-mono, ui-monospace, monospace);
-}
 .rd-empty-ic {
   display: grid;
   place-items: center;

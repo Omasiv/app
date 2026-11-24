@@ -108,11 +108,6 @@
   flex: 1;
 }
 
-.pr-search kbd {
-  font: 11px var(--font-mono);
-  color: var(--faint);
-}
-
 .pr-header-group {
   display: flex;
   align-items: center;

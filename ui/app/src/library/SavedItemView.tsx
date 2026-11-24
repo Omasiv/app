@@ -1,4 +1,4 @@
-import { Button, Dialog, IconButton, Notice } from "@pressroom/components";
+import { Button, Dialog, IconButton, Kbd, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import { useCommands } from "@pressroom/commands";
@@ -265,7 +265,7 @@ export function SavedItemView({
                   onMouseDown={(e) => e.preventDefault()}
                 >
                   <button type="button" className="go" disabled={busy} onClick={addHighlight}>
-                    + Add highlight <kbd>⌘E</kbd>
+                    + Add highlight <Kbd>⌘E</Kbd>
                   </button>
                   <Button onPress={copyAsQuote}>Copy as quote</Button>
                 </div>

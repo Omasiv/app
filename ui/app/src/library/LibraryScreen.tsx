@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Kbd, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -225,7 +225,7 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
             "Saving…"
           ) : (
             <>
-              Save <kbd aria-hidden="true">↵</kbd>
+              Save <Kbd aria-hidden>↵</Kbd>
             </>
           )}
         </button>
@@ -293,7 +293,7 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search titles and notes"
               />
-              <kbd aria-hidden="true">⌘F</kbd>
+              <Kbd aria-hidden>⌘F</Kbd>
             </label>
             <span className="lib-lcount">
               {shown.length} {newest ? "newest first" : "oldest first"}
@@ -305,7 +305,7 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
             <div className="lib-empty">
               <h2>Nothing saved yet</h2>
               <p>
-                Paste a link above when something catches your eye. Later, press <kbd>⌘⇧K</kbd> in
+                Paste a link above when something catches your eye. Later, press <Kbd>⌘⇧K</Kbd> in
                 any post to link or quote it.
               </p>
             </div>

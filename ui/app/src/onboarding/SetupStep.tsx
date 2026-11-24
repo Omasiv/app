@@ -1,4 +1,4 @@
-import { Badge, Button, Notice } from "@pressroom/components";
+import { Badge, Button, Kbd, Notice } from "@pressroom/components";
 import { useState } from "react";
 import type { SiteSummary } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
@@ -151,7 +151,7 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
         <span>
           <Button onPress={onBack}>Back</Button>
           <Button type="submit" variant="primary" disabled={!can}>
-            Add site <kbd>↵</kbd>
+            Add site <Kbd>↵</Kbd>
           </Button>
         </span>
       </div>

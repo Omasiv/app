@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, Kbd } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import {
   errorText,
@@ -81,7 +81,7 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
         </p>
         <div className="as-actions">
           <Button variant="primary" onPress={onOpen}>
-            Open {site.name} <kbd>↵</kbd>
+            Open {site.name} <Kbd>↵</Kbd>
           </Button>
         </div>
       </section>
@@ -175,7 +175,7 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
           <p className="as-foot">You can change any of this later in Settings › Collections.</p>
           <div className="as-actions">
             <Button variant="primary" onPress={onOpen}>
-              Open {site.name} <kbd>↵</kbd>
+              Open {site.name} <Kbd>↵</Kbd>
             </Button>
           </div>
         </>

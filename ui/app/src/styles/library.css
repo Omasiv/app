@@ -522,20 +522,10 @@
   padding: 0;
   height: auto;
 }
-.lib-search kbd,
-.lib-savebtn kbd {
-  font: inherit;
-  font-size: 11px;
-  color: var(--faint);
-}
 .lib-savebtn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-.lib-savebtn kbd {
-  color: var(--accent-ink);
-  opacity: 0.75;
 }
 .lib-fld {
   gap: 8px;
@@ -706,11 +696,6 @@
 .lib-hpop button.go {
   background: var(--accent);
   color: var(--accent-ink);
-}
-.lib-hpop kbd {
-  font: inherit;
-  font-size: 10.5px;
-  opacity: 0.75;
 }
 
 /* Quick save: the small popover opened by ⌘⇧L (boards QS_*) */

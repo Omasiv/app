@@ -1,3 +1,4 @@
+import { Kbd } from "@pressroom/components";
 import type { Ref } from "react";
 import { usePalette } from "@pressroom/palette";
 
@@ -54,7 +55,7 @@ export function Header(p: HeaderProps) {
           <path d="m10.5 10.5 3 3" stroke="currentColor" />
         </svg>
         <span>Search or run a command</span>
-        <kbd aria-hidden="true">⌘K</kbd>
+        <Kbd aria-hidden>⌘K</Kbd>
       </button>
       <div ref={p.actionsRef} className="pr-header-group pr-header-actions pr-no-drag" />
     </header>
