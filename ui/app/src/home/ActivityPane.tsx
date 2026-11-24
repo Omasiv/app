@@ -61,13 +61,31 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
             </label>
           )}
         </div>
-        <Segmented
-          compact
-          label="Activity type"
-          value={type}
-          onChange={setType}
-          options={TYPES.map((t) => ({ value: t.key, label: t.label }))}
-        />
+        {compact ? (
+          <label className="hm-sort">
+            <span className="hm-sr">Activity type</span>
+            <select
+              className="ctl-inp"
+              aria-label="Activity type"
+              value={type}
+              onChange={(e) => setType(e.target.value as ActivityType)}
+            >
+              {TYPES.map((t) => (
+                <option key={t.key} value={t.key}>
+                  {t.key === "all" ? "All activity" : t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <Segmented
+            compact
+            label="Activity type"
+            value={type}
+            onChange={setType}
+            options={TYPES.map((t) => ({ value: t.key, label: t.label }))}
+          />
+        )}
       </div>
       <div className="hm-scroll" onScroll={(e) => setCompact(e.currentTarget.scrollTop > 8)}>
         {loading && (

@@ -23,7 +23,15 @@ test("scrolling the list folds the title and filters into one row; the top unfol
   list.scrollTop = 40;
   fireEvent.scroll(list);
   expect(bar.hasAttribute("data-compact")).toBe(true);
+  // Folded, the type filter is a picker like the site one, so nothing is clipped.
+  expect(screen.queryByRole("radiogroup", { name: "Activity type" })).toBeNull();
+  const pick = screen.getByRole("combobox", { name: "Activity type" });
+  fireEvent.change(pick, { target: { value: "publish" } });
   list.scrollTop = 0;
   fireEvent.scroll(list);
   expect(bar.hasAttribute("data-compact")).toBe(false);
+  // Unfolded again, the choice made in the picker carries over.
+  expect(screen.getByRole("radio", { name: "Published" }).getAttribute("aria-checked")).toBe(
+    "true",
+  );
 });

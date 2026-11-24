@@ -337,19 +337,21 @@
 .hm-actbar[data-compact] {
   flex-direction: row;
   align-items: center;
-  /* One row even when narrow: the type filter shrinks and scrolls rather than wrapping. */
+  /* Two pickers side by side, sharing the row equally, even when narrow. */
   flex-wrap: nowrap;
 }
-.hm-actbar[data-compact] > [role="radiogroup"] {
-  flex: 0 1 auto;
+.hm-actbar[data-compact] > .hm-sort,
+.hm-actbar[data-compact] .hm-acthead {
+  flex: 1 1 0;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 .hm-actbar[data-compact] .hm-acthead {
   order: 2;
-  margin-left: auto;
-  flex: none;
+}
+.hm-actbar[data-compact] .hm-sort,
+.hm-actbar[data-compact] .hm-sort select {
+  width: 100%;
+  margin-left: 0;
 }
 /* Folding and unfolding: the controls settle into place instead of jumping. */
 .hm-actbar > * {
