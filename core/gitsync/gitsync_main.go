@@ -14,18 +14,18 @@ import (
 
 // Held commits on the publish branch (ADR 0062). With Options.HoldMain a
 // CommitToMain commits locally, like a draft save (ADR 0032): the local tip
-// lives at mainLocalRef, and mainSyncedRef is the host tip it was built on.
+// lives at r.ownRef(mainLocalSuffix), and r.ownRef(mainSyncedSuffix) is the host tip it was built on.
 // Nothing reaches the host until PushMain or a Publish, so a site with CI
 // builds once per push the user asks for. The refs live outside
 // refs/pressroom/local/, so PushDrafts never sees them.
 const (
-	mainRefs        = "refs/pressroom/main/"
-	mainLocalRef    = plumbing.ReferenceName(mainRefs + "local")
-	mainSyncedRef   = plumbing.ReferenceName(mainRefs + "synced")
-	mainQuietRefs   = mainRefs + "quiet/"   // + hash: the held commit is quiet
-	mainMineRefs    = mainRefs + "mine/"    // + hash: keep this commit over the host's changes
-	mainBlockedRefs = mainRefs + "blocked/" // + hash: the last push found it clashing
-	mainMapRefs     = mainRefs + "map/"     // + old hash → the commit that replaced it
+	mainRefs         = "main/"
+	mainLocalSuffix  = mainRefs + "local"
+	mainSyncedSuffix = mainRefs + "synced"
+	mainQuietRefs    = mainRefs + "quiet/"   // + hash: the held commit is quiet
+	mainMineRefs     = mainRefs + "mine/"    // + hash: keep this commit over the host's changes
+	mainBlockedRefs  = mainRefs + "blocked/" // + hash: the last push found it clashing
+	mainMapRefs      = mainRefs + "map/"     // + old hash → the commit that replaced it
 )
 
 // marks are the per-commit ref namespaces that follow a held commit when it
@@ -53,14 +53,14 @@ func (r *Repo) holding() bool { return r.opts.HoldMain && r.opts.URL != "" }
 // mainTips returns the held local tip (ok false when nothing is held) and the
 // host tip it was built on.
 func (r *Repo) mainTips() (local, synced plumbing.Hash, ok bool, err error) {
-	ref, err := r.r.Reference(mainLocalRef, true)
+	ref, err := r.r.Reference(r.ownRef(mainLocalSuffix), true)
 	if errors.Is(err, plumbing.ErrReferenceNotFound) {
 		return plumbing.ZeroHash, plumbing.ZeroHash, false, nil
 	}
 	if err != nil {
 		return plumbing.ZeroHash, plumbing.ZeroHash, false, err
 	}
-	s, err := r.r.Reference(mainSyncedRef, true)
+	s, err := r.r.Reference(r.ownRef(mainSyncedSuffix), true)
 	if errors.Is(err, plumbing.ErrReferenceNotFound) {
 		return plumbing.ZeroHash, plumbing.ZeroHash, false, nil
 	}
@@ -110,16 +110,16 @@ func (r *Repo) holdOnMain(ch Change, blobs map[string]plumbing.Hash) (string, er
 		return "", err
 	}
 	if !held {
-		if err := r.setRef(mainSyncedRef, tip); err != nil {
+		if err := r.setRef(r.ownRef(mainSyncedSuffix), tip); err != nil {
 			return "", err
 		}
 	}
 	if ch.Quiet {
-		if err := r.setRef(plumbing.ReferenceName(mainQuietRefs+c.String()), c); err != nil {
+		if err := r.setRef(r.ownRef(mainQuietRefs+c.String()), c); err != nil {
 			return "", err
 		}
 	}
-	return c.String(), r.setRef(mainLocalRef, c)
+	return c.String(), r.setRef(r.ownRef(mainLocalSuffix), c)
 }
 
 // heldChain lists the held commits from oldest to newest.
@@ -181,7 +181,7 @@ func (r *Repo) changedPaths(c *object.Commit) ([]string, error) {
 }
 
 func (r *Repo) isQuiet(h plumbing.Hash) bool {
-	_, err := r.r.Reference(plumbing.ReferenceName(mainQuietRefs+h.String()), true)
+	_, err := r.r.Reference(r.ownRef(mainQuietRefs+h.String()), true)
 	return err == nil
 }
 
@@ -217,7 +217,7 @@ func (r *Repo) HeldMain() ([]HeldCommit, error) {
 }
 
 func (r *Repo) hasMark(ns string, h plumbing.Hash) bool {
-	_, err := r.r.Reference(plumbing.ReferenceName(ns+h.String()), true)
+	_, err := r.r.Reference(r.ownRef(ns+h.String()), true)
 	return err == nil
 }
 
@@ -394,7 +394,7 @@ func (r *Repo) markBlocked(conflict map[plumbing.Hash]bool) error {
 		return err
 	}
 	for h := range conflict {
-		if err := r.setRef(plumbing.ReferenceName(mainBlockedRefs+h.String()), h); err != nil {
+		if err := r.setRef(r.ownRef(mainBlockedRefs+h.String()), h); err != nil {
 			return err
 		}
 	}
@@ -408,7 +408,7 @@ func (r *Repo) clearNS(ns string) error {
 	}
 	var names []plumbing.ReferenceName
 	err = refs.ForEach(func(ref *plumbing.Reference) error {
-		if strings.HasPrefix(ref.Name().String(), ns) {
+		if strings.HasPrefix(ref.Name().String(), r.own(ns)) {
 			names = append(names, ref.Name())
 		}
 		return nil
@@ -432,15 +432,15 @@ func (r *Repo) remember(mapping map[plumbing.Hash]plumbing.Hash) error {
 		if old == n {
 			continue
 		}
-		if err := r.setRef(plumbing.ReferenceName(mainMapRefs+old.String()), n); err != nil {
+		if err := r.setRef(r.ownRef(mainMapRefs+old.String()), n); err != nil {
 			return err
 		}
 		for _, ns := range marks {
 			if r.hasMark(ns, old) {
-				if err := r.removeRef(plumbing.ReferenceName(ns + old.String())); err != nil {
+				if err := r.removeRef(r.ownRef(ns + old.String())); err != nil {
 					return err
 				}
-				if err := r.setRef(plumbing.ReferenceName(ns+n.String()), n); err != nil {
+				if err := r.setRef(r.ownRef(ns+n.String()), n); err != nil {
 					return err
 				}
 			}
@@ -453,7 +453,7 @@ func (r *Repo) remember(mapping map[plumbing.Hash]plumbing.Hash) error {
 // it now (h itself when it was never rebuilt).
 func (r *Repo) resolveHeld(h plumbing.Hash) plumbing.Hash {
 	for range 64 {
-		ref, err := r.r.Reference(plumbing.ReferenceName(mainMapRefs+h.String()), true)
+		ref, err := r.r.Reference(r.ownRef(mainMapRefs+h.String()), true)
 		if err != nil {
 			return h
 		}
@@ -466,10 +466,10 @@ func (r *Repo) resolveHeld(h plumbing.Hash) plumbing.Hash {
 // thrown away). The old → new map stays: drafts may still point at it.
 func (r *Repo) forgetHeld() error {
 	// The chain first: if a later step fails, nothing reads as held any more.
-	if err := r.removeRef(mainLocalRef); err != nil {
+	if err := r.removeRef(r.ownRef(mainLocalSuffix)); err != nil {
 		return err
 	}
-	if err := r.removeRef(mainSyncedRef); err != nil {
+	if err := r.removeRef(r.ownRef(mainSyncedSuffix)); err != nil {
 		return err
 	}
 	for _, ns := range []string{mainQuietRefs, mainMineRefs, mainBlockedRefs} {
@@ -516,10 +516,10 @@ func (r *Repo) rebaseHeld() error {
 	if err := r.clearNS(mainMineRefs); err != nil {
 		return err
 	}
-	if err := r.setRef(mainSyncedRef, tip); err != nil {
+	if err := r.setRef(r.ownRef(mainSyncedSuffix), tip); err != nil {
 		return err
 	}
-	return r.setRef(mainLocalRef, b.tip)
+	return r.setRef(r.ownRef(mainLocalSuffix), b.tip)
 }
 
 // PushMain sends every held commit on the publish branch to the host in one
@@ -629,19 +629,19 @@ func (r *Repo) DiscardHeld(rev string) error {
 	if err := r.remember(b.mapping); err != nil {
 		return err
 	}
-	if err := r.removeRef(plumbing.ReferenceName(mainQuietRefs + drop.String())); err != nil {
+	if err := r.removeRef(r.ownRef(mainQuietRefs + drop.String())); err != nil {
 		return err
 	}
-	if err := r.removeRef(plumbing.ReferenceName(mainMineRefs + drop.String())); err != nil {
+	if err := r.removeRef(r.ownRef(mainMineRefs + drop.String())); err != nil {
 		return err
 	}
-	if err := r.removeRef(plumbing.ReferenceName(mainBlockedRefs + drop.String())); err != nil {
+	if err := r.removeRef(r.ownRef(mainBlockedRefs + drop.String())); err != nil {
 		return err
 	}
 	if b.tip == synced {
 		return r.forgetHeld()
 	}
-	return r.setRef(mainLocalRef, b.tip)
+	return r.setRef(r.ownRef(mainLocalSuffix), b.tip)
 }
 
 // ResolveHeld settles a held commit that clashes with the host: "mine" keeps
@@ -651,10 +651,10 @@ func (r *Repo) ResolveHeld(rev, choice string) error {
 	h := plumbing.NewHash(rev)
 	switch choice {
 	case "mine":
-		if err := r.removeRef(plumbing.ReferenceName(mainBlockedRefs + rev)); err != nil {
+		if err := r.removeRef(r.ownRef(mainBlockedRefs + rev)); err != nil {
 			return err
 		}
-		return r.setRef(plumbing.ReferenceName(mainMineRefs+rev), h)
+		return r.setRef(r.ownRef(mainMineRefs+rev), h)
 	case "theirs":
 		return r.DiscardHeld(rev)
 	}

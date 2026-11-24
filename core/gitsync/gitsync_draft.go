@@ -338,7 +338,7 @@ func (r *Repo) afterHeldPublish(
 		return r.forgetHeld()
 	}
 	for _, c := range prefix {
-		if err := r.removeRef(plumbing.ReferenceName(mainQuietRefs + c.Hash.String())); err != nil {
+		if err := r.removeRef(r.ownRef(mainQuietRefs + c.Hash.String())); err != nil {
 			return err
 		}
 	}
@@ -354,15 +354,15 @@ func (r *Repo) afterHeldPublish(
 		return err
 	}
 	if len(b.conflict) > 0 {
-		return r.setRef(mainSyncedRef, last)
+		return r.setRef(r.ownRef(mainSyncedSuffix), last)
 	}
 	if err := r.remember(b.mapping); err != nil {
 		return err
 	}
-	if err := r.setRef(mainSyncedRef, published); err != nil {
+	if err := r.setRef(r.ownRef(mainSyncedSuffix), published); err != nil {
 		return err
 	}
-	return r.setRef(mainLocalRef, b.tip)
+	return r.setRef(r.ownRef(mainLocalSuffix), b.tip)
 }
 
 // DiscardDraft deletes draft name, leased on rev, the tip the caller saw: its
@@ -512,7 +512,7 @@ func (r *Repo) ListDrafts() ([]DraftInfo, error) {
 		return nil, err
 	}
 	defer refs.Close()
-	prefix := plumbing.NewRemoteReferenceName(remoteName, r.draftBranch("")).String()
+	prefix := r.trackingRef(r.draftBranch("")).String()
 	remotes := map[string]plumbing.Hash{}
 	err = refs.ForEach(func(ref *plumbing.Reference) error {
 		if name, ok := strings.CutPrefix(ref.Name().String(), prefix); ok && name != "" &&

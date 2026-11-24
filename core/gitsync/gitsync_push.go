@@ -168,7 +168,7 @@ func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
 
 	// Mirror the push into the remote-tracking refs so reads see it without a fetch.
 	for _, p := range refs {
-		name := plumbing.NewRemoteReferenceName(remoteName, p.branch)
+		name := r.trackingRef(p.branch)
 		if p.new.IsZero() {
 			err = r.r.Storer.RemoveReference(name)
 		} else {

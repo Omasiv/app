@@ -78,6 +78,8 @@ type Options struct {
 	// on this device until PushMain or a Publish sends them in one push
 	// (ADR 0062). Off, every CommitToMain pushes at once.
 	HoldMain bool
+	// Checkout makes the Repo work in a user's own checkout (a local site); nil = a clone.
+	Checkout *Checkout
 }
 
 // SetSquashSaves changes Options.SquashSaves for later saves. Call it under
@@ -212,7 +214,7 @@ func (r *Repo) Fetch(ctx context.Context) error {
 }
 
 func (r *Repo) tracking(branch string) (plumbing.Hash, error) {
-	ref, err := r.r.Reference(plumbing.NewRemoteReferenceName(remoteName, branch), true)
+	ref, err := r.r.Reference(r.trackingRef(branch), true)
 	if errors.Is(err, plumbing.ErrReferenceNotFound) {
 		return plumbing.ZeroHash, ErrNotFound
 	}
