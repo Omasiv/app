@@ -243,21 +243,67 @@ export function Sidebar(p: SidebarProps) {
           {tip.text}
         </span>
       )}
+      {/* The system nav (places and sites) stays put; only what is below it scrolls. */}
+      {away && !compact ? (
+        <SpacesRow
+          placesOnly
+          sites={[]}
+          homeCurrent={s.kind === "home"}
+          libraryCurrent={s.kind === "library"}
+          readerCurrent={inReader}
+          onHome={() => p.onGo({ kind: "home" })}
+          onLibrary={() => p.onGo({ kind: "library" })}
+          onReader={() => p.onGo({ kind: "reader" })}
+          onSite={p.onSite}
+          onAdd={p.onAddSite}
+        />
+      ) : (
+        <SpacesRow
+          rail={compact}
+          sites={[
+            ...p.sites.map((x) => ({
+              id: x.id,
+              name: x.name,
+              icon: x.icon,
+              drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts,
+              conflicts: p.counts?.[x.id]?.conflicts,
+            })),
+            ...(adding && adding.job.status === "running"
+              ? [
+                  {
+                    id: ADDING,
+                    name: adding.job.label,
+                    cloning: true,
+                    status: ADD_STEPS.find((x) => x.id === adding.job.phase)?.label.toLowerCase(),
+                  },
+                ]
+              : []),
+          ]}
+          currentId={s.kind === "settings" && isAccountTab(s.tab) ? undefined : p.siteId}
+          homeCurrent={s.kind === "home"}
+          libraryCurrent={s.kind === "library"}
+          readerCurrent={s.kind === "reader" || s.kind === "explore"}
+          onHome={() => p.onGo({ kind: "home" })}
+          onLibrary={() => p.onGo({ kind: "library" })}
+          onReader={() => p.onGo({ kind: "reader" })}
+          onSite={(id) => (id === ADDING ? adding?.open() : p.onSite(id))}
+          onAdd={p.onAddSite}
+        />
+      )}
+      {site && !compact && p.mode !== "settings" && (
+        <div className="pr-sidebar-site">
+          <SiteTile name={site.name} icon={site.icon} />
+          <span className="pr-sidebar-site-text">
+            <span className="pr-site-name">{site.name}</span>
+            <span className="pr-path">
+              {site.repoUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "")}
+            </span>
+          </span>
+        </div>
+      )}
       <div className="pr-sidebar-scroll">
         {away && !compact ? (
           <>
-            <SpacesRow
-              placesOnly
-              sites={[]}
-              homeCurrent={s.kind === "home"}
-              libraryCurrent={s.kind === "library"}
-              readerCurrent={inReader}
-              onHome={() => p.onGo({ kind: "home" })}
-              onLibrary={() => p.onGo({ kind: "library" })}
-              onReader={() => p.onGo({ kind: "reader" })}
-              onSite={p.onSite}
-              onAdd={p.onAddSite}
-            />
             {(s.kind === "reader" || s.kind === "explore") && (
               <ReaderNav screen={s} sources={readerSources} onGo={p.onGo} compact={compact} />
             )}
@@ -285,56 +331,13 @@ export function Sidebar(p: SidebarProps) {
               </NavSection>
             )}
           </>
-        ) : (
-          <SpacesRow
-            rail={compact}
-            sites={[
-              ...p.sites.map((x) => ({
-                id: x.id,
-                name: x.name,
-                icon: x.icon,
-                drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts,
-                conflicts: p.counts?.[x.id]?.conflicts,
-              })),
-              ...(adding && adding.job.status === "running"
-                ? [
-                    {
-                      id: ADDING,
-                      name: adding.job.label,
-                      cloning: true,
-                      status: ADD_STEPS.find((x) => x.id === adding.job.phase)?.label.toLowerCase(),
-                    },
-                  ]
-                : []),
-            ]}
-            currentId={s.kind === "settings" && isAccountTab(s.tab) ? undefined : p.siteId}
-            homeCurrent={s.kind === "home"}
-            libraryCurrent={s.kind === "library"}
-            readerCurrent={s.kind === "reader" || s.kind === "explore"}
-            onHome={() => p.onGo({ kind: "home" })}
-            onLibrary={() => p.onGo({ kind: "library" })}
-            onReader={() => p.onGo({ kind: "reader" })}
-            onSite={(id) => (id === ADDING ? adding?.open() : p.onSite(id))}
-            onAdd={p.onAddSite}
-          />
-        )}
+        ) : null}
         {/* Collapsed, the Library and the Reader keep their own lists under the switcher. */}
         {away && compact && inReader && (
           <ReaderNav screen={s} sources={readerSources} onGo={p.onGo} compact />
         )}
         {away && compact && s.kind === "library" && (
           <LibraryNav screen={s} counts={libCounts} onGo={p.onGo} compact />
-        )}
-        {site && !compact && p.mode !== "settings" && (
-          <div className="pr-sidebar-site">
-            <SiteTile name={site.name} icon={site.icon} />
-            <span className="pr-sidebar-site-text">
-              <span className="pr-site-name">{site.name}</span>
-              <span className="pr-path">
-                {site.repoUrl.replace(/^https?:\/\//, "").replace(/\.git$/, "")}
-              </span>
-            </span>
-          </div>
         )}
         {p.mode === "settings" && (
           <>

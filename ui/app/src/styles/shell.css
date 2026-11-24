@@ -40,7 +40,7 @@
 
 .pr-sidebar {
   grid-column: 1;
-  grid-row: 2; /* below the header */
+  grid-row: 2; /* below the header; it scrolls inside itself */
   overflow: hidden;
   overscroll-behavior: contain;
   /* Flat: on the page, with one hairline between it and the main area. */
@@ -88,11 +88,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 8px;
+  padding: 8px; /* flat: the site's name, no box */
   margin-bottom: 4px;
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: 0 0 0 1px var(--hair);
 }
 
 .pr-sidebar-site-text {
@@ -254,6 +251,7 @@ textarea::placeholder {
   }
 
   .pr-sidebar {
+    grid-row: 2;
     max-height: 40vh;
   }
 

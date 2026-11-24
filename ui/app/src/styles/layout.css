@@ -42,6 +42,7 @@ body,
 }
 
 .pr-sidebar-scroll {
+  scrollbar-width: none; /* the nav scrolls by wheel and trackpad; no bar along its edge */
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -71,13 +72,12 @@ body,
 }
 
 /* The scroll area clips what sticks out of it, so the current site's ring needs room inside. */
+.pr-sidebar-scroll::-webkit-scrollbar {
+  display: none;
+}
 .pr-sidebar-scroll {
   padding-top: 8px;
   padding-bottom: 4px;
-}
-
-.pr-sidebar-rail .pr-sidebar-scroll {
-  padding-top: 8px;
 }
 
 .pr-refresh-icon {
