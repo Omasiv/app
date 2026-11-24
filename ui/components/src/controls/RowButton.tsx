@@ -18,6 +18,7 @@ const Row = styled(View, {
   cursor: "pointer",
   variants: {
     selected: { true: { backgroundColor: "$sunk" } },
+    flush: { true: { paddingVertical: 0, paddingHorizontal: 0 } },
     disabled: { true: { opacity: 0.5, cursor: "default" } },
   } as const,
 });
@@ -34,6 +35,8 @@ export interface RowButtonProps {
   columns?: string;
   /** The template at the md breakpoint and below; children past its count should hide themselves. */
   narrowColumns?: string;
+  /** No padding of its own: for a row inside a card that pads. */
+  flush?: boolean;
 }
 
 const Head = styled(View, {
@@ -79,6 +82,7 @@ export function RowButton({
   disabled,
   columns,
   narrowColumns,
+  flush,
   ...rest
 }: RowButtonProps) {
   const narrow = useBelow("md");
@@ -86,6 +90,7 @@ export function RowButton({
   return (
     <Row
       selected={!!selected}
+      flush={!!flush}
       disabled={disabled}
       style={template ? { display: "grid", gridTemplateColumns: template } : undefined}
       render={

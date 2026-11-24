@@ -63,13 +63,13 @@ const cls = (s: SiteStats, k: "c" | "h") => {
   return k === "c" ? (o.conflictCount > 0 ? "e" : "") : (o.health?.issues ?? 0) > 0 ? "w" : "";
 };
 
-const Star = () => (
+const Star = ({ on }: { on: boolean }) => (
   <svg
     viewBox="0 0 24 24"
     width="14"
     height="14"
     aria-hidden="true"
-    fill="none"
+    fill={on ? "currentColor" : "none"}
     stroke="currentColor"
     strokeWidth="1.75"
     strokeLinejoin="round"
@@ -175,12 +175,10 @@ export function SitesPane(p: SitesPaneProps) {
         )}
         {p.adding && (
           <div className="hm-card hm-adding">
-            <button type="button" className="hm-open" onClick={p.adding.onOpen}>
-              <span className="hm-tile" aria-hidden="true">
-                {p.adding.label.slice(0, 2)}
-              </span>
+            <RowButton flush onPress={p.adding.onOpen}>
+              <SiteTile name={p.adding.label} busy={p.adding.running} />
               <b>{p.adding.label}</b>
-            </button>
+            </RowButton>
             {p.adding.running ? (
               <>
                 <span className="hm-muted" role="status">
@@ -216,34 +214,27 @@ export function SitesPane(p: SitesPaneProps) {
                 {g.items.map((s) => (
                   <li key={s.site.id}>
                     <div className={`hm-card${tone(s)}${s.overview ? "" : " unav"}`}>
-                      <button
-                        type="button"
-                        className="hm-open"
-                        data-site={s.site.id}
-                        aria-label={s.site.name}
-                        onClick={() => p.onOpen(s.site.id)}
-                      >
-                        <span className="hm-tile" aria-hidden="true">
-                          {s.site.icon ? (
-                            <img src={s.site.icon} alt="" className="hm-ico" />
-                          ) : (
-                            s.site.name.slice(0, 2)
-                          )}
-                        </span>
-                        <span className="hm-nm">
-                          <b>{s.site.name}</b>
-                          <span className="hm-mono">{repoOf(s)}</span>
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`hm-pin${p.pins.has(s.site.id) ? " on" : ""}`}
-                        aria-pressed={p.pins.has(s.site.id)}
-                        aria-label={`${p.pins.has(s.site.id) ? "Unpin" : "Pin"} ${s.site.name}`}
-                        onClick={() => p.onPin(s.site.id)}
-                      >
-                        <Star />
-                      </button>
+                      <div className="hm-cardhd">
+                        <RowButton
+                          flush
+                          data-site={s.site.id}
+                          aria-label={s.site.name}
+                          onPress={() => p.onOpen(s.site.id)}
+                        >
+                          <SiteTile name={s.site.name} icon={s.site.icon} />
+                          <span className="hm-nm">
+                            <b>{s.site.name}</b>
+                            <span className="hm-mono">{repoOf(s)}</span>
+                          </span>
+                        </RowButton>
+                        <IconButton
+                          label={`${p.pins.has(s.site.id) ? "Unpin" : "Pin"} ${s.site.name}`}
+                          pressed={p.pins.has(s.site.id)}
+                          onPress={() => p.onPin(s.site.id)}
+                        >
+                          <Star on={p.pins.has(s.site.id)} />
+                        </IconButton>
+                      </div>
                       <dl className="hm-st3">
                         <div>
                           <dd>{num(s, "d")}</dd>
@@ -309,7 +300,7 @@ export function SitesPane(p: SitesPaneProps) {
                       pressed={p.pins.has(s.site.id)}
                       onPress={() => p.onPin(s.site.id)}
                     >
-                      <Star />
+                      <Star on={p.pins.has(s.site.id)} />
                     </IconButton>
                   </div>
                 ))}

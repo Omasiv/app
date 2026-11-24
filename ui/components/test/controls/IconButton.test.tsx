@@ -74,6 +74,19 @@ describe("RowButton columns", () => {
   });
 });
 
+describe("RowButton flush", () => {
+  it("has no padding of its own, for use inside a card that pads", () => {
+    renderThemed(
+      <RowButton flush aria-label="Open Hello">
+        <b>Hello</b>
+      </RowButton>,
+    );
+    const s = getComputedStyle(screen.getByRole("button", { name: "Open Hello" }));
+    expect(parseFloat(s.paddingLeft)).toBe(0);
+    expect(parseFloat(s.paddingTop)).toBe(0);
+  });
+});
+
 describe("RowHeader", () => {
   it("labels the columns of the rows below it on the same grid", () => {
     renderThemed(
