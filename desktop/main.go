@@ -53,6 +53,7 @@ func main() {
 				app.Event.Emit("clone-progress", progress)
 			}
 		},
+		LocalGit:      platform.NewLocalGit(),
 		GitHub:        hosts.GitHubConfig{ClientID: githubClientID, AppSlug: githubAppSlug},
 		GitLab:        hosts.GitLabConfig{ClientID: gitlabClientID},
 		PreviewRunner: platform.NewPreviewRunner(platform.PreviewOptions{}),
