@@ -93,8 +93,15 @@ export function Drafts({
   );
 
   return (
-    <section aria-label="Drafts">
-      <PageHeader title="Drafts" />
+    <section aria-label="Drafts" className="dr">
+      <PageHeader
+        title="Drafts"
+        info={
+          drafts && drafts.length > 0 ? (
+            <span className="pr-header-note">{drafts.length.toLocaleString("en-US")}</span>
+          ) : undefined
+        }
+      />
       {error && <Notice kind="error">{error}</Notice>}
       {note && (
         <p role="status" className="pr-status">
@@ -102,39 +109,48 @@ export function Drafts({
         </p>
       )}
       {drafts && drafts.length === 0 && (
-        <p className="pr-empty">No drafts. Edits you save appear here until they are published.</p>
+        <div className="pr-empty">
+          <p>No drafts.</p>
+          <p className="pr-muted">Edits you save appear here until they are published.</p>
+        </div>
       )}
       {drafts && drafts.length > 0 && (
-        <ul className="pr-entries pr-drafts-list" aria-label="Drafts">
+        <ul className="dr-list" aria-label="Drafts">
           {drafts.map((d) => {
             const inner = (
               <>
-                <span className="pr-entry-title">{d.title}</span>
-                {d.action === "create" && <Badge state="neutral">New</Badge>}
-                {d.action === "delete" && <Badge state="error">Delete</Badge>}
-                {d.action === "move" && <Badge state="neutral">Move</Badge>}
-                {d.blocked ? (
-                  <Badge state="error">{`Can't sync: ${d.blocked}`}</Badge>
-                ) : d.pending ? (
-                  <span className="pr-muted">Not synced yet</span>
-                ) : null}
-                <span className="pr-entry-date">
-                  {d.collection || (d.file ? "Site file" : "Other file")}
+                <span className="dr-title">
+                  {d.title}
+                  {d.action === "create" && <Badge state="new">New</Badge>}
+                  {d.action === "delete" && <Badge state="error">Delete</Badge>}
+                  {d.action === "move" && <Badge state="neutral">Move</Badge>}
+                  {d.blocked && <Badge state="error">{`Can't sync: ${d.blocked}`}</Badge>}
                 </span>
-                <span className="pr-entry-date">{timeAgo(d.updatedAt, now())}</span>
+                <span className="dr-sub">
+                  {d.collection || (d.file ? "Site file" : "Other file")} ·{" "}
+                  {timeAgo(d.updatedAt, now())}
+                  {!d.blocked && d.pending ? " · Not synced yet" : ""}
+                </span>
               </>
             );
+            const open = d.collection
+              ? () => onOpen(d.draft.entry)
+              : d.file && onOpenFile
+                ? () => onOpenFile(d.file!)
+                : undefined;
             return (
-              <li key={d.draft.name} className="pr-draft-row">
-                {d.collection ? (
-                  <Button onPress={() => onOpen(d.draft.entry)}>{inner}</Button>
-                ) : d.file && onOpenFile ? (
-                  <Button onPress={() => onOpenFile(d.file!)}>{inner}</Button>
+              <li key={d.draft.name} className="dr-row">
+                {open ? (
+                  <button type="button" className="dr-main" onClick={open}>
+                    {inner}
+                  </button>
                 ) : (
-                  <div className="pr-entry-static">{inner}</div>
+                  <div className="dr-main">{inner}</div>
                 )}
-                <span className="pr-row-actions">
+                <span className="dr-actions">
                   <Button
+                    size="small"
+                    variant="primary"
                     disabled={!!busy}
                     onPress={() =>
                       d.collection
@@ -152,7 +168,12 @@ export function Drafts({
                   >
                     Publish
                   </Button>
-                  <Button disabled={!!busy} onPress={() => setDiscarding(d.draft)}>
+                  <Button
+                    size="small"
+                    variant="ghost"
+                    disabled={!!busy}
+                    onPress={() => setDiscarding(d.draft)}
+                  >
                     Discard
                   </Button>
                 </span>
