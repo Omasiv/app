@@ -7,7 +7,8 @@ import (
 
 // RemoveSite forgets a site on this device: its settings and its local
 // clone. Nothing on the host changes: drafts stay on their branches, and
-// adding the site again picks them up.
+// adding the site again picks them up. A local site (ADR 0063) keeps the user's folder and
+// branches, but its drafts live only in its own refs, which are deleted.
 func (s *Service) RemoveSite(siteID string) error {
 	s.mu.Lock()
 	if _, ok := s.sites[siteID]; !ok {
@@ -21,6 +22,15 @@ func (s *Service) RemoveSite(siteID string) error {
 		// Wait for anything running on the clone to finish.
 		sr.mu.Lock()
 		defer sr.mu.Unlock()
+	}
+	// A local site: only the app's own refs go, through the shell's git (its ref locking);
+	// the user's folder and branches stay. A folder already gone has nothing to drop.
+	if site, ok := s.localSiteOf(siteID); ok && site.Unavailable == "" {
+		if _, err := os.Stat(site.RepoDir); err == nil {
+			if err := s.dropLocalRefs(site); err != nil {
+				return fmt.Errorf("api: remove site: %w", err)
+			}
+		}
 	}
 
 	s.mu.Lock()

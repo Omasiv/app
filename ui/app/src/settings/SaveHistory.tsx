@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useState } from "react";
 import {
   errorText,
@@ -43,7 +44,7 @@ export function SaveHistory({
       await bridge.setSaveHistory(site.id, mode);
       onChanged();
     } catch (e) {
-      setError(errorText(e));
+      toast({ title: errorText(e), kind: "error" });
     } finally {
       setBusy(false);
     }

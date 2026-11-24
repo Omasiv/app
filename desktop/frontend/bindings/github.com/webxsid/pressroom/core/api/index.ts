@@ -117,6 +117,8 @@ export {
     LinkFix,
     LinkReport,
     LiveCheck,
+    LocalFolder,
+    LocalWorktree,
     MediaConfigEdit,
     MediaData,
     MediaFileUpload,

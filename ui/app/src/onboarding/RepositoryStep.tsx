@@ -30,6 +30,8 @@ export interface RepositoryStepProps {
   onChosen(choice: RepoChoice): void;
   onBack(): void;
   onSwitchAccount(): void;
+  /** Use a folder on this computer instead (local site). */
+  onOpenFolder?(): void;
 }
 
 const ADDRESS = /^(https?:\/\/|git@|ssh:\/\/)\S+$/i;
@@ -42,6 +44,7 @@ export function RepositoryStep({
   onChosen,
   onBack,
   onSwitchAccount,
+  onOpenFolder,
 }: RepositoryStepProps) {
   const hostName = github?.host === "gitlab.com" ? "GitLab" : "GitHub";
   const online = useOnline();
@@ -143,6 +146,11 @@ export function RepositoryStep({
           <button type="button" className="pr-link" onClick={onSwitchAccount}>
             Switch account
           </button>
+          {onOpenFolder && (
+            <button type="button" className="pr-link" onClick={onOpenFolder}>
+              Open a folder instead
+            </button>
+          )}
         </p>
       )}
       {error && (

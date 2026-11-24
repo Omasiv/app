@@ -63,6 +63,8 @@ const Divider = styled(View, {
 export interface SpaceSite {
   id: string;
   name: string;
+  /** The site's favicon (a data: URL). */
+  icon?: string;
   drafts?: number;
   conflicts?: number;
   /** Still being cloned. */
@@ -168,7 +170,13 @@ export function SpacesRow({
             aria-label={label(s)}
             aria-current={atSite(s.id) ? "page" : undefined}
           >
-            <SiteTile name={s.name} conflict={!!s.conflicts} busy={s.cloning} dim={s.cloning} />
+            <SiteTile
+              name={s.name}
+              icon={s.icon}
+              conflict={!!s.conflicts}
+              busy={s.cloning}
+              dim={s.cloning}
+            />
             {!!s.drafts && <Count aria-hidden>{s.drafts}</Count>}
           </Space>
         </View>

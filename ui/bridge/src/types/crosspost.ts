@@ -15,6 +15,8 @@ export interface CrossDest {
   skipped: boolean;
   /** The next publish posts it. */
   willAuto: boolean;
+  /** The rule says Always, but this is a local site: it posts only when asked. */
+  liveOnPush?: boolean;
   post?: CrossPost;
   /** The post exists on the service, but the entry has no link to it yet (ADR 0060). */
   linkUnsaved?: boolean;

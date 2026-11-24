@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -82,7 +83,6 @@ export function MediaLibrary({
   const [editing, setEditing] = useState<MediaItem | null>(null);
   const [removing, setRemoving] = useState<MediaItem[] | null>(null);
   const [desc, setDesc] = useState(false);
-  const [toast, setToast] = useState("");
   const online = useOnline();
   const offTip = online ? undefined : "You're offline. This comes back when you reconnect.";
   const anchor = useRef<string | null>(null);
@@ -262,10 +262,7 @@ export function MediaLibrary({
     setSelectedId(item.id === selectedId ? null : item.id);
   };
   const pickedItems = items.filter((i) => picked.includes(i.id));
-  const say = (text: string) => {
-    setToast(text);
-    setTimeout(() => setToast(""), 2200);
-  };
+  const say = (text: string) => void toast({ title: text, kind: "success" });
   const copy = (list: MediaItem[]) =>
     copyText(list.map(pathToCopy).join("\n")).then(
       () => say(list.length === 1 ? "Path copied" : `${list.length} paths copied`),
@@ -681,11 +678,6 @@ export function MediaLibrary({
                 say("Removed");
               }}
             />
-          )}
-          {toast && (
-            <span className="md-toast" role="status">
-              {toast}
-            </span>
           )}
           {page.nextCursor && (
             <button

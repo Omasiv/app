@@ -106,6 +106,8 @@ func (s *Service) siteAuthor(siteID string) (gitsync.Author, bool) {
 	var acc *Account
 	if a, found := s.accounts[site.AccountID]; found {
 		acc = &a
+	} else {
+		acc = localAuthorAccount(site)
 	}
 	return commitAuthor(acc, s.now()), ok
 }
@@ -162,7 +164,12 @@ func (s *Service) publishNow(
 				}
 			}
 		}
-		plan, err := planForDraft(repo, site, d, opts.Atproto, s.now(), &s.tids)
+		var plan *docPlan
+		var err error
+		// A local site writes a document only when asked; the entry is left as it is.
+		if _, local := s.localSiteOf(siteID); !local || opts.Atproto != nil {
+			plan, err = planForDraft(repo, site, d, opts.Atproto, s.now(), &s.tids)
+		}
 		if err != nil {
 			return err
 		}

@@ -49,13 +49,17 @@ func (r *Repo) pushLoopRaw(
 			return "", err
 		}
 		if lastErr = r.push(ctx, refs); lastErr == nil {
+			if a, ok := r.advanced[c]; ok && !a.IsZero() {
+				delete(r.advanced, c)
+				return a.String(), nil
+			}
 			return c.String(), nil
 		}
 		if ctx.Err() != nil {
 			return "", ctx.Err()
 		}
 		var rejected packp.CommandStatusErr
-		if !errors.As(lastErr, &rejected) {
+		if !errors.As(lastErr, &rejected) && !errors.Is(lastErr, ErrBranchMoved) {
 			return "", lastErr
 		}
 	}
@@ -72,6 +76,9 @@ func (r *Repo) pushLoopRaw(
 // fast-forward walk, which is wrong in shallow clones; the lease makes it
 // unnecessary.
 func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
+	if r.opts.Checkout != nil {
+		return r.pushCheckout(ctx, refs)
+	}
 	if r.opts.URL == "" {
 		return r.pushLocal(refs)
 	}
@@ -168,7 +175,7 @@ func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
 
 	// Mirror the push into the remote-tracking refs so reads see it without a fetch.
 	for _, p := range refs {
-		name := plumbing.NewRemoteReferenceName(remoteName, p.branch)
+		name := r.trackingRef(p.branch)
 		if p.new.IsZero() {
 			err = r.r.Storer.RemoveReference(name)
 		} else {

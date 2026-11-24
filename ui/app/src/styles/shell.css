@@ -425,3 +425,18 @@ textarea::placeholder {
   border-bottom: 1px solid var(--color-border);
   color: var(--color-muted);
 }
+
+/* Local site dock: one line, cut with an ellipsis; the full path is in its hover tip. */
+.pr-local-dock,
+.pr-local-dock > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pr-local-dock .pr-dock-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

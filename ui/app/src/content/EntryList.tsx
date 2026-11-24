@@ -1,3 +1,4 @@
+import { HoverTip } from "../tip";
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -368,15 +369,16 @@ export function EntryList({
                           <span className="pr-entry-title" data-title>
                             {e.title}
                             {entryWarning(e, hasDescription) && (
-                              <svg
-                                className="pr-warn-icon"
-                                viewBox="0 0 24 24"
-                                role="img"
-                                aria-label={entryWarning(e, hasDescription)}
-                              >
-                                <path d="M12 3l10 18H2z" />
-                                <path d="M12 10v4M12 17.5v.5" />
-                              </svg>
+                              <HoverTip tip={entryWarning(e, hasDescription)} className="pr-warn">
+                                <svg
+                                  className="pr-warn-icon"
+                                  viewBox="0 0 24 24"
+                                  aria-hidden="true"
+                                >
+                                  <path d="M12 3l10 18H2z" />
+                                  <path d="M12 10v4M12 17.5v.5" />
+                                </svg>
+                              </HoverTip>
                             )}
                           </span>
                           <span className="pr-path">{fileName(e)}</span>
@@ -394,13 +396,7 @@ export function EntryList({
                         ) : null}
                       </span>
                       <span className="pr-entry-date pr-row-date">{e.date}</span>
-                      <span className="pr-row-tags">
-                        {entryTags(e).map((t) => (
-                          <span key={t} className="pr-badge">
-                            {t}
-                          </span>
-                        ))}
-                      </span>
+                      <RowTags tags={entryTags(e)} />
                       <span className="pr-entry-date pr-row-saved">
                         {e.editedAt ? `saved ${timeAgo(e.editedAt, now)}` : ""}
                       </span>
@@ -488,4 +484,24 @@ function keepEntries(key: string, l: List) {
   } catch {
     // not kept
   }
+}
+
+/** A row's tags: the first two, then "+N" with the full list on hover. */
+function RowTags({ tags }: { tags: string[] }) {
+  const shown = tags.slice(0, 2);
+  const rest = tags.length - shown.length;
+  return (
+    <span className="pr-row-tags">
+      {shown.map((t) => (
+        <span key={t} className="pr-badge" title={t}>
+          {t}
+        </span>
+      ))}
+      {rest > 0 && (
+        <HoverTip tip={tags.join(", ")} className="pr-badge pr-badge-more">
+          +{rest}
+        </HoverTip>
+      )}
+    </span>
+  );
 }

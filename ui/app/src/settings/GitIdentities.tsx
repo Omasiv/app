@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { defaultAccountId, usesText } from "./uses";
@@ -46,7 +47,7 @@ export function GitIdentities({
       await bridge.removeAccount(id);
       onChanged(accounts.filter((x) => x.id !== id));
     } catch (e) {
-      setError(errorText(e));
+      toast({ title: errorText(e), kind: "error" });
     }
   };
 

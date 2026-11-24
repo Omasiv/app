@@ -39,6 +39,9 @@ type CrossDest struct {
 	Name string `json:"name"`
 	// Mode is the collection's: "off", "explicit" (when asked) or "auto".
 	Mode string `json:"mode"`
+	// LiveOnPush: the rule says auto, but the site is a local folder whose pushes the app
+	// doesn't see, so it posts only when asked (Mode reads "explicit").
+	LiveOnPush bool `json:"liveOnPush,omitempty"`
 	// State: "off", "ready" (not posted yet), "posted" or "signedout".
 	State string `json:"state"`
 	// Skipped: the entry opts out of automatic posting (`crosspost: {id: false}`).
@@ -177,6 +180,7 @@ func (s *Service) crossStateIn(
 		}
 	}
 	skips := schema.CrosspostSkips(fields)
+	_, local := s.localSiteOf(siteID)
 	c := crossCtx{ref: ref, siteID: siteID, sc: sc, path: p, fields: fields}
 	for _, dest := range crossDests {
 		d, ok := dest.describe(s, c)
@@ -184,6 +188,9 @@ func (s *Service) crossStateIn(
 			continue
 		}
 		d.Skipped = skips[d.ID]
+		if local && d.Mode == schema.FediversePostAuto {
+			d.Mode, d.LiveOnPush = schema.FediversePostExplicit, true
+		}
 		readOnly := doc != nil && doc.Set(d.key, d.probe) != nil // in memory only
 		switch {
 		case d.Mode == schema.FediversePostOff:

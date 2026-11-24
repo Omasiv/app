@@ -211,7 +211,11 @@ export function SitesPane(p: SitesPaneProps) {
                         onClick={() => p.onOpen(s.site.id)}
                       >
                         <span className="hm-tile" aria-hidden="true">
-                          {s.site.name.slice(0, 2)}
+                          {s.site.icon ? (
+                            <img src={s.site.icon} alt="" className="hm-ico" />
+                          ) : (
+                            s.site.name.slice(0, 2)
+                          )}
                         </span>
                         <span className="hm-nm">
                           <b>{s.site.name}</b>
@@ -274,7 +278,11 @@ export function SitesPane(p: SitesPaneProps) {
                       onClick={() => p.onOpen(s.site.id)}
                     >
                       <span className="hm-tile" aria-hidden="true">
-                        {s.site.name.slice(0, 2)}
+                        {s.site.icon ? (
+                          <img src={s.site.icon} alt="" className="hm-ico" />
+                        ) : (
+                          s.site.name.slice(0, 2)
+                        )}
                       </span>
                       <span className="hm-nm">
                         <b>{s.site.name}</b>

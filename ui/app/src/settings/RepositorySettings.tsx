@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
 import { RepositoryPicker } from "../library/RepositoryPicker";
@@ -100,7 +101,7 @@ export function RepositorySettings({
       if (s) setStatus(s);
       setConfirm(null);
     } catch (e) {
-      setError(errorText(e));
+      toast({ title: errorText(e), kind: "error" });
       setConfirm(null);
     } finally {
       setBusy(false);

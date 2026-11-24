@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { SignIn } from "../onboarding/SignIn";
 import {
@@ -57,7 +58,7 @@ export function GithubAccounts({
       await bridge.removeAccount(id);
       onChanged(accounts.filter((x) => x.id !== id));
     } catch (e) {
-      setError(errorText(e));
+      toast({ title: errorText(e), kind: "error" });
     }
   };
   return (

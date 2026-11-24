@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Account, Bridge } from "@pressroom/bridge";
 import { Settings, isAccountTab, type SettingsTab } from "../../src/settings/Settings";
 import { AccountSettings } from "../../src/settings/AccountSettings";
+import { renderScreen } from "../support/render";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 
 const account: Account = {
@@ -91,7 +92,7 @@ function Harness({
 async function show(tab: SettingsTab, s = seed()) {
   const b = createFakeBridge(s);
   const user = userEvent.setup();
-  render(<Harness bridge={b} start={tab} initial={s.accounts ?? []} />);
+  renderScreen(<Harness bridge={b} start={tab} initial={s.accounts ?? []} />);
   return { b, user };
 }
 

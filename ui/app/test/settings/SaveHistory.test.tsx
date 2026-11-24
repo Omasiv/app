@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SaveHistory } from "../../src/settings/SaveHistory";
+import { renderScreen } from "../support/render";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 describe("SaveHistory (Settings > General)", () => {
@@ -9,7 +10,7 @@ describe("SaveHistory (Settings > General)", () => {
     const b = createFakeBridge(sampleSeed());
     const site = (await b.listSites())[0]!;
     const onChanged = vi.fn();
-    render(<SaveHistory bridge={b} site={site} onChanged={onChanged} />);
+    renderScreen(<SaveHistory bridge={b} site={site} onChanged={onChanged} />);
     expect(screen.getByRole("radiogroup", { name: "How saves are kept" })).toBeTruthy();
     expect(
       (screen.getByRole("radio", { name: /Keep every save/ }) as HTMLInputElement).checked,
@@ -23,7 +24,7 @@ describe("SaveHistory (Settings > General)", () => {
     const b = createFakeBridge(sampleSeed());
     await b.setSaveHistory("site1", "squash");
     const site = (await b.listSites())[0]!;
-    render(<SaveHistory bridge={b} site={site} onChanged={() => {}} />);
+    renderScreen(<SaveHistory bridge={b} site={site} onChanged={() => {}} />);
     expect(
       (screen.getByRole("radio", { name: /One commit per sync/ }) as HTMLInputElement).checked,
     ).toBe(true);

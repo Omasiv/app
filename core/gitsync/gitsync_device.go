@@ -19,8 +19,8 @@ import (
 // nothing. AttachRemote later gives it an origin and sends its history there.
 
 // localHold keeps the device-only history safe while AttachRemote works on the tracking ref.
-func localHold(branch string) plumbing.ReferenceName {
-	return plumbing.ReferenceName("refs/pressroom/device-only/" + branch)
+func localHold(branch string) string {
+	return "device-only/" + branch
 }
 
 // Init creates a device-only repository in dir whose branch holds one commit with files.
@@ -59,7 +59,7 @@ func Init(dir string, opts Options, files map[string][]byte, msg string, a Autho
 	if err != nil {
 		return nil, err
 	}
-	if err := g.Storer.SetReference(plumbing.NewHashReference(plumbing.NewRemoteReferenceName(remoteName, opts.Branch), h)); err != nil {
+	if err := g.Storer.SetReference(plumbing.NewHashReference(r.trackingRef(opts.Branch), h)); err != nil {
 		return nil, fmt.Errorf("gitsync: init %s: %w", dir, err)
 	}
 	return r, nil
@@ -68,7 +68,7 @@ func Init(dir string, opts Options, files map[string][]byte, msg string, a Autho
 // pushLocal is a push with no remote: check the lease, then move the refs.
 func (r *Repo) pushLocal(refs []pushRef) error {
 	for _, p := range refs {
-		name := plumbing.NewRemoteReferenceName(remoteName, p.branch)
+		name := r.trackingRef(p.branch)
 		cur, err := r.r.Storer.Reference(name)
 		switch {
 		case errors.Is(err, plumbing.ErrReferenceNotFound):
@@ -120,7 +120,7 @@ func (r *Repo) AttachRemote(
 	if url == "" {
 		return errors.New("gitsync: a remote URL is required")
 	}
-	oldName := plumbing.NewRemoteReferenceName(remoteName, r.opts.Branch)
+	oldName := r.trackingRef(r.opts.Branch)
 	ref, err := r.r.Storer.Reference(oldName)
 	if err != nil {
 		return fmt.Errorf("gitsync: attach: %w", ErrNotFound)
@@ -129,7 +129,7 @@ func (r *Repo) AttachRemote(
 	if branch == "" {
 		branch = r.opts.Branch
 	}
-	trackName := plumbing.NewRemoteReferenceName(remoteName, branch)
+	trackName := r.trackingRef(branch)
 	info, err := ListRemote(ctx, url, creds)
 	if err != nil {
 		return err
@@ -138,7 +138,7 @@ func (r *Repo) AttachRemote(
 		info.Branches[sort.SearchStrings(info.Branches, branch)] == branch
 
 	// Keep the device-only tip under a name nothing prunes, and work as a clone would.
-	if err := r.r.Storer.SetReference(plumbing.NewHashReference(localHold(branch), local)); err != nil {
+	if err := r.r.Storer.SetReference(plumbing.NewHashReference(r.ownRef(localHold(branch)), local)); err != nil {
 		return err
 	}
 	prev := r.opts
@@ -147,7 +147,7 @@ func (r *Repo) AttachRemote(
 		_ = r.r.DeleteRemote(remoteName)
 		_ = r.r.Storer.RemoveReference(trackName)
 		_ = r.r.Storer.SetReference(plumbing.NewHashReference(oldName, local))
-		_ = r.r.Storer.RemoveReference(localHold(branch))
+		_ = r.r.Storer.RemoveReference(r.ownRef(localHold(branch)))
 	}
 	defer func() {
 		if err != nil {
@@ -166,7 +166,7 @@ func (r *Repo) AttachRemote(
 		if err := r.push(ctx, []pushRef{{branch, plumbing.ZeroHash, local}}); err != nil {
 			return err
 		}
-		return r.r.Storer.RemoveReference(localHold(branch))
+		return r.r.Storer.RemoveReference(r.ownRef(localHold(branch)))
 	}
 
 	if err := r.Fetch(ctx); err != nil {
@@ -200,7 +200,7 @@ func (r *Repo) AttachRemote(
 	if err := r.push(ctx, []pushRef{{branch, remote, c}}); err != nil {
 		return err
 	}
-	return r.r.Storer.RemoveReference(localHold(branch))
+	return r.r.Storer.RemoveReference(r.ownRef(localHold(branch)))
 }
 
 // treeFiles lists every file of a commit's tree with its blob.

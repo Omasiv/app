@@ -16,16 +16,16 @@ import (
 // tip; PushDrafts fast-forwards the host's draft branch to it later.
 
 const (
-	localRefs  = "refs/pressroom/local/"  // + draft branch: the local tip
-	syncedRefs = "refs/pressroom/synced/" // + draft branch: the remote tip the local chain started from
+	localRefs  = "local/"  // + draft branch: the local tip
+	syncedRefs = "synced/" // + draft branch: the remote tip the local chain started from
 )
 
 func (r *Repo) localRef(name string) plumbing.ReferenceName {
-	return plumbing.ReferenceName(localRefs + r.draftBranch(name))
+	return r.ownRef(localRefs + r.draftBranch(name))
 }
 
 func (r *Repo) syncedRef(name string) plumbing.ReferenceName {
-	return plumbing.ReferenceName(syncedRefs + r.draftBranch(name))
+	return r.ownRef(syncedRefs + r.draftBranch(name))
 }
 
 // draftTips are the tips of one draft.
@@ -101,7 +101,7 @@ func (r *Repo) localDrafts() (map[string]plumbing.Hash, error) {
 		return nil, err
 	}
 	defer refs.Close()
-	prefix := localRefs + r.draftBranch("")
+	prefix := r.own(localRefs) + r.draftBranch("")
 	out := map[string]plumbing.Hash{}
 	err = refs.ForEach(func(ref *plumbing.Reference) error {
 		if name, ok := strings.CutPrefix(ref.Name().String(), prefix); ok && name != "" &&

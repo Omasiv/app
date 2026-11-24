@@ -31,6 +31,9 @@ func (s *Service) siteDir(id string) string {
 // The credentials callback reads the site's account from the secrets store at
 // each network operation; nothing about it is written to the clone.
 func (s *Service) gitOptions(site SiteSummary) gitsync.Options {
+	if site.Kind == SiteKindLocal {
+		return s.localGitOptions(site)
+	}
 	return gitsync.Options{
 		URL: site.RepoURL, Branch: site.Branch, DraftPrefix: siteDraftPrefix(site.Root), BlobLimit: blobLimit, Root: site.Root,
 		Credentials: s.credentials(
@@ -214,6 +217,9 @@ func (s *Service) openRepo(siteID string) (*siteRepo, error) {
 	site, ok := s.sites[siteID]
 	if !ok {
 		return nil, ErrNotFound
+	}
+	if site.Kind == SiteKindLocal {
+		return s.openLocalRepoLocked(site)
 	}
 	if sr, ok := s.repos[siteID]; ok {
 		return sr, nil

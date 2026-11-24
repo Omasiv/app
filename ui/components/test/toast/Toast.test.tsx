@@ -38,7 +38,7 @@ describe("toasts", () => {
     );
   });
 
-  it("info goes away after the duration, errors stay", async () => {
+  it("every toast goes by itself; errors stay twice as long", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     setup(1000);
     act(() => {
@@ -46,11 +46,16 @@ describe("toasts", () => {
       api.toast({ title: "Broken", kind: "error" });
     });
     expect(await screen.findByText("Synced")).toBeTruthy();
+    expect(screen.getByText("Broken")).toBeTruthy();
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(3500);
+      await vi.advanceTimersByTimeAsync(1500);
     });
     expect(screen.queryByText("Synced")).toBeNull();
     expect(screen.getByText("Broken")).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2500);
+    });
+    expect(screen.queryByText("Broken")).toBeNull();
   });
 
   it("dismiss removes only that toast; actions run and dismiss", async () => {

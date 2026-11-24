@@ -8,8 +8,9 @@ import { FoundStep } from "./FoundStep";
 import { StepDots, StepList } from "./StepDots";
 import { useAddJob } from "./addJob";
 import { useAddSite } from "./AddSiteProvider";
+import { LocalFolderStep, OPEN_FOLDER, OPEN_FOLDER_SUB } from "../local";
 
-type Step = "welcome" | "signin" | "repository" | "setup" | "adding" | "found";
+type Step = "welcome" | "signin" | "repository" | "setup" | "adding" | "found" | "local";
 const DOT: Record<Step, number> = {
   welcome: -1,
   signin: 0,
@@ -17,6 +18,7 @@ const DOT: Record<Step, number> = {
   setup: 2,
   adding: 3,
   found: 3,
+  local: -1,
 };
 const GENERATORS = ["Hugo", "Zola", "Jekyll", "Astro", "Eleventy"];
 
@@ -97,6 +99,25 @@ export function AddSiteFlow({
       setStep("found");
     }
   }, [step, job.status, job.site]);
+  // What the add-site form asked for beyond the copy: the name (local sites) and the live
+  // address, then its icon. Best effort: the site is added either way.
+  const finish = async (site: SiteSummary, extra: { name?: string; liveUrl?: string }) => {
+    let out = site;
+    try {
+      if (extra.name && extra.name !== site.name) {
+        await bridge.setSiteName(site.id, extra.name);
+        out = { ...out, name: extra.name };
+      }
+      if (extra.liveUrl) {
+        await bridge.setLiveUrl(site.id, extra.liveUrl);
+        out = { ...out, liveUrl: extra.liveUrl };
+        out = await bridge.refreshSiteIcon(site.id).catch(() => out);
+      }
+    } catch {
+      // Settings > General can set these again.
+    }
+    return out;
+  };
   const add = async (v: SetupValues) => {
     if (!choice) return;
     setValues(v);
@@ -114,8 +135,9 @@ export function AddSiteFlow({
       choice.usedToken,
     );
     if (site) {
-      setAdded(site);
-      onAdded(site);
+      const done = await finish(site, { liveUrl: v.liveUrl });
+      setAdded(done);
+      onAdded(done);
       go("found");
     }
   };
@@ -216,6 +238,10 @@ export function AddSiteFlow({
                   Bitbucket or another host
                 </button>
               </div>
+              <button type="button" className="as-local" onClick={() => go("local")}>
+                <strong>{OPEN_FOLDER}</strong>
+                <small>{OPEN_FOLDER_SUB}</small>
+              </button>
               <p className="as-foot">
                 No server in between. The app talks to your git host directly, and your sign-in
                 stays in the system keychain.
@@ -243,11 +269,25 @@ export function AddSiteFlow({
               other={otherHost}
               onBack={back}
               onSwitchAccount={() => go("signin")}
+              onOpenFolder={() => go("local")}
               onChosen={(c) => {
                 setChoice(c);
                 setValues(undefined);
                 go("setup");
               }}
+            />
+          )}
+          {step === "local" && (
+            <LocalFolderStep
+              bridge={bridge}
+              onBack={() => go(github ? "repository" : "welcome")}
+              onAdded={(site, extra) =>
+                void finish(site, extra).then((done) => {
+                  setAdded(done);
+                  onAdded(done);
+                  go("found");
+                })
+              }
             />
           )}
           {step === "setup" && choice && (
@@ -290,7 +330,7 @@ export function AddSiteFlow({
                 onRemoved(added.id);
                 setAdded(null);
                 reset();
-                go("setup");
+                go(added.kind === "local" ? "local" : "setup");
               }}
             />
           )}

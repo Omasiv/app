@@ -8,8 +8,10 @@ import (
 )
 
 type SiteSummary struct {
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Icon is the live site's favicon as a data: URL, fetched on request; "" = none.
+	Icon     string    `json:"icon,omitempty"`
 	Host     string    `json:"host"`
 	RepoURL  string    `json:"repoUrl"`
 	Branch   string    `json:"branch"`
@@ -38,6 +40,20 @@ type SiteSummary struct {
 	DevtoAccount string `json:"devtoAccount,omitempty"`
 	// Root is the site's folder in the repository; "" = the whole repository.
 	Root string `json:"root,omitempty"`
+	// Kind is "" for a site the app cloned, SiteKindLocal for a folder the user already has.
+	Kind string `json:"kind,omitempty"`
+	// Folder (local sites) is the folder the user picked; RepoDir the repository it is in.
+	Folder  string `json:"folder,omitempty"`
+	RepoDir string `json:"repoDir,omitempty"`
+	// SignCommits (local sites): the shell signs the app's commits with the user's key.
+	SignCommits bool `json:"signCommits,omitempty"`
+	// LocalName and LocalEmail (local sites) are the repository's user.name and user.email
+	// as last probed: who commits are recorded as when no account is set.
+	LocalName  string `json:"localName,omitempty"`
+	LocalEmail string `json:"localEmail,omitempty"`
+	// Unavailable (local sites) says why the folder can't be used now (it was moved or
+	// deleted). Worked out when the app starts; "" = fine.
+	Unavailable string `json:"unavailable,omitempty"`
 	// SaveHistory is how a draft's saves that are not on the host yet are
 	// kept: "each" (the default) sends every save as its own commit, so a
 	// file's history is kept; "squash" sends one commit per sync. This device

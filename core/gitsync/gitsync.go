@@ -78,6 +78,8 @@ type Options struct {
 	// on this device until PushMain or a Publish sends them in one push
 	// (ADR 0062). Off, every CommitToMain pushes at once.
 	HoldMain bool
+	// Checkout makes the Repo work in a user's own checkout (a local site); nil = a clone.
+	Checkout *Checkout
 }
 
 // SetSquashSaves changes Options.SquashSaves for later saves. Call it under
@@ -132,12 +134,16 @@ type Change struct {
 type Repo struct {
 	r    *git.Repository
 	opts Options
+	// advanced maps a commit pushed to a checkout's branch to the one the shell put there
+	// (signed); used under the caller's lock, like the rest of Repo.
+	advanced map[plumbing.Hash]plumbing.Hash
 }
 
 func newRepo(r *git.Repository, opts Options) *Repo {
 	return &Repo{
-		r:    r,
-		opts: opts,
+		advanced: map[plumbing.Hash]plumbing.Hash{},
+		r:        r,
+		opts:     opts,
 	}
 }
 
@@ -212,7 +218,7 @@ func (r *Repo) Fetch(ctx context.Context) error {
 }
 
 func (r *Repo) tracking(branch string) (plumbing.Hash, error) {
-	ref, err := r.r.Reference(plumbing.NewRemoteReferenceName(remoteName, branch), true)
+	ref, err := r.r.Reference(r.trackingRef(branch), true)
 	if errors.Is(err, plumbing.ErrReferenceNotFound) {
 		return plumbing.ZeroHash, ErrNotFound
 	}

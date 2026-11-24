@@ -74,7 +74,7 @@ Not tested: actually opening the window (no display here) and macOS signing. Bot
 ## 2. Core rules (keep mobile cheap)
 
 1. **One coarse API** (`core/api`), JSON-serialisable in and out. Wails binds it directly; the Expo module will expose the same calls.
-2. **Worktree-less git everywhere.** Read files from the object DB, write commits by tree construction. Desktop gets an extra "open existing checkout" mode later (system git), but the default path is the mobile path.
+2. **Worktree-less git everywhere.** Read files from the object DB, write commits by tree construction. Desktop also opens a folder the user already has (local sites, ADR 0063): core still reads and builds commits, and system git only moves the branch. The default path is the mobile path.
 3. **No OS code in `core/`.** Secrets, file watching, notifications and dialogs are interfaces the shell implements.
 4. **No cgo in `core/`.** Keeps gomobile builds simple; CI enforces it with `CGO_ENABLED=0 go build ./core/...` plus the gomobile smoke job.
 5. **Long operations are async with progress events** (clone, sync, publish), cancellable.

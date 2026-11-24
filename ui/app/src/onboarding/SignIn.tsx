@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SignIn as Pending } from "@pressroom/bridge";
 
@@ -30,7 +31,6 @@ export function SignIn({
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
-  const [copied, setCopied] = useState(false);
   // The sign-in the user is waiting on; anything else that settles is ignored.
   const current = useRef("");
 
@@ -54,7 +54,6 @@ export function SignIn({
 
   const start = async () => {
     setError("");
-    setCopied(false);
     setStarting(true);
     try {
       const s = await bridge.startSignIn({ host });
@@ -100,9 +99,9 @@ export function SignIn({
     if (!pending) return;
     try {
       await navigator.clipboard.writeText(pending.userCode);
-      setCopied(true);
+      toast({ title: "Code copied", kind: "success" });
     } catch {
-      setCopied(false);
+      // Nothing to say: the code is on screen to type.
     }
   };
 
@@ -142,7 +141,7 @@ export function SignIn({
           </p>
           <div className="as-actions">
             <button type="button" onClick={copy}>
-              {copied ? "Copied" : "Copy code"} <kbd>⌘C</kbd>
+              Copy code <kbd>⌘C</kbd>
             </button>
             <button
               type="button"

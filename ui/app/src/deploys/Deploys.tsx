@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -73,7 +74,6 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
   const [open, setOpen] = useState("");
   const [logs, setLogs] = useState<Record<string, LogState>>({});
   const [wrap, setWrap] = useState(true);
-  const [copied, setCopied] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -119,10 +119,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
   };
   const copy = (id: string, log: DeployLog) => {
     void navigator.clipboard?.writeText(log.lines.join("\n")).then(
-      () => {
-        setCopied(id);
-        setTimeout(() => setCopied(""), 1500);
-      },
+      () => void toast({ title: "Log copied", kind: "success" }),
       () => undefined,
     );
   };
@@ -338,7 +335,7 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                           className="dp-btn"
                           onClick={() => copy(sel.id, loaded)}
                         >
-                          {copied === sel.id ? "Copied" : "Copy log"}
+                          Copy log
                         </button>
                       </>
                     )}

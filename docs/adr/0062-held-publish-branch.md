@@ -8,7 +8,7 @@
 
 Most sites build and deploy from the publish branch through CI (GitHub Actions, Cloudflare Pages, Netlify). Every direct write to that branch was pushed at once (`CommitToMain` → `pushLoop`): a direct save, a settings save, a media commit, a link written back after a cross-post. Each push started a build. Fixing typos in three posts and changing one SEO setting meant four builds, and only the last mattered. CI runs once per push, not per commit, so the fix is fewer pushes, chosen by the user.
 
-A "local checkout mode" (system git on a folder the user already has) was considered and dropped: avoiding the builds was the only need behind it, and it would add a second, desktop-only git path.
+A "local checkout mode" (system git on a folder the user already has) was considered and dropped here: avoiding the builds was the only need behind it. It was later built for a different need (ADR 0063).
 
 ## Decision
 

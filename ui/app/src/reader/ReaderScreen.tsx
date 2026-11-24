@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Dialog } from "@pressroom/components";
 import { Preview } from "@pressroom/editor";
@@ -113,13 +114,10 @@ export function ReaderScreen({
   const [adding, setAdding] = useState(false);
   const [managing, setManaging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<Note | null>(null);
-  // Notes are toasts: a good one goes by itself; a warning waits to be dismissed.
-  useEffect(() => {
-    if (note?.kind !== "ok") return;
-    const t = setTimeout(() => setNote(null), 4000);
-    return () => clearTimeout(t);
-  }, [note]);
+  // Notes are toasts (the app's one toast stack).
+  const setNote = (n: Note | null) => {
+    if (n) toast({ title: n.text, kind: n.kind === "ok" ? "success" : "warn" });
+  };
   // What's already in the Library, so Save shows it.
   // Read again whenever the Library may have changed: a post opened, the window back in front, or
   // a save from the quick-save popover (⌘⇧L) while the Reader stays open. It's a local read.
@@ -669,23 +667,6 @@ export function ReaderScreen({
           <Icon name="warn" />
           <span className="grow">{error}</span>
         </p>
-      )}
-      {note && (
-        <div
-          role="status"
-          className={`rd-note rd-toast ctl-notice ${note.kind === "ok" ? "info" : "warn"}`}
-        >
-          <Icon name={note.kind === "ok" ? "check" : "warn"} />
-          <span className="grow">{note.text}</span>
-          <button
-            type="button"
-            className="ctl-btn sm icon"
-            aria-label="Dismiss"
-            onClick={() => setNote(null)}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
       )}
     </>
   );
