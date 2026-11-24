@@ -7,7 +7,10 @@ import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 const openKeys = () => fireEvent.keyDown(document.body, { key: "k", code: "KeyK", ctrlKey: true });
 const input = () => screen.getByRole("combobox", { name: "Search or run a command" });
-const groups = () => screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
+const groups = () =>
+  within(screen.getByRole("listbox", { name: "Results" }))
+    .getAllByRole("group")
+    .map((g) => g.getAttribute("aria-label"));
 
 async function start() {
   const user = userEvent.setup();

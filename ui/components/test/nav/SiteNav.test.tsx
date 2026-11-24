@@ -27,9 +27,29 @@ describe("SpacesRow overflow", () => {
         onAdd={() => {}}
       />,
     );
-    const s = getComputedStyle(screen.getByRole("list", { name: "Spaces" }));
+    const s = getComputedStyle(screen.getByRole("list", { name: "Sites" }));
     expect(s.flexWrap).toBe("nowrap");
     expect(s.overflowX).toBe("auto");
+  });
+  it("puts Home, Library and Reader on their own row, and keeps Add outside the scrolling sites", () => {
+    renderThemed(
+      <SpacesRow
+        sites={[{ id: "a", name: "Alpha" }]}
+        onHome={() => {}}
+        onLibrary={() => {}}
+        onReader={() => {}}
+        onSite={() => {}}
+        onAdd={() => {}}
+      />,
+    );
+    const places = screen.getByRole("list", { name: "Places" });
+    for (const n of ["Home", "Library", "Reader"])
+      expect(places.contains(screen.getByRole("button", { name: n }))).toBe(true);
+    const sites = screen.getByRole("list", { name: "Sites" });
+    expect(sites.contains(screen.getByRole("button", { name: "Alpha" }))).toBe(true);
+    const add = screen.getByRole("button", { name: "Add site" });
+    expect(sites.contains(add)).toBe(false);
+    expect(screen.getByRole("group", { name: "Spaces" }).contains(add)).toBe(true);
   });
 });
 

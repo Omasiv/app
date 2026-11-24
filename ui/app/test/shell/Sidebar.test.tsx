@@ -63,7 +63,7 @@ function show(
 
 test("spaces row: Home, Library, then a tile per site; Library is a place, not a site section", async () => {
   const { onGo, user } = show();
-  const spaces = within(screen.getByRole("list", { name: "Spaces" }));
+  const spaces = within(screen.getByRole("group", { name: "Spaces" }));
   expect(spaces.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
     "Home",
     "Library",
@@ -158,7 +158,7 @@ test("in Settings the sidebar lists the sections in two groups and marks the ope
   expect(nav.getByText("2 accounts · 2 identities")).toBeTruthy();
   expect(nav.getByRole("button", { name: "Services" }).getAttribute("aria-current")).toBe("page");
   // Account settings belong to no site: no site tile is marked current.
-  const spaces = within(screen.getByRole("list", { name: "Spaces" }));
+  const spaces = within(screen.getByRole("group", { name: "Spaces" }));
   expect(
     spaces.queryAllByRole("button").filter((b) => b.getAttribute("aria-current")),
   ).toHaveLength(0);
@@ -190,7 +190,7 @@ test("on the Library the sidebar lists its filters, and picking one asks for tha
 test("the Reader is a space too: its tile opens it, and shows its repository under the feeds", async () => {
   const { onGo, user } = show();
   await user.click(
-    within(screen.getByRole("list", { name: "Spaces" })).getByRole("button", { name: "Reader" }),
+    within(screen.getByRole("group", { name: "Spaces" })).getByRole("button", { name: "Reader" }),
   );
   expect(onGo).toHaveBeenCalledWith({ kind: "reader" });
 });

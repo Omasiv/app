@@ -2,19 +2,23 @@ import { styled, Text, View } from "@tamagui/core";
 import { NavIcon } from "./NavIcon";
 import { SiteTile } from "./SiteTile";
 
-const Row = styled(View, {
+const List = styled(View, {
   name: "SpacesRow",
   render: "ul",
   flexDirection: "row",
-  // One line however many sites there are: it scrolls sideways instead of wrapping.
   flexWrap: "nowrap",
   alignItems: "center",
   gap: "1",
-  // Room for the current tile's ring, which overflow would clip; the negative margin keeps alignment.
-  margin: -4,
-  padding: 4,
+  margin: 0,
+  padding: 0,
   listStyleType: "none",
-  variants: { rail: { true: { flexDirection: "column", flexWrap: "nowrap" } } } as const,
+  variants: {
+    rail: { true: { flexDirection: "column" } },
+    // The places as one segmented track, each an equal share.
+    track: {
+      true: { gap: 2, padding: 3, borderRadius: 12, backgroundColor: "$sunk" },
+    },
+  } as const,
 });
 
 const Space = styled(View, {
@@ -29,6 +33,7 @@ const Space = styled(View, {
   backgroundColor: "transparent",
   cursor: "pointer",
   variants: {
+    segment: { true: { width: "100%", height: 28, borderRadius: 9 } },
     current: { true: { boxShadow: "0 0 0 2px var(--glass), 0 0 0 4px var(--accent)" } },
     // Home and the Library are places, not sites: the current one is filled.
     filled: { true: { backgroundColor: "$accent" } },
@@ -50,16 +55,6 @@ const Count = styled(Text, {
   lineHeight: 15,
   color: "$win",
   backgroundColor: "$text",
-});
-
-const Divider = styled(View, {
-  width: 1,
-  height: 20,
-  backgroundColor: "$line",
-  marginHorizontal: 2,
-  variants: {
-    rail: { true: { width: 26, height: 1, marginHorizontal: 0, marginVertical: 4 } },
-  } as const,
 });
 
 export interface SpaceSite {
@@ -103,7 +98,7 @@ const label = (s: SpaceSite) =>
     .filter(Boolean)
     .join(", ");
 
-/** Home, then a tile per site (current ringed, drafts counted, conflicts dotted), then Add. */
+/** Two rows: Home, Library and Reader; then a tile per site (current ringed, drafts counted, conflicts dotted) and Add, pinned. */
 export function SpacesRow({
   sites,
   currentId,
@@ -119,85 +114,117 @@ export function SpacesRow({
 }: SpacesRowProps) {
   const atSite = (id: string) =>
     id === currentId && !homeCurrent && !libraryCurrent && !readerCurrent;
+  // Room for the current tile's ring, which a scrolling list would clip.
+  const ring = { padding: 4, margin: -4 };
   return (
-    <Row
+    <View
+      role="group"
       aria-label="Spaces"
-      rail={!!rail}
-      style={
-        rail
-          ? { overflowY: "auto", scrollbarWidth: "none" }
-          : { overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain" }
-      }
+      gap="2"
+      style={rail ? { overflowY: "auto", scrollbarWidth: "none", ...ring } : undefined}
     >
-      <View render="li">
-        <Space
-          render={<button type="button" />}
-          filled={!!homeCurrent}
-          onPress={onHome}
-          aria-label="Home"
-          aria-current={homeCurrent ? "page" : undefined}
-        >
-          <Text color={homeCurrent ? "$accentInk" : "$muted"}>
-            <NavIcon name="home" />
-          </Text>
-        </Space>
-      </View>
-      <View render="li">
-        <Space
-          render={<button type="button" />}
-          filled={!!libraryCurrent}
-          onPress={onLibrary}
-          aria-label="Library"
-          aria-current={libraryCurrent ? "page" : undefined}
-        >
-          <Text color={libraryCurrent ? "$accentInk" : "$muted"}>
-            <NavIcon name="library" />
-          </Text>
-        </Space>
-      </View>
-      {onReader && (
-        <View render="li">
+      <List aria-label="Places" rail={!!rail} track={!rail}>
+        <View render="li" flex={rail ? undefined : 1}>
           <Space
             render={<button type="button" />}
-            filled={!!readerCurrent}
-            onPress={onReader}
-            aria-label="Reader"
-            aria-current={readerCurrent ? "page" : undefined}
+            segment={!rail}
+            filled={!!homeCurrent}
+            onPress={onHome}
+            aria-label="Home"
+            aria-current={homeCurrent ? "page" : undefined}
           >
-            <Text color={readerCurrent ? "$accentInk" : "$muted"}>
-              <NavIcon name="feed" />
+            <Text color={homeCurrent ? "$accentInk" : "$muted"}>
+              <NavIcon name="home" />
             </Text>
           </Space>
         </View>
-      )}
-      <Divider render="li" aria-hidden rail={!!rail} />
-      {sites.map((s) => (
-        <View render="li" key={s.id}>
+        <View render="li" flex={rail ? undefined : 1}>
           <Space
-            render={<button type="button" title={s.status ? `${s.name} · ${s.status}` : s.name} />}
-            current={atSite(s.id)}
-            onPress={() => onSite(s.id)}
-            aria-label={label(s)}
-            aria-current={atSite(s.id) ? "page" : undefined}
+            render={<button type="button" />}
+            segment={!rail}
+            filled={!!libraryCurrent}
+            onPress={onLibrary}
+            aria-label="Library"
+            aria-current={libraryCurrent ? "page" : undefined}
           >
-            <SiteTile
-              name={s.name}
-              icon={s.icon}
-              conflict={!!s.conflicts}
-              busy={s.cloning}
-              dim={s.cloning}
-            />
-            {!!s.drafts && <Count aria-hidden>{s.drafts}</Count>}
+            <Text color={libraryCurrent ? "$accentInk" : "$muted"}>
+              <NavIcon name="library" />
+            </Text>
           </Space>
         </View>
-      ))}
-      <View render="li">
-        <Space render={<button type="button" />} onPress={onAdd} aria-label="Add site">
-          <Text color="$muted">
-            <NavIcon name="plus" />
-          </Text>
-        </Space>
+        {onReader && (
+          <View render="li" flex={rail ? undefined : 1}>
+            <Space
+              render={<button type="button" />}
+              segment={!rail}
+              filled={!!readerCurrent}
+              onPress={onReader}
+              aria-label="Reader"
+              aria-current={readerCurrent ? "page" : undefined}
+            >
+              <Text color={readerCurrent ? "$accentInk" : "$muted"}>
+                <NavIcon name="feed" />
+              </Text>
+            </Space>
+          </View>
+        )}
+      </List>
+      <View
+        flexDirection={rail ? "column" : "row"}
+        alignItems="center"
+        gap="1"
+        borderTopWidth={rail ? 1 : 0}
+        borderColor="$line"
+        paddingTop={rail ? "1" : 0}
+      >
+        {/* The sites scroll sideways as they grow; Add stays pinned after them. */}
+        <List
+          aria-label="Sites"
+          rail={!!rail}
+          flexShrink={1}
+          minWidth={0}
+          style={
+            rail
+              ? undefined
+              : {
+                  overflowX: "auto",
+                  scrollbarWidth: "none",
+                  overscrollBehaviorX: "contain",
+                  ...ring,
+                }
+          }
+        >
+          {sites.map((s) => (
+            <View render="li" key={s.id}>
+              <Space
+                render={
+                  <button type="button" title={s.status ? `${s.name} · ${s.status}` : s.name} />
+                }
+                current={atSite(s.id)}
+                onPress={() => onSite(s.id)}
+                aria-label={label(s)}
+                aria-current={atSite(s.id) ? "page" : undefined}
+              >
+                <SiteTile
+                  name={s.name}
+                  icon={s.icon}
+                  conflict={!!s.conflicts}
+                  busy={s.cloning}
+                  dim={s.cloning}
+                />
+                {!!s.drafts && <Count aria-hidden>{s.drafts}</Count>}
+              </Space>
+            </View>
+          ))}
+        </List>
+        <View>
+          <Space render={<button type="button" />} onPress={onAdd} aria-label="Add site">
+            <Text color="$muted">
+              <NavIcon name="plus" />
+            </Text>
+          </Space>
+        </View>
       </View>
-    </Row>
+    </View>
   );
 }
