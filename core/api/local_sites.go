@@ -220,6 +220,15 @@ func (s *Service) AddLocalSite(
 
 // updateLocal changes a local site's record and forgets its open repo, so the next use reopens it.
 func (s *Service) updateLocal(siteID string, fn func(*SiteSummary) error) (SiteSummary, error) {
+	// Wait for work on the open repo to finish, then retire it: work already holding it bails
+	// out, and the next call opens one with the new settings (sr.mu before s.mu, as elsewhere).
+	s.mu.Lock()
+	sr := s.repos[siteID]
+	s.mu.Unlock()
+	if sr != nil {
+		sr.mu.Lock()
+		defer sr.mu.Unlock()
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	site, ok := s.sites[siteID]
@@ -234,6 +243,9 @@ func (s *Service) updateLocal(siteID string, fn func(*SiteSummary) error) (SiteS
 	if err := saveSites(s.dataDir, s.sites); err != nil {
 		s.sites[siteID] = old
 		return SiteSummary{}, err
+	}
+	if cur := s.repos[siteID]; cur != nil && cur == sr {
+		sr.removed = true
 	}
 	delete(s.repos, siteID)
 	return site, nil

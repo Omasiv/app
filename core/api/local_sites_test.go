@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	git "github.com/go-git/go-git/v6"
 	"github.com/go-git/go-git/v6/plumbing"
@@ -327,4 +328,42 @@ func TestLocalSiteFolderGone(t *testing.T) {
 	if _, err := s2.ListEntries(site.ID, "posts"); err != nil {
 		t.Fatalf("ListEntries after relocating: %v", err)
 	}
+}
+
+func TestRemoveLocalSiteFolderGoneWhileOpen(t *testing.T) {
+	s, site, _, dir := localSite(t)
+	if _, err := s.ListEntries(site.ID, "posts"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RemoveSite(site.ID); err != nil {
+		t.Fatalf("RemoveSite: %v", err)
+	}
+}
+
+func TestLocalSiteChangeWaitsForRunningWork(t *testing.T) {
+	s, site, _, _ := localSite(t)
+	sr, err := s.openRepo(site.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sr.mu.Lock() // a publish is running
+	done := make(chan error, 1)
+	go func() { done <- s.SetSiteSignCommits(site.ID, true) }()
+	select {
+	case <-done:
+		sr.mu.Unlock()
+		t.Fatal("the setting changed while work on the old repo was running")
+	case <-time.After(100 * time.Millisecond):
+	}
+	sr.mu.Unlock()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if sr.mu.Lock(); !sr.removed {
+		t.Fatal("the old repo was not retired")
+	}
+	sr.mu.Unlock()
 }

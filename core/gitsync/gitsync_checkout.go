@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	git "github.com/go-git/go-git/v6"
+	"github.com/go-git/go-git/v6/plumbing"
 )
 
 // ErrBranchMoved: the user's branch moved since the repo read it (they committed meanwhile).
@@ -56,11 +57,14 @@ func (r *Repo) pushCheckout(ctx context.Context, refs []pushRef) error {
 			rest = append(rest, p)
 			continue
 		}
-		if _, err := r.opts.Checkout.Advance.Advance(
+		rev, err := r.opts.Checkout.Advance.Advance(
 			ctx, p.branch, p.old.String(), p.new.String(),
-		); err != nil {
+		)
+		if err != nil {
 			return err
 		}
+		// The shell may have re-made the commit (signed): that one is on the branch.
+		r.advanced[p.new] = plumbing.NewHash(rev)
 	}
 	return r.pushLocal(rest)
 }

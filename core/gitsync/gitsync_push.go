@@ -49,6 +49,10 @@ func (r *Repo) pushLoopRaw(
 			return "", err
 		}
 		if lastErr = r.push(ctx, refs); lastErr == nil {
+			if a, ok := r.advanced[c]; ok && !a.IsZero() {
+				delete(r.advanced, c)
+				return a.String(), nil
+			}
 			return c.String(), nil
 		}
 		if ctx.Err() != nil {

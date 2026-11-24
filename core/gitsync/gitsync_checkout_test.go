@@ -174,8 +174,12 @@ func TestCheckoutUsesReturnedRev(t *testing.T) {
 		return signed
 	}
 	rev := saveCheckoutDraft(t, r, "content/posts/b.md", "# B\n")
-	if _, err := r.Publish(context.Background(), "posts/b", rev, "Publish b", who("me")); err != nil {
+	pub, err := r.Publish(context.Background(), "posts/b", rev, "Publish b", who("me"))
+	if err != nil {
 		t.Fatalf("Publish: %v", err)
+	}
+	if pub != signed {
+		t.Fatalf("Publish returned %s, want the commit on the branch %s", pub, signed)
 	}
 	if got := mustRev(t)(r.MainRev()); got != signed {
 		t.Fatalf("MainRev = %s, want the shell's commit %s", got, signed)
