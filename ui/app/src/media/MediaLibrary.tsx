@@ -509,13 +509,23 @@ export function MediaLibrary({
                     ? "Sorted descending, switch to ascending"
                     : "Sorted ascending, switch to descending"
                 }
-                pressed={desc}
+                size="small"
                 onPress={() => setDesc(!desc)}
               >
                 <svg
                   viewBox="0 0 24 24"
+                  width="14"
+                  height="14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   aria-hidden="true"
-                  style={{ transform: desc ? "scaleY(-1)" : undefined }}
+                  style={{
+                    transform: desc ? "scaleY(-1)" : undefined,
+                    transition: "transform 160ms ease",
+                  }}
                 >
                   <path d="M12 19V5M6 11l6-6 6 6" />
                 </svg>

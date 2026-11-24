@@ -29,6 +29,10 @@ const Track = styled(View, {
 
 const Pill = styled(View, {
   name: "SegmentedPill",
+  // Icon, label and count on one line.
+  flexDirection: "row",
+  gap: 4,
+  whiteSpace: "nowrap",
   height: 24,
   paddingHorizontal: "2.5",
   borderRadius: "round",

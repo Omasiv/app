@@ -132,6 +132,23 @@ describe("Segmented compact", () => {
   });
 });
 
+describe("Segmented suffix", () => {
+  it("puts a count beside its label on one line, not under it", () => {
+    renderThemed(
+      <Segmented
+        compact
+        label="Kind"
+        value="all"
+        onChange={() => {}}
+        options={[{ value: "all", label: "All", suffix: 9 }]}
+      />,
+    );
+    const s = getComputedStyle(screen.getByRole("radio", { name: "All" }));
+    expect(s.flexDirection).toBe("row");
+    expect(s.whiteSpace).toBe("nowrap");
+  });
+});
+
 describe("Segmented icon-only options", () => {
   it("show just the icon, still named by the label, with the label on hover", () => {
     renderThemed(

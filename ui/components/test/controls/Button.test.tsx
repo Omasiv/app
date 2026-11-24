@@ -67,3 +67,16 @@ describe("Button", () => {
     expect(css(screen.getByText("Open the commit"), "color")).toBe(colors.light.accent);
   });
 });
+
+describe("Button icon colour", () => {
+  it("draws the icon in the label's colour, so a primary button's icon has full contrast", () => {
+    renderThemed(
+      <Button variant="primary" icon={<svg data-testid="ic" aria-hidden="true" />}>
+        Add media
+      </Button>,
+    );
+    const label = screen.getByText("Add media");
+    const icon = screen.getByTestId("ic").parentElement!;
+    expect(css(icon, "color")).toBe(css(label, "color"));
+  });
+});
