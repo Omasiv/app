@@ -585,3 +585,97 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ===== Flat page =====
+   The builds sit on the page between hairlines; the open build's log is a pane with one hairline
+   on its left, not a second box. */
+.dp-module {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.dp-list {
+  padding: 0;
+}
+.dp-list > li {
+  border-top-color: var(--hair);
+}
+/* A hovered or open row's hairlines step aside so its fill keeps rounded corners. */
+.dp-list > li:has(.dp-row:hover),
+.dp-list > li:has(.dp-row:hover) + li,
+.dp-list > li:has(.dp-row[aria-current="true"]),
+.dp-list > li:has(.dp-row[aria-current="true"]) + li {
+  border-top-color: transparent;
+}
+.dp-split-on {
+  gap: 0;
+}
+.dp-split-on .dp-list {
+  padding-right: 10px;
+}
+.dp-pane.dp-module {
+  padding: 4px 4px 4px 16px;
+  border-left: 1px solid var(--hair);
+}
+.dp-center {
+  border-top: 1px solid var(--hair);
+}
+
+/* ===== Builds beside a log: a compact list =====
+   The state shrinks to its icon, the title gets the room, and the details stay on one line. */
+.dp-split-on .dp-row {
+  grid-template-columns: 24px minmax(0, 1fr) 16px;
+  gap: 4px 10px;
+  padding: 10px 8px;
+}
+.dp-split-on .dp-list .dp-st {
+  width: 22px;
+  padding: 0;
+  justify-content: center;
+}
+.dp-split-on .dp-list .dp-w {
+  display: none;
+}
+.dp-split-on .dp-list .dp-msg b {
+  font-size: 13px;
+  font-weight: 500;
+}
+.dp-split-on .dp-list .dp-meta {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.dp-split-on .dp-list .dp-meta > * {
+  flex: none;
+}
+.dp-split-on .dp-list .dp-tm {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The open build is a quiet fill, pinned at the edge of the list when it is scrolled past. */
+.dp-list > li.dp-sel {
+  box-shadow: 0 0 0 1px var(--hair);
+}
+.dp-list > li.dp-sel .dp-row {
+  background: var(--sunk);
+}
+.dp-list > li.dp-sel .dp-row .dp-msg b {
+  font-weight: 600;
+}
+
+/* A toggle shows its state: the word beside its name, brighter when on. */
+.dp-toggle-state {
+  margin-left: 6px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+button[aria-pressed="true"] .dp-toggle-state {
+  color: var(--accent);
+  border-left-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}

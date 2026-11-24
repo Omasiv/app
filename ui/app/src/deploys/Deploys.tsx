@@ -1,4 +1,4 @@
-import { Button, IconButton, toast } from "@pressroom/components";
+import { Button, Chip, IconButton, toast } from "@pressroom/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -311,9 +311,10 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                     {loaded && loaded.lines.length > 0 && (
                       <>
                         {err && <Button onPress={jump}>Jump to error</Button>}
-                        <Button aria-pressed={wrap} onPress={() => setWrap(!wrap)}>
+                        <Chip pressed={wrap} onPress={() => setWrap(!wrap)}>
                           Wrap lines
-                        </Button>
+                          <span className="dp-toggle-state">{wrap ? "On" : "Off"}</span>
+                        </Chip>
                         <Button onPress={() => copy(sel.id, loaded)}>Copy log</Button>
                       </>
                     )}
