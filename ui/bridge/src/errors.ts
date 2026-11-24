@@ -48,7 +48,10 @@ export function isOffline(err: unknown): boolean {
 
 /** An error's message for people: without the conflict, media or offline tag. */
 export function errorText(err: unknown): string {
-  return (err instanceof Error ? err.message : String(err))
+  const raw = err instanceof Error ? err.message : String(err);
+  const local = localErrorText(raw);
+  if (local) return local;
+  return raw
     .replace(conflictTag, "")
     .replace(unboundTag, "")
     .replace(addTag, "")
@@ -58,4 +61,16 @@ export function errorText(err: unknown): string {
 /** True if err is the core's "no library set up". */
 export function isNoLibrary(err: unknown): boolean {
   return (err instanceof Error ? err.message : String(err)).includes("no library set up");
+}
+
+/** The core's local-site errors (ADR 0063), said in plain words; "" for any other error. */
+function localErrorText(msg: string): string {
+  const dirty = /uncommitted changes in: (.+)$/m.exec(msg);
+  if (dirty)
+    return `These files have changes you haven't committed: ${dirty[1]}. Commit or stash them, then publish again.`;
+  if (msg.includes("a rebase or merge is in progress in the folder"))
+    return "Finish the rebase or merge in your folder, then publish again.";
+  const gone = /([^\s:]+): api: the site's branch is no longer in the repository/.exec(msg);
+  if (gone) return `The branch ${gone[1]} isn't in this repository any more. Pick a branch.`;
+  return "";
 }

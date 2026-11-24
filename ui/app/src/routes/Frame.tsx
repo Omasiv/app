@@ -17,6 +17,7 @@ import { ReaderSourcesProvider } from "../reader/sources";
 import { useShell } from "../shell/ShellContext";
 import { useCommands } from "@pressroom/commands";
 import { HeldDialog, HeldPill, useHeld } from "../held";
+import { LocalDock } from "../local";
 import { useOnline } from "../sync/useOnline";
 
 /** The window around every Home and site page: sidebar, header, the page, and the leave-unsaved prompt. */
@@ -49,6 +50,9 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
   const mode: FrameMode | "settings" =
     c.screen.kind === "settings" && isAccountTab(c.screen.tab) ? "settings" : layout;
   const crumbs = useCrumbs(mode === "settings" ? "home" : mode);
+  // A local site has nothing to sync or push: the dock says where its folder is.
+  const localSite =
+    mode === "site" ? c.sites.find((x) => x.id === c.siteId && x.kind === "local") : undefined;
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const [infoSlot, setInfoSlot] = useState<HTMLElement | null>(null);
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
@@ -114,7 +118,13 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
               }}
               onGo={c.go}
               onAddSite={() => addSite?.open()}
-              status={<SyncDock status={c.status} held={mode === "site" && !!c.siteId} />}
+              status={
+                localSite ? (
+                  <LocalDock site={localSite} />
+                ) : (
+                  <SyncDock status={c.status} held={mode === "site" && !!c.siteId} />
+                )
+              }
               onToggle={c.toggleSidebar}
             />
             <div className="pr-pane">

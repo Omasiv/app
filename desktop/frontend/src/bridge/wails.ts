@@ -82,7 +82,7 @@ import {
   type SEOStatus as BoundSEOStatus,
 } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import type { Part as BoundSEOPart } from "../../bindings/github.com/webxsid/pressroom/core/feed";
-import { Browser, Events, Window } from "@wailsio/runtime";
+import { Browser, Dialogs, Events, Window } from "@wailsio/runtime";
 import { Service } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import { MoveEntry as BoundMoveEntry } from "../../bindings/github.com/webxsid/pressroom/core/api";
 import {
@@ -930,6 +930,16 @@ export const wailsBridge: Bridge = {
   listSites: async () => (await Service.ListSites()).map(toSite),
   addSite: async (repoUrl, branch, accountId, root) =>
     toSite(await Service.AddSite(repoUrl, branch, accountId ?? "", root ?? "")),
+  pickFolder: async () => {
+    const dir = await Dialogs.OpenFile({
+      CanChooseDirectories: true,
+      CanChooseFiles: false,
+      CanCreateDirectories: false,
+      Title: "Open a folder",
+      ButtonText: "Open",
+    });
+    return dir || null;
+  },
   probeLocalFolder: async (folder) => {
     const f = await Service.ProbeLocalFolder(folder);
     return {

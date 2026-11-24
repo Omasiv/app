@@ -182,6 +182,8 @@ export interface Bridge {
    */
   /** root: the site's folder in the repository (monorepos); absent = the whole repository. */
   addSite(repoUrl: string, branch: string, accountId?: string, root?: string): Promise<SiteSummary>;
+  /** Asks the person to choose a folder on this computer; null when they cancel. */
+  pickFolder(): Promise<string | null>;
   /** Describes the repository that holds a folder on this computer (local sites). */
   probeLocalFolder(folder: string): Promise<LocalFolder>;
   /** Adds a folder the user already has as a site; branch "" = the one checked out. */

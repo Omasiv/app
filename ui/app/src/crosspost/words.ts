@@ -109,6 +109,16 @@ export function statusOf(d: CrossDest, x: StatusExtra = {}): Status {
       reason: `${d.name} is set to Always. It posts when you publish.`,
       secondary: { id: "skip", label: "Skip" },
     };
+  if (d.liveOnPush)
+    return {
+      key: "none",
+      word: "Not posted",
+      mark: "",
+      tone: "off",
+      reason: "Not live until you push. Post when it is.",
+      action: { id: "post", label: `Post to ${d.name}…` },
+      secondary: { id: "skip", label: "Skip" },
+    };
   return {
     key: "none",
     word: "Not posted",

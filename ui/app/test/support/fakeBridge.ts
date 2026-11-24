@@ -4,6 +4,7 @@
 // an entry read from the publish branch has the branch's revision as its base
 // (any commit to it changes every entry's base); conflicts compare the file.
 import type {
+  LocalFolder,
   HNThread,
   Highlight,
   ReaderFilters,
@@ -91,6 +92,10 @@ export interface FakeSeed {
   sites?: SiteSummary[];
   /** probeLocalFolder reports commit.gpgsign on. */
   localSigning?: boolean;
+  /** What probeLocalFolder adds to its usual answer (e.g. shallow: true). */
+  localProbe?: Partial<LocalFolder>;
+  /** What pickFolder returns; absent = null (cancelled). */
+  pickedFolder?: string | null;
   accounts?: Account[];
   storage?: StorageIdentity[];
   atproto?: AtprotoIdentity[];
@@ -3206,6 +3211,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       savedItem(id);
       saved = saved.filter((x) => x.id !== id);
     },
+    pickFolder: async () => seed.pickedFolder ?? null,
     probeLocalFolder: async (folder) => {
       if (!folder.startsWith("/")) throw new Error(`api: ${folder} is not in a git repository`);
       return {
@@ -3221,6 +3227,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         signing: localSigning,
         name: "Me",
         email: "me@example.com",
+        ...seed.localProbe,
       };
     },
     addLocalSite: async (folder, branch, signCommits) => {

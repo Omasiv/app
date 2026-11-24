@@ -3,6 +3,7 @@ import { errorText, type Account, type Bridge, type SiteSummary } from "@pressro
 import { LiveAddress } from "./DeployCheck";
 import { SaveHistory } from "./SaveHistory";
 import { Card, Chip, Note, Row, Sec } from "./ss";
+import { LocalSiteSection } from "../local";
 
 /** Settings > General: where this site lives, who syncs it, its live address and save history, and removing it. */
 export function SiteSettings({
@@ -36,17 +37,21 @@ export function SiteSettings({
   const account = accounts.find((a) => a.id === site.accountId);
   return (
     <>
-      <Sec title="Repository" desc="Where this site lives. Set when the site was added.">
-        <Card>
-          <Row k="Repository" action={<Chip>Read only</Chip>}>
-            <span className="ss-mono">{site.repoUrl}</span>
-          </Row>
-          <Row k="Branch">
-            <span className="ss-mono">{site.branch}</span>
-          </Row>
-          <Row k="Folder">{site.root ? <code>{site.root}</code> : "Whole repository"}</Row>
-        </Card>
-      </Sec>
+      {site.kind === "local" ? (
+        <LocalSiteSection bridge={bridge} site={site} onChanged={onChanged} />
+      ) : (
+        <Sec title="Repository" desc="Where this site lives. Set when the site was added.">
+          <Card>
+            <Row k="Repository" action={<Chip>Read only</Chip>}>
+              <span className="ss-mono">{site.repoUrl}</span>
+            </Row>
+            <Row k="Branch">
+              <span className="ss-mono">{site.branch}</span>
+            </Row>
+            <Row k="Folder">{site.root ? <code>{site.root}</code> : "Whole repository"}</Row>
+          </Card>
+        </Sec>
+      )}
       <Sec title="Git identity" desc="The account used to sync and publish this site.">
         <Card>
           {account ? (
@@ -55,13 +60,17 @@ export function SiteSettings({
             </Row>
           ) : (
             <Row>
-              <span className="pr-muted">No sign-in: a public or local repository.</span>
+              <span className="pr-muted">
+                {site.kind === "local"
+                  ? "No sign-in: commits use your repository's own name and email."
+                  : "No sign-in: a public or local repository."}
+              </span>
             </Row>
           )}
         </Card>
       </Sec>
       <LiveAddress bridge={bridge} site={site} onChanged={onChanged} />
-      <SaveHistory bridge={bridge} site={site} onChanged={onChanged} />
+      {site.kind !== "local" && <SaveHistory bridge={bridge} site={site} onChanged={onChanged} />}
       <Sec title="Remove this site" desc="Forget it on this device.">
         <Card danger>
           <Row
