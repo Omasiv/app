@@ -40,6 +40,23 @@ describe("theme tokens", () => {
     }
   });
 
+  it("is one surface: the window is the panel colour, and the page casts no shadow", () => {
+    for (const s of ["light", "dark"] as const) {
+      expect(colors[s].win).toBe(colors[s].panel);
+      expect(cssVariables(s)).toContain("--shadow: none;");
+    }
+  });
+
+  it("keeps the frosted pills' tint on the old window colour", () => {
+    expect(colors.light.frost).toBe("#ecebe8");
+    expect(colors.dark.frost).toBe("#121211");
+    expect(stylesheets().join("\n")).toMatch(/--pblur-tint:[^;]*var\(--frost\)/);
+  });
+
+  it("leaves floating layers their shadow", () => {
+    expect(cssVariables("dark")).toContain("--float: 0 2px 6px");
+  });
+
   it("defines every CSS variable the stylesheets use", () => {
     for (const scheme of ["light", "dark"] as const) {
       const css = cssVariables(scheme);

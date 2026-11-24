@@ -3,7 +3,7 @@
    per edge: a light blur over the whole band and a heavy one only at its edge, each masked so the
    strength ramps up. Used by the header. */
 :root {
-  --pblur-tint: color-mix(in srgb, var(--win) 45%, transparent);
+  --pblur-tint: color-mix(in srgb, var(--frost) 45%, transparent);
 }
 
 /* 1. The sidebar dock: when the settings view hides the account button and nothing else is in it,

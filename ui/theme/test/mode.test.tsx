@@ -139,7 +139,7 @@ describe("ThemeProvider", () => {
       </ThemeProvider>,
     );
     const style = document.head.querySelector("style[data-pr-theme]");
-    expect(style?.textContent).toContain("--color-bg: #121211;");
+    expect(style?.textContent).toContain("--color-bg: #1d1d1c;");
   });
   it("clears data-theme when it unmounts", () => {
     mockDark(false);
