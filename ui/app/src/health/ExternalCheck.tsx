@@ -81,7 +81,15 @@ export function ExternalCheck({ bridge, siteId, onFinished }: ExternalCheckProps
         disabled={status.running || !online}
         onPress={() => void start()}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4" />
         </svg>
       </IconButton>

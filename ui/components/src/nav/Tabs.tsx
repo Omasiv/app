@@ -118,7 +118,7 @@ export function Tabs<T extends string>({
   const pill = surface === "pill";
   const inset = pill ? 3 : 2;
   const tabHeight = surface === "pill" ? 28 : 24;
-  const { ref, ind, animate, edge, step } = useTabsLayout(value);
+  const { ref, ind, animate, edge, step } = useTabsLayout(value, tabs.length);
   const tabId = (v: string) => `${id}-tab-${v}`;
   const move = (from: T, dir: 1 | -1) => {
     const at = tabs.findIndex((t) => t.value === from);
@@ -158,10 +158,13 @@ export function Tabs<T extends string>({
             style={{
               top: inset,
               bottom: inset,
-              transform: `translateX(${ind.x}px)`,
+              // Position and size are plain layout properties moving on one easing, so the left and
+              // right edges travel together. (A transform here was skipped by the style layer, so
+              // the width stretched and then the pill jumped.)
+              left: ind.x,
               width: ind.w,
               transition: animate
-                ? "transform 260ms cubic-bezier(0.3, 0.8, 0.25, 1), width 260ms cubic-bezier(0.3, 0.8, 0.25, 1)"
+                ? "left 260ms cubic-bezier(0.3, 0.8, 0.25, 1), width 260ms cubic-bezier(0.3, 0.8, 0.25, 1)"
                 : undefined,
             }}
           />
@@ -194,8 +197,12 @@ export function Tabs<T extends string>({
               <Text
                 fontFamily="body"
                 fontSize="label"
-                fontWeight={on ? "600" : "500"}
+                // One weight for every tab: a bold selected tab is wider than it was a moment ago, so
+                // the tabs beside it shift while the highlight is still on its way.
+                fontWeight="500"
                 color={on ? (pill ? "$accent" : "$text") : "$muted"}
+                // The colour follows the highlight in, not ahead of it.
+                style={{ transition: "color 220ms ease" }}
               >
                 {t.label}
               </Text>

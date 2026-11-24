@@ -1,0 +1,58 @@
+/* Health on the flat page: the summary is a strip of figures between hairlines, each group of
+   issues sits on the page under a quiet heading, and rows are told apart by hairlines. The page
+   runs up under the header like the other lists. (Loaded after site-tools.css, which it refines.) */
+.pr-pane > .pr-main:has(> .pr-health) {
+  padding-top: 0;
+}
+.pr-health {
+  padding-top: calc(56px + 8px);
+}
+
+/* The summary: figures in a row, a rule under the one being shown. */
+.pr-hl-sum {
+  gap: 0;
+  border-bottom: 1px solid var(--hair);
+}
+.pr-hl-tile,
+.pr-hl-tile:hover {
+  padding: 10px 16px 12px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.pr-hl-tile:hover span {
+  color: var(--text);
+}
+.pr-hl-tile[aria-pressed="true"] {
+  border-bottom-color: var(--accent);
+  box-shadow: none;
+}
+
+/* Issue groups and lists: no boxes, hairlines between the rows. */
+.pr-hl-group,
+.pr-hl-list.pr-module {
+  margin-bottom: 20px;
+  overflow: visible;
+}
+.pr-hl-head {
+  padding: 14px 8px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+}
+.pr-hl-list,
+.pr-hl-list.pr-module {
+  padding: 0;
+}
+.pr-hl-row {
+  border-radius: 8px;
+}
+.pr-hl-row + .pr-hl-row {
+  border-top: 1px solid var(--hair);
+}
+.pr-hl-row:hover,
+.pr-hl-row:hover + .pr-hl-row {
+  border-top-color: transparent;
+}

@@ -8,7 +8,7 @@ const reduced = () =>
  * Measures a tablist: where the chosen tab sits (for the highlight behind it), whether more
  * tabs lie past either edge, and keeps the chosen tab in view. `choice` changes with the tab.
  */
-export function useTabsLayout(choice: string) {
+export function useTabsLayout(choice: string, tabCount = 0) {
   const ref = useRef<HTMLElement | null>(null);
   const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
   // The highlight slides only after its first placement, so it doesn't sweep in from the edge.
@@ -42,11 +42,16 @@ export function useTabsLayout(choice: string) {
     el.addEventListener("scroll", measure, { passive: true });
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     ro?.observe(el);
+    // A tab grows when its count arrives or its label turns bold; the track may not change size
+    // with it, so each tab is watched too and the highlight follows.
+    el.querySelectorAll('[role="tab"]').forEach((t) => ro?.observe(t));
+    // Text widths settle once the fonts are in.
+    void document.fonts?.ready.then(measure);
     return () => {
       el.removeEventListener("scroll", measure);
       ro?.disconnect();
     };
-  }, [measure]);
+  }, [measure, tabCount]);
 
   // Keep the chosen tab in view when it changes.
   useEffect(() => {
