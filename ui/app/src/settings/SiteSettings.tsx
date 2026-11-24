@@ -93,6 +93,12 @@ export function SiteSettings({
       {removing && (
         <div role="alertdialog" aria-labelledby="pr-remove-site-title" className="pr-dialog">
           <p id="pr-remove-site-title">Remove {site.name} from this device?</p>
+          {site.kind === "local" && (
+            <p>
+              Your folder and its branches stay as they are. Drafts you haven't published are
+              deleted.
+            </p>
+          )}
           {unpushed > 0 && (
             <p>
               {`${unpushed} ${unpushed === 1 ? "change hasn't" : "changes haven't"} been pushed to your site and will be lost.`}

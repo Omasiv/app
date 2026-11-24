@@ -19,6 +19,9 @@ type LocalGit interface {
 	// updates the working folder. It returns the commit the branch now points at.
 	// Errors: *LocalDirtyError, *LocalBranchElsewhereError, ErrLocalBranchMoved, ErrLocalBusy.
 	Advance(ctx context.Context, req AdvanceRequest) (string, error)
+	// DropRefs deletes every ref under prefix (the site's own refs when it is removed), with
+	// git's own locking so a fetch or gc running at the same time is safe.
+	DropRefs(ctx context.Context, repoDir, prefix string) error
 }
 
 // LocalFolder is what Probe found.

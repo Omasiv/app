@@ -79,9 +79,18 @@ func (s *Service) localSyncResult(site SiteSummary) (SyncResult, error) {
 	return res, err
 }
 
-// openLocalRepoLocked opens a local site's checkout (s.mu held). The branch is checked on every
-// call: the user may delete or rename it at any time.
+// openLocalRepoLocked opens a local site's checkout (s.mu held). The folder and branch are
+// checked on every call: the user may move the folder or delete the branch at any time.
 func (s *Service) openLocalRepoLocked(site SiteSummary) (*siteRepo, error) {
+	if site.Unavailable == "" {
+		if _, err := os.Stat(site.RepoDir); err != nil {
+			site.Unavailable = folderGoneText(site)
+			s.sites[site.ID] = site // in memory; worked out again at start-up
+			if sr := s.repos[site.ID]; sr != nil {
+				delete(s.repos, site.ID)
+			}
+		}
+	}
 	if site.Unavailable != "" {
 		return nil, fmt.Errorf("api: site %s: %s: %w", site.ID, site.Unavailable, ErrNotFound)
 	}
@@ -94,19 +103,15 @@ func (s *Service) openLocalRepoLocked(site SiteSummary) (*siteRepo, error) {
 		sr = &siteRepo{repo: repo}
 		s.repos[site.ID] = sr
 	}
-	if !branchExists(site.RepoDir, site.Branch) {
+	// A ref read on the open repository: no new open under s.mu.
+	if _, err := sr.repo.MainRev(); err != nil {
 		return nil, fmt.Errorf("api: site %s: %s: %w", site.ID, site.Branch, ErrLocalBranchGone)
 	}
 	return sr, nil
 }
 
-func branchExists(repoDir, branch string) bool {
-	g, err := git.PlainOpen(repoDir)
-	if err != nil {
-		return false
-	}
-	_, err = g.Reference(plumbing.NewBranchReferenceName(branch), true)
-	return err == nil
+func folderGoneText(site SiteSummary) string {
+	return "the folder " + site.Folder + " isn't there any more"
 }
 
 // markUnavailable sets Unavailable on local sites whose folder is gone (at start-up).
@@ -117,7 +122,7 @@ func markUnavailable(sites map[string]SiteSummary) {
 		}
 		site.Unavailable = ""
 		if _, err := os.Stat(site.RepoDir); err != nil {
-			site.Unavailable = "the folder " + site.Folder + " isn't there any more"
+			site.Unavailable = folderGoneText(site)
 		}
 		sites[id] = site
 	}
@@ -289,7 +294,37 @@ func (s *Service) RelocateLocalSite(
 		if err != nil {
 			return err
 		}
+		// The same site in its new place: same branch, same folder inside the repository.
+		if !slices.Contains(f.Branches, site.Branch) {
+			return fmt.Errorf("api: %s has no branch %s: %w", folder, site.Branch, ErrNotFound)
+		}
+		if root != site.Root {
+			return fmt.Errorf("api: %s is %q in its repository, not %q", folder, root, site.Root)
+		}
+		for id, o := range s.sites {
+			if id != siteID && o.Kind == SiteKindLocal && o.RepoDir == f.RepoDir &&
+				rootsOverlap(o.Root, root) {
+				return fmt.Errorf("%w: %s (site %s)", ErrSiteExists, folder, id)
+			}
+		}
 		site.Folder, site.RepoDir, site.Root, site.Unavailable = folder, f.RepoDir, root, ""
 		return nil
 	})
+}
+
+func branchExists(repoDir, branch string) bool {
+	g, err := git.PlainOpen(repoDir)
+	if err != nil {
+		return false
+	}
+	_, err = g.Reference(plumbing.NewBranchReferenceName(branch), true)
+	return err == nil
+}
+
+// dropLocalRefs deletes a local site's own refs, refs/pressroom/<siteID>/.
+func (s *Service) dropLocalRefs(site SiteSummary) error {
+	if s.localGit == nil {
+		return ErrLocalGitMissing
+	}
+	return s.localGit.DropRefs(context.Background(), site.RepoDir, "refs/pressroom/"+site.ID+"/")
 }

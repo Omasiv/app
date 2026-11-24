@@ -53,6 +53,18 @@ func (g *systemGit) run(
 	stdin string,
 	args ...string,
 ) (string, error) {
+	return g.exec(ctx, dir, env, stdin, false, args...)
+}
+
+// exec is run; raw keeps the output exactly as git wrote it.
+func (g *systemGit) exec(
+	ctx context.Context,
+	dir string,
+	env []string,
+	stdin string,
+	raw bool,
+	args ...string,
+) (string, error) {
 	full := append([]string{
 		"-C", dir, "-c", "core.hooksPath=" + nullDevice(), "-c", "core.quotePath=false",
 	}, args...)
@@ -65,6 +77,9 @@ func (g *systemGit) run(
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
 		return out.String(), &gitError{args: args, err: err, stderr: errb.String() + out.String()}
+	}
+	if raw {
+		return out.String(), nil
 	}
 	return strings.TrimRight(out.String(), "\n"), nil
 }
@@ -238,11 +253,11 @@ func dirtyPaths(msg string) []string {
 // sign makes a signed copy of commit to (same tree, parents, author, committer and message)
 // with the user's own signing setup.
 func (g *systemGit) sign(ctx context.Context, dir, to string) (string, error) {
-	raw, err := g.run(ctx, dir, nil, "", "cat-file", "commit", to)
+	body, err := g.exec(ctx, dir, nil, "", true, "cat-file", "commit", to)
 	if err != nil {
 		return "", err
 	}
-	_, msg, _ := strings.Cut(raw, "\n\n")
+	_, msg, _ := strings.Cut(body, "\n\n")
 	info, err := g.run(ctx, dir, nil, "", "log", "-1", "--date=raw",
 		"--format=%T%x00%P%x00%an%x00%ae%x00%ad%x00%cn%x00%ce%x00%cd", to)
 	if err != nil {
@@ -269,3 +284,22 @@ func (g *systemGit) sign(ctx context.Context, dir, to string) (string, error) {
 	}
 	return out, nil
 }
+
+// DropRefs deletes every ref under prefix in one update-ref --stdin transaction, so git takes
+// its own locks (packed-refs included).
+func (g *systemGit) DropRefs(ctx context.Context, repoDir, prefix string) error {
+	names := lines(g.one(ctx, repoDir, "for-each-ref", "--format=%(refname)", prefix))
+	if len(names) == 0 {
+		return nil
+	}
+	var in strings.Builder
+	in.WriteString("start\n")
+	for _, n := range names {
+		in.WriteString("delete " + n + "\n")
+	}
+	in.WriteString("prepare\ncommit\n")
+	_, err := g.run(ctx, repoDir, nil, in.String(), "update-ref", "--stdin")
+	return err
+}
+
+func (missingGit) DropRefs(context.Context, string, string) error { return api.ErrLocalGitMissing }

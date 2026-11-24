@@ -32,3 +32,6 @@ Someone building a site's look already has it cloned. Writing its content in the
 - `git` must be installed for local sites; without it the option fails with a plain message.
 - The check that HEAD is still `From` and the `reset --keep` are two commands: a commit made in that instant could be reset away from (it stays in the reflog).
 - A changed `user.name` is picked up when the site is relocated or added again.
+- Publishing writes the app's own refs first, moves the branch, then deletes the draft ref (tried twice). A failure before the move changes nothing; a failure after it leaves only a stale draft ref.
+- Removing a local site deletes `refs/pressroom/<siteID>/` through system git (`LocalGit.DropRefs`, one `update-ref --stdin` transaction), so git's ref locks guard `packed-refs`. Everyday ref writes still go through go-git; they are loose refs, and only a delete of a ref the user's `git gc` already packed rewrites `packed-refs` without git's lock.
+- A folder moved or deleted while the app is open is marked unavailable on the next call, the same as at start-up. Relocating checks the new folder has the same branch and subfolder and doesn't overlap another local site.

@@ -103,3 +103,14 @@ describe("Local cross-posting", () => {
     expect(st.action?.label).toBe("Post to Bluesky…");
   });
 });
+
+describe("Removing a local site", () => {
+  it("says the folder stays and unpublished drafts go", async () => {
+    const { user } = settings(local());
+    await user.click(screen.getByRole("button", { name: "Remove this site…" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog.textContent).toMatch(
+      "Your folder and its branches stay as they are. Drafts you haven't published are deleted.",
+    );
+  });
+});

@@ -23,6 +23,7 @@ type fakeLocalGit struct {
 	probeFn func(folder string) (LocalFolder, error)
 	reqs    []AdvanceRequest
 	fail    error // returned by the next Advance, then cleared
+	dropped []string
 }
 
 func (f *fakeLocalGit) Probe(_ context.Context, folder string) (LocalFolder, error) {
@@ -48,6 +49,24 @@ func (f *fakeLocalGit) Advance(_ context.Context, req AdvanceRequest) (string, e
 		return "", ErrLocalBranchMoved
 	}
 	return req.To, g.Storer.SetReference(plumbing.NewHashReference(name, plumbing.NewHash(req.To)))
+}
+
+func (f *fakeLocalGit) DropRefs(_ context.Context, repoDir, prefix string) error {
+	f.dropped = append(f.dropped, prefix)
+	g, err := git.PlainOpen(repoDir)
+	if err != nil {
+		return err
+	}
+	it, err := g.References()
+	if err != nil {
+		return err
+	}
+	return it.ForEach(func(r *plumbing.Reference) error {
+		if strings.HasPrefix(r.Name().String(), prefix) {
+			return g.Storer.RemoveReference(r.Name())
+		}
+		return nil
+	})
 }
 
 func localService(t *testing.T, lg LocalGit) *Service {
@@ -251,6 +270,9 @@ func TestRemoveLocalSiteDropsOnlyItsRefs(t *testing.T) {
 	if err := s.RemoveSite(a.ID); err != nil {
 		t.Fatalf("RemoveSite: %v", err)
 	}
+	if len(lg.dropped) != 1 || lg.dropped[0] != "refs/pressroom/"+a.ID+"/" {
+		t.Fatalf("DropRefs calls = %v", lg.dropped)
+	}
 	g, _ := git.PlainOpen(dir)
 	it, _ := g.References()
 	var hasA, hasB, hasMain bool
@@ -366,4 +388,37 @@ func TestLocalSiteChangeWaitsForRunningWork(t *testing.T) {
 		t.Fatal("the old repo was not retired")
 	}
 	sr.mu.Unlock()
+}
+
+func TestLocalSiteFolderGoneWhileOpen(t *testing.T) {
+	s, site, _, dir := localSite(t)
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ListEntries(site.ID, "posts"); err == nil ||
+		!strings.Contains(err.Error(), "isn't there any more") {
+		t.Fatalf("ListEntries err = %v, want the folder-gone message", err)
+	}
+	if sites, _ := s.ListSites(); sites[0].Unavailable == "" {
+		t.Fatal("the site is not marked unavailable")
+	}
+}
+
+func TestRelocateLocalSiteChecksLikeAdd(t *testing.T) {
+	s, site, lg, _ := localSite(t)
+	other, commit := testgit.NewCheckout(t)
+	commit(contentFiles, "site")
+	lg.folder = LocalFolder{RepoDir: other, Branch: "trunk", Branches: []string{"trunk"}}
+	if _, err := s.RelocateLocalSite(context.Background(), site.ID, other); err == nil {
+		t.Fatal("relocated to a folder without the site's branch")
+	}
+	lg.folder = LocalFolder{
+		RepoDir:  other,
+		Root:     "apps/blog",
+		Branch:   "main",
+		Branches: []string{"main"},
+	}
+	if _, err := s.RelocateLocalSite(context.Background(), site.ID, other); err == nil {
+		t.Fatal("relocated to a different subfolder")
+	}
 }

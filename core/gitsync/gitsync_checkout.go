@@ -51,12 +51,24 @@ func OpenCheckout(dir string, opts Options) (*Repo, error) {
 // pushCheckout is a checkout's push: the publish branch moves through the Advancer (which
 // updates the working folder), every other ref is a compare-and-swap in the namespace.
 func (r *Repo) pushCheckout(ctx context.Context, refs []pushRef) error {
-	var rest []pushRef
+	// The app's own refs that are written go first: if they fail, nothing has moved. Draft
+	// deletions go after the branch moves, so a failure never loses a draft that isn't
+	// published; once it is, a leftover draft ref is only tidied (tried twice).
+	var main, writes, deletes []pushRef
 	for _, p := range refs {
-		if p.branch != r.opts.Branch {
-			rest = append(rest, p)
-			continue
+		switch {
+		case p.branch == r.opts.Branch:
+			main = append(main, p)
+		case p.new.IsZero():
+			deletes = append(deletes, p)
+		default:
+			writes = append(writes, p)
 		}
+	}
+	if err := r.pushLocal(writes); err != nil {
+		return err
+	}
+	for _, p := range main {
 		rev, err := r.opts.Checkout.Advance.Advance(
 			ctx, p.branch, p.old.String(), p.new.String(),
 		)
@@ -66,7 +78,12 @@ func (r *Repo) pushCheckout(ctx context.Context, refs []pushRef) error {
 		// The shell may have re-made the commit (signed): that one is on the branch.
 		r.advanced[p.new] = plumbing.NewHash(rev)
 	}
-	return r.pushLocal(rest)
+	if err := r.pushLocal(deletes); err != nil && len(main) == 0 {
+		return err
+	} else if err != nil {
+		_ = r.pushLocal(deletes)
+	}
+	return nil
 }
 
 // DropNamespace deletes every ref this checkout keeps in the user's repository. The user's

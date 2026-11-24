@@ -268,8 +268,8 @@ func TestAdvanceSigns(t *testing.T) {
 		"rev-parse",
 		to+"^{tree}",
 	) ||
-		run(t, dir, nil, "log", "-1", "--format=%an <%ae>%n%B", got) !=
-			run(t, dir, nil, "log", "-1", "--format=%an <%ae>%n%B", to) {
+		run(t, dir, nil, "log", "-1", "--format=%an <%ae>%n%B%x00", got) !=
+			run(t, dir, nil, "log", "-1", "--format=%an <%ae>%n%B%x00", to) {
 		t.Fatal("the signed commit differs from the one asked for")
 	}
 }
@@ -359,5 +359,21 @@ func TestProbe(t *testing.T) {
 
 	if _, err := lg.Probe(ctx, t.TempDir()); err == nil {
 		t.Fatal("probing a plain folder succeeded")
+	}
+}
+
+func TestDropRefsUnderGitsLock(t *testing.T) {
+	dir := newRepo(t, map[string]string{"a.md": "a\n"})
+	h := head(t, dir)
+	for _, r := range []string{"refs/pressroom/s1/a", "refs/pressroom/s1/b/c", "refs/pressroom/s2/a"} {
+		run(t, dir, nil, "update-ref", r, h)
+	}
+	run(t, dir, nil, "pack-refs", "--all")
+	if err := platform.NewLocalGit().DropRefs(context.Background(), dir, "refs/pressroom/s1/"); err != nil {
+		t.Fatal(err)
+	}
+	got := run(t, dir, nil, "for-each-ref", "--format=%(refname)", "refs/pressroom/")
+	if got != "refs/pressroom/s2/a" || run(t, dir, nil, "rev-parse", "main") != h {
+		t.Fatalf("refs left: %q", got)
 	}
 }
