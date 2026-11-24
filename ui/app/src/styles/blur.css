@@ -1,0 +1,70 @@
+/* Progressive blur: where content scrolls under floating pills, it blurs more the closer it gets
+   to the edge, and fades into the panel tint, instead of being cut off at a hard line. Two layers
+   per edge: a light blur over the whole band and a heavy one only at its edge, each masked so the
+   strength ramps up. Used by the header. */
+:root {
+  --pblur-tint: color-mix(in srgb, var(--win) 45%, transparent);
+}
+
+/* 1. The sidebar dock: when the settings view hides the account button and nothing else is in it,
+   the empty card goes too. */
+.pr-sidebar-dock:not(:has(> :not([hidden]):not(:empty))) {
+  display: none;
+}
+
+/* 2. The header floats over the page: the page scrolls under it, blurred. */
+.pr-pane {
+  position: relative;
+}
+.pr-pane > .pr-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+}
+.pr-pane > .pr-header > * {
+  position: relative;
+  z-index: 1;
+}
+.pr-pane > .pr-main {
+  padding-top: calc(56px + var(--space-4));
+  scroll-padding-top: 64px;
+}
+/* The editor keeps its own 10px edge under the header. */
+.pr-pane > .pr-main-editor {
+  padding-top: calc(56px + 10px);
+}
+.pr-pane > .pr-header::before,
+.pr-pane > .pr-header::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 -20px;
+  pointer-events: none;
+}
+.pr-pane > .pr-header::before {
+  background: linear-gradient(to bottom, var(--pblur-tint), transparent);
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.pr-pane > .pr-header::after {
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 65%);
+  mask-image: linear-gradient(to bottom, #000 25%, transparent 65%);
+}
+
+/* The header pills look like the other floating pills: frosted panel, hairline, shadow. */
+.pr-header-where,
+.pr-header-actions,
+.pr-header-tools,
+.pr-search {
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--shadow);
+}
