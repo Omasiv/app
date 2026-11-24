@@ -45,6 +45,8 @@ export interface SegmentedOption<T extends string> {
   description?: ReactNode;
   /** Shown before the label (compact only). */
   icon?: ReactNode;
+  /** Shown after the label, muted, like a count (compact only; not part of the name). */
+  suffix?: ReactNode;
   /** This one can't be chosen now; say why in `title`. */
   disabled?: boolean;
   title?: string;
@@ -54,7 +56,8 @@ export interface SegmentedProps<T extends string> {
   /** Names the group (read by screen readers). */
   label: string;
   value: T;
-  onChange(value: T): void;
+  // T comes from `value` and `options`, so a state setter fits `onChange` without widening to string.
+  onChange(value: NoInfer<T>): void;
   options: SegmentedOption<T>[];
   /** A row of small pills instead of cards (no descriptions). */
   compact?: boolean;
@@ -121,6 +124,11 @@ export function Segmented<T extends string>({
             >
               {o.label}
             </Text>
+            {o.suffix !== undefined && (
+              <Text fontFamily="body" fontSize="label" color="$muted" marginLeft="1">
+                {o.suffix}
+              </Text>
+            )}
           </Pill>
         ) : (
           <Card key={o.value} on={on} render={button} onPress={press}>

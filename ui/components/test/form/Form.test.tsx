@@ -143,7 +143,7 @@ describe("Segmented options", () => {
           value={v}
           onChange={setV}
           options={[
-            { value: "a", label: "Edited" },
+            { value: "a", label: "Edited", suffix: "12" },
             { value: "b", label: "Original" },
             { value: "c", label: "Compare", disabled: true, title: "Needs the same shape" },
           ]}
@@ -151,6 +151,9 @@ describe("Segmented options", () => {
       );
     }
     renderThemed(<S />);
+    expect(screen.getByText("12")).toBeTruthy();
+    // The suffix is shown but not part of the name.
+    expect(screen.getByRole("radio", { name: "Edited" })).toBeTruthy();
     const cmp = screen.getByRole("radio", { name: "Compare" }) as HTMLButtonElement;
     expect(cmp.disabled).toBe(true);
     expect(cmp.title).toBe("Needs the same shape");

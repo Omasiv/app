@@ -59,7 +59,7 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
             </label>
           )}
         </div>
-        <Segmented<ActivityType>
+        <Segmented
           compact
           label="Activity type"
           value={type}

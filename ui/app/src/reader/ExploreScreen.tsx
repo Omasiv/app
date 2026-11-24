@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice, Segmented } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   Bridge,
@@ -376,30 +376,16 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
           )}
         </label>
         {categories.length > 0 && (
-          <div className="ex-chips" role="radiogroup" aria-label="Category">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={!category}
-              aria-label="All"
-              onClick={() => setCategory("")}
-            >
-              All<span className="ex-c">{rows.length}</span>
-            </button>
-            {categories.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={category === c}
-                aria-label={c}
-                onClick={() => setCategory(c)}
-              >
-                {c}
-                <span className="ex-c">{catCount(c)}</span>
-              </button>
-            ))}
-          </div>
+          <Segmented
+            compact
+            label="Category"
+            value={category}
+            onChange={setCategory}
+            options={[
+              { value: "", label: "All", suffix: rows.length },
+              ...categories.map((c) => ({ value: c, label: c, suffix: catCount(c) })),
+            ]}
+          />
         )}
       </div>
       <div className="ex-rows" role="list" aria-label={what} aria-busy={loading}>

@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice, Segmented } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -103,28 +103,22 @@ export function BlueskyDialog({
           </div>
           <fieldset className="pp-field pp-attach">
             <legend>Attach</legend>
-            <div className="pr-seg pp-seg" role="radiogroup" aria-label="Attach">
-              {(
-                [
-                  ["images", usable ? `Images (${usable})` : "Images"],
-                  ["card", "Link card"],
-                  ["none", "Nothing"],
-                ] as const
-              ).map(([v, label]) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="radio"
-                  aria-checked={attach === v}
-                  aria-pressed={attach === v}
-                  disabled={v === "images" && usable === 0}
-                  title={v === "images" && usable === 0 ? "The entry has no images to attach" : ""}
-                  onClick={() => setAttach(v)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              compact
+              label="Attach"
+              value={attach}
+              onChange={setAttach}
+              options={[
+                {
+                  value: "images" as const,
+                  label: usable ? `Images (${usable})` : "Images",
+                  disabled: usable === 0,
+                  title: usable === 0 ? "The entry has no images to attach" : undefined,
+                },
+                { value: "card" as const, label: "Link card" },
+                { value: "none" as const, label: "Nothing" },
+              ]}
+            />
             {attach === "images" && (
               <>
                 <PostImages bridge={bridge} siteId={siteId} entryRef={entryRef} images={images} />
