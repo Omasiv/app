@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useState } from "react";
 import type { SiteSummary } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
@@ -62,12 +63,10 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
         </button>
       </p>
       {choice.readOnly && (
-        <div className="as-note as-note-a" role="note">
-          <span>
-            <strong>You can read this repository but not publish to it.</strong> You can still add
-            it, browse and write drafts on this device.
-          </span>
-        </div>
+        <Notice kind="warn">
+          <strong>You can read this repository but not publish to it.</strong> You can still add it,
+          browse and write drafts on this device.
+        </Notice>
       )}
       <label className="pr-field">
         <span>Name</span>

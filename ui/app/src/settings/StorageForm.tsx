@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useState } from "react";
 import {
   errorText,
@@ -71,11 +72,7 @@ export function StorageForm({
         Secret{" "}
         <input type="password" value={req.secret} onChange={set("secret")} autoComplete="off" />
       </label>
-      {error && (
-        <p role="alert" className="pr-error pr-form-wide">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       <div className="pr-form-actions">
         {onCancel && (
           <button type="button" onClick={onCancel}>

@@ -1,4 +1,4 @@
-import { Dialog } from "@pressroom/components";
+import { Dialog, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -70,11 +70,7 @@ export function FediversePost({
       description="Made from the collection's post text. Links count as a fixed length; the post links to the entry."
       width={520}
     >
-      {error && (
-        <p role="alert" className="pr-error pp-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {preview ? (
         <>
           <div className="pp-field">

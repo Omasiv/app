@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Notice, toast } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import type { Account, Bridge, SignIn as Pending } from "@pressroom/bridge";
 
@@ -110,11 +110,7 @@ export function SignIn({
       <h1 id="pr-signin-title" tabIndex={-1} className="as-focus">
         Sign in with {name}
       </h1>
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {!pending ? (
         <>
           <p>{name} shows a page asking you to approve this app. You'll type a short code there.</p>

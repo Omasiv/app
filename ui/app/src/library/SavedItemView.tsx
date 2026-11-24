@@ -1,4 +1,4 @@
-import { Button, Dialog } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import { useCommands } from "@pressroom/commands";
@@ -155,11 +155,7 @@ export function SavedItemView({
           </span>
         </p>
       </header>
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
 
       <section className="lib-sect">
         <h3>Note</h3>

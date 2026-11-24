@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import { errorText, type Account, type Bridge, type RepositoryList } from "@pressroom/bridge";
 import { SkelRows } from "../loading";
@@ -89,11 +90,7 @@ export function RepositoryPicker({
 
   return (
     <div className="lib-picker">
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {picked ? (
         <div className="lib-setup-card">
           <p>

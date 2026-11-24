@@ -1,4 +1,4 @@
-import { Tooltip } from "@pressroom/components";
+import { Notice, Tooltip } from "@pressroom/components";
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -266,11 +266,7 @@ export function EntryList({
           </>
         }
       />
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {!list && !error && (
         <div className="pr-list-skel" role="status" aria-label="Loading entries">
           {[0, 1, 2, 3, 4, 5].map((i) => (

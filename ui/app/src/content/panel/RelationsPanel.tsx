@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import type { Bridge, EntryRef, Field, Option } from "@pressroom/bridge";
 
@@ -75,11 +76,7 @@ export function RelationsPanel({ bridge, siteId, fields, values, onOpen }: Relat
     return <p className="pr-status">This collection has no relation fields.</p>;
   return (
     <div className="pr-relations">
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {rows.map((r) => {
         const known = options[optionsKey(r)];
         return (

@@ -1,4 +1,4 @@
-import { Button, Dialog } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import type { OutboxJob, OutboxState } from "@pressroom/bridge";
 import { jobWord, outboxSummary } from "./words";
 import type { UseOutbox } from "./useOutbox";
@@ -90,11 +90,7 @@ export function OutboxDialog({ outbox, onClose, onOpenServices }: OutboxDialogPr
       onOpenChange={(open) => !open && onClose()}
       actions={<Button onPress={onClose}>Close</Button>}
     >
-      {outbox.error && (
-        <p role="alert" className="pr-error">
-          {outbox.error}
-        </p>
-      )}
+      {outbox.error && <Notice kind="error">{outbox.error}</Notice>}
       {o && o.offline && (
         <p role="status" className="pr-status">
           Offline. Posts wait and go out when you are back online.

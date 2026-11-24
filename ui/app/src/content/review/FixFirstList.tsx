@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import type { DraftCheck, DraftIssue, EntryRef } from "@pressroom/bridge";
 import { Spinner } from "../../loading";
 
@@ -18,12 +19,7 @@ const WHAT: Record<DraftIssue["check"], string> = {
 
 /** What to fix in the entries a draft changes, before publishing it. */
 export function FixFirstList({ check, error, onOpen }: FixFirstListProps) {
-  if (error)
-    return (
-      <p role="alert" className="pr-error">
-        {error}
-      </p>
-    );
+  if (error) return <Notice kind="error">{error}</Notice>;
   if (!check)
     return (
       <p role="status" className="pr-status pr-checking">

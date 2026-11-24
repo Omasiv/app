@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type EntryFediverse, type EntryRef } from "@pressroom/bridge";
 import { useOnline } from "../sync";
@@ -64,20 +65,11 @@ export function FediversePanel({
     );
 
   // Where to post, sign in or save the link is the Cross-posts panel's job; this one is the replies.
-  if (!fed || fed.state !== "posted")
-    return error ? (
-      <p role="alert" className="pr-error">
-        {error}
-      </p>
-    ) : null;
+  if (!fed || fed.state !== "posted") return error ? <Notice kind="error">{error}</Notice> : null;
   return (
     <section className={`pr-fediverse${compact ? " compact" : ""}`} aria-label="Fediverse">
       {!compact && <h3>Fediverse</h3>}
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {fed.post && !(compact && (fed.gone || fed.elsewhere)) && (
         <p className="pr-fediverse-stats">
           {!compact && link(fed.post.url, "View the post")}

@@ -1,6 +1,5 @@
-import { toast } from "@pressroom/components";
+import { Button, Dialog, Notice, toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Dialog } from "@pressroom/components";
 import { Preview } from "@pressroom/editor";
 import {
   errorText,
@@ -578,6 +577,12 @@ export function ReaderScreen({
     },
   ]);
 
+  // Once the Reader is up, a failed action is a toast; before that the page shows the error.
+  const loaded = !!sources;
+  useEffect(() => {
+    if (error && loaded) toast({ title: error, kind: "error" });
+  }, [error, loaded]);
+
   if (!sources)
     return error ? <p className="pr-status">{error}</p> : <SkelSplit label="Loading the Reader" />;
   const folders = [...new Set(sources.map((s) => s.folder).filter(Boolean))];
@@ -662,12 +667,6 @@ export function ReaderScreen({
           }}
         />
       </Dialog>
-      {error && (
-        <p role="alert" className="ctl-notice err rd-toast">
-          <Icon name="warn" />
-          <span className="grow">{error}</span>
-        </p>
-      )}
     </>
   );
 
@@ -923,31 +922,33 @@ export function ReaderScreen({
                   ) : (
                     <div className="rd-ascroll">
                       {feedErr && (
-                        <div className="ctl-notice warn" role="status">
-                          <Icon name="warn" />
-                          <div className="grow">
-                            <b>{feedErr.title} couldn't be fetched.</b>{" "}
-                            {feedErr.errorStatus
-                              ? `The server answered HTTP ${feedErr.errorStatus}. `
-                              : `${feedErr.error}. `}
-                            Older posts are still here; we'll try again on the next refresh.
-                          </div>
-                          <button
-                            type="button"
-                            className="ctl-btn sm"
-                            disabled={busy}
-                            onClick={() => void refresh([feedErr.id])}
-                          >
-                            Try now
-                          </button>
-                          <button
-                            type="button"
-                            className="ctl-btn sm ghost"
-                            onClick={() => setManaging(true)}
-                          >
-                            Edit feed
-                          </button>
-                        </div>
+                        <Notice
+                          kind="warn"
+                          title={`${feedErr.title} couldn't be fetched.`}
+                          actions={
+                            <>
+                              <Button
+                                size="small"
+                                disabled={busy}
+                                onPress={() => void refresh([feedErr.id])}
+                              >
+                                Try now
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="ghost"
+                                onPress={() => setManaging(true)}
+                              >
+                                Edit feed
+                              </Button>
+                            </>
+                          }
+                        >
+                          {(feedErr.errorStatus
+                            ? `The server answered HTTP ${feedErr.errorStatus}. `
+                            : `${feedErr.error}. `) +
+                            "Older posts are still here; we'll try again on the next refresh."}
+                        </Notice>
                       )}
                       <header className="rd-ahead">
                         <h1 ref={titleRef}>{detail.title}</h1>

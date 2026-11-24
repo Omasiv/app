@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Notice, toast } from "@pressroom/components";
 import { useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { defaultAccountId, usesText } from "./uses";
@@ -54,11 +54,7 @@ export function GitIdentities({
   const defaultId = defaultAccountId(accounts, sites);
   return (
     <div className="pr-module pr-rows">
-      {error && (
-        <p role="alert" className="pr-error pr-row-note">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {accounts.length === 0 && <p className="pr-row-note pr-muted">No git sign-ins yet.</p>}
       <ul className="pr-identity-list">
         {accounts.map((a) => (

@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { LivePreview } from "@pressroom/editor";
 import type { Bridge, EntryRef, PreviewPage, PreviewStatus } from "@pressroom/bridge";
@@ -89,9 +90,7 @@ export function LivePreviewPane({ bridge, siteId, entryRef, edit }: LivePreviewP
 
   if (!status)
     return error ? (
-      <p role="alert" className="pr-error">
-        {error}
-      </p>
+      <Notice kind="error">{error}</Notice>
     ) : (
       <p role="status" className="pr-status">
         Checking the preview…

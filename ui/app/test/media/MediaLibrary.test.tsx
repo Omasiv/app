@@ -432,7 +432,13 @@ test("converting can update the entries that use the image, as drafts", async ()
   await user.click(await screen.findByRole("button", { name: "1.jpg" }));
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
-  await vi.waitFor(() => expect(within(dialog).getByRole("status").textContent).toMatch(/→/));
+  await vi.waitFor(() =>
+    expect(
+      within(dialog)
+        .getAllByRole("status")
+        .some((s) => /→/.test(s.textContent ?? "")),
+    ).toBe(true),
+  );
   const saveBtn = within(dialog).getByRole("button", { name: "Save…" }) as HTMLButtonElement;
   await vi.waitFor(() => expect(saveBtn.disabled).toBe(false));
   await user.click(saveBtn);

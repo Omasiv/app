@@ -6,7 +6,7 @@ import {
   type Field,
   type TermList,
 } from "@pressroom/bridge";
-import { Button } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { PageHeader } from "../shell/PageHeader";
 import { TermTable } from "./TermTable";
 import { MergeDialog } from "./MergeDialog";
@@ -177,11 +177,7 @@ export function Taxonomies({
           </label>
         )}
       </div>
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {done && (
         <p role="status" className="pr-status">
           {done}{" "}

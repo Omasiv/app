@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import type { EntryLinks, EntryRef, Link } from "@pressroom/bridge";
 
 export interface LinksPanelProps {
@@ -16,12 +17,7 @@ const label = (l: Link): string => l.text || l.url;
 
 /** What the entry links to, and which entries link to it. */
 export function LinksPanel({ links, error, onOpen, onReveal }: LinksPanelProps) {
-  if (error)
-    return (
-      <p role="alert" className="pr-error">
-        {error}
-      </p>
-    );
+  if (error) return <Notice kind="error">{error}</Notice>;
   if (!links)
     return (
       <p role="status" className="pr-status">

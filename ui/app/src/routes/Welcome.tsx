@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { APP_NAME } from "../shell/brand";
 import { useShell } from "../shell/ShellContext";
 import { SignIn, AddSiteFlow, useAddSite } from "../onboarding";
@@ -22,11 +23,7 @@ export function Welcome() {
   if (s.kind !== "onboarding") return null;
   return (
     <div className="pr-onboarding">
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {s.step === "sign-in" && (
         <SignIn
           bridge={bridge}
@@ -69,11 +66,7 @@ export function Loading() {
   const { error } = useShell();
   return (
     <div className="pr-onboarding">
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       <LoadingLine>Loading {APP_NAME}…</LoadingLine>
     </div>
   );

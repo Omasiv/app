@@ -133,16 +133,17 @@ export function RepositorySettings({
           </div>
         </div>
         {error && (
-          <div role="alert" className="ctl-notice err">
-            <Icon name="warn" />
-            <div className="grow">
-              <b>{linked || device ? "That didn't work." : "Download failed."}</b> {error} Nothing
-              was changed on this device.
-            </div>
-            <button type="button" className="ctl-btn sm" onClick={() => setError("")}>
-              Dismiss
-            </button>
-          </div>
+          <Notice
+            kind="error"
+            title={linked || device ? "That didn't work." : "Download failed."}
+            actions={
+              <Button size="small" onPress={() => setError("")}>
+                Dismiss
+              </Button>
+            }
+          >
+            {`${error} Nothing was changed on this device.`}
+          </Notice>
         )}
         {!status && !error && <SkelRows n={2} tile card label="Loading the repository" />}
 

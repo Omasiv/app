@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type FeedCandidate, type Subscription } from "@pressroom/bridge";
 import { FeedTile } from "./FeedTile";
@@ -151,16 +152,11 @@ export function AddFeed({
   const status = (
     <>
       {busy && !found && (
-        <p role="status" className="ctl-msg info">
+        <Notice kind="info">
           Checking {input.trim() || "that address"} for feeds, Bluesky and Standard.site records…
-        </p>
+        </Notice>
       )}
-      {error && (
-        <p role="alert" className="ctl-msg err">
-          <Icon name="warn" />
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
     </>
   );
 

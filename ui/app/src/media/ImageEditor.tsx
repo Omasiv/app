@@ -1,4 +1,4 @@
-import { Segmented } from "@pressroom/components";
+import { Notice, Segmented } from "@pressroom/components";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -628,15 +628,11 @@ export function ImageEditor({
             <BackgroundControl fill={fill} onChange={setFill} />
           </div>
         </div>
-        {error && (
-          <p role="alert" className="pr-error">
-            {error}
-          </p>
-        )}
+        {error && <Notice kind="error">{error}</Notice>}
         {!error && delta !== null && delta < 0 && (
-          <p className="md-note warn md-ed-note">
+          <Notice kind="warn">
             <b>Larger.</b> This version is larger than the original. Try a lower quality, or WebP.
-          </p>
+          </Notice>
         )}
         <div className="md-ed-foot">
           <span className="md-foot-note">

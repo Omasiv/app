@@ -1,4 +1,4 @@
-import { Dialog } from "@pressroom/components";
+import { Dialog, Notice } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -85,15 +85,11 @@ export function AddMediaDialog({
         onOpenChange={(o) => !o && editing === null && onCancel()}
         title={`Add ${files.length} ${files.length === 1 ? "file" : "files"}`}
       >
-        {error && (
-          <p role="alert" className="pr-error">
-            {error}
-          </p>
-        )}
+        {error && <Notice kind="error">{error}</Notice>}
         {targets && targets.length === 0 && (
-          <p className="md-note warn">
+          <Notice kind="warn">
             This site has no media source yet. Add one in Settings &gt; Media first.
-          </p>
+          </Notice>
         )}
         <ul className="md-files" aria-label="Files to add">
           {files.map((f, i) => {

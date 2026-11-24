@@ -1,4 +1,4 @@
-import { Dialog } from "@pressroom/components";
+import { Dialog, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -241,11 +241,7 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
         )}
         <OfflineNote online={online} needs="Saving a link" />
       </form>
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {!status.repoUrl && !attaching && (
         <p className="lib-sync" role="status">
           <span>

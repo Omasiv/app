@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useState } from "react";
 import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
 import { PageHeader } from "../shell/PageHeader";
@@ -36,11 +37,7 @@ export function LibrarySetup({ bridge, accounts, onSet }: LibrarySetupProps) {
         Save links now, sync later. The library starts on this device as a git repository of its
         own; connect a GitHub repository whenever you want it on your other devices.
       </p>
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       <div className="lib-row-btns">
         <button
           type="button"

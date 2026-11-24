@@ -1,4 +1,4 @@
-import { Button, Dialog } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { explain } from "../sync/offline";
 import {
@@ -184,13 +184,7 @@ export function FileScreen({
   ]);
 
   if (!doc)
-    return error ? (
-      <p role="alert" className="pr-error">
-        {error}
-      </p>
-    ) : (
-      <SkelEditor label="Loading the file" />
-    );
+    return error ? <Notice kind="error">{error}</Notice> : <SkelEditor label="Loading the file" />;
   const title = file.label || file.name;
   const onDraft = doc.source === "draft";
   return (
@@ -248,14 +242,14 @@ export function FileScreen({
         {file.section ? ` › ${file.section}` : ""}
       </p>
       {error && (
-        <div role="alert" className="pr-error">
+        <Notice kind="error">
           <p>{error}</p>
           {stale && (
             <button type="button" onClick={() => void load()}>
               Reload (discards your changes)
             </button>
           )}
-        </div>
+        </Notice>
       )}
       {diverged && (
         <Dialog

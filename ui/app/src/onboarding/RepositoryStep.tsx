@@ -1,3 +1,4 @@
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -154,18 +155,22 @@ export function RepositoryStep({
         </p>
       )}
       {error && (
-        <div role="alert" className="as-note as-note-r">
-          <span>
-            {github && !other && !repos
-              ? `Couldn't load your repositories. ${hostName} didn't answer in time. Your search is kept.`
-              : error}
-          </span>
-          {github && !other && !repos && (
-            <button type="button" onClick={() => setTries((n) => n + 1)}>
-              Try again
-            </button>
-          )}
-        </div>
+        <Notice
+          kind="error"
+          actions={
+            github &&
+            !other &&
+            !repos && (
+              <Button size="small" onPress={() => setTries((n) => n + 1)}>
+                Try again
+              </Button>
+            )
+          }
+        >
+          {github && !other && !repos
+            ? `Couldn't load your repositories. ${hostName} didn't answer in time. Your search is kept.`
+            : error}
+        </Notice>
       )}
 
       {!other && github && (

@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, isOffline, type Bridge, type ReadableArticle } from "@pressroom/bridge";
 import { Preview } from "@pressroom/editor";
@@ -46,9 +47,9 @@ export function OriginalPage({
           </button>
         </div>
       ) : !page ? (
-        <p role="status" className="ctl-msg info">
+        <Notice kind="info">
           <Spinner /> Reading {hostOf(url)}…
-        </p>
+        </Notice>
       ) : (
         <>
           <header className="rd-ahead">

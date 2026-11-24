@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type SavedItemSummary } from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
@@ -113,10 +114,9 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
           </label>
         </div>
         {existing && (
-          <p className="ctl-msg warn">
-            <Icon name="warn" />
+          <Notice kind="warn">
             Already saved{savedOn ? ` on ${savedOn}` : ""}. This updates it.
-          </p>
+          </Notice>
         )}
         <div>
           <span className="ctl-flab">Note</span>
@@ -129,18 +129,8 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
             aria-label="Note"
           />
         </div>
-        {error && (
-          <p role="alert" className="ctl-msg err">
-            <Icon name="warn" />
-            {error}
-          </p>
-        )}
-        {done && (
-          <p role="status" className="ctl-msg ok">
-            <Icon name="check" />
-            {done}
-          </p>
-        )}
+        {error && <Notice kind="error">{error}</Notice>}
+        {done && <Notice kind="success">{done}</Notice>}
         <div className="qs-f">
           <span className="ctl-muted grow">esc to close</span>
           <button type="button" className="ctl-btn" onClick={close}>

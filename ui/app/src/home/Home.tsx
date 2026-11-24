@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useDeployRefresh } from "../deploys";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -144,11 +145,7 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
           </>
         }
       />
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {stats && stats.length === 0 && !job ? (
         <section className="hm-none ctl-panel">
           <h2>No sites yet</h2>

@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useMemo } from "react";
 import { Outlet, useParams, useSearchParams } from "react-router";
 import type { EntryRef } from "@pressroom/bridge";
@@ -27,13 +28,13 @@ export function SiteLayout() {
   return (
     <>
       {schemaError && (
-        <div role="alert" className="pr-error">
+        <Notice kind="error">
           <p>
             <strong>This site's config can't be read</strong>, so its collections aren't shown. Fix
             the file and Sync.
           </p>
           <p className="pr-path">{schemaError}</p>
-        </div>
+        </Notice>
       )}
       <Outlet />
     </>

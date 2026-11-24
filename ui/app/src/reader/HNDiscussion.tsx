@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -7,7 +8,6 @@ import {
   type HNThread,
 } from "@pressroom/bridge";
 import { Preview } from "@pressroom/editor";
-import { Icon } from "./icons";
 import { whenText } from "../library/badges";
 import { Spinner } from "../loading";
 
@@ -45,18 +45,12 @@ export function HNDiscussion({
     };
   }, [bridge, id]);
 
-  if (error)
-    return (
-      <p role="alert" className="ctl-msg err">
-        <Icon name="warn" />
-        {error}
-      </p>
-    );
+  if (error) return <Notice kind="error">{error}</Notice>;
   if (!thread)
     return (
-      <p role="status" className="ctl-msg info">
+      <Notice kind="info">
         <Spinner /> Loading the discussion…
-      </p>
+      </Notice>
     );
   return (
     <section className="rd-hnd" aria-label="Discussion">

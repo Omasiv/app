@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useId } from "react";
 import type { TermCount } from "@pressroom/bridge";
 
@@ -50,11 +51,7 @@ export function MergeDialog({
         <p className="pr-merge-warn">{blocked.size} affected entries are blocked.</p>
       )}
       {incomplete && <p className="pr-merge-warn">The published term scan is incomplete.</p>}
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       <button
         type="button"
         className="pr-primary"

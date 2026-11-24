@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Notice, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -253,18 +253,8 @@ export function ManageFeeds({
           Done
         </button>
       </div>
-      {error && (
-        <p role="alert" className="ctl-notice err" style={{ margin: "6px 14px 0" }}>
-          <Icon name="warn" />
-          <span className="grow">{error}</span>
-        </p>
-      )}
-      {message && (
-        <p role="status" className="ctl-notice info" style={{ margin: "6px 14px 0" }}>
-          <Icon name="check" />
-          <span className="grow">{message}</span>
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
+      {message && <Notice kind="success">{message}</Notice>}
       <div className="rd-mscroll">
         <ul className="rd-mlist" aria-label="Subscriptions">
           {shown.map((s) => (

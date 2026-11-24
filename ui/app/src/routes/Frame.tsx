@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { useAddSite } from "../onboarding";
 import { Outlet } from "react-router";
@@ -138,11 +139,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
                 value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}
               >
                 <main className={`pr-main${c.editing ? " pr-main-editor" : ""}`}>
-                  {c.error && (
-                    <p role="alert" className="pr-error">
-                      {c.error}
-                    </p>
-                  )}
+                  {c.error && <Notice kind="error">{c.error}</Notice>}
                   <Outlet />
                 </main>
               </HeaderSlotsContext.Provider>

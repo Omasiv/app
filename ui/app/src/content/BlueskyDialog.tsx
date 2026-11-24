@@ -1,4 +1,4 @@
-import { Dialog } from "@pressroom/components";
+import { Dialog, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -83,11 +83,7 @@ export function BlueskyDialog({
       description="Made from the collection's post text. Edit it here for this post only."
       width={520}
     >
-      {error && (
-        <p role="alert" className="pr-error pp-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {preview ? (
         <>
           <div className="pp-field">

@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import type { EntryRef, MediaItem, MediaTargetStatus, MediaVersion } from "@pressroom/bridge";
 import { formatOf, formatSize, mediaName } from "./mediaFacts";
 
@@ -87,9 +88,9 @@ export function MediaDetail({
             ))
         ))}
       {gaps.map((status) => (
-        <p key={status.target} className="md-note warn">
+        <Notice key={status.target} kind="warn">
           Incomplete inventory ({status.reason})
-        </p>
+        </Notice>
       ))}
       <h4 className="md-h">
         Used in <span className="md-chip">{item.usage.length}</span>
@@ -111,9 +112,9 @@ export function MediaDetail({
         !usageIncomplete && <p className="md-hint">No references found</p>
       )}
       {usageIncomplete && (
-        <p className="md-note">
+        <Notice kind="info">
           Some content could not be checked for references. Some uses may be missing.
-        </p>
+        </Notice>
       )}
     </section>
   );

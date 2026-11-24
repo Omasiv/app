@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type LocalFolder, type SiteSummary } from "@pressroom/bridge";
 import { LoadingLine } from "../loading";
@@ -67,11 +68,7 @@ export function LocalFolderStep({
       </h1>
       {folder && <p className="ss-mono">{folder}</p>}
       {!probe && !error && folder && <LoadingLine>Reading the folder…</LoadingLine>}
-      {(error || why) && (
-        <p role="alert" className="pr-error">
-          {error || why}
-        </p>
-      )}
+      {(error || why) && <Notice kind="error">{error || why}</Notice>}
       {probe && !why && (
         <>
           <label className="pr-field">

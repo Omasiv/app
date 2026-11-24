@@ -1,4 +1,4 @@
-import { Dialog } from "@pressroom/components";
+import { Dialog, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -44,11 +44,7 @@ export function DevtoPost({
   };
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onCancel()} title="Post to dev.to" width={520}>
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {preview ? (
         <>
           <p>

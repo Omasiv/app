@@ -1,3 +1,4 @@
+import { Button, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   Bridge,
@@ -137,11 +138,7 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
               </div>
             ))}
           </div>
-          {error && (
-            <p role="alert" className="ctl-msg">
-              {error}
-            </p>
-          )}
+          {error && <Notice kind="error">{error}</Notice>}
         </nav>
         <section className="ex-open ctl-panel" aria-label={now?.title ?? "Explore"}>
           {!sources ? (
@@ -243,17 +240,16 @@ function Collection({
   return (
     <>
       {list.stale && (
-        <p role="status" className="ctl-notice warn">
-          Can't reach the list right now. Showing the copy from {whenText(list.fetchedAt)}.{" "}
-          <button
-            type="button"
-            className="ctl-btn sm"
-            disabled={loading}
-            onClick={() => load(true)}
-          >
-            Try again
-          </button>
-        </p>
+        <Notice
+          kind="warn"
+          actions={
+            <Button size="small" disabled={loading} onPress={() => load(true)}>
+              Try again
+            </Button>
+          }
+        >
+          {`Can't reach the list right now. Showing the copy from ${whenText(list.fetchedAt)}.`}
+        </Notice>
       )}
       <Browse
         title={list.source.title}
@@ -424,11 +420,7 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
             </button>
           </div>
         )}
-        {notice && (
-          <p role="status" className="ctl-notice">
-            {notice}
-          </p>
-        )}
+        {notice && <Notice kind="info">{notice}</Notice>}
         {shown.length === 0 && (
           <div className="ex-center">
             <h2>{rows.length === 0 ? "Nothing here yet" : `No feeds match "${q}"`}</h2>

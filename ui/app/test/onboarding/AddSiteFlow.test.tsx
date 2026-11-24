@@ -299,9 +299,7 @@ describe("Add site: set up", () => {
   it("a read-only repository says what that means, and can still be added", async () => {
     const { user } = setup();
     await choose(user, /octocat\/docs/);
-    expect((await screen.findByRole("note")).textContent).toMatch(
-      /read this repository but not publish/i,
-    );
+    expect(await screen.findByText(/read this repository but not publish/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: /^add site/i })).toHaveProperty("disabled", false);
   });
 

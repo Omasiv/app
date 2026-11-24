@@ -99,11 +99,11 @@ export function RemoveDialog({
         ))}
       </ul>
       {used.length > 0 && (
-        <p className="md-note warn">
+        <Notice kind="warn">
           {used.length === 1 ? "This file is" : `${used.length} of these files are`} still used in{" "}
           {entries.size} {entries.size === 1 ? "entry" : "entries"}. Their pictures will break until
           you change them.
-        </p>
+        </Notice>
       )}
       {skipped > 0 && (
         <p className="md-hint">
@@ -117,12 +117,12 @@ export function RemoveDialog({
         </p>
       )}
       {stored.length > 0 && (
-        <p className="md-note warn">
+        <Notice kind="warn">
           {stored.length === 1
             ? "A file in object storage is"
             : `${stored.length} files in object storage are`}{" "}
           deleted for good. A bucket keeps no history to restore from.
-        </p>
+        </Notice>
       )}
       {error && <Notice kind="error">{error}</Notice>}
     </Dialog>

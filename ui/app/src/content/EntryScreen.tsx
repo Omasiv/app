@@ -1,4 +1,4 @@
-import { Button, Dialog } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   conflictOf,
@@ -798,13 +798,7 @@ export function EntryScreen({
   };
 
   if (!entry) {
-    return error ? (
-      <p role="alert" className="pr-error">
-        {error}
-      </p>
-    ) : (
-      <SkelEditor />
-    );
+    return error ? <Notice kind="error">{error}</Notice> : <SkelEditor />;
   }
   const crlf = loadedBody.includes("\r\n");
   const title = typeof values.title === "string" && values.title ? values.title : entry.slug;
@@ -1106,14 +1100,14 @@ export function EntryScreen({
         </p>
       )}
       {error && (
-        <div role="alert" className="pr-error">
+        <Notice kind="error">
           <p>{error}</p>
           {conflict && (
             <button type="button" onClick={() => void reload()}>
               Reload (your changes are kept below to copy)
             </button>
           )}
-        </div>
+        </Notice>
       )}
       <EntryBanners
         entry={entry}

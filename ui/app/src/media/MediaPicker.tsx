@@ -1,4 +1,4 @@
-import { Dialog } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -158,30 +158,28 @@ export function MediaPicker({
           </select>
         )}
       </div>
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {gaps.map((g) => {
         const t = targets.find((x) => x.name === g.target);
         const optIn = g.reason === "bucket-wide listing requires opt-in";
         return (
-          <p key={g.target} className="md-note warn">
+          <Notice
+            key={g.target}
+            kind="warn"
+            actions={
+              optIn && (
+                <Button size="small" onPress={() => listBucket(g.target)}>
+                  List this bucket
+                </Button>
+              )
+            }
+          >
             {g.target}
             {t?.bucket ? ` (bucket ${t.bucket})` : ""}:{" "}
             {optIn
               ? "this storage has no fixed folder, so listing it reads the whole bucket."
               : `its ${noun}s are not listed: ${g.reason}.`}
-            {optIn && (
-              <>
-                {" "}
-                <button type="button" className="md-link" onClick={() => listBucket(g.target)}>
-                  List this bucket
-                </button>
-              </>
-            )}
-          </p>
+          </Notice>
         );
       })}
       {items === null && !error && (

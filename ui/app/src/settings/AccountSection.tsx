@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { errorText } from "@pressroom/bridge";
@@ -129,11 +130,7 @@ export function AccountRowView(v: AccountRowViewProps) {
             <>
               <p>{`Remove ${r.name} from this device?`}</p>
               <p>{r.keeps ?? "You can sign in again later. Nothing on the server is deleted."}</p>
-              {v.removeError && (
-                <p role="alert" className="pr-error">
-                  {v.removeError}
-                </p>
-              )}
+              {v.removeError && <Notice kind="error">{v.removeError}</Notice>}
               <span className="pr-acct-strip-actions">
                 <button type="button" onClick={v.onCancelRemove}>
                   Cancel
@@ -407,11 +404,7 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
           )}
         </div>
       )}
-      {!formShown && loaded && rows.length > 0 && error && (
-        <p role="alert" className="pr-error pr-row-note">
-          {error}
-        </p>
-      )}
+      {!formShown && loaded && rows.length > 0 && error && <Notice kind="error">{error}</Notice>}
     </div>
   );
 }

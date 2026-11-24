@@ -1,4 +1,4 @@
-import { Card, Section, toast } from "@pressroom/components";
+import { Card, Notice, Section, toast } from "@pressroom/components";
 import { useState } from "react";
 import {
   errorText,
@@ -72,11 +72,7 @@ export function SaveHistory({
               <span className="pr-muted">{h.description}</span>
             </label>
           ))}
-          {error && (
-            <p role="alert" className="pr-error">
-              {error}
-            </p>
-          )}
+          {error && <Notice kind="error">{error}</Notice>}
         </fieldset>
       </Card>
     </Section>

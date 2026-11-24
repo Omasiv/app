@@ -1,4 +1,4 @@
-import { Button, Dialog } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "../content/ConflictDialog";
@@ -95,11 +95,7 @@ export function Drafts({
   return (
     <section aria-label="Drafts">
       <PageHeader title="Drafts" />
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {note && (
         <p role="status" className="pr-status">
           {note}

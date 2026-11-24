@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Notice, toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -383,11 +383,7 @@ export function MediaLibrary({
           Drop files to add them
         </div>
       )}
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {!page && !error && (
         <div className="md-grid" aria-busy="true" role="status" aria-label="Loading media">
           {Array.from({ length: 10 }, (_, i) => (
@@ -1003,10 +999,10 @@ function MediaPanel({
           </span>
         )}
         {isLarge(item) && (
-          <p className="md-note warn">
+          <Notice kind="warn">
             This image is {formatSize(item.size)}, over the 500 KB Health allows. Resize or compress
             it before publishing.
-          </p>
+          </Notice>
         )}
         <MediaDetail
           item={item}
@@ -1030,11 +1026,7 @@ function MediaPanel({
             Replacing the file…
           </p>
         )}
-        {error && (
-          <p role="alert" className="pr-error">
-            {error}
-          </p>
-        )}
+        {error && <Notice kind="error">{error}</Notice>}
       </div>
       <input
         ref={replaceInput}

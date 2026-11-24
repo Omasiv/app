@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
 import { type Bridge, type Entry, type EntryCommit } from "@pressroom/bridge";
@@ -67,11 +68,7 @@ export function EntryHistory({
           </>
         )}
       </h3>
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {!commits && !error && <SkelRows n={4} label="Loading the history" />}
       {commits?.length === 0 && <p>No published changes yet.</p>}
       {commits && commits.length > 0 && (

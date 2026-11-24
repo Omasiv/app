@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -234,11 +235,7 @@ export function StorageIdentities({
   const empty = list.length === 0;
   return (
     <div className="pr-module pr-acct">
-      {error && (
-        <p role="alert" className="pr-error pr-row-note">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {!empty && (
         <ul className="pr-acct-list">
           {list.map((x) => (

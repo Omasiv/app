@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Notice, toast } from "@pressroom/components";
 import { useEffect, useId, useState } from "react";
 import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@pressroom/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
@@ -62,9 +62,7 @@ export function DevtoIdentities({
 
   if (!items)
     return error ? (
-      <p role="alert" className="pr-error">
-        {error}
-      </p>
+      <Notice kind="error">{error}</Notice>
     ) : (
       <SkelRows n={2} tile trail card label="Loading accounts" />
     );
@@ -188,11 +186,7 @@ export function DevtoIdentities({
               Create a key in dev.to under Settings › Extensions › DEV Community API Keys. The app
               checks it with dev.to and keeps it in the system keychain.
             </p>
-            {error && removing === null && (
-              <p role="alert" className="pr-error">
-                {error}
-              </p>
-            )}
+            {error && removing === null && <Notice kind="error">{error}</Notice>}
           </form>
         </div>
       )}

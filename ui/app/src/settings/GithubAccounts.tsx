@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Notice, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { SignIn } from "../onboarding/SignIn";
 import {
@@ -63,11 +63,7 @@ export function GithubAccounts({
   };
   return (
     <div className="pr-module pr-rows">
-      {error && (
-        <p role="alert" className="pr-error pr-row-note">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {accounts.length === 0 && <p className="pr-row-note pr-muted">No accounts yet.</p>}
       {accounts.map((a) => {
         const mine = sitesOf(a, sites);

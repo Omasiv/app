@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import {
   isOffline,
@@ -260,11 +261,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
           </>
         }
       />
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       <div
         className={`pr-work${focusMode ? " pr-focus" : ""}${showPreview ? "" : " pr-no-inspector"}`}
       >

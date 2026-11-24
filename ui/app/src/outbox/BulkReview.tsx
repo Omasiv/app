@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Dialog } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import { errorText, type Bridge, type BulkPlan, type EntryRef } from "@pressroom/bridge";
 import { destinationFor } from "../crosspost";
 import { duration } from "./words";
@@ -83,11 +83,7 @@ export function BulkReview({ bridge, siteId, refs, catchUp, onClose, onQueued }:
         </>
       }
     >
-      {error && (
-        <p role="alert" className="pr-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {!plan && !error && <p className="pr-status">Working out what to send…</p>}
       {plan && (
         <>
