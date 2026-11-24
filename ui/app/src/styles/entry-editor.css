@@ -7,10 +7,7 @@
 }
 
 .pr-module {
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow);
+  background: transparent;
   box-sizing: border-box;
   min-width: 0;
 }

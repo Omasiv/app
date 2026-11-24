@@ -314,16 +314,15 @@ body,
   -webkit-user-select: none;
 }
 
-/* The dock is one card: the Reader repository (while reading), connection and sync, then you. */
+/* The dock, under a hairline: the Reader repository (while reading), connection and sync, then you. */
 .pr-sidebar-dock {
   flex: none;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--panel);
-  box-shadow: 0 0 0 1px var(--hair);
+  padding: 6px 4px 0;
+  /* No box: a hairline sets the account and status lines apart from the sites above. */
+  border-top: 1px solid var(--hair);
 }
 .pr-dock-status:empty {
   display: none;

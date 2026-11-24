@@ -57,6 +57,31 @@ describe("theme tokens", () => {
     expect(cssVariables("dark")).toContain("--float: 0 2px 6px");
   });
 
+  it("draws no cards: shared panes, the sidebar and its dock are flat", () => {
+    // The body of every top-level rule whose whole selector list is `sel`.
+    const rules = (sel: string): string[] =>
+      stylesheets().flatMap((s) =>
+        [...s.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(?<=^|\})\s*([^{}@]+?)\s*\{([^{}]*)\}/g)]
+          .filter((m) => m[1].trim() === sel)
+          .map((m) => m[2]),
+      );
+    for (const sel of [".ctl-panel", ".pr-module", ".pr-sidebar", ".pr-sidebar-dock"]) {
+      const bodies = rules(sel);
+      expect(bodies.length, sel).toBeGreaterThan(0);
+      for (const body of bodies) {
+        expect(body, sel).not.toMatch(/box-shadow:\s*(?!none)/);
+        expect(body, sel).not.toMatch(/border-radius/);
+        expect(body, sel).not.toMatch(/background:\s*var\(--(panel|glass)\)/);
+      }
+    }
+    expect(rules(".pr-sidebar").join("\n")).toMatch(/border-right:\s*1px solid var\(--hair\)/);
+    expect(rules(".pr-sidebar-dock").join("\n")).toMatch(/border-top:\s*1px solid var\(--hair\)/);
+    // An empty dock goes, its line with it, so no stray hairline is left in the sidebar.
+    expect(rules(".pr-sidebar-dock:not(:has(> :not([hidden]):not(:empty)))").join("\n")).toMatch(
+      /display:\s*none/,
+    );
+  });
+
   it("defines every CSS variable the stylesheets use", () => {
     for (const scheme of ["light", "dark"] as const) {
       const css = cssVariables(scheme);

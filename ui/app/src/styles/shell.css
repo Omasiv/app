@@ -37,11 +37,10 @@
 .pr-sidebar {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: var(--glass);
-  border: 1px solid var(--hair);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow);
-  margin: 8px 0 8px 8px;
+  /* Flat: on the page, with one hairline between it and the main area. */
+  background: transparent;
+  border-right: 1px solid var(--hair);
+  margin: 0;
   padding: 12px 10px;
   display: flex;
   flex-direction: column;
