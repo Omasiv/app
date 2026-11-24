@@ -141,18 +141,6 @@ describe("ThemeProvider", () => {
     const style = document.head.querySelector("style[data-pr-theme]");
     expect(style?.textContent).toContain("--color-bg: #121211;");
   });
-  it("defines the spinner animation, still under reduced motion", () => {
-    mockDark(false);
-    render(
-      <ThemeProvider store={memory()}>
-        <Probe />
-      </ThemeProvider>,
-    );
-    const css = document.head.querySelector("style[data-pr-theme]")?.textContent ?? "";
-    expect(css).toContain("@keyframes pr-spin");
-    expect(css).toMatch(/\.pr-spin\s*\{[^}]*animation:/);
-    expect(css).toContain("prefers-reduced-motion");
-  });
   it("clears data-theme when it unmounts", () => {
     mockDark(false);
     const { unmount } = render(

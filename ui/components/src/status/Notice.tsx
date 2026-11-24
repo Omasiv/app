@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { styled, Text, View } from "@tamagui/core";
-import { Spinner } from "./Spinner";
 
 const Frame = styled(View, {
   name: "Notice",
@@ -42,17 +41,14 @@ export interface NoticeProps {
   kind: "info" | "warn" | "error";
   title: string;
   children?: ReactNode;
-  /** Shows a spinner, for work in progress. */
-  busy?: boolean;
   /** Buttons after the message; they wrap below it when the notice is narrow. */
   actions?: ReactNode;
 }
 
 /** An inline message: info is announced politely, warnings and errors as alerts. */
-export function Notice({ kind, title, children, busy, actions }: NoticeProps) {
+export function Notice({ kind, title, children, actions }: NoticeProps) {
   return (
     <Frame kind={kind} role={kind === "error" ? "alert" : "status"}>
-      {busy && <Spinner />}
       <Body kind={kind}>
         <Text fontWeight="600" color={kind === "info" ? "$text" : undefined}>
           {title}

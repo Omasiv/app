@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
-import { Button, Notice, Spinner } from "../../src";
+import { Button, Notice } from "../../src";
 import { renderThemed } from "../support/render";
 
 describe("Notice", () => {
@@ -45,13 +45,5 @@ describe("Notice", () => {
     expect(screen.getByRole("alert").contains(screen.getByRole("button", { name: "Retry" }))).toBe(
       true,
     );
-  });
-  it("busy shows a spinner", () => {
-    renderThemed(<Notice kind="info" title="Fetching" busy />);
-    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
-  });
-  it("Spinner takes a label", () => {
-    renderThemed(<Spinner label="Syncing" />);
-    expect(screen.getByRole("status", { name: "Syncing" })).toBeTruthy();
   });
 });

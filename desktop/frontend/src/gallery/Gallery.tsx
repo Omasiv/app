@@ -15,7 +15,6 @@ import {
   Popover,
   SearchPill,
   Sidebar,
-  Spinner,
   ToastProvider,
   Toolbar,
   useToast,
@@ -175,7 +174,7 @@ function Page() {
         </Section>
         <Section title="Notices">
           <div style={{ display: "grid", gap: 8, width: 420 }}>
-            <Notice kind="info" title="Fetching a fresh copy…" busy>
+            <Notice kind="info" title="Fetching a fresh copy…">
               The current copy stays until the new one arrives.
             </Notice>
             <Notice kind="warn" title="No saved copy.">
@@ -199,7 +198,6 @@ function Page() {
               Choose which version to keep before publishing.
             </Notice>
           </div>
-          <Spinner />
         </Section>
         <Section title="Surfaces">
           <Card style={{ width: 220 }}>A card</Card>
