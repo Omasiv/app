@@ -14,6 +14,7 @@ import {
   Segmented,
   Select,
   Switch,
+  Tabs,
   TextField,
   Tooltip,
   Dialog,
@@ -92,6 +93,29 @@ function PaletteDemo() {
   usePaletteSource(sampleSites);
   const { open } = usePalette();
   return <Button onPress={() => open()}>Command palette</Button>;
+}
+
+function GalleryTabs() {
+  const [v, setV] = useState("general");
+  return (
+    <div style={{ maxWidth: 320 }}>
+      <Tabs
+        id="gallery-tabs"
+        label="Settings sections"
+        value={v}
+        onChange={setV}
+        tabs={[
+          { value: "general", label: "General" },
+          { value: "collections", label: "Collections", count: 4 },
+          { value: "media", label: "Media" },
+          { value: "deploy", label: "Deploy" },
+          { value: "publishing", label: "Publishing" },
+          { value: "feed", label: "Feed" },
+          { value: "seo", label: "SEO" },
+        ]}
+      />
+    </div>
+  );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -175,6 +199,7 @@ function Page() {
             Too large
           </Chip>
           <Chip expanded={false}>+ State</Chip>
+          <GalleryTabs />
           <Menu
             label="More actions"
             items={[

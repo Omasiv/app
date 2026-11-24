@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+
+const reduced = () =>
+  typeof window !== "undefined" &&
+  !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Measures a tablist: where the chosen tab sits (for the highlight behind it), whether more
+ * tabs lie past either edge, and keeps the chosen tab in view. `choice` changes with the tab.
+ */
+export function useTabsLayout(choice: string) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
+  // The highlight slides only after its first placement, so it doesn't sweep in from the edge.
+  const [ready, setReady] = useState(false);
+  const [edge, setEdge] = useState({ left: false, right: false });
+
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const on = el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (on)
+      setInd((i) =>
+        i?.x === on.offsetLeft && i.w === on.offsetWidth
+          ? i
+          : { x: on.offsetLeft, w: on.offsetWidth },
+      );
+    const left = el.scrollLeft > 2;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setEdge((e) => (e.left === left && e.right === right ? e : { left, right }));
+  }, []);
+
+  useLayoutEffect(() => {
+    measure();
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [choice, measure]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.addEventListener("scroll", measure, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", measure);
+      ro?.disconnect();
+    };
+  }, [measure]);
+
+  // Keep the chosen tab in view when it changes.
+  useEffect(() => {
+    const el = ref.current;
+    const on = el?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!el || !on) return;
+    const from = el.scrollLeft;
+    const to = from + el.clientWidth;
+    if (on.offsetLeft < from || on.offsetLeft + on.offsetWidth > to)
+      el.scrollTo?.({
+        left: Math.max(0, on.offsetLeft - 34),
+        behavior: reduced() ? "auto" : "smooth",
+      });
+  }, [choice]);
+
+  // An edge arrow scrolls to the next tab cut off on that side, so the strip rests on a tab's edge.
+  const step = (dir: -1 | 1) => {
+    const el = ref.current;
+    if (!el) return;
+    const tabs = [...el.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const view = { from: el.scrollLeft, to: el.scrollLeft + el.clientWidth };
+    const next =
+      dir === 1
+        ? tabs.find((t) => t.offsetLeft + t.offsetWidth > view.to - 1)
+        : [...tabs].reverse().find((t) => t.offsetLeft < view.from + 1);
+    if (!next) return;
+    const left =
+      dir === 1 ? next.offsetLeft + next.offsetWidth - el.clientWidth + 34 : next.offsetLeft - 34;
+    el.scrollTo?.({ left: Math.max(0, left), behavior: reduced() ? "auto" : "smooth" });
+  };
+
+  return { ref, ind, animate: ready && !reduced(), edge, step };
+}

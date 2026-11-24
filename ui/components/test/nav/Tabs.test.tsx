@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { TabPanel, Tabs } from "../../src";
+import { renderThemed } from "../support/render";
+
+function T() {
+  const [v, setV] = useState("preview");
+  return (
+    <>
+      <Tabs
+        id="insp"
+        label="Inspector"
+        value={v}
+        onChange={setV}
+        tabs={[
+          { value: "preview", label: "Preview" },
+          { value: "links", label: "Links", count: 2 },
+          { value: "history", label: "History" },
+        ]}
+      />
+      <TabPanel id="insp" value={v}>
+        <p>Showing {v}</p>
+      </TabPanel>
+    </>
+  );
+}
+
+describe("Tabs alert counts", () => {
+  it("shows a problem count in the danger colours", () => {
+    renderThemed(
+      <Tabs
+        id="a"
+        label="Inspector"
+        value="p"
+        onChange={() => {}}
+        tabs={[
+          { value: "p", label: "Preview", count: 3 },
+          { value: "l", label: "Links", count: 2, alert: true },
+        ]}
+      />,
+    );
+    const plain = getComputedStyle(screen.getByText("3"));
+    const alert = getComputedStyle(screen.getByText("2"));
+    expect(alert.color).not.toBe(plain.color);
+    expect(alert.backgroundColor).not.toBe(plain.backgroundColor);
+  });
+});
+
+describe("Tabs", () => {
+  it("is a named tablist whose chosen tab controls the panel; counts are not in the name", () => {
+    renderThemed(<T />);
+    expect(screen.getByRole("tablist", { name: "Inspector" })).toBeTruthy();
+    const preview = screen.getByRole("tab", { name: "Preview", selected: true });
+    const links = screen.getByRole("tab", { name: "Links", selected: false });
+    expect(links.textContent).toContain("2");
+    expect(preview.getAttribute("aria-controls")).toBe("insp-panel");
+    const panel = screen.getByRole("tabpanel");
+    expect(panel.id).toBe("insp-panel");
+    expect(panel.getAttribute("aria-labelledby")).toBe(preview.id);
+    expect(preview.tabIndex).toBe(0);
+    expect(links.tabIndex).toBe(-1);
+  });
+  it("a click chooses a tab; arrows move the choice and focus, wrapping", async () => {
+    const user = userEvent.setup();
+    renderThemed(<T />);
+    await user.click(screen.getByRole("tab", { name: "Links" }));
+    expect(screen.getByText("Showing links")).toBeTruthy();
+    await user.keyboard("{ArrowRight}");
+    const history = screen.getByRole("tab", { name: "History", selected: true });
+    expect(document.activeElement).toBe(history);
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("tab", { name: "Preview", selected: true }),
+    );
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "History", selected: true })).toBeTruthy();
+  });
+});

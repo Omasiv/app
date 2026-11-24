@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Tabs } from "@pressroom/components";
 import { outline, OutlinePanel } from "@pressroom/editor";
 import type { EntryLinks, EntryRef } from "@pressroom/bridge";
 import { LinksPanel } from "./LinksPanel";
@@ -49,26 +50,22 @@ export function Inspector({
     : 0;
   return (
     <div className="pr-inspector-in">
-      <div className="pr-seg" role="tablist" aria-label="Inspector">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`pr-insp-${t.id}`}
-            aria-selected={tab === t.id}
-            aria-controls="pr-insp-panel"
-            onClick={() => onTab(t.id)}
-          >
-            {t.label}
-            {t.id === "links" && broken > 0 && <span className="pr-seg-count">{broken}</span>}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        id="pr-insp"
+        label="Inspector"
+        value={tab}
+        onChange={onTab}
+        tabs={TABS.map((t) => ({
+          value: t.id,
+          label: t.label,
+          count: t.id === "links" ? broken : undefined,
+          alert: t.id === "links",
+        }))}
+      />
       <div
         id="pr-insp-panel"
         role="tabpanel"
-        aria-labelledby={`pr-insp-${tab}`}
+        aria-labelledby={`pr-insp-tab-${tab}`}
         className="pr-inspector-body"
       >
         {tab === "preview" && preview}
