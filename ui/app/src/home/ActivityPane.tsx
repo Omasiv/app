@@ -1,4 +1,4 @@
-import { Button, Segmented } from "@pressroom/components";
+import { Button, Divider, Segmented } from "@pressroom/components";
 import { useState } from "react";
 import type { ActivityItem } from "@pressroom/bridge";
 import { groupActivity, type ActivityType } from "./homeModel";
@@ -33,12 +33,11 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
   const [siteId, setSiteId] = useState("");
   const [days, setDays] = useState(7);
   const [open, setOpen] = useState<Set<string>>(new Set());
-  // Scrolled down: the title row folds away and the filters share one row.
-  const [compact, setCompact] = useState(false);
   const { days: grouped, more } = groupActivity(items, { type, siteId, days, now: new Date() });
   return (
-    <aside className="hm-act ctl-panel" aria-label="Activity across sites">
-      <div className="hm-bar hm-actbar" data-compact={compact || undefined}>
+    <aside className="hm-act" aria-label="Activity across sites">
+      {/* Contained: below the header, the bar stays put and only the list scrolls. */}
+      <div className="hm-bar hm-actbar">
         <div className="hm-acthead">
           <b>Activity</b>
           <span className="hm-muted">across sites</span>
@@ -61,34 +60,16 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
             </label>
           )}
         </div>
-        {compact ? (
-          <label className="hm-sort">
-            <span className="hm-sr">Activity type</span>
-            <select
-              className="ctl-inp"
-              aria-label="Activity type"
-              value={type}
-              onChange={(e) => setType(e.target.value as ActivityType)}
-            >
-              {TYPES.map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.key === "all" ? "All activity" : t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <Segmented
-            compact
-            fill
-            label="Activity type"
-            value={type}
-            onChange={setType}
-            options={TYPES.map((t) => ({ value: t.key, label: t.label }))}
-          />
-        )}
+        <Segmented
+          compact
+          fill
+          label="Activity type"
+          value={type}
+          onChange={setType}
+          options={TYPES.map((t) => ({ value: t.key, label: t.label }))}
+        />
       </div>
-      <div className="hm-scroll" onScroll={(e) => setCompact(e.currentTarget.scrollTop > 8)}>
+      <div className="hm-scroll">
         {loading && (
           <p className="hm-muted" role="status">
             Loading activity…
@@ -105,7 +86,9 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
         )}
         {grouped.map((d) => (
           <div key={d.id} role="list" aria-label={d.label}>
-            <h3 className="hm-day">{d.label}</h3>
+            <div className="hm-day">
+              <Divider title={d.label} />
+            </div>
             {d.rows.map((r) =>
               "collapsed" in r ? (
                 <div key={r.id} role="listitem" className="hm-ev grp">

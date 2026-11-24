@@ -44,6 +44,12 @@
   height: 100%;
   min-height: 0;
 }
+/* Home's panes run up under the header themselves (.hm-scroll), so the page keeps no room for it.
+   On narrow windows the tabs start below it instead (see the end of this file). */
+.pr-pane > .pr-main:has(> .pr-home .hm) {
+  padding-top: 0;
+}
+
 .hm {
   flex: 1;
   display: flex;
@@ -57,8 +63,14 @@
   flex-direction: column;
   overflow: hidden;
 }
+.hm-act .hm-scroll {
+  padding-top: 6px;
+  scroll-padding-top: 0;
+}
 .hm-act {
   flex: 0 0 360px;
+  /* Contained, unlike the sites list: it starts below the header and scrolls inside itself. */
+  padding-top: 56px;
   border-left: 1px solid var(--hair); /* the flat page: one line between the panes */
   min-width: 0;
   display: flex;
@@ -69,8 +81,8 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 4px 4px 10px;
+  border-bottom: 1px solid var(--hair);
   flex-wrap: wrap;
 }
 .hm-filter {
@@ -117,23 +129,16 @@
 .hm-scroll {
   overflow: auto;
   flex: 1;
-  padding: 6px 10px 12px;
+  /* Each pane scrolls up under the header (it floats over the page, blurred), so its list starts
+     below it rather than the pane stopping short of it. */
+  padding: calc(56px + 6px) 10px 12px;
+  scroll-padding-top: 64px;
   /* Rows fade out at the bottom edge, so a cut-off row reads as "more below". */
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
 }
 .hm-grp {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--faint);
-  padding: 12px 4px 6px;
-}
-.hm-grp span {
-  font-weight: 500;
+  padding: 14px 4px 6px;
 }
 .hm-cards {
   list-style: none;
@@ -149,19 +154,14 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
+  /* Flat: no box; a fill only under the pointer. */
+  border-radius: 10px;
+  background: transparent;
   height: 100%;
   box-sizing: border-box;
 }
 .hm-card:hover {
-  border-color: var(--faint);
-}
-.hm-card.att,
-.hm-card.att.r {
-  border-color: var(--line);
-  box-shadow: none;
+  background: var(--sunk);
 }
 .hm-cardhd {
   display: flex;
@@ -192,13 +192,11 @@
   gap: 6px;
   margin: 0;
 }
+/* Flat: label over number, no box. */
 .hm-st3 div {
   display: flex;
   flex-direction: column-reverse;
   gap: 1px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: var(--sunk);
 }
 .hm-st3 dd {
   margin: 0;
@@ -320,6 +318,7 @@
   padding: 8px 4px;
 }
 .hm-actbar {
+  padding: 8px 12px 10px; /* outside its list, so its own edge */
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
@@ -334,70 +333,8 @@
   margin-left: auto;
 }
 
-/* Scrolled: the title folds away; the type filter and the site picker share one row. */
-.hm-actbar[data-compact] {
-  flex-direction: row;
-  align-items: center;
-  /* Two pickers side by side, sharing the row equally, even when narrow. */
-  flex-wrap: nowrap;
-}
-.hm-actbar[data-compact] > .hm-sort,
-.hm-actbar[data-compact] .hm-acthead {
-  flex: 1 1 0;
-  min-width: 0;
-}
-.hm-actbar[data-compact] .hm-acthead {
-  order: 2;
-}
-.hm-actbar[data-compact] .hm-sort,
-.hm-actbar[data-compact] .hm-sort select {
-  width: 100%;
-  margin-left: 0;
-}
-/* Folding and unfolding: the controls settle into place instead of jumping. */
-.hm-actbar > * {
-  animation: hm-unfold 180ms cubic-bezier(0.3, 0.8, 0.25, 1);
-}
-.hm-actbar[data-compact] > * {
-  animation-name: hm-fold;
-}
-@keyframes hm-fold {
-  from {
-    opacity: 0.3;
-    transform: translateY(6px);
-  }
-}
-@keyframes hm-unfold {
-  from {
-    opacity: 0.3;
-    transform: translateY(-6px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hm-actbar > * {
-    animation: none;
-  }
-}
-.hm-actbar[data-compact] .hm-acthead > :not(.hm-sort) {
-  display: none;
-}
-.hm-actbar[data-compact] .hm-acthead .hm-sort {
-  margin-left: 0;
-}
-
 .hm-day {
-  margin: 0;
-  position: sticky;
-  /* Flush with the scroll area's edge, over its 6px top padding, so no row shows above it. */
-  top: -6px;
-  z-index: 1;
-  /* The panel colour can be translucent: lay it over the window colour so rows don't show through. */
-  background: linear-gradient(var(--panel), var(--panel)), var(--win);
-  box-shadow: 0 1px 0 var(--line);
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--faint);
-  padding: 12px 6px 4px;
+  padding: 14px 6px 4px;
 }
 .hm-ev {
   border-radius: 8px;
@@ -494,6 +431,10 @@
 @media (max-width: 760px) {
   .hm-tabs {
     display: inline-flex;
+    margin-top: 64px; /* below the header; the panes then start under the tabs */
+  }
+  .hm-scroll {
+    padding-top: 6px;
   }
   .hm-on-sites .hm-act,
   .hm-on-activity .hm-sites {

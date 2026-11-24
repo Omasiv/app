@@ -1,5 +1,6 @@
 import {
   Button,
+  Divider,
   IconButton,
   Kbd,
   RowButton,
@@ -110,6 +111,8 @@ export function SitesPane(p: SitesPaneProps) {
   const narrow = useBelow("md");
   const items = () => Array.from(list.current?.querySelectorAll<HTMLElement>("[data-site]") ?? []);
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    // The filter and sort sit in the list's top bar: their keys move the caret, not the focus.
+    if ((e.target as HTMLElement).closest("input, select")) return;
     const els = items();
     const at = els.indexOf(document.activeElement as HTMLElement);
     if (e.key === "ArrowDown" || e.key === "ArrowRight") {
@@ -128,42 +131,43 @@ export function SitesPane(p: SitesPaneProps) {
     p.last.get(id) ? `Active ${timeAgo(p.last.get(id)!, now)}` : "No activity yet";
   const matches = p.groups.reduce((n, g) => n + g.items.length, 0);
   return (
-    <section className="hm-sites ctl-panel" aria-label="Site list">
-      {p.total > 6 && (
-        <div className="hm-bar">
-          <label className="hm-filter">
-            <span className="hm-sr">Filter sites</span>
-            <input
-              ref={p.filterRef}
-              value={p.query}
-              placeholder={`Filter ${p.total} sites`}
-              onChange={(e) => p.onQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && p.query) {
-                  e.stopPropagation();
-                  p.onQuery("");
-                }
-              }}
-            />
-            <Kbd aria-hidden>/</Kbd>
-          </label>
-          <label className="hm-sort">
-            <span>Sort</span>
-            <select
-              className="ctl-inp"
-              value={p.sort}
-              onChange={(e) => p.onSort(e.target.value as SortKey)}
-            >
-              {SORTS.map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
+    <section className="hm-sites" aria-label="Site list">
+      {/* The bar is the top of the list: it all scrolls up under the header. */}
       <div className="hm-scroll" ref={list} onKeyDown={key}>
+        {p.total > 6 && (
+          <div className="hm-bar">
+            <label className="hm-filter">
+              <span className="hm-sr">Filter sites</span>
+              <input
+                ref={p.filterRef}
+                value={p.query}
+                placeholder={`Filter ${p.total} sites`}
+                onChange={(e) => p.onQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && p.query) {
+                    e.stopPropagation();
+                    p.onQuery("");
+                  }
+                }}
+              />
+              <Kbd aria-hidden>/</Kbd>
+            </label>
+            <label className="hm-sort">
+              <span>Sort</span>
+              <select
+                className="ctl-inp"
+                value={p.sort}
+                onChange={(e) => p.onSort(e.target.value as SortKey)}
+              >
+                {SORTS.map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
         {p.loading && (
           <div className="hm-cards" aria-busy="true">
             {[0, 1, 2, 3].map((i) => (
@@ -206,10 +210,9 @@ export function SitesPane(p: SitesPaneProps) {
         )}
         {p.groups.map((g) => (
           <div key={g.id}>
-            <h3 className="hm-grp">
-              {g.title}
-              <span>{g.items.length}</span>
-            </h3>
+            <div className="hm-grp">
+              <Divider title={g.title} count={g.items.length} />
+            </div>
             {p.view === "grid" ? (
               <ul className="hm-cards">
                 {g.items.map((s) => (
