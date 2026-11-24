@@ -1,18 +1,25 @@
 import { styled, View } from "@tamagui/core";
 
-/** A surface: panel colour, 14 px radius, hairline border, soft shadow. `floating` lifts it (popovers, dialogs, toasts). */
+/**
+ * A region of the page. The page is flat, so a panel draws nothing of its own: no background,
+ * border, radius or shadow. `floating` is the one elevated case (popovers, dialogs, toasts).
+ */
 export const Panel = styled(View, {
   name: "Panel",
-  backgroundColor: "$panel",
-  borderRadius: "panel",
-  borderWidth: 1,
-  borderColor: "$hair",
+  backgroundColor: "transparent",
   padding: "3",
-  boxShadow: "var(--shadow)",
   variants: {
-    floating: { true: { boxShadow: "var(--float)" } },
-    /** A destructive block (remove, reset): a red border. */
-    danger: { true: { borderColor: "$red" } },
+    floating: {
+      true: {
+        backgroundColor: "$panel",
+        borderRadius: "panel",
+        borderWidth: 1,
+        borderColor: "$hair",
+        boxShadow: "var(--float)",
+      },
+    },
+    /** A destructive block (remove, reset): a red rule along its top. */
+    danger: { true: { borderTopWidth: 1, borderTopColor: "$red" } },
   } as const,
 });
 

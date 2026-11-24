@@ -19,6 +19,7 @@ import {
   TextField,
   Tooltip,
   Dialog,
+  Divider,
   Kbd,
   ActionBar,
   Menu,
@@ -262,6 +263,17 @@ function Page() {
           <GalleryTabs />
           <GalleryActionBar />
           <GallerySheet />
+          <div style={{ width: 320 }}>
+            <span>Needs attention</span>
+            <Divider />
+            <span>Other sites</span>
+            <Divider inset={16} />
+          </div>
+          <div style={{ display: "flex", height: 48, gap: 12 }}>
+            <span>Sidebar</span>
+            <Divider orientation="vertical" />
+            <span>Main</span>
+          </div>
           <GalleryFullDialog />
           <Menu
             label="More actions"
