@@ -197,15 +197,16 @@ test("dotfiles are hidden until asked for, and missing files get a banner that f
   expect(screen.getByRole("button", { name: "3.jpg" })).toBeTruthy();
 });
 
-test("the kind tabs filter the grid and the list view shows a row per file", async () => {
+test("the kind choice filters the grid and the list view shows a row per file", async () => {
   const { user } = library([
     item(1),
     item(2, { kind: "document", path: "static/a.pdf", id: "git:static/a.pdf" }),
   ]);
   await screen.findByRole("button", { name: "1.jpg" });
-  await user.click(screen.getByRole("tab", { name: /documents/i }));
+  screen.getByRole("radiogroup", { name: "Kind" });
+  await user.click(screen.getByRole("radio", { name: "Documents" }));
   expect(screen.queryByRole("button", { name: "1.jpg" })).toBeNull();
-  await user.click(screen.getByRole("tab", { name: /^all/i }));
+  await user.click(screen.getByRole("radio", { name: "All" }));
   await user.click(screen.getByRole("button", { name: "List" }));
   expect(screen.getAllByRole("row")).toHaveLength(3); // header + 2 files
 });

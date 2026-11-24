@@ -1,4 +1,4 @@
-import { Button, Chip, IconButton, Menu, Notice, toast } from "@pressroom/components";
+import { Button, Chip, IconButton, Menu, Notice, Segmented, toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -452,22 +452,18 @@ export function MediaLibrary({
             </div>
           )}
           <div className="md-bar">
-            <div className="md-seg" role="tablist" aria-label="Kind">
-              {KIND_TABS.filter(([k]) => k === "all" || counts[k] > 0).map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === k}
-                  onClick={() => {
-                    setTab(k);
-                    setSelectedId(null);
-                  }}
-                >
-                  {label} <span className="c">{counts[k]}</span>
-                </button>
-              ))}
-            </div>
+            <Segmented<KindTab>
+              compact
+              label="Kind"
+              value={tab}
+              onChange={(k) => {
+                setTab(k);
+                setSelectedId(null);
+              }}
+              options={KIND_TABS.filter(([k]) => k === "all" || counts[k] > 0).map(
+                ([k, label]) => ({ value: k, label, suffix: counts[k] }),
+              )}
+            />
             <Chip pressed={unusedOnly} count={unused} onPress={() => setUnusedOnly(!unusedOnly)}>
               Not used anywhere
             </Chip>
