@@ -13,9 +13,11 @@ import (
 
 func TestGetHNThread(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"id":5,"type":"story","author":"pg","title":"T","url":"https://a.example/",
+		_, _ = w.Write(
+			[]byte(`{"id":5,"type":"story","author":"pg","title":"T","url":"https://a.example/",
 "points":3,"created_at_i":1700000000,"children":[{"id":6,"type":"comment","author":"ann","text":"Hi",
-"created_at_i":1700000100,"children":[]}]}`))
+"created_at_i":1700000100,"children":[]}]}`),
+		)
 	}))
 	s, err := New(t.TempDir(), secrets.NewMemory(),
 		Options{HTTPClient: srv.Client(), HNAlgoliaBase: srv.URL})
@@ -39,7 +41,9 @@ func TestGetHNThread(t *testing.T) {
 func TestReadArticle(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
-		w.Header().Set("X-Frame-Options", "DENY") // what keeps it out of a frame doesn't matter here
+		w.Header().
+			Set("X-Frame-Options", "DENY")
+			// what keeps it out of a frame doesn't matter here
 		_, _ = w.Write([]byte(`<html><head><title>On frames</title></head><body><article>
 <h1>On frames</h1><p>A first paragraph that is long enough to count as the article's own text, and then some more words.</p>
 <p>A second paragraph, also with enough words in it to look like the body of an article.</p></article></body></html>`))

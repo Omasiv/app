@@ -187,11 +187,20 @@ func (s *Service) editSubscriptions(
 	})
 }
 
-func feedSource(src reader.Source, st reader.SourceState, unread int, lastPost time.Time) FeedSource {
+func feedSource(
+	src reader.Source,
+	st reader.SourceState,
+	unread int,
+	lastPost time.Time,
+) FeedSource {
 	return FeedSource{
 		ID: src.ID, Kind: string(src.Kind), URL: src.URL, Title: firstText2(src.Title, src.URL), SiteURL: src.SiteURL, Folder: src.Folder,
 		Unread: unread, LastFetch: st.LastFetch, Error: st.LastError, ErrorStatus: st.ErrorStatus, LastPost: lastPost,
-		Options: FeedOptions{Paused: src.Paused, Readable: src.Readable, EveryMinutes: int(src.Every / time.Minute)},
+		Options: FeedOptions{
+			Paused:       src.Paused,
+			Readable:     src.Readable,
+			EveryMinutes: int(src.Every / time.Minute),
+		},
 	}
 }
 

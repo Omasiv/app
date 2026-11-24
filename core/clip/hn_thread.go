@@ -62,7 +62,12 @@ func HNThreadOf(ctx context.Context, c *http.Client, base string, id int) (HNThr
 	}
 	ctx, cancel := context.WithTimeout(ctx, fetchTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s/items/%d", base, id), nil)
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		fmt.Sprintf("%s/items/%d", base, id),
+		nil,
+	)
 	if err != nil {
 		return HNThread{}, fmt.Errorf("clip: hacker news thread: %w", err)
 	}
@@ -73,7 +78,11 @@ func HNThreadOf(ctx context.Context, c *http.Client, base string, id int) (HNThr
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return HNThread{}, fmt.Errorf("clip: hacker news thread %d: %w", id, &StatusError{Code: resp.StatusCode})
+		return HNThread{}, fmt.Errorf(
+			"clip: hacker news thread %d: %w",
+			id,
+			&StatusError{Code: resp.StatusCode},
+		)
 	}
 	var it algoliaItem
 	if err := json.NewDecoder(http.MaxBytesReader(nil, resp.Body, 32<<20)).Decode(&it); err != nil {

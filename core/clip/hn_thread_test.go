@@ -29,7 +29,8 @@ func TestHNThreadOf(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if th.Title != "A story" || th.URL != "https://a.example/x" || th.Points != 79 || th.Author != "pg" {
+	if th.Title != "A story" || th.URL != "https://a.example/x" || th.Points != 79 ||
+		th.Author != "pg" {
 		t.Fatalf("story = %+v", th)
 	}
 	if th.Comments != 5 {

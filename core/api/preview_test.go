@@ -371,7 +371,11 @@ func TestPreviewLimitsAndTheCompleteSite(t *testing.T) {
 	n, first := len(r.procs), r.procs[0].stopped
 	r.mu.Unlock()
 	if n != 2 || !first {
-		t.Errorf("after getting the complete site: %d processes, first stopped %v; want a restart", n, first)
+		t.Errorf(
+			"after getting the complete site: %d processes, first stopped %v; want a restart",
+			n,
+			first,
+		)
 	}
 }
 

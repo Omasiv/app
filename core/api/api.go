@@ -79,10 +79,10 @@ type Service struct {
 	deployProviders map[string]deployProvider
 	// deployConns are the deploy host tokens on this device (deploy_connections.go); guarded by mu.
 	deployConns map[string]DeployConnection
-	httpc           *http.Client // media uploads
-	now             func() time.Time
-	sleep           func(ctx context.Context, d time.Duration) error // how WaitSignIn waits between polls
-	signIns         map[string]*signIn                               // sign-ins in progress, by ID; guarded by mu
+	httpc       *http.Client // media uploads
+	now         func() time.Time
+	sleep       func(ctx context.Context, d time.Duration) error // how WaitSignIn waits between polls
+	signIns     map[string]*signIn                               // sign-ins in progress, by ID; guarded by mu
 	// suggest caches SuggestValues by site, publish-branch revision and
 	// collection; guarded by mu.
 	suggest map[string][]FieldValues

@@ -11,7 +11,10 @@ import (
 func subscribed(t *testing.T) (*Service, FeedSource) {
 	t.Helper()
 	s, web := feedService(t)
-	src, err := s.Subscribe(context.Background(), SubscribeInput{Kind: "feed", URL: web + "/feed.xml"})
+	src, err := s.Subscribe(
+		context.Background(),
+		SubscribeInput{Kind: "feed", URL: web + "/feed.xml"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,12 +80,16 @@ func TestReaderFiltersHidePosts(t *testing.T) {
 func TestMuterHNPointsAndWords(t *testing.T) {
 	m := newMuter(ReaderFilters{Words: []string{"ai"}, MinHNPoints: 50})
 	hn := func(p string) reader.Item {
-		return reader.Item{Title: "x", Summary: "Comments URL: https://news.ycombinator.com/item?id=1 Points: " + p}
+		return reader.Item{
+			Title:   "x",
+			Summary: "Comments URL: https://news.ycombinator.com/item?id=1 Points: " + p,
+		}
 	}
 	if !m.muted(hn("12")) || m.muted(hn("80")) {
 		t.Fatal("HN points")
 	}
-	if m.muted(reader.Item{Title: "Maintaining a fork"}) || !m.muted(reader.Item{Title: "On AI, again"}) {
+	if m.muted(reader.Item{Title: "Maintaining a fork"}) ||
+		!m.muted(reader.Item{Title: "On AI, again"}) {
 		t.Fatal("words should match whole words only")
 	}
 	if p, ok := hnPoints(hn("80")); !ok || p != 80 {

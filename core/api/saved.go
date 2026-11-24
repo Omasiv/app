@@ -34,7 +34,7 @@ type Highlight struct {
 	Text  string    `json:"text"  yaml:"text"`
 	Added time.Time `json:"added" yaml:"added"`
 	// Note is what the reader thought of it; "" = none.
-	Note string `json:"note" yaml:"note,omitempty"`
+	Note string `json:"note"  yaml:"note,omitempty"`
 }
 
 // QuoteInput is a passage to keep, with an optional note.
@@ -323,7 +323,10 @@ func (s *Service) SaveItem(ctx context.Context, in SaveItemInput) (SavedItem, er
 			}
 			for _, q := range in.Quotes {
 				if t := strings.TrimSpace(q.Text); t != "" {
-					it.Highlights = append(it.Highlights, Highlight{Text: t, Note: strings.TrimSpace(q.Note), Added: now})
+					it.Highlights = append(
+						it.Highlights,
+						Highlight{Text: t, Note: strings.TrimSpace(q.Note), Added: now},
+					)
 				}
 			}
 			b, err := encodeItem(it)

@@ -26,7 +26,16 @@ func TestNodeBinFollowsTheSitesPin(t *testing.T) {
 	for _, v := range []string{"20.11.0", "22.13.1", "22.23.4", "24.4.1"} {
 		fakeNode(t, nvm(v))
 	}
-	fnm := filepath.Join(home, ".local", "share", "fnm", "node-versions", "v22.23.3", "installation", "bin")
+	fnm := filepath.Join(
+		home,
+		".local",
+		"share",
+		"fnm",
+		"node-versions",
+		"v22.23.3",
+		"installation",
+		"bin",
+	)
 	fakeNode(t, fnm)
 
 	if got := nodeBin(site, home); got != "" {
