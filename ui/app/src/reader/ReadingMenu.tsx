@@ -94,13 +94,9 @@ export function ReadingMenu({
             { v: "open", label: "When opened" },
             { v: "end", label: "At the end" },
           ])}
-          <button
-            type="button"
-            className="rd-linkbtn"
-            onClick={() => onChange({ ...READING_DEFAULTS })}
-          >
+          <Button variant="link" onPress={() => onChange({ ...READING_DEFAULTS })}>
             Reset
-          </button>
+          </Button>
         </div>
       )}
     </div>

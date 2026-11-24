@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useState } from "react";
 import type { Highlight } from "@pressroom/bridge";
 import { whenText } from "../library/badges";
@@ -44,14 +45,13 @@ export function QuotesDrawer({
               <div className="rd-q-meta">
                 <span>{h.added ? whenText(h.added) : ""}</span>
                 {missing === h.text && <span>Not in this version of the page</span>}
-                <button
-                  type="button"
-                  className="rd-linkbtn"
+                <Button
+                  variant="link"
                   aria-label={`Remove quote: ${h.text.slice(0, 40)}`}
-                  onClick={() => void onRemove(h)}
+                  onPress={() => void onRemove(h)}
                 >
                   Remove
-                </button>
+                </Button>
               </div>
             </li>
           ))}

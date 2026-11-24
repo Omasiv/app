@@ -185,9 +185,9 @@ export function StorageIdentities({
             <span>Secret key</span>
             <span>
               In keychain ·{" "}
-              <button type="button" className="pr-link" onClick={() => setReplacing(true)}>
+              <Button variant="link" onPress={() => setReplacing(true)}>
                 Replace
-              </button>
+              </Button>
             </span>
           </div>
         </>

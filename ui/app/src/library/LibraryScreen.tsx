@@ -173,12 +173,12 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
         info={<span className="pr-header-note">{items?.length ?? 0} saved</span>}
         actions={
           <span className="lib-hseg" role="group" aria-label="Order">
-            <button type="button" aria-pressed={newest} onClick={() => setNewest(true)}>
+            <Button aria-pressed={newest} onPress={() => setNewest(true)}>
               Newest
-            </button>
-            <button type="button" aria-pressed={!newest} onClick={() => setNewest(false)}>
+            </Button>
+            <Button aria-pressed={!newest} onPress={() => setNewest(false)}>
               Oldest
-            </button>
+            </Button>
           </span>
         }
       />

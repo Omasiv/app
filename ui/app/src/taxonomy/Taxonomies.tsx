@@ -181,9 +181,9 @@ export function Taxonomies({
       {done && (
         <p role="status" className="pr-status">
           {done}{" "}
-          <button type="button" className="pr-link" onClick={onOpenDrafts}>
+          <Button variant="link" onPress={onOpenDrafts}>
             Open Drafts
-          </button>
+          </Button>
         </p>
       )}
       {!list && !error && (

@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -59,9 +59,9 @@ export function HNDiscussion({
           <b>{thread.comments}</b> {thread.comments === 1 ? "comment" : "comments"} ·{" "}
           <b>{thread.points}</b> {thread.points === 1 ? "point" : "points"}
         </span>
-        <button type="button" className="rd-linkbtn" onClick={() => onLink(thread.link)}>
+        <Button variant="link" onPress={() => onLink(thread.link)}>
           Open on HN to vote or reply
-        </button>
+        </Button>
       </header>
       {thread.text && (
         <div className="rd-hnd-op">
@@ -80,9 +80,9 @@ export function HNDiscussion({
       {thread.trimmed && (
         <p className="rd-hnd-none">
           This discussion is longer than the app shows.{" "}
-          <button type="button" className="rd-linkbtn" onClick={() => onLink(thread.link)}>
+          <Button variant="link" onPress={() => onLink(thread.link)}>
             Read the rest on HN
-          </button>
+          </Button>
         </p>
       )}
     </section>

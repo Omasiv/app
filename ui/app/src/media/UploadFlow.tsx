@@ -104,21 +104,19 @@ export function AddMediaDialog({
                   {was ? `${formatSize(was.size)} → ${formatSize(f.size)}` : formatSize(f.size)}
                 </small>
                 {isImageFile(f) && f.type !== "image/svg+xml" && !/\.svg$/i.test(f.name) && (
-                  <button
-                    type="button"
-                    className="md-link"
+                  <Button
+                    variant="link"
                     aria-label={`Edit ${f.name}`}
-                    onClick={() => setEditing(i)}
+                    onPress={() => setEditing(i)}
                   >
                     Edit
-                  </button>
+                  </Button>
                 )}
                 {was && (
-                  <button
-                    type="button"
-                    className="md-link"
+                  <Button
+                    variant="link"
                     aria-label={`Undo edit of ${f.name}`}
-                    onClick={() => {
+                    onPress={() => {
                       setFiles((l) => l.map((x, j) => (j === i ? was : x)));
                       setOriginals((m) => {
                         const n = new Map(m);
@@ -128,7 +126,7 @@ export function AddMediaDialog({
                     }}
                   >
                     Undo
-                  </button>
+                  </Button>
                 )}
               </li>
             );
@@ -175,22 +173,13 @@ export function AddMediaDialog({
                 </datalist>
                 {folders.length > 0 && (
                   <span className="md-folders" role="group" aria-label="Existing folders">
-                    <button
-                      type="button"
-                      aria-pressed={folder === ""}
-                      onClick={() => setFolder("")}
-                    >
+                    <Button aria-pressed={folder === ""} onPress={() => setFolder("")}>
                       {target.input}
-                    </button>
+                    </Button>
                     {folders.slice(0, 12).map((f) => (
-                      <button
-                        key={f}
-                        type="button"
-                        aria-pressed={folder === f}
-                        onClick={() => setFolder(f)}
-                      >
+                      <Button key={f} aria-pressed={folder === f} onPress={() => setFolder(f)}>
                         {f}
-                      </button>
+                      </Button>
                     ))}
                   </span>
                 )}
@@ -313,9 +302,9 @@ export function UploadProgress({
                     : "Added"
                   : r.message}
             {r.state === "failed" && !r.unbound && (
-              <button type="button" className="md-link" onClick={() => onRetry(r)}>
+              <Button variant="link" onPress={() => onRetry(r)}>
                 Retry
-              </button>
+              </Button>
             )}
           </span>
           {r.state === "failed" && r.unbound && (

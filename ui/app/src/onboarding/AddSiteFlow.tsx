@@ -226,16 +226,15 @@ export function AddSiteFlow({
                 >
                   Continue with GitLab
                 </Button>
-                <button
-                  type="button"
-                  className="pr-link"
-                  onClick={() => {
+                <Button
+                  variant="link"
+                  onPress={() => {
                     setOtherHost(true);
                     go("repository");
                   }}
                 >
                   Bitbucket or another host
-                </button>
+                </Button>
               </div>
               <button type="button" className="as-local" onClick={() => go("local")}>
                 <strong>{OPEN_FOLDER}</strong>

@@ -92,11 +92,10 @@ export function LinksTab({
         </Notice>
       )}
       {ignored.length > 0 && (
-        <button
-          type="button"
+        <Button
           aria-pressed={showIgnored}
-          onClick={() => setShowIgnored((v) => !v)}
-        >{`Ignored (${ignored.length})`}</button>
+          onPress={() => setShowIgnored((v) => !v)}
+        >{`Ignored (${ignored.length})`}</Button>
       )}
       {shown.length === 0 && <Notice kind="info" title="Nothing to fix" />}
       <div className="pr-hl-cols">

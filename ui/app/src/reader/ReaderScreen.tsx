@@ -595,12 +595,12 @@ export function ReaderScreen({
         <>
           {!managing && (
             <span className="rd-view-switch pr-seg" role="group" aria-label="Post filter">
-              <button type="button" aria-pressed={!all} onClick={() => onView(false)}>
+              <Button aria-pressed={!all} onPress={() => onView(false)}>
                 Unread
-              </button>
-              <button type="button" aria-pressed={all} onClick={() => onView(true)}>
+              </Button>
+              <Button aria-pressed={all} onPress={() => onView(true)}>
                 All
-              </button>
+              </Button>
             </span>
           )}
           {!managing && sources.length > 0 && (

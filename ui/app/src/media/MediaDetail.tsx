@@ -31,14 +31,13 @@ export function MediaDetail({
         <span>Path</span>
         <span className="md-mono" title={path}>
           {path}
-          <button
-            type="button"
-            className="md-link"
-            onClick={() => void navigator.clipboard?.writeText(path)}
+          <Button
+            variant="link"
             aria-label={`Copy path of ${mediaName(item)}`}
+            onPress={() => void navigator.clipboard?.writeText(path)}
           >
             Copy
-          </button>
+          </Button>
         </span>
         <span>Size</span>
         <span>{formatSize(item.size)}</span>

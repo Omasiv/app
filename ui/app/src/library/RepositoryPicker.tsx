@@ -150,24 +150,22 @@ export function RepositoryPicker({
               )}
               <p className="lib-setup-foot">
                 {repos?.installUrl && (
-                  <button
-                    type="button"
-                    className="pr-link"
-                    onClick={() => void bridge.openUrl(repos.installUrl).catch(() => {})}
+                  <Button
+                    variant="link"
+                    onPress={() => void bridge.openUrl(repos.installUrl).catch(() => {})}
                   >
                     Install the app on more repositories ↗
-                  </button>
+                  </Button>
                 )}
-                <button
-                  type="button"
-                  className="pr-link"
-                  onClick={() => void bridge.openUrl(NEW_REPO).catch(() => {})}
+                <Button
+                  variant="link"
+                  onPress={() => void bridge.openUrl(NEW_REPO).catch(() => {})}
                 >
                   Create a new repository ↗
-                </button>
-                <button type="button" className="pr-link" onClick={refresh}>
+                </Button>
+                <Button variant="link" onPress={refresh}>
                   Refresh the list
-                </button>
+                </Button>
               </p>
               <p className="pr-muted lib-hint">
                 A new repository needs at least one commit: tick “Add a README file” when you create

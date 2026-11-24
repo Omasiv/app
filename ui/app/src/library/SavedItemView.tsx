@@ -141,9 +141,9 @@ export function SavedItemView({
         </p>
         <p className="lib-links">
           {!askHn && (
-            <button type="button" className="lib-lk" onClick={() => onOpenUrl(item.url)}>
+            <Button variant="link" onPress={() => onOpenUrl(item.url)}>
               Open article ↗
-            </button>
+            </Button>
           )}
           {item.discussion && (
             <button type="button" className="lib-lk hnl" onClick={() => onOpenUrl(item.discussion)}>

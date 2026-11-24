@@ -144,13 +144,13 @@ export function RepositoryStep({
           <span>
             {github.label || github.username || github.host} on {hostName}
           </span>
-          <button type="button" className="pr-link" onClick={onSwitchAccount}>
+          <Button variant="link" onPress={onSwitchAccount}>
             Switch account
-          </button>
+          </Button>
           {onOpenFolder && (
-            <button type="button" className="pr-link" onClick={onOpenFolder}>
+            <Button variant="link" onPress={onOpenFolder}>
               Open a folder instead
-            </button>
+            </Button>
           )}
         </p>
       )}
@@ -232,28 +232,24 @@ export function RepositoryStep({
             <p className="as-foot">
               Showing the first {repos.repositories.length.toLocaleString("en-US")}. Search by name,
               or{" "}
-              <button type="button" className="pr-link" onClick={() => setOther(true)}>
+              <Button variant="link" onPress={() => setOther(true)}>
                 add it by its address
-              </button>
+              </Button>
               .
             </p>
           )}
           {repos?.installUrl && repos.repositories.length > 0 && (
             <p className="as-foot">
               Repository missing?{" "}
-              <button
-                type="button"
-                className="pr-link"
-                onClick={() => void bridge.openUrl(repos.installUrl)}
-              >
+              <Button variant="link" onPress={() => void bridge.openUrl(repos.installUrl)}>
                 Install the app on it ↗
-              </button>
+              </Button>
             </p>
           )}
           <p className="as-foot">
-            <button type="button" className="pr-link" onClick={() => setOther(true)}>
+            <Button variant="link" onPress={() => setOther(true)}>
               Another git host, or add by address
-            </button>
+            </Button>
           </p>
         </>
       )}

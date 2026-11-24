@@ -62,9 +62,9 @@ export function EntryHistory({
         {onClose && (
           <>
             {" "}
-            <button type="button" className="pr-link" onClick={onClose}>
+            <Button variant="link" onPress={onClose}>
               Close
-            </button>
+            </Button>
           </>
         )}
       </h3>

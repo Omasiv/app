@@ -328,16 +328,12 @@ export function FileScreen({
       {page && (
         <>
           <div className="pr-tabs" role="group" aria-label="Body view">
-            <button type="button" aria-pressed={tab === "write"} onClick={() => setTab("write")}>
+            <Button aria-pressed={tab === "write"} onPress={() => setTab("write")}>
               Write
-            </button>
-            <button
-              type="button"
-              aria-pressed={tab === "preview"}
-              onClick={() => setTab("preview")}
-            >
+            </Button>
+            <Button aria-pressed={tab === "preview"} onPress={() => setTab("preview")}>
               Preview
-            </button>
+            </Button>
           </div>
           <div className={`pr-body pr-body-${tab}`}>
             <MarkdownEditor

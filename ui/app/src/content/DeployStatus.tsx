@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { explain } from "../sync/offline";
 import { LogView } from "../deploys/LogView";
@@ -85,13 +86,12 @@ function BuildLog({ bridge, siteId, id }: { bridge: Bridge; siteId: string; id: 
     return (
       <>
         {" "}
-        <button
-          type="button"
-          className="pr-link"
-          onClick={() => bridge.deployLog(siteId, id).then(setLog, (e) => setErr(errorText(e)))}
+        <Button
+          variant="link"
+          onPress={() => bridge.deployLog(siteId, id).then(setLog, (e) => setErr(errorText(e)))}
         >
           Show build log
-        </button>
+        </Button>
       </>
     );
   if (log.lines.length === 0)
@@ -178,13 +178,9 @@ export function DeployStatus({
               </span>
               <span className="pr-deploy-text">
                 {c.url ? (
-                  <button
-                    type="button"
-                    className="pr-link"
-                    onClick={() => void bridge.openUrl(c.url!)}
-                  >
+                  <Button variant="link" onPress={() => void bridge.openUrl(c.url!)}>
                     {c.name}
-                  </button>
+                  </Button>
                 ) : (
                   <b>{c.name}</b>
                 )}

@@ -1091,9 +1091,9 @@ export function EntryScreen({
           A draft moves this entry to <code>{entry.movedTo?.path}</code>. Publish or discard it
           there.{" "}
           {entry.movedTo && onOpen && (
-            <button type="button" className="pr-link" onClick={() => onOpen(entry.movedTo!)}>
+            <Button variant="link" onPress={() => onOpen(entry.movedTo!)}>
               Open the moved entry
-            </button>
+            </Button>
           )}
         </p>
       )}

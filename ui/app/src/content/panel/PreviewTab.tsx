@@ -1,3 +1,4 @@
+import { Button } from "@pressroom/components";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useCommands } from "@pressroom/commands";
@@ -75,12 +76,12 @@ export function PreviewTab({ clean, site, wide, onWide }: PreviewTabProps) {
     <div className={`pr-preview-tab ${mode}${full ? " full" : ""}`}>
       <div className="pr-preview-bar">
         <div className="pr-seg" role="group" aria-label="Preview mode">
-          <button type="button" aria-pressed={mode === "site"} onClick={() => setMode("site")}>
+          <Button aria-pressed={mode === "site"} onPress={() => setMode("site")}>
             Site
-          </button>
-          <button type="button" aria-pressed={mode === "clean"} onClick={() => setMode("clean")}>
+          </Button>
+          <Button aria-pressed={mode === "clean"} onPress={() => setMode("clean")}>
             Clean
-          </button>
+          </Button>
         </div>
         {mode === "site" && (
           <div className="pr-seg pr-preview-widths" role="group" aria-label="Width">

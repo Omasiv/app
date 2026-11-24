@@ -58,9 +58,9 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
       </h1>
       <p className="as-who">
         <span>{choice.label}</span>
-        <button type="button" className="pr-link" onClick={onBack}>
+        <Button variant="link" onPress={onBack}>
           Change
-        </button>
+        </Button>
       </p>
       {choice.readOnly && (
         <Notice kind="warn">

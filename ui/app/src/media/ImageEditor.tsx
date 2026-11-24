@@ -486,50 +486,46 @@ export function ImageEditor({
                 <Button aria-label="Rotate right" onPress={() => turn(90)}>
                   ⟳ Right
                 </Button>
-                <button
-                  type="button"
-                  aria-pressed={flipH}
-                  onClick={() => setFlipH(!flipH)}
+                <Button
                   aria-label="Flip horizontally"
+                  aria-pressed={flipH}
+                  onPress={() => setFlipH(!flipH)}
                 >
                   ⇋ Flip
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={flipV}
-                  onClick={() => setFlipV(!flipV)}
+                </Button>
+                <Button
                   aria-label="Flip vertically"
+                  aria-pressed={flipV}
+                  onPress={() => setFlipV(!flipV)}
                 >
                   ⇅ Flip
-                </button>
+                </Button>
               </div>
             </section>
             <section aria-label="Crop">
               <h4>
                 Crop{" "}
                 {crop && (
-                  <button
-                    type="button"
-                    className="md-link"
-                    onClick={() => {
+                  <Button
+                    variant="link"
+                    onPress={() => {
                       setCrop(null);
                       setRatio(null);
                     }}
                   >
                     Clear
-                  </button>
+                  </Button>
                 )}
               </h4>
               <div className="md-folders" role="group" aria-label="Crop shape">
                 {RATIOS.map(([label, r]) => (
-                  <button
+                  <Button
                     key={label}
-                    type="button"
                     aria-pressed={ratio === r && (r !== null || crop !== null)}
-                    onClick={() => pickRatio(r)}
+                    onPress={() => pickRatio(r)}
                   >
                     {label}
-                  </button>
+                  </Button>
                 ))}
               </div>
               <button

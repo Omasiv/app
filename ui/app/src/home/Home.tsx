@@ -160,16 +160,12 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
       ) : (
         <>
           <div className="hm-tabs pr-seg" role="group" aria-label="Show">
-            <button type="button" aria-pressed={tab === "sites"} onClick={() => setTab("sites")}>
+            <Button aria-pressed={tab === "sites"} onPress={() => setTab("sites")}>
               Sites
-            </button>
-            <button
-              type="button"
-              aria-pressed={tab === "activity"}
-              onClick={() => setTab("activity")}
-            >
+            </Button>
+            <Button aria-pressed={tab === "activity"} onPress={() => setTab("activity")}>
               Activity
-            </button>
+            </Button>
           </div>
           <div className={`hm hm-on-${tab}`}>
             <SitesPane

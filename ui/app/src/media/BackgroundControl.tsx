@@ -139,14 +139,13 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
                 />
                 <span className="md-muted">%</span>
                 {stops.length > 2 && (
-                  <button
-                    type="button"
-                    className="md-link"
+                  <Button
+                    variant="link"
                     aria-label={`Remove stop ${i + 1}`}
-                    onClick={() => setStops(stops.filter((_, j) => j !== i))}
+                    onPress={() => setStops(stops.filter((_, j) => j !== i))}
                   >
                     Remove
-                  </button>
+                  </Button>
                 )}
               </li>
             ))}

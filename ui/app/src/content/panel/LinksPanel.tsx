@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import type { EntryLinks, EntryRef, Link } from "@pressroom/bridge";
 
 export interface LinksPanelProps {
@@ -36,14 +36,13 @@ export function LinksPanel({ links, error, onOpen, onReveal }: LinksPanelProps) 
               <li key={`${l.bodyLine}:${l.col}`} data-status={l.status} className="pr-link-row">
                 <span className="pr-link-main">
                   {l.target ? (
-                    <button
-                      type="button"
-                      className="pr-link-title"
+                    <Button
+                      variant="link"
                       aria-label={`Open ${label(l)}`}
-                      onClick={() => onOpen(l.target!)}
+                      onPress={() => onOpen(l.target!)}
                     >
                       {label(l)}
-                    </button>
+                    </Button>
                   ) : (
                     <span className="pr-link-title">{label(l)}</span>
                   )}
@@ -79,13 +78,9 @@ export function LinksPanel({ links, error, onOpen, onReveal }: LinksPanelProps) 
             {links.incoming.map((l) => (
               <li key={`${l.ref.path}:${l.bodyLine}:${l.col}`} className="pr-link-row">
                 <span className="pr-link-main">
-                  <button
-                    type="button"
-                    className="pr-link-title"
-                    onClick={() => onOpen(l.ref, l.bodyLine)}
-                  >
+                  <Button variant="link" onPress={() => onOpen(l.ref, l.bodyLine)}>
                     {l.title}
-                  </button>
+                  </Button>
                   {l.text && <span className="pr-link-url">“{l.text}”</span>}
                 </span>
                 <span className="pr-link-side">

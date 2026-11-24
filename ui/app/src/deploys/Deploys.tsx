@@ -163,9 +163,9 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
           {h.url && (
             <>
               <span>·</span>
-              <button type="button" className="pr-link" onClick={() => void bridge.openUrl(h.url!)}>
+              <Button variant="link" onPress={() => void bridge.openUrl(h.url!)}>
                 Open the project in {h.hostName ?? "the host"}
-              </button>
+              </Button>
             </>
           )}
           {running && <span className="dp-sum-r">Checking every 15 s while a build runs</span>}
@@ -305,13 +305,9 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                   </header>
                   <div className="dp-tools">
                     {sel.url && (
-                      <button
-                        type="button"
-                        className="pr-link"
-                        onClick={() => void bridge.openUrl(sel.url!)}
-                      >
+                      <Button variant="link" onPress={() => void bridge.openUrl(sel.url!)}>
                         View this build in {h?.hostName ?? "the host"}
-                      </button>
+                      </Button>
                     )}
                     <span className="dp-spacer" />
                     {loaded && loaded.lines.length > 0 && (
