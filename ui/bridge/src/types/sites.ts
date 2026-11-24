@@ -1,6 +1,8 @@
 export interface SiteSummary {
   id: string;
   name: string;
+  /** The live site's favicon as a data: URL; absent = none fetched. */
+  icon?: string;
   /** Host name of the git server, e.g. "github.com"; "" for local paths. */
   host: string;
   repoUrl: string;

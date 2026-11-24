@@ -12,6 +12,10 @@ export const isLocal = (site: SiteSummary | undefined): boolean => site?.kind ==
 export const localStatusLine = (site: SiteSummary): string =>
   `Local folder · ${site.folder ?? ""} · ${site.branch}`;
 
+/** The folder's last part, for the one-line dock: ".../crona/site" reads as "site". */
+export const folderName = (site: SiteSummary): string =>
+  (site.folder ?? "").split(/[\\/]/).filter(Boolean).pop() ?? "";
+
 export const folderGone = (site: SiteSummary): string =>
   `The folder ${site.folder ?? ""} isn't there any more.`;
 

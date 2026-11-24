@@ -99,6 +99,25 @@ export function AddSiteFlow({
       setStep("found");
     }
   }, [step, job.status, job.site]);
+  // What the add-site form asked for beyond the copy: the name (local sites) and the live
+  // address, then its icon. Best effort: the site is added either way.
+  const finish = async (site: SiteSummary, extra: { name?: string; liveUrl?: string }) => {
+    let out = site;
+    try {
+      if (extra.name && extra.name !== site.name) {
+        await bridge.setSiteName(site.id, extra.name);
+        out = { ...out, name: extra.name };
+      }
+      if (extra.liveUrl) {
+        await bridge.setLiveUrl(site.id, extra.liveUrl);
+        out = { ...out, liveUrl: extra.liveUrl };
+        out = await bridge.refreshSiteIcon(site.id).catch(() => out);
+      }
+    } catch {
+      // Settings > General can set these again.
+    }
+    return out;
+  };
   const add = async (v: SetupValues) => {
     if (!choice) return;
     setValues(v);
@@ -116,8 +135,9 @@ export function AddSiteFlow({
       choice.usedToken,
     );
     if (site) {
-      setAdded(site);
-      onAdded(site);
+      const done = await finish(site, { liveUrl: v.liveUrl });
+      setAdded(done);
+      onAdded(done);
       go("found");
     }
   };
@@ -261,11 +281,13 @@ export function AddSiteFlow({
             <LocalFolderStep
               bridge={bridge}
               onBack={() => go(github ? "repository" : "welcome")}
-              onAdded={(site) => {
-                setAdded(site);
-                onAdded(site);
-                go("found");
-              }}
+              onAdded={(site, extra) =>
+                void finish(site, extra).then((done) => {
+                  setAdded(done);
+                  onAdded(done);
+                  go("found");
+                })
+              }
             />
           )}
           {step === "setup" && choice && (

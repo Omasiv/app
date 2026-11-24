@@ -267,7 +267,7 @@ export function Sidebar(p: SidebarProps) {
                     <NavItem
                       key={x.id}
                       label={x.name}
-                      icon={<SiteTile name={x.name} small />}
+                      icon={<SiteTile name={x.name} icon={x.icon} small />}
                       count={n || undefined}
                       alert={p.counts?.[x.id]?.conflicts || undefined}
                       selected={false}
@@ -313,7 +313,7 @@ export function Sidebar(p: SidebarProps) {
         )}
         {site && !compact && p.mode !== "settings" && (
           <div className="pr-sidebar-site">
-            <SiteTile name={site.name} />
+            <SiteTile name={site.name} icon={site.icon} />
             <span className="pr-sidebar-site-text">
               <span className="pr-site-name">{site.name}</span>
               <span className="pr-path">

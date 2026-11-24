@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AddSiteFlow } from "../../src/onboarding/AddSiteFlow";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
@@ -38,13 +38,22 @@ describe("Add site: open a folder", () => {
       screen.getByText("Signs the app's commits with your git signing key (GPG or SSH)."),
     ).toBeTruthy();
     await user.selectOptions(branch, "work");
+    await user.type(
+      screen.getByRole("textbox", { name: /Live address/ }),
+      "https://blog.example.com",
+    );
     await user.click(screen.getByRole("button", { name: "Add site" }));
     expect(b.calls.find((c) => c.method === "addLocalSite")?.args).toEqual([
       "/Users/me/blog",
       "work",
       true,
     ]);
-    expect(onAdded).toHaveBeenCalledWith(expect.objectContaining({ kind: "local" }));
+    await waitFor(() =>
+      expect(onAdded).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "local", liveUrl: "https://blog.example.com" }),
+      ),
+    );
+    expect(b.calls.some((c) => c.method === "refreshSiteIcon")).toBe(true);
   });
 
   it("says why a folder can't be used", async () => {

@@ -74,15 +74,19 @@ export function LocalSiteSection({
             ))}
           </select>
         </Row>
-        <Row sub={SIGN_HELP}>
-          <label>
+        <Row
+          k={SIGN_LABEL}
+          action={
             <input
               type="checkbox"
+              className="ss-cb"
+              aria-label={SIGN_LABEL}
               checked={!!site.signCommits}
               onChange={(e) => void run(bridge.setSiteSignCommits(site.id, e.target.checked))}
-            />{" "}
-            {SIGN_LABEL}
-          </label>
+            />
+          }
+        >
+          <span className="pr-muted">{SIGN_HELP}</span>
         </Row>
       </Card>
       {error && (

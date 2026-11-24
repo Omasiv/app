@@ -1447,6 +1447,16 @@ export function RefreshFeeds(sourceIDs: string[]): $CancellablePromise<$models.F
 }
 
 /**
+ * RefreshSiteIcon fetches the favicon of the site's live address (the page's icon link, else
+ * /favicon.ico) and keeps it with the site.
+ */
+export function RefreshSiteIcon(siteID: string): $CancellablePromise<$models.SiteSummary> {
+    return $Call.ByID(2319713614, siteID).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
+/**
  * RelationOptions lists the entries of a collection as choices for a relation
  * field: the value is the entry's repository path, the label its title,
  * sorted by label. It reads the last synced revision; entries that exist only
@@ -1542,7 +1552,8 @@ export function RemoveReaderRepo(): $CancellablePromise<void> {
 /**
  * RemoveSite forgets a site on this device: its settings and its local
  * clone. Nothing on the host changes: drafts stay on their branches, and
- * adding the site again picks them up.
+ * adding the site again picks them up. A local site (ADR 0063) keeps the user's folder and
+ * branches, but its drafts live only in its own refs, which are deleted.
  */
 export function RemoveSite(siteID: string): $CancellablePromise<void> {
     return $Call.ByID(1636526790, siteID);
@@ -1935,6 +1946,13 @@ export function SetReaderRepo(repoURL: string, branch: string, accountID: string
  */
 export function SetSaveHistory(siteID: string, mode: string): $CancellablePromise<void> {
     return $Call.ByID(3717146438, siteID, mode);
+}
+
+/**
+ * SetSiteName sets what the site is called on this device.
+ */
+export function SetSiteName(siteID: string, name: string): $CancellablePromise<void> {
+    return $Call.ByID(3510096603, siteID, name);
 }
 
 /**

@@ -11,12 +11,15 @@ export function LocalFolderStep({
 }: {
   bridge: Bridge;
   onBack(): void;
-  onAdded(site: SiteSummary): void;
+  onAdded(site: SiteSummary, extra: { name: string; liveUrl: string }): void;
 }) {
   const [folder, setFolder] = useState<string | null>(null);
   const [probe, setProbe] = useState<LocalFolder | null>(null);
   const [branch, setBranch] = useState("");
   const [sign, setSign] = useState(false);
+  const [name, setName] = useState("");
+  const [live, setLive] = useState("");
+  const liveBad = !!live.trim() && !/^https?:\/\/[^\s/]+/.test(live.trim());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -26,6 +29,7 @@ export function LocalFolderStep({
       if (!live) return;
       if (!dir) return onBack();
       setFolder(dir);
+      setName(dir.split(/[\\/]/).filter(Boolean).pop() ?? "");
       try {
         const f = await bridge.probeLocalFolder(dir);
         if (!live) return;
@@ -47,7 +51,10 @@ export function LocalFolderStep({
     if (!folder) return;
     setBusy(true);
     try {
-      onAdded(await bridge.addLocalSite(folder, branch, sign));
+      onAdded(await bridge.addLocalSite(folder, branch, sign), {
+        name: name.trim(),
+        liveUrl: live.trim(),
+      });
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -67,6 +74,28 @@ export function LocalFolderStep({
       )}
       {probe && !why && (
         <>
+          <label className="pr-field">
+            <span>Name</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="pr-field">
+            <span>Live address (optional)</span>
+            <input
+              value={live}
+              onChange={(e) => setLive(e.target.value)}
+              placeholder="https://example.com"
+              spellCheck={false}
+              inputMode="url"
+            />
+            <small className="pr-muted">
+              Where the site is deployed. Its icon is shown in your site list.
+            </small>
+          </label>
+          {liveBad && (
+            <p role="alert" className="as-bad">
+              The live address must start with https:// or http://.
+            </p>
+          )}
           <label>
             Branch{" "}
             <select aria-label="Branch" value={branch} onChange={(e) => setBranch(e.target.value)}>
@@ -90,7 +119,12 @@ export function LocalFolderStep({
       )}
       <div className="as-actions">
         {probe && !why && (
-          <button type="button" className="pr-primary" disabled={busy} onClick={() => void add()}>
+          <button
+            type="button"
+            className="pr-primary"
+            disabled={busy || liveBad || !name.trim()}
+            onClick={() => void add()}
+          >
             Add site
           </button>
         )}

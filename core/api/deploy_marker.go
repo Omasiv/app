@@ -50,11 +50,14 @@ func (s *Service) SetLiveURL(siteID, address string) error {
 	if !ok {
 		return ErrNotFound
 	}
-	prev := site.LiveURL
+	prev, prevIcon := site.LiveURL, site.Icon
+	if address != site.LiveURL {
+		site.Icon = "" // another site's icon; fetched again on request
+	}
 	site.LiveURL = address
 	s.sites[siteID] = site
 	if err := saveSites(s.dataDir, s.sites); err != nil {
-		site.LiveURL = prev
+		site.LiveURL, site.Icon = prev, prevIcon
 		s.sites[siteID] = site
 		return fmt.Errorf("api: live address: %w", err)
 	}

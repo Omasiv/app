@@ -268,3 +268,22 @@
   padding: 14px 16px;
   border-bottom: 1px solid var(--hair);
 }
+
+/* Two tags at most, each cut with an ellipsis; the rest are counted in +N (full list on hover). */
+.pr-list-module .pr-row-tags .pr-badge {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+  min-width: 0;
+}
+.pr-list-module .pr-row-tags .pr-badge-more {
+  flex-shrink: 0;
+  max-width: none;
+  color: var(--muted);
+  cursor: default;
+}
+.pr-warn {
+  display: inline-flex;
+  cursor: help;
+}

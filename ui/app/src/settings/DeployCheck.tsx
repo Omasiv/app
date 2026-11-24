@@ -50,6 +50,8 @@ export function LiveAddress({
       setAddress(value.trim());
       setKept(value.trim());
       setSaved(true);
+      // A new address is a new site icon; best effort.
+      if (value.trim()) await bridge.refreshSiteIcon(site.id).catch(() => undefined);
       onChanged?.(); // the SEO and feed settings offer this address too
     } catch (e) {
       setError(errorText(e));

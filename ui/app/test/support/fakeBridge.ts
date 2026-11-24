@@ -3211,6 +3211,17 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
       savedItem(id);
       saved = saved.filter((x) => x.id !== id);
     },
+    setSiteName: async (siteId, name) => {
+      const s = site(siteId);
+      if (!name.trim()) throw new Error("the site needs a name");
+      sites = sites.map((x) => (x.id === s.id ? { ...x, name: name.trim() } : x));
+    },
+    refreshSiteIcon: async (siteId) => {
+      const s = site(siteId);
+      const next = { ...s, icon: "data:image/png;base64,AAAA" };
+      sites = sites.map((x) => (x.id === s.id ? next : x));
+      return clone({ ...next, ...(liveUrls[siteId] ? { liveUrl: liveUrls[siteId] } : {}) });
+    },
     pickFolder: async () => seed.pickedFolder ?? null,
     probeLocalFolder: async (folder) => {
       if (!folder.startsWith("/")) throw new Error(`api: ${folder} is not in a git repository`);

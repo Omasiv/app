@@ -4,6 +4,7 @@ import { LiveAddress } from "./DeployCheck";
 import { SaveHistory } from "./SaveHistory";
 import { Card, Chip, Note, Row, Sec } from "./ss";
 import { LocalSiteSection } from "../local";
+import { SiteIdentity } from "./SiteIdentity";
 
 /** Settings > General: where this site lives, who syncs it, its live address and save history, and removing it. */
 export function SiteSettings({
@@ -37,6 +38,7 @@ export function SiteSettings({
   const account = accounts.find((a) => a.id === site.accountId);
   return (
     <>
+      <SiteIdentity bridge={bridge} site={site} onChanged={onChanged} />
       {site.kind === "local" ? (
         <LocalSiteSection bridge={bridge} site={site} onChanged={onChanged} />
       ) : (

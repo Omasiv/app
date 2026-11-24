@@ -182,6 +182,10 @@ export interface Bridge {
    */
   /** root: the site's folder in the repository (monorepos); absent = the whole repository. */
   addSite(repoUrl: string, branch: string, accountId?: string, root?: string): Promise<SiteSummary>;
+  /** Renames the site on this device. */
+  setSiteName(siteId: string, name: string): Promise<void>;
+  /** Fetches the favicon of the site's live address and keeps it with the site. */
+  refreshSiteIcon(siteId: string): Promise<SiteSummary>;
   /** Asks the person to choose a folder on this computer; null when they cancel. */
   pickFolder(): Promise<string | null>;
   /** Describes the repository that holds a folder on this computer (local sites). */

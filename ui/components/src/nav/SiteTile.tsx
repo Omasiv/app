@@ -63,6 +63,8 @@ const Dot = styled(View, {
 
 export interface SiteTileProps {
   name: string;
+  /** The site's favicon (a data: URL); shown in place of the initials. */
+  icon?: string;
   small?: boolean;
   /** A conflict needs attention: shows a red dot. Say it in words next to the tile too. */
   conflict?: boolean;
@@ -73,14 +75,22 @@ export interface SiteTileProps {
 }
 
 /** A site's coloured tile with its initials. Decorative: the name goes next to it. */
-export function SiteTile({ name, small, conflict, dim, busy }: SiteTileProps) {
+export function SiteTile({ name, icon, small, conflict, dim, busy }: SiteTileProps) {
   return (
     <Frame
       small={!!small}
       aria-hidden
-      style={{ backgroundColor: tileColor(name), opacity: dim ? 0.6 : 1 }}
+      style={{ backgroundColor: icon ? "transparent" : tileColor(name), opacity: dim ? 0.6 : 1 }}
     >
-      <Letters small={!!small}>{tileInitials(name)}</Letters>
+      {icon ? (
+        <img
+          src={icon}
+          alt=""
+          style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: "inherit" }}
+        />
+      ) : (
+        <Letters small={!!small}>{tileInitials(name)}</Letters>
+      )}
       {busy && (
         <svg
           viewBox="0 0 36 36"

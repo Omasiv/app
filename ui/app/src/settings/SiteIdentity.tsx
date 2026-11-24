@@ -1,0 +1,81 @@
+import { useEffect, useState } from "react";
+import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
+import { Card, Note, Row, Sec } from "./ss";
+
+/** Settings > General: what the site is called in the app, and its icon from the live address. */
+export function SiteIdentity({
+  bridge,
+  site,
+  onChanged,
+}: {
+  bridge: Bridge;
+  site: SiteSummary;
+  onChanged(): void;
+}) {
+  const [name, setName] = useState(site.name);
+  useEffect(() => setName(site.name), [site.name]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const saveName = () => {
+    const v = name.trim();
+    if (!v || v === site.name) return setName(site.name);
+    void bridge.setSiteName(site.id, v).then(
+      () => {
+        setError("");
+        onChanged();
+      },
+      (e) => setError(errorText(e)),
+    );
+  };
+  const refresh = () => {
+    setBusy(true);
+    void bridge
+      .refreshSiteIcon(site.id)
+      .then(
+        () => {
+          setError("");
+          onChanged();
+        },
+        (e) => setError(errorText(e)),
+      )
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Sec title="Name" desc="What the site is called in the app, on this device.">
+      <Card>
+        <Row k="Name">
+          <input
+            aria-label="Site name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={saveName}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") saveName();
+              if (e.key === "Escape") setName(site.name);
+            }}
+          />
+        </Row>
+        <Row
+          k="Icon"
+          sub={site.liveUrl ? "From the live site's favicon." : "Set the live address to fetch it."}
+          action={
+            <button type="button" disabled={!site.liveUrl || busy} onClick={refresh}>
+              {busy ? "Fetching…" : site.icon ? "Refresh" : "Fetch icon"}
+            </button>
+          }
+        >
+          {site.icon ? (
+            <img src={site.icon} alt="" className="ss-site-icon" />
+          ) : (
+            <span className="pr-muted">None yet</span>
+          )}
+        </Row>
+      </Card>
+      {error && (
+        <Note tone="r" role="alert">
+          {error}
+        </Note>
+      )}
+    </Sec>
+  );
+}

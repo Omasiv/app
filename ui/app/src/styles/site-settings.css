@@ -576,3 +576,11 @@
 .pr-settings .ss-card .pr-radio + .pr-radio {
   border-top: 1px solid var(--hair);
 }
+
+.ss-site-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  border-radius: 4px;
+  vertical-align: middle;
+}

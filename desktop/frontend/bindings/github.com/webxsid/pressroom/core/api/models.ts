@@ -8340,6 +8340,11 @@ export class SiteStatsPage {
 export class SiteSummary {
     "id": string;
     "name": string;
+
+    /**
+     * Icon is the live site's favicon as a data: URL, fetched on request; "" = none.
+     */
+    "icon"?: string;
     "host": string;
     "repoUrl": string;
     "branch": string;
@@ -8487,14 +8492,14 @@ export class SiteSummary {
      * Creates a new SiteSummary instance from a string or object.
      */
     static createFrom($$source: any = {}): SiteSummary {
-        const $$createField7_0 = $$createType118;
-        const $$createField24_0 = $$createType32;
+        const $$createField8_0 = $$createType118;
+        const $$createField25_0 = $$createType32;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("storageBindings" in $$parsedSource) {
-            $$parsedSource["storageBindings"] = $$createField7_0($$parsedSource["storageBindings"]);
+            $$parsedSource["storageBindings"] = $$createField8_0($$parsedSource["storageBindings"]);
         }
         if ("deployHost" in $$parsedSource) {
-            $$parsedSource["deployHost"] = $$createField24_0($$parsedSource["deployHost"]);
+            $$parsedSource["deployHost"] = $$createField25_0($$parsedSource["deployHost"]);
         }
         return new SiteSummary($$parsedSource as Partial<SiteSummary>);
     }

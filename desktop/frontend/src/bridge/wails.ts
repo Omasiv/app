@@ -193,6 +193,7 @@ import type {
 const toSite = (s: BoundSite): SiteSummary => ({
   id: s.id,
   name: s.name,
+  ...(s.icon ? { icon: s.icon } : {}),
   host: s.host,
   repoUrl: s.repoUrl,
   branch: s.branch,
@@ -930,6 +931,8 @@ export const wailsBridge: Bridge = {
   listSites: async () => (await Service.ListSites()).map(toSite),
   addSite: async (repoUrl, branch, accountId, root) =>
     toSite(await Service.AddSite(repoUrl, branch, accountId ?? "", root ?? "")),
+  setSiteName: (siteId, name) => Service.SetSiteName(siteId, name),
+  refreshSiteIcon: async (siteId) => toSite(await Service.RefreshSiteIcon(siteId)),
   pickFolder: async () => {
     const dir = await Dialogs.OpenFile({
       CanChooseDirectories: true,

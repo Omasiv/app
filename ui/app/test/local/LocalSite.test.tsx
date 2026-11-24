@@ -64,7 +64,8 @@ describe("Local site settings", () => {
 describe("Local site status", () => {
   it("says where the site is instead of sync status", () => {
     render(<LocalDock site={local()} />);
-    expect(screen.getByRole("status").textContent).toBe("Local folder · /Users/me/blog · main");
+    expect(screen.getByRole("status").textContent).toBe("blog · main");
+    expect(screen.getByRole("img", { name: "Local folder · /Users/me/blog · main" })).toBeTruthy();
   });
 });
 

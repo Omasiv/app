@@ -8,8 +8,10 @@ import (
 )
 
 type SiteSummary struct {
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Icon is the live site's favicon as a data: URL, fetched on request; "" = none.
+	Icon     string    `json:"icon,omitempty"`
 	Host     string    `json:"host"`
 	RepoURL  string    `json:"repoUrl"`
 	Branch   string    `json:"branch"`
