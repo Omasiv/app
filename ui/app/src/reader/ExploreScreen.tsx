@@ -1,4 +1,4 @@
-import { Button, Notice, Segmented } from "@pressroom/components";
+import { ActionBar, Button, Notice, Segmented } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   Bridge,
@@ -469,8 +469,7 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
         )}
       </div>
       {chosen.length > 0 && (
-        <div className="ex-sticky" role="region" aria-label="Selection">
-          <b>{chosen.length} selected</b>
+        <ActionBar label="Selection" lead={`${chosen.length} selected`}>
           <label className="ex-folder">
             <Icon name="folder" />
             <span className="ex-vh">Folder</span>
@@ -480,8 +479,9 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
               onChange={(e) => setFolder(e.target.value)}
             />
           </label>
-          <span className="ex-grow" />
-          <Button onPress={() => setPicked(new Set())}>Clear</Button>
+          <Button variant="ghost" onPress={() => setPicked(new Set())}>
+            Clear
+          </Button>
           <Button
             variant="primary"
             disabled={!!busy}
@@ -489,7 +489,7 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
           >
             Follow {chosen.length} selected
           </Button>
-        </div>
+        </ActionBar>
       )}
     </>
   );

@@ -24,7 +24,10 @@ export interface ActionBarProps {
   /** Names the toolbar, e.g. "Selection". */
   label: string;
   /** The line before the actions, e.g. "3 selected". */
-  lead: ReactNode;
+  lead?: ReactNode;
+  /** Sit at this point of the positioned container (e.g. over selected text) instead of
+   * floating at the bottom of the window. */
+  at?: { x: number; y: number };
   /** The actions: library Buttons, drawn on the bar's inverted theme. */
   children: ReactNode;
 }
@@ -33,22 +36,36 @@ export interface ActionBarProps {
  * A floating bar at the bottom of the screen for acting on a selection. It is drawn on the
  * opposite theme (dark on a light app), so the Buttons inside keep their own look on it.
  */
-export function ActionBar({ label, lead, children }: ActionBarProps) {
+export function ActionBar({ label, lead, at, children }: ActionBarProps) {
   const { resolved } = useThemeMode();
   return (
     <Theme name={resolved === "dark" ? "light" : "dark"}>
       <Bar
         role="toolbar"
         aria-label={label}
-        style={{
-          transform: "translateX(-50%)",
-          width: "max-content",
-          maxWidth: "calc(100vw - 48px)",
-        }}
+        style={
+          at
+            ? {
+                position: "absolute",
+                left: at.x,
+                top: at.y,
+                bottom: "auto",
+                zIndex: 5,
+                padding: 3,
+                width: "max-content",
+              }
+            : {
+                transform: "translateX(-50%)",
+                width: "max-content",
+                maxWidth: "calc(100vw - 48px)",
+              }
+        }
       >
-        <Text fontFamily="body" fontSize={13} fontWeight="700" color="$text" marginRight="2">
-          {lead}
-        </Text>
+        {lead != null && (
+          <Text fontFamily="body" fontSize={13} fontWeight="700" color="$text" marginRight="2">
+            {lead}
+          </Text>
+        )}
         {children}
       </Bar>
     </Theme>

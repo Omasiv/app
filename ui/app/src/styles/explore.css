@@ -348,22 +348,7 @@
   justify-content: center;
   padding: 12px;
 }
-.ex-sticky {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 10px 12px;
-  background: var(--glass);
-  border-top: 1px solid var(--hair);
-  backdrop-filter: blur(14px);
-  flex-wrap: wrap;
-  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.06);
-}
-.ex-sticky b {
-  font-size: 12.5px;
-}
+
 .ex-folder {
   display: flex;
   align-items: center;

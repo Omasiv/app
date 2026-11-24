@@ -33,4 +33,16 @@ describe("ActionBar", () => {
     const inn = css(screen.getByRole("button", { name: "Inside" }), "color");
     expect(inn).not.toBe(out);
   });
+
+  it("can sit at a point in its container (over selected text), with no lead line", () => {
+    renderThemed(
+      <ActionBar label="Selection" at={{ x: 40, y: 12 }}>
+        <Button>Copy as quote</Button>
+      </ActionBar>,
+    );
+    const s = getComputedStyle(screen.getByRole("toolbar", { name: "Selection" }));
+    expect(s.position).toBe("absolute");
+    expect(s.left).toBe("40px");
+    expect(s.top).toBe("12px");
+  });
 });

@@ -1,4 +1,4 @@
-import { Button, Dialog, IconButton, Kbd, Notice } from "@pressroom/components";
+import { ActionBar, Button, Dialog, IconButton, Kbd, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import { useCommands } from "@pressroom/commands";
@@ -257,17 +257,16 @@ export function SavedItemView({
           <>
             <div className="lib-copywrap">
               {selection && (
-                <div
-                  className="lib-hpop"
-                  role="toolbar"
-                  aria-label="Selection"
-                  style={{ left: selection.x, top: selection.y }}
-                  onMouseDown={(e) => e.preventDefault()}
-                >
-                  <button type="button" className="go" disabled={busy} onClick={addHighlight}>
-                    + Add highlight <Kbd>⌘E</Kbd>
-                  </button>
-                  <Button onPress={copyAsQuote}>Copy as quote</Button>
+                // Pressing a button keeps the text selected (no mousedown focus change).
+                <div onMouseDown={(e) => e.preventDefault()}>
+                  <ActionBar label="Selection" at={{ x: selection.x, y: selection.y }}>
+                    <Button size="small" variant="primary" disabled={busy} onPress={addHighlight}>
+                      + Add highlight <Kbd>⌘E</Kbd>
+                    </Button>
+                    <Button size="small" onPress={copyAsQuote}>
+                      Copy as quote
+                    </Button>
+                  </ActionBar>
                 </div>
               )}
               <div

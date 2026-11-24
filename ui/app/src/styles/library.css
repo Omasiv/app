@@ -645,40 +645,6 @@
   color: inherit;
   border-radius: 2px;
 }
-.lib-hpop {
-  position: absolute;
-  z-index: 5;
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 15px;
-  background: rgba(28, 28, 27, 0.94);
-  color: #f2f2ef;
-  box-shadow: var(--float);
-  font-size: 11.5px;
-}
-:root[data-theme="dark"] .lib-hpop,
-.dark .lib-hpop {
-  background: rgba(246, 246, 243, 0.95);
-  color: #1b1b1a;
-}
-.lib-hpop button {
-  height: 26px;
-  border: 0;
-  border-radius: 13px;
-  padding: 0 10px;
-  background: transparent;
-  color: inherit;
-  font-weight: 600;
-  font-size: 11.5px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.lib-hpop button.go {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
 
 /* Quick save (⌘⇧L): the form's layout; the scrim, panel and title are the library Dialog's. */
 .qs {
