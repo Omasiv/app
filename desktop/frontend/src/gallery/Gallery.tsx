@@ -19,6 +19,7 @@ import {
   Tooltip,
   Dialog,
   Kbd,
+  ActionBar,
   Menu,
   NavItem,
   NavSection,
@@ -93,6 +94,26 @@ function PaletteDemo() {
   usePaletteSource(sampleSites);
   const { open } = usePalette();
   return <Button onPress={() => open()}>Command palette</Button>;
+}
+
+// The action bar floats at the bottom of the window, so it is shown on demand.
+function GalleryActionBar() {
+  const [on, setOn] = useState(false);
+  return (
+    <>
+      <Button onPress={() => setOn(!on)}>{on ? "Hide action bar" : "Show action bar"}</Button>
+      {on && (
+        <ActionBar label="Selection" lead="3 selected">
+          <Button>Tag</Button>
+          <Button variant="danger">Delete</Button>
+          <Button variant="primary">Publish 3</Button>
+          <Button variant="ghost" onPress={() => setOn(false)}>
+            Clear <Kbd>esc</Kbd>
+          </Button>
+        </ActionBar>
+      )}
+    </>
+  );
 }
 
 function GalleryTabs() {
@@ -200,6 +221,7 @@ function Page() {
           </Chip>
           <Chip expanded={false}>+ State</Chip>
           <GalleryTabs />
+          <GalleryActionBar />
           <Menu
             label="More actions"
             items={[

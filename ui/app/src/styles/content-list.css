@@ -37,44 +37,6 @@
 }
 
 /* Bulk actions float over the list, bottom centre. */
-.pr-selection {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  transform: translateX(-50%);
-  z-index: 20;
-  width: max-content;
-  max-width: calc(100vw - 48px);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  align-items: center;
-  padding: 5px 6px 5px 14px;
-  border-radius: 22px;
-  background: var(--text);
-  color: var(--win);
-  box-shadow: var(--float);
-  max-width: calc(100vw - 32px);
-}
-
-.pr-selection strong {
-  margin-right: 8px;
-}
-
-.pr-selection button {
-  height: 30px;
-  border-radius: 15px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  padding: 0 10px;
-  font-weight: 500;
-}
-
-.pr-selection button:hover:not(:disabled) {
-  background: rgba(127, 127, 127, 0.25);
-}
-
 .pr-card-cell {
   position: relative;
 }

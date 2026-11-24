@@ -8,6 +8,7 @@ import {
   RowButton,
   toast,
   Segmented,
+  ActionBar,
 } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
@@ -1171,8 +1172,7 @@ export function ReaderScreen({
         </div>
       )}
       {selecting && picked.size > 0 && (
-        <div role="toolbar" aria-label="Selection" className="pr-selection">
-          <strong>{picked.size} selected</strong>
+        <ActionBar label="Selection" lead={`${picked.size} selected`}>
           <Button
             disabled={busy}
             onPress={() => setPicked(allPicked ? new Set() : new Set((items ?? []).map(keyOf)))}
@@ -1191,7 +1191,7 @@ export function ReaderScreen({
           <Button size="small" variant="ghost" aria-label="Clear selection" onPress={clearPicks}>
             Clear <Kbd>esc</Kbd>
           </Button>
-        </div>
+        </ActionBar>
       )}
     </section>
   );

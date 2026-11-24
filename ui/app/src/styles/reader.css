@@ -514,7 +514,7 @@
   background: var(--faint);
 }
 
-/* Selecting posts for a bulk action; the bar is the site list's (.pr-selection). The checkbox sits where the unread dot was, and a picked row is the open row's shape in the quieter tint. */
+/* Selecting posts for a bulk action; the bar is the library ActionBar, as on the site list. The checkbox sits where the unread dot was, and a picked row is the open row's shape in the quieter tint. */
 .rd-cb {
   width: 16px;
   height: 16px;

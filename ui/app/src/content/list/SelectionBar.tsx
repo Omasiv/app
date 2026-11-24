@@ -1,4 +1,4 @@
-import { Button, Kbd } from "@pressroom/components";
+import { ActionBar, Button, Kbd } from "@pressroom/components";
 export interface SelectionBarProps {
   count: number;
   busy: boolean;
@@ -25,8 +25,7 @@ export function SelectionBar({
   onClear,
 }: SelectionBarProps) {
   return (
-    <div role="toolbar" aria-label="Selection" className="pr-selection">
-      <strong>{count} selected</strong>
+    <ActionBar label="Selection" lead={`${count} selected`}>
       <Button disabled={busy} onPress={onTag}>
         Tag
       </Button>
@@ -47,9 +46,9 @@ export function SelectionBar({
       <Button variant="primary" disabled={busy} onPress={onPublish}>
         Publish {count}
       </Button>
-      <button type="button" aria-label="Clear selection" onClick={onClear}>
+      <Button variant="ghost" aria-label="Clear selection" onPress={onClear}>
         Clear <Kbd>esc</Kbd>
-      </button>
-    </div>
+      </Button>
+    </ActionBar>
   );
 }
