@@ -1,5 +1,4 @@
 import { useCallback, useContext, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   Badge,
   Button,
@@ -9,6 +8,7 @@ import {
   NavIcon,
   Notice,
   Section,
+  Sheet,
 } from "@pressroom/components";
 import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
 import { FieldRules } from "./FieldRules";
@@ -387,7 +387,6 @@ export function Collections({
   const [status, setStatus] = useState("");
   const online = useOnline();
   const [focusUrl, setFocusUrl] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const inShell = useContext(SaveContext) !== null;
 
   const load = useCallback(async () => {
@@ -465,18 +464,8 @@ export function Collections({
       if (snapshot === null) setList((l) => l.filter((e) => keyOf(e) !== open));
       else setList((l) => l.map((e) => (keyOf(e) === open ? keep(e, snapshot) : e)));
     }
-    const done = () => {
-      setOpen(null);
-      setSnapshot(null);
-      setLeaving(false);
-    };
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    )
-      return done();
-    setLeaving(true);
-    setTimeout(done, 160);
+    setOpen(null);
+    setSnapshot(null);
   };
   const panel =
     openIdx >= 0 &&
@@ -485,26 +474,33 @@ export function Collections({
       const i = openIdx;
       const c = e.collection;
       const id = keyOf(e);
-      return createPortal(
-        <aside
-          className={`ss-panel${leaving ? " out" : ""}`}
-          role="dialog"
-          aria-labelledby="ss-panel-h"
-          onKeyDown={(ev) => ev.key === "Escape" && closePanel(true)}
+      return (
+        <Sheet
+          open
+          modal={false}
+          top={64}
+          width={560}
+          onOpenChange={(o) => !o && closePanel(true)}
+          title={snapshot === null ? "New collection" : `Edit ${c.label || c.name}`}
+          description={
+            snapshot === null ? (
+              "A folder of entries with the same fields"
+            ) : (
+              <span className="ss-mono">{c.path}</span>
+            )
+          }
+          hint={
+            <span className="ss-hint">Saving commits pressroom.yml straight to {site.branch}.</span>
+          }
+          actions={
+            <>
+              <Button onPress={() => closePanel(true)}>Cancel</Button>
+              <Button variant="primary" onPress={() => closePanel(false)}>
+                {snapshot === null ? "Add collection" : "Done"}
+              </Button>
+            </>
+          }
         >
-          <div className="ss-panel-head">
-            <div>
-              <b id="ss-panel-h">
-                {snapshot === null ? "New collection" : `Edit ${c.label || c.name}`}
-              </b>
-              <small>
-                {snapshot === null ? "A folder of entries with the same fields" : c.path}
-              </small>
-            </div>
-            <IconButton label="Close" onPress={() => closePanel(true)}>
-              ✕
-            </IconButton>
-          </div>
           <div
             className="ss-panel-body"
             aria-label={`Collection ${c.name || "(new)"}`}
@@ -655,15 +651,7 @@ export function Collections({
               A markdown field named <code>body</code> is the file's body.
             </p>
           </div>
-          <div className="ss-panel-foot">
-            <span className="ss-hint">Saving commits pressroom.yml straight to {site.branch}.</span>
-            <Button onPress={() => closePanel(true)}>Cancel</Button>
-            <Button variant="primary" onPress={() => closePanel(false)}>
-              {snapshot === null ? "Add collection" : "Done"}
-            </Button>
-          </div>
-        </aside>,
-        document.body,
+        </Sheet>
       );
     })();
 

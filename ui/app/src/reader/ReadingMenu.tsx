@@ -1,4 +1,4 @@
-import { Button, Popover, Segmented } from "@pressroom/components";
+import { Button, Fab, Popover, Segmented } from "@pressroom/components";
 import { useState } from "react";
 import { READING_DEFAULTS, type ReadingPrefs } from "./readingPrefs";
 
@@ -36,17 +36,11 @@ export function ReadingMenu({
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <button
-          type="button"
-          className="rd-fab"
-          aria-label="Reading settings"
-          title="Reading settings"
-          aria-expanded={open}
-        >
+        <Fab label="Reading settings" aria-expanded={open} aria-haspopup="dialog">
           <span className="rd-aa" aria-hidden="true">
             Aa
           </span>
-        </button>
+        </Fab>
       }
     >
       <div className="rd-rm-pop" role="dialog" aria-label="Reading settings">

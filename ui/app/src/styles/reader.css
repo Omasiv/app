@@ -554,15 +554,6 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.rd-react-row .ctl-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.rd-react-row .ctl-btn[aria-pressed="true"] {
-  background: var(--accent-weak);
-  border-color: var(--accent);
-}
 .rd-react-as {
   display: inline-flex;
   align-items: center;
@@ -642,29 +633,6 @@
     0 0 0 1px var(--hair),
     var(--shadow);
 }
-.rd-fab {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.rd-fab:hover:not(:disabled) {
-  background: var(--sunk);
-  color: var(--text);
-}
-.rd-fab.on {
-  color: var(--accent);
-}
-.rd-fab:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
 .rd-ascroll {
   padding-bottom: 72px; /* room to read the last lines past the floating actions */
 }
@@ -716,10 +684,6 @@
 }
 .rd-abar {
   padding: 0 4px;
-}
-.rd-fab {
-  width: 28px;
-  height: 28px;
 }
 /* Frosted: the article shows through, blurred. */
 .rd-src,
@@ -802,16 +766,6 @@
   padding-top: 68px;
 }
 
-/* A pressed action (read, original page showing) is filled, not just tinted. */
-.rd-fab.on {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-.rd-fab.on:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--accent-ink);
-  filter: brightness(1.08);
-}
 /* Add a feed, in its dialog: the fields stacked, the button on its own line. */
 .rd-addbar {
   padding: 0;
@@ -1344,22 +1298,6 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-}
-.rd-qbtn {
-  position: relative;
-}
-.rd-qn {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font: 600 9.5px/14px var(--font-ui, system-ui, sans-serif);
-  text-align: center;
 }
 .rd-art {
   position: relative;

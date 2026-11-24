@@ -724,12 +724,6 @@
   box-shadow: var(--float);
   pointer-events: none;
 }
-.md-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 59;
-  background: rgba(0, 0, 0, 0.4);
-}
 
 .md-files {
   list-style: none;
@@ -953,20 +947,15 @@
 }
 
 /* Image editor */
+/* Inside the library's full-screen Dialog, which draws the frame. */
 .md-ed {
-  position: fixed;
-  inset: 4vh 4vw;
-  z-index: 60;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 16px;
-  box-shadow:
-    0 0 0 100vmax rgba(0, 0, 0, 0.4),
-    var(--float);
+  position: relative;
+  flex: 1;
+  height: 100%;
+  border-radius: inherit;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  animation: ss-pop 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .md-ed-head {
   display: flex;
@@ -1366,15 +1355,6 @@
   margin: 0 0 12px;
   color: var(--muted);
   font-size: 13px;
-}
-.md-ed-scrim {
-  z-index: 80;
-}
-.md-ed-scrim .md-ed {
-  z-index: 81;
-  position: fixed;
-  inset: 3vh 3vw;
-  box-shadow: var(--float);
 }
 .md-ed-head {
   flex-wrap: nowrap;

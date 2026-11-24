@@ -19,12 +19,6 @@
     transform: none;
   }
 }
-@keyframes ss-slide-out {
-  to {
-    opacity: 0;
-    transform: translateX(28px);
-  }
-}
 @keyframes ss-pop {
   from {
     opacity: 0;
@@ -39,14 +33,6 @@
 /* A section's content eases in when its tab is chosen. */
 .pr-ss-col {
   animation: ss-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-/* The collection editor comes from the right edge, and goes back to it. */
-.ss-panel {
-  animation: ss-slide-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.ss-panel.out {
-  animation: ss-slide-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
-  pointer-events: none;
 }
 /* Notices and dialogs arrive instead of snapping in. */
 .pr-ss-col .pr-error {
@@ -67,12 +53,10 @@
     left 160ms cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 
-.pr-settings button:not(:disabled):active,
-.ss-panel button:not(:disabled):active {
+.pr-settings button:not(:disabled):active {
   transform: scale(0.97);
 }
-.pr-settings button,
-.ss-panel button {
+.pr-settings button {
   transition:
     background-color 140ms ease,
     transform 90ms ease,
@@ -92,13 +76,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pr-ss-col,
-  .ss-panel,
-  .ss-panel.out,
   .ss-details[open] > .ss-pre {
     animation: none !important;
   }
   .pr-settings button,
-  .ss-panel button,
   .ss-rw,
   .ss-coll {
     transition: none !important;
@@ -197,10 +178,7 @@
 }
 
 /* The field table in the panel: columns wide enough for their headings. */
-.ss-panel {
-  width: 560px;
-}
-.ss-panel .ss-ft {
+.ss-panel-body .ss-ft {
   grid-template-columns: 22px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 62px 52px 28px;
 }
 .ss-ft.h span {

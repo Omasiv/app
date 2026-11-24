@@ -1,6 +1,7 @@
 export * from "./Button";
 export * from "./Chip";
 export * from "./IconButton";
+export * from "./Fab";
 export * from "./RowButton";
 export { useBelow } from "./web/useBelow";
 export * from "./Pill";

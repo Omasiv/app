@@ -362,69 +362,15 @@
   background: var(--accent-weak);
   box-shadow: inset 3px 0 0 var(--accent);
 }
-.ss-panel {
-  position: fixed;
-  top: 64px;
-  right: 12px;
-  bottom: 12px;
-  width: 520px;
-  max-width: calc(100vw - 24px);
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-  box-shadow: var(--float);
-  color: var(--text);
-}
-.ss-panel-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 14px 14px 10px;
-  border-bottom: 1px solid var(--hair);
-}
-.ss-panel-head > div {
-  flex: 1;
-}
-.ss-panel-head b {
-  display: block;
-  font-size: 15px;
-}
-.ss-panel-head small {
-  color: var(--muted);
-  font-size: 12px;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-}
+/* Inside the library Sheet: the body's spacing, and the folder line in mono. */
 .ss-panel-body {
-  flex: 1;
-  overflow: auto;
-  background: var(--panel);
   padding-bottom: 8px;
 }
-.ss-panel-foot {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  padding: 10px 14px;
-  border-top: 1px solid var(--hair);
+.ss-mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
 }
-.ss-panel-foot .ss-hint {
-  flex: 1;
+[data-sheet-actions] .ss-hint {
   padding: 0;
-}
-.ss-panel .ss-ft {
-  grid-template-columns: 22px 1.1fr 1fr 1fr 28px 28px 28px;
-}
-@media (max-width: 900px) {
-  .ss-panel {
-    left: 12px;
-    width: auto;
-  }
 }
 
 .pr-settings .ss-move button {

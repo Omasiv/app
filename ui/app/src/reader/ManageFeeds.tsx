@@ -1,5 +1,5 @@
 import { Badge, Button, Notice, toast } from "@pressroom/components";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   errorText,
   type Bridge,
@@ -208,6 +208,7 @@ export function ManageFeeds({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [paste, setPaste] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
   const [exported, setExported] = useState<string | null>(null);
   const [attention, setAttention] = useState(false);
   const needs = sources.filter((s) => healthOf(s));
@@ -271,20 +272,20 @@ export function ManageFeeds({
             Move your feeds between readers. Import adds to what you follow; nothing is removed.
           </span>
           <div className="row">
-            <label className="ctl-btn" style={{ position: "relative" }}>
-              Import file…
-              <input
-                type="file"
-                accept=".opml,.xml,text/xml"
-                className="lib-vh"
-                aria-label="OPML file"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void f.text().then(doImport);
-                  e.target.value = "";
-                }}
-              />
-            </label>
+            <Button onPress={() => file.current?.click()}>Import file…</Button>
+            <input
+              ref={file}
+              type="file"
+              accept=".opml,.xml,text/xml"
+              className="lib-vh"
+              tabIndex={-1}
+              aria-label="OPML file"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void f.text().then(doImport);
+                e.target.value = "";
+              }}
+            />
             <Button
               onPress={() => setPaste(paste === null ? "" : null)}
               aria-expanded={paste !== null}

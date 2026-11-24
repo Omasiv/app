@@ -21,6 +21,8 @@ export interface DialogProps {
   onClosed?(): void;
   /** Panel padding; "none" for content that draws its own (the palette). */
   padding?: "default" | "none";
+  /** "full" fills the window but a small margin (the image editor); it draws no padding, so its content lays itself out. */
+  size?: "default" | "full";
 }
 
 // Visually hidden but read by screen readers.
@@ -45,8 +47,11 @@ export function Dialog({
   titleHidden,
   width = 420,
   padding = "default",
+  size = "default",
   onClosed,
 }: DialogProps) {
+  const full = size === "full";
+  const bare = full || padding === "none";
   // Tamagui returns focus only to its own Trigger; this dialog is opened from anywhere, so put focus back ourselves.
   const opener = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
@@ -87,11 +92,12 @@ export function Dialog({
           borderWidth={1}
           borderColor="$hair"
           boxShadow="var(--float)"
-          padding={padding === "none" ? 0 : "4"}
-          gap={padding === "none" ? 0 : "2"}
+          padding={bare ? 0 : "4"}
+          gap={bare ? 0 : "2"}
           overflow="hidden"
-          width={width}
-          maxWidth="90%"
+          {...(full
+            ? { width: "94vw", height: "94vh", maxWidth: "94vw" }
+            : { width, maxWidth: "90%" })}
         >
           <TDialog.Title
             fontFamily="body"

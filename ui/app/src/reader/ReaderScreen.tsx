@@ -1,6 +1,7 @@
 import {
   Button,
   Dialog,
+  Fab,
   IconButton,
   Kbd,
   Menu,
@@ -1040,17 +1041,15 @@ export function ReaderScreen({
                   <div className="rd-abar" role="toolbar" aria-label="Post actions">
                     <ReadingMenu prefs={prefs} onChange={setPrefs} />
                     {quotes.length > 0 && (
-                      <button
-                        type="button"
-                        className={`rd-fab rd-qbtn${showQuotes ? " on" : ""}`}
-                        aria-pressed={showQuotes}
-                        aria-label={`Your quotes (${quotes.length})`}
+                      <Fab
+                        pressed={showQuotes}
+                        label={`Your quotes (${quotes.length})`}
                         title="Your quotes"
-                        onClick={() => setShowQuotes((v) => !v)}
+                        count={quotes.length}
+                        onPress={() => setShowQuotes((v) => !v)}
                       >
                         <Icon name="quote" />
-                        <span className="rd-qn">{quotes.length}</span>
-                      </button>
+                      </Fab>
                     )}
                     {web && (
                       <IconButton

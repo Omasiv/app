@@ -125,4 +125,26 @@ describe("Dialog", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(seen).toEqual([[true, "Open"]]));
   });
+
+  it("full size fills the window and draws no padding, so its content lays itself out", async () => {
+    const pad = (el: HTMLElement) => el.className.split(" ").filter((c) => c.startsWith("_p-"));
+    const plain = renderThemed(
+      <Dialog open onOpenChange={() => {}} title="Rename">
+        <div>Form</div>
+      </Dialog>,
+    );
+    const base = await screen.findByRole("dialog", { name: "Rename" });
+    const basePad = pad(base);
+    expect(base.className).not.toMatch(/ _h-/);
+    plain.unmount();
+    renderThemed(
+      <Dialog open onOpenChange={() => {}} size="full" titleHidden title="Edit photo.jpg">
+        <div>Editor</div>
+      </Dialog>,
+    );
+    const d = await screen.findByRole("dialog", { name: "Edit photo.jpg" });
+    // A height of its own (a default dialog sizes to its content), and different padding.
+    expect(d.className).toMatch(/ _h-/);
+    expect(pad(d)).not.toEqual(basePad);
+  });
 });

@@ -8,6 +8,7 @@ import {
   Checkbox,
   Chip,
   Field,
+  Fab,
   IconButton,
   RowButton,
   RowHeader,
@@ -28,6 +29,7 @@ import {
   Pill,
   Popover,
   SearchPill,
+  Sheet,
   Sidebar,
   ToastProvider,
   Toolbar,
@@ -112,6 +114,43 @@ function GalleryActionBar() {
           </Button>
         </ActionBar>
       )}
+    </>
+  );
+}
+
+function GallerySheet() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onPress={() => setOpen(true)}>Open sheet</Button>
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Edit Posts"
+        description="content/posts"
+        hint="Saving commits the settings file."
+        actions={
+          <Button variant="primary" onPress={() => setOpen(false)}>
+            Done
+          </Button>
+        }
+      >
+        <p style={{ padding: 16 }}>The sheet's body scrolls; the header and footer stay put.</p>
+      </Sheet>
+    </>
+  );
+}
+
+function GalleryFullDialog() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onPress={() => setOpen(true)}>Open full-screen dialog</Button>
+      <Dialog open={open} onOpenChange={setOpen} size="full" title="Edit photo.jpg">
+        <div style={{ padding: 16 }}>
+          <Button onPress={() => setOpen(false)}>Close</Button>
+        </div>
+      </Dialog>
     </>
   );
 }
@@ -222,6 +261,8 @@ function Page() {
           <Chip expanded={false}>+ State</Chip>
           <GalleryTabs />
           <GalleryActionBar />
+          <GallerySheet />
+          <GalleryFullDialog />
           <Menu
             label="More actions"
             items={[
@@ -242,6 +283,10 @@ function Page() {
           <IconButton label="Focus mode" pressed>
             ◎
           </IconButton>
+          <Fab label="Reading settings">Aa</Fab>
+          <Fab label="Your quotes (3)" pressed count={3}>
+            ❝
+          </Fab>
           <div style={{ width: 420 }}>
             <RowHeader columns="minmax(0, 1fr) 54px 54px">
               <span>Site</span>

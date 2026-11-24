@@ -11,59 +11,11 @@
   --violet: #c9aff7;
   --violet-bg: #2a2040;
 }
-.ctl-btn,
 .ctl-inp {
   height: 32px;
   box-sizing: border-box;
   font: inherit;
   font-size: 13px;
-}
-.ctl-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 12px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-  font-weight: 500;
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-}
-.ctl-btn:hover:not(:disabled) {
-  background: var(--sunk);
-}
-.ctl-btn.sm {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
-  border-radius: 14px;
-}
-.ctl-btn.icon {
-  width: 32px;
-  padding: 0;
-  justify-content: center;
-}
-.ctl-btn.sm.icon {
-  width: 28px;
-}
-.ctl-btn.ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-.ctl-btn.danger {
-  color: var(--red);
-}
-
-.ctl-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.ctl-inp {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel);
@@ -109,12 +61,6 @@
 .ctl-field.err {
   border-color: var(--red);
   box-shadow: 0 0 0 3px var(--red-bg);
-}
-.ctl-btn:focus-visible {
-  outline: 0;
-  box-shadow:
-    0 0 0 3px var(--accent-weak),
-    0 0 0 1px var(--accent);
 }
 .ctl-ta {
   border: 1px solid var(--line);

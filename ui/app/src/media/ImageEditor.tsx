@@ -1,6 +1,5 @@
-import { Button, IconButton, Notice, Segmented } from "@pressroom/components";
+import { Button, Dialog, IconButton, Notice, Segmented } from "@pressroom/components";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   errorText,
   type Bridge,
@@ -324,24 +323,25 @@ export function ImageEditor({
     if (dirty && !saving) setGuard(true);
     else onClose();
   };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !saving) {
-        if (guard) setGuard(false);
-        else close();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+  // Escape (from the Dialog): back out of the discard prompt first, and never mid-save.
+  const escape = () => {
+    if (saving) return;
+    if (guard) setGuard(false);
+    else close();
+  };
   const delta = preview
     ? Math.round((1 - preview.size / Math.max(1, preview.originalSize)) * 100)
     : null;
 
-  // At the top of the page, so a dialog it was opened from does not trap and shrink it.
-  return createPortal(
-    <div className="md-scrim md-ed-scrim">
-      <div className="md-ed" role="dialog" aria-label={`Edit ${name}`}>
+  return (
+    <Dialog
+      open
+      size="full"
+      titleHidden
+      title={`Edit ${name}`}
+      onOpenChange={(o) => !o && escape()}
+    >
+      <div className="md-ed">
         <div className="md-ed-head">
           <Segmented
             compact
@@ -521,20 +521,21 @@ export function ImageEditor({
                   </Button>
                 ))}
               </div>
-              <button
-                type="button"
-                className="ctl-btn sm md-cropbtn"
-                aria-pressed={view === "edit"}
-                onClick={() => {
-                  if (view === "edit") setView("result");
-                  else {
-                    setView("edit");
-                    if (!crop && rot) setCrop({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
-                  }
-                }}
-              >
-                {view === "edit" ? "Done cropping" : "Crop on the picture"}
-              </button>
+              <div className="md-cropbtn">
+                <Button
+                  size="small"
+                  aria-pressed={view === "edit"}
+                  onPress={() => {
+                    if (view === "edit") setView("result");
+                    else {
+                      setView("edit");
+                      if (!crop && rot) setCrop({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
+                    }
+                  }}
+                >
+                  {view === "edit" ? "Done cropping" : "Crop on the picture"}
+                </Button>
+              </div>
               <p className="md-hint">
                 {view === "edit"
                   ? "Drag the box on the picture to move it, and its corner to resize."
@@ -742,8 +743,7 @@ export function ImageEditor({
           </div>
         )}
       </div>
-    </div>,
-    document.body,
+    </Dialog>
   );
 }
 
