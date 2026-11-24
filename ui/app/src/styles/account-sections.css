@@ -131,18 +131,20 @@
   color: var(--faint);
 }
 
-/* Deploy hosts: the sites deploying to a connected host, as a card nested in the host's card. */
+/* Deploy hosts: the host's name and note, then token rows and site rows, all edge to edge. */
+.dh-head {
+  padding: 12px 14px;
+}
+
+/* The sites deploying to the host: a captioned band of rows in the same card, not a card inside it. */
 .pr-host-sub {
-  margin: 2px 14px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--sunk);
-  overflow: hidden;
+  border-top: 1px solid var(--line);
 }
 
 .pr-host-sub-title {
   margin: 0;
-  padding: 7px 12px;
+  padding: 7px 14px;
+  background: var(--sunk);
   border-bottom: 1px solid var(--line);
   font-size: 11px;
   font-weight: 600;
@@ -159,7 +161,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   font-size: 12.5px;
 }
 
@@ -176,7 +178,7 @@
 }
 
 .pr-host-empty {
-  padding: 10px 12px;
+  padding: 10px 14px;
   font-size: 12.5px;
   color: var(--muted);
 }

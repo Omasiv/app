@@ -93,17 +93,19 @@ export function DeployHostAccounts({
         const formOpen = adding[h.id] || h.connections.length === 0;
         return (
           <Fragment key={h.id}>
-            <Card>
-              <Field
-                help={
-                  h.connections.length
-                    ? "Each token only reads build status and logs, and stays on this device. A site reads through the token for its account."
-                    : "Not connected."
-                }
-              >
-                <b>{h.name}</b>{" "}
-                {h.connections.length > 0 && <Badge state="published">Connected</Badge>}
-              </Field>
+            <div className="pr-module pr-acct">
+              <div className="dh-head">
+                <Field
+                  help={
+                    h.connections.length
+                      ? "Each token only reads build status and logs, and stays on this device. A site reads through the token for its account."
+                      : "Not connected."
+                  }
+                >
+                  <b>{h.name}</b>{" "}
+                  {h.connections.length > 0 && <Badge state="published">Connected</Badge>}
+                </Field>
+              </div>
               {h.connections.length > 0 && (
                 <ul className="dh-conns" aria-label={`${h.name} tokens`}>
                   {h.connections.map((c) => {
@@ -164,7 +166,7 @@ export function DeployHostAccounts({
                 />
               )}
               {!formOpen ? null : (
-                <>
+                <div className="pr-acct-foot">
                   <div className="ss-rw dc-address">
                     <label htmlFor={`dh-token-${h.id}`}>{h.name} API token</label>
                     <span className="dc-field">
@@ -236,9 +238,9 @@ export function DeployHostAccounts({
                     </span>
                     {h.accountHelp && <small>{h.accountHelp}</small>}
                   </div>
-                </>
+                </div>
               )}
-            </Card>
+            </div>
             {!formOpen && (
               <div className="pr-acct-add">
                 <Button onPress={() => setAdding({ ...adding, [h.id]: true })}>
