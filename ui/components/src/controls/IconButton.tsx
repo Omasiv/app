@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactNode, type SVGProps } from "react";
 import { styled, View } from "@tamagui/core";
 
 const Square = styled(View, {
@@ -36,6 +36,14 @@ export interface IconButtonProps {
   "aria-haspopup"?: "menu" | "dialog" | "listbox" | boolean;
 }
 
+// An svg with no size of its own would collapse or blow up; give it the icon box (16, or 12 small).
+function sized(icon: ReactNode, px: number): ReactNode {
+  if (!isValidElement<SVGProps<SVGSVGElement>>(icon) || icon.type !== "svg") return icon;
+  const p = icon.props;
+  if (p.width !== undefined || p.height !== undefined) return icon;
+  return cloneElement(icon, { width: px, height: px });
+}
+
 /** A square, borderless button holding only an icon. */
 export function IconButton({
   label,
@@ -64,7 +72,7 @@ export function IconButton({
       }
       onPress={disabled ? undefined : onPress}
     >
-      {children}
+      {sized(children, size === "small" ? 12 : 16)}
     </Square>
   );
 }

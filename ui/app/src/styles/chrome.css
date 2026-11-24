@@ -3,31 +3,13 @@
   position: relative;
 }
 
+/* Only placement: the button itself is an IconButton. */
 .pr-sidebar-toggle {
   position: absolute;
   top: 10px;
   right: 10px;
   z-index: 1;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 14px;
-  background: none;
-  color: var(--muted);
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pr-sidebar-toggle:hover {
-  background: var(--hair);
-  color: var(--text);
-}
-
-.pr-sidebar-toggle svg {
-  width: 16px;
-  height: 16px;
 }
 
 .pr-sidebar-rail .pr-sidebar-toggle {

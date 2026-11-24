@@ -30,6 +30,26 @@ describe("IconButton", () => {
   });
 });
 
+describe("IconButton icon size", () => {
+  it("gives an svg with no size of its own a 16px box, and leaves a sized one alone", () => {
+    renderThemed(
+      <>
+        <IconButton label="Unsized">
+          <svg viewBox="0 0 16 16" aria-hidden="true" />
+        </IconButton>
+        <IconButton label="Sized" size="small">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" />
+        </IconButton>
+      </>,
+    );
+    const unsized = screen.getByRole("button", { name: "Unsized" }).querySelector("svg")!;
+    expect(unsized.getAttribute("width")).toBe("16");
+    expect(unsized.getAttribute("height")).toBe("16");
+    const sized = screen.getByRole("button", { name: "Sized" }).querySelector("svg")!;
+    expect(sized.getAttribute("width")).toBe("12");
+  });
+});
+
 describe("RowButton columns", () => {
   it("lays its children out in the given grid columns", () => {
     renderThemed(
