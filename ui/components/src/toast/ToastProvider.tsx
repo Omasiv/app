@@ -41,14 +41,12 @@ function Item({ t, index }: { t: ToastT; index: number }) {
         data-toast=""
         role={kind === "error" ? "alert" : "status"}
         flexDirection="row"
-        alignItems="flex-start"
+        alignItems="center"
         gap="2"
         width={340}
         padding="3"
         backgroundColor={bg[kind]}
         borderRadius="panel"
-        borderWidth={1}
-        borderColor={fg[kind]}
         boxShadow="var(--float)"
       >
         <View flex={1} gap="1">
@@ -100,7 +98,7 @@ export interface ToastProviderProps {
   duration?: number;
 }
 
-/** Holds the toast stack, bottom-right. Use one per app: @tamagui/toast keeps its toasts in a module-level store, so every provider shows them all. */
+/** Holds the toast stack, bottom centre. Use one per app: @tamagui/toast keeps its toasts in a module-level store, so every provider shows them all. */
 export function ToastProvider({ children, duration = 5000 }: ToastProviderProps) {
   const api = useMemo<ToastApi>(
     () => ({
@@ -112,7 +110,7 @@ export function ToastProvider({ children, duration = 5000 }: ToastProviderProps)
   );
   return (
     <Ctx.Provider value={api}>
-      <Toast position="bottom-right" duration={duration}>
+      <Toast position="bottom-center" duration={duration}>
         {children}
         <Toast.Viewport>
           <Toast.List

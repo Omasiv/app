@@ -286,6 +286,7 @@ export function Sidebar(p: SidebarProps) {
               ...p.sites.map((x) => ({
                 id: x.id,
                 name: x.name,
+                icon: x.icon,
                 drafts: x.id === p.siteId ? p.draftCount : p.counts?.[x.id]?.drafts,
                 conflicts: p.counts?.[x.id]?.conflicts,
               })),
