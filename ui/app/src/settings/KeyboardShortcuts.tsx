@@ -1,3 +1,4 @@
+import { Kbd } from "@pressroom/components";
 import { formatKeys, useCommandList, usePlatform } from "@pressroom/commands";
 
 /** A shortcut as separate keycaps: "⌘⇧S" reads as ⌘ ⇧ S, "Ctrl+Shift+S" as Ctrl Shift S. */
@@ -6,9 +7,9 @@ function Keys({ text }: { text: string }) {
   return (
     <span className="pr-keys" aria-label={text}>
       {caps.map((k, i) => (
-        <kbd key={i} className="pr-keycap" aria-hidden="true">
+        <Kbd key={i} cap aria-hidden>
           {k}
-        </kbd>
+        </Kbd>
       ))}
     </span>
   );

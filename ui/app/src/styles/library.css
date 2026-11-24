@@ -698,46 +698,16 @@
   color: var(--accent-ink);
 }
 
-/* Quick save: the small popover opened by ⌘⇧L (boards QS_*) */
-.qs-scrim {
-  position: fixed;
-  inset: 0;
-  background: rgba(30, 30, 28, 0.16);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 120px 16px 0;
-  z-index: 60;
-}
+/* Quick save (⌘⇧L): the form's layout; the scrim, panel and title are the library Dialog's. */
 .qs {
-  width: min(420px, 100%);
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 16px;
-  box-shadow: var(--float);
-  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-sizing: border-box;
-}
-.qs-h {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-}
-.qs-h kbd {
-  margin-left: auto;
 }
 .qs-f {
   display: flex;
   gap: 6px;
-  align-items: center;
-}
-.qs-f .grow {
-  flex: 1;
-  font-size: 12px;
+  justify-content: flex-end;
 }
 .lib-hl-note {
   margin: 4px 0 0;

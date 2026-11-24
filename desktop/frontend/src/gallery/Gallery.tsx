@@ -251,6 +251,11 @@ function Page() {
             <SearchPill label="Search" value={q} onChange={setQ} shortcut="⌘K" />
           </div>
           <Kbd>⌘S</Kbd>
+          <span style={{ display: "inline-flex", gap: 3 }}>
+            <Kbd cap>⌘</Kbd>
+            <Kbd cap>⇧</Kbd>
+            <Kbd cap>S</Kbd>
+          </span>
         </Section>
         <Section title="Badges">
           <Badge state="published">Published</Badge>

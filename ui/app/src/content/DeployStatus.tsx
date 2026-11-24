@@ -1,5 +1,5 @@
-import { Button } from "@pressroom/components";
-import { useEffect, useRef, useState } from "react";
+import { Button, Popover } from "@pressroom/components";
+import { useEffect, useState } from "react";
 import { explain } from "../sync/offline";
 import { LogView } from "../deploys/LogView";
 import {
@@ -121,47 +121,30 @@ export function DeployStatus({
 }) {
   const { status: st, error } = useDeployStatus(bridge, siteId, rev, interval);
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
-  // The checks open as a popover under the pill; a click elsewhere or Escape closes it.
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", down);
-    box.current?.addEventListener("keydown", key);
-    const el = box.current;
-    return () => {
-      document.removeEventListener("mousedown", down);
-      el?.removeEventListener("keydown", key);
-    };
-  }, [open]);
-
   if (error)
     return /needs a site on GitHub/.test(error) ? null : (
       <span className="pr-header-note">Deploy status: {error}</span>
     );
   if (!st) return null;
   return (
-    <span ref={box} className="pr-deploy" role="status" aria-label="Deploy status">
-      <button
-        type="button"
-        className={`pr-deploy-pill pr-deploy-${st.state}`}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(!open)}
+    <span className="pr-deploy" role="status" aria-label="Deploy status">
+      {/* The checks open in a popover under the pill; a click elsewhere or Escape closes it. */}
+      <Popover
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
+          <button
+            type="button"
+            className={`pr-deploy-pill pr-deploy-${st.state}`}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+          >
+            <span className="pr-deploy-dot" aria-hidden="true" />
+            {LABEL[st.state]}
+          </button>
+        }
       >
-        <span className="pr-deploy-dot" aria-hidden="true" />
-        {LABEL[st.state]}
-      </button>
-      {open && (
-        <span className="pr-deploy-pop" role="dialog" aria-label="Deploy checks">
+        <div className="pr-deploy-pop" role="dialog" aria-label="Deploy checks">
           {st.checks.length === 0 && (
             <span className="pr-deploy-empty">Nothing has reported on this commit yet.</span>
           )}
@@ -206,8 +189,8 @@ export function DeployStatus({
               Open the commit
             </button>
           )}
-        </span>
-      )}
+        </div>
+      </Popover>
     </span>
   );
 }

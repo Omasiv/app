@@ -599,17 +599,3 @@
   display: inline-flex;
   gap: 3px;
 }
-.pr-keycap {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  box-sizing: border-box;
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  background: var(--sunk);
-  color: var(--text);
-  font: 600 11px var(--font-mono, ui-monospace, monospace);
-}

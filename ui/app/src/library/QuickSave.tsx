@@ -1,4 +1,4 @@
-import { Button, Kbd, Notice } from "@pressroom/components";
+import { Button, Dialog, Kbd, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { errorText, type Bridge, type SavedItemSummary } from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
@@ -12,7 +12,7 @@ const sameLink = (a: string, b: string) =>
   a.trim().replace(/\/$/, "") === b.trim().replace(/\/$/, "");
 
 /**
- * Save a link to the Library from anywhere (⌘⇧L or the palette): a small popover, with the link
+ * Save a link to the Library from anywhere (⌘⇧L or the palette): a small dialog, with the link
  * from the clipboard filled in when there is one. Saves a link already saved as an update.
  * Starts the library on this device if there is none, so there is nothing to set up first.
  */
@@ -50,7 +50,6 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
     if (existing && !note) setNote(existing.note);
   }, [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!open) return null;
   const close = () => setOpen(false);
   const save = async () => {
     if (!looksLikeLink(url)) {
@@ -76,24 +75,25 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
     ? new Date(existing.saved).toLocaleDateString(undefined, { day: "numeric", month: "short" })
     : "";
   return (
-    <div className="qs-scrim" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    // The library Dialog: a scrim, Escape and a click outside close it, and focus comes back.
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !o && close()}
+      title="Save to Library"
+      description={
+        <>
+          From anywhere with <Kbd>⌘⇧L</Kbd>
+        </>
+      }
+    >
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="qs-title"
         className="qs"
         noValidate
-        onKeyDown={(e) => e.key === "Escape" && close()}
         onSubmit={(e) => {
           e.preventDefault();
           if (!busy && !done) void save();
         }}
       >
-        <div className="qs-h">
-          <Icon name="star" />
-          <b id="qs-title">Save to Library</b>
-          <Kbd>⌘⇧L</Kbd>
-        </div>
         <div>
           <span className="ctl-flab">Link</span>
           <label className={`ctl-field${error ? " err" : ""}`}>
@@ -132,20 +132,21 @@ export function QuickSave({ bridge }: { bridge: Bridge }) {
         {error && <Notice kind="error">{error}</Notice>}
         {done && <Notice kind="success">{done}</Notice>}
         <div className="qs-f">
-          <span className="ctl-muted grow">esc to close</span>
           <Button onPress={close}>Cancel</Button>
-          {busy ? (
-            <button type="button" className="ctl-cta off" disabled>
-              <Spinner />
-              Saving…
-            </button>
-          ) : (
-            <button type="submit" className="ctl-cta" disabled={!url.trim() || !!done}>
-              {existing ? "Update" : "Save"} <Kbd>↵</Kbd>
-            </button>
-          )}
+          <Button variant="primary" type="submit" disabled={busy || !url.trim() || !!done}>
+            {busy ? (
+              <>
+                <Spinner />
+                Saving…
+              </>
+            ) : (
+              <>
+                {existing ? "Update" : "Save"} <Kbd>↵</Kbd>
+              </>
+            )}
+          </Button>
         </div>
       </form>
-    </div>
+    </Dialog>
   );
 }
