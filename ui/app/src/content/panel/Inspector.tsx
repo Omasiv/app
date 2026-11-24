@@ -53,6 +53,7 @@ export function Inspector({
       <Tabs
         id="pr-insp"
         label="Inspector"
+        surface="inset"
         value={tab}
         onChange={onTab}
         tabs={TABS.map((t) => ({

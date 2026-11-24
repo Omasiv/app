@@ -20,6 +20,8 @@ export interface TabsProps<T extends string> {
   value: T;
   onChange(value: NoInfer<T>): void;
   tabs: TabItem<T>[];
+  /** "pill" (default) is the toolbar pill for headers and pages; "inset" sits inside a panel. */
+  surface?: "pill" | "inset";
 }
 
 const Wrap = styled(View, {
@@ -36,24 +38,43 @@ const Track = styled(View, {
   name: "TabsTrack",
   flexDirection: "row",
   position: "relative",
-  padding: 2,
   gap: 2,
   borderRadius: "round",
-  backgroundColor: "$sunk",
   minWidth: 0,
   flexShrink: 1,
+  variants: {
+    surface: {
+      // The toolbar pill: in a header or on a page.
+      pill: {
+        padding: 3,
+        backgroundColor: "$glass",
+        borderWidth: 1,
+        borderColor: "$hair",
+        boxShadow: "var(--shadow)",
+        backdropFilter: "blur(18px)",
+      },
+      // Inside a panel: a sunk track.
+      inset: { padding: 2, backgroundColor: "$sunk" },
+    },
+  } as const,
 });
 
 const Highlight = styled(View, {
   name: "TabsHighlight",
   position: "absolute",
-  top: 2,
-  bottom: 2,
   left: 0,
   borderRadius: "round",
-  backgroundColor: "$panel",
-  boxShadow: "var(--shadow)",
   pointerEvents: "none",
+  variants: {
+    surface: {
+      // The chosen tab must read at a glance, in both themes.
+      pill: {
+        backgroundColor: "$accentWeak",
+        boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent)",
+      },
+      inset: { backgroundColor: "$panel", boxShadow: "var(--shadow)" },
+    },
+  } as const,
 });
 
 const Tab = styled(View, {
@@ -62,7 +83,6 @@ const Tab = styled(View, {
   alignItems: "center",
   gap: "1",
   flexShrink: 0,
-  height: 24,
   paddingHorizontal: "2.5",
   borderRadius: "round",
   borderWidth: 0,
@@ -87,7 +107,17 @@ const chevron = (d: string) => (
 );
 
 /** A row of tabs for switching what a panel shows: arrows move the choice, the chosen tab is lit, and it scrolls when it doesn't fit. */
-export function Tabs<T extends string>({ id, label, value, onChange, tabs }: TabsProps<T>) {
+export function Tabs<T extends string>({
+  id,
+  label,
+  value,
+  onChange,
+  tabs,
+  surface = "pill",
+}: TabsProps<T>) {
+  const pill = surface === "pill";
+  const inset = pill ? 3 : 2;
+  const tabHeight = surface === "pill" ? 28 : 24;
   const { ref, ind, animate, edge, step } = useTabsLayout(value);
   const tabId = (v: string) => `${id}-tab-${v}`;
   const move = (from: T, dir: 1 | -1) => {
@@ -110,17 +140,29 @@ export function Tabs<T extends string>({ id, label, value, onChange, tabs }: Tab
         ref={(el: unknown) => {
           ref.current = el as HTMLElement | null;
         }}
+        surface={surface}
         role="tablist"
         aria-label={label}
         // Scrolls sideways when the tabs don't fit; the edge arrows stand in for a scrollbar.
-        style={{ overflowX: "auto", scrollbarWidth: "none" }}
+        style={{
+          overflowX: "auto",
+          scrollbarWidth: "none",
+          scrollSnapType: "x proximity",
+          scrollPadding: "0 34px",
+          overscrollBehaviorX: "contain",
+        }}
       >
         {ind && (
           <Highlight
+            surface={surface}
             style={{
+              top: inset,
+              bottom: inset,
               transform: `translateX(${ind.x}px)`,
               width: ind.w,
-              transition: animate ? "transform 200ms ease, width 200ms ease" : undefined,
+              transition: animate
+                ? "transform 260ms cubic-bezier(0.3, 0.8, 0.25, 1), width 260ms cubic-bezier(0.3, 0.8, 0.25, 1)"
+                : undefined,
             }}
           />
         )}
@@ -129,6 +171,8 @@ export function Tabs<T extends string>({ id, label, value, onChange, tabs }: Tab
           return (
             <Tab
               key={t.value}
+              height={tabHeight}
+              style={{ scrollSnapAlign: "start" }}
               render={
                 <button
                   type="button"
@@ -150,8 +194,8 @@ export function Tabs<T extends string>({ id, label, value, onChange, tabs }: Tab
               <Text
                 fontFamily="body"
                 fontSize="label"
-                fontWeight="500"
-                color={on ? "$text" : "$muted"}
+                fontWeight={on ? "600" : "500"}
+                color={on ? (pill ? "$accent" : "$text") : "$muted"}
               >
                 {t.label}
               </Text>
@@ -160,7 +204,7 @@ export function Tabs<T extends string>({ id, label, value, onChange, tabs }: Tab
                   fontFamily="body"
                   fontSize="meta"
                   fontWeight={t.alert ? "700" : "400"}
-                  color={t.alert ? "$red" : "$faint"}
+                  color={t.alert ? "$red" : on && pill ? "$accent" : "$faint"}
                   backgroundColor={t.alert ? "$redBg" : "transparent"}
                   borderRadius={7}
                   paddingHorizontal={t.alert ? 5 : 0}

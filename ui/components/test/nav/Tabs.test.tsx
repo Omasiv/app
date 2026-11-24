@@ -27,6 +27,41 @@ function T() {
   );
 }
 
+describe("Tabs surface", () => {
+  it("is a bordered toolbar pill by default and a sunk track inside a panel", () => {
+    const tabs = [{ value: "a", label: "A" }];
+    renderThemed(
+      <>
+        <Tabs id="p" label="Pill" value="a" onChange={() => {}} tabs={tabs} />
+        <Tabs id="i" label="Inset" value="a" onChange={() => {}} tabs={tabs} surface="inset" />
+      </>,
+    );
+    const pill = getComputedStyle(screen.getByRole("tablist", { name: "Pill" }));
+    const inset = getComputedStyle(screen.getByRole("tablist", { name: "Inset" }));
+    expect(parseFloat(pill.borderTopWidth)).toBe(1);
+    expect(parseFloat(inset.borderTopWidth || "0")).toBe(0);
+    expect(pill.backgroundColor).not.toBe(inset.backgroundColor);
+  });
+  it("lights the chosen tab's label in the accent on the pill", () => {
+    renderThemed(
+      <Tabs
+        id="p"
+        label="Pill"
+        value="a"
+        onChange={() => {}}
+        tabs={[
+          { value: "a", label: "Chosen" },
+          { value: "b", label: "Other" },
+        ]}
+      />,
+    );
+    const chosen = getComputedStyle(screen.getByText("Chosen"));
+    const other = getComputedStyle(screen.getByText("Other"));
+    expect(chosen.color).not.toBe(other.color);
+    expect(Number(chosen.fontWeight)).toBeGreaterThan(Number(other.fontWeight));
+  });
+});
+
 describe("Tabs alert counts", () => {
   it("shows a problem count in the danger colours", () => {
     renderThemed(

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice, Tabs } from "@pressroom/components";
 import {
   errorText,
   type Bridge,
@@ -11,7 +11,6 @@ import {
   type Link,
   type LinkReport,
 } from "@pressroom/bridge";
-import { TabStrip } from "../shell/TabStrip";
 import { PageHeader } from "../shell/PageHeader";
 import { timeAgo } from "../drafts";
 import { useOnline } from "../sync";
@@ -108,7 +107,6 @@ export function Health({
   const [tab, setTab] = useState<Tab | null>(null);
   const [discardError, setDiscardError] = useState("");
   const [discarding, setDiscarding] = useState<{ draft: DraftRef; title: string } | null>(null);
-  const [focusTab, setFocusTab] = useState<Tab | null>(null);
   const [run, setRun] = useState(0);
   const [pointing, setPointing] = useState<Link | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -187,12 +185,6 @@ export function Health({
     },
     [bridge, siteId, reloadLinks],
   );
-
-  useEffect(() => {
-    if (!focusTab) return;
-    document.getElementById(`pr-health-tab-${focusTab}`)?.focus();
-    setFocusTab(null);
-  }, [focusTab]);
 
   const fix = useCallback(
     async (l: Link, change: { to?: EntryRef; new?: string }) => {
@@ -395,14 +387,6 @@ export function Health({
     validation: validation.length,
     drafts: old.length,
   };
-  const arrow = (e: React.KeyboardEvent, from: Tab) => {
-    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = TABS[(TABS.findIndex((t) => t.id === from) + step + TABS.length) % TABS.length].id;
-    setTab(next);
-    setFocusTab(next);
-  };
   const open = (i: HealthIssue) => i.ref && <Button onPress={() => onOpen(i.ref!)}>Open</Button>;
   const list = (issues: HealthIssue[], extra?: (i: HealthIssue) => React.ReactNode) =>
     issues.map((i, n) => (
@@ -481,28 +465,13 @@ export function Health({
   const empty = (n: number) => n === 0 && report && <Notice kind="info" title="Nothing to fix" />;
 
   const tabBar = report && (
-    <TabStrip label="Checks" choice={shown}>
-      {TABS.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="tab"
-          id={`pr-health-tab-${t.id}`}
-          aria-controls="pr-health-panel"
-          aria-selected={shown === t.id}
-          tabIndex={shown === t.id ? 0 : -1}
-          onClick={() => setTab(t.id)}
-          onKeyDown={(e) => arrow(e, t.id)}
-        >
-          {t.label}
-          {tabCount[t.id] > 0 && (
-            <span className="pr-hl-count" aria-hidden="true">
-              {tabCount[t.id]}
-            </span>
-          )}
-        </button>
-      ))}
-    </TabStrip>
+    <Tabs
+      id="pr-health"
+      label="Checks"
+      value={shown}
+      onChange={setTab}
+      tabs={TABS.map((t) => ({ value: t.id, label: t.label, count: tabCount[t.id] }))}
+    />
   );
 
   return (

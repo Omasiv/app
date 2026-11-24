@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
-import { Button } from "@pressroom/components";
+import { Button, Tabs } from "@pressroom/components";
 import { PageHeader } from "../shell/PageHeader";
 import { SiteSettings } from "./SiteSettings";
 import { Seo } from "./Seo";
@@ -13,7 +13,6 @@ import { OpenWeb } from "./OpenWeb";
 import { Feed } from "./Feed";
 import type { SyncCadenceId } from "../sync/cadence";
 import { SETTINGS_TABS, type SettingsTab } from "./settingsTabs";
-import { TabStrip } from "../shell/TabStrip";
 import { SaveContext, type SaveState } from "./headerSave";
 import { Busy } from "../loading";
 export { SETTINGS_TABS, settingsLabel, isAccountTab } from "./settingsTabs";
@@ -78,26 +77,13 @@ function SiteSettingsPage(p: SettingsProps) {
   };
   const count = (id: SitePane) => (id === "collections" ? counts.collections : undefined);
   const tabBar = (
-    <TabStrip label="Settings sections" choice={pane} className="pr-ss-tabs">
-      {SITE_PANES.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="tab"
-          id={`pr-tab-${t.id}`}
-          aria-selected={pane === t.id}
-          aria-controls="pr-settings-panel"
-          onClick={() => go(t.id)}
-        >
-          {t.label}
-          {count(t.id) ? (
-            <span className="pr-hl-count" aria-hidden="true">
-              {count(t.id)}
-            </span>
-          ) : null}
-        </button>
-      ))}
-    </TabStrip>
+    <Tabs
+      id="pr-settings"
+      label="Settings sections"
+      value={pane}
+      onChange={go}
+      tabs={SITE_PANES.map((t) => ({ value: t.id, label: t.label, count: count(t.id) }))}
+    />
   );
   return (
     <SaveContext.Provider value={setSave}>
@@ -120,7 +106,7 @@ function SiteSettingsPage(p: SettingsProps) {
         <div
           role="tabpanel"
           id="pr-settings-panel"
-          aria-labelledby={`pr-tab-${pane}`}
+          aria-labelledby={`pr-settings-tab-${pane}`}
           className="pr-ss-col"
           key={pane}
         >

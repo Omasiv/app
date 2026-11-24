@@ -198,41 +198,6 @@
 .pr-hl-tile[data-tone="ok"] strong {
   color: var(--green);
 }
-.pr-hl-tabs {
-  display: inline-flex;
-  align-self: flex-start;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 17px;
-  background: var(--glass);
-  border: 1px solid var(--hair);
-  box-shadow: var(--shadow);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  flex-wrap: wrap;
-}
-.pr-hl-tabs button {
-  height: 28px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 11px;
-  font-weight: 500;
-}
-.pr-hl-tabs button:hover {
-  background: var(--hair);
-}
-.pr-hl-tabs button[aria-selected="true"] {
-  background: var(--panel);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-.pr-hl-count {
-  font-size: 10.5px;
-  color: var(--faint);
-}
 .pr-hl-group,
 .pr-hl-list.pr-module {
   overflow: hidden;
@@ -425,14 +390,6 @@
   background: var(--red-bg);
   color: var(--red);
 }
-.pr-header-info .pr-hl-tabs {
-  margin: 0;
-  align-self: auto;
-  box-shadow: var(--shadow);
-  height: 34px;
-  box-sizing: border-box;
-  flex-wrap: nowrap;
-}
 .pr-hl-tile[data-tone] {
   min-height: 0;
 }
@@ -550,7 +507,7 @@
 }
 
 /* Checks get their own pill beside the title pill. */
-.pr-header-where:has(.pr-hl-tabs) {
+.pr-header-where:has([role="tablist"]) {
   background: none;
   box-shadow: none;
   -webkit-backdrop-filter: none;
@@ -559,7 +516,7 @@
   gap: 8px;
   overflow: visible;
 }
-.pr-header-where:has(.pr-hl-tabs) .pr-crumbs {
+.pr-header-where:has([role="tablist"]) .pr-crumbs {
   display: inline-flex;
   align-items: center;
   height: 36px;
@@ -573,24 +530,9 @@
     var(--shadow);
   flex: none;
 }
-.pr-header-info:has(.pr-hl-tabs) {
+.pr-header-info:has([role="tablist"]) {
   min-width: 0;
   flex: 0 1 auto;
-}
-.pr-header-info .pr-hl-tabs {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-  height: 36px;
-  box-sizing: border-box;
-  flex-wrap: nowrap;
-  align-items: center;
-}
-.pr-header-info .pr-hl-tabs::-webkit-scrollbar {
-  display: none;
-}
-.pr-header-info .pr-hl-tabs button {
-  flex: none;
 }
 
 /* On narrower windows the search is just a key hint. */
