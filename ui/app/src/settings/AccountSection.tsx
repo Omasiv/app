@@ -255,142 +255,146 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
   };
 
   return (
-    <div className="pr-module pr-acct">
-      {loaded && rows.length > 0 && (
-        <ul className="pr-acct-list">
-          {rows.map(({ r }) => (
-            <AccountRowView
-              key={r.id}
-              row={r}
-              onOpenSite={p.onOpenSite}
-              pill={
-                <span className={`pr-chip ${r.reauth ? "pr-chip-warn" : "pr-chip-ok"}`}>
-                  {r.reauth ? r.reauth.label : "Connected"}
-                </span>
-              }
-              actions={
-                r.reauth || r.signInAs ? (
-                  <button
-                    type="button"
-                    className={r.reauth ? "pr-primary" : undefined}
-                    disabled={busy}
-                    title="Refresh this device's sign-in (new permissions, a revoked session). The account and its sites stay as they are."
-                    onClick={() => void signIn(r.reauth?.value ?? r.signInAs!)}
+    <>
+      <div className="pr-module pr-acct">
+        {loaded && rows.length > 0 && (
+          <ul className="pr-acct-list">
+            {rows.map(({ r }) => (
+              <AccountRowView
+                key={r.id}
+                row={r}
+                onOpenSite={p.onOpenSite}
+                pill={
+                  <span className={`pr-chip ${r.reauth ? "pr-chip-warn" : "pr-chip-ok"}`}>
+                    {r.reauth ? r.reauth.label : "Connected"}
+                  </span>
+                }
+                actions={
+                  r.reauth || r.signInAs ? (
+                    <button
+                      type="button"
+                      className={r.reauth ? "pr-primary" : undefined}
+                      disabled={busy}
+                      title="Refresh this device's sign-in (new permissions, a revoked session). The account and its sites stay as they are."
+                      onClick={() => void signIn(r.reauth?.value ?? r.signInAs!)}
+                    >
+                      Sign in again
+                    </button>
+                  ) : undefined
+                }
+                confirming={confirm === r.id}
+                removeError={removeError}
+                onAskRemove={() => {
+                  setConfirm(r.id);
+                  setRemoveError("");
+                }}
+                onCancelRemove={() => setConfirm(null)}
+                onConfirmRemove={() => void confirmRemove(r.id)}
+              />
+            ))}
+          </ul>
+        )}
+        {formShown && (
+          <div className="pr-acct-foot">
+            {waiting ? (
+              waiting.needsCode ? (
+                <div>
+                  <p className="pr-acct-foot-title">Paste the code from your browser.</p>
+                  <p className="pr-muted">{`${value.trim()} shows a code after you allow access.`}</p>
+                  <form
+                    className="pr-acct-form"
+                    onSubmit={(ev) => {
+                      ev.preventDefault();
+                      void submitCode();
+                    }}
                   >
-                    Sign in again
-                  </button>
-                ) : undefined
-              }
-              confirming={confirm === r.id}
-              removeError={removeError}
-              onAskRemove={() => {
-                setConfirm(r.id);
-                setRemoveError("");
-              }}
-              onCancelRemove={() => setConfirm(null)}
-              onConfirmRemove={() => void confirmRemove(r.id)}
-            />
-          ))}
-        </ul>
-      )}
-      {loaded && rows.length > 0 && !formShown && (
-        <Button onPress={() => setOpen(true)}>{p.addLabel}</Button>
-      )}
-      {formShown && (
-        <div className="pr-acct-foot">
-          {waiting ? (
-            waiting.needsCode ? (
-              <div>
-                <p className="pr-acct-foot-title">Paste the code from your browser.</p>
-                <p className="pr-muted">{`${value.trim()} shows a code after you allow access.`}</p>
-                <form
-                  className="pr-acct-form"
-                  onSubmit={(ev) => {
-                    ev.preventDefault();
-                    void submitCode();
-                  }}
-                >
-                  <label htmlFor={fieldId}>Code</label>
-                  <input
-                    id={fieldId}
-                    value={code}
-                    onChange={(ev) => setCode(ev.target.value)}
-                    autoComplete="off"
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? errId : undefined}
-                  />
+                    <label htmlFor={fieldId}>Code</label>
+                    <input
+                      id={fieldId}
+                      value={code}
+                      onChange={(ev) => setCode(ev.target.value)}
+                      autoComplete="off"
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? errId : undefined}
+                    />
+                    <span className="pr-acct-actions">
+                      <Button variant="primary" type="submit" disabled={!code.trim()}>
+                        Submit
+                      </Button>
+                      <Button onPress={() => void cancel()}>Cancel</Button>
+                    </span>
+                  </form>
+                  {error && (
+                    <p id={errId} role="alert" className="pr-error">
+                      {error}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <p className="pr-acct-foot-title">
+                    <Spinner label="Waiting for approval" /> Approve in your browser.
+                  </p>
+                  <p className="pr-muted">{`We opened ${value.trim()} in your browser. Come back here when you've allowed access.`}</p>
                   <span className="pr-acct-actions">
-                    <Button variant="primary" type="submit" disabled={!code.trim()}>
-                      Submit
-                    </Button>
+                    <Button onPress={() => p.openUrl(waiting.authUrl)}>Open again</Button>
                     <Button onPress={() => void cancel()}>Cancel</Button>
                   </span>
-                </form>
+                </div>
+              )
+            ) : (
+              <form
+                className="pr-acct-form"
+                onSubmit={(ev) => {
+                  ev.preventDefault();
+                  void signIn(value);
+                }}
+              >
+                <p className="pr-acct-foot-title">Sign in to add one</p>
+                <label htmlFor={fieldId}>{p.fieldLabel}</label>
+                <input
+                  id={fieldId}
+                  value={value}
+                  onChange={(ev) => setValue(ev.target.value)}
+                  placeholder={p.placeholder}
+                  autoComplete={p.autoComplete ?? "off"}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? `${helpId} ${errId}` : helpId}
+                />
+                <span className="pr-acct-actions">
+                  <Button variant="primary" type="submit" disabled={busy || !value.trim()}>
+                    Sign in
+                  </Button>
+                  {rows.length > 0 && (
+                    <Button
+                      onPress={() => {
+                        setOpen(false);
+                        setError("");
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </span>
+                <p id={helpId} className="pr-muted pr-acct-help">
+                  {p.help}
+                </p>
                 {error && (
                   <p id={errId} role="alert" className="pr-error">
                     {error}
                   </p>
                 )}
-              </div>
-            ) : (
-              <div>
-                <p className="pr-acct-foot-title">
-                  <Spinner label="Waiting for approval" /> Approve in your browser.
-                </p>
-                <p className="pr-muted">{`We opened ${value.trim()} in your browser. Come back here when you've allowed access.`}</p>
-                <span className="pr-acct-actions">
-                  <Button onPress={() => p.openUrl(waiting.authUrl)}>Open again</Button>
-                  <Button onPress={() => void cancel()}>Cancel</Button>
-                </span>
-              </div>
-            )
-          ) : (
-            <form
-              className="pr-acct-form"
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                void signIn(value);
-              }}
-            >
-              <p className="pr-acct-foot-title">Sign in to add one</p>
-              <label htmlFor={fieldId}>{p.fieldLabel}</label>
-              <input
-                id={fieldId}
-                value={value}
-                onChange={(ev) => setValue(ev.target.value)}
-                placeholder={p.placeholder}
-                autoComplete={p.autoComplete ?? "off"}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${helpId} ${errId}` : helpId}
-              />
-              <span className="pr-acct-actions">
-                <Button variant="primary" type="submit" disabled={busy || !value.trim()}>
-                  Sign in
-                </Button>
-                {rows.length > 0 && (
-                  <Button
-                    onPress={() => {
-                      setOpen(false);
-                      setError("");
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </span>
-              <p id={helpId} className="pr-muted pr-acct-help">
-                {p.help}
-              </p>
-              {error && (
-                <p id={errId} role="alert" className="pr-error">
-                  {error}
-                </p>
-              )}
-            </form>
-          )}
+              </form>
+            )}
+          </div>
+        )}
+        {!formShown && loaded && rows.length > 0 && error && <Notice kind="error">{error}</Notice>}
+      </div>
+      {loaded && rows.length > 0 && !formShown && (
+        <div className="pr-acct-add">
+          <Button onPress={() => setOpen(true)}>{p.addLabel}</Button>
         </div>
       )}
-      {!formShown && loaded && rows.length > 0 && error && <Notice kind="error">{error}</Notice>}
-    </div>
+    </>
   );
 }

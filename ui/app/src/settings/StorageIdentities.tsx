@@ -231,59 +231,65 @@ export function StorageIdentities({
 
   const empty = list.length === 0;
   return (
-    <div className="pr-module pr-acct">
-      {error && <Notice kind="error">{error}</Notice>}
-      {!empty && (
-        <ul className="pr-acct-list">
-          {list.map((x) => (
-            <AccountRowView
-              key={x.id}
-              row={rowOf(x)}
-              pill={
-                editing !== x.id && results[x.id] ? (
-                  <span className={`pr-chip ${results[x.id].ok ? "pr-chip-ok" : "pr-chip-bad"}`}>
-                    {results[x.id].ok ? "Works" : "Failed"}
-                  </span>
-                ) : undefined
-              }
-              actions={
-                editing !== x.id ? (
-                  <Button aria-label={`Edit ${x.label}`} onPress={() => edit(x)}>
-                    Edit
-                  </Button>
-                ) : undefined
-              }
-              below={editing === x.id ? editForm(x) : undefined}
-              confirming={confirm === x.id}
-              removeError={removeError}
-              onAskRemove={() => {
-                setConfirm(x.id);
-                setRemoveError("");
+    <>
+      <div className="pr-module pr-acct">
+        {error && <Notice kind="error">{error}</Notice>}
+        {!empty && (
+          <ul className="pr-acct-list">
+            {list.map((x) => (
+              <AccountRowView
+                key={x.id}
+                row={rowOf(x)}
+                pill={
+                  editing !== x.id && results[x.id] ? (
+                    <span className={`pr-chip ${results[x.id].ok ? "pr-chip-ok" : "pr-chip-bad"}`}>
+                      {results[x.id].ok ? "Works" : "Failed"}
+                    </span>
+                  ) : undefined
+                }
+                actions={
+                  editing !== x.id ? (
+                    <Button aria-label={`Edit ${x.label}`} onPress={() => edit(x)}>
+                      Edit
+                    </Button>
+                  ) : undefined
+                }
+                below={editing === x.id ? editForm(x) : undefined}
+                confirming={confirm === x.id}
+                removeError={removeError}
+                onAskRemove={() => {
+                  setConfirm(x.id);
+                  setRemoveError("");
+                }}
+                onCancelRemove={() => setConfirm(null)}
+                onConfirmRemove={() => void remove(x.id)}
+              />
+            ))}
+          </ul>
+        )}
+        {(empty || adding) && (
+          <div className="pr-acct-foot">
+            {empty && (
+              <p className="pr-muted">
+                No object storage yet. Sites can still keep images in their repository.
+              </p>
+            )}
+            <StorageForm
+              bridge={bridge}
+              onAdded={(x) => {
+                setList((l) => [...l, x]);
+                setAdding(false);
               }}
-              onCancelRemove={() => setConfirm(null)}
-              onConfirmRemove={() => void remove(x.id)}
+              onCancel={empty ? undefined : () => setAdding(false)}
             />
-          ))}
-        </ul>
-      )}
-      {!empty && !adding && <Button onPress={() => setAdding(true)}>Add a bucket</Button>}
-      {(empty || adding) && (
-        <div className="pr-acct-foot">
-          {empty && (
-            <p className="pr-muted">
-              No object storage yet. Sites can still keep images in their repository.
-            </p>
-          )}
-          <StorageForm
-            bridge={bridge}
-            onAdded={(x) => {
-              setList((l) => [...l, x]);
-              setAdding(false);
-            }}
-            onCancel={empty ? undefined : () => setAdding(false)}
-          />
+          </div>
+        )}
+      </div>
+      {!empty && !adding && (
+        <div className="pr-acct-add">
+          <Button onPress={() => setAdding(true)}>Add a bucket</Button>
         </div>
       )}
-    </div>
+    </>
   );
 }

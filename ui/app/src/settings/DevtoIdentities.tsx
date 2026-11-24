@@ -97,96 +97,100 @@ export function DevtoIdentities({
   });
   const formShown = items.length === 0 || open;
   return (
-    <div className="pr-module pr-acct">
-      {items.length > 0 && (
-        <ul className="pr-acct-list">
-          {items.map((x) => (
-            <AccountRowView
-              key={x.id}
-              row={row(x)}
-              onOpenSite={onOpenSite}
-              pill={
-                <span className={`pr-chip ${x.signedOut ? "pr-chip-warn" : "pr-chip-ok"}`}>
-                  {x.signedOut ? "Signed out" : "Connected"}
-                </span>
-              }
-              actions={
-                <button
-                  type="button"
-                  className={x.signedOut ? "pr-primary" : undefined}
-                  title="Paste a new key for this account. Its sites stay as they are."
-                  onClick={() => {
-                    setOpen(true);
-                    setError("");
-                  }}
-                >
-                  Replace key
-                </button>
-              }
-              confirming={removing === x.id}
-              removeError={error}
-              onAskRemove={() => {
-                setRemoving(x.id);
-                setError("");
+    <>
+      <div className="pr-module pr-acct">
+        {items.length > 0 && (
+          <ul className="pr-acct-list">
+            {items.map((x) => (
+              <AccountRowView
+                key={x.id}
+                row={row(x)}
+                onOpenSite={onOpenSite}
+                pill={
+                  <span className={`pr-chip ${x.signedOut ? "pr-chip-warn" : "pr-chip-ok"}`}>
+                    {x.signedOut ? "Signed out" : "Connected"}
+                  </span>
+                }
+                actions={
+                  <button
+                    type="button"
+                    className={x.signedOut ? "pr-primary" : undefined}
+                    title="Paste a new key for this account. Its sites stay as they are."
+                    onClick={() => {
+                      setOpen(true);
+                      setError("");
+                    }}
+                  >
+                    Replace key
+                  </button>
+                }
+                confirming={removing === x.id}
+                removeError={error}
+                onAskRemove={() => {
+                  setRemoving(x.id);
+                  setError("");
+                }}
+                onCancelRemove={() => setRemoving(null)}
+                onConfirmRemove={() => void remove(x)}
+              />
+            ))}
+          </ul>
+        )}
+        {formShown && (
+          <div className="pr-acct-foot">
+            <form
+              className="pr-acct-form"
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                void add();
               }}
-              onCancelRemove={() => setRemoving(null)}
-              onConfirmRemove={() => void remove(x)}
-            />
-          ))}
-        </ul>
-      )}
-      {items.length > 0 && !formShown && (
-        <Button onPress={() => setOpen(true)}>Add a dev.to account</Button>
-      )}
-      {formShown && (
-        <div className="pr-acct-foot">
-          <form
-            className="pr-acct-form"
-            onSubmit={(ev) => {
-              ev.preventDefault();
-              void add();
-            }}
-          >
-            <p className="pr-acct-foot-title">Add an account, or a new key for one</p>
-            <label htmlFor={`${id}-key`}>API key</label>
-            <input
-              id={`${id}-key`}
-              type="password"
-              value={key}
-              onChange={(ev) => setKey(ev.target.value)}
-              autoComplete="off"
-            />
-            <label htmlFor={`${id}-name`}>Name</label>
-            <input
-              id={`${id}-name`}
-              value={name}
-              placeholder="optional, e.g. Work"
-              onChange={(ev) => setName(ev.target.value)}
-              autoComplete="off"
-            />
-            <span className="pr-acct-actions">
-              <Button variant="primary" type="submit" disabled={busy || !key.trim()}>
-                Add account
-              </Button>
-              {items.length > 0 && open && (
-                <Button
-                  onPress={() => {
-                    setOpen(false);
-                    setError("");
-                  }}
-                >
-                  Cancel
+            >
+              <p className="pr-acct-foot-title">Add an account, or a new key for one</p>
+              <label htmlFor={`${id}-key`}>API key</label>
+              <input
+                id={`${id}-key`}
+                type="password"
+                value={key}
+                onChange={(ev) => setKey(ev.target.value)}
+                autoComplete="off"
+              />
+              <label htmlFor={`${id}-name`}>Name</label>
+              <input
+                id={`${id}-name`}
+                value={name}
+                placeholder="optional, e.g. Work"
+                onChange={(ev) => setName(ev.target.value)}
+                autoComplete="off"
+              />
+              <span className="pr-acct-actions">
+                <Button variant="primary" type="submit" disabled={busy || !key.trim()}>
+                  Add account
                 </Button>
-              )}
-            </span>
-            <p className="pr-muted pr-acct-help">
-              Create a key in dev.to under Settings › Extensions › DEV Community API Keys. The app
-              checks it with dev.to and keeps it in the system keychain.
-            </p>
-            {error && removing === null && <Notice kind="error">{error}</Notice>}
-          </form>
+                {items.length > 0 && open && (
+                  <Button
+                    onPress={() => {
+                      setOpen(false);
+                      setError("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                )}
+              </span>
+              <p className="pr-muted pr-acct-help">
+                Create a key in dev.to under Settings › Extensions › DEV Community API Keys. The app
+                checks it with dev.to and keeps it in the system keychain.
+              </p>
+              {error && removing === null && <Notice kind="error">{error}</Notice>}
+            </form>
+          </div>
+        )}
+      </div>
+      {items.length > 0 && !formShown && (
+        <div className="pr-acct-add">
+          <Button onPress={() => setOpen(true)}>Add a dev.to account</Button>
         </div>
       )}
-    </div>
+    </>
   );
 }

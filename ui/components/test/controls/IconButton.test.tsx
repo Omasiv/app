@@ -4,6 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { IconButton, RowButton, RowHeader } from "../../src";
 import { renderThemed } from "../support/render";
 
+// Tamagui's atomic padding classes start with "_p".
+const paddingClass = (name: string) =>
+  screen
+    .getByRole("button", { name })
+    .className.split(" ")
+    .filter((c) => c.startsWith("_p"))
+    .join(" ");
+
 describe("IconButton", () => {
   it("is named by its label, shows it on hover, and presses", async () => {
     const onPress = vi.fn();
@@ -97,13 +105,17 @@ describe("RowButton columns", () => {
 describe("RowButton flush", () => {
   it("has no padding of its own, for use inside a card that pads", () => {
     renderThemed(
-      <RowButton flush aria-label="Open Hello">
-        <b>Hello</b>
-      </RowButton>,
+      <>
+        <RowButton flush aria-label="Open Hello">
+          <b>Hello</b>
+        </RowButton>
+        <RowButton aria-label="Plain">
+          <b>Plain</b>
+        </RowButton>
+      </>,
     );
-    const s = getComputedStyle(screen.getByRole("button", { name: "Open Hello" }));
-    expect(parseFloat(s.paddingLeft)).toBe(0);
-    expect(parseFloat(s.paddingTop)).toBe(0);
+    // jsdom can't read Tamagui's padding values, so check the padding class changed.
+    expect(paddingClass("Open Hello")).not.toBe(paddingClass("Plain"));
   });
 });
 

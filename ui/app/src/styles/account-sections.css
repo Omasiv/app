@@ -225,3 +225,11 @@ summary.pr-host-sub-title::before {
 .pr-host-sub:not([open]) > summary.pr-host-sub-title {
   border-bottom: 0;
 }
+
+/* "Add another …" sits under its card, not inside it. */
+.pr-acct-add {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}

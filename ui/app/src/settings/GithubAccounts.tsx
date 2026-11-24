@@ -62,78 +62,81 @@ export function GithubAccounts({
     }
   };
   return (
-    <div className="pr-module pr-rows">
-      {error && <Notice kind="error">{error}</Notice>}
-      {accounts.length === 0 && <p className="pr-row-note pr-muted">No accounts yet.</p>}
-      {accounts.map((a) => {
-        const mine = sitesOf(a, sites);
-        return (
-          <div key={a.id} className="pr-row-item">
-            {a.avatarUrl ? (
-              <img
-                className="pr-avatar pr-avatar-md"
-                src={a.avatarUrl}
-                alt=""
-                width={32}
-                height={32}
-              />
-            ) : (
-              <span className="pr-avatar pr-avatar-md" aria-hidden="true">
-                {initials(a.username || a.label)}
+    <>
+      <div className="pr-module pr-rows">
+        {error && <Notice kind="error">{error}</Notice>}
+        {accounts.length === 0 && <p className="pr-row-note pr-muted">No accounts yet.</p>}
+        {accounts.map((a) => {
+          const mine = sitesOf(a, sites);
+          return (
+            <div key={a.id} className="pr-row-item">
+              {a.avatarUrl ? (
+                <img
+                  className="pr-avatar pr-avatar-md"
+                  src={a.avatarUrl}
+                  alt=""
+                  width={32}
+                  height={32}
+                />
+              ) : (
+                <span className="pr-avatar pr-avatar-md" aria-hidden="true">
+                  {initials(a.username || a.label)}
+                </span>
+              )}
+              <span className="pr-row-main">
+                <b>{a.username || a.label}</b>
+                <span className="pr-sub-plain">{mine.length ? mine.join(", ") : "No sites"}</span>
               </span>
-            )}
-            <span className="pr-row-main">
-              <b>{a.username || a.label}</b>
-              <span className="pr-sub-plain">{mine.length ? mine.join(", ") : "No sites"}</span>
-            </span>
-            {expired[a.id] ? (
-              <span className="pr-chip pr-chip-warn">Sign-in expired</span>
-            ) : (
-              <span className="pr-chip pr-chip-ok">
-                {a.auth === "token" ? "Token" : "Signed in"}
-              </span>
-            )}
-            {/* Signing in again refreshes the session in place; the sites keep the account. */}
-            <button
-              type="button"
-              className={expired[a.id] ? undefined : "pr-ghost"}
-              aria-label={`Sign in again ${a.label}`}
-              onClick={a.auth === "gitlab-oauth" ? () => setGitlab(true) : onAdd}
-            >
-              Sign in again
-            </button>
-            {!expired[a.id] && (
+              {expired[a.id] ? (
+                <span className="pr-chip pr-chip-warn">Sign-in expired</span>
+              ) : (
+                <span className="pr-chip pr-chip-ok">
+                  {a.auth === "token" ? "Token" : "Signed in"}
+                </span>
+              )}
+              {/* Signing in again refreshes the session in place; the sites keep the account. */}
               <button
                 type="button"
-                className="pr-ghost"
-                aria-label={`Sign out ${a.label}`}
-                onClick={() => void signOut(a.id)}
+                className={expired[a.id] ? undefined : "pr-ghost"}
+                aria-label={`Sign in again ${a.label}`}
+                onClick={a.auth === "gitlab-oauth" ? () => setGitlab(true) : onAdd}
               >
-                Sign out
+                Sign in again
               </button>
-            )}
+              {!expired[a.id] && (
+                <button
+                  type="button"
+                  className="pr-ghost"
+                  aria-label={`Sign out ${a.label}`}
+                  onClick={() => void signOut(a.id)}
+                >
+                  Sign out
+                </button>
+              )}
+            </div>
+          );
+        })}
+        {gitlab ? (
+          <div className="pr-row-note">
+            <SignIn
+              bridge={bridge}
+              host="gitlab.com"
+              autoStart
+              onBack={() => setGitlab(false)}
+              onSignedIn={(a) => {
+                setGitlab(false);
+                onChanged([...accounts.filter((x) => x.id !== a.id), a]);
+              }}
+            />
           </div>
-        );
-      })}
-      {gitlab ? (
-        <div className="pr-row-note">
-          <SignIn
-            bridge={bridge}
-            host="gitlab.com"
-            autoStart
-            onBack={() => setGitlab(false)}
-            onSignedIn={(a) => {
-              setGitlab(false);
-              onChanged([...accounts.filter((x) => x.id !== a.id), a]);
-            }}
-          />
-        </div>
-      ) : (
-        <>
+        ) : null}
+      </div>
+      {!gitlab && (
+        <div className="pr-acct-add">
           <Button onPress={onAdd}>+ Add GitHub account</Button>
           <Button onPress={() => setGitlab(true)}>+ Add GitLab account</Button>
-        </>
+        </div>
       )}
-    </div>
+    </>
   );
 }

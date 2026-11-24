@@ -12,7 +12,8 @@ export function Section({ title, description, children }: SectionProps) {
   const id = useId();
   return (
     <View render={<section aria-labelledby={id} />} gap="2" marginBottom="5">
-      <View gap="1">
+      {/* Inset like a card's rows (14px), so the heading lines up with the text, not the border. */}
+      <View gap="1" paddingHorizontal={14}>
         <Text
           id={id}
           render={<h3 />}

@@ -15,6 +15,16 @@ describe("Section", () => {
     expect(region.textContent).toContain("What the site is called.");
     expect(region.textContent).toContain("body");
   });
+  it("insets its heading to line up with the text inside the card below", () => {
+    renderThemed(
+      <Section title="Site">
+        <span>body</span>
+      </Section>,
+    );
+    const head = screen.getByRole("heading", { name: "Site" }).parentElement!;
+    // jsdom can't read Tamagui's padding values; Tamagui padding classes start "_p".
+    expect(head.className.split(" ").some((c) => c.startsWith("_p"))).toBe(true);
+  });
 });
 
 describe("Notice without a title", () => {

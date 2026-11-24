@@ -53,94 +53,100 @@ export function GitIdentities({
 
   const defaultId = defaultAccountId(accounts, sites);
   return (
-    <div className="pr-module pr-rows">
-      {error && <Notice kind="error">{error}</Notice>}
-      {accounts.length === 0 && <p className="pr-row-note pr-muted">No git sign-ins yet.</p>}
-      <ul className="pr-identity-list">
-        {accounts.map((a) => (
-          <li key={a.id}>
-            {a.avatarUrl ? (
-              <img className="pr-avatar" src={a.avatarUrl} alt="" width={32} height={32} />
-            ) : (
-              <span className="pr-avatar" aria-hidden="true">
-                {initials(a.username || a.label)}
-              </span>
-            )}
-            <span className="pr-row-main">
-              <strong>
-                {a.label}
-                {identitiesOnly && a.id === defaultId && accounts.length > 0 && (
-                  <span className="pr-def">Default</span>
-                )}
-              </strong>
-              <span className="pr-sub">
-                {a.username ? `${a.username} on ` : ""}
-                {a.host}
-              </span>
-              {(a.authorName || a.authorEmail) && (
-                <span className="pr-sub">
-                  commits as {a.authorName} {a.authorEmail && `<${a.authorEmail}>`}
+    <>
+      <div className="pr-module pr-rows">
+        {error && <Notice kind="error">{error}</Notice>}
+        {accounts.length === 0 && <p className="pr-row-note pr-muted">No git sign-ins yet.</p>}
+        <ul className="pr-identity-list">
+          {accounts.map((a) => (
+            <li key={a.id}>
+              {a.avatarUrl ? (
+                <img className="pr-avatar" src={a.avatarUrl} alt="" width={32} height={32} />
+              ) : (
+                <span className="pr-avatar" aria-hidden="true">
+                  {initials(a.username || a.label)}
                 </span>
               )}
-            </span>
-            {identitiesOnly && editing !== a.id && (
-              <span className="pr-uses">{usesText(a, accounts, sites, a.id === defaultId)}</span>
-            )}
-            {editing === a.id ? (
-              <form
-                className="pr-row-form"
-                onSubmit={(ev) => {
-                  ev.preventDefault();
-                  void save(a.id);
-                }}
-                aria-label={`Edit ${a.label}`}
-              >
-                <label>
-                  Label{" "}
-                  <input
-                    value={form.label}
-                    onChange={(ev) => setForm((f) => ({ ...f, label: ev.target.value }))}
-                  />
-                </label>
-                <label>
-                  Commit author name{" "}
-                  <input
-                    value={form.authorName}
-                    onChange={(ev) => setForm((f) => ({ ...f, authorName: ev.target.value }))}
-                    placeholder="host default"
-                  />
-                </label>
-                <label>
-                  Commit author email{" "}
-                  <input
-                    value={form.authorEmail}
-                    onChange={(ev) => setForm((f) => ({ ...f, authorEmail: ev.target.value }))}
-                    placeholder="host default"
-                  />
-                </label>
-                <div className="pr-form-actions">
-                  <Button onPress={() => setEditing(null)}>Cancel</Button>
-                  <Button variant="primary" type="submit">
-                    Save
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <Button aria-label={`Edit ${a.label}`} onPress={() => edit(a)}>
-                  Edit
-                </Button>
-                {!identitiesOnly && (
-                  <Button aria-label={`Remove ${a.label}`} onPress={() => void remove(a.id)}>
-                    Remove
-                  </Button>
+              <span className="pr-row-main">
+                <strong>
+                  {a.label}
+                  {identitiesOnly && a.id === defaultId && accounts.length > 0 && (
+                    <span className="pr-def">Default</span>
+                  )}
+                </strong>
+                <span className="pr-sub">
+                  {a.username ? `${a.username} on ` : ""}
+                  {a.host}
+                </span>
+                {(a.authorName || a.authorEmail) && (
+                  <span className="pr-sub">
+                    commits as {a.authorName} {a.authorEmail && `<${a.authorEmail}>`}
+                  </span>
                 )}
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-      {!identitiesOnly && <Button onPress={onAdd}>+ Add git sign-in…</Button>}
-    </div>
+              </span>
+              {identitiesOnly && editing !== a.id && (
+                <span className="pr-uses">{usesText(a, accounts, sites, a.id === defaultId)}</span>
+              )}
+              {editing === a.id ? (
+                <form
+                  className="pr-row-form"
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    void save(a.id);
+                  }}
+                  aria-label={`Edit ${a.label}`}
+                >
+                  <label>
+                    Label{" "}
+                    <input
+                      value={form.label}
+                      onChange={(ev) => setForm((f) => ({ ...f, label: ev.target.value }))}
+                    />
+                  </label>
+                  <label>
+                    Commit author name{" "}
+                    <input
+                      value={form.authorName}
+                      onChange={(ev) => setForm((f) => ({ ...f, authorName: ev.target.value }))}
+                      placeholder="host default"
+                    />
+                  </label>
+                  <label>
+                    Commit author email{" "}
+                    <input
+                      value={form.authorEmail}
+                      onChange={(ev) => setForm((f) => ({ ...f, authorEmail: ev.target.value }))}
+                      placeholder="host default"
+                    />
+                  </label>
+                  <div className="pr-form-actions">
+                    <Button onPress={() => setEditing(null)}>Cancel</Button>
+                    <Button variant="primary" type="submit">
+                      Save
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <Button aria-label={`Edit ${a.label}`} onPress={() => edit(a)}>
+                    Edit
+                  </Button>
+                  {!identitiesOnly && (
+                    <Button aria-label={`Remove ${a.label}`} onPress={() => void remove(a.id)}>
+                      Remove
+                    </Button>
+                  )}
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {!identitiesOnly && (
+        <div className="pr-acct-add">
+          <Button onPress={onAdd}>+ Add git sign-in…</Button>
+        </div>
+      )}
+    </>
   );
 }

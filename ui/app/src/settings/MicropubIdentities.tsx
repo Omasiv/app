@@ -91,101 +91,105 @@ export function MicropubIdentities({
   });
   const formShown = items.length === 0 || open;
   return (
-    <div className="pr-module pr-acct">
-      {items.length > 0 && (
-        <ul className="pr-acct-list">
-          {items.map((x) => (
-            <AccountRowView
-              key={x.id}
-              row={row(x)}
-              onOpenSite={onOpenSite}
-              pill={
-                <span className={`pr-chip ${x.signedOut ? "pr-chip-warn" : "pr-chip-ok"}`}>
-                  {x.signedOut ? "Signed out" : "Connected"}
-                </span>
-              }
-              actions={
-                <button
-                  type="button"
-                  className={x.signedOut ? "pr-primary" : undefined}
-                  aria-label={`Replace the token for ${x.label}`}
-                  title="Paste a new token for this endpoint. The account and its sites stay as they are."
-                  onClick={() => {
-                    setEndpoint(x.endpoint);
-                    setOpen(true);
-                  }}
-                >
-                  Replace token
-                </button>
-              }
-              confirming={removing === x.id}
-              removeError={error}
-              onAskRemove={() => {
-                setRemoving(x.id);
-                setError("");
+    <>
+      <div className="pr-module pr-acct">
+        {items.length > 0 && (
+          <ul className="pr-acct-list">
+            {items.map((x) => (
+              <AccountRowView
+                key={x.id}
+                row={row(x)}
+                onOpenSite={onOpenSite}
+                pill={
+                  <span className={`pr-chip ${x.signedOut ? "pr-chip-warn" : "pr-chip-ok"}`}>
+                    {x.signedOut ? "Signed out" : "Connected"}
+                  </span>
+                }
+                actions={
+                  <button
+                    type="button"
+                    className={x.signedOut ? "pr-primary" : undefined}
+                    aria-label={`Replace the token for ${x.label}`}
+                    title="Paste a new token for this endpoint. The account and its sites stay as they are."
+                    onClick={() => {
+                      setEndpoint(x.endpoint);
+                      setOpen(true);
+                    }}
+                  >
+                    Replace token
+                  </button>
+                }
+                confirming={removing === x.id}
+                removeError={error}
+                onAskRemove={() => {
+                  setRemoving(x.id);
+                  setError("");
+                }}
+                onCancelRemove={() => setRemoving(null)}
+                onConfirmRemove={() => void remove(x)}
+              />
+            ))}
+          </ul>
+        )}
+        {formShown && (
+          <div className="pr-acct-foot">
+            <form
+              className="pr-acct-form"
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                void add();
               }}
-              onCancelRemove={() => setRemoving(null)}
-              onConfirmRemove={() => void remove(x)}
-            />
-          ))}
-        </ul>
-      )}
-      {items.length > 0 && !formShown && (
-        <Button onPress={() => setOpen(true)}>Add a Micropub account</Button>
-      )}
-      {formShown && (
-        <div className="pr-acct-foot">
-          <form
-            className="pr-acct-form"
-            onSubmit={(ev) => {
-              ev.preventDefault();
-              void add();
-            }}
-          >
-            <p className="pr-acct-foot-title">Add an account</p>
-            <label htmlFor={`${id}-ep`}>Micropub endpoint</label>
-            <input
-              id={`${id}-ep`}
-              value={endpoint}
-              onChange={(ev) => setEndpoint(ev.target.value)}
-              placeholder="https://micro.blog/micropub"
-              autoComplete="off"
-            />
-            <label htmlFor={`${id}-tok`}>Access token</label>
-            <input
-              id={`${id}-tok`}
-              type="password"
-              value={token}
-              onChange={(ev) => setToken(ev.target.value)}
-              autoComplete="off"
-            />
-            <span className="pr-acct-actions">
-              <Button
-                variant="primary"
-                type="submit"
-                disabled={busy || !endpoint.trim() || !token.trim()}
-              >
-                Add account
-              </Button>
-              {items.length > 0 && (
+            >
+              <p className="pr-acct-foot-title">Add an account</p>
+              <label htmlFor={`${id}-ep`}>Micropub endpoint</label>
+              <input
+                id={`${id}-ep`}
+                value={endpoint}
+                onChange={(ev) => setEndpoint(ev.target.value)}
+                placeholder="https://micro.blog/micropub"
+                autoComplete="off"
+              />
+              <label htmlFor={`${id}-tok`}>Access token</label>
+              <input
+                id={`${id}-tok`}
+                type="password"
+                value={token}
+                onChange={(ev) => setToken(ev.target.value)}
+                autoComplete="off"
+              />
+              <span className="pr-acct-actions">
                 <Button
-                  onPress={() => {
-                    setOpen(false);
-                    setError("");
-                  }}
+                  variant="primary"
+                  type="submit"
+                  disabled={busy || !endpoint.trim() || !token.trim()}
                 >
-                  Cancel
+                  Add account
                 </Button>
-              )}
-            </span>
-            <p className="pr-muted pr-acct-help">
-              Create a token in your server's settings (Micro.blog calls it an app token). The app
-              checks it with the server and keeps it in the system keychain.
-            </p>
-            {error && removing === null && <Notice kind="error">{error}</Notice>}
-          </form>
+                {items.length > 0 && (
+                  <Button
+                    onPress={() => {
+                      setOpen(false);
+                      setError("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                )}
+              </span>
+              <p className="pr-muted pr-acct-help">
+                Create a token in your server's settings (Micro.blog calls it an app token). The app
+                checks it with the server and keeps it in the system keychain.
+              </p>
+              {error && removing === null && <Notice kind="error">{error}</Notice>}
+            </form>
+          </div>
+        )}
+      </div>
+      {items.length > 0 && !formShown && (
+        <div className="pr-acct-add">
+          <Button onPress={() => setOpen(true)}>Add a Micropub account</Button>
         </div>
       )}
-    </div>
+    </>
   );
 }
