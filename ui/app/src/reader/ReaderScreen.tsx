@@ -1,4 +1,13 @@
-import { Button, Dialog, IconButton, Kbd, Notice, RowButton, toast } from "@pressroom/components";
+import {
+  Button,
+  Dialog,
+  IconButton,
+  Kbd,
+  Menu,
+  Notice,
+  RowButton,
+  toast,
+} from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import {
@@ -127,7 +136,6 @@ export function ReaderScreen({
   const quoteBox = useRef<QuoteSaverHandle>(null);
   const [prefs, setPrefs] = useReadingPrefs();
   const [search, setSearch] = useState("");
-  const [markMenu, setMarkMenu] = useState(false);
   // Reading mode: the post takes the whole pane, and a pill at the bottom moves between posts.
   const [reading, setReading] = useState(false);
   useEffect(() => {
@@ -433,7 +441,6 @@ export function ReaderScreen({
   // Mark older posts read, in what's shown (a feed, a folder or everything).
   const markOlder = (before: Date | null, what: string) =>
     run(async () => {
-      setMarkMenu(false);
       if (before)
         await bridge.markFeedsReadBefore(source ?? "", folder ?? "", before.toISOString());
       else await bridge.markFeedsRead(source ?? "", folder ?? "");
@@ -755,66 +762,40 @@ export function ReaderScreen({
                   }}
                 />
               </label>
-              <span
-                className="rd-markmenu"
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMarkMenu(false);
-                }}
-              >
-                <Button
-                  size="small"
-                  icon={<Icon name="check" />}
-                  aria-expanded={markMenu}
-                  aria-haspopup="menu"
-                  disabled={busy}
-                  onPress={() => setMarkMenu((m) => !m)}
-                >
-                  Mark read
-                </Button>
-                {markMenu && (
-                  <span className="rd-menu" role="menu" aria-label="Mark read">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() =>
-                        void markOlder(new Date(Date.now() - 86_400_000), "posts older than a day")
-                      }
-                    >
-                      Older than a day
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() =>
-                        void markOlder(
-                          new Date(Date.now() - 7 * 86_400_000),
-                          "posts older than a week",
-                        )
-                      }
-                    >
-                      Older than a week
-                    </button>
-                    {open?.published && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() =>
-                          void markOlder(new Date(open.published), "posts older than this one")
-                        }
-                      >
-                        Older than this post
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => void markOlder(null, "everything here")}
-                    >
-                      Everything here
-                    </button>
-                  </span>
-                )}
-              </span>
+              <Menu
+                label="Mark read"
+                trigger="Mark read"
+                icon={<Icon name="check" />}
+                disabled={busy}
+                items={[
+                  {
+                    label: "Older than a day",
+                    onSelect: () =>
+                      void markOlder(new Date(Date.now() - 86_400_000), "posts older than a day"),
+                  },
+                  {
+                    label: "Older than a week",
+                    onSelect: () =>
+                      void markOlder(
+                        new Date(Date.now() - 7 * 86_400_000),
+                        "posts older than a week",
+                      ),
+                  },
+                  ...(open?.published
+                    ? [
+                        {
+                          label: "Older than this post",
+                          onSelect: () =>
+                            void markOlder(new Date(open.published), "posts older than this one"),
+                        },
+                      ]
+                    : []),
+                  {
+                    label: "Everything here",
+                    onSelect: () => void markOlder(null, "everything here"),
+                  },
+                ]}
+              />
               <Button
                 size="small"
                 aria-pressed={selecting}

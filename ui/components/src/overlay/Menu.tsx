@@ -21,6 +21,8 @@ export interface MenuProps {
   /** An icon before trigger text. */
   icon?: ReactNode;
   placement?: "top" | "bottom" | "left" | "right";
+  /** The trigger is off (e.g. while a write runs). */
+  disabled?: boolean;
 }
 
 const KEBAB = (
@@ -47,7 +49,7 @@ const Item = styled(View, {
 });
 
 /** A button that opens a short list of actions: arrows move, Enter picks, Escape or a click away closes. */
-export function Menu({ label, items, trigger, icon, placement = "bottom" }: MenuProps) {
+export function Menu({ label, items, trigger, icon, placement = "bottom", disabled }: MenuProps) {
   const [open, setOpen] = useState(false);
   const list = useRef<HTMLElement | null>(null);
   const usable = () =>
@@ -68,8 +70,8 @@ export function Menu({ label, items, trigger, icon, placement = "bottom" }: Menu
   };
   return (
     <Popover
-      open={open}
-      onOpenChange={setOpen}
+      open={open && !disabled}
+      onOpenChange={(o) => setOpen(o && !disabled)}
       placement={placement}
       trigger={
         <Button
@@ -78,7 +80,8 @@ export function Menu({ label, items, trigger, icon, placement = "bottom" }: Menu
           icon={trigger === undefined ? KEBAB : icon}
           aria-label={trigger === undefined ? label : undefined}
           aria-haspopup="menu"
-          aria-expanded={open}
+          aria-expanded={open && !disabled}
+          disabled={disabled}
           onPress={() => setOpen(!open)}
         >
           {trigger}

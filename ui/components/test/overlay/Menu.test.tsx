@@ -54,4 +54,12 @@ describe("Menu", () => {
     renderThemed(<Menu label="Mark read" trigger="Mark read" items={items()} />);
     expect(screen.getByRole("button", { name: "Mark read" }).textContent).toContain("Mark read");
   });
+  it("does not open while disabled", async () => {
+    const user = userEvent.setup();
+    renderThemed(<Menu label="Mark read" trigger="Mark read" disabled items={items()} />);
+    const t = screen.getByRole("button", { name: "Mark read" }) as HTMLButtonElement;
+    expect(t.disabled).toBe(true);
+    await user.click(t);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
 });

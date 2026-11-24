@@ -1352,37 +1352,6 @@
   font: inherit;
   outline: none;
 }
-.rd-markmenu {
-  position: relative;
-}
-.rd-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  min-width: 190px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.28);
-}
-.rd-menu button {
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 12.5px;
-  text-align: left;
-  cursor: pointer;
-}
-.rd-menu button:hover {
-  background: var(--sunk);
-}
 .rd-noresult {
   padding: 16px 14px;
   color: var(--muted);
