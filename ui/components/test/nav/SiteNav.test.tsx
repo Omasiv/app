@@ -134,3 +134,22 @@ describe("SpacesRow rail", () => {
     expect(onAdd).toHaveBeenCalled();
   });
 });
+
+describe("SpacesRow placesOnly", () => {
+  it("shows only the Home, Library and Reader track, with no sites row", () => {
+    renderThemed(
+      <SpacesRow
+        placesOnly
+        sites={[{ id: "a", name: "Alpha" }]}
+        onHome={() => {}}
+        onLibrary={() => {}}
+        onReader={() => {}}
+        onSite={() => {}}
+        onAdd={() => {}}
+      />,
+    );
+    expect(screen.getByRole("list", { name: "Places" })).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Sites" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add site" })).toBeNull();
+  });
+});

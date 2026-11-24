@@ -264,13 +264,18 @@ export function Sidebar(p: SidebarProps) {
       <div className="pr-sidebar-scroll">
         {away && !compact ? (
           <>
-            <NavSection>
-              {item("Home", "home", { kind: "home" }, { on: s.kind === "home" })}
-              {s.kind !== "library" && item("Library", "library", { kind: "library" })}
-              {s.kind !== "reader" &&
-                s.kind !== "explore" &&
-                item("Reader", "feed", { kind: "reader" })}
-            </NavSection>
+            <SpacesRow
+              placesOnly
+              sites={[]}
+              homeCurrent={s.kind === "home"}
+              libraryCurrent={s.kind === "library"}
+              readerCurrent={inReader}
+              onHome={() => p.onGo({ kind: "home" })}
+              onLibrary={() => p.onGo({ kind: "library" })}
+              onReader={() => p.onGo({ kind: "reader" })}
+              onSite={p.onSite}
+              onAdd={p.onAddSite}
+            />
             {(s.kind === "reader" || s.kind === "explore") && (
               <ReaderNav screen={s} sources={readerSources} onGo={p.onGo} compact={compact} />
             )}

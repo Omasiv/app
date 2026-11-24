@@ -86,7 +86,8 @@ test("marks the current place: Home is filled on Home, a site is the current pag
   expect(screen.getByRole("button", { name: /All saved/ }).getAttribute("aria-current")).toBe(
     "page",
   );
-  expect(screen.queryByRole("button", { name: "Library" })).toBeNull();
+  // The places track shows all three; the current one is marked.
+  expect(screen.getByRole("button", { name: "Library" }).getAttribute("aria-current")).toBe("page");
   expect(screen.getByRole("button", { name: "Home" }).getAttribute("aria-current")).toBeNull();
 });
 
@@ -299,4 +300,14 @@ test("the Reader shows only its repository's sync line, not the site's sync stat
   cleanup();
   show({ status: <span>Synced 6 hours ago</span> });
   expect(screen.getByText("Synced 6 hours ago")).toBeTruthy();
+});
+
+test("on Home, Library and Reader the places are the same track as inside a site", () => {
+  for (const at of [{ kind: "home" }, { kind: "library" }, { kind: "reader" }] as Screen[]) {
+    show({ mode: "home" }, at);
+    const places = within(screen.getByRole("list", { name: "Places" }));
+    for (const n of ["Home", "Library", "Reader"])
+      expect(places.getByRole("button", { name: n })).toBeTruthy();
+    cleanup();
+  }
 });

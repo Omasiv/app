@@ -88,6 +88,8 @@ export interface SpacesRowProps {
   onAdd(): void;
   /** The collapsed sidebar: one column. */
   rail?: boolean;
+  /** Only the Home, Library and Reader track (where the sites are listed elsewhere). */
+  placesOnly?: boolean;
 }
 
 const label = (s: SpaceSite) =>
@@ -113,6 +115,7 @@ export function SpacesRow({
   onSite,
   onAdd,
   rail,
+  placesOnly,
 }: SpacesRowProps) {
   const atSite = (id: string) =>
     id === currentId && !homeCurrent && !libraryCurrent && !readerCurrent;
@@ -171,7 +174,7 @@ export function SpacesRow({
           </View>
         )}
       </List>
-      {rail ? (
+      {placesOnly ? null : rail ? (
         <View borderTopWidth={1} borderColor="$line" paddingTop="1" alignItems="center">
           <SiteSwitcher
             sites={sites}
