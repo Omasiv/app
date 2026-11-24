@@ -38,29 +38,12 @@
   list-style: none;
   flex: 1;
 }
+/* The loading placeholder row; real rows are RowButtons. */
 .rd-post {
   display: flex;
   gap: 9px;
   padding: 9px 10px;
-  border-radius: 10px;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  width: 100%;
-  cursor: pointer;
   align-items: flex-start;
-  min-height: 28px;
-}
-.rd-post:hover {
-  background: var(--sunk);
-}
-.rd-post:focus-visible {
-  outline: 0;
-  box-shadow:
-    0 0 0 3px var(--accent-weak),
-    0 0 0 1px var(--accent);
 }
 .rd-ud {
   width: 7px;
@@ -109,26 +92,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rd-post.read .rd-t {
+.rd-posts [data-read] .rd-t {
   font-weight: 500;
   color: var(--muted);
 }
-.rd-post.read .rd-ex {
+.rd-posts [data-read] .rd-ex {
   color: var(--faint);
 }
-.rd-post.on {
-  background: var(--accent);
+/* The open post is filled with the accent (RowButton emphasis="strong"); its text follows. */
+.rd-posts [aria-current] .rd-t,
+.rd-posts [aria-current] .rd-ex,
+.rd-posts [aria-current] .rd-meta {
   color: var(--accent-ink);
 }
-.rd-post.on .rd-t,
-.rd-post.on .rd-ex,
-.rd-post.on .rd-meta {
-  color: var(--accent-ink);
-}
-.rd-post.on .rd-ud {
+.rd-posts [aria-current] .rd-ud {
   background: var(--accent-ink);
 }
-.rd-post.on .rd-ud.r {
+.rd-posts [aria-current] .rd-ud.r {
   background: transparent;
 }
 .rd-art {
@@ -562,11 +542,7 @@
   height: 12px;
   stroke-width: 3;
 }
-.rd-post.sel {
-  background: var(--accent-weak);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-.rd-post.sel .rd-cb {
+.rd-posts [aria-checked="true"] .rd-cb {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);

@@ -87,6 +87,38 @@ describe("RowButton flush", () => {
   });
 });
 
+describe("RowButton modes", () => {
+  it("is a checkbox while choosing several", async () => {
+    const onPress = vi.fn();
+    renderThemed(
+      <RowButton checked={false} aria-label="Select Hello" onPress={onPress}>
+        <b>Hello</b>
+      </RowButton>,
+    );
+    const c = screen.getByRole("checkbox", { name: "Select Hello" });
+    expect(c.getAttribute("aria-checked")).toBe("false");
+    expect(c.getAttribute("aria-current")).toBeNull();
+    await userEvent.click(c);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+  it("fills with the accent when selected with strong emphasis, and can align to the top", () => {
+    renderThemed(
+      <>
+        <RowButton selected aria-label="Subtle">
+          <b>a</b>
+        </RowButton>
+        <RowButton selected emphasis="strong" align="top" aria-label="Strong">
+          <b>b</b>
+        </RowButton>
+      </>,
+    );
+    const subtle = getComputedStyle(screen.getByRole("button", { name: "Subtle" }));
+    const strong = getComputedStyle(screen.getByRole("button", { name: "Strong" }));
+    expect(strong.backgroundColor).not.toBe(subtle.backgroundColor);
+    expect(strong.alignItems).toBe("flex-start");
+  });
+});
+
 describe("RowHeader", () => {
   it("labels the columns of the rows below it on the same grid", () => {
     renderThemed(

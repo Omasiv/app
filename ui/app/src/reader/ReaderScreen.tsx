@@ -1,4 +1,4 @@
-import { Button, Dialog, IconButton, Notice, toast } from "@pressroom/components";
+import { Button, Dialog, IconButton, Notice, RowButton, toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import {
@@ -840,14 +840,14 @@ export function ReaderScreen({
                   const on = !!open && x.id === open.id && x.sourceId === open.sourceId;
                   return (
                     <li key={keyOf(x)}>
-                      <button
-                        type="button"
-                        className={`rd-post${x.read ? " read" : ""}${on && !selecting ? " on" : ""}${selecting && picked.has(keyOf(x)) ? " sel" : ""}`}
-                        role={selecting ? "checkbox" : undefined}
-                        aria-checked={selecting ? picked.has(keyOf(x)) : undefined}
+                      <RowButton
+                        align="top"
+                        emphasis="strong"
+                        selected={on}
+                        checked={selecting ? picked.has(keyOf(x)) : undefined}
                         aria-label={selecting ? `Select ${x.title}` : undefined}
-                        onClick={() => (selecting ? togglePick(x) : onOpen(x.id))}
-                        aria-current={on && !selecting ? "true" : undefined}
+                        data-read={x.read ? "" : undefined}
+                        onPress={() => (selecting ? togglePick(x) : onOpen(x.id))}
                       >
                         {selecting ? (
                           <span className="rd-cb" aria-hidden="true">
@@ -873,7 +873,7 @@ export function ReaderScreen({
                             </span>
                           </span>
                         </span>
-                      </button>
+                      </RowButton>
                     </li>
                   );
                 })}

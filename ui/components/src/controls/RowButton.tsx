@@ -21,6 +21,12 @@ const Row = styled(View, {
   cursor: "pointer",
   variants: {
     selected: { true: { backgroundColor: "$sunk" } },
+    // After `selected`, so it wins: the open item in a list read top to bottom.
+    strong: { true: { backgroundColor: "$accent", color: "$accentInk" } },
+    checked: {
+      true: { backgroundColor: "$accentWeak", boxShadow: "inset 0 0 0 1.5px var(--accent)" },
+    },
+    top: { true: { alignItems: "flex-start" } },
     flush: { true: { paddingVertical: 0, paddingHorizontal: 0 } },
     disabled: { true: { opacity: 0.5, cursor: "default" } },
   } as const,
@@ -31,6 +37,12 @@ export interface RowButtonProps {
   onPress?(): void;
   /** The row now shown (marked aria-current). */
   selected?: boolean;
+  /** How a selected row shows: a light tint, or filled with the accent (text follows). */
+  emphasis?: "subtle" | "strong";
+  /** Set while choosing several: the row is a checkbox in that state, not a link. */
+  checked?: boolean;
+  /** Line contents up at the top (for wrapping titles) rather than the middle. */
+  align?: "center" | "top";
   disabled?: boolean;
   "aria-label"?: string;
   title?: string;
@@ -86,20 +98,30 @@ export function RowButton({
   columns,
   narrowColumns,
   flush,
+  emphasis = "subtle",
+  checked,
+  align = "center",
   ...rest
 }: RowButtonProps) {
   const narrow = useBelow("md");
   const template = narrow && narrowColumns ? narrowColumns : columns;
+  const choosing = checked !== undefined;
+  const current = !!selected && !choosing;
   return (
     <Row
-      selected={!!selected}
+      selected={current}
+      strong={current && emphasis === "strong"}
+      checked={!!checked}
+      top={align === "top"}
       flush={!!flush}
       disabled={disabled}
       style={template ? { display: "grid", gridTemplateColumns: template } : undefined}
       render={
         <button
           type="button"
-          aria-current={selected ? true : undefined}
+          role={choosing ? "checkbox" : undefined}
+          aria-checked={choosing ? !!checked : undefined}
+          aria-current={current ? true : undefined}
           disabled={disabled}
           {...rest}
         />
