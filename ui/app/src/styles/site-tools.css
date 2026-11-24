@@ -520,7 +520,7 @@
 /* On narrower windows the search is just a key hint. */
 @media (max-width: 1180px) {
   .pr-header {
-    grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
+    grid-template-columns: auto minmax(0, max-content) auto minmax(0, max-content);
   }
   .pr-search {
     width: auto;

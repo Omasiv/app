@@ -214,7 +214,7 @@
 
 /* The search always sits at the right, just left of the page's actions. */
 .pr-header {
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto; /* toggle, title, search, actions */
 }
 .pr-search {
   width: 300px;
@@ -225,7 +225,7 @@
 }
 @media (max-width: 1180px) {
   .pr-header {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
   }
   .pr-search {
     width: auto;

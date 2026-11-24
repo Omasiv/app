@@ -302,10 +302,12 @@ body,
   flex-basis: 100%;
 }
 
-/* The title pill keeps its width and the search takes what is left; tabs never wrap onto a second row. */
-.pr-header {
-  grid-template-columns: minmax(0, max-content) minmax(140px, 360px) minmax(0, max-content);
-  justify-content: space-between;
+/* The header's columns are set in motion.css (and narrowed in site-tools.css). */
+.pr-header-actions {
+  justify-self: end;
+}
+.pr-header-lead {
+  display: inline-flex;
 }
 
 .pr-entry-bar button,

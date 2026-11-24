@@ -1,4 +1,4 @@
-import { Kbd } from "@pressroom/components";
+import { IconButton, Kbd } from "@pressroom/components";
 import type { Ref } from "react";
 import { usePalette } from "@pressroom/palette";
 
@@ -15,6 +15,9 @@ export interface HeaderProps {
   titleRef: Ref<HTMLSpanElement>;
   infoRef: Ref<HTMLDivElement>;
   actionsRef: Ref<HTMLDivElement>;
+  /** Whether the sidebar is open; the toggle sits at the header's start, so it never moves. */
+  sidebarShown: boolean;
+  onToggleSidebar(): void;
 }
 
 /** The bar above the main pane: navigation, window controls, where you are and what you can do. */
@@ -22,6 +25,20 @@ export function Header(p: HeaderProps) {
   const palette = usePalette();
   return (
     <header className="pr-header">
+      {/* After the macOS window buttons (room kept for them in CSS), before where you are. */}
+      <span className="pr-header-lead pr-no-drag">
+        <IconButton
+          label={p.sidebarShown ? "Hide sidebar" : "Show sidebar"}
+          title={p.sidebarShown ? "Hide sidebar (⌘\\)" : "Show sidebar (⌘\\)"}
+          aria-expanded={p.sidebarShown}
+          onPress={p.onToggleSidebar}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" />
+            <line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" />
+          </svg>
+        </IconButton>
+      </span>
       <div className="pr-header-where">
         <nav className="pr-crumbs" aria-label="Breadcrumb">
           {p.crumbs.map((c, i) => (

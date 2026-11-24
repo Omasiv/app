@@ -3,16 +3,20 @@
   background: var(--win);
   display: grid;
   grid-template-columns: 252px 1fr;
+  /* The header, then the sidebar below it; the work area spans both rows, under the header. */
+  grid-template-rows: 56px minmax(0, 1fr);
   height: 100vh;
   overflow: hidden;
 }
 
-/* Wide enough that the rail still sits under the macOS window buttons. */
+/* The collapsed rail. */
 .pr-app.pr-collapsed {
   grid-template-columns: 84px 1fr;
 }
 
 .pr-pane {
+  grid-column: 2;
+  grid-row: 1 / -1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -35,22 +39,19 @@
 }
 
 .pr-sidebar {
+  grid-column: 1;
+  grid-row: 2; /* below the header */
   overflow: hidden;
   overscroll-behavior: contain;
   /* Flat: on the page, with one hairline between it and the main area. */
   background: transparent;
   border-right: 1px solid var(--hair);
   margin: 0;
-  padding: 12px 10px;
+  padding: 4px 10px 12px; /* close under the header */
   display: flex;
   flex-direction: column;
   gap: 2px;
   box-sizing: border-box;
-}
-
-/* On macOS the window buttons sit inside the panel, top left. */
-:root[data-platform="mac"] .pr-sidebar {
-  padding-top: 40px;
 }
 
 .pr-sidebar ul {
@@ -153,12 +154,8 @@
 
 .pr-sidebar-rail {
   align-items: center;
-  padding: 12px 0;
+  padding: 4px 0 12px;
   gap: 6px;
-}
-
-.pr-sidebar-rail .pr-sidebar-toggle {
-  position: static;
 }
 
 .pr-sidebar-rail .pr-sidebar-foot {
@@ -249,7 +246,11 @@ textarea::placeholder {
 @media (max-width: 700px) {
   .pr-app {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: 56px auto minmax(0, 1fr); /* header, sidebar, work area */
+  }
+  .pr-pane {
+    grid-column: 1;
+    grid-row: 3;
   }
 
   .pr-sidebar {

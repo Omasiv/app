@@ -98,6 +98,15 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
           <div
             className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}${c.reading ? " pr-reading" : ""}`}
           >
+            {/* Across the top of the window, over the sidebar and the work area. */}
+            <Header
+              crumbs={crumbs}
+              titleRef={setTitleSlot}
+              infoRef={setInfoSlot}
+              actionsRef={setActionsSlot}
+              sidebarShown={c.sidebarShown}
+              onToggleSidebar={c.toggleSidebar}
+            />
             <Sidebar
               mode={mode}
               accounts={c.accounts}
@@ -126,15 +135,8 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
                   <SyncDock status={c.status} held={mode === "site" && !!c.siteId} />
                 )
               }
-              onToggle={c.toggleSidebar}
             />
             <div className="pr-pane">
-              <Header
-                crumbs={crumbs}
-                titleRef={setTitleSlot}
-                infoRef={setInfoSlot}
-                actionsRef={setActionsSlot}
-              />
               <HeaderSlotsContext.Provider
                 value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}
               >

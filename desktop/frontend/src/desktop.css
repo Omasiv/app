@@ -1,31 +1,16 @@
-/* macOS: the title bar is hidden and inset (desktop/main.go). The
-   traffic-light buttons sit over the sidebar's top, so only the sidebar
-   (and the full-width onboarding page) leaves room for them. */
-:root[data-platform="mac"] .pr-sidebar,
+/* macOS: the title bar is hidden and inset (desktop/main.go). The traffic-light buttons sit at
+   the left of the header, which runs across the top of the window, so the header keeps room for
+   them and the sidebar toggle sits just after them; only the full-width onboarding page (no
+   header) clears them on its own. */
 :root[data-platform="mac"] .pr-onboarding {
   padding-top: 52px;
 }
-/* The window drags by the strip above the sidebar's content. */
-/* A real element, not a ::before: Wails reads the drag region from the element under the pointer.
-   It sits behind the sidebar toggle, which stays a button. */
-.pr-window-strip {
-  display: none;
-}
-:root[data-platform="mac"] .pr-window-strip {
-  display: block;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 44px;
-  z-index: 0;
-  --wails-draggable: drag;
-  -webkit-user-select: none;
-  user-select: none;
+:root[data-platform="mac"] .pr-header {
+  padding-left: 80px;
 }
 
 /* The header bar is the title bar on macOS: it drags the window, and
-   leaves room for the traffic lights when the sidebar is hidden. */
+   leaves room for the traffic lights. */
 :root[data-platform="mac"] .pr-header {
   --wails-draggable: drag;
 }
@@ -51,20 +36,12 @@
 :root[data-platform="mac"] .pr-preview-tab.full .pr-preview-bar :is(button, a, input, [role="button"], [role="tab"]) {
   --wails-draggable: no-drag;
 }
-:root[data-platform="mac"] .pr-sidebar-toggle {
-  --wails-draggable: no-drag;
+/* Full screen: the traffic lights are hidden until hover, so no room is kept for them. */
+:root[data-platform="mac"][data-fullscreen] .pr-header {
+  padding-left: 12px;
 }
-/* Full screen: the traffic lights are hidden until hover, so no room is kept for them. The open
-   sidebar still clears its toggle (top 10px, 28px tall); the collapsed rail has it in the flow. */
-:root[data-platform="mac"][data-fullscreen] .pr-sidebar:not(.pr-sidebar-rail) {
-  padding-top: 44px;
-}
-:root[data-platform="mac"][data-fullscreen] .pr-sidebar-rail,
 :root[data-platform="mac"][data-fullscreen] .pr-onboarding {
   padding-top: 12px;
-}
-:root[data-platform="mac"][data-fullscreen] .pr-window-strip {
-  display: none;
 }
 /* What drags the window is chrome, not text: no selecting into what is nearby. Set on the bars
    only (user-select carries to what is inside), so buttons keep their own cursor and hover; the

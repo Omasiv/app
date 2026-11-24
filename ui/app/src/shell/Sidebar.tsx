@@ -4,7 +4,6 @@ import { useAddSite } from "../onboarding";
 import { ADD_STEPS } from "../onboarding/AddingStep";
 import { collectionIcon } from "./collectionIcon";
 import {
-  IconButton,
   NavIcon,
   NavItem,
   NavSection,
@@ -45,8 +44,6 @@ export interface SidebarProps {
   onAddSite(): void;
   /** The accounts signed in (the Settings card shows how many, and how many identities). */
   accounts?: Account[];
-  /** Opens or closes the sidebar (⌘\). */
-  onToggle(): void;
   /** Connection, sync and waiting-changes status, shown above the account button. */
   status?: ReactNode;
 }
@@ -246,21 +243,6 @@ export function Sidebar(p: SidebarProps) {
           {tip.text}
         </span>
       )}
-      {/* The window's title strip above the sidebar (styled by the desktop shell, hidden otherwise). */}
-      <div className="pr-window-strip" aria-hidden="true" />
-      <span className="pr-sidebar-toggle">
-        <IconButton
-          label={compact ? "Show sidebar" : "Hide sidebar"}
-          title={compact ? "Show sidebar (⌘\\)" : "Hide sidebar (⌘\\)"}
-          aria-expanded={!compact}
-          onPress={p.onToggle}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" />
-            <line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" />
-          </svg>
-        </IconButton>
-      </span>
       <div className="pr-sidebar-scroll">
         {away && !compact ? (
           <>

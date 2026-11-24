@@ -54,7 +54,6 @@ function show(
       onSite={() => {}}
       onGo={onGo}
       onAddSite={() => {}}
-      onToggle={() => {}}
       {...over}
     />,
   );
@@ -251,7 +250,6 @@ test("on the Reader the sidebar names where the subscriptions are kept", () => {
         onSite={() => {}}
         onGo={() => {}}
         onAddSite={() => {}}
-        onToggle={() => {}}
       />
     </ReaderSourcesProvider>
   );
