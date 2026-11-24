@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { Card, Note, Row, Sec } from "../settings/ss";
+import { toast } from "@pressroom/components";
 import { SIGN_HELP, SIGN_LABEL, folderGone } from "./words";
 
 /** Settings > General for a local site: its folder, branch and signing; relocating a moved folder. */
@@ -14,7 +15,6 @@ export function LocalSiteSection({
   onChanged(): void;
 }) {
   const [branches, setBranches] = useState<string[]>([site.branch]);
-  const [error, setError] = useState("");
   useEffect(() => {
     if (site.unavailable || !site.folder) return;
     let live = true;
@@ -29,10 +29,10 @@ export function LocalSiteSection({
   const run = (p: Promise<unknown>) =>
     p.then(
       () => {
-        setError("");
+        toast({ title: "Saved", kind: "success" });
         onChanged();
       },
-      (e) => setError(errorText(e)),
+      (e) => toast({ title: errorText(e), kind: "error" }),
     );
   const relocate = async () => {
     const dir = await bridge.pickFolder();
@@ -89,11 +89,6 @@ export function LocalSiteSection({
           <span className="pr-muted">{SIGN_HELP}</span>
         </Row>
       </Card>
-      {error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
     </Sec>
   );
 }

@@ -1,7 +1,8 @@
+import { toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { SaveHistory } from "./SaveHistory";
-import { Card, Chip, Note, Row, Sec } from "./ss";
+import { Card, Chip, Row, Sec } from "./ss";
 import { LocalSiteSection } from "../local";
 import { SiteIdentity } from "./SiteIdentity";
 
@@ -33,7 +34,6 @@ export function SiteSettings({
       live = false;
     };
   }, [bridge, site.id, removing]);
-  const [removeError, setRemoveError] = useState("");
   const account = accounts.find((a) => a.id === site.accountId);
   return (
     <>
@@ -84,11 +84,6 @@ export function SiteSettings({
             and everything published stay on the host; add the site again to get it back.
           </Row>
         </Card>
-        {removeError && (
-          <Note tone="r" role="alert">
-            {removeError}
-          </Note>
-        )}
       </Sec>
       {removing && (
         <div role="alertdialog" aria-labelledby="pr-remove-site-title" className="pr-dialog">
@@ -115,7 +110,7 @@ export function SiteSettings({
                 () => onRemoved?.(site.id),
                 (e) => {
                   setRemoving(false);
-                  setRemoveError(errorText(e));
+                  toast({ title: errorText(e), kind: "error" });
                 },
               )
             }

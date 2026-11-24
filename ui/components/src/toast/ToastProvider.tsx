@@ -29,6 +29,7 @@ export function useToast(): ToastApi {
 }
 
 const fg = { info: "$blue", success: "$green", warn: "$amber", error: "$red" } as const;
+const bg = { info: "$blueBg", success: "$greenBg", warn: "$amberBg", error: "$redBg" } as const;
 
 function Item({ t, index }: { t: ToastT; index: number }) {
   const data = (t.data ?? {}) as { kind?: ToastKind; onAction?: () => void; actionLabel?: string };
@@ -44,20 +45,18 @@ function Item({ t, index }: { t: ToastT; index: number }) {
         gap="2"
         width={340}
         padding="3"
-        backgroundColor="$panel"
+        backgroundColor={bg[kind]}
         borderRadius="panel"
         borderWidth={1}
-        borderColor="$hair"
-        borderLeftWidth={3}
-        borderLeftColor={fg[kind]}
+        borderColor={fg[kind]}
         boxShadow="var(--float)"
       >
         <View flex={1} gap="1">
-          <Text fontFamily="body" fontSize="body" fontWeight="600" color="$text">
+          <Text fontFamily="body" fontSize="body" fontWeight="600" color={fg[kind]}>
             {t.title as ReactNode}
           </Text>
           {t.description != null && (
-            <Text fontFamily="body" fontSize={12} color="$muted">
+            <Text fontFamily="body" fontSize={12} color="$text">
               {t.description as ReactNode}
             </Text>
           )}
@@ -81,6 +80,20 @@ function Item({ t, index }: { t: ToastT; index: number }) {
   );
 }
 
+/**
+ * Shows a toast from anywhere, hooks or not (the stack lives in @tamagui/toast's module store;
+ * the app's one ToastProvider draws it). Errors stay until dismissed. Returns its id.
+ */
+export function toast({ title, body, kind = "info", action }: ToastInput, duration = 5000): string {
+  return String(
+    show(title, {
+      description: body,
+      duration: kind === "error" ? Infinity : duration,
+      data: { kind, onAction: action?.onPress, actionLabel: action?.label },
+    }),
+  );
+}
+
 export interface ToastProviderProps {
   children: ReactNode;
   /** ms before non-error toasts go away. */
@@ -91,14 +104,7 @@ export interface ToastProviderProps {
 export function ToastProvider({ children, duration = 5000 }: ToastProviderProps) {
   const api = useMemo<ToastApi>(
     () => ({
-      toast: ({ title, body, kind = "info", action }) =>
-        String(
-          show(title, {
-            description: body,
-            duration: kind === "error" ? Infinity : duration,
-            data: { kind, onAction: action?.onPress, actionLabel: action?.label },
-          }),
-        ),
+      toast: (t) => toast(t, duration),
       dismiss: (id) => void show.dismiss(id),
       dismissAll: () => void show.dismiss(),
     }),

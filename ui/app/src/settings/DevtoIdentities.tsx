@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useEffect, useId, useState } from "react";
 import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@pressroom/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
@@ -55,7 +56,7 @@ export function DevtoIdentities({
       setItems((l) => (l ?? []).filter((o) => o.id !== x.id));
       setRemoving(null);
     } catch (e) {
-      setError(errorText(e));
+      toast({ title: errorText(e), kind: "error" });
     }
   };
 

@@ -1,14 +1,15 @@
 import { expect, test, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BuildMarkerCard, LiveAddress } from "../../src/settings/DeployCheck";
+import { renderScreen } from "../support/render";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 test("the deploy check can be turned on and off, and says where the marker lives", async () => {
   const b = createFakeBridge(sampleSeed());
   const site = (await b.listSites())[0]!;
   const user = userEvent.setup();
-  render(<BuildMarkerCard bridge={b} site={site} />);
+  renderScreen(<BuildMarkerCard bridge={b} site={site} />);
   expect(await screen.findByText("static/pressroom-build.json")).toBeTruthy();
   expect(screen.getByText("Off")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Turn on" }));
@@ -22,12 +23,12 @@ test("the live site address is set on this device and falls back to the config's
   const b = createFakeBridge(sampleSeed());
   const site = (await b.listSites())[0]!;
   const user = userEvent.setup();
-  render(<LiveAddress bridge={b} site={site} />);
+  renderScreen(<LiveAddress bridge={b} site={site} />);
   const field = await screen.findByLabelText("Live site address");
   expect((field as HTMLInputElement).placeholder).toBe("https://example.org/");
   await user.type(field, "https://blog.example.com");
   await user.click(screen.getByRole("button", { name: "Save" }));
-  expect(await screen.findByText("Saved on this device.")).toBeTruthy();
+  expect(await screen.findByText("Live address saved")).toBeTruthy();
   expect((await b.getBuildMarker(site.id)).siteUrl).toBe("https://blog.example.com");
   expect((await b.listSites())[0]!.liveUrl).toBe("https://blog.example.com");
   await user.clear(field);

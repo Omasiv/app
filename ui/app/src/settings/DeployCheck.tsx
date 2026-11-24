@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { Card, Chip, Note, Row, Sec } from "./ss";
@@ -35,7 +36,6 @@ export function LiveAddress({
   const { m, setM, error, setError } = useMarker(bridge, site.id);
   const [busy, setBusy] = useState(false);
   const [address, setAddress] = useState(site.liveUrl ?? "");
-  const [saved, setSaved] = useState(false);
   const [kept, setKept] = useState(site.liveUrl ?? "");
   if (!m)
     return error ? (
@@ -46,18 +46,17 @@ export function LiveAddress({
   const save = async (value: string) => {
     setBusy(true);
     setError("");
-    setSaved(false);
     try {
       await bridge.setLiveUrl(site.id, value);
       setM(await bridge.getBuildMarker(site.id));
       setAddress(value.trim());
       setKept(value.trim());
-      setSaved(true);
+      toast({ title: "Live address saved", kind: "success" });
       // A new address is a new site icon; best effort.
       if (value.trim()) await bridge.refreshSiteIcon(site.id).catch(() => undefined);
       onChanged?.(); // the SEO and feed settings offer this address too
     } catch (e) {
-      setError(errorText(e));
+      toast({ title: errorText(e), kind: "error" });
     } finally {
       setBusy(false);
     }
@@ -74,7 +73,6 @@ export function LiveAddress({
           placeholder={m.configUrl || "https://example.com/"}
           onChange={(e) => {
             setAddress(e.target.value);
-            setSaved(false);
           }}
         />
         <button
@@ -86,10 +84,8 @@ export function LiveAddress({
           Save
         </button>
       </span>
-      <small role={saved ? "status" : undefined}>
-        {saved ? (
-          "Saved on this device."
-        ) : m.siteUrl ? (
+      <small>
+        {m.siteUrl ? (
           address.trim() ? (
             "The deploy check, feed check, SEO and the site's icon use it. Empty goes back to the site's config."
           ) : (
@@ -115,9 +111,7 @@ export function LiveAddress({
       <Row
         k="Live site"
         sub={
-          saved
-            ? "Saved on this device."
-            : "The deploy check, feed check, SEO and the icon use it. Empty goes back to the site's config."
+          "The deploy check, feed check, SEO and the icon use it. Empty goes back to the site's config."
         }
         action={
           <button
@@ -137,7 +131,6 @@ export function LiveAddress({
           placeholder={m.configUrl || "https://example.com/"}
           onChange={(e) => {
             setAddress(e.target.value);
-            setSaved(false);
           }}
         />
         {error && (

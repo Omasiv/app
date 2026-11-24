@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import {
   errorText,
@@ -45,7 +46,7 @@ export function MediaBindings({
       await load();
       onChanged();
     } catch (e) {
-      setError(errorText(e));
+      toast({ title: errorText(e), kind: "error" });
     }
   };
 

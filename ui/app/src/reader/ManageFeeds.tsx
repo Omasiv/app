@@ -1,3 +1,4 @@
+import { toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -211,7 +212,6 @@ export function ManageFeeds({
   const [message, setMessage] = useState("");
   const [paste, setPaste] = useState<string | null>(null);
   const [exported, setExported] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [attention, setAttention] = useState(false);
   const needs = sources.filter((s) => healthOf(s));
   const shown = attention ? needs : sources;
@@ -361,12 +361,12 @@ export function ManageFeeds({
                   className="ctl-btn"
                   onClick={() =>
                     void navigator.clipboard?.writeText(exported).then(
-                      () => setCopied(true),
+                      () => void toast({ title: "Copied", kind: "success" }),
                       () => {},
                     )
                   }
                 >
-                  {copied ? "Copied" : "Copy"}
+                  Copy
                 </button>
               </div>
             </>

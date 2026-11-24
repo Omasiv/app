@@ -4,6 +4,7 @@ import { CommandProvider } from "@pressroom/commands";
 import { PaletteProvider } from "@pressroom/palette";
 import type { PreferenceStore } from "@pressroom/theme";
 import { ThemeProvider } from "@pressroom/theme/web";
+import { ToastProvider } from "@pressroom/components";
 
 const store: PreferenceStore = { get: () => "light", set: () => {} };
 
@@ -12,9 +13,11 @@ export function renderScreen(ui: ReactElement) {
   return render(ui, {
     wrapper: ({ children }) => (
       <ThemeProvider store={store}>
-        <CommandProvider>
-          <PaletteProvider>{children}</PaletteProvider>
-        </CommandProvider>
+        <ToastProvider>
+          <CommandProvider>
+            <PaletteProvider>{children}</PaletteProvider>
+          </CommandProvider>
+        </ToastProvider>
       </ThemeProvider>
     ),
   });

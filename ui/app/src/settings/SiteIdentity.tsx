@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
-import { Card, Note, Row, Sec } from "./ss";
+import { Card, Row, Sec } from "./ss";
+import { toast } from "@pressroom/components";
 import { LiveAddress } from "./DeployCheck";
 
 /** Settings > General: what the site is called in the app, and its icon from the live address. */
@@ -15,17 +16,16 @@ export function SiteIdentity({
 }) {
   const [name, setName] = useState(site.name);
   useEffect(() => setName(site.name), [site.name]);
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const saveName = () => {
     const v = name.trim();
     if (!v || v === site.name) return setName(site.name);
     void bridge.setSiteName(site.id, v).then(
       () => {
-        setError("");
+        toast({ title: "Name saved", kind: "success" });
         onChanged();
       },
-      (e) => setError(errorText(e)),
+      (e) => toast({ title: errorText(e), kind: "error" }),
     );
   };
   const refresh = () => {
@@ -34,10 +34,10 @@ export function SiteIdentity({
       .refreshSiteIcon(site.id)
       .then(
         () => {
-          setError("");
+          toast({ title: "Icon updated", kind: "success" });
           onChanged();
         },
-        (e) => setError(errorText(e)),
+        (e) => toast({ title: errorText(e), kind: "error" }),
       )
       .finally(() => setBusy(false));
   };
@@ -81,11 +81,6 @@ export function SiteIdentity({
           )}
         </Row>
       </Card>
-      {error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
     </Sec>
   );
 }

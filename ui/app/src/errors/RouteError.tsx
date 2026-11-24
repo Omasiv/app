@@ -1,4 +1,5 @@
-import { useContext, useEffect, useState } from "react";
+import { toast } from "@pressroom/components";
+import { useContext, useEffect } from "react";
 import {
   isRouteErrorResponse,
   useLocation,
@@ -27,7 +28,6 @@ export function RouteError({ whole = false }: { whole?: boolean }) {
   const location = useLocation();
   const { siteId } = useParams();
   const shell = useContext(ShellContext);
-  const [copied, setCopied] = useState(false);
   const { title, detail } = describe(error);
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export function RouteError({ whole = false }: { whole?: boolean }) {
   const copy = () =>
     void navigator.clipboard
       ?.writeText(`${title}\n\n${location.pathname}${location.search}\n\n${detail}`)
-      .then(() => setCopied(true));
+      .then(() => void toast({ title: "Details copied", kind: "success" }));
 
   return (
     <div className={`pr-crash${whole ? " whole" : ""}`} role="alert" aria-labelledby="pr-crash-t">
@@ -99,7 +99,7 @@ export function RouteError({ whole = false }: { whole?: boolean }) {
             <summary>Details</summary>
             <pre>{detail}</pre>
             <button type="button" onClick={copy}>
-              {copied ? "Copied" : "Copy details"}
+              Copy details
             </button>
           </details>
         )}

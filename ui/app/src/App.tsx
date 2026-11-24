@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import type { PreferenceStore } from "@pressroom/theme";
 import { ThemeProvider } from "@pressroom/theme/web";
+import { ToastProvider } from "@pressroom/components";
 import { CommandProvider, useCommands } from "@pressroom/commands";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile } from "@pressroom/bridge";
 import { AddSiteProvider } from "./onboarding";
@@ -46,9 +47,11 @@ export function App({ bridge, preferences }: AppProps) {
   );
   return (
     <ThemeProvider store={preferences}>
-      <CommandProvider>
-        <RouterProvider router={router} />
-      </CommandProvider>
+      <ToastProvider>
+        <CommandProvider>
+          <RouterProvider router={router} />
+        </CommandProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }
