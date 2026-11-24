@@ -1430,3 +1430,134 @@
 .md-ed-guard .md-dfoot {
   margin-top: 12px;
 }
+
+/* ===== Flat page =====
+   The filters sit just under the header; the files are pictures with their names below, no card
+   around each; the list is rows between hairlines; the detail panel is the one floating layer. */
+.pr-pane > .pr-main:has(> .md-lib) {
+  padding-top: 0;
+}
+.md-lib {
+  padding-top: calc(56px + 4px);
+}
+.md-tile {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 4px;
+  border-radius: 12px;
+}
+.md-tile:hover {
+  background: var(--sunk);
+  box-shadow: none;
+}
+.md-tile.on {
+  background: var(--accent-weak);
+  box-shadow: none;
+}
+.md-th {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--hair);
+}
+.md-table {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.md-tr {
+  border-radius: 8px;
+}
+.md-tr + .md-tr {
+  border-top-color: var(--hair);
+}
+.md-tr:not(.h):hover,
+.md-tr.on {
+  border-top-color: transparent;
+}
+.md-tr.on {
+  background: var(--sunk);
+}
+.md-drop {
+  border-color: var(--hair);
+}
+.md-sort {
+  background: none;
+  box-shadow: none;
+}
+
+/* The open file's details are a pane on the page, with one hairline on its left, not a floating
+   card. */
+.md-panel {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 0;
+  border-left: 1px solid var(--hair);
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
+.md-body {
+  gap: 0;
+}
+.md-body > .md-grid,
+.md-body > .md-table {
+  padding-right: 12px;
+}
+
+/* Option rows in the editor's side column wrap instead of running past it. */
+.md-ed-side [role="radiogroup"] {
+  flex-wrap: wrap;
+  max-width: 100%;
+  border-radius: 16px;
+}
+
+/* Editor: one task per tab, and the picture's own tools float over it. */
+.md-ed-side > [role="radiogroup"] {
+  flex-wrap: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.md-stagewrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.md-stage-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--float);
+}
+.md-stage-pill button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.md-stage-pill button:hover {
+  background: var(--sunk);
+}
+.md-stage-pill button[aria-pressed="true"] {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+.md-ed-side h4 {
+  gap: 8px;
+}

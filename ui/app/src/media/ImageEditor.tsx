@@ -10,12 +10,13 @@ import {
   type MediaItem,
   type MediaRef,
 } from "@pressroom/bridge";
-import { formatSize, mediaName } from "./mediaFacts";
+import { LARGE_BYTES, formatSize, mediaName } from "./mediaFacts";
 import { useThumb } from "./Thumb";
 import { fileToBase64 as toBase64 } from "../content/media";
 import { BackgroundControl } from "./BackgroundControl";
 import { CANVASES, fillOps, type Fill } from "./fills";
-import { Busy, Skeleton, Spinner } from "../loading";
+import { Busy, Spinner } from "../loading";
+import { LiveCanvas, geometry, type Geometry, type LiveEdit } from "./LiveCanvas";
 
 type Frac = { x: number; y: number; w: number; h: number };
 const FORMATS: Array<[ImageFormat, string]> = [
@@ -112,11 +113,15 @@ export function ImageEditor({
   }, [file]);
   const src = file ? fileUrl : (original ?? thumb);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
-  const [format, setFormat] = useState<ImageFormat>(() => {
-    const f = file ? fileFormat(file) : formatOfItem(item);
-    return f === "png" || f === "jpeg" ? "webp" : "jpeg";
-  });
-  const startFormat = useRef(format);
+  const [srcImg, setSrcImg] = useState<HTMLImageElement | null>(null);
+  const sourceFormat = file ? fileFormat(file) : formatOfItem(item);
+  // By default the picture keeps its own format and quality: only the edits change it.
+  const [keep, setKeep] = useState(true);
+  const [pick, setFormat] = useState<ImageFormat>(() =>
+    sourceFormat === "png" || sourceFormat === "jpeg" ? "webp" : "jpeg",
+  );
+  const format: ImageFormat = keep ? sourceFormat : pick;
+  const [tab, setTab] = useState<"adjust" | "size" | "background" | "output">("adjust");
   const [quality, setQuality] = useState(80);
   const [lossless, setLossless] = useState(false);
   const [rotate, setRotate] = useState<0 | 90 | 180 | 270>(0);
@@ -154,7 +159,10 @@ export function ImageEditor({
   useEffect(() => {
     if (!src) return;
     const im = new Image();
-    im.onload = () => setNat({ w: im.naturalWidth, h: im.naturalHeight });
+    im.onload = () => {
+      setNat({ w: im.naturalWidth, h: im.naturalHeight });
+      setSrcImg(im);
+    };
     im.src = src;
   }, [src]);
 
@@ -165,12 +173,25 @@ export function ImageEditor({
     h: Math.round(rot.h * (crop?.h ?? 1)),
   };
   const canvas = canvasSize;
+  // The size step: what the picture is before resizing (after any crop), and the size it ends at.
+  const baseW = afterCrop?.w ?? 0;
+  const baseH = afterCrop?.h ?? 0;
+  const curW = width ? Math.min(Number(width), baseW) : baseW;
+  const curH = baseW ? Math.max(1, Math.round((baseH * curW) / baseW)) : 0;
+  const pct = baseW ? Math.max(5, Math.min(100, Math.round((curW / baseW) * 100))) : 100;
+  const sizeNote = baseW ? `${baseW} × ${baseH}${curW < baseW ? ` → ${curW} × ${curH}` : ""}` : "";
+  const setScale = (p: number) =>
+    setWidth(p >= 100 ? "" : Math.max(1, Math.round((baseW * p) / 100)));
+  // What is on screen is drawn here, in the page; the core only makes the saved file.
+  const liveEdit: LiveEdit = { rotate, flipH, flipV, crop, width, canvas, fill };
+  const geo = nat ? geometry(nat, liveEdit) : null;
 
   const ops = useMemo<ImageEditOps>(
     () => ({
       format,
-      quality: format === "png" ? undefined : quality,
-      lossless: format === "webp" || format === "avif" ? lossless : undefined,
+      // Kept: the same format, saved at a high quality. Lossless would only swell a lossy original.
+      quality: format === "png" ? undefined : keep ? 92 : quality,
+      lossless: format === "webp" || format === "avif" ? !keep && lossless : undefined,
       rotate: rotate || undefined,
       flipH: flipH || undefined,
       flipV: flipV || undefined,
@@ -192,6 +213,7 @@ export function ImageEditor({
       format,
       quality,
       lossless,
+      keep,
       rotate,
       flipH,
       flipV,
@@ -205,39 +227,37 @@ export function ImageEditor({
     ],
   );
 
-  // The result is worked out by the core, a moment after the last change.
-  const tick = useRef(0);
-  useEffect(() => {
-    const mine = ++tick.current;
+  // The core makes the real file only when asked (Check size, Save, Use): it is slow on big
+  // pictures, and what is on screen is drawn in the page.
+  const opsKey = JSON.stringify(ops);
+  const [previewKey, setPreviewKey] = useState("");
+  const fresh = !!preview && previewKey === opsKey;
+  const runPreview = async (): Promise<ImagePreview | null> => {
+    if (file && fileData === undefined) return null;
     setBusy(true);
-    if (file && fileData === undefined) return;
-    const t = setTimeout(() => {
-      (file
+    try {
+      const p = await (file
         ? bridge.previewImageData(fileData!, ops)
-        : bridge.previewImageEdit(siteId, { path: item.path, target, key, edit: ops })
-      ).then(
-        (p) => {
-          if (mine === tick.current) {
-            setPreview(p);
-            setError("");
-            setBusy(false);
-          }
-        },
-        (e) => {
-          if (mine === tick.current) {
-            setError(errorText(e));
-            setBusy(false);
-          }
-        },
-      );
-    }, 280);
-    return () => clearTimeout(t);
-  }, [bridge, siteId, item.path, target, key, ops, file, fileData]);
+        : bridge.previewImageEdit(siteId, { path: item.path, target, key, edit: ops }));
+      setPreview(p);
+      setPreviewKey(opsKey);
+      setError("");
+      return p;
+    } catch (e) {
+      setError(errorText(e));
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // Entries that use the original on the publish branch: converting can point them at the copy.
   const users = new Set(item.usage.filter((u) => !u.version.draft).map((u) => u.entry.path)).size;
-  const use = () => {
-    if (!file || !preview || !onUse) return;
+  const previewNow = () => preview;
+  const use = async () => {
+    if (!file || !onUse) return;
+    const preview = fresh ? previewNow() : await runPreview();
+    if (!preview) return;
     const bin = atob(preview.data);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -291,6 +311,7 @@ export function ImageEditor({
     setFill({ mode: "none" });
     setLossless(false);
     setQuality(80);
+    setKeep(true);
   };
 
   const dirty =
@@ -301,14 +322,12 @@ export function ImageEditor({
     width !== "" ||
     !!canvasSize ||
     fill.mode !== "none" ||
-    lossless ||
-    quality !== 80 ||
-    format !== startFormat.current;
+    !keep;
   const [guard, setGuard] = useState(false);
   const [show, setShow] = useState<"edited" | "original" | "split">("edited");
   // Side by side only makes sense when the edit keeps the picture's shape (compression, format).
   const sameShape =
-    !!preview &&
+    fresh &&
     !!nat &&
     preview.width === nat.w &&
     preview.height === nat.h &&
@@ -317,6 +336,8 @@ export function ImageEditor({
     !flipV &&
     !crop;
   const mode = show === "split" && !sameShape ? "edited" : show;
+  // The edited picture is drawn live; the core's file is only shown for the compression compare.
+  const live = view === "result" && mode === "edited";
   const [sheet, setSheet] = useState(false);
   const [update, setUpdate] = useState(false);
   const close = () => {
@@ -329,9 +350,9 @@ export function ImageEditor({
     if (guard) setGuard(false);
     else close();
   };
-  const delta = preview
-    ? Math.round((1 - preview.size / Math.max(1, preview.originalSize)) * 100)
-    : null;
+  // What the picture weighs now, as it is stored: nothing is encoded to find it out.
+  const curSize = file ? file.size : item.size;
+  const tooBig = curSize !== null && curSize > LARGE_BYTES;
 
   return (
     <Dialog
@@ -354,267 +375,338 @@ export function ImageEditor({
             options={[
               { value: "edited" as const, label: "Edited" },
               { value: "original" as const, label: "Original" },
-              {
-                value: "split" as const,
-                label: "Compare",
-                disabled: !sameShape,
-                title: sameShape
-                  ? undefined
-                  : "Compare works when the edit keeps the picture's shape, like compression or a format change",
-              },
             ]}
           />
           <span className="md-ed-title">
             <b>Edit {name}</b>
-            <small>
-              {nat ? `${nat.w}×${nat.h}` : ""}
-              {file ? ` · ${formatSize(file.size)}` : ""}
-            </small>
           </span>
           <span className="md-sizes md-sizes-head" role="status">
-            {preview ? (
-              <>
-                <b>{formatSize(preview.originalSize)}</b> → <b>{formatSize(preview.size)}</b>{" "}
-                <span className={delta !== null && delta > 0 ? "good" : "bad"}>
-                  {delta !== null && delta > 0
-                    ? `${delta}% smaller`
-                    : delta !== null
-                      ? `${-delta}% bigger`
-                      : ""}
-                </span>{" "}
-                · {preview.width}×{preview.height}
-              </>
-            ) : busy ? (
-              "Working it out…"
-            ) : (
-              ""
+            {curSize !== null && (
+              <b className={tooBig ? "bad" : undefined}>{formatSize(curSize)}</b>
             )}
+            {nat ? ` · ${nat.w}×${nat.h}` : ""}
           </span>
           <IconButton label="Close" disabled={saving} onPress={close}>
             ✕
           </IconButton>
         </div>
         <div className="md-ed-body">
-          <Stage
-            boxRef={box as React.RefObject<HTMLElement>}
-            src={src}
-            preview={view === "result" && mode !== "original" ? preview : null}
-            compare={mode === "split"}
-            rot={
-              view === "result" && preview && mode !== "original"
-                ? { w: preview.width, h: preview.height }
-                : rot
-            }
-            rotate={rotate}
-            flipH={flipH}
-            flipV={flipV}
-            crop={view === "edit" ? crop : null}
-            ratio={ratio}
-            onCrop={setCrop}
-            busy={busy}
-          />
+          <div className="md-stagewrap">
+            <Stage
+              boxRef={box as React.RefObject<HTMLElement>}
+              src={src}
+              preview={view === "result" && mode === "split" && fresh ? preview : null}
+              live={live && srcImg && geo ? { img: srcImg, edit: liveEdit, geo } : null}
+              compare={mode === "split"}
+              rot={
+                live && geo
+                  ? geo.out
+                  : view === "result" && preview && mode === "split"
+                    ? { w: preview.width, h: preview.height }
+                    : rot
+              }
+              rotate={rotate}
+              flipH={flipH}
+              flipV={flipV}
+              crop={view === "edit" ? crop : null}
+              ratio={ratio}
+              onCrop={setCrop}
+              busy={busy && !live}
+            />
+            <div className="md-stage-pill" role="toolbar" aria-label="Rotate and flip">
+              <Button aria-label="Rotate left" onPress={() => turn(-90)}>
+                ⟲ Left
+              </Button>
+              <Button aria-label="Rotate right" onPress={() => turn(90)}>
+                ⟳ Right
+              </Button>
+              <Button
+                aria-label="Flip horizontally"
+                aria-pressed={flipH}
+                onPress={() => setFlipH(!flipH)}
+              >
+                ⇋ Flip
+              </Button>
+              <Button
+                aria-label="Flip vertically"
+                aria-pressed={flipV}
+                onPress={() => setFlipV(!flipV)}
+              >
+                ⇅ Flip
+              </Button>
+            </div>
+          </div>
           <div className="md-ed-side">
-            <section aria-label="Format">
-              <h4>Format</h4>
-              <Segmented<ImageFormat>
-                compact
-                label="Format"
-                value={format}
-                onChange={setFormat}
-                options={FORMATS.map(([f, label]) => ({ value: f, label }))}
-              />
-              {format !== "png" && !lossless && (
-                <label className="md-slide">
-                  Quality <b>{quality}</b>
-                  <input
-                    type="range"
-                    min={10}
-                    max={100}
-                    step={1}
-                    value={quality}
-                    aria-label="Quality"
-                    onChange={(e) => setQuality(Number(e.target.value))}
+            <Segmented
+              compact
+              fill
+              label="Edit"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "adjust" as const, label: "Crop" },
+                { value: "size" as const, label: "Size" },
+                { value: "background" as const, label: "Canvas" },
+                { value: "output" as const, label: "Output" },
+              ]}
+            />
+            {tab === "adjust" && (
+              <>
+                {" "}
+                <section aria-label="Crop">
+                  <h4>
+                    Crop{" "}
+                    {crop && (
+                      <Button
+                        variant="link"
+                        onPress={() => {
+                          setCrop(null);
+                          setRatio(null);
+                        }}
+                      >
+                        Clear
+                      </Button>
+                    )}
+                  </h4>
+                  <div className="md-folders" role="group" aria-label="Crop shape">
+                    {RATIOS.map(([label, r]) => (
+                      <Button
+                        key={label}
+                        aria-pressed={ratio === r && (r !== null || crop !== null)}
+                        onPress={() => pickRatio(r)}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="md-cropbtn">
+                    <Button
+                      size="small"
+                      aria-pressed={view === "edit"}
+                      onPress={() => {
+                        if (view === "edit") setView("result");
+                        else {
+                          setView("edit");
+                          if (!crop && rot) setCrop({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
+                        }
+                      }}
+                    >
+                      {view === "edit" ? "Done cropping" : "Crop on the picture"}
+                    </Button>
+                  </div>
+                  <p className="md-hint">
+                    {view === "edit"
+                      ? "Drag the box on the picture to move it, and its corner to resize."
+                      : "Switch to Original or Compare (when available) at the top."}
+                  </p>
+                </section>
+              </>
+            )}
+            {tab === "size" && (
+              <>
+                {" "}
+                <section aria-label="Size">
+                  <h4>
+                    Size <span className="md-muted">{sizeNote}</span>
+                  </h4>
+                  <label className="md-slide">
+                    Scale <b>{pct}%</b>
+                    <input
+                      type="range"
+                      min={5}
+                      max={100}
+                      step={1}
+                      value={pct}
+                      disabled={!baseW}
+                      aria-label="Scale"
+                      onChange={(e) => setScale(Number(e.target.value))}
+                    />
+                  </label>
+                  <div className="md-folders" role="group" aria-label="Size presets">
+                    {[100, 75, 50, 25].map((p) => (
+                      <Button key={p} aria-pressed={pct === p} onPress={() => setScale(p)}>
+                        {p === 100 ? "Original" : `${p}%`}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="md-folders" role="group" aria-label="Width presets">
+                    {[2400, 1600, 1200, 800]
+                      .filter((w) => baseW && w < baseW)
+                      .map((w) => (
+                        <Button key={w} aria-pressed={curW === w} onPress={() => setWidth(w)}>
+                          {w} px
+                        </Button>
+                      ))}
+                  </div>
+                  <div className="md-angle">
+                    <input
+                      type="number"
+                      min={1}
+                      max={baseW || undefined}
+                      aria-label="Width"
+                      value={baseW ? curW : ""}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setWidth(!v || v >= baseW ? "" : Math.max(1, v));
+                      }}
+                    />
+                    <span className="md-muted">×</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={baseH || undefined}
+                      aria-label="Height"
+                      value={baseW ? curH : ""}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setWidth(
+                          !v || v >= baseH ? "" : Math.max(1, Math.round((v * baseW) / baseH)),
+                        );
+                      }}
+                    />
+                    <span className="md-muted">px</span>
+                  </div>
+                  <p className="md-hint">Keeps the shape. Never made larger than the picture.</p>
+                </section>
+              </>
+            )}
+            {tab === "background" && (
+              <>
+                <section aria-label="Canvas">
+                  <h4>
+                    Canvas{" "}
+                    <span className="md-muted">
+                      {canvas ? `${canvas.w} × ${canvas.h}` : "original size"}
+                    </span>
+                  </h4>
+                  <Segmented
+                    compact
+                    label="Canvas presets"
+                    value={
+                      CANVASES.find((c) =>
+                        c.size ? canvas?.w === c.size.w && canvas?.h === c.size.h : canvas === null,
+                      )?.name ?? ""
+                    }
+                    onChange={(name) => {
+                      const c = CANVASES.find((x) => x.name === name);
+                      if (c) setCanvasSize(c.size);
+                    }}
+                    options={CANVASES.map((c) => ({
+                      value: c.name,
+                      label: c.name,
+                      suffix: c.hint,
+                    }))}
                   />
-                </label>
-              )}
-              {(format === "webp" || format === "avif") && (
+                  <div className="md-angle">
+                    <input
+                      type="number"
+                      min={1}
+                      max={8000}
+                      aria-label="Canvas width"
+                      value={canvas?.w ?? ""}
+                      placeholder={nat ? String(nat.w) : ""}
+                      onChange={(e) =>
+                        setCanvasSize(
+                          e.target.value || canvas
+                            ? {
+                                w: Math.min(8000, Number(e.target.value) || 1),
+                                h: canvas?.h ?? nat?.h ?? 1000,
+                              }
+                            : null,
+                        )
+                      }
+                    />
+                    <span className="md-muted">×</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={8000}
+                      aria-label="Canvas height"
+                      value={canvas?.h ?? ""}
+                      placeholder={nat ? String(nat.h) : ""}
+                      onChange={(e) =>
+                        setCanvasSize(
+                          e.target.value || canvas
+                            ? {
+                                w: canvas?.w ?? nat?.w ?? 1000,
+                                h: Math.min(8000, Number(e.target.value) || 1),
+                              }
+                            : null,
+                        )
+                      }
+                    />
+                    <span className="md-muted">px, up to 8000</span>
+                  </div>
+                  <p className="md-hint">
+                    Centres the image on a canvas this size. Never scaled up; typing a size switches
+                    to custom.
+                  </p>
+                </section>
+                <BackgroundControl fill={fill} onChange={setFill} />
+              </>
+            )}
+            {tab === "output" && (
+              <section aria-label="Format">
                 <label className="md-check">
                   <input
                     type="checkbox"
-                    checked={lossless}
-                    onChange={(e) => setLossless(e.target.checked)}
+                    checked={keep}
+                    onChange={(e) => setKeep(e.target.checked)}
                   />
-                  Lossless (bigger, no quality loss)
+                  Keep the original format and quality
                 </label>
-              )}
-            </section>
-            <section aria-label="Size">
-              <h4>Size</h4>
-              <label className="md-field">
-                Width (px)
-                <input
-                  type="number"
-                  min={1}
-                  max={nat?.w ?? undefined}
-                  value={width}
-                  placeholder={afterCrop ? String(afterCrop.w) : ""}
-                  aria-label="Width"
-                  onChange={(e) => setWidth(e.target.value ? Number(e.target.value) : "")}
-                />
-              </label>
-              <p className="md-hint">
-                {nat ? (
-                  `Original ${nat.w}×${nat.h}. Never made larger.`
-                ) : (
-                  <Skeleton w={160} h={9} />
+                <p className="md-hint">
+                  {keep
+                    ? `Saved as ${FORMATS.find(([f]) => f === sourceFormat)?.[1] ?? sourceFormat} at high quality (92), so only your edits change it. The file can still end up larger than a heavily compressed original. Turn this off to convert or compress.`
+                    : "Choose a format and how much to compress."}
+                </p>
+                {!keep && (
+                  <>
+                    <Segmented<ImageFormat>
+                      compact
+                      label="Format"
+                      value={pick}
+                      onChange={setFormat}
+                      options={FORMATS.map(([f, label]) => ({ value: f, label }))}
+                    />
+                    {format !== "png" && !lossless && (
+                      <label className="md-slide">
+                        Quality <b>{quality}</b>
+                        <input
+                          type="range"
+                          min={10}
+                          max={100}
+                          step={1}
+                          value={quality}
+                          aria-label="Quality"
+                          onChange={(e) => setQuality(Number(e.target.value))}
+                        />
+                      </label>
+                    )}
+                    {(format === "webp" || format === "avif") && (
+                      <label className="md-check">
+                        <input
+                          type="checkbox"
+                          checked={lossless}
+                          onChange={(e) => setLossless(e.target.checked)}
+                        />
+                        Lossless (bigger, no quality loss)
+                      </label>
+                    )}
+                  </>
                 )}
-              </p>
-            </section>
-            <section aria-label="Rotate and flip">
-              <h4>Rotate and flip</h4>
-              <div className="md-tools">
-                <Button aria-label="Rotate left" onPress={() => turn(-90)}>
-                  ⟲ Left
-                </Button>
-                <Button aria-label="Rotate right" onPress={() => turn(90)}>
-                  ⟳ Right
-                </Button>
-                <Button
-                  aria-label="Flip horizontally"
-                  aria-pressed={flipH}
-                  onPress={() => setFlipH(!flipH)}
-                >
-                  ⇋ Flip
-                </Button>
-                <Button
-                  aria-label="Flip vertically"
-                  aria-pressed={flipV}
-                  onPress={() => setFlipV(!flipV)}
-                >
-                  ⇅ Flip
-                </Button>
-              </div>
-            </section>
-            <section aria-label="Crop">
-              <h4>
-                Crop{" "}
-                {crop && (
-                  <Button
-                    variant="link"
-                    onPress={() => {
-                      setCrop(null);
-                      setRatio(null);
-                    }}
-                  >
-                    Clear
-                  </Button>
-                )}
-              </h4>
-              <div className="md-folders" role="group" aria-label="Crop shape">
-                {RATIOS.map(([label, r]) => (
-                  <Button
-                    key={label}
-                    aria-pressed={ratio === r && (r !== null || crop !== null)}
-                    onPress={() => pickRatio(r)}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
-              <div className="md-cropbtn">
-                <Button
-                  size="small"
-                  aria-pressed={view === "edit"}
-                  onPress={() => {
-                    if (view === "edit") setView("result");
-                    else {
-                      setView("edit");
-                      if (!crop && rot) setCrop({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
-                    }
-                  }}
-                >
-                  {view === "edit" ? "Done cropping" : "Crop on the picture"}
-                </Button>
-              </div>
-              <p className="md-hint">
-                {view === "edit"
-                  ? "Drag the box on the picture to move it, and its corner to resize."
-                  : "Switch to Original or Compare (when available) at the top."}
-              </p>
-            </section>
-            <section aria-label="Canvas">
-              <h4>
-                Canvas{" "}
-                <span className="md-muted">
-                  {canvas ? `${canvas.w} × ${canvas.h}` : "original size"}
-                </span>
-              </h4>
-              <Segmented
-                compact
-                label="Canvas presets"
-                value={
-                  CANVASES.find((c) =>
-                    c.size ? canvas?.w === c.size.w && canvas?.h === c.size.h : canvas === null,
-                  )?.name ?? ""
-                }
-                onChange={(name) => {
-                  const c = CANVASES.find((x) => x.name === name);
-                  if (c) setCanvasSize(c.size);
-                }}
-                options={CANVASES.map((c) => ({ value: c.name, label: c.name, suffix: c.hint }))}
-              />
-              <div className="md-angle">
-                <input
-                  type="number"
-                  min={1}
-                  max={8000}
-                  aria-label="Canvas width"
-                  value={canvas?.w ?? ""}
-                  placeholder={nat ? String(nat.w) : ""}
-                  onChange={(e) =>
-                    setCanvasSize(
-                      e.target.value || canvas
-                        ? {
-                            w: Math.min(8000, Number(e.target.value) || 1),
-                            h: canvas?.h ?? nat?.h ?? 1000,
-                          }
-                        : null,
-                    )
-                  }
-                />
-                <span className="md-muted">×</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={8000}
-                  aria-label="Canvas height"
-                  value={canvas?.h ?? ""}
-                  placeholder={nat ? String(nat.h) : ""}
-                  onChange={(e) =>
-                    setCanvasSize(
-                      e.target.value || canvas
-                        ? {
-                            w: canvas?.w ?? nat?.w ?? 1000,
-                            h: Math.min(8000, Number(e.target.value) || 1),
-                          }
-                        : null,
-                    )
-                  }
-                />
-                <span className="md-muted">px, up to 8000</span>
-              </div>
-              <p className="md-hint">
-                Centres the image on a canvas this size. Never scaled up; typing a size switches to
-                custom.
-              </p>
-            </section>
-            <BackgroundControl fill={fill} onChange={setFill} />
+              </section>
+            )}
           </div>
         </div>
         {error && <Notice kind="error">{error}</Notice>}
-        {!error && delta !== null && delta < 0 && (
+        {!error && tooBig && curSize !== null && (
           <Notice kind="warn">
-            <b>Larger.</b> This version is larger than the original. Try a lower quality, or WebP.
+            <b>{formatSize(curSize)}.</b> This is over {formatSize(LARGE_BYTES)}, which is slow to
+            load. Make it smaller by resizing it.{" "}
+            <Button variant="link" onPress={() => setTab("size")}>
+              Go to Size
+            </Button>
           </Notice>
         )}
         <div className="md-ed-foot">
@@ -633,7 +725,7 @@ export function ImageEditor({
           {file ? (
             <Button
               variant="primary"
-              disabled={!preview || !!busy || !!error}
+              disabled={!!busy || !!error}
               title="The edited image replaces this file in the upload"
               onPress={use}
             >
@@ -642,7 +734,7 @@ export function ImageEditor({
           ) : (
             <Button
               variant="primary"
-              disabled={!preview || !!busy || !!saving || !online || !!error}
+              disabled={!!busy || !!saving || !online || !!error}
               title={
                 online
                   ? "The original is kept"
@@ -753,6 +845,7 @@ function Stage({
   boxRef,
   src,
   preview,
+  live,
   rot,
   rotate,
   flipH,
@@ -762,6 +855,7 @@ function Stage({
   onCrop,
   busy,
 }: {
+  live: { img: HTMLImageElement; edit: LiveEdit; geo: Geometry } | null;
   compare: boolean;
   boxRef: React.RefObject<HTMLElement>;
   src: string | null | undefined;
@@ -845,7 +939,9 @@ function Stage({
         onPointerUp={onUp}
         onPointerLeave={onUp}
       >
-        {preview ? (
+        {live ? (
+          <LiveCanvas img={live.img} edit={live.edit} geo={live.geo} width={fit.w} height={fit.h} />
+        ) : preview ? (
           <>
             <img
               className="md-stage-img"
