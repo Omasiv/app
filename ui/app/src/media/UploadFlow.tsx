@@ -220,16 +220,15 @@ export function AddMediaDialog({
         )}
         <div className="md-dfoot">
           <Button onPress={onCancel}>Cancel</Button>
-          <button
-            type="button"
-            className="md-primary"
+          <Button
+            variant="primary"
             disabled={!target || files.length === 0}
-            onClick={() =>
+            onPress={() =>
               onStart(files, { media, folder: target?.storage === "repo" ? folder : "" })
             }
           >
-            Add {files.length} {files.length === 1 ? "file" : "files"}
-          </button>
+            {`Add ${files.length} ${files.length === 1 ? "file" : "files"}`}
+          </Button>
         </div>
       </Dialog>
       {editing !== null && files[editing] && (

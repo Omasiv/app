@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
+import { Button } from "@pressroom/components";
 import { PageHeader } from "../shell/PageHeader";
 import { SiteSettings } from "./SiteSettings";
 import { Seo } from "./Seo";
@@ -106,15 +107,13 @@ function SiteSettingsPage(p: SettingsProps) {
           info={tabBar}
           actions={
             save && (
-              <button
-                type="button"
-                className="pr-primary"
-                aria-disabled={!save.dirty || save.busy}
+              <Button
+                variant="primary"
                 disabled={!save.dirty || save.busy}
-                onClick={() => void save.save()}
+                onPress={() => void save.save()}
               >
                 <Busy busy={!!save.busy} busyLabel="Saving…" label="Save changes" />
-              </button>
+              </Button>
             )
           }
         />

@@ -209,16 +209,15 @@ export function AddSiteFlow({
                 ))}
               </p>
               <div className="as-actions">
-                <button
-                  type="button"
-                  className="pr-primary"
-                  onClick={() => {
+                <Button
+                  variant="primary"
+                  onPress={() => {
                     setHost("github.com");
                     go("signin");
                   }}
                 >
                   Continue with GitHub <kbd>↵</kbd>
-                </button>
+                </Button>
                 <Button
                   onPress={() => {
                     setHost("gitlab.com");

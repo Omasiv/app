@@ -185,14 +185,9 @@ export function RepositorySettings({
               <Button variant="primary" disabled={busy} onPress={() => setPicking("attach")}>
                 Sync with a repository…
               </Button>
-              <button
-                type="button"
-                className="ctl-btn danger"
-                disabled={busy}
-                onClick={() => ask("remove")}
-              >
+              <Button variant="danger" disabled={busy} onPress={() => ask("remove")}>
                 Remove from this device
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -221,14 +216,9 @@ export function RepositorySettings({
               <Button disabled={busy} onPress={() => ask("unlink")}>
                 Unlink
               </Button>
-              <button
-                type="button"
-                className="ctl-btn danger"
-                disabled={busy}
-                onClick={() => ask("remove")}
-              >
+              <Button variant="danger" disabled={busy} onPress={() => ask("remove")}>
                 Remove from this device
-              </button>
+              </Button>
             </div>
           </div>
         )}

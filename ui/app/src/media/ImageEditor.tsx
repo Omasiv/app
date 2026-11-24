@@ -648,34 +648,30 @@ export function ImageEditor({
             Cancel
           </Button>
           {file ? (
-            <button
-              type="button"
-              className="md-primary"
-              disabled={!preview || busy || !!error}
+            <Button
+              variant="primary"
+              disabled={!preview || !!busy || !!error}
               title="The edited image replaces this file in the upload"
-              onClick={use}
+              onPress={use}
             >
               Use edited image
-            </button>
+            </Button>
           ) : (
-            <>
-              <button
-                type="button"
-                className="md-primary"
-                disabled={!preview || busy || saving || !online || !!error}
-                title={
-                  online
-                    ? "The original is kept"
-                    : "You're offline. This comes back when you reconnect."
-                }
-                onClick={() => {
-                  setUpdate(false);
-                  setSheet(true);
-                }}
-              >
-                Save…
-              </button>
-            </>
+            <Button
+              variant="primary"
+              disabled={!preview || !!busy || !!saving || !online || !!error}
+              title={
+                online
+                  ? "The original is kept"
+                  : "You're offline. This comes back when you reconnect."
+              }
+              onPress={() => {
+                setUpdate(false);
+                setSheet(true);
+              }}
+            >
+              Save…
+            </Button>
           )}
         </div>
         {sheet && (
@@ -737,14 +733,9 @@ export function ImageEditor({
                 <Button disabled={saving} onPress={() => setSheet(false)}>
                   Cancel
                 </Button>
-                <button
-                  type="button"
-                  className="md-primary"
-                  disabled={saving}
-                  onClick={() => void save(update)}
-                >
+                <Button variant="primary" disabled={!!saving} onPress={() => void save(update)}>
                   <Busy busy={!!saving} busyLabel="Saving…" label="Save" />
-                </button>
+                </Button>
               </div>
             </div>
           </div>

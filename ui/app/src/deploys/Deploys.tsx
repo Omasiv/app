@@ -272,9 +272,9 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                   aria-label={`Build ${sel.commit ? sel.commit.slice(0, 7) : sel.id}`}
                 >
                   <header className="dp-phead">
-                    <button type="button" className="dp-btn dp-back" onClick={() => setOpen("")}>
+                    <Button size="small" variant="ghost" onPress={() => setOpen("")}>
                       ← Builds
-                    </button>
+                    </Button>
                     <span className={`dp-st dp-s-${sel.state}`}>
                       <Mark state={sel.state} />
                       <span>{WORD[sel.state]}</span>
@@ -290,17 +290,18 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                         <span>· {timeAgo(sel.created, now())}</span>
                       </span>
                     </span>
-                    <button
-                      type="button"
-                      className="dp-btn dp-close"
+                    <Button
+                      size="small"
+                      variant="ghost"
                       aria-label="Close the log"
                       title="Close the log"
-                      onClick={() => setOpen("")}
-                    >
-                      <svg viewBox="0 0 24 24" className="dp-ico dp-ico-xs" aria-hidden="true">
-                        <path d="M6 6l12 12M18 6L6 18" />
-                      </svg>
-                    </button>
+                      onPress={() => setOpen("")}
+                      icon={
+                        <svg viewBox="0 0 24 24" className="dp-ico dp-ico-xs" aria-hidden="true">
+                          <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                      }
+                    />
                   </header>
                   <div className="dp-tools">
                     {sel.url && (
@@ -316,14 +317,9 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
                     {loaded && loaded.lines.length > 0 && (
                       <>
                         {err && <Button onPress={jump}>Jump to error</Button>}
-                        <button
-                          type="button"
-                          className="dp-btn"
-                          aria-pressed={wrap}
-                          onClick={() => setWrap(!wrap)}
-                        >
+                        <Button aria-pressed={wrap} onPress={() => setWrap(!wrap)}>
                           Wrap lines
-                        </button>
+                        </Button>
                         <Button onPress={() => copy(sel.id, loaded)}>Copy log</Button>
                       </>
                     )}

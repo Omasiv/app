@@ -80,9 +80,9 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
           Settings.
         </p>
         <div className="as-actions">
-          <button type="button" className="pr-primary" onClick={onOpen}>
+          <Button variant="primary" onPress={onOpen}>
             Open {site.name} <kbd>↵</kbd>
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -174,9 +174,9 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
           </div>
           <p className="as-foot">You can change any of this later in Settings › Collections.</p>
           <div className="as-actions">
-            <button type="button" className="pr-primary" onClick={onOpen}>
+            <Button variant="primary" onPress={onOpen}>
               Open {site.name} <kbd>↵</kbd>
-            </button>
+            </Button>
           </div>
         </>
       )}

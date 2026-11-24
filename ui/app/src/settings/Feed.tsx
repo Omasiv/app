@@ -408,13 +408,13 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
                       Discard changes
                     </button>
                     {!inShell && (
-                      <button
+                      <Button
                         type="submit"
-                        className="pr-primary"
-                        disabled={!dirty || busy || !online}
+                        variant="primary"
+                        disabled={!dirty || !!busy || !online}
                       >
                         <Busy busy={!!busy} busyLabel="Saving…" label="Save feed" />
-                      </button>
+                      </Button>
                     )}
                   </>
                 }
@@ -443,9 +443,9 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
                     <Button disabled={busy} onPress={() => show(status)}>
                       Cancel
                     </Button>
-                    <button type="submit" className="pr-primary" disabled={busy || !online}>
+                    <Button type="submit" variant="primary" disabled={!!busy || !online}>
                       <Busy busy={!!busy} busyLabel="Saving…" label="Add the feed" />
-                    </button>
+                    </Button>
                   </>
                 }
               >

@@ -320,18 +320,19 @@ export function MediaLibrary({
                 e.target.value = "";
               }}
             />
-            <button
-              type="button"
-              className="pr-primary"
+            <Button
+              variant="primary"
               disabled={!online}
               title={offTip}
-              onClick={() => picker.current?.click()}
+              onPress={() => picker.current?.click()}
+              icon={
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              }
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="pr-plus">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
               Add media
-            </button>
+            </Button>
             <div className="md-views" role="group" aria-label="View">
               <button
                 type="button"
@@ -1102,15 +1103,14 @@ function MediaPanel({
           </Button>
         )}
         <Button onPress={onClose}>Close</Button>
-        <button
-          type="button"
-          className="md-primary"
-          disabled={!dirty || saving || !online}
+        <Button
+          variant="primary"
+          disabled={!dirty || !!saving || !online}
           title={offTip}
-          onClick={() => void save()}
+          onPress={() => void save()}
         >
           <Busy busy={!!saving} busyLabel="Saving…" label="Save as draft" />
-        </button>
+        </Button>
       </div>
     </aside>
   );

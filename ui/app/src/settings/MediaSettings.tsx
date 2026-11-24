@@ -445,14 +445,13 @@ export function MediaSettings({
           Discard changes
         </button>
         {!inShell && (
-          <button
-            type="button"
-            className="pr-primary"
-            disabled={!dirty || busy || !online}
-            onClick={() => void save()}
+          <Button
+            variant="primary"
+            disabled={!dirty || !!busy || !online}
+            onPress={() => void save()}
           >
             <Busy busy={!!busy} busyLabel="Saving…" label="Save media settings" />
-          </button>
+          </Button>
         )}
       </div>
       <OfflineNote online={online} needs="Saving the media settings" />

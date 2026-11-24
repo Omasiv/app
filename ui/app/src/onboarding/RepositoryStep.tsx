@@ -304,9 +304,9 @@ export function RepositoryStep({
           </label>
           <div className="as-actions">
             {github && <Button onPress={() => setOther(false)}>Choose from {hostName}</Button>}
-            <button type="submit" className="pr-primary" disabled={!!busy || !url || !online}>
+            <Button type="submit" variant="primary" disabled={!!busy || !url || !online}>
               <Busy busy={!!busy} busyLabel="Checking…" label="Check repository" />
-            </button>
+            </Button>
           </div>
         </form>
       )}

@@ -150,9 +150,9 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
         <small>Adding downloads a copy. Nothing in the repository changes.</small>
         <span>
           <Button onPress={onBack}>Back</Button>
-          <button type="submit" className="pr-primary" disabled={!can}>
+          <Button type="submit" variant="primary" disabled={!can}>
             Add site <kbd>↵</kbd>
-          </button>
+          </Button>
         </span>
       </div>
     </form>
