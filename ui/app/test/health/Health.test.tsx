@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { HealthReport } from "@pressroom/bridge";
 import { Health } from "../../src/health";
@@ -274,10 +274,11 @@ describe("Health", () => {
     const { user } = setup();
     await user.click(await screen.findByRole("tab", { name: "Old drafts" }));
     await user.click(screen.getByRole("button", { name: "Discard" }));
-    expect(document.activeElement).toBe(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }),
+    const d = await screen.findByRole("alertdialog");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Cancel" })),
     );
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   });
 });

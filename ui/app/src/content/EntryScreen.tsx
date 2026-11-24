@@ -1211,43 +1211,55 @@ export function EntryScreen({
         />
       )}
       {confirm === "discard" && (
-        <div role="alertdialog" aria-labelledby="pr-discard-title" className="pr-dialog">
-          <p id="pr-discard-title">Discard this draft? Its changes are deleted for every device.</p>
-          <button type="button" onClick={() => setConfirm("")}>
-            Cancel
-          </button>
-          <button type="button" className="pr-danger" onClick={discard}>
-            Discard draft
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setConfirm("")}
+          title="Discard this draft?"
+          description="Its changes are deleted for every device."
+          actions={
+            <>
+              <Button onPress={() => setConfirm("")}>Cancel</Button>
+              <Button variant="danger" onPress={discard}>
+                Discard draft
+              </Button>
+            </>
+          }
+        />
       )}
       {confirm === "overwrite" && (
-        <div role="alertdialog" aria-labelledby="pr-overwrite-title" className="pr-dialog">
-          <p id="pr-overwrite-title">
-            Your version will replace the newer version saved on another device the next time you
-            save. Replace it?
-          </p>
-          <button type="button" onClick={() => setConfirm("")}>
-            Cancel
-          </button>
-          <button type="button" className="pr-danger" onClick={() => void overwriteNewer()}>
-            Replace newer version
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setConfirm("")}
+          title="Replace the newer version?"
+          description="Your version will replace the newer version saved on another device the next time you save."
+          actions={
+            <>
+              <Button onPress={() => setConfirm("")}>Cancel</Button>
+              <Button variant="danger" onPress={() => void overwriteNewer()}>
+                Replace newer version
+              </Button>
+            </>
+          }
+        />
       )}
       {confirm === "direct" && (
-        <div role="alertdialog" aria-labelledby="pr-direct-title" className="pr-dialog">
-          <p id="pr-direct-title">
-            Save straight to the published version, without a draft? It goes live when you push
-            changes.
-          </p>
-          <button type="button" onClick={() => setConfirm("")}>
-            Cancel
-          </button>
-          <button type="button" className="pr-primary" onClick={saveDirect}>
-            Save &amp; publish
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setConfirm("")}
+          title="Save straight to the published version, without a draft?"
+          description="It goes live when you push changes."
+          actions={
+            <>
+              <Button onPress={() => setConfirm("")}>Cancel</Button>
+              <Button variant="primary" onPress={saveDirect}>
+                Save &amp; publish
+              </Button>
+            </>
+          }
+        />
       )}
       {resolving && (
         <ConflictDialog

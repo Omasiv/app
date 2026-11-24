@@ -1,3 +1,4 @@
+import { Button, Dialog } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
 import { ConflictDialog } from "../content/ConflictDialog";
@@ -170,28 +171,31 @@ export function Drafts({
         </ul>
       )}
       {discarding && (
-        <div role="alertdialog" aria-labelledby="pr-discard-row-title" className="pr-dialog">
-          <p id="pr-discard-row-title">
-            Discard the draft {discarding.name}? Its changes are deleted for every device.
-          </p>
-          <button type="button" onClick={() => setDiscarding(null)}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="pr-danger"
-            onClick={() =>
-              void act(
-                discarding,
-                () => bridge.discardDraft(siteId, discarding),
-                undefined,
-                "Discarding a draft that is on your host",
-              )
-            }
-          >
-            Discard
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setDiscarding(null)}
+          title={`Discard the draft ${discarding.name}?`}
+          description="Its changes are deleted for every device."
+          actions={
+            <>
+              <Button onPress={() => setDiscarding(null)}>Cancel</Button>
+              <Button
+                variant="danger"
+                onPress={() =>
+                  void act(
+                    discarding,
+                    () => bridge.discardDraft(siteId, discarding),
+                    undefined,
+                    "Discarding a draft that is on your host",
+                  )
+                }
+              >
+                Discard
+              </Button>
+            </>
+          }
+        />
       )}
       {reviewing && (
         <PublishReview

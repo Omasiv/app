@@ -6,7 +6,7 @@ import { currentFocus, restoreFocus } from "./web/focus";
 export interface DialogProps {
   open: boolean;
   onOpenChange(open: boolean): void;
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   /** Buttons, right-aligned under the body. */
   actions?: ReactNode;
@@ -72,6 +72,16 @@ export function Dialog({
           role={alert ? "alertdialog" : "dialog"}
           onPointerDownOutside={(d) => (alert ? d.cancel() : undefined)}
           onCloseAutoFocus={(d) => d.cancel()}
+          onOpenAutoFocus={(d) => {
+            // A confirmation with nothing to type in starts on its first action, by convention the
+            // safe one (Cancel), so Enter never confirms something destructive by accident.
+            const box = d.event?.target as HTMLElement | null;
+            if (!alert || !box || box.querySelector("input, textarea, select")) return;
+            const first = box.querySelector<HTMLElement>("[data-dialog-actions] button");
+            if (!first) return;
+            d.cancel();
+            first.focus();
+          }}
           backgroundColor="$panel"
           borderRadius="panel"
           borderWidth={1}
@@ -100,7 +110,13 @@ export function Dialog({
           )}
           {children}
           {actions != null && (
-            <View flexDirection="row" justifyContent="flex-end" gap="2" marginTop="2">
+            <View
+              data-dialog-actions=""
+              flexDirection="row"
+              justifyContent="flex-end"
+              gap="2"
+              marginTop="2"
+            >
               {actions}
             </View>
           )}

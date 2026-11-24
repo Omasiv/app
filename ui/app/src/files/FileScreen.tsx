@@ -1,3 +1,4 @@
+import { Button, Dialog } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { explain } from "../sync/offline";
 import {
@@ -257,57 +258,61 @@ export function FileScreen({
         </div>
       )}
       {diverged && (
-        <div role="alertdialog" aria-labelledby="pr-diverged-title" className="pr-dialog">
-          <p id="pr-diverged-title">
-            {doc.path} changed on the published site since this draft began. Keep your draft
-            (publishing it replaces those changes), or discard it to start again from the published
-            file.
-          </p>
-          <button type="button" onClick={() => setDiverged(false)}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="pr-danger"
-            disabled={busy}
-            onClick={() => {
-              setDiverged(false);
-              discard();
-            }}
-          >
-            Discard my draft
-          </button>
-          <button
-            type="button"
-            className="pr-primary"
-            disabled={busy}
-            onClick={() => {
-              const d = draftRef();
-              if (!d) return;
-              setDiverged(false);
-              void run("Keep draft failed", async () => {
-                await bridge.restartDraft(siteId, d, doc.mainRev);
-                await load();
-                setStatus("Your draft is kept; publish it now");
-              });
-            }}
-          >
-            Keep my draft
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setDiverged(false)}
+          title={`${doc.path} changed on the published site`}
+          description="It changed since this draft began. Keep your draft (publishing it replaces those changes), or discard it to start again from the published file."
+          actions={
+            <>
+              <Button onPress={() => setDiverged(false)}>Cancel</Button>
+              <Button
+                variant="danger"
+                disabled={busy}
+                onPress={() => {
+                  setDiverged(false);
+                  discard();
+                }}
+              >
+                Discard my draft
+              </Button>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onPress={() => {
+                  const d = draftRef();
+                  if (!d) return;
+                  setDiverged(false);
+                  void run("Keep draft failed", async () => {
+                    await bridge.restartDraft(siteId, d, doc.mainRev);
+                    await load();
+                    setStatus("Your draft is kept; publish it now");
+                  });
+                }}
+              >
+                Keep my draft
+              </Button>
+            </>
+          }
+        />
       )}
       {confirm && (
-        <div role="alertdialog" aria-labelledby="pr-discard-file-title" className="pr-dialog">
-          <p id="pr-discard-file-title">
-            Discard this draft? Its changes are deleted for every device.
-          </p>
-          <button type="button" onClick={() => setConfirm(false)}>
-            Cancel
-          </button>
-          <button type="button" className="pr-danger" onClick={discard}>
-            Discard draft
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setConfirm(false)}
+          title="Discard this draft?"
+          description="Its changes are deleted for every device."
+          actions={
+            <>
+              <Button onPress={() => setConfirm(false)}>Cancel</Button>
+              <Button variant="danger" onPress={discard}>
+                Discard draft
+              </Button>
+            </>
+          }
+        />
       )}
       {doc.readOnly && (
         <p className="pr-warning">{doc.why || "This file can be read here but not edited."}</p>

@@ -1,3 +1,4 @@
+import { Button, Dialog } from "@pressroom/components";
 import type { Bridge } from "@pressroom/bridge";
 
 /** Counts the changes waiting on every site, for the nudge before quitting. */
@@ -16,16 +17,21 @@ export interface CloseNudgeProps {
 /** Asked when the window closes with changes not pushed: push them first, or keep them for later. */
 export function CloseNudge({ count, busy, onPush, onKeep }: CloseNudgeProps) {
   return (
-    <div role="alertdialog" aria-labelledby="pr-held-close-title" className="pr-dialog">
-      <p id="pr-held-close-title">
-        {`${count} ${count === 1 ? "change hasn't" : "changes haven't"} been pushed to your site`}
-      </p>
-      <button type="button" disabled={busy} onClick={onKeep}>
-        Keep for later
-      </button>
-      <button type="button" disabled={busy} onClick={onPush}>
-        Push
-      </button>
-    </div>
+    <Dialog
+      alert
+      open
+      onOpenChange={(o) => !o && onKeep()}
+      title={`${count} ${count === 1 ? "change hasn't" : "changes haven't"} been pushed to your site`}
+      actions={
+        <>
+          <Button disabled={busy} onPress={onKeep}>
+            Keep for later
+          </Button>
+          <Button disabled={busy} onPress={onPush}>
+            Push
+          </Button>
+        </>
+      }
+    />
   );
 }

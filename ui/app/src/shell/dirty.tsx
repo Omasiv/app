@@ -1,3 +1,4 @@
+import { Button, Dialog, Notice } from "@pressroom/components";
 import {
   createContext,
   useCallback,
@@ -180,54 +181,51 @@ export function DirtyProvider({
       <Ctx.Provider value={api}>
         {children}
         {asked && (
-          <div className="md-scrim">
-            <div
-              role="alertdialog"
-              aria-labelledby="pr-leave-title"
-              aria-describedby="pr-leave-why"
-              className="pr-dialog md-dialog"
-            >
-              <h3 id="pr-leave-title">You have unsaved changes</h3>
-              <p id="pr-leave-why" className="md-hint">
-                {asked.what}
-                {labels.length > 0
-                  ? `: ${labels.join(", ")} ha${labels.length === 1 ? "s" : "ve"} changes that are not saved.`
-                  : ": some changes are not saved."}
-              </p>
-              {failed && (
-                <p role="alert" className="pr-error">
-                  It could not be saved, so nothing was changed. Fix that, or discard the changes.
-                </p>
-              )}
-              <div className="md-dfoot">
-                <button
-                  type="button"
-                  onClick={() => {
+          <Dialog
+            alert
+            open
+            onOpenChange={(o) => {
+              if (o || busy) return;
+              const cancelled = asked.onCancel;
+              close();
+              cancelled?.();
+            }}
+            title="You have unsaved changes"
+            description={
+              asked.what +
+              (labels.length > 0
+                ? `: ${labels.join(", ")} ha${labels.length === 1 ? "s" : "ve"} changes that are not saved.`
+                : ": some changes are not saved.")
+            }
+            actions={
+              <>
+                <Button
+                  disabled={!!busy}
+                  onPress={() => {
                     const cancelled = asked.onCancel;
                     close();
                     cancelled?.();
                   }}
-                  disabled={busy}
                 >
                   Cancel
-                </button>
-                <button type="button" className="pr-danger" onClick={discardAndGo} disabled={busy}>
+                </Button>
+                <Button variant="danger" disabled={!!busy} onPress={discardAndGo}>
                   Discard
-                </button>
+                </Button>
                 {canSave && (
-                  <button
-                    type="button"
-                    className="pr-primary"
-                    autoFocus
-                    onClick={() => void saveThenGo()}
-                    disabled={busy}
-                  >
+                  <Button variant="primary" disabled={!!busy} onPress={() => void saveThenGo()}>
                     <Busy busy={!!busy} busyLabel="Saving…" label="Save draft" />
-                  </button>
+                  </Button>
                 )}
-              </div>
-            </div>
-          </div>
+              </>
+            }
+          >
+            {failed && (
+              <Notice kind="error">
+                It could not be saved, so nothing was changed. Fix that, or discard the changes.
+              </Notice>
+            )}
+          </Dialog>
         )}
       </Ctx.Provider>
     </Register.Provider>

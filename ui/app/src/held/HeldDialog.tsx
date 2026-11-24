@@ -96,18 +96,27 @@ export function HeldDialog({ held, onClose }: HeldDialogProps) {
       )}
       {total > 0 &&
         (asking ? (
-          <div role="alertdialog" aria-label="Discard all" className="pr-held-confirm">
-            <p>{`Throw away ${total} ${total === 1 ? "change" : "changes"}? They haven't reached your site.`}</p>
-            <button type="button" onClick={() => setAsking(false)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="pr-danger"
-              onClick={() => void held.discard("all").then(() => setAsking(false))}
+          <div role="alertdialog" aria-label="Discard all">
+            <Notice
+              kind="warn"
+              title={`Throw away ${total} ${total === 1 ? "change" : "changes"}?`}
+              actions={
+                <>
+                  <Button size="small" onPress={() => setAsking(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="danger"
+                    onPress={() => void held.discard("all").then(() => setAsking(false))}
+                  >
+                    Discard all
+                  </Button>
+                </>
+              }
             >
-              Discard all
-            </button>
+              They haven&apos;t reached your site.
+            </Notice>
           </div>
         ) : (
           <button type="button" className="pr-held-discard-all" onClick={() => setAsking(true)}>

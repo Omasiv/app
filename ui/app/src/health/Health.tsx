@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Notice } from "@pressroom/components";
+import { Button, Dialog, Notice } from "@pressroom/components";
 import {
   errorText,
   type Bridge,
@@ -686,26 +686,21 @@ export function Health({
         />
       )}
       {discarding && (
-        <div
-          role="alertdialog"
-          aria-labelledby="pr-health-discard"
-          className="pr-dialog"
-          onKeyDown={(e) => e.key === "Escape" && setDiscarding(null)}
-        >
-          <p id="pr-health-discard">
-            Discard the draft {discarding.title}? Its changes are deleted for every device.
-          </p>
-          <button type="button" autoFocus onClick={() => setDiscarding(null)}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="pr-danger"
-            onClick={() => void discard(discarding.draft)}
-          >
-            Discard
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setDiscarding(null)}
+          title={`Discard the draft ${discarding.title}?`}
+          description="Its changes are deleted for every device."
+          actions={
+            <>
+              <Button onPress={() => setDiscarding(null)}>Cancel</Button>
+              <Button variant="danger" onPress={() => void discard(discarding.draft)}>
+                Discard
+              </Button>
+            </>
+          }
+        />
       )}
     </section>
   );

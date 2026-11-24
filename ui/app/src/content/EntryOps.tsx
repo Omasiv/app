@@ -1,3 +1,4 @@
+import { Button, Dialog, Notice, Select, TextField } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -65,62 +66,55 @@ export function EntryOps({
   return (
     <>
       {op && (
-        <div role="alertdialog" aria-labelledby="pr-op-title" className="pr-dialog">
-          {op === "delete" ? (
-            <p id="pr-op-title">
-              Delete this entry? It's removed from the site when you publish the draft this starts
-              {entry.ref.path.endsWith("/index.md") ? ", with every file in its folder" : ""}.
-            </p>
-          ) : (
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setOp("")}
+          title={
+            op === "delete"
+              ? "Delete this entry?"
+              : op === "move"
+                ? "Rename or move this entry"
+                : "Duplicate this entry"
+          }
+          description={
+            op === "delete"
+              ? `It's removed from the site when you publish the draft this starts${entry.ref.path.endsWith("/index.md") ? ", with every file in its folder" : ""}.`
+              : op === "move"
+                ? "The move is a draft: it happens when you publish it. Links to the old address on your site aren't changed."
+                : "Copy this entry into a new draft."
+          }
+          actions={
             <>
-              <p id="pr-op-title">
-                {op === "move"
-                  ? "Rename or move this entry. The move is a draft: it happens when you publish it."
-                  : "Copy this entry into a new draft."}
-              </p>
-              <label>
-                New slug{" "}
-                <input
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  spellCheck={false}
-                  autoFocus
-                />
-              </label>
-              {op === "move" && collections.length > 1 && (
-                <label>
-                  Collection{" "}
-                  <select value={into} onChange={(e) => setInto(e.target.value)}>
-                    {collections.map((c) => (
-                      <option key={c.name} value={c.name}>
-                        {c.label || c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {op === "move" && (
-                <p className="pr-muted">Links to the old address on your site aren't changed.</p>
-              )}
+              <Button onPress={() => setOp("")}>Cancel</Button>
+              <Button
+                variant={op === "delete" ? "danger" : "primary"}
+                disabled={busy || (op !== "delete" && !slug.trim())}
+                onPress={() => void go()}
+              >
+                {op === "delete" ? "Delete entry" : op === "move" ? "Move" : "Duplicate"}
+              </Button>
             </>
+          }
+        >
+          {op !== "delete" && (
+            <TextField
+              label="New slug"
+              value={slug}
+              onChange={setSlug}
+              input={{ spellCheck: false, autoFocus: true }}
+            />
           )}
-          {error && (
-            <p role="alert" className="pr-error">
-              {error}
-            </p>
+          {op === "move" && collections.length > 1 && (
+            <Select
+              label="Collection"
+              value={into}
+              onChange={setInto}
+              options={collections.map((c) => ({ value: c.name, label: c.label || c.name }))}
+            />
           )}
-          <button type="button" onClick={() => setOp("")}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={op === "delete" ? "pr-danger" : "pr-primary"}
-            disabled={busy || (op !== "delete" && !slug.trim())}
-            onClick={() => void go()}
-          >
-            {op === "delete" ? "Delete entry" : op === "move" ? "Move" : "Duplicate"}
-          </button>
-        </div>
+          {error && <Notice kind="error">{error}</Notice>}
+        </Dialog>
       )}
     </>
   );

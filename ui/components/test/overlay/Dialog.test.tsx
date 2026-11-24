@@ -9,9 +9,11 @@ import { css, renderThemed } from "../support/render";
 function Harness({
   alert = false,
   spy = vi.fn(),
+  noField = false,
 }: {
   alert?: boolean;
   spy?: (o: boolean) => void;
+  noField?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -28,7 +30,7 @@ function Harness({
         alert={alert}
         actions={<Button onPress={() => setOpen(false)}>Cancel</Button>}
       >
-        <input aria-label="Name" />
+        {!noField && <input aria-label="Name" />}
       </Dialog>
     </>
   );
@@ -48,6 +50,15 @@ describe("Dialog", () => {
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open" })),
     );
   });
+  it("an alert dialog with nothing to type starts on its first action (the safe one)", async () => {
+    renderThemed(<Harness alert noField />);
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    const d = await screen.findByRole("alertdialog");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Cancel" })),
+    );
+  });
+
   it("closes on a backdrop click", async () => {
     const user = userEvent.setup();
     const spy = vi.fn();

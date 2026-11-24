@@ -1,4 +1,4 @@
-import { Badge, Card, Field, Section, toast } from "@pressroom/components";
+import { Badge, Button, Card, Dialog, Field, Section, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { SaveHistory } from "./SaveHistory";
@@ -90,38 +90,39 @@ export function SiteSettings({
         </Card>
       </Section>
       {removing && (
-        <div role="alertdialog" aria-labelledby="pr-remove-site-title" className="pr-dialog">
-          <p id="pr-remove-site-title">Remove {site.name} from this device?</p>
-          {site.kind === "local" && (
-            <p>
-              Your folder and its branches stay as they are. Drafts you haven't published are
-              deleted.
-            </p>
-          )}
-          {unpushed > 0 && (
-            <p>
-              {`${unpushed} ${unpushed === 1 ? "change hasn't" : "changes haven't"} been pushed to your site and will be lost.`}
-            </p>
-          )}
-          <button type="button" onClick={() => setRemoving(false)}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="pr-danger"
-            onClick={() =>
-              void bridge.removeSite(site.id).then(
-                () => onRemoved?.(site.id),
-                (e) => {
-                  setRemoving(false);
-                  toast({ title: errorText(e), kind: "error" });
-                },
-              )
-            }
-          >
-            Remove site
-          </button>
-        </div>
+        <Dialog
+          alert
+          open
+          onOpenChange={(o) => !o && setRemoving(false)}
+          title={`Remove ${site.name} from this device?`}
+          description={
+            <>
+              {site.kind === "local" &&
+                "Your folder and its branches stay as they are. Drafts you haven't published are deleted. "}
+              {unpushed > 0 &&
+                `${unpushed} ${unpushed === 1 ? "change hasn't" : "changes haven't"} been pushed to your site and will be lost.`}
+            </>
+          }
+          actions={
+            <>
+              <Button onPress={() => setRemoving(false)}>Cancel</Button>
+              <Button
+                variant="danger"
+                onPress={() =>
+                  void bridge.removeSite(site.id).then(
+                    () => onRemoved?.(site.id),
+                    (e) => {
+                      setRemoving(false);
+                      toast({ title: errorText(e), kind: "error" });
+                    },
+                  )
+                }
+              >
+                Remove site
+              </Button>
+            </>
+          }
+        />
       )}
     </>
   );
