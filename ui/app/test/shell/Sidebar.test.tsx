@@ -311,3 +311,14 @@ test("on Home, Library and Reader the places are the same track as inside a site
     cleanup();
   }
 });
+
+test("collapsed on the Library and the Reader, their own lists stay in the rail", () => {
+  show({ mode: "home", collapsed: true }, { kind: "library", filter: "nocopy" });
+  expect(screen.getByRole("button", { name: /No saved copy/ }).getAttribute("aria-current")).toBe(
+    "page",
+  );
+  cleanup();
+  show({ mode: "home", collapsed: true }, { kind: "reader" } as Screen);
+  const nav = within(screen.getByRole("navigation", { name: "Sidebar, collapsed" }));
+  expect(nav.getByRole("button", { name: /^Feed/ })).toBeTruthy();
+});

@@ -336,6 +336,13 @@ export function Sidebar(p: SidebarProps) {
             onAdd={p.onAddSite}
           />
         )}
+        {/* Collapsed, the Library and the Reader keep their own lists under the switcher. */}
+        {away && compact && inReader && (
+          <ReaderNav screen={s} sources={readerSources} onGo={p.onGo} compact />
+        )}
+        {away && compact && s.kind === "library" && (
+          <LibraryNav screen={s} counts={libCounts} onGo={p.onGo} compact />
+        )}
         {site && !compact && p.mode !== "settings" && (
           <div className="pr-sidebar-site">
             <SiteTile name={site.name} icon={site.icon} />
