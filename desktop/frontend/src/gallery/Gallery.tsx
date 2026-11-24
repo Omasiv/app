@@ -10,6 +10,7 @@ import {
   Field,
   IconButton,
   RowButton,
+  RowHeader,
   Segmented,
   Select,
   Switch,
@@ -177,12 +178,21 @@ function Page() {
           <IconButton label="Focus mode" pressed>
             ◎
           </IconButton>
-          <div style={{ width: 280 }}>
-            <RowButton aria-label="Open Hello">
-              <b>Hello</b> <span style={{ opacity: 0.6 }}>content/posts/hello.md</span>
+          <div style={{ width: 420 }}>
+            <RowHeader columns="minmax(0, 1fr) 54px 54px">
+              <span>Site</span>
+              <span>Drafts</span>
+              <span>Health</span>
+            </RowHeader>
+            <RowButton aria-label="Open Hello" columns="minmax(0, 1fr) 54px 54px">
+              <b>Hello</b>
+              <span>3</span>
+              <span>ok</span>
             </RowButton>
-            <RowButton selected aria-label="Open About">
+            <RowButton selected aria-label="Open About" columns="minmax(0, 1fr) 54px 54px">
               <b>About</b>
+              <span>0</span>
+              <span>2</span>
             </RowButton>
           </div>
         </Section>

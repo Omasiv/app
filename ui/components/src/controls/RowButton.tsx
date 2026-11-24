@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { styled, View } from "@tamagui/core";
+import { useBelow } from "./web/useBelow";
 
 const Row = styled(View, {
   name: "RowButton",
@@ -29,14 +30,64 @@ export interface RowButtonProps {
   disabled?: boolean;
   "aria-label"?: string;
   title?: string;
+  /** A CSS grid template: each child is one column, lined up with other rows and a header. */
+  columns?: string;
+  /** The template at the md breakpoint and below; children past its count should hide themselves. */
+  narrowColumns?: string;
 }
 
-/** A whole list row that is one button: any content, laid out in a line. */
-export function RowButton({ children, onPress, selected, disabled, ...rest }: RowButtonProps) {
+const Head = styled(View, {
+  name: "RowHeader",
+  alignItems: "center",
+  gap: "2",
+  paddingVertical: "1",
+  paddingHorizontal: "3",
+  color: "$faint",
+});
+
+/** Column labels above RowButtons that share its `columns`. */
+export function RowHeader({
+  children,
+  columns,
+  narrowColumns,
+}: {
+  children: ReactNode;
+  columns: string;
+  narrowColumns?: string;
+}) {
+  const narrow = useBelow("md");
+  return (
+    <Head
+      aria-hidden
+      style={{
+        display: "grid",
+        gridTemplateColumns: narrow && narrowColumns ? narrowColumns : columns,
+        fontSize: 11,
+        fontWeight: 600,
+      }}
+    >
+      {children}
+    </Head>
+  );
+}
+
+/** A whole list row that is one button: any content, in a line or in shared grid columns. */
+export function RowButton({
+  children,
+  onPress,
+  selected,
+  disabled,
+  columns,
+  narrowColumns,
+  ...rest
+}: RowButtonProps) {
+  const narrow = useBelow("md");
+  const template = narrow && narrowColumns ? narrowColumns : columns;
   return (
     <Row
       selected={!!selected}
       disabled={disabled}
+      style={template ? { display: "grid", gridTemplateColumns: template } : undefined}
       render={
         <button
           type="button"

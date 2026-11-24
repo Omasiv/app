@@ -85,6 +85,9 @@ export const shadows = {
 /** px. Pills 34 tall (radius 17), panels 14, inputs 8, chips 10. */
 export const radius = { input: 8, chip: 10, panel: 14, pill: 17, round: 999 } as const;
 
+/** Window widths (px) at and below which layouts narrow: md drops side columns, sm stacks panes. */
+export const breakpoints = { md: 900, sm: 760 } as const;
+
 export const space = { 1: 4, 2: 8, 2.5: 10, 3: 12, 4: 16, 5: 24, 6: 32 } as const;
 
 /** px. meta 11, label 11.5, body 13, toolbar title 15, page 18, display 26. */
