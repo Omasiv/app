@@ -333,6 +333,22 @@
   margin-left: auto;
 }
 
+/* Scrolled: the title folds away; the type filter and the site picker share one row. */
+.hm-actbar[data-compact] {
+  flex-direction: row;
+  align-items: center;
+}
+.hm-actbar[data-compact] .hm-acthead {
+  order: 2;
+  margin-left: auto;
+}
+.hm-actbar[data-compact] .hm-acthead > :not(.hm-sort) {
+  display: none;
+}
+.hm-actbar[data-compact] .hm-acthead .hm-sort {
+  margin-left: 0;
+}
+
 .hm-day {
   margin: 0;
   position: sticky;

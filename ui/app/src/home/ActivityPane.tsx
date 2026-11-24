@@ -33,10 +33,12 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
   const [siteId, setSiteId] = useState("");
   const [days, setDays] = useState(7);
   const [open, setOpen] = useState<Set<string>>(new Set());
+  // Scrolled down: the title row folds away and the filters share one row.
+  const [compact, setCompact] = useState(false);
   const { days: grouped, more } = groupActivity(items, { type, siteId, days, now: new Date() });
   return (
     <aside className="hm-act ctl-panel" aria-label="Activity across sites">
-      <div className="hm-bar hm-actbar">
+      <div className="hm-bar hm-actbar" data-compact={compact || undefined}>
         <div className="hm-acthead">
           <b>Activity</b>
           <span className="hm-muted">across sites</span>
@@ -67,7 +69,7 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
           options={TYPES.map((t) => ({ value: t.key, label: t.label }))}
         />
       </div>
-      <div className="hm-scroll">
+      <div className="hm-scroll" onScroll={(e) => setCompact(e.currentTarget.scrollTop > 8)}>
         {loading && (
           <p className="hm-muted" role="status">
             Loading activity…
