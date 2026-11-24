@@ -84,17 +84,14 @@
 }
 
 .pr-list-module {
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
+  /* The flat page: no box, the rows sit straight on it between hairlines. */
   overflow: hidden;
 }
 
 .pr-list-module .pr-list-line {
   margin: 0;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
+  padding: 8px 8px 10px;
+  border-bottom: 1px solid var(--hair);
   font-size: 12px;
   color: var(--muted);
 }
@@ -103,13 +100,13 @@
   border: 0;
   border-radius: 0;
   background: none;
-  padding: 6px;
+  padding: 0;
 }
 
 .pr-list-module .pr-entries .pr-draft-row {
-  border-bottom: 0;
-  border-radius: 9px;
-  padding: 8px 4px;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  padding: 10px 4px;
   grid-template-columns:
     22px minmax(0, 1fr) max-content max-content 96px minmax(0, 150px)
     max-content;
@@ -118,6 +115,10 @@
 
 .pr-list-module .pr-entries .pr-draft-row:hover {
   background: var(--sunk);
+}
+
+.pr-list-module .pr-entries .pr-draft-row:last-child {
+  border-bottom: 0;
 }
 
 .pr-list-module .pr-entries .pr-draft-row.pr-sel {
@@ -134,8 +135,12 @@
 }
 
 .pr-list-module .pr-row-tags {
-  flex-wrap: nowrap;
+  display: block;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .pr-list-module .pr-row-saved {
@@ -222,4 +227,77 @@
   gap: 16px;
   padding: 14px 16px;
   border-bottom: 1px solid var(--hair);
+}
+
+/* The list runs up under the header (the header floats over it, blurred), so the page keeps no
+   top padding and the list starts below the header itself. */
+.pr-pane > .pr-main:has(> section > .pr-list-layout) {
+  padding-top: 0;
+}
+
+.pr-list-layout {
+  padding-top: calc(56px + 4px);
+}
+
+/* Shown once the filter bar has scrolled out of view. It sticks just under the header, centred
+   on the list (not the window), and takes no room of its own. */
+.pr-filter-pill-wrap {
+  position: sticky;
+  top: 84px; /* clear of the header's blur, which runs 20px below it (blur.css) */
+  z-index: 5;
+  height: 0;
+  display: flex;
+  align-items: flex-start; /* else the pill stretches to the wrapper's 0 height */
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pr-filter-pill {
+  pointer-events: auto;
+  position: relative;
+  max-width: min(100%, 640px);
+  padding: 4px 6px;
+  border-radius: 20px;
+}
+
+/* Frosted, like the header pills. The frost is a layer behind the bar rather than on it: a
+   backdrop-filter on the bar itself would stop its popover from blurring what's behind it. */
+.pr-filter-pill::before,
+.pr-filter-pill .pr-fp-pop {
+  background: color-mix(in srgb, var(--panel) 25%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.pr-filter-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* A control opens as its own pill under the bar, centred on it, so the bar never grows. */
+.pr-filter-pill .pr-fp-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  flex-basis: auto;
+  flex-wrap: nowrap;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 6px;
+  border-radius: 20px;
+}
+
+/* The same filter bar, in place: no jump back to the top. */
+.pr-filter-pill .pr-filterbar {
+  margin: 0;
+  flex-wrap: nowrap;
+  justify-content: center;
 }

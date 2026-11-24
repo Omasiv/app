@@ -220,6 +220,23 @@ export function EntryList({
     }
   };
 
+  // The filter bar scrolls up under the header with the list; once it's gone, a floating pill
+  // brings it back.
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barGone, setBarGone] = useState(false);
+  const hasList = !!list && list.entries.length > 0;
+  useEffect(() => {
+    const el = barRef.current;
+    const root = el?.closest<HTMLElement>(".pr-main") ?? null;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setBarGone(!e.isIntersecting), {
+      root,
+      rootMargin: "-56px 0px 0px 0px", // the header covers the top 56px
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasList]);
+
   const title = collection.label || collection.name;
   return (
     <section aria-label={title}>
@@ -291,13 +308,28 @@ export function EntryList({
       {list && list.entries.length > 0 && (
         <div className="pr-list-layout">
           <div>
-            <FilterBar
-              key={key}
-              collection={collection}
-              rows={rows}
-              filters={filters}
-              onFilters={(f) => change(f, sort)}
-            />
+            <div ref={barRef}>
+              <FilterBar
+                key={key}
+                collection={collection}
+                rows={rows}
+                filters={filters}
+                onFilters={(f) => change(f, sort)}
+              />
+            </div>
+            {barGone && (
+              <div className="pr-filter-pill-wrap">
+                <div className="pr-filter-pill">
+                  <FilterBar
+                    key={`${key}-float`}
+                    collection={collection}
+                    rows={rows}
+                    filters={filters}
+                    onFilters={(f) => change(f, sort)}
+                  />
+                </div>
+              </div>
+            )}
             {list.truncated && (
               <p className="pr-status">
                 Showing the newest {list.entries.length.toLocaleString("en-US")} entries.
@@ -490,17 +522,11 @@ function RowTags({ tags }: { tags: string[] }) {
   const shown = tags.slice(0, 2);
   const rest = tags.length - shown.length;
   return (
-    <span className="pr-row-tags">
-      {shown.map((t) => (
-        <Badge key={t} state="neutral" maxWidth={72}>
-          {t}
-        </Badge>
-      ))}
-      {rest > 0 && (
-        <Tooltip content={tags.join(", ")}>
-          <Badge state="neutral">+{rest}</Badge>
-        </Tooltip>
-      )}
-    </span>
+    <Tooltip content={tags.join(", ")}>
+      <span className="pr-row-tags">
+        {shown.join(", ")}
+        {rest > 0 && ` +${rest}`}
+      </span>
+    </Tooltip>
   );
 }
