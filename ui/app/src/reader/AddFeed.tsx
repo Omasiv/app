@@ -165,16 +165,14 @@ export function AddFeed({
       <>
         <form className="rd-first" noValidate onSubmit={submit} aria-label="Follow a feed">
           {field}
-          <button type="submit" className="ctl-cta" disabled={busy || !input.trim()}>
-            {busy ? (
-              <>
-                <Spinner />
-                Looking…
-              </>
-            ) : (
-              "Follow"
-            )}
-          </button>
+          <Button
+            type="submit"
+            variant="primary"
+            icon={busy ? <Spinner /> : undefined}
+            disabled={busy || !input.trim()}
+          >
+            {busy ? "Looking…" : "Follow"}
+          </Button>
         </form>
         {status}
         {found && (
@@ -208,28 +206,26 @@ export function AddFeed({
         {onExplore && (
           <span className="rd-explore">
             Not sure what to follow?{" "}
-            <button type="button" className="rd-linkbtn" onClick={onExplore}>
+            <Button variant="link" onPress={onExplore}>
               Browse Explore
-            </button>
+            </Button>
           </span>
         )}
         {onCancel && <Button onPress={onCancel}>Cancel</Button>}
-        <button type="submit" className="ctl-cta" disabled={busy || !input.trim()}>
+        <Button
+          type="submit"
+          variant="primary"
+          icon={busy ? <Spinner /> : undefined}
+          disabled={busy || !input.trim()}
+        >
           {busy ? (
-            <>
-              <Spinner />
-              Looking…
-            </>
-          ) : found?.length === 1 ? (
-            <>
-              Follow <kbd>↵</kbd>
-            </>
+            "Looking…"
           ) : (
             <>
-              Find feed <kbd>↵</kbd>
+              {found?.length === 1 ? "Follow" : "Find feed"} <kbd>↵</kbd>
             </>
           )}
-        </button>
+        </Button>
       </div>
     </form>
   );

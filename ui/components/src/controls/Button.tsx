@@ -67,6 +67,11 @@ export interface ButtonProps {
   type?: "button" | "submit";
   /** Take focus on mount (e.g. the safe choice in a prompt). */
   autoFocus?: boolean;
+  /** Opens something (a menu, a form): whether it is open. */
+  "aria-expanded"?: boolean;
+  "aria-haspopup"?: "menu" | "dialog" | "listbox" | boolean;
+  /** A toggle: whether it is on. */
+  "aria-pressed"?: boolean;
 }
 
 /** 30 px (26 small) fully rounded button. */

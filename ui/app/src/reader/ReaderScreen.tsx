@@ -628,14 +628,14 @@ export function ReaderScreen({
           <button type="button" onClick={() => setManaging((v) => !v)} aria-pressed={managing}>
             <Icon name="sliders" /> Manage
           </button>
-          <button
-            type="button"
-            className="pr-primary"
-            onClick={() => setAdding((v) => !v)}
+          <Button
+            variant="primary"
+            icon={<Icon name="plus" />}
+            onPress={() => setAdding((v) => !v)}
             aria-expanded={adding}
           >
-            <Icon name="plus" /> Add feed
-          </button>
+            Add feed
+          </Button>
         </>
       }
     />
@@ -762,16 +762,16 @@ export function ReaderScreen({
                   if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMarkMenu(false);
                 }}
               >
-                <button
-                  type="button"
-                  className="ctl-btn sm"
+                <Button
+                  size="small"
+                  icon={<Icon name="check" />}
                   aria-expanded={markMenu}
                   aria-haspopup="menu"
                   disabled={busy}
-                  onClick={() => setMarkMenu((m) => !m)}
+                  onPress={() => setMarkMenu((m) => !m)}
                 >
-                  <Icon name="check" /> Mark read
-                </button>
+                  Mark read
+                </Button>
                 {markMenu && (
                   <span className="rd-menu" role="menu" aria-label="Mark read">
                     <button
@@ -816,14 +816,13 @@ export function ReaderScreen({
                   </span>
                 )}
               </span>
-              <button
-                type="button"
-                className="ctl-btn sm"
+              <Button
+                size="small"
                 aria-pressed={selecting}
-                onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+                onPress={() => (selecting ? stopSelecting() : setSelecting(true))}
               >
                 {selecting ? "Done" : "Select"}
-              </button>
+              </Button>
             </div>
             {list === null ? (
               <ul className="rd-posts" aria-busy="true" aria-label="Loading posts">
@@ -977,13 +976,12 @@ export function ReaderScreen({
                               This feed sends a summary, not the full post. Open the original to
                               read the rest.
                             </p>
-                            <button
-                              type="button"
-                              className="ctl-btn"
-                              onClick={() => void bridge.openUrl(detail.url).catch(() => {})}
+                            <Button
+                              icon={<Icon name="open" />}
+                              onPress={() => void bridge.openUrl(detail.url).catch(() => {})}
                             >
-                              Read on {host(detail.url)} <Icon name="open" />
-                            </button>
+                              {`Read on ${host(detail.url)}`}
+                            </Button>
                           </>
                         )}
                       </div>
@@ -1245,9 +1243,13 @@ function HNCard({ story, onArticle }: { story: HNStory; onArticle(url: string): 
       </div>
       {!self && (
         <div className="rd-hn-go">
-          <button type="button" className="ctl-cta" onClick={() => onArticle(story.article)}>
-            <Icon name="globe" /> Read the article
-          </button>
+          <Button
+            variant="primary"
+            icon={<Icon name="globe" />}
+            onPress={() => onArticle(story.article)}
+          >
+            Read the article
+          </Button>
         </div>
       )}
     </div>

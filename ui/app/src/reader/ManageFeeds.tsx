@@ -101,15 +101,14 @@ function Row({
         >
           Save
         </Button>
-        <button
-          type="button"
-          className="ctl-btn danger"
+        <Button
+          variant="ghost"
           disabled={busy}
-          onClick={() => setConfirm(true)}
+          onPress={() => setConfirm(true)}
           aria-label={`Unfollow ${sub.title}`}
         >
           Unfollow
-        </button>
+        </Button>
       </div>
       <div className="rd-mopts" role="group" aria-label={`Options for ${sub.title}`}>
         <label className="rd-mopt">
@@ -179,15 +178,15 @@ function Row({
           <Button size="small" onPress={() => setConfirm(false)}>
             Keep
           </Button>
-          <button
-            type="button"
-            className="ctl-btn sm dangerf"
+          <Button
+            size="small"
+            variant="danger"
             disabled={busy}
-            onClick={() => void run(() => bridge.unsubscribe(sub.id))}
+            onPress={() => void run(() => bridge.unsubscribe(sub.id))}
             aria-label={`Confirm unfollow ${sub.title}`}
           >
             Unfollow
-          </button>
+          </Button>
         </div>
       )}
     </li>
@@ -238,14 +237,14 @@ export function ManageFeeds({
           {sources.length} feed{sources.length === 1 ? "" : "s"}
         </span>
         {needs.length > 0 && (
-          <button
-            type="button"
-            className="ctl-btn sm"
+          <Button
+            size="small"
+            icon={<Icon name="warn" />}
             aria-pressed={attention}
-            onClick={() => setAttention((v) => !v)}
+            onPress={() => setAttention((v) => !v)}
           >
-            <Icon name="warn" /> {needs.length} need{needs.length === 1 ? "s" : ""} a look
-          </button>
+            {`${needs.length} need${needs.length === 1 ? "s" : ""} a look`}
+          </Button>
         )}
         <Button size="small" onPress={onClose}>
           Done
@@ -286,18 +285,14 @@ export function ManageFeeds({
                 }}
               />
             </label>
-            <button
-              type="button"
-              className="ctl-btn"
-              onClick={() => setPaste(paste === null ? "" : null)}
+            <Button
+              onPress={() => setPaste(paste === null ? "" : null)}
               aria-expanded={paste !== null}
             >
               Paste OPML
-            </button>
-            <button
-              type="button"
-              className="ctl-btn"
-              onClick={() =>
+            </Button>
+            <Button
+              onPress={() =>
                 exported === null
                   ? void bridge
                       .exportSubscriptions()
@@ -307,7 +302,7 @@ export function ManageFeeds({
               aria-expanded={exported !== null}
             >
               Export
-            </button>
+            </Button>
           </div>
           {paste !== null && (
             <>

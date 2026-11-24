@@ -96,14 +96,13 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
               onChange={(e) => setFind(e.target.value)}
             />
             {find && (
-              <button
-                type="button"
-                className="ctl-btn sm icon"
+              <Button
+                size="small"
+                variant="ghost"
+                icon={<Icon name="close" />}
                 aria-label="Clear list search"
-                onClick={() => setFind("")}
-              >
-                <Icon name="close" />
-              </button>
+                onPress={() => setFind("")}
+              />
             )}
           </label>
           <div className="ex-lscroll" role="listbox" aria-label="Curated lists">
@@ -177,9 +176,9 @@ function Welcome({ sources, onSource }: { sources: ExploreSource[]; onSource(id:
               <b>{x.title}</b>
             </div>
             <span className="ex-ld">{x.description}</span>
-            <button type="button" className="ctl-btn" onClick={() => onSource(x.id)}>
-              Open list<span className="ex-vh"> {x.title}</span>
-            </button>
+            <Button aria-label={`Open list ${x.title}`} onPress={() => onSource(x.id)}>
+              Open list
+            </Button>
           </div>
         ))}
       </div>
@@ -367,14 +366,13 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
             onChange={(e) => setQ(e.target.value)}
           />
           {q && (
-            <button
-              type="button"
-              className="ctl-btn sm icon"
+            <Button
+              size="small"
+              variant="ghost"
+              icon={<Icon name="close" />}
               aria-label="Clear search"
-              onClick={() => setQ("")}
-            >
-              <Icon name="close" />
-            </button>
+              onPress={() => setQ("")}
+            />
           )}
         </label>
         {categories.length > 0 && (
@@ -456,16 +454,14 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
                 Following
               </span>
             ) : (
-              <button
-                type="button"
-                className="ctl-btn ex-follow"
+              <Button
+                icon={<Icon name="plus" />}
                 disabled={!!busy}
                 aria-label={`Follow ${r.title}`}
-                onClick={() => void followOne(r)}
+                onPress={() => void followOne(r)}
               >
-                <Icon name="plus" />
                 <Busy busy={!!(busy === r.id)} busyLabel="Following…" label="Follow" />
-              </button>
+              </Button>
             )}
             {errors[r.id] && (
               <div className="ex-ferr" role="alert">

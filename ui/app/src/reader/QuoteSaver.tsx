@@ -165,9 +165,9 @@ export const QuoteSaver = forwardRef<
             >
               Cancel
             </Button>
-            <button type="submit" className="ctl-cta sm" disabled={busy}>
+            <Button type="submit" variant="primary" size="small" disabled={busy}>
               Save quote <kbd>⌘↵</kbd>
-            </button>
+            </Button>
           </div>
         </form>
       )}

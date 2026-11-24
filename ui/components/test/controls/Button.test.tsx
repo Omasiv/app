@@ -42,6 +42,20 @@ describe("Button", () => {
     renderThemed(<Button variant="danger">Delete</Button>, { scheme: "dark" });
     expect(css(screen.getByText("Delete"), "color")).toBe(colors.dark.dangerInk);
   });
+  it("carries disclosure and toggle state", () => {
+    renderThemed(
+      <>
+        <Button aria-expanded aria-haspopup="menu">
+          Mark read
+        </Button>
+        <Button aria-pressed={false}>Select</Button>
+      </>,
+    );
+    const menu = screen.getByRole("button", { name: "Mark read" });
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+    expect(menu.getAttribute("aria-haspopup")).toBe("menu");
+    expect(screen.getByRole("button", { name: "Select", pressed: false })).toBeTruthy();
+  });
   it("can take focus when it mounts", () => {
     renderThemed(<Button autoFocus>Cancel</Button>);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));

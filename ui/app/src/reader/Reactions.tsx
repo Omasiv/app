@@ -113,18 +113,13 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
     gate = (
       <p className="rd-react-note">
         Allow likes and replies as <b>@{who.handle}</b>. It needs one more sign-in.{" "}
-        <button
-          type="button"
-          className="ctl-btn sm"
-          disabled={busy}
-          onClick={() => void allow(who)}
-        >
+        <Button size="small" disabled={!!busy} onPress={() => void allow(who)}>
           <Busy
             busy={!!busy}
             busyLabel="Waiting for the browser…"
             label="Allow likes and replies"
           />
-        </button>
+        </Button>
       </p>
     );
   }
@@ -132,27 +127,25 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
   return (
     <div className="rd-react" role="group" aria-label="Reactions">
       <div className="rd-react-row">
-        <button
-          type="button"
-          className="ctl-btn"
+        <Button
+          icon={<Icon name="like" />}
           aria-pressed={st.liked}
-          disabled={!!gate || busy}
-          onClick={() => void like()}
+          disabled={!!gate || !!busy}
+          onPress={() => void like()}
         >
-          <Icon name="like" /> {st.liked ? "Liked" : "Like"}
-        </button>
-        <button
-          type="button"
-          className="ctl-btn"
+          {st.liked ? "Liked" : "Like"}
+        </Button>
+        <Button
+          icon={<Icon name="reply" />}
           aria-expanded={composing}
-          disabled={!!gate || busy}
-          onClick={() => {
+          disabled={!!gate || !!busy}
+          onPress={() => {
             setComposing((v) => !v);
             setSent(null);
           }}
         >
-          <Icon name="reply" /> Comment
-        </button>
+          Comment
+        </Button>
         {usable.length > 1 && me && (
           <label className="rd-react-as">
             <span>As</span>
@@ -179,13 +172,13 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
       {sent && (
         <p role="status" className="rd-react-note">
           Reply posted.{" "}
-          <button
-            type="button"
-            className="ctl-btn sm"
-            onClick={() => void bridge.openUrl(sent.url).catch(() => {})}
+          <Button
+            size="small"
+            icon={<Icon name="open" />}
+            onPress={() => void bridge.openUrl(sent.url).catch(() => {})}
           >
-            View on Bluesky <Icon name="open" />
-          </button>
+            View on Bluesky
+          </Button>
         </p>
       )}
       {composing && me && (
@@ -221,9 +214,9 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
             >
               Cancel
             </Button>
-            <button type="submit" className="ctl-cta" disabled={busy || over || n === 0}>
+            <Button type="submit" variant="primary" disabled={!!busy || over || n === 0}>
               <Busy busy={!!busy} busyLabel="Sending…" label="Reply" />
-            </button>
+            </Button>
           </div>
         </form>
       )}

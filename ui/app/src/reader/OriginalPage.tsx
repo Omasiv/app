@@ -1,4 +1,4 @@
-import { Notice } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, isOffline, type Bridge, type ReadableArticle } from "@pressroom/bridge";
 import { Preview } from "@pressroom/editor";
@@ -42,9 +42,9 @@ export function OriginalPage({
       {error ? (
         <div className="rd-center">
           <p role="alert">{error}</p>
-          <button type="button" className="ctl-cta" onClick={() => onLink(url)}>
-            <Icon name="open" /> Open in your browser
-          </button>
+          <Button variant="primary" icon={<Icon name="open" />} onPress={() => onLink(url)}>
+            Open in your browser
+          </Button>
         </div>
       ) : !page ? (
         <Notice kind="info">
