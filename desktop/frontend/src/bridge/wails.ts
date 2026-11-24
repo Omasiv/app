@@ -791,6 +791,7 @@ function toCrossDest(d: BoundCrossDest): CrossDest {
         : ("off" as const),
     skipped: d.skipped,
     willAuto: d.willAuto,
+    ...(d.liveOnPush ? { liveOnPush: true } : {}),
     ...(d.post ? { post: { url: d.post.url } } : {}),
     ...(d.linkUnsaved ? { linkUnsaved: true } : {}),
     ...(d.queued ? { queued: d.queued, queuedReason: d.queuedReason } : {}),

@@ -1168,6 +1168,12 @@ export class CrossDest {
     "mode": string;
 
     /**
+     * LiveOnPush: the rule says auto, but the site is a local folder whose pushes the app
+     * doesn't see, so it posts only when asked (Mode reads "explicit").
+     */
+    "liveOnPush"?: boolean;
+
+    /**
      * State: "off", "ready" (not posted yet), "posted" or "signedout".
      */
     "state": string;
@@ -1224,10 +1230,10 @@ export class CrossDest {
      * Creates a new CrossDest instance from a string or object.
      */
     static createFrom($$source: any = {}): CrossDest {
-        const $$createField6_0 = $$createType28;
+        const $$createField7_0 = $$createType28;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("post" in $$parsedSource) {
-            $$parsedSource["post"] = $$createField6_0($$parsedSource["post"]);
+            $$parsedSource["post"] = $$createField7_0($$parsedSource["post"]);
         }
         return new CrossDest($$parsedSource as Partial<CrossDest>);
     }
