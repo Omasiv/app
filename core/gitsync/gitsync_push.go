@@ -55,7 +55,7 @@ func (r *Repo) pushLoopRaw(
 			return "", ctx.Err()
 		}
 		var rejected packp.CommandStatusErr
-		if !errors.As(lastErr, &rejected) {
+		if !errors.As(lastErr, &rejected) && !errors.Is(lastErr, ErrBranchMoved) {
 			return "", lastErr
 		}
 	}
@@ -72,6 +72,9 @@ func (r *Repo) pushLoopRaw(
 // fast-forward walk, which is wrong in shallow clones; the lease makes it
 // unnecessary.
 func (r *Repo) push(ctx context.Context, refs []pushRef) (err error) {
+	if r.opts.Checkout != nil {
+		return r.pushCheckout(ctx, refs)
+	}
 	if r.opts.URL == "" {
 		return r.pushLocal(refs)
 	}
