@@ -1,0 +1,30 @@
+# UI components overhaul
+
+Branch `m6/ui-components`. Goal: every screen in `ui/app` uses the Tamagui components in `ui/components`; no hand-rolled buttons, dialogs, notices, chips, form controls or settings rows. Milestone M6.
+
+## Where it stands (2026-11-24 audit)
+
+- About 36 app files import `@pressroom/components`.
+- 586 raw `<button>`s in 112 files, plus `ctl-btn` in 15.
+- Home-made dialogs (`alertdialog`, `pr-dialog`) in 26 files.
+- Note styles (`as-note`, `pr-error`, `rd-note`, `ctl-notice`, `pr-status`) in 57 files.
+- Chips (`pr-badge`, `ss-chip`, `as-chip`, `pr-row-chip`) in 20 files.
+- Settings primitives in `settings/ss.tsx` (Sec, Card, Row, Seg, Note, Chip), used by 17 files.
+- Hand-made menus and popovers in 7 files; raw `<kbd>` in 11.
+
+## Rules
+
+- A missing primitive is added to `ui/components`, with a test in `ui/components/test/` and an entry in `/gallery.html`. Never in `ui/app`.
+- Screens keep their behaviour and their tests' roles and names. Tests that render a migrated screen use `renderScreen` (theme + toasts).
+- Each phase ends green: `pnpm typecheck && pnpm test:ui && pnpm format:check`. Delete the CSS a phase replaces.
+- One commit per phase or per feature folder.
+
+## Phases
+
+1. **Form primitives** in `ui/components/src/form/`: `Checkbox`, `Switch`, `TextField` (label, help, error), `Select`, `Segmented` (radio group), `Field` (label + control + help, the settings row), and `Tooltip` (replaces `HoverTip`).
+2. **Settings onto the library.** Replace `settings/ss.tsx` with `Panel`/`Card`, `Field`, `Segmented`, `Notice`, `Badge`. Delete `ss.tsx` and its CSS.
+3. **Dialogs.** All 26 home-made dialogs become `Dialog` (confirmations use `alert`).
+4. **Notices and chips.** Inline notes become `Notice`, chips become `Badge`/`Pill`.
+5. **Buttons**, by feature folder: onboarding, content, drafts, files, media, library, reader, crosspost, outbox, held, deploys, health, home, shell.
+6. **Menus and popovers** onto `Popover`; `<kbd>` onto `Kbd`.
+7. **Clean-up:** delete CSS left without a user, and update AGENTS.md ("ui/components ... not used by screens yet" goes).

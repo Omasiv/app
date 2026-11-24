@@ -1,0 +1,140 @@
+import { describe, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { Checkbox, Field, Segmented, Select, Switch, TextField, Tooltip } from "../../src";
+import { renderThemed } from "../support/render";
+
+describe("Checkbox", () => {
+  it("is a labelled checkbox that reports changes", async () => {
+    const onChange = vi.fn();
+    renderThemed(
+      <Checkbox
+        checked={false}
+        onChange={onChange}
+        label="Sign commits"
+        description="Uses your key."
+      />,
+    );
+    const cb = screen.getByRole("checkbox", { name: "Sign commits" });
+    expect(screen.getByText("Uses your key.")).toBeTruthy();
+    await userEvent.click(cb);
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+  it("does nothing when disabled", async () => {
+    const onChange = vi.fn();
+    renderThemed(<Checkbox checked onChange={onChange} label="On" disabled />);
+    await userEvent.click(screen.getByRole("checkbox", { name: "On" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("Switch", () => {
+  it("is a switch with its state", async () => {
+    function S() {
+      const [on, setOn] = useState(false);
+      return <Switch checked={on} onChange={setOn} label="Auto sync" />;
+    }
+    renderThemed(<S />);
+    const sw = screen.getByRole("switch", { name: "Auto sync" });
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    await userEvent.click(sw);
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("TextField", () => {
+  it("is labelled, shows help, and an error as an alert", async () => {
+    function T() {
+      const [v, setV] = useState("");
+      return (
+        <TextField
+          label="Live site"
+          value={v}
+          onChange={setV}
+          help="Where it's served from."
+          error={v === "x" ? "Must start with https://" : undefined}
+        />
+      );
+    }
+    renderThemed(<T />);
+    const input = screen.getByRole("textbox", { name: "Live site" });
+    expect(screen.getByText("Where it's served from.")).toBeTruthy();
+    await userEvent.type(input, "x");
+    expect(screen.getByRole("alert").textContent).toBe("Must start with https://");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+  });
+  it("can hide its label and still be named", () => {
+    renderThemed(<TextField label="Site name" hideLabel value="" onChange={() => {}} />);
+    expect(screen.getByRole("textbox", { name: "Site name" })).toBeTruthy();
+  });
+});
+
+describe("Select", () => {
+  it("picks an option", async () => {
+    const onChange = vi.fn();
+    renderThemed(
+      <Select
+        label="Branch"
+        value="main"
+        onChange={onChange}
+        options={[
+          { value: "main", label: "main" },
+          { value: "work", label: "work" },
+        ]}
+      />,
+    );
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Branch" }), "work");
+    expect(onChange).toHaveBeenCalledWith("work");
+  });
+});
+
+describe("Segmented", () => {
+  it("is a radio group", async () => {
+    const onChange = vi.fn();
+    renderThemed(
+      <Segmented
+        label="How saves are kept"
+        value="each"
+        onChange={onChange}
+        options={[
+          { value: "each", label: "Keep every save" },
+          { value: "squash", label: "One commit per sync" },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("radiogroup", { name: "How saves are kept" })).toBeTruthy();
+    expect(
+      (screen.getByRole("radio", { name: "Keep every save" }) as HTMLInputElement).checked,
+    ).toBe(true);
+    await userEvent.click(screen.getByRole("radio", { name: "One commit per sync" }));
+    expect(onChange).toHaveBeenCalledWith("squash");
+  });
+});
+
+describe("Field", () => {
+  it("shows a label, the control, help and an action", () => {
+    renderThemed(
+      <Field label="Icon" help="From the favicon." action={<button type="button">Refresh</button>}>
+        <span>img</span>
+      </Field>,
+    );
+    expect(screen.getByText("Icon")).toBeTruthy();
+    expect(screen.getByText("From the favicon.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeTruthy();
+  });
+});
+
+describe("Tooltip", () => {
+  it("names its trigger and shows on hover", async () => {
+    renderThemed(
+      <Tooltip content="No description">
+        <span>!</span>
+      </Tooltip>,
+    );
+    const t = screen.getByRole("img", { name: "No description" });
+    await userEvent.hover(t);
+    expect(screen.getAllByText("No description").length).toBeGreaterThan(0);
+    await userEvent.unhover(t);
+  });
+});

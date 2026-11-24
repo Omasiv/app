@@ -1,0 +1,57 @@
+import { styled, Text, View } from "@tamagui/core";
+
+/** Shared pieces of the form controls: label, help, error text and the input box. */
+export const Label = styled(Text, {
+  name: "FormLabel",
+  fontFamily: "body",
+  fontSize: "body",
+  fontWeight: "500",
+  color: "$text",
+});
+
+export const Help = styled(Text, {
+  name: "FormHelp",
+  fontFamily: "body",
+  fontSize: 12,
+  color: "$muted",
+});
+
+export const ErrorText = styled(Text, {
+  name: "FormError",
+  fontFamily: "body",
+  fontSize: 12,
+  color: "$red",
+});
+
+/** The box of a text input or select. */
+export const Box = styled(View, {
+  name: "FormBox",
+  height: 30,
+  paddingHorizontal: "2.5",
+  borderRadius: 8,
+  backgroundColor: "$sunk",
+  borderWidth: 1,
+  borderColor: "$hair",
+  color: "$text",
+  fontFamily: "body",
+  fontSize: "body",
+  outlineWidth: 0,
+  width: "100%",
+  variants: {
+    invalid: { true: { borderColor: "$red" } },
+    disabled: { true: { opacity: 0.5 } },
+  } as const,
+});
+
+/** Visually hidden but read by screen readers. */
+export const hidden = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
+} as const;

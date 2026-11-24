@@ -5,6 +5,13 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
+  Field,
+  Segmented,
+  Select,
+  Switch,
+  TextField,
+  Tooltip,
   Dialog,
   Kbd,
   NavItem,
@@ -142,6 +149,9 @@ function Page() {
             </select>
           }
         />
+        <Section title="Form">
+          <FormSamples />
+        </Section>
         <Section title="Buttons">
           <Button>Default</Button>
           <Button variant="primary">Primary</Button>
@@ -282,6 +292,62 @@ function Page() {
           }
         />
       </main>
+    </div>
+  );
+}
+
+/** The form primitives, live. */
+function FormSamples() {
+  const [on, setOn] = useState(true);
+  const [sw, setSw] = useState(false);
+  const [text, setText] = useState("https://example.com");
+  const [branch, setBranch] = useState("main");
+  const [mode, setMode] = useState<"each" | "squash">("each");
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, width: 520 }}>
+      <Checkbox
+        checked={on}
+        onChange={setOn}
+        label="Sign commits"
+        description="Uses your git signing key."
+      />
+      <Switch checked={sw} onChange={setSw} label="Auto sync" />
+      <TextField
+        label="Live site"
+        value={text}
+        onChange={setText}
+        help="Where the site is served from."
+        error={/^https?:\/\//.test(text) ? undefined : "Must start with https:// or http://"}
+      />
+      <Select
+        label="Branch"
+        value={branch}
+        onChange={setBranch}
+        options={["main", "work", "dev"].map((b) => ({ value: b, label: b }))}
+      />
+      <Segmented<"each" | "squash">
+        label="How saves are kept"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "each", label: "Keep every save", description: "Every save is a commit." },
+          { value: "squash", label: "One commit per sync", description: "Saves fold together." },
+        ]}
+      />
+      <Card>
+        <Field label="Name">
+          <TextField label="Site name" hideLabel value="Crona" onChange={() => {}} />
+        </Field>
+        <Field
+          label="Icon"
+          help="From the live site's favicon."
+          action={<Button size="small">Refresh</Button>}
+        >
+          <Tooltip content="No icon yet">
+            <span>?</span>
+          </Tooltip>
+        </Field>
+      </Card>
     </div>
   );
 }
