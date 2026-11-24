@@ -1,4 +1,4 @@
-import { Button, Chip, IconButton, Notice, toast } from "@pressroom/components";
+import { Button, Chip, IconButton, Menu, Notice, toast } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -864,7 +864,6 @@ function MediaPanel({
   onSaved(next: MediaItem): void;
   onClose(): void;
 }) {
-  const [menu, setMenu] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const replaceInput = useRef<HTMLInputElement>(null);
   const inRepo = item.source === "repo" && item.exists;
@@ -1018,54 +1017,34 @@ function MediaPanel({
         }}
       />
       <div className="md-pf">
-        <div className="md-more-wrap">
-          <IconButton label="More" aria-expanded={menu} onPress={() => setMenu(!menu)}>
-            •••
-          </IconButton>
-          {menu && (
-            <div className="md-menu" role="menu" onMouseLeave={() => setMenu(false)}>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenu(false);
-                  onCopy(item);
-                }}
-              >
-                Copy path
-              </button>
-              {inRepo && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={!online || replacing}
-                  title={offTip}
-                  onClick={() => {
-                    setMenu(false);
-                    replaceInput.current?.click();
-                  }}
-                >
-                  Replace file…
-                </button>
-              )}
-              {removable && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="d"
-                  disabled={!online}
-                  title={offTip}
-                  onClick={() => {
-                    setMenu(false);
-                    onRemove(item);
-                  }}
-                >
-                  Remove from site…
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        <Menu
+          label="More"
+          placement="top"
+          items={[
+            { label: "Copy path", onSelect: () => onCopy(item) },
+            ...(inRepo
+              ? [
+                  {
+                    label: "Replace file…",
+                    disabled: !online || replacing,
+                    title: offTip,
+                    onSelect: () => replaceInput.current?.click(),
+                  },
+                ]
+              : []),
+            ...(removable
+              ? [
+                  {
+                    label: "Remove from site…",
+                    danger: true,
+                    disabled: !online,
+                    title: offTip,
+                    onSelect: () => onRemove(item),
+                  },
+                ]
+              : []),
+          ]}
+        />
         <span style={{ flex: 1 }} />
         {editable && (
           <Button
