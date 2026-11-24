@@ -658,14 +658,9 @@ export function MediaLibrary({
             />
           )}
           {page.nextCursor && (
-            <button
-              type="button"
-              className="md-more"
-              onClick={() => void more()}
-              disabled={loadingMore}
-            >
+            <Button onPress={() => void more()} disabled={loadingMore}>
               <Busy busy={loadingMore} busyLabel="Loading…" label="Show more" />
-            </button>
+            </Button>
           )}
         </>
       )}
