@@ -1,8 +1,8 @@
+import { Notice } from "@pressroom/components";
 import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
-import { Note } from "./ss";
 
 export type CrossKind = "bluesky" | "fediverse" | "micropub" | "devto";
 
@@ -300,32 +300,32 @@ export function CrossPostPanel({
     );
 
   const invalidNote = invalid && (
-    <Note
-      tone="a"
-      action={
+    <Notice
+      kind="warn"
+      actions={
         <button type="button" disabled={busy || !online} onClick={() => void run(onTurnOff)}>
           Turn off {name} posting
         </button>
       }
     >
       This site's {name} settings are invalid, so nothing is posted: {invalid}
-    </Note>
+    </Notice>
   );
 
   if (!on && accounts.length === 0) {
     return (
       <div className="ow-body">
         {invalidNote}
-        <Note
-          tone="a"
-          action={
+        <Notice
+          kind="warn"
+          actions={
             <button type="button" onClick={onOpenServices}>
               Sign in in Settings › Services
             </button>
           }
         >
           {noAccount} Sign in once in Settings, then pick it here.
-        </Note>
+        </Notice>
       </div>
     );
   }
@@ -340,16 +340,16 @@ export function CrossPostPanel({
       {invalidNote}
       <OfflineNote online={online} needs={`Changing the ${name} settings`} />
       {signedOutAs && (
-        <Note
-          tone="a"
-          action={
+        <Notice
+          kind="warn"
+          actions={
             <button type="button" onClick={onOpenServices}>
               Sign in in Settings › Services
             </button>
           }
         >
           Sign in as {signedOutAs} to post from this device.
-        </Note>
+        </Notice>
       )}
       <section className="xs-card" aria-label="Where it posts">
         <div className="ow-grid">
@@ -667,9 +667,7 @@ export function CrossPostPanel({
       )}
       {problem && (
         <div ref={problemRef}>
-          <Note tone="r" role="alert">
-            {problem}
-          </Note>
+          <Notice kind="error">{problem}</Notice>
         </div>
       )}
       <div className="ow-foot">

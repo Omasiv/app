@@ -1,4 +1,5 @@
-import { afterEach } from "vitest";
+import { afterEach, expect, vi } from "vitest";
+import { createElement, type ReactNode } from "react";
 import { cleanup } from "@testing-library/react";
 
 afterEach(() => {
@@ -30,3 +31,23 @@ if (typeof Range !== "undefined") {
   Range.prototype.getClientRects ??= emptyRects;
   Range.prototype.getBoundingClientRect ??= emptyRect;
 }
+
+// Tamagui components need the theme. ui/app tests that call render() without a wrapper get one, the way
+// App provides it (renderScreen adds toasts and commands; App itself brings its own, nested fine).
+vi.mock("@testing-library/react", async (orig) => {
+  const rtl = await orig<typeof import("@testing-library/react")>();
+  const { ThemeProvider } = await import("./ui/theme/src/web");
+  const store = { get: () => "light" as const, set: () => {} };
+  const Themed = ({ children }: { children: ReactNode }) =>
+    createElement(ThemeProvider, { store }, children);
+  return {
+    ...rtl,
+    render: ((ui: Parameters<typeof rtl.render>[0], opts?: Parameters<typeof rtl.render>[1]) =>
+      rtl.render(
+        ui,
+        opts?.wrapper || !expect.getState().testPath?.includes("/ui/app/")
+          ? opts
+          : { ...opts, wrapper: Themed },
+      )) as typeof rtl.render,
+  };
+});

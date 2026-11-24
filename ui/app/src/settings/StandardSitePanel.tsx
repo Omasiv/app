@@ -1,3 +1,4 @@
+import { Notice } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   type AtprotoCollection,
@@ -8,7 +9,6 @@ import {
   type SiteSummary,
 } from "@pressroom/bridge";
 import { explain, OfflineNote, useOnline } from "../sync";
-import { Note } from "./ss";
 
 /** Open web > Publish > Standard.site documents: turn publishing on, change it, or turn it off. */
 export function StandardSitePanel({
@@ -66,16 +66,16 @@ export function StandardSitePanel({
   if (!on && identities.length === 0) {
     return (
       <div className="ow-body">
-        <Note
-          tone="a"
-          action={
+        <Notice
+          kind="warn"
+          actions={
             <button type="button" onClick={onOpenServices}>
               Sign in in Settings › Services
             </button>
           }
         >
           No Bluesky account on this device. Sign in once in Settings, then pick it here.
-        </Note>
+        </Notice>
       </div>
     );
   }
@@ -91,15 +91,11 @@ export function StandardSitePanel({
         });
       }}
     >
-      {error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       {status.error && (
-        <Note
-          tone="a"
-          action={
+        <Notice
+          kind="warn"
+          actions={
             <button
               type="button"
               disabled={busy || !online}
@@ -115,11 +111,13 @@ export function StandardSitePanel({
           }
         >
           This site's Standard.site settings are invalid, so nothing is published: {status.error}
-        </Note>
+        </Notice>
       )}
       <OfflineNote online={online} needs="Changing the Standard.site settings" />
       {on && !status.identityId && (
-        <Note tone="a">Sign in as this account in Services to publish from this device.</Note>
+        <Notice kind="warn">
+          Sign in as this account in Services to publish from this device.
+        </Notice>
       )}
       <div className="ow-grid">
         {!on && (
@@ -266,11 +264,7 @@ export function LinkPanel({
   const tag = `<link rel="site.standard.document" href="{{ .Params.${keyName}.uri }}">`;
   return (
     <div className="ow-body">
-      {error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       <p className="pr-muted">
         The app commits <code>{wellKnown}</code>, which your site serves as{" "}
         <code>/.well-known/site.standard.publication</code>. Each entry page should carry this tag

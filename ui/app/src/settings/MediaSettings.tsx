@@ -1,6 +1,7 @@
+import { Badge, Card, Field, Notice, Section, Segmented } from "@pressroom/components";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
-import { Card, Chip, Note, Row, Sec, Seg, SaveContext, useHeaderSave } from "./ss";
+import { SaveContext, useHeaderSave } from "./headerSave";
 import {
   conflictOf,
   errorText,
@@ -137,26 +138,19 @@ export function MediaSettings({
   };
   useHeaderSave({ dirty: dirty && online, busy, save });
 
-  if (!schema)
-    return error ? (
-      <Note tone="r" role="alert">
-        {error}
-      </Note>
-    ) : (
-      <SkelSettings />
-    );
+  if (!schema) return error ? <Notice kind="error">{error}</Notice> : <SkelSettings />;
 
   return (
-    <Sec
+    <Section
       title="Media"
-      desc="Where images and uploads go. The first source is the default for new images."
+      description="Where images and uploads go. The first source is the default for new images."
     >
-      {SOURCE_NOTE[schema.source] && <Note>{SOURCE_NOTE[schema.source]}</Note>}
+      {SOURCE_NOTE[schema.source] && <Notice kind="info">{SOURCE_NOTE[schema.source]}</Notice>}
       {error && (
-        <Note
-          tone="r"
-          role="alert"
-          action={
+        <Notice
+          kind="error"
+
+          actions={
             stale ? (
               <button type="button" onClick={() => void load()}>
                 Reload (discards these edits)
@@ -165,20 +159,16 @@ export function MediaSettings({
           }
         >
           {error}
-        </Note>
+        </Notice>
       )}
-      {status && (
-        <Note tone="g" role="status">
-          {status}
-        </Note>
-      )}
+      {status && <Notice kind="success">{status}</Notice>}
       {list.length === 0 && (
         <Card>
-          <Row>
+          <Field>
             <span className="pr-muted">
               This site has no media source yet. Add one so images can be uploaded.
             </span>
-          </Row>
+          </Field>
         </Card>
       )}
       {list.map((m, i) => {
@@ -192,8 +182,8 @@ export function MediaSettings({
             : `${m.input || "no folder"} → ${m.output || (m.input ? `/${m.input.replace(/^(static|public)\//, "")}` : "")}`;
         return (
           <Card key={i}>
-            <Row
-              sub={<span className="ss-mono">{where}</span>}
+            <Field
+              help={<span className="ss-mono">{where}</span>}
               action={
                 <>
                   {!editing && (
@@ -240,10 +230,10 @@ export function MediaSettings({
                 </>
               }
             >
-              <b>{m.name || "New source"}</b> {i === 0 && <Chip tone="g">Default</Chip>}{" "}
-              {m.inferred && <Chip>Guessed</Chip>}{" "}
-              {m.storage === "s3" && <Chip>Object storage</Chip>}
-            </Row>
+              <b>{m.name || "New source"}</b> {i === 0 && <Badge state="published">Default</Badge>}{" "}
+              {m.inferred && <Badge state="neutral">Guessed</Badge>}{" "}
+              {m.storage === "s3" && <Badge state="neutral">Object storage</Badge>}
+            </Field>
             {editing && (
               <>
                 <div className="ss-grid2 ss-ed">
@@ -260,7 +250,8 @@ export function MediaSettings({
                   </label>
                   <label>
                     Stored in
-                    <Seg<"repo" | "s3">
+                    <Segmented<"repo" | "s3">
+                      compact
                       label={label("Stored in")}
                       value={m.storage}
                       onChange={(storage) =>
@@ -276,8 +267,8 @@ export function MediaSettings({
                         )
                       }
                       options={[
-                        { id: "repo", label: "Repository folder" },
-                        { id: "s3", label: "Object storage" },
+                        { value: "repo", label: "Repository folder" },
+                        { value: "s3", label: "Object storage" },
                       ]}
                     />
                   </label>
@@ -473,6 +464,6 @@ export function MediaSettings({
         Saving commits pressroom.yml straight to {site.branch}. Removing a source keeps its files.
         Keys and endpoints for object storage are set per device in Settings &gt; Object storage.
       </p>
-    </Sec>
+    </Section>
   );
 }

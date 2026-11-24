@@ -1,3 +1,4 @@
+import { Notice, Section } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import {
   errorText,
@@ -22,7 +23,6 @@ import { CrossPostSettings, type CrossItem } from "./CrossPostSettings";
 import { CatchUp } from "../outbox/CatchUp";
 import type { DestTone } from "./DestRow";
 import { LinkPanel, StandardSitePanel } from "./StandardSitePanel";
-import { Note, Sec } from "./ss";
 import { SkelSettings } from "../loading";
 
 type Key = "std" | "bsky" | "fedi" | "micro" | "dev";
@@ -101,13 +101,7 @@ export function OpenWeb({
   };
 
   if (!data) {
-    return error ? (
-      <Note tone="r" role="alert">
-        {error}
-      </Note>
-    ) : (
-      <SkelSettings />
-    );
+    return error ? <Notice kind="error">{error}</Notice> : <SkelSettings />;
   }
   const { atp, bs, fd, mp, dt, atpIds, fedIds, mpIds, dtIds, fieldNames } = data;
 
@@ -423,14 +417,10 @@ export function OpenWeb({
 
   return (
     <>
-      {error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
-      <Sec
+      {error && <Notice kind="error">{error}</Notice>}
+      <Section
         title="Publish and cross-post"
-        desc="Write each entry to the open web as a document, and announce it on social networks when you publish."
+        description="Write each entry to the open web as a document, and announce it on social networks when you publish."
       >
         <CrossPostSettings
           items={[...publishItems, ...crossItems]}
@@ -442,7 +432,7 @@ export function OpenWeb({
             </p>
           }
         />
-      </Sec>
+      </Section>
       {asking !== null && (
         <div
           role="alertdialog"

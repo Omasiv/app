@@ -11,6 +11,8 @@ export const Panel = styled(View, {
   boxShadow: "var(--shadow)",
   variants: {
     floating: { true: { boxShadow: "var(--float)" } },
+    /** A destructive block (remove, reset): a red border. */
+    danger: { true: { borderColor: "$red" } },
   } as const,
 });
 

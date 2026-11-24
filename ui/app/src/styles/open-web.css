@@ -662,8 +662,7 @@ button.ow-chip:focus-visible {
   overflow: hidden;
 }
 .pr-settings:has(.xs-split),
-.pr-ss-col:has(.xs-split),
-.ss-sec:has(> .xs-split) {
+.pr-ss-col:has(.xs-split) {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -672,10 +671,7 @@ button.ow-chip:focus-visible {
 .pr-ss-col:has(.xs-split) {
   padding-bottom: 8px;
 }
-.ss-sec > .xs-split {
-  flex: 1 1 auto;
-  min-height: 0;
-}
+
 .xs-split {
   display: grid;
   grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);

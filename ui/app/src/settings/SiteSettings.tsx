@@ -1,8 +1,7 @@
-import { toast } from "@pressroom/components";
+import { Badge, Card, Field, Section, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { SaveHistory } from "./SaveHistory";
-import { Card, Chip, Row, Sec } from "./ss";
 import { LocalSiteSection } from "../local";
 import { SiteIdentity } from "./SiteIdentity";
 
@@ -41,39 +40,44 @@ export function SiteSettings({
       {site.kind === "local" ? (
         <LocalSiteSection bridge={bridge} site={site} onChanged={onChanged} />
       ) : (
-        <Sec title="Repository" desc="Where this site lives. Set when the site was added.">
+        <Section
+          title="Repository"
+          description="Where this site lives. Set when the site was added."
+        >
           <Card>
-            <Row k="Repository" action={<Chip>Read only</Chip>}>
+            <Field label="Repository" action={<Badge state="neutral">Read only</Badge>}>
               <span className="ss-mono">{site.repoUrl}</span>
-            </Row>
-            <Row k="Branch">
+            </Field>
+            <Field label="Branch">
               <span className="ss-mono">{site.branch}</span>
-            </Row>
-            <Row k="Folder">{site.root ? <code>{site.root}</code> : "Whole repository"}</Row>
+            </Field>
+            <Field label="Folder">
+              {site.root ? <code>{site.root}</code> : "Whole repository"}
+            </Field>
           </Card>
-        </Sec>
+        </Section>
       )}
-      <Sec title="Git identity" desc="The account used to sync and publish this site.">
+      <Section title="Git identity" description="The account used to sync and publish this site.">
         <Card>
           {account ? (
-            <Row sub={`${account.host}${account.username ? ` · ${account.username}` : ""}`}>
+            <Field help={`${account.host}${account.username ? ` · ${account.username}` : ""}`}>
               <b>{account.label}</b>
-            </Row>
+            </Field>
           ) : (
-            <Row>
+            <Field>
               <span className="pr-muted">
                 {site.kind === "local"
                   ? "No sign-in: commits use your repository's own name and email."
                   : "No sign-in: a public or local repository."}
               </span>
-            </Row>
+            </Field>
           )}
         </Card>
-      </Sec>
+      </Section>
       {site.kind !== "local" && <SaveHistory bridge={bridge} site={site} onChanged={onChanged} />}
-      <Sec title="Remove this site" desc="Forget it on this device.">
+      <Section title="Remove this site" description="Forget it on this device.">
         <Card danger>
-          <Row
+          <Field
             action={
               <button type="button" className="ss-btn-red" onClick={() => setRemoving(true)}>
                 Remove this site…
@@ -82,9 +86,9 @@ export function SiteSettings({
           >
             Removes this site's settings and local copy from this device. The repository, its drafts
             and everything published stay on the host; add the site again to get it back.
-          </Row>
+          </Field>
         </Card>
-      </Sec>
+      </Section>
       {removing && (
         <div role="alertdialog" aria-labelledby="pr-remove-site-title" className="pr-dialog">
           <p id="pr-remove-site-title">Remove {site.name} from this device?</p>

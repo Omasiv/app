@@ -1,6 +1,6 @@
+import { Badge, Card, Field, Notice, Section } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
-import { Card, Chip, Note, Row, Sec } from "./ss";
 import {
   errorText,
   type Bridge,
@@ -84,33 +84,25 @@ export function DeployHostAccounts({
       setBusy("");
     }
   };
-  if (!info)
-    return error ? (
-      <Note tone="r" role="alert">
-        {error}
-      </Note>
-    ) : null;
+  if (!info) return error ? <Notice kind="error">{error}</Notice> : null;
   return (
     <>
-      {error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       <OfflineNote online={online} needs="Connecting a deploy host" />
       {info.hosts.map((h) => {
         const formOpen = adding[h.id] || h.connections.length === 0;
         return (
           <Card key={h.id}>
-            <Row
-              sub={
+            <Field
+              help={
                 h.connections.length
                   ? "Each token only reads build status and logs, and stays on this device. A site reads through the token for its account."
                   : "Not connected."
               }
             >
-              <b>{h.name}</b> {h.connections.length > 0 && <Chip tone="g">Connected</Chip>}
-            </Row>
+              <b>{h.name}</b>{" "}
+              {h.connections.length > 0 && <Badge state="published">Connected</Badge>}
+            </Field>
             {h.connections.length > 0 && (
               <ul className="dh-conns" aria-label={`${h.name} tokens`}>
                 {h.connections.map((c) => {
@@ -346,29 +338,20 @@ export function DeployHost({
       setBusy(false);
     }
   };
-  if (!info)
-    return error ? (
-      <Note tone="r" role="alert">
-        {error}
-      </Note>
-    ) : null;
+  if (!info) return error ? <Notice kind="error">{error}</Notice> : null;
   const chosen = projects?.find((p) => `${p.kind}/${p.accountId}/${p.project}` === pick);
   const linkedHost = info.hosts.find((h) => h.id === info.link?.host);
   return (
-    <Sec
+    <Section
       title="Hosting project"
-      desc="The project this site deploys to, so the app can show its builds and logs, even for builds not started from the app. Chosen on this device."
+      description="The project this site deploys to, so the app can show its builds and logs, even for builds not started from the app. Chosen on this device."
     >
-      {error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       <OfflineNote online={online} needs="Linking a hosting project" />
       <Card>
         {info.link ? (
-          <Row
-            sub={
+          <Field
+            help={
               <>
                 {linkedHost?.name ?? info.link.host}
                 {info.link.kind ? ` ${info.link.kind}` : ""}
@@ -388,10 +371,10 @@ export function DeployHost({
             }
           >
             <b>{info.link.project}</b>
-          </Row>
+          </Field>
         ) : !host ? (
-          <Row
-            sub="Connect a hosting provider first, in Settings > Services."
+          <Field
+            help="Connect a hosting provider first, in Settings > Services."
             action={
               <button type="button" className="ss-self" onClick={onOpenAccounts}>
                 Connect a host
@@ -399,7 +382,7 @@ export function DeployHost({
             }
           >
             No hosting provider is connected.
-          </Row>
+          </Field>
         ) : (
           <>
             {connected.length > 1 && (
@@ -471,6 +454,6 @@ export function DeployHost({
           </>
         )}
       </Card>
-    </Sec>
+    </Section>
   );
 }

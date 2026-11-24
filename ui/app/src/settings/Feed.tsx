@@ -1,5 +1,6 @@
+import { Badge, Card, Field, Notice, Section } from "@pressroom/components";
 import { useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { Card, Chip, Note, Row, SaveContext, Sec, useHeaderSave } from "./ss";
+import { SaveContext, useHeaderSave } from "./headerSave";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
   conflictOf,
@@ -28,23 +29,23 @@ function OwnFeed({ status }: { status: FeedStatus }) {
   if (r.collections) rows.push(["Collections", s.collections.map((c) => c.name).join(", ")]);
   return (
     <div aria-label="The site's own feed" role="group" className="ss-own">
-      <Note>
+      <Notice kind="info">
         This site already has a feed, made by <strong>{status.how}</strong>. The app shows it but
         doesn't change it: edit its files to change it.
-      </Note>
+      </Notice>
       <Card>
         {rows.map(([k, v]) => (
-          <Row key={k} k={k}>
+          <Field key={k} label={k}>
             {v}
-          </Row>
+          </Field>
         ))}
-        <Row k="Files">
+        <Field label="Files">
           <span className="ss-mono">{status.files.join(" · ")}</span>
-        </Row>
+        </Field>
         {rows.length < 3 && (
-          <Row>
+          <Field>
             <span className="pr-muted">Other settings are in code the app can't read.</span>
-          </Row>
+          </Field>
         )}
         {status.preview && (
           <details className="ss-details">
@@ -126,14 +127,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
     busy,
     save: () => (form ? save(form) : undefined),
   });
-  if (!status || !form)
-    return error ? (
-      <Note tone="r" role="alert">
-        {error}
-      </Note>
-    ) : (
-      <SkelSettings />
-    );
+  if (!status || !form) return error ? <Notice kind="error">{error}</Notice> : <SkelSettings />;
   const can = status.can;
   const app = status.kind === "app" || status.kind === "none";
   const set = (p: Partial<FeedSettings>) => setForm({ ...form, ...p });
@@ -263,9 +257,9 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
         )}
       </div>
       {status.fixed?.map((f) => (
-        <Row key={f}>
+        <Field key={f}>
           <span className="pr-muted">{f}</span>
-        </Row>
+        </Field>
       ))}
     </>
   );
@@ -276,10 +270,10 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
   return (
     <>
       {error && (
-        <Note
-          tone="r"
-          role="alert"
-          action={
+        <Notice
+          kind="error"
+
+          actions={
             stale ? (
               <button type="button" onClick={() => void load()}>
                 Reload (discards these changes)
@@ -288,22 +282,21 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
           }
         >
           {error}
-        </Note>
+        </Notice>
       )}
-      {saved && (
-        <Note tone="g" role="status">
-          {saved}
-        </Note>
-      )}
-      <Sec title="RSS feed" desc="What your generator publishes, read from the repository.">
+      {saved && <Notice kind="success">{saved}</Notice>}
+      <Section
+        title="RSS feed"
+        description="What your generator publishes, read from the repository."
+      >
         {status.kind === "unknown" && (
           <Card>
-            <Row>
+            <Field>
               <span className="pr-muted">
                 {status.how} No feed was found
                 {status.generator ? "" : ", and the site's generator wasn't recognised"}.
               </span>
-            </Row>
+            </Field>
           </Card>
         )}
 
@@ -311,8 +304,8 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
 
         {editable && (
           <Card>
-            <Row
-              sub={
+            <Field
+              help={
                 <>
                   {on ? "The feed is on" : "The feed is off"}: {status.how}.
                   {on && status.feedPath && (
@@ -325,7 +318,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               }
               action={
                 <>
-                  <Chip tone={on ? "g" : "a"}>{on ? "Set up" : "Off"}</Chip>
+                  <Badge state={on ? "published" : "warn"}>{on ? "Set up" : "Off"}</Badge>
                   {on && status.feedPath && (
                     <button
                       type="button"
@@ -343,22 +336,22 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               }
             >
               <b>{status.how}</b>
-            </Row>
+            </Field>
             {status.feedPath && (
-              <Row k="Path">
+              <Field label="Path">
                 <span className="ss-mono">{status.feedPath}</span>
-              </Row>
+              </Field>
             )}
             {app && status.kind === "app" && (
-              <Row k="Files">
+              <Field label="Files">
                 <span className="ss-mono">{status.files.join(" · ")}</span>
-              </Row>
+              </Field>
             )}
             {live && (
               <div className="ss-pad">
-                <Note tone={live.ok ? "g" : "r"} role="status">
+                <Notice kind={live.ok ? "success" : "error"}>
                   {live.ok ? "✓" : "✗"} {live.url}: {live.detail}
-                </Note>
+                </Notice>
               </div>
             )}
           </Card>
@@ -366,7 +359,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
 
         {status.kind === "none" && !settingUp && (
           <Card>
-            <Row
+            <Field
               action={
                 <button
                   type="button"
@@ -381,13 +374,13 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               }
             >
               <span className="pr-muted">This site has no RSS feed. {status.how}.</span>
-            </Row>
+            </Field>
           </Card>
         )}
-      </Sec>
+      </Section>
 
       {editable && (
-        <Sec title="Feed details" desc="Shown to people who subscribe.">
+        <Section title="Feed details" description="Shown to people who subscribe.">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -396,7 +389,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
           >
             <Card>
               {can.enabled && (
-                <Row
+                <Field
                   action={
                     <input
                       type="checkbox"
@@ -408,10 +401,10 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
                   }
                 >
                   <b>Publish a feed</b>
-                </Row>
+                </Field>
               )}
               {(form.enabled || status.kind === "builtin") && fields}
-              <Row
+              <Field
                 action={
                   <>
                     <button
@@ -435,14 +428,14 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
                 }
               >
                 <span className="pr-muted">Other settings are in code the app can't read.</span>
-              </Row>
+              </Field>
             </Card>
           </form>
-        </Sec>
+        </Section>
       )}
 
       {status.kind === "none" && settingUp && (
-        <Sec title="Set up a feed">
+        <Section title="Set up a feed">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -452,7 +445,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
           >
             <Card>
               {fields}
-              <Row
+              <Field
                 action={
                   <>
                     <button type="button" disabled={busy} onClick={() => show(status)}>
@@ -465,10 +458,10 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
                 }
               >
                 <span />
-              </Row>
+              </Field>
             </Card>
           </form>
-        </Sec>
+        </Section>
       )}
 
       <OfflineNote online={online} needs="Saving the feed and checking the live site" />

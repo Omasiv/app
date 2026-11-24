@@ -6,27 +6,9 @@
   gap: 18px;
   padding-bottom: 24px;
 }
-.ss-sec {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+
 /* A section's title and description line up with what is inside its card (the rows' 14px inset). */
-.ss-sec > h3 {
-  margin: 0;
-  padding: 0 14px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.ss-sec > p {
-  margin: 0 0 4px;
-  padding: 0 14px;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-.ss-card {
-  padding: 4px 0;
-}
+
 .ss-rw {
   display: flex;
   align-items: center;
@@ -57,93 +39,7 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11.5px;
 }
-.ss-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: 10px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.ss-c-g {
-  color: var(--green);
-  background: var(--green-bg);
-}
-.ss-c-a {
-  color: var(--amber);
-  background: var(--amber-bg);
-}
-.ss-c-r {
-  color: var(--red);
-  background: var(--red-bg);
-}
-.ss-c-n {
-  color: var(--muted);
-  background: var(--sunk);
-}
-.ss-c-b {
-  color: var(--accent);
-  background: var(--accent-weak);
-}
 
-.ss-seg {
-  display: inline-flex;
-  border-radius: 14px;
-  padding: 2px;
-  background: var(--sunk);
-}
-.ss-seg button {
-  border: 0;
-  background: none;
-  min-height: 0;
-  height: 24px;
-  font-size: 12px;
-  padding: 0 12px;
-  border-radius: 12px;
-  color: var(--muted);
-}
-.ss-seg button.on {
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-  font-weight: 600;
-}
-.ss-note {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  padding: 9px 12px;
-  border-radius: 12px;
-  font-size: 12.5px;
-}
-.ss-note .ss-g {
-  flex: 1;
-}
-.ss-n-a {
-  background: var(--amber-bg);
-  color: var(--amber);
-}
-.ss-n-r {
-  background: var(--red-bg);
-  color: var(--red);
-}
-.ss-n-i {
-  background: var(--accent-weak);
-  color: var(--accent);
-}
-.ss-n-g {
-  background: var(--green-bg);
-  color: var(--green);
-}
-.ss-danger {
-  border-color: var(--red-bg);
-  box-shadow:
-    0 0 0 1px var(--red-bg),
-    var(--shadow);
-}
 .ss-grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -381,9 +277,7 @@
   color: var(--muted);
   font-size: 12px;
 }
-.ss-sec > .ss-hint {
-  padding: 0 14px;
-}
+
 .ss-actions {
   display: flex;
   gap: 8px;
@@ -550,11 +444,6 @@
   }
 }
 
-.pr-settings .ss-seg button {
-  height: 24px;
-  border-radius: 12px;
-  padding: 0 12px;
-}
 .pr-settings .ss-move button {
   height: 12px;
   padding: 0;
@@ -566,16 +455,6 @@
 }
 
 /* Radio choices inside a card are rows like any other: the same inset, a rule between them. */
-.pr-settings .ss-card .pr-group {
-  margin: 0;
-}
-.pr-settings .ss-card .pr-radio {
-  padding: 10px 14px;
-  column-gap: 12px;
-}
-.pr-settings .ss-card .pr-radio + .pr-radio {
-  border-top: 1px solid var(--hair);
-}
 
 .ss-site-icon {
   width: 20px;

@@ -1,5 +1,5 @@
+import { Badge, Field } from "@pressroom/components";
 import type { ReactNode } from "react";
-import { Chip, Row } from "./ss";
 
 /** One of the page's three cards, its title and description inside it. */
 function SyncCard({ title, desc, children }: { title: string; desc: string; children: ReactNode }) {
@@ -51,28 +51,28 @@ export function SyncSettings({ cadence, onCadence }: SyncSettingsProps) {
           title="Changes to your live site"
           desc="Direct saves, settings, media and links. They wait, so your site builds once."
         >
-          <Row
-            k="Sent"
-            sub="Everything waiting goes out together, in one push. Background sync never sends them."
+          <Field
+            label="Sent"
+            help="Everything waiting goes out together, in one push. Background sync never sends them."
           >
             When you press Push changes, or publish an entry
-          </Row>
-          <Row k="Waiting" sub="Click it to see what's waiting, push it, or discard it.">
-            Shown in the corner as <Chip tone="a">↑ 2</Chip> next to the sync status
-          </Row>
-          <Row
-            k="Others' edits"
-            sub="If someone changed the same file, you choose: keep yours or use theirs."
+          </Field>
+          <Field label="Waiting" help="Click it to see what's waiting, push it, or discard it.">
+            Shown in the corner as <Badge state="warn">↑ 2</Badge> next to the sync status
+          </Field>
+          <Field
+            label="Others' edits"
+            help="If someone changed the same file, you choose: keep yours or use theirs."
           >
             Each sync brings in changes made elsewhere and keeps yours on top
-          </Row>
+          </Field>
         </SyncCard>
         <SyncCard title="Offline" desc="What works without a connection.">
-          <Row k="Works">Saving drafts, direct saves and settings changes</Row>
-          <Row k="Waits" sub="It goes when you're back online.">
+          <Field label="Works">Saving drafts, direct saves and settings changes</Field>
+          <Field label="Waits" help="It goes when you're back online.">
             Publish
-          </Row>
-          <Row k="Needs a connection">Push changes</Row>
+          </Field>
+          <Field label="Needs a connection">Push changes</Field>
         </SyncCard>
       </div>
       <p className="pr-muted">These settings apply to this device only.</p>

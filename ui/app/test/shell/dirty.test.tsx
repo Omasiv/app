@@ -9,7 +9,7 @@ import {
   useDirtyGuard,
   type DirtySource,
 } from "../../src/shell/dirty";
-import { SaveContext, useHeaderSave } from "../../src/settings/ss";
+import { SaveContext, useHeaderSave } from "../../src/settings/headerSave";
 
 function Screen({ id, source }: { id: string; source: DirtySource }) {
   useDirtyGuard(id, source);

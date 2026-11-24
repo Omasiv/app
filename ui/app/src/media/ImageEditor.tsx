@@ -1,3 +1,4 @@
+import { Segmented } from "@pressroom/components";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -422,20 +423,13 @@ export function ImageEditor({
           <div className="md-ed-side">
             <section aria-label="Format">
               <h4>Format</h4>
-              <div className="ss-seg" role="radiogroup" aria-label="Format">
-                {FORMATS.map(([f, label]) => (
-                  <button
-                    key={f}
-                    type="button"
-                    role="radio"
-                    aria-checked={format === f}
-                    className={format === f ? "on" : ""}
-                    onClick={() => setFormat(f)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <Segmented<ImageFormat>
+                compact
+                label="Format"
+                value={format}
+                onChange={setFormat}
+                options={FORMATS.map(([f, label]) => ({ value: f, label }))}
+              />
               {format !== "png" && !lossless && (
                 <label className="md-slide">
                   Quality <b>{quality}</b>

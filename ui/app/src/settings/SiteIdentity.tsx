@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
-import { Card, Row, Sec } from "./ss";
-import { toast } from "@pressroom/components";
+import { Card, Field, Section, toast } from "@pressroom/components";
 import { LiveAddress } from "./DeployCheck";
 
 /** Settings > General: what the site is called in the app, and its icon from the live address. */
@@ -42,12 +41,12 @@ export function SiteIdentity({
       .finally(() => setBusy(false));
   };
   return (
-    <Sec
+    <Section
       title="Site"
-      desc="How the site shows in the app and where it's served from. Kept on this device."
+      description="How the site shows in the app and where it's served from. Kept on this device."
     >
       <Card>
-        <Row k="Name">
+        <Field label="Name">
           <input
             aria-label="Site name"
             className="ss-inp m"
@@ -59,11 +58,11 @@ export function SiteIdentity({
               if (e.key === "Escape") setName(site.name);
             }}
           />
-        </Row>
+        </Field>
         <LiveAddress bridge={bridge} site={site} onChanged={onChanged} bare />
-        <Row
-          k="Icon"
-          sub={
+        <Field
+          label="Icon"
+          help={
             site.liveUrl
               ? `The favicon of ${site.liveUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}.`
               : "Set the live site address above to fetch it."
@@ -79,8 +78,8 @@ export function SiteIdentity({
           ) : (
             <span className="pr-muted">None yet</span>
           )}
-        </Row>
+        </Field>
       </Card>
-    </Sec>
+    </Section>
   );
 }

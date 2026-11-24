@@ -1,7 +1,6 @@
-import { toast } from "@pressroom/components";
+import { Badge, Card, Field, Notice, Section, toast } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
-import { Card, Chip, Note, Row, Sec } from "./ss";
 import { errorText, type Bridge, type BuildMarker, type SiteSummary } from "@pressroom/bridge";
 
 function useMarker(bridge: Bridge, siteId: string) {
@@ -37,12 +36,7 @@ export function LiveAddress({
   const [busy, setBusy] = useState(false);
   const [address, setAddress] = useState(site.liveUrl ?? "");
   const [kept, setKept] = useState(site.liveUrl ?? "");
-  if (!m)
-    return error ? (
-      <Note tone="r" role="alert">
-        {error}
-      </Note>
-    ) : null;
+  if (!m) return error ? <Notice kind="error">{error}</Notice> : null;
   const save = async (value: string) => {
     setBusy(true);
     setError("");
@@ -99,18 +93,14 @@ export function LiveAddress({
           "The site's config has no address. Set one so the app can look at the live site."
         )}
       </small>
-      {bare && error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
+      {bare && error && <Notice kind="error">{error}</Notice>}
     </div>
   );
   if (bare)
     return (
-      <Row
-        k="Live site"
-        sub={
+      <Field
+        label="Live site"
+        help={
           "The deploy check, feed check, SEO and the icon use it. Empty goes back to the site's config."
         }
         action={
@@ -133,25 +123,17 @@ export function LiveAddress({
             setAddress(e.target.value);
           }}
         />
-        {error && (
-          <Note tone="r" role="alert">
-            {error}
-          </Note>
-        )}
-      </Row>
+        {error && <Notice kind="error">{error}</Notice>}
+      </Field>
     );
   return (
-    <Sec
+    <Section
       title="Live site"
-      desc="Where the deployed site is served from. The deploy check, the feed check and SEO use it. Kept on this device."
+      description="Where the deployed site is served from. The deploy check, the feed check and SEO use it. Kept on this device."
     >
-      {error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       <Card>{row}</Card>
-    </Sec>
+    </Section>
   );
 }
 
@@ -160,12 +142,7 @@ export function BuildMarkerCard({ bridge, site }: { bridge: Bridge; site: SiteSu
   const { m, setM, error, setError } = useMarker(bridge, site.id);
   const [busy, setBusy] = useState(false);
   const online = useOnline();
-  if (!m)
-    return error ? (
-      <Note tone="r" role="alert">
-        {error}
-      </Note>
-    ) : null;
+  if (!m) return error ? <Notice kind="error">{error}</Notice> : null;
   const toggle = async () => {
     setBusy(true);
     setError("");
@@ -178,19 +155,15 @@ export function BuildMarkerCard({ bridge, site }: { bridge: Bridge; site: SiteSu
     }
   };
   return (
-    <Sec
+    <Section
       title="Deploy check"
-      desc="Shows when a publish is live, on any host. Each publish rewrites a small file the site serves; the app waits for the live site to serve the new one."
+      description="Shows when a publish is live, on any host. Each publish rewrites a small file the site serves; the app waits for the live site to serve the new one."
     >
-      {error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
+      {error && <Notice kind="error">{error}</Notice>}
       <OfflineNote online={online} needs="Changing the deploy check" />
       <Card>
-        <Row
-          sub={
+        <Field
+          help={
             m.supported ? (
               <>
                 Served at <span className="ss-mono">{m.path}</span>, kept in{" "}
@@ -213,16 +186,17 @@ export function BuildMarkerCard({ bridge, site }: { bridge: Bridge; site: SiteSu
             )
           }
         >
-          <b>Build marker</b> <Chip tone={m.on ? "g" : "n"}>{m.on ? "On" : "Off"}</Chip>
-        </Row>
+          <b>Build marker</b>{" "}
+          <Badge state={m.on ? "published" : "neutral"}>{m.on ? "On" : "Off"}</Badge>
+        </Field>
         {m.supported && !m.siteUrl && m.on && (
-          <Row>
+          <Field>
             <span className="pr-muted">
               Set the live site address in General so the app can see the marker.
             </span>
-          </Row>
+          </Field>
         )}
       </Card>
-    </Sec>
+    </Section>
   );
 }

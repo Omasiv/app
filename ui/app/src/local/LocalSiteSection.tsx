@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
-import { Card, Note, Row, Sec } from "../settings/ss";
-import { toast } from "@pressroom/components";
+import { Card, Field, Notice, Section, toast } from "@pressroom/components";
 import { SIGN_HELP, SIGN_LABEL, folderGone } from "./words";
 
 /** Settings > General for a local site: its folder, branch and signing; relocating a moved folder. */
@@ -39,28 +38,28 @@ export function LocalSiteSection({
     if (dir) await run(bridge.relocateLocalSite(site.id, dir));
   };
   return (
-    <Sec
+    <Section
       title="Folder"
-      desc="A site you already have on this computer. Commit and push it with your own git."
+      description="A site you already have on this computer. Commit and push it with your own git."
     >
       {site.unavailable && (
-        <Note
-          tone="a"
-          role="alert"
-          action={
+        <Notice
+          kind="warn"
+
+          actions={
             <button type="button" onClick={() => void relocate()}>
               Choose the folder
             </button>
           }
         >
           {folderGone(site)}
-        </Note>
+        </Notice>
       )}
       <Card>
-        <Row k="Folder">
+        <Field label="Folder">
           <span className="ss-mono">{site.folder}</span>
-        </Row>
-        <Row k="Branch">
+        </Field>
+        <Field label="Branch">
           <select
             aria-label="Branch"
             value={site.branch}
@@ -73,9 +72,9 @@ export function LocalSiteSection({
               </option>
             ))}
           </select>
-        </Row>
-        <Row
-          k={SIGN_LABEL}
+        </Field>
+        <Field
+          label={SIGN_LABEL}
           action={
             <input
               type="checkbox"
@@ -87,8 +86,8 @@ export function LocalSiteSection({
           }
         >
           <span className="pr-muted">{SIGN_HELP}</span>
-        </Row>
+        </Field>
       </Card>
-    </Sec>
+    </Section>
   );
 }

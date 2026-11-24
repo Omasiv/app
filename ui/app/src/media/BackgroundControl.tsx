@@ -1,3 +1,4 @@
+import { Segmented } from "@pressroom/components";
 import {
   FILL_MODES,
   MESH_WHERE,
@@ -55,20 +56,13 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
   return (
     <section aria-label="Background">
       <h4>Background</h4>
-      <div className="ss-seg" role="radiogroup" aria-label="Background type">
-        {FILL_MODES.map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={fill.mode === m}
-            className={fill.mode === m ? "on" : ""}
-            onClick={() => setMode(m)}
-          >
-            {MODE_LABEL[m]}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        compact
+        label="Background type"
+        value={fill.mode}
+        onChange={setMode}
+        options={FILL_MODES.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
+      />
       {presets.length > 0 && (
         <div className="md-gpre" role="radiogroup" aria-label="Background presets">
           {presets.map((p) => (
@@ -193,20 +187,16 @@ export function BackgroundControl({ fill, onChange }: { fill: Fill; onChange(f: 
       {fill.mode === "radial" && (
         <div className="md-angle">
           <span className="md-muted">Centre</span>
-          <div className="ss-seg" role="radiogroup" aria-label="Gradient centre">
-            {(["middle", "top", "corner"] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={fill.center === c}
-                className={fill.center === c ? "on" : ""}
-                onClick={() => onChange({ ...fill, center: c })}
-              >
-                {c[0]!.toUpperCase() + c.slice(1)}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            compact
+            label="Gradient centre"
+            value={fill.center}
+            onChange={(center) => onChange({ ...fill, center })}
+            options={(["middle", "top", "corner"] as const).map((c) => ({
+              value: c,
+              label: c[0]!.toUpperCase() + c.slice(1),
+            }))}
+          />
         </div>
       )}
       {fill.mode === "mesh" && (

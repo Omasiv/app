@@ -1,9 +1,16 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { NavIcon } from "@pressroom/components";
+import {
+  Badge,
+  Card,
+  Field as SettingField,
+  NavIcon,
+  Notice,
+  Section,
+} from "@pressroom/components";
 import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
 import { FieldRules } from "./FieldRules";
-import { Card, Chip, Note, Row, Sec, SaveContext, useHeaderSave } from "./ss";
+import { SaveContext, useHeaderSave } from "./headerSave";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
   conflictOf,
@@ -449,13 +456,7 @@ export function Collections({
 
   useHeaderSave({ dirty: dirty && online, busy, save });
   if (!schema)
-    return error ? (
-      <Note tone="r" role="alert">
-        {error}
-      </Note>
-    ) : (
-      <SkelSettings sections={1} rows={4} />
-    );
+    return error ? <Notice kind="error">{error}</Notice> : <SkelSettings sections={1} rows={4} />;
   const media = (schema.media ?? []).map((m) => m.name);
   const collections = list.map((e) => e.collection.name.trim()).filter(Boolean);
 
@@ -643,10 +644,10 @@ export function Collections({
               (e.was !== c.name ||
                 c.path !== schema.collections.find((x) => x.name === e.was)?.path) && (
                 <div className="ss-pad">
-                  <Note tone="a">
+                  <Notice kind="warn">
                     Renaming or moving a collection doesn't move its files; move them in the
                     repository yourself.
-                  </Note>
+                  </Notice>
                 </div>
               )}
             <FieldsEditor
@@ -676,13 +677,16 @@ export function Collections({
     })();
 
   return (
-    <Sec title="Collections" desc="Folders of entries and the fields their front matter has.">
-      {SOURCE_NOTE[schema.source] && <Note>{SOURCE_NOTE[schema.source]}</Note>}
+    <Section
+      title="Collections"
+      description="Folders of entries and the fields their front matter has."
+    >
+      {SOURCE_NOTE[schema.source] && <Notice kind="info">{SOURCE_NOTE[schema.source]}</Notice>}
       {error && (
-        <Note
-          tone="r"
-          role="alert"
-          action={
+        <Notice
+          kind="error"
+
+          actions={
             stale ? (
               <button type="button" onClick={() => void load()}>
                 Reload (discards these edits)
@@ -691,13 +695,9 @@ export function Collections({
           }
         >
           {error}
-        </Note>
+        </Notice>
       )}
-      {status && (
-        <Note tone="g" role="status">
-          {status}
-        </Note>
-      )}
+      {status && <Notice kind="success">{status}</Notice>}
       <Card>
         {list.map((e, i) => {
           const c = e.collection;
@@ -705,8 +705,8 @@ export function Collections({
           const nField = c.fields.length;
           return (
             <div key={id} className={`ss-coll${open === id ? " sel" : ""}`}>
-              <Row
-                sub={
+              <SettingField
+                help={
                   <span className="ss-mono">
                     {c.path}
                     {e.was && e.was !== c.name ? ` (was ${e.was})` : ""}
@@ -714,9 +714,9 @@ export function Collections({
                 }
                 action={
                   <>
-                    <Chip>
+                    <Badge state="neutral">
                       {nField} {nField === 1 ? "field" : "fields"}
-                    </Chip>
+                    </Badge>
                     <button
                       type="button"
                       className="ss-edit"
@@ -761,7 +761,7 @@ export function Collections({
                 }
               >
                 <b>{c.label || c.name || "New collection"}</b>
-              </Row>
+              </SettingField>
             </div>
           );
         })}
@@ -815,6 +815,6 @@ export function Collections({
         files.
       </p>
       {panel}
-    </Sec>
+    </Section>
   );
 }

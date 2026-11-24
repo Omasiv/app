@@ -1,6 +1,6 @@
+import { Badge, Card, Field, Notice, Section } from "@pressroom/components";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
-import { Card, Chip, Note, Row, Sec, type Tone } from "./ss";
 import {
   conflictOf,
   errorText,
@@ -12,13 +12,13 @@ import {
 } from "@pressroom/bridge";
 import { SkelSettings } from "../loading";
 
-const TONE: Record<SEOPart["state"], Tone> = {
-  on: "g",
-  app: "g",
-  own: "g",
-  off: "a",
-  none: "a",
-  unknown: "n",
+const TONE: Record<SEOPart["state"], "published" | "warn" | "neutral"> = {
+  on: "published",
+  app: "published",
+  own: "published",
+  off: "warn",
+  none: "warn",
+  unknown: "neutral",
 };
 const STATE: Record<SEOPart["state"], string> = {
   on: "On",
@@ -62,14 +62,7 @@ export function Seo({
     void load();
   }, [load]);
 
-  if (!st)
-    return error ? (
-      <Note tone="r" role="alert">
-        {error}
-      </Note>
-    ) : (
-      <SkelSettings />
-    );
+  if (!st) return error ? <Notice kind="error">{error}</Notice> : <SkelSettings />;
 
   const apply = async (change: SEOChange, done: string) => {
     setBusy(true);
@@ -116,7 +109,7 @@ export function Seo({
     <section aria-label={title} className="pr-module">
       <span className="ss-seo-head">
         <b>{title}</b>
-        <Chip tone={TONE[p.state]}>{STATE[p.state]}</Chip>
+        <Badge state={TONE[p.state]}>{STATE[p.state]}</Badge>
       </span>
       <span>
         {p.how}
@@ -139,10 +132,10 @@ export function Seo({
   return (
     <>
       {error && (
-        <Note
-          tone="r"
-          role="alert"
-          action={
+        <Notice
+          kind="error"
+
+          actions={
             stale ? (
               <button type="button" onClick={() => void load()}>
                 Reload
@@ -151,24 +144,20 @@ export function Seo({
           }
         >
           {error}
-        </Note>
+        </Notice>
       )}
-      {saved && (
-        <Note tone="g" role="status">
-          {saved}
-        </Note>
-      )}
+      {saved && <Notice kind="success">{saved}</Notice>}
       <OfflineNote online={online} needs="Changing the SEO setup" />
       {st.generator === "" && (
-        <Note>
+        <Notice kind="info">
           The app doesn't recognise this site's generator, so it can't tell how the site makes
           these.
-        </Note>
+        </Notice>
       )}
 
-      <Sec
+      <Section
         title="Search and sharing"
-        desc="Files and tags that help search engines and link previews."
+        description="Files and tags that help search engines and link previews."
       >
         <div className="ss-seo3">
           {part(
@@ -241,20 +230,20 @@ export function Seo({
             ),
           )}
         </div>
-      </Sec>
+      </Section>
 
-      <Sec title="SEO fields" desc="Collections without the fields sharing tags read.">
+      <Section title="SEO fields" description="Collections without the fields sharing tags read.">
         <Card>
           {st.recommended.length === 0 ? (
-            <Row>
+            <Field>
               <span className="pr-muted">
                 The app doesn't know which fields this site's tags read.
               </span>
-            </Row>
+            </Field>
           ) : (
             <>
-              <Row
-                sub={
+              <Field
+                help={
                   <>
                     Sharing tags read{" "}
                     {st.recommended
@@ -265,16 +254,16 @@ export function Seo({
                 }
               >
                 <b>Fields for sharing</b>
-              </Row>
+              </Field>
               {st.fields.length === 0 && (
-                <Row action={<Chip tone="g">Done</Chip>}>
+                <Field action={<Badge state="published">Done</Badge>}>
                   <span className="pr-muted">Every collection has them.</span>
-                </Row>
+                </Field>
               )}
               {st.fields.map((f) => (
-                <Row
+                <Field
                   key={f.collection}
-                  sub={`No ${f.missing.map((m) => m.name).join(" or ")} field`}
+                  help={`No ${f.missing.map((m) => m.name).join(" or ")} field`}
                   action={
                     <button
                       type="button"
@@ -286,12 +275,12 @@ export function Seo({
                   }
                 >
                   <b>{f.collection}</b>
-                </Row>
+                </Field>
               ))}
             </>
           )}
         </Card>
-      </Sec>
+      </Section>
     </>
   );
 }

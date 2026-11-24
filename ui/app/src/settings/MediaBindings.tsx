@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Badge, Card, Field, Notice, Section, toast } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import {
   errorText,
@@ -8,7 +8,6 @@ import {
   type StorageIdentity,
 } from "@pressroom/bridge";
 import { StorageForm } from "./StorageForm";
-import { Card, Chip, Note, Row, Sec } from "./ss";
 import { Skeleton } from "../loading";
 
 /** Settings > Media: which storage account each of the site's S3 media targets uses, on this device. */
@@ -52,30 +51,26 @@ export function MediaBindings({
 
   return (
     <>
-      {error && (
-        <Note tone="r" role="alert">
-          {error}
-        </Note>
-      )}
-      <Sec
+      {error && <Notice kind="error">{error}</Notice>}
+      <Section
         title="Storage for media targets"
-        desc="Which storage account each S3 target in the site's config uses. Chosen on this device."
+        description="Which storage account each S3 target in the site's config uses. Chosen on this device."
       >
         <Card>
           {targets === null && (
-            <Row>
+            <Field>
               <Skeleton w="40%" h={11} />
-            </Row>
+            </Field>
           )}
           {targets?.length === 0 && (
-            <Row>
+            <Field>
               <span className="pr-muted">This site's config names no media folder.</span>
-            </Row>
+            </Field>
           )}
           {targets?.map((t) => (
             <div key={t.name}>
-              <Row
-                sub={
+              <Field
+                help={
                   t.storage === "repo" ? (
                     <>
                       Repository folder <span className="ss-mono">{t.input}</span>
@@ -116,9 +111,9 @@ export function MediaBindings({
                   )
                 }
               >
-                <b>{t.name}</b> {t.default && <Chip tone="b">Default</Chip>}{" "}
-                {t.storage === "repo" && t.inferred && <Chip tone="a">Guessed</Chip>}
-              </Row>
+                <b>{t.name}</b> {t.default && <Badge state="draft">Default</Badge>}{" "}
+                {t.storage === "repo" && t.inferred && <Badge state="warn">Guessed</Badge>}
+              </Field>
               {adding === t.name && (
                 <div className="ss-inline-form">
                   <StorageForm
@@ -135,7 +130,7 @@ export function MediaBindings({
             </div>
           ))}
         </Card>
-      </Sec>
+      </Section>
     </>
   );
 }

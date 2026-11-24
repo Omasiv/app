@@ -1,4 +1,4 @@
-import { toast } from "@pressroom/components";
+import { Card, Section, toast } from "@pressroom/components";
 import { useState } from "react";
 import {
   errorText,
@@ -6,7 +6,6 @@ import {
   type SaveHistory as Mode,
   type SiteSummary,
 } from "@pressroom/bridge";
-import { Card, Sec } from "./ss";
 
 const HISTORY: { id: Mode; label: string; description: string }[] = [
   {
@@ -50,9 +49,9 @@ export function SaveHistory({
     }
   };
   return (
-    <Sec
+    <Section
       title="How saves are kept"
-      desc={`For ${site.name}, on this device. Saves already sent are never rewritten.`}
+      description={`For ${site.name}, on this device. Saves already sent are never rewritten.`}
     >
       <Card>
         <fieldset
@@ -80,6 +79,6 @@ export function SaveHistory({
           )}
         </fieldset>
       </Card>
-    </Sec>
+    </Section>
   );
 }

@@ -13,6 +13,7 @@ const Frame = styled(View, {
   variants: {
     kind: {
       info: { backgroundColor: "$panel", borderWidth: 1, borderColor: "$hair" },
+      success: { backgroundColor: "$greenBg" },
       warn: { backgroundColor: "$amberBg" },
       error: { backgroundColor: "$redBg" },
     },
@@ -33,13 +34,19 @@ const Body = styled(Text, {
   flex: 1,
   minWidth: 200,
   variants: {
-    kind: { info: { color: "$muted" }, warn: { color: "$amber" }, error: { color: "$red" } },
+    kind: {
+      info: { color: "$muted" },
+      success: { color: "$green" },
+      warn: { color: "$amber" },
+      error: { color: "$red" },
+    },
   } as const,
 });
 
 export interface NoticeProps {
-  kind: "info" | "warn" | "error";
-  title: string;
+  kind: "info" | "success" | "warn" | "error";
+  /** A bold lead-in; leave it out for a one-line message. */
+  title?: string;
   children?: ReactNode;
   /** Buttons after the message; they wrap below it when the notice is narrow. */
   actions?: ReactNode;
@@ -50,10 +57,12 @@ export function Notice({ kind, title, children, actions }: NoticeProps) {
   return (
     <Frame kind={kind} role={kind === "error" ? "alert" : "status"}>
       <Body kind={kind}>
-        <Text fontWeight="600" color={kind === "info" ? "$text" : undefined}>
-          {title}
-        </Text>
-        {children != null && <> {children}</>}
+        {title != null && (
+          <Text fontWeight="600" color={kind === "info" ? "$text" : undefined}>
+            {title}
+          </Text>
+        )}
+        {children != null && (title != null ? <> {children}</> : children)}
       </Body>
       {actions != null && <Actions>{actions}</Actions>}
     </Frame>

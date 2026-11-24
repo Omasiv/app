@@ -13,7 +13,7 @@ import { Feed } from "./Feed";
 import type { SyncCadenceId } from "../sync/cadence";
 import { SETTINGS_TABS, type SettingsTab } from "./settingsTabs";
 import { TabStrip } from "../shell/TabStrip";
-import { SaveContext, type SaveState } from "./ss";
+import { SaveContext, type SaveState } from "./headerSave";
 import { Busy } from "../loading";
 export { SETTINGS_TABS, settingsLabel, isAccountTab } from "./settingsTabs";
 export type { SettingsTab } from "./settingsTabs";

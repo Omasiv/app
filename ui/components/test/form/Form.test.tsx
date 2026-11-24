@@ -105,10 +105,30 @@ describe("Segmented", () => {
     );
     expect(screen.getByRole("radiogroup", { name: "How saves are kept" })).toBeTruthy();
     expect(
-      (screen.getByRole("radio", { name: "Keep every save" }) as HTMLInputElement).checked,
-    ).toBe(true);
+      screen.getByRole("radio", { name: "Keep every save" }).getAttribute("aria-checked"),
+    ).toBe("true");
     await userEvent.click(screen.getByRole("radio", { name: "One commit per sync" }));
     expect(onChange).toHaveBeenCalledWith("squash");
+  });
+});
+
+describe("Segmented compact", () => {
+  it("is a row of radio buttons", async () => {
+    const onChange = vi.fn();
+    renderThemed(
+      <Segmented
+        compact
+        label="Theme"
+        value="light"
+        onChange={onChange}
+        options={[
+          { value: "light", label: "Light" },
+          { value: "dark", label: "Dark" },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(onChange).toHaveBeenCalledWith("dark");
   });
 });
 
