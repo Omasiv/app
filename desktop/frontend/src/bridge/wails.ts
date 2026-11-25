@@ -291,6 +291,17 @@ const toFeedItem = (x: BoundFeedItem): FeedItem => ({
   read: x.read,
   words: x.words ?? 0,
   points: x.points ?? 0,
+  ...(x.enclosure
+    ? {
+        enclosure: {
+          url: x.enclosure.url,
+          type: x.enclosure.type,
+          bytes: x.enclosure.bytes ?? 0,
+          seconds: x.enclosure.seconds ?? 0,
+          image: x.enclosure.image ?? "",
+        },
+      }
+    : {}),
 });
 const isZeroTime = (t: unknown) => !t || String(t).startsWith("0001-");
 

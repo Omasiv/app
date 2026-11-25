@@ -129,6 +129,20 @@ func TestFetchFeedSetsIdsAndUsesValidators(t *testing.T) {
 	}
 }
 
+func TestFetchFeedReadsAgainWhenTheParserChanged(t *testing.T) {
+	srv, _ := site(t)
+	f := &Fetcher{Client: srv.Client()}
+	s := NewSource(KindFeed, srv.URL+"/feed.xml", "")
+	// Validators saved by an older parser (Parser 0) must not be answered "not modified".
+	res, err := f.Fetch(context.Background(), s, Validators{ETag: `"v1"`})
+	if err != nil || res.NotModified || len(res.Items) != 2 {
+		t.Fatalf("result = %+v, %v", res, err)
+	}
+	if res.Validators.Parser != ParserVersion {
+		t.Errorf("parser = %d, want %d", res.Validators.Parser, ParserVersion)
+	}
+}
+
 func TestFetchFeedErrors(t *testing.T) {
 	srv, _ := site(t)
 	f := &Fetcher{Client: srv.Client()}

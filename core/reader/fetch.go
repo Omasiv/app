@@ -39,7 +39,14 @@ type Fetcher struct {
 type Validators struct {
 	ETag         string `json:"etag,omitempty"`
 	LastModified string `json:"lastModified,omitempty"`
+	// Parser is the ParserVersion that read the stored posts. When the parser learns to read more
+	// (a feed's media description, say), older validators are dropped so the feed is read again
+	// rather than answered "not modified".
+	Parser int `json:"parser,omitempty"`
 }
+
+// ParserVersion goes up whenever ParseFeed gains something that changes the posts it returns.
+const ParserVersion = 3
 
 // Result is one fetch.
 type Result struct {
@@ -128,6 +135,9 @@ func readBody(resp *http.Response) ([]byte, error) {
 }
 
 func (f *Fetcher) feed(ctx context.Context, s Source, v Validators) (Result, error) {
+	if v.Parser != ParserVersion {
+		v = Validators{}
+	}
 	resp, err := f.get(
 		ctx,
 		s.URL,
@@ -157,6 +167,7 @@ func (f *Fetcher) feed(ctx context.Context, s Source, v Validators) (Result, err
 		Validators: Validators{
 			ETag:         resp.Header.Get("ETag"),
 			LastModified: resp.Header.Get("Last-Modified"),
+			Parser:       ParserVersion,
 		},
 	}, nil
 }

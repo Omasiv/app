@@ -8,7 +8,9 @@ import (
 	"html"
 	"io"
 	"net/url"
+	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -64,8 +66,32 @@ type rssDoc struct {
 		Title string    `xml:"title"`
 		Link  string    `xml:"link"`
 		Items []rssItem `xml:"item"`
+		// The show's cover art, for episodes with none of their own: <image><url> and
+		// <itunes:image href> both land here (they share a local name).
+		Images []rssImage `xml:"image"`
 	} `xml:"channel"`
 	Items []rssItem `xml:"item"` // RSS 1.0 puts items beside the channel
+}
+
+// rssImage is a <image><url>…</url></image> or an <itunes:image href="…"/>.
+type rssImage struct {
+	URL  string `xml:"url"`
+	Href string `xml:"href,attr"`
+}
+
+// firstImage prefers <itunes:image href> (podcast art is square and large) over <image><url>.
+func firstImage(images []rssImage) string {
+	for _, im := range images {
+		if v := strings.TrimSpace(im.Href); v != "" {
+			return v
+		}
+	}
+	for _, im := range images {
+		if v := strings.TrimSpace(im.URL); v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 type rssItem struct {
@@ -78,6 +104,14 @@ type rssItem struct {
 	Encoded     string `xml:"encoded"`
 	Creator     string `xml:"creator"`
 	Author      string `xml:"author"`
+	// A podcast episode's file, running time and cover art.
+	Enclosure struct {
+		URL    string `xml:"url,attr"`
+		Type   string `xml:"type,attr"`
+		Length string `xml:"length,attr"`
+	} `xml:"enclosure"`
+	Duration string     `xml:"duration"`
+	Images   []rssImage `xml:"image"`
 }
 
 func parseRSS(body []byte, base string) (Feed, error) {
@@ -100,6 +134,10 @@ func parseRSS(body []byte, base string) (Feed, error) {
 		}
 		body := firstNonEmpty(it.Encoded, it.Description)
 		fillBody(&item, body, it.Encoded != "" || looksHTML(it.Description), link, it.Description)
+		item.Enclosure = enclosureOf(
+			resolve(base, strings.TrimSpace(it.Enclosure.URL)), it.Enclosure.Type, it.Enclosure.Length,
+			it.Duration, firstNonEmpty(firstImage(it.Images), firstImage(d.Channel.Images)),
+		)
 		item.ID = firstNonEmpty(strings.TrimSpace(it.GUID), "")
 		f.Items = append(f.Items, item)
 	}
@@ -115,8 +153,10 @@ type atomDoc struct {
 }
 
 type atomLink struct {
-	Href string `xml:"href,attr"`
-	Rel  string `xml:"rel,attr"`
+	Href   string `xml:"href,attr"`
+	Rel    string `xml:"rel,attr"`
+	Type   string `xml:"type,attr"`
+	Length string `xml:"length,attr"`
 }
 
 type atomText struct {
@@ -133,6 +173,14 @@ type atomEntry struct {
 	Summary   atomText   `xml:"summary"`
 	Content   atomText   `xml:"content"`
 	Author    string     `xml:"author>name"`
+	// Media RSS, which YouTube's channel feeds use instead of a summary: the video's description
+	// and thumbnail sit in <media:group>.
+	Media struct {
+		Description string `xml:"description"`
+		Thumbnail   struct {
+			URL string `xml:"url,attr"`
+		} `xml:"thumbnail"`
+	} `xml:"group"`
 }
 
 func (t atomText) value() (string, bool) {
@@ -188,6 +236,15 @@ func parseAtom(body []byte, base string) (Feed, error) {
 		} else {
 			fillBody(&item, summary, summaryHTML, link, summary)
 		}
+		for _, l := range e.Links {
+			if l.Rel == "enclosure" {
+				item.Enclosure = enclosureOf(resolve(base, strings.TrimSpace(l.Href)), l.Type, l.Length, "", "")
+				break
+			}
+		}
+		if item.Content == "" {
+			mediaBody(&item, e.Media.Thumbnail.URL, e.Media.Description)
+		}
 		f.Items = append(f.Items, item)
 	}
 	return f, nil
@@ -213,6 +270,13 @@ type jsonFeed struct {
 		Authors []struct {
 			Name string `json:"name"`
 		} `json:"authors"`
+		Image       string `json:"image"`
+		Attachments []struct {
+			URL      string  `json:"url"`
+			MimeType string  `json:"mime_type"`
+			Size     int64   `json:"size_in_bytes"`
+			Duration float64 `json:"duration_in_seconds"`
+		} `json:"attachments"`
 	} `json:"items"`
 }
 
@@ -243,6 +307,14 @@ func parseJSONFeed(body []byte, base string) (Feed, error) {
 		if item.Summary == "" {
 			item.Summary = clean(it.Summary)
 		}
+		for _, a := range it.Attachments {
+			e := enclosureOf(resolve(base, a.URL), a.MimeType, strconv.FormatInt(a.Size, 10), "", it.Image)
+			if e != nil {
+				e.Seconds = int(a.Duration)
+				item.Enclosure = e
+				break
+			}
+		}
 		f.Items = append(f.Items, item)
 	}
 	return f, nil
@@ -271,6 +343,97 @@ func fillBody(it *Item, body string, isHTML bool, base, summary string) {
 		s = body
 	}
 	it.Summary = snippet(s, 280)
+}
+
+// enclosureOf is a post's attached media, or nil when there is none or it is not audio or video.
+// The type is the feed's own; when it is missing the file name's extension decides.
+func enclosureOf(rawURL, mime, length, duration, image string) *Enclosure {
+	rawURL = strings.TrimSpace(rawURL)
+	if rawURL == "" {
+		return nil
+	}
+	mime = strings.ToLower(strings.TrimSpace(strings.SplitN(mime, ";", 2)[0]))
+	if mime == "" || mime == "application/octet-stream" {
+		mime = mimeByExtension(rawURL)
+	}
+	if !strings.HasPrefix(mime, "audio/") && !strings.HasPrefix(mime, "video/") {
+		return nil
+	}
+	n, _ := strconv.ParseInt(strings.TrimSpace(length), 10, 64)
+	return &Enclosure{
+		URL: rawURL, Type: mime, Bytes: max(n, 0), Seconds: parseDuration(duration),
+		Image: strings.TrimSpace(image),
+	}
+}
+
+func mimeByExtension(rawURL string) string {
+	name := rawURL
+	if u, err := url.Parse(rawURL); err == nil {
+		name = u.Path
+	}
+	switch strings.ToLower(path.Ext(name)) {
+	case ".mp3":
+		return "audio/mpeg"
+	case ".m4a", ".aac":
+		return "audio/mp4"
+	case ".ogg", ".oga", ".opus":
+		return "audio/ogg"
+	case ".wav":
+		return "audio/wav"
+	case ".mp4", ".m4v":
+		return "video/mp4"
+	case ".webm":
+		return "video/webm"
+	}
+	return ""
+}
+
+// parseDuration reads itunes:duration: seconds ("1830"), "MM:SS" or "HH:MM:SS". 0 = unknown.
+func parseDuration(s string) int {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0
+	}
+	total := 0
+	for _, part := range strings.Split(s, ":") {
+		n, err := strconv.ParseFloat(strings.TrimSpace(part), 64)
+		if err != nil || n < 0 {
+			return 0
+		}
+		total = total*60 + int(n)
+	}
+	return total
+}
+
+// mediaBody gives a video post (YouTube's feeds have no body) something to read: its thumbnail
+// linking to the video, the description, and a link to watch it. Nothing plays by itself.
+func mediaBody(it *Item, thumb, desc string) {
+	thumb, desc = strings.TrimSpace(thumb), strings.TrimSpace(desc)
+	if thumb == "" && desc == "" {
+		return
+	}
+	var b strings.Builder
+	if thumb != "" && it.URL != "" {
+		b.WriteString("[![" + strings.NewReplacer("[", "", "]", "").Replace(it.Title) + "](" + thumb + ")](" + it.URL + ")\n\n")
+	}
+	if desc != "" {
+		// Descriptions are plain text with single line breaks; keep each line as its own paragraph.
+		b.WriteString(strings.Join(strings.Split(strings.ReplaceAll(desc, "\r\n", "\n"), "\n"), "\n\n") + "\n\n")
+	}
+	if it.URL != "" {
+		b.WriteString("[Watch on " + hostOf(it.URL) + "](" + it.URL + ")")
+	}
+	it.Content = strings.TrimSpace(b.String())
+	if it.Summary == "" || it.Summary == it.Title {
+		it.Summary = snippet(desc, 280)
+	}
+}
+
+func hostOf(u string) string {
+	if p, err := url.Parse(u); err == nil && p.Host != "" {
+		return strings.TrimPrefix(p.Host, "www.")
+	}
+	return u
 }
 
 var tagRE = regexp.MustCompile(`<[^>]*>`)

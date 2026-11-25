@@ -57,6 +57,22 @@ type Item struct {
 	// Summary is plain text; Content is Markdown. Either may be empty.
 	Summary string `json:"summary,omitempty"`
 	Content string `json:"content,omitempty"`
+	// Enclosure is the audio or video file a podcast or media feed attaches to the post.
+	Enclosure *Enclosure `json:"enclosure,omitempty"`
+}
+
+// Enclosure is a post's attached audio or video file. Nothing is downloaded by the core: the app
+// plays it from its address when asked.
+type Enclosure struct {
+	URL string `json:"url"`
+	// Type is the media type, "audio/mpeg" or "video/mp4"; always audio/* or video/*.
+	Type string `json:"type"`
+	// Bytes is the file size when the feed says (0 = unknown).
+	Bytes int64 `json:"bytes,omitempty"`
+	// Seconds is the running time when the feed says (0 = unknown).
+	Seconds int `json:"seconds,omitempty"`
+	// Image is the episode's or show's cover art ("" = none).
+	Image string `json:"image,omitempty"`
 }
 
 // SourceID is the id of a subscription: a hash of its kind and address, so every device agrees.

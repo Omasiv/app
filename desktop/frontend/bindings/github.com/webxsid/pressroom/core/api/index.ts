@@ -89,6 +89,7 @@ export {
     FediverseSiteStatus,
     FeedCandidate,
     FeedEdit,
+    FeedEnclosure,
     FeedItem,
     FeedItemDetail,
     FeedItemQuery,

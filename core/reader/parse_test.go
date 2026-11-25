@@ -104,3 +104,88 @@ func TestParseFeedRejectsOtherDocuments(t *testing.T) {
 		}
 	}
 }
+
+const youtubeFixture = `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+<title>Apple</title><link rel="alternate" href="https://www.youtube.com/channel/UC1"/>
+<entry><id>yt:video:abc</id><yt:videoId>abc</yt:videoId><title>The making of the film</title>
+<link rel="alternate" href="https://www.youtube.com/watch?v=abc"/><author><name>Apple</name></author>
+<published>2026-11-19T15:00:00+00:00</published>
+<media:group><media:title>The making of the film</media:title><media:thumbnail url="https://i.ytimg.com/vi/abc/hqdefault.jpg" width="480" height="360"/>
+<media:description>Behind the scenes.
+More at apple.com</media:description></media:group></entry>
+</feed>`
+
+func TestParseAtomVideoFeed(t *testing.T) {
+	f, err := ParseFeed([]byte(youtubeFixture), "https://www.youtube.com/feeds/videos.xml?channel_id=UC1")
+	if err != nil || len(f.Items) != 1 {
+		t.Fatalf("feed = %+v, err = %v", f, err)
+	}
+	it := f.Items[0]
+	for _, want := range []string{
+		"[![The making of the film](https://i.ytimg.com/vi/abc/hqdefault.jpg)](https://www.youtube.com/watch?v=abc)",
+		"Behind the scenes.\n\nMore at apple.com",
+		"[Watch on youtube.com](https://www.youtube.com/watch?v=abc)",
+	} {
+		if !strings.Contains(it.Content, want) {
+			t.Errorf("content missing %q in %q", want, it.Content)
+		}
+	}
+	if it.Summary != "Behind the scenes. More at apple.com" {
+		t.Errorf("summary = %q", it.Summary)
+	}
+}
+
+const podcastFixture = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+<channel><title>The Show</title><link>https://show.example/</link>
+<image><url>https://show.example/cover.jpg</url><title>The Show</title></image>
+<itunes:image href="https://show.example/cover-3000.jpg"/>
+<item><title>Episode 7</title><link>https://show.example/7</link><guid>ep7</guid>
+<description>Show notes for seven.</description>
+<enclosure url="https://cdn.example/ep7.mp3?x=1" length="48211200" type="audio/mpeg"/>
+<itunes:duration>01:02:03</itunes:duration>
+<itunes:image href="https://show.example/ep7.jpg"/></item>
+<item><title>Episode 6</title><link>https://show.example/6</link><guid>ep6</guid>
+<description>Older.</description>
+<enclosure url="/ep6.m4a" length="0" type=""/><itunes:duration>1830</itunes:duration></item>
+<item><title>A PDF</title><link>https://show.example/pdf</link><guid>pdf</guid>
+<enclosure url="https://show.example/a.pdf" length="10" type="application/pdf"/></item>
+</channel></rss>`
+
+func TestParsePodcastEnclosures(t *testing.T) {
+	f, err := ParseFeed([]byte(podcastFixture), "https://show.example/feed.xml")
+	if err != nil || len(f.Items) != 3 {
+		t.Fatalf("feed = %+v, err = %v", f, err)
+	}
+	a := f.Items[0].Enclosure
+	if a == nil || a.URL != "https://cdn.example/ep7.mp3?x=1" || a.Type != "audio/mpeg" ||
+		a.Bytes != 48211200 || a.Seconds != 3723 || a.Image != "https://show.example/ep7.jpg" {
+		t.Errorf("episode 7 = %+v", a)
+	}
+	b := f.Items[1].Enclosure
+	if b == nil || b.URL != "https://show.example/ep6.m4a" || b.Type != "audio/mp4" ||
+		b.Seconds != 1830 || b.Image != "https://show.example/cover-3000.jpg" {
+		t.Errorf("episode 6 = %+v", b)
+	}
+	if f.Items[2].Enclosure != nil {
+		t.Errorf("a PDF is not playable: %+v", f.Items[2].Enclosure)
+	}
+}
+
+func TestParseAtomAndJSONEnclosures(t *testing.T) {
+	atom := `<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><entry><id>1</id><title>V</title>
+<link rel="alternate" href="https://pt.example/w/1"/>
+<link rel="enclosure" type="video/mp4" href="https://pt.example/1.mp4" length="99"/></entry></feed>`
+	f, err := ParseFeed([]byte(atom), "https://pt.example/feed")
+	if err != nil || len(f.Items) != 1 || f.Items[0].Enclosure == nil ||
+		f.Items[0].Enclosure.Type != "video/mp4" || f.Items[0].URL != "https://pt.example/w/1" {
+		t.Fatalf("atom = %+v, %v", f, err)
+	}
+	j := `{"version":"https://jsonfeed.org/version/1.1","title":"P","items":[{"id":"1","title":"E",
+"url":"https://p.example/1","attachments":[{"url":"https://p.example/1.mp3","mime_type":"audio/mpeg","duration_in_seconds":90}]}]}`
+	g, err := ParseFeed([]byte(j), "https://p.example/feed.json")
+	if err != nil || len(g.Items) != 1 || g.Items[0].Enclosure == nil || g.Items[0].Enclosure.Seconds != 90 {
+		t.Fatalf("json = %+v, %v", g, err)
+	}
+}

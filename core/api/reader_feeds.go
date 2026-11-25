@@ -66,6 +66,21 @@ type FeedItem struct {
 	Words int `json:"words"`
 	// Points is a Hacker News story's score; 0 = not one, or none given.
 	Points int `json:"points"`
+	// Enclosure is the audio or video file the post carries (a podcast episode); nil = none.
+	Enclosure *FeedEnclosure `json:"enclosure"`
+}
+
+// FeedEnclosure is a post's playable file. The app plays it from its address; nothing is saved.
+type FeedEnclosure struct {
+	URL string `json:"url"`
+	// Type is "audio/mpeg", "video/mp4" and so on; always audio/* or video/*.
+	Type string `json:"type"`
+	// Bytes is the file size when the feed says it; 0 = unknown.
+	Bytes int64 `json:"bytes"`
+	// Seconds is the running time when the feed says it; 0 = unknown.
+	Seconds int `json:"seconds"`
+	// Image is the cover art; "" = none.
+	Image string `json:"image"`
 }
 
 // FeedItemDetail is a post with its body as Markdown.
@@ -506,6 +521,9 @@ func feedItem(src reader.Source, it reader.Item, read bool) FeedItem {
 	}
 	if p, ok := hnPoints(it); ok {
 		out.Points = p
+	}
+	if e := it.Enclosure; e != nil {
+		out.Enclosure = &FeedEnclosure{URL: e.URL, Type: e.Type, Bytes: e.Bytes, Seconds: e.Seconds, Image: e.Image}
 	}
 	return out
 }
