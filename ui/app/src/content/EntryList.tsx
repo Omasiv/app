@@ -1,4 +1,4 @@
-import { Badge, Button, Notice, Tooltip } from "@pressroom/components";
+import { Badge, Button, Notice, Select, Tooltip } from "@pressroom/components";
 import { fileName } from "./list/fileName";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "../shell/PageHeader";
@@ -260,20 +260,18 @@ export function EntryList({
               onOpen={() => setOutboxOpen(true)}
             />
             <ViewToggle value={view} onChange={changeView} />
-            <label className="pr-sort-icon" title="Sort">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
-              </svg>
-              <select
-                aria-label="Sort by"
-                value={sort}
-                onChange={(e) => change(filters, e.target.value as SortKey)}
-              >
-                <option value="date">Sort: Date</option>
-                <option value="title">Sort: Title</option>
-                <option value="state">Sort: State</option>
-              </select>
-            </label>
+            <Select
+              bare
+              size="small"
+              label="Sort by"
+              value={sort}
+              onChange={(v) => change(filters, v as SortKey)}
+              options={[
+                { value: "date", label: "Sort: Date" },
+                { value: "title", label: "Sort: Title" },
+                { value: "state", label: "Sort: State" },
+              ]}
+            />
             <Button
               variant="primary"
               onPress={onNew}

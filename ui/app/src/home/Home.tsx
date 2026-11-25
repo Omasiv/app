@@ -151,15 +151,17 @@ export function Home({ bridge, generation = 0, onOpenSite, onOpenActivity, onAdd
       />
       {error && <Notice kind="error">{error}</Notice>}
       {stats && stats.length === 0 && !job ? (
-        <section className="hm-none">
-          <h2>No sites yet</h2>
+        <section className="pr-start" aria-labelledby="pr-start-title">
+          <h2 id="pr-start-title">No sites yet</h2>
           <p>
             A site is a git repository of Markdown files. Add one you already have, or start a new
             one. Library and Reader work without a site.
           </p>
-          <Button variant="primary" onPress={onAddSite}>
-            Add a site
-          </Button>
+          <div>
+            <Button variant="primary" onPress={onAddSite}>
+              Add a site
+            </Button>
+          </div>
         </section>
       ) : (
         <>

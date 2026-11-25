@@ -1,4 +1,13 @@
-import { Button, Chip, IconButton, Menu, Notice, Segmented, toast } from "@pressroom/components";
+import {
+  Button,
+  Chip,
+  IconButton,
+  Menu,
+  Notice,
+  Segmented,
+  Select,
+  toast,
+} from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   errorText,
@@ -492,17 +501,14 @@ export function MediaLibrary({
             </Chip>
             <label className="md-sort">
               <span>Sort</span>
-              <select
-                aria-label="Sort by"
+              <Select
+                bare
+                size="small"
+                label="Sort by"
                 value={sort}
-                onChange={(e) => setSort(e.target.value as SortKey)}
-              >
-                {SORTS.map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setSort(v as SortKey)}
+                options={SORTS.map(([k, label]) => ({ value: k, label }))}
+              />
               <IconButton
                 label={
                   desc
@@ -534,21 +540,18 @@ export function MediaLibrary({
           </div>
           <div className={`md-body${selected ? " has-panel" : ""}`}>
             {shown.length === 0 ? (
-              <div className="md-drop">
-                <div className="md-emark">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="16" rx="2" />
-                    <circle cx="9" cy="10" r="2" />
-                    <path d="M21 17l-5-5-9 8" />
-                  </svg>
-                </div>
-                <h2>{items.length === 0 ? "No media yet" : "Nothing matches"}</h2>
-                <span>
+              <section className="pr-start" aria-labelledby="pr-start-title">
+                <h2 id="pr-start-title">
+                  {items.length === 0 ? "No media yet" : "Nothing matches"}
+                </h2>
+                <p>
                   {items.length === 0
-                    ? "Add images or downloadable files here."
-                    : "Try another kind, or clear a filter."}
-                </span>
-              </div>
+                    ? "Add images or downloadable files here, or drop them on the window."
+                    : hideDot
+                      ? "Dotfiles are hidden. Turn off Hide dotfiles to see them, or try another kind."
+                      : "Try another kind, or clear a filter."}
+                </p>
+              </section>
             ) : view === "grid" ? (
               <ul className="md-grid" aria-label="Media">
                 {shown.map((item) => (

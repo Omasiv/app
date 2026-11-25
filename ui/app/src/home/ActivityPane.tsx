@@ -76,10 +76,10 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
           </p>
         )}
         {!loading && items.length === 0 && (
-          <div className="hm-empty">
-            <h2>No activity yet</h2>
+          <section className="pr-start" aria-labelledby="pr-start-title">
+            <h2 id="pr-start-title">No activity yet</h2>
             <p>Saves, publishes and syncs from every site show up here, newest first.</p>
-          </div>
+          </section>
         )}
         {!loading && items.length > 0 && grouped.length === 0 && (
           <p className="hm-muted hm-clear">Nothing matches these filters.</p>

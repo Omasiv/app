@@ -897,25 +897,24 @@ export function ReaderScreen({
       {header}
       {banner}
       {empty ? (
-        <section className="ctl-panel rd-center">
-          <div className="rd-emark">
-            <Icon name={all ? "mail" : "check"} />
-          </div>
-          <h2>{all ? "No posts yet" : "All caught up"}</h2>
+        <section className="pr-start" aria-labelledby="pr-start-title">
+          <h2 id="pr-start-title">{all ? "No posts yet" : "All caught up"}</h2>
           <p>
             {all
               ? `You follow ${sources.length} feed${sources.length === 1 ? "" : "s"}, but they have not published anything we can show. New posts appear here when they arrive.`
               : `Nothing unread across ${sources.length} feed${sources.length === 1 ? "" : "s"}.`}
           </p>
-          {all ? (
-            <Button disabled={busy} onPress={() => void refresh()}>
-              Refresh
-            </Button>
-          ) : (
-            <Button variant="primary" onPress={() => onView(true)}>
-              Show all posts
-            </Button>
-          )}
+          <div>
+            {all ? (
+              <Button disabled={busy} onPress={() => void refresh()}>
+                Refresh
+              </Button>
+            ) : (
+              <Button variant="primary" onPress={() => onView(true)}>
+                Show all posts
+              </Button>
+            )}
+          </div>
         </section>
       ) : (
         <div className={`rd-panes${reading ? " rd-reading" : ""}`}>
@@ -1378,9 +1377,6 @@ export function ReaderScreen({
             ) : (
               items !== null && (
                 <div className="rd-center rd-empty">
-                  <span className="rd-empty-ic" aria-hidden="true">
-                    <Icon name="text" />
-                  </span>
                   <h2>{items.length ? "Choose a post" : "Nothing here yet"}</h2>
                   <p>
                     {items.length ? (

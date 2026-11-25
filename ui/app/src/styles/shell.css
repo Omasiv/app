@@ -345,12 +345,10 @@ textarea::placeholder {
   font-variant-numeric: tabular-nums;
 }
 
+/* A quiet line inside a list or pane (no box): "No terms yet". */
 .pr-empty {
-  padding: var(--space-5);
-  text-align: center;
+  padding: var(--space-4) 0;
   color: var(--color-muted);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-2);
 }
 
 .pr-entry {

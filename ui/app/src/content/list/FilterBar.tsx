@@ -1,4 +1,4 @@
-import { Button, Chip, IconButton } from "@pressroom/components";
+import { Button, Chip, IconButton, Select } from "@pressroom/components";
 import { useMemo, useState } from "react";
 import type { Collection, EntrySummary } from "@pressroom/bridge";
 import { fieldValues, type EntryState, type Filters } from "./query";
@@ -146,37 +146,33 @@ export function FilterBar({ collection, rows, filters, onFilters }: FilterBarPro
           )}
           {open === "field" && (
             <>
-              <select
-                className="pr-fp"
-                aria-label="Filter field"
+              <Select
+                bare
+                size="small"
+                label="Filter field"
                 value={field}
-                onChange={(e) => {
-                  setField(e.target.value);
+                onChange={(v) => {
+                  setField(v);
                   setValue("");
                 }}
-              >
-                <option value="">Field</option>
-                {fields.map((f) => (
-                  <option key={f.name} value={f.name}>
-                    {f.label || f.name}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: "Field" },
+                  ...fields.map((f) => ({ value: f.name, label: f.label || f.name })),
+                ]}
+              />
               {field && (
                 <>
-                  <select
-                    className="pr-fp"
-                    aria-label="Filter value"
+                  <Select
+                    bare
+                    size="small"
+                    label="Filter value"
                     value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                  >
-                    <option value="">Value</option>
-                    {values.map((v) => (
-                      <option key={v} value={v}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setValue}
+                    options={[
+                      { value: "", label: "Value" },
+                      ...values.map((v) => ({ value: v, label: v })),
+                    ]}
+                  />
                   <Button
                     size="small"
                     variant="primary"

@@ -6,7 +6,7 @@ import {
   type Field,
   type TermList,
 } from "@pressroom/bridge";
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice, Select } from "@pressroom/components";
 import { PageHeader } from "../shell/PageHeader";
 import { TermTable } from "./TermTable";
 import { MergeDialog } from "./MergeDialog";
@@ -117,10 +117,13 @@ export function Taxonomies({
     return (
       <section aria-label="Taxonomies">
         <PageHeader title="Taxonomies" />
-        <p className="pr-empty">
-          No collection has a tags or category field yet. Add a list field in Settings &gt;
-          Collections.
-        </p>
+        <section className="pr-start" aria-labelledby="pr-start-title">
+          <h2 id="pr-start-title">No tags or categories yet</h2>
+          <p>
+            No collection has a tags or category field. Add a list field in Settings &gt;
+            Collections and its terms are managed here.
+          </p>
+        </section>
       </section>
     );
   }
@@ -147,43 +150,27 @@ export function Taxonomies({
           onChange={(e) => setSearch(e.target.value)}
         />
         {withTerms.length > 1 && (
-          <label className="pr-pick">
-            <span className="pr-pick-label">
-              Collection · <b>{collection.label || collection.name}</b> ▾
-            </span>
-            <select
-              aria-label="Collection"
-              value={collection.name}
-              onChange={(e) => {
-                setCollectionName(e.target.value);
-                setFieldName("");
-              }}
-            >
-              {withTerms.map((c) => (
-                <option key={c.name} value={c.name}>
-                  {c.label || c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            bare
+            size="small"
+            label="Collection"
+            value={collection.name}
+            onChange={(v) => {
+              setCollectionName(v);
+              setFieldName("");
+            }}
+            options={withTerms.map((c) => ({ value: c.name, label: c.label || c.name }))}
+          />
         )}
         {fields.length > 1 && (
-          <label className="pr-pick">
-            <span className="pr-pick-label">
-              Field · <b>{field.label || field.name}</b> ▾
-            </span>
-            <select
-              aria-label="Field"
-              value={field.name}
-              onChange={(e) => setFieldName(e.target.value)}
-            >
-              {fields.map((f) => (
-                <option key={f.name} value={f.name}>
-                  {f.label || f.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            bare
+            size="small"
+            label="Field"
+            value={field.name}
+            onChange={setFieldName}
+            options={fields.map((f) => ({ value: f.name, label: f.label || f.name }))}
+          />
         )}
       </div>
       {error && <Notice kind="error">{error}</Notice>}

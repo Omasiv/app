@@ -196,15 +196,10 @@ export function Deploys({ bridge, siteId, generation, onSettings, now = Date.now
         </section>
       )}
       {h?.linked && h.runs.length === 0 && (
-        <section className="dp-module dp-center">
-          <div className="dp-emark">
-            <svg viewBox="0 0 24 24" className="dp-ico" aria-hidden="true">
-              <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
-            </svg>
-          </div>
-          <h2>Nothing built yet</h2>
+        <section className="pr-start" aria-labelledby="pr-start-title">
+          <h2 id="pr-start-title">Nothing built yet</h2>
           <p>
-            {h.link?.project} is linked, but The host has no builds for it. Publish something, or
+            {h.link?.project} is linked, but the host has no builds for it. Publish something, or
             push to the main branch, and the build appears here.
           </p>
         </section>

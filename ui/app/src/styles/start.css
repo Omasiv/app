@@ -1,4 +1,4 @@
-/* A start page for an empty screen (Reader, Library): one left-aligned column, a main action, then ways in as rows. */
+/* A start page for an empty screen: a centred column, a heading and a line, then a main action or ways in as rows. */
 .pr-start {
   width: min(560px, 100%);
   margin: 0 auto;

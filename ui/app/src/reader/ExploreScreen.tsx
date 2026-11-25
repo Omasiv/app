@@ -220,16 +220,15 @@ function Collection({
     );
   if (error && !list) {
     return (
-      <div className="ex-center">
-        <div className="ex-emark" aria-hidden="true">
-          <Icon name="warn" />
+      <section className="pr-start" aria-labelledby="pr-start-title">
+        <h2 id="pr-start-title">This list can't be opened</h2>
+        <Notice kind="error">{error}</Notice>
+        <div>
+          <Button variant="primary" onPress={() => load(true)}>
+            Try again
+          </Button>
         </div>
-        <h2>This list can't be opened</h2>
-        <p role="alert">{error}</p>
-        <Button variant="primary" onPress={() => load(true)}>
-          Try again
-        </Button>
-      </div>
+      </section>
     );
   }
   if (!list) return <SkelRows n={6} tile trail label="Loading the list" />;
@@ -399,16 +398,22 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
         )}
         {notice && <Notice kind="info">{notice}</Notice>}
         {shown.length === 0 && (
-          <div className="ex-center">
-            <h2>{rows.length === 0 ? "Nothing here yet" : `No feeds match "${q}"`}</h2>
+          <section className="pr-start" aria-labelledby="pr-start-title">
+            <h2 id="pr-start-title">
+              {rows.length === 0 ? "Nothing here yet" : `No feeds match "${q}"`}
+            </h2>
             {rows.length > 0 && (
               <p>
                 Searched titles, addresses and categories in all {rows.length.toLocaleString()}{" "}
                 feeds. Try a shorter word, or paste the site's address into Add feed.
               </p>
             )}
-            {q && <Button onPress={() => setQ("")}>Clear search</Button>}
-          </div>
+            {q && (
+              <div>
+                <Button onPress={() => setQ("")}>Clear search</Button>
+              </div>
+            )}
+          </section>
         )}
         {shown.slice(0, limit).map((r) => (
           <div key={r.id} role="listitem" className={`ex-row${picked.has(r.id) ? " sel" : ""}`}>
