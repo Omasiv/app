@@ -564,3 +564,33 @@
 .cm-wikilink {
   color: var(--teal, var(--blue, var(--accent)));
 }
+
+/* CodeBlock: the same palette as fenced code in the editor. */
+.hl-kw {
+  color: var(--violet, #6a3db5);
+}
+.hl-str {
+  color: var(--green, #1b6e40);
+}
+.hl-num {
+  color: var(--amber, #7a5000);
+}
+.hl-com {
+  color: var(--faint);
+  font-style: italic;
+}
+.hl-fn {
+  color: var(--accent);
+}
+.hl-type {
+  color: var(--blue, var(--accent));
+}
+.hl-tag {
+  color: var(--red, #b42318);
+}
+.hl-prop {
+  color: var(--text);
+}
+.hl-punct {
+  color: var(--muted);
+}

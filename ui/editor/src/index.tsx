@@ -5,6 +5,7 @@ export { MarkdownEditor } from "./editor/MarkdownEditor";
 export type { MarkdownEditorProps, EditorCommand } from "./editor/MarkdownEditor";
 export type { ImageChoice, MediaPickerApi } from "./editor/images";
 export { Preview } from "./preview/Preview";
+export { CodeBlock } from "./code/CodeBlock";
 export { ReferencePicker } from "./references/ReferencePicker";
 export type { ReferencePickerProps } from "./references/ReferencePicker";
 export { formatLink, formatQuote } from "./references/references";

@@ -2,6 +2,7 @@ import {
   Button,
   Card,
   Checkbox,
+  Dialog,
   Field,
   Notice,
   Section,
@@ -10,6 +11,7 @@ import {
   TextField,
 } from "@pressroom/components";
 import { useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { CodeBlock } from "@pressroom/editor";
 import { SaveContext, useHeaderSave } from "./headerSave";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -59,17 +61,20 @@ function OwnFeed({ status }: { status: FeedStatus }) {
           </Field>
         )}
         {status.preview && (
-          <Field
-            action={
-              <Button variant="link" onPress={() => setShown(!shown)}>
-                {shown ? "Hide" : "Show"} {status.previewFile}
-              </Button>
-            }
-          >
-            {shown && <pre className="ss-pre">{status.preview}</pre>}
+          <Field action={<Button onPress={() => setShown(true)}>View {status.previewFile}</Button>}>
+            <span className="pr-muted">The code that makes the feed.</span>
           </Field>
         )}
       </Card>
+      <Dialog
+        open={shown}
+        onOpenChange={setShown}
+        title={status.previewFile ?? "Feed code"}
+        width={760}
+        actions={<Button onPress={() => setShown(false)}>Close</Button>}
+      >
+        <CodeBlock className="ss-pre" code={status.preview ?? ""} file={status.previewFile ?? ""} />
+      </Dialog>
     </div>
   );
 }

@@ -95,9 +95,10 @@ export function Dialog({
           padding={bare ? 0 : "4"}
           gap={bare ? 0 : "2"}
           overflow="hidden"
+          flexDirection="column"
           {...(full
             ? { width: "94vw", height: "94vh", maxWidth: "94vw" }
-            : { width, maxWidth: "90%" })}
+            : { width, maxWidth: "90%", maxHeight: "90vh" })}
         >
           <TDialog.Title
             fontFamily="body"
@@ -114,7 +115,14 @@ export function Dialog({
               {description}
             </TDialog.Description>
           )}
-          {children}
+          {full || bare ? (
+            children
+          ) : (
+            // Long content scrolls inside the dialog; the title and actions stay in view.
+            <View flexShrink={1} minHeight={0} overflow="scroll" data-dialog-body="">
+              {children}
+            </View>
+          )}
           {actions != null && (
             <View
               data-dialog-actions=""

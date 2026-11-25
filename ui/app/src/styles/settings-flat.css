@@ -421,3 +421,9 @@
   gap: 8px;
   min-width: 0;
 }
+
+/* Code shown in a dialog: the dialog's body scrolls; long lines scroll sideways. */
+[data-dialog-body] .ss-pre {
+  margin: 0;
+  overflow-x: auto;
+}
