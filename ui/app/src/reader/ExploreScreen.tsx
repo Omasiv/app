@@ -1,4 +1,4 @@
-import { ActionBar, Button, Notice, Segmented } from "@pressroom/components";
+import { ActionBar, Button, Divider, IconButton, Notice, Segmented } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   Bridge,
@@ -13,7 +13,7 @@ import { whenText } from "../library/badges";
 import { usePublishReaderSources } from "./sources";
 import { FeedTile } from "./FeedTile";
 import { Icon } from "./icons";
-import { Busy, SkelRows } from "../loading";
+import { SkelRows, Spinner } from "../loading";
 
 const SHOWN = 100;
 const FOLLOW_ALL_MAX = 200;
@@ -114,7 +114,7 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
             {groups.map(([group, list]) => (
               <div key={group} role="presentation">
                 <div className="ex-g" role="presentation">
-                  {group}
+                  <Divider title={group} />
                 </div>
                 {list.map((x) => (
                   <button
@@ -127,9 +127,6 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
                   >
                     <span className="ex-lt">
                       <b>{x.title}</b>
-                      <span className="ex-trio" aria-hidden="true">
-                        <FeedTile title={x.title} />
-                      </span>
                     </span>
                     {x.description && <span className="ex-ld">{x.description}</span>}
                   </button>
@@ -168,17 +165,17 @@ function Welcome({ sources, onSource }: { sources: ExploreSource[]; onSource(id:
         follow the feeds you like, and their new posts show up in Unread. Following is free to undo,
         and nothing is followed until you choose it.
       </p>
-      {picks.length > 0 && <div className="ex-hint">Three places people often start:</div>}
+      {picks.length > 0 && <Divider title="Three places people often start" />}
       <div className="ex-sugg">
         {picks.map((x) => (
           <div key={x.id} className="ex-sg">
-            <div className="ex-lt">
+            <span className="ex-sg-text">
               <b>{x.title}</b>
-            </div>
-            <span className="ex-ld">{x.description}</span>
-            <Button aria-label={`Open list ${x.title}`} onPress={() => onSource(x.id)}>
-              Open list
-            </Button>
+              <span className="ex-ld">{x.description}</span>
+            </span>
+            <IconButton label={`Open list ${x.title}`} onPress={() => onSource(x.id)}>
+              <Icon name="next" />
+            </IconButton>
           </div>
         ))}
       </div>
@@ -375,7 +372,8 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
             />
           )}
         </label>
-        {categories.length > 0 && (
+        {/* One category is the whole list: a switch between "All" and itself says nothing. */}
+        {categories.length > 1 && (
           <Segmented
             compact
             label="Category"
@@ -440,14 +438,13 @@ function Browse({ title, about, rows, bridge, what, loading, onFollowed }: Brows
                 Following
               </span>
             ) : (
-              <Button
-                icon={<Icon name="plus" />}
+              <IconButton
+                label={busy === r.id ? "Following…" : `Follow ${r.title}`}
                 disabled={!!busy}
-                aria-label={`Follow ${r.title}`}
                 onPress={() => void followOne(r)}
               >
-                <Busy busy={!!(busy === r.id)} busyLabel="Following…" label="Follow" />
-              </Button>
+                {busy === r.id ? <Spinner /> : <Icon name="plus" />}
+              </IconButton>
             )}
             {errors[r.id] && (
               <div className="ex-ferr" role="alert">
