@@ -7,6 +7,9 @@ import {
   Menu,
   Notice,
   RowButton,
+  Divider,
+  Cover,
+  Progress,
   toast,
   Segmented,
   ActionBar,
@@ -35,6 +38,11 @@ import { parseHN, type HNStory } from "./hn";
 import { HNDiscussion } from "./HNDiscussion";
 import { LIBRARY_CHANGED, libraryChanged } from "../library/changed";
 import { OriginalPage } from "./OriginalPage";
+import { EpisodeHeader, VideoAttachment, runtime } from "./AudioPlayer";
+import { FEED_READ, playTrack, seek, useAudioSession, type Track } from "./audioSession";
+import { loadSpot } from "./audioMemory";
+import { linkChapters, seekOf, upgradeImages } from "./episode";
+import { VideoEmbed, withoutVideoChrome, youtubeId } from "./VideoEmbed";
 import { QuoteSaver, type QuoteSaverHandle } from "./QuoteSaver";
 import { QuotesDrawer } from "./QuotesDrawer";
 import { ReadingMenu } from "./ReadingMenu";
@@ -85,6 +93,35 @@ const host = (u: string) => {
   }
 };
 
+/** The share of an episode listened to (0 to 1), from the playing one or the saved position. */
+function listened(x: FeedItem, audio: { track: Track | null; at: number; length: number }) {
+  const e = x.enclosure;
+  if (!e) return 0;
+  const length = audio.track?.url === e.url && audio.length > 0 ? audio.length : e.seconds;
+  const at = audio.track?.url === e.url ? audio.at : loadSpot(e.url);
+  return length > 0 ? Math.min(1, at / length) : 0;
+}
+
+const isVideoFile = (e: { type: string }) => e.type.startsWith("video/");
+
+/** What the player needs to know about a post's file, here and when the post is not open. */
+const trackOf = (d: FeedItemDetail): Track => ({
+  url: d.enclosure!.url,
+  title: d.title,
+  image: d.enclosure!.image,
+  seconds: d.enclosure!.seconds,
+  sourceId: d.sourceId,
+  itemId: d.id,
+  from: d.sourceTitle,
+});
+
+/** The post's text as the Reader shows it: video chrome out, chapter stamps linked, https pictures. */
+function noteSource(d: FeedItemDetail, video: boolean): string {
+  const md = d.content || d.summary;
+  const body = video ? withoutVideoChrome(md) : md;
+  return upgradeImages(d.enclosure && !isVideoFile(d.enclosure) ? linkChapters(body) : body);
+}
+
 /** Posts from the feeds you follow: a list and the open post. Account-wide, not per site. */
 export function ReaderScreen({
   bridge,
@@ -102,6 +139,7 @@ export function ReaderScreen({
   const [sources, setSources] = useState<Subscription[] | null>(null);
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [detail, setDetail] = useState<FeedItemDetail | null>(null);
+  const audio = useAudioSession();
   // The original web page shown in place of the article text, for the post it was opened on.
   const [webFor, setWebFor] = useState("");
   // Which page the web view shows: the post's own link, or one the post points to (an HN discussion).
@@ -180,6 +218,19 @@ export function ReaderScreen({
         .then(setItems, (e) => setError(errorText(e))),
     [bridge, source, folder, all],
   );
+  // An episode listened to is marked read by the app (in Frame); this screen follows.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const t = (e as CustomEvent<Track>).detail;
+      const same = (x: { id: string; sourceId: string }) =>
+        x.id === t.itemId && x.sourceId === t.sourceId;
+      setItems((cur) => cur?.map((x) => (same(x) ? { ...x, read: true } : x)) ?? cur);
+      setDetail((cur) => (cur && same(cur) ? { ...cur, read: true } : cur));
+      void loadSources();
+    };
+    window.addEventListener(FEED_READ, on);
+    return () => window.removeEventListener(FEED_READ, on);
+  }, [loadSources]);
   useEffect(() => void loadSources(), [loadSources, generation]);
   useEffect(() => void loadItems(), [loadItems, generation]);
   useEffect(
@@ -219,7 +270,7 @@ export function ReaderScreen({
       async (d) => {
         if (!live) return;
         setDetail(d);
-        if (!d.read && prefs.markRead === "open") {
+        if (!d.read && prefs.markRead === "open" && !d.enclosure) {
           await bridge.markFeedItem(d.sourceId, d.id, true).catch(() => {});
           if (!live) return;
           setDetail({ ...d, read: true });
@@ -395,7 +446,7 @@ export function ReaderScreen({
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = endRef.current;
-    if (prefs.markRead !== "end" || !el || !detail || detail.read) return;
+    if (prefs.markRead !== "end" || !el || !detail || detail.read || detail.enclosure) return;
     if (typeof IntersectionObserver === "undefined") return;
     const d = detail;
     const io = new IntersectionObserver(([e]) => {
@@ -681,6 +732,7 @@ export function ReaderScreen({
           sources={sources}
           onChanged={reload}
           onClose={() => setManaging(false)}
+          onAdd={() => setAdding(true)}
         />
       </section>
     );
@@ -691,7 +743,7 @@ export function ReaderScreen({
       <section aria-label="Reader" className="rd">
         {header}
         {banner}
-        <section className="ctl-panel rd-center">
+        <section className="ctl-panel rd-center rd-firstrun">
           <div className="rd-emark">
             <Icon name="rss" />
           </div>
@@ -701,14 +753,23 @@ export function ReaderScreen({
             follow is saved to your reader repository.
           </p>
           <AddFeed bridge={bridge} folders={[]} first onAdded={reload} />
-          <Button size="small" onPress={() => setManaging(true)}>
-            Import OPML…
-          </Button>
+          <div className="rd-firstlinks">
+            {onExplore && (
+              <Button variant="link" onPress={onExplore}>
+                Browse Explore
+              </Button>
+            )}
+            {onExplore && <span aria-hidden="true">·</span>}
+            <Button variant="link" onPress={() => setManaging(true)}>
+              Import OPML
+            </Button>
+          </div>
         </section>
       </section>
     );
   }
 
+  const videoId = detail ? youtubeId(detail.url) : "";
   const sub = detail ? sources.find((s) => s.id === detail.sourceId) : undefined;
   const feedErr = sub?.error ? sub : undefined;
   const empty = items !== null && items.length === 0;
@@ -733,7 +794,9 @@ export function ReaderScreen({
               Refresh
             </Button>
           ) : (
-            <Button onPress={() => onView(true)}>Show all items</Button>
+            <Button variant="primary" onPress={() => onView(true)}>
+              Show all posts
+            </Button>
           )}
         </section>
       ) : (
@@ -839,6 +902,11 @@ export function ReaderScreen({
                             aria-label={x.read ? undefined : "Unread"}
                           />
                         )}
+                        {x.enclosure && !isVideoFile(x.enclosure) && (
+                          <span className="rd-cov">
+                            <Cover src={x.enclosure.image} size={44} />
+                          </span>
+                        )}
                         <span className="rd-pb">
                           <span className="rd-t">{x.title}</span>
                           {excerpt(x.summary) && (
@@ -848,9 +916,18 @@ export function ReaderScreen({
                             <span>
                               {x.sourceTitle}
                               {x.published ? ` · ${whenText(x.published)}` : ""}
-                              {minutesOf(x.words) ? ` · ${minutesOf(x.words)} min` : ""}
+                              {x.enclosure?.seconds
+                                ? ` · ${runtime(x.enclosure.seconds)} listen`
+                                : minutesOf(x.words)
+                                  ? ` · ${minutesOf(x.words)} min`
+                                  : ""}
                             </span>
                           </span>
+                          {x.enclosure && listened(x, audio) > 0 && (
+                            <span className="rd-prog">
+                              <Progress value={listened(x, audio)} label="Listened" />
+                            </span>
+                          )}
                         </span>
                       </RowButton>
                     </li>
@@ -915,9 +992,24 @@ export function ReaderScreen({
                             "Older posts are still here; we'll try again on the next refresh."}
                         </Notice>
                       )}
-                      <header className="rd-ahead">
-                        <h1>{detail.title}</h1>
-                      </header>
+                      {detail.enclosure && !isVideoFile(detail.enclosure) ? (
+                        <EpisodeHeader
+                          key={detail.id}
+                          enclosure={detail.enclosure}
+                          track={trackOf(detail)}
+                          meta={[
+                            detail.published ? whenText(detail.published) : "",
+                            detail.enclosure.seconds ? runtime(detail.enclosure.seconds) : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          onOpen={() => void bridge.openUrl(detail.enclosure!.url).catch(() => {})}
+                        />
+                      ) : (
+                        <header className="rd-ahead">
+                          <h1>{detail.title}</h1>
+                        </header>
+                      )}
                       <div className="rd-body">
                         {hn ? (
                           <>
@@ -938,12 +1030,46 @@ export function ReaderScreen({
                             )}
                           </>
                         ) : (
-                          <Preview
-                            source={detail.content || detail.summary}
-                            onLink={(u) => void bridge.openUrl(u).catch(() => {})}
-                          />
+                          <>
+                            {detail.enclosure && isVideoFile(detail.enclosure) && (
+                              <VideoAttachment
+                                key={detail.id}
+                                enclosure={detail.enclosure}
+                                title={detail.title}
+                              />
+                            )}
+                            {videoId && (
+                              <VideoEmbed
+                                id={videoId}
+                                title={detail.title}
+                                onOpen={() => void bridge.openUrl(detail.url).catch(() => {})}
+                              />
+                            )}
+                            {detail.enclosure && !isVideoFile(detail.enclosure) && (
+                              <Divider title="Show notes" />
+                            )}
+                            <Preview
+                              source={noteSource(detail, !!videoId)}
+                              onLink={(u) => void bridge.openUrl(u).catch(() => {})}
+                              onAnchor={(h) => {
+                                const at = seekOf(h);
+                                if (at == null || !detail.enclosure) return;
+                                if (audio.track?.url !== detail.enclosure.url)
+                                  playTrack(trackOf(detail));
+                                seek(at);
+                              }}
+                            />
+                            {videoId && (
+                              <Button
+                                icon={<Icon name="open" />}
+                                onPress={() => void bridge.openUrl(detail.url).catch(() => {})}
+                              >
+                                Watch on YouTube
+                              </Button>
+                            )}
+                          </>
                         )}
-                        {!detail.content && detail.url && (
+                        {!detail.content && !detail.enclosure && detail.url && (
                           <>
                             <p>
                               This feed sends a summary, not the full post. Open the original to
@@ -1008,13 +1134,22 @@ export function ReaderScreen({
                         <time dateTime={detail.published}>{whenText(detail.published)}</time>
                       </>
                     )}
-                    {minutesOf(detail.words) > 0 && (
+                    {detail.enclosure?.seconds ? (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span>{minutesOf(detail.words)} min read</span>
+                        <span>{runtime(detail.enclosure.seconds)} listen</span>
                       </>
+                    ) : (
+                      minutesOf(detail.words) > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{minutesOf(detail.words)} min read</span>
+                        </>
+                      )
                     )}
-                    {!detail.content && <span className="rd-badge">Summary only</span>}
+                    {!detail.content && !detail.enclosure && (
+                      <span className="rd-badge">Summary only</span>
+                    )}
                   </div>
                   <div className="rd-abar" role="toolbar" aria-label="Post actions">
                     <ReadingMenu prefs={prefs} onChange={setPrefs} />

@@ -15,6 +15,8 @@ import { isAccountTab } from "../settings/settingsTabs";
 import { LibraryCountsProvider } from "../library/counts";
 import { QuickSave } from "../library/QuickSave";
 import { ReaderSourcesProvider } from "../reader/sources";
+import { FloatingPlayer } from "../reader/FloatingPlayer";
+import { FEED_READ, onPlayed } from "../reader/audioSession";
 import { useShell } from "../shell/ShellContext";
 import { useCommands } from "@pressroom/commands";
 import { HeldDialog, HeldPill, useHeld } from "../held";
@@ -68,6 +70,17 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
         () => dispatch({ type: "cancelLeave" }),
       );
   }, [nav.pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Listening to an episode through (90% or the end) marks its post read, wherever you are.
+  useEffect(
+    () =>
+      onPlayed((t) => {
+        void c.bridge.markFeedItem(t.sourceId, t.itemId, true).then(
+          () => window.dispatchEvent(new CustomEvent(FEED_READ, { detail: t })),
+          () => {},
+        );
+      }),
+    [c.bridge],
+  );
   useEffect(() => {
     const id = c.pendingSite;
     if (!id) return;
@@ -86,6 +99,9 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
       <ReaderSourcesProvider>
         <PaletteProvider scope={c.site?.name}>
           <QuickSave bridge={c.bridge} onOpen={(id) => c.go({ kind: "library", item: id })} />
+          <FloatingPlayer
+            onOpen={(source, item) => c.go({ kind: "reader", source, item, all: true })}
+          />
           <PaletteSources
             bridge={c.bridge}
             sites={c.sites}

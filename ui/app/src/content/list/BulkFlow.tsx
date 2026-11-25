@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Dialog } from "@pressroom/components";
+import { Button, Dialog, Select } from "@pressroom/components";
 import type { Bridge, Collection, EntrySummary } from "@pressroom/bridge";
 import { runBulk, type BulkAction, type BulkOutcome } from "./bulk";
 import { Spinner } from "../../loading";
@@ -127,14 +127,14 @@ export function BulkFlow({
             <>
               <label className="pr-field">
                 <span>Field</span>
-                <select value={field} onChange={(e) => setField(e.target.value)}>
+                <Select bare label="" value={field} onChange={(picked) => setField(picked)}>
                   <option value="">Choose a field</option>
                   {(kind === "tag" ? lists : scalars).map((f) => (
                     <option key={f.name} value={f.name}>
                       {f.label || f.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="pr-field">
                 <span>Value</span>
@@ -146,24 +146,26 @@ export function BulkFlow({
             <>
               <label className="pr-field">
                 <span>Destination</span>
-                <select value={dest} onChange={(e) => setDest(e.target.value)}>
+                <Select bare label="" value={dest} onChange={(picked) => setDest(picked)}>
                   <option value="">Choose a destination</option>
                   {crossDests.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="pr-field">
                 <span>What to do</span>
-                <select
+                <Select
+                  bare
+                  label=""
                   value={skip ? "skip" : "unskip"}
-                  onChange={(e) => setSkip(e.target.value === "skip")}
+                  onChange={(picked) => setSkip(picked === "skip")}
                 >
                   <option value="skip">Skip it for these entries</option>
                   <option value="unskip">Un-skip it for these entries</option>
-                </select>
+                </Select>
               </label>
               <p>Each becomes a draft; skipping is saved in the entry and kept when you publish.</p>
             </>
@@ -171,7 +173,7 @@ export function BulkFlow({
           {kind === "move" && (
             <label className="pr-field">
               <span>To collection</span>
-              <select value={target} onChange={(e) => setTarget(e.target.value)}>
+              <Select bare label="" value={target} onChange={(picked) => setTarget(picked)}>
                 <option value="">Choose a collection</option>
                 {collections
                   .filter((c) => c.name !== collection.name)
@@ -180,7 +182,7 @@ export function BulkFlow({
                       {c.label || c.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
           )}
         </div>

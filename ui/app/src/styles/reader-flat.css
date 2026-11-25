@@ -161,3 +161,571 @@
   font-size: 12.5px;
   color: var(--muted);
 }
+
+/* All caught up, or nothing yet: centred in the page with its one action, no box. */
+.rd-center.ctl-panel {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  gap: 12px;
+}
+.rd-center .rd-emark {
+  background: var(--sunk);
+  color: var(--muted);
+}
+
+/* Manage feeds: feeds as hairline rows, fields as plain underlines, sections under titled dividers. */
+.pr-pane > .pr-main:has(> .rd > .rd-manage) {
+  overflow: hidden;
+}
+.rd-mh {
+  padding: 8px 22px 6px;
+}
+.rd-mscroll {
+  padding: 0 22px 32px;
+  gap: 22px;
+}
+.rd-mlist {
+  gap: 0;
+}
+.rd-mrow {
+  background: none;
+  border-radius: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hair);
+  grid-template-columns: minmax(160px, 1.4fr) minmax(120px, 1fr) auto;
+}
+.rd-mrow .ctl-inp {
+  background: none;
+  border-color: transparent;
+  border-bottom-color: var(--hair);
+  border-radius: 0;
+  padding-left: 0;
+}
+.rd-mrow .ctl-inp:focus {
+  border-bottom-color: var(--accent);
+}
+.rd-mrow .acts {
+  align-items: center;
+  min-width: 36px;
+}
+.rd-mrow .conf {
+  background: none;
+  padding: 8px 0;
+}
+.rd-opml {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  gap: 10px;
+}
+.rd-code {
+  border-color: transparent;
+}
+
+/* Manage feeds, redesigned: tabs on top; Feeds is a list grouped by folder and one feed open beside
+   it, as settings rows. Filters and OPML are single columns. */
+.rd-mh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 22px 10px;
+  border-bottom: 1px solid var(--hair);
+}
+.rd-mh .grow {
+  flex: 1;
+}
+.mf {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.mf-list {
+  flex: 0 0 300px;
+  overflow: auto;
+  padding: 10px 12px 20px 16px;
+  border-right: 1px solid var(--hair);
+}
+.mf-search {
+  padding-bottom: 6px;
+}
+.mf-attn {
+  padding: 4px 0 6px;
+}
+.mf-none {
+  margin: 10px 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.mf-group ul {
+  list-style: none;
+  margin: 2px 0 8px;
+  padding: 0;
+}
+.mf-group {
+  padding-top: 10px;
+}
+.mf-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mf-item:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.mf-item[aria-current="true"] {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.mf-item .ctl-ftile {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 9px;
+  flex: none;
+}
+.mf-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.mf-pane,
+.mf-tab {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 20px 28px 40px;
+}
+.mf-tab {
+  max-width: 680px;
+}
+.mf-detail {
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.mf-dh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mf-dh .ctl-ftile {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  font-size: 13px;
+  flex: none;
+}
+.mf-dt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mf-dt h2 {
+  margin: 0;
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mf-dm {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mf-dsave {
+  display: flex;
+  gap: 6px;
+}
+.mf-fields {
+  border-top: 1px solid var(--hair);
+}
+.mf-fields > * {
+  padding-left: 0;
+  padding-right: 0;
+}
+.mf-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.mf-danger {
+  padding-top: 4px;
+}
+.mf-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mf-confirm > span {
+  flex: 1;
+  min-width: 200px;
+  color: var(--red);
+}
+.rd-filters label {
+  display: block;
+}
+
+/* The shared button rules are for buttons with words; a switch keeps its own small shape. */
+.mf-fields button[role="switch"] {
+  box-sizing: border-box;
+  width: 30px;
+  height: 18px;
+  min-height: 18px;
+  padding: 2px;
+  border: 0;
+  border-radius: 9px;
+}
+.mf-fields input:not([type="checkbox"]) {
+  width: 100%;
+  max-width: 320px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--sunk);
+  padding: 0 10px;
+}
+.mf-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* Add a feed: an address, a folder, then the buttons; what was found sits between hairlines. */
+.rd-addbar {
+  gap: 16px;
+}
+.rd-addbar .rd-addrow,
+.rd-folderpick {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.rd-addlab {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.rd-addbar .rd-addrow > .ctl-field {
+  height: 40px;
+}
+.rd-fp-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rd-fp-controls > *:last-child:not(:first-child) {
+  flex: 1;
+  min-width: 160px;
+}
+.rd-found {
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  list-style: none;
+}
+.rd-found .ctl-msg {
+  padding: 4px 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rd-frow {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-radius: 0;
+  border-top: 1px solid var(--hair);
+}
+.rd-frow:hover {
+  background: none;
+}
+.rd-found .ctl-msg + .rd-frow {
+  border-top: 0;
+  padding-top: 0;
+}
+.rd-frow .grow {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rd-frow .rd-u2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rd-frow > .ctl-badge,
+.rd-frow > * {
+  align-self: center;
+}
+.rd-addfoot {
+  margin-top: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+
+/* First run: one centred column, a big address field with its button, two quiet ways out below. */
+.rd-firstrun {
+  gap: 14px;
+}
+.rd-firstrun h2 {
+  font-size: 20px;
+}
+.rd-firstrun p {
+  max-width: 420px;
+}
+.rd-firstrun .rd-first {
+  width: min(480px, 100%);
+  flex-wrap: nowrap;
+  margin-top: 8px;
+  gap: 8px;
+}
+.rd-firstrun .rd-first .ctl-field {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+}
+.rd-firstrun .rd-first button {
+  height: 40px;
+  flex: none;
+}
+.rd-firstrun .rd-found,
+.rd-firstrun > [role="alert"],
+.rd-firstrun .ctl-notice {
+  width: min(480px, 100%);
+  text-align: left;
+}
+.rd-firstlinks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+/* A video in a post: the poster is a PosterButton (ui/components); a video file gets a plain player. */
+.rd-video {
+  margin: 0 0 20px;
+}
+.rd-video-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 10px;
+  background-color: var(--sunk);
+}
+.rd-audio {
+  margin: 0 0 24px;
+}
+.rd-audio-err {
+  margin: 10px 0 0;
+  color: var(--red);
+  font-size: 13px;
+}
+
+/* An episode's header: cover (Cover) beside the show, title and one row of controls and a Slider. */
+.rd-ep {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  margin: 0 0 8px;
+}
+.rd-ep-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rd-ep-show {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+.rd-ep-main h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.22;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rd-art .rd-ep-main h1 {
+  font-family: var(--rd-font, "Source Serif 4", Georgia, serif);
+}
+.rd-ep-meta {
+  font-size: 12px;
+  color: var(--faint);
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+.rd-ep-ctl {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  margin-top: 12px;
+}
+.rd-ep-ctl > * {
+  flex: none;
+}
+.rd-ep-ctl > :last-child {
+  margin-left: auto;
+}
+.rd-ep-seekrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+.rd-ep-seekrow .ctl-slider {
+  flex: 1;
+}
+.rd-ep + .rd-body {
+  margin-top: 8px;
+}
+.rd-ep + .rd-body > :first-child {
+  margin-bottom: 16px;
+}
+@media (max-width: 560px) {
+  .rd-ep {
+    flex-direction: column;
+  }
+}
+@container (max-width: 640px) {
+  .rd-ep-ctl {
+    flex-wrap: wrap;
+  }
+  .rd-ep-ctl > :last-child {
+    margin-left: 0;
+  }
+}
+
+/* A podcast row: a small cover on the right and a listened line under the text. */
+.rd-posts .rd-cov {
+  order: 2;
+  flex: none;
+}
+.rd-prog {
+  display: block;
+  margin-top: 6px;
+}
+
+/* The floating player's contents (the panel is FloatingPanel in ui/components). */
+.rd-float-top {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.rd-float-top > :first-child {
+  margin-right: 8px;
+}
+.rd-float-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-right: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--text);
+  font-family: var(--font-ui, system-ui, sans-serif);
+  cursor: pointer;
+}
+.rd-float-info b {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rd-float-info span {
+  font-size: 11px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rd-float-seek,
+.rd-float-prog {
+  margin-top: 6px;
+}
+.rd-float-prog {
+  padding: 0 4px;
+}
+.rd-float-seek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+.rd-float-seek .ctl-slider {
+  flex: 1;
+  min-width: 0;
+}
+.rd-queue {
+  list-style: none;
+  margin: 0;
+  padding: 2px;
+  width: 280px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.rd-queue li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rd-queue-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rd-queue-t b,
+.rd-queue-t span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.rd-queue-t span {
+  color: var(--faint);
+  font-size: 11px;
+}

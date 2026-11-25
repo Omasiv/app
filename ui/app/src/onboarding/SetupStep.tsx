@@ -1,4 +1,4 @@
-import { Badge, Button, Kbd, Notice } from "@pressroom/components";
+import { Badge, Button, Kbd, Notice, Select } from "@pressroom/components";
 import { useState } from "react";
 import type { SiteSummary } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
@@ -93,14 +93,14 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
       <div className="as-row2">
         <label className="pr-field">
           <span>Publish to</span>
-          <select value={branch} onChange={(e) => setBranch(e.target.value)}>
+          <Select bare label="" value={branch} onChange={(picked) => setBranch(picked)}>
             {choice.branches.map((b) => (
               <option key={b} value={b}>
                 {b}
                 {b === choice.defaultBranch ? " (default)" : ""}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <label className="as-option">

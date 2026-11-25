@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Segmented } from "@pressroom/components";
+import { Button, Dialog, Notice, Segmented, Select } from "@pressroom/components";
 import { ruleSummary, ruleWord } from "../crosspost";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostTemplateInput, PostTemplatePreview } from "@pressroom/bridge";
@@ -330,10 +330,11 @@ export function CrossPostPanel({
         <div className="ow-grid">
           <label>
             Account
-            <select
-              className="ss-inp"
+            <Select
+              bare
+              label=""
               value={form.identityId}
-              onChange={(ev) => set({ identityId: ev.target.value })}
+              onChange={(picked) => set({ identityId: picked })}
             >
               {on && !accounts.some((a) => a.label === current) && (
                 <option value="">{current}</option>
@@ -343,7 +344,7 @@ export function CrossPostPanel({
                   {a.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Site address

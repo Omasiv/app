@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice, Select } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -89,14 +89,16 @@ export function FediversePost({
           </div>
           <div className="pp-field">
             <label htmlFor="pr-fed-vis">Visibility</label>
-            <select
+            <Select
+              bare
+              label=""
               id="pr-fed-vis"
               value={visibility}
-              onChange={(ev) => setVisibility(ev.target.value as "public" | "unlisted")}
+              onChange={(picked) => setVisibility(picked as "public" | "unlisted")}
             >
               <option value="public">Public</option>
               <option value="unlisted">Unlisted (not on public timelines)</option>
-            </select>
+            </Select>
           </div>
           {images.length > 0 && (
             <fieldset className="pp-field pp-attach">

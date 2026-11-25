@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice, Select } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -145,7 +145,7 @@ export function MediaPicker({
           onChange={(e) => setQuery(e.target.value)}
         />
         {targets.length > 1 && (
-          <select aria-label="Source" value={source} onChange={(e) => setSource(e.target.value)}>
+          <Select bare label="Source" value={source} onChange={(picked) => setSource(picked)}>
             <option value="">All sources</option>
             {targets.map((t) => (
               <option key={t.name} value={t.name}>
@@ -155,7 +155,7 @@ export function MediaPicker({
                   : "repository"}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </div>
       {error && <Notice kind="error">{error}</Notice>}

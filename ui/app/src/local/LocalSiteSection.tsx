@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteSummary } from "@pressroom/bridge";
-import { Button, Card, Field, Notice, Section, toast } from "@pressroom/components";
+import { Button, Card, Field, Notice, Section, Select, toast } from "@pressroom/components";
 import { SIGN_HELP, SIGN_LABEL, folderGone } from "./words";
 
 /** Settings > General for a local site: its folder, branch and signing; relocating a moved folder. */
@@ -56,18 +56,19 @@ export function LocalSiteSection({
           <span className="ss-mono">{site.folder}</span>
         </Field>
         <Field label="Branch">
-          <select
-            aria-label="Branch"
+          <Select
+            bare
+            label="Branch"
             value={site.branch}
             disabled={!!site.unavailable}
-            onChange={(e) => void run(bridge.setLocalSiteBranch(site.id, e.target.value))}
+            onChange={(picked) => void run(bridge.setLocalSiteBranch(site.id, picked))}
           >
             {(branches.includes(site.branch) ? branches : [site.branch, ...branches]).map((b) => (
               <option key={b} value={b}>
                 {b}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field
           label={SIGN_LABEL}

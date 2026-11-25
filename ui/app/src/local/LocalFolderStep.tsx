@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice, Select } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type LocalFolder, type SiteSummary } from "@pressroom/bridge";
 import { LoadingLine } from "../loading";
@@ -95,13 +95,13 @@ export function LocalFolderStep({
           )}
           <label>
             Branch{" "}
-            <select aria-label="Branch" value={branch} onChange={(e) => setBranch(e.target.value)}>
+            <Select bare label="Branch" value={branch} onChange={(picked) => setBranch(picked)}>
               {probe.branches.map((b) => (
                 <option key={b} value={b}>
                   {b}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             <input type="checkbox" checked={sign} onChange={(e) => setSign(e.target.checked)} />{" "}

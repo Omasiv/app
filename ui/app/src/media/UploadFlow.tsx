@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice, Select } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
@@ -137,17 +137,18 @@ export function AddMediaDialog({
             {
               <label className="md-field">
                 Save to
-                <select
+                <Select
+                  bare
+                  label="Media source"
                   value={media}
-                  onChange={(e) => setMedia(e.target.value)}
-                  aria-label="Media source"
+                  onChange={(picked) => setMedia(picked)}
                 >
                   {targets.map((t) => (
                     <option key={t.name} value={t.name}>
                       {t.name} · {t.storage === "s3" ? "object storage" : t.input}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {targets.length === 1 && (
                   <small className="md-hint">
                     Only one media source is set up. Add more in Settings &gt; Media.
@@ -309,10 +310,11 @@ export function UploadProgress({
           </span>
           {r.state === "failed" && r.unbound && (
             <span className="md-bindrow">
-              <select
-                aria-label={`Storage for ${r.unbound}`}
+              <Select
+                bare
+                label={`Storage for ${r.unbound}`}
                 value={pick}
-                onChange={(e) => setPick(e.target.value)}
+                onChange={(picked) => setPick(picked)}
               >
                 <option value="">
                   {identities.length === 0
@@ -324,7 +326,7 @@ export function UploadProgress({
                     {x.label} · {x.endpoint}
                   </option>
                 ))}
-              </select>
+              </Select>
               <Button disabled={!pick} onPress={() => onBind(r, pick)}>
                 Use it and retry
               </Button>

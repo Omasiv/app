@@ -7,6 +7,7 @@ import {
   Notice,
   Section,
   Segmented,
+  Select,
 } from "@pressroom/components";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
@@ -357,9 +358,9 @@ export function MediaSettings({
                       <>
                         <label className="ss-full">
                           Saved object storage
-                          <select
-                            className="ss-inp"
-                            aria-label={label("Saved object storage")}
+                          <Select
+                            bare
+                            label={label("Saved object storage")}
                             value={
                               identities.find(
                                 (x) =>
@@ -367,8 +368,8 @@ export function MediaSettings({
                                   (s3.endpoint && x.endpoint.startsWith(`${s3.endpoint}/`)),
                               )?.id ?? ""
                             }
-                            onChange={(e) => {
-                              const id = identities.find((x) => x.id === e.target.value);
+                            onChange={(picked) => {
+                              const id = identities.find((x) => x.id === picked);
                               set({
                                 s3: id
                                   ? fromIdentity(
@@ -390,7 +391,7 @@ export function MediaSettings({
                                 {x.label} · {x.endpoint}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                           {identities.length === 0 && (
                             <small className="md-hint">
                               Add one in Settings &gt; Object storage; its keys stay on this device.

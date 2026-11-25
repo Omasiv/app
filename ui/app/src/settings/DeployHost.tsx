@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Field, Notice, Section } from "@pressroom/components";
+import { Badge, Button, Card, Field, Notice, Section, Select } from "@pressroom/components";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -376,12 +376,13 @@ export function DeployHost({
               <div className="ss-rw dc-address">
                 <label htmlFor="dh-host">Host</label>
                 <span className="dc-field">
-                  <select
+                  <Select
+                    bare
+                    label=""
                     id="dh-host"
-                    className="ss-inp m"
                     value={host.id}
-                    onChange={(e) => {
-                      setHostId(e.target.value);
+                    onChange={(picked) => {
+                      setHostId(picked);
                       setPick("");
                       setError("");
                     }}
@@ -391,18 +392,19 @@ export function DeployHost({
                         {h.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </span>
               </div>
             )}
             <div className="ss-rw dc-address">
               <label htmlFor="dh-project">Project</label>
               <span className="dc-field">
-                <select
+                <Select
+                  bare
+                  label=""
                   id="dh-project"
-                  className="ss-inp m"
                   value={pick}
-                  onChange={(e) => setPick(e.target.value)}
+                  onChange={(picked) => setPick(picked)}
                 >
                   <option value="">{projects ? "Choose a project" : "Loading…"}</option>
                   {projects?.map((p) => (
@@ -414,7 +416,7 @@ export function DeployHost({
                       {p.kind === "worker" ? " (Worker)" : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <Button
                   disabled={busy || !chosen}
                   onPress={() =>

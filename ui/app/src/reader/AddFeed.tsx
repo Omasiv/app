@@ -1,5 +1,5 @@
-import { Badge, Button, IconButton, Kbd, Notice } from "@pressroom/components";
-import { useEffect, useRef, useState } from "react";
+import { Badge, Button, Kbd, Notice, Select, TextField } from "@pressroom/components";
+import { useState } from "react";
 import { errorText, type Bridge, type FeedCandidate, type Subscription } from "@pressroom/bridge";
 import { FeedTile } from "./FeedTile";
 import { Icon } from "./icons";
@@ -82,25 +82,6 @@ export function AddFeed({
       setBusy(false);
     }
   };
-  // Most feeds are added by copying a site's address: start with the clipboard's, selected.
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (first) return;
-    let live = true;
-    navigator.clipboard
-      ?.readText?.()
-      .then((t) => {
-        const v = t.trim();
-        if (!live || !v || v.length > 300 || /\s/.test(v) || guess(v) === "none") return;
-        setInput((cur) => cur || v);
-        requestAnimationFrame(() => inputRef.current?.select());
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [first]);
-
   const look = async () => {
     setBusy(true);
     setError("");
@@ -134,7 +115,6 @@ export function AddFeed({
           setFound(null);
           setError("");
         }}
-        ref={inputRef}
         placeholder={
           first ? "Site, feed, or Bluesky handle" : "example.com, a feed URL, or @name.bsky.social"
         }
@@ -188,11 +168,12 @@ export function AddFeed({
   }
 
   return (
-    <form className="ctl-panel rd-addbar" noValidate aria-label="Add a feed" onSubmit={submit}>
+    <form className="rd-addbar" noValidate aria-label="Add a feed" onSubmit={submit}>
       <div className="rd-addrow">
+        <span className="rd-addlab">Address</span>
         {field}
-        <FolderPick folders={folders} value={folder} onChange={setFolder} />
       </div>
+      <FolderPick folders={folders} value={folder} onChange={setFolder} />
       {status}
       {found && (
         <FoundList
@@ -252,10 +233,10 @@ function FoundList({
             <b>{c.title || c.url}</b>
             <span className="rd-u2 ctl-mono">{c.url}</span>
           </div>
-          <span className={`ctl-kind ${c.kind}`}>{KIND[c.kind] ?? c.kind}</span>
+          <Badge state="neutral">{KIND[c.kind] ?? c.kind}</Badge>
           {followed.has(c.url) ? (
             <Badge state="published">Following</Badge>
-          ) : (
+          ) : found.length === 1 ? null : (
             <Button
               size="small"
               disabled={busy}
@@ -271,6 +252,8 @@ function FoundList({
   );
 }
 
+const NEW = "\u0000new";
+
 /** Where a new feed goes: no folder, one you already have, or a new one you name. */
 function FolderPick({
   folders,
@@ -282,70 +265,51 @@ function FolderPick({
   onChange(v: string): void;
 }) {
   const [naming, setNaming] = useState(false);
-  const isNew = naming || (value !== "" && !folders.includes(value));
+  const picked = naming ? NEW : value;
   return (
-    <div className="rd-folderpick" role="radiogroup" aria-label="Folder">
-      <span className="rd-fp-lab">
-        <Icon name="folder" /> Folder
-      </span>
-      {[{ id: "", label: "None" }, ...folders.map((f) => ({ id: f, label: f }))].map((o) => (
-        <button
-          key={o.id || "none"}
-          type="button"
-          role="radio"
-          aria-checked={!isNew && value === o.id}
-          className={`rd-fp${!isNew && value === o.id ? " on" : ""}`}
-          onClick={() => {
-            setNaming(false);
-            onChange(o.id);
-          }}
-        >
-          {o.label}
-        </button>
-      ))}
-      {isNew ? (
-        <span className="rd-fp-newwrap">
-          <input
-            className="rd-fp-new"
-            aria-label="New folder name"
-            placeholder="New folder name"
-            autoFocus={naming}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                e.stopPropagation(); // close the name box, not the dialog
-                setNaming(false);
-                onChange("");
-              }
-            }}
-            onBlur={() => !value.trim() && setNaming(false)}
-          />
-          <IconButton
-            label="Cancel new folder"
-            onPress={() => {
-              setNaming(false);
+    <div className="rd-folderpick">
+      <span className="rd-addlab">Folder</span>
+      <div className="rd-fp-controls">
+        <Select
+          bare
+          label="Folder"
+          value={picked}
+          onChange={(v) => {
+            if (v === NEW) {
+              setNaming(true);
               onChange("");
-            }}
-          >
-            <Icon name="close" />
-          </IconButton>
-        </span>
-      ) : (
-        <button
-          type="button"
-          role="radio"
-          aria-checked={false}
-          className="rd-fp add"
-          onClick={() => {
-            setNaming(true);
-            onChange("");
+            } else {
+              setNaming(false);
+              onChange(v);
+            }
           }}
-        >
-          <Icon name="plus" /> New folder
-        </button>
-      )}
+          options={[
+            { value: "", label: "No folder" },
+            ...folders.map((f) => ({ value: f, label: f })),
+            { value: NEW, label: "New folder…" },
+          ]}
+        />
+        {naming && (
+          <TextField
+            label="New folder name"
+            hideLabel
+            value={value}
+            placeholder="Name the folder"
+            onChange={onChange}
+            input={{
+              autoFocus: true,
+              onKeyDown: (e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  e.stopPropagation(); // close the name box, not the dialog
+                  setNaming(false);
+                  onChange("");
+                }
+              },
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }

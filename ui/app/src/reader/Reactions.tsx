@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, Select } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import type { AtprotoIdentity, Bridge, ReactionState, ReplyResult } from "@pressroom/bridge";
 import { Icon } from "./icons";
@@ -149,17 +149,13 @@ export function Reactions({ bridge, sourceId, itemId, onOpenSettings }: Reaction
         {usable.length > 1 && me && (
           <label className="rd-react-as">
             <span>As</span>
-            <select
-              className="ctl-inp"
-              value={me.id}
-              onChange={(e) => chooseAccount(e.target.value)}
-            >
+            <Select bare label="" value={me.id} onChange={(picked) => chooseAccount(picked)}>
               {usable.map((x) => (
                 <option key={x.id} value={x.id}>
                   @{x.handle}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
       </div>

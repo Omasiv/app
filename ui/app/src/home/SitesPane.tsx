@@ -5,6 +5,7 @@ import {
   Kbd,
   RowButton,
   RowHeader,
+  Select,
   SiteTile,
   useBelow,
 } from "@pressroom/components";
@@ -154,17 +155,18 @@ export function SitesPane(p: SitesPaneProps) {
             </label>
             <label className="hm-sort">
               <span>Sort</span>
-              <select
-                className="ctl-inp"
+              <Select
+                bare
+                label=""
                 value={p.sort}
-                onChange={(e) => p.onSort(e.target.value as SortKey)}
+                onChange={(picked) => p.onSort(picked as SortKey)}
               >
                 {SORTS.map((s) => (
                   <option key={s.key} value={s.key}>
                     {s.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
         )}

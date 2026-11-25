@@ -1,4 +1,4 @@
-import { Button, Divider, Segmented } from "@pressroom/components";
+import { Button, Divider, Segmented, Select } from "@pressroom/components";
 import { useState } from "react";
 import type { ActivityItem } from "@pressroom/bridge";
 import { groupActivity, type ActivityType } from "./homeModel";
@@ -44,11 +44,11 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
           {sites.length > 1 && (
             <label className="hm-sort">
               <span className="hm-sr">Site</span>
-              <select
-                className="ctl-inp"
-                aria-label="Activity site"
+              <Select
+                bare
+                label="Activity site"
                 value={siteId}
-                onChange={(e) => setSiteId(e.target.value)}
+                onChange={(picked) => setSiteId(picked)}
               >
                 <option value="">All sites</option>
                 {sites.map((s) => (
@@ -56,7 +56,7 @@ export function ActivityPane({ items, siteName, sites, loading, onOpen }: Activi
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
         </div>

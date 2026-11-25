@@ -1,4 +1,4 @@
-import { Badge, Card, Field, Notice, Section, toast } from "@pressroom/components";
+import { Badge, Card, Field, Notice, Section, Select, toast } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import {
   errorText,
@@ -107,12 +107,13 @@ export function MediaBindings({
                   t.storage === "s3" && (
                     <label className="ss-field-col">
                       Storage for {t.name}
-                      <select
-                        className="ss-inp"
+                      <Select
+                        bare
+                        label=""
                         value={t.boundTo ?? ""}
-                        onChange={(ev) => {
-                          if (ev.target.value === "+") setAdding(t.name);
-                          else void bind(t.name, ev.target.value);
+                        onChange={(picked) => {
+                          if (picked === "+") setAdding(t.name);
+                          else void bind(t.name, picked);
                         }}
                       >
                         <option value="">Not chosen</option>
@@ -122,7 +123,7 @@ export function MediaBindings({
                           </option>
                         ))}
                         <option value="+">Add new…</option>
-                      </select>
+                      </Select>
                     </label>
                   )
                 }

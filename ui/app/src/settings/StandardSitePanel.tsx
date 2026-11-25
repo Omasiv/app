@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice } from "@pressroom/components";
+import { Button, Dialog, Notice, Select } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import {
   type AtprotoCollection,
@@ -118,17 +118,18 @@ export function StandardSitePanel({
         {!on && (
           <label>
             Account
-            <select
-              className="ss-inp"
+            <Select
+              bare
+              label=""
               value={form.identityId}
-              onChange={(ev) => set({ identityId: ev.target.value })}
+              onChange={(picked) => set({ identityId: picked })}
             >
               {identities.map((x) => (
                 <option key={x.id} value={x.id}>
                   @{x.handle}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <label>
@@ -162,17 +163,17 @@ export function StandardSitePanel({
         {Object.entries(form.collections).map(([c, v]) => (
           <div key={c} className="ow-coll ow-coll-wide">
             <span>{c}</span>
-            <select
-              className="ss-inp"
-              aria-label={`Publish ${c}`}
+            <Select
+              bare
+              label={`Publish ${c}`}
               value={v.publish}
-              onChange={(ev) =>
-                setColl(c, { ...v, publish: ev.target.value as AtprotoCollection["publish"] })
+              onChange={(picked) =>
+                setColl(c, { ...v, publish: picked as AtprotoCollection["publish"] })
               }
             >
               <option value="all">Every published entry</option>
               <option value="explicit">Only entries I choose</option>
-            </select>
+            </Select>
             <input
               className="ss-inp m"
               aria-label={`Address for ${c}`}

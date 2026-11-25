@@ -463,6 +463,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     published: string;
     summary?: string;
     content?: string;
+    enclosure?: FeedItem["enclosure"];
   };
   const fakeSubs: Subscription[] = [];
   const fakeItems = new Map<string, (FakeFeedItem & { read: boolean })[]>();
@@ -554,6 +555,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     read: i.read,
     words: (i.content || i.summary || "").split(/\s+/).filter(Boolean).length,
     points: Number((i.summary ?? "").match(/Points:\s*(\d+)/)?.[1] ?? 0),
+    ...(i.enclosure ? { enclosure: i.enclosure } : {}),
   });
   const fakeItem = (sourceId: string, itemId: string) => {
     const s = fakeSubs.find((x) => x.id === sourceId);

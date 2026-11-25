@@ -8,6 +8,7 @@ import {
   NavIcon,
   Notice,
   Section,
+  Select,
   Sheet,
 } from "@pressroom/components";
 import { COLLECTION_ICONS, collectionIcon } from "../shell/collectionIcon";
@@ -217,12 +218,12 @@ function FieldsEditor({
                 value={f.label ?? ""}
                 onChange={(e) => set(i, { ...f, label: e.target.value || undefined })}
               />
-              <select
-                className="ss-inp"
-                aria-label="Type"
+              <Select
+                bare
+                label="Type"
                 value={f.type}
-                onChange={(e) => {
-                  const type = e.target.value as FieldType;
+                onChange={(picked) => {
+                  const type = picked as FieldType;
                   set(i, {
                     name: f.name,
                     ...(f.label ? { label: f.label } : {}),
@@ -237,7 +238,7 @@ function FieldsEditor({
                     {t}
                   </option>
                 ))}
-              </select>
+              </Select>
               <input
                 type="checkbox"
                 className="ss-cb"
@@ -272,17 +273,18 @@ function FieldsEditor({
                 {f.type === "list" && (
                   <label className="ss-opt">
                     Items{" "}
-                    <select
-                      className="ss-inp"
+                    <Select
+                      bare
+                      label=""
                       value={f.of ?? "string"}
-                      onChange={(e) =>
+                      onChange={(picked) =>
                         set(i, {
                           ...f,
-                          of: e.target.value as FieldType,
+                          of: picked as FieldType,
                           to: undefined,
                           file: undefined,
                           key: undefined,
-                          ...(e.target.value === "object"
+                          ...(picked === "object"
                             ? { fields: f.fields ?? [] }
                             : { fields: undefined }),
                         })
@@ -293,7 +295,7 @@ function FieldsEditor({
                           {t}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 {(f.type === "select" || (f.type === "list" && f.of === "select")) && (
@@ -305,10 +307,11 @@ function FieldsEditor({
                 {kind === "relation" && (
                   <label className="ss-opt">
                     Collection{" "}
-                    <select
-                      className="ss-inp"
+                    <Select
+                      bare
+                      label=""
                       value={f.to ?? ""}
-                      onChange={(e) => set(i, { ...f, to: e.target.value || undefined })}
+                      onChange={(picked) => set(i, { ...f, to: picked || undefined })}
                     >
                       <option value="">choose…</option>
                       {collections.map((c) => (
@@ -316,7 +319,7 @@ function FieldsEditor({
                           {c}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 {kind === "ref" && (
@@ -346,10 +349,11 @@ function FieldsEditor({
                 {(f.type === "image" || f.type === "markdown") && media.length > 1 && (
                   <label className="ss-opt">
                     Images go to{" "}
-                    <select
-                      className="ss-inp"
+                    <Select
+                      bare
+                      label=""
                       value={f.media ?? ""}
-                      onChange={(e) => set(i, { ...f, media: e.target.value || undefined })}
+                      onChange={(picked) => set(i, { ...f, media: picked || undefined })}
                     >
                       <option value="">default</option>
                       {media.map((m) => (
@@ -357,7 +361,7 @@ function FieldsEditor({
                           {m}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
               </div>
@@ -637,10 +641,11 @@ export function Collections({
               </div>
               <label>
                 Format
-                <select
-                  className="ss-inp"
+                <Select
+                  bare
+                  label=""
                   value={c.format}
-                  onChange={(ev) => setAt(i, { ...c, format: ev.target.value as Format })}
+                  onChange={(picked) => setAt(i, { ...c, format: picked as Format })}
                 >
                   {FORMATS.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -650,7 +655,7 @@ export function Collections({
                   {!FORMATS.some((f) => f.id === c.format) && (
                     <option value={c.format}>{c.format}</option>
                   )}
-                </select>
+                </Select>
               </label>
             </div>
             {e.was &&
