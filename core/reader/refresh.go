@@ -66,7 +66,12 @@ func refreshOne(ctx context.Context, st *Store, f *Fetcher, s Source, now time.T
 	}
 	o.NotModified, o.Title, o.SiteURL = res.NotModified, res.Title, res.SiteURL
 	if !res.NotModified {
-		if o.Added, err = st.Merge(s.ID, res.Items); err != nil {
+		items := res.Items
+		if prev.LastFetch.IsZero() {
+			// A feed's first read keeps only its newest posts, not the whole back catalogue.
+			items = Newest(items, 0)
+		}
+		if o.Added, err = st.Merge(s.ID, items); err != nil {
 			o.Err = err
 			return o
 		}

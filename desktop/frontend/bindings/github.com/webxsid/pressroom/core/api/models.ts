@@ -8841,6 +8841,12 @@ export class SubscribeInput {
     "title": string;
     "folder": string;
 
+    /**
+     * Limit is how many of the feed's newest posts to keep when it is first followed;
+     * 0 = 20. A number over what a source stores keeps everything it has.
+     */
+    "limit": number;
+
     /** Creates a new SubscribeInput instance. */
     constructor($$source: Partial<SubscribeInput> = {}) {
         if (!("kind" in $$source)) {
@@ -8854,6 +8860,9 @@ export class SubscribeInput {
         }
         if (!("folder" in $$source)) {
             this["folder"] = "";
+        }
+        if (!("limit" in $$source)) {
+            this["limit"] = 0;
         }
 
         Object.assign(this, $$source);

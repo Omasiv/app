@@ -311,3 +311,24 @@ func (s *Store) Unread(sourceID string) (int, error) {
 	}
 	return n, nil
 }
+
+// FirstPosts is how many of a feed's newest posts are kept when it is followed, unless the
+// reader chose another number.
+const FirstPosts = 20
+
+// Newest returns the n newest of items (by publish date). n <= 0 means FirstPosts; n at or over
+// maxItems keeps everything.
+func Newest(items []Item, n int) []Item {
+	if n <= 0 {
+		n = FirstPosts
+	}
+	if n >= len(items) {
+		return items
+	}
+	sorted := append([]Item(nil), items...)
+	sort.SliceStable(
+		sorted,
+		func(i, j int) bool { return sorted[i].Published.After(sorted[j].Published) },
+	)
+	return sorted[:n]
+}

@@ -54,6 +54,8 @@ export interface SubscribeInput {
   url: string;
   title?: string;
   folder?: string;
+  /** How many of the newest posts to keep on first follow; omitted = 20. */
+  limit?: number;
 }
 
 /** A post in a list: no body. */

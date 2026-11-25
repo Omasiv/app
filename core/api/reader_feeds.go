@@ -49,6 +49,9 @@ type SubscribeInput struct {
 	URL    string `json:"url"`
 	Title  string `json:"title"`
 	Folder string `json:"folder"`
+	// Limit is how many of the feed's newest posts to keep when it is first followed;
+	// 0 = 20. A number over what a source stores keeps everything it has.
+	Limit int `json:"limit"`
 }
 
 // FeedItem is a post in the list: no body.
@@ -327,7 +330,11 @@ func (s *Service) Subscribe(ctx context.Context, in SubscribeInput) (FeedSource,
 		return FeedSource{}, err
 	}
 	st := s.feedStore()
-	if _, err := st.Merge(src.ID, res.Items); err != nil {
+	items := res.Items
+	if prev, _ := st.State(src.ID); prev.LastFetch.IsZero() {
+		items = reader.Newest(items, in.Limit)
+	}
+	if _, err := st.Merge(src.ID, items); err != nil {
 		return FeedSource{}, err
 	}
 	if err := st.SetState(src.ID, reader.SourceState{Validators: res.Validators, LastFetch: s.now()}); err != nil {
@@ -335,7 +342,7 @@ func (s *Service) Subscribe(ctx context.Context, in SubscribeInput) (FeedSource,
 	}
 	n, _ := st.Unread(src.ID)
 	var last time.Time
-	for _, it := range res.Items {
+	for _, it := range items {
 		if it.Published.After(last) {
 			last = it.Published
 		}

@@ -58,6 +58,7 @@ export function AddFeed({
   const [found, setFound] = useState<FeedCandidate[] | null>(null);
   const [followed, setFollowed] = useState<Set<string>>(new Set());
   const [folder, setFolder] = useState("");
+  const [limit, setLimit] = useState("20");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -70,6 +71,7 @@ export function AddFeed({
         url: c.url,
         title: c.title,
         folder: folder.trim(),
+        limit: Number(limit),
       });
       if (single) onAdded(s);
       else {
@@ -174,6 +176,12 @@ export function AddFeed({
         {field}
       </div>
       <FolderPick folders={folders} value={folder} onChange={setFolder} />
+      <div className="rd-folderpick">
+        <span className="rd-addlab">Start with</span>
+        <div className="rd-fp-controls">
+          <Select bare label="Start with" value={limit} onChange={setLimit} options={FIRST_POSTS} />
+        </div>
+      </div>
       {status}
       {found && (
         <FoundList
@@ -255,6 +263,14 @@ function FoundList({
 }
 
 const NEW = "\u0000new";
+
+const FIRST_POSTS = [
+  { value: "10", label: "Latest 10 posts" },
+  { value: "20", label: "Latest 20 posts" },
+  { value: "50", label: "Latest 50 posts" },
+  { value: "100", label: "Latest 100 posts" },
+  { value: "1000", label: "All posts" },
+];
 
 /** Where a new feed goes: no folder, one you already have, or a new one you name. */
 function FolderPick({
