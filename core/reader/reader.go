@@ -57,6 +57,8 @@ type Item struct {
 	// Summary is plain text; Content is Markdown. Either may be empty.
 	Summary string `json:"summary,omitempty"`
 	Content string `json:"content,omitempty"`
+	// Image is the first picture in the post ("" = none): its thumbnail in a list.
+	Image string `json:"image,omitempty"`
 	// Enclosure is the audio or video file a podcast or media feed attaches to the post.
 	Enclosure *Enclosure `json:"enclosure,omitempty"`
 }

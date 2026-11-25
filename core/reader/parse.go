@@ -29,6 +29,17 @@ type Feed struct {
 
 // ParseFeed reads RSS 2.0, Atom 1.0 or JSON Feed. base resolves relative links.
 func ParseFeed(body []byte, base string) (Feed, error) {
+	f, err := parseAny(body, base)
+	if err != nil {
+		return f, err
+	}
+	for i := range f.Items {
+		tidy(&f.Items[i])
+	}
+	return f, nil
+}
+
+func parseAny(body []byte, base string) (Feed, error) {
 	trim := bytes.TrimSpace(body)
 	if len(trim) == 0 {
 		return Feed{}, ErrNotAFeed
@@ -112,6 +123,16 @@ type rssItem struct {
 	} `xml:"enclosure"`
 	Duration string     `xml:"duration"`
 	Images   []rssImage `xml:"image"`
+	// Media RSS attachments (Mastodon and Pixelfed pictures, video files).
+	Media []rssMedia `xml:"content"`
+}
+
+// rssMedia is a <media:content>: a picture or file attached to a post, with its description.
+type rssMedia struct {
+	URL         string `xml:"url,attr"`
+	Type        string `xml:"type,attr"`
+	Medium      string `xml:"medium,attr"`
+	Description string `xml:"description"`
 }
 
 func parseRSS(body []byte, base string) (Feed, error) {
@@ -138,6 +159,7 @@ func parseRSS(body []byte, base string) (Feed, error) {
 			resolve(base, strings.TrimSpace(it.Enclosure.URL)), it.Enclosure.Type, it.Enclosure.Length,
 			it.Duration, firstNonEmpty(firstImage(it.Images), firstImage(d.Channel.Images)),
 		)
+		addMedia(&item, base, it.Media)
 		item.ID = firstNonEmpty(strings.TrimSpace(it.GUID), "")
 		f.Items = append(f.Items, item)
 	}
@@ -495,4 +517,95 @@ func parseTime(s string) time.Time {
 		}
 	}
 	return time.Time{}
+}
+
+var (
+	firstImageRE = regexp.MustCompile(`!\[[^\]]*\]\(([^)\s]+)`)
+	authorNameRE = regexp.MustCompile(`\(([^)]+)\)\s*$`)
+)
+
+// tidy settles what a post shows when the feed is thin. A title that is the whole post or is cut
+// short with an ellipsis (microblogs make one by cutting the post short) is dropped, so the post
+// reads as the text by its author; "a@b.c (Ann)" is just "Ann"; the first picture is kept as the
+// post's thumbnail. A comic's hover text stays in the content, as the picture's caption: it is
+// the joke, so it is not used as the list's preview line.
+func tidy(it *Item) {
+	if m := firstImageRE.FindStringSubmatch(it.Content); m != nil {
+		it.Image = m[1]
+	}
+	if repeats(it.Title, it.Summary, it.Content) {
+		it.Title = ""
+	}
+	it.Author = authorName(it.Author)
+}
+
+// repeats reports whether title is the post's own text: the whole of it, or cut short with an
+// ellipsis. A real title that merely starts like the text is kept.
+func repeats(title, summary, content string) bool {
+	raw := strings.TrimSpace(title)
+	t := strings.TrimSpace(strings.TrimRight(raw, "…."))
+	if t == "" {
+		return false
+	}
+	cut := t != raw
+	for _, body := range []string{summary, snippet(content, 400)} {
+		switch {
+		case norm(body) == norm(t):
+			return true
+		case cut && strings.HasPrefix(norm(body), norm(t)):
+			return true
+		}
+	}
+	return false
+}
+
+func norm(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+
+// authorName turns an RSS author ("a@b.c (Ann)", "Ann <a@b.c>", "a@b.c") into a name to show.
+func authorName(a string) string {
+	a = strings.TrimSpace(a)
+	if m := authorNameRE.FindStringSubmatch(a); m != nil {
+		return strings.TrimSpace(m[1])
+	}
+	if i := strings.Index(a, "<"); i > 0 {
+		return strings.TrimSpace(a[:i])
+	}
+	return a
+}
+
+// addMedia puts a post's attached pictures into its content (after the text), each with its
+// description as the title, which the Reader shows as a caption. A playable file with no
+// enclosure of its own becomes the enclosure. A picture the text already contains is not repeated.
+func addMedia(it *Item, base string, media []rssMedia) {
+	for _, m := range media {
+		u := resolve(base, strings.TrimSpace(m.URL))
+		if u == "" {
+			continue
+		}
+		kind := strings.ToLower(strings.TrimSpace(m.Medium))
+		typ := strings.ToLower(strings.TrimSpace(strings.SplitN(m.Type, ";", 2)[0]))
+		switch {
+		case kind == "image" || strings.HasPrefix(typ, "image/"):
+			if strings.Contains(it.Content, u) {
+				continue
+			}
+			desc := strings.Join(strings.Fields(m.Description), " ")
+			alt := snippet(desc, 80)
+			if alt == "" {
+				alt = "Picture"
+			}
+			img := "![" + strings.NewReplacer("[", "(", "]", ")").Replace(alt) + "](" + u
+			if desc != "" {
+				img += ` "` + strings.ReplaceAll(snippet(desc, 600), `"`, "'") + `"`
+			}
+			img += ")"
+			if it.Content == "" {
+				it.Content = img
+			} else {
+				it.Content += "\n\n" + img
+			}
+		case it.Enclosure == nil && (kind == "audio" || kind == "video" || strings.HasPrefix(typ, "audio/") || strings.HasPrefix(typ, "video/")):
+			it.Enclosure = enclosureOf(u, m.Type, "", "", "")
+		}
+	}
 }

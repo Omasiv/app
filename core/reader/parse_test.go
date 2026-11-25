@@ -189,3 +189,57 @@ func TestParseAtomAndJSONEnclosures(t *testing.T) {
 		t.Fatalf("json = %+v, %v", g, err)
 	}
 }
+
+func TestTidyCaptionsAndShortPosts(t *testing.T) {
+	feed := `<rss version="2.0"><channel><title>x</title>
+<item><title>Pi Equals</title><link>https://x.example/1</link><guid>1</guid>
+<description>&lt;img src="https://imgs.example/c.png" title="Hover joke here" alt="Pi Equals"&gt;</description></item>
+<item><title>Just a short post about…</title><link>https://m.example/@a/2</link><guid>2</guid>
+<author>a@m.example (Ann)</author>
+<description>&lt;p&gt;Just a short post about cats and other things. #cats&lt;/p&gt;</description></item>
+<item><title>A real title</title><link>https://m.example/3</link><guid>3</guid>
+<description>&lt;p&gt;Body that says something else.&lt;/p&gt;</description></item>
+</channel></rss>`
+	f, err := ParseFeed([]byte(feed), "https://x.example/feed")
+	if err != nil || len(f.Items) != 3 {
+		t.Fatalf("feed = %+v, %v", f, err)
+	}
+	if f.Items[0].Summary != "" || f.Items[0].Title != "Pi Equals" ||
+		f.Items[0].Image != "https://imgs.example/c.png" {
+		t.Errorf("comic = %+v", f.Items[0])
+	}
+	if f.Items[1].Title != "" || f.Items[1].Author != "Ann" {
+		t.Errorf("short post = title %q, author %q", f.Items[1].Title, f.Items[1].Author)
+	}
+	if f.Items[2].Title != "A real title" {
+		t.Errorf("a real title was dropped: %q", f.Items[2].Title)
+	}
+	for in, want := range map[string]string{"Ann <a@b.c>": "Ann", "a@b.c": "a@b.c", "": ""} {
+		if got := authorName(in); got != want {
+			t.Errorf("authorName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestParseRSSMediaImages(t *testing.T) {
+	feed := `<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>Eugen</title>
+<item><guid>1</guid><link>https://m.example/@a/1</link>
+<description>&lt;p&gt;Cute. #film&lt;/p&gt;</description>
+<media:content url="https://files.example/a.jpg" type="image/jpeg" medium="image">
+<media:description type="plain">A cat on a wall</media:description></media:content></item>
+<item><guid>2</guid><link>https://m.example/@a/2</link>
+<description>&lt;p&gt;Only a picture&lt;/p&gt;</description>
+<media:content url="https://files.example/v.mp4" type="video/mp4" medium="video"/></item></channel></rss>`
+	f, err := ParseFeed([]byte(feed), "https://m.example/feed")
+	if err != nil || len(f.Items) != 2 {
+		t.Fatalf("feed = %+v, %v", f, err)
+	}
+	a := f.Items[0]
+	if !strings.Contains(a.Content, `![A cat on a wall](https://files.example/a.jpg "A cat on a wall")`) ||
+		a.Image != "https://files.example/a.jpg" {
+		t.Errorf("picture post = %+v", a)
+	}
+	if e := f.Items[1].Enclosure; e == nil || e.Type != "video/mp4" {
+		t.Errorf("video attachment = %+v", f.Items[1].Enclosure)
+	}
+}

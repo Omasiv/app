@@ -3941,6 +3941,11 @@ export class FeedItem {
      */
     "enclosure": FeedEnclosure | null;
 
+    /**
+     * Image is the first picture in the post, for a thumbnail in lists; "" = none.
+     */
+    "image": string;
+
     /** Creates a new FeedItem instance. */
     constructor($$source: Partial<FeedItem> = {}) {
         if (!("id" in $$source)) {
@@ -3978,6 +3983,9 @@ export class FeedItem {
         }
         if (!("enclosure" in $$source)) {
             this["enclosure"] = null;
+        }
+        if (!("image" in $$source)) {
+            this["image"] = "";
         }
 
         Object.assign(this, $$source);
@@ -4024,6 +4032,11 @@ export class FeedItemDetail {
      * Enclosure is the audio or video file the post carries (a podcast episode); nil = none.
      */
     "enclosure": FeedEnclosure | null;
+
+    /**
+     * Image is the first picture in the post, for a thumbnail in lists; "" = none.
+     */
+    "image": string;
     "content": string;
 
     /** Creates a new FeedItemDetail instance. */
@@ -4063,6 +4076,9 @@ export class FeedItemDetail {
         }
         if (!("enclosure" in $$source)) {
             this["enclosure"] = null;
+        }
+        if (!("image" in $$source)) {
+            this["image"] = "";
         }
         if (!("content" in $$source)) {
             this["content"] = "";

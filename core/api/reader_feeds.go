@@ -68,6 +68,8 @@ type FeedItem struct {
 	Points int `json:"points"`
 	// Enclosure is the audio or video file the post carries (a podcast episode); nil = none.
 	Enclosure *FeedEnclosure `json:"enclosure"`
+	// Image is the first picture in the post, for a thumbnail in lists; "" = none.
+	Image string `json:"image"`
 }
 
 // FeedEnclosure is a post's playable file. The app plays it from its address; nothing is saved.
@@ -300,8 +302,10 @@ func (s *Service) Subscribe(ctx context.Context, in SubscribeInput) (FeedSource,
 	if err != nil {
 		return FeedSource{}, fmt.Errorf("api: subscribe: %w", authErr(err))
 	}
-	if src.Title == "" {
-		src.Title = res.Title
+	// The feed's own name wins over the hint it was found under: a page's feed link is often just
+	// labelled "RSS 2.0" or "Atom feed".
+	if t := strings.TrimSpace(res.Title); t != "" {
+		src.Title = t
 	}
 	src.SiteURL = res.SiteURL
 	if err := s.editSubscriptions(ctx, func(cur []reader.Source) ([]reader.Source, string, error) {
@@ -518,6 +522,7 @@ func feedItem(src reader.Source, it reader.Item, read bool) FeedItem {
 	out := FeedItem{
 		ID: it.ID, SourceID: it.SourceID, SourceTitle: firstText2(src.Title, src.URL), Title: it.Title, URL: it.URL,
 		Author: it.Author, Published: it.Published, Summary: it.Summary, Read: read, Words: words(it),
+		Image: it.Image,
 	}
 	if p, ok := hnPoints(it); ok {
 		out.Points = p
