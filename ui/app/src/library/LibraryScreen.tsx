@@ -286,7 +286,7 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
               </span>
             </div>
             {items === null ? (
-              <SkelRows n={6} tile card label="Loading saved items" />
+              <SkelRows n={6} tile label="Loading saved items" />
             ) : items.length === 0 ? (
               <div className="lib-empty">
                 <h2>Nothing saved yet</h2>

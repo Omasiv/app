@@ -64,7 +64,7 @@ export function MicropubIdentities({
     return error ? (
       <Notice kind="error">{error}</Notice>
     ) : (
-      <SkelRows n={2} tile trail card label="Loading accounts" />
+      <SkelRows n={2} tile trail label="Loading accounts" />
     );
   const row = (x: MicropubIdentity): AccountRow => ({
     id: x.id,

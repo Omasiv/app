@@ -64,7 +64,7 @@ export function DevtoIdentities({
     return error ? (
       <Notice kind="error">{error}</Notice>
     ) : (
-      <SkelRows n={2} tile trail card label="Loading accounts" />
+      <SkelRows n={2} tile trail label="Loading accounts" />
     );
   const row = (x: DevtoIdentity): AccountRow => ({
     id: x.id,

@@ -136,7 +136,7 @@ export function RepositorySettings({
             {`${error} Nothing was changed on this device.`}
           </Notice>
         )}
-        {!status && !error && <SkelRows n={2} tile card label="Loading the repository" />}
+        {!status && !error && <SkelRows n={2} tile label="Loading the repository" />}
 
         {status && !status.set && !picking && (
           <div className="rp-choices">

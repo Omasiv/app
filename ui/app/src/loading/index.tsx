@@ -103,16 +103,14 @@ export function SkelRows({
   label = "Loading",
   tile = false,
   trail = false,
-  card = false,
 }: {
   n?: number;
   label?: string;
   tile?: boolean;
   trail?: boolean;
-  card?: boolean;
 }) {
   return (
-    <Shell label={label} className={`pl-rows${card ? " pl-card" : ""}`}>
+    <Shell label={label} className="pl-rows">
       {Array.from({ length: n }, (_, i) => (
         <div className="pl-row" key={i}>
           {tile && <Skeleton w={28} h={28} r={8} />}
@@ -141,7 +139,7 @@ export function SkelForm({ n = 4, label = "Loading" }: { n?: number; label?: str
   );
 }
 
-/** A settings page: sections, each a heading, a line of help and a card of rows. */
+/** A settings page: sections, each a heading, a line of help and rows between hairlines. */
 export function SkelSettings({
   sections = 2,
   rows = 3,
@@ -157,7 +155,7 @@ export function SkelSettings({
         <section className="pl-sec" key={s}>
           <Skeleton w={widthAt(s, 18, 14)} h={13} />
           <Skeleton w={widthAt(s + 1, 40, 25)} h={9} />
-          <div className="pl-card">
+          <div className="pl-group">
             {Array.from({ length: rows }, (_, i) => (
               <div className="pl-row" key={i}>
                 <span className="pl-row-main">
@@ -174,50 +172,45 @@ export function SkelSettings({
   );
 }
 
-/** The entry editor: the form on one side, the body on the other. */
+/** The entry editor, a writing page: a title, a line of facts and the body in one column. */
 export function SkelEditor({ label = "Loading the entry" }: { label?: string }) {
   return (
     <Shell label={label} className="pl-editor">
-      <div className="pl-editor-form pl-card">
-        {Array.from({ length: 5 }, (_, i) => (
-          <div className="pl-field" key={i}>
-            <Skeleton w={widthAt(i, 18, 18)} h={9} />
-            <Skeleton h={30} r={8} />
-          </div>
-        ))}
-      </div>
-      <div className="pl-editor-body pl-card">
-        <Skeleton w={220} h={30} r={15} />
-        {Array.from({ length: 9 }, (_, i) => (
-          <Skeleton key={i} w={i % 4 === 3 ? "40%" : widthAt(i, 70, 30)} />
-        ))}
+      <div className="pl-editor-page">
+        <Skeleton w="62%" h={30} r={6} />
+        <Skeleton w="28%" h={9} />
+        <div className="pl-editor-body">
+          {Array.from({ length: 10 }, (_, i) => (
+            <Skeleton key={i} w={i % 5 === 4 ? "40%" : widthAt(i, 70, 30)} />
+          ))}
+        </div>
       </div>
     </Shell>
   );
 }
 
-/** Two panes: a tree or list on the left, rows on the right (Reader, Library). */
+/** Two panes divided by a hairline: a list on the left, an open item on the right (Reader, Library). */
 export function SkelSplit({ label = "Loading" }: { label?: string }) {
   return (
     <Shell label={label} className="pl-split">
-      <div className="pl-split-side pl-card">
+      <div className="pl-split-side">
         {Array.from({ length: 7 }, (_, i) => (
-          <div className="pl-row" key={i}>
-            <Skeleton w={16} h={16} r={4} />
-            <Skeleton w={widthAt(i, 40, 40)} h={10} />
-          </div>
-        ))}
-      </div>
-      <div className="pl-split-main pl-card">
-        {Array.from({ length: 6 }, (_, i) => (
           <div className="pl-row pl-row-tall" key={i}>
             <span className="pl-row-main">
-              <Skeleton w={widthAt(i, 25, 20)} h={8} />
               <Skeleton w={widthAt(i + 1, 55, 35)} h={12} />
-              <Skeleton w={widthAt(i + 2, 70, 25)} h={8} />
+              <Skeleton w={widthAt(i, 25, 30)} h={8} />
             </span>
           </div>
         ))}
+      </div>
+      <div className="pl-split-main">
+        <Skeleton w="55%" h={24} r={6} />
+        <Skeleton w="30%" h={9} />
+        <div className="pl-editor-body">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} w={i % 4 === 3 ? "45%" : widthAt(i, 70, 30)} />
+          ))}
+        </div>
       </div>
     </Shell>
   );

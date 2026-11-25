@@ -74,12 +74,6 @@
   gap: 10px;
   min-width: 0;
 }
-.pl-card {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  overflow: hidden;
-}
 .pl-lines {
   gap: 8px;
   padding: 4px 0;
@@ -94,7 +88,7 @@
   padding: 10px 14px;
   min-width: 0;
 }
-.pl-rows:not(.pl-card) .pl-row {
+.pl-rows .pl-row {
   padding: 10px 2px;
 }
 .pl-row + .pl-row {
@@ -127,54 +121,54 @@
   flex-direction: column;
   gap: 8px;
 }
-.pl-sec .pl-card {
+.pl-group {
   margin-top: 4px;
+  border-top: 1px solid var(--hair);
+}
+.pl-group .pl-row {
+  padding: 10px 2px;
 }
 .pl-editor {
   flex: 1;
   min-height: 0;
-  flex-direction: row;
-  gap: 10px;
+  align-items: center;
 }
-.pl-editor-form {
-  flex: 0 1 340px;
+.pl-editor-page {
+  width: min(720px, 100%);
+  padding: 40px 24px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 14px;
+  gap: 12px;
 }
 .pl-editor-body {
-  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 20px;
-}
-.pl-editor-body > :first-child {
-  margin-bottom: 16px;
+  margin-top: 16px;
 }
 .pl-split {
   flex: 1;
   min-height: 320px;
   flex-direction: row;
-  gap: 10px;
+  gap: 0;
 }
 .pl-split-side {
-  flex: 0 1 240px;
-  padding: 6px 0;
+  flex: 0 1 320px;
+  border-right: 1px solid var(--hair);
 }
 .pl-split-side .pl-row {
-  padding: 7px 12px;
-  border: 0;
+  padding: 12px 16px;
 }
 .pl-split-main {
   flex: 1;
+  min-width: 0;
+  padding: 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 @media (max-width: 700px) {
-  .pl-editor,
-  .pl-split {
-    flex-direction: column;
-  }
   .pl-split-side {
     display: none;
   }
