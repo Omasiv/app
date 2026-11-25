@@ -15,6 +15,10 @@ const Square = styled(View, {
   opacity: { default: 1, press: 0.8 },
   variants: {
     size: { default: {}, small: { width: 22, height: 22, borderRadius: 6 } },
+    // A destructive action: red at rest, a red wash on hover.
+    danger: {
+      true: { color: "$red", backgroundColor: { default: "transparent", hover: "$redBg" } },
+    },
     pressed: { true: { backgroundColor: "$sunk", color: "$text" } },
     disabled: { true: { opacity: 0.5, cursor: "default" } },
   } as const,
@@ -30,6 +34,8 @@ export interface IconButtonProps {
   /** A toggle: whether it is on. */
   pressed?: boolean;
   size?: "default" | "small";
+  /** A destructive action: red icon, red wash on hover. */
+  danger?: boolean;
   /** Overrides the hover text (defaults to label). */
   title?: string;
   "aria-expanded"?: boolean;
@@ -52,12 +58,14 @@ export function IconButton({
   disabled,
   pressed,
   size = "default",
+  danger,
   title,
   ...aria
 }: IconButtonProps) {
   return (
     <Square
       size={size}
+      danger={!!danger}
       pressed={!!pressed}
       disabled={disabled}
       render={

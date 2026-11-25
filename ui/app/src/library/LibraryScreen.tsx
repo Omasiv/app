@@ -1,6 +1,6 @@
 import { Button, Dialog, Kbd, Notice } from "@pressroom/components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { explain, OfflineNote, useOnline } from "../sync";
+import { OfflineNote, useOnline } from "../sync";
 import {
   errorText,
   type Account,
@@ -17,7 +17,7 @@ import { CopyBadge, HnMarker, whenText } from "./badges";
 import { LibrarySetup } from "./LibrarySetup";
 import { RepositoryPicker } from "./RepositoryPicker";
 import { SavedItemView } from "./SavedItemView";
-import { libraryChanged } from "./changed";
+import { LIBRARY_CHANGED, openQuickSave } from "./changed";
 import { SkelRows, SkelSplit } from "../loading";
 
 export interface LibraryScreenProps {
@@ -48,23 +48,14 @@ const countsOf = (items: SavedItemSummary[]): LibraryCounts => ({
   other: items.filter(FILTERS.other).length,
 });
 
-/** True when the text is plausibly a web link; the core does the real check. */
-/** A modal takes focus when it opens, so Escape reaches it. */
-const looksLikeLink = (s: string) => /^https?:\/\/\S+\.\S+/i.test(s.trim());
-
 /** Saved links: save one, browse them, open one. Account-wide, not per site. */
 export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: LibraryScreenProps) {
   const online = useOnline();
   const [status, setStatus] = useState<LibraryStatus | null>(null);
   const [items, setItems] = useState<SavedItemSummary[] | null>(null);
   const [item, setItem] = useState<SavedItem | null>(null);
-  const [url, setUrl] = useState("");
-  const [note, setNote] = useState("");
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [linkError, setLinkError] = useState("");
   const [query, setQuery] = useState("");
-  const [saved, setSaved] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const [newest, setNewest] = useState(true);
   const [attaching, setAttaching] = useState(false);
@@ -90,6 +81,22 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
     return () => {
       live = false;
     };
+  }, [bridge, reload]);
+
+  // A save from the Save-to-Library dialog (or anywhere else) shows up here without a reload.
+  useEffect(() => {
+    const again = () => {
+      void bridge.getLibrary().then(
+        (st) => {
+          // Only a library that has just been started changes the status; keep the open item as is.
+          setStatus((old) => (old?.set === st.set ? old : st));
+          if (st.set) void reload();
+        },
+        () => {},
+      );
+    };
+    window.addEventListener(LIBRARY_CHANGED, again);
+    return () => window.removeEventListener(LIBRARY_CHANGED, again);
   }, [bridge, reload]);
 
   useEffect(() => {
@@ -143,29 +150,6 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
     );
   }
 
-  const save = async () => {
-    setError("");
-    if (!looksLikeLink(url)) {
-      setLinkError("That doesn't look like a link. Links start with https://");
-      return;
-    }
-    setLinkError("");
-    setSaving(true);
-    try {
-      const saved = await bridge.saveItem({ url: url.trim(), note: note.trim() || undefined });
-      libraryChanged();
-      setUrl("");
-      setNote("");
-      await reload();
-      setSaved(`Saved “${saved.title}”.`);
-      onOpen(saved.id);
-    } catch (e) {
-      setError(explain(e, "Saving a link"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <section aria-label="Library" className="lib">
       <PageHeader
@@ -182,65 +166,6 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
           </span>
         }
       />
-      <form
-        className="lib-save"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (url.trim() && !saving) void save();
-        }}
-      >
-        <label className={`lib-fld lib-url${linkError ? " err" : ""}`}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-            <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-          </svg>
-          <span className="lib-vh">Link</span>
-          <input
-            type="url"
-            value={url}
-            onChange={(e) => {
-              setUrl(e.target.value);
-              setLinkError("");
-              setSaved("");
-            }}
-            placeholder="Paste a link, e.g. a Hacker News item"
-            aria-invalid={!!linkError}
-            spellCheck={false}
-          />
-        </label>
-        <label className="lib-fld lib-note">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 20h4L19 9l-4-4L4 16z" />
-          </svg>
-          <span className="lib-vh">Note (optional)</span>
-          <input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Why it caught your eye (optional)"
-          />
-        </label>
-        <button type="submit" className="lib-savebtn" disabled={saving || !url.trim() || !online}>
-          {saving ? (
-            "Saving…"
-          ) : (
-            <>
-              Save <Kbd aria-hidden>↵</Kbd>
-            </>
-          )}
-        </button>
-        {linkError && (
-          <p role="alert" className="lib-msg err">
-            {linkError}
-          </p>
-        )}
-        {saved && !linkError && (
-          <p role="status" className="lib-msg ok">
-            {saved}
-          </p>
-        )}
-        <OfflineNote online={online} needs="Saving a link" />
-      </form>
       {error && <Notice kind="error">{error}</Notice>}
       {!status.repoUrl && !attaching && (
         <p className="lib-sync" role="status">
@@ -279,6 +204,23 @@ export function LibraryScreen({ bridge, accounts, itemId, filter, onOpen }: Libr
 
       <div className="lib-split">
         <div className="lib-panel lib-list">
+          <div className="lib-save">
+            <button
+              type="button"
+              className="lib-fld lib-url lib-dummy"
+              disabled={!online}
+              onClick={openQuickSave}
+              aria-label="Save a link to the Library"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+                <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+              </svg>
+              <span>Save a link…</span>
+              <Kbd aria-hidden>⌘⇧L</Kbd>
+            </button>
+            <OfflineNote online={online} needs="Saving a link" />
+          </div>
           <div className="lib-lh">
             <label className="lib-search">
               <svg viewBox="0 0 16 16" aria-hidden="true">

@@ -85,7 +85,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
     <LibraryCountsProvider>
       <ReaderSourcesProvider>
         <PaletteProvider scope={c.site?.name}>
-          <QuickSave bridge={c.bridge} />
+          <QuickSave bridge={c.bridge} onOpen={(id) => c.go({ kind: "library", item: id })} />
           <PaletteSources
             bridge={c.bridge}
             sites={c.sites}

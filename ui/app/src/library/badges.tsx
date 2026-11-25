@@ -2,12 +2,9 @@ import type { CopyState, SavedItemSummary } from "@pressroom/bridge";
 
 /** Every badge carries a word: colour is never the only signal. */
 export function CopyBadge({ copy }: { copy: CopyState }) {
-  const [cls, text] =
-    copy === "fetched"
-      ? ["fetched", "Copy"]
-      : copy === "pasted"
-        ? ["pasted", "Pasted copy"]
-        : ["none", "No copy"];
+  // A fetched copy is the normal state: only the exceptions are worth a word.
+  if (copy === "fetched") return null;
+  const [cls, text] = copy === "pasted" ? ["pasted", "Pasted copy"] : ["none", "No copy"];
   return <span className={`lib-badge lib-b-${cls}`}>{text}</span>;
 }
 

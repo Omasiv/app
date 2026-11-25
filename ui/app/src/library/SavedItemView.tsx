@@ -1,4 +1,4 @@
-import { ActionBar, Button, Dialog, IconButton, Kbd, Notice } from "@pressroom/components";
+import { ActionBar, Button, Dialog, IconButton, Kbd, Notice, toast } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import { Preview } from "@pressroom/editor";
 import { useCommands } from "@pressroom/commands";
@@ -7,6 +7,7 @@ import { CopyBadge, HnMarker, whenText } from "./badges";
 import { asQuote, markText } from "./copyText";
 import { libraryChanged } from "./changed";
 import { Spinner } from "../loading";
+import { Icon } from "../reader/icons";
 
 export interface SavedItemViewProps {
   bridge: Bridge;
@@ -29,6 +30,8 @@ export function SavedItemView({
   const [pasting, setPasting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pasted, setPasted] = useState("");
+  const [quoting, setQuoting] = useState(false);
+  const [quote, setQuote] = useState("");
   const [note, setNote] = useState(item.note);
   const [busy, setBusy] = useState(false);
   const [refetching, setRefetching] = useState(false);
@@ -137,22 +140,33 @@ export function SavedItemView({
         <h2 id="pr-saved-title">{item.title}</h2>
         <p className="lib-meta">
           <span>{item.site || item.url}</span> <HnMarker item={item} />{" "}
-          <span>· saved {whenText(item.saved)}</span> <CopyBadge copy={item.copy} />
+          <span>· saved {whenText(item.saved)}</span>
         </p>
         <p className="lib-links">
           {!askHn && (
-            <Button variant="link" onPress={() => onOpenUrl(item.url)}>
-              Open article ↗
-            </Button>
+            <IconButton label="Open article" onPress={() => onOpenUrl(item.url)}>
+              <Icon name="open" />
+            </IconButton>
           )}
           {item.discussion && (
-            <button type="button" className="lib-lk hnl" onClick={() => onOpenUrl(item.discussion)}>
-              Open HN discussion ↗
-            </button>
+            <IconButton
+              label="Open the Hacker News discussion"
+              onPress={() => onOpenUrl(item.discussion)}
+            >
+              <Icon name="comment" />
+            </IconButton>
           )}
           <span className="lib-url-text">
             {(item.discussion || item.url).replace(/^https?:\/\//, "")}
           </span>
+          <IconButton
+            danger
+            label="Delete this saved item"
+            disabled={busy}
+            onPress={() => setConfirmDelete(true)}
+          >
+            <Icon name="trash" />
+          </IconButton>
         </p>
       </header>
       {error && <Notice kind="error">{error}</Notice>}
@@ -171,26 +185,96 @@ export function SavedItemView({
       </section>
 
       <section className="lib-sect">
-        <h3>Highlights · {item.highlightList.length}</h3>
+        <div className="lib-copyhead">
+          <h3>Quotes · {item.highlightList.length}</h3>
+          {!quoting && (
+            <span className="lib-ghosts">
+              <IconButton label="Add a quote by hand" onPress={() => setQuoting(true)}>
+                <Icon name="plus" />
+              </IconButton>
+            </span>
+          )}
+        </div>
+        {quoting && (
+          <form
+            className="lib-addq"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const text = quote.trim();
+              if (!text) return;
+              void run(async () => {
+                const highlights = [
+                  ...item.highlightList,
+                  { text, added: new Date().toISOString() },
+                ];
+                onChange(await bridge.updateSaved(item.id, { highlights }));
+                setQuote("");
+                setQuoting(false);
+              });
+            }}
+          >
+            <textarea
+              aria-label="New quote"
+              className="lib-ta"
+              rows={3}
+              autoFocus
+              value={quote}
+              placeholder="Type or paste a quote"
+              onChange={(e) => setQuote(e.target.value)}
+            />
+            <div className="lib-row-btns end">
+              <Button
+                disabled={busy}
+                onPress={() => {
+                  setQuoting(false);
+                  setQuote("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button variant="primary" type="submit" disabled={busy || !quote.trim()}>
+                Add quote
+              </Button>
+            </div>
+          </form>
+        )}
         {item.highlightList.length === 0 ? (
-          <p className="pr-muted">
-            {item.copy === "none"
-              ? "Highlights come from the saved copy, so there are none to add yet."
-              : "Select text in the copy to add one."}
-          </p>
+          !quoting && (
+            <p className="pr-muted">
+              {item.copy === "none"
+                ? "Add one by hand, or paste the copy first and select text in it."
+                : "Select text in the copy below, or add one by hand."}
+            </p>
+          )
         ) : (
-          <ul aria-label="Highlights" className="lib-hls">
+          <ul aria-label="Quotes" className="lib-hls">
             {item.highlightList.map((h, i) => (
               <li key={i} className="lib-hl">
                 <q>“{h.text}”</q>
                 {h.note && <p className="lib-hl-note">{h.note}</p>}
-                <IconButton
-                  label={`Remove highlight ${i + 1}`}
-                  disabled={busy}
-                  onPress={() => removeHighlight(i)}
-                >
-                  ×
-                </IconButton>
+                <span className="lib-hl-acts">
+                  <IconButton
+                    size="small"
+                    label={`Copy quote ${i + 1} with its source`}
+                    onPress={() => {
+                      void navigator.clipboard
+                        ?.writeText(asQuote(h.text, item.title, item.url))
+                        .catch(() => {});
+                      toast({ title: "Quote copied" });
+                    }}
+                  >
+                    <Icon name="copy" />
+                  </IconButton>
+                  <IconButton
+                    size="small"
+                    danger
+                    label={`Remove quote ${i + 1}`}
+                    disabled={busy}
+                    onPress={() => removeHighlight(i)}
+                  >
+                    <Icon name="trash" />
+                  </IconButton>
+                </span>
               </li>
             ))}
           </ul>
@@ -204,22 +288,20 @@ export function SavedItemView({
           </h3>
           {!pasting && (
             <span className="lib-ghosts">
-              <button
-                type="button"
-                className="lib-ghost"
+              <IconButton
+                label="Paste the copy yourself"
                 disabled={busy || refetching}
-                onClick={() => setPasting(true)}
+                onPress={() => setPasting(true)}
               >
-                Paste copy
-              </button>
-              <button
-                type="button"
-                className="lib-ghost"
+                <Icon name="paste" />
+              </IconButton>
+              <IconButton
+                label="Fetch a fresh copy from the site"
                 disabled={busy || refetching}
-                onClick={() => void refetch()}
+                onPress={() => void refetch()}
               >
-                Refetch
-              </button>
+                <Icon name="refresh" />
+              </IconButton>
             </span>
           )}
         </div>
@@ -317,16 +399,6 @@ export function SavedItemView({
         ) : null}
       </section>
 
-      <footer className="lib-dfoot">
-        <button
-          type="button"
-          className="lib-btn danger"
-          disabled={busy}
-          onClick={() => setConfirmDelete(true)}
-        >
-          Delete
-        </button>
-      </footer>
       {confirmDelete && (
         <Dialog
           alert
