@@ -1,4 +1,4 @@
-import { Button, Notice, toast } from "@pressroom/components";
+import { Badge, Button, Notice, toast } from "@pressroom/components";
 import { useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { defaultAccountId, usesText } from "./uses";
@@ -71,7 +71,7 @@ export function GitIdentities({
                 <strong>
                   {a.label}
                   {identitiesOnly && a.id === defaultId && accounts.length > 0 && (
-                    <span className="pr-def">Default</span>
+                    <Badge state="draft">Default</Badge>
                   )}
                 </strong>
                 <span className="pr-sub">
@@ -132,7 +132,11 @@ export function GitIdentities({
                     Edit
                   </Button>
                   {!identitiesOnly && (
-                    <Button aria-label={`Remove ${a.label}`} onPress={() => void remove(a.id)}>
+                    <Button
+                      variant="dangerQuiet"
+                      aria-label={`Remove ${a.label}`}
+                      onPress={() => void remove(a.id)}
+                    >
                       Remove
                     </Button>
                   )}

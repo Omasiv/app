@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Badge, Button, Notice, StatusBadge } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -73,7 +73,7 @@ export function StorageIdentities({
       name: x.label,
       avatar: "S3",
       sites: users,
-      sub: `${host}${x.region ? ` · ${x.region}` : ""} · key ending ${x.accessKeyHint}`,
+      sub: [host, `${x.region ? `Region ${x.region} · ` : ""}Key ending ${x.accessKeyHint}`],
       blocked: {
         text: `${siteNames(users)} ${users.length === 1 ? "uses" : "use"} this storage.`,
         help: "Pick another storage in each site's Settings > Media first, then you can remove it.",
@@ -196,15 +196,21 @@ export function StorageIdentities({
         <span>Connection</span>
         {results[x.id] ? (
           <span className="pr-row-result">
-            <span
-              className={`pr-chip ${results[x.id].ok ? "pr-chip-ok" : results[x.id].detail === "Testing…" ? "pr-chip-quiet" : "pr-chip-bad"}`}
+            <Badge
+              state={
+                results[x.id].ok
+                  ? "published"
+                  : results[x.id].detail === "Testing…"
+                    ? "neutral"
+                    : "error"
+              }
             >
               {results[x.id].ok
                 ? "Works"
                 : results[x.id].detail === "Testing…"
                   ? "Testing"
                   : "Failed"}
-            </span>
+            </Badge>
             <span className="pr-sub-plain" role="status">
               {results[x.id].detail}
             </span>
@@ -242,9 +248,9 @@ export function StorageIdentities({
                 row={rowOf(x)}
                 pill={
                   editing !== x.id && results[x.id] ? (
-                    <span className={`pr-chip ${results[x.id].ok ? "pr-chip-ok" : "pr-chip-bad"}`}>
+                    <StatusBadge state={results[x.id].ok ? "published" : "error"}>
                       {results[x.id].ok ? "Works" : "Failed"}
-                    </span>
+                    </StatusBadge>
                   ) : undefined
                 }
                 actions={

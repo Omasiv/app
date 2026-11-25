@@ -21,6 +21,8 @@ const Frame = styled(View, {
       primary: { backgroundColor: "$accent", borderColor: "$accent" },
       danger: { backgroundColor: "$red", borderColor: "$red" },
       ghost: { backgroundColor: "transparent", borderColor: "transparent" },
+      // A destructive action that is not yet confirmed: red words, no fill.
+      dangerQuiet: { backgroundColor: "transparent", borderColor: "$red" },
       link: {
         backgroundColor: "transparent",
         borderColor: "transparent",
@@ -50,6 +52,7 @@ const Label = styled(Text, {
       primary: { color: "$accentInk" },
       danger: { color: "$dangerInk" },
       ghost: {},
+      dangerQuiet: { color: "$red" },
       link: { color: "$accent", textAlign: "left" },
     },
     size: { default: {}, small: { fontSize: "label" } },
@@ -57,8 +60,8 @@ const Label = styled(Text, {
 });
 
 export interface ButtonProps {
-  /** `link` is a text action in the accent colour, for use inside a line of text. */
-  variant?: "default" | "primary" | "danger" | "ghost" | "link";
+  /** `dangerQuiet` is a destructive action that opens a confirm; `danger` is the confirm itself. `link` is a text action in the accent colour, for use inside a line of text. */
+  variant?: "default" | "primary" | "danger" | "dangerQuiet" | "ghost" | "link";
   size?: "default" | "small";
   icon?: ReactNode;
   disabled?: boolean;

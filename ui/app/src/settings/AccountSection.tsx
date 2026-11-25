@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, StatusBadge, Notice } from "@pressroom/components";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { errorText } from "@pressroom/bridge";
@@ -10,7 +10,7 @@ export interface AccountRow {
   /** The account's name: a handle or address. */
   name: string;
   /** The monospace line under it: a DID, or display name and server. */
-  sub: string;
+  sub: string | string[];
   /** The sites that use this account (it can't be removed while any do). */
   sites: { id: string; name: string }[];
   /** This device's session can't do everything yet; signing in again with `value` fixes it. */
@@ -85,16 +85,22 @@ export function AccountRowView(v: AccountRowViewProps) {
         {r.avatar ?? "@"}
       </span>
       <span className="pr-acct-main">
-        <strong>{r.name}</strong>
-        <span className="pr-sub">{r.sub}</span>
+        <span className="pr-name-line">
+          <strong>{r.name}</strong>
+          {v.pill}
+        </span>
+        {(Array.isArray(r.sub) ? r.sub : [r.sub]).map((line, i) => (
+          <span key={i} className="pr-sub">
+            {line}
+          </span>
+        ))}
         <span className="pr-acct-uses">
           {used ? `Used by ${siteNames(r.sites)}` : "Not used by any site yet"}
         </span>
         {r.reauth && <span className="pr-acct-uses pr-acct-warn">{r.reauth.note}</span>}
       </span>
-      {v.pill ?? <span />}
       {v.actions}
-      <Button aria-label={`Remove ${r.name}`} onPress={v.onAskRemove}>
+      <Button variant="dangerQuiet" aria-label={`Remove ${r.name}`} onPress={v.onAskRemove}>
         Remove
       </Button>
       {v.below}
@@ -265,9 +271,9 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
                 row={r}
                 onOpenSite={p.onOpenSite}
                 pill={
-                  <span className={`pr-chip ${r.reauth ? "pr-chip-warn" : "pr-chip-ok"}`}>
+                  <StatusBadge state={r.reauth ? "warn" : "published"} detail={r.reauth?.note}>
                     {r.reauth ? r.reauth.label : "Connected"}
-                  </span>
+                  </StatusBadge>
                 }
                 actions={
                   r.reauth || r.signInAs ? (

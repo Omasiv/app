@@ -1,4 +1,4 @@
-import { Button, Notice, toast } from "@pressroom/components";
+import { Button, StatusBadge, Notice, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { SignIn } from "../onboarding/SignIn";
 import {
@@ -84,19 +84,23 @@ export function GithubAccounts({
                 </span>
               )}
               <span className="pr-row-main">
-                <b>{a.username || a.label}</b>
+                <span className="pr-name-line">
+                  <b>{a.username || a.label}</b>
+                  {expired[a.id] ? (
+                    <StatusBadge state="warn" detail="Sign in again to push and read deploy status">
+                      Sign-in expired
+                    </StatusBadge>
+                  ) : (
+                    <StatusBadge state="published">
+                      {a.auth === "token" ? "Token" : "Signed in"}
+                    </StatusBadge>
+                  )}
+                </span>
                 <span className="pr-sub-plain">{mine.length ? mine.join(", ") : "No sites"}</span>
               </span>
-              {expired[a.id] ? (
-                <span className="pr-chip pr-chip-warn">Sign-in expired</span>
-              ) : (
-                <span className="pr-chip pr-chip-ok">
-                  {a.auth === "token" ? "Token" : "Signed in"}
-                </span>
-              )}
               {/* Signing in again refreshes the session in place; the sites keep the account. */}
               <Button
-                variant={expired[a.id] ? "default" : "ghost"}
+                variant="default"
                 aria-label={`Sign in again ${a.label}`}
                 onPress={a.auth === "gitlab-oauth" ? () => setGitlab(true) : onAdd}
               >
@@ -104,7 +108,7 @@ export function GithubAccounts({
               </Button>
               {!expired[a.id] && (
                 <Button
-                  variant="ghost"
+                  variant="dangerQuiet"
                   aria-label={`Sign out ${a.label}`}
                   onPress={() => void signOut(a.id)}
                 >

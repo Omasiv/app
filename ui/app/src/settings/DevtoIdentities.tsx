@@ -1,4 +1,4 @@
-import { Button, Notice, toast } from "@pressroom/components";
+import { Button, StatusBadge, Notice, toast } from "@pressroom/components";
 import { useEffect, useId, useState } from "react";
 import { errorText, type Bridge, type DevtoIdentity, type SiteSummary } from "@pressroom/bridge";
 import { AccountRowView, type AccountRow } from "./AccountSection";
@@ -107,9 +107,9 @@ export function DevtoIdentities({
                 row={row(x)}
                 onOpenSite={onOpenSite}
                 pill={
-                  <span className={`pr-chip ${x.signedOut ? "pr-chip-warn" : "pr-chip-ok"}`}>
+                  <StatusBadge state={x.signedOut ? "warn" : "published"}>
                     {x.signedOut ? "Signed out" : "Connected"}
-                  </span>
+                  </StatusBadge>
                 }
                 actions={
                   <Button

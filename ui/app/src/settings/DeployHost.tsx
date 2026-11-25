@@ -142,6 +142,7 @@ export function DeployHostAccounts({
                           Replace token
                         </Button>
                         <Button
+                          variant="dangerQuiet"
                           disabled={busy === h.id}
                           aria-label={`Remove the ${c.label} token`}
                           onPress={() =>

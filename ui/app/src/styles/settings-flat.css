@@ -374,3 +374,42 @@
   border-top: 0;
   padding: 0;
 }
+
+/* A status sits right after the name it describes; on a narrow page it becomes a dot. */
+.pr-set-section {
+  container-type: inline-size;
+}
+.pr-name-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pr-status-full {
+  display: inline-flex;
+}
+.pr-status-dot {
+  display: none;
+  padding: 4px;
+  border-radius: 8px;
+}
+@container (max-width: 520px) {
+  .pr-status-full {
+    display: none;
+  }
+  .pr-status-dot {
+    display: inline-flex;
+  }
+}
+
+/* Rows start at the page's left edge, in line with the Add buttons under them. */
+.pr-row-item {
+  padding: 10px 0;
+}
+.pr-row-item + .pr-row-item {
+  border-top-color: var(--hair);
+}
+.pr-row-item,
+.pr-acct-row {
+  align-items: center;
+}
