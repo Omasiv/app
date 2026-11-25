@@ -48,9 +48,9 @@ export function HNDiscussion({
   if (error) return <Notice kind="error">{error}</Notice>;
   if (!thread)
     return (
-      <Notice kind="info">
+      <p className="rd-hn-loading" role="status">
         <Spinner /> Loading the discussion…
-      </Notice>
+      </p>
     );
   return (
     <section className="rd-hnd" aria-label="Discussion">

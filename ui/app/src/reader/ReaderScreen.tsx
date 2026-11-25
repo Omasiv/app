@@ -72,6 +72,11 @@ const plain = (s: string) =>
     .replace(/<[^>]*>/g, "")
     .replace(/\s+/g, " ")
     .trim();
+/** A line of the post's summary; a Hacker News "Article URL: …" stub says nothing, so it is left out. */
+const excerpt = (s: string) => {
+  const t = plain(s);
+  return /^(Article URL|Comments URL|Points|# Comments)/i.test(t) ? "" : t;
+};
 const host = (u: string) => {
   try {
     return new URL(u).host;
@@ -107,21 +112,6 @@ export function ReaderScreen({
     () => (detail ? parseHN(detail.content || detail.summary || "") : null),
     [detail],
   );
-  // Once the post's title scrolls out of view, a small title pill takes its place at the top.
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const [titleGone, setTitleGone] = useState(false);
-  useEffect(() => {
-    setTitleGone(false);
-    const el = titleRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      ([e]) =>
-        setTitleGone(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 60),
-      { root: el.closest(".rd-ascroll"), rootMargin: "-60px 0px 0px 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [webKey, web]);
   const [adding, setAdding] = useState(false);
   const [managing, setManaging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -633,22 +623,20 @@ export function ReaderScreen({
               </IconButton>
             </>
           )}
-          <Button
-            size="small"
-            icon={<Icon name="sliders" />}
+          <IconButton
+            label="Manage feeds"
+            pressed={managing}
             onPress={() => setManaging((v) => !v)}
-            aria-pressed={managing}
           >
-            Manage
-          </Button>
-          <Button
-            variant="primary"
-            icon={<Icon name="plus" />}
-            onPress={() => setAdding((v) => !v)}
+            <Icon name="sliders" />
+          </IconButton>
+          <IconButton
+            label="Add a feed"
             aria-expanded={adding}
+            onPress={() => setAdding((v) => !v)}
           >
-            Add feed
-          </Button>
+            <Icon name="plus" />
+          </IconButton>
         </>
       }
     />
@@ -770,8 +758,7 @@ export function ReaderScreen({
                 />
               </label>
               <Menu
-                label="Mark read"
-                trigger="Mark read"
+                label="Mark read…"
                 icon={<Icon name="check" />}
                 disabled={busy}
                 items={[
@@ -803,13 +790,13 @@ export function ReaderScreen({
                   },
                 ]}
               />
-              <Button
-                size="small"
-                aria-pressed={selecting}
+              <IconButton
+                label={selecting ? "Done selecting" : "Select posts"}
+                pressed={selecting}
                 onPress={() => (selecting ? stopSelecting() : setSelecting(true))}
               >
-                {selecting ? "Done" : "Select"}
-              </Button>
+                <Icon name="list" />
+              </IconButton>
             </div>
             {list === null ? (
               <ul className="rd-posts" aria-busy="true" aria-label="Loading posts">
@@ -835,7 +822,6 @@ export function ReaderScreen({
                     <li key={keyOf(x)}>
                       <RowButton
                         align="top"
-                        emphasis="strong"
                         selected={on}
                         checked={selecting ? picked.has(keyOf(x)) : undefined}
                         aria-label={selecting ? `Select ${x.title}` : undefined}
@@ -855,14 +841,14 @@ export function ReaderScreen({
                         )}
                         <span className="rd-pb">
                           <span className="rd-t">{x.title}</span>
-                          {plain(x.summary) && <span className="rd-ex">{plain(x.summary)}</span>}
+                          {excerpt(x.summary) && (
+                            <span className="rd-ex">{excerpt(x.summary)}</span>
+                          )}
                           <span className="rd-meta">
-                            <FeedTile title={x.sourceTitle} />
                             <span>
                               {x.sourceTitle}
                               {x.published ? ` · ${whenText(x.published)}` : ""}
                               {minutesOf(x.words) ? ` · ${minutesOf(x.words)} min` : ""}
-                              {x.points ? ` · ${x.points} points` : ""}
                             </span>
                           </span>
                         </span>
@@ -930,7 +916,7 @@ export function ReaderScreen({
                         </Notice>
                       )}
                       <header className="rd-ahead">
-                        <h1 ref={titleRef}>{detail.title}</h1>
+                        <h1>{detail.title}</h1>
                       </header>
                       <div className="rd-body">
                         {hn ? (
@@ -975,16 +961,11 @@ export function ReaderScreen({
                       <div ref={endRef} className="rd-end">
                         {nextUnread ? (
                           <div className="rd-next">
-                            <RowButton
-                              columns="minmax(0, 1fr) auto"
-                              onPress={() => onOpen(nextUnread.id)}
-                            >
-                              <span className="rd-next-in">
-                                <span>Next unread</span>
-                                <b>{nextUnread.title}</b>
-                              </span>
-                              <Kbd>Space</Kbd>
-                            </RowButton>
+                            <span className="rd-next-label">Next unread</span>
+                            <Button variant="link" onPress={() => onOpen(nextUnread.id)}>
+                              {nextUnread.title}
+                            </Button>
+                            <Kbd>Space</Kbd>
                           </div>
                         ) : (
                           <span className="ctl-muted">That's everything unread here.</span>
@@ -1010,7 +991,7 @@ export function ReaderScreen({
                     onOpenSettings={onOpenSettings}
                   />
                 )}
-                <div className={`rd-topbar${titleGone || web ? " stuck" : ""}`}>
+                <div className="rd-topbar">
                   <div className="rd-src" aria-label="Post source" title={detail.sourceTitle}>
                     <FeedTile title={detail.sourceTitle} />
                     <b>{detail.sourceTitle}</b>
@@ -1034,9 +1015,6 @@ export function ReaderScreen({
                       </>
                     )}
                     {!detail.content && <span className="rd-badge">Summary only</span>}
-                  </div>
-                  <div className="rd-toptitle" aria-hidden={!(titleGone || web) || undefined}>
-                    {detail.title}
                   </div>
                   <div className="rd-abar" role="toolbar" aria-label="Post actions">
                     <ReadingMenu prefs={prefs} onChange={setPrefs} />

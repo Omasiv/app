@@ -77,7 +77,8 @@ export function Menu({ label, items, trigger, icon, placement = "bottom", disabl
         <Button
           size="small"
           variant="ghost"
-          icon={trigger === undefined ? KEBAB : icon}
+          icon={trigger === undefined ? (icon ?? KEBAB) : icon}
+          title={trigger === undefined ? label : undefined}
           aria-label={trigger === undefined ? label : undefined}
           aria-haspopup="menu"
           aria-expanded={open && !disabled}

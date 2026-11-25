@@ -1,0 +1,163 @@
+/* Reader on the flat page, built to be calm: no boxes, no colour but the one accent, nothing that
+   counts or pulls. The list is a quiet column of titles; the open post gets the room. */
+.pr-pane > .pr-main:has(> .rd) {
+  padding: 0;
+  overflow: hidden;
+}
+.rd {
+  box-sizing: border-box;
+  gap: 0;
+  padding-top: 56px;
+}
+.rd-panes {
+  gap: 0;
+}
+.rd-plist.ctl-panel,
+.rd-art.ctl-panel {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.rd-plist {
+  border-right: 1px solid var(--hair);
+  flex: 0 1 360px;
+}
+.rd-lh {
+  flex-wrap: nowrap;
+  padding: 6px 12px 8px 14px;
+}
+.rd-search {
+  border-color: transparent;
+  border-radius: 14px;
+  height: 30px;
+}
+
+/* Rows: a title, one muted line, a hairline between. The open one is a quiet fill. */
+.rd-posts {
+  padding: 0 8px 12px;
+  gap: 0;
+}
+.rd-posts > li + li {
+  border-top: 1px solid var(--hair);
+}
+.rd-posts > li:has([aria-current]),
+.rd-posts > li:has([aria-current]) + li {
+  border-top-color: transparent;
+}
+.rd-posts [aria-current] {
+  background: var(--sunk);
+}
+.rd-posts [aria-current] .rd-t {
+  color: var(--text);
+}
+.rd-posts [aria-current] .rd-ex,
+.rd-posts [aria-current] .rd-meta {
+  color: var(--muted);
+}
+.rd-posts [aria-current] .rd-ud {
+  background: var(--accent);
+}
+/* Unread is a small quiet dot; read posts simply recede. */
+.rd-ud {
+  width: 6px;
+  height: 6px;
+  background: var(--muted);
+}
+.rd-t {
+  font-weight: 550;
+}
+.rd-ex {
+  font-size: 12.5px;
+}
+
+/* The post: more air, no frame. */
+.rd-ascroll {
+  padding: 88px clamp(24px, 6vw, 72px) 56px;
+}
+.rd-readbar {
+  box-shadow: var(--float);
+}
+
+/* The top of a post is two plain pills, the source and the actions. They never change: no title
+   appears there and the bar has no background of its own, so the text scrolls under them. */
+.rd-topbar {
+  background: none;
+  border-bottom: 0;
+  pointer-events: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.rd-topbar > .rd-src,
+.rd-topbar > .rd-abar {
+  pointer-events: auto;
+}
+.rd-topbar > .rd-src {
+  justify-self: start;
+}
+
+/* The post comes first: the list takes what it needs and no more, and gives way when the window
+   narrows. The source pill shrinks (its name is cut) before it can run into the actions. */
+.rd-plist {
+  flex: 0 1 300px;
+  min-width: 220px;
+}
+.rd-art {
+  flex: 1 1 0;
+  min-width: 340px;
+}
+.rd-topbar > .rd-src {
+  max-width: 100%;
+  min-width: 0;
+}
+.rd-topbar {
+  gap: 10px;
+  padding: 0 12px;
+}
+.rd-ascroll {
+  padding-left: clamp(20px, 5vw, 72px);
+  padding-right: clamp(20px, 5vw, 72px);
+}
+@container art (max-width: 520px) {
+  .rd-art .rd-ahead h1 {
+    font-size: 26px;
+  }
+}
+
+/* After the post: a plain line to the next one, and a quiet loading line for the discussion. */
+.rd-end {
+  border-top: 1px solid var(--hair);
+}
+.rd-next {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+.rd-next-label {
+  flex: none;
+  font-size: 12px;
+  color: var(--faint);
+}
+.rd-next > button {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.rd-next > button span {
+  color: var(--text);
+  font-weight: 550;
+}
+.rd-next > kbd {
+  flex: none;
+}
+.rd-hn-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}

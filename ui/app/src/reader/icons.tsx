@@ -25,6 +25,7 @@ const PATHS = {
   standard: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 15h7M9 18h4",
   device: "M4 5h16v11H4zM2 19h20",
   comment: "M4 5h16v11H9l-5 4z",
+  list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
   copy: "M9 9h11v11H9zM5 15V4h11",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   paste: "M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4",
