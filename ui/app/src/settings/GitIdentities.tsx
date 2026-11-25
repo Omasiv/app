@@ -54,7 +54,7 @@ export function GitIdentities({
   const defaultId = defaultAccountId(accounts, sites);
   return (
     <>
-      <div className="pr-module pr-rows">
+      <div className="pr-rows">
         {error && <Notice kind="error">{error}</Notice>}
         {accounts.length === 0 && <p className="pr-row-note pr-muted">No git sign-ins yet.</p>}
         <ul className="pr-identity-list">

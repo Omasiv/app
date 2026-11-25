@@ -1254,7 +1254,7 @@ export function EntryScreen({
       >
         {/* A file with no front matter fields (a raw collection, like notes) has nothing to put here. */}
         {(hasFields || issues.length > 0) && showFields && (
-          <section className="pr-module pr-fields" aria-label="Fields">
+          <section className="pr-fields" aria-label="Fields">
             <MediaContext.Provider value={media}>
               <SuggestionsContext.Provider value={used}>
                 <ValidationList
@@ -1281,7 +1281,7 @@ export function EntryScreen({
             <p className="pr-path pr-fields-file">{entry.ref.path}</p>
           </section>
         )}
-        <section className="pr-module pr-body-module" aria-label="Body">
+        <section className="pr-body-module" aria-label="Body">
           <div className="pr-page-scroll">
             {titleField && (
               <input
@@ -1391,7 +1391,7 @@ export function EntryScreen({
           />
         )}
         <aside
-          className="pr-module pr-inspector"
+          className="pr-inspector"
           aria-label="Inspector"
           hidden={!showInspector}
           style={inspectorWidth && !widePreview ? { flexBasis: inspectorWidth } : undefined}

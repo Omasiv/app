@@ -238,7 +238,7 @@ export function StorageIdentities({
   const empty = list.length === 0;
   return (
     <>
-      <div className="pr-module pr-acct">
+      <div className="pr-acct">
         {error && <Notice kind="error">{error}</Notice>}
         {!empty && (
           <ul className="pr-acct-list">

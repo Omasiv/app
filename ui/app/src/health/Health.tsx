@@ -413,7 +413,7 @@ export function Health({
   ) =>
     issues.length > 0 && (
       <>
-        <section className="pr-module pr-hl-group">
+        <section className="pr-hl-group">
           <h2 className="pr-hl-head">
             <span
               className="pr-hl-chip"
@@ -444,7 +444,7 @@ export function Health({
     );
   };
   const missingGroup = (
-    <section className="pr-module pr-hl-group" data-group="images">
+    <section className="pr-hl-group" data-group="images">
       <div className="pr-hl-headbar">
         <h2 className="pr-hl-head">
           <span className="pr-hl-chip" data-tone="bad" aria-hidden="true">
@@ -575,7 +575,7 @@ export function Health({
             )}
             {shown === "seo" &&
               (seo.length ? (
-                <ul className="pr-hl-list pr-module" aria-label="Missing a description">
+                <ul className="pr-hl-list" aria-label="Missing a description">
                   {list(seo)}
                 </ul>
               ) : (
@@ -592,7 +592,7 @@ export function Health({
               ))}
             {shown === "validation" &&
               (validation.length ? (
-                <ul className="pr-hl-list pr-module" aria-label="Validation issues">
+                <ul className="pr-hl-list" aria-label="Validation issues">
                   {list(validation)}
                 </ul>
               ) : (
@@ -600,7 +600,7 @@ export function Health({
               ))}
             {shown === "relations" &&
               (relations.length ? (
-                <ul className="pr-hl-list pr-module" aria-label="Broken relations">
+                <ul className="pr-hl-list" aria-label="Broken relations">
                   {list(relations)}
                 </ul>
               ) : (
@@ -608,7 +608,7 @@ export function Health({
               ))}
             {shown === "drafts" &&
               (old.length ? (
-                <ul className="pr-hl-list pr-module" aria-label="Old drafts">
+                <ul className="pr-hl-list" aria-label="Old drafts">
                   {list(old)}
                 </ul>
               ) : (

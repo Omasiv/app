@@ -1,6 +1,6 @@
 import {
   Button,
-  Card,
+  Panel,
   Checkbox,
   Dialog,
   Field,
@@ -46,7 +46,7 @@ function OwnFeed({ status }: { status: FeedStatus }) {
         This site already has a feed, made by <strong>{status.how}</strong>. The app shows it but
         doesn't change it: edit its files to change it.
       </Notice>
-      <Card>
+      <Panel>
         {rows.map(([k, v]) => (
           <Field key={k} label={k}>
             {v}
@@ -65,7 +65,7 @@ function OwnFeed({ status }: { status: FeedStatus }) {
             <span className="pr-muted">The code that makes the feed.</span>
           </Field>
         )}
-      </Card>
+      </Panel>
       <Dialog
         open={shown}
         onOpenChange={setShown}
@@ -308,20 +308,20 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
         description="What your generator publishes, read from the repository."
       >
         {status.kind === "unknown" && (
-          <Card>
+          <Panel>
             <Field>
               <span className="pr-muted">
                 {status.how} No feed was found
                 {status.generator ? "" : ", and the site's generator wasn't recognised"}.
               </span>
             </Field>
-          </Card>
+          </Panel>
         )}
 
         {status.kind === "custom" && !can.enabled && <OwnFeed status={status} />}
 
         {editable && (
-          <Card>
+          <Panel>
             <Field
               help={
                 <>
@@ -373,11 +373,11 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
                 </Notice>
               </div>
             )}
-          </Card>
+          </Panel>
         )}
 
         {status.kind === "none" && !settingUp && (
-          <Card>
+          <Panel>
             <Field
               action={
                 <Button
@@ -393,7 +393,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
             >
               <span className="pr-muted">This site has no RSS feed. {status.how}.</span>
             </Field>
-          </Card>
+          </Panel>
         )}
       </Section>
 
@@ -405,7 +405,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               void save(form);
             }}
           >
-            <Card>
+            <Panel>
               {can.enabled && (
                 <Field
                   action={
@@ -445,7 +445,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               >
                 <span className="pr-muted">Other settings are in code the app can't read.</span>
               </Field>
-            </Card>
+            </Panel>
           </form>
         </Section>
       )}
@@ -459,7 +459,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
             }}
             aria-label="Set up a feed"
           >
-            <Card>
+            <Panel>
               {fields}
               <Field
                 action={
@@ -475,7 +475,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               >
                 <span />
               </Field>
-            </Card>
+            </Panel>
           </form>
         </Section>
       )}
@@ -490,7 +490,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
       ) : null}
       {status.kind === "custom" && !can.enabled && status.settings.enabled && status.feedPath && (
         <Section title="Live site" description="Checks that the site really serves the feed.">
-          <Card>
+          <Panel>
             <Field
               action={
                 <Button
@@ -513,7 +513,7 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
                 <span className="ss-mono">{status.feedPath}</span>
               )}
             </Field>
-          </Card>
+          </Panel>
         </Section>
       )}
     </>

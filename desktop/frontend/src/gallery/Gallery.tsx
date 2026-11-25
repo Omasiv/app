@@ -4,7 +4,7 @@ import { ThemeProvider, useThemeMode } from "@pressroom/theme/web";
 import {
   Badge,
   Button,
-  Card,
+  Panel,
   Checkbox,
   Chip,
   Field,
@@ -33,7 +33,6 @@ import {
   NavItem,
   NavSection,
   Notice,
-  Panel,
   Pill,
   Popover,
   SearchPill,
@@ -379,7 +378,7 @@ function Page() {
           </div>
         </Section>
         <Section title="Surfaces">
-          <Card style={{ width: 220 }}>A card</Card>
+          <Panel style={{ width: 220 }}>A card</Panel>
           <Panel floating style={{ width: 220 }}>
             A floating panel
           </Panel>
@@ -556,7 +555,7 @@ function FormSamples() {
           { value: "squash", label: "One commit per sync", description: "Saves fold together." },
         ]}
       />
-      <Card>
+      <Panel>
         <Field label="Name">
           <TextField label="Site name" hideLabel value="Crona" onChange={() => {}} />
         </Field>
@@ -569,7 +568,7 @@ function FormSamples() {
             <span>?</span>
           </Tooltip>
         </Field>
-      </Card>
+      </Panel>
     </div>
   );
 }

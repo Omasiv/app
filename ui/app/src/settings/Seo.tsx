@@ -1,6 +1,6 @@
 import {
   Button,
-  Card,
+  Panel,
   Field,
   Notice,
   Section,
@@ -171,7 +171,7 @@ export function Seo({
         title="Search and sharing"
         description="Files and tags that help search engines and link previews."
       >
-        <Card>
+        <Panel>
           {part(
             "Sitemap",
             st.sitemap,
@@ -233,11 +233,11 @@ export function Seo({
               </Button>
             ),
           )}
-        </Card>
+        </Panel>
       </Section>
 
       <Section title="SEO fields" description="Collections without the fields sharing tags read.">
-        <Card>
+        <Panel>
           {st.recommended.length === 0 ? (
             <Field>
               <span className="pr-muted">
@@ -295,7 +295,7 @@ export function Seo({
               ))}
             </>
           )}
-        </Card>
+        </Panel>
       </Section>
     </>
   );

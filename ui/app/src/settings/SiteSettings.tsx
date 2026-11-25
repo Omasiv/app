@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Dialog, Field, Section, toast } from "@pressroom/components";
+import { Badge, Button, Panel, Dialog, Field, Section, toast } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type SiteSummary } from "@pressroom/bridge";
 import { SaveHistory } from "./SaveHistory";
@@ -44,7 +44,7 @@ export function SiteSettings({
           title="Repository"
           description="Where this site lives. Set when the site was added."
         >
-          <Card>
+          <Panel>
             <Field label="Repository" action={<Badge state="neutral">Read only</Badge>}>
               <span className="ss-mono">{site.repoUrl}</span>
             </Field>
@@ -54,11 +54,11 @@ export function SiteSettings({
             <Field label="Folder">
               {site.root ? <code>{site.root}</code> : "Whole repository"}
             </Field>
-          </Card>
+          </Panel>
         </Section>
       )}
       <Section title="Git identity" description="The account used to sync and publish this site.">
-        <Card>
+        <Panel>
           {account ? (
             <Field help={`${account.host}${account.username ? ` · ${account.username}` : ""}`}>
               <b>{account.label}</b>
@@ -72,11 +72,11 @@ export function SiteSettings({
               </span>
             </Field>
           )}
-        </Card>
+        </Panel>
       </Section>
       {site.kind !== "local" && <SaveHistory bridge={bridge} site={site} onChanged={onChanged} />}
       <Section title="Remove this site" description="Forget it on this device.">
-        <Card danger>
+        <Panel danger>
           <Field
             action={
               <Button variant="danger" onPress={() => setRemoving(true)}>
@@ -87,7 +87,7 @@ export function SiteSettings({
             Removes this site's settings and local copy from this device. The repository, its drafts
             and everything published stay on the host; add the site again to get it back.
           </Field>
-        </Card>
+        </Panel>
       </Section>
       {removing && (
         <Dialog

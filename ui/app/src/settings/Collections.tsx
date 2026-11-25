@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import {
   Badge,
   Button,
-  Card,
+  Panel,
   Field as SettingField,
   IconButton,
   NavIcon,
@@ -704,7 +704,7 @@ export function Collections({
         </Notice>
       )}
       {status && <Notice kind="success">{status}</Notice>}
-      <Card>
+      <Panel>
         {list.map((e, i) => {
           const c = e.collection;
           const id = keyOf(e);
@@ -800,7 +800,7 @@ export function Collections({
             </div>
           );
         })}
-      </Card>
+      </Panel>
       <div className="ss-actions">
         <button
           type="button"

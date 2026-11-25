@@ -23,7 +23,7 @@ export interface FieldProps {
   children?: ReactNode;
 }
 
-/** A settings row: label | control and help | action. Put rows in a Card. */
+/** A settings row: label | control and help | action. Put rows in a Panel. */
 export function Field({ label, help, action, children }: FieldProps) {
   return (
     <Row>

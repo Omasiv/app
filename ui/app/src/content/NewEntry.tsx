@@ -291,7 +291,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
         className={`pr-work${focusMode ? " pr-focus" : ""}${showPreview ? "" : " pr-no-inspector"}${showFields ? " pr-fields-open" : ""}`}
       >
         {showFields && (
-          <section className="pr-module pr-fields" aria-label="Fields">
+          <section className="pr-fields" aria-label="Fields">
             <SuggestionsContext.Provider value={used}>
               <EntryForm
                 fields={collection.fields}
@@ -326,7 +326,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
             )}
           </section>
         )}
-        <section className="pr-module pr-body-module" aria-label="Body">
+        <section className="pr-body-module" aria-label="Body">
           <div className="pr-page-scroll">
             {titleField && (
               <input
@@ -403,7 +403,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
             />
           </div>
         </section>
-        <aside className="pr-module pr-inspector" aria-label="Preview" hidden={!showPreview}>
+        <aside className="pr-inspector" aria-label="Preview" hidden={!showPreview}>
           <div className="pr-inspector-in">
             <div className="pr-inspector-body">
               <Preview source={body} onLink={(url) => void bridge.openUrl(url).catch(() => {})} />

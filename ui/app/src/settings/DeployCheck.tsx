@@ -1,6 +1,6 @@
 import {
   Button,
-  Card,
+  Panel,
   Field,
   Notice,
   Section,
@@ -131,7 +131,7 @@ export function LiveAddress({
       description="Where the deployed site is served from. The deploy check, the feed check and SEO use it. Kept on this device."
     >
       {error && <Notice kind="error">{error}</Notice>}
-      <Card>{row}</Card>
+      <Panel>{row}</Panel>
     </Section>
   );
 }
@@ -160,7 +160,7 @@ export function BuildMarkerCard({ bridge, site }: { bridge: Bridge; site: SiteSu
     >
       {error && <Notice kind="error">{error}</Notice>}
       <OfflineNote online={online} needs="Changing the deploy check" />
-      <Card>
+      <Panel>
         <Field
           help={
             m.supported ? (
@@ -196,7 +196,7 @@ export function BuildMarkerCard({ bridge, site }: { bridge: Bridge; site: SiteSu
             </span>
           </Field>
         )}
-      </Card>
+      </Panel>
     </Section>
   );
 }

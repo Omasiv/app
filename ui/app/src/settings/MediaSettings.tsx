@@ -1,7 +1,7 @@
 import {
   Badge,
   Button,
-  Card,
+  Panel,
   Field,
   IconButton,
   Notice,
@@ -171,15 +171,15 @@ export function MediaSettings({
       )}
       {status && <Notice kind="success">{status}</Notice>}
       {list.length === 0 && (
-        <Card>
+        <Panel>
           <Field>
             <span className="pr-muted">
               This site has no media source yet. Add one so images can be uploaded.
             </span>
           </Field>
-        </Card>
+        </Panel>
       )}
-      <Card>
+      <Panel>
         {list.map((m, i) => {
           const set = (patch: Partial<Media>) => setAt(i, { ...m, ...patch, inferred: undefined });
           const s3 = m.s3 ?? { bucket: "", publicUrl: "" };
@@ -466,7 +466,7 @@ export function MediaSettings({
             </div>
           );
         })}
-      </Card>
+      </Panel>
       <div className="ss-actions">
         <button
           type="button"

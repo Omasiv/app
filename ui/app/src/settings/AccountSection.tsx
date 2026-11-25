@@ -262,7 +262,7 @@ export function AccountSection<T extends { id: string }>(p: AccountSectionProps<
 
   return (
     <>
-      <div className="pr-module pr-acct">
+      <div className="pr-acct">
         {loaded && rows.length > 0 && (
           <ul className="pr-acct-list">
             {rows.map(({ r }) => (

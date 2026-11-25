@@ -65,7 +65,7 @@ describe("theme tokens", () => {
           .filter((m) => m[1].trim() === sel)
           .map((m) => m[2]),
       );
-    for (const sel of [".ctl-panel", ".pr-module", ".pr-sidebar", ".pr-sidebar-dock"]) {
+    for (const sel of [".ctl-panel", ".pr-sidebar", ".pr-sidebar-dock"]) {
       const bodies = rules(sel);
       expect(bodies.length, sel).toBeGreaterThan(0);
       for (const body of bodies) {

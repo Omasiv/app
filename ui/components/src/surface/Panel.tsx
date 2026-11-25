@@ -22,6 +22,3 @@ export const Panel = styled(View, {
     danger: { true: { borderTopWidth: 1, borderTopColor: "$red" } },
   } as const,
 });
-
-/** A card is a panel used for one item. */
-export const Card = Panel;

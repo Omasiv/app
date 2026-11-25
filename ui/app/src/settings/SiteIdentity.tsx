@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type SiteIcon, type SiteSummary } from "@pressroom/bridge";
-import { Badge, Button, Card, Dialog, Field, Section, toast } from "@pressroom/components";
+import { Badge, Button, Panel, Dialog, Field, Section, toast } from "@pressroom/components";
 import { formatSize } from "../media/mediaFacts";
 import { LiveAddress } from "./DeployCheck";
 
@@ -59,7 +59,7 @@ export function SiteIdentity({
       title="Site"
       description="How the site shows in the app and where it's served from. Kept on this device."
     >
-      <Card>
+      <Panel>
         <Field label="Name">
           <input
             aria-label="Site name"
@@ -93,7 +93,7 @@ export function SiteIdentity({
             <span className="pr-muted">None yet</span>
           )}
         </Field>
-      </Card>
+      </Panel>
       {choices && (
         <Dialog
           open

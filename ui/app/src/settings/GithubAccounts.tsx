@@ -63,7 +63,7 @@ export function GithubAccounts({
   };
   return (
     <>
-      <div className="pr-module pr-rows">
+      <div className="pr-rows">
         {error && <Notice kind="error">{error}</Notice>}
         {accounts.length === 0 && <p className="pr-row-note pr-muted">No accounts yet.</p>}
         {accounts.map((a) => {

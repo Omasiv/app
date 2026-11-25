@@ -1,4 +1,4 @@
-import { Card, Notice, Section, toast } from "@pressroom/components";
+import { Panel, Notice, Section, toast } from "@pressroom/components";
 import { useState } from "react";
 import {
   errorText,
@@ -53,7 +53,7 @@ export function SaveHistory({
       title="How saves are kept"
       description={`For ${site.name}, on this device. Saves already sent are never rewritten.`}
     >
-      <Card>
+      <Panel>
         <fieldset
           role="radiogroup"
           aria-label="How saves are kept"
@@ -74,7 +74,7 @@ export function SaveHistory({
           ))}
           {error && <Notice kind="error">{error}</Notice>}
         </fieldset>
-      </Card>
+      </Panel>
     </Section>
   );
 }

@@ -1,4 +1,4 @@
-import { Badge, Card, Field, Notice, Section, Select, toast } from "@pressroom/components";
+import { Badge, Panel, Field, Notice, Section, Select, toast } from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import {
   errorText,
@@ -72,7 +72,7 @@ export function MediaBindings({
         title="Storage for media targets"
         description="Which storage account each S3 target in the site's config uses. Chosen on this device."
       >
-        <Card>
+        <Panel>
           {targets === null && (
             <Field>
               <Skeleton w="40%" h={11} />
@@ -155,7 +155,7 @@ export function MediaBindings({
               )}
             </div>
           ))}
-        </Card>
+        </Panel>
       </Section>
     </>
   );

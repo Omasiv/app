@@ -199,7 +199,7 @@
   color: var(--green);
 }
 .pr-hl-group,
-.pr-hl-list.pr-module {
+.pr-hl-list {
   overflow: hidden;
   margin-bottom: 12px;
 }
@@ -220,9 +220,6 @@
   padding: 0 6px 6px;
   display: flex;
   flex-direction: column;
-}
-.pr-hl-list.pr-module {
-  padding: 6px;
 }
 .pr-hl-row {
   display: flex;

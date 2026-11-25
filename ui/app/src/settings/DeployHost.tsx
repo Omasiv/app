@@ -1,7 +1,7 @@
 import {
   Badge,
   Button,
-  Card,
+  Panel,
   Field,
   Notice,
   Section,
@@ -102,7 +102,7 @@ export function DeployHostAccounts({
         const formOpen = adding[h.id] || h.connections.length === 0;
         return (
           <Fragment key={h.id}>
-            <div className="pr-module pr-acct">
+            <div className="pr-acct">
               <div className="dh-head">
                 <div className="dh-title">
                   <b>{h.name}</b>
@@ -350,7 +350,7 @@ export function DeployHost({
     >
       {error && <Notice kind="error">{error}</Notice>}
       <OfflineNote online={online} needs="Linking a hosting project" />
-      <Card>
+      <Panel>
         {info.link ? (
           <Field
             help={
@@ -453,7 +453,7 @@ export function DeployHost({
             </div>
           </>
         )}
-      </Card>
+      </Panel>
     </Section>
   );
 }

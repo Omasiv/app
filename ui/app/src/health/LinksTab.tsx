@@ -105,7 +105,7 @@ export function LinksTab({
           const before = isExternal ? aside : null;
           if (rows.length === 0 && !(isExternal && children)) return null;
           const section = (
-            <section key={g.id} data-group={g.id} className="pr-module pr-hl-group">
+            <section key={g.id} data-group={g.id} className="pr-hl-group">
               <div className="pr-hl-headbar">
                 <h2 className="pr-hl-head">
                   <span className="pr-hl-chip" data-tone={g.tone} aria-hidden="true">

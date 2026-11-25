@@ -92,7 +92,7 @@ export function MicropubIdentities({
   const formShown = items.length === 0 || open;
   return (
     <>
-      <div className="pr-module pr-acct">
+      <div className="pr-acct">
         {items.length > 0 && (
           <ul className="pr-acct-list">
             {items.map((x) => (
