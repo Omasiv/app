@@ -230,10 +230,12 @@ function FoundList({
         <li key={c.url} className="rd-frow">
           <FeedTile title={c.title || c.url} />
           <div className="grow">
-            <b>{c.title || c.url}</b>
+            <span className="rd-ftitle">
+              <b>{c.title || c.url}</b>
+              <Badge state="neutral">{KIND[c.kind] ?? c.kind}</Badge>
+            </span>
             <span className="rd-u2 ctl-mono">{c.url}</span>
           </div>
-          <Badge state="neutral">{KIND[c.kind] ?? c.kind}</Badge>
           {followed.has(c.url) ? (
             <Badge state="published">Following</Badge>
           ) : found.length === 1 ? null : (

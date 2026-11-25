@@ -20,6 +20,8 @@ Feeds put the real content of a post outside the text field we read: a podcast e
 - **Chapters**: a timestamp at the start of a line in the show notes (`12:30 Topic`) becomes a link to `#seek-750`; `Preview` passes in-page links to an `onAnchor` callback and the Reader seeks the player. Structured chapter data (Podcasting 2.0 `podcast:chapters`) is not read yet.
 - **Pictures over https**: feeds often give `http://` pictures, which the https app page blocks. Covers and Markdown images are upgraded to `https://`; a cover that still fails is hidden.
 
+- **Thin feeds** (`tidy` in `core/reader/parse.go`, parser version 4): an image's title (xkcd's hover text) becomes the summary when there is none, and the Reader shows it as a caption under the picture (`Preview` `captions`); a title that is the whole post or is cut short with an ellipsis (microblogs) is dropped, so the post is shown as its text by its author (`headline`); an RSS author "a@b.c (Ann)" becomes "Ann".
+
 ## Consequences
 
 - Feeds are re-read in full once after a parser version bump (one request each).
@@ -31,4 +33,4 @@ Feeds put the real content of a post outside the text field we read: a podcast e
 - Skip silence, a sleep timer (planned, not started).
 - Downloading episodes for offline: needs a place to keep files and a size policy.
 - Podcasting 2.0 chapters and transcripts; an in-page YouTube player.
-- Other feed shapes: comic hover text, untitled short posts (fediverse), link aggregators (Lobsters, Reddit).
+- Other feed shapes: link aggregators (Lobsters, Reddit).

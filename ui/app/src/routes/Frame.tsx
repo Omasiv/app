@@ -16,6 +16,7 @@ import { LibraryCountsProvider } from "../library/counts";
 import { QuickSave } from "../library/QuickSave";
 import { ReaderSourcesProvider } from "../reader/sources";
 import { FloatingPlayer } from "../reader/FloatingPlayer";
+import { FeedActionHost } from "../reader/feedActions";
 import { FEED_READ, onPlayed } from "../reader/audioSession";
 import { useShell } from "../shell/ShellContext";
 import { useCommands } from "@pressroom/commands";
@@ -99,6 +100,7 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
       <ReaderSourcesProvider>
         <PaletteProvider scope={c.site?.name}>
           <QuickSave bridge={c.bridge} onOpen={(id) => c.go({ kind: "library", item: id })} />
+          <FeedActionHost bridge={c.bridge} />
           <FloatingPlayer
             onOpen={(source, item) => c.go({ kind: "reader", source, item, all: true })}
           />

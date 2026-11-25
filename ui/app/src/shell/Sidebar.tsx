@@ -4,6 +4,7 @@ import { useAddSite } from "../onboarding";
 import { ADD_STEPS } from "../onboarding/AddingStep";
 import { collectionIcon } from "./collectionIcon";
 import {
+  ContextMenu,
   NavIcon,
   NavItem,
   NavSection,
@@ -19,6 +20,7 @@ import { useLibraryCounts, type LibraryCounts } from "../library/counts";
 import { useReaderRepo, useReaderSources } from "../reader/sources";
 import { timeAgo } from "../drafts";
 import { FeedTile, KindIcon } from "../reader/FeedTile";
+import { feedMenu, groupMenu, requestReader } from "../reader/feedActions";
 import type { Subscription } from "@pressroom/bridge";
 
 export interface SidebarProps {
@@ -112,48 +114,99 @@ function ReaderNav({
   return (
     <>
       <NavSection title={compact ? undefined : "Reader"}>
-        <NavItem
-          label="Feed"
-          icon={<NavIcon name="feed" />}
-          count={total || undefined}
-          compact={compact}
-          selected={wide}
-          // Unread or all is the header's switch; the sidebar keeps whichever is on.
-          onPress={() => onGo(rs.all ? { kind: "reader", all: true } : { kind: "reader" })}
-        />
-        <NavItem
-          label="Explore"
-          icon={<NavIcon name="plus" />}
-          compact={compact}
-          selected={exploring}
-          onPress={() => onGo({ kind: "explore" })}
-        />
+        <ContextMenu
+          label="Feed actions"
+          items={groupMenu(list, "all feeds", [
+            {
+              label: "Add a feed…",
+              separatorBefore: true,
+              onSelect: () => {
+                onGo({ kind: "reader" });
+                requestReader("add");
+              },
+            },
+            {
+              label: "Manage feeds…",
+              onSelect: () => {
+                onGo({ kind: "reader" });
+                requestReader("manage");
+              },
+            },
+          ])}
+        >
+          <NavItem
+            label="Feed"
+            icon={<NavIcon name="feed" />}
+            count={total || undefined}
+            compact={compact}
+            selected={wide}
+            // Unread or all is the header's switch; the sidebar keeps whichever is on.
+            onPress={() => onGo(rs.all ? { kind: "reader", all: true } : { kind: "reader" })}
+          />
+        </ContextMenu>
+        <ContextMenu
+          label="Explore actions"
+          items={[
+            {
+              label: "Add a feed…",
+              onSelect: () => {
+                onGo({ kind: "reader" });
+                requestReader("add");
+              },
+            },
+            {
+              label: "Manage feeds…",
+              onSelect: () => {
+                onGo({ kind: "reader" });
+                requestReader("manage");
+              },
+            },
+          ]}
+        >
+          <NavItem
+            label="Explore"
+            icon={<NavIcon name="plus" />}
+            compact={compact}
+            selected={exploring}
+            onPress={() => onGo({ kind: "explore" })}
+          />
+        </ContextMenu>
       </NavSection>
       {folders.map((f) => (
-        <NavSection key={f || "__none"} title={compact ? undefined : f || "Feeds"}>
-          {list
-            .filter((s) => s.folder === f)
-            .map((s) => (
-              <NavItem
-                key={s.id}
-                label={s.title}
-                tag={<KindIcon kind={s.kind} />}
-                icon={<FeedTile title={s.title} />}
-                count={s.unread || undefined}
-                alert={s.error ? 1 : undefined}
-                alertTitle={
-                  s.error
-                    ? `Couldn't fetch this feed${s.errorStatus ? ` (HTTP ${s.errorStatus})` : `: ${s.error}`}. Older posts are still here.`
-                    : undefined
-                }
-                compact={compact}
-                selected={rs.source === s.id}
-                onPress={() =>
-                  onGo({ kind: "reader", source: s.id, ...(rs.all ? { all: true } : {}) })
-                }
-              />
-            ))}
-        </NavSection>
+        <ContextMenu
+          key={f || "__none"}
+          label={`${f || "Feeds"} actions`}
+          items={groupMenu(
+            list.filter((s) => s.folder === f),
+            f ? `${f}` : "these feeds",
+          )}
+        >
+          <NavSection title={compact ? undefined : f || "Feeds"}>
+            {list
+              .filter((s) => s.folder === f)
+              .map((s) => (
+                <ContextMenu key={s.id} label={`${s.title} actions`} items={feedMenu(s)}>
+                  <NavItem
+                    label={s.title}
+                    tag={<KindIcon kind={s.kind} />}
+                    icon={<FeedTile title={s.title} />}
+                    count={s.unread || undefined}
+                    alert={s.error ? 1 : undefined}
+                    alertTitle={
+                      s.error
+                        ? `Couldn't fetch this feed${s.errorStatus ? ` (HTTP ${s.errorStatus})` : `: ${s.error}`}. Older posts are still here.`
+                        : undefined
+                    }
+                    compact={compact}
+                    selected={rs.source === s.id}
+                    onPress={() =>
+                      onGo({ kind: "reader", source: s.id, ...(rs.all ? { all: true } : {}) })
+                    }
+                  />
+                </ContextMenu>
+              ))}
+          </NavSection>
+        </ContextMenu>
       ))}
     </>
   );

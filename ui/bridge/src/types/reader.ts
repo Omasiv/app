@@ -73,6 +73,8 @@ export interface FeedItem {
   points: number;
   /** The audio or video file a podcast episode carries; absent = none. */
   enclosure?: FeedEnclosure;
+  /** The first picture in the post, for a thumbnail in lists; "" = none. */
+  image: string;
 }
 
 /** A post's playable file; the app plays it from its address and saves nothing. */

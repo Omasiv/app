@@ -7,6 +7,9 @@ import {
   Menu,
   Notice,
   RowButton,
+  Lightbox,
+  ContextMenu,
+  type ContextMenuItem,
   Divider,
   Cover,
   Progress,
@@ -39,6 +42,8 @@ import { HNDiscussion } from "./HNDiscussion";
 import { LIBRARY_CHANGED, libraryChanged } from "../library/changed";
 import { OriginalPage } from "./OriginalPage";
 import { EpisodeHeader, VideoAttachment, runtime } from "./AudioPlayer";
+import { READER_CHANGED, READER_REQUEST, takeReaderRequest } from "./feedActions";
+import { enqueue } from "./audioSession";
 import { FEED_READ, playTrack, seek, useAudioSession, type Track } from "./audioSession";
 import { loadSpot } from "./audioMemory";
 import { linkChapters, seekOf, upgradeImages } from "./episode";
@@ -102,12 +107,44 @@ function listened(x: FeedItem, audio: { track: Track | null; at: number; length:
   return length > 0 ? Math.min(1, at / length) : 0;
 }
 
+/** What a post is called in a list: its title, or for a short post with none, who wrote it. */
+const headline = (x: { title: string; author: string; sourceTitle: string }) =>
+  x.title || x.author || x.sourceTitle;
+
+/** The small picture in a list row: a podcast's cover, or the first picture of a post. */
+const thumbOf = (x: FeedItem) =>
+  x.enclosure ? (isVideoFile(x.enclosure) ? "" : x.enclosure.image) : x.image;
+
+/** A post that is a picture with a few words (a comic, a photo): shown wider, with the site link. */
+const isPicturePost = (d: FeedItemDetail) => !!d.image && !d.enclosure && d.words < 150;
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+};
+
+/** "Mon 24 Nov", with the year when it is not this one. */
+const fullDate = (iso: string) => {
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return "";
+  const year = t.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" as const };
+  return t.toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    ...year,
+  });
+};
+
 const isVideoFile = (e: { type: string }) => e.type.startsWith("video/");
 
 /** What the player needs to know about a post's file, here and when the post is not open. */
-const trackOf = (d: FeedItemDetail): Track => ({
+const trackOf = (d: FeedItem): Track => ({
   url: d.enclosure!.url,
-  title: d.title,
+  title: headline(d),
   image: d.enclosure!.image,
   seconds: d.enclosure!.seconds,
   sourceId: d.sourceId,
@@ -140,6 +177,7 @@ export function ReaderScreen({
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [detail, setDetail] = useState<FeedItemDetail | null>(null);
   const audio = useAudioSession();
+  const [zoom, setZoom] = useState({ src: "", alt: "", caption: "" });
   // The original web page shown in place of the article text, for the post it was opened on.
   const [webFor, setWebFor] = useState("");
   // Which page the web view shows: the post's own link, or one the post points to (an HN discussion).
@@ -231,6 +269,26 @@ export function ReaderScreen({
     window.addEventListener(FEED_READ, on);
     return () => window.removeEventListener(FEED_READ, on);
   }, [loadSources]);
+  // A menu elsewhere asked for Add feed or Manage feeds (also before this screen was open).
+  useEffect(() => {
+    const take = () => {
+      const what = takeReaderRequest();
+      if (what === "add") setAdding(true);
+      if (what === "manage") setManaging(true);
+    };
+    take();
+    window.addEventListener(READER_REQUEST, take);
+    return () => window.removeEventListener(READER_REQUEST, take);
+  }, []);
+  // The sidebar's feed menu (and an unfollow from it) changed things: reload.
+  useEffect(() => {
+    const on = () => {
+      void loadSources();
+      void loadItems();
+    };
+    window.addEventListener(READER_CHANGED, on);
+    return () => window.removeEventListener(READER_CHANGED, on);
+  }, [loadSources, loadItems]);
   useEffect(() => void loadSources(), [loadSources, generation]);
   useEffect(() => void loadItems(), [loadItems, generation]);
   useEffect(
@@ -370,6 +428,58 @@ export function ReaderScreen({
       });
       clearPicks();
     });
+  // The right-click list for a post in the list: the same actions as the toolbar, without opening it.
+  const rowMenu = (x: FeedItem): ContextMenuItem[] => {
+    const mark = (read: boolean) =>
+      run(async () => {
+        await bridge.markFeedItem(x.sourceId, x.id, read);
+        const same = (y: { id: string; sourceId: string }) =>
+          y.id === x.id && y.sourceId === x.sourceId;
+        setItems((cur) => cur?.map((y) => (same(y) ? { ...y, read } : y)) ?? cur);
+        setDetail((cur) => (cur && same(cur) ? { ...cur, read } : cur));
+        await loadSources();
+      });
+    return [
+      { label: x.read ? "Mark as unread" : "Mark as read", onSelect: () => void mark(!x.read) },
+      ...(x.enclosure && !isVideoFile(x.enclosure)
+        ? [
+            {
+              label: "Add to queue",
+              onSelect: () => {
+                enqueue(trackOf(x));
+                toast({ title: "Added to the queue.", kind: "success" });
+              },
+            },
+          ]
+        : []),
+      {
+        label: "Save to Library",
+        disabled: !x.url || saved.has(x.url),
+        title: saved.has(x.url) ? "Already in your Library" : undefined,
+        onSelect: () =>
+          void run(async () => {
+            const s = await bridge.saveItem({ url: x.url });
+            setSaved((cur) => new Set(cur).add(x.url).add(s.url));
+            libraryChanged();
+            setNote({ kind: "ok", text: `Saved “${s.title}” to the Library.` });
+          }),
+      },
+      {
+        label: "Open in browser",
+        separatorBefore: true,
+        disabled: !x.url,
+        onSelect: () => void bridge.openUrl(x.url).catch(() => {}),
+      },
+      {
+        label: "Copy link",
+        disabled: !x.url,
+        onSelect: () => {
+          void navigator.clipboard.writeText(x.url);
+          toast({ title: "Link copied.", kind: "success" });
+        },
+      },
+    ];
+  };
   const toggleRead = (d: FeedItemDetail) =>
     run(async () => {
       await bridge.markFeedItem(d.sourceId, d.id, !d.read);
@@ -681,13 +791,17 @@ export function ReaderScreen({
           >
             <Icon name="sliders" />
           </IconButton>
-          <IconButton
-            label="Add a feed"
-            aria-expanded={adding}
-            onPress={() => setAdding((v) => !v)}
-          >
-            <Icon name="plus" />
-          </IconButton>
+          <span className="rd-add-btn">
+            <Button
+              variant="primary"
+              size="small"
+              icon={<Icon name="plus" />}
+              aria-label="Add a feed"
+              title="Add a feed"
+              aria-expanded={adding}
+              onPress={() => setAdding((v) => !v)}
+            />
+          </span>
         </>
       }
     />
@@ -883,53 +997,55 @@ export function ReaderScreen({
                   const on = !!open && x.id === open.id && x.sourceId === open.sourceId;
                   return (
                     <li key={keyOf(x)}>
-                      <RowButton
-                        align="top"
-                        selected={on}
-                        checked={selecting ? picked.has(keyOf(x)) : undefined}
-                        aria-label={selecting ? `Select ${x.title}` : undefined}
-                        data-read={x.read ? "" : undefined}
-                        onPress={() => (selecting ? togglePick(x) : onOpen(x.id))}
-                      >
-                        {selecting ? (
-                          <span className="rd-cb" aria-hidden="true">
-                            {picked.has(keyOf(x)) && <Icon name="check" />}
-                          </span>
-                        ) : (
-                          <span
-                            className={`rd-ud${x.read ? " r" : ""}`}
-                            role={x.read ? undefined : "img"}
-                            aria-label={x.read ? undefined : "Unread"}
-                          />
-                        )}
-                        {x.enclosure && !isVideoFile(x.enclosure) && (
-                          <span className="rd-cov">
-                            <Cover src={x.enclosure.image} size={44} />
-                          </span>
-                        )}
-                        <span className="rd-pb">
-                          <span className="rd-t">{x.title}</span>
-                          {excerpt(x.summary) && (
-                            <span className="rd-ex">{excerpt(x.summary)}</span>
-                          )}
-                          <span className="rd-meta">
-                            <span>
-                              {x.sourceTitle}
-                              {x.published ? ` · ${whenText(x.published)}` : ""}
-                              {x.enclosure?.seconds
-                                ? ` · ${runtime(x.enclosure.seconds)} listen`
-                                : minutesOf(x.words)
-                                  ? ` · ${minutesOf(x.words)} min`
-                                  : ""}
+                      <ContextMenu label={`${headline(x)} actions`} items={rowMenu(x)}>
+                        <RowButton
+                          align="top"
+                          selected={on}
+                          checked={selecting ? picked.has(keyOf(x)) : undefined}
+                          aria-label={selecting ? `Select ${headline(x)}` : undefined}
+                          data-read={x.read ? "" : undefined}
+                          onPress={() => (selecting ? togglePick(x) : onOpen(x.id))}
+                        >
+                          {selecting ? (
+                            <span className="rd-cb" aria-hidden="true">
+                              {picked.has(keyOf(x)) && <Icon name="check" />}
                             </span>
-                          </span>
-                          {x.enclosure && listened(x, audio) > 0 && (
-                            <span className="rd-prog">
-                              <Progress value={listened(x, audio)} label="Listened" />
+                          ) : (
+                            <span
+                              className={`rd-ud${x.read ? " r" : ""}`}
+                              role={x.read ? undefined : "img"}
+                              aria-label={x.read ? undefined : "Unread"}
+                            />
+                          )}
+                          {thumbOf(x) && (
+                            <span className="rd-cov">
+                              <Cover src={thumbOf(x)} size={44} />
                             </span>
                           )}
-                        </span>
-                      </RowButton>
+                          <span className="rd-pb">
+                            <span className="rd-t">{headline(x)}</span>
+                            {excerpt(x.summary) && (
+                              <span className="rd-ex">{excerpt(x.summary)}</span>
+                            )}
+                            <span className="rd-meta">
+                              <span>
+                                {x.sourceTitle}
+                                {x.published ? ` · ${whenText(x.published)}` : ""}
+                                {x.enclosure?.seconds
+                                  ? ` · ${runtime(x.enclosure.seconds)} listen`
+                                  : minutesOf(x.words)
+                                    ? ` · ${minutesOf(x.words)} min`
+                                    : ""}
+                              </span>
+                            </span>
+                            {x.enclosure && listened(x, audio) > 0 && (
+                              <span className="rd-prog">
+                                <Progress value={listened(x, audio)} label="Listened" />
+                              </span>
+                            )}
+                          </span>
+                        </RowButton>
+                      </ContextMenu>
                     </li>
                   );
                 })}
@@ -942,7 +1058,8 @@ export function ReaderScreen({
             style={
               {
                 "--rd-size": `${prefs.size}px`,
-                "--rd-measure": MEASURE[prefs.width],
+                "--rd-measure":
+                  detail && isPicturePost(detail) ? "min(92%, 920px)" : MEASURE[prefs.width],
                 "--rd-font": prefs.font === "sans" ? "var(--font-ui, system-ui, sans-serif)" : "",
               } as React.CSSProperties
             }
@@ -998,7 +1115,7 @@ export function ReaderScreen({
                           enclosure={detail.enclosure}
                           track={trackOf(detail)}
                           meta={[
-                            detail.published ? whenText(detail.published) : "",
+                            detail.published ? fullDate(detail.published) : "",
                             detail.enclosure.seconds ? runtime(detail.enclosure.seconds) : "",
                           ]
                             .filter(Boolean)
@@ -1007,7 +1124,11 @@ export function ReaderScreen({
                         />
                       ) : (
                         <header className="rd-ahead">
-                          <h1>{detail.title}</h1>
+                          {detail.title ? (
+                            <h1>{detail.title}</h1>
+                          ) : (
+                            <h1 className="rd-short">{headline(detail)}</h1>
+                          )}
                         </header>
                       )}
                       <div className="rd-body">
@@ -1050,6 +1171,8 @@ export function ReaderScreen({
                             )}
                             <Preview
                               source={noteSource(detail, !!videoId)}
+                              captions
+                              onImage={(src, alt, caption) => setZoom({ src, alt, caption })}
                               onLink={(u) => void bridge.openUrl(u).catch(() => {})}
                               onAnchor={(h) => {
                                 const at = seekOf(h);
@@ -1059,6 +1182,14 @@ export function ReaderScreen({
                                 seek(at);
                               }}
                             />
+                            {detail && isPicturePost(detail) && detail.url && (
+                              <Button
+                                icon={<Icon name="open" />}
+                                onPress={() => void bridge.openUrl(detail.url).catch(() => {})}
+                              >
+                                {`View on ${hostOf(detail.url) || "the site"}`}
+                              </Button>
+                            )}
                             {videoId && (
                               <Button
                                 icon={<Icon name="open" />}
@@ -1089,7 +1220,7 @@ export function ReaderScreen({
                           <div className="rd-next">
                             <span className="rd-next-label">Next unread</span>
                             <Button variant="link" onPress={() => onOpen(nextUnread.id)}>
-                              {nextUnread.title}
+                              {headline(nextUnread)}
                             </Button>
                             <Kbd>Space</Kbd>
                           </div>
@@ -1131,7 +1262,12 @@ export function ReaderScreen({
                     {detail.published && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <time dateTime={detail.published}>{whenText(detail.published)}</time>
+                        <time
+                          dateTime={detail.published}
+                          title={new Date(detail.published).toLocaleString()}
+                        >
+                          {fullDate(detail.published)}
+                        </time>
                       </>
                     )}
                     {detail.enclosure?.seconds ? (
@@ -1237,6 +1373,13 @@ export function ReaderScreen({
               )
             )}
           </article>
+          <Lightbox
+            src={zoom.src}
+            alt={zoom.alt}
+            heading={detail?.title || (detail ? headline(detail) : "")}
+            caption={zoom.caption}
+            onClose={() => setZoom({ src: "", alt: "", caption: "" })}
+          />
         </div>
       )}
       {reading && detail && list && (

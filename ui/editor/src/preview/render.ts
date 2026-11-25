@@ -26,7 +26,17 @@ marked.use({
 });
 
 /** Markdown (GFM) to HTML that is safe to put in the page. */
-export function renderMarkdown(src: string): string {
+export function renderMarkdown(src: string, opts: { captions?: boolean } = {}): string {
   const html = marked.parse(src, { gfm: true, async: false }) as string;
-  return DOMPurify.sanitize(html, { FORBID_TAGS });
+  const safe = DOMPurify.sanitize(html, { FORBID_TAGS });
+  return opts.captions ? captionImages(safe) : safe;
+}
+
+/** An image's title is its hover text (xkcd's joke); with captions on it is also shown under it. */
+function captionImages(html: string): string {
+  return html.replace(
+    /<img\b[^>]*\btitle="([^"]+)"[^>]*>/g,
+    (img, title: string) =>
+      `<figure class="pe-figure">${img}<figcaption>${title}</figcaption></figure>`,
+  );
 }

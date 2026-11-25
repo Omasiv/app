@@ -7,6 +7,10 @@ export interface PreviewProps {
   onLink?(url: string): void;
   /** A link to a place in the page ("#seek-90"): the caller decides what it means. */
   onAnchor?(hash: string): void;
+  /** Show an image's title (its hover text) as a caption under it. */
+  captions?: boolean;
+  /** An image outside a link was clicked: its address and alt text (to show it larger). */
+  onImage?(src: string, alt: string, title: string): void;
   /** A displayable URL for an image src that is not http(s) (e.g. a data: URL), or undefined. */
   resolveImage?(src: string): Promise<string | undefined>;
 }
@@ -14,8 +18,15 @@ export interface PreviewProps {
 const loadsItself = (src: string) => /^(https?:)?\/\//i.test(src) || src.startsWith("data:");
 
 /** The body as it will roughly look on the site. Always sanitised. */
-export function Preview({ source, onLink, onAnchor, resolveImage }: PreviewProps) {
-  const html = useMemo(() => renderMarkdown(source), [source]);
+export function Preview({
+  source,
+  onLink,
+  onAnchor,
+  captions,
+  onImage,
+  resolveImage,
+}: PreviewProps) {
+  const html = useMemo(() => renderMarkdown(source, { captions }), [source, captions]);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!resolveImage || !box.current) return;
@@ -47,8 +58,14 @@ export function Preview({ source, onLink, onAnchor, resolveImage }: PreviewProps
     };
   }, [html, resolveImage]);
   const click = (e: MouseEvent<HTMLDivElement>) => {
-    const a = (e.target as Element).closest?.("a");
-    if (!a) return;
+    const target = e.target as Element;
+    const a = target.closest?.("a");
+    if (!a) {
+      if (onImage && target instanceof HTMLImageElement && target.src) {
+        onImage(target.currentSrc || target.src, target.alt, target.title);
+      }
+      return;
+    }
     e.preventDefault();
     const href = a.getAttribute("href") ?? "";
     if (/^https?:\/\//i.test(href)) onLink?.(a.href);

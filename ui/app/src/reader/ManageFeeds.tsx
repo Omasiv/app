@@ -1,4 +1,5 @@
 import {
+  Dialog,
   Badge,
   Button,
   Divider,
@@ -228,27 +229,29 @@ function FeedDetail({
       </div>
 
       <div className="mf-danger">
-        {confirm ? (
-          <div className="mf-confirm" role="alert">
-            <span>
-              <b>Unfollow {sub.title}?</b> Its posts and read marks leave this device.
-            </span>
+        <Button variant="dangerQuiet" disabled={busy} onPress={() => setConfirm(true)}>
+          Unfollow
+        </Button>
+      </div>
+      <Dialog
+        alert
+        open={confirm}
+        onOpenChange={setConfirm}
+        title={`Unfollow ${sub.title}?`}
+        description="Its posts and read marks leave this device. You can follow it again later."
+        actions={
+          <>
             <Button onPress={() => setConfirm(false)}>Keep</Button>
             <Button
               variant="danger"
               disabled={busy}
-              aria-label={`Confirm unfollow ${sub.title}`}
               onPress={() => void run(() => bridge.unsubscribe(sub.id))}
             >
               Unfollow
             </Button>
-          </div>
-        ) : (
-          <Button variant="dangerQuiet" disabled={busy} onPress={() => setConfirm(true)}>
-            Unfollow
-          </Button>
-        )}
-      </div>
+          </>
+        }
+      />
     </article>
   );
 }

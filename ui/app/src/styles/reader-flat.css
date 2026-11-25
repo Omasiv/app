@@ -372,17 +372,6 @@
 .mf-danger {
   padding-top: 4px;
 }
-.mf-confirm {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.mf-confirm > span {
-  flex: 1;
-  min-width: 200px;
-  color: var(--red);
-}
 .rd-filters label {
   display: block;
 }
@@ -727,4 +716,72 @@
 .rd-queue-t span {
   color: var(--faint);
   font-size: 11px;
+}
+
+/* A short post has no headline: the author stands in, quieter than a title, and the text is the post. */
+.rd-ahead h1.rd-short {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rd-posts .rd-t + .rd-ex {
+  -webkit-line-clamp: 3;
+}
+
+/* A picture's hover text shown under it (comics): a caption, set apart from the text. */
+.pe-preview figure.pe-figure {
+  margin: 1.2em 0;
+}
+.pe-preview figure.pe-figure img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.pe-preview figure.pe-figure figcaption {
+  margin-top: 8px;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.5;
+  font-style: italic;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* A found feed: the kind badge sits right after its name. */
+.rd-ftitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rd-ftitle b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rd-ftitle > * {
+  align-self: center;
+  flex: none;
+}
+.rd-ftitle > b {
+  flex: 0 1 auto;
+}
+
+/* A picture post (comic, photo): the picture can be enlarged, so it shows a zoom cursor. */
+.rd-art .pe-preview img {
+  cursor: zoom-in;
+}
+.rd-art .pe-preview a img {
+  cursor: pointer;
+}
+
+/* The header's add-a-feed button: the one filled control there, a small square. */
+.rd-add-btn > button {
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 8px;
 }

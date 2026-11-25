@@ -19,6 +19,8 @@ import {
   Cover,
   PosterButton,
   FloatingPanel,
+  Lightbox,
+  ContextMenu,
   Switch,
   Tabs,
   TextField,
@@ -468,6 +470,7 @@ function Page() {
 function MediaSamples() {
   const [pos, setPos] = useState(35);
   const [panel, setPanel] = useState(false);
+  const [zoom, setZoom] = useState("");
   return (
     <Section title="Slider, Progress, Cover, PosterButton, FloatingPanel">
       <div style={{ width: 260 }}>
@@ -487,6 +490,25 @@ function MediaSamples() {
         />
       </div>
       <Button onPress={() => setPanel((v) => !v)}>{panel ? "Hide" : "Show"} floating panel</Button>
+      <Button onPress={() => setZoom("https://picsum.photos/seed/pressroom/1200/700")}>
+        Lightbox
+      </Button>
+      <Lightbox
+        src={zoom}
+        alt="Sample"
+        caption="Hover text as a caption."
+        onClose={() => setZoom("")}
+      />
+      <ContextMenu
+        label="Sample actions"
+        items={[
+          { label: "Mark as read", onSelect: () => {} },
+          { label: "Copy link", onSelect: () => {}, separatorBefore: true },
+          { label: "Unfollow…", onSelect: () => {}, danger: true, separatorBefore: true },
+        ]}
+      >
+        <Button>Right-click me</Button>
+      </ContextMenu>
       {panel && (
         <FloatingPanel label="Demo" storageKey="pr-gallery-floating" width={280}>
           Drag me anywhere in the window.
