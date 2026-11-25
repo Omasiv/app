@@ -5,6 +5,8 @@ import { setSimulatedOffline } from "../sync/useOnline";
 /** Debug builds: states to pretend the app is in. Held in memory, never saved. */
 export interface Simulation {
   offline: boolean;
+  /** Every call waits this many ms before it runs (0 = off, -1 = never answers): to see loading states. */
+  delay: number;
   /** Which lists answer as empty. */
   empty: { entries: boolean; drafts: boolean; saved: boolean; feeds: boolean };
   /** The next Add site fails like this ("" = works). */
@@ -13,6 +15,7 @@ export interface Simulation {
 
 const initial: Simulation = {
   offline: false,
+  delay: 0,
   empty: { entries: false, drafts: false, saved: false, feeds: false },
   failAdd: "",
 };
@@ -104,20 +107,29 @@ export function withSimulation(bridge: Bridge): Bridge {
       if (typeof value !== "function" || typeof prop !== "string") return value;
       return (...args: unknown[]) => {
         const s = state;
-        if (s.offline && NETWORK.has(prop))
-          return Promise.reject(new Error("You're offline [offline]"));
-        if (prop === "addSiteTracked" && s.failAdd) {
-          const msg = FAILURES[s.failAdd];
-          return wait(1500).then(() => Promise.reject(new Error(msg)));
+        // Only onCloneProgress answers synchronously (it returns its unsubscribe).
+        if (s.delay !== 0 && prop !== "onCloneProgress") {
+          const hold = s.delay < 0 ? new Promise<void>(() => {}) : wait(s.delay);
+          return hold.then(() => run(prop, value, target, args));
         }
-        if (s.empty.entries && prop === "listEntries")
-          return Promise.resolve({ entries: [], truncated: false, rev: "" });
-        if (s.empty.drafts && prop === "listDrafts") return Promise.resolve([]);
-        if (s.empty.saved && prop === "listSaved") return Promise.resolve([]);
-        if (s.empty.feeds && (prop === "listFeedSources" || prop === "listFeedItems"))
-          return Promise.resolve([]);
-        return value.apply(target, args);
+        return run(prop, value, target, args);
       };
     },
   });
+}
+
+function run(prop: string, value: (...a: unknown[]) => unknown, target: Bridge, args: unknown[]) {
+  const s = state;
+  if (s.offline && NETWORK.has(prop)) return Promise.reject(new Error("You're offline [offline]"));
+  if (prop === "addSiteTracked" && s.failAdd) {
+    const msg = FAILURES[s.failAdd];
+    return wait(1500).then(() => Promise.reject(new Error(msg)));
+  }
+  if (s.empty.entries && prop === "listEntries")
+    return Promise.resolve({ entries: [], truncated: false, rev: "" });
+  if (s.empty.drafts && prop === "listDrafts") return Promise.resolve([]);
+  if (s.empty.saved && prop === "listSaved") return Promise.resolve([]);
+  if (s.empty.feeds && (prop === "listFeedSources" || prop === "listFeedItems"))
+    return Promise.resolve([]);
+  return value.apply(target, args);
 }

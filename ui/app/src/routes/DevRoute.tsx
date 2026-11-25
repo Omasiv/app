@@ -66,6 +66,23 @@ export function DevRoute() {
         />
       </Row>
       <Row
+        title="Slow responses"
+        note="Every call waits before it answers, so screens stay in their loading state. Reload a screen to see it."
+      >
+        <Select
+          bare
+          label="Delay"
+          value={String(sim.delay)}
+          onChange={(v) => simulate({ delay: Number(v) })}
+          options={[
+            { value: "0", label: "Off" },
+            { value: "2000", label: "2 seconds" },
+            { value: "8000", label: "8 seconds" },
+            { value: "-1", label: "Never answers" },
+          ]}
+        />
+      </Row>
+      <Row
         title="Next Add site fails"
         note="Open Add site and finish it to see the failure screen and its fix."
       >
