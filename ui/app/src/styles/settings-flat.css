@@ -190,3 +190,71 @@
   justify-content: center;
   align-self: center;
 }
+
+/* Preferences on the flat page: sections are separated by a hairline, no cards. */
+.pr-account-settings {
+  gap: 0;
+}
+.pr-account-settings > .pr-set-section {
+  padding: 22px 0 26px;
+  border-top: 1px solid var(--hair);
+}
+.pr-account-settings > .pr-set-section:first-of-type {
+  border-top: 0;
+  padding-top: 8px;
+}
+.pr-account-settings .pr-set-section > h2 {
+  margin: 0 0 2px;
+  font-size: 14px;
+}
+.pr-account-settings .pr-set-section > p {
+  margin: 0 0 14px;
+}
+.pr-pref-theme {
+  width: fit-content;
+}
+.pr-pref-theme [role="radio"],
+.pr-pref-theme button {
+  min-width: 72px;
+}
+
+/* Keyboard: groups in columns, each shortcut a hairline row with its keys on the right. */
+.pr-shortcuts {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 22px 40px;
+  align-items: start;
+}
+.pr-sc-group h4 {
+  margin: 0 0 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hair);
+}
+.pr-sc-row {
+  min-height: 34px;
+  border-bottom: 1px solid var(--hair);
+}
+.pr-sc-row:last-child {
+  border-bottom: 0;
+}
+
+/* Sync & offline: columns divided by hairlines, options and rows between hairlines. */
+.pr-sync-grid {
+  gap: 0 40px;
+}
+.pr-sync-card > header {
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--hair);
+}
+.pr-sync-opt {
+  padding: 10px 10px;
+  border-radius: 8px;
+}
+.pr-sync-opt + .pr-sync-opt {
+  border-top-color: transparent;
+}
+.pr-sync-opt.on {
+  background: var(--sunk);
+}
+.pr-sync-settings > p {
+  padding: 0;
+}

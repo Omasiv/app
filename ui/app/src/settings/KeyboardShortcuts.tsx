@@ -20,14 +20,9 @@ export function KeyboardShortcuts() {
   const platform = usePlatform();
   const commands = useCommandList().filter((c) => c.keys && c.enabled !== false);
   const groups = [...new Set(commands.map((c) => c.group ?? "Other"))];
-  if (commands.length === 0)
-    return (
-      <div className="pr-module pr-set-card">
-        <p className="pr-muted">No shortcuts on this screen.</p>
-      </div>
-    );
+  if (commands.length === 0) return <p className="pr-muted">No shortcuts on this screen.</p>;
   return (
-    <div className="pr-module pr-set-card pr-shortcuts">
+    <div className="pr-shortcuts">
       {groups.map((g) => (
         <section key={g} className="pr-sc-group" aria-label={g}>
           <h4>{g}</h4>

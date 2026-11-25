@@ -165,7 +165,7 @@ export function AccountSettings(p: AccountSettingsProps) {
         return <KeyboardShortcuts />;
       case "appearance":
         return (
-          <div className="pr-module pr-set-card">
+          <div className="pr-pref-theme">
             {p.appearance ?? <p>The theme control is part of the app.</p>}
           </div>
         );

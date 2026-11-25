@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 /** One of the page's three cards, its title and description inside it. */
 function SyncCard({ title, desc, children }: { title: string; desc: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="pr-module pr-sync-card">
+    <section aria-label={title} className="pr-sync-card">
       <header>
         <h3>{title}</h3>
         <p>{desc}</p>

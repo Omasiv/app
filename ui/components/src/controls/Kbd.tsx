@@ -16,6 +16,7 @@ export const Kbd = styled(Text, {
     // One key of a shortcut shown as separate keys (the shortcuts list): square and raised.
     cap: {
       true: {
+        display: "inline-flex",
         minWidth: 20,
         height: 20,
         borderBottomWidth: 2,
