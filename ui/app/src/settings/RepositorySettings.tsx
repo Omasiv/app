@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { errorText, type Account, type Bridge, type LibraryStatus } from "@pressroom/bridge";
 import { RepositoryPicker } from "../library/RepositoryPicker";
 import { timeAgo } from "../drafts";
-import { Icon } from "../reader/icons";
 import { SkelRows } from "../loading";
 
 /** What one of the account-level repositories can do; the Library's and the Reader's differ only in these calls. */
@@ -47,8 +46,8 @@ const apis = (b: Bridge): Record<"library" | "reader", RepoApi> => ({
 });
 
 const WORDS = {
-  library: { name: "Library", noun: "Library", lc: "library", icon: "library" as const },
-  reader: { name: "Reader", noun: "Reader", lc: "reader", icon: "rss" as const },
+  library: { name: "Library", noun: "Library", lc: "library" },
+  reader: { name: "Reader", noun: "Reader", lc: "reader" },
 };
 
 /** A modal takes focus when it opens, so Escape reaches it. */
@@ -122,16 +121,8 @@ export function RepositorySettings({
 
   return (
     <div className="rp">
-      <section className="ctl-panel rp-card" aria-label={`${w.noun} repository`}>
-        <div className="rp-head">
-          <span className="rp-emark">
-            <Icon name={w.icon} />
-          </span>
-          <div>
-            <h2>{w.noun} repository</h2>
-            <p>{lede}</p>
-          </div>
-        </div>
+      <section className="rp-card" aria-label={`${w.noun} repository`}>
+        <p className="rp-lede">{lede}</p>
         {error && (
           <Notice
             kind="error"

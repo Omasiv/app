@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Account, Bridge, SiteSummary } from "@pressroom/bridge";
+import { Icon } from "../reader/icons";
 import { PageHeader } from "../shell/PageHeader";
 import type { SyncCadenceId } from "../sync/cadence";
 import { GithubAccounts } from "./GithubAccounts";
@@ -48,7 +49,10 @@ type Part =
   | "appearance"
   | "keyboard"
   | "sync";
-const PAGES: Record<string, { part: Part; title: string; help?: string }[]> = {
+const PAGES: Record<
+  string,
+  { part: Part; title: string; help?: string; icon?: "library" | "rss" }[]
+> = {
   git: [
     {
       part: "git",
@@ -96,11 +100,13 @@ const PAGES: Record<string, { part: Part; title: string; help?: string }[]> = {
   library: [
     {
       part: "library",
+      icon: "library",
       title: "Library repository",
       help: "Where saved links are kept: on this device, and on a repository if you connect one.",
     },
     {
       part: "reader",
+      icon: "rss",
       title: "Reader repository",
       help: "Where your feed subscriptions are kept: on this device, and on a repository if you connect one.",
     },
@@ -185,7 +191,14 @@ export function AccountSettings(p: AccountSettingsProps) {
           className="pr-set-section"
           aria-label={x.title}
         >
-          <h2>{x.title}</h2>
+          <h2>
+            {x.icon && (
+              <span className="pr-set-h-ic" aria-hidden>
+                <Icon name={x.icon} />
+              </span>
+            )}
+            {x.title}
+          </h2>
           {x.help && <p>{x.help}</p>}
           {body(x.part)}
         </section>
