@@ -22,6 +22,8 @@ Feeds put the real content of a post outside the text field we read: a podcast e
 
 - **Thin feeds** (`tidy` in `core/reader/parse.go`, parser version 4): an image's title (xkcd's hover text) becomes the summary when there is none, and the Reader shows it as a caption under the picture (`Preview` `captions`); a title that is the whole post or is cut short with an ellipsis (microblogs) is dropped, so the post is shown as its text by its author (`headline`); an RSS author "a@b.c (Ann)" becomes "Ann".
 
+- **Link posts** (Lobsters, Tildes, anything with RSS `<comments>`): `Item.Comments` and `Item.Tags` (categories) reach the UI; a body that is only a link to the discussion is dropped (not for Hacker News, whose body the Reader reads); the Reader shows a `LinkCard` (host, tags, "Read the article" in the app, "Discussion on <host>" in the browser) and the list row shows the host. Tildes puts "Link URL / Comments URL / Votes / Comments" in the body: those lines are read into `Item.Votes`/`Replies` and removed from the text (a self post keeps what its author wrote); an Atom `rel="replies"` link is the discussion too. Parser version 8.
+
 ## Consequences
 
 - Feeds are re-read in full once after a parser version bump (one request each).
@@ -33,4 +35,4 @@ Feeds put the real content of a post outside the text field we read: a podcast e
 - Skip silence, a sleep timer (planned, not started).
 - Downloading episodes for offline: needs a place to keep files and a size policy.
 - Podcasting 2.0 chapters and transcripts; an in-page YouTube player.
-- Other feed shapes: link aggregators (Lobsters, Reddit).
+- Reddit and other Atom link aggregators (Reddit blocks automated requests; its `[link]`/`[comments]` anchors are not read).

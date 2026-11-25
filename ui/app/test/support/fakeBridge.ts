@@ -555,6 +555,10 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     read: i.read,
     words: (i.content || i.summary || "").split(/\s+/).filter(Boolean).length,
     points: Number((i.summary ?? "").match(/Points:\s*(\d+)/)?.[1] ?? 0),
+    comments: "",
+    tags: [],
+    votes: 0,
+    replies: 0,
     image: (i.content ?? "").match(/!\[[^\]]*\]\(([^)\s]+)/)?.[1] ?? "",
     ...(i.enclosure ? { enclosure: i.enclosure } : {}),
   });

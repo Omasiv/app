@@ -44,6 +44,7 @@ import { OriginalPage } from "./OriginalPage";
 import { EpisodeHeader, VideoAttachment, runtime } from "./AudioPlayer";
 import { READER_CHANGED, READER_REQUEST, takeReaderRequest } from "./feedActions";
 import { enqueue } from "./audioSession";
+import { LinkCard } from "./LinkCard";
 import { FEED_READ, playTrack, seek, useAudioSession, type Track } from "./audioSession";
 import { loadSpot } from "./audioMemory";
 import { linkChapters, seekOf, upgradeImages } from "./episode";
@@ -1031,11 +1032,13 @@ export function ReaderScreen({
                               <span>
                                 {x.sourceTitle}
                                 {x.published ? ` · ${whenText(x.published)}` : ""}
-                                {x.enclosure?.seconds
-                                  ? ` · ${runtime(x.enclosure.seconds)} listen`
-                                  : minutesOf(x.words)
-                                    ? ` · ${minutesOf(x.words)} min`
-                                    : ""}
+                                {x.comments && !x.enclosure && hostOf(x.url)
+                                  ? ` · ${hostOf(x.url)}`
+                                  : x.enclosure?.seconds
+                                    ? ` · ${runtime(x.enclosure.seconds)} listen`
+                                    : minutesOf(x.words)
+                                      ? ` · ${minutesOf(x.words)} min`
+                                      : ""}
                               </span>
                             </span>
                             {x.enclosure && listened(x, audio) > 0 && (
@@ -1152,6 +1155,22 @@ export function ReaderScreen({
                           </>
                         ) : (
                           <>
+                            {detail.comments && (
+                              <LinkCard
+                                url={detail.url}
+                                comments={detail.comments}
+                                tags={detail.tags}
+                                votes={detail.votes}
+                                replies={detail.replies}
+                                onArticle={() => {
+                                  setWebSrc("");
+                                  setWebFor(webKey);
+                                }}
+                                onDiscussion={() =>
+                                  void bridge.openUrl(detail.comments).catch(() => {})
+                                }
+                              />
+                            )}
                             {detail.enclosure && isVideoFile(detail.enclosure) && (
                               <VideoAttachment
                                 key={detail.id}
@@ -1200,7 +1219,7 @@ export function ReaderScreen({
                             )}
                           </>
                         )}
-                        {!detail.content && !detail.enclosure && detail.url && (
+                        {!detail.content && !detail.enclosure && !detail.comments && detail.url && (
                           <>
                             <p>
                               This feed sends a summary, not the full post. Open the original to

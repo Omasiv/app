@@ -292,6 +292,10 @@ const toFeedItem = (x: BoundFeedItem): FeedItem => ({
   words: x.words ?? 0,
   points: x.points ?? 0,
   image: x.image ?? "",
+  comments: x.comments ?? "",
+  tags: x.tags ?? [],
+  votes: x.votes ?? 0,
+  replies: x.replies ?? 0,
   ...(x.enclosure
     ? {
         enclosure: {

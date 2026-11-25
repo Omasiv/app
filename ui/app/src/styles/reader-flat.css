@@ -785,3 +785,25 @@
   padding: 0;
   border-radius: 8px;
 }
+
+/* A link post (Lobsters, Tildes): the host, its tags, and the two ways in. */
+.rd-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.rd-link-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rd-link .rd-hn-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

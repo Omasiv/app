@@ -75,6 +75,13 @@ export interface FeedItem {
   enclosure?: FeedEnclosure;
   /** The first picture in the post, for a thumbnail in lists; "" = none. */
   image: string;
+  /** The discussion page of a post that links elsewhere; "" = none. */
+  comments: string;
+  /** The post's categories. */
+  tags: string[];
+  /** A link post's score and comment count when the feed says; 0 = unknown. */
+  votes: number;
+  replies: number;
 }
 
 /** A post's playable file; the app plays it from its address and saves nothing. */
