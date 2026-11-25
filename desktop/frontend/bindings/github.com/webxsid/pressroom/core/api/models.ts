@@ -3946,6 +3946,22 @@ export class FeedItem {
      */
     "image": string;
 
+    /**
+     * Comments is the discussion page of a post that links elsewhere; "" = none.
+     */
+    "comments": string;
+
+    /**
+     * Tags are the post's categories.
+     */
+    "tags": string[];
+
+    /**
+     * Votes and Replies are a link post's score and comment count when the feed says; 0 = unknown.
+     */
+    "votes": number;
+    "replies": number;
+
     /** Creates a new FeedItem instance. */
     constructor($$source: Partial<FeedItem> = {}) {
         if (!("id" in $$source)) {
@@ -3987,6 +4003,18 @@ export class FeedItem {
         if (!("image" in $$source)) {
             this["image"] = "";
         }
+        if (!("comments" in $$source)) {
+            this["comments"] = "";
+        }
+        if (!("tags" in $$source)) {
+            this["tags"] = [];
+        }
+        if (!("votes" in $$source)) {
+            this["votes"] = 0;
+        }
+        if (!("replies" in $$source)) {
+            this["replies"] = 0;
+        }
 
         Object.assign(this, $$source);
     }
@@ -3996,9 +4024,13 @@ export class FeedItem {
      */
     static createFrom($$source: any = {}): FeedItem {
         const $$createField11_0 = $$createType84;
+        const $$createField14_0 = $$createType18;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("enclosure" in $$parsedSource) {
             $$parsedSource["enclosure"] = $$createField11_0($$parsedSource["enclosure"]);
+        }
+        if ("tags" in $$parsedSource) {
+            $$parsedSource["tags"] = $$createField14_0($$parsedSource["tags"]);
         }
         return new FeedItem($$parsedSource as Partial<FeedItem>);
     }
@@ -4037,6 +4069,22 @@ export class FeedItemDetail {
      * Image is the first picture in the post, for a thumbnail in lists; "" = none.
      */
     "image": string;
+
+    /**
+     * Comments is the discussion page of a post that links elsewhere; "" = none.
+     */
+    "comments": string;
+
+    /**
+     * Tags are the post's categories.
+     */
+    "tags": string[];
+
+    /**
+     * Votes and Replies are a link post's score and comment count when the feed says; 0 = unknown.
+     */
+    "votes": number;
+    "replies": number;
     "content": string;
 
     /** Creates a new FeedItemDetail instance. */
@@ -4080,6 +4128,18 @@ export class FeedItemDetail {
         if (!("image" in $$source)) {
             this["image"] = "";
         }
+        if (!("comments" in $$source)) {
+            this["comments"] = "";
+        }
+        if (!("tags" in $$source)) {
+            this["tags"] = [];
+        }
+        if (!("votes" in $$source)) {
+            this["votes"] = 0;
+        }
+        if (!("replies" in $$source)) {
+            this["replies"] = 0;
+        }
         if (!("content" in $$source)) {
             this["content"] = "";
         }
@@ -4092,9 +4152,13 @@ export class FeedItemDetail {
      */
     static createFrom($$source: any = {}): FeedItemDetail {
         const $$createField11_0 = $$createType84;
+        const $$createField14_0 = $$createType18;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("enclosure" in $$parsedSource) {
             $$parsedSource["enclosure"] = $$createField11_0($$parsedSource["enclosure"]);
+        }
+        if ("tags" in $$parsedSource) {
+            $$parsedSource["tags"] = $$createField14_0($$parsedSource["tags"]);
         }
         return new FeedItemDetail($$parsedSource as Partial<FeedItemDetail>);
     }

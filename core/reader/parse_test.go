@@ -243,3 +243,63 @@ func TestParseRSSMediaImages(t *testing.T) {
 		t.Errorf("video attachment = %+v", f.Items[1].Enclosure)
 	}
 }
+
+func TestParseLinkPostsKeepDiscussionAndTags(t *testing.T) {
+	feed := `<rss version="2.0"><channel><title>Lobsters</title>
+<item><title>Abolish Lock Poisoning</title><link>https://lucumr.example/poisoning/</link>
+<guid>https://lobste.rs/s/sj2pkv</guid><author>lucumr.example via fanf</author>
+<comments>https://lobste.rs/s/sj2pkv/abolish_lock_poisoning</comments>
+<description>&lt;p&gt;&lt;a href="https://lobste.rs/s/sj2pkv/abolish_lock_poisoning"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+<category>rust</category><category>Rust</category><category>concurrency</category></item>
+<item><title>HN thing</title><link>https://x.example/a</link><guid>hn1</guid>
+<comments>https://news.ycombinator.com/item?id=1</comments>
+<description>&lt;p&gt;&lt;a href="https://news.ycombinator.com/item?id=1"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description></item></channel></rss>`
+	f, err := ParseFeed([]byte(feed), "https://lobste.rs/rss")
+	if err != nil || len(f.Items) != 2 {
+		t.Fatalf("feed = %+v, %v", f, err)
+	}
+	a := f.Items[0]
+	if a.Comments != "https://lobste.rs/s/sj2pkv/abolish_lock_poisoning" ||
+		strings.Join(a.Tags, ",") != "rust,concurrency" || a.Content != "" || a.Summary != "" {
+		t.Errorf("link post = %+v", a)
+	}
+	if f.Items[1].Content == "" {
+		t.Errorf("a Hacker News body must stay: %+v", f.Items[1])
+	}
+}
+
+func TestParseTildesPosts(t *testing.T) {
+	feed := `<rss version="2.0"><channel><title>~comp</title>
+<item><title>A link</title><link>https://gh.example/x</link>
+<description><![CDATA[<p>Link URL: <a href="https://gh.example/x">https://gh.example/x</a></p>
+<p>Comments URL: <a href="https://tildes.example/~comp/1/a">https://tildes.example/~comp/1/a</a></p>
+<p>Votes: 23</p><p>Comments: 9</p>]]></description>
+<comments>https://tildes.example/~comp/1/a</comments></item>
+<item><title>A question</title><link>https://tildes.example/~comp/2/b</link>
+<description><![CDATA[<p>What do you think?</p><hr/>
+<p>Comments URL: <a href="https://tildes.example/~comp/2/b">https://tildes.example/~comp/2/b</a></p>
+<p>Votes: 41</p><p>Comments: 77</p>]]></description>
+<comments>https://tildes.example/~comp/2/b</comments></item></channel></rss>`
+	f, err := ParseFeed([]byte(feed), "https://tildes.example/~comp/topics.rss")
+	if err != nil || len(f.Items) != 2 {
+		t.Fatalf("feed = %+v, %v", f, err)
+	}
+	a, b := f.Items[0], f.Items[1]
+	if a.Content != "" || a.Votes != 23 || a.Replies != 9 {
+		t.Errorf("link = %+v", a)
+	}
+	if b.Content != "What do you think?" || b.Votes != 41 || b.Replies != 77 ||
+		b.Summary != "What do you think?" {
+		t.Errorf("question = %+v", b)
+	}
+}
+
+func TestParseAtomRepliesLink(t *testing.T) {
+	atom := `<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><entry><id>1</id><title>P</title>
+<link rel="alternate" href="https://x.example/p"/><link rel="replies" href="https://x.example/p/comments"/>
+<content type="html">&lt;p&gt;Hi there&lt;/p&gt;</content></entry></feed>`
+	f, err := ParseFeed([]byte(atom), "https://x.example/feed")
+	if err != nil || len(f.Items) != 1 || f.Items[0].Comments != "https://x.example/p/comments" {
+		t.Fatalf("atom = %+v, %v", f, err)
+	}
+}

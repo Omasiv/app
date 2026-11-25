@@ -70,6 +70,13 @@ type FeedItem struct {
 	Enclosure *FeedEnclosure `json:"enclosure"`
 	// Image is the first picture in the post, for a thumbnail in lists; "" = none.
 	Image string `json:"image"`
+	// Comments is the discussion page of a post that links elsewhere; "" = none.
+	Comments string `json:"comments"`
+	// Tags are the post's categories.
+	Tags []string `json:"tags"`
+	// Votes and Replies are a link post's score and comment count when the feed says; 0 = unknown.
+	Votes   int `json:"votes"`
+	Replies int `json:"replies"`
 }
 
 // FeedEnclosure is a post's playable file. The app plays it from its address; nothing is saved.
@@ -522,7 +529,7 @@ func feedItem(src reader.Source, it reader.Item, read bool) FeedItem {
 	out := FeedItem{
 		ID: it.ID, SourceID: it.SourceID, SourceTitle: firstText2(src.Title, src.URL), Title: it.Title, URL: it.URL,
 		Author: it.Author, Published: it.Published, Summary: it.Summary, Read: read, Words: words(it),
-		Image: it.Image,
+		Image: it.Image, Comments: it.Comments, Tags: it.Tags, Votes: it.Votes, Replies: it.Replies,
 	}
 	if p, ok := hnPoints(it); ok {
 		out.Points = p

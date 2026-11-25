@@ -46,7 +46,7 @@ type Validators struct {
 }
 
 // ParserVersion goes up whenever ParseFeed gains something that changes the posts it returns.
-const ParserVersion = 6
+const ParserVersion = 8
 
 // Result is one fetch.
 type Result struct {

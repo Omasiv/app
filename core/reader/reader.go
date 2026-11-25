@@ -57,6 +57,13 @@ type Item struct {
 	// Summary is plain text; Content is Markdown. Either may be empty.
 	Summary string `json:"summary,omitempty"`
 	Content string `json:"content,omitempty"`
+	// Comments is the post's discussion page when the post links elsewhere (Lobsters, Tildes,
+	// Hacker News); "" = none. Tags are the post's categories.
+	Comments string   `json:"comments,omitempty"`
+	Tags     []string `json:"tags,omitempty"`
+	// Votes and Replies are a link post's score and comment count when the feed says (Tildes); 0 = unknown.
+	Votes   int `json:"votes,omitempty"`
+	Replies int `json:"replies,omitempty"`
 	// Image is the first picture in the post ("" = none): its thumbnail in a list.
 	Image string `json:"image,omitempty"`
 	// Enclosure is the audio or video file a podcast or media feed attaches to the post.

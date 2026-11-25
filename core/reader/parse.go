@@ -123,6 +123,9 @@ type rssItem struct {
 	} `xml:"enclosure"`
 	Duration string     `xml:"duration"`
 	Images   []rssImage `xml:"image"`
+	// A link post's discussion page and tags.
+	Comments   string   `xml:"comments"`
+	Categories []string `xml:"category"`
 	// Media RSS attachments (Mastodon and Pixelfed pictures, video files).
 	Media []rssMedia `xml:"content"`
 }
@@ -160,6 +163,8 @@ func parseRSS(body []byte, base string) (Feed, error) {
 			it.Duration, firstNonEmpty(firstImage(it.Images), firstImage(d.Channel.Images)),
 		)
 		addMedia(&item, base, it.Media)
+		item.Comments = resolve(base, strings.TrimSpace(it.Comments))
+		item.Tags = tagList(it.Categories)
 		item.ID = firstNonEmpty(strings.TrimSpace(it.GUID), "")
 		f.Items = append(f.Items, item)
 	}
@@ -259,6 +264,9 @@ func parseAtom(body []byte, base string) (Feed, error) {
 			fillBody(&item, summary, summaryHTML, link, summary)
 		}
 		for _, l := range e.Links {
+			if l.Rel == "replies" && item.Comments == "" {
+				item.Comments = resolve(base, strings.TrimSpace(l.Href))
+			}
 			if l.Rel == "enclosure" {
 				item.Enclosure = enclosureOf(resolve(base, strings.TrimSpace(l.Href)), l.Type, l.Length, "", "")
 				break
@@ -530,6 +538,8 @@ var (
 // post's thumbnail. A comic's hover text stays in the content, as the picture's caption: it is
 // the joke, so it is not used as the list's preview line.
 func tidy(it *Item) {
+	dropCommentsStub(it)
+	stripLinkMeta(it)
 	if m := firstImageRE.FindStringSubmatch(it.Content); m != nil {
 		it.Image = m[1]
 	}
@@ -607,5 +617,64 @@ func addMedia(it *Item, base string, media []rssMedia) {
 		case it.Enclosure == nil && (kind == "audio" || kind == "video" || strings.HasPrefix(typ, "audio/") || strings.HasPrefix(typ, "video/")):
 			it.Enclosure = enclosureOf(u, m.Type, "", "", "")
 		}
+	}
+}
+
+// tagList cleans a post's categories: trimmed, no repeats, no empties.
+func tagList(in []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, t := range in {
+		t = clean(t)
+		if t != "" && !seen[strings.ToLower(t)] {
+			seen[strings.ToLower(t)] = true
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// dropCommentsStub empties a body that is only a link to the discussion (Lobsters and Tildes send
+// "Comments" and nothing else): the Reader shows the link post's own card instead. Hacker News
+// posts keep theirs, which the Reader reads for the story's details.
+func dropCommentsStub(it *Item) {
+	if it.Comments == "" || strings.Contains(it.Comments, "news.ycombinator.com") {
+		return
+	}
+	stub := regexp.MustCompile(`\[[^\]]*\]\(` + regexp.QuoteMeta(it.Comments) + `\)`)
+	rest := strings.TrimSpace(stub.ReplaceAllString(it.Content, ""))
+	if rest != "" {
+		return
+	}
+	it.Content, it.Summary = "", ""
+}
+
+var (
+	linkMetaRE   = regexp.MustCompile(`(?m)^(Link URL|Comments URL|Article URL|Votes|Comments|Points):[^\n]*\n*`)
+	votesRE      = regexp.MustCompile(`(?m)^Votes:\s*(\d+)`)
+	repliesRE    = regexp.MustCompile(`(?m)^Comments:\s*(\d+)`)
+	trailingRule = regexp.MustCompile(`(\n*\s*\* \* \*\s*)+$`)
+)
+
+// stripLinkMeta takes the facts a link site puts in a post's body (Tildes: "Link URL: …",
+// "Comments URL: …", "Votes: 23", "Comments: 9") out of the text and into the post's own fields,
+// so what is left is only what the poster wrote. Hacker News bodies are left as they are.
+func stripLinkMeta(it *Item) {
+	if it.Comments == "" || strings.Contains(it.Comments, "news.ycombinator.com") ||
+		!strings.Contains(it.Content, "Comments URL:") {
+		return
+	}
+	if m := votesRE.FindStringSubmatch(it.Content); m != nil {
+		it.Votes, _ = strconv.Atoi(m[1])
+	}
+	if m := repliesRE.FindStringSubmatch(it.Content); m != nil {
+		it.Replies, _ = strconv.Atoi(m[1])
+	}
+	rest := strings.TrimSpace(trailingRule.ReplaceAllString(linkMetaRE.ReplaceAllString(it.Content, ""), ""))
+	it.Content = rest
+	if rest == "" {
+		it.Summary = ""
+	} else {
+		it.Summary = snippet(rest, 280)
 	}
 }
