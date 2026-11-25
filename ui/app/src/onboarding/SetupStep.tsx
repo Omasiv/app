@@ -1,4 +1,4 @@
-import { Badge, Button, Kbd, Notice, Select } from "@pressroom/components";
+import { Badge, Button, Checkbox, Kbd, Notice, Select, TextField } from "@pressroom/components";
 import { useState } from "react";
 import type { SiteSummary } from "@pressroom/bridge";
 import { OfflineNote, useOnline } from "../sync";
@@ -68,65 +68,40 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
           browse and write drafts on this device.
         </Notice>
       )}
-      <label className="pr-field">
-        <span>Name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-      </label>
-      <label className="pr-field">
-        <span>Live address (optional)</span>
-        <input
-          value={live}
-          onChange={(e) => setLive(e.target.value)}
-          placeholder="https://example.com"
-          spellCheck={false}
-          inputMode="url"
-        />
-        <small className="pr-muted">
-          Where the site is deployed. Its icon is shown in your site list.
-        </small>
-      </label>
-      {liveBad && (
-        <p role="alert" className="as-bad">
-          The live address must start with https:// or http://.
-        </p>
-      )}
-      <div className="as-row2">
-        <label className="pr-field">
-          <span>Publish to</span>
-          <Select bare label="" value={branch} onChange={(picked) => setBranch(picked)}>
-            {choice.branches.map((b) => (
-              <option key={b} value={b}>
-                {b}
-                {b === choice.defaultBranch ? " (default)" : ""}
-              </option>
-            ))}
-          </Select>
-        </label>
-      </div>
-      <label className="as-option">
-        <input type="checkbox" checked={folder} onChange={(e) => setFolder(e.target.checked)} />
-        <span>
-          <strong>The site is one folder of this repository</strong>
-          <small>For a repository that holds several projects.</small>
-        </span>
-      </label>
+      <TextField label="Name" value={name} onChange={setName} input={{ autoFocus: true }} />
+      <TextField
+        label="Live address (optional)"
+        value={live}
+        onChange={setLive}
+        placeholder="https://example.com"
+        type="url"
+        help="Where the site is deployed. Its icon is shown in your site list."
+        error={liveBad ? "The live address must start with https:// or http://." : undefined}
+        input={{ spellCheck: false }}
+      />
+      <Select label="Publish to" value={branch} onChange={setBranch}>
+        {choice.branches.map((b) => (
+          <option key={b} value={b}>
+            {b}
+            {b === choice.defaultBranch ? " (default)" : ""}
+          </option>
+        ))}
+      </Select>
+      <Checkbox
+        checked={folder}
+        onChange={setFolder}
+        label="The site is one folder of this repository"
+        description="For a repository that holds several projects."
+      />
       {folder && (
-        <div className="as-folder">
-          <label className="pr-field">
-            <span>Folder</span>
-            <input
-              value={root}
-              onChange={(e) => setRoot(e.target.value)}
-              placeholder="apps/blog"
-              spellCheck={false}
-              autoFocus
-              aria-describedby="as-folder-note"
-            />
-          </label>
-          <small id="as-folder-note" className="pr-muted">
-            This can't be changed later. To use another folder, add the site again.
-          </small>
-        </div>
+        <TextField
+          label="Folder"
+          value={root}
+          onChange={setRoot}
+          placeholder="apps/blog"
+          help="This can't be changed later. To use another folder, add the site again."
+          input={{ autoFocus: true, spellCheck: false }}
+        />
       )}
       {here.length > 0 && (
         <p className="as-chips">
@@ -139,11 +114,11 @@ export function SetupStep({ choice, sites, initial, onBack, onAdd }: SetupStepPr
         </p>
       )}
       {taken && (
-        <p role="alert" className="as-bad">
+        <Notice kind="error">
           {cleanRoot
             ? `The folder ${cleanRoot} is already a site on this device.`
             : "This repository is already added. Choose a folder to add another site from it."}
-        </p>
+        </Notice>
       )}
       <OfflineNote online={online} needs="Adding a site" />
       <div className="as-actions as-split">

@@ -1,3 +1,4 @@
+import { isOnlineNow } from "./useOnline";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Bridge } from "@pressroom/bridge";
 import { CADENCES, type SyncCadenceId } from "./cadence";
@@ -32,7 +33,7 @@ export function useFeedRefresh({
     async (force: boolean) => {
       if (running.current) return;
       if (typeof document !== "undefined" && document.hidden) return;
-      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      if (typeof navigator !== "undefined" && !isOnlineNow()) return;
       if (!force && Date.now() - last.current < FEED_MIN_GAP_MS) return;
       running.current = true;
       last.current = Date.now();

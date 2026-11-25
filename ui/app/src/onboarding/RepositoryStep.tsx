@@ -1,5 +1,5 @@
-import { Badge, Button, Notice } from "@pressroom/components";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Badge, Button, Notice, RowButton, TextField } from "@pressroom/components";
+import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
   type Account,
@@ -58,7 +58,6 @@ export function RepositoryStep({
   const [token, setToken] = useState("");
   const [badUrl, setBadUrl] = useState(false);
   const [tries, setTries] = useState(0);
-  const search = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!github || other) return;
@@ -73,9 +72,6 @@ export function RepositoryStep({
       live = false;
     };
   }, [bridge, github, other, tries]);
-  useEffect(() => {
-    if (!other) search.current?.focus();
-  }, [other, repos]);
 
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -175,16 +171,15 @@ export function RepositoryStep({
 
       {!other && github && (
         <>
-          <label className="as-search">
-            <span className="as-sr">Search repositories</span>
-            <input
-              ref={search}
-              type="search"
-              placeholder="Search repositories"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
-          </label>
+          <TextField
+            label="Search repositories"
+            hideLabel
+            type="search"
+            placeholder="Search repositories"
+            value={filter}
+            onChange={setFilter}
+            input={{ autoFocus: true }}
+          />
           {!repos && !error && (
             <p className="pr-status" role="status">
               <span className="as-bar" aria-hidden="true" />
@@ -212,9 +207,12 @@ export function RepositoryStep({
             <ul className="as-repos" aria-label="Repositories">
               {shown.map((r) => (
                 <li key={r.fullName}>
-                  <button type="button" disabled={!!busy || !online} onClick={() => void pick(r)}>
+                  <RowButton
+                    columns="minmax(0, 1fr) auto auto"
+                    disabled={!!busy || !online}
+                    onPress={() => void pick(r)}
+                  >
                     <span className="as-repo-name">{r.fullName}</span>
-                    <span className="as-repo-sub">{r.defaultBranch}</span>
                     <span className="as-badges">
                       {r.private && <Badge state="neutral">Private</Badge>}
                       {r.archived && <Badge state="neutral">Archived</Badge>}
@@ -222,7 +220,8 @@ export function RepositoryStep({
                       {r.added && <Badge state="neutral">Added</Badge>}
                       {busy === r.fullName && <Badge state="neutral">Checking…</Badge>}
                     </span>
-                  </button>
+                    <span className="as-repo-sub">{r.defaultBranch}</span>
+                  </RowButton>
                 </li>
               ))}
               {shown.length === 0 && <li className="as-none">No repository matches “{filter}”.</li>}
@@ -263,41 +262,30 @@ export function RepositoryStep({
             void submitOther();
           }}
         >
-          <label className="pr-field">
-            <span>Repository address</span>
-            <input
-              type="url"
-              value={url}
-              onChange={(e) => {
-                setUrl(e.target.value);
-                setBadUrl(false);
-              }}
-              placeholder="https://git.example.com/you/site.git"
-              aria-invalid={badUrl}
-              aria-describedby={badUrl ? "as-url-err" : undefined}
-              autoFocus
-              spellCheck={false}
-            />
-            {badUrl && (
-              <small id="as-url-err" className="as-bad">
-                That doesn't look like a repository address. It usually ends in .git.
-              </small>
-            )}
-          </label>
-          <label className="pr-field">
-            <span>
-              Access token <small className="pr-muted">(not needed for a public repository)</small>
-            </span>
-            <input
-              type="password"
-              autoComplete="off"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-            />
-            <small className="pr-muted">
-              GitLab: Settings › Access tokens, with write_repository. Kept in your system keychain.
-            </small>
-          </label>
+          <TextField
+            label="Repository address"
+            type="url"
+            value={url}
+            onChange={(v) => {
+              setUrl(v);
+              setBadUrl(false);
+            }}
+            placeholder="https://git.example.com/you/site.git"
+            error={
+              badUrl
+                ? "That doesn't look like a repository address. It usually ends in .git."
+                : undefined
+            }
+            input={{ autoFocus: true, spellCheck: false }}
+          />
+          <TextField
+            label="Access token (not needed for a public repository)"
+            type="password"
+            value={token}
+            onChange={setToken}
+            help="GitLab: Settings › Access tokens, with write_repository. Kept in your system keychain."
+            input={{ autoComplete: "off" }}
+          />
           <div className="as-actions">
             {github && <Button onPress={() => setOther(false)}>Choose from {hostName}</Button>}
             <Button type="submit" variant="primary" disabled={!!busy || !url || !online}>

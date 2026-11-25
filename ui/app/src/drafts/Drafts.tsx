@@ -109,10 +109,13 @@ export function Drafts({
         </p>
       )}
       {drafts && drafts.length === 0 && (
-        <div className="pr-empty">
-          <p>No drafts.</p>
-          <p className="pr-muted">Edits you save appear here until they are published.</p>
-        </div>
+        <section className="pr-start" aria-labelledby="pr-start-title">
+          <h2 id="pr-start-title">No drafts</h2>
+          <p>
+            Anything you save without publishing waits here, on this device and synced to your other
+            devices, until you publish it or discard it. Nothing is waiting right now.
+          </p>
+        </section>
       )}
       {drafts && drafts.length > 0 && (
         <ul className="dr-list" aria-label="Drafts">

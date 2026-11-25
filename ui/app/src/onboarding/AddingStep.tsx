@@ -1,4 +1,4 @@
-import { Button } from "@pressroom/components";
+import { Button, Notice } from "@pressroom/components";
 import { useEffect, useRef } from "react";
 import type { Bridge } from "@pressroom/bridge";
 import type { AddJob } from "./addJob";
@@ -73,16 +73,12 @@ export function AddingStep({
       <h1 id="as-adding-title" ref={head} tabIndex={-1} className="as-focus">
         {failed ? f?.title : cancelled ? "Adding was cancelled" : `Adding ${job.label}`}
       </h1>
-      {failed && (
-        <p role="alert" className="as-fail">
-          {f?.text}
-        </p>
-      )}
+      {failed && <Notice kind="error">{f?.text}</Notice>}
       {cancelled && (
-        <p role="status" className="as-fail">
+        <Notice kind="info">
           Cancelled. The partial copy was deleted, and your choices are kept if you want to try
           again.
-        </p>
+        </Notice>
       )}
       <ol className="as-rows" aria-label="Steps">
         {ADD_STEPS.map((s, i) => (

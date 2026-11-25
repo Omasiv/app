@@ -2,7 +2,6 @@ import { Notice } from "@pressroom/components";
 import { APP_NAME } from "../shell/brand";
 import { useShell } from "../shell/ShellContext";
 import { SignIn, AddSiteFlow, useAddSite } from "../onboarding";
-import { LoadingLine } from "../loading";
 
 /** Sign-in and add-site: no sidebar or header, just the steps. */
 export function Welcome() {
@@ -18,6 +17,7 @@ export function Welcome() {
     refreshSite,
     dispatch,
     error,
+    devFirstRun,
   } = useShell();
   const adding = useAddSite();
   if (s.kind !== "onboarding") return null;
@@ -43,7 +43,7 @@ export function Welcome() {
           bridge={bridge}
           accounts={accounts}
           sites={sites}
-          entry={sites.length === 0 ? "first-run" : "app"}
+          entry={sites.length === 0 || devFirstRun ? "first-run" : "app"}
           onSignedIn={(a) => setAccounts([...accounts.filter((x) => x.id !== a.id), a])}
           onAdded={(site) =>
             setSites((all) => (all.some((x) => x.id === site.id) ? all : [...all, site]))
@@ -65,9 +65,17 @@ export function Welcome() {
 export function Loading() {
   const { error } = useShell();
   return (
-    <div className="pr-onboarding">
-      {error && <Notice kind="error">{error}</Notice>}
-      <LoadingLine>Loading {APP_NAME}…</LoadingLine>
+    <div className="pl-splash" role="status" aria-live="polite">
+      <div className="pl-splash-mark">
+        <span className="pl-splash-name">{APP_NAME}</span>
+        <span className="pl-splash-bar" aria-hidden="true" />
+        <span className="pl-splash-line">Opening your sites…</span>
+      </div>
+      {error && (
+        <div className="pl-splash-error">
+          <Notice kind="error">{error}</Notice>
+        </div>
+      )}
     </div>
   );
 }

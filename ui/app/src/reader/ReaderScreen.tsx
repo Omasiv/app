@@ -858,27 +858,30 @@ export function ReaderScreen({
       <section aria-label="Reader" className="rd">
         {header}
         {banner}
-        <section className="ctl-panel rd-center rd-firstrun">
-          <div className="rd-emark">
-            <Icon name="rss" />
-          </div>
-          <h2>Follow your first feed</h2>
+        <section className="pr-start" aria-labelledby="pr-start-title">
+          <h2 id="pr-start-title">Follow your first feed</h2>
           <p>
             Paste a site, a feed address, or a Bluesky handle. We find the feed for you. What you
             follow is saved to your reader repository.
           </p>
           <AddFeed bridge={bridge} folders={[]} first onAdded={reload} />
-          <div className="rd-firstlinks">
-            {onExplore && (
-              <Button variant="link" onPress={onExplore}>
-                Browse Explore
-              </Button>
-            )}
-            {onExplore && <span aria-hidden="true">·</span>}
-            <Button variant="link" onPress={() => setManaging(true)}>
-              Import OPML
-            </Button>
-          </div>
+          <Divider title="Or start from" />
+          {onExplore && (
+            <RowButton columns="20px minmax(0, 1fr)" onPress={onExplore}>
+              <Icon name="globe" />
+              <span className="pr-start-what">
+                <strong>Browse Explore</strong>
+                <span>Hand-picked blogs, newsletters, podcasts and channels.</span>
+              </span>
+            </RowButton>
+          )}
+          <RowButton columns="20px minmax(0, 1fr)" onPress={() => setManaging(true)}>
+            <Icon name="folder" />
+            <span className="pr-start-what">
+              <strong>Import OPML</strong>
+              <span>Bring your subscriptions over from another reader.</span>
+            </span>
+          </RowButton>
         </section>
       </section>
     );

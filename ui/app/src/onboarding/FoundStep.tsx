@@ -1,4 +1,4 @@
-import { Button, Kbd } from "@pressroom/components";
+import { Button, Kbd, Notice } from "@pressroom/components";
 import { useEffect, useRef, useState } from "react";
 import {
   errorText,
@@ -75,10 +75,10 @@ export function FoundStep({ bridge, site, onOpen, onChooseFolder }: FoundStepPro
         <h1 id="as-found-title" ref={head} tabIndex={-1} className="as-focus">
           {site.name} is ready
         </h1>
-        <p role="alert" className="as-fail">
+        <Notice kind="error">
           We couldn't read the site's setup: {error}. You can still open it and set it up in
           Settings.
-        </p>
+        </Notice>
         <div className="as-actions">
           <Button variant="primary" onPress={onOpen}>
             Open {site.name} <Kbd>↵</Kbd>

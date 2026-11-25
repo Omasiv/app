@@ -46,10 +46,7 @@ export function RouteError({ whole = false }: { whole?: boolean }) {
 
   return (
     <div className={`pr-crash${whole ? " whole" : ""}`} role="alert" aria-labelledby="pr-crash-t">
-      <div className="pr-crash-card">
-        <div className="pr-crash-ic" aria-hidden="true">
-          !
-        </div>
+      <div className="pr-crash-card pr-start">
         <h2 id="pr-crash-t">
           {whole ? "The app ran into a problem" : "This screen ran into a problem"}
         </h2>
@@ -87,7 +84,9 @@ export function RouteError({ whole = false }: { whole?: boolean }) {
           <details className="pr-crash-detail">
             <summary>Details</summary>
             <pre>{detail}</pre>
-            <Button onPress={copy}>Copy details</Button>
+            <Button size="small" onPress={copy}>
+              Copy details
+            </Button>
           </details>
         )}
       </div>

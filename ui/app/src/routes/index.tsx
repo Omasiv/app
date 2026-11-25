@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router";
 import { RouteError } from "../errors";
 import { Frame } from "./Frame";
 import { HomeRoute } from "./HomeRoute";
+import { DevRoute } from "./DevRoute";
 import { Loading, Welcome } from "./Welcome";
 import {
   CollectionRoute,
@@ -38,6 +39,7 @@ export const appRoutes = (root: RouteObject["element"]): RouteObject[] =>
           element: <Frame mode="home" />,
           children: [
             { path: "home", element: <HomeRoute /> },
+            { path: "dev", element: <DevRoute /> },
             { path: "library", element: <LibraryRoute /> },
             { path: "reader", element: <ReaderRoute /> },
             { path: "reader/explore", element: <ExploreRoute /> },

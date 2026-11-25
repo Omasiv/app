@@ -6,7 +6,7 @@ import { RepositoryStep, type RepoChoice } from "./RepositoryStep";
 import { SetupStep, type SetupValues } from "./SetupStep";
 import { AddingStep } from "./AddingStep";
 import { FoundStep } from "./FoundStep";
-import { StepDots, StepList } from "./StepDots";
+import { StepDots } from "./StepDots";
 import { useAddJob } from "./addJob";
 import { useAddSite } from "./AddSiteProvider";
 import { LocalFolderStep, OPEN_FOLDER, OPEN_FOLDER_SUB } from "../local";
@@ -164,13 +164,12 @@ export function AddSiteFlow({
         if (e.key === "Escape" && !e.defaultPrevented && step !== "found") back();
       }}
     >
-      {entry === "first-run" && <StepList at={step === "found" ? 4 : Math.max(DOT[step], 0)} />}
       <main className="as-stage">
         <div className="as-card" key={step} data-step={step}>
-          {entry === "app" && DOT[step] >= 0 && step !== "found" && (
+          {DOT[step] >= 0 && step !== "found" && (
             <div className="as-shtop">
               <StepDots at={DOT[step]} />
-              {onClose && (
+              {entry === "app" && onClose && (
                 <button type="button" className="as-ghost" onClick={onClose}>
                   Back to {backTo ?? "the app"}
                 </button>

@@ -7,6 +7,8 @@ export type Screen =
   | { kind: "loading" }
   /** Every site with its counts, and activity across them. */
   | { kind: "home" }
+  /** Developer tools (debug builds only): open the gated screens on demand. */
+  | { kind: "dev" }
   | {
       kind: "onboarding";
       step: "sign-in" | "add-site";

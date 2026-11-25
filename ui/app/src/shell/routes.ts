@@ -26,6 +26,8 @@ export function screenPath(s: Screen): string {
       return "/loading";
     case "home":
       return "/home";
+    case "dev":
+      return "/dev";
     case "onboarding":
       return `/welcome/${s.step}${q({ from: s.fromSettings })}`;
     case "collection":
@@ -80,6 +82,7 @@ export function parseScreen(pathname: string, search = ""): Screen {
   const parts = pathname.split("/").filter(Boolean).map(decodeURIComponent);
   const loading: Screen = { kind: "loading" };
   if (parts[0] === "home") return { kind: "home" };
+  if (parts[0] === "dev") return { kind: "dev" };
   if (parts[0] === "library") {
     const f = params.get("filter") as LibraryFilter | null;
     return {

@@ -300,10 +300,18 @@ export function EntryList({
         </div>
       )}
       {list && list.entries.length === 0 && (
-        <div className="pr-empty">
-          <p>No entries yet.</p>
-          <Button onPress={onNew}>New entry</Button>
-        </div>
+        <section className="pr-start" aria-labelledby="pr-start-title">
+          <h2 id="pr-start-title">No {title.toLowerCase()} yet</h2>
+          <p>
+            Entries in this collection are the Markdown files in <code>{collection.path}</code>. Add
+            one here, or commit files to that folder and they appear after the next sync.
+          </p>
+          <div>
+            <Button variant="primary" onPress={onNew}>
+              New entry
+            </Button>
+          </div>
+        </section>
       )}
       {list && list.entries.length > 0 && (
         <div className="pr-list-layout">

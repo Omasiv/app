@@ -6,6 +6,7 @@ import { ToastProvider } from "@pressroom/components";
 import { CommandProvider, useCommands } from "@pressroom/commands";
 import type { Account, Bridge, Collection, SiteSummary, SchemaFile } from "@pressroom/bridge";
 import { AddSiteProvider } from "./onboarding";
+import { withSimulation } from "./dev/simulate";
 import {
   useNav,
   DirtyProvider,
@@ -35,13 +36,17 @@ export interface AppProps {
   bridge: Bridge;
   /** Per-device preferences (theme); the shell's store. */
   preferences?: PreferenceStore;
+  /** A debug build: adds the Developer tools screen (⌘⇧D). */
+  dev?: boolean;
 }
 
 /** The whole app, themed. */
-export function App({ bridge, preferences }: AppProps) {
+export function App({ bridge: raw, preferences, dev = false }: AppProps) {
+  // Debug builds can pretend to be offline, empty or failing (Developer tools).
+  const [bridge] = useState(() => (dev ? withSimulation(raw) : raw));
   // A memory router: the desktop window has no address bar, but every screen still has an address (ADR 0038).
   const [router] = useState(() =>
-    createMemoryRouter(appRoutes(<Shell bridge={bridge} preferences={preferences} />), {
+    createMemoryRouter(appRoutes(<Shell bridge={bridge} preferences={preferences} dev={dev} />), {
       initialEntries: ["/loading"],
     }),
   );
@@ -56,7 +61,16 @@ export function App({ bridge, preferences }: AppProps) {
   );
 }
 
-function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: PreferenceStore }) {
+function Shell({
+  bridge,
+  preferences,
+  dev,
+}: {
+  bridge: Bridge;
+  preferences?: PreferenceStore;
+  dev: boolean;
+}) {
+  const [devFirstRun, setDevFirstRun] = useState(false);
   const [nav, dispatch] = useNav();
   const [sites, setSites] = useState<SiteSummary[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -114,6 +128,17 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   const sidebarShown = forced ? wideInEditor : sidebarOpen;
 
   useCommands([
+    ...(dev
+      ? [
+          {
+            id: "dev-tools",
+            title: "Developer tools",
+            keys: "$mod+Shift+d",
+            group: "Navigation",
+            run: () => go({ kind: "dev" }),
+          },
+        ]
+      : []),
     {
       id: "back",
       title: "Back",
@@ -368,6 +393,9 @@ function Shell({ bridge, preferences }: { bridge: Bridge; preferences?: Preferen
   }, [onSaved]);
   const site = sites.find((x) => x.id === siteId);
   const value: ShellValue = {
+    dev,
+    devFirstRun,
+    setDevFirstRun,
     bridge,
     preferences,
     nav,

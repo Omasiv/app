@@ -470,46 +470,6 @@
   border-top: 1px solid var(--hair);
 }
 
-/* First run: one centred column, a big address field with its button, two quiet ways out below. */
-.rd-firstrun {
-  gap: 14px;
-}
-.rd-firstrun h2 {
-  font-size: 20px;
-}
-.rd-firstrun p {
-  max-width: 420px;
-}
-.rd-firstrun .rd-first {
-  width: min(480px, 100%);
-  flex-wrap: nowrap;
-  margin-top: 8px;
-  gap: 8px;
-}
-.rd-firstrun .rd-first .ctl-field {
-  flex: 1;
-  min-width: 0;
-  height: 40px;
-}
-.rd-firstrun .rd-first button {
-  height: 40px;
-  flex: none;
-}
-.rd-firstrun .rd-found,
-.rd-firstrun > [role="alert"],
-.rd-firstrun .ctl-notice {
-  width: min(480px, 100%);
-  text-align: left;
-}
-.rd-firstlinks {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 6px;
-  color: var(--faint);
-  font-size: 12.5px;
-}
-
 /* A video in a post: the poster is a PosterButton (ui/components); a video file gets a plain player. */
 .rd-video {
   margin: 0 0 20px;

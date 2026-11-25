@@ -1,0 +1,53 @@
+/* A start page for an empty screen (Reader, Library): one left-aligned column, a main action, then ways in as rows. */
+.pr-start {
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 72px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+}
+.pr-start h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+.pr-start > p {
+  margin: 0 0 4px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.pr-start .rd-first {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.pr-start .rd-first .ctl-field {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+}
+.pr-start .rd-first button {
+  height: 40px;
+  flex: none;
+}
+.pr-start-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pr-start-what span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.pr-start .lib-fld.lib-url {
+  height: 40px;
+}
+.pr-start-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 8px 0;
+}

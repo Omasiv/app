@@ -41,5 +41,5 @@ const preferences: PreferenceStore = {
 };
 
 export default function App() {
-  return <Pressroom bridge={wailsBridge} preferences={preferences} />;
+  return <Pressroom bridge={wailsBridge} preferences={preferences} dev={import.meta.env.DEV} />;
 }

@@ -58,6 +58,11 @@ export interface ShellValue {
   sync(): void;
   status: string;
   syncedAt: number;
+  /** A debug build: the developer tools exist. */
+  dev: boolean;
+  /** Developer tools: show onboarding as first run even though sites exist. */
+  devFirstRun: boolean;
+  setDevFirstRun(on: boolean): void;
   pendingSite: string;
   setPendingSite(id: string): void;
 }

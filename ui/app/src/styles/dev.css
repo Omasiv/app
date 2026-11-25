@@ -1,0 +1,36 @@
+/* Developer tools screen (debug builds). */
+.dev {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 24px 40px;
+  max-width: 760px;
+}
+.dev-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+.dev-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+.dev-what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dev-what span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.dev-row > :not(.dev-what) {
+  flex: none;
+}
+.dev-row {
+  flex-wrap: wrap;
+}
