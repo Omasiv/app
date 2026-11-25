@@ -9,7 +9,7 @@ import {
   SiteTile,
   useBelow,
 } from "@pressroom/components";
-import { useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SiteStats } from "@pressroom/bridge";
 import { attention, repoOf, type SiteGroup, type SortKey } from "./homeModel";
 import { timeAgo } from "../drafts";
@@ -22,6 +22,7 @@ const SORTS: { key: SortKey; label: string }[] = [
 
 // Tile, name, drafts, conflicts, health, status; the status column goes at md and below.
 const ROW = "30px minmax(0, 1fr) 54px 54px 64px minmax(0, 150px)";
+const ROWS_MIN = 680;
 const ROW_NARROW = "30px minmax(0, 1fr) 40px 40px 52px";
 
 const tone = (s: SiteStats) => {
@@ -109,7 +110,18 @@ export interface SitesPaneProps {
 /** The sites column: filter and sort bar, then groups of cards or rows. */
 export function SitesPane(p: SitesPaneProps) {
   const list = useRef<HTMLDivElement>(null);
-  const narrow = useBelow("md");
+  const below = useBelow("md");
+  const [paneWide, setPaneWide] = useState<number | null>(null);
+  // The row columns need about 520px beside the site name: judge by the pane, not the window.
+  const narrow = paneWide === null ? below : paneWide < ROWS_MIN;
+  useEffect(() => {
+    const el = list.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setPaneWide(el.clientWidth));
+    ro.observe(el);
+    setPaneWide(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
   const items = () => Array.from(list.current?.querySelectorAll<HTMLElement>("[data-site]") ?? []);
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     // The filter and sort sit in the list's top bar: their keys move the caret, not the focus.
@@ -265,7 +277,11 @@ export function SitesPane(p: SitesPaneProps) {
               </ul>
             ) : (
               <div className="hm-rows" role="list">
-                <RowHeader columns={`${ROW} 28px`} narrowColumns={`${ROW_NARROW} 28px`}>
+                <RowHeader
+                  columns={`${ROW} 28px`}
+                  narrowColumns={`${ROW_NARROW} 28px`}
+                  narrow={narrow}
+                >
                   <span />
                   <span>Site</span>
                   <span className="hm-r">Drafts</span>
@@ -283,6 +299,7 @@ export function SitesPane(p: SitesPaneProps) {
                     <RowButton
                       columns={ROW}
                       narrowColumns={ROW_NARROW}
+                      narrow={narrow}
                       data-site={s.site.id}
                       aria-label={s.site.name}
                       onPress={() => p.onOpen(s.site.id)}

@@ -50,6 +50,8 @@ export interface RowButtonProps {
   columns?: string;
   /** The template at the md breakpoint and below; children past its count should hide themselves. */
   narrowColumns?: string;
+  /** Overrides the window-width test for `narrowColumns`, for a list in a pane narrower than the window. */
+  narrow?: boolean;
   /** No padding of its own: for a row inside a card that pads. */
   flush?: boolean;
 }
@@ -68,12 +70,16 @@ export function RowHeader({
   children,
   columns,
   narrowColumns,
+  narrow: narrowNow,
 }: {
   children: ReactNode;
   columns: string;
   narrowColumns?: string;
+  /** Overrides the window-width test, for a list in a pane narrower than the window. */
+  narrow?: boolean;
 }) {
-  const narrow = useBelow("md");
+  const below = useBelow("md");
+  const narrow = narrowNow ?? below;
   return (
     <Head
       aria-hidden
@@ -97,13 +103,15 @@ export function RowButton({
   disabled,
   columns,
   narrowColumns,
+  narrow: narrowNow,
   flush,
   emphasis = "subtle",
   checked,
   align = "center",
   ...rest
 }: RowButtonProps) {
-  const narrow = useBelow("md");
+  const below = useBelow("md");
+  const narrow = narrowNow ?? below;
   const template = narrow && narrowColumns ? narrowColumns : columns;
   const choosing = checked !== undefined;
   const current = !!selected && !choosing;
