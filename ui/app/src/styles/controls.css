@@ -163,3 +163,112 @@
 .ctl-panel {
   background: transparent;
 }
+
+/* The shared Select (ui/components): hover and focus; its base look is set inline. */
+.ctl-select:hover:not(:disabled) {
+  border-color: var(--line) !important;
+}
+.ctl-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Slider (ui/components): a line filled to the handle. */
+.ctl-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.ctl-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--hair) var(--fill, 0%));
+}
+.ctl-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.ctl-slider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.ctl-slider:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* PosterButton (ui/components): a picture with a badge in the middle. */
+.ctl-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background-color: var(--sunk);
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+}
+.ctl-poster-badge {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.ctl-poster:hover .ctl-poster-badge {
+  background: rgb(0 0 0 / 0.75);
+}
+.ctl-poster:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* FloatingPanel (ui/components): frosted, fixed, draggable. */
+.ctl-floating {
+  position: fixed;
+  z-index: 40;
+  overflow: hidden;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: var(--float, 0 8px 28px rgb(0 0 0 / 0.35));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: width 0.18s ease;
+}
+.ctl-floating:active {
+  cursor: grabbing;
+}
+
+/* While a floating panel is dragged, nothing under it can be selected. */
+body.pr-dragging,
+body.pr-dragging * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  cursor: grabbing !important;
+}

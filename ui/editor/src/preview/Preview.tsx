@@ -5,6 +5,8 @@ export interface PreviewProps {
   source: string;
   /** Called with an http(s) link the user clicked. Links never navigate the app itself. */
   onLink?(url: string): void;
+  /** A link to a place in the page ("#seek-90"): the caller decides what it means. */
+  onAnchor?(hash: string): void;
   /** A displayable URL for an image src that is not http(s) (e.g. a data: URL), or undefined. */
   resolveImage?(src: string): Promise<string | undefined>;
 }
@@ -12,7 +14,7 @@ export interface PreviewProps {
 const loadsItself = (src: string) => /^(https?:)?\/\//i.test(src) || src.startsWith("data:");
 
 /** The body as it will roughly look on the site. Always sanitised. */
-export function Preview({ source, onLink, resolveImage }: PreviewProps) {
+export function Preview({ source, onLink, onAnchor, resolveImage }: PreviewProps) {
   const html = useMemo(() => renderMarkdown(source), [source]);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -48,7 +50,9 @@ export function Preview({ source, onLink, resolveImage }: PreviewProps) {
     const a = (e.target as Element).closest?.("a");
     if (!a) return;
     e.preventDefault();
-    if (/^https?:\/\//i.test(a.getAttribute("href") ?? "")) onLink?.(a.href);
+    const href = a.getAttribute("href") ?? "";
+    if (/^https?:\/\//i.test(href)) onLink?.(a.href);
+    else if (href.startsWith("#")) onAnchor?.(href);
   };
   return (
     <div

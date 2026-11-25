@@ -14,6 +14,11 @@ import {
   RowHeader,
   Segmented,
   Select,
+  Slider,
+  Progress,
+  Cover,
+  PosterButton,
+  FloatingPanel,
   Switch,
   Tabs,
   TextField,
@@ -438,6 +443,7 @@ function Page() {
         >
           <input aria-label="Name" defaultValue="hello-world" />
         </Dialog>
+        <MediaSamples />
         <Dialog
           alert
           open={dialog === "alert"}
@@ -455,6 +461,38 @@ function Page() {
         />
       </main>
     </div>
+  );
+}
+
+/** Slider, Progress, Cover, PosterButton and FloatingPanel, live. */
+function MediaSamples() {
+  const [pos, setPos] = useState(35);
+  const [panel, setPanel] = useState(false);
+  return (
+    <Section title="Slider, Progress, Cover, PosterButton, FloatingPanel">
+      <div style={{ width: 260 }}>
+        <Slider label="Position" value={pos} onChange={setPos} valueText={`${pos} percent`} />
+      </div>
+      <div style={{ width: 260 }}>
+        <Progress value={pos / 100} label="Listened" />
+      </div>
+      <Cover src="https://picsum.photos/seed/pressroom/88" size={44} />
+      <Cover src={undefined} size={44} fallback={<span>♪</span>} />
+      <div style={{ width: 200 }}>
+        <PosterButton
+          image="https://picsum.photos/seed/poster/400/225"
+          label="Watch the video"
+          onPress={() => {}}
+          badge={<span>▶</span>}
+        />
+      </div>
+      <Button onPress={() => setPanel((v) => !v)}>{panel ? "Hide" : "Show"} floating panel</Button>
+      {panel && (
+        <FloatingPanel label="Demo" storageKey="pr-gallery-floating" width={280}>
+          Drag me anywhere in the window.
+        </FloatingPanel>
+      )}
+    </Section>
   );
 }
 

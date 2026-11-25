@@ -71,6 +71,21 @@ export interface FeedItem {
   words: number;
   /** A Hacker News story's score; 0 = not one. */
   points: number;
+  /** The audio or video file a podcast episode carries; absent = none. */
+  enclosure?: FeedEnclosure;
+}
+
+/** A post's playable file; the app plays it from its address and saves nothing. */
+export interface FeedEnclosure {
+  url: string;
+  /** "audio/mpeg", "video/mp4"…: always audio/* or video/*. */
+  type: string;
+  /** File size in bytes; 0 = unknown. */
+  bytes: number;
+  /** Running time; 0 = unknown. */
+  seconds: number;
+  /** Cover art address; "" = none. */
+  image: string;
 }
 
 /** A post with its body as Markdown. */
