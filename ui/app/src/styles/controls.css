@@ -311,3 +311,17 @@ body.pr-dragging * {
   text-align: center;
   color: var(--muted);
 }
+
+/* Switch (ui/components): the page's button rules are for buttons with words; a switch keeps its own small shape everywhere. */
+button[role="switch"],
+.pr-settings button[role="switch"],
+.pr-page button[role="switch"] {
+  box-sizing: border-box;
+  width: 30px;
+  height: 18px;
+  min-width: 0;
+  min-height: 18px;
+  padding: 2px;
+  border: 0;
+  border-radius: 9px;
+}

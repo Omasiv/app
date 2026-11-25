@@ -1,4 +1,14 @@
-import { Badge, Button, Card, Field, Notice, Section } from "@pressroom/components";
+import {
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  Notice,
+  Section,
+  StatusBadge,
+  Switch,
+  TextField,
+} from "@pressroom/components";
 import { useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { SaveContext, useHeaderSave } from "./headerSave";
 import { explain, OfflineNote, useOnline } from "../sync";
@@ -27,12 +37,13 @@ function OwnFeed({ status }: { status: FeedStatus }) {
   if (r.limit) rows.push(["Items in the feed", s.limit === 0 ? "all" : String(s.limit)]);
   if (r.fullContent) rows.push(["Content", s.fullContent ? "full content" : "summaries"]);
   if (r.collections) rows.push(["Collections", s.collections.map((c) => c.name).join(", ")]);
+  const [shown, setShown] = useState(false);
   return (
-    <div aria-label="The site's own feed" role="group" className="ss-own">
-      <p className="pr-muted ss-own-note">
+    <div aria-label="The site's own feed" role="group">
+      <Notice kind="info">
         This site already has a feed, made by <strong>{status.how}</strong>. The app shows it but
         doesn't change it: edit its files to change it.
-      </p>
+      </Notice>
       <Card>
         {rows.map(([k, v]) => (
           <Field key={k} label={k}>
@@ -48,10 +59,15 @@ function OwnFeed({ status }: { status: FeedStatus }) {
           </Field>
         )}
         {status.preview && (
-          <details className="ss-details">
-            <summary>Show {status.previewFile}</summary>
-            <pre className="ss-pre">{status.preview}</pre>
-          </details>
+          <Field
+            action={
+              <Button variant="link" onPress={() => setShown(!shown)}>
+                {shown ? "Hide" : "Show"} {status.previewFile}
+              </Button>
+            }
+          >
+            {shown && <pre className="ss-pre">{status.preview}</pre>}
+          </Field>
         )}
       </Card>
     </div>
@@ -144,114 +160,117 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
 
   const fields = (
     <>
-      <div className="ss-grid2">
-        {(can.title || form.title) && (
-          <label>
-            Title
-            <input
-              className="ss-inp"
-              value={form.title}
-              disabled={!can.title}
-              onChange={(e) => set({ title: e.target.value })}
-              placeholder={site.name}
-            />
-          </label>
-        )}
-        {can.limit && (
-          <label>
-            Items in the feed
-            <input
-              className="ss-inp"
-              type="number"
-              min={0}
-              max={10000}
-              value={form.limit}
-              onChange={(e) => set({ limit: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })}
-            />
-            <span className="ss-fine">
-              {status.generator === "jekyll" ? "At least 1" : "0 means all"}
-            </span>
-          </label>
-        )}
-        {(can.description || form.description) && (
-          <label className="ss-full">
-            Description
-            <input
-              className="ss-inp"
-              value={form.description}
-              disabled={!can.description}
-              onChange={(e) => set({ description: e.target.value })}
-            />
-          </label>
-        )}
-        {(can.siteUrl || form.siteUrl) && (
-          <label className="ss-full">
-            Site address
-            <input
-              className="ss-inp m"
-              value={form.siteUrl}
-              disabled={!can.siteUrl}
-              onChange={(e) => set({ siteUrl: e.target.value })}
-              placeholder={site.liveUrl || "https://example.com"}
-            />
-            {can.siteUrl && !form.siteUrl && site.liveUrl && (
-              <Button onPress={() => set({ siteUrl: site.liveUrl! })}>
-                Use the live site address
-              </Button>
-            )}
-          </label>
-        )}
-        {can.collections && (
-          <fieldset className="ss-full ss-checks">
-            <legend>Collections in the feed</legend>
+      {(can.title || form.title) && (
+        <Field label="Title">
+          <TextField
+            label="Title"
+            hideLabel
+            value={form.title}
+            disabled={!can.title}
+            placeholder={site.name}
+            onChange={(v) => set({ title: v })}
+          />
+        </Field>
+      )}
+      {(can.description || form.description) && (
+        <Field label="Description">
+          <TextField
+            label="Description"
+            hideLabel
+            value={form.description}
+            disabled={!can.description}
+            onChange={(v) => set({ description: v })}
+          />
+        </Field>
+      )}
+      {(can.siteUrl || form.siteUrl) && (
+        <Field
+          label="Site address"
+          action={
+            can.siteUrl && !form.siteUrl && site.liveUrl ? (
+              <Button onPress={() => set({ siteUrl: site.liveUrl! })}>Use the live address</Button>
+            ) : undefined
+          }
+        >
+          <TextField
+            label="Site address"
+            hideLabel
+            value={form.siteUrl}
+            disabled={!can.siteUrl}
+            placeholder={site.liveUrl || "https://example.com"}
+            onChange={(v) => set({ siteUrl: v })}
+          />
+        </Field>
+      )}
+      {can.limit && (
+        <Field
+          label="Items"
+          help={status.generator === "jekyll" ? "At least 1" : "How many recent items; 0 means all"}
+        >
+          <TextField
+            label="Items in the feed"
+            hideLabel
+            type="text"
+            input={{ inputMode: "numeric" }}
+            value={String(form.limit)}
+            onChange={(v) =>
+              set({ limit: Math.min(10000, Math.max(0, Math.trunc(Number(v) || 0))) })
+            }
+          />
+        </Field>
+      )}
+      {can.collections && (
+        <Field label="Collections">
+          <div className="pr-stack">
             {collections.length === 0 && (
               <span className="pr-muted">This site has no collections yet.</span>
             )}
             {collections.map((c) => {
               const p = picked(c.name);
               return (
-                <span key={c.name} className="ss-check">
-                  <label>
-                    <input
-                      type="checkbox"
-                      className="ss-cb"
-                      checked={!!p}
-                      onChange={(e) => toggleCollection(c, e.target.checked)}
-                    />{" "}
-                    {c.label || c.name}
-                  </label>
+                <div key={c.name} className="pr-stack">
+                  <Checkbox
+                    label={c.label || c.name}
+                    checked={!!p}
+                    onChange={(on) => toggleCollection(c, on)}
+                  />
                   {p && status.generator === "astro" && (
-                    <input
-                      className="ss-inp m"
-                      aria-label={`Entry address for ${c.name}`}
+                    <TextField
+                      label={`Entry address for ${c.name}`}
+                      hideLabel
                       value={p.url ?? ""}
-                      spellCheck={false}
-                      onChange={(e) =>
+                      input={{ spellCheck: false }}
+                      onChange={(v) =>
                         set({
                           collections: form.collections.map((x) =>
-                            x.name === c.name ? { ...x, url: e.target.value } : x,
+                            x.name === c.name ? { ...x, url: v } : x,
                           ),
                         })
                       }
                     />
                   )}
-                </span>
+                </div>
               );
             })}
-          </fieldset>
-        )}
-        {can.fullContent && (
-          <label className="ss-full ss-inline">
-            <input
-              type="checkbox"
-              className="ss-cb"
+          </div>
+        </Field>
+      )}
+      {can.fullContent && (
+        <Field
+          label="Content"
+          help="Off: each item carries its description or excerpt."
+          action={
+            <Switch
+              label="Full content in each item"
+              hideLabel
               checked={form.fullContent}
-              onChange={(e) => set({ fullContent: e.target.checked })}
-            />{" "}
-            Full content in each item (otherwise its description or excerpt)
-          </label>
-        )}
-      </div>
+              onChange={(on) => set({ fullContent: on })}
+            />
+          }
+        >
+          Full content in each item
+        </Field>
+      )}
       {status.fixed?.map((f) => (
         <Field key={f}>
           <span className="pr-muted">{f}</span>
@@ -312,7 +331,9 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               }
               action={
                 <>
-                  <Badge state={on ? "published" : "warn"}>{on ? "Set up" : "Off"}</Badge>
+                  <StatusBadge state={on ? "published" : "warn"}>
+                    {on ? "Set up" : "Off"}
+                  </StatusBadge>
                   {on && status.feedPath && (
                     <Button
                       disabled={busy || !online}
@@ -383,12 +404,11 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               {can.enabled && (
                 <Field
                   action={
-                    <input
-                      type="checkbox"
-                      className="ss-cb"
-                      aria-label="Publish a feed"
+                    <Switch
+                      label="Publish a feed"
+                      hideLabel
                       checked={form.enabled}
-                      onChange={(e) => set({ enabled: e.target.checked })}
+                      onChange={(v) => set({ enabled: v })}
                     />
                   }
                 >
@@ -399,14 +419,13 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               <Field
                 action={
                   <>
-                    <button
-                      type="button"
-                      className="ss-ghost"
+                    <Button
+                      variant="ghost"
                       disabled={!dirty || busy}
-                      onClick={() => setForm(structuredClone(status.settings))}
+                      onPress={() => setForm(structuredClone(status.settings))}
                     >
                       Discard changes
-                    </button>
+                    </Button>
                     {!inShell && (
                       <Button
                         type="submit"
@@ -482,9 +501,9 @@ export function Feed({ bridge, site }: { bridge: Bridge; site: SiteSummary }) {
               }
             >
               {live ? (
-                <span role="status" className={live.ok ? "ss-live-ok" : "ss-live-bad"}>
-                  {live.ok ? "✓" : "✗"} {live.url}: {live.detail}
-                </span>
+                <Notice kind={live.ok ? "success" : "error"}>
+                  {live.url}: {live.detail}
+                </Notice>
               ) : (
                 <span className="ss-mono">{status.feedPath}</span>
               )}

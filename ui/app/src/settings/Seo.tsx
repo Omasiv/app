@@ -1,4 +1,13 @@
-import { Badge, Button, Card, Field, Notice, Section } from "@pressroom/components";
+import {
+  Button,
+  Card,
+  Field,
+  Notice,
+  Section,
+  StatusBadge,
+  Switch,
+  TextField,
+} from "@pressroom/components";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -79,22 +88,28 @@ export function Seo({
     }
   };
 
-  const addFields = async (collection: string) => {
+  // Adds the missing sharing fields to one collection, or to every collection that lacks them.
+  const addFields = async (only?: string) => {
     setBusy(true);
     setError("");
     setSaved("");
     try {
       const schema = await bridge.getSchema(site.id);
-      const missing = st.fields.find((f) => f.collection === collection)?.missing ?? [];
-      const edits = schema.collections.map((c) => ({
-        was: c.name,
-        collection: c.name === collection ? { ...c, fields: [...c.fields, ...missing] } : c,
-      }));
+      const todo = st.fields.filter((f) => !only || f.collection === only);
+      const edits = schema.collections.map((c) => {
+        const missing = todo.find((f) => f.collection === c.name)?.missing ?? [];
+        return {
+          was: c.name,
+          collection: missing.length ? { ...c, fields: [...c.fields, ...missing] } : c,
+        };
+      });
       await bridge.saveCollections(site.id, schema.collections, edits);
       onSchemaChanged?.();
       await load();
       setSaved(
-        `Added ${missing.map((m) => m.label || m.name).join(" and ")} to ${collection}, in pressroom.yml.`,
+        only
+          ? `Added the fields to ${only}, in pressroom.yml.`
+          : `Added the fields to ${todo.length} collections, in pressroom.yml.`,
       );
     } catch (e) {
       setError(explain(e, "Changing the SEO setup"));
@@ -106,27 +121,30 @@ export function Seo({
   const sitemapOn = st.sitemap.state === "on" || st.sitemap.state === "app";
   const needsUrl = st.generator === "eleventy" && !sitemapOn;
   const part = (title: string, p: SEOPart, action: ReactNode) => (
-    <section aria-label={title} className="pr-module">
-      <span className="ss-seo-head">
+    <Field
+      help={
+        <>
+          {p.how}
+          {p.path && p.state !== "none" && p.state !== "off" ? (
+            <>
+              {" "}
+              <span className="ss-mono">{p.path}</span>
+            </>
+          ) : null}
+          {p.notes?.map((n) => (
+            <span key={n} className="ss-fine" style={{ display: "block" }}>
+              {n}
+            </span>
+          ))}
+        </>
+      }
+      action={action || undefined}
+    >
+      <span className="pr-name-line">
         <b>{title}</b>
-        <Badge state={TONE[p.state]}>{STATE[p.state]}</Badge>
+        <StatusBadge state={TONE[p.state]}>{STATE[p.state]}</StatusBadge>
       </span>
-      <span>
-        {p.how}
-        {p.path && p.state !== "none" && p.state !== "off" ? (
-          <>
-            {" "}
-            <span className="ss-mono">{p.path}</span>
-          </>
-        ) : null}
-      </span>
-      {p.notes?.map((n) => (
-        <span key={n} className="ss-fine">
-          {n}
-        </span>
-      ))}
-      {action}
-    </section>
+    </Field>
   );
 
   return (
@@ -153,41 +171,43 @@ export function Seo({
         title="Search and sharing"
         description="Files and tags that help search engines and link previews."
       >
-        <div className="ss-seo3">
+        <Card>
           {part(
             "Sitemap",
             st.sitemap,
             st.sitemap.can && (
-              <>
-                {needsUrl && (
-                  <label className="ss-field-col ss-wide">
-                    Site address
-                    <input
-                      className="ss-inp m"
-                      value={siteUrl}
-                      onChange={(e) => setSiteUrl(e.target.value)}
-                      placeholder={site.liveUrl || "https://example.com/"}
-                    />
-                    {!siteUrl && site.liveUrl && (
-                      <Button onPress={() => setSiteUrl(site.liveUrl!)}>
-                        Use the live site address
-                      </Button>
-                    )}
-                  </label>
-                )}
-                <Button
-                  disabled={busy || !online}
-                  onPress={() =>
-                    void apply(
-                      { sitemap: !sitemapOn, ...(needsUrl ? { siteUrl } : {}) },
-                      sitemapOn ? "The sitemap is off" : "The sitemap is on",
-                    )
-                  }
-                >
-                  {sitemapOn ? "Turn off the sitemap" : "Turn on the sitemap"}
-                </Button>
-              </>
+              <Switch
+                label="Sitemap"
+                hideLabel
+                checked={sitemapOn}
+                disabled={busy || !online || (needsUrl && !sitemapOn && !siteUrl)}
+                onChange={() =>
+                  void apply(
+                    { sitemap: !sitemapOn, ...(needsUrl ? { siteUrl } : {}) },
+                    sitemapOn ? "The sitemap is off" : "The sitemap is on",
+                  )
+                }
+              />
             ),
+          )}
+          {st.sitemap.can && needsUrl && (
+            <Field
+              label="Site address"
+              help="Eleventy needs the full address to write a sitemap."
+              action={
+                !siteUrl && site.liveUrl ? (
+                  <Button onPress={() => setSiteUrl(site.liveUrl!)}>Use the live address</Button>
+                ) : undefined
+              }
+            >
+              <TextField
+                label="Site address"
+                hideLabel
+                value={siteUrl}
+                placeholder={site.liveUrl || "https://example.com/"}
+                onChange={setSiteUrl}
+              />
+            </Field>
           )}
           {part(
             "robots.txt",
@@ -213,7 +233,7 @@ export function Seo({
               </Button>
             ),
           )}
-        </div>
+        </Card>
       </Section>
 
       <Section title="SEO fields" description="Collections without the fields sharing tags read.">
@@ -236,21 +256,37 @@ export function Seo({
                     from each entry.
                   </>
                 }
+                action={
+                  st.fields.length > 1 ? (
+                    <Button
+                      variant="primary"
+                      disabled={busy || !online}
+                      onPress={() => void addFields()}
+                    >
+                      {`Add to all ${st.fields.length}`}
+                    </Button>
+                  ) : undefined
+                }
               >
                 <b>Fields for sharing</b>
               </Field>
               {st.fields.length === 0 && (
-                <Field action={<Badge state="published">Done</Badge>}>
+                <Field action={<StatusBadge state="published">Done</StatusBadge>}>
                   <span className="pr-muted">Every collection has them.</span>
                 </Field>
               )}
               {st.fields.map((f) => (
                 <Field
                   key={f.collection}
-                  help={`No ${f.missing.map((m) => m.name).join(" or ")} field`}
+                  help={`Missing ${f.missing.map((m) => m.name).join(" and ")}`}
                   action={
-                    <Button disabled={busy || !online} onPress={() => void addFields(f.collection)}>
-                      Add to {f.collection}
+                    <Button
+                      size="small"
+                      aria-label={`Add the fields to ${f.collection}`}
+                      disabled={busy || !online}
+                      onPress={() => void addFields(f.collection)}
+                    >
+                      Add
                     </Button>
                   }
                 >

@@ -1,4 +1,13 @@
-import { Badge, Button, Card, Field, Notice, Section, Select } from "@pressroom/components";
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  Notice,
+  Section,
+  Select,
+  StatusBadge,
+} from "@pressroom/components";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import {
@@ -354,6 +363,7 @@ export function DeployHost({
             }
             action={
               <Button
+                variant="dangerQuiet"
                 disabled={busy}
                 onPress={() => void run("Unlinking", () => bridge.unlinkDeployHost(site.id))}
               >
@@ -361,7 +371,10 @@ export function DeployHost({
               </Button>
             }
           >
-            <b>{info.link.project}</b>
+            <span className="pr-name-line">
+              <b>{info.link.project}</b>
+              <StatusBadge state="published">Linked</StatusBadge>
+            </span>
           </Field>
         ) : !host ? (
           <Field

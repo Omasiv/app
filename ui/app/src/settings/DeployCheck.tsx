@@ -1,4 +1,13 @@
-import { Badge, Button, Card, Field, Notice, Section, toast } from "@pressroom/components";
+import {
+  Button,
+  Card,
+  Field,
+  Notice,
+  Section,
+  StatusBadge,
+  Switch,
+  toast,
+} from "@pressroom/components";
 import { useCallback, useEffect, useState } from "react";
 import { explain, OfflineNote, useOnline } from "../sync";
 import { errorText, type Bridge, type BuildMarker, type SiteSummary } from "@pressroom/bridge";
@@ -165,14 +174,20 @@ export function BuildMarkerCard({ bridge, site }: { bridge: Bridge; site: SiteSu
           }
           action={
             m.supported && (
-              <Button disabled={busy || !online} onPress={() => void toggle()}>
-                {m.on ? "Turn off" : "Turn on"}
-              </Button>
+              <Switch
+                label="Build marker"
+                hideLabel
+                checked={m.on}
+                disabled={busy || !online}
+                onChange={() => void toggle()}
+              />
             )
           }
         >
-          <b>Build marker</b>{" "}
-          <Badge state={m.on ? "published" : "neutral"}>{m.on ? "On" : "Off"}</Badge>
+          <span className="pr-name-line">
+            <b>Build marker</b>
+            <StatusBadge state={m.on ? "published" : "neutral"}>{m.on ? "On" : "Off"}</StatusBadge>
+          </span>
         </Field>
         {m.supported && !m.siteUrl && m.on && (
           <Field>
