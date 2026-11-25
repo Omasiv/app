@@ -10,9 +10,9 @@ import {
 } from "@pressroom/components";
 import { useState } from "react";
 import { Icon } from "./icons";
+import { SpeedMenu } from "./SpeedMenu";
 import { clock } from "./AudioPlayer";
 import {
-  nextSpeed,
   playTrack,
   seek,
   skipNext,
@@ -98,15 +98,7 @@ export function FloatingPlayer({ onOpen }: { onOpen(sourceId: string, itemId: st
                 </Popover>
               </>
             )}
-            <Button
-              size="small"
-              variant="ghost"
-              title="Playback speed"
-              aria-label={`Speed ${s.speed}×. Change speed`}
-              onPress={nextSpeed}
-            >
-              {`${s.speed}×`}
-            </Button>
+            <SpeedMenu placement="top" />
             <IconButton label="Stop and close" onPress={stopTrack}>
               <Icon name="close" />
             </IconButton>

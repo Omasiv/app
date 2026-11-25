@@ -546,11 +546,6 @@
 .rd-audio {
   margin: 0 0 24px;
 }
-.rd-audio-err {
-  margin: 10px 0 0;
-  color: var(--red);
-  font-size: 13px;
-}
 
 /* An episode's header: cover (Cover) beside the show, title and one row of controls and a Slider. */
 .rd-ep {
@@ -597,8 +592,12 @@
 .rd-ep-ctl > * {
   flex: none;
 }
-.rd-ep-ctl > :last-child {
-  margin-left: auto;
+.rd-ep-ctl > :first-child {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  margin-right: 6px;
+  border-radius: 20px;
 }
 .rd-ep-seekrow {
   display: flex;
@@ -609,6 +608,9 @@
   font-variant-numeric: tabular-nums;
   color: var(--faint);
   font-family: var(--font-ui, system-ui, sans-serif);
+}
+.rd-ep-main > [role="alert"] {
+  margin-top: 12px;
 }
 .rd-ep-seekrow .ctl-slider {
   flex: 1;
@@ -627,9 +629,6 @@
 @container (max-width: 640px) {
   .rd-ep-ctl {
     flex-wrap: wrap;
-  }
-  .rd-ep-ctl > :last-child {
-    margin-left: 0;
   }
 }
 

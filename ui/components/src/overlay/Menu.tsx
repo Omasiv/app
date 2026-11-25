@@ -10,6 +10,8 @@ export interface MenuItem {
   /** Why it is off, or what it does. */
   title?: string;
   danger?: boolean;
+  /** A choice among several: marked with a tick, and read as a radio in the menu. */
+  checked?: boolean;
 }
 
 export interface MenuProps {
@@ -106,7 +108,15 @@ export function Menu({ label, items, trigger, icon, placement = "bottom", disabl
           <Item
             key={i.label}
             disabled={i.disabled}
-            render={<button type="button" role="menuitem" disabled={i.disabled} title={i.title} />}
+            render={
+              <button
+                type="button"
+                role={i.checked === undefined ? "menuitem" : "menuitemradio"}
+                aria-checked={i.checked}
+                disabled={i.disabled}
+                title={i.title}
+              />
+            }
             onPress={
               i.disabled
                 ? undefined
@@ -119,6 +129,20 @@ export function Menu({ label, items, trigger, icon, placement = "bottom", disabl
             <Text fontFamily="body" fontSize="body" color={i.danger ? "$red" : "$text"}>
               {i.label}
             </Text>
+            {i.checked && (
+              <View marginLeft="auto" paddingLeft="3" color="$accent" aria-hidden>
+                <svg
+                  viewBox="0 0 16 16"
+                  width="12"
+                  height="12"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <path d="M3 8.5l3.2 3L13 4.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </View>
+            )}
           </Item>
         ))}
       </List>

@@ -1,12 +1,13 @@
-import { Button, Cover, IconButton, Slider } from "@pressroom/components";
+import { Button, Cover, IconButton, Notice, Slider } from "@pressroom/components";
 import type { FeedEnclosure } from "@pressroom/bridge";
 import { useEffect } from "react";
 import { Icon } from "./icons";
+import { SpeedMenu } from "./SpeedMenu";
 import { Spinner } from "../loading";
 import { loadSpot } from "./audioMemory";
 import {
+  dismissFailure,
   enqueue,
-  nextSpeed,
   playTrack,
   seek,
   showing,
@@ -78,26 +79,17 @@ export function EpisodeHeader({
           <Button
             variant="primary"
             icon={waiting ? <Spinner /> : <Icon name={playing ? "pause" : "play"} />}
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={playing ? "Pause" : resume ? `Resume from ${clock(at)}` : "Play"}
+            title={playing ? "Pause" : resume ? `Resume from ${clock(at)}` : "Play"}
             onPress={press}
-          >
-            {playing ? "Pause" : resume ? `Resume ${clock(at)}` : "Play"}
-          </Button>
+          />
           <IconButton label="Back 15 seconds" onPress={() => jump(at - 15)}>
             <Icon name="back15" />
           </IconButton>
           <IconButton label="Forward 30 seconds" onPress={() => jump(at + 30)}>
             <Icon name="fwd30" />
           </IconButton>
-          <Button
-            size="small"
-            variant="ghost"
-            aria-label={`Speed ${s.speed}×. Change speed`}
-            title="Playback speed"
-            onPress={nextSpeed}
-          >
-            {`${s.speed}×`}
-          </Button>
+          <SpeedMenu placement="bottom" />
           <IconButton
             label={queued ? "Remove from the queue" : "Add to queue"}
             onPress={() => (queued ? unqueue(track.url) : enqueue(track))}
@@ -122,12 +114,17 @@ export function EpisodeHeader({
           </span>
         </div>
         {failed && (
-          <p className="rd-audio-err" role="alert">
-            This file can't be played here.{" "}
-            <Button variant="link" onPress={onOpen}>
-              Open it in your browser
-            </Button>
-          </p>
+          <Notice
+            kind="error"
+            onDismiss={dismissFailure}
+            actions={
+              <Button size="small" icon={<Icon name="open" />} onPress={onOpen}>
+                Open in your browser
+              </Button>
+            }
+          >
+            This file can't be played here.
+          </Notice>
         )}
       </div>
     </header>

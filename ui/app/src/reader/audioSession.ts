@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { loadSpeed, loadSpot, saveSpeed, saveSpot, SPEEDS } from "./audioMemory";
+import { loadSpeed, loadSpot, saveSpeed, saveSpot } from "./audioMemory";
 
 /** What is loaded in the one player: enough to show it away from its post and to open it again. */
 export interface Track {
@@ -148,11 +148,10 @@ export function seek(to: number): void {
   set({ at: a.currentTime });
 }
 
-export function nextSpeed(): void {
-  const next = SPEEDS[(SPEEDS.indexOf(state.speed) + 1) % SPEEDS.length]!;
-  saveSpeed(next);
-  if (el) el.playbackRate = next;
-  set({ speed: next });
+export function setSpeed(n: number): void {
+  saveSpeed(n);
+  if (el) el.playbackRate = n;
+  set({ speed: n });
 }
 
 /** Adds an episode to the end of the queue (nothing happens when it is playing or queued). */
@@ -192,6 +191,11 @@ function mediaSession() {
   } catch {
     /* an engine without some of these keeps the rest */
   }
+}
+
+/** Hides the "can't be played" message (it comes back if playing fails again). */
+export function dismissFailure(): void {
+  set({ failed: false });
 }
 
 /** Stops and unloads: the floating player goes away. */

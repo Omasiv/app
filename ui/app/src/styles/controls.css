@@ -180,7 +180,11 @@
   width: 100%;
   height: 16px;
   margin: 0;
-  background: transparent;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
   cursor: pointer;
 }
 .ctl-slider::-webkit-slider-runnable-track {

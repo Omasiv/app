@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { styled, Text, View } from "@tamagui/core";
+import { IconButton } from "../controls/IconButton";
 
 const Frame = styled(View, {
   name: "Notice",
@@ -50,10 +51,12 @@ export interface NoticeProps {
   children?: ReactNode;
   /** Buttons after the message; they wrap below it when the notice is narrow. */
   actions?: ReactNode;
+  /** Adds a close button at the end; pressing it asks the owner to hide the notice. */
+  onDismiss?(): void;
 }
 
 /** An inline message: info is announced politely, warnings and errors as alerts. */
-export function Notice({ kind, title, children, actions }: NoticeProps) {
+export function Notice({ kind, title, children, actions, onDismiss }: NoticeProps) {
   return (
     <Frame kind={kind} role={kind === "error" ? "alert" : "status"}>
       <Body kind={kind}>
@@ -64,6 +67,15 @@ export function Notice({ kind, title, children, actions }: NoticeProps) {
         )}
         {children != null && (title != null ? <> {children}</> : children)}
       </Body>
+      {onDismiss && (
+        <View marginLeft="auto" alignSelf="flex-start">
+          <IconButton label="Dismiss" size="small" onPress={onDismiss}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
+            </svg>
+          </IconButton>
+        </View>
+      )}
       {actions != null && <Actions>{actions}</Actions>}
     </Frame>
   );

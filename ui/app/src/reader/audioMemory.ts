@@ -3,7 +3,7 @@ const SPEED = "pr-reader-audio-speed";
 const SPOTS = "pr-reader-audio-spots";
 const KEEP = 60;
 
-export const SPEEDS = [1, 1.25, 1.5, 2, 0.8];
+export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
 export function loadSpeed(): number {
   const n = Number(localStorage.getItem(SPEED));
