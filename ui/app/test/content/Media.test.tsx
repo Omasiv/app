@@ -33,6 +33,7 @@ async function openEntry(seed = seedWithCover()) {
   );
   await screen.findByLabelText(/^Title/);
   await screen.findByRole("textbox", { name: /body/i });
+  await user.click(screen.getByRole("button", { name: "Fields" }));
   return { b, user };
 }
 
@@ -68,8 +69,8 @@ describe("images", () => {
     paste(jpeg("Shot 1.jpg"));
     await vi.waitFor(() => expect(body()).toContain("![Shot 1](/images/shot-1.jpg)"));
     expect(body()).not.toMatch(/Uploading/);
-    await user.click(screen.getByRole("tab", { name: "Preview" }));
-    const img = within(screen.getByRole("tabpanel", { name: "Preview" })).getByAltText("Shot 1");
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    const img = await screen.findByAltText("Shot 1");
     await vi.waitFor(() => expect(img.getAttribute("src")).toMatch(/^data:image\/jpeg/));
   });
 

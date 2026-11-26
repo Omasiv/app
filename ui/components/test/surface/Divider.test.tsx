@@ -35,3 +35,15 @@ describe("Divider", () => {
     expect(m("b")).not.toEqual(m("a"));
   });
 });
+
+it("uses navigable group headings and includes the count, including zero", () => {
+  renderThemed(
+    <>
+      <Divider title="Today" count={0} />
+      <Divider title="Older" count={3} as="h2" />
+    </>,
+  );
+  expect(screen.getByRole("heading", { level: 3, name: /Today.*0/ })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2, name: /Older.*3/ })).toBeTruthy();
+  expect(screen.queryByRole("separator")).toBeNull();
+});

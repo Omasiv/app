@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { screen } from "@testing-library/react";
 import { colors } from "@pressroom/theme";
-import { Badge } from "../../src";
+import userEvent from "@testing-library/user-event";
+import { Badge, StatusBadge } from "../../src";
 import { css, renderThemed } from "../support/render";
 
 describe("Badge", () => {
@@ -22,4 +23,17 @@ describe("Badge", () => {
     expect(css(el, "max-width")).toBe("72px");
     expect(css(el, "text-overflow")).toBe("ellipsis");
   });
+});
+
+it("StatusBadge retains the same status name in its full label and compact dot", async () => {
+  renderThemed(
+    <StatusBadge state="published" detail="Connected to Cloudflare">
+      Linked
+    </StatusBadge>,
+  );
+  expect(screen.getByText("Linked").closest(".pr-status-full")).not.toBeNull();
+  const dot = screen.getByRole("img", { name: "Linked" });
+  expect(dot.tabIndex).toBe(0);
+  await userEvent.hover(screen.getByRole("img", { name: "Connected to Cloudflare" }));
+  expect(await screen.findByText("Connected to Cloudflare")).toBeTruthy();
 });

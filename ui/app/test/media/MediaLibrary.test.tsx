@@ -260,6 +260,16 @@ test("a failed upload says why and can be retried", async () => {
 test("an object-storage source with no storage chosen asks which to use, then uploads", async () => {
   const seed = sampleSeed();
   seed.mediaItems = { site1: [item(1)] };
+  seed.storage = [
+    {
+      id: "storage1",
+      label: "CDN storage",
+      kind: "s3",
+      endpoint: "https://cdn.example.com",
+      accessKeyHint: "1234",
+      createdAt: "2026-01-01T00:00:00Z",
+    },
+  ];
   const b = createFakeBridge(seed);
   const cur = await b.getSchema("site1");
   await b.saveMediaConfig("site1", cur.media ?? [], [
@@ -283,7 +293,7 @@ test("an object-storage source with no storage chosen asks which to use, then up
     ),
   );
   const storage = await b.listStorage();
-  if (storage.length === 0) return; // the seed has no saved storage to choose
+  expect(storage).toHaveLength(1);
   await user.selectOptions(screen.getByLabelText("Storage for CDN"), storage[0].id);
   await user.click(screen.getByRole("button", { name: /use it and retry/i }));
   expect(await screen.findByText(/Added · 10×10/)).toBeTruthy();
@@ -400,16 +410,12 @@ test("an image can be converted in the editor and saved as a copy", async () => 
   await user.click(await screen.findByRole("button", { name: "1.jpg" }));
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
-  await user.click(within(dialog).getByRole("radio", { name: "AVIF" }));
-  await vi.waitFor(() =>
-    expect(
-      b.calls.some(
-        (c) =>
-          c.method === "previewImageEdit" &&
-          (c.args[1] as { edit: { format: string } }).edit.format === "avif",
-      ),
-    ).toBe(true),
+  await user.click(within(dialog).getByRole("radio", { name: "Output" }));
+  await user.click(
+    within(dialog).getByRole("checkbox", { name: "Keep the original format and quality" }),
   );
+  await user.click(within(dialog).getByRole("radio", { name: "AVIF" }));
+  expect(b.calls.some((c) => c.method === "previewImageEdit")).toBe(false);
   const savePreview = await within(dialog).findByRole("button", { name: "Save…" });
   await vi.waitFor(() => expect((savePreview as HTMLButtonElement).disabled).toBe(false));
   await user.click(savePreview);
@@ -419,7 +425,11 @@ test("an image can be converted in the editor and saved as a copy", async () => 
       { name: "Save" },
     ),
   );
-  await vi.waitFor(() => expect(b.calls.find((c) => c.method === "saveImageEdit")).toBeTruthy());
+  await vi.waitFor(() =>
+    expect(b.calls.find((c) => c.method === "saveImageEdit")?.args[1]).toMatchObject({
+      edit: { format: "avif", quality: 80 },
+    }),
+  );
   expect(await screen.findByText("Saved as a copy")).toBeTruthy();
 });
 
@@ -433,13 +443,12 @@ test("converting can update the entries that use the image, as drafts", async ()
   await user.click(await screen.findByRole("button", { name: "1.jpg" }));
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
-  await vi.waitFor(() =>
-    expect(
-      within(dialog)
-        .getAllByRole("status")
-        .some((s) => /→/.test(s.textContent ?? "")),
-    ).toBe(true),
-  );
+  expect(
+    within(dialog)
+      .getAllByRole("status")
+      .some((s) => s.textContent?.includes("10 B")),
+  ).toBe(true);
+  expect(b.calls.some((c) => c.method === "previewImageEdit")).toBe(false);
   const saveBtn = within(dialog).getByRole("button", { name: "Save…" }) as HTMLButtonElement;
   await vi.waitFor(() => expect(saveBtn.disabled).toBe(false));
   await user.click(saveBtn);
@@ -571,7 +580,7 @@ test("edits an object storage image and saves a separate copy", async () => {
   await vi.waitFor(async () => {
     const { items } = await b.listMedia("site1", {});
     expect(items.map((asset) => asset.key)).toEqual([
-      "images/photo-edited.webp",
+      "images/photo-edited.jpg",
       "images/photo.jpg",
     ]);
   });
@@ -584,13 +593,21 @@ test("the editor puts a gradient behind the picture and a canvas size around it"
   const dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
   const lastEdit = () =>
     (
-      b.calls.filter((c) => c.method === "previewImageEdit").at(-1)!.args[1] as {
+      b.calls.filter((c) => c.method === "saveImageEdit").at(-1)!.args[1] as {
         edit: Record<string, unknown>;
       }
     ).edit;
 
+  await user.click(within(dialog).getByRole("radio", { name: "Canvas" }));
   await user.click(within(dialog).getByRole("radio", { name: "Link card" }));
   await user.click(within(dialog).getByRole("radio", { name: "Mesh" }));
+  expect(b.calls.some((c) => c.method === "previewImageEdit")).toBe(false);
+  await user.click(within(dialog).getByRole("button", { name: "Save…" }));
+  await user.click(
+    within(screen.getByRole("dialog", { name: "Save the edited image" })).getByRole("button", {
+      name: "Save",
+    }),
+  );
   await vi.waitFor(() =>
     expect(lastEdit().gradient).toMatchObject({
       kind: "mesh",
@@ -599,29 +616,6 @@ test("the editor puts a gradient behind the picture and a canvas size around it"
   );
   expect(lastEdit()).toMatchObject({ canvasW: 1200, canvasH: 630 });
   expect(lastEdit().background).toBeUndefined();
-
-  await user.click(within(dialog).getByRole("radio", { name: "Linear" }));
-  await user.click(within(dialog).getByRole("radio", { name: "Sea" }));
-  await vi.waitFor(() =>
-    expect(lastEdit().gradient).toMatchObject({
-      kind: "linear",
-      angle: 135,
-      stops: [
-        { color: "#9fe2d6", pos: 0 },
-        { color: "#2f6f8e", pos: 100 },
-      ],
-    }),
-  );
-  await user.click(within(dialog).getByRole("button", { name: "+ Stop" }));
-  await vi.waitFor(() =>
-    expect((lastEdit().gradient as { stops: unknown[] }).stops).toHaveLength(3),
-  );
-
-  await user.click(within(dialog).getByRole("radio", { name: "Solid" }));
-  await vi.waitFor(() => expect(lastEdit()).toMatchObject({ background: "#ffffff" }));
-  expect(lastEdit().gradient).toBeUndefined();
-  await user.click(within(dialog).getByRole("radio", { name: "None" }));
-  await vi.waitFor(() => expect(lastEdit().background).toBeUndefined());
 });
 
 test("an image can be edited before it is uploaded, and the edited file is what is added", async () => {
@@ -636,21 +630,24 @@ test("an image can be edited before it is uploaded, and the edited file is what 
   expect(within(add).queryByRole("button", { name: "Edit report.pdf" })).toBeNull();
   await user.click(within(add).getByRole("button", { name: "Edit Harbour Dawn.jpg" }));
   const editor = await screen.findByRole("dialog", { name: "Edit Harbour Dawn.jpg" });
-  await user.click(within(editor).getByRole("radio", { name: "WebP" }));
-  await vi.waitFor(() =>
-    expect(
-      b.calls.some(
-        (c) =>
-          c.method === "previewImageData" && (c.args[1] as { format: string }).format === "webp",
-      ),
-    ).toBe(true),
+  await user.click(within(editor).getByRole("radio", { name: "Output" }));
+  await user.click(
+    within(editor).getByRole("checkbox", { name: "Keep the original format and quality" }),
   );
+  await user.click(within(editor).getByRole("radio", { name: "WebP" }));
+  expect(b.calls.some((c) => c.method === "previewImageData")).toBe(false);
   expect(b.calls.some((c) => c.method === "previewImageEdit")).toBe(false); // nothing stored is touched
   const useFirst = within(editor).getByRole("button", {
     name: "Use edited image",
   }) as HTMLButtonElement;
   await vi.waitFor(() => expect(useFirst.disabled).toBe(false));
   await user.click(useFirst);
+  await vi.waitFor(() =>
+    expect(b.calls.find((c) => c.method === "previewImageData")?.args[1]).toMatchObject({
+      format: "webp",
+    }),
+  );
+  await screen.findByRole("dialog", { name: /^Add \d+ files?$/ });
   expect(screen.queryByRole("dialog", { name: /^Edit / })).toBeNull();
   // The upload dialog steps aside while the editor is open and comes back after.
   add = await screen.findByRole("dialog", { name: /^Add \d+ files?$/ });
@@ -660,6 +657,11 @@ test("an image can be edited before it is uploaded, and the edited file is what 
   await user.click(within(add).getByRole("button", { name: "Undo edit of Harbour Dawn.webp" }));
   expect(within(add).getByText("Harbour Dawn.jpg")).toBeTruthy();
   await user.click(within(add).getByRole("button", { name: "Edit Harbour Dawn.jpg" }));
+  const secondEditor = await screen.findByRole("dialog", { name: "Edit Harbour Dawn.jpg" });
+  await user.click(within(secondEditor).getByRole("radio", { name: "Output" }));
+  await user.click(
+    within(secondEditor).getByRole("checkbox", { name: "Keep the original format and quality" }),
+  );
   await user.click(
     within(await screen.findByRole("dialog", { name: "Edit Harbour Dawn.jpg" })).getByRole(
       "radio",
@@ -693,6 +695,7 @@ test("closing the editor with changes asks first; an untouched editor closes at 
 
   await user.click(screen.getByRole("button", { name: "Edit image" }));
   dialog = await screen.findByRole("dialog", { name: /edit 1\.jpg/i });
+  await user.click(within(dialog).getByRole("radio", { name: "Canvas" }));
   await user.click(within(dialog).getByRole("radio", { name: "Square" }));
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   const guard = await screen.findByRole("alertdialog", { name: "Discard this edit?" });

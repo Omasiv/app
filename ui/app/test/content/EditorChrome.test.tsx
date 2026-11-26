@@ -20,7 +20,7 @@ async function open() {
       onSaved={() => {}}
     />,
   );
-  await screen.findByText("content/posts/hello.md");
+  await screen.findByRole("textbox", { name: /^Title$/ });
   return user;
 }
 
@@ -34,12 +34,14 @@ test("the footer shows the cursor line and, after a save, when it was saved", as
   expect(await screen.findByText(/^Saved \d/)).toBeTruthy();
 });
 
-test("Focus hides the fields and inspector; Inspector hides just the inspector", async () => {
+test("drawers start closed, switch between fields and preview, and Focus hides them", async () => {
   const user = await open();
   const insp = () => screen.getByLabelText("Inspector", { selector: "aside" });
-  await user.click(screen.getByRole("button", { name: "Inspector" }));
   expect(insp().hidden).toBe(true);
-  await user.click(screen.getByRole("button", { name: "Inspector" }));
+  await user.click(screen.getByRole("button", { name: "Fields" }));
+  expect(screen.getByRole("region", { name: "Fields" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Preview" }));
+  expect(screen.queryByRole("region", { name: "Fields" })).toBeNull();
   expect(insp().hidden).toBe(false);
   await user.click(screen.getByRole("button", { name: "Focus" }));
   expect(screen.getByRole("button", { name: "Focus" }).getAttribute("aria-pressed")).toBe("true");
@@ -65,6 +67,7 @@ test("the inspector resizes from its edge, is remembered, and the wide preview f
   localStorage.removeItem("pr-inspector-width");
   const user = await open();
   const insp = () => screen.getByLabelText("Inspector", { selector: "aside" });
+  await user.click(screen.getByRole("button", { name: "Preview" }));
   const edge = screen.getByRole("separator", { name: "Resize the inspector" });
   edge.focus();
   await user.keyboard("{ArrowLeft}");

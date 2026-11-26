@@ -331,13 +331,28 @@ func (s *Service) Subscribe(ctx context.Context, in SubscribeInput) (FeedSource,
 	}
 	st := s.feedStore()
 	items := res.Items
-	if prev, _ := st.State(src.ID); prev.LastFetch.IsZero() {
+	prev, _ := st.State(src.ID)
+	if prev.LastFetch.IsZero() {
 		items = reader.Newest(items, in.Limit)
+		for _, item := range items {
+			if prev.FirstFetchCutoff.IsZero() || item.Published.Before(prev.FirstFetchCutoff) {
+				prev.FirstFetchCutoff = item.Published
+			}
+		}
+	} else if !prev.FirstFetchCutoff.IsZero() {
+		kept := items[:0]
+		for _, item := range items {
+			if !item.Published.Before(prev.FirstFetchCutoff) {
+				kept = append(kept, item)
+			}
+		}
+		items = kept
 	}
 	if _, err := st.Merge(src.ID, items); err != nil {
 		return FeedSource{}, err
 	}
-	if err := st.SetState(src.ID, reader.SourceState{Validators: res.Validators, LastFetch: s.now()}); err != nil {
+	prev.Validators, prev.LastFetch, prev.LastError, prev.ErrorStatus = res.Validators, s.now(), "", 0
+	if err := st.SetState(src.ID, prev); err != nil {
 		return FeedSource{}, err
 	}
 	n, _ := st.Unread(src.ID)
@@ -542,7 +557,13 @@ func feedItem(src reader.Source, it reader.Item, read bool) FeedItem {
 		out.Points = p
 	}
 	if e := it.Enclosure; e != nil {
-		out.Enclosure = &FeedEnclosure{URL: e.URL, Type: e.Type, Bytes: e.Bytes, Seconds: e.Seconds, Image: e.Image}
+		out.Enclosure = &FeedEnclosure{
+			URL:     e.URL,
+			Type:    e.Type,
+			Bytes:   e.Bytes,
+			Seconds: e.Seconds,
+			Image:   e.Image,
+		}
 	}
 	return out
 }

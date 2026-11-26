@@ -148,3 +148,20 @@ describe("Dialog", () => {
     expect(pad(d)).not.toEqual(basePad);
   });
 });
+
+describe("Dialog scrolling", () => {
+  it("scrolls only the body, keeping the title and actions outside it", async () => {
+    renderThemed(
+      <Dialog open onOpenChange={() => {}} title="Long source" actions={<Button>Done</Button>}>
+        <pre>{"line\n".repeat(200)}</pre>
+      </Dialog>,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Long source" });
+    const body = dialog.querySelector<HTMLElement>("[data-dialog-body]")!;
+    expect(parseFloat(getComputedStyle(dialog).maxHeight)).toBeCloseTo(window.innerHeight * 0.9);
+    expect(getComputedStyle(body).overflow).toBe("scroll");
+    expect(body.contains(within(dialog).getByText("Long source"))).toBe(false);
+    expect(body.contains(within(dialog).getByRole("button", { name: "Done" }))).toBe(false);
+    expect(body.querySelector("pre")!.textContent).toBe("line\n".repeat(200));
+  });
+});

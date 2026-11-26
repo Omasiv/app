@@ -58,7 +58,8 @@ describe("Tabs surface", () => {
     const chosen = getComputedStyle(screen.getByText("Chosen"));
     const other = getComputedStyle(screen.getByText("Other"));
     expect(chosen.color).not.toBe(other.color);
-    expect(Number(chosen.fontWeight)).toBeGreaterThan(Number(other.fontWeight));
+    expect(Number(chosen.fontWeight)).toBe(500);
+    expect(chosen.fontWeight).toBe(other.fontWeight);
   });
 });
 

@@ -12,10 +12,10 @@ test("the deploy check can be turned on and off, and says where the marker lives
   renderScreen(<BuildMarkerCard bridge={b} site={site} />);
   expect(await screen.findByText("static/pressroom-build.json")).toBeTruthy();
   expect(screen.getByText("Off")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Turn on" }));
+  await user.click(screen.getByRole("switch", { name: "Build marker", checked: false }));
   expect(await screen.findByText("On")).toBeTruthy();
   expect((await b.getBuildMarker(site.id)).on).toBe(true);
-  await user.click(screen.getByRole("button", { name: "Turn off" }));
+  await user.click(screen.getByRole("switch", { name: "Build marker", checked: true }));
   expect(await screen.findByText("Off")).toBeTruthy();
 });
 

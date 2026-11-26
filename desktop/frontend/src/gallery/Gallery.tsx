@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from "react";
+import { CodeBlock } from "@pressroom/editor";
 import type { ThemeMode } from "@pressroom/theme";
 import { ThemeProvider, useThemeMode } from "@pressroom/theme/web";
 import {
   Badge,
+  StatusBadge,
   Button,
   Panel,
   Checkbox,
@@ -342,6 +344,18 @@ function Page() {
             <Kbd cap>⇧</Kbd>
             <Kbd cap>S</Kbd>
           </span>
+        </Section>
+        <Section title="Code block">
+          <CodeBlock
+            file="feed.ts"
+            code={'const title: string = "Field Notes";\nexport { title };\n'}
+          />
+        </Section>
+        <Section title="Status badges">
+          <StatusBadge state="published" detail="Connected to Cloudflare">
+            Linked
+          </StatusBadge>
+          <Button variant="dangerQuiet">Unlink</Button>
         </Section>
         <Section title="Badges">
           <Badge state="published">Published</Badge>

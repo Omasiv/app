@@ -55,3 +55,52 @@ it("keeps a seek made before metadata instead of restoring the older resume poin
   expect(player.currentTime).toBe(75);
   session.stopTrack();
 });
+
+it("resumes, replaces the current file, advances a deduplicated queue and reports listening once", async () => {
+  vi.resetModules();
+  vi.stubGlobal("Audio", FakeAudio);
+  const session = await import("../../src/reader/audioSession");
+  const track = (id: string) => ({
+    url: `https://example.test/${id}.mp3`,
+    title: id,
+    image: "",
+    seconds: 100,
+    sourceId: "source",
+    itemId: id,
+    from: "Show",
+  });
+  const first = track("first");
+  const second = track("second");
+  localStorage.setItem(
+    "pr-reader-audio-spots",
+    JSON.stringify({ [first.url]: { at: 35, saved: 1 } }),
+  );
+  const played = vi.fn();
+  const undo = session.onPlayed(played);
+  session.playTrack(first);
+  const player = instances[0]!;
+  player.duration = 100;
+  player.dispatchEvent(new Event("loadedmetadata"));
+  expect(player.currentTime).toBe(35);
+  session.enqueue(first);
+  session.enqueue(second);
+  session.enqueue(second);
+  player.currentTime = 89;
+  player.dispatchEvent(new Event("timeupdate"));
+  expect(played).not.toHaveBeenCalled();
+  player.currentTime = 90;
+  player.dispatchEvent(new Event("timeupdate"));
+  player.dispatchEvent(new Event("timeupdate"));
+  expect(played).toHaveBeenCalledExactlyOnceWith(first);
+  player.dispatchEvent(new Event("ended"));
+  expect(player.src).toBe(second.url);
+  player.dispatchEvent(new Event("ended"));
+  expect(played).toHaveBeenCalledTimes(2);
+  expect(played).toHaveBeenLastCalledWith(second);
+  // A duplicate queue item would restart second on this second ended event.
+  expect(player.currentTime).toBe(0);
+  session.stopTrack();
+  expect(player.paused).toBe(true);
+  expect(player.src).toBe("");
+  undo();
+});

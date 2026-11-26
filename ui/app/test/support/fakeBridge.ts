@@ -145,6 +145,7 @@ export interface FakeSeed {
         url?: string;
         author?: string;
         published: string;
+        enclosure?: FeedItem["enclosure"];
         summary?: string;
         content?: string;
       }[];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Bridge, FeedStatus, SiteSummary } from "@pressroom/bridge";
 import { Feed } from "../../src/settings/Feed";
@@ -147,12 +147,15 @@ describe("Feed", () => {
     expect(own.textContent).not.toMatch(/Description/);
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /Save feed|Set up a feed/ })).toBeNull();
-    await user.click(screen.getByText("Show src/pages/rss.xml.ts"));
+    await user.click(screen.getByText("View src/pages/rss.xml.ts"));
     expect(screen.getByText(/@astrojs\/rss/)).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "src/pages/rss.xml.ts" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Close" }));
     await user.click(screen.getByRole("button", { name: "Check live site" }));
-    expect((await screen.findByText(/serves the feed/)).textContent).toContain(
-      "https://a.example/rss.xml",
-    );
+    expect(
+      (await within(screen.getByRole("region", { name: "Live site" })).findByRole("status"))
+        .textContent,
+    ).toContain("https://a.example/rss.xml");
   });
 });
 
@@ -165,9 +168,37 @@ describe("Feed with a live site address", () => {
     render(<Harness bridge={b} />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Set up a feed" }));
-    await user.click(await screen.findByRole("button", { name: "Use the live site address" }));
+    await user.click(await screen.findByRole("button", { name: "Use the live address" }));
     expect((screen.getByLabelText(/Site address/) as HTMLInputElement).value).toBe(
       "https://live.example.com/",
     );
+  });
+});
+
+it("clamps the item limit and persists collection choices and Astro entry addresses", async () => {
+  const { b, user } = setup({
+    ...astro,
+    kind: "app",
+    settings: { ...astro.settings, enabled: true, title: "Feed", siteUrl: "https://example.com" },
+  });
+  const limit = await screen.findByLabelText("Items in the feed");
+  await user.clear(limit);
+  await user.type(limit, "10001");
+  expect((limit as HTMLInputElement).value).toBe("10000");
+  await user.clear(limit);
+  fireEvent.change(limit, { target: { value: "-1" } });
+  expect((limit as HTMLInputElement).value).toBe("0");
+  const posts = screen.getByRole("checkbox", { name: "Posts" });
+  await user.click(posts);
+  expect(screen.queryByLabelText("Entry address for posts")).toBeNull();
+  await user.click(posts);
+  const address = screen.getByLabelText("Entry address for posts");
+  await user.clear(address);
+  await user.type(address, "/articles/{{slug}/");
+  await user.click(screen.getByRole("button", { name: "Save feed" }));
+  expect(await screen.findByRole("status")).toBeTruthy();
+  expect((await b.getFeed("site1")).settings).toMatchObject({
+    limit: 0,
+    collections: [{ name: "posts", url: "/articles/{slug}/" }],
   });
 });

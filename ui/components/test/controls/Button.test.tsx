@@ -80,3 +80,17 @@ describe("Button icon colour", () => {
     expect(css(icon, "color")).toBe(css(label, "color"));
   });
 });
+
+it("dangerQuiet shows a destructive action with a transparent surface", async () => {
+  const press = vi.fn();
+  renderThemed(
+    <Button variant="dangerQuiet" onPress={press}>
+      Unlink
+    </Button>,
+  );
+  const button = screen.getByRole("button", { name: "Unlink" });
+  expect(css(screen.getByText("Unlink"), "color")).toBe(colors.light.red);
+  expect(getComputedStyle(button).backgroundColor).toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
+  await userEvent.click(button);
+  expect(press).toHaveBeenCalledOnce();
+});

@@ -35,6 +35,28 @@ import { Overview } from "../../src/overview";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 
+test("background refresh keeps loaded numbers while a different site shows a fresh loading state", async () => {
+  const b = createFakeBridge(sampleSeed());
+  const site = (await b.listSites())[0];
+  const props = {
+    bridge: b,
+    site,
+    onOpenDrafts: vi.fn(),
+    onOpenHealth: vi.fn(),
+    onOpenActivity: vi.fn(),
+  };
+  const view = renderScreen(<Overview {...props} />);
+  await screen.findByText("Drafts");
+  const release = b.hold("siteOverview");
+  view.rerender(<Overview {...props} generation={1} />);
+  expect(screen.getByText("Drafts")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Refresh status" })).toHaveProperty("disabled", false);
+  view.rerender(<Overview {...props} site={{ ...site, id: "site2" }} generation={2} />);
+  expect(screen.getByRole("button", { name: "Refresh status" })).toHaveProperty("disabled", true);
+  expect(screen.queryByText("Drafts")).toBeNull();
+  release();
+});
+
 test("the Overview screen shows the site's numbers and opens drafts and health", async () => {
   const b = createFakeBridge(sampleSeed());
   const site = (await b.listSites())[0];

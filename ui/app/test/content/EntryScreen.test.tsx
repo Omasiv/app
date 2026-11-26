@@ -97,7 +97,7 @@ describe("EntryScreen", () => {
     seed.entries!.site1[ref.path].readOnly = true;
     open(seed);
     expect(await screen.findByText(/can be read here but not edited/i)).toBeTruthy();
-    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText(/^Title/) as HTMLInputElement).readOnly).toBe(true);
     expect(screen.queryByRole("button", { name: /save draft/i })).toBeNull();
   });
 
@@ -389,6 +389,8 @@ describe("EntryScreen banners", () => {
         onSaved={() => {}}
       />,
     );
+    await screen.findByRole("textbox", { name: /^Title$/ });
+    await user.click(screen.getByRole("button", { name: "Fields" }));
     expect(await screen.findByText("2 things to fix in this entry")).toBeTruthy();
     const title = screen.getByLabelText(/^Title/);
     expect(title.getAttribute("aria-invalid")).toBe("true");
@@ -411,6 +413,8 @@ describe("EntryScreen banners", () => {
         onSaved={() => {}}
       />,
     );
+    await screen.findByRole("textbox", { name: /^Title$/ });
+    await user.click(screen.getByRole("button", { name: "Fields" }));
     await screen.findAllByText("Title is too long");
     const asked = () => b.calls.filter((c) => c.method === "validateEntry").length;
     const before = asked();
@@ -463,6 +467,29 @@ describe("EntryScreen banners", () => {
 });
 
 describe("NewEntry", () => {
+  it("creates a filename-pattern entry without requiring a title or slug", async () => {
+    const seed = sampleSeed();
+    const collection = { ...posts, filename: "daily/index.md" };
+    seed.schemas!.site1.collections[0] = collection;
+    const b = createFakeBridge(seed);
+    const onCreated = vi.fn();
+    const user = userEvent.setup();
+    renderScreen(
+      <NewEntry bridge={b} siteId="site1" collection={collection} onCreated={onCreated} />,
+    );
+    expect(screen.getByRole("button", { name: /create draft/i })).toHaveProperty("disabled", false);
+    await user.click(screen.getByRole("button", { name: "Fields" }));
+    expect(screen.queryByLabelText(/slug/i)).toBeNull();
+    expect(screen.getAllByText("daily/index.md").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: /create draft/i }));
+    await vi.waitFor(() =>
+      expect(onCreated).toHaveBeenCalledWith({
+        collection: "posts",
+        path: "content/posts/daily/index.md",
+      }),
+    );
+  });
+
   it("resolves nested filename patterns for relative media links", () => {
     expect(
       newEntryMediaPath(
@@ -478,7 +505,8 @@ describe("NewEntry", () => {
     const onCreated = vi.fn();
     const user = userEvent.setup();
     render(<NewEntry bridge={b} siteId="site1" collection={posts} onCreated={onCreated} />);
-    await user.type(screen.getByLabelText(/^Title/), "My First Post");
+    await user.type(screen.getByRole("textbox", { name: /^Title$/ }), "My First Post");
+    await user.click(screen.getByRole("button", { name: "Fields" }));
     expect((screen.getByLabelText(/slug/i) as HTMLInputElement).value).toBe("my-first-post");
     await user.click(screen.getByRole("button", { name: /create/i }));
     await vi.waitFor(() =>
@@ -506,6 +534,7 @@ describe("NewEntry", () => {
       expect(container.querySelector(".cm-content")?.contains(document.activeElement)).toBe(true),
     );
     await user.keyboard("# Hello world");
+    await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(await screen.findByRole("heading", { name: "Hello world" })).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "Preview" })).toBeTruthy();
   });
@@ -535,7 +564,7 @@ describe("NewEntry", () => {
       /Image not added: Give the entry a title or a slug/,
     );
     expect(saves(b)).toHaveLength(0);
-    await user.type(screen.getByLabelText(/^Title/), "Pictures");
+    await user.type(screen.getByRole("textbox", { name: /^Title$/ }), "Pictures");
     paste();
     await vi.waitFor(() =>
       expect(onCreated).toHaveBeenCalledWith({
@@ -585,7 +614,7 @@ describe("NewEntry", () => {
     const onCreated = vi.fn();
     const user = userEvent.setup();
     render(<NewEntry bridge={b} siteId="site1" collection={posts} onCreated={onCreated} />);
-    await user.type(screen.getByLabelText(/^Title/), "Bucket");
+    await user.type(screen.getByRole("textbox", { name: /^Title$/ }), "Bucket");
     const file = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], "a.jpg", {
       type: "image/jpeg",
     });
@@ -612,7 +641,7 @@ describe("NewEntry", () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     render(<NewEntry bridge={b} siteId="site1" collection={posts} onCreated={() => {}} />);
-    await user.type(screen.getByLabelText(/^Title/), "Hello");
+    await user.type(screen.getByRole("textbox", { name: /^Title$/ }), "Hello");
     await user.click(screen.getByRole("button", { name: /create/i }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/already exists/);
   });
@@ -660,6 +689,7 @@ describe("EntryScreen (review fixes)", () => {
     const seed = sampleSeed();
     seed.entries!.site1[ref.path].body = "[site](https://example.com) and [local](/about)";
     const { b, user } = open(seed);
+    await user.click(await screen.findByRole("button", { name: "Preview" }));
     const link = await screen.findByRole("link", { name: "site" });
     await user.click(link);
     await user.click(screen.getByRole("link", { name: "local" }));
@@ -682,7 +712,8 @@ describe("NewEntry (review fixes)", () => {
         onDirty={onDirty}
       />,
     );
-    await user.type(screen.getByLabelText(/^Title/), "x");
+    await user.type(screen.getByRole("textbox", { name: /^Title$/ }), "x");
+    await user.click(screen.getByRole("button", { name: "Fields" }));
     expect(onDirty).toHaveBeenLastCalledWith(true);
     const slug = screen.getByLabelText(/slug/i) as HTMLInputElement;
     await user.clear(slug);
@@ -723,7 +754,10 @@ describe("NewEntry (review fixes)", () => {
       },
     };
     const { user } = open(s);
-    expect(await screen.findByRole("button", { name: /^Cross-post/ })).toBeTruthy();
+    await screen.findByRole("textbox", { name: /^Title$/ });
+    await pick(user, "More actions", /^Cross-post/);
+    expect(await screen.findByRole("dialog", { name: "Cross-posts" })).toBeTruthy();
+    await user.keyboard("{Escape}");
     await user.type(screen.getByLabelText(/^Title/), "!");
     await user.click(screen.getByRole("button", { name: /save draft/i }));
     await screen.findByText("Draft");

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -140,17 +140,16 @@ describe("SEO", () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     render(<Harness bridge={b} />);
-    const robots = await screen.findByRole("region", { name: "robots.txt" });
-    await user.click(within(robots).getByRole("button", { name: "Add robots.txt" }));
+    await user.click(await screen.findByRole("button", { name: "Add robots.txt" }));
     expect(await screen.findByRole("status")).toBeTruthy();
     expect((await b.getSeo("site1")).robots.state).toBe("own");
     await user.click(
-      within(screen.getByRole("region", { name: /Sharing tags/ })).getByRole("button", {
+      screen.getByRole("button", {
         name: "Add sharing tags",
       }),
     );
     await waitFor(async () => expect((await b.getSeo("site1")).social.state).toBe("own"));
-    await user.click(screen.getByRole("button", { name: "Add to posts" }));
+    await user.click(screen.getByRole("button", { name: "Add the fields to posts" }));
     await waitFor(async () => {
       const posts = (await b.getSchema("site1")).collections.find((c) => c.name === "posts")!;
       expect(posts.fields.map((f) => f.name)).toEqual(
@@ -185,5 +184,56 @@ describe("File draft conflicts", () => {
     expect(await screen.findByText(/Your draft is kept/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Publish" }));
     await waitFor(async () => expect((await b.getFile("site1", "site")).fields.title).toBe("Mine"));
+  });
+});
+
+it("adds missing SEO fields to every collection in one save", async () => {
+  const seed = sampleSeed();
+  const posts = seed.schemas!.site1.collections[0]!;
+  seed.schemas!.site1.collections.push({
+    ...structuredClone(posts),
+    name: "notes",
+    label: "Notes",
+  });
+  const b = createFakeBridge(seed);
+  const status = await b.getSeo("site1");
+  status.fields.push({ ...structuredClone(status.fields[0]!), collection: "notes" });
+  const getSeo = vi.spyOn(b, "getSeo").mockResolvedValue(status);
+  const save = vi.spyOn(b, "saveCollections");
+  render(<Seo bridge={b} site={(await b.listSites())[0]!} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Add to all 2" }));
+  await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  for (const collection of (await b.getSchema("site1")).collections.filter((c) =>
+    ["posts", "notes"].includes(c.name),
+  )) {
+    expect(collection.fields.map((f) => f.name)).toEqual(
+      expect.arrayContaining(["description", "images"]),
+    );
+  }
+  expect(getSeo).toHaveBeenCalledTimes(2);
+});
+
+it("requires an Eleventy site address before enabling its sitemap", async () => {
+  const b = createFakeBridge(sampleSeed());
+  const status = await b.getSeo("site1");
+  vi.spyOn(b, "getSeo").mockResolvedValue({
+    ...status,
+    generator: "eleventy",
+    siteUrl: "",
+    sitemap: { ...status.sitemap, state: "off" },
+  });
+  const save = vi.spyOn(b, "saveSeo");
+  render(<Seo bridge={b} site={{ ...(await b.listSites())[0]!, liveUrl: undefined }} />);
+  const toggle = await screen.findByRole<HTMLButtonElement>("switch", { name: "Sitemap" });
+  expect(toggle.disabled).toBe(true);
+  await userEvent.type(
+    screen.getByRole("textbox", { name: "Site address" }),
+    "https://example.com",
+  );
+  expect(toggle.disabled).toBe(false);
+  await userEvent.click(toggle);
+  expect(save).toHaveBeenCalledWith("site1", status.key, {
+    sitemap: true,
+    siteUrl: "https://example.com",
   });
 });

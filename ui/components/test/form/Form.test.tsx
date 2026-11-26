@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import {
@@ -274,3 +274,53 @@ describe("Tooltip", () => {
     await userEvent.unhover(t);
   });
 });
+
+it("a bare Select retains its accessible name and compact size without a label wrapper", async () => {
+  const onChange = vi.fn();
+  const { container } = renderThemed(
+    <Select bare label="Collection" size="small" value="posts" onChange={onChange}>
+      <optgroup label="Content">
+        <option value="posts">Posts</option>
+        <option value="pages">Pages</option>
+      </optgroup>
+    </Select>,
+  );
+  const select = screen.getByRole("combobox", { name: "Collection" });
+  expect(container.querySelector("label")).toBeNull();
+  expect(getComputedStyle(select).height).toBe("24px");
+  await userEvent.selectOptions(select, "pages");
+  expect(onChange).toHaveBeenCalledWith("pages");
+});
+
+it.each([
+  [0, 12, 20, 148, "translate(-50%, 6px)"],
+  [950, 200, 220, 876, "translate(-50%, calc(-100% - 6px))"],
+])(
+  "Tooltip flips and clamps at horizontal position %s",
+  async (x, top, bottom, left, transform) => {
+    const { container } = renderThemed(
+      <Tooltip content="Positioned">
+        <span>?</span>
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole("img", { name: "Positioned" });
+    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue({
+      left: x,
+      right: x + 10,
+      top,
+      bottom,
+      width: 10,
+      height: bottom - top,
+      x,
+      y: top,
+      toJSON: () => ({}),
+    });
+    await userEvent.hover(trigger);
+    fireEvent.mouseMove(trigger, { clientX: x });
+    const bubble = screen.getByText("Positioned").parentElement!;
+    expect(container.contains(bubble)).toBe(false);
+    expect(bubble.style.left).toBe(`${left}px`);
+    expect(bubble.style.top).toBe(`${top < 56 ? bottom : top}px`);
+    expect(getComputedStyle(bubble).transform).toBe(transform);
+  },
+);

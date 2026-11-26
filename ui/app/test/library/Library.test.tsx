@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import { setOnline } from "../support/online";
+import { QuickSave } from "../../src/library/QuickSave";
 import { LibraryScreen } from "../../src/library/LibraryScreen";
 import { librarySource } from "../../src/library/source";
 import type { LibraryFilter } from "../../src/shell/nav";
@@ -55,13 +56,16 @@ function open(seed: FakeSeed, itemId?: string, filter?: LibraryFilter) {
   const onOpen = vi.fn();
   const user = userEvent.setup();
   const view = renderScreen(
-    <LibraryScreen
-      bridge={b}
-      accounts={seed.accounts ?? []}
-      itemId={itemId}
-      filter={filter}
-      onOpen={onOpen}
-    />,
+    <>
+      <QuickSave bridge={b} />
+      <LibraryScreen
+        bridge={b}
+        accounts={seed.accounts ?? []}
+        itemId={itemId}
+        filter={filter}
+        onOpen={onOpen}
+      />
+    </>,
   );
   return { b, onOpen, user, view };
 }
@@ -99,9 +103,12 @@ describe("LibraryScreen", () => {
   it("offline: Save is off and says saving a link needs a connection", async () => {
     setOnline(false);
     try {
-      const { user } = open(withLibrary());
-      await user.type(await screen.findByLabelText("Link"), "https://example.com/a");
-      expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
+      open(withLibrary());
+      await screen.findByRole("heading", { name: "Nothing saved yet" });
+      expect(screen.getByRole("button", { name: "Save a link to the Library" })).toHaveProperty(
+        "disabled",
+        true,
+      );
       expect(screen.getByRole("note").textContent).toBe(
         "You're offline. Saving a link needs a connection.",
       );
@@ -112,11 +119,12 @@ describe("LibraryScreen", () => {
 
   it("saves a link with a note and shows it first", async () => {
     const { b, user } = open(withLibrary());
+    await user.click(await screen.findByRole("button", { name: "Save a link to the Library" }));
     await user.type(await screen.findByLabelText("Link"), "https://example.com/a");
-    await user.type(screen.getByLabelText("Note (optional)"), "for a post");
+    await user.type(screen.getByLabelText("Note"), "for a post");
     const release = b.hold("saveItem");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect((screen.getByRole("button", { name: /saving/i }) as HTMLButtonElement).disabled).toBe(
+    await user.click(screen.getByRole("button", { name: /^Save ↵$/ }));
+    expect((screen.getByRole("button", { name: /^Save ↵$/ }) as HTMLButtonElement).disabled).toBe(
       true,
     );
     release();
@@ -126,7 +134,7 @@ describe("LibraryScreen", () => {
         /example\.com\/a.*for a post/,
       ),
     );
-    expect((screen.getByLabelText("Link") as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("button", { name: "Save another" })).toBeTruthy();
   });
 
   it("shows an item's copy, adds a highlight from the selection, pastes, refetches and deletes", async () => {
@@ -143,16 +151,16 @@ describe("LibraryScreen", () => {
     );
     expect((await b.getSaved(item.id)).highlights).toBe(1);
 
-    await user.click(screen.getByRole("button", { name: "Paste copy" }));
+    await user.click(screen.getByRole("button", { name: "Paste the copy yourself" }));
     const paste = screen.getByLabelText("Pasted copy");
     await user.type(paste, "My own text");
     await user.click(screen.getByRole("button", { name: "Save copy" }));
     await waitFor(async () => expect((await b.getSaved(item.id)).copy).toBe("pasted"));
 
-    await user.click(screen.getByRole("button", { name: "Refetch" }));
+    await user.click(screen.getByRole("button", { name: "Fetch a fresh copy from the site" }));
     await waitFor(async () => expect((await b.getSaved(item.id)).copy).toBe("fetched"));
 
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Delete this saved item" }));
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
     );
@@ -189,10 +197,12 @@ describe("a library on this device", () => {
     await user.click(await screen.findByRole("button", { name: "Start a library on this device" }));
     expect(await screen.findByRole("heading", { name: "Library" })).toBeTruthy();
     expect((await b.getLibrary()).repoUrl).toBe("");
-    await user.type(screen.getByLabelText("Link"), "https://example.com/a");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save a link to the Library" }));
+    await user.type(await screen.findByLabelText("Link"), "https://example.com/a");
+    await user.click(screen.getByRole("button", { name: /^Save ↵$/ }));
     await screen.findByRole("list", { name: "Saved items" });
 
+    await user.click(await screen.findByRole("button", { name: "Done" }));
     expect(screen.getByText(/Saved on this device only/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Sync with a repository…" }));
     await user.click(await screen.findByRole("button", { name: /octocat\/library/ }));
@@ -296,9 +306,10 @@ describe("LibraryScreen list and item", () => {
 
   it("rejects text that is not a link without calling the core", async () => {
     const { b, user } = open(withLibrary());
+    await user.click(await screen.findByRole("button", { name: "Save a link to the Library" }));
     await user.type(await screen.findByLabelText("Link"), "not a link");
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/doesn't look like a link/);
+    await user.click(screen.getByRole("button", { name: /^Save ↵$/ }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/isn't a link/);
     expect(await b.listSaved()).toHaveLength(0);
   });
 
@@ -317,14 +328,18 @@ describe("LibraryScreen list and item", () => {
       discussion: "https://news.ycombinator.com/item?id=1",
     });
     open(seed, "b");
-    expect(await screen.findByRole("button", { name: /Open HN discussion/ })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "Open the Hacker News discussion" }),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Open article/ })).toBeNull();
   });
 
   it("a failed refetch says why and offers to try again", async () => {
     const { b, user } = open(seeded(), "a");
     vi.spyOn(b, "refetchCopy").mockRejectedValueOnce(new Error("the site timed out"));
-    await user.click(await screen.findByRole("button", { name: "Refetch" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Fetch a fresh copy from the site" }),
+    );
     expect((await screen.findByRole("alert")).textContent).toMatch(
       /Refetch failed.*timed out.*earlier copy is kept/,
     );

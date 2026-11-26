@@ -37,7 +37,7 @@ async function setup(
       }}
     />,
   );
-  await screen.findByText(ref.path);
+  await screen.findByRole("textbox", { name: /^Title$/ });
   return { b, user, opened, isGone: () => gone, r, collections };
 }
 
@@ -97,13 +97,19 @@ describe("Entry operations", () => {
       const e = await x.getEntry("site1", hello);
       await x.saveDirect("site1", { ref: hello, base: e.base, fields: { title: "Hello v2" } });
     });
+    await user.click(screen.getByRole("button", { name: "Preview" }));
     await user.click(await screen.findByRole("tab", { name: "History" }));
     const h = within(await screen.findByRole("region", { name: "History" }));
     const rows = await h.findAllByRole("listitem");
     expect(rows).toHaveLength(2);
     await user.click(within(rows[1]).getAllByRole("button")[0]);
-    expect(await h.findByText(/"title": "Hello"/)).toBeTruthy();
-    await user.click(h.getByRole("button", { name: /Restore this version/ }));
+    const version = within(await screen.findByRole("dialog", { name: /^Version of/ }));
+    await user.click(await version.findByText(/^Fields \(/));
+    expect(version.getByText("title")).toBeTruthy();
+    expect(version.getByText("Hello")).toBeTruthy();
+    await user.click(version.getByRole("radio", { name: "Changes since" }));
+    expect(version.getByText("Hello v2")).toBeTruthy();
+    await user.click(version.getByRole("button", { name: "Restore as a draft" }));
     expect(await screen.findByText(/restored as a draft/)).toBeTruthy();
     const now = await b.getEntry("site1", hello);
     expect(now).toMatchObject({ source: "draft", fields: { title: "Hello" } });

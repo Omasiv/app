@@ -34,9 +34,8 @@ describe("object storage (Settings > Services)", () => {
     render(<StorageIdentities bridge={b} />);
     const row = await screen.findByRole("listitem");
     expect(within(row).getByText("My R2 account")).toBeTruthy();
-    expect(
-      within(row).getByText("acc.r2.cloudflarestorage.com · auto · key ending 9f3a"),
-    ).toBeTruthy();
+    expect(within(row).getByText("acc.r2.cloudflarestorage.com")).toBeTruthy();
+    expect(within(row).getByText("Region auto · Key ending 9f3a")).toBeTruthy();
     expect(within(row).getByText("Not used by any site yet")).toBeTruthy();
     expect(screen.queryByLabelText("Endpoint")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Add a bucket" }));

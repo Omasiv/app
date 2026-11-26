@@ -1262,7 +1262,9 @@ export function EntryScreen({
                   onGoTo={(f) =>
                     document
                       .querySelector<HTMLElement>(
-                        `[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`,
+                        f === titleField?.name
+                          ? ".pr-page-title"
+                          : `[data-field="${CSS.escape(f)}"] input, [data-field="${CSS.escape(f)}"] textarea, [data-field="${CSS.escape(f)}"] select`,
                       )
                       ?.focus()
                   }
@@ -1287,6 +1289,7 @@ export function EntryScreen({
               <input
                 className="pr-page-title"
                 aria-label={titleField.label || "Title"}
+                aria-invalid={issues.some((issue) => issue.field === titleField.name) || undefined}
                 placeholder="Untitled"
                 value={typeof values.title === "string" ? values.title : ""}
                 readOnly={entry.readOnly}

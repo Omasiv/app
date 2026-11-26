@@ -125,7 +125,7 @@ describe("App", () => {
     expect(within(dialog).queryByRole("button", { name: "Save draft" })).toBeNull();
     expect(within(dialog).getByRole("button", { name: "Discard" })).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
-    await user.type(screen.getByLabelText(/^Title/), "Fresh");
+    await user.type(screen.getByRole("textbox", { name: /^Title$/ }), "Fresh");
     await user.click(screen.getByRole("button", { name: "pages" }));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Save draft" }),
@@ -160,7 +160,7 @@ describe("App", () => {
     const user = userEvent.setup();
     await renderApp(<App bridge={createFakeBridge(seed)} />);
     await user.click(await screen.findByRole("button", { name: /^new entry$/i }));
-    await user.type(await screen.findByLabelText(/^Title/), "Draft title");
+    await user.type(await screen.findByRole("textbox", { name: /^Title$/ }), "Draft title");
     for (const leave of [
       () => user.click(screen.getByRole("button", { name: /^drafts$/i })),
       // The collapsed rail keeps one site switcher; the other sites open from it.

@@ -213,7 +213,7 @@ func TestRefreshRecordsAFailingFeed(t *testing.T) {
 			gone = x
 		}
 	}
-	if gone.ErrorStatus != 404 || gone.Error == "" || gone.LastFetch.IsZero() {
+	if gone.ErrorStatus != 404 || gone.Error == "" || !gone.LastFetch.IsZero() {
 		t.Fatalf("the failing feed = %+v", gone)
 	}
 }
@@ -287,5 +287,67 @@ func TestMarkFeedItemsInBulk(t *testing.T) {
 	) != 1 ||
 		got[0].ID != items[0].ID {
 		t.Fatalf("unread after marking one unread: %+v", got)
+	}
+}
+
+func TestSubscribeUsesFeedTitleAndKeepsInitialLimitOnUnchangedRefresh(t *testing.T) {
+	s, web := feedService(t)
+	ctx := context.Background()
+	src, err := s.Subscribe(
+		ctx,
+		SubscribeInput{Kind: "feed", URL: web + "/feed.xml", Title: "RSS 2.0", Limit: 1},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if src.Title != "Field Notes" {
+		t.Fatalf("feed title lost to page link hint: %q", src.Title)
+	}
+	items, err := s.ListFeedItems(FeedItemQuery{})
+	if err != nil || len(items) != 1 || items[0].Title != "Owning your words" {
+		t.Fatalf("initial limit = %+v, %v", items, err)
+	}
+	results, err := s.RefreshFeeds(ctx, []string{src.ID})
+	if err != nil || len(results) != 1 || results[0].Error != "" {
+		t.Fatalf("refresh = %+v, %v", results, err)
+	}
+	items, err = s.ListFeedItems(FeedItemQuery{})
+	if err != nil || len(items) != 1 || items[0].Title != "Owning your words" {
+		t.Fatalf("unchanged refresh lost initial selection: %+v, %v", items, err)
+	}
+}
+
+func TestSubscribeCustomLimitSurvivesChangedFeedRefresh(t *testing.T) {
+	body := feedXML
+	server := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, body) }),
+	)
+	defer server.Close()
+	s, _ := feedService(t)
+	ctx := context.Background()
+	src, err := s.Subscribe(ctx, SubscribeInput{Kind: "feed", URL: server.URL, Limit: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Subscribe(ctx, SubscribeInput{Kind: "feed", URL: server.URL, Limit: 100}); err != nil {
+		t.Fatal(err)
+	}
+	if items, err := s.ListFeedItems(FeedItemQuery{}); err != nil || len(items) != 1 {
+		t.Fatalf("following again backfilled old posts: %+v, %v", items, err)
+	}
+	body = strings.Replace(
+		body,
+		"</channel>",
+		`<item><guid>new</guid><title>New post</title><pubDate>Fri, 20 Nov 2026 10:30:00 +0000</pubDate></item></channel>`,
+		1,
+	)
+	results, err := s.RefreshFeeds(ctx, []string{src.ID})
+	if err != nil || len(results) != 1 || results[0].Error != "" {
+		t.Fatalf("refresh = %+v, %v", results, err)
+	}
+	items, err := s.ListFeedItems(FeedItemQuery{})
+	if err != nil || len(items) != 2 || items[0].Title != "New post" ||
+		items[1].Title != "Owning your words" {
+		t.Fatalf("refresh backfilled skipped old posts: %+v, %v", items, err)
 	}
 }

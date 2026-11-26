@@ -104,7 +104,7 @@ describe("EntryList", () => {
         onNew={onNew}
       />,
     );
-    expect(await screen.findByText(/no entries yet/i)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /no posts yet/i })).toBeTruthy();
     await user.click(screen.getAllByRole("button", { name: /new entry/i })[0]);
     expect(onNew).toHaveBeenCalled();
   });

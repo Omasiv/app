@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeBridge, sampleSeed, type FakeSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
+import { FEED_READ, onPlayed, stopTrack } from "../../src/reader/audioSession";
 import { ReaderScreen } from "../../src/reader/ReaderScreen";
 
 const feeds: NonNullable<FakeSeed["feeds"]> = {
@@ -124,7 +125,7 @@ describe("Reader", () => {
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
     // No checkboxes until you choose to select.
     expect(screen.queryByRole("checkbox")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Select" }));
+    await user.click(screen.getByRole("button", { name: "Select posts" }));
     // Ticking picks without opening.
     await user.click(screen.getByRole("checkbox", { name: "Select Hugo 0.140 released" }));
     expect(screen.getByRole("heading", { name: "On owning your words" })).toBeTruthy();
@@ -139,8 +140,8 @@ describe("Reader", () => {
     expect(await screen.findByText(/Marked 3 posts read/)).toBeTruthy();
     expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
     // Nothing unread is left; show everything and mark one unread again.
-    await user.click(await screen.findByRole("button", { name: "Show all items" }));
-    await user.click(await screen.findByRole("button", { name: "Select" }));
+    await user.click(await screen.findByRole("button", { name: "Show all posts" }));
+    await user.click(await screen.findByRole("button", { name: "Select posts" }));
     await user.click(await screen.findByRole("checkbox", { name: "Select Weeknotes 46" }));
     await user.click(bar().getByRole("button", { name: "Mark unread" }));
     await waitFor(async () =>
@@ -151,7 +152,7 @@ describe("Reader", () => {
   it("saves ticked posts to the Library, and Escape clears the ticks", async () => {
     const { b, user } = show();
     const save = vi.spyOn(b, "saveItem");
-    await user.click(await screen.findByRole("button", { name: "Select" }));
+    await user.click(await screen.findByRole("button", { name: "Select posts" }));
     await user.click(await screen.findByRole("checkbox", { name: "Select On owning your words" }));
     await user.click(screen.getByRole("checkbox", { name: "Select Weeknotes 46" }));
     await user.click(
@@ -212,16 +213,17 @@ describe("Manage feeds", () => {
   const manage = async () => {
     const r = show();
     await screen.findByRole("heading", { name: "On owning your words" });
-    await r.user.click(screen.getByRole("button", { name: "Manage" }));
+    await r.user.click(screen.getByRole("button", { name: "Manage feeds" }));
     return r;
   };
 
   it("renames a feed and moves it to a folder", async () => {
     const { b, user } = await manage();
-    const name = screen.getByLabelText("Name of Hugo blog");
+    await user.click(screen.getByRole("button", { name: /Hugo blog/ }));
+    const name = screen.getByRole("textbox", { name: "Name" });
     await user.clear(name);
     await user.type(name, "Hugo news");
-    await user.clear(screen.getByLabelText("Folder of Hugo blog"));
+    await user.clear(screen.getByRole("combobox", { name: "Folder" }));
     await user.click(screen.getByRole("button", { name: "Save Hugo blog" }));
     await waitFor(async () =>
       expect((await b.listFeedSources()).find((s) => s.url.includes("hugo"))).toMatchObject({
@@ -229,22 +231,28 @@ describe("Manage feeds", () => {
         folder: "",
       }),
     );
-    expect(await screen.findByLabelText("Name of Hugo news")).toBeTruthy();
+    expect(await screen.findByRole("article", { name: "Hugo news" })).toBeTruthy();
   });
 
   it("unfollows only after asking", async () => {
     const { b, user } = await manage();
-    await user.click(screen.getByRole("button", { name: "Unfollow Hugo blog" }));
+    await user.click(screen.getByRole("button", { name: /Hugo blog/ }));
+    await user.click(screen.getByRole("button", { name: "Unfollow" }));
     await user.click(screen.getByRole("button", { name: "Keep" }));
     expect(await b.listFeedSources()).toHaveLength(2);
-    await user.click(screen.getByRole("button", { name: "Unfollow Hugo blog" }));
-    await user.click(screen.getByRole("button", { name: "Confirm unfollow Hugo blog" }));
+    await user.click(screen.getByRole("button", { name: "Unfollow" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Unfollow",
+      }),
+    );
     await waitFor(async () => expect(await b.listFeedSources()).toHaveLength(1));
-    expect(screen.queryByLabelText("Name of Hugo blog")).toBeNull();
+    expect(screen.queryByRole("article", { name: "Hugo blog" })).toBeNull();
   });
 
   it("imports pasted OPML and exports the subscriptions", async () => {
     const { b, user } = await manage();
+    await user.click(screen.getByRole("tab", { name: "Import / export" }));
     await user.click(screen.getByRole("button", { name: "Export" }));
     expect((await screen.findByLabelText("Exported OPML")).textContent).toContain(
       "fn.example/feed",
@@ -284,7 +292,7 @@ describe("Reader shortcuts", () => {
   it("adding a feed shows what was found and follows it only on confirm", async () => {
     const { b, user } = show();
     await screen.findByRole("heading", { name: "On owning your words" });
-    await user.click(screen.getByRole("button", { name: "Add feed" }));
+    await user.click(screen.getByRole("button", { name: "Add a feed" }));
     const box = await screen.findByLabelText("Feed address");
     await user.type(box, "not an address");
     expect(screen.getByText("Not an address")).toBeTruthy();
@@ -295,7 +303,7 @@ describe("Reader shortcuts", () => {
     await user.click(screen.getByRole("button", { name: /Find feed/ }));
     await screen.findByRole("list", { name: "1 feeds found" });
     expect(subscribe).not.toHaveBeenCalled();
-    expect(screen.getAllByRole("button", { name: /^Follow/ })).toHaveLength(2); // the card's, and the footer's
+    expect(screen.getAllByRole("button", { name: /^Follow/ })).toHaveLength(1); // a single result uses only the footer confirmation
     await user.click(screen.getByRole("button", { name: "Follow ↵" }));
     await waitFor(() => expect(subscribe).toHaveBeenCalled());
   });
@@ -303,7 +311,7 @@ describe("Reader shortcuts", () => {
   it("ignores the keys while typing in a field", async () => {
     const { user } = show();
     await screen.findByRole("heading", { name: "On owning your words" });
-    await user.click(screen.getByRole("button", { name: "Add feed" }));
+    await user.click(screen.getByRole("button", { name: "Add a feed" }));
     await user.type(await screen.findByLabelText("Feed address"), "jjk");
     expect(screen.getByRole("heading", { name: "On owning your words" })).toBeTruthy();
   });
@@ -326,7 +334,7 @@ describe("Reader quality of life", () => {
     const { b, user } = show();
     await screen.findByRole("heading", { name: "On owning your words" });
     const before = vi.spyOn(b, "markFeedsReadBefore");
-    await user.click(screen.getByRole("button", { name: "Mark read" }));
+    await user.click(screen.getByRole("button", { name: "Mark read…" }));
     await user.click(screen.getByRole("menuitem", { name: "Older than this post" }));
     expect(before).toHaveBeenCalledWith("", "", "2026-11-19T10:00:00.000Z");
     // Weeknotes (Nov 18) and Hugo (Nov 17) are older than the open post.
@@ -362,7 +370,7 @@ describe("Reader quality of life", () => {
   it("offers the next unread post at the end", async () => {
     show();
     await screen.findByRole("heading", { name: "On owning your words" });
-    expect(screen.getByRole("button", { name: /Next unread\s*Weeknotes 46/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Weeknotes 46" })).toBeTruthy();
   });
 
   it("lists the page's saved quotes and removes one", async () => {
@@ -401,10 +409,11 @@ describe("Reader quality of life", () => {
   it("sets a feed's options and saves filters in Manage", async () => {
     const { b, user } = show();
     await screen.findByRole("heading", { name: "On owning your words" });
-    await user.click(screen.getByRole("button", { name: "Manage" }));
-    const opts = screen.getByRole("group", { name: "Options for Field Notes" });
-    await user.click(within(opts).getByRole("checkbox", { name: "Pause" }));
+    await user.click(screen.getByRole("button", { name: "Manage feeds" }));
+    await user.click(screen.getByRole("button", { name: /Field Notes/ }));
+    await user.click(screen.getByRole("switch", { name: "Pause this feed" }));
     await waitFor(async () => expect((await b.listFeedSources())[0]!.options.paused).toBe(true));
+    await user.click(screen.getByRole("tab", { name: "Filters" }));
     const filters = screen.getByRole("region", { name: "Filters" });
     await user.type(
       within(filters).getByLabelText("Hide posts with these words"),
@@ -417,3 +426,128 @@ describe("Reader quality of life", () => {
     expect((await b.listFeedItems({})).map((i) => i.title)).toEqual(["On owning your words"]);
   });
 });
+
+describe("podcast reading", () => {
+  it("keeps an opened episode unread, seeks chapter links and marks listened at ninety percent", async () => {
+    class AudioStub extends EventTarget {
+      currentTime = 0;
+      duration = 100;
+      paused = true;
+      playbackRate = 1;
+      preload = "";
+      src = "";
+      play() {
+        this.paused = false;
+        this.dispatchEvent(new Event("play"));
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+        this.dispatchEvent(new Event("pause"));
+      }
+      load() {}
+      removeAttribute() {
+        this.src = "";
+      }
+    }
+    const audio = new AudioStub();
+    vi.stubGlobal(
+      "Audio",
+      class {
+        constructor() {
+          return audio;
+        }
+      },
+    );
+    try {
+      const { b, user } = show({
+        ...seed(false),
+        feeds: {
+          "https://show.test/rss": {
+            title: "The Show",
+            items: [
+              {
+                id: "episode",
+                published: "2026-11-20T10:00:00Z",
+                title: "Episode one",
+                url: "https://show.test/one",
+                content: "00:30 Main topic",
+                enclosure: {
+                  url: "https://show.test/one.mp3",
+                  type: "audio/mpeg",
+                  seconds: 100,
+                  bytes: 1000,
+                  image: "https://show.test/cover.jpg",
+                },
+              },
+            ],
+          },
+        },
+        subscriptions: [{ url: "https://show.test/rss" }],
+      });
+      // Standalone screens omit Frame, which owns the app-wide played-to-read bridge.
+      const undoPlayed = onPlayed((track) => {
+        void b
+          .markFeedItem(track.sourceId, track.itemId, true)
+          .then(() => window.dispatchEvent(new CustomEvent(FEED_READ, { detail: track })));
+      });
+      await screen.findByRole("heading", { name: "Episode one" });
+      expect((await b.listFeedSources())[0]!.unread).toBe(1);
+      expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+      await user.click(screen.getByRole("link", { name: "00:30" }));
+      expect(audio.currentTime).toBe(30);
+      act(() => {
+        audio.currentTime = 89;
+        audio.dispatchEvent(new Event("timeupdate"));
+      });
+      expect((await b.listFeedSources())[0]!.unread).toBe(1);
+      act(() => {
+        audio.currentTime = 90;
+        audio.dispatchEvent(new Event("timeupdate"));
+      });
+      await waitFor(async () => expect((await b.listFeedSources())[0]!.unread).toBe(0));
+      expect(screen.getByRole("button", { name: "Mark unread" })).toBeTruthy();
+      undoPlayed();
+    } finally {
+      act(() => stopTrack());
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+it.each([
+  { title: "", author: "Maya", expected: "Maya", short: true },
+  { title: "", author: "", expected: "Short notes", short: true },
+  { title: "A title", author: "Maya", expected: "A title", short: false },
+])(
+  "names post rows and article headings using $expected",
+  async ({ title, author, expected, short }) => {
+    show({
+      ...seed(false),
+      feeds: {
+        "https://short.test/rss": {
+          title: "Short notes",
+          items: [
+            {
+              id: "short",
+              published: "2026-11-20T10:00:00Z",
+              title,
+              author,
+              content: "A little update.",
+              url: "https://short.test/a",
+            },
+          ],
+        },
+      },
+      subscriptions: [{ url: "https://short.test/rss" }],
+    });
+    const heading = await screen.findByRole("heading", { name: expected });
+    expect(heading.classList.contains("rd-short")).toBe(short);
+    expect(
+      within(screen.getByRole("list", { name: "Posts" })).getByText(expected, {
+        selector: ".rd-t",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("A little update.")).toBeTruthy();
+  },
+);

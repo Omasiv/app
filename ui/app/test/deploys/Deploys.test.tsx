@@ -36,6 +36,15 @@ test("lists builds and shows a build log when one is opened", async () => {
   );
   expect(screen.getByText(/Line 2: Error: build failed/)).toBeTruthy(); // the summary above the log
   expect(screen.getByRole("button", { name: "Jump to error" })).toBeTruthy();
+  const wrap = screen.getByRole("button", { name: /Wrap lines.*On/ });
+  expect(wrap.getAttribute("aria-pressed")).toBe("true");
+  const log = screen.getByLabelText(/^Build log for abc1234/);
+  expect(log.classList.contains("lg-nowrap")).toBe(false);
+  await userEvent.click(wrap);
+  expect(screen.getByRole("button", { name: /Wrap lines.*Off/ }).getAttribute("aria-pressed")).toBe(
+    "false",
+  );
+  expect(log.classList.contains("lg-nowrap")).toBe(true);
 });
 
 test("a log that fails to load can be loaded again, and the build is unaffected", async () => {

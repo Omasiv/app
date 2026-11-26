@@ -123,7 +123,7 @@ describe("Drafts", () => {
     const items = within(await screen.findByRole("list", { name: /drafts/i })).getAllByRole(
       "listitem",
     );
-    expect(within(items[0]).getByText("Not synced yet")).toBeTruthy();
+    expect(within(items[0]).getByText(/Not synced yet/)).toBeTruthy();
     expect(within(items[1]).getByText(/Can't sync: changed on another device/)).toBeTruthy();
     expect(within(items[2]).queryByText(/synced yet|Can't sync/)).toBeNull();
   });
@@ -133,12 +133,12 @@ describe("Drafts", () => {
     const e = await b.getEntry("site1", { collection: "posts", path: "content/posts/hello.md" });
     await b.saveDraft("site1", { ref: e.ref, base: e.base, fields: { title: "Edited" } });
     const first = render(<Drafts bridge={b} siteId="site1" onOpen={() => {}} />);
-    expect(await screen.findByText("Not synced yet")).toBeTruthy();
+    expect(await screen.findByText(/Not synced yet/)).toBeTruthy();
     first.unmount();
     await b.sync("site1");
     render(<Drafts bridge={b} siteId="site1" onOpen={() => {}} />);
     expect((await screen.findAllByRole("listitem")).length).toBeGreaterThan(0);
-    expect(screen.queryByText("Not synced yet")).toBeNull();
+    expect(screen.queryByText(/Not synced yet/)).toBeNull();
   });
 
   it("an issue in the review's fix-first list opens that entry", async () => {
