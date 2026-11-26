@@ -1,4 +1,6 @@
-# Prompt for Claude Design: the Add site flow
+# Historical design prompt: the Add Site flow
+
+_This prompt records an earlier Add Site design exercise. Its instructions describe the target at that time; use the current app and `AGENTS.md` for present behavior._
 
 Paste everything below the line into the "Pressroom app UI" canvas.
 

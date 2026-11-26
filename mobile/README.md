@@ -1,3 +1,3 @@
 # mobile
 
-Placeholder. The plan is in `docs/design/mobile-plan.md`; no code until the scope and open questions there are agreed. The Expo (React Native) app will reuse `ui/*` and reach `core` through a gomobile-built native module. Until then, `tools/gomobile-smoke` keeps `core` buildable for mobile.
+Mobile implementation is parked. The proposal and its open questions are in `docs/design/mobile-plan.md`; do not add mobile code until the scope is agreed. The current plan uses Expo and a gomobile-built native module to reuse `ui/*` and `core`. `tools/gomobile-smoke` keeps the core buildable for that option.

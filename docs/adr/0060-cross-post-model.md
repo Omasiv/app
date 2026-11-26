@@ -1,6 +1,6 @@
-# 0060: Cross-post model, phase 1
+# 0060: Cross-post model
 
-- Status: accepted (2026-11-22); phase 1 built. Phase 2 (Outbox, bulk) not started.
+- Status: accepted (2026-11-22); phases 1 and 2 built (Outbox, bulk and Catch up are in ADR 0061).
 - Builds on ADR 0056, 0057, 0058, 0059.
 - Spec: `docs/superpowers/specs/2026-11-22-crosspost-redesign-phase1-design.md`. Visual source: the Design canvas boards `XC_*`.
 

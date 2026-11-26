@@ -32,7 +32,7 @@ Feeds put the real content of a post outside the text field we read: a podcast e
 
 ## Deferred
 
-- Skip silence, a sleep timer (planned, not started).
+- Skip silence and a sleep timer are deferred; neither is part of the current player.
 - Downloading episodes for offline: needs a place to keep files and a size policy.
 - Podcasting 2.0 chapters and transcripts; an in-page YouTube player.
 - Reddit and other Atom link aggregators (Reddit blocks automated requests; its `[link]`/`[comments]` anchors are not read).

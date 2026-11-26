@@ -1,6 +1,6 @@
 # 0036: Site overview snapshots and clone progress
 
-- Status: accepted (2026-11-19)
+- Status: accepted (2026-11-19); built.
 
 ## Context
 
@@ -12,7 +12,7 @@ M6 item 12 adds a site overview with local draft and conflict counts, cached hea
 - Add a persistent clone job API with start, poll and cancel methods. This supports app restart and retry but introduces a job store and lifecycle beyond the current one-shot AddSite contract.
 - Add an optional request-scoped progress callback to AddSite and relay snapshots through desktop events. This keeps the core OS-independent, reports actual lifecycle phases and has no persistent jobs. Use this approach.
 
-## Proposed decision
+## Decision
 
 ### Overview snapshot
 
@@ -30,7 +30,7 @@ M6 item 12 adds a site overview with local draft and conflict counts, cached hea
 
 ### Components
 
-Build `StatTile` and `OverviewCard` as reusable components with loading, unknown, stale and failed states. Display snapshot time and revision context. Clone progress supports indeterminate status and terminal failure. Components take refresh and navigation callbacks; Home and onboarding wiring follow in the later integration phase.
+`StatTile` and `OverviewCard` provide loading, unknown, stale and failed states and display snapshot time and revision context. Clone progress supports indeterminate status and terminal failure. Home and onboarding use the components for refresh and navigation.
 
 ## Verification
 

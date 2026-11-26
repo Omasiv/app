@@ -1,6 +1,6 @@
 # 0032: Local-first saves; publishing is the one immediate git operation
 
-- Status: accepted (2026-11-19, reworked after review: "making changes only commits locally, syncing happens in the background, so we keep git API calls to a minimum")
+- Status: accepted (2026-11-19, reworked after review); built.
 
 ## Context
 
@@ -28,7 +28,7 @@ Build list item 2 (`docs/plan.md` section 11) asked for an offline queue. Today 
 
 ### What the user sees
 
-`ListQueue(siteID)` is derived, not stored: one row per draft that is ahead ("Saved on this device, not synced yet"), per publish request ("Waiting to publish"), and per blocked item with its reason ("failed once" included), each with Retry and Discard (`RetryQueued`, `DiscardQueued`; discarding a draft's local work resets it to the remote tip). `QueueCount(siteID)` is its length. Both are polled like the external link check. Components: `QueueList`, `QueueRow`, `QueueCount`; wiring them into the shell is the later integration phase.
+`ListQueue(siteID)` is derived, not stored: one row per draft that is ahead ("Saved on this device, not synced yet"), per publish request ("Waiting to publish"), and per blocked item with its reason ("failed once" included), each with Retry and Discard (`RetryQueued`, `DiscardQueued`; discarding a draft's local work resets it to the remote tip). `QueueCount(siteID)` is its length. `QueueList`, `QueueRow` and `QueueCount` are wired into the Sync settings screen.
 
 ### Error classes
 
@@ -44,12 +44,12 @@ A new `ErrOffline` is returned when a network call fails for the network (dial, 
 
 - `core/gitsync/gitsync_local.go`: local tips (`refs/pressroom/local/…`) and the remote tip they were built on (`refs/pressroom/synced/…`); `SaveDraft` is local; `PushDrafts` is one fetch plus one atomic fast-forward push for every draft that is ahead (none when nothing is pending); `DraftInfo.Pending/Remote/Blocked`; `ResetDraft`, `KeepMine`. `Publish` builds from the local tip and deletes the host branch only if it has one; `DiscardDraft` of a never-pushed draft needs no network.
 - `core/api`: `Sync` runs waiting publish requests, then `PushDrafts` (or a plain fetch); `SyncResult.Published/Pushed/Blocked`. `ErrOffline` (tag `[offline]`) from every host call. `Publish` offline returns `Queued` and stores a request in `<dataDir>/pending/<siteID>.json`; a request runs the draft check first and is `blocked` rather than pushed if it finds anything, or if the draft changed since it was asked for. `ListQueue`, `QueueCount`, `DiscardQueued`, `RetryQueued`, `ResolveDraft("mine"|"theirs")`. `DraftSummary.Pending/Blocked`.
-- **Setting (decided 2026-11-19):** `SetSaveHistory(site, "each"|"squash")`, per site on this device, `SiteSummary.saveHistory`, default `each`. `each` keeps every save as a commit (the fast-forward above). `squash` makes unsynced saves replace each other, so a sync sends one commit per draft; saves already synced are never rewritten. The Settings screen for it (item 20, "Sync and offline") is the later integration phase.
+- **Setting (decided 2026-11-19):** `SetSaveHistory(site, "each"|"squash")`, per site on this device, `SiteSummary.saveHistory`, default `each`. `each` keeps every save as a commit (the fast-forward above). `squash` makes unsynced saves replace each other, so a sync sends one commit per draft; saves already synced are never rewritten. Sync settings lets the user choose either mode per site.
 - `ui/app/src/sync/`: `QueueList`, `QueueRow` (Retry; Keep mine / Use theirs for a save blocked by another device; Discard asks before throwing saves away), `QueueCount`.
 - **Sync cadence (2026-11-19)** is the shell's choice, in `ui/app/src/sync/`: `cadence.ts` (presets), `useBackgroundSync` (`notifySaved`), Settings > Sync. Four presets, kept per device: **Frequent** (saves go 10 s after the last one; check every 2 min), **Balanced** (30 s; 5 min; the default), **Relaxed** (2 min; 15 min), **Manual only** (nothing on its own after the first sync when the app opens). A save starts or restarts the quiet period. Pending saves go out at once when the window loses focus, is hidden or closes (`blur`, `visibilitychange`, `pagehide`). The timer, focus and coming-online checks never run more often than 15 s apart, and wait while a save or publish is in flight or the page is hidden. A failed sync keeps the saves pending for the next trigger. Settings > Sync also chooses, per site, "Keep every save" or "One commit per sync".
 - **What works offline and what needs a connection (2026-11-19).** Works, because it is a save to a draft: editing, Save draft, new entries, rename, duplicate, delete (each a draft), pasted images and image fields for a repository media target, single files, link fixes, the draft check, opening and listing. Waits: Publish (the review says "Publish when online" and shows "Waiting for a connection"; the drafts list, the publish-many dialog and single-file publish say the same), and the sync itself. Needs a connection, shown with the reason (a note, a disabled button, or "You're offline. X needs a connection." for a failure that slipped through): Save & publish straight to the site, discarding a draft that is on the host, history and restore, the deploy status (it keeps polling and recovers), choosing a version in a conflict, saving Settings (collections, feed, SEO, atproto), the external link check, Recheck of an external link and Wayback copies, Bluesky and atproto retries, saving a Library link, adding a site, and an image upload to object storage (`AddMedia` returns `ErrOffline` when the storage cannot be reached). The shared pieces are `explain()` and `OfflineNote` in `ui/app/src/sync/`. The Drafts list marks drafts that are "Not synced yet" or "Can't sync: <reason>".
 - The entry screen no longer disables Save draft offline; its offline banner says saves are kept on this device.
-- Not done: queueing media uploads, renames, duplicates and restores (they stay online); the sync cadence (quiet period, blur, quit, `useOnline`) in `useBackgroundSync`, which is screen wiring.
+- Not done: queueing media uploads, renames, duplicates and restores (they stay online).
 
 ## Left out
 

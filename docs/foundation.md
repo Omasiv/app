@@ -1,6 +1,6 @@
 # Foundation
 
-_2026-11-21. One page that says what this product is, why it exists, who it is for, how it works and where it goes. It consolidates [plan.md](plan.md), [design/product-and-market.md](design/product-and-market.md), [design/mobile-plan.md](design/mobile-plan.md) and the ADRs. Where they disagree, the code and the newest ADR win. `pressroom` is a codename; the name is still open._
+_Updated 2026-11-26. Product and architecture snapshot. See the [documentation index](README.md) for current and historical documents. The code determines behavior; accepted ADRs record architecture decisions. `pressroom` remains a codename._
 
 ---
 
@@ -14,9 +14,9 @@ Around that editor, the app grows into a **personal publishing hub**, with the u
 |---|---|
 | **Writing** | Schema-driven entry forms, a Markdown editor with live preview from the site's own generator, drafts, history, media library and image editor |
 | **Publishing** | Squash-publish, deploy status on any host, link checking, health checks, SEO, feeds |
-| **Cross-posting** | Bluesky and Standard.site, the fediverse (Mastodon API), Micropub, dev.to; one model, reviewed before anything is sent, a durable paced Outbox |
-| **Library** | Saved links and copies, kept in the user's own repository |
-| **Reader** | Subscriptions and an article view, also in the user's own repository; reactions on Bluesky and Standard.site posts |
+| **Cross-posting** | Bluesky and Standard.site, the fediverse (Mastodon API), Micropub, dev.to; per-collection rules and a durable, paced Outbox |
+| **Library** | Saved links and copies, local-first with an optional attached repository |
+| **Reader** | Feed subscriptions and read state, local-first with an optional repository; reactions on Bluesky and Standard.site posts |
 
 Today it is a macOS and Linux desktop app (Wails v3). A mobile app (Expo) follows.
 
@@ -87,18 +87,16 @@ One model for every destination: a rule (Never / Ask me / Always) and one status
 - Every frontmatter change has a golden test. Every decision that changes architecture has an ADR.
 - **Licence:** AGPL-3.0-or-later. Dependencies must be compatible.
 
-## 5. State today (2026-11-21)
+## 5. State today (2026-11-26)
 
-Built (see `AGENTS.md` section 7 and the ADRs for detail): git sync, hosts and sign-in (GitHub, GitLab, tokens), content editing, drafts and publish, media and the image editor, identities and object storage, atproto, Collections and Feed and SEO editors, history and deploy status, Library, Reader and Explore, fediverse, Micropub, dev.to, the cross-post model and Outbox, bulk actions, link checking and health.
+M0–M5 are complete. M6 includes the Library and Reader, Explore and reactions, local checkout sites, podcast playback, link checking and health, deploy integrations, cross-post destinations and Outbox, and the current flat UI system. ADRs 0065 and 0066 record live-canvas image editing and pattern-driven entry filenames. See `AGENTS.md` section 7 and the ADRs for the feature inventory.
 
-**Not yet true**
+**Release and validation still ahead**
 
-- Little of the UI has been exercised in the running app by real users. Most of what is verified is tests against the fake bridge.
-- The fediverse, Micropub, dev.to and Outbox flows have not been run against real servers.
-- The queue only sends while the app is open.
-- There is no release pipeline, signing, notarisation or auto-update; the app version is `0.0.1`.
-- The product has no name.
-- Windows is untested; mobile is a plan only.
+- The fediverse, Micropub, dev.to and Outbox flows still need real-service validation.
+- The Outbox sends while the app is open and resumes its queue on launch.
+- Release signing, notarisation and auto-update remain future work.
+- The product name remains open. Windows and mobile builds have not shipped; mobile remains a proposal.
 
 ## 6. Future
 

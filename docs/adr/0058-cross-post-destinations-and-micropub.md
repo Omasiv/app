@@ -27,4 +27,4 @@ IndieAuth, media upload, editing or deleting a post, `syndicate-to`.
 - API: `ListMicropub`, `AddMicropub`, `RemoveMicropub`, `Get/Save/DisableMicropubSettings`, `PreviewMicropubPost`, `PostEntryToMicropub`; `SiteSummary.MicropubEndpoint`; `PostTemplateInput.Kind` accepts `micropub`, and `PostTemplatePreview.Limit` is 0 for no limit. Bindings, bridge, adapter and fake bridge updated.
 - UI: a Micropub row in Settings > Open web (same card panel, plus title and tags options), a Micropub page in Settings > Services, a Micropub post dialog, and Micropub in the Cross-post list and Publish notices.
 - Tests: `core/micropub`, `core/internal/fakemicropub`, `core/schema/micropub_test.go`, `core/api/micropub_test.go`, `ui/app/test/settings/Micropub.test.tsx`.
-- Not done from the plan: a UI descriptor table (`destinations.ts`). The dialog and rows still branch on the destination id; a fourth destination should introduce it.
+- The UI descriptor table lives in `ui/app/src/crosspost/destinations.tsx`. Each destination adds one descriptor, which supplies its label, settings and status presentation.

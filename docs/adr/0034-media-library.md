@@ -1,6 +1,6 @@
 # 0034: Media library
 
-- Status: accepted (2026-11-19)
+- Status: accepted (2026-11-19); built.
 
 ## Context
 
@@ -11,7 +11,7 @@ M6 item 14 adds a site-level inventory and reusable media components. The image 
 - **Reference inventory.** Derive the library from content references. This works with the local clone and existing S3 permissions, but misses assets uploaded or committed before an entry references them.
 - **Storage inventory with a reference scan.** Enumerate local Git trees and configured S3 prefixes, then attach usage from content. This finds unreferenced uploads and needs S3 list permission for complete S3 results. Use this approach and fall back to references when listing is unavailable.
 
-## Proposed decision
+## Decision
 
 ### Inventory
 
@@ -33,9 +33,9 @@ Scan Markdown and supported HTML references using the existing extractor and res
 
 ### Components and scope
 
-Build `MediaGrid`, `MediaDetail`, `AltTextEditor` and `FocalPointPicker` as reusable components. The selector returns an asset identity and a usable reference for the destination entry. Draft-only assets are selectable only when available to that entry's draft, so the picker cannot create a dependency on a separate unpublished draft. The image fix and screen wiring are follow-on work.
+`MediaGrid`, `MediaDetail`, `AltTextEditor` and `FocalPointPicker` provide the library and picker UI. The selector returns an asset identity and a usable reference for the destination entry. Draft-only assets are selectable only when available to that entry's draft, so the picker cannot create a dependency on a separate unpublished draft. The image repair flow and screen wiring are built.
 
-The first slice covers browsing video and files alongside images. The existing image upload API stays in place. New video and attachment upload, LFS transfers, object deletion, and automatic generator changes are outside this decision.
+The library covers browsing video and files alongside images. The existing image upload API stays in place. New video and attachment upload, LFS transfers, object deletion, and automatic generator changes remain outside this decision.
 
 ## Verification
 

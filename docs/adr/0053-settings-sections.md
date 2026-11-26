@@ -13,7 +13,7 @@ Tabs by what they are about (`ui/app/src/settings/settingsTabs.ts`):
 
 Principle: credentials and connections that belong to the person are accounts; choices about one site are site settings, and a site binds to an account the way object storage already worked. `/settings/site` is now `/settings/general`; new addresses: `deploy`, `publishing`, `services`, `preferences`; `identities`, `reader`, `storage`, `atproto`, `deploy-hosts`, `keyboard`, `appearance` and `sync` are gone (merged into `git`, `library`, `services`, `preferences`). `GetDeployHost("")` lists hosts without a site, for the account page. Components: `DeployHostAccounts`, `DeployHost` (link only), `LiveAddress`, `BuildMarkerCard` (`DeployCheck.tsx`), `SaveHistory`, `MediaBindings`.
 
-## Not done
+## Data storage
 No data moved: all settings keep their storage (device-local or `pressroom.yml`), only where they are shown changed.
 
 ## Services accounts (2026-11-21)

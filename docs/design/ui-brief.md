@@ -1,6 +1,6 @@
-# UI brief (for the redesign)
+# Historical UI brief (initial redesign)
 
-A brief for designing the app's whole interface before it is built. The current UI is functional only; this redesign replaces it.
+_Design brief from the initial interface redesign. Its feature inventory and visual language predate the current UI. See `AGENTS.md` for current UI conventions and [the docs index](../README.md) for authoritative sources._
 
 ## What the app is
 

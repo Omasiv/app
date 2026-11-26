@@ -1,4 +1,6 @@
-# Git-backed Markdown CMS apps: Technical Feasibility
+# Technical feasibility research (historical snapshot)
+
+_Research and spike findings from 2026-11-11 to 2026-11-13. Tool versions and implementation status may have changed; use the code and accepted ADRs for current behavior._
 
 _2026-11-11. Companion to [static-site-cms-apps-feasibility.md](product-and-market.md) (market + product). This doc assumes Sid's decisions: desktop (Go + Wails) and mobile (Expo) ship together, git itself is the sync layer with drafts on branches, multiple git hosts, own config format plus `.pages.yml`/Decap. Brand name TBD, so `<brand>` below; the spike used `drafts/` as the branch prefix._
 

@@ -1,6 +1,6 @@
-# Desktop v0: Repo Plan
+# Original desktop v0 repository plan
 
-_2026-11-13. Builds on [static-site-cms-apps-feasibility.md](design/product-and-market.md) and [static-site-cms-apps-technical.md](design/technical-feasibility.md)._
+_Original planning snapshot, started 2026-11-13 and extended through 2026-11-21. The milestone table, API sketch, open questions and backlog record earlier plans; several are now implemented or superseded. For current product status, read [the foundation](foundation.md), [the ADR index](README.md#architecture-decisions), and `AGENTS.md` section 7._
 
 **Codename: `pressroom` (temporary).** It appears only in the repo name, Go module path, config filename, branch prefix and app ID. Once the real name is picked, it's one find-and-replace plus renaming `pressroom.yml`. Nothing user-facing ships before then.
 
@@ -50,7 +50,7 @@ pressroom/
 
 ## 1a. Verified: Wails fits this layout (tested 2026-11-13)
 
-Scaffolded with the Wails CLI (**v3.1.0**, current release) inside the monorepo and built on Linux (GTK4 + WebKitGTK 6.0). Code kept at [this repository](this repository).
+Scaffolded with the Wails CLI (**v3.1.0**) inside the monorepo and built on Linux (GTK4 + WebKitGTK 6.0).
 
 | Check | Result |
 |---|---|

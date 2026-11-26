@@ -1,6 +1,6 @@
 # 0031: Live preview by running the site's own generator
 
-- Status: accepted (2026-11-19)
+- Status: accepted (2026-11-19); built.
 
 ## Context
 
@@ -37,7 +37,7 @@ Constraints that shape it: core has no OS-specific code (hard rule 1) and no che
 - **States.** `unavailable` (no runner, or unknown generator), `missing` (a list of needs with hints), `starting`, `ready` (URL), `failed` (the log tail); `ready` and `failed` also carry the `limits`. `PreviewStatus(siteID)` is polled like the external link check; `StartPreview(siteID)`, `StopPreview(siteID)` and `UpdatePreview(siteID, ref, text)` are the actions. One preview per site; starting a second site's preview stops none. Leaving the entry does not stop it; closing the site, quitting or sleeping does.
 - **The CTA.** `missing` shows what is needed, a button that copies the install command, one that opens the install page, and "Check again". It does not run the command.
 - **Safety.** Bound to 127.0.0.1 only, a free port chosen per run; the shell kills the process tree when the app exits. The workspace holds a copy of the site (private repositories included) in the data folder, no more exposed than the clone.
-- **Components.** `PreviewFrame` (the page in a frame, with reload and open in browser), `PreviewMissing` (what is missing and the actions) and `PreviewLimits` (what the workspace lacks, with "Get the complete site"), presentational, in the editor's feature folder. Wiring them into the entry screen is the later integration phase.
+- **Components.** `LivePreview` presents every state in the editor, using `PreviewFrame`, `PreviewMissing` and `PreviewLimits` for the page, missing dependencies and incomplete workspaces.
 
 ## As built
 

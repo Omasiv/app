@@ -1,12 +1,12 @@
 # pressroom (codename)
 
-A git-backed Markdown CMS for static sites, as native-feeling **desktop** (first) and **mobile** (later) apps. Point it at a repo on GitHub, GitLab, Bitbucket or any git host and edit your Hugo / Jekyll / Astro / 11ty content with proper fields, drafts on branches and one-click publish. No server: the app talks git directly.
+A git-backed Markdown CMS for static sites, as native **desktop** (first) and **mobile** (later) apps. Point it at a repo on GitHub, GitLab, Bitbucket or any git host and edit Hugo, Jekyll, Astro, Eleventy or Zola content with proper fields, drafts on branches and one-click publish. No server: the app talks git directly.
 
 > `pressroom` is a temporary codename. The product name will replace it (module paths, config filename, app ID).
 
 ## Status
 
-Pre-alpha. Milestone **M0** (skeleton + CI). See [docs/plan.md](docs/plan.md).
+Pre-alpha. M0–M5 are complete; M6 product work is in progress. See [the current project overview](docs/foundation.md), [the docs index](docs/README.md), and [the original repository plan](docs/plan.md).
 
 ## Layout
 
@@ -18,7 +18,7 @@ Pre-alpha. Milestone **M0** (skeleton + CI). See [docs/plan.md](docs/plan.md).
 | `spec/` | `pressroom.yml` JSON Schema and sample sites used as test fixtures |
 | `mobile/` | Placeholder (Expo, after desktop v0) |
 | `tools/gomobile-smoke/` | Tiny gomobile target that keeps `core` mobile-safe |
-| `docs/` | Plan, design docs, ADRs, spike code |
+| `docs/` | Current overview, architecture decisions, design history, and implementation plans |
 
 ## Requirements
 

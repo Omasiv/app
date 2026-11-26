@@ -1,4 +1,6 @@
-# Native Git-based CMS apps (Pages CMS-style): Feasibility Brainstorm
+# Historical product and market research
+
+_Research snapshot from 2026-11-11. Competitor details and recommendations reflect that date; see [the current product overview](../foundation.md) and accepted ADRs for today's direction._
 
 _Started 2026-11-11. Brainstorm only, nothing built. Working name below is just "the app". **Revised the same day after Sid's decisions (section 0), which override the original recommendations in sections 1 and 5f.**_
 
