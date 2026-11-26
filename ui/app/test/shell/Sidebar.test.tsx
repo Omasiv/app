@@ -174,15 +174,15 @@ test("collapsed: hovering an icon shows its name beside it at once", async () =>
   expect(document.querySelector(".pr-tip")).toBeNull();
 });
 
-test("collapsed: the toggle landing under a still pointer shows no name", () => {
+test("collapsed: an icon landing under a still pointer shows no name", () => {
   show({ collapsed: true });
   // Collapsing moves the icons under the pointer: the browser sends mouseover with no movement.
-  fireEvent.mouseOver(screen.getByRole("button", { name: "Show sidebar" }));
+  fireEvent.mouseOver(screen.getByRole("button", { name: /^Posts/ }));
   expect(document.querySelector(".pr-tip")).toBeNull();
   // Once the pointer really moves, names show again.
-  fireEvent.mouseMove(screen.getByRole("button", { name: "Show sidebar" }));
-  fireEvent.mouseOver(screen.getByRole("button", { name: "Show sidebar" }));
-  expect(document.querySelector(".pr-tip")?.textContent).toMatch(/Show sidebar/);
+  fireEvent.mouseMove(screen.getByRole("button", { name: /^Posts/ }));
+  fireEvent.mouseOver(screen.getByRole("button", { name: /^Posts/ }));
+  expect(document.querySelector(".pr-tip")?.textContent).toMatch(/^Posts/);
 });
 
 test("on the Library the sidebar lists its filters, and picking one asks for that list", async () => {
@@ -217,6 +217,7 @@ test("on the Reader the sidebar names where the subscriptions are kept", () => {
       folder: "",
       unread: 2,
       lastFetch: "",
+      options: { paused: false },
       error: "",
       errorStatus: 0,
     },
