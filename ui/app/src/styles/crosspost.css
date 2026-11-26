@@ -256,7 +256,7 @@
 .pp-field > legend {
   margin-bottom: 6px;
 }
-.pp-field textarea {
+.pp-field:not(.pp-compose) textarea {
   width: 100%;
   box-sizing: border-box;
   resize: vertical;

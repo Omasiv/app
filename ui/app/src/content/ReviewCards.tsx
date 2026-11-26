@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "@tamagui/core";
-import { Badge } from "@pressroom/components";
+import { Badge, Button, Divider } from "@pressroom/components";
 import type { FieldDiff, LineOp } from "./review";
 import type { ChangeView } from "./review/change";
 
@@ -43,19 +43,14 @@ export function ChangeCard({
   const [open, setOpen] = useState(initial);
   const k = KIND[kind];
   return (
-    <View
-      data-file={path}
-      borderWidth={1}
-      borderColor="$hair"
-      borderRadius="panel"
-      overflow="hidden"
-    >
-      <View flexDirection="row" alignItems="center" gap="2" padding="2.5" flexWrap="wrap">
+    <View data-file={path}>
+      <Divider />
+      <View flexDirection="row" alignItems="center" gap="2" paddingVertical="2.5" flexWrap="wrap">
         <Badge state={k.state}>{k.label}</Badge>
         <Text fontFamily="body" fontSize={13} fontWeight="600" color="$text">
           {title}
         </Text>
-        <Text fontFamily="mono" fontSize={11} color="$muted">
+        <Text fontFamily="mono" fontSize={11} color="$muted" style={{ overflowWrap: "anywhere" }}>
           {path}
         </Text>
         {summary && (
@@ -64,25 +59,19 @@ export function ChangeCard({
           </View>
         )}
         {children != null && (
-          <View
-            render={
-              <button
-                type="button"
-                aria-expanded={open}
-                aria-label={`${open ? "Hide" : "Show"} changes to ${title}`}
-              />
-            }
+          <Button
+            variant="link"
+            size="small"
+            aria-expanded={open}
+            aria-label={`${open ? "Hide" : "Show"} changes to ${title}`}
             onPress={() => setOpen(!open)}
-            cursor="pointer"
           >
-            <Text fontFamily="body" fontSize={11} color="$accent">
-              {open ? "Hide" : "Show"}
-            </Text>
-          </View>
+            {open ? "Hide" : "Show"}
+          </Button>
         )}
       </View>
       {children != null && open && (
-        <View borderTopWidth={1} borderTopColor="$line" padding="2.5" gap="2">
+        <View paddingBottom="2.5" gap="2">
           {children}
         </View>
       )}

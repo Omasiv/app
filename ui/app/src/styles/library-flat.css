@@ -30,7 +30,6 @@
   gap: 8px;
   align-items: center;
 }
-.lib-save .lib-note,
 .lib-save .lib-url {
   flex: none;
 }

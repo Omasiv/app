@@ -1,4 +1,4 @@
-import { Button, Notice } from "@pressroom/components";
+import { Button, Notice, RowButton, TextField } from "@pressroom/components";
 import { useEffect, useMemo, useState } from "react";
 import { errorText, type Account, type Bridge, type RepositoryList } from "@pressroom/bridge";
 import { SkelRows } from "../loading";
@@ -92,18 +92,14 @@ export function RepositoryPicker({
     <div className="lib-picker">
       {error && <Notice kind="error">{error}</Notice>}
       {picked ? (
-        <div className="lib-setup-card">
-          <p>
-            <strong>{picked.label}</strong>
-          </p>
-          <label className="pr-field">
-            <span>Branch</span>
-            <input
-              value={picked.branch}
-              onChange={(e) => setPicked({ ...picked, branch: e.target.value })}
-              spellCheck={false}
-            />
-          </label>
+        <>
+          <strong className="lib-picked-repo">{picked.label}</strong>
+          <TextField
+            label="Branch"
+            value={picked.branch}
+            onChange={(branch) => setPicked({ ...picked, branch })}
+            input={{ spellCheck: false }}
+          />
           <div className="lib-row-btns">
             <Button disabled={busy} onPress={() => setPicked(null)}>
               Back
@@ -112,36 +108,39 @@ export function RepositoryPicker({
               {busy ? busyLabel : confirmLabel}
             </Button>
           </div>
-        </div>
+        </>
       ) : (
         <>
           {github && (
             <>
-              <label className="pr-field">
-                <span>Filter repositories</span>
-                <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} />
-              </label>
-              {!repos && !error && <SkelRows n={4} tile label="Loading repositories" />}
-              <ul className="lib-repos" aria-label="Repositories">
-                {shown.map((r) => (
-                  <li key={r.fullName}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPicked({
-                          label: r.fullName,
-                          url: r.cloneUrl,
-                          branch: r.defaultBranch || "main",
-                          accountId: github.id,
-                        })
-                      }
-                    >
-                      <span>{r.fullName}</span>
-                      {r.private && <span className="lib-badge lib-b-none">Private</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <TextField
+                label="Filter repositories"
+                type="search"
+                value={filter}
+                onChange={setFilter}
+              />
+              {!repos && !error && <SkelRows n={4} label="Loading repositories" />}
+              {shown.length > 0 && (
+                <ul className="lib-repos" aria-label="Repositories">
+                  {shown.map((r) => (
+                    <li key={r.fullName}>
+                      <RowButton
+                        onPress={() =>
+                          setPicked({
+                            label: r.fullName,
+                            url: r.cloneUrl,
+                            branch: r.defaultBranch || "main",
+                            accountId: github.id,
+                          })
+                        }
+                      >
+                        <span className="lib-repo-name">{r.fullName}</span>
+                        {r.private && <span className="lib-badge lib-b-none">Private</span>}
+                      </RowButton>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {repos && shown.length === 0 && (
                 <p className="pr-muted">
                   No repository you can push to matches. Install the app on one, or create a new
@@ -173,15 +172,13 @@ export function RepositoryPicker({
               </p>
             </>
           )}
-          <label className="pr-field">
-            <span>Or a repository URL</span>
-            <input
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://github.com/you/library.git"
-              spellCheck={false}
-            />
-          </label>
+          <TextField
+            label={github ? "Or a repository URL" : "Repository URL"}
+            value={url}
+            onChange={setUrl}
+            placeholder="https://github.com/you/library.git"
+            input={{ spellCheck: false, inputMode: "url" }}
+          />
           <div className="lib-row-btns">
             {onCancel && <Button onPress={onCancel}>Cancel</Button>}
             <Button

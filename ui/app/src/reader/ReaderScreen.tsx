@@ -918,7 +918,7 @@ export function ReaderScreen({
         </section>
       ) : (
         <div className={`rd-panes${reading ? " rd-reading" : ""}`}>
-          <section className="ctl-panel rd-plist" aria-label="Posts" hidden={reading}>
+          <section className="rd-plist" aria-label="Posts" hidden={reading}>
             <div className="rd-lh">
               <label className="rd-search">
                 <Icon name="search" />
@@ -1058,7 +1058,7 @@ export function ReaderScreen({
             )}
           </section>
           <article
-            className={`ctl-panel rd-art${showQuotes ? " quotes" : ""}`}
+            className={`rd-art${showQuotes ? " quotes" : ""}`}
             aria-label="Article"
             style={
               {

@@ -1,4 +1,4 @@
-import { Button, Dialog, Notice, Segmented } from "@pressroom/components";
+import { Button, Dialog, Notice, Segmented, TextArea } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import {
   errorText,
@@ -82,18 +82,30 @@ export function BlueskyDialog({
       title="Post to Bluesky"
       description="Made from the collection's post text. Edit it here for this post only."
       width={520}
+      actions={
+        preview ? (
+          <>
+            <Button disabled={busy} onPress={onCancel}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onPress={() => void post()}
+              disabled={busy || n === 0 || n > limit}
+            >
+              <Busy busy={busy} busyLabel="Posting…" label="Post" />
+            </Button>
+          </>
+        ) : error ? (
+          <Button onPress={onCancel}>Close</Button>
+        ) : undefined
+      }
     >
       {error && <Notice kind="error">{error}</Notice>}
       {preview ? (
         <>
-          <div className="pp-field">
-            <label htmlFor="pr-bsky-text">Post text</label>
-            <textarea
-              id="pr-bsky-text"
-              rows={5}
-              value={text}
-              onChange={(ev) => setText(ev.target.value)}
-            />
+          <div className="pp-field pp-compose">
+            <TextArea label="Post text" rows={5} value={text} onChange={setText} />
             <div className="pp-count">
               {tail && <span className="pp-tail">+ link at the end</span>}
               <span className={n > limit ? "over" : ""} aria-live="polite">
@@ -143,27 +155,11 @@ export function BlueskyDialog({
               <p className="pp-hint">Just the text. The post won&apos;t link to the entry.</p>
             )}
           </fieldset>
-          <footer className="pp-foot">
-            <span className="pp-hint">A post can&apos;t be edited later.</span>
-            <Button disabled={busy} onPress={onCancel}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              onPress={() => void post()}
-              disabled={!!busy || n === 0 || n > limit}
-            >
-              <Busy busy={!!busy} busyLabel="Posting…" label="Post" />
-            </Button>
-          </footer>
+          <p className="pp-hint">A post can&apos;t be edited later.</p>
         </>
       ) : !error ? (
         <SkelForm n={2} />
-      ) : (
-        <footer className="pp-foot">
-          <Button onPress={onCancel}>Close</Button>
-        </footer>
-      )}
+      ) : null}
     </Dialog>
   );
 }

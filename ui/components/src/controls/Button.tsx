@@ -70,6 +70,8 @@ export interface ButtonProps {
   "aria-label"?: string;
   title?: string;
   type?: "button" | "submit";
+  /** ID of the form to submit when the button is outside it. */
+  form?: string;
   /** Take focus on mount (e.g. the safe choice in a prompt). */
   autoFocus?: boolean;
   /** Opens something (a menu, a form): whether it is open. */
@@ -88,6 +90,7 @@ export function Button({
   onPress,
   children,
   type = "button",
+  form,
   ...rest
 }: ButtonProps) {
   return (
@@ -95,7 +98,7 @@ export function Button({
       variant={variant}
       size={size}
       disabled={disabled}
-      render={<button type={type} disabled={disabled} />}
+      render={<button type={type} form={form} disabled={disabled} />}
       onPress={disabled ? undefined : onPress}
       {...rest}
     >

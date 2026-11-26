@@ -690,38 +690,3 @@
 .pr-term-action .pr-term-target {
   flex: none;
 }
-
-/* Collection / Field pickers: a quiet label with the current choice in it. */
-.pr-pick-label {
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.pr-pick-label b {
-  color: var(--text);
-  font-weight: 600;
-}
-
-/* The native select, drawn as the label: it sits invisibly over it, so a click opens the system
-   dropdown while the look is ours. */
-.pr-pick {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 14px;
-  cursor: pointer;
-}
-.pr-pick:hover,
-.pr-pick:focus-within {
-  background: var(--sunk);
-}
-.pr-pick select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  min-height: 0;
-  opacity: 0;
-  cursor: pointer;
-}

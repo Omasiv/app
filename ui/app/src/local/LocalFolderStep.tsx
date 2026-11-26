@@ -1,4 +1,4 @@
-import { Button, Notice, Select } from "@pressroom/components";
+import { Button, Checkbox, Notice, Select, TextField } from "@pressroom/components";
 import { useEffect, useState } from "react";
 import { errorText, type Bridge, type LocalFolder, type SiteSummary } from "@pressroom/bridge";
 import { LoadingLine } from "../loading";
@@ -71,43 +71,23 @@ export function LocalFolderStep({
       {(error || why) && <Notice kind="error">{error || why}</Notice>}
       {probe && !why && (
         <>
-          <label className="pr-field">
-            <span>Name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label className="pr-field">
-            <span>Live address (optional)</span>
-            <input
-              value={live}
-              onChange={(e) => setLive(e.target.value)}
-              placeholder="https://example.com"
-              spellCheck={false}
-              inputMode="url"
-            />
-            <small className="pr-muted">
-              Where the site is deployed. Its icon is shown in your site list.
-            </small>
-          </label>
-          {liveBad && (
-            <p role="alert" className="as-bad">
-              The live address must start with https:// or http://.
-            </p>
-          )}
-          <label>
-            Branch{" "}
-            <Select bare label="Branch" value={branch} onChange={(picked) => setBranch(picked)}>
-              {probe.branches.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label>
-            <input type="checkbox" checked={sign} onChange={(e) => setSign(e.target.checked)} />{" "}
-            {SIGN_LABEL}
-          </label>
-          <p className="pr-muted">{SIGN_HELP}</p>
+          <TextField label="Name" value={name} onChange={setName} />
+          <TextField
+            label="Live address (optional)"
+            value={live}
+            onChange={setLive}
+            placeholder="https://example.com"
+            input={{ spellCheck: false, inputMode: "url" }}
+            help="Where the site is deployed. Its icon is shown in your site list."
+            error={liveBad ? "The live address must start with https:// or http://." : undefined}
+          />
+          <Select
+            label="Branch"
+            value={branch}
+            onChange={setBranch}
+            options={probe.branches.map((branch) => ({ value: branch, label: branch }))}
+          />
+          <Checkbox label={SIGN_LABEL} description={SIGN_HELP} checked={sign} onChange={setSign} />
           <p className="pr-muted">
             Publishing commits to this branch in your folder. Push it with your own git when you
             want it live.

@@ -169,40 +169,6 @@
   stroke-linecap: round;
 }
 
-.pr-sort-icon {
-  position: relative;
-  width: 28px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 13px;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.pr-sort-icon:hover {
-  background: var(--hair);
-}
-
-.pr-sort-icon svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.pr-sort-icon select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  cursor: pointer;
-}
-
 .pr-plus {
   width: 13px;
   height: 13px;

@@ -128,13 +128,13 @@ export function SignIn({
       ) : (
         <>
           <p>Enter this code on {name}:</p>
-          <p className="pr-code as-code" aria-live="polite" tabIndex={0}>
+          <p className="as-code" aria-live="polite" tabIndex={0}>
             {pending.userCode}
           </p>
           <div className="as-actions">
-            <button type="button" onClick={copy}>
+            <Button onPress={copy}>
               Copy code <Kbd>⌘C</Kbd>
-            </button>
+            </Button>
             <Button variant="primary" onPress={() => void bridge.openUrl(pending.verificationUri)}>
               Open {pending.verificationUri.replace(/^https:\/\//, "")} ↗
             </Button>

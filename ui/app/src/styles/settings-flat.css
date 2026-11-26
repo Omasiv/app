@@ -112,15 +112,6 @@
 }
 
 /* The site's own feed: a plain note in line with the rows, and the live check's result in colour. */
-.ss-own-note {
-  margin: 0 14px 4px;
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-.ss-own-note strong {
-  color: var(--text);
-  font-weight: 600;
-}
 .ss-live-ok {
   color: var(--green);
 }

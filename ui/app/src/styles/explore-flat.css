@@ -11,16 +11,15 @@
 .ex-panes {
   gap: 0;
 }
-.ex-lists.ctl-panel,
-.ex-open.ctl-panel {
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
 .ex-lists {
   flex: 0 0 280px;
   border-right: 1px solid var(--hair);
+}
+@media (max-width: 900px) {
+  .ex-lists {
+    border-right: 0;
+    border-bottom: 1px solid var(--hair);
+  }
 }
 .ex-search {
   background: var(--sunk);

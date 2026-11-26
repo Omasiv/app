@@ -130,10 +130,6 @@
   color: var(--muted);
   font-size: 13px;
 }
-.as-bad {
-  color: var(--red);
-  font-size: 13px;
-}
 .as-actions {
   display: flex;
   align-items: center;
@@ -188,12 +184,15 @@
   color: var(--muted);
   font-size: 13px;
 }
-.as-code {
+.as-signin .as-code {
+  align-self: flex-start;
   display: inline-block;
+  margin: var(--space-2) 0 var(--space-4);
   padding: 12px 18px;
   border-radius: 12px;
   background: var(--sunk);
-  font-size: 30px !important;
+  font: 600 30px var(--font-mono);
+  letter-spacing: 0.12em;
   user-select: all;
 }
 .as-code:focus-visible {

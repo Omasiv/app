@@ -63,9 +63,6 @@
 .lib-url {
   flex: 3 1 300px;
 }
-.lib-note {
-  flex: 2 1 220px;
-}
 .lib-fld input {
   flex: 1;
   border: 0;
@@ -402,46 +399,19 @@
 .lib-setup > p {
   margin: 0;
 }
-.lib-setup-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border-radius: 14px;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  box-shadow: var(--shadow);
+.lib-picked-repo,
+.lib-repo-name {
+  overflow-wrap: anywhere;
 }
 .lib-repos {
   list-style: none;
   margin: 0;
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  padding: 0;
   max-height: 280px;
   overflow: auto;
-  border-radius: 14px;
-  background: var(--panel);
-  border: 1px solid var(--hair);
-  box-shadow: var(--shadow);
 }
-.lib-repos button {
-  width: 100%;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text);
-  font-weight: 600;
-  padding: 0 10px;
-}
-.lib-repos button:hover {
-  background: var(--sunk);
+.lib-repos > li + li {
+  border-top: 1px solid var(--hair);
 }
 .lib-setup-foot {
   display: flex;
@@ -651,11 +621,6 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.qs-f {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
 }
 .lib-hl-note {
   margin: 4px 0 0;

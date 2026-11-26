@@ -71,7 +71,7 @@ describe("QuickSave", () => {
     await waitFor(() =>
       expect((screen.getByLabelText("Link") as HTMLInputElement).value).toBe("https://c.example/x"),
     );
-    await user.click(screen.getByRole("button", { name: /^Save/ }));
+    await user.keyboard("{Enter}");
     await screen.findByRole("status");
     expect((await b.getLibrary()).set).toBe(true);
   });

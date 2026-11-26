@@ -26,8 +26,7 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 .md-views svg,
-.md-banner svg,
-.md-emark svg {
+.md-banner svg {
   width: 15px;
   height: 15px;
   stroke: currentColor;
@@ -84,14 +83,7 @@
   color: var(--muted);
 }
 .md-sort select {
-  border: 0;
-  background-color: transparent;
-  box-shadow: none;
-  height: 26px;
   font-weight: 600;
-  color: var(--text);
-  font-size: 12px;
-  padding-left: 4px;
 }
 
 .md-body {
@@ -328,40 +320,6 @@
 }
 .md-tr .warn {
   color: var(--amber);
-}
-
-.md-drop {
-  flex: 1;
-  border: 2px dashed var(--line);
-  border-radius: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  text-align: center;
-  padding: 60px;
-  color: var(--muted);
-  min-height: 360px;
-}
-.md-drop h2 {
-  margin: 0;
-  font-size: 17px;
-  color: var(--text);
-}
-.md-emark {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: var(--accent-weak);
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.md-emark svg {
-  width: 24px;
-  height: 24px;
 }
 
 .md-panel {
@@ -664,8 +622,7 @@
   align-items: stretch;
 }
 .md-grid,
-.md-table,
-.md-drop {
+.md-table {
   align-self: stretch;
   max-height: 100%;
   overflow-y: auto;
@@ -1477,9 +1434,6 @@
 }
 .md-tr.on {
   background: var(--sunk);
-}
-.md-drop {
-  border-color: var(--hair);
 }
 .md-sort {
   background: none;

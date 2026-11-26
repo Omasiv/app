@@ -57,7 +57,7 @@ describe("theme tokens", () => {
     expect(cssVariables("dark")).toContain("--float: 0 2px 6px");
   });
 
-  it("draws no cards: shared panes, the sidebar and its dock are flat", () => {
+  it("draws no cards: the Reader and Explore panes, sidebar, and dock are flat", () => {
     // The body of every top-level rule whose whole selector list is `sel`.
     const rules = (sel: string): string[] =>
       stylesheets().flatMap((s) =>
@@ -65,7 +65,14 @@ describe("theme tokens", () => {
           .filter((m) => m[1].trim() === sel)
           .map((m) => m[2]),
       );
-    for (const sel of [".ctl-panel", ".pr-sidebar", ".pr-sidebar-dock"]) {
+    for (const sel of [
+      ".rd-plist",
+      ".rd-art",
+      ".ex-lists",
+      ".ex-open",
+      ".pr-sidebar",
+      ".pr-sidebar-dock",
+    ]) {
       const bodies = rules(sel);
       expect(bodies.length, sel).toBeGreaterThan(0);
       for (const body of bodies) {

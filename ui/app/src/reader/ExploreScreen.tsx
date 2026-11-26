@@ -85,7 +85,7 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
     <div className="ex">
       <PageHeader title="Explore" />
       <div className="ex-panes">
-        <nav className="ex-lists ctl-panel" aria-label="Lists">
+        <nav className="ex-lists" aria-label="Lists">
           <label className="ex-search ex-lsearch">
             <Icon name="search" />
             <span className="ex-vh">Search lists</span>
@@ -136,7 +136,7 @@ export function ExploreScreen({ bridge, source, onSource }: ExploreScreenProps) 
           </div>
           {error && <Notice kind="error">{error}</Notice>}
         </nav>
-        <section className="ex-open ctl-panel" aria-label={now?.title ?? "Explore"}>
+        <section className="ex-open" aria-label={now?.title ?? "Explore"}>
           {!sources ? (
             <SkelRows n={6} tile label="Loading" />
           ) : welcome ? (

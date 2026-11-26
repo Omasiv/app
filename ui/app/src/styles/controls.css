@@ -159,11 +159,6 @@
   color: var(--muted);
 }
 
-/* A region of the flat page: no box of its own (lines between regions come from their layout). */
-.ctl-panel {
-  background: transparent;
-}
-
 /* The shared Select (ui/components): hover and focus; its base look is set inline. */
 .ctl-select:hover:not(:disabled) {
   border-color: var(--line) !important;

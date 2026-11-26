@@ -1,5 +1,5 @@
-import { Button, Dialog, Kbd, Notice } from "@pressroom/components";
-import { useEffect, useRef, useState } from "react";
+import { Button, Dialog, Kbd, Notice, TextArea, TextField } from "@pressroom/components";
+import { useEffect, useId, useState } from "react";
 import { errorText, type Bridge, type SavedItem, type SavedItemSummary } from "@pressroom/bridge";
 import { useCommands } from "@pressroom/commands";
 import { explain } from "../sync";
@@ -13,8 +13,8 @@ const sameLink = (a: string, b: string) =>
   a.trim().replace(/\/$/, "") === b.trim().replace(/\/$/, "");
 
 /**
- * Save a link to the Library from anywhere (⌘⇧L or the palette): a small dialog, with the link
- * from the clipboard filled in when there is one. Saves a link already saved as an update.
+ * Save a link to the Library from anywhere (⌘⇧L or the palette). The link field starts focused
+ * for pasting. Saves a link already saved as an update.
  * Starts the library on this device if there is none, so there is nothing to set up first.
  */
 export function QuickSave({
@@ -33,7 +33,7 @@ export function QuickSave({
   const [error, setError] = useState("");
   const [done, setDone] = useState<SavedItem | null>(null);
   const [updated, setUpdated] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const formId = useId();
 
   const start = () => {
     setOpen(true);
@@ -55,10 +55,6 @@ export function QuickSave({
     window.addEventListener(OPEN_QUICK_SAVE, start);
     return () => window.removeEventListener(OPEN_QUICK_SAVE, start);
   }, [bridge]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (open) input.current?.focus();
-  }, [open]);
-
   const existing = looksLikeLink(url) ? saved.find((x) => sameLink(x.url, url)) : undefined;
   useEffect(() => {
     if (existing && !note) setNote(existing.note);
@@ -99,6 +95,33 @@ export function QuickSave({
           From anywhere with <Kbd>⌘⇧L</Kbd>
         </>
       }
+      actions={
+        done ? (
+          <>
+            <Button onPress={start}>Save another</Button>
+            {onOpen && (
+              <Button
+                onPress={() => {
+                  onOpen(done.id);
+                  close();
+                }}
+              >
+                Open in Library
+              </Button>
+            )}
+            <Button variant="primary" onPress={close}>
+              Done
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button onPress={close}>Cancel</Button>
+            <Button variant="primary" type="submit" form={formId} disabled={busy || !url.trim()}>
+              {existing ? "Update" : "Save"} <Kbd>↵</Kbd>
+            </Button>
+          </>
+        )
+      }
     >
       {done ? (
         <div className="qs">
@@ -122,25 +145,10 @@ export function QuickSave({
               )}
             </div>
           </div>
-          <div className="qs-f">
-            <Button onPress={start}>Save another</Button>
-            {onOpen && (
-              <Button
-                onPress={() => {
-                  onOpen(done.id);
-                  close();
-                }}
-              >
-                Open in Library
-              </Button>
-            )}
-            <Button variant="primary" onPress={close}>
-              Done
-            </Button>
-          </div>
         </div>
       ) : (
         <form
+          id={formId}
           className="qs"
           noValidate
           onSubmit={(e) => {
@@ -148,44 +156,32 @@ export function QuickSave({
             if (!busy) void save();
           }}
         >
-          <div>
-            <span className="ctl-flab">Link</span>
-            <label className={`ctl-field${error ? " err" : ""}`}>
-              <Icon name="link" />
-              <input
-                ref={input}
-                type="url"
-                value={url}
-                disabled={busy}
-                onChange={(e) => {
-                  setUrl(e.target.value);
-                  setError("");
-                }}
-                placeholder="Paste a link"
-                spellCheck={false}
-                aria-label="Link"
-                aria-invalid={!!error}
-              />
-            </label>
-          </div>
+          <TextField
+            label="Link"
+            type="url"
+            value={url}
+            disabled={busy}
+            onChange={(value) => {
+              setUrl(value);
+              setError("");
+            }}
+            placeholder="Paste a link"
+            input={{ autoFocus: true, spellCheck: false }}
+            error={error || undefined}
+          />
           {existing && (
             <Notice kind="warn">
               Already saved{savedOn ? ` on ${savedOn}` : ""}. This updates it.
             </Notice>
           )}
-          <div>
-            <span className="ctl-flab">Note</span>
-            <textarea
-              className="ctl-ta"
-              rows={2}
-              value={note}
-              disabled={busy}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Why it caught your eye (optional)"
-              aria-label="Note"
-            />
-          </div>
-          {error && <Notice kind="error">{error}</Notice>}
+          <TextArea
+            label="Note"
+            rows={2}
+            value={note}
+            disabled={busy}
+            onChange={setNote}
+            placeholder="Why it caught your eye (optional)"
+          />
           {busy && (
             <p className="qs-progress" role="status">
               <Spinner />
@@ -195,12 +191,6 @@ export function QuickSave({
               </span>
             </p>
           )}
-          <div className="qs-f">
-            <Button onPress={close}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={busy || !url.trim()}>
-              {existing ? "Update" : "Save"} <Kbd>↵</Kbd>
-            </Button>
-          </div>
         </form>
       )}
     </Dialog>

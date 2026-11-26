@@ -2,7 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { Checkbox, Field, Segmented, Select, Switch, TextField, Tooltip } from "../../src";
+import {
+  Checkbox,
+  Field,
+  Segmented,
+  Select,
+  Switch,
+  TextArea,
+  TextField,
+  Tooltip,
+} from "../../src";
 import { renderThemed } from "../support/render";
 
 describe("Checkbox", () => {
@@ -67,6 +76,19 @@ describe("TextField", () => {
   it("can hide its label and still be named", () => {
     renderThemed(<TextField label="Site name" hideLabel value="" onChange={() => {}} />);
     expect(screen.getByRole("textbox", { name: "Site name" })).toBeTruthy();
+  });
+});
+
+describe("TextArea", () => {
+  it("keeps line breaks in a labelled multiline field", async () => {
+    function Sample() {
+      const [note, setNote] = useState("");
+      return <TextArea label="Note" value={note} onChange={setNote} rows={2} />;
+    }
+    renderThemed(<Sample />);
+    const input = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Note" });
+    await userEvent.type(input, "First{Enter}Second");
+    expect(input.value).toBe("First\nSecond");
   });
 });
 

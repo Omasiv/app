@@ -26,12 +26,6 @@
   padding: 0 var(--space-2);
 }
 
-.pr-chip button {
-  border: 0;
-  background: none;
-  padding: 0 var(--space-1);
-}
-
 .pr-list-layout {
   display: block;
 }

@@ -211,20 +211,6 @@
   max-width: 380px;
   line-height: 1.5;
 }
-.rd-emark {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: var(--accent-weak);
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.rd-emark .ctl-svg {
-  width: 22px;
-  height: 22px;
-}
 .rd-first {
   display: flex;
   gap: 6px;
@@ -296,14 +282,6 @@
   flex-direction: column;
   overflow: hidden;
 }
-.rd-mscroll {
-  overflow: auto;
-  flex: 1;
-  padding: 6px 14px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
 .rd-mh {
   display: flex;
   align-items: center;
@@ -316,68 +294,6 @@
 }
 .rd-mh .grow {
   flex: 1;
-}
-.rd-mlist {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.rd-mrow {
-  display: grid;
-  grid-template-columns: minmax(160px, 1.4fr) minmax(120px, 1fr) auto;
-  gap: 6px 10px;
-  padding: 10px;
-  border-radius: 12px;
-  background: var(--sunk);
-  align-items: end;
-}
-.rd-mrow .info {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 11.5px;
-  color: var(--faint);
-  flex-wrap: wrap;
-  min-width: 0;
-}
-.rd-mrow .info .ctl-mono {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-  flex: 0 1 auto;
-}
-.rd-mrow .errl {
-  grid-column: 1 / -1;
-  font-size: 12px;
-  color: var(--amber);
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.rd-mrow .acts {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-}
-.rd-mrow .conf {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--red-bg);
-  color: var(--red);
-  flex-wrap: wrap;
-}
-.rd-mrow .conf .grow {
-  flex: 1;
-  min-width: 200px;
 }
 .rd-opml {
   display: flex;
@@ -419,9 +335,6 @@
   }
   .rd-ascroll {
     padding: 20px 18px;
-  }
-  .rd-mrow {
-    grid-template-columns: 1fr;
   }
 }
 /* The Reader repository: the top row of the sidebar's dock card. */
@@ -701,9 +614,7 @@
   min-height: 0;
   font: inherit;
 }
-/* One bar across the top of the post: the source pill left, the actions pill right. Clear at
-   the top of a post; once the title scrolls away (or the original page shows) it frosts over and
-   carries the title in its middle. */
+/* The bar across the top of the post holds the source and actions. */
 .rd-topbar {
   position: absolute;
   top: 0;
@@ -718,49 +629,12 @@
   align-items: center;
   gap: 16px;
   border-bottom: 1px solid transparent;
-  transition:
-    background 160ms ease,
-    border-color 160ms ease;
-}
-.rd-topbar.stuck {
-  background: color-mix(in srgb, var(--panel) 70%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
-  border-bottom-color: var(--hair);
 }
 /* In the bar, the pills sit in its grid rather than floating on their own. */
 .rd-topbar > .rd-src,
 .rd-topbar > .rd-abar {
   position: static;
   max-width: none;
-}
-.rd-topbar.stuck > .rd-src,
-.rd-topbar.stuck > .rd-abar {
-  background: none;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.rd-toptitle {
-  min-width: 0;
-  text-align: center;
-  font-family: "Source Serif 4", Georgia, serif;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  opacity: 0;
-  transition: opacity 160ms ease;
-}
-.rd-topbar.stuck .rd-toptitle {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rd-topbar,
-  .rd-toptitle {
-    transition: none;
-  }
 }
 .rd-ascroll {
   padding-top: 68px;
@@ -784,15 +658,6 @@
   max-width: 320px;
   font-size: 13px;
   line-height: 1.5;
-}
-.rd-empty-ic {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--sunk);
-  color: var(--faint);
 }
 /* In the Add a feed dialog the fields are one line tall, not stretched. */
 .rd-addbar .rd-addrow > .ctl-field {
@@ -1021,31 +886,9 @@
   font-size: 12px;
   color: var(--muted);
 }
-/* Once the bar holds the title, the title gets the room: the source shrinks to its tile (its name
-   is the tooltip), and in a narrow pane it goes too. */
 .rd-art {
   container-type: inline-size;
   container-name: art;
-}
-.rd-topbar.stuck {
-  gap: 10px;
-}
-.rd-topbar.stuck > .rd-src {
-  padding: 0;
-}
-.rd-topbar.stuck > .rd-src > :not(:first-child) {
-  display: none;
-}
-.rd-topbar.stuck .rd-toptitle {
-  text-align: left;
-}
-@container art (max-width: 560px) {
-  .rd-topbar.stuck {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .rd-topbar.stuck > .rd-src {
-    display: none;
-  }
 }
 
 @keyframes rd-toast-in {

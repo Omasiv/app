@@ -23,6 +23,7 @@ import {
   ContextMenu,
   Switch,
   Tabs,
+  TextArea,
   TextField,
   Tooltip,
   Dialog,
@@ -522,6 +523,7 @@ function FormSamples() {
   const [on, setOn] = useState(true);
   const [sw, setSw] = useState(false);
   const [text, setText] = useState("https://example.com");
+  const [note, setNote] = useState("");
   const [branch, setBranch] = useState("main");
   const [mode, setMode] = useState<"each" | "squash">("each");
   return (
@@ -540,6 +542,7 @@ function FormSamples() {
         help="Where the site is served from."
         error={/^https?:\/\//.test(text) ? undefined : "Must start with https:// or http://"}
       />
+      <TextArea label="Note" value={note} onChange={setNote} rows={2} />
       <Select
         label="Branch"
         value={branch}

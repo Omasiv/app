@@ -401,20 +401,6 @@
   max-width: 380px;
   line-height: 1.5;
 }
-.ex-emark {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: var(--red-bg);
-  color: var(--red);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.ex-emark svg {
-  width: 24px;
-  height: 24px;
-}
 .ex-welcome {
   padding: 20px 22px;
   display: flex;
