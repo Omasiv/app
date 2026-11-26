@@ -24,6 +24,7 @@ export interface AddSiteApi {
   /** The "Add site" sheet over the app. */
   sheet: boolean;
   open(): void;
+  openLocal(): void;
   close(): void;
 }
 
@@ -46,18 +47,19 @@ export function AddSiteProvider({ bridge, children }: { bridge: Bridge; children
     setSites((all) => (all.some((x) => x.id === site.id) ? all : [...all, site])),
   );
   const { job, reset } = jobs;
-  const [sheet, setSheet] = useState(false);
-  const open = useCallback(() => setSheet(true), []);
-  const close = useCallback(() => setSheet(false), []);
+  const [sheet, setSheet] = useState<"add" | "local" | null>(null);
+  const open = useCallback(() => setSheet("add"), []);
+  const openLocal = useCallback(() => setSheet("local"), []);
+  const close = useCallback(() => setSheet(null), []);
   const api = useMemo<AddSiteApi>(
-    () => ({ ...jobs, sheet, open, close }),
-    [jobs, sheet, open, close],
+    () => ({ ...jobs, sheet: sheet !== null, open, openLocal, close }),
+    [jobs, sheet, open, openLocal, close],
   );
 
   const openSite = useCallback(
     (site: SiteSummary) => {
       reset();
-      setSheet(false);
+      setSheet(null);
       if (site.id === siteId) void refreshSite(site.id, true);
       else setSiteId(site.id);
     },
@@ -80,6 +82,7 @@ export function AddSiteProvider({ bridge, children }: { bridge: Bridge; children
             accounts={accounts}
             sites={sites}
             entry="app"
+            startLocal={sheet === "local"}
             onSignedIn={(a) => setAccounts([...accounts.filter((x) => x.id !== a.id), a])}
             onAdded={() => {}}
             onRemoved={(id) => setSites((all) => all.filter((x) => x.id !== id))}

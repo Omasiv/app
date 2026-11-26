@@ -1,5 +1,11 @@
 import { useSyncExternalStore } from "react";
-import type { Bridge } from "@pressroom/bridge";
+import type {
+  ActivityPage,
+  ActivityQuery,
+  Bridge,
+  DeployHistory,
+  SiteStatsPage,
+} from "@pressroom/bridge";
 import { setSimulatedOffline } from "../sync/useOnline";
 
 /** Debug builds: states to pretend the app is in. Held in memory, never saved. */
@@ -8,7 +14,14 @@ export interface Simulation {
   /** Every call waits this many ms before it runs (0 = off, -1 = never answers): to see loading states. */
   delay: number;
   /** Which lists answer as empty. */
-  empty: { entries: boolean; drafts: boolean; saved: boolean; feeds: boolean };
+  empty: {
+    entries: boolean;
+    drafts: boolean;
+    saved: boolean;
+    feeds: boolean;
+    home: boolean;
+    deploys: boolean;
+  };
   /** The next Add site fails like this ("" = works). */
   failAdd: "" | "offline" | "not-installed" | "auth" | "folder" | "other";
 }
@@ -16,7 +29,7 @@ export interface Simulation {
 const initial: Simulation = {
   offline: false,
   delay: 0,
-  empty: { entries: false, drafts: false, saved: false, feeds: false },
+  empty: { entries: false, drafts: false, saved: false, feeds: false, home: false, deploys: false },
   failAdd: "",
 };
 
@@ -131,5 +144,16 @@ function run(prop: string, value: (...a: unknown[]) => unknown, target: Bridge, 
   if (s.empty.saved && prop === "listSaved") return Promise.resolve([]);
   if (s.empty.feeds && (prop === "listFeedSources" || prop === "listFeedItems"))
     return Promise.resolve([]);
+  if (s.empty.home && prop === "listSitesWithStats")
+    return Promise.resolve({ sites: [] } satisfies SiteStatsPage);
+  if (s.empty.home && prop === "listActivity" && !(args[0] as ActivityQuery).siteId)
+    return Promise.resolve({ items: [], available: true } satisfies ActivityPage);
+  if (s.empty.deploys && prop === "getDeployHistory")
+    return Promise.resolve({
+      linked: true,
+      link: { host: "cloudflare", accountId: "dev", project: "Example project" },
+      hostName: "Cloudflare",
+      runs: [],
+    } satisfies DeployHistory);
   return value.apply(target, args);
 }

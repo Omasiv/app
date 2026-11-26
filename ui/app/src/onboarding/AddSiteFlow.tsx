@@ -29,6 +29,8 @@ export interface AddSiteFlowProps {
   sites: SiteSummary[];
   /** "first-run": nothing is set up yet. "app": launched from a site's sidebar or Home; there is a way back. */
   entry: "first-run" | "app";
+  /** Open the folder picker directly. */
+  startLocal?: boolean;
   onSignedIn(account: Account): void;
   /** The copy is made and the site is registered; the flow goes on to show what was found. */
   onAdded(site: SiteSummary): void;
@@ -47,6 +49,7 @@ export function AddSiteFlow({
   accounts,
   sites,
   entry: entryNow,
+  startLocal,
   onSignedIn,
   onAdded,
   onRemoved,
@@ -73,13 +76,15 @@ export function AddSiteFlow({
   const { job, start, cancel, reset, retry } = shared ?? local;
   // Reopened while a copy is running, failed or ready: pick up where it is.
   const [step, setStep] = useState<Step>(
-    job.status === "done" && job.site
-      ? "found"
-      : job.status !== "idle"
-        ? "adding"
-        : github
-          ? "repository"
-          : "welcome",
+    startLocal
+      ? "local"
+      : job.status === "done" && job.site
+        ? "found"
+        : job.status !== "idle"
+          ? "adding"
+          : github
+            ? "repository"
+            : "welcome",
   );
   const [otherHost, setOtherHost] = useState(false);
   const [choice, setChoice] = useState<RepoChoice | null>(null);

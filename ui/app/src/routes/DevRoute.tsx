@@ -36,8 +36,8 @@ export function DevRoute() {
       <PageHeader title="Developer tools" />
       <p className="dev-note">
         Debug build only. {sites.length} {sites.length === 1 ? "site" : "sites"}, {accounts.length}{" "}
-        {accounts.length === 1 ? "account" : "accounts"} on this device. Nothing here changes your
-        data. Press ⌘⇧D to come back.
+        {accounts.length === 1 ? "account" : "accounts"} on this device. Simulation settings are
+        temporary. Press ⌘⇧D to come back.
       </p>
       <Divider title="Onboarding" />
       <Row
@@ -52,6 +52,20 @@ export function DevRoute() {
       </Row>
       <Row title="Sign in" note="The device-flow screen on its own.">
         <Button onPress={() => first(false, "sign-in")}>Open</Button>
+      </Row>
+      <Row
+        title="Open a folder offline"
+        note="Turns on simulated offline mode and opens the folder picker. Confirming Add site adds the folder to this device."
+      >
+        <Button
+          disabled={!adding}
+          onPress={() => {
+            simulate({ offline: true });
+            adding?.openLocal();
+          }}
+        >
+          Open folder picker
+        </Button>
       </Row>
       <Divider title="Pretend" />
       <Row
@@ -103,12 +117,14 @@ export function DevRoute() {
       </Row>
       <Row
         title="Empty lists"
-        note="Entries, drafts, saved items and followed feeds answer as empty."
+        note="Reopen a screen to see its empty state. Deploys shows a linked project with no builds."
       >
         <Switch label="Entries" checked={sim.empty.entries} onChange={(v) => empty("entries", v)} />
         <Switch label="Drafts" checked={sim.empty.drafts} onChange={(v) => empty("drafts", v)} />
         <Switch label="Saved" checked={sim.empty.saved} onChange={(v) => empty("saved", v)} />
         <Switch label="Feeds" checked={sim.empty.feeds} onChange={(v) => empty("feeds", v)} />
+        <Switch label="Home" checked={sim.empty.home} onChange={(v) => empty("home", v)} />
+        <Switch label="Deploys" checked={sim.empty.deploys} onChange={(v) => empty("deploys", v)} />
       </Row>
       <Row
         title="Reset"
