@@ -50,7 +50,6 @@ const Track = styled(View, {
         backgroundColor: "$glass",
         borderWidth: 1,
         borderColor: "$hair",
-        boxShadow: "var(--shadow)",
         backdropFilter: "blur(18px)",
       },
       // Inside a panel: a sunk track.
@@ -72,7 +71,7 @@ const Highlight = styled(View, {
         backgroundColor: "$accentWeak",
         boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent)",
       },
-      inset: { backgroundColor: "$panel", boxShadow: "var(--shadow)" },
+      inset: { backgroundColor: "$panel" },
     },
   } as const,
 });

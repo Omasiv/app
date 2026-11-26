@@ -204,7 +204,7 @@ function Page() {
   const [sel, setSel] = useState("Field Notes");
   const [dialog, setDialog] = useState<"" | "plain" | "alert">("");
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--win)" }}>
+    <div style={{ display: "flex", minHeight: "100vh", background: "var(--panel)" }}>
       <div style={{ width: 240 }}>
         <Sidebar label="Sites">
           <NavSection title="Library">

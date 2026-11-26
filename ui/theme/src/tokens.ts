@@ -5,7 +5,6 @@ export type Scheme = "light" | "dark";
 
 export const colors = {
   light: {
-    win: "#ffffff", // one surface: the panel colour
     frost: "#ecebe8", // the frosted pills' tint (the old window colour)
     glass: "#fafaf8db", // 86%
     panel: "#ffffff",
@@ -32,7 +31,6 @@ export const colors = {
     scrim: "#1e1e1c47", // dim behind dialogs, 28%
   },
   dark: {
-    win: "#1d1d1c", // one surface: the panel colour
     frost: "#121211", // the frosted pills' tint (the old window colour)
     glass: "#222220db",
     panel: "#1d1d1c",
@@ -75,11 +73,9 @@ export type StateName = (typeof states)[number]["name"];
 
 export const shadows = {
   light: {
-    shadow: "none", // the page is flat; only floating layers cast a shadow
     float: "0 2px 6px rgba(0,0,0,.08), 0 16px 40px rgba(0,0,0,.14)",
   },
   dark: {
-    shadow: "none",
     float: "0 2px 6px rgba(0,0,0,.4), 0 16px 40px rgba(0,0,0,.5)",
   },
 } as const;

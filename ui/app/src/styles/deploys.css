@@ -69,7 +69,6 @@
   background: var(--panel);
   border: 1px solid var(--hair);
   border-radius: 14px;
-  box-shadow: var(--shadow);
 }
 .dp-center {
   display: flex;

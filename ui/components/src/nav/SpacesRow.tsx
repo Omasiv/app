@@ -1,5 +1,7 @@
 import { styled, Text, View } from "@tamagui/core";
 import { useState } from "react";
+import { useMediaQuery } from "../controls/web/useBelow";
+import { Menu } from "../overlay/Menu";
 import { Popover } from "../overlay/Popover";
 import { NavIcon } from "./NavIcon";
 import { SiteTile } from "./SiteTile";
@@ -36,10 +38,20 @@ const Space = styled(View, {
   cursor: "pointer",
   variants: {
     segment: { true: { width: "100%", height: 28, borderRadius: 9 } },
-    current: { true: { boxShadow: "0 0 0 2px var(--glass), 0 0 0 4px var(--accent)" } },
     // Home and the Library are places, not sites: the current one is filled.
     filled: { true: { backgroundColor: "$accent" } },
   } as const,
+});
+
+const CurrentMark = styled(View, {
+  position: "absolute",
+  bottom: -3,
+  alignSelf: "center",
+  width: 12,
+  height: 2,
+  borderRadius: 1,
+  backgroundColor: "$accent",
+  pointerEvents: "none",
 });
 
 const Count = styled(Text, {
@@ -55,7 +67,7 @@ const Count = styled(Text, {
   fontSize: 9.5,
   fontWeight: "700",
   lineHeight: 15,
-  color: "$win",
+  color: "$panel",
   backgroundColor: "$text",
 });
 
@@ -102,7 +114,9 @@ const label = (s: SpaceSite) =>
     .filter(Boolean)
     .join(", ");
 
-/** Two rows: Home, Library and Reader; then a tile per site (current ringed, drafts counted, conflicts dotted) and Add, pinned. */
+const SHORT_RAIL = "(max-height: 600px)";
+
+/** Two rows: Home, Library and Reader; then a tile per site and a pinned Add button. */
 export function SpacesRow({
   sites,
   currentId,
@@ -117,63 +131,59 @@ export function SpacesRow({
   rail,
   placesOnly,
 }: SpacesRowProps) {
+  const short = useMediaQuery(SHORT_RAIL);
+  const places = [
+    { label: "Home", icon: "home", current: homeCurrent, onSelect: onHome },
+    { label: "Library", icon: "library", current: libraryCurrent, onSelect: onLibrary },
+    ...(onReader
+      ? [{ label: "Reader", icon: "feed", current: readerCurrent, onSelect: onReader } as const]
+      : []),
+  ] as const;
   const atSite = (id: string) =>
     id === currentId && !homeCurrent && !libraryCurrent && !readerCurrent;
-  // Room for the current tile's ring, which a scrolling list would clip.
-  const ring = { padding: 4, margin: -4 };
+  // Keep the selection mark, badges, and keyboard focus clear of the scroll edges.
+  const scrollGutter = { padding: 4, margin: -4 };
   return (
     <View
       role="group"
       aria-label="Spaces"
       gap="2"
-      style={rail ? { overflowY: "auto", scrollbarWidth: "none", ...ring } : undefined}
+      style={rail ? { overflowY: "auto", scrollbarWidth: "none", ...scrollGutter } : undefined}
     >
-      <List aria-label="Places" rail={!!rail} track={!rail}>
-        <View render="li" flex={rail ? undefined : 1}>
-          <Space
-            render={<button type="button" />}
-            segment={!rail}
-            filled={!!homeCurrent}
-            onPress={onHome}
-            aria-label="Home"
-            aria-current={homeCurrent ? "page" : undefined}
-          >
-            <Text color={homeCurrent ? "$accentInk" : "$muted"}>
-              <NavIcon name="home" />
-            </Text>
-          </Space>
+      {rail && short ? (
+        <View alignSelf="center">
+          <Menu
+            label="Places"
+            icon={<NavIcon name="overview" />}
+            placement="right"
+            openOnHover
+            items={places.map(({ label, current, onSelect }) => ({
+              label,
+              checked: !!current,
+              onSelect,
+            }))}
+          />
         </View>
-        <View render="li" flex={rail ? undefined : 1}>
-          <Space
-            render={<button type="button" />}
-            segment={!rail}
-            filled={!!libraryCurrent}
-            onPress={onLibrary}
-            aria-label="Library"
-            aria-current={libraryCurrent ? "page" : undefined}
-          >
-            <Text color={libraryCurrent ? "$accentInk" : "$muted"}>
-              <NavIcon name="library" />
-            </Text>
-          </Space>
-        </View>
-        {onReader && (
-          <View render="li" flex={rail ? undefined : 1}>
-            <Space
-              render={<button type="button" />}
-              segment={!rail}
-              filled={!!readerCurrent}
-              onPress={onReader}
-              aria-label="Reader"
-              aria-current={readerCurrent ? "page" : undefined}
-            >
-              <Text color={readerCurrent ? "$accentInk" : "$muted"}>
-                <NavIcon name="feed" />
-              </Text>
-            </Space>
-          </View>
-        )}
-      </List>
+      ) : (
+        <List aria-label="Places" rail={!!rail} track={!rail}>
+          {places.map(({ label, icon, current, onSelect }) => (
+            <View key={label} render="li" flex={rail ? undefined : 1}>
+              <Space
+                render={<button type="button" />}
+                segment={!rail}
+                filled={!!current}
+                onPress={onSelect}
+                aria-label={label}
+                aria-current={current ? "page" : undefined}
+              >
+                <Text color={current ? "$accentInk" : "$muted"}>
+                  <NavIcon name={icon} />
+                </Text>
+              </Space>
+            </View>
+          ))}
+        </List>
+      )}
       {placesOnly ? null : rail ? (
         <View borderTopWidth={1} borderColor="$line" paddingTop="1" alignItems="center">
           <SiteSwitcher
@@ -195,7 +205,7 @@ export function SpacesRow({
               overflowX: "auto",
               scrollbarWidth: "none",
               overscrollBehaviorX: "contain",
-              ...ring,
+              ...scrollGutter,
             }}
           >
             {sites.map((s) => (
@@ -204,7 +214,6 @@ export function SpacesRow({
                   render={
                     <button type="button" title={s.status ? `${s.name} · ${s.status}` : s.name} />
                   }
-                  current={atSite(s.id)}
                   onPress={() => onSite(s.id)}
                   aria-label={label(s)}
                   aria-current={atSite(s.id) ? "page" : undefined}
@@ -216,6 +225,7 @@ export function SpacesRow({
                     busy={s.cloning}
                     dim={s.cloning}
                   />
+                  {atSite(s.id) && <CurrentMark aria-hidden />}
                   {!!s.drafts && <Count aria-hidden>{s.drafts}</Count>}
                 </Space>
               </View>
@@ -283,7 +293,6 @@ function SiteSwitcher({
               title={current ? `${current.name} · switch site` : "Sites"}
             />
           }
-          current={!!current}
           aria-label={current ? `Switch site, ${current.name}` : "Sites"}
           onPress={() => setOpen(!open)}
         >
@@ -300,6 +309,7 @@ function SiteSwitcher({
               <NavIcon name="site" />
             </Text>
           )}
+          {current && <CurrentMark aria-hidden />}
           {!!drafts && <Count aria-hidden>{drafts}</Count>}
         </Space>
       }

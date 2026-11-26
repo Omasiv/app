@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { tileColor, tileInitials } from "../../src";
 import { renderThemed } from "../support/render";
@@ -106,6 +106,50 @@ describe("SpacesRow", () => {
 });
 
 describe("SpacesRow rail", () => {
+  it("opens the short-window Places menu on hover and supports keyboard selection", async () => {
+    const media = Object.assign(new EventTarget(), { matches: false });
+    const other = Object.assign(new EventTarget(), { matches: false });
+    vi.stubGlobal("matchMedia", (query: string) =>
+      query === "(max-height: 600px)" ? media : other,
+    );
+    try {
+      const onLibrary = vi.fn();
+      renderThemed(
+        <SpacesRow
+          rail
+          sites={[]}
+          homeCurrent
+          onHome={() => {}}
+          onLibrary={onLibrary}
+          onReader={() => {}}
+          onSite={() => {}}
+          onAdd={() => {}}
+        />,
+      );
+      expect(screen.getByRole("button", { name: "Home" })).toBeTruthy();
+      act(() => {
+        media.matches = true;
+        media.dispatchEvent(new Event("change"));
+      });
+      expect(screen.queryByRole("button", { name: "Home" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Sites" })).toBeTruthy();
+
+      const user = userEvent.setup();
+      const trigger = screen.getByRole("button", { name: "Places" });
+      trigger.focus();
+      await user.hover(trigger);
+      const home = await screen.findByRole("menuitemradio", { name: "Home", checked: true });
+      expect(document.activeElement).toBe(trigger);
+      await user.keyboard("{Enter}");
+      await waitFor(() => expect(document.activeElement).toBe(home));
+      await user.keyboard("{ArrowDown}{Enter}");
+      expect(onLibrary).toHaveBeenCalledOnce();
+      expect(screen.queryByRole("menu", { name: "Places" })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps one tile for the current site; the rest open from it, with Add", async () => {
     const onSite = vi.fn();
     const onAdd = vi.fn();

@@ -1,6 +1,6 @@
 /* App shell and screens. Uses the variables from @pressroom/theme. */
 .pr-app {
-  background: var(--win);
+  background: var(--panel);
   display: grid;
   grid-template-columns: 252px 1fr;
   /* The header, then the sidebar below it; the work area spans both rows, under the header. */

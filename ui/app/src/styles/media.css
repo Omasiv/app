@@ -72,9 +72,7 @@
   height: 30px;
   border-radius: 15px;
   background: var(--glass);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--shadow);
+  box-shadow: 0 0 0 1px var(--hair);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -111,7 +109,6 @@
   border-radius: 12px;
   background: var(--panel);
   border: 1px solid var(--hair);
-  box-shadow: var(--shadow);
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -126,14 +123,10 @@
     transform 90ms ease;
 }
 .md-tile:hover {
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--shadow);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .md-tile.on {
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--shadow);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .md-th {
   aspect-ratio: 1 / 1;
@@ -255,7 +248,6 @@
   background: var(--panel);
   border: 1px solid var(--hair);
   border-radius: 14px;
-  box-shadow: var(--shadow);
 }
 .md-tr {
   display: grid;
@@ -719,7 +711,6 @@
   background: var(--panel);
   border: 1px solid var(--hair);
   border-radius: 14px;
-  box-shadow: var(--shadow);
   animation: ss-in 180ms ease-out;
 }
 .md-uph {
@@ -850,9 +841,7 @@
   opacity: 1;
 }
 .md-cell.chosen .md-tile {
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--shadow);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .md-cell .md-ov {
   left: 30px;

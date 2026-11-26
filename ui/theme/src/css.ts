@@ -4,7 +4,7 @@ const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
 
 /**
  * The tokens as CSS custom properties for the stylesheets that predate
- * Tamagui: the design names (--win, --panel, …) and the legacy names the
+ * Tamagui: the design names (--panel, --hair, …) and the legacy names the
  * current CSS uses (--color-bg, --space-3, …).
  */
 export function cssVariables(scheme: Scheme): string {
@@ -13,7 +13,7 @@ export function cssVariables(scheme: Scheme): string {
   for (const [k, v] of Object.entries(c)) vars[`--${kebab(k)}`] = v;
   for (const [k, v] of Object.entries(shadows[scheme])) vars[`--${k}`] = v;
   Object.assign(vars, {
-    "--color-bg": c.win,
+    "--color-bg": c.panel,
     "--color-surface": c.panel,
     "--color-text": c.text,
     "--color-muted": c.muted,

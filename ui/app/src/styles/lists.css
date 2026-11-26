@@ -75,7 +75,7 @@
   /* Room on the left of the bar for the macOS window buttons, which stay on top. */
   padding: 10px 16px 16px;
   /* Opaque: the window colour, never a token that may be unset or see-through. */
-  background: var(--win, var(--panel, #121211));
+  background: var(--panel, #121211);
 }
 .pr-preview-tab.full .pr-preview-bar {
   padding-left: 72px;

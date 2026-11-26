@@ -40,10 +40,9 @@ describe("theme tokens", () => {
     }
   });
 
-  it("is one surface: the window is the panel colour, and the page casts no shadow", () => {
+  it("uses the panel colour for the page background", () => {
     for (const s of ["light", "dark"] as const) {
-      expect(colors[s].win).toBe(colors[s].panel);
-      expect(cssVariables(s)).toContain("--shadow: none;");
+      expect(cssVariables(s)).toContain(`--color-bg: ${colors[s].panel};`);
     }
   });
 
@@ -126,10 +125,10 @@ describe("first paint", () => {
   it("index.html paints the window colour of both schemes before the bundle runs", () => {
     const html = readFileSync("desktop/frontend/index.html", "utf8");
     expect(html).toContain(
-      `:root[data-theme="dark"]{background:${colors.dark.win};color-scheme:dark}`,
+      `:root[data-theme="dark"]{background:${colors.dark.panel};color-scheme:dark}`,
     );
     expect(html).toContain(
-      `:root[data-theme="light"]{background:${colors.light.win};color-scheme:light}`,
+      `:root[data-theme="light"]{background:${colors.light.panel};color-scheme:light}`,
     );
   });
   it("danger ink is readable on the danger colour in both schemes", () => {

@@ -12,5 +12,4 @@ export const Pill = styled(View, {
   backgroundColor: "$glass",
   borderWidth: 1,
   borderColor: "$hair",
-  boxShadow: "var(--shadow)",
 });

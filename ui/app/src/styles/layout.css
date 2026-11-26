@@ -71,7 +71,7 @@ body,
   }
 }
 
-/* The scroll area clips what sticks out of it, so the current site's ring needs room inside. */
+/* Hide the scrollbar while keeping room at the ends of the navigation list. */
 .pr-sidebar-scroll::-webkit-scrollbar {
   display: none;
 }
@@ -130,7 +130,6 @@ body,
   background: var(--panel);
   border: 1px solid var(--hair);
   border-radius: 14px;
-  box-shadow: var(--shadow);
   padding: 14px;
   gap: 6px;
   color: inherit;

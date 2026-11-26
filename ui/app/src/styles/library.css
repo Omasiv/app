@@ -37,7 +37,6 @@
   border-radius: 14px;
   background: var(--panel);
   border: 1px solid var(--hair);
-  box-shadow: var(--shadow);
 }
 .lib-fld {
   display: flex;
@@ -116,7 +115,6 @@
   background: var(--panel);
   border: 1px solid var(--hair);
   border-radius: 14px;
-  box-shadow: var(--shadow);
   overflow: auto;
   min-width: 0;
 }
@@ -454,9 +452,7 @@
   height: 32px;
   border-radius: 17px;
   background: var(--glass);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--shadow);
+  box-shadow: 0 0 0 1px var(--hair);
   display: flex;
   align-items: center;
   gap: 8px;

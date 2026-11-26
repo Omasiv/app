@@ -42,7 +42,7 @@ const Pill = styled(View, {
   backgroundColor: "transparent",
   cursor: "pointer",
   variants: {
-    on: { true: { backgroundColor: "$panel", boxShadow: "var(--shadow)" } },
+    on: { true: { backgroundColor: "$panel" } },
     fill: { true: { flexGrow: 1, flexBasis: 0 } },
   } as const,
 });

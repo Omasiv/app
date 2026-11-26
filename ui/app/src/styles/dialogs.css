@@ -50,7 +50,7 @@
 .pr-crash.whole {
   position: fixed;
   inset: 0;
-  background: var(--win, #121211);
+  background: var(--panel, #121211);
   color: var(--text);
 }
 .pr-crash-card {

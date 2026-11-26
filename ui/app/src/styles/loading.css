@@ -184,7 +184,7 @@
   justify-content: center;
   gap: 24px;
   padding: 40px 24px;
-  background: var(--win);
+  background: var(--panel);
   color: var(--text);
 }
 .pl-splash-mark {

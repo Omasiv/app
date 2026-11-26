@@ -168,16 +168,13 @@
   border-radius: 14px;
   background: var(--panel);
   border: 1px solid var(--hair);
-  box-shadow: var(--shadow);
   text-align: left;
 }
 .pr-hl-tile:hover {
   background: var(--panel);
 }
 .pr-hl-tile[aria-pressed="true"] {
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--shadow);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .pr-hl-tile strong {
   font-size: 24px;
@@ -289,7 +286,6 @@
   border-radius: 15px;
   background: var(--glass);
   border: 1px solid var(--hair);
-  box-shadow: var(--shadow);
   font-size: 11.5px;
   color: var(--muted);
 }
@@ -504,9 +500,7 @@
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--shadow);
+  box-shadow: 0 0 0 1px var(--hair);
   flex: none;
 }
 .pr-header-info:has([role="tablist"]) {

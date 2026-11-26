@@ -27,9 +27,7 @@
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--shadow);
+  box-shadow: 0 0 0 1px var(--hair);
 }
 
 .pr-header-where .pr-crumbs {
@@ -44,9 +42,7 @@
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--shadow);
+  box-shadow: 0 0 0 1px var(--hair);
 }
 
 .pr-header-actions:empty {
@@ -83,9 +79,7 @@
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--shadow);
+  box-shadow: 0 0 0 1px var(--hair);
   border: 0;
   color: var(--muted);
   font-size: 13px;

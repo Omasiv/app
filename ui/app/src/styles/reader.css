@@ -542,9 +542,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--panel);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--shadow);
+  box-shadow: 0 0 0 1px var(--hair);
 }
 .rd-ascroll {
   padding-bottom: 72px; /* room to read the last lines past the floating actions */
@@ -561,9 +559,7 @@
   padding: 4px 12px 4px 4px;
   border-radius: 999px;
   background: var(--panel);
-  box-shadow:
-    0 0 0 1px var(--hair),
-    var(--shadow);
+  box-shadow: 0 0 0 1px var(--hair);
   flex-wrap: nowrap;
   overflow: hidden;
   white-space: nowrap;

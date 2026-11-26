@@ -251,7 +251,7 @@
   padding: 8px 8px 8px 10px;
   border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--bg) 62%, transparent);
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
   backdrop-filter: blur(22px) saturate(1.5);
   box-shadow: var(--float, 0 8px 28px rgb(0 0 0 / 0.35));

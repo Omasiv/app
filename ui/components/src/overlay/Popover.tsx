@@ -11,6 +11,8 @@ export interface PopoverProps {
   open?: boolean;
   onOpenChange?(open: boolean): void;
   placement?: "top" | "bottom" | "left" | "right";
+  /** Open on pointer hover. The trigger owns keyboard and touch activation. */
+  openOnHover?: boolean;
 }
 
 /** A floating panel anchored to its trigger; Escape and outside clicks close it. */
@@ -21,6 +23,7 @@ export function Popover({
   open,
   onOpenChange,
   placement = "bottom",
+  openOnHover = false,
 }: PopoverProps) {
   const { resolved } = useThemeMode();
   const scheme = dark ? (resolved === "dark" ? "light" : "dark") : resolved;
@@ -31,9 +34,18 @@ export function Popover({
       onOpenChange={onOpenChange}
       placement={placement}
       offset={6}
+      hoverable={openOnHover ? { mouseOnly: true, delay: { open: 100, close: 200 } } : undefined}
+      disableFocus
     >
-      <TPopover.Trigger asChild>{trigger}</TPopover.Trigger>
-      <TPopover.Content padding={0} backgroundColor="transparent" borderWidth={0}>
+      <TPopover.Trigger asChild disablePressTrigger={openOnHover}>
+        {trigger}
+      </TPopover.Trigger>
+      <TPopover.Content
+        padding={0}
+        backgroundColor="transparent"
+        borderWidth={0}
+        onOpenAutoFocus={openOnHover ? (event) => event.cancel() : undefined}
+      >
         <Theme name={scheme}>
           <PopoverSurface>{children}</PopoverSurface>
         </Theme>

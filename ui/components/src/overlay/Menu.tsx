@@ -23,6 +23,8 @@ export interface MenuProps {
   /** An icon before trigger text. */
   icon?: ReactNode;
   placement?: "top" | "bottom" | "left" | "right";
+  /** Open when the mouse hovers over the trigger, in addition to keyboard and touch activation. */
+  openOnHover?: boolean;
   /** The trigger is off (e.g. while a write runs). */
   disabled?: boolean;
 }
@@ -51,19 +53,34 @@ const Item = styled(View, {
 });
 
 /** A button that opens a short list of actions: arrows move, Enter picks, Escape or a click away closes. */
-export function Menu({ label, items, trigger, icon, placement = "bottom", disabled }: MenuProps) {
+export function Menu({
+  label,
+  items,
+  trigger,
+  icon,
+  placement = "bottom",
+  openOnHover = false,
+  disabled,
+}: MenuProps) {
   const [open, setOpen] = useState(false);
+  const [focusRequested, setFocusRequested] = useState(false);
   const list = useRef<HTMLElement | null>(null);
   const usable = () =>
     Array.from(
-      list.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [],
+      list.current?.querySelectorAll<HTMLButtonElement>(
+        'button:is([role="menuitem"], [role="menuitemradio"]):not(:disabled)',
+      ) ?? [],
     );
   // Focus the first usable item once the menu has rendered.
   useEffect(() => {
-    if (!open) return;
+    if (!open || (openOnHover && !focusRequested)) return;
     const t = setTimeout(() => usable()[0]?.focus(), 0);
     return () => clearTimeout(t);
-  }, [open]);
+  }, [open, openOnHover, focusRequested]);
+  const changeOpen = (next: boolean) => {
+    setOpen(next && !disabled);
+    if (!next) setFocusRequested(false);
+  };
   const move = (dir: 1 | -1) => {
     const all = usable();
     if (all.length === 0) return;
@@ -73,8 +90,9 @@ export function Menu({ label, items, trigger, icon, placement = "bottom", disabl
   return (
     <Popover
       open={open && !disabled}
-      onOpenChange={(o) => setOpen(o && !disabled)}
+      onOpenChange={changeOpen}
       placement={placement}
+      openOnHover={openOnHover && !disabled}
       trigger={
         <Button
           size="small"
@@ -85,7 +103,10 @@ export function Menu({ label, items, trigger, icon, placement = "bottom", disabl
           aria-haspopup="menu"
           aria-expanded={open && !disabled}
           disabled={disabled}
-          onPress={() => setOpen(!open)}
+          onPress={() => {
+            if (openOnHover) setFocusRequested(true);
+            changeOpen(openOnHover || !open);
+          }}
         >
           {trigger}
         </Button>
@@ -121,7 +142,7 @@ export function Menu({ label, items, trigger, icon, placement = "bottom", disabl
               i.disabled
                 ? undefined
                 : () => {
-                    setOpen(false);
+                    changeOpen(false);
                     i.onSelect();
                   }
             }

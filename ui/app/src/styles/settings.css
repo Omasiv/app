@@ -66,7 +66,6 @@
   background: var(--panel);
   border: 1px solid var(--hair);
   border-radius: 14px;
-  box-shadow: var(--shadow);
 }
 
 .pr-settings .pr-identity-list > li {
@@ -82,7 +81,6 @@
   background: var(--panel);
   border: 1px solid var(--hair);
   border-radius: 14px;
-  box-shadow: var(--shadow);
   padding: 12px 14px;
 }
 
