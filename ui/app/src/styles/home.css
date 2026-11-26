@@ -469,7 +469,9 @@
     display: none;
   }
   .hm-act {
-    flex-basis: auto;
+    flex: 1;
+    padding-top: 0;
+    border-left: 0;
   }
 }
 

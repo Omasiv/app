@@ -1,14 +1,25 @@
-/* Overview: the numbers as tiles. */
+.pr-overview-status {
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 20px;
+}
+
+.pr-overview-status > p {
+  margin: 0;
+  padding: 12px 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 .pr-overview-stat {
   display: grid;
   grid-template-columns: 96px minmax(0, auto) 1fr;
   align-items: baseline;
   column-gap: 16px;
-  padding: 12px 16px;
+  padding: 12px 8px;
 }
 
 .pr-overview-stat + .pr-overview-stat {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hair);
 }
 
 .pr-ov-label {
@@ -45,29 +56,12 @@ strong.pr-ov-value {
 .pr-overview {
   padding-top: calc(56px + 8px);
 }
-section[aria-label="Site overview"] {
-  border-bottom: 1px solid var(--hair);
-  margin-bottom: 20px;
-}
-.pr-overview-stat {
-  padding: 12px 8px;
-}
-.pr-overview-stat + .pr-overview-stat {
-  border-top: 1px solid var(--hair);
-}
 .pr-activity-section {
   padding: 0 0 24px;
 }
 .pr-activity-section > .pr-activity,
 .pr-activity-section > p {
   margin-top: 8px;
-}
-
-section[aria-label="Site overview"] > p {
-  margin: 0;
-  padding: 12px 16px;
-  color: var(--muted);
-  font-size: var(--text-sm);
 }
 
 .pr-count-pill {

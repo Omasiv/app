@@ -34,7 +34,7 @@ export function OverviewCard({
   onOpenHealth,
 }: OverviewCardProps) {
   return (
-    <section aria-label="Site overview" aria-busy={!!loading}>
+    <section className="pr-overview-status" aria-label="Site overview" aria-busy={!!loading}>
       {progress && (
         <p role={progress.phase === "failed" ? "alert" : "status"}>
           {phases[progress.phase] ?? progress.phase}
