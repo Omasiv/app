@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { MediaItem } from "@pressroom/bridge";
 import { FixImage } from "../../src/media";
+import { canKeepOriginalFormat } from "../../src/media/ImageEditor";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 
 const item: MediaItem = {
@@ -91,4 +92,10 @@ test("opening and closing the repair dialog leaves the editor in place", async (
   expect(screen.queryByText(/No image references found/)).toBeNull();
   expect(screen.getByLabelText(/^Title/)).toBeTruthy();
   expect(screen.queryByText(/could not be fully listed/)).toBeNull();
+});
+test("does not claim to keep formats the editor cannot encode", () => {
+  expect(canKeepOriginalFormat("loop.gif", "image/gif")).toBe(false);
+  expect(canKeepOriginalFormat("loop.gif", "image/jpeg")).toBe(false);
+  expect(canKeepOriginalFormat("vector.svg", "image/svg+xml")).toBe(false);
+  expect(canKeepOriginalFormat("photo.png", "image/png")).toBe(true);
 });

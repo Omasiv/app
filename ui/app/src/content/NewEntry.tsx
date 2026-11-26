@@ -50,6 +50,19 @@ function exampleName(pattern: string, values: Record<string, unknown>): string {
   });
 }
 
+/** Path used by the media picker while a new entry has not been saved yet. */
+export function newEntryMediaPath(
+  collection: Collection,
+  values: Record<string, unknown>,
+  slug: string,
+): string {
+  const filename = exampleName(collection.filename || "{slug}.md", {
+    ...values,
+    slug: slugOf(slug) || "new",
+  });
+  return `${collection.path}/${filename}`;
+}
+
 export const slugTyping = (s: string) =>
   s
     .normalize("NFKD")
@@ -417,7 +430,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
           attachment={mediaPick.attachment}
           bridge={bridge}
           siteId={siteId}
-          entryPath={`${collection.path}/${slugOf(shownSlug) || "new"}.md`}
+          entryPath={newEntryMediaPath(collection, values, shownSlug)}
           onPick={(c) => {
             mediaPick.insert(c);
             setMediaPick(null);

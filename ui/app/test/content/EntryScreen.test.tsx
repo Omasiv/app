@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { EntryEdit } from "@pressroom/bridge";
 import { EntryScreen } from "../../src/content/EntryScreen";
-import { NewEntry } from "../../src/content/NewEntry";
+import { NewEntry, newEntryMediaPath } from "../../src/content/NewEntry";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 
@@ -463,6 +463,16 @@ describe("EntryScreen banners", () => {
 });
 
 describe("NewEntry", () => {
+  it("resolves nested filename patterns for relative media links", () => {
+    expect(
+      newEntryMediaPath(
+        { ...posts, filename: "{slug}/index.md" },
+        { title: "A Field Note" },
+        "a-field-note",
+      ),
+    ).toBe("content/posts/a-field-note/index.md");
+  });
+
   it("creates from a title and slug", async () => {
     const b = createFakeBridge(sampleSeed());
     const onCreated = vi.fn();

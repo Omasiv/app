@@ -41,7 +41,7 @@ export function Welcome() {
       {s.step === "add-site" && (
         <AddSiteFlow
           bridge={bridge}
-          accounts={accounts}
+          accounts={devFirstRun ? [] : accounts}
           sites={sites}
           entry={sites.length === 0 || devFirstRun ? "first-run" : "app"}
           onSignedIn={(a) => setAccounts([...accounts.filter((x) => x.id !== a.id), a])}

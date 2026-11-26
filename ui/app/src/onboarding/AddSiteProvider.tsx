@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -48,6 +49,7 @@ export function AddSiteProvider({ bridge, children }: { bridge: Bridge; children
   );
   const { job, reset } = jobs;
   const [sheet, setSheet] = useState<"add" | "local" | null>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const open = useCallback(() => setSheet("add"), []);
   const openLocal = useCallback(() => setSheet("local"), []);
   const close = useCallback(() => setSheet(null), []);
@@ -69,13 +71,29 @@ export function AddSiteProvider({ bridge, children }: { bridge: Bridge; children
   useEffect(() => {
     if (job.status === "cancelled" && !sheet) reset();
   }, [job.status, sheet, reset]);
+  useEffect(() => {
+    if (!sheet) return;
+    // Opening from a menu can leave focus on the menu trigger outside the modal. Focus the
+    // first step after the menu has finished closing so Escape is handled by the flow.
+    const timer = window.setTimeout(
+      () => sheetRef.current?.querySelector<HTMLElement>(".as-focus")?.focus(),
+      0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [sheet]);
 
   const away = screen.kind !== "onboarding";
   return (
     <Ctx.Provider value={api}>
       {children}
       {sheet && away && (
-        <div className="as-sheet" role="dialog" aria-modal="true" aria-label="Add site">
+        <div
+          ref={sheetRef}
+          className="as-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add site"
+        >
           <div className="as-scrim" onClick={close} aria-hidden="true" />
           <AddSiteFlow
             bridge={bridge}

@@ -68,6 +68,7 @@ function checkPlayed(force = false) {
 const listeners = new Set<() => void>();
 let el: HTMLAudioElement | null = null;
 let lastSaved = 0;
+let pendingSeek: number | null = null;
 
 function set(p: Partial<Session>) {
   state = { ...state, ...p };
@@ -96,7 +97,14 @@ function audio(): HTMLAudioElement {
   });
   a.addEventListener("error", () => set({ failed: true, waiting: false, playing: false }));
   a.addEventListener("loadedmetadata", () => {
-    if (Number.isFinite(a.duration)) set({ length: a.duration });
+    if (Number.isFinite(a.duration)) {
+      if (pendingSeek !== null) {
+        a.currentTime = Math.min(pendingSeek, a.duration);
+        set({ at: a.currentTime });
+        pendingSeek = null;
+      }
+      set({ length: a.duration });
+    }
   });
   a.addEventListener("timeupdate", () => {
     set({ at: a.currentTime });
@@ -123,9 +131,8 @@ export function playTrack(t: Track): void {
     a.src = t.url;
     const at = loadSpot(t.url);
     set({ track: t, at, length: t.seconds, failed: false, playing: false, waiting: true });
+    pendingSeek = at;
     a.currentTime = at;
-    // Some engines drop a position set before the file's details are known.
-    a.addEventListener("loadedmetadata", () => (a.currentTime = at), { once: true });
   }
   a.playbackRate = state.speed;
   set({ waiting: true, queue: state.queue.filter((q) => q.url !== t.url) });
@@ -144,7 +151,9 @@ export function toggle(): void {
 export function seek(to: number): void {
   const a = audio();
   const top = Number.isFinite(a.duration) ? a.duration : to;
-  a.currentTime = Math.min(Math.max(0, to), top);
+  const target = Math.min(Math.max(0, to), top);
+  if (!Number.isFinite(a.duration)) pendingSeek = target;
+  a.currentTime = target;
   set({ at: a.currentTime });
 }
 

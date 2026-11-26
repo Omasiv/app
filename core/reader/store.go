@@ -16,6 +16,8 @@ import (
 type SourceState struct {
 	Validators
 	LastFetch time.Time `json:"lastFetch,omitempty"`
+	// FirstFetchCutoff excludes older posts omitted by the initial back-catalogue limit.
+	FirstFetchCutoff time.Time `json:"firstFetchCutoff,omitempty"`
 	// LastError is why the last fetch failed; "" = it worked. ErrorStatus is the HTTP status when there was one.
 	LastError   string `json:"lastError,omitempty"`
 	ErrorStatus int    `json:"errorStatus,omitempty"`

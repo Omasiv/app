@@ -64,6 +64,12 @@ const fileFormat = (f: File): ImageFormat =>
         ? "avif"
         : "jpeg";
 
+export function canKeepOriginalFormat(name: string, mime: string): boolean {
+  const ext = name.split(".").pop()?.toLowerCase();
+  if (ext) return ["jpg", "jpeg", "png", "webp", "avif"].includes(ext);
+  return ["image/jpeg", "image/png", "image/webp", "image/avif"].includes(mime.toLowerCase());
+}
+
 interface EditorProps {
   bridge: Bridge;
   siteId: string;
@@ -96,6 +102,9 @@ export function ImageEditor({
   const [fileData, setFileData] = useState<string>();
   const [fileUrl, setFileUrl] = useState<string>();
   const name = file ? file.name : mediaName(item);
+  const keepable = file
+    ? canKeepOriginalFormat(file.name, file.type)
+    : canKeepOriginalFormat(name, "");
   useEffect(() => {
     if (!file) return;
     let live = true;
@@ -116,7 +125,7 @@ export function ImageEditor({
   const [srcImg, setSrcImg] = useState<HTMLImageElement | null>(null);
   const sourceFormat = file ? fileFormat(file) : formatOfItem(item);
   // By default the picture keeps its own format and quality: only the edits change it.
-  const [keep, setKeep] = useState(true);
+  const [keep, setKeep] = useState(keepable);
   const [pick, setFormat] = useState<ImageFormat>(() =>
     sourceFormat === "png" || sourceFormat === "jpeg" ? "webp" : "jpeg",
   );

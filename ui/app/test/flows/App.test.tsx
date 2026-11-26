@@ -194,6 +194,7 @@ describe("App", () => {
     expect(
       within(sheet).getByRole("button", { name: /^back to hello|^back to .*/i }).textContent,
     ).not.toMatch(/the app/);
+    expect(document.activeElement?.closest(".as-flow")).toBeTruthy();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Add site" })).toBeNull();
     expect((screen.getByLabelText(/^Title/) as HTMLInputElement).value).toBe("HelloKeep");
@@ -208,6 +209,19 @@ describe("App", () => {
     await user.click(screen.getAllByRole("button", { name: /add site/i })[0]);
     const sheet = await screen.findByRole("dialog", { name: "Add site" });
     expect(within(sheet).getByRole("button", { name: "Back to Home" })).toBeTruthy();
+  });
+
+  it("Developer Tools First run starts at Welcome even with a saved account", async () => {
+    const user = userEvent.setup();
+    await renderApp(<App bridge={createFakeBridge(sampleSeed())} dev />);
+    await user.keyboard("{Control>}{Shift>}d{/Shift}{/Control}");
+    await screen.findByRole("heading", { name: "Developer tools" });
+    await user.click(screen.getAllByRole("button", { name: /^Open$/ })[0]!);
+    expect(
+      await screen.findByRole("heading", {
+        name: /write for your site, straight into its repository/i,
+      }),
+    ).toBeTruthy();
   });
 
   it("a copy keeps running after the sheet is closed: capsule, then Open", async () => {

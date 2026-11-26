@@ -55,7 +55,7 @@ func refreshOne(ctx context.Context, st *Store, f *Fetcher, s Source, now time.T
 	}
 	res, err := f.Fetch(ctx, s, prev.Validators)
 	if err != nil {
-		prev.LastFetch, prev.LastError, prev.ErrorStatus = now, err.Error(), 0
+		prev.LastError, prev.ErrorStatus = err.Error(), 0
 		var se *StatusError
 		if errors.As(err, &se) {
 			prev.ErrorStatus = se.Code
@@ -70,13 +70,27 @@ func refreshOne(ctx context.Context, st *Store, f *Fetcher, s Source, now time.T
 		if prev.LastFetch.IsZero() {
 			// A feed's first read keeps only its newest posts, not the whole back catalogue.
 			items = Newest(items, 0)
+			for _, item := range items {
+				if prev.FirstFetchCutoff.IsZero() || item.Published.Before(prev.FirstFetchCutoff) {
+					prev.FirstFetchCutoff = item.Published
+				}
+			}
+		} else if !prev.FirstFetchCutoff.IsZero() {
+			kept := items[:0]
+			for _, item := range items {
+				if !item.Published.Before(prev.FirstFetchCutoff) {
+					kept = append(kept, item)
+				}
+			}
+			items = kept
 		}
 		if o.Added, err = st.Merge(s.ID, items); err != nil {
 			o.Err = err
 			return o
 		}
 	}
-	if err := st.SetState(s.ID, SourceState{Validators: res.Validators, LastFetch: now}); err != nil {
+	prev.Validators, prev.LastFetch, prev.LastError, prev.ErrorStatus = res.Validators, now, "", 0
+	if err := st.SetState(s.ID, prev); err != nil {
 		o.Err = err
 	}
 	return o

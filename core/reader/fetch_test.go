@@ -276,7 +276,7 @@ func TestRefreshKeepsGoingAndRecordsErrors(t *testing.T) {
 		t.Fatalf("bad err = %v", out[1].Err)
 	}
 	if s, _ := st.State(bad.ID); s.ErrorStatus != 404 || s.LastError == "" ||
-		!s.LastFetch.Equal(now) {
+		!s.LastFetch.IsZero() {
 		t.Errorf("bad state = %+v", s)
 	}
 	if s, _ := st.State(good.ID); s.LastError != "" || s.ETag != `"v1"` {
