@@ -114,7 +114,7 @@ export function SignIn({
       {!pending ? (
         <>
           <p>{name} shows a page asking you to approve this app. You'll type a short code there.</p>
-          <ul className="as-points">
+          <ul className="as-details" role="list">
             <li>It reaches only the repositories you choose.</li>
             <li>You stay signed in; no tokens to paste.</li>
           </ul>

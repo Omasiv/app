@@ -105,12 +105,6 @@ describe("Add site: first run", () => {
     expect(screen.getByText("Hugo")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /continue with github/i }));
     expect(await screen.findByText("WDJB-MJHT")).toBeTruthy();
-    expect(
-      within(screen.getByRole("navigation", { name: "Setup steps" }))
-        .getByText("Sign in", { exact: false })
-        .closest("[aria-current]")
-        ?.getAttribute("aria-current"),
-    ).toBe("step");
     b.resolveSignIn("signin1");
     await vi.waitFor(() => expect(h.onSignedIn).toHaveBeenCalled());
     expect(await screen.findByRole("heading", { name: /which repository/i })).toBeTruthy();

@@ -191,7 +191,7 @@ export function AddSiteFlow({
                 Publishing pushes to it, and your host builds the site as it always has. There's no
                 server in between.
               </p>
-              <ul className="as-points">
+              <ul className="as-details" role="list">
                 <li>
                   <strong>Your files stay yours.</strong> Edits keep your formatting. Nothing is
                   copied to a service.

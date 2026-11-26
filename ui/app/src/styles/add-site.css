@@ -152,29 +152,20 @@
   margin-top: 20px;
 }
 
-/* Welcome and sign in */
-.as-points {
-  margin: 4px 0 12px;
+/* Welcome and sign-in details sit on the page between hairlines. */
+.as-details {
+  margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  color: var(--muted);
 }
-.as-points li {
-  padding-left: 16px;
-  position: relative;
+.as-details > li {
+  padding: 8px 0;
+  border-top: 1px solid var(--hair);
   line-height: 1.45;
 }
-.as-points li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.6em;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
+.as-details strong {
+  color: var(--text);
 }
 .as-works {
   display: flex;
