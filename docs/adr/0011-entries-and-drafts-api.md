@@ -20,7 +20,7 @@
 
 **Read-only:** JSON frontmatter (ADR 0006) and `.mdx` files are shown but refused on save with `ErrReadOnly`.
 
-**New entries** get their path from the collection's `filename` pattern (`{slug}`, `{year}`, `{month}`, `{day}`, default `{slug}.md`), in the collection's format (YAML unless TOML). The same path on the publish branch or in a draft is `ErrExists`.
+**New entries** get their path from the collection's `filename` pattern (`{slug}`, `{year}`, `{month}`, `{day}`, default `{slug}.md`), in the collection's format (YAML unless TOML). The same path on the publish branch or in a draft is `ErrExists`. [ADR 0066](0066-pattern-driven-entry-filenames.md) extends this with time and field tokens and makes the new-entry slug input conditional on the pattern.
 
 **Commit author** is the site's account: a GitHub sign-in commits as its login with GitHub's noreply address `<id>+<login>@users.noreply.github.com`; a token account as its user name (or label) at its host; a site with no account as a fixed placeholder.
 

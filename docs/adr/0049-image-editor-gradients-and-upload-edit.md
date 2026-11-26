@@ -1,6 +1,7 @@
 # 0049: Image editor: gradient backgrounds and editing before upload
 
 - Status: accepted (2026-11-21)
+- Updated by [ADR 0065](0065-live-canvas-image-editor.md): interactive rendering now stays in the page, with core encoding on Save or Use. This supersedes the per-change preview calls and Original/Result layout described below; the editor now has live editing tabs and a save sheet.
 
 ## Context
 The image editor redesign (design canvas `IE_*` boards) adds gradient backgrounds, explicit canvas sizes, and the user asked to edit an image before uploading it, so the file that reaches the site is already compressed or converted. Until now the core edited only images already stored (ADR 0039, 0048), and a background was one `#rrggbb`.

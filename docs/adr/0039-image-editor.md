@@ -2,6 +2,8 @@
 
 Status: accepted
 
+Updated by [ADR 0065](0065-live-canvas-image-editor.md): the browser now renders interactive edits and the core encodes on Save or Use. The live rendering is approximate; it no longer guarantees an encoded preview identical to the saved file.
+
 ## Context
 
 People want to convert (JPEG to WebP), crop, resize and put a background behind an image without leaving the app. Go's standard library and `golang.org/x/image` encode JPEG and PNG, and `x/image` decodes WebP, but nothing in pure Go encodes lossy WebP or AVIF. The core must stay cgo-free and OS-free so it builds for mobile (`tools/gomobile-smoke`). Converting a file changes its path, so every entry pointing at it would break.
