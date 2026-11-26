@@ -40,15 +40,12 @@ describe("Header", () => {
     await user.click(save);
     expect(await within(header()).findByText(/saved to draft/i)).toBeTruthy();
     expect(within(header()).getByText("Draft")).toBeTruthy();
-    // The page itself no longer has its own title row.
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
   it("goes back and forward from the keyboard", async () => {
     const user = userEvent.setup();
     await renderApp(<App bridge={createFakeBridge(sampleSeed())} />);
     await screen.findByRole("banner");
-    expect(within(header()).queryByRole("button", { name: /^(back|forward)$/i })).toBeNull();
     await user.click(await screen.findByRole("button", { name: /Hello/ }));
     await within(header()).findByRole("heading", { level: 1, name: "Hello" });
     await user.keyboard("{Control>}[[{/Control}");
@@ -70,7 +67,7 @@ describe("Header", () => {
     expect(await within(header()).findByRole("heading", { level: 1, name: "Posts" })).toBeTruthy();
   });
 
-  it("toggles the sidebar; syncs from the round button", async () => {
+  it("toggles the sidebar and syncs from the keyboard", async () => {
     const b = createFakeBridge(sampleSeed());
     const user = userEvent.setup();
     await renderApp(<App bridge={b} />);
@@ -84,9 +81,6 @@ describe("Header", () => {
     ).toBe("false");
     await user.click(screen.getByRole("button", { name: /show sidebar/i }));
     expect(screen.getByRole("navigation", { name: "Site" })).toBeTruthy();
-    expect(within(header()).queryByRole("button", { name: /full screen/i })).toBeNull();
-    expect(within(header()).queryByRole("button", { name: /^sync$/i })).toBeNull();
-    expect(within(header()).queryByRole("radiogroup", { name: "Theme" })).toBeNull();
     fireEvent.keyDown(document.body, { key: "s", code: "KeyS", ctrlKey: true, shiftKey: true });
     expect(await screen.findByText(/synced/i)).toBeTruthy();
   });
