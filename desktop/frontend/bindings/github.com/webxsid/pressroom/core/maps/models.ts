@@ -253,20 +253,20 @@ export class GraphNode {
  * node sits and where the view is. Positions are keyed by node key.
  */
 export class Layout {
-    "Version": number;
-    "Positions": { [_ in string]?: Position };
-    "View": View;
+    "version": number;
+    "positions": { [_ in string]?: Position };
+    "view": View;
 
     /** Creates a new Layout instance. */
     constructor($$source: Partial<Layout> = {}) {
-        if (!("Version" in $$source)) {
-            this["Version"] = 0;
+        if (!("version" in $$source)) {
+            this["version"] = 0;
         }
-        if (!("Positions" in $$source)) {
-            this["Positions"] = {};
+        if (!("positions" in $$source)) {
+            this["positions"] = {};
         }
-        if (!("View" in $$source)) {
-            this["View"] = (new View());
+        if (!("view" in $$source)) {
+            this["view"] = (new View());
         }
 
         Object.assign(this, $$source);
@@ -279,11 +279,11 @@ export class Layout {
         const $$createField1_0 = $$createType9;
         const $$createField2_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("Positions" in $$parsedSource) {
-            $$parsedSource["Positions"] = $$createField1_0($$parsedSource["Positions"]);
+        if ("positions" in $$parsedSource) {
+            $$parsedSource["positions"] = $$createField1_0($$parsedSource["positions"]);
         }
-        if ("View" in $$parsedSource) {
-            $$parsedSource["View"] = $$createField2_0($$parsedSource["View"]);
+        if ("view" in $$parsedSource) {
+            $$parsedSource["view"] = $$createField2_0($$parsedSource["view"]);
         }
         return new Layout($$parsedSource as Partial<Layout>);
     }

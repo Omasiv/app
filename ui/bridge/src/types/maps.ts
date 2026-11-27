@@ -55,14 +55,11 @@ export interface MapViewport {
   zoom: number;
 }
 
-/**
- * The per-device canvas state (layout.yml). The core's Layout has no JSON tags, so
- * these three fields serialise with their Go names.
- */
+/** The per-device canvas state (layout.yml). */
 export interface MapLayout {
-  Version: number;
-  Positions: Record<string, MapPosition>;
-  View: MapViewport;
+  version: number;
+  positions: Record<string, MapPosition>;
+  view: MapViewport;
 }
 
 /** A node as drawn. Missing: its source is gone. Manual: the author added or overrode it. */

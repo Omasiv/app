@@ -16,9 +16,9 @@ type View struct {
 // Layout is the per-device canvas state of a mind map (layout.yml): where each
 // node sits and where the view is. Positions are keyed by node key.
 type Layout struct {
-	Version   int
-	Positions map[string]Position
-	View      View
+	Version   int                 `json:"version" yaml:"version"`
+	Positions map[string]Position `json:"positions" yaml:"positions"`
+	View      View                `json:"view" yaml:"view"`
 }
 
 // layoutWire is the YAML shape of layout.yml. Keys are camelCase.

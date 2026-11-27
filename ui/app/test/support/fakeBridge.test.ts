@@ -700,7 +700,7 @@ describe("fakeBridge maps", () => {
     ],
     edges: [{ from: entryKey, to: tagKey, kind: "tag", reason: "tagged news", label: "" }],
   };
-  const layout = { Version: 1, Positions: {}, View: { x: 0, y: 0, zoom: 1 } };
+  const layout = { version: 1, positions: {}, view: { x: 0, y: 0, zoom: 1 } };
 
   it("creates a map, lists it and reads it back", async () => {
     const b = createFakeBridge();
@@ -755,8 +755,55 @@ describe("fakeBridge maps", () => {
 
     const laid = await b.saveMapLayout(made.id, planned.revision, {
       ...layout,
-      Positions: { [entryKey]: { x: 10, y: 20 } },
+      positions: { [entryKey]: { x: 10, y: 20 } },
     });
     expect(laid.graph.nodes.find((n) => n.key === entryKey)).toMatchObject({ x: 10, y: 20 });
+  });
+
+  it("keeps an annotated edge discovery no longer finds, as vanished, until it is dismissed", async () => {
+    const b = createFakeBridge();
+    const made = await b.createMap({ title: "Notes", purpose: "", scope });
+    b.maps.seedDiscovered(made.id, discovered);
+    const refreshed = await b.refreshMap(made.id);
+    const edge = discovered.edges[0]!;
+    await b.editMap(made.id, refreshed.revision, [
+      { op: "annotateEdge", edge, text: "still relevant" },
+    ]);
+
+    b.maps.seedDiscovered(made.id, { nodes: discovered.nodes, edges: [] });
+    const gone = await b.refreshMap(made.id);
+    expect(gone.graph.edges).toMatchObject([
+      {
+        from: entryKey,
+        to: tagKey,
+        kind: "tag",
+        label: "still relevant",
+        annotated: true,
+        vanished: true,
+        manual: false,
+        excluded: false,
+      },
+    ]);
+
+    const dismissed = await b.editMap(made.id, gone.revision, [{ op: "dismissEdge", edge }]);
+    expect(dismissed.graph.edges).toEqual([]);
+  });
+
+  it("keeps the revision when an edit changes nothing", async () => {
+    const b = createFakeBridge();
+    const made = await b.createMap({ title: "Notes", purpose: "", scope });
+    const none = await b.editMap(made.id, made.revision, []);
+    expect(none.revision).toBe(made.revision);
+    const unchanged = await b.editMap(made.id, none.revision, [
+      { op: "restoreEdge", edge: discovered.edges[0]! },
+    ]);
+    expect(unchanged.revision).toBe(made.revision);
+    const changed = await b.editMap(made.id, unchanged.revision, [
+      {
+        op: "addNode",
+        node: { key: "", type: "plan", title: "Draft", note: "", color: "", url: "" },
+      },
+    ]);
+    expect(changed.revision).not.toBe(made.revision);
   });
 });

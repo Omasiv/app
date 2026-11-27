@@ -2,10 +2,30 @@ package maps
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 )
+
+func TestLayoutJSONIsCamelCase(t *testing.T) {
+	b, err := json.Marshal(sampleLayout())
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(b)
+	for _, want := range []string{`"version":1`, `"positions"`, `"view"`, `"zoom"`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("json missing %s: %s", want, out)
+		}
+	}
+	for _, bad := range []string{`"Version"`, `"Positions"`, `"View"`, `"Zoom"`} {
+		if strings.Contains(out, bad) {
+			t.Fatalf("json has PascalCase key %s: %s", bad, out)
+		}
+	}
+}
 
 func sampleLayout() Layout {
 	return Layout{

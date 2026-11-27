@@ -479,6 +479,10 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const mapEdgeId = (e: Pick<MapEdge, "from" | "to" | "kind">) => `${e.from}|${e.to}|${e.kind}`;
 const mapInvalid = (detail: string) => new Error(`map edit is invalid: ${detail}`);
 
+/** The parts of a map that an edit can change, as a comparable string. */
+const authorState = (m: FakeMap): string =>
+  JSON.stringify([m.nodes, m.edges, m.exclusions, m.dismissed, m.annotations, m.layout.positions]);
+
 /** Re-keys an edge ID's endpoints, as the core does when a node is relinked. */
 const rekeyEdgeId = (id: string, oldKey: string, newKey: string): string => {
   const [from = "", to = "", kind = ""] = id.split("|");
@@ -502,7 +506,7 @@ function fakeMapGraph(m: FakeMap): MapGraph {
   for (const n of m.nodes)
     nodes.set(n.key, { ...n, missing: false, manual: true, x: null, y: null });
   for (const [key, n] of nodes) {
-    const p = m.layout.Positions[key];
+    const p = m.layout.positions[key];
     if (p) {
       n.x = p.x;
       n.y = p.y;
@@ -525,13 +529,31 @@ function fakeMapGraph(m: FakeMap): MapGraph {
       excluded: false,
     });
   }
+  // An annotated edge discovery no longer finds stays on the map, marked vanished, unless the
+  // author excluded or dismissed it.
+  const found = new Set(m.discovered.edges.map(mapEdgeId));
+  for (const [id, label] of Object.entries(m.annotations)) {
+    if (found.has(id) || m.exclusions.includes(id) || m.dismissed.includes(id)) continue;
+    const [from = "", to = "", kind = ""] = id.split("|");
+    edges.push({
+      from,
+      to,
+      kind: kind as MapEdgeKind,
+      reason: "",
+      label,
+      manual: false,
+      annotated: true,
+      vanished: true,
+      excluded: false,
+    });
+  }
   for (const e of m.edges)
     edges.push({ ...clone(e), manual: true, annotated: false, vanished: false, excluded: false });
   return {
     nodes: [...nodes.values()].sort((a, b) => cmp(a.key, b.key)),
     edges: edges.sort((a, b) => cmp(mapEdgeId(a), mapEdgeId(b))),
     excluded: excluded.sort((a, b) => cmp(mapEdgeId(a), mapEdgeId(b))),
-    view: clone(m.layout.View),
+    view: clone(m.layout.view),
     truncated: false,
     warnings: [],
   };
@@ -658,10 +680,10 @@ function applyMapOps(m: FakeMap, ops: MapOp[], newPlanKey: () => string): void {
         m.annotations = Object.fromEntries(
           Object.entries(m.annotations).map(([id, text]) => [rekeyEdgeId(id, key, newKey), text]),
         );
-        const p = m.layout.Positions[key];
+        const p = m.layout.positions[key];
         if (p) {
-          m.layout.Positions[newKey] = p;
-          delete m.layout.Positions[key];
+          m.layout.positions[newKey] = p;
+          delete m.layout.positions[key];
         }
         break;
       }
@@ -3541,7 +3563,7 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         exclusions: [],
         dismissed: [],
         annotations: {},
-        layout: { Version: 1, Positions: {}, View: { x: 0, y: 0, zoom: 0 } },
+        layout: { version: 1, positions: {}, view: { x: 0, y: 0, zoom: 0 } },
         found: { nodes: [], edges: [] },
         discovered: { nodes: [], edges: [] },
       };
@@ -3560,16 +3582,20 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     editMap: async (id: string, expectedRevision: string, ops: MapOp[]) => {
       const m = mapOf(id);
       checkMapRevision(m, expectedRevision);
+      const before = authorState(m);
       const next = clone(m);
       applyMapOps(next, clone(ops), () => `plan:${(++planSeq).toString(16).padStart(32, "0")}`);
-      Object.assign(m, next);
-      bumpMap(m);
+      // As the core does, an edit that changes nothing keeps the revision.
+      if (authorState(next) !== before) {
+        Object.assign(m, next);
+        bumpMap(m);
+      }
       return mapViewOf(m);
     },
     saveMapLayout: async (id: string, expectedRevision: string, layout: MapLayout) => {
       const m = mapOf(id);
       checkMapRevision(m, expectedRevision);
-      m.layout = clone({ Version: 1, Positions: layout.Positions ?? {}, View: layout.View });
+      m.layout = clone({ version: 1, positions: layout.positions ?? {}, view: layout.view });
       bumpMap(m);
       return mapViewOf(m);
     },
