@@ -33,7 +33,8 @@ describe("notes list", () => {
     const bridge = await twoNotes();
     const first = renderScreen(<NotesList bridge={bridge} onOpen={() => {}} />);
     await screen.findByRole("list", { name: "Notes list" });
-    await user.click(screen.getByRole("button", { name: "Cards view" }));
+    await user.click(screen.getByRole("radio", { name: "Cards" }));
+    expect(screen.getAllByRole("radiogroup", { name: "View" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Open Beta" })).toBeTruthy();
     expect(localStorage.getItem("pr-notes-view")).toBe("cards");
     first.unmount();
@@ -85,6 +86,21 @@ describe("notes list", () => {
     await waitFor(() => expect(onOpen).toHaveBeenCalledTimes(1));
     const first = sortNotes((await bridge.listNotes()).notes, "updated")[0]!;
     expect(onOpen).toHaveBeenCalledWith(first.id);
+  });
+});
+
+describe("notes list Enter", () => {
+  it("opens once when a focused row is activated with Enter", async () => {
+    const onOpen = vi.fn();
+    const user = userEvent.setup();
+    renderScreen(<NotesList bridge={await twoNotes()} onOpen={onOpen} />);
+    const list = await screen.findByRole("list", { name: "Notes list" });
+    fireEvent.keyDown(document.body, { key: "ArrowDown", code: "ArrowDown" });
+    const row = within(list).getAllByRole("button")[0]!;
+    row.focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(onOpen).toHaveBeenCalled());
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
 

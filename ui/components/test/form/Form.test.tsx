@@ -193,6 +193,27 @@ describe("Segmented icon-only options", () => {
   });
 });
 
+describe("Segmented tall", () => {
+  it("is one radio group at pill height, with the chosen option marked", () => {
+    renderThemed(
+      <Segmented
+        compact
+        tall
+        label="View"
+        value="rows"
+        onChange={() => {}}
+        options={[
+          { value: "rows", label: "Rows", icon: <svg aria-hidden="true" />, iconOnly: true },
+          { value: "cards", label: "Cards", icon: <svg aria-hidden="true" />, iconOnly: true },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("radiogroup")).toHaveLength(1);
+    expect(screen.getByRole("radio", { name: "Rows" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe("false");
+  });
+});
+
 describe("Segmented fill", () => {
   it("spans its row, each option an equal share", () => {
     renderThemed(

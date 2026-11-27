@@ -4,10 +4,10 @@ import {
   Card,
   CardGrid,
   Chip,
-  IconButton,
   Notice,
   RowButton,
   SearchPill,
+  Segmented,
   Select,
 } from "@pressroom/components";
 import { useCommands } from "@pressroom/commands";
@@ -18,7 +18,7 @@ import {
   type NoteDiagnostic,
   type NoteSummary,
 } from "@pressroom/bridge";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { whenText } from "../library/badges";
 import { libraryChanged } from "../library/changed";
 import { excerptOf } from "./excerpt";
@@ -101,12 +101,20 @@ function NoteFacts({ note }: { note: LibraryNote }) {
 export function NotesList({
   bridge,
   noteId,
-  onOpen,
+  onOpen: openNote,
 }: {
   bridge: Bridge;
   noteId?: string;
   onOpen(id?: string): void;
 }) {
+  // One open per press: a click and the Enter command can both arrive for the same note.
+  const lastOpen = useRef({ id: "", at: 0 });
+  const onOpen = (id?: string) => {
+    const now = Date.now();
+    if (id && lastOpen.current.id === id && now - lastOpen.current.at < 400) return;
+    lastOpen.current = { id: id ?? "", at: now };
+    openNote(id);
+  };
   const [notes, setNotes] = useState<LibraryNote[]>([]);
   const [diagnostics, setDiagnostics] = useState<NoteDiagnostic[]>([]);
   const [query, setQuery] = useState("");
@@ -184,8 +192,11 @@ export function NotesList({
       palette: false,
       enabled: active >= 0 && !!shown[active],
       run: () => {
-        const n = shown[active];
-        if (n) onOpen(n.id);
+        // A focused row is a button that Enter also clicks: it opens that note, and the guard in
+        // onOpen makes the click and this command one open.
+        const focused = document.activeElement?.closest("[data-note-id]");
+        const id = focused?.getAttribute("data-note-id") ?? shown[active]?.id;
+        if (id) onOpen(id);
       },
     },
   ]);
@@ -229,24 +240,17 @@ export function NotesList({
               { value: "title", label: "Title" },
             ]}
           />
-          <span className="pr-notes-view" role="group" aria-label="View">
-            <IconButton
-              size="pill"
-              label="Rows view"
-              pressed={view === "rows"}
-              onPress={() => chooseView("rows")}
-            >
-              <RowsIcon />
-            </IconButton>
-            <IconButton
-              size="pill"
-              label="Cards view"
-              pressed={view === "cards"}
-              onPress={() => chooseView("cards")}
-            >
-              <CardsIcon />
-            </IconButton>
-          </span>
+          <Segmented<View>
+            compact
+            tall
+            label="View"
+            value={view}
+            onChange={chooseView}
+            options={[
+              { value: "rows", label: "Rows", icon: <RowsIcon />, iconOnly: true },
+              { value: "cards", label: "Cards", icon: <CardsIcon />, iconOnly: true },
+            ]}
+          />
           <Button size="pill" variant="primary" onPress={() => void create()}>
             New note
           </Button>
@@ -284,7 +288,11 @@ export function NotesList({
       ) : loaded && shown.length ? (
         <ul aria-label="Notes list" className="pr-notes-list">
           {shown.map((n, i) => (
-            <li key={n.id} className={i === active ? "pr-note-active" : undefined}>
+            <li
+              key={n.id}
+              data-note-id={n.id}
+              className={i === active ? "pr-note-active" : undefined}
+            >
               <RowButton
                 selected={n.id === noteId || i === active}
                 align="top"

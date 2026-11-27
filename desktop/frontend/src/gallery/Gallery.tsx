@@ -601,6 +601,7 @@ function FormSamples() {
   const [on, setOn] = useState(true);
   const [sw, setSw] = useState(false);
   const [tags, setTags] = useState(["go", "web"]);
+  const [view, setView] = useState<"rows" | "cards">("rows");
   const [text, setText] = useState("https://example.com");
   const [note, setNote] = useState("");
   const [branch, setBranch] = useState("main");
@@ -654,6 +655,22 @@ function FormSamples() {
         value={branch}
         onChange={setBranch}
         options={["main", "work", "dev"].map((b) => ({ value: b, label: b }))}
+      />
+      <Segmented<"rows" | "cards">
+        compact
+        tall
+        label="List view"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: "rows", label: "Rows", icon: <span aria-hidden="true">≡</span>, iconOnly: true },
+          {
+            value: "cards",
+            label: "Cards",
+            icon: <span aria-hidden="true">▦</span>,
+            iconOnly: true,
+          },
+        ]}
       />
       <Segmented<"each" | "squash">
         label="How saves are kept"

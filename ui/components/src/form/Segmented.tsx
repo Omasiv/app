@@ -27,6 +27,9 @@ const Track = styled(View, {
   variants: { fill: { true: { alignSelf: "stretch" } } } as const,
 });
 
+/** The height of the options when the group is pill height (see `tall`). */
+const TALL = 30;
+
 const Pill = styled(View, {
   name: "SegmentedPill",
   // Icon, label and count on one line.
@@ -45,6 +48,7 @@ const Pill = styled(View, {
   variants: {
     on: { true: { backgroundColor: "$panel" } },
     fill: { true: { flexGrow: 1, flexBasis: 0 } },
+    tall: { true: { height: TALL } },
   } as const,
 });
 
@@ -74,6 +78,8 @@ export interface SegmentedProps<T extends string> {
   compact?: boolean;
   /** Compact only: span the whole row, each option an equal share. */
   fill?: boolean;
+  /** Compact only: as tall as a SearchPill or pill Select (34px), to sit level with them. */
+  tall?: boolean;
   disabled?: boolean;
 }
 
@@ -85,6 +91,7 @@ export function Segmented<T extends string>({
   options,
   compact,
   fill,
+  tall,
   disabled,
 }: SegmentedProps<T>) {
   // Arrow keys move the choice to the next usable option, wrapping, as a radio group does.
@@ -125,7 +132,7 @@ export function Segmented<T extends string>({
     );
     const press = off ? undefined : () => onChange(o.value);
     return compact ? (
-      <Pill key={o.value} on={on} fill={!!fill} render={button} onPress={press}>
+      <Pill key={o.value} on={on} fill={!!fill} tall={!!tall} render={button} onPress={press}>
         {o.icon && <Text color={on ? "$text" : "$muted"}>{o.icon}</Text>}
         {!o.iconOnly && (
           <Text fontFamily="body" fontSize="label" fontWeight="500" color={on ? "$text" : "$muted"}>
