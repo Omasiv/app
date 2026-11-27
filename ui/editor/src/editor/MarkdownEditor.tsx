@@ -12,7 +12,7 @@ import { codeLanguages } from "./languages";
 import { markdownHighlight } from "./highlight";
 import { flashLine, lineFlash } from "./flash";
 import { insertLink, toggleLinePrefix, toggleWrap } from "./format";
-import { focusCompartment, focusWriting } from "./focus";
+import { focusCompartment, focusWriting, scrollBoxOf } from "./focus";
 import { slashMenu, type SlashHost } from "./slash";
 import { altFromName, type MediaPickerApi } from "./images";
 
@@ -298,9 +298,11 @@ export function MarkdownEditor({
     view.scrollDOM.addEventListener("scroll", scrolled, { passive: true });
     // On an entry page the title and text scroll together in the page's box, not the editor's.
     const page = view.dom.closest<HTMLElement>(".pr-page-scroll");
+    const pane = view.dom.closest<HTMLElement>(".pe-editor");
     const readingLine = () => {
-      if (!page || !reading.current) return;
-      const r = page.getBoundingClientRect();
+      if (!reading.current) return;
+      // The box that scrolls now: the page, or (on a writing surface) the editor's own pane.
+      const r = scrollBoxOf(view).getBoundingClientRect();
       const x = view.contentDOM.getBoundingClientRect().left + 40;
       const pos = view.posAtCoords({ x, y: r.top + r.height * 0.3 }, false);
       reading.current(view.state.doc.lineAt(pos).number);
@@ -310,10 +312,14 @@ export function MarkdownEditor({
       readingLine();
     };
     page?.addEventListener("scroll", pageScrolled, { passive: true });
+    pane?.addEventListener("scroll", pageScrolled, { passive: true });
+    view.scrollDOM.addEventListener("scroll", readingLine, { passive: true });
     const first = requestAnimationFrame(readingLine);
     return () => {
       cancelAnimationFrame(first);
       page?.removeEventListener("scroll", pageScrolled);
+      pane?.removeEventListener("scroll", pageScrolled);
+      view.scrollDOM.removeEventListener("scroll", readingLine);
       view.scrollDOM.removeEventListener("scroll", scrolled);
       viewRef.current = null;
       view.destroy();

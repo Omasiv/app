@@ -31,9 +31,25 @@ function dimOthers(view: EditorView): DecorationSet {
  * Scrolls whichever box scrolls the page (the editor's own, or the entry page that holds the title
  * and the text together) so the caret's line sits at its vertical middle.
  */
+/**
+ * The box that really scrolls the text: the editor's own scroller or pane (a writing surface), or
+ * the entry page that holds the title and text together. The first one with overflow wins.
+ */
+export function scrollBoxOf(view: EditorView): HTMLElement {
+  const page = view.dom.closest<HTMLElement>(".pr-page-scroll");
+  const pane = view.dom.closest<HTMLElement>(".pe-editor");
+  const scrolls = (el: HTMLElement | null) => {
+    if (!el) return false;
+    const y = getComputedStyle(el).overflowY;
+    return (y === "auto" || y === "scroll") && el.scrollHeight > el.clientHeight + 1;
+  };
+  for (const el of [view.scrollDOM, pane, page]) if (scrolls(el)) return el as HTMLElement;
+  return page ?? view.scrollDOM;
+}
+
 function centre(view: EditorView, pos: number) {
   if (!view.dom.isConnected || pos > view.state.doc.length) return;
-  const box = view.dom.closest<HTMLElement>(".pr-page-scroll") ?? view.scrollDOM;
+  const box = scrollBoxOf(view);
   const at = view.coordsAtPos(pos);
   if (!at) return;
   const r = box.getBoundingClientRect();
