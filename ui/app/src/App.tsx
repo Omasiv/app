@@ -20,6 +20,7 @@ import { CloseNudge, heldEverywhere } from "./held";
 import { appRoutes } from "./routes";
 import { NARROW, useWidth } from "./shell/useWidth";
 import { readCadence, useBackgroundSync, useFeedRefresh, type SyncCadenceId } from "./sync";
+import { CaptureSessionProvider } from "./notes/captureSession";
 
 const SIDEBAR_KEY = "pressroom.sidebar";
 const readSidebar = () => {
@@ -462,7 +463,9 @@ function Shell({
           />
         )}
         <AddSiteProvider bridge={bridge}>
-          <Outlet />
+          <CaptureSessionProvider>
+            <Outlet />
+          </CaptureSessionProvider>
         </AddSiteProvider>
       </ShellContext.Provider>
     </DirtyProvider>

@@ -6,9 +6,11 @@ import { PaletteProvider } from "@pressroom/palette";
 import { ThemeProvider } from "@pressroom/theme/web";
 import { ToastProvider } from "@pressroom/components";
 import type { PreferenceStore } from "@pressroom/theme";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { PaletteSources } from "../../src/shell/PaletteSources";
 import { ScratchpadCaptureProvider } from "../../src/notes/scratchpadCapture";
+import { CaptureSessionProvider } from "../../src/notes/captureSession";
+import { useCaptureSession } from "../../src/notes/captureSession";
 import { useNav } from "../../src/shell/useNav";
 import type { Screen } from "../../src/shell/nav";
 import { Scratchpad } from "../../src/notes/Scratchpad";
@@ -27,16 +29,18 @@ function renderCapture(bridge: ReturnType<typeof createFakeBridge>, go = vi.fn()
         <CommandProvider>
           <PaletteProvider>
             <ScratchpadCaptureProvider bridge={bridge}>
-              <p>Current route stays here</p>
-              <PaletteSources
-                bridge={bridge}
-                sites={[]}
-                siteId=""
-                collections={[]}
-                syncedAt={0}
-                go={go}
-                selectSite={() => {}}
-              />
+              <CaptureSessionProvider>
+                <p>Current route stays here</p>
+                <PaletteSources
+                  bridge={bridge}
+                  sites={[]}
+                  siteId=""
+                  collections={[]}
+                  syncedAt={0}
+                  go={go}
+                  selectSite={() => {}}
+                />
+              </CaptureSessionProvider>
             </ScratchpadCaptureProvider>
           </PaletteProvider>
         </CommandProvider>
@@ -61,19 +65,64 @@ function SitePaletteRoute({
   return (
     <PaletteProvider>
       <ScratchpadCaptureProvider bridge={bridge}>
-        <p>Sites route</p>
-        <PaletteSources
-          bridge={bridge}
-          sites={[]}
-          siteId={nav.screen.kind === "overview" ? nav.screen.siteId : ""}
-          collections={[]}
-          syncedAt={0}
-          go={go}
-          selectSite={() => {}}
-        />
+        <CaptureSessionProvider>
+          <p>Sites route</p>
+          <PaletteSources
+            bridge={bridge}
+            sites={[]}
+            siteId={nav.screen.kind === "overview" ? nav.screen.siteId : ""}
+            collections={[]}
+            syncedAt={0}
+            go={go}
+            selectSite={() => {}}
+          />
+        </CaptureSessionProvider>
       </ScratchpadCaptureProvider>
     </PaletteProvider>
   );
+}
+
+function RemountablePaletteRoute({
+  bridge,
+  site,
+}: {
+  bridge: ReturnType<typeof createFakeBridge>;
+  site: boolean;
+}) {
+  const navigate = useNavigate();
+  const routeSources = (
+    <PaletteSources
+      bridge={bridge}
+      sites={[
+        {
+          id: "demo",
+          name: "Demo",
+          host: "example.test",
+          repoUrl: "https://example.test/demo.git",
+          branch: "main",
+          lastSync: "2026-11-27T00:00:00Z",
+        },
+      ]}
+      siteId={site ? "demo" : ""}
+      collections={[]}
+      syncedAt={0}
+      go={(screen) => navigate(screen.kind === "library-scratchpad" ? "/home" : "/site")}
+      selectSite={() => navigate("/site")}
+    />
+  );
+  return (
+    <PaletteProvider>
+      <ScratchpadCaptureProvider bridge={bridge}>
+        {routeSources}
+        <p>{site ? "Site route" : "Home route"}</p>
+      </ScratchpadCaptureProvider>
+    </PaletteProvider>
+  );
+}
+
+function CaptureDiscardProbe({ onDiscard }: { onDiscard(discard: () => boolean): void }) {
+  onDiscard(useCaptureSession().discard);
+  return null;
 }
 
 describe("Library capture from the command palette", () => {
@@ -165,6 +214,115 @@ describe("Library capture from the command palette", () => {
     expect(body.textContent).toContain("Retained text");
     expect(createNote).toHaveBeenCalledTimes(1);
     expect((await bridge.listNotes()).notes).toHaveLength(0);
+  });
+
+  it("retains a capture draft across Site to Home to Site palette remounts", async () => {
+    const bridge = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
+    render(
+      <ThemeProvider store={preferenceStore}>
+        <ToastProvider>
+          <CommandProvider>
+            <CaptureSessionProvider>
+              <MemoryRouter initialEntries={["/site"]}>
+                <Routes>
+                  <Route path="/site" element={<RemountablePaletteRoute bridge={bridge} site />} />
+                  <Route
+                    path="/home"
+                    element={<RemountablePaletteRoute bridge={bridge} site={false} />}
+                  />
+                </Routes>
+              </MemoryRouter>
+            </CaptureSessionProvider>
+          </CommandProvider>
+        </ToastProvider>
+      </ThemeProvider>,
+    );
+    const user = userEvent.setup();
+    openPalette();
+    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.type(await screen.findByRole("textbox", { name: "Note title" }), "Across routes");
+    await user.type(await screen.findByRole("textbox", { name: /body/i }), "Must remain here");
+    await user.click(screen.getByRole("button", { name: "Back to results" }));
+    await user.click(await screen.findByRole("option", { name: "Library Scratchpad" }));
+    expect(await screen.findByText("Home route")).toBeTruthy();
+    openPalette();
+    await user.type(screen.getByRole("combobox", { name: /search or run/i }), "@demo");
+    await user.click(await screen.findByRole("option", { name: /Demo/ }));
+    expect(await screen.findByText("Site route")).toBeTruthy();
+    openPalette();
+    await user.click(await screen.findByRole("option", { name: "Resume capture draft" }));
+    expect(
+      ((await screen.findByRole("textbox", { name: "Note title" })) as HTMLInputElement).value,
+    ).toBe("Across routes");
+    expect((await screen.findByRole("textbox", { name: /body/i })).textContent).toContain(
+      "Must remain here",
+    );
+  });
+
+  it("keeps rejected in-flight drafts across a route remount and guards palette discard", async () => {
+    const bridge = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
+    let started!: () => void;
+    let reject!: (cause: Error) => void;
+    const startedPromise = new Promise<void>((resolve) => (started = resolve));
+    const failedResponse = new Promise<never>((_, fail) => (reject = fail));
+    const createNote = vi.spyOn(bridge, "createNote");
+    let guardedDiscard!: () => boolean;
+    render(
+      <ThemeProvider store={preferenceStore}>
+        <ToastProvider>
+          <CommandProvider>
+            <CaptureSessionProvider>
+              <CaptureDiscardProbe onDiscard={(discard) => (guardedDiscard = discard)} />
+              <MemoryRouter initialEntries={["/site"]}>
+                <Routes>
+                  <Route path="/site" element={<RemountablePaletteRoute bridge={bridge} site />} />
+                  <Route
+                    path="/home"
+                    element={<RemountablePaletteRoute bridge={bridge} site={false} />}
+                  />
+                </Routes>
+              </MemoryRouter>
+            </CaptureSessionProvider>
+          </CommandProvider>
+        </ToastProvider>
+      </ThemeProvider>,
+    );
+    createNote.mockImplementation(async () => {
+      started();
+      return failedResponse;
+    });
+    const user = userEvent.setup();
+    openPalette();
+    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.type(
+      await screen.findByRole("textbox", { name: "Note title" }),
+      "Retry across routes",
+    );
+    await user.type(await screen.findByRole("textbox", { name: /body/i }), "Preserve and retry");
+    await user.click(screen.getByRole("button", { name: "Save note" }));
+    await startedPromise;
+    await user.keyboard("{Escape}");
+    openPalette();
+    expect(screen.queryByRole("option", { name: "Discard capture draft" })).toBeNull();
+    expect(guardedDiscard()).toBe(false);
+    await user.click(await screen.findByRole("option", { name: "Library Scratchpad" }));
+    reject(new Error("capture failed; retry is available"));
+    expect(await screen.findByText("Home route")).toBeTruthy();
+    openPalette();
+    await user.click(await screen.findByRole("option", { name: "Resume capture draft" }));
+    expect(await screen.findByText("capture failed; retry is available")).toBeTruthy();
+    expect(
+      ((await screen.findByRole("textbox", { name: "Note title" })) as HTMLInputElement).value,
+    ).toBe("Retry across routes");
+    expect((await screen.findByRole("textbox", { name: /body/i })).textContent).toContain(
+      "Preserve and retry",
+    );
+    expect(screen.getByRole("button", { name: "Save note" }).hasAttribute("disabled")).toBe(false);
+    expect(createNote).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Discard draft" }));
+    openPalette();
+    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    expect(screen.queryByText("capture failed; retry is available")).toBeNull();
   });
 
   it("keeps a dismissed draft visible with Resume and Discard actions", async () => {
