@@ -117,6 +117,18 @@ describe("Entry operations", () => {
 });
 
 describe("DeployStatus", () => {
+  it("shows the pill as one line: the dot and the words side by side in one button", async () => {
+    const s = sampleSeed();
+    s.deploys = { site1: { state: "pending", checks: [] } };
+    render(<DeployStatus bridge={createFakeBridge(s)} siteId="site1" rev="r9" interval={10} />);
+    const pill = (await screen.findByText("Deploying…")).closest("button")!;
+    expect(pill.classList.contains("pr-deploy-pill")).toBe(true);
+    expect([...pill.children].map((c) => c.className || c.textContent)).toEqual([
+      "pr-deploy-dot",
+      "Deploying…",
+    ]);
+  });
+
   it("polls until the deploy settles and lists the checks", async () => {
     const s = sampleSeed();
     s.deploys = {

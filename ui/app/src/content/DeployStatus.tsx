@@ -140,7 +140,7 @@ export function DeployStatus({
             aria-haspopup="dialog"
           >
             <span className="pr-deploy-dot" aria-hidden="true" />
-            {LABEL[st.state]}
+            <span>{LABEL[st.state]}</span>
           </button>
         }
       >
