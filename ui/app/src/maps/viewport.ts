@@ -14,6 +14,8 @@ export interface ViewPoint {
 export const MIN_ZOOM = 0.05;
 /** High enough to read small text of a large map. */
 export const MAX_ZOOM = 8;
+/** A fit of the core cluster never goes below this: nodes stay big enough to read. */
+export const CORE_FIT_ZOOM = 0.25;
 
 /** The SVG transform of a view. */
 export const transformOf = (v: CanvasView) => `translate(${v.x} ${v.y}) scale(${v.zoom})`;
@@ -91,12 +93,14 @@ export function fitView(
   bounds: { minX: number; minY: number; maxX: number; maxY: number } | null,
   size: { width: number; height: number },
   margin = 60,
+  /** The lowest zoom a fit may use; a bigger area is then cropped, not shrunk to dots. */
+  minZoom = MIN_ZOOM,
 ): CanvasView {
   if (!bounds) return { x: size.width / 2, y: size.height / 2, zoom: 1 };
   const w = Math.max(1, bounds.maxX - bounds.minX);
   const h = Math.max(1, bounds.maxY - bounds.minY);
   const fit = Math.min((size.width - margin * 2) / w, (size.height - margin * 2) / h, 1);
-  const zoom = clampZoom(fit);
+  const zoom = Math.max(clampZoom(fit), Math.min(1, minZoom));
   const cx = (bounds.minX + bounds.maxX) / 2;
   const cy = (bounds.minY + bounds.maxY) / 2;
   return { x: size.width / 2 - cx * zoom, y: size.height / 2 - cy * zoom, zoom };

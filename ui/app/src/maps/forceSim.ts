@@ -43,6 +43,9 @@ export function createForceSim(
   edges: LayoutEdge[],
   initial: LayoutParams,
   seed = 1,
+  /** The component of each node: repulsion and the centre pull work within a component, so a
+   * packed layout keeps its shelves. Left out, the whole graph is one group. */
+  groups?: ReadonlyMap<string, number>,
 ): ForceSim {
   const keys = Object.keys(start).sort();
   const n = keys.length;
@@ -57,6 +60,9 @@ export function createForceSim(
     ys[i] = start[k]!.y;
     pinned[i] = fixed.has(k) ? 1 : 0;
   });
+  const grp = new Int32Array(n);
+  keys.forEach((k, i) => (grp[i] = groups?.get(k) ?? 0));
+  const groupCount = n ? Math.max(...grp) + 1 : 0;
   const ea: number[] = [];
   const eb: number[] = [];
   for (const e of edges) {
@@ -83,16 +89,14 @@ export function createForceSim(
     const minD = Math.max(0, params.minDistance ?? MIN_DISTANCE);
     const reach = Math.max(ideal * 3, minD * 2);
 
-    // The centre force pulls toward the middle of all the nodes.
-    let cx = 0;
-    let cy = 0;
+    // The centre force pulls each node toward the middle of its own component.
+    const gx = new Float64Array(groupCount);
+    const gy = new Float64Array(groupCount);
+    const gn = new Float64Array(groupCount);
     for (let i = 0; i < n; i++) {
-      cx += xs[i]!;
-      cy += ys[i]!;
-    }
-    if (n) {
-      cx /= n;
-      cy /= n;
+      gx[grp[i]!]! += xs[i]!;
+      gy[grp[i]!]! += ys[i]!;
+      gn[grp[i]!]! += 1;
     }
 
     grid.clear();
@@ -113,6 +117,7 @@ export function createForceSim(
           for (const j of cell) {
             if (j <= i) continue;
             if (pinned[i] === 1 && pinned[j] === 1) continue;
+            if (grp[i] !== grp[j]) continue;
             let dx = xs[i]! - xs[j]!;
             let dy = ys[i]! - ys[j]!;
             let d2 = dx * dx + dy * dy;
@@ -150,8 +155,9 @@ export function createForceSim(
     }
     for (let i = 0; i < n; i++) {
       if (pinned[i] === 1) continue;
-      vx[i]! -= (xs[i]! - cx) * centre * 0.1 * alpha;
-      vy[i]! -= (ys[i]! - cy) * centre * 0.1 * alpha;
+      const g = grp[i]!;
+      vx[i]! -= (xs[i]! - gx[g]! / gn[g]!) * centre * 0.1 * alpha;
+      vy[i]! -= (ys[i]! - gy[g]! / gn[g]!) * centre * 0.1 * alpha;
       vx[i]! *= VELOCITY_DECAY;
       vy[i]! *= VELOCITY_DECAY;
       xs[i]! += vx[i]!;

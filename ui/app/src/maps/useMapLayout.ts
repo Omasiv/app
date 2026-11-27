@@ -1,7 +1,8 @@
 import type { MapGraphEdge, MapGraphNode } from "@pressroom/bridge";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { forceLayout, type LayoutParams, type LayoutPositions } from "./forceLayout";
+import type { LayoutParams, LayoutPositions } from "./forceLayout";
 import { createForceSim } from "./forceSim";
+import { componentsOf, packedLayout } from "./packLayout";
 import type { MapDisplay } from "./mapDisplay";
 import { NODE_H } from "./MapShapes";
 
@@ -47,7 +48,7 @@ export function useMapLayout(
     if (!nodes || !edges) return {};
     const keys = new Set(nodes.map((n) => n.key));
     const own = placedRef.current;
-    return forceLayout(
+    return packedLayout(
       nodes.map((n) => ({
         key: n.key,
         x: own[n.key]?.x ?? n.x ?? undefined,
@@ -79,15 +80,13 @@ export function useMapLayout(
     const fixed = new Set(
       nodes.filter((n) => own[n.key] || (n.x != null && n.y != null)).map((n) => n.key),
     );
-    const sim = createForceSim(
-      current.current,
-      fixed,
-      edges
-        .filter((e) => !e.vanished && keys.has(e.from) && keys.has(e.to))
-        .map((e) => ({ from: e.from, to: e.to })),
-      params,
-      LAYOUT_SEED,
-    );
+    const links = edges
+      .filter((e) => !e.vanished && keys.has(e.from) && keys.has(e.to))
+      .map((e) => ({ from: e.from, to: e.to }));
+    // Each component moves on its own, so the packed shelves stay packed.
+    const groups = new Map<string, number>();
+    componentsOf([...keys], links).forEach((c, i) => c.forEach((k) => groups.set(k, i)));
+    const sim = createForceSim(current.current, fixed, links, params, LAYOUT_SEED, groups);
     sim.setParams(params);
     let frame = 0;
     const step = () => {
