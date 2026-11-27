@@ -13,11 +13,14 @@ export interface LayoutEdge {
 export type LayoutPositions = Record<string, { x: number; y: number }>;
 
 /** No two placed nodes end up closer than this, in map units. */
-const MIN_DISTANCE = 40;
+export const MIN_DISTANCE = 40;
 /** The length a spring relaxes to. */
 const IDEAL = 160;
-const ITERATIONS = 200;
-const SEPARATION_PASSES = 200;
+/** Repulsion work per layout is about n * n * iterations; this keeps it near 60k node-pairs-steps per n. */
+const WORK = 60000;
+const MIN_ITERATIONS = 30;
+const MAX_ITERATIONS = 200;
+const SEPARATION_PASSES = 400;
 
 /** A small seeded PRNG (mulberry32): the same seed gives the same layout. */
 function prng(seed: number): () => number {
@@ -31,145 +34,166 @@ function prng(seed: number): () => number {
   };
 }
 
-const isFinite2 = (n: LayoutNode) =>
+const hasPosition = (n: LayoutNode) =>
   typeof n.x === "number" &&
   typeof n.y === "number" &&
   Number.isFinite(n.x) &&
   Number.isFinite(n.y);
 
 /**
- * Places the nodes that have no position with a force-directed pass (repulsion between all
- * nodes, springs along the edges), then pushes apart any two placed nodes that sit closer than
- * MIN_DISTANCE. Nodes with a position keep it exactly. Deterministic for a given seed.
+ * Places the nodes that have no position with a force-directed pass (repulsion between nodes,
+ * springs along the edges), then pushes apart any two nodes that involve a placed node and sit
+ * closer than MIN_DISTANCE. Nodes with a position keep it exactly. Deterministic for a seed.
+ * Work is typed-array based: about n*n*iterations, with iterations scaled down as n grows.
  */
 export function forceLayout(nodes: LayoutNode[], edges: LayoutEdge[], seed = 1): LayoutPositions {
-  const rand = prng(seed);
   const out: LayoutPositions = {};
-  const fixed: LayoutNode[] = [];
-  const free: LayoutNode[] = [];
+  const unique: LayoutNode[] = [];
   const seen = new Set<string>();
   for (const n of nodes) {
     if (seen.has(n.key)) continue;
     seen.add(n.key);
-    if (isFinite2(n)) {
-      fixed.push(n);
-      out[n.key] = { x: n.x!, y: n.y! };
-    } else free.push(n);
+    unique.push(n);
   }
+  const free = unique.filter((n) => !hasPosition(n));
+  for (const n of unique) if (hasPosition(n)) out[n.key] = { x: n.x!, y: n.y! };
   if (free.length === 0) return out;
 
   // Free nodes are placed in key order, so the input order does not matter.
   free.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const ordered = [...unique.filter(hasPosition), ...free];
+  const count = ordered.length;
+  const index = new Map<string, number>();
+  ordered.forEach((n, i) => index.set(n.key, i));
 
-  // Start the free nodes on a ring around the fixed ones (or the origin).
+  const xs = new Float64Array(count);
+  const ys = new Float64Array(count);
+  const movable = new Uint8Array(count);
   let cx = 0;
   let cy = 0;
-  if (fixed.length) {
-    for (const n of fixed) {
-      cx += out[n.key]!.x;
-      cy += out[n.key]!.y;
-    }
-    cx /= fixed.length;
-    cy /= fixed.length;
+  const fixedCount = count - free.length;
+  for (let i = 0; i < fixedCount; i++) {
+    const p = out[ordered[i]!.key]!;
+    xs[i] = p.x;
+    ys[i] = p.y;
+    cx += p.x;
+    cy += p.y;
   }
+  if (fixedCount) {
+    cx /= fixedCount;
+    cy /= fixedCount;
+  }
+
+  // Free nodes start on a ring around the fixed ones (or the origin), with a seeded wobble.
+  const rand = prng(seed);
   const radius = Math.max(IDEAL, Math.sqrt(free.length) * IDEAL * 0.6);
-  const pos = new Map<string, { x: number; y: number }>();
-  free.forEach((n, i) => {
-    const angle = (2 * Math.PI * i) / free.length + rand() * 0.2;
+  for (let i = fixedCount; i < count; i++) {
+    const k = i - fixedCount;
+    const angle = (2 * Math.PI * k) / free.length + rand() * 0.2;
     const r = radius * (0.8 + rand() * 0.4);
-    pos.set(n.key, { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r });
-  });
-  for (const n of fixed) pos.set(n.key, out[n.key]!);
+    xs[i] = cx + Math.cos(angle) * r;
+    ys[i] = cy + Math.sin(angle) * r;
+    movable[i] = 1;
+  }
 
-  const ends = edges
-    .filter((e) => e.from !== e.to && pos.has(e.from) && pos.has(e.to))
-    .map((e) => [e.from, e.to] as const);
-  const movable = new Set(free.map((n) => n.key));
-  const keys = [...pos.keys()];
+  // Edges as index pairs; edges to unknown keys and self-loops are ignored.
+  const ea: number[] = [];
+  const eb: number[] = [];
+  for (const e of edges) {
+    const a = index.get(e.from);
+    const b = index.get(e.to);
+    if (a === undefined || b === undefined || a === b) continue;
+    ea.push(a);
+    eb.push(b);
+  }
+  const edgeA = Int32Array.from(ea);
+  const edgeB = Int32Array.from(eb);
 
-  // Fruchterman-Reingold: repulsion between every pair, attraction along edges, cooling down.
-  for (let it = 0; it < ITERATIONS; it++) {
-    const temp = IDEAL * (1 - it / ITERATIONS) * 0.5 + 1;
-    const disp = new Map<string, { x: number; y: number }>(keys.map((k) => [k, { x: 0, y: 0 }]));
-    for (let i = 0; i < keys.length; i++) {
-      for (let j = i + 1; j < keys.length; j++) {
-        const a = pos.get(keys[i]!)!;
-        const b = pos.get(keys[j]!)!;
-        let dx = a.x - b.x;
-        let dy = a.y - b.y;
-        let d = Math.hypot(dx, dy);
-        if (d < 1e-6) {
+  // Fruchterman-Reingold: repulsion between every pair with a movable node, springs, cooling.
+  const iterations = Math.min(MAX_ITERATIONS, Math.max(MIN_ITERATIONS, Math.round(WORK / count)));
+  const dispX = new Float64Array(count);
+  const dispY = new Float64Array(count);
+  const k2 = IDEAL * IDEAL;
+  for (let it = 0; it < iterations; it++) {
+    const temp = IDEAL * (1 - it / iterations) * 0.5 + 1;
+    dispX.fill(0);
+    dispY.fill(0);
+    for (let i = 0; i < count; i++) {
+      const mi = movable[i] === 1;
+      for (let j = i + 1; j < count; j++) {
+        if (!mi && movable[j] === 0) continue;
+        let dx = xs[i]! - xs[j]!;
+        let dy = ys[i]! - ys[j]!;
+        let d2 = dx * dx + dy * dy;
+        if (d2 < 1e-12) {
           dx = rand() - 0.5;
           dy = rand() - 0.5;
-          d = Math.hypot(dx, dy) || 1;
+          d2 = dx * dx + dy * dy || 1;
         }
-        const f = (IDEAL * IDEAL) / d;
-        const da = disp.get(keys[i]!)!;
-        const db = disp.get(keys[j]!)!;
-        da.x += (dx / d) * f;
-        da.y += (dy / d) * f;
-        db.x -= (dx / d) * f;
-        db.y -= (dy / d) * f;
+        const d = Math.sqrt(d2);
+        const f = k2 / d;
+        const ux = (dx / d) * f;
+        const uy = (dy / d) * f;
+        dispX[i]! += ux;
+        dispY[i]! += uy;
+        dispX[j]! -= ux;
+        dispY[j]! -= uy;
       }
     }
-    for (const [from, to] of ends) {
-      const a = pos.get(from)!;
-      const b = pos.get(to)!;
-      const dx = a.x - b.x;
-      const dy = a.y - b.y;
-      const d = Math.hypot(dx, dy) || 1;
+    for (let e = 0; e < edgeA.length; e++) {
+      const a = edgeA[e]!;
+      const b = edgeB[e]!;
+      const dx = xs[a]! - xs[b]!;
+      const dy = ys[a]! - ys[b]!;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
       const f = (d * d) / IDEAL;
-      const da = disp.get(from)!;
-      const db = disp.get(to)!;
-      da.x -= (dx / d) * f;
-      da.y -= (dy / d) * f;
-      db.x += (dx / d) * f;
-      db.y += (dy / d) * f;
+      const ux = (dx / d) * f;
+      const uy = (dy / d) * f;
+      dispX[a]! -= ux;
+      dispY[a]! -= uy;
+      dispX[b]! += ux;
+      dispY[b]! += uy;
     }
-    for (const k of keys) {
-      if (!movable.has(k)) continue;
-      const d = disp.get(k)!;
-      const len = Math.hypot(d.x, d.y);
+    for (let i = fixedCount; i < count; i++) {
+      const dx = dispX[i]!;
+      const dy = dispY[i]!;
+      const len = Math.sqrt(dx * dx + dy * dy);
       if (len === 0) continue;
       const step = Math.min(len, temp) / len;
-      const p = pos.get(k)!;
-      p.x += d.x * step;
-      p.y += d.y * step;
+      xs[i]! += dx * step;
+      ys[i]! += dy * step;
     }
   }
 
-  // Separation: push a movable node away from any node it is too close to.
+  // Separation: any pair with a movable node that is closer than MIN_DISTANCE is pushed apart.
+  // It runs until a pass moves nothing, so the minimum distance holds for the result.
   for (let pass = 0; pass < SEPARATION_PASSES; pass++) {
     let moved = false;
-    for (let i = 0; i < keys.length; i++) {
-      for (let j = i + 1; j < keys.length; j++) {
-        const ki = keys[i]!;
-        const kj = keys[j]!;
-        const mi = movable.has(ki);
-        const mj = movable.has(kj);
+    for (let i = 0; i < count; i++) {
+      const mi = movable[i] === 1;
+      for (let j = i + 1; j < count; j++) {
+        const mj = movable[j] === 1;
         if (!mi && !mj) continue;
-        const a = pos.get(ki)!;
-        const b = pos.get(kj)!;
-        let dx = b.x - a.x;
-        let dy = b.y - a.y;
-        let d = Math.hypot(dx, dy);
+        let dx = xs[j]! - xs[i]!;
+        let dy = ys[j]! - ys[i]!;
+        let d = Math.sqrt(dx * dx + dy * dy);
         if (d >= MIN_DISTANCE) continue;
         if (d < 1e-6) {
           dx = rand() - 0.5;
           dy = rand() - 0.5;
-          d = Math.hypot(dx, dy) || 1;
+          d = Math.sqrt(dx * dx + dy * dy) || 1;
         }
         const push = MIN_DISTANCE - d + 0.5;
-        const ux = dx / d;
-        const uy = dy / d;
+        const ux = (dx / d) * push;
+        const uy = (dy / d) * push;
         const share = mi && mj ? 0.5 : 1;
         if (mi) {
-          a.x -= ux * push * share;
-          a.y -= uy * push * share;
+          xs[i]! -= ux * share;
+          ys[i]! -= uy * share;
         }
         if (mj) {
-          b.x += ux * push * share;
-          b.y += uy * push * share;
+          xs[j]! += ux * share;
+          ys[j]! += uy * share;
         }
         moved = true;
       }
@@ -177,6 +201,6 @@ export function forceLayout(nodes: LayoutNode[], edges: LayoutEdge[], seed = 1):
     if (!moved) break;
   }
 
-  for (const n of free) out[n.key] = pos.get(n.key)!;
+  for (let i = fixedCount; i < count; i++) out[ordered[i]!.key] = { x: xs[i]!, y: ys[i]! };
   return out;
 }

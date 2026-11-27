@@ -12,7 +12,12 @@ export interface MapInspectorProps {
   titleOf(key: string): string;
   openError: string;
   onOpen(node: MapGraphNode): void;
+  /** Opens a web link in the system browser. */
+  onOpenUrl(url: string): void;
 }
+
+/** Only web addresses are opened from a map; anything else (javascript:, file:) is refused. */
+export const isWebUrl = (url: string) => /^https?:\/\//i.test(url.trim());
 
 const LEGEND: (keyof typeof W.legend)[] = ["entry", "note", "saved", "url", "tag", "plan"];
 
@@ -25,11 +30,12 @@ export function MapInspector({
   titleOf,
   openError,
   onOpen,
+  onOpenUrl,
 }: MapInspectorProps) {
   return (
     <aside className="pr-map-inspector" aria-label={W.inspectorTitle}>
       {node ? (
-        <NodeDetails node={node} openError={openError} onOpen={onOpen} />
+        <NodeDetails node={node} openError={openError} onOpen={onOpen} onOpenUrl={onOpenUrl} />
       ) : edge ? (
         <EdgeDetails edge={edge} titleOf={titleOf} />
       ) : (
@@ -53,16 +59,18 @@ export function MapInspector({
   );
 }
 
-const OPENABLE = new Set<MapNodeType>(["entry", "note", "saved", "url"]);
+const OPENABLE = new Set<MapNodeType>(["entry", "note", "saved"]);
 
 function NodeDetails({
   node,
   openError,
   onOpen,
+  onOpenUrl,
 }: {
   node: MapGraphNode;
   openError: string;
   onOpen(node: MapGraphNode): void;
+  onOpenUrl(url: string): void;
 }) {
   const openable = OPENABLE.has(node.type);
   return (
@@ -94,22 +102,25 @@ function NodeDetails({
           </>
         )}
       </dl>
-      {openable && !node.missing && node.type !== "url" && (
+      {openable && !node.missing && (
         <Button size="small" variant="primary" onPress={() => onOpen(node)}>
           {W.open}
         </Button>
       )}
-      {openable && !node.missing && node.type === "url" && (
-        <a
-          className="pr-map-open"
-          href={node.url || node.title}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {W.openLink}
-        </a>
+      {node.type === "url" && !node.missing && (
+        <>
+          <Button
+            size="small"
+            variant="primary"
+            disabled={!isWebUrl(node.url)}
+            onPress={() => onOpenUrl(node.url)}
+          >
+            {W.openLink}
+          </Button>
+          {!isWebUrl(node.url) && <p className="pr-map-help">{W.openLinkBlocked}</p>}
+        </>
       )}
-      {openable && node.missing && (
+      {(openable || node.type === "url") && node.missing && (
         <>
           <Button size="small" disabled>
             {W.open}
@@ -117,7 +128,7 @@ function NodeDetails({
           <p className="pr-map-help">{W.openMissing}</p>
         </>
       )}
-      {!openable && <p className="pr-map-help">{W.noOpen}</p>}
+      {!openable && node.type !== "url" && <p className="pr-map-help">{W.noOpen}</p>}
       {openError && <Notice kind="error">{openError}</Notice>}
     </div>
   );

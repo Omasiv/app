@@ -78,6 +78,7 @@ export const MAP_WORDS = {
   endpoints: (from: string, to: string) => `${from} to ${to}`,
   open: "Open",
   openLink: "Open link",
+  openLinkBlocked: "Only web addresses (http or https) open from a map.",
   openMissing: "This item is no longer in the map's scope, so there is nothing to open.",
   openNoCollection: "The site's settings do not place this entry in a collection.",
   openFailed: "The entry could not be opened.",

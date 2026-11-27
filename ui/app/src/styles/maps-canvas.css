@@ -46,7 +46,7 @@
 
 .pr-map-shape {
   fill: var(--panel);
-  stroke: var(--muted);
+  stroke: var(--node-stroke, var(--muted));
   stroke-width: 1.5;
 }
 
@@ -103,7 +103,7 @@
 }
 
 .pr-map-node.pr-map-selected .pr-map-shape {
-  stroke: var(--accent) !important;
+  stroke: var(--accent);
   stroke-width: 2.5;
 }
 

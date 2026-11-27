@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Bridge, MapEdge, MapNode, MapView } from "@pressroom/bridge";
 import { MapScreen } from "../../src/maps/MapScreen";
@@ -14,7 +14,14 @@ const nodes: MapNode[] = [
   { key: entryKey, type: "entry", title: "Hello world", note: "", color: "", url: "" },
   { key: "note:n1", type: "note", title: "Ideas", note: "", color: "", url: "" },
   { key: "saved:s1", type: "saved", title: "Saved article", note: "", color: "", url: "" },
-  { key: urlKey, type: "url", title: "https://example.com/x", note: "", color: "", url: "" },
+  {
+    key: urlKey,
+    type: "url",
+    title: "https://example.com/x",
+    note: "",
+    color: "",
+    url: "https://example.com/x",
+  },
   { key: "tag:go", type: "tag", title: "go", note: "", color: "", url: "" },
   { key: "plan:p1", type: "plan", title: "Launch plan", note: "", color: "", url: "" },
 ];
@@ -165,5 +172,77 @@ describe("map screen", () => {
     await user.click(await screen.findByRole("button", { name: "Shared tag: Hello world to go" }));
     const inspector = (await screen.findByText(/no longer found/)).closest("aside") ?? document;
     expect(within(inspector as HTMLElement).getByText("Keep this link")).toBeTruthy();
+  });
+
+  it("Open on a link node opens its URL through the bridge", async () => {
+    const bridge = createFakeBridge(seed);
+    const openUrl = vi.fn(async () => {});
+    bridge.openUrl = openUrl;
+    const map = await makeMap(bridge, { nodes, edges: [] });
+    const user = userEvent.setup();
+    renderMap(bridge, map.id);
+    await user.click(await screen.findByRole("button", { name: "Link: https://example.com/x" }));
+    await user.click(await screen.findByRole("button", { name: "Open link" }));
+    await waitFor(() => expect(openUrl).toHaveBeenCalledWith("https://example.com/x"));
+  });
+
+  it("disables Open link for a javascript: URL and never opens it", async () => {
+    const bridge = createFakeBridge(seed);
+    const openUrl = vi.fn(async () => {});
+    bridge.openUrl = openUrl;
+    const bad = {
+      key: "url:javascript:alert(1)",
+      type: "url" as const,
+      title: "javascript:alert(1)",
+      note: "",
+      color: "",
+      url: "javascript:alert(1)",
+    };
+    const map = await makeMap(bridge, { nodes: [bad], edges: [] });
+    const user = userEvent.setup();
+    renderMap(bridge, map.id);
+    await user.click(await screen.findByRole("button", { name: "Link: javascript:alert(1)" }));
+    const open = await screen.findByRole("button", { name: "Open link" });
+    const disabled = open.matches(":disabled") || open.getAttribute("aria-disabled") === "true";
+    expect(disabled).toBe(true);
+    expect(screen.getByText(/Only web addresses/)).toBeTruthy();
+    await user.click(open);
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  it("a plain click on empty background clears the selection", async () => {
+    const bridge = createFakeBridge(seed);
+    const map = await makeMap(bridge, { nodes, edges: [] });
+    const user = userEvent.setup();
+    const { container } = renderScreen(
+      <MapScreen bridge={bridge} mapId={map.id} onNavigate={vi.fn()} />,
+    );
+    await user.click(await screen.findByRole("button", { name: "Note: Ideas" }));
+    expect(await screen.findByRole("heading", { name: "Ideas" })).toBeTruthy();
+    const bg = container.querySelector("[data-bg]")!;
+    fireEvent.pointerDown(bg, { clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.pointerUp(bg, { clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.click(bg);
+    expect(await screen.findByText(/Select a node or an edge/)).toBeTruthy();
+  });
+
+  it("dragging the background pans without clearing the selection", async () => {
+    const bridge = createFakeBridge(seed);
+    const map = await makeMap(bridge, { nodes, edges: [] });
+    const user = userEvent.setup();
+    const { container } = renderScreen(
+      <MapScreen bridge={bridge} mapId={map.id} onNavigate={vi.fn()} />,
+    );
+    await user.click(await screen.findByRole("button", { name: "Note: Ideas" }));
+    const svg = container.querySelector("svg.pr-map-canvas")!;
+    const world = () => svg.querySelector(":scope > g")!.getAttribute("transform");
+    const before = world();
+    const bg = container.querySelector("[data-bg]")!;
+    fireEvent.pointerDown(bg, { clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(svg, { clientX: 60, clientY: 40, pointerId: 1 });
+    fireEvent.pointerUp(svg, { clientX: 60, clientY: 40, pointerId: 1 });
+    fireEvent.click(svg);
+    expect(world()).not.toBe(before);
+    expect(screen.getByRole("heading", { name: "Ideas" })).toBeTruthy();
   });
 });

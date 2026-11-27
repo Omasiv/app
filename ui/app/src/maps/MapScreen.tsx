@@ -6,10 +6,11 @@ import {
   type MapGraphNode,
   type MapView,
 } from "@pressroom/bridge";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Screen } from "../shell/nav";
 import { forceLayout } from "./forceLayout";
 import { MapCanvas, edgeId, type MapSelection } from "./MapCanvas";
+import type { CanvasView } from "./viewport";
 import { MapInspector } from "./MapInspector";
 import { MAP_WORDS as W } from "./words";
 
@@ -56,16 +57,32 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
   const [busy, setBusy] = useState(false);
   const [selection, setSelection] = useState<MapSelection | null>(null);
   const [openError, setOpenError] = useState("");
+  /** The pan and zoom as the author left them; kept across refreshes (saved by Task 13). */
+  const [canvasView, setCanvasView] = useState<CanvasView | null>(null);
+  // Each load gets a sequence number: only the newest one may write, and nothing is set after unmount.
+  const seq = useRef(0);
+  const alive = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
+    const mine = ++seq.current;
+    const current = () => alive.current && mine === seq.current;
     setBusy(true);
     try {
-      setView(await bridge.refreshMap(mapId));
-      setError("");
+      const next = await bridge.refreshMap(mapId);
+      if (current()) {
+        setView(next);
+        setError("");
+      }
     } catch (e) {
-      setError(errorText(e));
+      if (current()) setError(errorText(e));
     } finally {
-      setBusy(false);
+      if (current()) setBusy(false);
     }
   }, [bridge, mapId]);
 
@@ -74,21 +91,28 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
   }, [load]);
 
   const graph = view?.graph;
+  const nodes = graph?.nodes;
+  const edges = graph?.edges;
+  // Laid out once per graph: panning or zooming does not change the graph.
   const positions = useMemo(() => {
-    if (!graph) return {};
-    const keys = new Set(graph.nodes.map((n) => n.key));
+    if (!nodes || !edges) return {};
+    const keys = new Set(nodes.map((n) => n.key));
     return forceLayout(
-      graph.nodes.map((n) => ({ key: n.key, x: n.x ?? undefined, y: n.y ?? undefined })),
-      graph.edges
+      nodes.map((n) => ({ key: n.key, x: n.x ?? undefined, y: n.y ?? undefined })),
+      edges
         .filter((e) => !e.vanished && keys.has(e.from) && keys.has(e.to))
         .map((e) => ({ from: e.from, to: e.to })),
       LAYOUT_SEED,
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view]);
+  }, [nodes, edges]);
 
   if (!view || !graph) {
-    if (error) return <Notice kind="error">{error}</Notice>;
+    if (error)
+      return (
+        <Notice kind="error">
+          {error} <Button onPress={() => void load()}>{W.retry}</Button>
+        </Notice>
+      );
     return <p className="pr-status">{W.mapLoading}</p>;
   }
 
@@ -168,9 +192,10 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
             nodes={graph.nodes}
             edges={graph.edges}
             positions={positions}
-            view={graph.view}
+            view={canvasView ?? graph.view}
             selection={selection}
             onSelect={choose}
+            onViewChange={setCanvasView}
           />
           <MapInspector
             nodes={graph.nodes.length}
@@ -180,6 +205,10 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
             titleOf={titleOf}
             openError={openError}
             onOpen={(n) => void open(n)}
+            onOpenUrl={(url) => {
+              setOpenError("");
+              bridge.openUrl(url).catch((e: unknown) => setOpenError(errorText(e)));
+            }}
           />
         </div>
       )}

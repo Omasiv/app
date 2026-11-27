@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
@@ -22,6 +23,9 @@ export const NODE_H = 40;
 export const URL_R = 18;
 
 type Point = { x: number; y: number };
+
+/** A pointer that moves less than this from where it went down is still a click. */
+const DRAG_THRESHOLD = 4;
 
 /** Cuts a label to n characters with an ellipsis. */
 export function truncate(s: string, n: number): string {
@@ -70,7 +74,8 @@ export function NodeShape({
 }) {
   const hw = w / 2;
   const hh = h / 2;
-  const style = stroke ? { stroke } : undefined;
+  // The node's own colour goes in a custom property, so the stylesheet decides the stroke.
+  const style = stroke ? ({ "--node-stroke": stroke } as CSSProperties) : undefined;
   const cls = ["pr-map-shape", dashed || type === "plan" ? "pr-map-dashed" : "", className ?? ""]
     .filter(Boolean)
     .join(" ");
@@ -133,8 +138,9 @@ export function MapCanvas({
     zoom: stored.zoom || 1,
   }));
   const svgRef = useRef<SVGSVGElement>(null);
-  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const suppressClick = useRef(false);
+  const drag = useRef<{ x: number; y: number; sx: number; sy: number } | null>(null);
+  /** Set when the current pointer gesture has moved past the threshold: it is not a click. */
+  const dragged = useRef(false);
   const notified = useRef(false);
   const fitted = useRef(stored.zoom !== 0);
 
@@ -184,30 +190,38 @@ export function MapCanvas({
     onViewChange?.(view);
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Panning starts on the background at once. The pointer is captured only once the gesture is
+  // a drag, so a plain click still reaches the background and clears the selection.
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (!(e.target as Element).hasAttribute("data-bg")) return;
-    drag.current = { x: e.clientX, y: e.clientY, moved: false };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
+    dragged.current = false;
   };
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
-    if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
+    if (
+      !dragged.current &&
+      Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) > DRAG_THRESHOLD
+    ) {
+      dragged.current = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Not every host supports capture; the pan still works while the pointer stays over the canvas.
+      }
+    }
     d.x = e.clientX;
     d.y = e.clientY;
-    if (dx || dy) setView((v) => panBy(v, dx, dy));
+    if (dragged.current && (dx || dy)) setView((v) => panBy(v, dx, dy));
   };
   const endDrag = () => {
-    if (drag.current?.moved) suppressClick.current = true;
     drag.current = null;
   };
   const onBackgroundClick = () => {
-    if (suppressClick.current) {
-      suppressClick.current = false;
-      return;
-    }
+    if (dragged.current) return;
     onSelect(null);
   };
 
