@@ -4,13 +4,45 @@ import userEvent from "@testing-library/user-event";
 import { createFakeBridge, sampleSeed } from "../support/fakeBridge";
 import { renderScreen } from "../support/render";
 import { Scratchpad } from "../../src/notes/Scratchpad";
+import { ScratchpadCaptureProvider } from "../../src/notes/scratchpadCapture";
+
+function renderScratchpad(
+  bridge: ReturnType<typeof createFakeBridge>,
+  onOpen: (id: string) => void,
+) {
+  return renderScreen(
+    <ScratchpadCaptureProvider bridge={bridge}>
+      <Scratchpad bridge={bridge} onOpen={onOpen} />
+    </ScratchpadCaptureProvider>,
+  );
+}
 
 describe("Scratchpad", () => {
+  it("opens focused at the writable end and keeps the purpose helper outside the body", async () => {
+    const bridge = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
+    const user = userEvent.setup();
+    renderScratchpad(bridge, () => {});
+    const editor = await screen.findByRole("textbox", { name: /body/i });
+    expect(document.activeElement).toBe(editor);
+    expect(screen.getByText(/rough notes and fragments/i)).toBeTruthy();
+    await user.keyboard("first line");
+    expect(editor.textContent).toContain("first line");
+  });
+
+  it("adds a writable blank line at the end when reopening a nonempty pad", async () => {
+    const bridge = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
+    await bridge.saveScratchpad("", "last line");
+    renderScratchpad(bridge, () => {});
+    const editor = await screen.findByRole("textbox", { name: /body/i });
+    expect(document.activeElement).toBe(editor);
+    await waitFor(async () => expect((await bridge.getScratchpad()).body).toBe("last line\n"));
+  });
+
   it("extracts the exact selection into a note and retains the rest", async () => {
     const bridge = createFakeBridge({ ...sampleSeed(), library: { repoUrl: "", branch: "main" } });
     const onOpen = vi.fn();
     const user = userEvent.setup();
-    renderScreen(<Scratchpad bridge={bridge} onOpen={onOpen} />);
+    renderScratchpad(bridge, onOpen);
     const editor = await screen.findByRole("textbox", { name: /body/i });
     await user.click(editor);
     await user.type(editor, "keep this extract me");
@@ -32,7 +64,7 @@ describe("Scratchpad", () => {
     const fail = vi
       .spyOn(bridge, "tryExtractScratchpad")
       .mockRejectedValueOnce(new Error("conflict"));
-    renderScreen(<Scratchpad bridge={bridge} onOpen={() => {}} />);
+    renderScratchpad(bridge, () => {});
     const editor = await screen.findByRole("textbox", { name: /body/i });
     const user = userEvent.setup();
     await user.click(editor);
@@ -60,7 +92,7 @@ describe("Scratchpad", () => {
         return { extraction, scratchpad: extraction.scratchpad, rejected: false, error: "" };
       });
     const user = userEvent.setup();
-    renderScreen(<Scratchpad bridge={bridge} onOpen={() => {}} />);
+    renderScratchpad(bridge, () => {});
     const editor = await screen.findByRole("textbox", { name: /body/i });
     await user.click(editor);
     await user.type(editor, "retry passage");

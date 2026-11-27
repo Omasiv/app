@@ -23,6 +23,7 @@ import { useCommands } from "@pressroom/commands";
 import { HeldDialog, HeldPill, useHeld } from "../held";
 import { LocalDock } from "../local";
 import { useOnline } from "../sync/useOnline";
+import { ScratchpadCaptureProvider } from "../notes/scratchpadCapture";
 
 /** The window around every Home and site page: sidebar, header, the page, and the leave-unsaved prompt. */
 export type FrameMode = "home" | "site";
@@ -102,73 +103,75 @@ export function Frame({ mode: layout }: { mode: FrameMode }) {
     <LibraryCountsProvider>
       <ReaderSourcesProvider>
         <PaletteProvider scope={c.site?.name}>
-          <QuickSave bridge={c.bridge} onOpen={(id) => c.go({ kind: "library", item: id })} />
-          <FeedActionHost bridge={c.bridge} />
-          <FloatingPlayer
-            onOpen={(source, item) => c.go({ kind: "reader", source, item, all: true })}
-          />
-          <PaletteSources
-            bridge={c.bridge}
-            sites={c.sites}
-            siteId={c.siteId}
-            collections={c.collections}
-            syncedAt={c.syncedAt}
-            go={c.go}
-            selectSite={c.selectSite}
-          />
-          <div
-            className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}${c.reading ? " pr-reading" : ""}`}
-          >
-            {/* Across the top of the window, over the sidebar and the work area. */}
-            <Header
-              crumbs={crumbs}
-              titleRef={setTitleSlot}
-              infoRef={setInfoSlot}
-              actionsRef={setActionsSlot}
-              sidebarShown={c.sidebarShown}
-              onToggleSidebar={c.toggleSidebar}
+          <ScratchpadCaptureProvider bridge={c.bridge}>
+            <QuickSave bridge={c.bridge} onOpen={(id) => c.go({ kind: "library", item: id })} />
+            <FeedActionHost bridge={c.bridge} />
+            <FloatingPlayer
+              onOpen={(source, item) => c.go({ kind: "reader", source, item, all: true })}
             />
-            <Sidebar
+            <PaletteSources
               bridge={c.bridge}
-              mode={mode}
-              accounts={c.accounts}
-              collapsed={!c.sidebarShown}
               sites={c.sites}
               siteId={c.siteId}
               collections={c.collections}
-              files={c.files}
-              draftCount={c.draftCount}
-              counts={c.counts}
-              entryCounts={c.entryCounts}
-              healthIssues={c.counts[c.siteId]?.health}
-              account={c.accounts[0]}
-              screen={c.screen}
-              onSite={(id) => {
-                // Same as opening a site from Home: the selected site has no change to react to, so land in it.
-                if (id === c.siteId) void c.refreshSite(id, true);
-                else c.selectSite(id);
-              }}
-              onGo={c.go}
-              onAddSite={() => addSite?.open()}
-              status={
-                localSite ? (
-                  <LocalDock site={localSite} />
-                ) : (
-                  <SyncDock status={c.status} held={mode === "site" && !!c.siteId} />
-                )
-              }
+              syncedAt={c.syncedAt}
+              go={c.go}
+              selectSite={c.selectSite}
             />
-            <div className="pr-pane">
-              <HeaderSlotsContext.Provider
-                value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}
-              >
-                <main className={`pr-main${c.editing || writing ? " pr-main-editor" : ""}`}>
-                  {c.error && <Notice kind="error">{c.error}</Notice>}
-                  <Outlet />
-                </main>
-              </HeaderSlotsContext.Provider>
+            <div
+              className={`pr-app${c.sidebarShown ? "" : " pr-collapsed"}${c.reading ? " pr-reading" : ""}`}
+            >
+              {/* Across the top of the window, over the sidebar and the work area. */}
+              <Header
+                crumbs={crumbs}
+                titleRef={setTitleSlot}
+                infoRef={setInfoSlot}
+                actionsRef={setActionsSlot}
+                sidebarShown={c.sidebarShown}
+                onToggleSidebar={c.toggleSidebar}
+              />
+              <Sidebar
+                bridge={c.bridge}
+                mode={mode}
+                accounts={c.accounts}
+                collapsed={!c.sidebarShown}
+                sites={c.sites}
+                siteId={c.siteId}
+                collections={c.collections}
+                files={c.files}
+                draftCount={c.draftCount}
+                counts={c.counts}
+                entryCounts={c.entryCounts}
+                healthIssues={c.counts[c.siteId]?.health}
+                account={c.accounts[0]}
+                screen={c.screen}
+                onSite={(id) => {
+                  // Same as opening a site from Home: the selected site has no change to react to, so land in it.
+                  if (id === c.siteId) void c.refreshSite(id, true);
+                  else c.selectSite(id);
+                }}
+                onGo={c.go}
+                onAddSite={() => addSite?.open()}
+                status={
+                  localSite ? (
+                    <LocalDock site={localSite} />
+                  ) : (
+                    <SyncDock status={c.status} held={mode === "site" && !!c.siteId} />
+                  )
+                }
+              />
+              <div className="pr-pane">
+                <HeaderSlotsContext.Provider
+                  value={{ title: titleSlot, info: infoSlot, actions: actionsSlot }}
+                >
+                  <main className={`pr-main${c.editing || writing ? " pr-main-editor" : ""}`}>
+                    {c.error && <Notice kind="error">{c.error}</Notice>}
+                    <Outlet />
+                  </main>
+                </HeaderSlotsContext.Provider>
+              </div>
             </div>
-          </div>
+          </ScratchpadCaptureProvider>
         </PaletteProvider>
       </ReaderSourcesProvider>
     </LibraryCountsProvider>

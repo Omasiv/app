@@ -1,0 +1,148 @@
+import { Button, Notice } from "@pressroom/components";
+import { errorText, type Bridge } from "@pressroom/bridge";
+import { MarkdownEditor } from "@pressroom/editor";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+
+export interface CaptureDraft {
+  mode: "note" | "scratchpad";
+  title: string;
+  body: string;
+}
+
+/** Starts a device-only Library in this panel when capture is requested before setup. */
+export function LibraryCaptureGate({ bridge, children }: { bridge: Bridge; children: ReactNode }) {
+  const [state, setState] = useState<"loading" | "ready" | "unconfigured" | "failed">("loading");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const check = useCallback(async () => {
+    setState("loading");
+    setError("");
+    try {
+      const status = await bridge.getLibrary();
+      setState(status.set ? "ready" : "unconfigured");
+    } catch (cause) {
+      setError(errorText(cause));
+      setState("failed");
+    }
+  }, [bridge]);
+  useEffect(() => void check(), [check]);
+  const start = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await bridge.createLibrary();
+      setState("ready");
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (state === "ready") return children;
+  if (state === "loading") return <p className="pr-status">Checking your Library…</p>;
+  return (
+    <section className="pr-capture-setup">
+      <p>
+        {state === "failed"
+          ? "Could not check the Library setup. Retry the check before capturing."
+          : "Your Library needs a local setup before it can save notes."}
+      </p>
+      {error && <Notice kind="error">{error}</Notice>}
+      {state === "failed" ? (
+        <Button disabled={busy} onPress={() => void check()}>
+          Retry Library check
+        </Button>
+      ) : (
+        <Button variant="primary" disabled={busy} onPress={() => void start()}>
+          Start a library on this device
+        </Button>
+      )}
+    </section>
+  );
+}
+
+export function CapturePanel({
+  initial,
+  onChange,
+  onSave,
+  onDismiss,
+  onDiscard,
+  saving = false,
+  errorMessage = "",
+  onError,
+}: {
+  initial: CaptureDraft;
+  onChange(draft: CaptureDraft): void;
+  onSave(draft: CaptureDraft): Promise<void>;
+  onDismiss(): void;
+  onDiscard(): void;
+  saving?: boolean;
+  errorMessage?: string;
+  onError?(message: string): void;
+}) {
+  const [title, setTitle] = useState(initial.title);
+  const [body, setBody] = useState(initial.body);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pending = busy || saving;
+  const mode = initial.mode;
+  const changed = (next: Partial<Pick<CaptureDraft, "title" | "body">>) => {
+    const draft = { mode, title: next.title ?? title, body: next.body ?? body };
+    if (next.title !== undefined) setTitle(next.title);
+    if (next.body !== undefined) setBody(next.body);
+    setError("");
+    onError?.("");
+    onChange(draft);
+  };
+  const save = async () => {
+    setBusy(true);
+    setError("");
+    onError?.("");
+    try {
+      await onSave({ mode, title, body });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      setError(message);
+      onError?.(message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="pr-capture-panel" aria-label="Capture editor">
+      {(error || errorMessage) && <Notice kind="error">{error || errorMessage}</Notice>}
+      {mode === "note" ? (
+        <input
+          className="pr-page-title"
+          aria-label="Note title"
+          placeholder="Untitled note"
+          value={title}
+          disabled={pending}
+          onChange={(event) => changed({ title: event.target.value })}
+        />
+      ) : (
+        <p className="pr-scratchpad-purpose">Add a quick thought to the end of your Scratchpad.</p>
+      )}
+      <div className="pr-capture-body">
+        <MarkdownEditor
+          value={body}
+          readOnly={pending}
+          toolbarPosition="top"
+          onChange={(value) => changed({ body: value })}
+          focusEnd={1}
+        />
+      </div>
+      <div className="pr-capture-actions">
+        <Button disabled={pending} onPress={onDiscard}>
+          Discard draft
+        </Button>
+        <Button disabled={pending} onPress={onDismiss}>
+          Dismiss
+        </Button>
+        <Button variant="primary" disabled={pending || !body.trim()} onPress={() => void save()}>
+          {pending ? "Saving…" : mode === "note" ? "Save note" : "Add to Scratchpad"}
+        </Button>
+      </div>
+    </section>
+  );
+}

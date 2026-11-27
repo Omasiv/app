@@ -13,6 +13,7 @@ import { useDirtyGuard } from "../shell/dirty";
 import { noteReferences, resolveNoteLink } from "./noteSource";
 import { createDocumentSaver, type DocumentSaver, type DocumentSnapshot } from "./saveCoordinator";
 import { libraryChanged } from "../library/changed";
+import { appendScratchpadMarkdown, useScratchpadCapture } from "./scratchpadCapture";
 
 export function Scratchpad({
   bridge,
@@ -39,17 +40,27 @@ export function Scratchpad({
   const [loadAttempt, setLoadAttempt] = useState(0);
   const saverRef = useRef<DocumentSaver | null>(null);
   const retryRef = useRef<ScratchpadExtract | null>(null);
+  const operationRef = useRef(Promise.resolve());
+  const { registerAppender } = useScratchpadCapture();
+  const serialize = useCallback(<T,>(operation: () => Promise<T>): Promise<T> => {
+    const previous = operationRef.current;
+    let release!: () => void;
+    operationRef.current = new Promise<void>((resolve) => (release = resolve));
+    return previous.then(operation).finally(release);
+  }, []);
   useEffect(() => {
     let live = true;
     bridge
       .getScratchpad()
       .then((n) => {
         if (!live) return;
+        const body = n.body && !n.body.endsWith("\n") ? `${n.body}\n` : n.body;
         saverRef.current = createDocumentSaver(
           (revision, body) => bridge.saveScratchpad(revision, body),
           n,
           setSnapshot,
         );
+        if (body !== n.body) saverRef.current.edit(body);
         setSnapshot(saverRef.current.snapshot());
         setLoaded(true);
       })
@@ -70,6 +81,27 @@ export function Scratchpad({
       return false;
     }
   }, []);
+  const appendCapture = useCallback(
+    (body: string) =>
+      serialize(async () => {
+        if (retryRef.current)
+          throw new Error("Retry or cancel the pending extraction before adding capture text.");
+        const saver = saverRef.current;
+        if (!saver) throw new Error("Scratchpad is still loading.");
+        await saver.flush();
+        const before = saver.snapshot();
+        if (before.dirty || before.error)
+          throw new Error(before.error || "Save the Scratchpad first.");
+        saver.edit(appendScratchpadMarkdown(before.body, body));
+        await saver.flush();
+        const after = saver.snapshot();
+        if (after.dirty || after.error)
+          throw new Error(after.error || "Scratchpad save did not finish.");
+        libraryChanged();
+      }),
+    [serialize],
+  );
+  useEffect(() => registerAppender(appendCapture), [appendCapture, registerAppender]);
   useDirtyGuard("library-scratchpad", {
     dirty: snapshot.dirty,
     label: "Scratchpad",
@@ -96,58 +128,60 @@ export function Scratchpad({
       );
     setOpen(true);
   };
-  const extract = async () => {
-    const saver = saverRef.current;
-    if (!saver) return;
-    setError("");
-    let baseBody = "";
-    let extractionStarted = false;
-    try {
-      let input = retryRef.current;
-      if (!input) {
-        baseBody = await saver.pause();
-        const state = saver.snapshot();
-        if (state.dirty || state.error)
-          throw new Error(state.error || "Save the scratchpad before extracting.");
-        input = {
-          expectedRevision: state.revision,
-          body: baseBody,
-          selectedText: selection.text,
-          title: title.trim() || "Extracted note",
-          operationID:
-            globalThis.crypto?.randomUUID?.().replace(/-/g, "") ?? `${Date.now()}${Math.random()}`,
-          start: selection.from,
-          end: selection.to,
-        };
-        retryRef.current = input;
-      } else {
-        // A failed response may hide a committed extraction. Resolve that operation first;
-        // flushing the old revision here would fail before the server can replay it.
-        baseBody = input.body;
-      }
-      extractionStarted = true;
-      const attempt = await bridge.tryExtractScratchpad(input);
-      if (attempt.rejected) {
+  const extract = async () =>
+    serialize(async () => {
+      const saver = saverRef.current;
+      if (!saver) return;
+      setError("");
+      let baseBody = "";
+      let extractionStarted = false;
+      try {
+        let input = retryRef.current;
+        if (!input) {
+          baseBody = await saver.pause();
+          const state = saver.snapshot();
+          if (state.dirty || state.error)
+            throw new Error(state.error || "Save the scratchpad before extracting.");
+          input = {
+            expectedRevision: state.revision,
+            body: baseBody,
+            selectedText: selection.text,
+            title: title.trim() || "Extracted note",
+            operationID:
+              globalThis.crypto?.randomUUID?.().replace(/-/g, "") ??
+              `${Date.now()}${Math.random()}`,
+            start: selection.from,
+            end: selection.to,
+          };
+          retryRef.current = input;
+        } else {
+          // A failed response may hide a committed extraction. Resolve that operation first;
+          // flushing the old revision here would fail before the server can replay it.
+          baseBody = input.body;
+        }
+        extractionStarted = true;
+        const attempt = await bridge.tryExtractScratchpad(input);
+        if (attempt.rejected) {
+          retryRef.current = null;
+          saver.resume(attempt.scratchpad, baseBody);
+          setError(attempt.error);
+          return;
+        }
+        const response = attempt.extraction;
+        saver.resume(response.scratchpad, baseBody);
+        await saver.flush();
+        const saved = saver.snapshot();
+        if (saved.dirty || saved.error)
+          throw new Error(saved.error || "Save the scratchpad before opening the extracted note.");
         retryRef.current = null;
-        saver.resume(attempt.scratchpad, baseBody);
-        setError(attempt.error);
-        return;
+        setOpen(false);
+        libraryChanged();
+        onOpen(response.note.id);
+      } catch (e) {
+        if (!extractionStarted) saver.unpause();
+        setError(errorText(e));
       }
-      const response = attempt.extraction;
-      saver.resume(response.scratchpad, baseBody);
-      await saver.flush();
-      const saved = saver.snapshot();
-      if (saved.dirty || saved.error)
-        throw new Error(saved.error || "Save the scratchpad before opening the extracted note.");
-      retryRef.current = null;
-      setOpen(false);
-      libraryChanged();
-      onOpen(response.note.id);
-    } catch (e) {
-      if (!extractionStarted) saver.unpause();
-      setError(errorText(e));
-    }
-  };
+    });
   if (!loaded)
     return error ? (
       <Notice kind="error">
@@ -166,6 +200,9 @@ export function Scratchpad({
       )}
       {linkError && <Notice kind="error">{linkError}</Notice>}
       <section className="pr-note-writing" aria-label="Scratchpad editor">
+        <p className="pr-scratchpad-purpose">
+          A quiet place for rough notes and fragments. Extract anything you want to keep as a note.
+        </p>
         <div
           className="pr-note-body"
           onBlur={(e) => {
@@ -186,6 +223,7 @@ export function Scratchpad({
               readOnly={false}
               toolbarPosition="bottom"
               writingSurface
+              focusEnd={loadAttempt + 1}
               onChange={(body) => saverRef.current?.edit(body)}
               onSelection={setSelection}
               references={noteReferences(bridge, "scratchpad")}

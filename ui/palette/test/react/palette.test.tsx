@@ -172,6 +172,34 @@ describe("palette", () => {
     await waitFor(() => expect(b).toHaveBeenCalledTimes(1));
   });
 
+  it("shows a keep-open inline panel without consuming editor Enter or arrow keys", async () => {
+    const action = item("Capture", vi.fn(), {
+      keepOpen: true,
+      panel: {
+        id: "test.capture",
+        title: "Capture a note",
+        content: <textarea aria-label="Capture body" />,
+      },
+    });
+    render(
+      <Shell>
+        <Source source={{ id: "capture", title: "Capture", emptyQuery: true, items: [action] }} />
+      </Shell>,
+    );
+    const user = await openPalette();
+    await user.click(screen.getByRole("option", { name: "Capture" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByTestId("palette-panel")).toBeTruthy();
+    expect(action.run).not.toHaveBeenCalled();
+    const body = screen.getByRole("textbox", { name: "Capture body" });
+    await user.click(body);
+    await user.keyboard("first{Enter}second{ArrowLeft}!");
+    expect((body as HTMLTextAreaElement).value).toBe("first\nsecon!d");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Back to results" }));
+    expect(screen.getByRole("option", { name: "Capture" })).toBeTruthy();
+  });
+
   it("drops a slow answer for an old query and survives a failing source", async () => {
     const slow = vi.fn(
       (q: string) =>

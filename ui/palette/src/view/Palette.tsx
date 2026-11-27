@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { styled, Text, View } from "@tamagui/core";
-import { Dialog, Kbd } from "@pressroom/components";
-import type { PaletteItem } from "../search";
+import { Button, Dialog, Kbd } from "@pressroom/components";
+import type { PaletteItem, PalettePanel } from "../search";
 import type { ResultGroup } from "../react/useResults";
 import { Row } from "./Row";
 
@@ -73,6 +73,9 @@ export interface PaletteProps {
   onClose(): void;
   onClosed(): void;
   onRun(item: PaletteItem): void;
+  panel?: PalettePanel | null;
+  onPanelBack(): void;
+  restoreFocusOnClose?: boolean;
 }
 
 /** The palette panel: search input, grouped results, hints. */
@@ -85,6 +88,9 @@ export function Palette({
   onClose,
   onClosed,
   onRun,
+  panel,
+  onPanelBack,
+  restoreFocusOnClose,
 }: PaletteProps) {
   const base = useId();
   const flat = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
@@ -124,70 +130,89 @@ export function Palette({
       width={660}
       padding="none"
       onClosed={onClosed}
+      restoreFocusOnClose={restoreFocusOnClose}
     >
-      <Head>
-        <Input
-          render={
-            <input
-              role="combobox"
-              aria-label="Search or run a command"
-              aria-expanded={flat.length > 0}
-              aria-controls={`${base}-list`}
-              aria-activedescendant={flat.length ? optId(sel) : undefined}
-              aria-autocomplete="list"
-              autoComplete="off"
-              spellCheck={false}
-              value={query}
-              placeholder="Search or run a command"
-              onChange={(e) => {
-                onQuery(e.target.value);
-                setSel(0);
-              }}
-              onKeyDown={onKey}
-            />
-          }
-        />
-        {scope != null && <Scope>{scope}</Scope>}
-      </Head>
-      <Results render={<div id={`${base}-list`} role="listbox" aria-label="Results" />}>
-        {groups.map((g) => (
-          <View key={g.source.id} role="group" aria-label={g.source.title}>
-            <GroupTitle aria-hidden>{g.source.title}</GroupTitle>
-            {g.notice && <Text role="status">{g.notice}</Text>}
-            {g.rows.map((r) => {
-              index++;
-              const i = index;
-              return (
-                <Row
-                  key={r.item.id}
-                  id={optId(i)}
-                  ranked={r}
-                  selected={i === sel}
-                  onHover={() => setSel(i)}
-                  onRun={() => onRun(r.item)}
-                />
-              );
-            })}
+      {panel ? (
+        <>
+          <Head>
+            <Button size="small" onPress={onPanelBack} aria-label="Back to results">
+              Back
+            </Button>
+            <Text fontSize="label" color="$text">
+              {panel.title}
+            </Text>
+          </Head>
+          <View data-testid="palette-panel" padding={12} backgroundColor="$panel">
+            {panel.content}
           </View>
-        ))}
-      </Results>
-      <Foot>
-        <Hint>
-          <Kbd>↑↓</Kbd> move
-        </Hint>
-        <Hint>
-          <Kbd>↵</Kbd> open
-        </Hint>
-        <Hint>
-          <Kbd>&gt;</Kbd> actions
-        </Hint>
-        <Hint>
-          <Kbd>@</Kbd> sites
-        </Hint>
-        <Hint>
-          <Kbd>#</Kbd> tags
-        </Hint>
-      </Foot>
+        </>
+      ) : (
+        <>
+          <Head>
+            <Input
+              render={
+                <input
+                  role="combobox"
+                  aria-label="Search or run a command"
+                  aria-expanded={flat.length > 0}
+                  aria-controls={`${base}-list`}
+                  aria-activedescendant={flat.length ? optId(sel) : undefined}
+                  aria-autocomplete="list"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={query}
+                  placeholder="Search or run a command"
+                  onChange={(e) => {
+                    onQuery(e.target.value);
+                    setSel(0);
+                  }}
+                  onKeyDown={onKey}
+                />
+              }
+            />
+            {scope != null && <Scope>{scope}</Scope>}
+          </Head>
+          <Results render={<div id={`${base}-list`} role="listbox" aria-label="Results" />}>
+            {groups.map((g) => (
+              <View key={g.source.id} role="group" aria-label={g.source.title}>
+                <GroupTitle aria-hidden>{g.source.title}</GroupTitle>
+                {g.notice && <Text role="status">{g.notice}</Text>}
+                {g.rows.map((r) => {
+                  index++;
+                  const i = index;
+                  return (
+                    <Row
+                      key={r.item.id}
+                      id={optId(i)}
+                      ranked={r}
+                      selected={i === sel}
+                      onHover={() => setSel(i)}
+                      onRun={() => onRun(r.item)}
+                    />
+                  );
+                })}
+              </View>
+            ))}
+          </Results>
+          <Foot>
+            <Hint>
+              <Kbd>↑↓</Kbd> move
+            </Hint>
+            <Hint>
+              <Kbd>↵</Kbd> open
+            </Hint>
+            <Hint>
+              <Kbd>&gt;</Kbd> actions
+            </Hint>
+            <Hint>
+              <Kbd>@</Kbd> sites
+            </Hint>
+            <Hint>
+              <Kbd>#</Kbd> tags
+            </Hint>
+          </Foot>
+        </>
+      )}
     </Dialog>
   );
 }

@@ -64,6 +64,8 @@ export interface MarkdownEditorProps {
    * object asks again, so the same line can be asked for twice.
    */
   revealLine?: { line: number };
+  /** Moves the cursor to the exact document end, scrolls there, and focuses on each new request. */
+  focusEnd?: number;
   /** The line the cursor is on (1-based), whenever it moves. */
   onCursor?(line: number): void;
   /** The line at the reading position (a third of the way down the visible page), as the page scrolls. */
@@ -138,6 +140,7 @@ export function MarkdownEditor({
   onCursor,
   onReadingLine,
   onActions,
+  focusEnd,
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -343,6 +346,17 @@ export function MarkdownEditor({
     // readOnly rebuilds the editor, which must show the line again.
     return () => cancelAnimationFrame(settle);
   }, [revealLine, readOnly]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (focusEnd == null || !view) return;
+    const end = view.state.doc.length;
+    view.dispatch({
+      selection: { anchor: end },
+      effects: EditorView.scrollIntoView(end, { y: "end", yMargin: 48 }),
+    });
+    view.focus();
+  }, [focusEnd, readOnly]);
 
   const insert = (text: string) => {
     let md = text;

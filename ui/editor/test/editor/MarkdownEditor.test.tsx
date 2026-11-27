@@ -216,6 +216,32 @@ describe("MarkdownEditor revealLine", () => {
   });
 });
 
+describe("MarkdownEditor focusEnd", () => {
+  it("focuses the editor and places the cursor at the exact end, including an empty document", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<MarkdownEditor value="" readOnly={false} onChange={onChange} focusEnd={1} />);
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: /body/i }));
+    await user.keyboard("first");
+    expect(onChange).toHaveBeenLastCalledWith("first");
+  });
+
+  it("moves the cursor to the current document end for each new request", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <MarkdownEditor value={"first\nlast"} readOnly={false} onChange={onChange} focusEnd={1} />,
+    );
+    await user.keyboard("!");
+    expect(onChange).toHaveBeenLastCalledWith("first\nlast!");
+    rerender(
+      <MarkdownEditor value={"first\nlast"} readOnly={false} onChange={onChange} focusEnd={2} />,
+    );
+    await user.keyboard("?");
+    expect(onChange).toHaveBeenLastCalledWith("first\nlast!?");
+  });
+});
+
 describe("MarkdownEditor formatting", () => {
   it("wraps the selection in bold and takes it off again", async () => {
     const onChange = vi.fn();

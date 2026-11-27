@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { formatKeys, useCommandList, useCommands, usePlatform } from "@pressroom/commands";
-import type { PaletteItem, PaletteSource } from "../search";
+import type { PaletteItem, PalettePanel, PaletteSource } from "../search";
 import { Palette } from "../view";
 import { createSourceStore, type SourceStore } from "./sources";
 import { useResults } from "./useResults";
@@ -56,9 +56,11 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
   const [store] = useState(createSourceStore);
   const [isOpen, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [panelState, setPanel] = useState<{ id: string; fallback: PalettePanel } | null>(null);
   // What had focus when the palette opened: sources tied to it (the editor's formats) lead.
   const [opener, setOpener] = useState<Element | null>(null);
   const pending = useRef<PaletteItem | null>(null);
+  const restoreFocusOnClose = useRef(true);
   const platform = usePlatform();
 
   useCommands([
@@ -92,6 +94,16 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
     [commands, platform],
   );
   const registered = useSyncExternalStore(store.subscribe, store.list);
+  const panel = useMemo(() => {
+    if (!panelState) return null;
+    for (const source of registered) {
+      if (Array.isArray(source.items)) {
+        const latest = source.items.find((item) => item.panel?.id === panelState.id)?.panel;
+        if (latest) return latest;
+      }
+    }
+    return panelState.fallback;
+  }, [panelState, registered]);
   // Entries first, then actions, then the rest in rank order.
   const sources = useMemo(() => {
     const entries = registered.filter((s) => s.id === "entries");
@@ -109,6 +121,8 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
       store,
       isOpen,
       open: (q = "") => {
+        setPanel(null);
+        restoreFocusOnClose.current = true;
         setOpener(typeof document === "undefined" ? null : document.activeElement);
         setQuery(q);
         setOpen(true);
@@ -134,7 +148,21 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
           pending.current = null;
           item?.run();
         }}
+        panel={panel}
+        restoreFocusOnClose={restoreFocusOnClose.current}
+        onPanelBack={() => setPanel(null)}
         onRun={(item) => {
+          if (item.keepOpen && item.panel) {
+            setPanel({ id: item.panel.id, fallback: item.panel });
+            return;
+          }
+          if (item.runImmediately) {
+            pending.current = null;
+            restoreFocusOnClose.current = false;
+            setOpen(false);
+            item.run();
+            return;
+          }
           pending.current = item;
           setOpen(false);
         }}

@@ -42,6 +42,7 @@ export function globalSearchSources(
                   badge: hit.draft
                     ? { state: "draft" as const, label: "Draft" }
                     : { state: "published" as const, label: "Published" },
+                  runImmediately: true,
                   run: () => navigation.openEntry(hit.siteId, hit.entry!),
                 },
               ]
@@ -74,6 +75,7 @@ export function globalSearchSources(
           id: `${hit.siteId}/${hit.collection}/${hit.field}/${hit.title}`,
           title: hit.title,
           subtitle: hit.collection,
+          runImmediately: true,
           run: () =>
             navigation.openTag(hit.siteId, hit.collection ?? "", hit.field ?? "", hit.title),
         })),
@@ -91,6 +93,7 @@ export function globalSearchSources(
       return result.hits.map((hit) => ({
         id: hit.siteId,
         title: hit.title,
+        runImmediately: true,
         run: () => navigation.openSite(hit.siteId),
       }));
     },

@@ -19,6 +19,8 @@ export interface DialogProps {
   width?: number;
   /** Called after it has closed and given focus back, e.g. to open something else. */
   onClosed?(): void;
+  /** Disable focus restoration when closing to a destination that manages its own focus. */
+  restoreFocusOnClose?: boolean;
   /** Panel padding; "none" for content that draws its own (the palette). */
   padding?: "default" | "none";
   /** "full" fills the window but a small margin (the image editor); it draws no padding, so its content lays itself out. */
@@ -49,6 +51,7 @@ export function Dialog({
   padding = "default",
   size = "default",
   onClosed,
+  restoreFocusOnClose = true,
 }: DialogProps) {
   const full = size === "full";
   const bare = full || padding === "none";
@@ -65,9 +68,11 @@ export function Dialog({
     }
     if (!wasOpen.current) return;
     wasOpen.current = false;
-    restoreFocus(opener.current, () => closed.current?.());
+    const notifyClosed = () => closed.current?.();
+    if (restoreFocusOnClose) restoreFocus(opener.current, notifyClosed);
+    else notifyClosed();
     opener.current = null;
-  }, [open]);
+  }, [open, restoreFocusOnClose]);
   return (
     <TDialog modal open={open} onOpenChange={onOpenChange}>
       <TDialog.Portal>

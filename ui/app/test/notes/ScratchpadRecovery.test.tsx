@@ -28,6 +28,7 @@ vi.mock("@pressroom/editor", () => ({
 }));
 
 import { Scratchpad } from "../../src/notes/Scratchpad";
+import { ScratchpadCaptureProvider } from "../../src/notes/scratchpadCapture";
 
 describe("Scratchpad extraction recovery", () => {
   it("releases a definite validation rejection so corrected text autosaves and starts a fresh operation", async () => {
@@ -45,7 +46,11 @@ describe("Scratchpad extraction recovery", () => {
         const extraction = await extract(input);
         return { extraction, scratchpad: extraction.scratchpad, rejected: false, error: "" };
       });
-    renderScreen(<Scratchpad bridge={bridge} onOpen={() => {}} />);
+    renderScreen(
+      <ScratchpadCaptureProvider bridge={bridge}>
+        <Scratchpad bridge={bridge} onOpen={() => {}} />
+      </ScratchpadCaptureProvider>,
+    );
     const editor = await screen.findByRole("textbox", { name: "Body" });
     const unclosed = "Before\n```ts\nopen";
     fireEvent.change(editor, { target: { value: unclosed } });
@@ -101,7 +106,11 @@ describe("Scratchpad extraction recovery", () => {
         <p>note opened</p>
       );
     }
-    renderScreen(<Host />);
+    renderScreen(
+      <ScratchpadCaptureProvider bridge={bridge}>
+        <Host />
+      </ScratchpadCaptureProvider>,
+    );
     const editor = await screen.findByRole("textbox", { name: "Body" });
     fireEvent.change(editor, { target: { value: "extract this" } });
     await screen.findByRole("button", { name: "Extract selection" });
@@ -144,7 +153,11 @@ describe("Scratchpad extraction recovery", () => {
         rejected: false,
         error: "",
       }));
-    renderScreen(<Scratchpad bridge={bridge} onOpen={() => {}} />);
+    renderScreen(
+      <ScratchpadCaptureProvider bridge={bridge}>
+        <Scratchpad bridge={bridge} onOpen={() => {}} />
+      </ScratchpadCaptureProvider>,
+    );
     const editor = await screen.findByRole("textbox", { name: "Body" });
     fireEvent.change(editor, { target: { value: "retry passage" } });
     fireEvent.click(screen.getByRole("button", { name: "Extract selection" }));

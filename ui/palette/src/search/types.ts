@@ -1,4 +1,13 @@
 import type { StateName } from "@pressroom/theme";
+import type { ReactNode } from "react";
+
+/** Content shown inside the palette without closing it (e.g. an inline capture form). */
+export interface PalettePanel {
+  /** Stable identifier so mounted sources can refresh a panel while it is open. */
+  id: string;
+  title: string;
+  content: ReactNode;
+}
 
 /** One row in the palette. */
 export interface PaletteItem {
@@ -13,6 +22,11 @@ export interface PaletteItem {
   on?: boolean;
   /** Informational status displayed outside selectable results. */
   status?: boolean;
+  /** Keep the palette open and show this typed inline panel when selected. */
+  keepOpen?: boolean;
+  panel?: PalettePanel;
+  /** Run a route-changing action as part of selection instead of waiting for Dialog close. */
+  runImmediately?: boolean;
 }
 
 /** A result group a context adds, e.g. the current site's entries. */
