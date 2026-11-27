@@ -125,7 +125,8 @@ func URLKey(raw string) string {
 	u.RawFragment = ""
 	u.Path = strings.TrimSuffix(u.Path, "/")
 	u.RawPath = strings.TrimSuffix(u.RawPath, "/")
-	return "url:" + u.String()
+	// '|' separates the parts of an edge ID, so it is percent-encoded here.
+	return "url:" + strings.ReplaceAll(u.String(), "|", "%7C")
 }
 
 // TagKey returns the identity of a tag: trimmed and lowercased.

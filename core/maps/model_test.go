@@ -17,6 +17,7 @@ func TestURLKeyNormalizes(t *testing.T) {
 		{"lowercase scheme and host, strip fragment and trailing slash", "HTTPS://Example.com/a/#x", "url:https://example.com/a"},
 		{"root trailing slash is stripped", "https://example.com/", "url:https://example.com"},
 		{"query string is kept", "https://example.com/a?q=1&b=2", "url:https://example.com/a?q=1&b=2"},
+		{"pipe in query is encoded so edge IDs stay parseable", "https://example.com/a?q=x|y", "url:https://example.com/a?q=x%7Cy"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
