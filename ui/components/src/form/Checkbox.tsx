@@ -5,8 +5,9 @@ import { Help, Label } from "./parts";
 const Row = styled(View, {
   name: "Checkbox",
   flexDirection: "row",
-  alignItems: "flex-start",
+  alignItems: "center",
   gap: "2",
+  minHeight: 24,
   cursor: "pointer",
   variants: { disabled: { true: { opacity: 0.5, cursor: "default" } } } as const,
 });
@@ -18,6 +19,11 @@ export interface CheckboxProps {
   /** A line under the label. */
   description?: ReactNode;
   disabled?: boolean;
+  /**
+   * A sample between the box and the label (a glyph, a line): centred in a fixed-width slot, so
+   * a list of rows lines up. Decorative; the label names the box.
+   */
+  sample?: ReactNode;
   /** Names it without a visible label (the label is still read). */
   "aria-label"?: string;
 }
@@ -29,6 +35,7 @@ export function Checkbox({
   label,
   description,
   disabled,
+  sample,
   ...rest
 }: CheckboxProps) {
   const id = useId();
@@ -46,15 +53,20 @@ export function Checkbox({
           style={{
             width: 16,
             height: 16,
-            margin: "2px 0 0",
+            margin: 0,
             flexShrink: 0,
             accentColor: "var(--accent)",
           }}
         />
-        <Label>{label}</Label>
+        {sample !== undefined && (
+          <View width={32} flexShrink={0} alignItems="center" justifyContent="center" aria-hidden>
+            {sample}
+          </View>
+        )}
+        <Label fontWeight="400">{label}</Label>
       </Row>
       {description && (
-        <Help id={`${id}-d`} paddingLeft={24}>
+        <Help id={`${id}-d`} paddingLeft={sample !== undefined ? 56 : 24}>
           {description}
         </Help>
       )}

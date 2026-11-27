@@ -28,8 +28,11 @@ export const MAP_WORDS = {
   libraryHelp: "Scan the Library areas as well.",
   notesArea: "Notes",
   savedArea: "Saved items",
+  sitesNoneHelp: "No site picked: none of their entries are scanned.",
+  tagsPlaceholder: "Add a tag",
   tagsField: "Tags",
-  tagsHelp: "Comma-separated. Entries and notes with these tags are found too.",
+  tagsHelp:
+    "Press Enter or a comma after each tag. Entries and notes with these tags are found too.",
   siteGone: (id: string) =>
     `${id} is no longer available. It stays in the scope until you remove it.`,
   scopeTitle: "Edit scope",
@@ -97,6 +100,10 @@ export const MAP_WORDS = {
   filterTool: "Filter nodes and edges",
   filterTitle: "Filter",
   hideOrphans: "Hide orphans",
+  all: "All",
+  none: "None",
+  showAllOf: (what: string) => `Show all ${what}`,
+  hideAllOf: (what: string) => `Hide all ${what}`,
   filterNodes: "Node kinds",
   filterEdges: "Edge kinds",
   resetFilter: "Show everything",

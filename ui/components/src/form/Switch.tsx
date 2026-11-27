@@ -56,7 +56,7 @@ export function Switch({ checked, onChange, label, hideLabel, disabled }: Switch
       >
         <Thumb on={checked} />
       </Track>
-      {!hideLabel && <Label>{label}</Label>}
+      {!hideLabel && <Label fontWeight="400">{label}</Label>}
     </View>
   );
 }

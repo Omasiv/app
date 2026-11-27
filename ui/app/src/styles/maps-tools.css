@@ -46,23 +46,22 @@
 }
 
 .pr-map-filter-group {
-  margin: 8px 0 0;
-  padding: 0;
-  border: 0;
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 
-.pr-map-filter-group legend {
-  padding: 0 0 4px;
+.pr-map-filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
   color: var(--muted);
   font-size: 12px;
 }
 
-.pr-map-filter-label {
+.pr-map-filter-bulk {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 /* A cluster's tint: the hull of its nodes, softened. Behind everything, and never clickable. */
