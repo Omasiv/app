@@ -1,6 +1,13 @@
 import { Badge, Button, Divider, Notice } from "@pressroom/components";
-import type { MapGraphEdge, MapGraphNode, MapNodeType } from "@pressroom/bridge";
-import { NodeShape } from "./MapCanvas";
+import type { MapEdge, MapGraphEdge, MapGraphNode, MapNodeType } from "@pressroom/bridge";
+import { NodeShape } from "./MapShapes";
+import {
+  ConnectPanel,
+  EdgeEdit,
+  HiddenConnections,
+  NodeEdit,
+  type InspectorEdits,
+} from "./MapInspectorEdit";
 import { MAP_WORDS as W } from "./words";
 
 export interface MapInspectorProps {
@@ -8,12 +15,15 @@ export interface MapInspectorProps {
   edges: number;
   node?: MapGraphNode;
   edge?: MapGraphEdge;
+  /** The connections the author hid from this map. */
+  excluded: MapEdge[];
   /** The title of a node by key, for an edge's ends. */
   titleOf(key: string): string;
   openError: string;
   onOpen(node: MapGraphNode): void;
   /** Opens a web link in the system browser. */
   onOpenUrl(url: string): void;
+  edits: InspectorEdits;
 }
 
 /** Only web addresses are opened from a map; anything else (javascript:, file:) is refused. */
@@ -21,23 +31,36 @@ export const isWebUrl = (url: string) => /^https?:\/\//i.test(url.trim());
 
 const LEGEND: (keyof typeof W.legend)[] = ["entry", "note", "saved", "url", "tag", "plan"];
 
-/** The side region of the map: what is selected, or the counts and a legend when nothing is. */
+/**
+ * The side region of the map: what is selected, the connection being drawn, or the counts and a
+ * legend when nothing is. Hidden connections are listed below, whatever is selected.
+ */
 export function MapInspector({
   nodes,
   edges,
   node,
   edge,
+  excluded,
   titleOf,
   openError,
   onOpen,
   onOpenUrl,
+  edits,
 }: MapInspectorProps) {
   return (
     <aside className="pr-map-inspector" aria-label={W.inspectorTitle}>
-      {node ? (
-        <NodeDetails node={node} openError={openError} onOpen={onOpen} onOpenUrl={onOpenUrl} />
+      {edits.connecting ? (
+        <ConnectPanel from={edits.connecting} edits={edits} />
+      ) : node ? (
+        <NodeDetails
+          node={node}
+          openError={openError}
+          onOpen={onOpen}
+          onOpenUrl={onOpenUrl}
+          edits={edits}
+        />
       ) : edge ? (
-        <EdgeDetails edge={edge} titleOf={titleOf} />
+        <EdgeDetails edge={edge} titleOf={titleOf} edits={edits} />
       ) : (
         <>
           <p className="pr-map-counts">{W.countsLabel(nodes, edges)}</p>
@@ -55,6 +78,7 @@ export function MapInspector({
           </ul>
         </>
       )}
+      <HiddenConnections excluded={excluded} titleOf={titleOf} edits={edits} />
     </aside>
   );
 }
@@ -66,11 +90,13 @@ function NodeDetails({
   openError,
   onOpen,
   onOpenUrl,
+  edits,
 }: {
   node: MapGraphNode;
   openError: string;
   onOpen(node: MapGraphNode): void;
   onOpenUrl(url: string): void;
+  edits: InspectorEdits;
 }) {
   const openable = OPENABLE.has(node.type);
   return (
@@ -130,11 +156,20 @@ function NodeDetails({
       )}
       {!openable && node.type !== "url" && <p className="pr-map-help">{W.noOpen}</p>}
       {openError && <Notice kind="error">{openError}</Notice>}
+      <NodeEdit node={node} edits={edits} />
     </div>
   );
 }
 
-function EdgeDetails({ edge, titleOf }: { edge: MapGraphEdge; titleOf(key: string): string }) {
+function EdgeDetails({
+  edge,
+  titleOf,
+  edits,
+}: {
+  edge: MapGraphEdge;
+  titleOf(key: string): string;
+  edits: InspectorEdits;
+}) {
   return (
     <div className="pr-map-detail">
       <h3 className="pr-map-detail-title">{W.kindNames[edge.kind]}</h3>
@@ -159,6 +194,7 @@ function EdgeDetails({ edge, titleOf }: { edge: MapGraphEdge; titleOf(key: strin
           <dd>{edge.label}</dd>
         </dl>
       )}
+      <EdgeEdit edge={edge} edits={edits} />
     </div>
   );
 }

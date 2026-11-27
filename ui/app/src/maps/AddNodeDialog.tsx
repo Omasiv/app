@@ -1,0 +1,161 @@
+import {
+  Button,
+  Dialog,
+  Divider,
+  Notice,
+  Segmented,
+  TextArea,
+  TextField,
+} from "@pressroom/components";
+import {
+  errorText,
+  type Bridge,
+  type MapGraph,
+  type MapNode,
+  type MapScope,
+} from "@pressroom/bridge";
+import { useEffect, useState } from "react";
+import { loadCandidates } from "./candidates";
+import { ItemSearch } from "./ItemSearch";
+import { planNode, webAddress, type MapCandidate } from "./mapOps";
+import { MAP_WORDS as W } from "./words";
+
+export interface AddNodeDialogProps {
+  bridge: Bridge;
+  scope: MapScope;
+  graph: MapGraph;
+  open: boolean;
+  onClose(): void;
+  /** Adds the node. Resolves "" when it was added, else why not; the dialog stays open then. */
+  onAdd(node: MapNode): Promise<string>;
+}
+
+type Mode = "plan" | "library";
+
+/** Adds a planned idea, or a note, saved item, entry or link found by search. */
+export function AddNodeDialog({ bridge, scope, graph, open, onClose, onAdd }: AddNodeDialogProps) {
+  const [mode, setMode] = useState<Mode>("plan");
+  const [title, setTitle] = useState("");
+  const [note, setNote] = useState("");
+  const [address, setAddress] = useState("");
+  const [addressError, setAddressError] = useState("");
+  const [items, setItems] = useState<MapCandidate[] | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // Each open starts from a blank form, with the library not yet read.
+  useEffect(() => {
+    if (!open) return;
+    setMode("plan");
+    setTitle("");
+    setNote("");
+    setAddress("");
+    setAddressError("");
+    setItems(null);
+    setLoadError("");
+    setError("");
+    setBusy(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || mode !== "library" || items) return;
+    let live = true;
+    loadCandidates(bridge, scope, graph).then(
+      (list) => live && setItems(list),
+      (e: unknown) => live && setLoadError(errorText(e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bridge, scope, graph, open, mode, items]);
+
+  const submit = async (node: MapNode) => {
+    setBusy(true);
+    setError("");
+    const failure = await onAdd(node);
+    setBusy(false);
+    if (failure) setError(failure);
+    else onClose();
+  };
+
+  const addLink = () => {
+    const web = webAddress(address);
+    if (!web) {
+      setAddressError(W.badUrl);
+      return;
+    }
+    setAddressError("");
+    void submit({ key: web.key, type: "url", title: web.url, note: "", color: "", url: web.url });
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={W.addDialogTitle}
+      description={W.addDialogDescription}
+      width={560}
+    >
+      {open && (
+        <div className="pr-map-form">
+          {error && <Notice kind="error">{error}</Notice>}
+          <Segmented<Mode>
+            label={W.addDialogTitle}
+            value={mode}
+            onChange={setMode}
+            compact
+            fill
+            options={[
+              { value: "plan", label: W.modePlan },
+              { value: "library", label: W.modeLibrary },
+            ]}
+          />
+          {mode === "plan" ? (
+            <>
+              <TextField label={W.titleField} value={title} onChange={setTitle} />
+              <TextArea
+                label={W.planNoteField}
+                value={note}
+                onChange={setNote}
+                rows={2}
+                placeholder={W.planNoteHelp}
+              />
+              <div className="pr-map-actions">
+                <Button
+                  variant="primary"
+                  disabled={!title.trim() || busy}
+                  onPress={() => void submit(planNode(title, note))}
+                >
+                  {W.addPlan}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              {loadError && <Notice kind="error">{loadError}</Notice>}
+              {!items && !loadError && <p className="pr-status">{W.loadingLibrary}</p>}
+              {items && (
+                <ItemSearch items={items} busy={busy} onPick={(c) => void submit(c.node)} />
+              )}
+              <Divider title={W.orLink} as="h3" />
+              <TextField
+                label={W.urlField}
+                type="url"
+                value={address}
+                onChange={setAddress}
+                help={W.urlHelp}
+                error={addressError || undefined}
+              />
+              <div className="pr-map-actions">
+                <Button variant="primary" disabled={!address.trim() || busy} onPress={addLink}>
+                  {W.addLink}
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </Dialog>
+  );
+}

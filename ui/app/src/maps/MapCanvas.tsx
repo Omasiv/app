@@ -4,10 +4,10 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import { NODE_H, NODE_W, URL_R, NodeShape, validColor } from "./MapShapes";
 import { MAP_WORDS as W } from "./words";
 import { fitView, panBy, zoomAt, type CanvasView } from "./viewport";
 
@@ -16,11 +16,6 @@ export type MapSelection = { kind: "node"; key: string } | { kind: "edge"; id: s
 
 export const edgeId = (e: Pick<MapGraphEdge, "from" | "to" | "kind">) =>
   `${e.from}|${e.to}|${e.kind}`;
-
-/** Node box size in map units. A link is a circle of radius URL_R. */
-export const NODE_W = 132;
-export const NODE_H = 40;
-export const URL_R = 18;
 
 type Point = { x: number; y: number };
 
@@ -49,66 +44,6 @@ function boundary(from: Point, to: Point, hw: number, hh: number): Point {
   return { x: from.x + dx * t, y: from.y + dy * t };
 }
 
-const validColor = (c: string) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : undefined);
-
-/**
- * One node's outline, centred on 0,0. Each kind has its own shape so the kinds read apart
- * without colour: entry a rounded box, note a page, saved item a bookmark ribbon, link a circle,
- * tag a pill, reader item a square box and plan a dashed box.
- */
-export function NodeShape({
-  type,
-  w = NODE_W,
-  h = NODE_H,
-  stroke,
-  dashed = false,
-  className,
-}: {
-  type: MapNodeType;
-  w?: number;
-  h?: number;
-  /** A node's own colour, when it has a valid one. */
-  stroke?: string;
-  dashed?: boolean;
-  className?: string;
-}) {
-  const hw = w / 2;
-  const hh = h / 2;
-  // The node's own colour goes in a custom property, so the stylesheet decides the stroke.
-  const style = stroke ? ({ "--node-stroke": stroke } as CSSProperties) : undefined;
-  const cls = ["pr-map-shape", dashed || type === "plan" ? "pr-map-dashed" : "", className ?? ""]
-    .filter(Boolean)
-    .join(" ");
-  switch (type) {
-    case "url":
-      return <circle r={hh} style={style} className={cls} />;
-    case "tag":
-      return <rect x={-hw} y={-hh} width={w} height={h} rx={hh} style={style} className={cls} />;
-    case "note":
-      return (
-        <path
-          d={`M${-hw} ${-hh} H${hw - 12} L${hw} ${-hh + 12} V${hh} H${-hw} Z`}
-          style={style}
-          className={cls}
-        />
-      );
-    case "saved":
-      return (
-        <path
-          d={`M${-hw} ${-hh} H${hw} V${hh} L0 ${hh - 12} L${-hw} ${hh} Z`}
-          style={style}
-          className={cls}
-        />
-      );
-    case "plan":
-      return <rect x={-hw} y={-hh} width={w} height={h} rx={4} style={style} className={cls} />;
-    case "reader":
-      return <rect x={-hw} y={-hh} width={w} height={h} rx={2} style={style} className={cls} />;
-    default:
-      return <rect x={-hw} y={-hh} width={w} height={h} rx={10} style={style} className={cls} />;
-  }
-}
-
 export interface MapCanvasProps {
   nodes: MapGraphNode[];
   edges: MapGraphEdge[];
@@ -118,11 +53,15 @@ export interface MapCanvasProps {
   view: MapViewport;
   selection: MapSelection | null;
   onSelect(selection: MapSelection | null): void;
-  /** Reports pan and zoom changes (not the first view). */
+  /** Reports pan and zoom the author made (not the first fit). */
   onViewChange?(view: CanvasView): void;
+  /** Reports where a node is dragged to, in map units, as the pointer moves. */
+  onMoveNode?(key: string, x: number, y: number): void;
+  /** The node a connection starts from, marked while the author picks the other end. */
+  connectFrom?: string | null;
 }
 
-/** Pan and zoom canvas of a map. Read-only: it draws the nodes and edges and reports selection. */
+/** Pan, zoom and node-drag canvas of a map. It draws the nodes and edges and reports gestures. */
 export function MapCanvas({
   nodes,
   edges,
@@ -131,6 +70,8 @@ export function MapCanvas({
   selection,
   onSelect,
   onViewChange,
+  onMoveNode,
+  connectFrom,
 }: MapCanvasProps) {
   const [view, setView] = useState<CanvasView>(() => ({
     x: stored.x,
@@ -139,9 +80,14 @@ export function MapCanvas({
   }));
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number; sx: number; sy: number } | null>(null);
+  /** A node being dragged: its key, where the pointer went down, and where the node was. */
+  const nodeDrag = useRef<{ key: string; sx: number; sy: number; ox: number; oy: number } | null>(
+    null,
+  );
   /** Set when the current pointer gesture has moved past the threshold: it is not a click. */
   const dragged = useRef(false);
-  const notified = useRef(false);
+  /** Set by the author's own pan or zoom, so the view is reported only for those. */
+  const moved = useRef(false);
   const fitted = useRef(stored.zoom !== 0);
 
   const byKey = new Map(nodes.map((n) => [n.key, n]));
@@ -176,17 +122,17 @@ export function MapCanvas({
       const p = { x: e.clientX - r.left, y: e.clientY - r.top };
       const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       const factor = Math.exp(-dy * 0.002);
+      moved.current = true;
       setView((v) => zoomAt(v, p, factor));
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
+  // The view is reported after the author's own pan or zoom, never after the first fit.
   useEffect(() => {
-    if (!notified.current) {
-      notified.current = true;
-      return;
-    }
+    if (!moved.current) return;
+    moved.current = false;
     onViewChange?.(view);
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -197,7 +143,35 @@ export function MapCanvas({
     drag.current = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
     dragged.current = false;
   };
+  // A node press starts a drag only if the canvas can move nodes; either way it is not a pan.
+  const onNodePointerDown = (e: PointerEvent<SVGGElement>, key: string, at: Point) => {
+    e.stopPropagation();
+    dragged.current = false;
+    if (!onMoveNode) return;
+    nodeDrag.current = { key, sx: e.clientX, sy: e.clientY, ox: at.x, oy: at.y };
+  };
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const nd = nodeDrag.current;
+    if (nd) {
+      if (
+        !dragged.current &&
+        Math.abs(e.clientX - nd.sx) + Math.abs(e.clientY - nd.sy) > DRAG_THRESHOLD
+      ) {
+        dragged.current = true;
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Not every host supports capture; the node follows while the pointer stays over the canvas.
+        }
+      }
+      if (dragged.current)
+        onMoveNode?.(
+          nd.key,
+          nd.ox + (e.clientX - nd.sx) / view.zoom,
+          nd.oy + (e.clientY - nd.sy) / view.zoom,
+        );
+      return;
+    }
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.x;
@@ -215,14 +189,21 @@ export function MapCanvas({
     }
     d.x = e.clientX;
     d.y = e.clientY;
-    if (dragged.current && (dx || dy)) setView((v) => panBy(v, dx, dy));
+    if (dragged.current && (dx || dy)) {
+      moved.current = true;
+      setView((v) => panBy(v, dx, dy));
+    }
   };
   const endDrag = () => {
     drag.current = null;
+    nodeDrag.current = null;
   };
   const onBackgroundClick = () => {
     if (dragged.current) return;
     onSelect(null);
+  };
+  const onNodeClick = (sel: MapSelection) => {
+    if (!dragged.current) onSelect(sel);
   };
 
   const activate = (e: KeyboardEvent, sel: MapSelection) => {
@@ -324,6 +305,7 @@ export function MapCanvas({
             `pr-map-node-${n.type}`,
             n.missing ? "pr-map-missing" : "",
             selected ? "pr-map-selected" : "",
+            connectFrom === n.key ? "pr-map-connect-from" : "",
           ]
             .filter(Boolean)
             .join(" ");
@@ -338,7 +320,8 @@ export function MapCanvas({
               data-type={n.type}
               transform={`translate(${p.x} ${p.y})`}
               className={cls}
-              onClick={() => onSelect({ kind: "node", key: n.key })}
+              onPointerDown={(ev) => onNodePointerDown(ev, n.key, p)}
+              onClick={() => onNodeClick({ kind: "node", key: n.key })}
               onKeyDown={(ev) => activate(ev, { kind: "node", key: n.key })}
             >
               <NodeShape type={n.type} stroke={validColor(n.color)} dashed={dashed} />

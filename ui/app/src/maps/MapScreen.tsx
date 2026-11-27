@@ -4,14 +4,19 @@ import {
   type Bridge,
   type Collection,
   type MapGraphNode,
-  type MapView,
+  type MapNode,
+  type MapOp,
 } from "@pressroom/bridge";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Screen } from "../shell/nav";
+import { AddNodeDialog } from "./AddNodeDialog";
 import { forceLayout } from "./forceLayout";
 import { MapCanvas, edgeId, type MapSelection } from "./MapCanvas";
-import type { CanvasView } from "./viewport";
 import { MapInspector } from "./MapInspector";
+import type { InspectorEdits } from "./MapInspectorEdit";
+import type { MapCandidate } from "./mapOps";
+import { RelinkDialog } from "./RelinkDialog";
+import { useMapEdits } from "./useMapEdits";
 import { MAP_WORDS as W } from "./words";
 
 /** The node cap discovery applies (core/maps MaxNodes). */
@@ -43,6 +48,15 @@ export function collectionFor(path: string, collections: Collection[]): Collecti
   return best;
 }
 
+/** A manual edge between two nodes, as the edge ops take it. */
+const manualEdge = (from: string, to: string) => ({
+  from,
+  to,
+  kind: "manual" as const,
+  reason: "",
+  label: "",
+});
+
 export interface MapScreenProps {
   bridge: Bridge;
   mapId: string;
@@ -52,49 +66,22 @@ export interface MapScreenProps {
 
 /** One map: refreshed from its scope on open, drawn as a canvas with an inspector beside it. */
 export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
-  const [view, setView] = useState<MapView | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const edits = useMapEdits(bridge, mapId);
+  const { view } = edits;
   const [selection, setSelection] = useState<MapSelection | null>(null);
   const [openError, setOpenError] = useState("");
-  /** The pan and zoom as the author left them; kept across refreshes (saved by Task 13). */
-  const [canvasView, setCanvasView] = useState<CanvasView | null>(null);
-  // Each load gets a sequence number: only the newest one may write, and nothing is set after unmount.
-  const seq = useRef(0);
-  const alive = useRef(false);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-
-  const load = useCallback(async () => {
-    const mine = ++seq.current;
-    const current = () => alive.current && mine === seq.current;
-    setBusy(true);
-    try {
-      const next = await bridge.refreshMap(mapId);
-      if (current()) {
-        setView(next);
-        setError("");
-      }
-    } catch (e) {
-      if (current()) setError(errorText(e));
-    } finally {
-      if (current()) setBusy(false);
-    }
-  }, [bridge, mapId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const [adding, setAdding] = useState(false);
+  const [relinking, setRelinking] = useState<MapGraphNode | null>(null);
+  const [connectFrom, setConnectFrom] = useState<MapGraphNode | null>(null);
+  const [connectLabel, setConnectLabel] = useState("");
+  /** Set by an add: the next layout places the new node, and the placement is saved. */
+  const pinNext = useRef(false);
 
   const graph = view?.graph;
   const nodes = graph?.nodes;
   const edges = graph?.edges;
-  // Laid out once per graph: panning or zooming does not change the graph.
-  const positions = useMemo(() => {
+  // Laid out once per graph: panning, zooming or dragging does not change the graph.
+  const auto = useMemo(() => {
     if (!nodes || !edges) return {};
     const keys = new Set(nodes.map((n) => n.key));
     return forceLayout(
@@ -105,12 +92,26 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
       LAYOUT_SEED,
     );
   }, [nodes, edges]);
+  // The author's own positions win over the automatic ones.
+  const positions = useMemo(() => ({ ...auto, ...edits.positions }), [auto, edits.positions]);
+
+  // A node added by the author is placed where the layout put it, and that place is saved.
+  useEffect(() => {
+    if (!pinNext.current || !nodes) return;
+    pinNext.current = false;
+    for (const n of nodes) {
+      const p = auto[n.key];
+      if (p && !edits.positions[n.key]) edits.moveNode(n.key, p.x, p.y);
+    }
+    // Runs when the layout is recomputed, which is what an add causes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto]);
 
   if (!view || !graph) {
-    if (error)
+    if (edits.error)
       return (
         <Notice kind="error">
-          {error} <Button onPress={() => void load()}>{W.retry}</Button>
+          {edits.error} <Button onPress={() => void edits.refresh()}>{W.retry}</Button>
         </Notice>
       );
     return <p className="pr-status">{W.mapLoading}</p>;
@@ -123,8 +124,53 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
     selection?.kind === "edge" ? graph.edges.find((e) => edgeId(e) === selection.id) : undefined;
 
   const choose = (sel: MapSelection | null) => {
+    if (connectFrom && sel?.kind === "node") {
+      if (sel.key !== connectFrom.key) void connect(connectFrom, sel.key);
+      return;
+    }
     setOpenError("");
     setSelection(sel);
+  };
+
+  /** The other end of a connection: one edit, so the edge and its label arrive together. */
+  const connect = async (from: MapGraphNode, to: string) => {
+    const label = connectLabel.trim();
+    const ops: MapOp[] = [{ op: "addEdge", edge: manualEdge(from.key, to) }];
+    if (label) ops.push({ op: "annotateEdge", edge: manualEdge(from.key, to), text: label });
+    if ((await edits.apply(ops)) !== "") return;
+    setConnectFrom(null);
+    setConnectLabel("");
+    setSelection({ kind: "edge", id: edgeId(manualEdge(from.key, to)) });
+  };
+
+  const add = async (added: MapNode): Promise<string> => {
+    pinNext.current = true;
+    const failure = await edits.apply([{ op: "addNode", node: added }]);
+    if (failure) pinNext.current = false;
+    return failure;
+  };
+
+  /** Points a missing entry at another entry: the key moves, and the node takes its title. */
+  const relink = async (entry: MapCandidate): Promise<string> => {
+    const old = relinking;
+    if (!old) return "";
+    const failure = await edits.apply([
+      { op: "relinkNode", key: old.key, newKey: entry.key },
+      {
+        op: "updateNode",
+        key: entry.key,
+        node: {
+          key: entry.key,
+          type: "entry",
+          title: entry.title,
+          note: old.note,
+          color: old.color,
+          url: old.url,
+        },
+      },
+    ]);
+    if (!failure) setSelection({ kind: "node", key: entry.key });
+    return failure;
   };
 
   const open = async (n: MapGraphNode) => {
@@ -160,17 +206,42 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
     }
   };
 
+  const inspectorEdits: InspectorEdits = {
+    busy: edits.editing,
+    apply: edits.apply,
+    connecting: connectFrom,
+    connectLabel,
+    onConnectLabel: setConnectLabel,
+    onStartConnect: (n) => {
+      setConnectFrom(n);
+      setConnectLabel("");
+    },
+    onCancelConnect: () => setConnectFrom(null),
+    onRelink: setRelinking,
+    onDeselect: () => setSelection(null),
+  };
+
   return (
     <section aria-label={view.title} className="pr-maps pr-map-screen">
       <header className="pr-map-head">
         <h2>{view.title}</h2>
-        <Button size="small" onPress={() => void load()} disabled={busy}>
-          {busy ? W.refreshing : W.refresh}
-        </Button>
+        <div className="pr-map-head-actions">
+          <Button size="small" onPress={() => setAdding(true)}>
+            {W.addNode}
+          </Button>
+          <Button size="small" onPress={() => void edits.refresh()} disabled={edits.refreshing}>
+            {edits.refreshing ? W.refreshing : W.refresh}
+          </Button>
+        </div>
       </header>
-      {error && (
+      {edits.staleError && (
+        <Notice kind="warn">
+          {W.staleMap} <Button onPress={() => void edits.reload()}>{W.reloadMap}</Button>
+        </Notice>
+      )}
+      {edits.error && (
         <Notice kind="error">
-          {error} <Button onPress={() => void load()}>{W.retry}</Button>
+          {edits.error} <Button onPress={() => void edits.refresh()}>{W.retry}</Button>
         </Notice>
       )}
       {graph.truncated && <Notice kind="warn">{W.nodeCap(NODE_CAP)}</Notice>}
@@ -192,16 +263,19 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
             nodes={graph.nodes}
             edges={graph.edges}
             positions={positions}
-            view={canvasView ?? graph.view}
+            view={edits.canvas ?? graph.view}
             selection={selection}
             onSelect={choose}
-            onViewChange={setCanvasView}
+            onViewChange={edits.setView}
+            onMoveNode={edits.moveNode}
+            connectFrom={connectFrom?.key ?? null}
           />
           <MapInspector
             nodes={graph.nodes.length}
             edges={graph.edges.length}
             node={node}
             edge={edge}
+            excluded={graph.excluded}
             titleOf={titleOf}
             openError={openError}
             onOpen={(n) => void open(n)}
@@ -209,9 +283,26 @@ export function MapScreen({ bridge, mapId, onNavigate }: MapScreenProps) {
               setOpenError("");
               bridge.openUrl(url).catch((e: unknown) => setOpenError(errorText(e)));
             }}
+            edits={inspectorEdits}
           />
         </div>
       )}
+      <AddNodeDialog
+        bridge={bridge}
+        scope={view.scope}
+        graph={graph}
+        open={adding}
+        onClose={() => setAdding(false)}
+        onAdd={add}
+      />
+      <RelinkDialog
+        bridge={bridge}
+        scope={view.scope}
+        graph={graph}
+        node={relinking}
+        onClose={() => setRelinking(null)}
+        onPick={relink}
+      />
     </section>
   );
 }
