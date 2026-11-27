@@ -146,36 +146,27 @@ func (r *Repo) ResolveMainFiles(localRev, remoteRev string, choices map[string]s
 	}
 	message := "Resolve Library file conflicts"
 	author := Author{Name: parent.Author.Name, Email: parent.Author.Email, When: parent.Author.When}
+	var replacement plumbing.Hash
 	if len(edits) == 0 {
-		if err := r.remember(heldMapping(local, remote)); err != nil {
+		replacement = remote
+	} else {
+		commit, err := r.commitOn(remote, edits, message, author)
+		if err != nil {
 			return err
 		}
-		if err := r.setRef(r.ownRef(mainSyncedSuffix), remote); err != nil {
-			return err
-		}
-		if err := r.setRef(r.ownRef(mainLocalSuffix), remote); err != nil {
-			return err
-		}
-		return r.forgetHeld()
+		replacement = commit
 	}
-	commit, err := r.commitOn(remote, edits, message, author)
-	if err != nil {
+	transition := mainTransition{
+		Kind: "resolve", Local: replacement.String(), Synced: remote.String(), ClearHeld: len(edits) == 0,
+	}
+	if local != replacement {
+		transition.Map = map[string]string{local.String(): replacement.String()}
+	}
+	if err := r.startTransition(transition); err != nil {
 		return err
 	}
-	mapping := heldMapping(local, commit)
-	if err := r.remember(mapping); err != nil {
+	if err := r.recoverMainTransition(); err != nil {
 		return err
-	}
-	if err := r.setRef(r.ownRef(mainSyncedSuffix), remote); err != nil {
-		return err
-	}
-	if err := r.setRef(r.ownRef(mainLocalSuffix), commit); err != nil {
-		return err
-	}
-	for _, ns := range []string{mainQuietRefs, mainMineRefs, mainBlockedRefs} {
-		if err := r.clearNS(ns); err != nil {
-			return err
-		}
 	}
 	return nil
 }

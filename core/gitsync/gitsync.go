@@ -136,7 +136,8 @@ type Repo struct {
 	opts Options
 	// advanced maps a commit pushed to a checkout's branch to the one the shell put there
 	// (signed); used under the caller's lock, like the rest of Repo.
-	advanced map[plumbing.Hash]plumbing.Hash
+	advanced       map[plumbing.Hash]plumbing.Hash
+	transitionHook func(string) error
 }
 
 func newRepo(r *git.Repository, opts Options) *Repo {

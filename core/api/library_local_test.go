@@ -269,3 +269,41 @@ func TestUnlinkLibraryKeepsPendingLocalWrites(t *testing.T) {
 		t.Fatalf("unlink should leave host untouched, got %q", remote)
 	}
 }
+
+func TestUnlinkLibraryReconcilesPersistedConfigAfterRestart(t *testing.T) {
+	s, web := localLibService(t)
+	ctx := context.Background()
+	gitServer := testgit.New(t)
+	url := gitServer.InitBare("unlink-recovery")
+	if _, err := s.AttachLibrary(ctx, url, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	item, err := s.SaveItem(ctx, SaveItemInput{URL: web + "/article", Note: "retain me"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.repoTransitionHook = func(stage string) error {
+		if stage == "detach:config" {
+			return errors.New("injected interruption after settings save")
+		}
+		return nil
+	}
+	if _, err := s.UnlinkLibrary(ctx); err == nil {
+		t.Fatal("config interruption was not observed")
+	}
+	// The settings file already says device-only while the git journal still needs acknowledgement.
+	again, err := New(s.dataDir, secrets.NewMemory(), Options{})
+	if err != nil {
+		t.Fatalf("restart with unacknowledged detach: %v", err)
+	}
+	status, err := again.GetLibrary()
+	if err != nil || status.RepoURL != "" || !status.Set {
+		t.Fatalf("recovered status = %+v, %v", status, err)
+	}
+	if got, err := again.GetSaved(item.ID); err != nil || got.Note != "retain me" {
+		t.Fatalf("saved item after recovery = %+v, %v", got, err)
+	}
+	if _, err := again.SaveItem(ctx, SaveItemInput{URL: web + "/second"}); err != nil {
+		t.Fatalf("write after recovery: %v", err)
+	}
+}

@@ -141,6 +141,27 @@ func (s *Service) slotWith(sl repoSlot, fn func(lib *library) error) error {
 		}
 		lib.repo = repo
 	}
+	if err := lib.repo.RecoverTransitions(); err != nil {
+		return err
+	}
+	if lib.repo.DetachPending() {
+		cfg := lib.cfg
+		cfg.RepoURL, cfg.AccountID, cfg.LastSync = "", "", time.Time{}
+		if cfg != lib.cfg {
+			if err := saveRepoState(sl.cfgDir, sl.cfgFile, cfg); err != nil {
+				return err
+			}
+			lib.cfg = cfg
+			if s.repoTransitionHook != nil {
+				if err := s.repoTransitionHook("detach:config"); err != nil {
+					return err
+				}
+			}
+		}
+		if err := lib.repo.CompleteDetach(); err != nil {
+			return err
+		}
+	}
 	return fn(lib)
 }
 
@@ -337,6 +358,14 @@ func (s *Service) slotUnlink(ctx context.Context, sl repoSlot) (LibraryStatus, e
 			return err
 		}
 		lib.cfg = cfg
+		if s.repoTransitionHook != nil {
+			if err := s.repoTransitionHook("detach:config"); err != nil {
+				return err
+			}
+		}
+		if err := lib.repo.CompleteDetach(); err != nil {
+			return err
+		}
 		st = cfg
 		return nil
 	})

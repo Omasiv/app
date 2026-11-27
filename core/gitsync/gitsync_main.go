@@ -53,6 +53,9 @@ func (r *Repo) holding() bool { return r.opts.HoldMain && r.opts.URL != "" }
 // mainTips returns the held local tip (ok false when nothing is held) and the
 // host tip it was built on.
 func (r *Repo) mainTips() (local, synced plumbing.Hash, ok bool, err error) {
+	if err := r.recoverMainTransition(); err != nil {
+		return plumbing.ZeroHash, plumbing.ZeroHash, false, err
+	}
 	ref, err := r.r.Reference(r.ownRef(mainLocalSuffix), true)
 	if errors.Is(err, plumbing.ErrReferenceNotFound) {
 		return plumbing.ZeroHash, plumbing.ZeroHash, false, nil

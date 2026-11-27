@@ -24,8 +24,12 @@ func Open(dir string, opts Options) (*Repo, error) {
 		return nil, fmt.Errorf("gitsync: open %s: %w", dir, err)
 	}
 
-	if opts.URL == "" { // a device-only repository has no origin yet (see Init)
-		return newRepo(r, opts), nil
+	repo := newRepo(r, opts)
+	if err := repo.RecoverTransitions(); err != nil {
+		return nil, err
+	}
+	if repo.opts.URL == "" { // device-only or recovered detach
+		return repo, nil
 	}
 
 	remote, err := r.Remote(remoteName)
@@ -39,5 +43,5 @@ func Open(dir string, opts Options) (*Repo, error) {
 		return nil, fmt.Errorf("gitsync: open %s: %w", dir, ErrRemoteMismatch)
 	}
 
-	return newRepo(r, opts), nil
+	return repo, nil
 }
