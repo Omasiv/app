@@ -192,18 +192,28 @@ func normalizeScope(s maps.Scope) maps.Scope {
 	return s
 }
 
-// buildMapView merges one map's files into the view a caller draws. Layers that
-// are damaged are replaced by empty ones and reported in Diagnostics.
-func buildMapView(id string, f mapFiles, live maps.Titles) (MapView, error) {
+// parsedMap is one map's layers. A damaged discovered or layout layer is
+// replaced by an empty one and described in diagnostics.
+type parsedMap struct {
+	m           maps.MapFile
+	d           maps.Discovered
+	l           maps.Layout
+	revision    string
+	diagnostics []string
+}
+
+// parseMapFiles reads the layers of map id. An unsupported map.yml is
+// ErrMapReadOnly and a map.yml for another ID is ErrMapNotFound.
+func parseMapFiles(id string, f mapFiles) (parsedMap, error) {
 	m, err := maps.ParseMap(f.mapYML)
 	if errors.Is(err, maps.ErrUnsupportedVersion) {
-		return MapView{}, fmt.Errorf("%w: %v", ErrMapReadOnly, err)
+		return parsedMap{}, fmt.Errorf("%w: %v", ErrMapReadOnly, err)
 	}
 	if err != nil {
-		return MapView{}, err
+		return parsedMap{}, err
 	}
 	if m.ID != id {
-		return MapView{}, ErrMapNotFound
+		return parsedMap{}, ErrMapNotFound
 	}
 	diagnostics := []string{}
 
@@ -219,29 +229,49 @@ func buildMapView(id string, f mapFiles, live maps.Titles) (MapView, error) {
 			l = parsed
 		}
 	}
+	return parsedMap{
+		m:           m,
+		d:           d,
+		l:           l,
+		revision:    mapRevision(f.mapYML, f.layoutYML),
+		diagnostics: diagnostics,
+	}, nil
+}
 
-	// Entry titles come from the stored map until site titles are read (Task 8).
+// view draws the parsed map with titles as the live titles of its nodes. A node
+// whose key is absent from titles is missing.
+func (p parsedMap) view(titles maps.Titles) MapView {
+	return MapView{
+		ID:          p.m.ID,
+		Title:       p.m.Title,
+		Purpose:     p.m.Purpose,
+		Revision:    p.revision,
+		Scope:       normalizeScope(p.m.Scope),
+		Graph:       maps.Merge(p.m, p.d, p.l, titles),
+		Diagnostics: p.diagnostics,
+	}
+}
+
+// buildMapView merges one map's files into the view a caller draws. Layers that
+// are damaged are replaced by empty ones and reported in Diagnostics. Entry
+// nodes without a live title keep their stored title (GetMap's cheap path).
+func buildMapView(id string, f mapFiles, live maps.Titles) (MapView, error) {
+	p, err := parseMapFiles(id, f)
+	if err != nil {
+		return MapView{}, err
+	}
 	titles := maps.Titles{}
 	for key, title := range live {
 		titles[key] = title
 	}
-	for _, n := range append(append([]maps.Node{}, m.Nodes...), d.Nodes...) {
+	for _, n := range append(append([]maps.Node{}, p.m.Nodes...), p.d.Nodes...) {
 		if n.Type == maps.Entry {
 			if _, ok := titles[n.Key]; !ok {
-				titles[n.Key] = n.Title // Task 8 replaces this with site titles
+				titles[n.Key] = n.Title
 			}
 		}
 	}
-
-	return MapView{
-		ID:          m.ID,
-		Title:       m.Title,
-		Purpose:     m.Purpose,
-		Revision:    mapRevision(f.mapYML, f.layoutYML),
-		Scope:       normalizeScope(m.Scope),
-		Graph:       maps.Merge(m, d, l, titles),
-		Diagnostics: diagnostics,
-	}, nil
+	return p.view(titles), nil
 }
 
 // ListMaps returns valid maps ordered by updated time descending, then ID.
@@ -349,7 +379,7 @@ func (s *Service) GetMap(id string) (MapView, error) {
 }
 
 // CreateMap commits a new map folder locally: index.md, map.yml, layout.yml and
-// discovered.yml. It does not refresh discovery.
+// discovered.yml. It then refreshes discovery so the map arrives populated.
 func (s *Service) CreateMap(in MapCreate) (MapView, error) {
 	if strings.TrimSpace(in.Title) == "" {
 		in.Title = "Untitled map"
@@ -411,7 +441,16 @@ func (s *Service) CreateMap(in MapCreate) (MapView, error) {
 		if err != nil {
 			return MapView{}, err
 		}
-		return s.GetMap(id)
+		view, err := s.RefreshMap(id)
+		if err != nil {
+			// The map exists; a refresh that cannot run is reported, not fatal.
+			view, err = s.GetMap(id)
+			if err != nil {
+				return MapView{}, err
+			}
+			view.Diagnostics = append(view.Diagnostics, fmt.Sprintf("refresh failed: %v", err))
+		}
+		return view, nil
 	}
 	return MapView{}, errors.New("api: could not allocate a unique map id")
 }
