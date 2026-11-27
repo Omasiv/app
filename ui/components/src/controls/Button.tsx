@@ -36,6 +36,8 @@ const Frame = styled(View, {
     size: {
       default: {},
       small: { height: "buttonSmall", paddingHorizontal: "2.5" },
+      // The height of SearchPill and the pill Select, to sit in one toolbar row with them.
+      pill: { height: "pill", paddingHorizontal: "3" },
     },
     disabled: { true: { opacity: 0.5, cursor: "default" } },
   } as const,
@@ -55,14 +57,14 @@ const Label = styled(Text, {
       dangerQuiet: { color: "$red" },
       link: { color: "$accent", textAlign: "left" },
     },
-    size: { default: {}, small: { fontSize: "label" } },
+    size: { default: {}, small: { fontSize: "label" }, pill: {} },
   } as const,
 });
 
 export interface ButtonProps {
   /** `dangerQuiet` is a destructive action that opens a confirm; `danger` is the confirm itself. `link` is a text action in the accent colour, for use inside a line of text. */
   variant?: "default" | "primary" | "danger" | "dangerQuiet" | "ghost" | "link";
-  size?: "default" | "small";
+  size?: "default" | "small" | "pill";
   icon?: ReactNode;
   disabled?: boolean;
   onPress?(): void;

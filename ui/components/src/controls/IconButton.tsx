@@ -14,7 +14,12 @@ const Square = styled(View, {
   cursor: "pointer",
   opacity: { default: 1, press: 0.8 },
   variants: {
-    size: { default: {}, small: { width: 22, height: 22, borderRadius: 6 } },
+    size: {
+      default: {},
+      small: { width: 22, height: 22, borderRadius: 6 },
+      // The height of SearchPill and the pill Select, with a hairline edge like them.
+      pill: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: "$hair" },
+    },
     // A destructive action: red at rest, a red wash on hover.
     danger: {
       true: { color: "$red", backgroundColor: { default: "transparent", hover: "$redBg" } },
@@ -33,7 +38,7 @@ export interface IconButtonProps {
   disabled?: boolean;
   /** A toggle: whether it is on. */
   pressed?: boolean;
-  size?: "default" | "small";
+  size?: "default" | "small" | "pill";
   /** A destructive action: red icon, red wash on hover. */
   danger?: boolean;
   /** Overrides the hover text (defaults to label). */

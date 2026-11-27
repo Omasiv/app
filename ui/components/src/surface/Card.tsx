@@ -48,6 +48,8 @@ export interface CardProps {
   media?: ReactNode;
   /** Controls in the top-right corner (a menu): they work without opening the card. */
   actions?: ReactNode;
+  /** The card is the current one (open, or reached with the keyboard). */
+  selected?: boolean;
   children: ReactNode;
 }
 
@@ -55,9 +57,13 @@ export interface CardProps {
  * A hairline-bordered card that opens as a whole: a button covers it, and `actions` sit above
  * that button. The page stays flat, so the card has a border and no shadow.
  */
-export function Card({ openLabel, onOpen, media, actions, children }: CardProps) {
+export function Card({ openLabel, onOpen, media, actions, selected, children }: CardProps) {
   return (
-    <Frame render={<li />}>
+    <Frame
+      render={<li />}
+      style={selected ? { borderColor: "var(--accent)" } : undefined}
+      aria-current={selected ? "true" : undefined}
+    >
       <button
         type="button"
         aria-label={openLabel}

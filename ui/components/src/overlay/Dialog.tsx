@@ -79,9 +79,7 @@ export function Dialog({
   return (
     <TDialog modal open={open} onOpenChange={onOpenChange}>
       <TDialog.Portal
-        {...(placement === "top"
-          ? { justifyContent: "flex-start", paddingTop: "14vh" }
-          : {})}
+        {...(placement === "top" ? { justifyContent: "flex-start", paddingTop: "14vh" } : {})}
       >
         <TDialog.Overlay key="scrim" testID="dialog-scrim" backgroundColor="$scrim" />
         <TDialog.Content
