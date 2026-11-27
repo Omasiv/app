@@ -85,6 +85,15 @@ export function boundsOf(
   return { minX: minX - hw, minY: minY - hh, maxX: maxX + hw, maxY: maxY + hh };
 }
 
+/** The view that puts a point of the map in the middle of the canvas at a zoom. */
+export function centerOn(
+  p: { x: number; y: number },
+  size: { width: number; height: number },
+  zoom: number,
+): CanvasView {
+  return { x: size.width / 2 - p.x * zoom, y: size.height / 2 - p.y * zoom, zoom };
+}
+
 /**
  * The view that fits the given world bounds in a viewport of size, with a margin. The zoom never
  * goes above 1, so a small map is not blown up.

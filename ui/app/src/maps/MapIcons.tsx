@@ -19,6 +19,13 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
+export const SearchIcon = () => (
+  <Icon>
+    <circle cx="7" cy="7" r="4.5" />
+    <path d="m10.5 10.5 3 3" />
+  </Icon>
+);
+
 export const AddIcon = () => (
   <Icon>
     <path d="M8 3v10M3 8h10" />

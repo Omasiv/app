@@ -14,6 +14,7 @@ import { AddNodeDialog, type AddStart } from "./AddNodeDialog";
 import { edgeId, type MapCanvasHandle, type MapSelection } from "./MapCanvas";
 import { useMapCommands } from "./mapCommands";
 import { useMapDisplay } from "./mapDisplay";
+import { searchNodes } from "./mapSearch";
 import { MapStage } from "./MapStage";
 import { useMapLayout } from "./useMapLayout";
 import { MapInspector } from "./MapInspector";
@@ -117,7 +118,18 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
     setConnectFrom(n);
     setConnectLabel("");
   };
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const matches = useMemo(
+    () => (searchOpen && nodes && edges ? searchNodes(nodes, edges, query) : []),
+    [searchOpen, nodes, edges, query],
+  );
+  const highlight = useMemo(
+    () => (searchOpen && query.trim() ? new Set(matches.map((n) => n.key)) : null),
+    [searchOpen, query, matches],
+  );
   useMapCommands({
+    search: () => setSearchOpen(true),
     refreshing: edits.refreshing,
     connectable: connectFrom ? null : (selectedNode ?? null),
     addNode: () => setAdding({ mode: "plan" }),
@@ -291,7 +303,19 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
             connectFrom={connectFrom?.key ?? null}
             display={display}
             fitSignal={version}
+            highlight={highlight}
             tools={{
+              search: {
+                open: searchOpen,
+                query,
+                matches,
+                setOpen: setSearchOpen,
+                setQuery,
+                pick: (n) => {
+                  choose({ kind: "node", key: n.key });
+                  canvas.current?.focusOn(n.key);
+                },
+              },
               busy: edits.editing,
               onAdd: setAdding,
               connect: {

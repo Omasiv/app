@@ -15,6 +15,7 @@ import { NodeShape, nodeBox, nodeScale, validColor } from "./MapShapes";
 import { MAP_WORDS as W } from "./words";
 import {
   boundsOf,
+  centerOn,
   fitView,
   panBy,
   transformOf,
@@ -58,7 +59,12 @@ export interface MapCanvasHandle {
   fit(): void;
   /** Eases to 100%: nodes and text at their own size, around the middle of the canvas. */
   actualSize(): void;
+  /** Eases to a node at a readable zoom (100% at least), so it sits in the middle. */
+  focusOn(key: string): void;
 }
+
+/** The zoom a jump to a node settles at, at least. */
+export const JUMP_ZOOM = 1;
 
 /** Labels are never drawn smaller than this on screen, so zoomed-out text stays legible. */
 export const MIN_LABEL_PX = 10;
@@ -97,6 +103,8 @@ export interface MapCanvasProps {
   fitSignal?: number;
   /** Reports the zoom (1 is 100%) once the view has settled. */
   onZoomChange?(zoom: number): void;
+  /** Nodes a search found: they stand out and every other node and edge steps back. */
+  highlight?: Set<string> | null;
 }
 
 /**
@@ -117,6 +125,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     display,
     fitSignal = 0,
     onZoomChange,
+    highlight = null,
   },
   handle,
 ) {
@@ -234,6 +243,14 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     zoomIn: () => zoomTo((v) => zoomAt(v, middle(), ZOOM_STEP)),
     zoomOut: () => zoomTo((v) => zoomAt(v, middle(), 1 / ZOOM_STEP)),
     actualSize: () => zoomTo((v) => zoomAt(v, middle(), 1 / v.zoom)),
+    focusOn: (key) => {
+      const p = latest.current.positions[key];
+      if (!p) return;
+      autoFit.current = false;
+      moved.current = true;
+      const s = sizeRef.current ?? FALLBACK_SIZE;
+      cv.animateTo(centerOn(p, s, Math.max(viewRef.current.zoom, JUMP_ZOOM)));
+    },
     // Fit frames the core cluster; pressed again while there, it shows everything.
     fit: () => {
       const last = lastFit.current;
@@ -393,7 +410,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         w: [...text].length * fontPx * 0.56 * view.zoom,
         h: fontPx * 1.2 * view.zoom,
         priority:
-          (focus?.nodes.has(n.key) ? SELECTED : 0) +
+          (focus?.nodes.has(n.key) || highlight?.has(n.key) ? SELECTED : 0) +
           (selection?.kind === "node" && selection.key === n.key ? SELECTED : 0) +
           (deg.get(n.key) ?? 0),
       });
@@ -459,7 +476,13 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
             e.manual ? "pr-map-edge-manual" : "",
             e.vanished ? "pr-map-edge-vanished" : "",
             selected ? "pr-map-selected" : "",
-            focus && !focus.edges.has(id) ? "pr-map-dim" : "",
+            (
+              highlight
+                ? !(highlight.has(e.from) && highlight.has(e.to))
+                : focus && !focus.edges.has(id)
+            )
+              ? "pr-map-dim"
+              : "",
           ]
             .filter(Boolean)
             .join(" ");
@@ -510,7 +533,10 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
             `pr-map-node-${n.type}`,
             n.missing ? "pr-map-missing" : "",
             selected ? "pr-map-selected" : "",
-            focus && !focus.nodes.has(n.key) ? "pr-map-dim" : "",
+            (highlight ? !highlight.has(n.key) && !selected : focus && !focus.nodes.has(n.key))
+              ? "pr-map-dim"
+              : "",
+            highlight?.has(n.key) ? "pr-map-match" : "",
             connectFrom === n.key ? "pr-map-connect-from" : "",
           ]
             .filter(Boolean)

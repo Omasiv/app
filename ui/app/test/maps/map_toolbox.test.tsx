@@ -60,6 +60,7 @@ describe("map toolbox", () => {
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"));
     expect(names).toEqual([
+      "Search map",
       "Add node",
       "Connect nodes",
       "Zoom in",

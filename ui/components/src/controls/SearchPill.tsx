@@ -1,4 +1,5 @@
 import { styled, View } from "@tamagui/core";
+import type { KeyboardEvent, Ref } from "react";
 import { Kbd } from "./Kbd";
 
 const Frame = styled(View, {
@@ -50,10 +51,21 @@ export interface SearchPillProps {
   onChange(value: string): void;
   placeholder?: string;
   shortcut?: string;
+  /** Reaches the input, to focus it. */
+  inputRef?: Ref<HTMLInputElement>;
+  onKeyDown?(e: KeyboardEvent<HTMLInputElement>): void;
 }
 
 /** A pill-shaped search box with an optional shortcut hint. */
-export function SearchPill({ label, value, onChange, placeholder, shortcut }: SearchPillProps) {
+export function SearchPill({
+  label,
+  value,
+  onChange,
+  placeholder,
+  shortcut,
+  inputRef,
+  onKeyDown,
+}: SearchPillProps) {
   return (
     <Frame data-search-pill="">
       <SearchIcon />
@@ -62,6 +74,8 @@ export function SearchPill({ label, value, onChange, placeholder, shortcut }: Se
         render={
           <input
             type="search"
+            ref={inputRef}
+            onKeyDown={onKeyDown}
             value={value}
             placeholder={placeholder ?? label}
             onChange={(e) => onChange(e.target.value)}

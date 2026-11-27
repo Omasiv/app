@@ -5,6 +5,7 @@ export interface MapCommandActions {
   refreshing: boolean;
   /** The selected node, when a connection can start from it (none is in progress). */
   connectable: MapGraphNode | null;
+  search(): void;
   addNode(): void;
   editScope(): void;
   refresh(): void;
@@ -18,6 +19,14 @@ export interface MapCommandActions {
  */
 export function useMapCommands(a: MapCommandActions): void {
   useCommands([
+    {
+      id: "map.search",
+      title: "Search map",
+      group: "Map",
+      keys: "/",
+      aliases: ["find node", "search nodes"],
+      run: a.search,
+    },
     {
       id: "map.add-node",
       title: "Add node",

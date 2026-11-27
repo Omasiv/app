@@ -1,5 +1,15 @@
-import { Button, IconButton, Menu, PillBar, PillBarDivider, Popover } from "@pressroom/components";
-import { useState, type RefObject } from "react";
+import {
+  Button,
+  IconButton,
+  Menu,
+  PillBar,
+  PillBarDivider,
+  Popover,
+  SearchPill,
+} from "@pressroom/components";
+import type { MapGraphNode } from "@pressroom/bridge";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { nodeLabel } from "./nodeLabel";
 import type { AddStart } from "./AddNodeDialog";
 import type { MapDisplay } from "./mapDisplay";
 import type { MapCanvasHandle } from "./MapCanvas";
@@ -12,12 +22,25 @@ import {
   RearrangeIcon,
   RefreshIcon,
   ScopeIcon,
+  SearchIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from "./MapIcons";
 import { MAP_WORDS as W } from "./words";
 
+/** The search field of the toolbox: open or not, what is typed, what it found. */
+export interface MapSearchControl {
+  open: boolean;
+  query: string;
+  matches: MapGraphNode[];
+  setOpen(open: boolean): void;
+  setQuery(query: string): void;
+  /** Selects a node and brings it into view. */
+  pick(node: MapGraphNode): void;
+}
+
 export interface MapToolboxProps {
+  search: MapSearchControl;
   /** Zoom and fit act on the canvas. */
   canvas: RefObject<MapCanvasHandle | null>;
   /** An edit is running: editing tools wait. */
@@ -39,8 +62,77 @@ export interface MapToolboxProps {
 /** The floating toolbox over the canvas: add, connect, view, and map-level tools. */
 export function MapToolbox(p: MapToolboxProps) {
   const [displayOpen, setDisplayOpen] = useState(false);
+  const s = p.search;
+  const input = useRef<HTMLInputElement>(null);
+  /** Where Enter goes next among the matches. */
+  const [at, setAt] = useState(0);
+  useEffect(() => setAt(0), [s.query]);
+  useEffect(() => {
+    if (s.open) input.current?.focus();
+  }, [s.open]);
+  const close = () => {
+    s.setOpen(false);
+    s.setQuery("");
+  };
   return (
-    <PillBar label={W.toolsLabel}>
+    <>
+      <PillBar label={W.toolsLabel}>
+        <IconButton
+          label={W.searchTool}
+          pressed={s.open}
+          onPress={() => (s.open ? close() : s.setOpen(true))}
+        >
+          <SearchIcon />
+        </IconButton>
+        {s.open && (
+          <SearchPill
+            label={W.searchLabel}
+            placeholder={W.searchPlaceholder}
+            value={s.query}
+            onChange={s.setQuery}
+            inputRef={input}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                close();
+              } else if (e.key === "Enter" && s.matches.length > 0) {
+                e.preventDefault();
+                s.pick(s.matches[at % s.matches.length]!);
+                setAt(at + 1);
+              }
+            }}
+          />
+        )}
+        <PillBarDivider />
+        <MapToolsBody {...p} displayOpen={displayOpen} setDisplayOpen={setDisplayOpen} />
+      </PillBar>
+      {s.open && s.query.trim() !== "" && (
+        <ul className="pr-map-search-results" aria-label={W.searchResults}>
+          {s.matches.length === 0 && <li className="pr-map-search-none">{W.noMatches}</li>}
+          {s.matches.slice(0, 8).map((n) => (
+            <li key={n.key}>
+              <button type="button" onClick={() => s.pick(n)}>
+                <span className={`pr-map-dot pr-map-k-${n.type}`} aria-hidden="true" />
+                {nodeLabel(n)}
+              </button>
+            </li>
+          ))}
+          {s.matches.length > 8 && (
+            <li className="pr-map-search-none">{W.matchCount(s.matches.length)}</li>
+          )}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function MapToolsBody(
+  p: MapToolboxProps & { displayOpen: boolean; setDisplayOpen(o: boolean): void },
+) {
+  const { displayOpen, setDisplayOpen } = p;
+  return (
+    <>
       <Menu
         label={W.addMenu}
         icon={<AddIcon />}
@@ -111,6 +203,6 @@ export function MapToolbox(p: MapToolboxProps) {
       >
         <MapDisplayPanel display={p.display} onChange={p.onDisplay} onReset={p.onResetDisplay} />
       </Popover>
-    </PillBar>
+    </>
   );
 }
