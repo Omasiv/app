@@ -12,15 +12,30 @@ function ranges(indexes: ReadonlyArray<number>): [number, number][] {
   return out;
 }
 
-/** Best fuzzy matches on the title, at most `limit`; with no text, the first items as they are. */
+/** Best fuzzy matches on the title or an alias, at most `limit`; with no text, the first items as they are. */
 export function rank(items: PaletteItem[], text: string, limit: number): Ranked[] {
   if (!text) return items.slice(0, limit).map((item) => ({ item, highlight: [] }));
-  return fuzzysort.go(text, items, { key: "title", limit }).map((r) => ({
-    item: r.obj,
-    highlight: ranges(r.indexes),
+  const hits: Ranked[] = [];
+  for (const item of items) {
     // A loose fuzzy hit (letters scattered over the title) counts for less than a word in it.
-    score: r.score * (literalScore(r.obj.title, text) || 0.6),
-  }));
+    const title = fuzzysort.single(text, item.title);
+    let best: Ranked | null = title
+      ? {
+          item,
+          highlight: ranges(title.indexes),
+          score: title.score * (literalScore(item.title, text) || 0.6),
+        }
+      : null;
+    for (const alias of item.aliases ?? []) {
+      const hit = fuzzysort.single(text, alias);
+      if (!hit) continue;
+      // An alias find marks nothing in the title, and ranks just under a title find.
+      const score = hit.score * (literalScore(alias, text) || 0.6) * 0.95;
+      if (!best || score > (best.score ?? 0)) best = { item, highlight: [], score };
+    }
+    if (best) hits.push(best);
+  }
+  return hits.sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, limit);
 }
 
 const words = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean);

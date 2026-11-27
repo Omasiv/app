@@ -131,7 +131,7 @@ describe("Library capture from the command palette", () => {
     const go = renderCapture(bridge);
     const user = userEvent.setup();
     openPalette();
-    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.click(await screen.findByRole("option", { name: /^Create note/ }));
     await user.type(
       await screen.findByRole("textbox", { name: "Note title" }),
       "Captured research",
@@ -165,7 +165,7 @@ describe("Library capture from the command palette", () => {
     renderCapture(bridge);
     const user = userEvent.setup();
     openPalette();
-    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.click(await screen.findByRole("option", { name: /^Create note/ }));
     await user.type(await screen.findByRole("textbox", { name: "Note title" }), "One capture");
     await user.type(await screen.findByRole("textbox", { name: /body/i }), "Only saved once");
     await user.click(screen.getByRole("button", { name: "Save note" }));
@@ -196,7 +196,7 @@ describe("Library capture from the command palette", () => {
     renderCapture(bridge);
     const user = userEvent.setup();
     openPalette();
-    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.click(await screen.findByRole("option", { name: /^Create note/ }));
     await user.type(await screen.findByRole("textbox", { name: "Note title" }), "Retry me");
     await user.type(await screen.findByRole("textbox", { name: /body/i }), "Retained text");
     await user.click(screen.getByRole("button", { name: "Save note" }));
@@ -239,11 +239,11 @@ describe("Library capture from the command palette", () => {
     );
     const user = userEvent.setup();
     openPalette();
-    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.click(await screen.findByRole("option", { name: /^Create note/ }));
     await user.type(await screen.findByRole("textbox", { name: "Note title" }), "Across routes");
     await user.type(await screen.findByRole("textbox", { name: /body/i }), "Must remain here");
     await user.click(screen.getByRole("button", { name: "Back to results" }));
-    await user.click(await screen.findByRole("option", { name: "Library Scratchpad" }));
+    await user.click(await screen.findByRole("option", { name: /^Library Scratchpad/ }));
     expect(await screen.findByText("Home route")).toBeTruthy();
     openPalette();
     await user.type(screen.getByRole("combobox", { name: /search or run/i }), "@demo");
@@ -293,7 +293,7 @@ describe("Library capture from the command palette", () => {
     });
     const user = userEvent.setup();
     openPalette();
-    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.click(await screen.findByRole("option", { name: /^Create note/ }));
     await user.type(
       await screen.findByRole("textbox", { name: "Note title" }),
       "Retry across routes",
@@ -305,7 +305,7 @@ describe("Library capture from the command palette", () => {
     openPalette();
     expect(screen.queryByRole("option", { name: "Discard capture draft" })).toBeNull();
     expect(guardedDiscard()).toBe(false);
-    await user.click(await screen.findByRole("option", { name: "Library Scratchpad" }));
+    await user.click(await screen.findByRole("option", { name: /^Library Scratchpad/ }));
     reject(new Error("capture failed; retry is available"));
     expect(await screen.findByText("Home route")).toBeTruthy();
     openPalette();
@@ -321,7 +321,7 @@ describe("Library capture from the command palette", () => {
     expect(createNote).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole("button", { name: "Discard draft" }));
     openPalette();
-    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.click(await screen.findByRole("option", { name: /^Create note/ }));
     expect(screen.queryByText("capture failed; retry is available")).toBeNull();
   });
 
@@ -330,7 +330,7 @@ describe("Library capture from the command palette", () => {
     renderCapture(bridge);
     const user = userEvent.setup();
     openPalette();
-    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.click(await screen.findByRole("option", { name: /^Create note/ }));
     await user.type(await screen.findByRole("textbox", { name: /body/i }), "Still here");
     await user.click(screen.getByRole("button", { name: "Back to results" }));
     expect(await screen.findByRole("option", { name: "Resume capture draft" })).toBeTruthy();
@@ -347,7 +347,7 @@ describe("Library capture from the command palette", () => {
     );
     await user.click(screen.getByRole("button", { name: "Discard draft" }));
     openPalette();
-    expect(await screen.findByRole("option", { name: "Create note" })).toBeTruthy();
+    expect(await screen.findByRole("option", { name: /^Create note/ })).toBeTruthy();
   });
 
   it("appends a scratchpad capture through the unmounted revision-checked bridge path", async () => {
@@ -355,7 +355,7 @@ describe("Library capture from the command palette", () => {
     const go = renderCapture(bridge);
     const user = userEvent.setup();
     openPalette();
-    await user.click(await screen.findByRole("option", { name: "Write to Scratchpad" }));
+    await user.click(await screen.findByRole("option", { name: /^Write to Scratchpad/ }));
     await user.type(await screen.findByRole("textbox", { name: /body/i }), "Quick capture");
     await user.click(screen.getByRole("button", { name: "Add to Scratchpad" }));
     await waitFor(async () => expect((await bridge.getScratchpad()).body).toBe("Quick capture\n"));
@@ -369,8 +369,8 @@ describe("Library capture from the command palette", () => {
     const go = renderCapture(bridge);
     const user = userEvent.setup();
     openPalette();
-    expect(await screen.findByRole("option", { name: "Library Notes" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Library Scratchpad" })).toBeTruthy();
+    expect(await screen.findByRole("option", { name: /^Library Notes/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /^Library Scratchpad/ })).toBeTruthy();
     await user.type(screen.getByRole("combobox", { name: /search or run/i }), "Unique passage");
     const result = await screen.findByRole("option", { name: /Research/ });
     await user.click(result);
@@ -401,7 +401,7 @@ describe("Library capture from the command palette", () => {
     openPalette();
     const query = screen.getByRole("combobox", { name: /search or run/i });
     await user.type(query, "Library Scratchpad");
-    await screen.findByRole("option", { name: "Library Scratchpad" });
+    await screen.findByRole("option", { name: /^Library Scratchpad/ });
     await user.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(go).toHaveBeenCalledWith({ kind: "library-scratchpad" }));
@@ -453,7 +453,7 @@ describe("Library capture from the command palette", () => {
     const go = renderCapture(bridge);
     const user = userEvent.setup();
     openPalette();
-    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.click(await screen.findByRole("option", { name: /^Create note/ }));
     await user.click(await screen.findByRole("button", { name: "Start a library on this device" }));
     expect(await screen.findByRole("textbox", { name: "Note title" })).toBeTruthy();
     expect(create).not.toHaveBeenCalled();
@@ -471,7 +471,7 @@ describe("Library capture from the command palette", () => {
     renderCapture(bridge);
     const user = userEvent.setup();
     openPalette();
-    await user.click(await screen.findByRole("option", { name: "Create note" }));
+    await user.click(await screen.findByRole("option", { name: /^Create note/ }));
     expect(await screen.findByRole("button", { name: "Retry Library check" })).toBeTruthy();
     expect(createLibrary).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Retry Library check" }));

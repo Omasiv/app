@@ -25,6 +25,8 @@ export interface DialogProps {
   padding?: "default" | "none";
   /** "full" fills the window but a small margin (the image editor); it draws no padding, so its content lays itself out. */
   size?: "default" | "full";
+  /** "top" pins the top edge a fixed distance from the window top, so content that changes height (the command palette) grows downward instead of moving. */
+  placement?: "center" | "top";
 }
 
 // Visually hidden but read by screen readers.
@@ -50,6 +52,7 @@ export function Dialog({
   width = 420,
   padding = "default",
   size = "default",
+  placement = "center",
   onClosed,
   restoreFocusOnClose = true,
 }: DialogProps) {
@@ -75,7 +78,11 @@ export function Dialog({
   }, [open, restoreFocusOnClose]);
   return (
     <TDialog modal open={open} onOpenChange={onOpenChange}>
-      <TDialog.Portal>
+      <TDialog.Portal
+        {...(placement === "top"
+          ? { justifyContent: "flex-start", paddingTop: "14vh" }
+          : {})}
+      >
         <TDialog.Overlay key="scrim" testID="dialog-scrim" backgroundColor="$scrim" />
         <TDialog.Content
           key="content"

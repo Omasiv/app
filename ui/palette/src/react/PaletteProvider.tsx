@@ -19,6 +19,8 @@ export const OPEN_ID = "palette.open";
 interface Ctx {
   store: SourceStore;
   open(query?: string): void;
+  /** Open the palette straight onto an inline panel (e.g. a capture form). */
+  openPanel(panel: PalettePanel): void;
   close(): void;
   isOpen: boolean;
 }
@@ -31,9 +33,9 @@ function usePaletteCtx(hook: string): Ctx {
 }
 
 /** Open or close the palette from code. */
-export function usePalette(): Pick<Ctx, "open" | "close" | "isOpen"> {
-  const { open, close, isOpen } = usePaletteCtx("usePalette");
-  return { open, close, isOpen };
+export function usePalette(): Pick<Ctx, "open" | "openPanel" | "close" | "isOpen"> {
+  const { open, openPanel, close, isOpen } = usePaletteCtx("usePalette");
+  return { open, openPanel, close, isOpen };
 }
 
 /** Adds a result group while the calling component is mounted (later-rendered contexts win an id). */
@@ -83,10 +85,11 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
       emptyQuery: true,
       limit: 8,
       items: commands
-        .filter((c) => c.id !== OPEN_ID)
+        .filter((c) => c.id !== OPEN_ID && c.palette !== false)
         .map((c) => ({
           id: c.id,
           title: c.title,
+          aliases: c.aliases,
           keys: c.keys ? formatKeys(c.keys, platform) : undefined,
           run: () => void c.run(),
         })),
@@ -125,6 +128,13 @@ export function PaletteProvider({ children, scope }: PaletteProviderProps) {
         restoreFocusOnClose.current = true;
         setOpener(typeof document === "undefined" ? null : document.activeElement);
         setQuery(q);
+        setOpen(true);
+      },
+      openPanel: (p) => {
+        restoreFocusOnClose.current = true;
+        setOpener(typeof document === "undefined" ? null : document.activeElement);
+        setQuery("");
+        setPanel({ id: p.id, fallback: p });
         setOpen(true);
       },
       close: () => setOpen(false),

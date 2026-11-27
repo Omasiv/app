@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { styled, Text, View } from "@tamagui/core";
 import { Button, Dialog, Kbd } from "@pressroom/components";
 import type { PaletteItem, PalettePanel } from "../search";
@@ -38,11 +38,53 @@ const Scope = styled(Text, {
 const Results = styled(View, {
   borderTopWidth: 1,
   borderColor: "$line",
-  padding: 6,
   backgroundColor: "$panel",
-  maxHeight: 420,
   overflow: "scroll",
 });
+
+const MIN_RESULTS = 224;
+const MAX_RESULTS = 420;
+const STEP = 56;
+const SHRINK_AFTER = 600;
+
+/**
+ * A height for the results that moves rarely: it grows at once to the next step (so nothing is
+ * cut), shrinks only after the content has stayed smaller for a while, and never leaves
+ * [MIN_RESULTS, MAX_RESULTS]. The palette's top stays put; only its bottom edge moves.
+ */
+function useSteadyHeight() {
+  // The element arrives when the dialog mounts its content, so it is state, not a plain ref.
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const [height, setHeight] = useState(MIN_RESULTS);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    if (!el) {
+      setHeight(MIN_RESULTS); // closed: the next opening starts from the resting height
+      return;
+    }
+    if (typeof ResizeObserver === "undefined") return;
+    const settle = () => {
+      const want = Math.min(
+        MAX_RESULTS,
+        Math.max(MIN_RESULTS, Math.ceil(el.offsetHeight / STEP) * STEP),
+      );
+      clearTimeout(timer.current);
+      setHeight((held) => {
+        if (want > held) return want;
+        if (want < held) timer.current = setTimeout(() => setHeight(want), SHRINK_AFTER);
+        return held;
+      });
+    };
+    const watch = new ResizeObserver(settle);
+    watch.observe(el);
+    settle();
+    return () => {
+      watch.disconnect();
+      clearTimeout(timer.current);
+    };
+  }, [el]);
+  return { setEl, height };
+}
 const GroupTitle = styled(Text, {
   fontFamily: "body",
   fontSize: "meta",
@@ -103,6 +145,7 @@ export function Palette({
   useEffect(() => {
     if (open) setSel(0);
   }, [open]);
+  const steady = useSteadyHeight();
   const optId = (i: number) => `${base}-opt-${i}`;
 
   const onKey = (e: { key: string; preventDefault(): void }) => {
@@ -131,6 +174,7 @@ export function Palette({
       padding="none"
       onClosed={onClosed}
       restoreFocusOnClose={restoreFocusOnClose}
+      placement="top"
     >
       {panel ? (
         <>
@@ -172,27 +216,32 @@ export function Palette({
             />
             {scope != null && <Scope>{scope}</Scope>}
           </Head>
-          <Results render={<div id={`${base}-list`} role="listbox" aria-label="Results" />}>
-            {groups.map((g) => (
-              <View key={g.source.id} role="group" aria-label={g.source.title}>
-                <GroupTitle aria-hidden>{g.source.title}</GroupTitle>
-                {g.notice && <Text role="status">{g.notice}</Text>}
-                {g.rows.map((r) => {
-                  index++;
-                  const i = index;
-                  return (
-                    <Row
-                      key={r.item.id}
-                      id={optId(i)}
-                      ranked={r}
-                      selected={i === sel}
-                      onHover={() => setSel(i)}
-                      onRun={() => onRun(r.item)}
-                    />
-                  );
-                })}
-              </View>
-            ))}
+          <Results
+            height={steady.height}
+            render={<div id={`${base}-list`} role="listbox" aria-label="Results" />}
+          >
+            <div ref={steady.setEl} style={{ padding: 6 }}>
+              {groups.map((g) => (
+                <View key={g.source.id} role="group" aria-label={g.source.title}>
+                  <GroupTitle aria-hidden>{g.source.title}</GroupTitle>
+                  {g.notice && <Text role="status">{g.notice}</Text>}
+                  {g.rows.map((r) => {
+                    index++;
+                    const i = index;
+                    return (
+                      <Row
+                        key={r.item.id}
+                        id={optId(i)}
+                        ranked={r}
+                        selected={i === sel}
+                        onHover={() => setSel(i)}
+                        onRun={() => onRun(r.item)}
+                      />
+                    );
+                  })}
+                </View>
+              ))}
+            </div>
           </Results>
           <Foot>
             <Hint>

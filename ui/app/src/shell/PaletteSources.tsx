@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { formatKeys, useCommands, usePlatform } from "@pressroom/commands";
 import type { Bridge, Collection, SiteSummary } from "@pressroom/bridge";
 import {
   usePalette,
@@ -12,6 +13,21 @@ import { CapturePanel, type CaptureDraft, LibraryCaptureGate } from "../notes/Ca
 import { useCaptureSession } from "../notes/captureSession";
 import { useScratchpadCapture } from "../notes/scratchpadCapture";
 import { libraryChanged } from "../library/changed";
+
+/** Shortcuts and alternative names for the Library's actions; one table feeds the keys and the palette rows. */
+const LIBRARY_ACTIONS = {
+  note: {
+    keys: "$mod+Shift+n",
+    aliases: ["new note", "add note", "note", "capture note", "quick note", "create a note"],
+  },
+  scratchpad: {
+    keys: "$mod+Shift+j",
+    aliases: ["new scratchpad", "scratchpad", "scratch pad", "new scratch pad", "jot", "jot down"],
+  },
+  library: { keys: "$mod+Shift+y", aliases: ["open library", "saved", "saved items"] },
+  notes: { keys: "$mod+Shift+o", aliases: ["notes", "open notes", "all notes", "my notes"] },
+  pad: { keys: "$mod+Shift+u", aliases: ["scratchpad", "scratch pad", "open scratchpad"] },
+} as const;
 
 export interface PaletteSourcesProps {
   bridge: Bridge;
@@ -29,6 +45,8 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
   const captureSession = useCaptureSession();
   const { append } = useScratchpadCapture();
   const palette = usePalette();
+  const platform = usePlatform();
+  const shown = (keys: string) => formatKeys(keys, platform);
   const places = useMemo<PaletteSource>(
     () => ({
       id: "goto",
@@ -38,18 +56,24 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
         {
           id: "library",
           title: "Library",
+          keys: shown(LIBRARY_ACTIONS.library.keys),
+          aliases: [...LIBRARY_ACTIONS.library.aliases],
           runImmediately: true,
           run: () => go({ kind: "library" }),
         },
         {
           id: "library-notes",
           title: "Library Notes",
+          keys: shown(LIBRARY_ACTIONS.notes.keys),
+          aliases: [...LIBRARY_ACTIONS.notes.aliases],
           runImmediately: true,
           run: () => go({ kind: "library-notes" }),
         },
         {
           id: "library-scratchpad",
           title: "Library Scratchpad",
+          keys: shown(LIBRARY_ACTIONS.pad.keys),
+          aliases: [...LIBRARY_ACTIONS.pad.aliases],
           runImmediately: true,
           run: () => go({ kind: "library-scratchpad" }),
         },
@@ -90,7 +114,7 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
           : []),
       ],
     }),
-    [siteId, go],
+    [siteId, go, platform],
   );
   const siteList = useMemo<PaletteSource>(
     () => ({
@@ -153,7 +177,7 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
     }),
     [bridge, go],
   );
-  const capture = useMemo<PaletteSource>(() => {
+  const capture = useMemo(() => {
     const panelFor = (initial: CaptureDraft) => ({
       id: `library.capture.${initial.mode}`,
       title: initial.mode === "note" ? "Create a note" : "Write to Scratchpad",
@@ -187,21 +211,30 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
         </LibraryCaptureGate>
       ),
     });
-    const panelItem = (id: string, title: string, initial: CaptureDraft): PaletteItem => ({
+    const panelItem = (
+      id: string,
+      title: string,
+      initial: CaptureDraft,
+      extra: Pick<PaletteItem, "keys" | "aliases"> = {},
+    ): PaletteItem => ({
       id,
       title,
+      ...extra,
       keepOpen: true,
       panel: panelFor(initial),
       run: () => {},
     });
     const items: PaletteItem[] = captureSession.draft
       ? [
-          panelItem("capture-resume", "Resume capture draft", captureSession.draft),
+          panelItem("capture-resume", "Resume capture draft", captureSession.draft, {
+            aliases: ["resume note", "continue note", "continue capture", "resume scratchpad"],
+          }),
           ...(!captureSession.saving
             ? [
                 {
                   id: "capture-discard",
                   title: "Discard capture draft",
+                  aliases: ["delete draft", "cancel capture", "discard note", "clear draft"],
                   run: () => {
                     captureSession.discard();
                   },
@@ -210,24 +243,82 @@ export function PaletteSources({ bridge, sites, siteId, go, selectSite }: Palett
             : []),
         ]
       : [
-          panelItem("capture-note", "Create note", {
-            mode: "note",
-            title: "",
-            body: "",
-          }),
-          panelItem("capture-scratchpad", "Write to Scratchpad", {
-            mode: "scratchpad",
-            title: "",
-            body: "",
-          }),
+          panelItem(
+            "capture-note",
+            "Create note",
+            { mode: "note", title: "", body: "" },
+            { keys: shown(LIBRARY_ACTIONS.note.keys), aliases: [...LIBRARY_ACTIONS.note.aliases] },
+          ),
+          panelItem(
+            "capture-scratchpad",
+            "Write to Scratchpad",
+            { mode: "scratchpad", title: "", body: "" },
+            {
+              keys: shown(LIBRARY_ACTIONS.scratchpad.keys),
+              aliases: [...LIBRARY_ACTIONS.scratchpad.aliases],
+            },
+          ),
         ];
-    return { id: "library-capture", title: "Capture", emptyQuery: true, items };
-  }, [append, bridge, captureSession, palette.close]);
+    // The shortcuts open the same panel (or the draft already in progress) from anywhere.
+    const start = (mode: CaptureDraft["mode"]) =>
+      palette.openPanel(panelFor(captureSession.draft ?? { mode, title: "", body: "" }));
+    return {
+      source: { id: "library-capture", title: "Capture", emptyQuery: true, items } as PaletteSource,
+      start,
+    };
+  }, [append, bridge, captureSession, palette.close, palette.openPanel, shown]);
+  useCommands([
+    {
+      id: "library.capture.note",
+      title: "Create note",
+      keys: LIBRARY_ACTIONS.note.keys,
+      group: "Library",
+      palette: false,
+      allowInInputs: true,
+      run: () => capture.start("note"),
+    },
+    {
+      id: "library.capture.scratchpad",
+      title: "Write to Scratchpad",
+      keys: LIBRARY_ACTIONS.scratchpad.keys,
+      group: "Library",
+      palette: false,
+      allowInInputs: true,
+      run: () => capture.start("scratchpad"),
+    },
+    {
+      id: "library.go.library",
+      title: "Library",
+      keys: LIBRARY_ACTIONS.library.keys,
+      group: "Navigation",
+      palette: false,
+      allowInInputs: true,
+      run: () => go({ kind: "library" }),
+    },
+    {
+      id: "library.go.notes",
+      title: "Library Notes",
+      keys: LIBRARY_ACTIONS.notes.keys,
+      group: "Navigation",
+      palette: false,
+      allowInInputs: true,
+      run: () => go({ kind: "library-notes" }),
+    },
+    {
+      id: "library.go.scratchpad",
+      title: "Library Scratchpad",
+      keys: LIBRARY_ACTIONS.pad.keys,
+      group: "Navigation",
+      palette: false,
+      allowInInputs: true,
+      run: () => go({ kind: "library-scratchpad" }),
+    },
+  ]);
   usePaletteSource(global[0]);
   usePaletteSource(global[1]);
   usePaletteSource(notes);
   usePaletteSource(places);
   usePaletteSource(siteList);
-  usePaletteSource(capture);
+  usePaletteSource(capture.source);
   return null;
 }

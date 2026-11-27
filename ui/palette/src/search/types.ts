@@ -13,6 +13,8 @@ export interface PalettePanel {
 export interface PaletteItem {
   id: string;
   title: string;
+  /** Other names that find this row ("new note" for "Create note"); matched, never shown. */
+  aliases?: string[];
   subtitle?: string;
   badge?: { state: StateName | "neutral"; label: string };
   /** Shortcut (tinykeys syntax), shown as a hint. */

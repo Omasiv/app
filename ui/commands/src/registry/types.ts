@@ -10,6 +10,10 @@ export interface Command {
   group?: string;
   /** false: hidden and not run; an older context's command for the same keys runs instead. */
   enabled?: boolean;
+  /** Other names the palette finds it by ("new note" for "Create note"). */
+  aliases?: string[];
+  /** false: a shortcut only; the palette lists it itself (with these keys) in a group of its own. */
+  palette?: boolean;
   /** Run the shortcut even while typing in a text field (e.g. save). */
   allowInInputs?: boolean;
 }

@@ -49,6 +49,41 @@ describe("rank", () => {
   });
 });
 
+describe("rank with aliases", () => {
+  const create: PaletteItem = {
+    ...item("Create note"),
+    aliases: ["new note", "add note", "quick note"],
+  };
+  const pad: PaletteItem = { ...item("Write to Scratchpad"), aliases: ["new scratchpad", "jot"] };
+  const items = [create, pad, item("Library Notes")];
+
+  it("finds a row by an alias and marks nothing in the title", () => {
+    const [hit] = rank(items, "new note", 5);
+    expect(hit.item.id).toBe("Create note");
+    expect(hit.highlight).toEqual([]);
+  });
+  it("finds the other row by its own alias", () => {
+    expect(rank(items, "new scratchpad", 5)[0].item.id).toBe("Write to Scratchpad");
+    expect(rank(items, "jot", 5)[0].item.id).toBe("Write to Scratchpad");
+  });
+  it("still marks the title when the title matches", () => {
+    const [hit] = rank(items, "create", 5);
+    expect(hit.item.id).toBe("Create note");
+    expect(hit.highlight).toEqual([[0, 6]]);
+  });
+  it("lists a row once, even when the title and several aliases match", () => {
+    const hits = rank(items, "note", 5).filter((r) => r.item.id === "Create note");
+    expect(hits).toHaveLength(1);
+  });
+  it("ranks a title match above an alias-only match of the same word", () => {
+    const ids = rank(items, "notes", 5).map((r) => r.item.id);
+    expect(ids[0]).toBe("Library Notes");
+  });
+  it("does not match text no title or alias holds", () => {
+    expect(rank(items, "zebra", 5)).toEqual([]);
+  });
+});
+
 describe("which sources show", () => {
   it("> only actions, @ only @ sources, otherwise all", () => {
     const actions = src("actions");
