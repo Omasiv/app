@@ -167,6 +167,16 @@
   padding: 10px;
 }
 
+/* Reset stays reachable at the foot while the settings scroll. */
+.pr-map-display-reset {
+  position: sticky;
+  bottom: -10px;
+  margin: 0 -10px -10px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--hair);
+}
+
 .pr-map-display-toggles {
   display: flex;
   flex-direction: column;

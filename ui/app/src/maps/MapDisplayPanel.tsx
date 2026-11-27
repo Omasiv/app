@@ -69,9 +69,11 @@ export function MapDisplayPanel({ display, onChange, onReset }: MapDisplayPanelP
           />
         </div>
       ))}
-      <Button variant="link" onPress={onReset}>
-        {W.resetDisplay}
-      </Button>
+      <div className="pr-map-display-reset">
+        <Button variant="link" onPress={onReset}>
+          {W.resetDisplay}
+        </Button>
+      </div>
     </div>
   );
 }

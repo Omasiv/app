@@ -63,4 +63,8 @@ const PopoverSurface = styled(View, {
   borderColor: "$hair",
   boxShadow: "var(--float)",
   padding: "1",
+  // Tall content scrolls inside the window instead of being cut off.
+  maxHeight: "calc(100vh - 24px)",
+  overflowY: "auto",
+  overscrollBehavior: "contain",
 });

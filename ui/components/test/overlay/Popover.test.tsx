@@ -19,6 +19,19 @@ describe("Popover", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByText("Inside")).toBeNull());
   });
+  it("scrolls tall content inside the window", async () => {
+    const user = userEvent.setup();
+    renderThemed(
+      <Popover trigger={<Button>More</Button>}>
+        <span>Inside</span>
+      </Popover>,
+    );
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await screen.findByText("Inside");
+    const s = screen.getByTestId("popover-content");
+    expect(css(s, "overflow-y")).toBe("auto");
+    expect(css(s, "max-height")).toContain("100vh");
+  });
   it("dark variant inverts the surface", async () => {
     const user = userEvent.setup();
     renderThemed(
