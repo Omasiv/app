@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { conflictOf, errorText, isNoLibrary } from "@pressroom/bridge";
-import type { Link, LinkReport } from "@pressroom/bridge";
+import { conflictOf, errorText, isMapStale, isNoLibrary } from "@pressroom/bridge";
+import type { Link, LinkReport, MapEdge, MapNode, MapScope } from "@pressroom/bridge";
 import { createFakeBridge, sampleSeed } from "./fakeBridge";
 
 const ref = { collection: "posts", path: "content/posts/hello.md" };
@@ -682,4 +682,81 @@ it("models scratchpad extraction retries and rejects operation reuse", async () 
   );
   await b.deleteNote(first.note.id, first.note.revision);
   await expect(b.extractScratchpad(input)).rejects.toThrow(/operation id is already used/);
+});
+
+describe("fakeBridge maps", () => {
+  const scope: MapScope = {
+    sites: [],
+    library: { notes: true, saved: false },
+    tags: [],
+    seeds: [],
+  };
+  const entryKey = "entry:site1:content/posts/hello.md";
+  const tagKey = "tag:news";
+  const discovered: { nodes: MapNode[]; edges: MapEdge[] } = {
+    nodes: [
+      { key: entryKey, type: "entry", title: "Hello", note: "", color: "", url: "" },
+      { key: tagKey, type: "tag", title: "news", note: "", color: "", url: "" },
+    ],
+    edges: [{ from: entryKey, to: tagKey, kind: "tag", reason: "tagged news", label: "" }],
+  };
+  const layout = { Version: 1, Positions: {}, View: { x: 0, y: 0, zoom: 1 } };
+
+  it("creates a map, lists it and reads it back", async () => {
+    const b = createFakeBridge();
+    expect((await b.listMaps()).maps).toEqual([]);
+    const made = await b.createMap({ title: "Reading", purpose: "", scope });
+    expect(made.title).toBe("Reading");
+    expect(made.graph.nodes).toEqual([]);
+    const list = await b.listMaps();
+    expect(list.maps.map((m) => [m.id, m.title])).toEqual([[made.id, "Reading"]]);
+    expect((await b.getMap(made.id)).revision).toBe(made.revision);
+    expect((await b.createMap({ title: "  ", purpose: "", scope })).title).toBe("Untitled map");
+  });
+
+  it("rejects a write made with a stale revision", async () => {
+    const b = createFakeBridge();
+    const made = await b.createMap({ title: "Reading", purpose: "", scope });
+    const edited = await b.saveMapLayout(made.id, made.revision, layout);
+    expect(edited.revision).not.toBe(made.revision);
+    const err = await b.saveMapLayout(made.id, made.revision, layout).catch((e: unknown) => e);
+    expect(isMapStale(err)).toBe(true);
+    await expect(b.deleteMap(made.id, made.revision)).rejects.toThrow(/changed elsewhere/);
+  });
+
+  it("refreshes discovery, excludes and restores an edge, adds a planned node and saves the layout", async () => {
+    const b = createFakeBridge();
+    const made = await b.createMap({ title: "Notes", purpose: "", scope });
+    b.maps.seedDiscovered(made.id, discovered);
+
+    const refreshed = await b.refreshMap(made.id);
+    expect(refreshed.revision).toBe(made.revision);
+    expect(refreshed.graph.edges.map((e) => [e.from, e.to])).toEqual([[entryKey, tagKey]]);
+
+    const edge = discovered.edges[0]!;
+    const excluded = await b.editMap(made.id, refreshed.revision, [{ op: "excludeEdge", edge }]);
+    expect(excluded.graph.edges).toEqual([]);
+    expect(excluded.graph.excluded).toEqual([edge]);
+
+    const restored = await b.editMap(made.id, excluded.revision, [{ op: "restoreEdge", edge }]);
+    expect(restored.graph.edges.map((e) => e.kind)).toEqual(["tag"]);
+    expect(restored.graph.excluded).toEqual([]);
+
+    const planned = await b.editMap(made.id, restored.revision, [
+      {
+        op: "addNode",
+        node: { key: "", type: "plan", title: "Draft essay", note: "", color: "", url: "" },
+      },
+    ]);
+    expect(planned.graph.nodes.find((n) => n.type === "plan")).toMatchObject({
+      title: "Draft essay",
+      manual: true,
+    });
+
+    const laid = await b.saveMapLayout(made.id, planned.revision, {
+      ...layout,
+      Positions: { [entryKey]: { x: 10, y: 20 } },
+    });
+    expect(laid.graph.nodes.find((n) => n.key === entryKey)).toMatchObject({ x: 10, y: 20 });
+  });
 });

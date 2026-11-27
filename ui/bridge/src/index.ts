@@ -26,3 +26,4 @@ export * from "./types/search";
 export * from "./types/image";
 export * from "./types/deployHost";
 export * from "./types/notes";
+export * from "./types/maps";

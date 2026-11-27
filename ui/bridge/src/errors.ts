@@ -58,6 +58,28 @@ export function errorText(err: unknown): string {
     .replace(offlineTag, "");
 }
 
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+/** True if err is the core's "map changed elsewhere since it was opened": reload the map. */
+export function isMapStale(err: unknown): boolean {
+  return messageOf(err).includes("map changed elsewhere since it was opened");
+}
+
+/** True if err is the core's "map not found". */
+export function isMapNotFound(err: unknown): boolean {
+  return messageOf(err).includes("map not found");
+}
+
+/** True if err is the core's "map format is unsupported and read-only". */
+export function isMapReadOnly(err: unknown): boolean {
+  return messageOf(err).includes("map format is unsupported and read-only");
+}
+
+/** True if err is the core's "map edit is invalid" (an op that cannot apply; nothing was written). */
+export function isMapInvalid(err: unknown): boolean {
+  return messageOf(err).includes("map edit is invalid");
+}
+
 /** True if err is the core's "no library set up". */
 export function isNoLibrary(err: unknown): boolean {
   return (err instanceof Error ? err.message : String(err)).includes("no library set up");

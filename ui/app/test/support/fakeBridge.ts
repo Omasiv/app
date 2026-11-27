@@ -59,6 +59,18 @@ import type {
   NoteCreate,
   NoteEdit,
   NoteList,
+  MapCreate,
+  MapEdge,
+  MapEdgeKind,
+  MapGraph,
+  MapGraphEdge,
+  MapGraphNode,
+  MapLayout,
+  MapList,
+  MapNode,
+  MapOp,
+  MapScope,
+  MapView,
   ScratchpadExtract,
   ScratchpadExtraction,
   ScratchpadExtractionAttempt,
@@ -251,6 +263,8 @@ export type FakeBridge = Bridge & {
   setHeadings(ref: EntryRef, headings: string[]): void;
   /** Images stored, by repo path (draft ones included). */
   images(siteId: string): Record<string, { data: string; draftOf?: string }>;
+  /** Mind maps: what discovery finds in a map's scope now (a refresh stores it, as the core does). */
+  maps: { seedDiscovered(id: string, layer: { nodes: MapNode[]; edges: MapEdge[] }): void };
 };
 
 const imageMime = (b64: string): string => {
@@ -432,6 +446,229 @@ function hasUnclosedFence(body: string): boolean {
     }
   }
   return marker !== "";
+}
+
+// Mind maps in the fake: the author layer (nodes, edges, exclusions, annotations, layout, scope)
+// and the discovered layer. The core's revision hashes map.yml and layout.yml; the fake bumps
+// one counter on each write, and refresh leaves it alone, as the core does.
+interface FakeDiscovered {
+  nodes: MapNode[];
+  edges: MapEdge[];
+}
+
+interface FakeMap {
+  id: string;
+  title: string;
+  purpose: string;
+  scope: MapScope;
+  revision: string;
+  updated: string;
+  nodes: MapNode[];
+  edges: MapEdge[];
+  exclusions: string[];
+  dismissed: string[];
+  annotations: Record<string, string>;
+  layout: MapLayout;
+  /** What discovery finds now; set by the tests. */
+  found: FakeDiscovered;
+  /** The discovered layer as of the last refresh or scope change. */
+  discovered: FakeDiscovered;
+}
+
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const mapEdgeId = (e: Pick<MapEdge, "from" | "to" | "kind">) => `${e.from}|${e.to}|${e.kind}`;
+const mapInvalid = (detail: string) => new Error(`map edit is invalid: ${detail}`);
+
+/** Re-keys an edge ID's endpoints, as the core does when a node is relinked. */
+const rekeyEdgeId = (id: string, oldKey: string, newKey: string): string => {
+  const [from = "", to = "", kind = ""] = id.split("|");
+  const swap = (k: string) => (k === oldKey ? newKey : k);
+  return mapEdgeId({ from: swap(from), to: swap(to), kind: kind as MapEdgeKind });
+};
+
+const normalizeMapScope = (s: MapScope): MapScope =>
+  clone({
+    sites: (s.sites ?? []).map((x) => ({ siteId: x.siteId, collections: x.collections ?? [] })),
+    library: s.library,
+    tags: s.tags ?? [],
+    seeds: s.seeds ?? [],
+  });
+
+/** The map as drawn: discovered and manual nodes and edges merged, exclusions applied, layout attached. */
+function fakeMapGraph(m: FakeMap): MapGraph {
+  const nodes = new Map<string, MapGraphNode>();
+  for (const n of m.discovered.nodes)
+    nodes.set(n.key, { ...n, missing: false, manual: false, x: null, y: null });
+  for (const n of m.nodes)
+    nodes.set(n.key, { ...n, missing: false, manual: true, x: null, y: null });
+  for (const [key, n] of nodes) {
+    const p = m.layout.Positions[key];
+    if (p) {
+      n.x = p.x;
+      n.y = p.y;
+    }
+  }
+  const excluded: MapEdge[] = [];
+  const edges: MapGraphEdge[] = [];
+  for (const e of m.discovered.edges) {
+    const id = mapEdgeId(e);
+    if (m.exclusions.includes(id)) {
+      excluded.push(clone(e));
+      continue;
+    }
+    edges.push({
+      ...clone(e),
+      label: m.annotations[id] ?? "",
+      manual: false,
+      annotated: id in m.annotations,
+      vanished: false,
+      excluded: false,
+    });
+  }
+  for (const e of m.edges)
+    edges.push({ ...clone(e), manual: true, annotated: false, vanished: false, excluded: false });
+  return {
+    nodes: [...nodes.values()].sort((a, b) => cmp(a.key, b.key)),
+    edges: edges.sort((a, b) => cmp(mapEdgeId(a), mapEdgeId(b))),
+    excluded: excluded.sort((a, b) => cmp(mapEdgeId(a), mapEdgeId(b))),
+    view: clone(m.layout.View),
+    truncated: false,
+    warnings: [],
+  };
+}
+
+const mapViewOf = (m: FakeMap): MapView =>
+  clone({
+    id: m.id,
+    title: m.title,
+    purpose: m.purpose,
+    revision: m.revision,
+    scope: m.scope,
+    graph: fakeMapGraph(m),
+    diagnostics: [],
+  });
+
+/** Applies ops in order to m, which the caller passes as a copy: a throw leaves the stored map alone. */
+function applyMapOps(m: FakeMap, ops: MapOp[], newPlanKey: () => string): void {
+  const manualNode = (key: string) => m.nodes.findIndex((n) => n.key === key);
+  const manualEdge = (e: MapEdge) => m.edges.findIndex((x) => x.from === e.from && x.to === e.to);
+  const discoveredEdge = (e: MapEdge | null | undefined): MapEdge => {
+    if (!e) throw mapInvalid("this op needs an edge");
+    if (e.kind === "manual")
+      throw mapInvalid(
+        `edge ${e.from} -> ${e.to} is a manual edge; this op needs a discovered edge`,
+      );
+    return e;
+  };
+  for (const op of ops) {
+    switch (op.op) {
+      case "addNode": {
+        const n = op.node;
+        if (!n) throw mapInvalid("addNode needs a node");
+        const key = n.key || (n.type === "plan" ? newPlanKey() : "");
+        if (!key) throw mapInvalid(`a ${n.type} node needs a key`);
+        if (manualNode(key) >= 0) throw mapInvalid(`node "${key}" is already on the map`);
+        m.nodes.push({ ...n, key });
+        break;
+      }
+      case "removeNode": {
+        const key = op.key ?? "";
+        const i = manualNode(key);
+        if (i < 0) throw mapInvalid(`"${key}" is not a manual node on this map`);
+        m.nodes.splice(i, 1);
+        m.edges = m.edges.filter((e) => e.from !== key && e.to !== key);
+        break;
+      }
+      case "updateNode": {
+        const n = op.node;
+        if (!n) throw mapInvalid("updateNode needs a node");
+        const key = op.key || n.key;
+        const i = manualNode(key);
+        if (i < 0) throw mapInvalid(`node "${key}" is not a manual node on this map`);
+        if (m.nodes[i]!.type !== n.type)
+          throw mapInvalid(
+            `node "${key}" cannot change type from ${m.nodes[i]!.type} to ${n.type}`,
+          );
+        m.nodes[i] = { ...n, key };
+        break;
+      }
+      case "addEdge": {
+        const e = op.edge;
+        if (!e) throw mapInvalid("addEdge needs an edge");
+        if (manualEdge(e) >= 0) throw mapInvalid(`edge ${e.from} -> ${e.to} is already on the map`);
+        m.edges.push({ ...clone(e), kind: "manual" });
+        break;
+      }
+      case "removeEdge": {
+        const e = op.edge;
+        if (!e) throw mapInvalid("removeEdge needs an edge");
+        const i = manualEdge(e);
+        if (i < 0) throw mapInvalid(`no manual edge ${e.from} -> ${e.to} to remove`);
+        m.edges.splice(i, 1);
+        break;
+      }
+      case "excludeEdge": {
+        const id = mapEdgeId(discoveredEdge(op.edge));
+        if (!m.exclusions.includes(id)) m.exclusions = [...m.exclusions, id].sort(cmp);
+        break;
+      }
+      case "restoreEdge": {
+        const id = mapEdgeId(discoveredEdge(op.edge));
+        m.exclusions = m.exclusions.filter((x) => x !== id);
+        break;
+      }
+      case "annotateEdge": {
+        const e = op.edge;
+        if (!e) throw mapInvalid("annotateEdge needs an edge");
+        const text = op.text ?? "";
+        if (e.kind === "manual") {
+          const i = manualEdge(e);
+          if (i < 0) throw mapInvalid(`no manual edge ${e.from} -> ${e.to} to annotate`);
+          m.edges[i]!.label = text;
+        } else if (text) {
+          m.annotations[mapEdgeId(e)] = text;
+        } else {
+          delete m.annotations[mapEdgeId(e)];
+        }
+        break;
+      }
+      case "dismissEdge": {
+        const e = op.edge;
+        if (!e) throw mapInvalid("dismissEdge needs an edge");
+        const id = mapEdgeId(e);
+        if (!m.dismissed.includes(id)) m.dismissed = [...m.dismissed, id].sort(cmp);
+        delete m.annotations[id];
+        break;
+      }
+      case "relinkNode": {
+        const key = op.key ?? "";
+        const newKey = op.newKey ?? "";
+        if (!key || !newKey) throw mapInvalid("relinkNode needs a key and a newKey");
+        if (key === newKey) throw mapInvalid("relink needs two different keys");
+        const i = manualNode(key);
+        if (i < 0) throw mapInvalid(`node "${key}" is not a manual node on this map`);
+        if (manualNode(newKey) >= 0) throw mapInvalid(`node "${newKey}" is already on the map`);
+        m.nodes[i] = { ...m.nodes[i]!, key: newKey };
+        const swap = (k: string) => (k === key ? newKey : k);
+        m.edges = m.edges.map((e) => ({ ...e, from: swap(e.from), to: swap(e.to) }));
+        m.exclusions = [...new Set(m.exclusions.map((id) => rekeyEdgeId(id, key, newKey)))].sort(
+          cmp,
+        );
+        m.dismissed = [...new Set(m.dismissed.map((id) => rekeyEdgeId(id, key, newKey)))].sort(cmp);
+        m.annotations = Object.fromEntries(
+          Object.entries(m.annotations).map(([id, text]) => [rekeyEdgeId(id, key, newKey), text]),
+        );
+        const p = m.layout.Positions[key];
+        if (p) {
+          m.layout.Positions[newKey] = p;
+          delete m.layout.Positions[key];
+        }
+        break;
+      }
+      default:
+        throw mapInvalid(`unknown op "${op.op}"`);
+    }
+  }
 }
 
 export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
@@ -622,6 +859,23 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
   let noteRevision = 0;
   let fakeScratchpad: LibraryNote | null = null;
   const extractionOperations = new Map<string, { payload: string; noteId: string }>();
+  let fakeMaps: FakeMap[] = [];
+  let mapSeq = 0;
+  let planSeq = 0;
+  let mapRevisionSeq = 0;
+  const mapOf = (id: string): FakeMap => {
+    const m = fakeMaps.find((x) => x.id === id);
+    if (!m) throw new Error("map not found");
+    return m;
+  };
+  const checkMapRevision = (m: FakeMap, expectedRevision: string) => {
+    if (m.revision !== expectedRevision)
+      throw new Error("map changed elsewhere since it was opened");
+  };
+  const bumpMap = (m: FakeMap) => {
+    m.revision = `map-r${++mapRevisionSeq}`;
+    m.updated = now();
+  };
   const needLibrary = () => {
     if (!library) throw new Error("api: no library set up");
   };
@@ -3260,6 +3514,73 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
         throw new Error("note changed elsewhere since it was opened");
       libraryNotes = libraryNotes.filter((n) => n.id !== id);
     },
+    listMaps: async (): Promise<MapList> => {
+      const summaries = [...fakeMaps]
+        .sort((a, b) => cmp(b.updated, a.updated) || cmp(a.id, b.id))
+        .map((m) => ({
+          id: m.id,
+          title: m.title,
+          nodes: fakeMapGraph(m).nodes.length,
+          updated: m.updated,
+        }));
+      return clone({ maps: summaries, diagnostics: [] });
+    },
+    getMap: async (id: string) => mapViewOf(mapOf(id)),
+    createMap: async (input: MapCreate) => {
+      // As the core does, creating a map runs a refresh, so it starts with what discovery finds.
+      const at = now();
+      const m: FakeMap = {
+        id: (++mapSeq).toString(16).padStart(32, "0"),
+        title: input.title.trim() ? input.title : "Untitled map",
+        purpose: input.purpose,
+        scope: normalizeMapScope(input.scope),
+        revision: `map-r${++mapRevisionSeq}`,
+        updated: at,
+        nodes: [],
+        edges: [],
+        exclusions: [],
+        dismissed: [],
+        annotations: {},
+        layout: { Version: 1, Positions: {}, View: { x: 0, y: 0, zoom: 0 } },
+        found: { nodes: [], edges: [] },
+        discovered: { nodes: [], edges: [] },
+      };
+      fakeMaps = [...fakeMaps, m];
+      return mapViewOf(m);
+    },
+    deleteMap: async (id: string, expectedRevision: string) => {
+      checkMapRevision(mapOf(id), expectedRevision);
+      fakeMaps = fakeMaps.filter((x) => x.id !== id);
+    },
+    refreshMap: async (id: string) => {
+      const m = mapOf(id);
+      m.discovered = clone(m.found);
+      return mapViewOf(m);
+    },
+    editMap: async (id: string, expectedRevision: string, ops: MapOp[]) => {
+      const m = mapOf(id);
+      checkMapRevision(m, expectedRevision);
+      const next = clone(m);
+      applyMapOps(next, clone(ops), () => `plan:${(++planSeq).toString(16).padStart(32, "0")}`);
+      Object.assign(m, next);
+      bumpMap(m);
+      return mapViewOf(m);
+    },
+    saveMapLayout: async (id: string, expectedRevision: string, layout: MapLayout) => {
+      const m = mapOf(id);
+      checkMapRevision(m, expectedRevision);
+      m.layout = clone({ Version: 1, Positions: layout.Positions ?? {}, View: layout.View });
+      bumpMap(m);
+      return mapViewOf(m);
+    },
+    updateMapScope: async (id: string, expectedRevision: string, scope: MapScope) => {
+      const m = mapOf(id);
+      checkMapRevision(m, expectedRevision);
+      m.scope = normalizeMapScope(scope);
+      m.discovered = clone(m.found);
+      bumpMap(m);
+      return mapViewOf(m);
+    },
     getScratchpad: async () => {
       needLibrary();
       return clone(
@@ -4900,6 +5221,11 @@ export function createFakeBridge(seed: FakeSeed = {}): FakeBridge {
     s.reject(s.done);
   };
   bridge.images = (siteId) => clone(imagesOf(siteId));
+  bridge.maps = {
+    seedDiscovered: (id, layer) => {
+      mapOf(id).found = clone({ nodes: layer.nodes, edges: layer.edges });
+    },
+  };
   bridge.editMainElsewhere = (siteId, path, fields) => {
     const e = main[siteId]?.[path];
     if (!e) throw new Error(`entry ${path}: not found`);

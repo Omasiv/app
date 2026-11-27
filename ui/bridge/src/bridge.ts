@@ -110,6 +110,7 @@ import type {
   ScratchpadExtraction,
   ScratchpadExtractionAttempt,
 } from "./types/notes";
+import type { MapCreate, MapList, MapLayout, MapOp, MapScope, MapView } from "./types/maps";
 import type {
   LibraryStatus,
   LibrarySyncState,
@@ -575,6 +576,16 @@ export interface Bridge {
   createNote(input: NoteCreate): Promise<LibraryNote>;
   updateNote(id: string, expectedRevision: string, edit: NoteEdit): Promise<LibraryNote>;
   deleteNote(id: string, expectedRevision: string): Promise<void>;
+  /** Mind maps. Writes reject with a "changed elsewhere" error (isMapStale) when expectedRevision is out of date. */
+  listMaps(): Promise<MapList>;
+  getMap(id: string): Promise<MapView>;
+  createMap(input: MapCreate): Promise<MapView>;
+  deleteMap(id: string, expectedRevision: string): Promise<void>;
+  /** Rebuilds the map's discovered layer from its scope and the Library. The revision does not change. */
+  refreshMap(id: string): Promise<MapView>;
+  editMap(id: string, expectedRevision: string, ops: MapOp[]): Promise<MapView>;
+  saveMapLayout(id: string, expectedRevision: string, layout: MapLayout): Promise<MapView>;
+  updateMapScope(id: string, expectedRevision: string, scope: MapScope): Promise<MapView>;
   getScratchpad(): Promise<LibraryNote>;
   saveScratchpad(expectedRevision: string, body: string): Promise<LibraryNote>;
   extractScratchpad(input: ScratchpadExtract): Promise<ScratchpadExtraction>;
