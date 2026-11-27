@@ -5,6 +5,18 @@ import type { CSSProperties } from "react";
 export const NODE_W = 132;
 export const NODE_H = 40;
 
+/** A node is never drawn smaller than this many pixels tall on screen. */
+export const MIN_NODE_PX = 6;
+
+/**
+ * The size multiple of one node: the Node size setting, grown for hubs (up to 1.8 times, at 20
+ * links or more), and never so small that it is under MIN_NODE_PX tall on screen at this zoom.
+ */
+export function nodeScale(base: number, degree: number, zoom: number): number {
+  const hub = 1 + 0.8 * Math.min(1, Math.log1p(degree) / Math.log1p(20));
+  return Math.max(base * hub, MIN_NODE_PX / (NODE_H * Math.max(zoom, 1e-3)));
+}
+
 /** The half-size of a node's box at a size multiple: a link's circle, or the box the others share. */
 export function nodeBox(type: MapNodeType, scale = 1) {
   const h = NODE_H * scale;
