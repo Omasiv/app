@@ -29,12 +29,19 @@ export interface MapDisplayPanelProps {
   display: MapDisplay;
   onChange(patch: Partial<MapDisplay>): void;
   onReset(): void;
+  /** Opens the scope dialog: what discovery scans. */
+  onEditScope(): void;
 }
 
 /** The display settings: how nodes, text and links are drawn, and the forces of the layout. */
-export function MapDisplayPanel({ display, onChange, onReset }: MapDisplayPanelProps) {
+export function MapDisplayPanel({ display, onChange, onReset, onEditScope }: MapDisplayPanelProps) {
   return (
     <div className="pr-map-display" role="dialog" aria-label={W.displayTitle}>
+      <div className="pr-map-display-reset">
+        <Button variant="link" onPress={onEditScope}>
+          {W.editScope}
+        </Button>
+      </div>
       <div className="pr-map-display-toggles">
         <Switch
           label={W.showLabels}

@@ -7,7 +7,7 @@ import { MAP_WORDS as W } from "./words";
 const KINDS: (keyof typeof W.legend)[] = ["entry", "note", "saved", "url", "tag", "plan"];
 
 /** One node kind's swatch: its shape in its colour. */
-function Swatch({
+export function Swatch({
   type,
   w,
   h,
@@ -27,6 +27,17 @@ function Swatch({
       aria-hidden="true"
     >
       <NodeShape type={type} w={w} h={h} dashed={missing} />
+    </svg>
+  );
+}
+
+/** An edge kind's line sample: its colour and dash. */
+export function EdgeSwatch({ kind }: { kind: (typeof EDGE_KINDS)[number] }) {
+  return (
+    <svg width={28} height={18} viewBox="-14 -9 28 18" aria-hidden="true">
+      <g className={`pr-map-edge pr-map-edge-${kind}`}>
+        <line x1={-12} y1={0} x2={12} y2={0} className="pr-map-edge-line" />
+      </g>
     </svg>
   );
 }

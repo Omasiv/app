@@ -48,6 +48,7 @@ export const MAP_WORDS = {
     "Nothing on this map yet. Refresh finds the entries, notes and saved items in the map's scope.",
   nodeCap: (cap: number) =>
     `This map shows at most ${cap} nodes, and its scope finds more. Narrow the scope to see the rest.`,
+  edgeCount: (n: number) => (n === 1 ? "1 edge" : `${n} edges`),
   countsLabel: (nodes: number, edges: number) =>
     `${nodes === 1 ? "1 node" : `${nodes} nodes`}, ${edges === 1 ? "1 edge" : `${edges} edges`}`,
   typeNames: {
@@ -93,6 +94,14 @@ export const MAP_WORDS = {
   fitView: "Fit to view",
   actualSize: (now: number) => `Zoom to 100% (now ${now}%)`,
   rearrange: "Re-arrange nodes",
+  filterTool: "Filter nodes and edges",
+  filterTitle: "Filter",
+  hideOrphans: "Hide orphans",
+  filterNodes: "Node kinds",
+  filterEdges: "Edge kinds",
+  resetFilter: "Show everything",
+  filterNote: "Only changes what you see here. The map's files are not touched.",
+  nodesOfTotal: (shown: number, total: number) => `${shown} of ${total} nodes`,
   searchTool: "Search map",
   searchLabel: "Search nodes",
   searchPlaceholder: "Find a node",

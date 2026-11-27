@@ -12,6 +12,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { nodeLabel } from "./nodeLabel";
 import type { AddStart } from "./AddNodeDialog";
 import type { MapDisplay } from "./mapDisplay";
+import { isFiltering, type MapFilter } from "./mapFilter";
+import { MapFilterPanel } from "./MapFilterPanel";
 import type { MapCanvasHandle } from "./MapCanvas";
 import { MapDisplayPanel } from "./MapDisplayPanel";
 import {
@@ -21,7 +23,7 @@ import {
   FitIcon,
   RearrangeIcon,
   RefreshIcon,
-  ScopeIcon,
+  FilterIcon,
   SearchIcon,
   ZoomInIcon,
   ZoomOutIcon,
@@ -54,6 +56,8 @@ export interface MapToolboxProps {
   refreshing: boolean;
   onRefresh(): void;
   onEditScope(): void;
+  filter: MapFilter;
+  onFilter(patch: Partial<MapFilter>): void;
   display: MapDisplay;
   onDisplay(patch: Partial<MapDisplay>): void;
   onResetDisplay(): void;
@@ -131,6 +135,7 @@ function MapToolsBody(
   p: MapToolboxProps & { displayOpen: boolean; setDisplayOpen(o: boolean): void },
 ) {
   const { displayOpen, setDisplayOpen } = p;
+  const [filterOpen, setFilterOpen] = useState(false);
   return (
     <>
       <Menu
@@ -183,9 +188,23 @@ function MapToolsBody(
       >
         <RefreshIcon />
       </IconButton>
-      <IconButton label={W.editScope} onPress={p.onEditScope}>
-        <ScopeIcon />
-      </IconButton>
+      <Popover
+        open={filterOpen}
+        onOpenChange={setFilterOpen}
+        placement="bottom"
+        trigger={
+          <IconButton
+            label={W.filterTool}
+            aria-haspopup="dialog"
+            aria-expanded={filterOpen}
+            pressed={filterOpen || isFiltering(p.filter)}
+          >
+            <FilterIcon />
+          </IconButton>
+        }
+      >
+        <MapFilterPanel filter={p.filter} onChange={p.onFilter} />
+      </Popover>
       <Popover
         open={displayOpen}
         onOpenChange={setDisplayOpen}
@@ -201,7 +220,15 @@ function MapToolsBody(
           </IconButton>
         }
       >
-        <MapDisplayPanel display={p.display} onChange={p.onDisplay} onReset={p.onResetDisplay} />
+        <MapDisplayPanel
+          display={p.display}
+          onChange={p.onDisplay}
+          onReset={p.onResetDisplay}
+          onEditScope={() => {
+            setDisplayOpen(false);
+            p.onEditScope();
+          }}
+        />
       </Popover>
     </>
   );

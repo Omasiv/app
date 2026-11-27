@@ -49,6 +49,12 @@ function renderMap(bridge: Bridge, mapId: string) {
   );
 }
 
+/** Edit scope lives in the display settings menu. */
+async function openScope(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Display settings" }));
+  await user.click(await screen.findByRole("button", { name: "Edit scope" }));
+}
+
 /** The scope dialog as it is open now. */
 const dialog = () => screen.getByRole("dialog", { name: "Edit scope" });
 
@@ -64,7 +70,7 @@ describe("map scope editing", () => {
 
     // The revision the screen holds: nothing has changed since it loaded.
     const current = await bridge.getMap(map.id);
-    await user.click(screen.getByRole("button", { name: "Edit scope" }));
+    await openScope(user);
     const d = within(dialog());
     await user.click(d.getByRole("checkbox", { name: "Saved items" }));
     await user.type(d.getByRole("textbox", { name: "Tags" }), "go");
@@ -94,7 +100,7 @@ describe("map scope editing", () => {
     renderMap(bridge, map.id);
     await screen.findByRole("button", { name: "Note: Ideas" });
 
-    await user.click(screen.getByRole("button", { name: "Edit scope" }));
+    await openScope(user);
     expect(within(dialog()).getByText(/gone-site is no longer available/)).toBeTruthy();
     // Saving without touching it keeps the site in the scope.
     await user.click(within(dialog()).getByRole("button", { name: "Save scope" }));
@@ -102,7 +108,7 @@ describe("map scope editing", () => {
     expect(update.mock.calls[0]![2].sites.map((s) => s.siteId)).toEqual(["site1", "gone-site"]);
 
     // Opened again, the site is still flagged; removing it drops it from the scope.
-    await user.click(screen.getByRole("button", { name: "Edit scope" }));
+    await openScope(user);
     expect(within(dialog()).getByText(/gone-site is no longer available/)).toBeTruthy();
     await user.click(within(dialog()).getByRole("button", { name: "gone-site" }));
     expect(within(dialog()).queryByText(/no longer available/)).toBeNull();
@@ -123,7 +129,7 @@ describe("map scope editing", () => {
     renderMap(bridge, map.id);
     await screen.findByText(/narrow the scope/i);
     // Two buttons share the name: the header's comes first, the warning's second.
-    const [, fromWarning] = screen.getAllByRole("button", { name: "Edit scope" });
+    const fromWarning = screen.getByRole("button", { name: "Edit scope" });
     await user.click(fromWarning!);
     expect(dialog()).toBeTruthy();
     expect(within(dialog()).getByRole("button", { name: "Save scope" })).toBeTruthy();
@@ -136,7 +142,7 @@ describe("map scope editing", () => {
     const user = userEvent.setup();
     renderMap(bridge, map.id);
     await screen.findByRole("button", { name: "Note: Ideas" });
-    await user.click(screen.getByRole("button", { name: "Edit scope" }));
+    await openScope(user);
 
     // Another writer changes the map while the dialog is open.
     const external = await bridge.saveMapLayout(map.id, map.revision, {
@@ -182,7 +188,7 @@ describe("map scope editing", () => {
     const user = userEvent.setup();
     renderMap(bridge, map.id);
     await screen.findByRole("button", { name: "Note: Ideas" });
-    await user.click(screen.getByRole("button", { name: "Edit scope" }));
+    await openScope(user);
     await user.click(within(dialog()).getByRole("button", { name: "Remove seed Hello world" }));
     await user.click(within(dialog()).getByRole("button", { name: "Save scope" }));
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));

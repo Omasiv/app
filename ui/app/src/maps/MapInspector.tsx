@@ -12,6 +12,8 @@ import { MAP_WORDS as W } from "./words";
 export interface MapInspectorProps {
   nodes: number;
   edges: number;
+  /** Nodes in the map before the filter; more than `nodes` while one hides some. */
+  totalNodes?: number;
   node?: MapGraphNode;
   edge?: MapGraphEdge;
   /** The connections the author hid from this map. */
@@ -35,6 +37,7 @@ export const isWebUrl = (url: string) => /^https?:\/\//i.test(url.trim());
 export function MapInspector({
   nodes,
   edges,
+  totalNodes = nodes,
   node,
   edge,
   excluded,
@@ -60,7 +63,11 @@ export function MapInspector({
         <EdgeDetails edge={edge} titleOf={titleOf} edits={edits} />
       ) : (
         <>
-          <p className="pr-map-counts">{W.countsLabel(nodes, edges)}</p>
+          <p className="pr-map-counts">
+            {totalNodes === nodes
+              ? W.countsLabel(nodes, edges)
+              : `${W.nodesOfTotal(nodes, totalNodes)}, ${W.edgeCount(edges)}`}
+          </p>
           <p className="pr-map-help">{W.nothingSelected}</p>
         </>
       )}

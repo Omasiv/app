@@ -76,7 +76,7 @@ export const RefreshIcon = () => (
   </Icon>
 );
 
-export const ScopeIcon = () => (
+export const FilterIcon = () => (
   <Icon>
     <path d="M2 3h12l-4.5 5.5V13l-3-1.5V8.5z" />
   </Icon>

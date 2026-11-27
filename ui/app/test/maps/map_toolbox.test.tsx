@@ -69,7 +69,7 @@ describe("map toolbox", () => {
       "Fit to view",
       "Re-arrange nodes",
       "Refresh",
-      "Edit scope",
+      "Filter nodes and edges",
       "Display settings",
     ]);
   });
@@ -81,7 +81,8 @@ describe("map toolbox", () => {
     const refresh = vi.spyOn(bridge, "refreshMap");
     await user.click(tool("Refresh"));
     await waitFor(() => expect(refresh).toHaveBeenCalledWith(map.id));
-    await user.click(tool("Edit scope"));
+    await user.click(tool("Display settings"));
+    await user.click(await screen.findByRole("button", { name: "Edit scope" }));
     expect(await screen.findByRole("dialog", { name: "Edit scope" })).toBeTruthy();
   });
 

@@ -14,6 +14,7 @@ import { AddNodeDialog, type AddStart } from "./AddNodeDialog";
 import { edgeId, type MapCanvasHandle, type MapSelection } from "./MapCanvas";
 import { useMapCommands } from "./mapCommands";
 import { useMapDisplay } from "./mapDisplay";
+import { applyFilter, useMapFilter } from "./mapFilter";
 import { searchNodes } from "./mapSearch";
 import { MapStage } from "./MapStage";
 import { useMapLayout } from "./useMapLayout";
@@ -78,6 +79,7 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
   const [adding, setAdding] = useState<AddStart | null>(null);
   const [scoping, setScoping] = useState(false);
   const [display, setDisplay, resetDisplay] = useMapDisplay();
+  const [filter, setFilter] = useMapFilter(mapId);
   const canvas = useRef<MapCanvasHandle>(null);
   const [relinking, setRelinking] = useState<MapGraphNode | null>(null);
   const [connectFrom, setConnectFrom] = useState<MapGraphNode | null>(null);
@@ -120,9 +122,14 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
   };
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // The filter only hides: the layout above still places every node, so nothing moves.
+  const shown = useMemo(
+    () => (nodes && edges ? applyFilter(nodes, edges, filter) : { nodes: [], edges: [] }),
+    [nodes, edges, filter],
+  );
   const matches = useMemo(
-    () => (searchOpen && nodes && edges ? searchNodes(nodes, edges, query) : []),
-    [searchOpen, nodes, edges, query],
+    () => (searchOpen ? searchNodes(shown.nodes, shown.edges, query) : []),
+    [searchOpen, shown, query],
   );
   const highlight = useMemo(
     () => (searchOpen && query.trim() ? new Set(matches.map((n) => n.key)) : null),
@@ -293,8 +300,8 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
         <div className="pr-map-view">
           <MapStage
             canvas={canvas}
-            nodes={graph.nodes}
-            edges={graph.edges}
+            nodes={shown.nodes}
+            edges={shown.edges}
             positions={positions}
             selection={selection}
             onSelect={choose}
@@ -332,14 +339,17 @@ export function MapScreen({ bridge, sites, mapId, onNavigate }: MapScreenProps) 
               refreshing: edits.refreshing,
               onRefresh: () => void edits.refresh(),
               onEditScope: () => setScoping(true),
+              filter,
+              onFilter: setFilter,
               display,
               onDisplay: setDisplay,
               onResetDisplay: resetDisplay,
             }}
           />
           <MapInspector
-            nodes={graph.nodes.length}
-            edges={graph.edges.length}
+            nodes={shown.nodes.length}
+            edges={shown.edges.length}
+            totalNodes={graph.nodes.length}
             node={node}
             edge={edge}
             excluded={graph.excluded}
