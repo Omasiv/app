@@ -1,4 +1,12 @@
-import { Button, Dialog, DrawerPills, Menu, Notice, TextField } from "@pressroom/components";
+import {
+  Button,
+  Dialog,
+  DrawerPills,
+  Menu,
+  Notice,
+  TextField,
+  WritingFooter,
+} from "@pressroom/components";
 import { errorText, type Bridge, type LibraryNote } from "@pressroom/bridge";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -178,6 +186,7 @@ export function NoteEditor({
           {preview ? (
             <Preview
               source={snapshot.body}
+              writingSurface
               onLink={(url) => void bridge.openUrl(url).catch(() => {})}
               onRelativeLink={follow}
             />
@@ -187,18 +196,16 @@ export function NoteEditor({
               value={snapshot.body}
               readOnly={false}
               toolbarPosition="bottom"
+              writingSurface
               onChange={(body) => saverRef.current?.edit(body)}
               references={noteReferences(bridge, note)}
             />
           )}
         </div>
-        <div className="pr-foot">
-          <span className="pr-spacer" />
-          <span className="pr-foot-item" role="status">
-            {snapshot.dirty || metaDirty ? "Unsaved changes" : "Saved"}
-          </span>
+        <WritingFooter status={snapshot.dirty || metaDirty ? "Unsaved changes" : "Saved"}>
           <Menu
             label="More note actions"
+            placement="top"
             items={[{ label: "Delete note", danger: true, onSelect: () => setDialog(true) }]}
           />
           <DrawerPills
@@ -219,7 +226,7 @@ export function NoteEditor({
               },
             ]}
           />
-        </div>
+        </WritingFooter>
       </section>
       <Dialog
         alert

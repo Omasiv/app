@@ -30,6 +30,7 @@ import {
   Tooltip,
   Dialog,
   DrawerPills,
+  WritingFooter,
   Divider,
   Kbd,
   ActionBar,
@@ -220,6 +221,16 @@ function GalleryDrawerPills() {
   );
 }
 
+function GalleryWritingFooter() {
+  return (
+    <div style={{ position: "relative", minHeight: 120, flex: "1 1 240px" }}>
+      <WritingFooter status="Saved">
+        <GalleryDrawerPills />
+      </WritingFooter>
+    </div>
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -358,6 +369,9 @@ function Page() {
               <span>2</span>
             </RowButton>
           </div>
+        </Section>
+        <Section title="Writing footer">
+          <GalleryWritingFooter />
         </Section>
         <Section title="Pills and search">
           <Pill>
@@ -592,6 +606,14 @@ function FormSamples() {
       <TextArea label="Note" value={note} onChange={setNote} rows={2} />
       <Select
         label="Branch"
+        value={branch}
+        onChange={setBranch}
+        options={["main", "work", "dev"].map((b) => ({ value: b, label: b }))}
+      />
+      <Select
+        bare
+        label="Filter by tag"
+        size="pill"
         value={branch}
         onChange={setBranch}
         options={["main", "work", "dev"].map((b) => ({ value: b, label: b }))}

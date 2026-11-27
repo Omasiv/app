@@ -11,6 +11,8 @@ export interface PreviewProps {
   onAnchor?(hash: string): void;
   /** Show an image's title (its hover text) as a caption under it. */
   captions?: boolean;
+  /** Render as a flat, full-height writing page rather than a boxed preview card. */
+  writingSurface?: boolean;
   /** An image outside a link was clicked: its address and alt text (to show it larger). */
   onImage?(src: string, alt: string, title: string): void;
   /** A displayable URL for an image src that is not http(s) (e.g. a data: URL), or undefined. */
@@ -26,6 +28,7 @@ export function Preview({
   onRelativeLink,
   onAnchor,
   captions,
+  writingSurface = false,
   onImage,
   resolveImage,
 }: PreviewProps) {
@@ -78,7 +81,7 @@ export function Preview({
   return (
     <div
       ref={box}
-      className="pe-preview"
+      className={`pe-preview${writingSurface ? " pe-preview-writing" : ""}`}
       aria-label="Preview"
       onClick={click}
       dangerouslySetInnerHTML={{ __html: html }}

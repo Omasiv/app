@@ -21,6 +21,8 @@ describe("Menu", () => {
     await user.click(trigger);
     const menu = await screen.findByRole("menu", { name: "More actions" });
     expect(menu).toBeTruthy();
+    expect(parseFloat(getComputedStyle(menu).maxHeight)).toBeGreaterThan(0);
+    expect(getComputedStyle(menu).overflowY).toBe("auto");
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Rename" })),
     );

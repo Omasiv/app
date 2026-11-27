@@ -37,7 +37,14 @@ const KEBAB = (
   </svg>
 );
 
-const List = styled(View, { name: "MenuList", minWidth: 160, gap: 1 });
+const List = styled(View, {
+  name: "MenuList",
+  minWidth: 160,
+  maxHeight: "calc(100vh - 24px)",
+  overflowY: "auto",
+  overscrollBehavior: "contain",
+  gap: 1,
+});
 
 const Item = styled(View, {
   name: "MenuItem",

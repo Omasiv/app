@@ -4,6 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { Preview } from "../../src/preview/Preview";
 
 describe("Preview", () => {
+  it("supports a flat full-height writing surface", () => {
+    const { container } = render(<Preview source="Body" writingSurface />);
+    const preview = container.querySelector(".pe-preview-writing");
+    expect(preview).toBeTruthy();
+    expect(preview?.textContent?.trim()).toBe("Body");
+  });
   it("turns an image title into a caption only when requested", () => {
     const source = '![A comic](https://example.com/comic.png "The hover joke")';
     const { container, rerender } = render(<Preview source={source} />);

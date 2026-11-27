@@ -355,6 +355,7 @@ export function NewEntry({ bridge, siteId, collection, onCreated, onDirty }: New
               value=""
               readOnly={false}
               toolbarPosition="bottom"
+              writingSurface
               focus={focusMode}
               onExitFocus={() => setFocusMode(false)}
               onChange={setBody}

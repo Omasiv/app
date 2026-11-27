@@ -1301,6 +1301,7 @@ export function EntryScreen({
               value={loadedBody}
               readOnly={entry.readOnly}
               toolbarPosition="bottom"
+              writingSurface
               focus={focusMode}
               onExitFocus={() => setFocusMode(false)}
               revealLine={reveal}

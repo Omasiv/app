@@ -165,7 +165,7 @@ export function LibraryScreen({
     <section aria-label="Library" className="lib">
       <PageHeader
         title="Library"
-        info={<span className="pr-header-note">{items?.length ?? 0} saved</span>}
+        info={<LibraryTabs value="saved" onChange={(tab) => onTab?.(libraryTabScreen(tab))} />}
         actions={
           <>
             <LibrarySync bridge={bridge} />
@@ -182,9 +182,6 @@ export function LibraryScreen({
           </>
         }
       />
-      <div className="lib-section-nav">
-        <LibraryTabs value="saved" onChange={(tab) => onTab?.(libraryTabScreen(tab))} />
-      </div>
       {error && <Notice kind="error">{error}</Notice>}
       {!status.repoUrl && !attaching && (
         <p className="lib-sync" role="status">

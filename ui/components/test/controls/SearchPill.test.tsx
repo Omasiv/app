@@ -8,6 +8,7 @@ describe("SearchPill", () => {
   it("is a named search box that reports typing and shows its shortcut", async () => {
     const onChange = vi.fn();
     renderThemed(<SearchPill label="Search entries" value="" onChange={onChange} shortcut="⌘K" />);
+    expect(screen.getByRole("searchbox").parentElement?.querySelector("svg")).toBeTruthy();
     await userEvent.type(screen.getByRole("searchbox", { name: "Search entries" }), "a");
     expect(onChange).toHaveBeenCalledWith("a");
     expect(screen.getByText("⌘K")).toBeTruthy();

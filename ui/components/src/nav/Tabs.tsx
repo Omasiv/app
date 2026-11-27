@@ -120,7 +120,7 @@ export function Tabs<T extends string>({
   const pill = surface === "pill";
   const inset = pill ? 3 : 2;
   const tabHeight = surface === "pill" ? 28 : 24;
-  const { ref, ind, animate, edge, step } = useTabsLayout(value, tabs.length);
+  const { ref, ind, animate, edge, step } = useTabsLayout(id, value, tabs.length);
   const tabId = (v: string) => `${id}-tab-${v}`;
   const move = (from: T, dir: 1 | -1) => {
     const at = tabs.findIndex((t) => t.value === from);
@@ -139,6 +139,7 @@ export function Tabs<T extends string>({
         </IconButton>
       )}
       <Track
+        data-tabs-root=""
         ref={(el: unknown) => {
           ref.current = el as HTMLElement | null;
         }}
@@ -157,6 +158,7 @@ export function Tabs<T extends string>({
         {ind && (
           <Highlight
             surface={surface}
+            data-tabs-indicator=""
             style={{
               top: inset,
               bottom: inset,
@@ -181,6 +183,9 @@ export function Tabs<T extends string>({
               render={
                 <button
                   type="button"
+                  data-tabs-item=""
+                  data-tabs-current={on ? "true" : undefined}
+                  data-tabs-value={t.value}
                   {...(navigation
                     ? { "aria-current": on ? "page" : undefined }
                     : {

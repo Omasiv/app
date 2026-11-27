@@ -1,4 +1,11 @@
-import { Button, Dialog, DrawerPills, Notice, TextField } from "@pressroom/components";
+import {
+  Button,
+  Dialog,
+  DrawerPills,
+  Notice,
+  TextField,
+  WritingFooter,
+} from "@pressroom/components";
 import { errorText, type Bridge, type ScratchpadExtract } from "@pressroom/bridge";
 import { MarkdownEditor, Preview } from "@pressroom/editor";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -168,6 +175,7 @@ export function Scratchpad({
           {preview ? (
             <Preview
               source={snapshot.body}
+              writingSurface
               onLink={(url) => void bridge.openUrl(url).catch(() => {})}
               onRelativeLink={target}
             />
@@ -177,25 +185,26 @@ export function Scratchpad({
               value={snapshot.body}
               readOnly={false}
               toolbarPosition="bottom"
+              writingSurface
               onChange={(body) => saverRef.current?.edit(body)}
               onSelection={setSelection}
               references={noteReferences(bridge, "scratchpad")}
             />
           )}
         </div>
-        <div className="pr-foot">
-          <Button
-            size="small"
-            variant="primary"
-            disabled={!selection.text && !retryRef.current}
-            onPress={beginExtract}
-          >
-            Extract selection
-          </Button>
-          <span className="pr-spacer" />
-          <span className="pr-foot-item" role="status">
-            {snapshot.dirty ? "Unsaved changes" : "Saved"}
-          </span>
+        <WritingFooter
+          status={snapshot.dirty ? "Unsaved changes" : "Saved"}
+          leading={
+            <Button
+              size="small"
+              variant="primary"
+              disabled={!selection.text && !retryRef.current}
+              onPress={beginExtract}
+            >
+              Extract selection
+            </Button>
+          }
+        >
           <DrawerPills
             pills={[
               {
@@ -207,7 +216,7 @@ export function Scratchpad({
               },
             ]}
           />
-        </div>
+        </WritingFooter>
       </section>
       <Dialog
         open={open}

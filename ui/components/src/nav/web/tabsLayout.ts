@@ -3,22 +3,25 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 const reduced = () =>
   typeof window !== "undefined" &&
   !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const priorChoices = new Map<string, string>();
 
 /**
  * Measures a tablist: where the chosen tab sits (for the highlight behind it), whether more
  * tabs lie past either edge, and keeps the chosen tab in view. `choice` changes with the tab.
  */
-export function useTabsLayout(choice: string, tabCount = 0) {
+export function useTabsLayout(id: string, choice: string, tabCount = 0) {
   const ref = useRef<HTMLElement | null>(null);
+  const measurementEnabled = useRef(true);
   const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
   // The highlight slides only after its first placement, so it doesn't sweep in from the edge.
   const [ready, setReady] = useState(false);
   const [edge, setEdge] = useState({ left: false, right: false });
 
   const measure = useCallback(() => {
+    if (!measurementEnabled.current) return;
     const el = ref.current;
     if (!el) return;
-    const on = el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    const on = el.querySelector<HTMLElement>('[data-tabs-current="true"]');
     if (on)
       setInd((i) =>
         i?.x === on.offsetLeft && i.w === on.offsetWidth
@@ -31,10 +34,26 @@ export function useTabsLayout(choice: string, tabCount = 0) {
   }, []);
 
   useLayoutEffect(() => {
-    measure();
-    const frame = requestAnimationFrame(() => setReady(true));
+    const el = ref.current;
+    if (!el) return;
+    const previous = priorChoices.get(id);
+    if (previous && previous !== choice) {
+      measurementEnabled.current = false;
+      const old = [...el.querySelectorAll<HTMLElement>("[data-tabs-item]")].find(
+        (tab) => tab.dataset.tabsValue === previous,
+      );
+      if (old) setInd({ x: old.offsetLeft, w: old.offsetWidth });
+    } else {
+      measure();
+    }
+    priorChoices.set(id, choice);
+    const frame = requestAnimationFrame(() => {
+      measurementEnabled.current = true;
+      measure();
+      setReady(true);
+    });
     return () => cancelAnimationFrame(frame);
-  }, [choice, measure]);
+  }, [id, choice, measure]);
 
   useEffect(() => {
     const el = ref.current;
@@ -44,7 +63,7 @@ export function useTabsLayout(choice: string, tabCount = 0) {
     ro?.observe(el);
     // A tab grows when its count arrives or its label turns bold; the track may not change size
     // with it, so each tab is watched too and the highlight follows.
-    el.querySelectorAll('[role="tab"]').forEach((t) => ro?.observe(t));
+    el.querySelectorAll("[data-tabs-item]").forEach((t) => ro?.observe(t));
     // Text widths settle once the fonts are in.
     void document.fonts?.ready.then(measure);
     return () => {
@@ -56,7 +75,7 @@ export function useTabsLayout(choice: string, tabCount = 0) {
   // Keep the chosen tab in view when it changes.
   useEffect(() => {
     const el = ref.current;
-    const on = el?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    const on = el?.querySelector<HTMLElement>('[data-tabs-current="true"]');
     if (!el || !on) return;
     const from = el.scrollLeft;
     const to = from + el.clientWidth;
@@ -71,7 +90,7 @@ export function useTabsLayout(choice: string, tabCount = 0) {
   const step = (dir: -1 | 1) => {
     const el = ref.current;
     if (!el) return;
-    const tabs = [...el.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const tabs = [...el.querySelectorAll<HTMLElement>("[data-tabs-item]")];
     const view = { from: el.scrollLeft, to: el.scrollLeft + el.clientWidth };
     const next =
       dir === 1

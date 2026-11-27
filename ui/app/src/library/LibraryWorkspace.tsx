@@ -39,10 +39,11 @@ export function LibraryWorkspace({
 
   return (
     <>
-      <PageHeader title="Library" actions={<LibrarySync bridge={bridge} />} />
-      <div className="lib-section-nav">
-        <LibraryTabs value={tab} onChange={(next) => onNavigate(libraryTabScreen(next))} />
-      </div>
+      <PageHeader
+        title="Library"
+        info={<LibraryTabs value={tab} onChange={(next) => onNavigate(libraryTabScreen(next))} />}
+        actions={<LibrarySync bridge={bridge} />}
+      />
       {children}
     </>
   );

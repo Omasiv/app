@@ -1,4 +1,4 @@
-import { Button, Notice, RowButton, Select, TextField } from "@pressroom/components";
+import { Button, Notice, RowButton, SearchPill, Select } from "@pressroom/components";
 import {
   errorText,
   type Bridge,
@@ -72,15 +72,17 @@ export function NotesList({
         </Notice>
       ))}
       <div className="pr-notes-tools">
-        <TextField label="Search notes" value={query} onChange={setQuery} type="search" />
+        <SearchPill label="Search notes" value={query} onChange={setQuery} />
         <Select
           label="Filter by tag"
+          bare
+          size="pill"
           value={tag}
           onChange={setTag}
           options={[{ value: "", label: "All tags" }, ...tags.map((t) => ({ value: t, label: t }))]}
         />
         {notes.length > 0 && (
-          <Button variant="primary" onPress={() => void create()}>
+          <Button size="small" variant="primary" onPress={() => void create()}>
             New note
           </Button>
         )}
@@ -108,7 +110,7 @@ export function NotesList({
               : "Create a note to keep research and ideas with your saved reading."}
           </p>
           {!notes.length && (
-            <Button variant="primary" onPress={() => void create()}>
+            <Button size="small" variant="primary" onPress={() => void create()}>
               Create a note
             </Button>
           )}

@@ -503,11 +503,6 @@ body.pr-resizing iframe {
 .pr-main-editor .pr-body-module .pe-editor .cm-scroller {
   font-family: var(--font-ui);
 }
-/* No focus ring around the page: the caret shows where you are, and the box fought the title. */
-.pr-body-module .pe-editor .cm-editor.cm-focused {
-  outline: none;
-}
-
 /* The title shows its caret, not a ring. */
 .pr-page-title:focus,
 .pr-page-title:focus-visible {

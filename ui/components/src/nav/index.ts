@@ -2,6 +2,7 @@ export * from "./Sidebar";
 export * from "./NavSection";
 export * from "./NavItem";
 export * from "./DrawerPills";
+export * from "./WritingFooter";
 export * from "./Toolbar";
 export * from "./SiteTile";
 export * from "./SpacesRow";

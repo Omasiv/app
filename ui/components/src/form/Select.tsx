@@ -21,14 +21,14 @@ export interface SelectProps {
   /** Only the control: no label element; `label` becomes its aria-label ("" when a surrounding <label> names it). */
   bare?: boolean;
   disabled?: boolean;
-  /** 30px by default, 24px small. */
-  size?: "default" | "small";
+  /** 30px by default, 24px small, or a 34px pill to align with SearchPill. */
+  size?: "default" | "small" | "pill";
   /** Fill the width of its container instead of fitting its text. */
   fill?: boolean;
   id?: string;
 }
 
-const HEIGHT = { default: 30, small: 24 } as const;
+const HEIGHT = { default: 30, small: 24, pill: 34 } as const;
 
 /**
  * The app's one dropdown: a native select (so the platform's menu, keyboard and accessibility come
@@ -78,14 +78,14 @@ export function Select({
           height: h,
           minHeight: h,
           margin: 0,
-          padding: `0 ${size === "small" ? 24 : 30}px 0 ${size === "small" ? 8 : 10}px`,
+          padding: `0 ${size === "small" ? 24 : 30}px 0 ${size === "small" ? 8 : 12}px`,
           lineHeight: `${h - 2}px`,
           border: "1px solid var(--hair)",
-          borderRadius: size === "small" ? 6 : 8,
+          borderRadius: size === "small" ? 6 : size === "pill" ? 17 : 8,
           background: "var(--sunk)",
           color: "var(--text)",
           font: "inherit",
-          fontSize: size === "small" ? 12 : "inherit",
+          fontSize: size === "small" ? 12 : size === "pill" ? 13 : "inherit",
           opacity: disabled ? 0.5 : 1,
           cursor: disabled ? "default" : "pointer",
           textOverflow: "ellipsis",

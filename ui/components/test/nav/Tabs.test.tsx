@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { TabPanel, Tabs } from "../../src";
@@ -82,6 +82,49 @@ it("supports route navigation without tab-panel references", () => {
   expect(current.getAttribute("aria-current")).toBe("page");
   expect(current.hasAttribute("aria-controls")).toBe(false);
   expect(within(group).queryByRole("tab")).toBeNull();
+  expect(group.querySelector("[data-tabs-indicator]")).toBeTruthy();
+});
+
+it("moves the shared indicator when route tabs remount with a new selection", async () => {
+  function RouteTabs() {
+    const [value, setValue] = useState("saved");
+    return (
+      <Tabs
+        key={value}
+        id="route-motion-test"
+        label="Sections"
+        value={value}
+        onChange={setValue}
+        navigation
+        tabs={[
+          { value: "saved", label: "Saved" },
+          { value: "notes", label: "Notes" },
+        ]}
+      />
+    );
+  }
+  const user = userEvent.setup();
+  renderThemed(<RouteTabs />);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("group", { name: "Sections" }).querySelector("[data-tabs-indicator]"),
+    ).toBeTruthy(),
+  );
+  await user.click(screen.getByRole("button", { name: "Notes" }));
+  await waitFor(() => {
+    const group = screen.getByRole("group", { name: "Sections" });
+    expect(within(group).getByRole("button", { name: "Notes" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(group.querySelector("[data-tabs-indicator]")).toBeTruthy();
+  });
+  await waitFor(() => {
+    const indicator = screen
+      .getByRole("group", { name: "Sections" })
+      .querySelector("[data-tabs-indicator]");
+    expect(indicator?.getAttribute("style")).toContain("left");
+    expect(indicator?.getAttribute("style")).toContain("260ms");
+  });
 });
 
 describe("Tabs alert counts", () => {

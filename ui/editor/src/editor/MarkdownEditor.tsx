@@ -32,6 +32,8 @@ export interface MarkdownEditorProps {
   readOnly: boolean;
   /** Place the shared formatting pill at the text's top or above the editor footer. */
   toolbarPosition?: "top" | "bottom";
+  /** Use the flat, full-height writing surface and floating controls layout. */
+  writingSurface?: boolean;
   /** Focus writing: everything but the current paragraph is dimmed and the cursor line stays in the middle. */
   focus?: boolean;
   /** Esc inside the editor while focus writing is on. */
@@ -121,6 +123,7 @@ export function MarkdownEditor({
   value,
   readOnly,
   toolbarPosition = "top",
+  writingSurface = false,
   focus,
   onExitFocus,
   onChange,
@@ -492,7 +495,11 @@ export function MarkdownEditor({
   useEffect(() => () => onActions?.([]), [onActions]);
 
   return (
-    <div className="pe-editor-wrap" data-toolbar-position={toolbarPosition}>
+    <div
+      className="pe-editor-wrap"
+      data-toolbar-position={toolbarPosition}
+      data-writing-surface={writingSurface ? "true" : undefined}
+    >
       {!readOnly && (
         <div className="pe-toolbar" role="toolbar" aria-label="Formatting">
           <button

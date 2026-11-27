@@ -482,7 +482,7 @@
 }
 
 /* Checks get their own pill beside the title pill. */
-.pr-header-where:has([role="tablist"]) {
+.pr-header-where:has([role="tablist"], [data-tabs-root]) {
   background: none;
   box-shadow: none;
   -webkit-backdrop-filter: none;
@@ -491,7 +491,7 @@
   gap: 8px;
   overflow: visible;
 }
-.pr-header-where:has([role="tablist"]) .pr-crumbs {
+.pr-header-where:has([role="tablist"], [data-tabs-root]) .pr-crumbs {
   display: inline-flex;
   align-items: center;
   height: 36px;
@@ -503,7 +503,7 @@
   box-shadow: 0 0 0 1px var(--hair);
   flex: none;
 }
-.pr-header-info:has([role="tablist"]) {
+.pr-header-info:has([role="tablist"], [data-tabs-root]) {
   min-width: 0;
   flex: 0 1 auto;
 }

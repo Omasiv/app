@@ -25,6 +25,24 @@ const Input = styled(View, {
   outlineWidth: 0,
 });
 
+function SearchIcon() {
+  return (
+    <View color="$muted" aria-hidden>
+      <svg
+        viewBox="0 0 16 16"
+        width="14"
+        height="14"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      >
+        <circle cx="7" cy="7" r="4.5" />
+        <path d="m10.5 10.5 3 3" />
+      </svg>
+    </View>
+  );
+}
+
 export interface SearchPillProps {
   /** Accessible name. */
   label: string;
@@ -37,7 +55,8 @@ export interface SearchPillProps {
 /** A pill-shaped search box with an optional shortcut hint. */
 export function SearchPill({ label, value, onChange, placeholder, shortcut }: SearchPillProps) {
   return (
-    <Frame>
+    <Frame data-search-pill="">
+      <SearchIcon />
       <Input
         aria-label={label}
         render={
