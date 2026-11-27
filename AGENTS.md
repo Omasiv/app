@@ -47,6 +47,9 @@ For documentation orientation, start at `docs/README.md`. Read `docs/foundation.
 | `core/gitsync/gitsync_checkout.go` | Local sites: `OpenCheckout` on a user's folder, refs under `refs/pressroom/<siteID>/`, the publish branch moved through an `Advancer` (ADR 0063) |
 | `desktop/platform/localgit.go` | `api.LocalGit` on system git: probe a folder, move a branch with `reset --keep` or `update-ref`, sign with `commit-tree -S` |
 | `ui/app/src/local/` | Open a folder, local-site settings, dock line and words |
+| `core/maps/` | Mind map model, discovery and merge: pure, no UI, cgo or OS code (ADR 0068) |
+| `core/api/maps*.go` | Map storage in the Library repo (`maps/<id>/`), refresh and the edit API (ADR 0068) |
+| `ui/app/src/maps/` | Maps list, canvas, inspector, editing, scope dialog and commands (ADR 0068) |
 | `tools/gomobile-smoke/` | Must keep building; proves core is mobile-safe |
 | `docs/` | Plan, ADRs, design docs, spikes |
 | `examples/` | One small buildable site per generator (Hugo, Zola, Jekyll, Astro, Eleventy) for manual testing; see `examples/README.md`. Not in the pnpm workspace |
@@ -103,7 +106,7 @@ Toolchain: Go 1.26+, Node 22+, pnpm 10.28, Wails CLI v3.1.0 (`go install github.
 
 ## 7. Current focus
 
-M0–M6 are complete. M6 includes the Library and Reader (ADRs 0041–0044), image editing and local checkout (ADRs 0039, 0048–0049, 0063, 0065), deploy integrations (ADRs 0050–0053), cross-posting and its Outbox (ADRs 0054–0062), podcast playback (ADR 0064), and pattern-driven entry filenames (ADR 0066). The current product snapshot is in `docs/foundation.md`; durable decisions are in `docs/adr/`. M7 starts with mind maps; its agreed feature scope is recorded in `docs/m7.md`. The newest `.handoff/` file records the current session state.
+M0–M6 are complete. M6 includes the Library and Reader (ADRs 0041–0044), image editing and local checkout (ADRs 0039, 0048–0049, 0063, 0065), deploy integrations (ADRs 0050–0053), cross-posting and its Outbox (ADRs 0054–0062), podcast playback (ADR 0064), and pattern-driven entry filenames (ADR 0066). The current product snapshot is in `docs/foundation.md`; durable decisions are in `docs/adr/`. M7 starts with mind maps: phases 1–3 (model, read-only viewer, editing with scope) are implemented (ADR 0068); phases 4 (SVG and Mermaid export) and 5 (Planned node to draft) are open. M7's agreed feature scope is recorded in `docs/m7.md`. The newest `.handoff/` file records the current session state.
 
 ## 8. Ending a session
 
