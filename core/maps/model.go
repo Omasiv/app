@@ -32,9 +32,9 @@ type Node struct {
 	Key   string   `json:"key" yaml:"key"`
 	Type  NodeType `json:"type" yaml:"type"`
 	Title string   `json:"title" yaml:"title"`
-	Note  string   `json:"note" yaml:"note"`
-	Color string   `json:"color" yaml:"color"`
-	URL   string   `json:"url" yaml:"url"`
+	Note  string   `json:"note" yaml:"note,omitempty"`
+	Color string   `json:"color" yaml:"color,omitempty"`
+	URL   string   `json:"url" yaml:"url,omitempty"`
 }
 
 // EdgeKind says how an edge was found or whether the author drew it.
@@ -54,8 +54,8 @@ type Edge struct {
 	From   string   `json:"from" yaml:"from"`
 	To     string   `json:"to" yaml:"to"`
 	Kind   EdgeKind `json:"kind" yaml:"kind"`
-	Reason string   `json:"reason" yaml:"reason"`
-	Label  string   `json:"label" yaml:"label"`
+	Reason string   `json:"reason" yaml:"reason,omitempty"`
+	Label  string   `json:"label" yaml:"label,omitempty"`
 }
 
 // ID identifies an edge by (from, to, kind).
