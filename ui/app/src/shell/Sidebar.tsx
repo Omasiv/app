@@ -27,6 +27,7 @@ import { useLibraryCounts, type LibraryCounts } from "../library/counts";
 import { useReaderRepo, useReaderSources } from "../reader/sources";
 import { timeAgo } from "../drafts";
 import { LIBRARY_CHANGED } from "../library/changed";
+import { MapsNav } from "../maps/MapsNav";
 import { FeedTile, KindIcon } from "../reader/FeedTile";
 import { feedMenu, groupMenu, requestReader } from "../reader/feedActions";
 import type { Subscription } from "@pressroom/bridge";
@@ -453,6 +454,14 @@ export function Sidebar(p: SidebarProps) {
             )}
             {(s.kind === "library-notes" || s.kind === "library-scratchpad") && (
               <NotesNav screen={s} bridge={p.bridge} onGo={p.onGo} compact={compact} />
+            )}
+            {(s.kind === "library-maps" || s.kind === "library-map") && (
+              <MapsNav
+                bridge={p.bridge}
+                mapId={s.kind === "library-map" ? s.mapId : undefined}
+                onGo={p.onGo}
+                compact={compact}
+              />
             )}
             {/* Reader and Library lists grow long; the sites are one click away on Home. */}
             {s.kind === "home" && (

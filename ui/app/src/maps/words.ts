@@ -10,6 +10,8 @@ export const MAP_WORDS = {
   emptyTitle: "No maps yet",
   emptyBody:
     "A map gathers related entries, notes, saved items and links into one picture. Start one from the New map button.",
+  noMaps: "No maps yet",
+  listFailed: "Maps could not be loaded",
   nodes: (n: number) => (n === 1 ? "1 node" : `${n} nodes`),
   updated: (when: string) => `Updated ${when}`,
   dialogTitle: "New map",
